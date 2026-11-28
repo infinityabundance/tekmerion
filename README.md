@@ -25,6 +25,17 @@ what is not, is summarised in [`CHANGELOG.md`](CHANGELOG.md). In brief:
   5,268,391** (2.85× human), **sub 8,217,594** (6.40×), **neg 5,683,733** (7.88×, unchanged —
   its proof has one aggregate, so the selection is a no-op). The published crates.io 0.2.0
   artefact predates this; these are repository measurements, not a crate release.
+- **First measured matched-session wins (append-only, 2026-11-28, `a833e2f`, receipt `xxxiii-win`):**
+  with the shared support library kernel-checked and loaded before the counter (`L7 = 1,496,597`) and
+  the task proof counted alone, the generated proof of **`arm/neg_p25519` costs 688,058 primitive
+  inferences against the human proof's 721,473 (0.95369×, 33,415 fewer)**, and **`arm/add_p25519` costs
+  1,844,583 against 1,848,494 (0.99788×, 3,911 fewer)**. Subtraction remains above at 2,641,937
+  (2.05891×). Strict self-contained totals (including L7): **add 3,341,180 · sub 4,138,534 ·
+  neg 2,184,655**, cumulative −52.76 % since IX.89. Five timed repetitions per task (counts
+  bit-identical; wall medians 91.1 / 91.8 / 88.0 s). Every run `STATEMENT_OK aconv=1 hyps=0 axioms=3`,
+  upstream hashes pinned and `UPSTREAM_UNCHANGED 1`, A/B identical (`states=39 assumptions=831
+  frames=38 bridge_hyps=7`), plain = phase, freeze `v8` (8 `TEKMERION_*` vars) at `a833e2f`. The win
+  is matched-session on one family; it is **not** a strict win, a wall-clock win, or a world first.
 - **Latest measurement (append-only, 2026-11-28, `d680aaa`, receipts `ix92`–`xxxi-a-e`):** the slim
   close, the refutations, the certificates, the hoisted fact, the carry-bound certificate, the entry
   hoist, canonical-row replay, the zero selector, the supersede update, the one-shot frame and

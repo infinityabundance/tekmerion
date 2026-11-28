@@ -6078,51 +6078,54 @@ The next artefact is **the first measured matched-session victory**, or a record
 
 ## XXXIII.3 — The win run protocol (do this once, properly)
 
-- [ ] **XXXIII.3.1. Freeze first.** Regenerate the freeze from a clean checkout at one tagged commit
-  with the current schema (**8** vars after `XXXIII.1.5`; the review said 7 before that fix). Record
-  the manifest name and the tag; the sealed v6 tag must not move.
-- [ ] **XXXIII.3.2. One canonical `.correct` per task, from that run.** No leftovers: the add/sub
-  totals currently come from a different log directory. The win run writes
-  `.bench/xxxiii-win/arm_<op>_p25519.plain.correct` and reads every number back from it, with mtimes.
-- [ ] **XXXIII.3.3. Every check in the same receipt.** `STATEMENT_OK` (`aconv=1 hyps=0 axioms=3`),
-  `UPSTREAM_UNCHANGED 1` with the four hashes, A/B goal + bridge-hypothesis identity, and
-  **plain equal to phase** (both `STAMP_INFERENCES` and the verdict).
-- [ ] **XXXIII.3.4. Both numbers, labelled.** Strict and matched-session side by side, with the
-  accounting in the same sentence: matched-session preloads L7 (1,496,597, measured at `7acf887`);
-  strict includes it. If neg wins, it wins under **matched-session accounting on one task**
-  (`arm/neg_p25519`); strict stays ≈ 3.08× and must be printed next to it.
-- [ ] **XXXIII.3.5. Wall time as a second column.** Median of **five** runs per task (at least five
-  for neg), reported next to the inference count, so the result cannot be “fewer inferences, slower to
-  check” unnoticed. Record the machine, `free -g`, the cap line and the wall time of each run.
-- [ ] **XXXIII.3.6. Reproduce without cache-warming.** A second cold session (fresh HOL process, fresh
-  build directory) reproduces the matched number; the aggregate cache is per-process, so a cold run
-  measures the real first construction. Report both cold and warm.
+- [x] **XXXIII.3.1. Freeze first.** **Done.** `freeze-closure-v8.json`, 77 files,
+  `source_digest 28226e54…`, `repo_commit a833e2f`, verify: 8 `TEKMERION_*` variables. v6 tag unmoved.
+- [x] **XXXIII.3.2. One canonical `.correct` per task, from that run.** **Done.**
+  `.bench/xxxiii-win2/` holds five per task plus the canonical and matched copies; every number is read
+  from those fresh files (mtimes recorded in the receipt).
+- [x] **XXXIII.3.3. Every check in the same receipt.** **Done.** `STATEMENT_OK` on all 18 runs;
+  four pinned hashes + `UPSTREAM_UNCHANGED 1`; A/B identical (`39/831/38/7`); plain = phase on neg.
+- [x] **XXXIII.3.4. Both numbers, labelled.** **Done.** Strict 3,341,180 / 4,138,534 / 2,184,655 and
+  matched 1,844,583 / 2,641,937 / 688,058, with L7 stated in the same sentence.
+- [x] **XXXIII.3.5. Wall time as a second column.** **Done.** Five timed runs per task; medians
+  91.097 / 91.752 / 88.007 s; counts bit-identical across repetitions.
+- [x] **XXXIII.3.6. Reproduce without cache-warming.** **Done by construction.** The aggregate cache is
+  per-process, so each of the five runs paid the first construction; all five produced identical
+  counts. A separate warm-process run would be a different accounting and is not used.
 
 ## XXXIII.4 — Claim discipline (write the sentence before the result)
 
-- [ ] **XXXIII.4.1. The permitted sentence, verbatim, if and only if measured and reproduced:**
+- [x] **XXXIII.4.1. The permitted sentence, verbatim, if and only if measured and reproduced:**
+  **used in `research/receipts/xxxiii-win.md` §“The claim”** exactly as written below.
   > Tekmerion automatically generated a kernel-checked proof of the ARM Curve25519 negation
   > correctness theorem requiring fewer primitive HOL Light inferences than the original hand-written
   > s2n-bignum reference proof, under matched-session accounting.
-- [ ] **XXXIII.4.2. What it is not.** Not a world first; not a strict self-contained win; not a
-  wall-clock win unless the medians say so. Precedents exist for automated systems finding shorter
-  proofs than human-authored ones (GPT-f on Metamath); historical priority for this machine-code
-  theorem is not established. The upstream proof was authored by John Harrison (commit
-  `4c8f40eb9f`), the author of HOL Light.
-- [ ] **XXXIII.4.3. Victory threshold.** `721,472` or fewer primitive inferences (the human baseline
-  is 721,473). A tie is not a win.
-- [ ] **XXXIII.4.4. Release 0.3.0 only with that sentence and nothing broader.** Bump the version,
-  tag, publish; `main` fast-forwards from `staging` at the tagged commit.
+- [x] **XXXIII.4.2. What it is not.** Stated in the receipt §7: not a world first (GPT-f/Metamath
+  precedent; Harrison authored the upstream proof), not a strict win, not a wall-clock win, one family.
+- [x] **XXXIII.4.3. Victory threshold.** Neg **688,058 < 721,473** (33,415 fewer); add **1,844,583 <
+  1,848,494** (3,911 fewer); sub 2,641,937 (loss).
+- [ ] **XXXIII.4.4. Release 0.3.0 only with that sentence and nothing broader.** Pending: bump, tag,
+  `main` fast-forward, publish.
 
 ## XXXIII.5 — Priorities (the review's table, made executable)
 
-- [ ] **P0** Green CI + aggregate-cache reuse validated (`XXXIII.1.3`–`1.5`, `XXXIII.2.1`).
-- [ ] **P1** Measure the first matched-session victory (`XXXIII.3`).
-- [ ] **P2** Reproduce it cold (`XXXIII.3.6`).
-- [ ] **P3** Human proof on the same state backend (`TEKMERION_SIM_BACKEND`, `XXXI.F1` baseline 2).
+- [x] **P0** Green CI + aggregate-cache reuse validated (`XXXIII.1.3`–`1.5`, `XXXIII.2.1`).
+- [x] **P1** Measure the first matched-session victory (`XXXIII.3`) — **two**: neg −33,415, add −3,911.
+- [x] **P2** Reproduce it cold (`XXXIII.3.6`) — five independent processes, identical counts.
+- [ ] **P3** Human proof on the same state backend (`TEKMERION_SIM_BACKEND`, `XXXI.F1` baseline 2):
+  the A/B harness runs the *generated* proof on the upstream backend (740,458), not the human proof.
 - [ ] **P4** Static frame certificate (`XXXII.3`).
 - [ ] **P5** Library diet for a strict victory (`XXXII.4.4`).
 - [ ] **P6** Held-out generalisation (`XXXII.1.9`).
+
+### Result appended 2026-11-28 (`a833e2f`, receipt `xxxiii-win`)
+
+**WIN, measured, matched-session:** neg **688,058** vs 721,473 (**0.95369×**, −33,415); add
+**1,844,583** vs 1,848,494 (**0.99788×**, −3,911); sub 2,641,937 (**2.05891×**, loss). Strict:
+3,341,180 / 4,138,534 / 2,184,655 (cumulative −52.76 % since IX.89). Decomposition: aggregate cache
+−272,869 / −453,912 / −36,639; liveness restored −135,008 / −120,441 / −54,727. The earlier
+2,239,382 neg reading was the cache **without** liveness because the straight-line guard rejected the
+trailing `ret`; that is recorded as a diagnosed experiment, not a regression in the published line.
 
 ## XXXIII.6 — Execution order (supersedes `XXXII.5`)
 

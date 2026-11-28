@@ -7,6 +7,16 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### XXXIII — first measured matched-session wins (`a833e2f`)
+
+- The chain-aggregate theorem is now **shared** instead of rebuilt per branch (5 → 2 constructions on
+  neg; add −272,869, sub −453,912, neg −36,639 inferences), and the straight-line liveness guard no
+  longer rejects the routine's trailing `ret` (restoring add −135,008, sub −120,441, neg −54,727).
+  **Matched-session (L7 1,496,597): add 1,844,583 (0.99788× human), sub 2,641,937 (2.05891×),
+  neg 688,058 (0.95369×).** Neg and add are the first **measured** matched-session wins (by 33,415 and
+  3,911). Strict totals 3,341,180 / 4,138,534 / 2,184,655; cumulative since IX.89 −52.76 %.
+  Receipt `xxxiii-win`.
+
 ### XXXI.A/E — static liveness (`d680aaa`)
 
 - A static read/write/last-use analysis over the decoded instruction sequence (computed once per proof)
