@@ -7,6 +7,14 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### XXXI.A/E — static liveness (`d680aaa`)
+
+- A static read/write/last-use analysis over the decoded instruction sequence (computed once per proof)
+  drops assumptions after their last use, in a Tekmerion-owned tactic. **add 3,749,057 → 3,614,049,
+  sub 4,712,887 → 4,592,446, neg 2,276,021 → 2,221,294.** Matched-session (derived, L7 1,496,597):
+  2,117,452 (1.145× human) / 3,095,849 (2.412×) / **724,697 (1.0045×)**. The pre-registered neg target
+  (< 721,473) was **missed by 3,224** — a conservative-liveness floor, recorded as a miss.
+
 ### IX.104 — one-shot MAYCHANGE frame proof (`b1e7d8d`)
 
 - A Tekmerion-owned replacement canonicalises the incoming frame once and merges by component

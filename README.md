@@ -25,15 +25,16 @@ what is not, is summarised in [`CHANGELOG.md`](CHANGELOG.md). In brief:
   5,268,391** (2.85× human), **sub 8,217,594** (6.40×), **neg 5,683,733** (7.88×, unchanged —
   its proof has one aggregate, so the selection is a no-op). The published crates.io 0.2.0
   artefact predates this; these are repository measurements, not a crate release.
-- **Latest measurement (append-only, 2026-11-28, `b1e7d8d`, receipts `ix92`–`ix104`):** the slim
-  close, the refutations, the certificates, the hoisted aggregate fact, the carry-bound certificate,
-  the entry hoist, canonical-row replay, the canonical zero selector, the supersede state update and
-  the one-shot `MAYCHANGE` frame proof bring the strict totals to **add 3,749,057** (**2.03×** human),
-  **sub 4,712,887** (**3.67×**), **neg 2,276,021** (**3.15×**). Cumulative since IX.89: add −34.8 %,
-  sub −47.8 %, neg −59.9 %. Neg's close is **1,348**, branch count **2**, fact phase **1,511,696 →
-  13,572**, simulation **528,862 → 414,793**. All tactics/certificates are derived-rule kernel proofs,
-  and the shared s2n-bignum framework is untouched. **Statement-checked in-run** (`aconv=1 hyps=0
-  axioms=3`), with a mutated-statement negative control and a hostile harness self-test (5/5).
+- **Latest measurement (append-only, 2026-11-28, `d680aaa`, receipts `ix92`–`xxxi-a-e`):** the slim
+  close, the refutations, the certificates, the hoisted fact, the carry-bound certificate, the entry
+  hoist, canonical-row replay, the zero selector, the supersede update, the one-shot frame and
+  **static liveness** bring the strict totals to **add 3,614,049** (**1.96×** human), **sub 4,592,446**
+  (**3.58×**), **neg 2,221,294** (**3.08×**). Cumulative since IX.89: add −37.1 %, sub −49.1 %,
+  neg −60.9 %. Derived matched-session (L7 1,496,597): **2,117,452 (1.145×) / 3,095,849 (2.412×) /
+  724,697 (1.0045×)**. **Neg's matched-session target (< 721,473) was missed by 3,224** — a
+  conservative-liveness floor, recorded as a miss. Every run `STATEMENT_OK`; upstream hashes pinned
+  and printed; A/B `aconv`-identity on goals, frames and bridge hypotheses. The shared s2n-bignum
+  framework is untouched; all Tekmerion tactics are inlined and charged to the task.
 - **Measured matched-session (append-only, 2026-11-27, `7acf887`, receipt `xxx-e`):** with the support
   library preloaded and kernel-checked before the counter (L7 = **1,496,597**), the task proofs cost
   **add 2,591,777 (1.40× human) · sub 3,472,959 (2.71×) · neg 1,351,423 (1.87×)**. `L7 + matched =
