@@ -5981,12 +5981,14 @@ Grounding and links are logged in `research/receipts/xxxii-literature.md`. The p
 - [ ] **XXXII.4.3. Interned component identity.** Hash-cons the component keys (Lean-4-style `Expr`
   interning; HOL Light terms are already hash-consed, the *keys* are not). Replaces linear `exists`
   and `aconv` scans in the frame and swap caches; makes cache scope explicit.
-- [ ] **XXXII.4.4. Library diet by import closure, inverted against the spent manifest.** The proof
-  object already records the imported theorem set (add: 612 imports) and the emitter already has a
-  **spent manifest** (`.bench/ix66/spent-manifest.json`). Inversion: the deletable set is the
-  *complement* of the spent/imported closure. Split the 327 inlined phrases into free OCaml code and
-  costly proved theorems; keep all code, keep only the theorem closure. **This is the only route to a
-  strict win.**
+- [ ] **XXXII.4.4. Library diet by import closure, inverted against the spent manifest.** — **Probed,
+  negative (`xxxii-library-diet-probe.md`).** L7 = 1,496,597 lives in **64 theorem phrases** (61
+  `prove` + 3 `new_definition`); the whole SAT route (41 phrases, 37 pure OCaml) contributes ~12
+  `TAUT` + 1 `REFL`, i.e. **~0**. The proof objects give counts only (612/587/545) from the ix83
+  route, with no names. Static closure reaches at most 17/19/12 theorem phrases. A strict win would
+  need retained library < 3,911 (add) and < 33,415 (neg), and is impossible for sub (>100 %).
+  **Do next:** the per-phrase ledger (`PHRASE_INF i` after each `;;`, one capped build) and a re-export
+  of the ix89 strict objects for import names. Until then, `matched-session` is the fair accounting.
 - [ ] **XXXII.4.5. Selector as a typed piecewise-affine op (if-conversion).** `r = q·x + (1−q)·y`,
   `q = bitval b`, kept as an IR node; never expanded to nonlinear polynomials. Target: one certificate
   fire per theorem, branch count 2 (`XXXI.G`).
@@ -6119,7 +6121,8 @@ The next artefact is **the first measured matched-session victory**, or a record
 - [ ] **P3** Human proof on the same state backend (`TEKMERION_SIM_BACKEND`, `XXXI.F1` baseline 2):
   the A/B harness runs the *generated* proof on the upstream backend (740,458), not the human proof.
 - [ ] **P4** Static frame certificate (`XXXII.3`).
-- [ ] **P5** Library diet for a strict victory (`XXXII.4.4`).
+- [ ] **P5** Library diet for a strict victory (`XXXII.4.4`) — **probed, negative**: the SAT route is
+  ~0 of L7; see `xxxii-library-diet-probe.md`. Next measurement is the per-phrase ledger.
 - [ ] **P6** Held-out generalisation (`XXXII.1.9`).
 
 ### Result appended 2026-11-28 (`a833e2f`, receipt `xxxiii-win`)
