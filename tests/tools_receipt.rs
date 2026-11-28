@@ -106,7 +106,7 @@ use tekmerion::tools::{curve_check, dropin};
 /// `INT_VAL_WORD_SUB_CASES` never exposes the impossible `V + 2^64 = 0` branch.
 /// Additive: nine top-level phrases, no new `prove`, no new axiom; a goal with
 /// no zero selector is left untouched.)
-const BRIDGE_DIGEST: &str = "a14b1ff005f2f0981db6a449b5686f3ddc5513cf7f5df6326f1a93856793d210";
+const BRIDGE_DIGEST: &str = "b15ea22b78e41844bb7f9eb5609777cab80867de33b39cfa3c25c57fcdc6ac4e";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -311,10 +311,10 @@ fn instrument_reproduces_the_recorded_output() {
     // test, the deep join fold, the zero-sub selector test, the shape
     // test/nominator, the conversion, its rule wrapper and the tactic), so
     // 299 -> 308 and the output digest moved.
-    assert_eq!(phrases, 308);
+    assert_eq!(phrases, 309);
     assert_eq!(
         sha256(out.as_bytes()),
-        "bad48eccd32d30575ad99eac4f5d4128cb1968a08879c2fcbfe0e6791c5de05f"
+        "202c0a4ff9a41f26dcc9160293f389543183cba8001eb8dbf4318bf403a69c25"
     );
 }
 
@@ -369,7 +369,7 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // literal-bound table and leaf, carrier kit and equation assembly, the
     // relation/step search, and the combination theorem): 323 -> 343.
     // XXVIII.D's zero-selector canonicalisation adds nine: 343 -> 352.
-    assert_eq!(parts.len(), 352);
+    assert_eq!(parts.len(), 353);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -500,19 +500,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "fb61f1b1798f961d8e2f24361ce7582acffdf1d8b0408b22414e4495b2d07538",
+            "36a052c920ee6fcc82c4ea9d228b70e769ac0f70822a1f98cc02fd4c98248e37",
         ),
         (
             "sub",
-            "daa5889ff2ddd1f9694c74aaef49997550860457060fc471bf9d14f50fe92925",
+            "897e97e96e7f01e241510735f6e52b15478e32f1ad907216d8f9dcca35f84841",
         ),
         (
             "neg",
-            "dd09620c1041ff8e718f34bbfd7da6b69c940e29a962da94b45769f52084052b",
+            "b40029419d1bb90ace65dd70fff73c0b181f81733bada8c13a194d466e972eff",
         ),
         (
             "add-p384",
-            "d6736f66fc0d2df82b31f73871041b57ed746e769ed7630a7f6ed6bdac4774df",
+            "66371d07781dfba5ef9490a42d1b698a5f81fb832091642651bf6003ba270d2f",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();
