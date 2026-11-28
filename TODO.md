@@ -6170,21 +6170,16 @@ matched-session, with the addition/negation victories preserved.
 
 ## XXXIV.1 — Corrections and assurance asks (do before any new performance claim)
 
-- [ ] **XXXIV.1.1. Re-measure the human baseline in the same receipt.** The 721,473 / 1,848,494
-  figures are carried forward from IX.89. Run `tests/ix89/run_human.sh` (or the equivalent) for
-  add/sub/neg through the **same harness, same binary, same counter placement**, five times, and
-  publish the human numbers next to the generated ones. Add's margin is 3,911 (0.2 %), and a
-  304-inference harness-mark artefact has already been observed: this is not a formality for add.
-  If add still wins, the claim is airtight; if not, record the miss immediately.
+- [x] **XXXIV.1.1. Re-measure the human baseline in the same receipt.** **Done.** Five runs per task
+  with `tests/ix89/run_human.sh plain`: add **1,848,494 ×5**, sub **1,283,174 ×5**, neg **721,473 ×5**
+  — delta **0** from the carried-forward values, `UPSTREAM_UNCHANGED 1`, baseline files byte-identical.
+  The add margin is **3,911** against a freshly measured human baseline. Appended to
+  `xxxiii-win.md` §9; wall medians 73.474 / 73.171 / 76.459 s.
 - [ ] **XXXIV.1.2. State-engine attribution in the claim.** **Done** in README + receipt (`XXXIV.0.3`).
-- [ ] **XXXIV.1.3. Silent lever failures must be impossible.** Every lever — supersede, one-shot
-  frame, liveness, aggregate cache, carry certificate, hoist, selector fold — must report
-  **fired/skipped counts with a reason** in every measured receipt. A run in which a declared lever
-  skips without a declared reason **fails the receipt**. The trailing-`ret` bug (liveness silently
-  off on all three routines) is the failure mode this rule exists to prevent. Implement a
-  `tests/ix89/lever_report.sh` that parses the phase `.correct`, emits `LEVER <name> fired=<n>
-  skipped=<n> reasons=<...>`, and exits non-zero on an unexplained skip; wire it into `run_gen.sh`
-  and the receipt builder.
+- [x] **XXXIV.1.3. Silent lever failures must be impossible.** **Done.** `tests/ix89/lever_report.sh`
+  (258 lines) reports `LEVER <name> fired/skipped reasons`, fails on an undeclared skip or an absent
+  required lever, and is wired into `run_gen.sh` for phase runs (`LEVER_REPORT_RC`). Negative
+  self-tests fail as required. Fresh neg phase: `LEVER_REPORT_OK`, all seven levers reported.
 - [ ] **XXXIV.1.4. Authorship wording.** **Done** in README + receipt: “derives from John
   Harrison's original work … added as ‘Add curve25519 field negation’ on 2022-03-08 and maintained
   upstream since”.

@@ -173,5 +173,51 @@ The `matched_session.sh` console transcript is `.bench/xxxiii-win2/{add,sub,neg}
 ## 8. One-line verdict
 
 ```
-WIN (matched session, measured): add 1,844,583 < 1,848,494 (0.99788x, -3,911); neg 688,058 < 721,473 (0.95369x, -33,415); sub 2,641,937 > 1,283,174 (2.05891x). Strict: 3,341,180 / 4,138,534 / 2,184,655. Every run STATEMENT_OK aconv=1 hyps=0 axioms=3, upstream unchanged, A/B identical, plain=phase, freeze v8 (8 vars) at a833e2f.
+WIN (matched session, measured): add 1,844,583 < 1,848,494 (0.99788x, -3,911); neg 688,058 < 721,473 (0.95369x, -33,415); sub 2,641,937 > 1,283,174 (2.05891x). Strict: 3,341,180 / 4,138,534 / 2,184,655. Every run STATEMENT_OK aconv=1 hyps=0 axioms=3, upstream unchanged, A/B identical, plain=phase, freeze v8 (8 vars) at a833e2f. Human baseline re-measured 5x in the same harness (delta 0).
 ```
+
+## 9. Append 2026-11-28 — human baseline re-measured in the same harness, and the lever gate
+
+**XXXIV.1.1.** The human figures were re-measured with `tests/ix89/run_human.sh plain <op>` — the
+same harness, binary and counter placement as the generated proofs — **five times per task**, one
+build at a time, each `tools/cap.sh 12G -- make -j1`:
+
+| task | five values | median | carried forward | delta | wall median |
+|---|---:|---:|---:|---:|---:|
+| add | 1,848,494 ×5 | 1,848,494 | 1,848,494 | **0** | 73.474 s |
+| sub | 1,283,174 ×5 | 1,283,174 | 1,283,174 | **0** | 73.171 s |
+| neg | 721,473 ×5 | 721,473 | 721,473 | **0** | 76.459 s |
+
+Every run `HUMAN_RUN … rc=0`, `HUMAN_CORRECT_INF` as above, and `UPSTREAM_UNCHANGED 1`; the scratch
+proof files were restored and the three `.bench/human-baseline` files were byte-identical before and
+after (`BYTE_IDENTICAL_ALL`). **The add margin is therefore 3,911 against a freshly measured human
+baseline, not a carried-forward one.** The `add` generated side used the receipted matched artefact
+(`STAMP_INFERENCES 1844583`) and the strict artefact (`3341180`), both unchanged at this tree; the
+fresh `neg` run independently confirms the proof text is unchanged.
+
+**Fresh generated `neg` at this tree:** plain `STAMP_INFERENCES 2184655`, phase `2184655`,
+`STATEMENT_OK`, `GEN_UPSTREAM_UNCHANGED 1`.
+
+**XXXIV.1.3 — no silent lever failure.** `tests/ix89/lever_report.sh` parses the phase `.correct` and
+requires every declared lever to fire or to declare a reason; `run_gen.sh` fails a phase run whose
+report fails. Output on the fresh `neg` phase artefact:
+
+```
+LEVER liveness fired=1 skipped=0 reasons=none
+LEVER supersede fired=9 skipped=0 reasons=none
+LEVER frame fired=19 skipped=0 reasons=none
+LEVER aggregate cache fired=3 skipped=2 reasons=cache-miss
+LEVER carry certificate fired=1 skipped=12 reasons=antecedent,antecedent-hoist,undetermined-relaxation
+LEVER hoist fired=3 skipped=0 reasons=none
+LEVER selector fold fired=0 skipped=1 reasons=not-instrumented
+LEVER_REPORT_OK
+```
+
+Negative self-tests (scratch files) fail as required: `liveness:empty-reason`, `liveness:absent`,
+`hoist:empty-reason` → `LEVER_REPORT_FAIL`, rc=1; a file with all skips declared → `LEVER_REPORT_OK`.
+This is the gate that would have caught the trailing-`ret` regression before it reached a receipt.
+
+**Environment note.** An orphaned HOL proof-object replay (`PID 925287`, parent `systemd --user`,
+36 h elapsed, 9.6 MB RSS, no I/O, 3 voluntary context switches) was observed on the host. It is not
+a build and was not started by this run; it was left alone. The measurement builds ran sequentially
+with `-j1` and 76–81 GB available; counts are deterministic and unaffected.
