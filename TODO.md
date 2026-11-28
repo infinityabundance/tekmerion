@@ -6011,3 +6011,131 @@ Grounding and links are logged in `research/receipts/xxxii-literature.md`. The p
 7. `XXXI.C1`–`C4` and `XXXII.1.4` hardening; `XXXII.1.8`/`1.9` baselines and held-out corpus.
 8. `XXXI.I1` (aggregate sharing, now folded into `XXXII.2`); `XXX.A6`; `XXX.F3`; `XXX.G7`;
    `XXX.G8`; `XXXI.B4`; `XXVII.H1`/`XXX.H1`/`XXXI.J1`.
+
+---
+
+# XXXIII — Intake 2026-11-28 (eleventh): the win run protocol, and the assurance the review demands
+
+Nothing omitted. Records the review of `b5c7405`, the follow-up note, and the state at `612702c`.
+The next artefact is **the first measured matched-session victory**, or a recorded miss with cause.
+
+## XXXIII.0 — Status (append-only)
+
+- [x] **XXXIII.0.1. Validated liveness result.** add 3,749,057 → **3,614,049** (−135,008); sub
+  4,712,887 → **4,592,446** (−120,441); neg 2,276,021 → **2,221,294** (−54,727). Combined
+  10,737,965 → **10,427,789** (−310,176); cumulative since IX.89 **−49.03 %**, **10,031,221**
+  inferences eliminated.
+- [x] **XXXIII.0.2. Measured matched session.** add 2,117,452 (1.1455×) · sub 3,095,849 (2.4126×) ·
+  **neg 724,697 (1.00447×)**. Gap **3,224**. The receipt records the pre-registered target as
+  **MISSED**; it is not relabelled as parity.
+- [x] **XXXIII.0.3. The aggregate cache is committed but unvalidated.** `b5c7405` introduced it;
+  `fe3bfb6` fixed the HOL accessor (`hyp`, not `hyps`) and re-keyed the cache on the selected chain
+  so branch-added limbs cannot defeat reuse. `612702c` re-recorded the fixtures. **No post-cache
+  count exists yet.** It is code, not a result.
+- [x] **XXXIII.0.4. The CI failure is an artefact-sync failure, not an unsound theorem.**
+  `arm_answers_are_byte_identical`, `x86_answers_are_byte_identical` and
+  `sealed_freeze_verification_end_to_end` failed because the committed fixtures predated the cache.
+  The mutation harness failed only because its baseline suite was already red. Green is restored by
+  re-recording deliberately; it is **not** evidence about the cache's performance.
+
+## XXXIII.1 — Generalisation issues in the liveness analysis (P0 before any win claim)
+
+- [ ] **XXXIII.1.1. Typed memory identities.** Keys are immediate byte offsets (`mem:<off>`), not
+  base-address + byte-range identities. Two accesses through different bases at the same offset are
+  conflated. **Conservative today** (over-approximates reads, keeps facts longer) but it is not the
+  right identity. TODO: derive `(base, offset, width)` from the decoded address, with a typed range.
+- [ ] **XXXIII.1.2. ISA-derived effects.** Load sizes and flag writes come from mnemonic lists
+  (`TEKMERION_LOAD_OFFSETS`, `TEKMERION_INSTRUCTION_FLAG_WRITES`). Replace with conservative effects
+  read from the decoded instruction semantics; a mnemonic table is a maintenance liability.
+- [ ] **XXXIII.1.3. Unknown conditions default to all flags.** **Fix now.** A `Condition_*` name the
+  table does not know, or a bare `Condition`, currently yields *no* flag read (because `saw_cond` is
+  true and `acc = []`). Change the default arm to all four flags and make the bare-constructor case
+  add all four.
+- [ ] **XXXIII.1.4. Straight-line restriction made explicit.** **Fix now.** The analysis assumes the
+  decoded array is executed in order. Refuse to analyse (return `None` → no liveness, old behaviour)
+  if any instruction is a branch, return, or otherwise writes PC. Print
+  `TEKMERION_LIVENESS_UNAVAILABLE non-straight-line`. This turns an implicit assumption into a check.
+- [ ] **XXXIII.1.5. `TEKMERION_LIVENESS` in the freeze contract.** **Fix now.** It is read by the
+  emitted answer but absent from `config::ALL_ENV_VARS`. Add an `EMITTED_ENV_VARS` category (the
+  generated OCaml reads it), include it in `ALL_ENV_VARS`, and leave `ENV_VARS`/`BRIDGE_ENV_VARS`/
+  `TEST_ENV_VARS` and their greps unchanged. The freeze set becomes **8** variables (SIM_BACKEND was
+  the seventh); record the boundary and do not move the sealed v6 tag.
+- [ ] **XXXIII.1.6. Withdraw the over-strong claim.** “The analysis always over-approximates true
+  reads” is **not established**: the flag-read table is heuristic and memory keys are offsets. State
+  the conservative *rule* (every recorded key is a superset on the instructions the tables cover)
+  and the failure direction (a missed read keeps a fact longer; a missed *write* is the only way a
+  live fact could be dropped, and the write table is deliberately an under-approximation, so the
+  drop condition can only become more conservative). Prove or test that direction; do not assert it.
+
+## XXXIII.2 — Aggregate-cache validation (P0)
+
+- [ ] **XXXIII.2.1. Validate against the full proof context, not limb conclusions.** The reviewer is
+  right: a *derived* limb theorem's `hyp` need not equal its conclusion. Both call sites currently
+  pass assumption theorems, but the cache must not rely on that. **Fix now:** set an explicit
+  aggregate context (the union of `concl` and `hyp` of every assumption at the call site) and reuse
+  only when every `hyp` of the cached theorem is `aconv` a member of that context. Instrument
+  rejection reasons (`cache-stale`, `cache-miss`) so a rejection is visible.
+- [ ] **XXXIII.2.2. Structural key eventually.** The key is a printed string of `(weight, limb
+  conclusion)` pairs. Replace with structural/typed identity (interned ids, `XXXII.4.3`); the string
+  key is exact but it is not evidence of structural equality.
+- [ ] **XXXIII.2.3. Measure the reuse, do not model it.** Report the exact `cache-hit` count, the
+  `cache-stale` count and the real-build count, and the per-task delta. The design ceiling is
+  46,977; the win threshold is only **3,224**, but the receipt reports the measured number.
+
+## XXXIII.3 — The win run protocol (do this once, properly)
+
+- [ ] **XXXIII.3.1. Freeze first.** Regenerate the freeze from a clean checkout at one tagged commit
+  with the current schema (**8** vars after `XXXIII.1.5`; the review said 7 before that fix). Record
+  the manifest name and the tag; the sealed v6 tag must not move.
+- [ ] **XXXIII.3.2. One canonical `.correct` per task, from that run.** No leftovers: the add/sub
+  totals currently come from a different log directory. The win run writes
+  `.bench/xxxiii-win/arm_<op>_p25519.plain.correct` and reads every number back from it, with mtimes.
+- [ ] **XXXIII.3.3. Every check in the same receipt.** `STATEMENT_OK` (`aconv=1 hyps=0 axioms=3`),
+  `UPSTREAM_UNCHANGED 1` with the four hashes, A/B goal + bridge-hypothesis identity, and
+  **plain equal to phase** (both `STAMP_INFERENCES` and the verdict).
+- [ ] **XXXIII.3.4. Both numbers, labelled.** Strict and matched-session side by side, with the
+  accounting in the same sentence: matched-session preloads L7 (1,496,597, measured at `7acf887`);
+  strict includes it. If neg wins, it wins under **matched-session accounting on one task**
+  (`arm/neg_p25519`); strict stays ≈ 3.08× and must be printed next to it.
+- [ ] **XXXIII.3.5. Wall time as a second column.** Median of **five** runs per task (at least five
+  for neg), reported next to the inference count, so the result cannot be “fewer inferences, slower to
+  check” unnoticed. Record the machine, `free -g`, the cap line and the wall time of each run.
+- [ ] **XXXIII.3.6. Reproduce without cache-warming.** A second cold session (fresh HOL process, fresh
+  build directory) reproduces the matched number; the aggregate cache is per-process, so a cold run
+  measures the real first construction. Report both cold and warm.
+
+## XXXIII.4 — Claim discipline (write the sentence before the result)
+
+- [ ] **XXXIII.4.1. The permitted sentence, verbatim, if and only if measured and reproduced:**
+  > Tekmerion automatically generated a kernel-checked proof of the ARM Curve25519 negation
+  > correctness theorem requiring fewer primitive HOL Light inferences than the original hand-written
+  > s2n-bignum reference proof, under matched-session accounting.
+- [ ] **XXXIII.4.2. What it is not.** Not a world first; not a strict self-contained win; not a
+  wall-clock win unless the medians say so. Precedents exist for automated systems finding shorter
+  proofs than human-authored ones (GPT-f on Metamath); historical priority for this machine-code
+  theorem is not established. The upstream proof was authored by John Harrison (commit
+  `4c8f40eb9f`), the author of HOL Light.
+- [ ] **XXXIII.4.3. Victory threshold.** `721,472` or fewer primitive inferences (the human baseline
+  is 721,473). A tie is not a win.
+- [ ] **XXXIII.4.4. Release 0.3.0 only with that sentence and nothing broader.** Bump the version,
+  tag, publish; `main` fast-forwards from `staging` at the tagged commit.
+
+## XXXIII.5 — Priorities (the review's table, made executable)
+
+- [ ] **P0** Green CI + aggregate-cache reuse validated (`XXXIII.1.3`–`1.5`, `XXXIII.2.1`).
+- [ ] **P1** Measure the first matched-session victory (`XXXIII.3`).
+- [ ] **P2** Reproduce it cold (`XXXIII.3.6`).
+- [ ] **P3** Human proof on the same state backend (`TEKMERION_SIM_BACKEND`, `XXXI.F1` baseline 2).
+- [ ] **P4** Static frame certificate (`XXXII.3`).
+- [ ] **P5** Library diet for a strict victory (`XXXII.4.4`).
+- [ ] **P6** Held-out generalisation (`XXXII.1.9`).
+
+## XXXIII.6 — Execution order (supersedes `XXXII.5`)
+
+1. `XXXIII.1.3`–`1.5` + `XXXIII.2.1`: the three assurance fixes and the context-validated cache.
+2. Re-record fixtures/digests; full test suite + clippy green.
+3. Commit; regenerate the freeze (8 vars) at that commit.
+4. `XXXIII.3`: the win run, five timed repetitions, canonical `.correct`, all checks.
+5. Receipt + `CHANGELOG`/`README` append; release 0.3.0 **only** if the threshold is met.
+6. Then `XXXII.3` static frame; `XXXII.4.5` selector fold; `XXXII.4.4` library diet.
+7. `XXXIII.1.1`/`1.2`/`1.6`/`2.2` hardening; `XXXII.1.8`/`1.9` baselines and held-out corpus.
