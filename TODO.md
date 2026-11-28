@@ -6402,9 +6402,10 @@ matched engine**, not more state-engine work.
 ## XXXV.1 — Pre-registered margins (write them before the next build)
 
 - [ ] **XXXV.1.1. Borrow certificate.** The generated two-sided borrow certificate must cost
-  **< 258,897 / 2 = 129,449** (the measured cost of `FLAG_FROM_CARRY_LT` + `BOUNDER_TAC` on the human
-  path); **stretch: < 258,897 / 5 = 51,779**. This is the first place where generated arithmetic can be
-  measurably cheaper than the human proof's.
+  **< 129,449** (2× the generated 258,897 bucket) or, re-based on the measured human path 293,158,
+  **< 146,579**; **stretch: < 51,779 / < 58,632**. The 241,546-inference `DECARRY` setup is the real
+  target, not the 51,612 `BOUNDER_TAC` alone. This is the first place where a *decision procedure* can
+  be measurably cheaper than the human proof's.
 - [ ] **XXXV.1.2. Residue/decision-procedure replacements.** Each replacement must keep the total
   **≤ the current 938,444** while removing the inherited decision procedure; the release gate stays
   **1,283,174**. Record honestly that the +12 margin was measured **before** this pre-registration, so
@@ -6415,16 +6416,19 @@ matched engine**, not more state-engine work.
 
 ## XXXV.2 — SUB.1c: complete the sub 2×2
 
-- [ ] **XXXV.2.1.** Measure the human `sub` proof on the Tekmerion simulator (five runs), as done for
-  `neg`/`add`. State the arithmetic-parity target for sub explicitly and put the sentence in the README
-  (“sub's margin is the state engine plus arithmetic at parity”).
+- [x] **XXXV.2.1.** Measure the human `sub` proof on the Tekmerion simulator (five runs), as done for
+  `neg`/`add`. **Done, `2166517`** (`xxxviii-sub2x2.md`). Human sub on Tek: **991,532** (5×
+  identical); generated same engine **938,444** → **−53,088 (0.946459×)**; state engine on the human
+  body **−291,642 (−22.73 %)**. Structural superiority, not yet a cheaper decision procedure. README
+  corrected. The generated/original cell is unavailable on this route (different close).
 
 ## XXXV.3 — Per-call instrumentation of Harrison's arithmetic
 
-- [ ] **XXXV.3.1.** Instrument each tactic call in the human arithmetic block — `FLAG_FROM_CARRY_LT` /
-  `BOUNDER_TAC` (≈258,897 measured), the `INT_REM_UNIQ` witness, the final `BOUNDER_TAC`,
-  `NUM_REDUCE_CONV`, `REAL_INTEGER_TAC` — and record the per-call cost. Those are the pre-registered
-  targets for `CanonicalResidue` and the borrow certificate. One capped build.
+- [x] **XXXV.3.1.** Instrument each tactic call in the human arithmetic block. **Done**
+  (`xxxviii-sub2x2.md` §2). Borrow: `DECARRY` setup **241,546**, `BOUNDER_TAC` **51,612**, whole
+  **293,158**. `D` block **90,227**: `INT_ARITH_TAC` 21,215, `BOUNDER_TAC` 24,687,
+  `REAL_INTEGER_TAC` 33,135, `REAL_ARITH_TAC` 7,963, `NUM_REDUCE_CONV` 3,227. `C+D = 384,000`.
+  Generated residue close + tail 94,406 (**+4,179** vs the human `D` block).
 
 ## XXXV.4 — Two-sided borrow certificate (first arithmetic-superiority lever)
 

@@ -31,11 +31,12 @@ Scope and status, stated precisely:
   selector work were all developed while looking at these same three routines. Held-out generalisation
   is `SUB.1d`, with the freeze sealed **before** the recogniser is touched. Until that runs, this is a
   method under test, not a demonstrated general method.
-- **The sub margin is the state engine plus arithmetic at parity, not arithmetic superiority.** The
-  generic close calls the same decision procedures Harrison's proof does (`BOUNDER_TAC`,
-  `REAL_INTEGER_TAC`, `INT_REM_UNIQ` with the same witness); it is 12 inferences from the
-  human-arithmetic transplant. `SUB.1c` measures the human proof on the Tekmerion engine to confirm
-  this. The `add`/`neg` wins are state-engine-dominant (`xxxiv-2x2`).
+- **The sub margin is the state engine plus structural arithmetic superiority on the same engine.**
+  Measured (`xxxviii-sub2x2`): generated **938,444** vs human **991,532** on the Tekmerion engine
+  (**53,088 fewer, 0.946459×**); the state engine improves the human body by 291,642 (22.73 %). The
+  early-borrow characterisation is still the human's own method applied to a smaller accumulator set,
+  so this is **structural**, not yet a cheaper decision procedure. The `add`/`neg` wins remain
+  state-engine-dominant (`xxxiv-2x2`).
 - It is still not a strict win, a wall-clock win, or a world first, and no historical-priority claim
   is made.
 

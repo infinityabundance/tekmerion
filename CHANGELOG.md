@@ -20,6 +20,11 @@ per-answer totals by a constant).
   procedures as the human proof, so the margin is the state engine with arithmetic at parity, not
   arithmetic superiority. Held-out generalisation is `SUB.1d` under a freeze sealed before the
   recogniser is touched.
+- **Same-engine measurement (`xxxviii-sub2x2`).** Generated **938,444** vs human **991,532** on the
+  Tekmerion engine (**53,088 fewer, 0.946459×**); the state engine improves the human body by 291,642
+  (22.73 %). Structural superiority on this body; the borrow characterisation is still the human's
+  method on a smaller accumulator set, and the residue close is +4,179 vs the human `D` block. It is
+  not yet a cheaper decision procedure.
 
 ### XXXIV.3 — controlled 2×2: the win is state-engine-dominant (`f861b7d`)
 
