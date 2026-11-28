@@ -6374,3 +6374,105 @@ both the state-engine and the general arithmetic path: SUB.0 located 77.4 % of t
 arithmetic; SUB.1's early borrow alone bought −167,922; SUB.1b's ceiling was 938,432; the generic close
 reached 938,444 (+12). The 2×2 (`xxxiv-2x2`) shows the add/neg wins are state-engine-dominant, so
 **P1a (arithmetic parity on the same engine) remains the primary scientific target** for add/neg.
+
+---
+
+# XXXV — Intake 2026-11-28 (thirteenth): accuracy, pre-registered margins, arithmetic superiority
+
+Nothing omitted. Records the reviews of `f96f22e`, SUB.1b and 0.3.1. The 0.3.1 release stands; its
+**title and labels are corrected here**, and the next programme is **arithmetic superiority on a
+matched engine**, not more state-engine work.
+
+## XXXV.0 — Corrections applied (append-only)
+
+- [x] **XXXV.0.1. Retitle the release.** README/CHANGELOG now say **“`arm/sub_p25519` beaten
+  (matched-session)”**, not “subtraction beaten”.
+- [x] **XXXV.0.2. Label all three wins in-sample.** README now states that the recogniser, the aggregate
+  cache, liveness and the selector work were developed against these same routines; held-out
+  generalisation is `SUB.1d` under a freeze sealed before the recogniser is touched.
+- [x] **XXXV.0.3. Withdraw the “bounds”.** The `[449,653, 1,524,135]` figures are accounting scenarios
+  from measured components, not rigorous bounds. The realised saving **1,535,583 exceeds the stated
+  upper endpoint by 11,448**; appended corrections in `xxxv-sub-breakdown.md` and
+  `xxxvi-sub1b-ceiling.md`.
+- [x] **XXXV.0.4. What 938,432 measures.** Generated simulation + generated early borrow + **human**
+  closing arithmetic: it is the point where generated arithmetic **matches** Harrison's, not a
+  generator improvement. The shipped close is +12, i.e. Harrison's arithmetic parameterised.
+- [x] **XXXV.0.5. SUB.1b is a diagnostic transplant.** Labelled as such; no headline uses it.
+
+## XXXV.1 — Pre-registered margins (write them before the next build)
+
+- [ ] **XXXV.1.1. Borrow certificate.** The generated two-sided borrow certificate must cost
+  **< 258,897 / 2 = 129,449** (the measured cost of `FLAG_FROM_CARRY_LT` + `BOUNDER_TAC` on the human
+  path); **stretch: < 258,897 / 5 = 51,779**. This is the first place where generated arithmetic can be
+  measurably cheaper than the human proof's.
+- [ ] **XXXV.1.2. Residue/decision-procedure replacements.** Each replacement must keep the total
+  **≤ the current 938,444** while removing the inherited decision procedure; the release gate stays
+  **1,283,174**. Record honestly that the +12 margin was measured **before** this pre-registration, so
+  it is a measurement, not a pre-registered prediction.
+- [ ] **XXXV.1.3. Arithmetic superiority for add/neg.** On a matched engine, beat the human close:
+  the gaps are **126,005 (neg)** and **267,663 (add)**. Pre-register a target per replacement call
+  (BOUNDER_TAC, REAL_INTEGER_TAC, NUM_REDUCE_CONV, INT_REM_UNIQ witness) once instrumented.
+
+## XXXV.2 — SUB.1c: complete the sub 2×2
+
+- [ ] **XXXV.2.1.** Measure the human `sub` proof on the Tekmerion simulator (five runs), as done for
+  `neg`/`add`. State the arithmetic-parity target for sub explicitly and put the sentence in the README
+  (“sub's margin is the state engine plus arithmetic at parity”).
+
+## XXXV.3 — Per-call instrumentation of Harrison's arithmetic
+
+- [ ] **XXXV.3.1.** Instrument each tactic call in the human arithmetic block — `FLAG_FROM_CARRY_LT` /
+  `BOUNDER_TAC` (≈258,897 measured), the `INT_REM_UNIQ` witness, the final `BOUNDER_TAC`,
+  `NUM_REDUCE_CONV`, `REAL_INTEGER_TAC` — and record the per-call cost. Those are the pre-registered
+  targets for `CanonicalResidue` and the borrow certificate. One capped build.
+
+## XXXV.4 — Two-sided borrow certificate (first arithmetic-superiority lever)
+
+- [ ] **XXXV.4.1.** Generalise the IX.99 carry-bound certificate to `c = [M < N]`:
+  from `M − N + R·b = S`, `0 ≤ S < R`, case-split on `M < N`; each side is the existing carry-bound
+  shape (`b = 0 ⇒ M ≥ N`, `b = 1 ⇒ M < N`). **Target < 129,449 (2×), stretch < 51,779 (5×).**
+  Discover `R`, the limb base and the chain; no fixed names, indices or constants.
+- [ ] **XXXV.4.2.** Then replace the residue decision procedures **one call at a time**, measuring each.
+  The goal is to move the 2×2 arithmetic column below Harrison's on all three tasks.
+
+## XXXV.5 — Explicit lever events (replace inferred counts)
+
+- [ ] **XXXV.5.1.** `lever_report.sh` currently infers supersede activity from liveness-drop counters and
+  frame activity from step markers. Emit explicit events instead:
+  `LEVER supersede fired=<n>`, `LEVER liveness fired=<n>`, `LEVER frame fired=<n>`,
+  `LEVER borrow fired=<n>`, `LEVER modular-projection fired=<n>`, each with the proof obligation,
+  result and inference delta where applicable. A lever with no event is a declared skip with a reason.
+
+## XXXV.6 — Failure taxonomy for the fallback crashes
+
+- [ ] **XXXV.6.1.** On `p384` the fallback aborts with a **core dump under the memory cap**; on `p521`
+  it **overflows the stack**. These are different from a clean rejection. Add each as an entry in the
+  failure taxonomy (instrument, classify, record the cap/limit) **before** `SUB.1d`, so the
+  generalisation run starts from a known-crash list.
+- [ ] **XXXV.6.2.** No crash may be silently retried or relabelled; a cap firing is a result.
+
+## XXXV.7 — SUB.1d: held-out generalisation (method vs fitted template)
+
+- [ ] **XXXV.7.1.** **Seal the freeze before touching the recogniser.** Then run `p256`, `p256k1`,
+  `p384`, `p521`, `sm2`. The result decides whether this is a method or a template fitted to p25519.
+  No shape may be forced; a clean rejection with a reason is a valid outcome.
+
+## XXXV.8 — 0.4.0 milestones
+
+- [ ] **Whole-system superiority** — all three victories preserved.
+- [ ] **Arithmetic superiority** — all three beat the human proof **on the same backend**.
+- [ ] **Mathematical generalisation** — residue certificates across additional fields.
+- [ ] **Static frame compilation** — checked fixed-frame invariant with measured net savings.
+- [ ] **Held-out generalisation** — a frozen compiler succeeds without task-specific modification.
+- [ ] **Reproducibility** — fresh runs, public receipts, complete accounting.
+
+## XXXV.9 — Execution order
+
+1. `XXXV.0` corrections (done) and `XXXV.1` margins (written).
+2. `XXXV.2` SUB.1c + `XXXV.3` per-call instrumentation.
+3. `XXXV.4` two-sided borrow certificate; then residue decision-procedure replacements one at a time.
+4. `XXXV.5` explicit lever events; `XXXV.6` crash taxonomy.
+5. `XXXV.7` SUB.1d held-out generalisation under a sealed freeze.
+6. `P1a` arithmetic superiority for add/neg; then `P2` static frame, `P3` held-out corpus,
+   `P4` amortisation, `P5`/`P6` typed certificates and multiplication, `P7` native checker,
+   `P8` per-phrase ledger.

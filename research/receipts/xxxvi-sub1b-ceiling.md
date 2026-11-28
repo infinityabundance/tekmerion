@@ -88,3 +88,18 @@ the expected structural fact, and it is exactly why the general mechanism must d
 ```
 SUB.1b CEILING (human arithmetic spliced, not a deliverable): strict 2,435,029, task-only 938,432, 0.7313x human (344,742 fewer), -1,535,583 vs SUB.1. Generated simulation + early borrow needs no accumulator adaptation. Generic CanonicalResidue target ~0.94-0.96M.
 ```
+
+## 8. Correction appended 2026-11-28 (XXXV.0)
+
+Two corrections, neither changing a measured number:
+
+1. **§5's interval claim is withdrawn.** The `[449,653, 1,524,135]` figures in `xxxv-sub-breakdown.md`
+   are **accounting scenarios built from measured components**, not rigorous bounds on achievable
+   savings. The realised saving here, **1,535,583**, **exceeds the stated upper endpoint by 11,448**,
+   so the interval was not a bound. It must not constrain the design.
+2. **What 938,432 measures.** It is generated simulation + generated early borrow + **human-written**
+   closing arithmetic. It is therefore the point where generated arithmetic **matches** Harrison's, not
+   a point where the generator beats it. “Strong sub victory is reachable” means: *if* the generator
+   matches the human arithmetic, the state engine delivers the win. The shipped generic close
+   (`xxxvii-direct-residue.md`) is 12 inferences above this, so it is Harrison's arithmetic,
+   parameterised. Arithmetic superiority is a separate, later result.

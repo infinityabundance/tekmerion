@@ -150,3 +150,11 @@ a transcription.
 ```
 SUB 4,138,534 exact; task-only 2,641,937 = arithmetic 2,044,366 (close 832,726, flatten 460,360, setup 327,572, antecedent 165,824) + state 583,423. 24 leaves (8/8/4/4); six heavy closes 799,679. Gap 1,358,763 sits inside the early-borrow lever's measured bound [449,653, 1,524,135]; simulation is already 316,069 cheaper than the human's.
 ```
+
+## 9. Correction appended 2026-11-28 (XXXV.0)
+
+The `[449,653, 1,524,135]` figures in §6/§7 are **accounting scenarios from measured components**, not
+rigorous bounds on achievable savings, and the word “bound” is withdrawn. The realised saving in
+`xxxvi-sub1b-ceiling.md` is **1,535,583**, which exceeds the stated upper endpoint by **11,448** — so the
+interval did not bound the achievable saving. It is useful for budgeting, not for constraining the
+design.

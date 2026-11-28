@@ -7,9 +7,9 @@ externally adjudicated criteria — without overstating what has been establishe
 
 ---
 
-## Release 0.3.1 (2026-11-28)
+## Release 0.3.1 — `arm/sub_p25519` beaten (matched-session) (2026-11-28)
 
-Published on crates.io as `tekmerion 0.3.1`. **Subtraction is now beaten as well**
+Published on crates.io as `tekmerion 0.3.1`. **`arm/sub_p25519` is now beaten as well**
 (`research/receipts/xxxvii-direct-residue.md`, measured at `748232d`):
 
 - `arm/sub_p25519` **task-only 938,444 vs the human proof's 1,283,174 (0.731346×, 344,730 fewer)**, strict
@@ -22,10 +22,22 @@ Published on crates.io as `tekmerion 0.3.1`. **Subtraction is now beaten as well
 - `add` and `neg` are unchanged: 1,844,583 (0.99788×) and 688,058 (0.95369×) matched-session. Strict:
   add 3,341,180 · sub **2,435,041** · neg 2,184,655.
 
-Scope: the measured victory is `sub_p25519`. The other sub shapes (`p256`, `p256k1`, `p384`, `p521`,
-`sm2`) currently **fall back** (different mask geometry) and are not claimed. The `add`/`neg` wins are
-state-engine-dominant (`xxxiv-2x2`); the sub win also removes the arithmetic path. It is still not a
-strict win, a wall-clock win, or a world first.
+Scope and status, stated precisely:
+
+- **The measured victory is one routine, `arm/sub_p25519`.** The recogniser handles only that mask
+  layout. `p256`, `p256k1`, `p384`, `p521` and `sm2` **fall back** (and `p384`/`p521` currently crash in
+  the fallback — see the failure taxonomy). They are not claimed.
+- **All three wins are in-sample.** The residue recogniser, the aggregate cache, liveness and the
+  selector work were all developed while looking at these same three routines. Held-out generalisation
+  is `SUB.1d`, with the freeze sealed **before** the recogniser is touched. Until that runs, this is a
+  method under test, not a demonstrated general method.
+- **The sub margin is the state engine plus arithmetic at parity, not arithmetic superiority.** The
+  generic close calls the same decision procedures Harrison's proof does (`BOUNDER_TAC`,
+  `REAL_INTEGER_TAC`, `INT_REM_UNIQ` with the same witness); it is 12 inferences from the
+  human-arithmetic transplant. `SUB.1c` measures the human proof on the Tekmerion engine to confirm
+  this. The `add`/`neg` wins are state-engine-dominant (`xxxiv-2x2`).
+- It is still not a strict win, a wall-clock win, or a world first, and no historical-priority claim
+  is made.
 
 ## Release 0.3.0 (2026-11-28)
 

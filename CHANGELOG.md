@@ -7,7 +7,7 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
-### XXXVII — subtraction beaten: 938,444 task-only (0.7313× human) (`748232d`)
+### XXXVII — `arm/sub_p25519` beaten (matched-session, in-sample): 938,444 task-only (`748232d`)
 
 - **Early borrow characterisation** (`carry_s8 ⇔ m < n`, after step 8, substituted) plus a **generic
   direct-residue close** that discovers the base, limb count, `k`, mask, `δ` and residue from the goal
@@ -15,6 +15,11 @@ per-answer totals by a constant).
   **2,435,041 / 938,444 (0.731346× human, 344,730 fewer)**, `STATEMENT_OK`, three identical plain
   runs, measured matched session. `add` and `neg` unchanged. Other sub shapes fall back. Receipt
   `xxxvii-direct-residue`.
+- **This is an in-sample result on one routine.** The recogniser handles the p25519 mask layout only;
+  `p256`, `p256k1`, `p384`, `p521`, `sm2` fall back. The residue close calls the same decision
+  procedures as the human proof, so the margin is the state engine with arithmetic at parity, not
+  arithmetic superiority. Held-out generalisation is `SUB.1d` under a freeze sealed before the
+  recogniser is touched.
 
 ### XXXIV.3 — controlled 2×2: the win is state-engine-dominant (`f861b7d`)
 
