@@ -7,6 +7,22 @@ externally adjudicated criteria — without overstating what has been establishe
 
 ---
 
+## Release 0.3.0 (2026-11-28)
+
+Published on crates.io as `tekmerion 0.3.0`. This release records the first **measured**
+matched-session victories (`research/receipts/xxxiii-win.md`, measured at `a833e2f`):
+
+> Tekmerion automatically generated a kernel-checked proof of the ARM Curve25519 negation
+> correctness theorem requiring fewer primitive HOL Light inferences than the original hand-written
+> s2n-bignum reference proof, under matched-session accounting.
+
+Measured with the shared support library kernel-checked and loaded before the counter
+(`L7 = 1,496,597`) and the task proof counted alone: **neg 688,058 vs 721,473 (0.95369×, 33,415
+fewer)** and **add 1,844,583 vs 1,848,494 (0.99788×, 3,911 fewer)**. Subtraction remains above the
+human proof (2,641,937, 2.05891×). Strict self-contained totals including the library are add
+3,341,180 · sub 4,138,534 · neg 2,184,655. It is **not** a strict win, a wall-clock win, or a world
+first; the claim is matched-session on one family.
+
 ## Release 0.2.0 (2026-11-26)
 
 Published on crates.io as `tekmerion 0.2.0`. What is actually demonstrated, and
@@ -213,7 +229,7 @@ update. Rendering emits the node table, then the head map.
 
 ```
 README.md              this file
-Cargo.toml             crate `tekmerion`, published as 0.2.0
+Cargo.toml             crate `tekmerion`, published as 0.3.0
 src/                   Rust tooling: emitters, guard, freeze, proof objects; `src/native/` is the
                        independent certificate checker
 src/tools/mutate.rs    refusal-site mutation harness (`--bin mutate`)
