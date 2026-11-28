@@ -6432,12 +6432,20 @@ matched engine**, not more state-engine work.
 
 ## XXXV.4 — Two-sided borrow certificate (first arithmetic-superiority lever)
 
-- [ ] **XXXV.4.1.** Generalise the IX.99 carry-bound certificate to `c = [M < N]`:
-  from `M − N + R·b = S`, `0 ≤ S < R`, case-split on `M < N`; each side is the existing carry-bound
-  shape (`b = 0 ⇒ M ≥ N`, `b = 1 ⇒ M < N`). **Target < 129,449 (2×), stretch < 51,779 (5×).**
-  Discover `R`, the limb base and the chain; no fixed names, indices or constants.
-- [ ] **XXXV.4.2.** Then replace the residue decision procedures **one call at a time**, measuring each.
-  The goal is to move the 2×2 arithmetic column below Harrison's on all three tasks.
+- [x] **XXXV.4.1.** Generalise the IX.99 carry-bound certificate to `c = [M < N]`. **Probe done,
+  targets exceeded (`xxxix-borrow-certificate.md`).** The certificate costs **4,050** vs 258,897
+  (generated) / 293,158 (human) — **64× smaller**, 31.96× inside the 2× target. Sub task-only
+  **938,444 → 683,298** (**0.5325× human**, **0.6891× human-on-Tek**). Uses the framework's own
+  `SUB_CHAIN_FLAG` / `SUB_FLAG_ARITH` as kernel lemmas; discovers the chain, weight and bound; no
+  Curve25519 literals. Probe only; not yet shipped.
+- [x] **XXXV.4.2.** `DECARRY`/`BOUNDER` replacement: **done in the probe** (2,798 of the 4,050 is the
+  bignum reconciliation, 1,252 the certificate). The residue close is unchanged (+4,179 vs the human
+  `D` block) and is the next call to replace (`INT_ARITH_TAC` 21,215, `REAL_INTEGER_TAC` 33,135).
+- [ ] **XXXV.4.3. Ship `BRIDGE_BORROW_FLAG_TAC`.** Move the probe tactic into `tools/bridge.ml`
+  (keep the ADC branch), parameterise the `bignum_of_wordlist ↔ m/n` reconciliation (no fixed names or
+  indices), point the emitter at it for the sub shape with the old route as fallback, re-record, and
+  verify sub plus no regression on add/neg. Then apply the same certificate to addition (top carry
+  `p ≤ m+n`) and negation (zero test `n = 0`) — the `P1a` arithmetic-parity target.
 
 ## XXXV.5 — Explicit lever events (replace inferred counts)
 
@@ -6465,6 +6473,7 @@ matched engine**, not more state-engine work.
 
 - [ ] **Whole-system superiority** — all three victories preserved.
 - [ ] **Arithmetic superiority** — all three beat the human proof **on the same backend**.
+  **Sub met in the probe: 683,298 vs 991,532 (0.6891×).** Add/neg pending (`XXXV.4.3`).
 - [ ] **Mathematical generalisation** — residue certificates across additional fields.
 - [ ] **Static frame compilation** — checked fixed-frame invariant with measured net savings.
 - [ ] **Held-out generalisation** — a frozen compiler succeeds without task-specific modification.
