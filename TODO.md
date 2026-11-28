@@ -6285,12 +6285,19 @@ kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
 
 ### Stages and acceptance
 
-- [ ] **SUB.0. Instrument the latest subtraction proof**: exact reconciliation to **2,641,937** task
-  inferences, with every phase and every lever's fired/skipped count. **Do this before choosing a
-  lever** — the neg breakdown is what made neg winnable; sub's gap is 10× the neg `ENSURES_FINAL`
-  bucket and is almost certainly elsewhere.
+- [x] **SUB.0. Instrument the latest subtraction proof**: exact reconciliation to **2,641,937** task
+  inferences, with every phase and every lever's fired/skipped count. **Done, `fd99b3b`** (receipt
+  `xxxv-sub-breakdown.md`). Strict 4,138,534 reconciles exactly. Task-only = arithmetic **2,044,366
+  (77.38 %)** + state 583,423 + preamble 14,148. Six buckets: close 832,726, flatten 460,360,
+  simulation 428,089, branch setup 327,572, antecedent 165,824, finalisation 153,529. **24 leaves
+  (8/8/4/4)**; six heavy closes **799,679**; aggregate cache 50 hits / 8 builds (saved ≈470,950).
+  Simulation is already **316,069 cheaper** than the human's (428,089 vs 744,158). Early-borrow lever
+  bounded **[449,653, 1,524,135]**; the 1,358,763 gap lies inside it.
 - [ ] **SUB.1. Early borrow characterisation**: `carry_s8 ⇔ m < n` proved once and substituted,
-  instead of carrying the comparison into the general reference reduction.
+  instead of carrying the comparison into the general reference reduction. **Next experiment:** split
+  the emitted simulation at step 8, insert the `FLAG_FROM_CARRY_LT` proof (the human's own route),
+  `SUBST_ALL_TAC`, then measure the **existing** bridge unchanged — that isolates how much the early
+  fact alone buys before any new close is designed. Then a general `BorrowCharacterisation` IR node.
 - [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
 - [ ] **SUB.3. Modular mask projection**: eliminate the low/high mask split.
 - [ ] **SUB.4. Compose both aggregates**: one checked linear identity.
