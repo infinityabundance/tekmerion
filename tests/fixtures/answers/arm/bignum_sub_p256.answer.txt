@@ -6357,6 +6357,287 @@ let BRIDGE_NEG_REF_ZERO_TAC expand pth : tactic =
      BRIDGE_FINISH_KEEP_ZERO_TAC expand) (asl,w))
 in
 (* ========================================================================= *)
+(* 10. Direct residue close for a subtract-with-borrow shape (XXXVII).       *)
+(*                                                                           *)
+(* The reference/aggregate/24-leaf path is not needed once the borrow is      *)
+(* known.  For `arm.bignum_sub_p25519' the machine leaves                      *)
+(*                                                                           *)
+(*   &(val sum_s11 + 2 EXP 64 * val sum_s12 + 2 EXP 128 * val sum_s13 +       *)
+(*     2 EXP 192 * val (word_and sum_s14 (word (2 EXP 63 - 1))))              *)
+(*     = (&m - &n) rem &p_25519                                              *)
+(*                                                                           *)
+(* with the early-borrow fact `carry_s8 <=> m < n' already substituted.  The  *)
+(* written value is congruent to `m - n + p * b' modulo `2 EXP 255' (the top  *)
+(* limb keeps 63 bits above the three full limbs), the machine's conditional  *)
+(* correction `C' satisfies `C = 2 EXP 255 - p', and the residue             *)
+(*                                                                           *)
+(*   r = if b then &m - &n + &p else &m - &n                                 *)
+(*                                                                           *)
+(* has `0 <= r < p < 2 EXP 255'.  EQUAL_FROM_CONGRUENT_REAL then turns the   *)
+(* congruence into equality, and INT_REM_UNIQ turns `r' into the `rem'.       *)
+(*                                                                           *)
+(* Every quantity is read from the goal, the modulus definition theorem and  *)
+(* the accumulator equations.  In particular the limb base is the exponent  *)
+(* of the second digit, the congruence modulus is the top weight plus the    *)
+(* mask width, the correction is the word under the substituted borrow       *)
+(* condition, and the modulus value comes from `pth'.  Nothing here names a  *)
+(* curve constant.  Any shape that does not yield those values falls through  *)
+(* to the unchanged reference close.                                         *)
+(* ========================================================================= *)
+
+let bridge_sub_num_add_tm = `(+):num->num->num`
+and bridge_sub_num_mul_tm = `(*):num->num->num`
+and bridge_sub_num_exp_tm = `(EXP):num->num->num`
+and bridge_sub_num_sub_tm = `(-):num->num->num`
+and bridge_sub_num_lt_tm = `(<):num->num->bool`
+and bridge_sub_int_sub_tm = `(-):int->int->int`
+and bridge_sub_int_rem_tm = `(rem):int->int->int`
+in
+(* `2^k' as a Num value, for the small exponents a residue close needs. *)
+let bridge_sub_pow2 k =
+  let rec go n = if n <= 0 then num_1
+    else Num.mult_num (Num.num_of_int 2) (go (n - 1)) in
+  go k
+in
+(* Flatten the right/left-associated digit sum into its terms in order. *)
+let rec bridge_sub_sum_terms tm =
+  if is_binop bridge_sub_num_add_tm tm then
+    let (a,b) = dest_binop bridge_sub_num_add_tm tm in
+    bridge_sub_sum_terms a @ bridge_sub_sum_terms b
+  else [tm]
+in
+let bridge_sub_word_numeral tm =
+  match tm with
+  | Comb(Const("word",_), n) when is_numeral n -> Some(dest_numeral n)
+  | _ -> None
+in
+(* One digit: `2 EXP e * val x', where the top digit may be `word_and' masked.
+   Returns the weight exponent, the word and the (mask value, mask term). *)
+let bridge_sub_digit_part tm =
+  let (e, v) =
+    if is_binop bridge_sub_num_mul_tm tm then
+      let (w, v) = dest_binop bridge_sub_num_mul_tm tm in
+      let (b, e) = dest_binop bridge_sub_num_exp_tm w in
+      if not (aconv b (mk_small_numeral 2)) then
+        failwith "BRIDGE_SUB_RESIDUE: digit weight is not a power of two";
+      (dest_numeral e, v)
+    else (num_0, tm) in
+  match v with
+  | Comb(Const("val",_), x) ->
+      let mask =
+        match x with
+        | Comb(Comb(Const("word_and",_), _), Comb(Const("word",_), n))
+          when is_numeral n ->
+            Some(dest_numeral n, n)
+        | _ -> None in
+      (e, x, mask)
+  | _ -> failwith "BRIDGE_SUB_RESIDUE: digit is not a `val'"
+in
+(* The early-borrow fact leaves `bitval c' with `c' not a boolean variable. *)
+let bridge_sub_borrow_condition (asl) =
+  let rec scan tm =
+    match tm with
+    | Comb(Const("bitval",_), c) when not (is_var c) -> Some c
+    | Comb(a,b) ->
+        (match scan a with Some c -> Some c | None -> scan b)
+    | Abs(_,b) -> scan b
+    | _ -> None in
+  let rec go l =
+    match l with
+    | [] -> None
+    | (_,th)::r ->
+        (match scan (concl th) with Some c -> Some c | None -> go r) in
+  go asl
+in
+(* The conditional word the machine applies: `if cond then word C else word 0'
+   in either orientation.  Its value is compared with `2^k - p' by the caller;
+   the kernel proof below derives the congruence itself. *)
+let bridge_sub_correction (asl) cond =
+  let rec scan tm =
+    let direct =
+      if is_cond tm then
+        let (c,(a,b)) = dest_cond tm in
+        if aconv c cond then
+          match bridge_sub_word_numeral a, bridge_sub_word_numeral b with
+          | Some ca, Some cb ->
+              if Num.eq_num cb num_0 then Some ca
+              else if Num.eq_num ca num_0 then Some cb
+              else None
+          | _ -> None
+        else None
+      else None in
+    match direct with
+    | Some c -> Some c
+    | None ->
+        (match tm with
+         | Comb(a,b) -> (match scan a with Some c -> Some c | None -> scan b)
+         | Abs(_,b) -> scan b
+         | _ -> None) in
+  let rec go l =
+    match l with
+    | [] -> None
+    | (_,th)::r ->
+        (match scan (concl th) with Some c -> Some c | None -> go r) in
+  go asl
+in
+(* A boolean abbreviation name that occurs nowhere in the goal or context. *)
+let bridge_sub_fresh_bool (asl) w =
+  let rec pick i =
+    let name = if i = 0 then "bb" else "bb_" ^ string_of_int i in
+    let v = mk_var(name,`:bool`) in
+    if vfree_in v w || List.exists (fun (_,th) -> vfree_in v (concl th)) asl
+    then pick (i + 1) else v in
+  pick 0
+in
+(* Build the close for the recognised goal, or return None.  Recognition is
+   purely structural and reads no curve name; the arithmetic is Harrison's
+   direct-residue argument with the discovered constants. *)
+let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
+  try
+    let (lhs, rhs) = dest_eq w in
+    let (diff, pt) = dest_binop bridge_sub_int_rem_tm rhs in
+    let (mt, nt) = dest_binop bridge_sub_int_sub_tm diff in
+    let m = rand mt and n = rand nt and p0 = rand pt in
+    let (ihd, numsum) = dest_comb lhs in
+    if not (aconv ihd bridge_int_of_num_tm) then
+      failwith "BRIDGE_SUB_RESIDUE: written value is not an integer";
+    let parsed = List.map bridge_sub_digit_part (bridge_sub_sum_terms numsum) in
+    let limbs = List.length parsed in
+    if limbs < 2 then
+      failwith "BRIDGE_SUB_RESIDUE: written value is not multi-limb";
+    (* limb base: the exponent step between digit 0 and digit 1 *)
+    let base = match List.nth parsed 1 with (e,_,_) -> e in
+    let weights_ok =
+      List.for_all
+        (fun (i,(e,_,_)) ->
+           Num.eq_num e (Num.mult_num base (Num.num_of_int i)))
+        (List.mapi (fun i p -> (i,p)) parsed) in
+    if not weights_ok then
+      failwith "BRIDGE_SUB_RESIDUE: digit weights are not limb-base powers";
+    (* only the top digit may be masked, and the mask must be a top truncation *)
+    let lower_masked =
+      List.exists
+        (fun (i,(_,_,m)) -> i < limbs - 1 &&
+           (match m with Some _ -> true | None -> false))
+        (List.mapi (fun i p -> (i,p)) parsed) in
+    if lower_masked then
+      failwith "BRIDGE_SUB_RESIDUE: a non-top digit is masked";
+    let (top_e, top_x, top_mask) = List.nth parsed (limbs - 1) in
+    let (mask_num, mask_term) =
+      match top_mask with
+      | Some p -> p
+      | None -> failwith "BRIDGE_SUB_RESIDUE: top digit is not masked" in
+    let wbits = bridge_word_width (type_of top_x) - 1 in
+    if not (Num.eq_num mask_num (Num.sub_num (bridge_sub_pow2 wbits) num_1)) then
+      failwith "BRIDGE_SUB_RESIDUE: mask is not a top-bit truncation";
+    (* congruence modulus: top weight plus the bit kept in the top limb *)
+    let k_num = Num.add_num top_e (Num.num_of_int wbits) in
+    let k = Num.int_of_num k_num in
+    (* the modulus value comes from its definition theorem *)
+    let (pl, pr) = dest_eq (concl pth) in
+    if not (aconv pl p0) then
+      failwith "BRIDGE_SUB_RESIDUE: modulus theorem is not the goal modulus";
+    let p_num = dest_numeral pr in
+    let h_num = bridge_sub_pow2 k in
+    if not (Num.lt_num num_0 p_num) || not (Num.lt_num p_num h_num) then
+      failwith "BRIDGE_SUB_RESIDUE: modulus is not in (0, 2^k)";
+    let delta = Num.sub_num h_num p_num in
+    (* the borrow condition and the conditional correction *)
+    let cond =
+      match bridge_sub_borrow_condition asl with
+      | Some c -> c
+      | None -> failwith "BRIDGE_SUB_RESIDUE: no substituted borrow fact" in
+    let expect = mk_binop bridge_sub_num_lt_tm m n in
+    if not (aconv cond expect) then
+      failwith "BRIDGE_SUB_RESIDUE: borrow condition is not `m < n'";
+    let corr =
+      match bridge_sub_correction asl cond with
+      | Some c -> c
+      | None -> failwith "BRIDGE_SUB_RESIDUE: no conditional correction word" in
+    if not (Num.eq_num corr delta) then
+      failwith "BRIDGE_SUB_RESIDUE: correction is not 2^k - p";
+    (* the range hypotheses the final arithmetic consumes *)
+    let (hm,_,_) = BRIDGE_BOUND_HYP "BRIDGE_SUB_RESIDUE" p0 m asl in
+    let (hn,_,_) = BRIDGE_BOUND_HYP "BRIDGE_SUB_RESIDUE" p0 n asl in
+    let (mname,_) = dest_var m and (nname,_) = dest_var n in
+    (* the residue `r = if b then &m - &n + &p else &m - &n' *)
+    let im = mk_comb(bridge_int_of_num_tm, m)
+    and inn = mk_comb(bridge_int_of_num_tm, n) in
+    let d = mk_binop bridge_sub_int_sub_tm im inn in
+    let mid = mk_cond(cond, mk_binop bridge_int_add_tm d pt, d) in
+    let dterm =
+      mk_cond(cond, bridge_int_lit (Num.minus_num num_1), bridge_int_lit num_0) in
+    let kterm = mk_numeral k_num in
+    (* `word (2 EXP w - 1)' spelling of the top mask, proved from the goal's
+       own numeral so the rewrite cannot depend on its tag *)
+    let mask_redex =
+      mk_binop bridge_sub_num_sub_tm
+        (mk_binop bridge_sub_num_exp_tm (mk_small_numeral 2)
+           (mk_small_numeral wbits))
+        (mk_small_numeral 1) in
+    let maskth =
+      try EQT_ELIM (NUM_REDUCE_CONV (mk_eq(mask_redex, mask_term)))
+      with _ -> failwith "mask-equality" in
+    let bb = bridge_sub_fresh_bool asl w in
+    let bbref = try mk_eq(bb, cond) with _ -> failwith "bb-equality" in
+    let note () =
+      bridge_slice_note
+        "TEKMERION_RESIDUE_CLOSE fired=1 limbs=%d k=%d mask_bits=%d delta=%s"
+        limbs k wbits (Num.string_of_num delta) in
+    Some(fun g ->
+      let res =
+        (TRANS_TAC EQ_TRANS mid THEN
+         CONJ_TAC THENL
+          [ ONCE_REWRITE_TAC[int_eq] THEN ONCE_REWRITE_TAC[COND_RAND] THEN
+            REWRITE_TAC[int_of_num_th; int_sub_th; int_add_th];
+            CONV_TAC SYM_CONV THEN MATCH_MP_TAC INT_REM_UNIQ THEN
+            EXISTS_TAC dterm THEN
+            MAP_EVERY UNDISCH_TAC [concl hm; concl hn] THEN
+            REWRITE_TAC[GSYM INT_OF_NUM_CLAUSES; pth] THEN INT_ARITH_TAC ] THEN
+         MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+         MAP_EVERY EXISTS_TAC [kterm; `&0:real`] THEN
+         CONJ_TAC THENL [ BOUNDER_TAC[]; ALL_TAC ] THEN
+         CONJ_TAC THENL
+          [ MAP_EVERY UNDISCH_TAC [concl hm; concl hn] THEN
+            REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; pth] THEN
+            CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC;
+            REWRITE_TAC[INTEGER_CLOSED] ] THEN
+         ABBREV_TAC bbref THEN
+         MAP_EVERY EXPAND_TAC [mname; nname] THEN
+         REWRITE_TAC[GSYM maskth; pth] THEN
+         REWRITE_TAC[VAL_WORD_AND_MASK_WORD] THEN
+         CONV_TAC NUM_REDUCE_CONV THEN
+         REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_MOD] THEN
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+         COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN
+         CONV_TAC(DEPTH_CONV WORD_NUM_RED_CONV) THEN
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+         REAL_INTEGER_TAC) g in
+      note ();
+      res)
+  with Failure msg ->
+    bridge_slice_note "TEKMERION_RESIDUE_CLOSE fallback=1 reason=%s" msg;
+    None
+in
+(* The entry point.  The residue close fires only on the shape it can justify;
+   every other goal takes the unchanged reference close.  `expanded' is the
+   caller's bignum expansion, used only by the fallback (the residue goal has
+   already been expanded by the emitted finalisation step). *)
+let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
+  fun (asl,w) ->
+    let fallback () =
+      bridge_sub_ref_core "BRIDGE_SUB_RESIDUE_ALG_TAC"
+        BRIDGE_FINISH_KEEP_ALG_TAC expand pth (asl,w) in
+    match bridge_sub_residue_plan asl w pth with
+    | Some tac ->
+        (fun g ->
+           let note_fail () =
+             bridge_slice_note
+               "TEKMERION_RESIDUE_CLOSE fallback=1 reason=proof-failed" in
+           try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
+    | None -> fallback ()
+in
+(* ========================================================================= *)
 (* TEKMERION-OWNED ARM simulation tactic (XXX.G3).                           *)
 (*                                                                           *)
 (* NOT part of the shared s2n-bignum framework.  Inlined only into generated *)

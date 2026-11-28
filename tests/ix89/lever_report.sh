@@ -48,6 +48,12 @@
 #                     with no marker it is reported `not-instrumented`, a
 #                     declared skip, not a failure.
 #
+#   residue close     `TEKMERION_RESIDUE_CLOSE fired=1 ...` (XXXVII) is the
+#                     direct-residue close, which removes the region the
+#                     aggregate/certificate/hoist levers instrument.  When it
+#                     fired, those three levers report `replaced-by-residue`
+#                     instead of `absent` (and `absent` does not fail).
+#
 # absent levers: `liveness`, `frame`, `aggregate cache` and `carry certificate`
 # are required and fail when entirely absent; `supersede`, `hoist` and
 # `selector fold` do not.
@@ -97,6 +103,13 @@ emit () {
 }
 
 PHASE_TAG=$(san "$(basename "$F")")
+
+# XXXVII: the direct-residue close replaces the whole reference/aggregate/
+# certificate/hoist region.  When it fired it prints `TEKMERION_RESIDUE_CLOSE
+# fired=1 ...`; the three levers that lived in that region then declare
+# `replaced-by-residue` instead of `absent`.  Without the marker (the old route)
+# every line below is byte-identical to the pre-XXXVII report.
+residue=$(c '^TEKMERION_RESIDUE_CLOSE fired=1')
 
 # --- liveness --------------------------------------------------------------
 nlive=$(c '^TEKMERION_LIVENESS instructions=')
@@ -177,6 +190,8 @@ if [ "$ctotal" -gt 0 ]; then
   emit "aggregate cache" "$hit" "$((stale + miss))" ${reasons[@]+"${reasons[@]}"}
 elif [ "$builds" -gt 0 ]; then
   emit "aggregate cache" "$builds" 0 none
+elif [ "$residue" -gt 0 ]; then
+  emit "aggregate cache" 0 0 replaced-by-residue
 else
   emit "aggregate cache" 0 0 absent
   fail "aggregate cache:absent"
@@ -205,8 +220,12 @@ if [ "$undet" -gt 0 ]; then
 fi
 cskip=$((band + agg + ante + anteh + undet))
 if [ "$((cert + cskip))" -eq 0 ]; then
-  emit "carry certificate" 0 0 absent
-  fail "carry certificate:absent"
+  if [ "$residue" -gt 0 ]; then
+    emit "carry certificate" 0 0 replaced-by-residue
+  else
+    emit "carry certificate" 0 0 absent
+    fail "carry certificate:absent"
+  fi
 else
   emit "carry certificate" "$cert" "$cskip" ${reasons[@]+"${reasons[@]}"}
 fi
@@ -217,7 +236,11 @@ hskip=$(c '^HOIST skip')
 hnone=$(c '^HOIST none')
 hfail=$(c '^HOIST failed:')
 if [ "$((hfire + hskip + hnone + hfail))" -eq 0 ]; then
-  emit hoist 0 0 absent
+  if [ "$residue" -gt 0 ]; then
+    emit hoist 0 0 replaced-by-residue
+  else
+    emit hoist 0 0 absent
+  fi
 else
   reasons=()
   if [ "$hskip" -gt 0 ]; then

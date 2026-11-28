@@ -21,18 +21,22 @@ close $fh;
 #    or a plain step.  XXX.G3: the emitted tactic may be the Tekmerion-owned
 #    `TEKMERION_ARM_ACCSTEPS_TAC`; the name is captured so the split calls the
 #    same tactic it replaced (the marker geometry is unchanged).
+# XXXVII: the early-borrow route splits the simulation into two calls, so the
+# splitter matches an arbitrary range and rewrites every call it finds.  The
+# per-instruction marker names stay `B:stepNN:class`; the parent `play` mark of
+# each call is preserved.
 my $sim_done = 0;
-$s =~ s{csat_mark "(\d\d) play" THEN (TEKMERION_ARM_ACCSTEPS_TAC|ARM_ACCSTEPS_TAC) (\S+) \[([0-9;]+)\] \(1--(\d+)\) THEN}{
-    my ($mk, $tac, $exec, $anums, $m) = ($1, $2, $3, $4, $5);
+$s =~ s{csat_mark "([^"]*?) play" THEN (TEKMERION_ARM_ACCSTEPS_TAC|ARM_ACCSTEPS_TAC) (\S+) \[([0-9;]+)\] \((\d+)--(\d+)\) THEN}{
+    my ($mk, $tac, $exec, $anums, $from, $to) = ($1, $2, $3, $4, $5, $6);
     my %acc = map { $_ => 1 } split /;/, $anums;
     my $o = "csat_mark \"$mk play\" THEN\n";
-    for my $n (1 .. $m) {
+    for my $n ($from .. $to) {
         my $cls = $acc{$n} ? "acc" : "plain";
         $o .= sprintf("csat_mark \"B:step%02d:%s\" THEN %s %s [%s] (%d--%d) THEN\n",
                       $n, $cls, $tac, $exec, $anums, $n, $n);
     }
     $o;
-}se;
+}gse;
 $sim_done = ($s =~ /B:step01:/) ? 1 : 0;
 die "simulation line not found\n" unless $sim_done;
 

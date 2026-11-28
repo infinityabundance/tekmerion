@@ -111,7 +111,13 @@ use tekmerion::tools::{curve_check, dropin};
 /// liveness filter on non-straight-line code, and the aggregate cache is reused
 /// only when every carried hypothesis is present in the current proof context.
 /// Additive: one new top-level `let` phrase, no new `prove`.)
-const BRIDGE_DIGEST: &str = "839c3472dcfcfa3e83ef1a23e10681672c37b42b1b550c99d5d8dae3e0a4f758";
+/// `b6f96d17…` (after XXXVII's direct-residue close: ten top-level phrases
+/// appended at the end of `tools/bridge.ml` -- the digit-sum parser, the
+/// borrow/correction readers, the residue planner and
+/// `BRIDGE_SUB_RESIDUE_ALG_TAC`.  Additive: no existing tactic changed, no new
+/// `prove` (the mask equality is an `EQT_ELIM` of `NUM_REDUCE_CONV`), so the
+/// curve_check statement count and hits are unchanged.)
+const BRIDGE_DIGEST: &str = "b6f96d170542f43b3271e74cd1f9503be751c7dceb7652075c9d02fc8f49b90c";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -318,10 +324,12 @@ fn instrument_reproduces_the_recorded_output() {
     // 299 -> 308 and the output digest moved.
     // XXXIII.2.1 adds one top-level `let` phrase (`bridge_aggregate_context`),
     // so 309 -> 310 and the output digest moved.
-    assert_eq!(phrases, 310);
+    // XXXVII appends ten top-level phrases (the direct-residue close), so
+    // 310 -> 320 and the output digest moved again.
+    assert_eq!(phrases, 320);
     assert_eq!(
         sha256(out.as_bytes()),
-        "a360820a2fa9636c199984acde03ca12994c25d523783b08e0a59a9685896270"
+        "91936f1adb50a1bd9d895d914b91b3adfc549b0b7fc7e545396be79916144b5c"
     );
 }
 
@@ -378,7 +386,9 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // XXVIII.D's zero-selector canonicalisation adds nine: 343 -> 352.
     // XXXIII.2.1 adds one top-level `let` phrase (`bridge_aggregate_context`):
     // 353 -> 354.
-    assert_eq!(parts.len(), 354);
+    // XXXVII appends ten top-level phrases to bridge.ml (the residue close),
+    // so the inlined part count is 354 -> 364 and each digest moved.
+    assert_eq!(parts.len(), 364);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -513,19 +523,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "2232c0640354e20e76cc23f6988bfb2231e70673f077e323b65d4a47261e73d7",
+            "6427c95c86f806ae1abb115b44609bf94d25a289813a1c3b9f2bd2885d176e90",
         ),
         (
             "sub",
-            "44e0f6a56d1791a7533c934ffecddcc79ed5ebb91e4c3fd9bb36189fc6f97441",
+            "e4ff0fc060c5a814710223a786c600a460820a34a1ec3b928c6c4e1f7579d0e9",
         ),
         (
             "neg",
-            "359dcb668fcb1d0c4ffd82339dd6c9c6b128b3d0a423df2c29adf9e7d9775dfe",
+            "df584d77eea9f64f604b8731a9e042d3f8aa6192cca4fbdbcda289b18d0762a8",
         ),
         (
             "add-p384",
-            "26e02e3dedb640647bf70cdd000fdcc65ad0f5a1cc5e7117ab195bb0f83b8c1d",
+            "952832837401e13df8bacd94c2baf42215976642b5d69b3c70bdda32b302cca6",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

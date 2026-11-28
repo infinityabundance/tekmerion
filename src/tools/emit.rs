@@ -802,28 +802,31 @@ pub fn post_text_for(
     state: &str,
     modulus: &str,
 ) -> String {
+    post_text_entry(ref_entry(task, enabled, op), op, state, modulus)
+}
+
+/// `post_text` with an explicit bridge entry point.  The residue route names
+/// its own tactic; every other caller goes through [`post_text_for`].
+fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String {
     match op {
         "add" => format!(
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
              RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
              CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
              ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
-             {} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}",
-            ref_entry(task, enabled, "add")
+             {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
         ),
         "sub" => format!(
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
              CONV_TAC(LAND_CONV(RAND_CONV BIGNUM_EXPAND_CONV)) THEN\n\
              ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
-             {} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}",
-            ref_entry(task, enabled, "sub")
+             {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
         ),
         "neg" => format!(
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
              CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
              ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
-             {} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}",
-            ref_entry(task, enabled, "neg")
+             {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
         ),
         other => format!("{other}: unknown operation"),
     }
@@ -883,12 +886,25 @@ fn arm_simulation(
     accumulate: &[usize],
     last: usize,
 ) -> String {
+    arm_simulation_range(backend, exec_name, accumulate, 1, last)
+}
+
+/// One simulation call over an explicit instruction range.  The early-borrow
+/// route splits the run at the step whose carry is the borrow, so it needs the
+/// same call shape twice, with the first segment starting at 1.
+fn arm_simulation_range(
+    backend: SimBackend,
+    exec_name: &str,
+    accumulate: &[usize],
+    from: usize,
+    to: usize,
+) -> String {
     if accumulate.is_empty() {
-        format!("ARM_STEPS_TAC {exec_name} (1--{last})")
+        format!("ARM_STEPS_TAC {exec_name} ({from}--{to})")
     } else {
         let nums: Vec<String> = accumulate.iter().map(|n| n.to_string()).collect();
         format!(
-            "{} {exec_name} [{}] (1--{last})",
+            "{} {exec_name} [{}] ({from}--{to})",
             backend.accsteps(),
             nums.join(";")
         )
@@ -2307,6 +2323,115 @@ fn algebraic_close_requested(task: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// The machine shape the direct-residue close can prove: a limb-by-limb
+/// subtraction whose borrow is the last carry before the conditional that
+/// consumes it, followed by the conditional correction.  The split is derived
+/// from the instruction semantics, not named per task.
+#[derive(Debug, Clone)]
+struct SubResidueShape {
+    split: usize,
+    first: Vec<usize>,
+    second: Vec<usize>,
+    minuend: String,
+    subtrahend: String,
+    width: usize,
+}
+
+/// AArch64 conditional selects and conditional branches consume flags.
+fn is_conditional_flag_reader(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg"
+    ) || mnemonic.starts_with("b.")
+}
+
+/// Recognise the early-borrow split point and the two simulation segments.
+/// Returns `None` unless the first segment is exactly the limb subtraction and
+/// the conditional actually consumes a carry produced by an accumulated step.
+fn sub_residue_shape(
+    steps: &[derive::Step],
+    accumulate: &[usize],
+    spec: &Spec,
+) -> Option<SubResidueShape> {
+    let (minuend, subtrahend) = match &spec.conclusion {
+        Conclusion::IntRem {
+            minuend,
+            subtrahend,
+            ..
+        } => (minuend.clone(), subtrahend.clone()),
+        _ => return None,
+    };
+    let semantics = derive::default_semantics();
+    let form_of = |i: usize| -> Option<derive::Form> {
+        semantics
+            .get(steps[i].mnemonic.as_str())
+            .and_then(|s| s.form)
+    };
+    let writes_carry = |i: usize| -> bool {
+        semantics
+            .get(steps[i].mnemonic.as_str())
+            .map(|s| s.writes_carry)
+            .unwrap_or(false)
+    };
+    // The first conditional consumes the borrow; the borrow is the last carry
+    // written before it.
+    let reader = steps
+        .iter()
+        .position(|s| is_conditional_flag_reader(&s.mnemonic))?
+        + 1;
+    if reader <= 1 {
+        return None;
+    }
+    let mut split = 0usize;
+    for i in 0..(reader - 1) {
+        if writes_carry(i) {
+            split = i + 1;
+        }
+    }
+    if split == 0 || !accumulate.contains(&split) {
+        return None;
+    }
+    let first: Vec<usize> = accumulate.iter().copied().filter(|&n| n <= split).collect();
+    let second: Vec<usize> = accumulate.iter().copied().filter(|&n| n > split).collect();
+    if first.is_empty() || second.is_empty() {
+        return None;
+    }
+    // The first segment must be the bare limb subtraction (no masked digits,
+    // no other accumulating form), which is what the borrow fact telescopes.
+    if !first
+        .iter()
+        .all(|&n| matches!(form_of(n - 1), Some(derive::Form::Sub)))
+    {
+        return None;
+    }
+    let width = first.len() * spec.limb_bits;
+    if width == 0 {
+        return None;
+    }
+    Some(SubResidueShape {
+        split,
+        first,
+        second,
+        minuend,
+        subtrahend,
+        width,
+    })
+}
+
+/// The early-borrow characterisation, as a single tactic line.
+fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> String {
+    format!(
+        "SUBGOAL_THEN `{flag} <=> {m} < {n}` SUBST_ALL_TAC THENL \
+         [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `{width}` THEN \
+          MAP_EVERY EXPAND_TAC [\"{m}\"; \"{n}\"] THEN \
+          REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN \
+          REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN \
+          ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN \
+          DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[]; \
+          ALL_TAC]"
+    )
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -2328,21 +2453,47 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         .ok_or_else(|| EmitError::Other(format!("no instructions in {}", obj.display())))?;
     let modulus = spec.conclusion.modulus().to_string();
     let backend = simulation_backend()?;
-    let tactic = [
-        format!("{} THEN", preamble(&spec)),
-        format!(
-            "{} THEN",
-            arm_simulation(backend, &exec_name, &accumulate, last)
-        ),
-        post_text_for(
-            Some(task),
-            algebraic_close_requested(task),
-            op,
-            &format!("s{last}"),
-            &modulus,
-        ),
-    ]
-    .join("\n");
+    let gated = algebraic_close_requested(task);
+    // The direct-residue route is opt-in with the algebraic close and is only
+    // taken when the instruction stream has the shape it proves.  Its fallback
+    // inside `BRIDGE_SUB_RESIDUE_ALG_TAC` is the unchanged reference close.
+    let residue = if op == "sub" && gated && ALGEBRAIC_CLOSE_TASKS.contains(&task) {
+        sub_residue_shape(&steps, &accumulate, &spec)
+    } else {
+        None
+    };
+    let tactic = match residue {
+        Some(shape) => {
+            let first = arm_simulation_range(backend, &exec_name, &shape.first, 1, shape.split);
+            let second =
+                arm_simulation_range(backend, &exec_name, &shape.second, shape.split + 1, last);
+            let flag = format!("carry_s{}", shape.split);
+            let characterisation =
+                sub_borrow_characterisation(&flag, &shape.minuend, &shape.subtrahend, shape.width);
+            [
+                format!("{} THEN", preamble(&spec)),
+                format!("{first} THEN"),
+                format!("{characterisation} THEN"),
+                format!("{second} THEN"),
+                post_text_entry(
+                    "BRIDGE_SUB_RESIDUE_ALG_TAC",
+                    op,
+                    &format!("s{last}"),
+                    &modulus,
+                ),
+            ]
+            .join("\n")
+        }
+        None => [
+            format!("{} THEN", preamble(&spec)),
+            format!(
+                "{} THEN",
+                arm_simulation(backend, &exec_name, &accumulate, last)
+            ),
+            post_text_for(Some(task), gated, op, &format!("s{last}"), &modulus),
+        ]
+        .join("\n"),
+    };
     Ok(ArmInfo {
         task: task.to_string(),
         op: op.to_string(),
