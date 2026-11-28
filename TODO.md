@@ -6455,11 +6455,13 @@ matched engine**, not more state-engine work.
 
 ## XXXV.5 — Explicit lever events (replace inferred counts)
 
-- [ ] **XXXV.5.1.** `lever_report.sh` currently infers supersede activity from liveness-drop counters and
-  frame activity from step markers. Emit explicit events instead:
-  `LEVER supersede fired=<n>`, `LEVER liveness fired=<n>`, `LEVER frame fired=<n>`,
-  `LEVER borrow fired=<n>`, `LEVER modular-projection fired=<n>`, each with the proof obligation,
-  result and inference delta where applicable. A lever with no event is a declared skip with a reason.
+- [x] **XXXV.5.1. Explicit lever events.** **Done, `426f5a3`.** The tactics emit `LEVER liveness`,
+  `supersede` (step/delta + cumulative), `frame` (step/components), `borrow` (chain/limbs/result),
+  `modular-projection`, and `aggregate-cache`/`carry-certificate`/`hoist`/`selector-fold` with results or
+  declared reasons (`replaced-by-residue`, `cache-miss`, `multi-carrier`, `no-zero-selector`,
+  `not-used`). `lever_report.sh` reads only these events. Sub phase: `LEVER_REPORT_OK` with
+  `borrow fired=1` and `modular-projection fired=1`; add/neg `LEVER_REPORT_OK`. Counts unchanged
+  (sub 2,180,194; add 3,341,180; neg 2,184,655).
 
 ## XXXV.6 — Failure taxonomy for the fallback crashes
 

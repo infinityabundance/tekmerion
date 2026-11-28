@@ -3038,10 +3038,15 @@ in
 (* assumption actually nominates a shape (measured: an unconditional call cost  *)
 (* add +24 inferences for no change).                                          *)
 let BRIDGE_CANON_ZERO_SELECT_TAC : tactic = fun (asl,w) ->
-  ((if List.exists (fun (_,th) -> bridge_nominates_zero_selector (concl th)) asl
-    then RULE_ASSUM_TAC bridge_canon_zero_rule
+  let in_asl = List.exists (fun (_,th) -> bridge_nominates_zero_selector (concl th)) asl
+  and in_goal = bridge_nominates_zero_selector w in
+  (if in_asl || in_goal then
+     bridge_slice_note "LEVER selector-fold result=checked"
+   else
+     bridge_slice_note "LEVER selector-fold result=not-used reason=no-zero-selector");
+  ((if in_asl then RULE_ASSUM_TAC bridge_canon_zero_rule
     else ALL_TAC) THEN
-   (if bridge_nominates_zero_selector w then
+   (if in_goal then
       CONV_TAC (DEPTH_CONV BRIDGE_ZERO_SELECT_CONV)
     else ALL_TAC)) (asl,w)
 in
@@ -3242,7 +3247,10 @@ let bridge_aggregates eqs =
   let arr = Array.of_list limbs in
   let forms = Array.map snd arr in
   let n = Array.length arr in
-  if n < 2 then [] else
+  if n < 2 then begin
+    bridge_slice_note "LEVER aggregate-cache result=none reason=fewer-than-two-limbs";
+    []
+  end else
   let context = !bridge_aggregate_context in
   let in_context t = List.exists (aconv t) context in
   let reusable th =
@@ -3257,6 +3265,7 @@ let bridge_aggregates eqs =
   let (edges, clean) = bridge_chain_edges forms in
   if not clean then begin
     bridge_slice_note "AGGREGATE none: carry links are not disjoint paths";
+    bridge_slice_note "LEVER aggregate-cache result=none reason=not-disjoint-paths";
     []
   end else
   let parent = Array.init n (fun i -> i) in
@@ -3277,10 +3286,16 @@ let bridge_aggregates eqs =
   List.filter_map (fun comp ->
       let cedges = List.filter (fun (i,j) -> List.mem i comp && List.mem j comp) edges in
       match bridge_chain_path comp cedges with
-      | None -> None
+      | None ->
+          bridge_slice_note
+            "LEVER aggregate-cache result=none reason=no-chain-path";
+          None
       | Some path ->
           (match bridge_chain_weights forms path with
-           | None -> None
+           | None ->
+               bridge_slice_note
+                 "LEVER aggregate-cache result=none reason=no-chain-weights";
+               None
            | Some wpath ->
                let key = chain_key wpath in
                let build () =
@@ -3303,14 +3318,23 @@ let bridge_aggregates eqs =
                 | Some th when reusable th ->
                     bridge_slice_note "AGGREGATE cache-hit limbs=%d"
                       (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=hit limbs=%d"
+                      (List.length wpath);
                     Some th
                 | Some _ ->
                     bridge_slice_note
                       "AGGREGATE cache-stale limbs=%d (rebuilding)"
                       (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=stale limbs=%d"
+                      (List.length wpath);
                     build ()
                 | None ->
                     bridge_slice_note "AGGREGATE cache-miss limbs=%d"
+                      (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=miss limbs=%d"
                       (List.length wpath);
                     build ()))) comps
 in
@@ -4274,18 +4298,21 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
       | Some th ->
           bridge_slice_note "ORACLE fact %s reused why=antecedent"
             (string_of_term v);
+          bridge_slice_note "LEVER carry-certificate result=antecedent";
           Some th
       | None ->
       (match bridge_carry_certificate aggregates all_hyps v with
        | Some th ->
            bridge_slice_note "ORACLE fact %s = 0 why=carry-cert"
              (string_of_term v);
+           bridge_slice_note "LEVER carry-certificate result=checked";
            Some th
        | None ->
       match prove_zero_lt v with
       | Some th ->
           bridge_slice_note "ORACLE fact %s = 0 why=aggregate-band"
             (string_of_term v);
+          bridge_slice_note "LEVER carry-certificate result=aggregate-band";
           Some th
       | None ->
           (* `band_only': the pre-split hoist uses this.  A carrier the
@@ -4293,21 +4320,29 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
              proof; the `v = 0' / `v = 1' searches are kept for the oracle
              fallback, where they are measured to be the cheap route in the
              branches that need them. *)
-          if band_only then None else
+          if band_only then begin
+            bridge_slice_note
+              "LEVER carry-certificate result=undetermined reason=band-only";
+            None
+          end else
           (match prove_fact v num_0 with
            | Some th ->
                bridge_slice_note "ORACLE fact %s = 0 why=aggregate"
                  (string_of_term v);
+               bridge_slice_note "LEVER carry-certificate result=aggregate";
                Some th
            | None ->
                (match prove_fact v num_1 with
                 | Some th ->
                     bridge_slice_note "ORACLE fact %s = 1 why=aggregate"
                       (string_of_term v);
+                    bridge_slice_note "LEVER carry-certificate result=aggregate";
                     Some th
                 | None ->
                     bridge_slice_note "ORACLE undetermined %s why=aggregate"
                       (string_of_term v);
+                    bridge_slice_note
+                      "LEVER carry-certificate result=undetermined reason=relaxation";
                     None)))) carriers
 in
 (* ------------------------------------------------------------------------- *)
@@ -4374,6 +4409,7 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
       if List.length carriers <> 1 then begin
         bridge_slice_note "HOIST skip eqs=%d aggregates=%d carriers=%d"
           (List.length eqs) (List.length aggs) (List.length carriers);
+        bridge_slice_note "LEVER hoist result=skipped reason=multi-carrier";
         ALL_TAC (asl,w)
       end else
       let hyps =
@@ -4397,15 +4433,19 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
         bridge_slice_note "HOIST none eqs=%d aggregates=%d hyps=%d bounds=%d"
           (List.length eqs) (List.length aggs) (List.length hyps)
           (List.length bounds);
+        bridge_slice_note "LEVER hoist result=skipped reason=no-facts";
         ALL_TAC (asl,w)
       end else begin
         bridge_slice_note "HOIST aggregates=%d hyps=%d bounds=%d facts=%d"
           (List.length aggs) (List.length hyps) (List.length bounds)
           (List.length facts);
+        bridge_slice_note "LEVER hoist result=checked facts=%d"
+          (List.length facts);
         EVERY (map ASSUME_TAC facts) (asl,w)
       end
     with e ->
       bridge_slice_note "HOIST failed: %s" (Printexc.to_string e);
+      bridge_slice_note "LEVER hoist result=skipped reason=failed";
       ALL_TAC (asl,w)
 in
 (* A hypothesis that is only a one-sided bound on one atom (`&0 <= x',   *)
@@ -6373,7 +6413,8 @@ let bridge_borrow_connect asl bt ws =
   | Some p -> p
   | None -> failwith "BRIDGE_BORROW_FLAG_TAC: no digit-sum equation"
 in
-let BRIDGE_BORROW_FLAG_TAC : tactic = fun (asl,w) ->
+let BRIDGE_BORROW_FLAG_TAC : tactic =
+  let core (asl,w) =
   let (gcf, glt) = dest_eq w in
   let (gm, gn) = dest_binop `(<):num->num->bool` glt in
   (* 1. collect the subtract-with-borrow limbs, in context order *)
@@ -6462,7 +6503,14 @@ let BRIDGE_BORROW_FLAG_TAC : tactic = fun (asl,w) ->
   if not (aconv (concl th) w) then
     failwith "BRIDGE_BORROW_FLAG_TAC: certificate does not match the goal";
   bridge_slice_note "BORROW certificate fired=1 limbs=%d" k;
-  ACCEPT_TAC th (asl,w)
+  bridge_slice_note "LEVER borrow chain=%d limbs=%d result=checked" k k;
+  ACCEPT_TAC th (asl,w) in
+  fun (asl,w) ->
+    try core (asl,w)
+    with Failure msg ->
+      bridge_slice_note "LEVER borrow result=skipped reason=%s"
+        (String.concat "_" (String.split_on_char ' ' msg));
+      failwith msg
 in
 (* Read the CSETM result back as a mask over the two bits it tested. *)
 let PAT_MASKCOND =
@@ -6753,7 +6801,16 @@ let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
     let note () =
       bridge_slice_note
         "TEKMERION_RESIDUE_CLOSE fired=1 limbs=%d k=%d mask_bits=%d delta=%s"
-        limbs k wbits (Num.string_of_num delta) in
+        limbs k wbits (Num.string_of_num delta);
+      bridge_slice_note
+        "LEVER modular-projection limbs=%d k=%d mask_bits=%d result=checked"
+        limbs k wbits;
+      bridge_slice_note
+        "LEVER aggregate-cache result=replaced-by-residue reason=modular-projection";
+      bridge_slice_note
+        "LEVER carry-certificate result=replaced-by-residue reason=modular-projection";
+      bridge_slice_note
+        "LEVER hoist result=replaced-by-residue reason=modular-projection" in
     Some(fun g ->
       let res =
         (TRANS_TAC EQ_TRANS mid THEN
@@ -6787,6 +6844,8 @@ let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
       res)
   with Failure msg ->
     bridge_slice_note "TEKMERION_RESIDUE_CLOSE fallback=1 reason=%s" msg;
+    bridge_slice_note "LEVER modular-projection result=skipped reason=%s"
+      (String.concat "_" (String.split_on_char ' ' msg));
     None
 in
 (* The entry point.  The residue close fires only on the shape it can justify;
@@ -6803,7 +6862,9 @@ let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
         (fun g ->
            let note_fail () =
              bridge_slice_note
-               "TEKMERION_RESIDUE_CLOSE fallback=1 reason=proof-failed" in
+               "TEKMERION_RESIDUE_CLOSE fallback=1 reason=proof-failed";
+             bridge_slice_note
+               "LEVER modular-projection result=skipped reason=proof-failed" in
            try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
     | None -> fallback ()
 in

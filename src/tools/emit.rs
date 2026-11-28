@@ -1675,6 +1675,7 @@ let TEKMERION_INSTRUCTION_READ_KEYS inst =
 let tekmerion_liveness =
   ref (None : (thm option array * (string * int) list *
                (string * int) list * int * int) option);;
+let tekmerion_liveness_disabled_reported = ref false;;
 
 let TEKMERION_LIVENESS decode_ths =
   match !tekmerion_liveness with
@@ -1692,7 +1693,9 @@ let TEKMERION_LIVENESS decode_ths =
              decode_ths [] in
          let n = List.length instrs in
          if n = 0 then begin
-           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!"; None
+           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
+           Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!";
+           None
          end else begin
            let straight = ref true in
            let lu = ref [] in
@@ -1723,6 +1726,7 @@ let TEKMERION_LIVENESS decode_ths =
            if not !straight then begin
              Printf.printf
                "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+             Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!";
              None
            end else begin
            let lu = !lu in
@@ -1760,13 +1764,16 @@ let TEKMERION_LIVENESS decode_ths =
              (String.concat ";"
                 (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
                    (List.sort compare fdead)));
+           Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
+             n fs;
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
            end
          end
        with e ->
-         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!"
-           (Printexc.to_string e);
+         let msg = Printexc.to_string e in
+         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
+         Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg;
          None);;
 
 (* A fact is dead when every component it reads is dead: a flag by its epoch,
@@ -1794,6 +1801,8 @@ let TEKMERION_DEAD_READS step lu fdead first_store rs =
 
 (* components.ml:ASSUMPTION_STATE_UPDATE_TAC plus the supersede and liveness
    filters (XXXI.A/E). *)
+let tekmerion_supersede_fired = ref 0;;
+
 let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
   let rec memorable tm =
     match tm with
@@ -1801,7 +1810,9 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
     | Abs(_,b) -> memorable b
     | Const(n,_) -> n = "memory"
     | Comb(s,t) -> memorable s || memorable t in
-  fun gl -> (DISCH_THEN(fun uth ->
+  fun gl ->
+   let inf_before = inference_count () in
+   (DISCH_THEN(fun uth ->
    let utm = lhand(concl uth)
    and thl = map snd (fst gl) in
    let s = repeat rand utm in
@@ -1826,10 +1837,16 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
      else
        let thy = filter (fun thi -> vfree_in s (concl thi) && keep thi) thl in
        mapfilter (fun thi -> STATE_UPDATE_RULE ([],[]) uth thi) thy in
-   (if step > 0 then
-      Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step
-        (List.length !dropped)
-        (String.concat "," (List.sort compare !dropped)));
+   (if step > 0 then begin
+      let nd = List.length !dropped in
+      Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step nd
+        (String.concat "," (List.sort compare !dropped));
+      if nd > 0 then begin
+        incr tekmerion_supersede_fired;
+        Printf.printf "LEVER supersede step=%d dropped=%d delta=%d\n%!" step nd
+          (inference_count () - inf_before)
+      end
+    end);
    MP_TAC uth THEN MAP_EVERY ASSUME_TAC newthms)) gl;;
 
 (* ------------------------------------------------------------------------- *)
@@ -1922,16 +1939,21 @@ let rec TEKMERION_FRAME_CHAIN sq = function
   | n::rest -> mk_comb(mk_comb(sq,n),TEKMERION_FRAME_CHAIN sq rest)
   | [] -> failwith "TEKMERION_FRAME_CHAIN";;
 
+let tekmerion_frame_step = ref 0;;
+
 let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let spine = lhand(concl uth) in
   let rec is_write tm =
     match tm with
       Comb(Comb(Comb(Const("write",_),_),_),_) -> true
     | _ -> false in
-  if not (is_write spine) then
+  if not (is_write spine) then begin
     (* no write in this step: the frame is carried unchanged *)
+    Printf.printf "LEVER frame step=%d components=%d\n%!"
+      !tekmerion_frame_step
+      (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
     EQ_MP (AP_TERM (rator(concl th)) uth) th
-  else
+  end else
   let frame = rator(rator(concl th)) in
   let nodes0 = List.filter
     (fun n -> TEKMERION_NODE_COMPONENT n <> None)
@@ -1992,6 +2014,9 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let sq = match sqo with
              Some q -> q
            | None -> failwith "TEKMERION_MAYCHANGE_UPDATE_RULE: no write" in
+  Printf.printf "LEVER frame step=%d components=%d\n%!"
+    !tekmerion_frame_step
+    (List.length (TEKMERION_FRAME_COMPONENTS acur));
   (* back to the shipped MAYCHANGE form, one conversion for the whole step *)
   let mth = MAYCHANGE_CANON_CONV (TEKMERION_FRAME_CHAIN sq nodes) in
   if not (rand(concl mth) = acur) then
@@ -2011,7 +2036,12 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
       (strip_component_tac: thm_tactic) =
   let live =
     match Sys.getenv_opt "TEKMERION_LIVENESS" with
-      Some "0" -> None
+      Some "0" ->
+        if not !tekmerion_liveness_disabled_reported then begin
+          tekmerion_liveness_disabled_reported := true;
+          Printf.printf "LEVER liveness on=0 reason=disabled\n%!"
+        end;
+        None
     | _ -> TEKMERION_LIVENESS decode_ths in
   let step =
     try int_of_string(String.sub sname 1 (String.length sname - 1))
@@ -2029,6 +2059,7 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
      Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
        (inference_count () - !inf1);
      ALL_TAC g) THEN
+  (fun g -> tekmerion_frame_step := step; ALL_TAC g) THEN
   TEKMERION_MAYCHANGE_STATE_UPDATE_TAC THEN
   DISCH_THEN(fun th ->
     let thl = STATE_UPDATE_NEW_RULE th in
@@ -2056,7 +2087,10 @@ let TEKMERION_ARM_XACCSTEPS_TAC th excs anums snums =
    snums;;
 
 let TEKMERION_ARM_ACCSTEPS_TAC th anums snums =
-  TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums;;
+  TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums THEN
+  (fun g ->
+     Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
+     ALL_TAC g);;
 "#;
 
 /// Does this emitted tactic call the Tekmerion-owned ARM simulation?

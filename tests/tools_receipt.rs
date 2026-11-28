@@ -117,7 +117,7 @@ use tekmerion::tools::{curve_check, dropin};
 /// `BRIDGE_SUB_RESIDUE_ALG_TAC`.  Additive: no existing tactic changed, no new
 /// `prove` (the mask equality is an `EQT_ELIM` of `NUM_REDUCE_CONV`), so the
 /// curve_check statement count and hits are unchanged.)
-const BRIDGE_DIGEST: &str = "35d63b5c26ba04caf7198ba5ddeb6a9dc7efc20a90eca066151522f82a3b5029";
+const BRIDGE_DIGEST: &str = "e07c8cc999a49ac06d9e5a6920a898c4e5ec7a9c8fbcc15ea6e476ea95790f70";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -243,6 +243,8 @@ fn curve_check_reproduces_the_recorded_report() {
     // XXXIX's two-sided borrow certificate adds two `prove` calls (the
     // bignum/digit-sum identity and the limb-count equality), so the count is
     // 102 and hits remain 0.
+    // XXXV.5's explicit `LEVER` events add no `prove`, so the statement count
+    // is still 102 and hits remain 0; only the reported line numbers move.
     assert_eq!(statements, 102);
     assert_eq!(hits, 0);
     let expected =
@@ -334,10 +336,12 @@ fn instrument_reproduces_the_recorded_output() {
     // (`bridge_borrow_flat_words`, `bridge_borrow_same_words`,
     // `bridge_borrow_connect` and `BRIDGE_BORROW_FLAG_TAC`), so 320 -> 324 and
     // the output digest moved again.
+    // XXXV.5's explicit `LEVER` events live inside existing phrases, so the
+    // count stays 324; the output digest moved `c32d5718...` -> `5c843ac0...`.
     assert_eq!(phrases, 324);
     assert_eq!(
         sha256(out.as_bytes()),
-        "c32d571846a3c6220b6ef34c28dd6ffe0fc46cf512c19ce8e87ba6f52b0e5ca8"
+        "5c843ac04060151bac11a67b0b1fca30d3e38e5f5f9585b02be7b44f07517a89"
     );
 }
 
@@ -398,6 +402,8 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // so the inlined part count is 354 -> 364 and each digest moved.
     // XXXIX adds four top-level phrases to bridge.ml (the two-sided borrow
     // certificate and its three helpers), so 364 -> 368 and each digest moved.
+    // XXXV.5 boundary. The XXXIX digests are retired: the explicit `LEVER`
+    // events move every inlined answer; the part count stays 368.
     assert_eq!(parts.len(), 368);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
@@ -533,19 +539,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "1cba40a4aaa80790bdbfa8b25de564e669afd0e7c2254538a262f7f5b13bad47",
+            "58974febc08b36cef39137db6fe0d27e698de19d3fbd989c74960945d64f5484",
         ),
         (
             "sub",
-            "790fc73cf0380bce4619a4087579fd93aa95023cfa6fb716e1cc53018f2d1b3c",
+            "c2cface468714dcfa56e853a95fd632a03b24763a759bc77eab3dc2af295ce88",
         ),
         (
             "neg",
-            "dcc8482c8b42542f44a82e6acb943de70edbc1667a6258a6181803aca06e343d",
+            "b4117f6a9511d5b33bc63cabe97b357eb828f714f75d7dc94030aefa87d6be86",
         ),
         (
             "add-p384",
-            "a92cf433fc7c92f8e73738259ccbcbf806b8fa442c9fbb7700715a7f2c33e801",
+            "bffa35c3fc3707c8a4608ad818cfff913bfda5cd819533deebadb86ac5c1db58",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

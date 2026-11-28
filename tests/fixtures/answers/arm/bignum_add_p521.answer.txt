@@ -3038,10 +3038,15 @@ in
 (* assumption actually nominates a shape (measured: an unconditional call cost  *)
 (* add +24 inferences for no change).                                          *)
 let BRIDGE_CANON_ZERO_SELECT_TAC : tactic = fun (asl,w) ->
-  ((if List.exists (fun (_,th) -> bridge_nominates_zero_selector (concl th)) asl
-    then RULE_ASSUM_TAC bridge_canon_zero_rule
+  let in_asl = List.exists (fun (_,th) -> bridge_nominates_zero_selector (concl th)) asl
+  and in_goal = bridge_nominates_zero_selector w in
+  (if in_asl || in_goal then
+     bridge_slice_note "LEVER selector-fold result=checked"
+   else
+     bridge_slice_note "LEVER selector-fold result=not-used reason=no-zero-selector");
+  ((if in_asl then RULE_ASSUM_TAC bridge_canon_zero_rule
     else ALL_TAC) THEN
-   (if bridge_nominates_zero_selector w then
+   (if in_goal then
       CONV_TAC (DEPTH_CONV BRIDGE_ZERO_SELECT_CONV)
     else ALL_TAC)) (asl,w)
 in
@@ -3242,7 +3247,10 @@ let bridge_aggregates eqs =
   let arr = Array.of_list limbs in
   let forms = Array.map snd arr in
   let n = Array.length arr in
-  if n < 2 then [] else
+  if n < 2 then begin
+    bridge_slice_note "LEVER aggregate-cache result=none reason=fewer-than-two-limbs";
+    []
+  end else
   let context = !bridge_aggregate_context in
   let in_context t = List.exists (aconv t) context in
   let reusable th =
@@ -3257,6 +3265,7 @@ let bridge_aggregates eqs =
   let (edges, clean) = bridge_chain_edges forms in
   if not clean then begin
     bridge_slice_note "AGGREGATE none: carry links are not disjoint paths";
+    bridge_slice_note "LEVER aggregate-cache result=none reason=not-disjoint-paths";
     []
   end else
   let parent = Array.init n (fun i -> i) in
@@ -3277,10 +3286,16 @@ let bridge_aggregates eqs =
   List.filter_map (fun comp ->
       let cedges = List.filter (fun (i,j) -> List.mem i comp && List.mem j comp) edges in
       match bridge_chain_path comp cedges with
-      | None -> None
+      | None ->
+          bridge_slice_note
+            "LEVER aggregate-cache result=none reason=no-chain-path";
+          None
       | Some path ->
           (match bridge_chain_weights forms path with
-           | None -> None
+           | None ->
+               bridge_slice_note
+                 "LEVER aggregate-cache result=none reason=no-chain-weights";
+               None
            | Some wpath ->
                let key = chain_key wpath in
                let build () =
@@ -3303,14 +3318,23 @@ let bridge_aggregates eqs =
                 | Some th when reusable th ->
                     bridge_slice_note "AGGREGATE cache-hit limbs=%d"
                       (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=hit limbs=%d"
+                      (List.length wpath);
                     Some th
                 | Some _ ->
                     bridge_slice_note
                       "AGGREGATE cache-stale limbs=%d (rebuilding)"
                       (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=stale limbs=%d"
+                      (List.length wpath);
                     build ()
                 | None ->
                     bridge_slice_note "AGGREGATE cache-miss limbs=%d"
+                      (List.length wpath);
+                    bridge_slice_note
+                      "LEVER aggregate-cache result=miss limbs=%d"
                       (List.length wpath);
                     build ()))) comps
 in
@@ -4274,18 +4298,21 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
       | Some th ->
           bridge_slice_note "ORACLE fact %s reused why=antecedent"
             (string_of_term v);
+          bridge_slice_note "LEVER carry-certificate result=antecedent";
           Some th
       | None ->
       (match bridge_carry_certificate aggregates all_hyps v with
        | Some th ->
            bridge_slice_note "ORACLE fact %s = 0 why=carry-cert"
              (string_of_term v);
+           bridge_slice_note "LEVER carry-certificate result=checked";
            Some th
        | None ->
       match prove_zero_lt v with
       | Some th ->
           bridge_slice_note "ORACLE fact %s = 0 why=aggregate-band"
             (string_of_term v);
+          bridge_slice_note "LEVER carry-certificate result=aggregate-band";
           Some th
       | None ->
           (* `band_only': the pre-split hoist uses this.  A carrier the
@@ -4293,21 +4320,29 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
              proof; the `v = 0' / `v = 1' searches are kept for the oracle
              fallback, where they are measured to be the cheap route in the
              branches that need them. *)
-          if band_only then None else
+          if band_only then begin
+            bridge_slice_note
+              "LEVER carry-certificate result=undetermined reason=band-only";
+            None
+          end else
           (match prove_fact v num_0 with
            | Some th ->
                bridge_slice_note "ORACLE fact %s = 0 why=aggregate"
                  (string_of_term v);
+               bridge_slice_note "LEVER carry-certificate result=aggregate";
                Some th
            | None ->
                (match prove_fact v num_1 with
                 | Some th ->
                     bridge_slice_note "ORACLE fact %s = 1 why=aggregate"
                       (string_of_term v);
+                    bridge_slice_note "LEVER carry-certificate result=aggregate";
                     Some th
                 | None ->
                     bridge_slice_note "ORACLE undetermined %s why=aggregate"
                       (string_of_term v);
+                    bridge_slice_note
+                      "LEVER carry-certificate result=undetermined reason=relaxation";
                     None)))) carriers
 in
 (* ------------------------------------------------------------------------- *)
@@ -4374,6 +4409,7 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
       if List.length carriers <> 1 then begin
         bridge_slice_note "HOIST skip eqs=%d aggregates=%d carriers=%d"
           (List.length eqs) (List.length aggs) (List.length carriers);
+        bridge_slice_note "LEVER hoist result=skipped reason=multi-carrier";
         ALL_TAC (asl,w)
       end else
       let hyps =
@@ -4397,15 +4433,19 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
         bridge_slice_note "HOIST none eqs=%d aggregates=%d hyps=%d bounds=%d"
           (List.length eqs) (List.length aggs) (List.length hyps)
           (List.length bounds);
+        bridge_slice_note "LEVER hoist result=skipped reason=no-facts";
         ALL_TAC (asl,w)
       end else begin
         bridge_slice_note "HOIST aggregates=%d hyps=%d bounds=%d facts=%d"
           (List.length aggs) (List.length hyps) (List.length bounds)
           (List.length facts);
+        bridge_slice_note "LEVER hoist result=checked facts=%d"
+          (List.length facts);
         EVERY (map ASSUME_TAC facts) (asl,w)
       end
     with e ->
       bridge_slice_note "HOIST failed: %s" (Printexc.to_string e);
+      bridge_slice_note "LEVER hoist result=skipped reason=failed";
       ALL_TAC (asl,w)
 in
 (* A hypothesis that is only a one-sided bound on one atom (`&0 <= x',   *)
@@ -6373,7 +6413,8 @@ let bridge_borrow_connect asl bt ws =
   | Some p -> p
   | None -> failwith "BRIDGE_BORROW_FLAG_TAC: no digit-sum equation"
 in
-let BRIDGE_BORROW_FLAG_TAC : tactic = fun (asl,w) ->
+let BRIDGE_BORROW_FLAG_TAC : tactic =
+  let core (asl,w) =
   let (gcf, glt) = dest_eq w in
   let (gm, gn) = dest_binop `(<):num->num->bool` glt in
   (* 1. collect the subtract-with-borrow limbs, in context order *)
@@ -6462,7 +6503,14 @@ let BRIDGE_BORROW_FLAG_TAC : tactic = fun (asl,w) ->
   if not (aconv (concl th) w) then
     failwith "BRIDGE_BORROW_FLAG_TAC: certificate does not match the goal";
   bridge_slice_note "BORROW certificate fired=1 limbs=%d" k;
-  ACCEPT_TAC th (asl,w)
+  bridge_slice_note "LEVER borrow chain=%d limbs=%d result=checked" k k;
+  ACCEPT_TAC th (asl,w) in
+  fun (asl,w) ->
+    try core (asl,w)
+    with Failure msg ->
+      bridge_slice_note "LEVER borrow result=skipped reason=%s"
+        (String.concat "_" (String.split_on_char ' ' msg));
+      failwith msg
 in
 (* Read the CSETM result back as a mask over the two bits it tested. *)
 let PAT_MASKCOND =
@@ -6753,7 +6801,16 @@ let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
     let note () =
       bridge_slice_note
         "TEKMERION_RESIDUE_CLOSE fired=1 limbs=%d k=%d mask_bits=%d delta=%s"
-        limbs k wbits (Num.string_of_num delta) in
+        limbs k wbits (Num.string_of_num delta);
+      bridge_slice_note
+        "LEVER modular-projection limbs=%d k=%d mask_bits=%d result=checked"
+        limbs k wbits;
+      bridge_slice_note
+        "LEVER aggregate-cache result=replaced-by-residue reason=modular-projection";
+      bridge_slice_note
+        "LEVER carry-certificate result=replaced-by-residue reason=modular-projection";
+      bridge_slice_note
+        "LEVER hoist result=replaced-by-residue reason=modular-projection" in
     Some(fun g ->
       let res =
         (TRANS_TAC EQ_TRANS mid THEN
@@ -6787,6 +6844,8 @@ let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
       res)
   with Failure msg ->
     bridge_slice_note "TEKMERION_RESIDUE_CLOSE fallback=1 reason=%s" msg;
+    bridge_slice_note "LEVER modular-projection result=skipped reason=%s"
+      (String.concat "_" (String.split_on_char ' ' msg));
     None
 in
 (* The entry point.  The residue close fires only on the shape it can justify;
@@ -6803,7 +6862,9 @@ let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
         (fun g ->
            let note_fail () =
              bridge_slice_note
-               "TEKMERION_RESIDUE_CLOSE fallback=1 reason=proof-failed" in
+               "TEKMERION_RESIDUE_CLOSE fallback=1 reason=proof-failed";
+             bridge_slice_note
+               "LEVER modular-projection result=skipped reason=proof-failed" in
            try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
     | None -> fallback ()
 in
@@ -7102,6 +7163,8 @@ let tekmerion_liveness =
   ref (None : (thm option array * (string * int) list *
                (string * int) list * int * int) option)
 in
+let tekmerion_liveness_disabled_reported = ref false
+in
 let TEKMERION_LIVENESS decode_ths =
   match !tekmerion_liveness with
     Some(arr,lu,fd,fs,n) when arr == decode_ths -> Some(lu,fd,fs,n)
@@ -7118,7 +7181,9 @@ let TEKMERION_LIVENESS decode_ths =
              decode_ths [] in
          let n = List.length instrs in
          if n = 0 then begin
-           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!"; None
+           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
+           Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!";
+           None
          end else begin
            let straight = ref true in
            let lu = ref [] in
@@ -7149,6 +7214,7 @@ let TEKMERION_LIVENESS decode_ths =
            if not !straight then begin
              Printf.printf
                "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+             Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!";
              None
            end else begin
            let lu = !lu in
@@ -7186,13 +7252,16 @@ let TEKMERION_LIVENESS decode_ths =
              (String.concat ";"
                 (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
                    (List.sort compare fdead)));
+           Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
+             n fs;
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
            end
          end
        with e ->
-         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!"
-           (Printexc.to_string e);
+         let msg = Printexc.to_string e in
+         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
+         Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg;
          None)
 in
 (* A fact is dead when every component it reads is dead: a flag by its epoch,
@@ -7220,6 +7289,8 @@ let TEKMERION_DEAD_READS step lu fdead first_store rs =
 in
 (* components.ml:ASSUMPTION_STATE_UPDATE_TAC plus the supersede and liveness
    filters (XXXI.A/E). *)
+let tekmerion_supersede_fired = ref 0
+in
 let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
   let rec memorable tm =
     match tm with
@@ -7227,7 +7298,9 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
     | Abs(_,b) -> memorable b
     | Const(n,_) -> n = "memory"
     | Comb(s,t) -> memorable s || memorable t in
-  fun gl -> (DISCH_THEN(fun uth ->
+  fun gl ->
+   let inf_before = inference_count () in
+   (DISCH_THEN(fun uth ->
    let utm = lhand(concl uth)
    and thl = map snd (fst gl) in
    let s = repeat rand utm in
@@ -7252,10 +7325,16 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
      else
        let thy = filter (fun thi -> vfree_in s (concl thi) && keep thi) thl in
        mapfilter (fun thi -> STATE_UPDATE_RULE ([],[]) uth thi) thy in
-   (if step > 0 then
-      Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step
-        (List.length !dropped)
-        (String.concat "," (List.sort compare !dropped)));
+   (if step > 0 then begin
+      let nd = List.length !dropped in
+      Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step nd
+        (String.concat "," (List.sort compare !dropped));
+      if nd > 0 then begin
+        incr tekmerion_supersede_fired;
+        Printf.printf "LEVER supersede step=%d dropped=%d delta=%d\n%!" step nd
+          (inference_count () - inf_before)
+      end
+    end);
    MP_TAC uth THEN MAP_EVERY ASSUME_TAC newthms)) gl
 in
 (* ------------------------------------------------------------------------- *)
@@ -7349,16 +7428,21 @@ let rec TEKMERION_FRAME_CHAIN sq = function
   | n::rest -> mk_comb(mk_comb(sq,n),TEKMERION_FRAME_CHAIN sq rest)
   | [] -> failwith "TEKMERION_FRAME_CHAIN"
 in
+let tekmerion_frame_step = ref 0
+in
 let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let spine = lhand(concl uth) in
   let rec is_write tm =
     match tm with
       Comb(Comb(Comb(Const("write",_),_),_),_) -> true
     | _ -> false in
-  if not (is_write spine) then
+  if not (is_write spine) then begin
     (* no write in this step: the frame is carried unchanged *)
+    Printf.printf "LEVER frame step=%d components=%d\n%!"
+      !tekmerion_frame_step
+      (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
     EQ_MP (AP_TERM (rator(concl th)) uth) th
-  else
+  end else
   let frame = rator(rator(concl th)) in
   let nodes0 = List.filter
     (fun n -> TEKMERION_NODE_COMPONENT n <> None)
@@ -7419,6 +7503,9 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let sq = match sqo with
              Some q -> q
            | None -> failwith "TEKMERION_MAYCHANGE_UPDATE_RULE: no write" in
+  Printf.printf "LEVER frame step=%d components=%d\n%!"
+    !tekmerion_frame_step
+    (List.length (TEKMERION_FRAME_COMPONENTS acur));
   (* back to the shipped MAYCHANGE form, one conversion for the whole step *)
   let mth = MAYCHANGE_CANON_CONV (TEKMERION_FRAME_CHAIN sq nodes) in
   if not (rand(concl mth) = acur) then
@@ -7438,7 +7525,12 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
       (strip_component_tac: thm_tactic) =
   let live =
     match Sys.getenv_opt "TEKMERION_LIVENESS" with
-      Some "0" -> None
+      Some "0" ->
+        if not !tekmerion_liveness_disabled_reported then begin
+          tekmerion_liveness_disabled_reported := true;
+          Printf.printf "LEVER liveness on=0 reason=disabled\n%!"
+        end;
+        None
     | _ -> TEKMERION_LIVENESS decode_ths in
   let step =
     try int_of_string(String.sub sname 1 (String.length sname - 1))
@@ -7456,6 +7548,7 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
      Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
        (inference_count () - !inf1);
      ALL_TAC g) THEN
+  (fun g -> tekmerion_frame_step := step; ALL_TAC g) THEN
   TEKMERION_MAYCHANGE_STATE_UPDATE_TAC THEN
   DISCH_THEN(fun th ->
     let thl = STATE_UPDATE_NEW_RULE th in
@@ -7483,7 +7576,10 @@ let TEKMERION_ARM_XACCSTEPS_TAC th excs anums snums =
    snums
 in
 let TEKMERION_ARM_ACCSTEPS_TAC th anums snums =
-  TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums
+  TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums THEN
+  (fun g ->
+     Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
+     ALL_TAC g)
 in
 (fun g ->
   try

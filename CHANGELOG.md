@@ -7,6 +7,15 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### 0.3.2 — borrow certificate shipped; sub 683,597 (0.5327× human) (`426f5a3`)
+
+- `BRIDGE_BORROW_FLAG_TAC` ships: characterisation **4,050** vs 241,546 (`DECARRY`) / 258,897
+  (previous generated) / 293,158 (human). Sub task-only **683,597**, **0.5327× human**, **0.6894×
+  human-on-Tek**. Provenance: four Tekmerion lemmas, general and chain-length independent, **7,695** in
+  L7; `task + lemma = 691,292` (0.5387×). Explicit `LEVER` events for every declared lever; a phase
+  run fails on an undeclared skip. Add/neg unchanged. In-sample on one routine. Receipts `xxxix`, `xl`,
+  `xli`.
+
 ### Post-0.3.1 — two-sided borrow certificate shipped (`3169aba`)
 
 - `BRIDGE_BORROW_FLAG_TAC` (bridge §9d) replaces the 241,546-inference `DECARRY` characterisation

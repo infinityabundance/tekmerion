@@ -7,6 +7,29 @@ externally adjudicated criteria — without overstating what has been establishe
 
 ---
 
+## Release 0.3.2 (2026-11-28) — generated arithmetic beats the expert's on `arm/sub_p25519`
+
+Published on crates.io as `tekmerion 0.3.2`. The shipped two-sided borrow certificate
+(`BRIDGE_BORROW_FLAG_TAC`, receipts `xxxix-borrow-certificate`, `xl-borrow-certificate-shipped`,
+`xli-provenance`) brings `arm/sub_p25519` to **task-only 683,597** — **0.5327× the human proof** and
+**0.6894× the human proof on the same engine**. This is the first shipped result where the generated
+**arithmetic** is cheaper than the expert's, not the state engine carrying it.
+
+- The characterisation costs **4,050** inferences, against **241,546** for the human `DECARRY` setup
+  (**293,158** for the human block, **258,897** for the previous generated route). It uses
+  `SUB_CHAIN_FLAG` / `SUB_FLAG_ARITH` as kernel lemmas, discovers the chain, weight and bound, and
+  contains no Curve25519 literals.
+- **Provenance, stated:** the four lemmas are **Tekmerion's own** (`tools/bridge.ml` 5160/5167/5181/
+  5188), chain-length independent, and cost **7,695** inferences in the support library (**L7**), not
+  in the 4,050. `task + lemma cost = 691,292` (0.5387× human) is reported as the conservative number.
+- `add` and `neg` are unchanged: 1,844,583 (0.99788×) and 688,058 (0.95369×) matched-session. Strict:
+  add 3,341,180 · sub **2,180,194** · neg 2,184,655.
+- Every declared lever now emits an **explicit event** (`LEVER liveness/supersede/frame/borrow/
+  modular-projection …`), and a phase run fails if a required lever fires or skips without one.
+- **Scope:** in-sample on one routine. `p256`, `p256k1`, `p384`, `p521`, `sm2` fall back (and
+  `p384`/`p521` currently crash in the fallback — taxonomy pending). Not a strict win, not a
+  wall-clock win, not a world first.
+
 ## Release 0.3.1 — `arm/sub_p25519` beaten (matched-session) (2026-11-28)
 
 Published on crates.io as `tekmerion 0.3.1`. **`arm/sub_p25519` is now beaten as well**
@@ -40,14 +63,16 @@ Scope and status, stated precisely:
 - It is still not a strict win, a wall-clock win, or a world first, and no historical-priority claim
   is made.
 
-**Post-0.3.1 development (staging, not in the 0.3.1 crate).** The two-sided borrow certificate
+**Post-0.3.1 development (now released in 0.3.2).** The two-sided borrow certificate
 (`BRIDGE_BORROW_FLAG_TAC`, receipt `xl-borrow-certificate-shipped`) replaces the 241,546-inference
 `DECARRY` characterisation with **4,050** inferences, bringing `arm/sub_p25519` to **task-only
 683,597 (0.5327× human; 0.6894× the human proof on the same engine)**. This is the first place where
-generated arithmetic is **cheaper** than the human proof's, not merely parameterised from it. It is
-**not yet released**. Addition and negation cannot use this certificate as emitted: add's chain is an
+generated arithmetic is **cheaper** than the human proof's, not merely parameterised from it. See
+Release 0.3.2 above. Addition and negation cannot use this certificate as emitted: add's chain is an
 `ADD` pattern with a word constant and its reference close still decides the condition; neg's zero
-test is an OR reduction, not a subtract-with-borrow chain. Each needs its own direct close (TODO).
+test is an OR reduction, not a subtract-with-borrow chain. The measured per-call tables
+(`xli-provenance`) retarget them: add's cost is the `DECARRY` blocks (427,124 + 307,097), neg's
+characterisation is only 1,586 so its gap is in the close.
 
 ## Release 0.3.0 (2026-11-28)
 
