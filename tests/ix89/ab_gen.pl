@@ -19,8 +19,9 @@
 use strict;
 use warnings;
 
-my ($header, $phrases, $task, $ab_lib, $task_id, $theorem, $source, $cache, $do_statement) = @ARGV;
-die "usage: ab_gen.pl <header> <phrases> <task> <ab_lib> <task-id> <theorem> <source> <cache> <do-statement>\n"
+my ($header, $phrases, $task, $ab_lib, $task_id, $theorem, $source, $cache, $do_statement, $ab_mode) = @ARGV;
+$ab_mode = "full" unless defined $ab_mode;
+die "usage: ab_gen.pl <header> <phrases> <task> <ab_lib> <task-id> <theorem> <source> <cache> <do-statement> [<ab-mode>]\n"
   unless defined $do_statement;
 
 sub slurp {
@@ -104,6 +105,9 @@ print $up, "\n";
 print "let ab_up_delta = inference_count () - ab_task_up_before;;\n";
 print "Printf.printf \"AB_INFERENCES backend=upstream %d\\n%!\" ab_up_delta;;\n";
 print "Printf.printf \"AB_STRICT backend=upstream %d\\n%!\" (ab_l7 + ab_up_delta);;\n";
+if ($ab_mode eq "goals") {
+  print "ab_compare_assumptions := false;;\n";
+}
 print "ab_check \"$task_id\";;\n";
 if ($do_statement) {
   print "ab_statement_check \"tekmerion\" \"$corpus_id\" \"$theorem\" \"$source\" \"$cache\" AB_TK_TH;;\n";

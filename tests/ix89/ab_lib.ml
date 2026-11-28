@@ -22,6 +22,12 @@
 (* A recorded state: (tag, goal conclusion, assumption conclusions in order). *)
 let ab_states : (string * term * term list) list ref = ref [];;
 
+(* XXXI.A/E: liveness drops dead assumptions, so intermediate assumption sets
+   differ from the upstream backend by design.  When this is false the harness
+   compares every goal and the bridge hypotheses, but not the intermediate
+   assumption lists. *)
+let ab_compare_assumptions = ref true;;
+
 let ab_record tag (asl, w) =
   ab_states :=
     (tag, w, List.map (fun (_, th) -> concl th) asl) :: !ab_states;;
@@ -81,6 +87,8 @@ let ab_check task =
   end;
   let nstates = ref 0 and nassums = ref 0 and nframes = ref 0 in
   let bridge_hyps = ref 0 in
+  Printf.printf "AB_MODE compare_intermediate_assumptions=%d\n%!"
+    (if !ab_compare_assumptions then 1 else 0);
   List.iter
     (fun utag ->
        let ttag = "tk:" ^ String.sub utag 3 (String.length utag - 3) in
@@ -88,12 +96,15 @@ let ab_check task =
        | Some (uw, uasms), Some (tw, tasms) ->
            incr nstates;
            if not (aconv uw tw) then mism "goal" utag;
-           if List.length uasms <> List.length tasms then
-             mism "assumption-count" utag
-           else
-             List.iter2
-               (fun a b -> if not (aconv a b) then mism "assumption" utag)
-               uasms tasms;
+           let compare_here = !ab_compare_assumptions || utag = "up:bridge" in
+           if compare_here then begin
+             if List.length uasms <> List.length tasms then
+               mism "assumption-count" utag
+             else
+               List.iter2
+                 (fun a b -> if not (aconv a b) then mism "assumption" utag)
+                 uasms tasms
+           end;
            nassums := !nassums + List.length uasms;
            nframes := !nframes + List.length (List.filter ab_is_frame uasms);
            if utag = "up:bridge" then bridge_hyps := List.length uasms

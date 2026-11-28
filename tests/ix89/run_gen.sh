@@ -77,10 +77,14 @@ fi
 grep -E '^(STAMP_INF_BEFORE|STAMP_INFERENCES|Running time)' "$outdir/${tag}.correct" 2>/dev/null | head
 
 # XXXI.B2: with TEKMERION_AB=1, build the same task under both simulation
-# backends and fail the run on any goal/assumption/frame/bridge mismatch.
+# backends.  The Tekmerion backend now applies liveness (XXXI.A/E), so its
+# intermediate assumption sets differ by design: the default comparison is the
+# goals plus the bridge hypotheses (`TEKMERION_AB_MODE=goals`).  Set
+# `TEKMERION_AB_MODE=full` only for a backend without liveness.
 ab_rc=0
 if [ "${TEKMERION_AB:-0}" = "1" ]; then
-  TEKMERION_AB_SKIP_HASHES=1 "$fwcheck" ab "$tid"
+  TEKMERION_AB_MODE="${TEKMERION_AB_MODE:-goals}" \
+    TEKMERION_AB_SKIP_HASHES=1 "$fwcheck" ab "$tid"
   ab_rc=$?
   echo "GEN_AB_RC $ab_rc"
 fi

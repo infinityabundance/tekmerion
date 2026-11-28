@@ -216,10 +216,12 @@ ab () {
     [ -s "$cache" ] && do_statement=1
   fi
   echo "AB_STATEMENT_MODE task=$tid enabled=$do_statement cache=$cache"
+  local ab_mode="${TEKMERION_AB_MODE:-full}"
+  echo "AB_COMPARE_MODE task=$tid mode=$ab_mode"
 
   # Build the combined proof and install it for one capped build.
   perl "$SCRIPT_DIR/ab_gen.pl" "$header" "$phrases" "$task" "$SCRIPT_DIR/ab_lib.ml" \
-      "$tid" "$th" "$source_rel" "$cache" "$do_statement" > "$work/ab.proof.ml" \
+      "$tid" "$th" "$source_rel" "$cache" "$do_statement" "$ab_mode" > "$work/ab.proof.ml" \
     || { echo "AB_BLOCKED task=$tid reason=ab-gen"; return 95; }
 
   cp "$SCRIPT_DIR/stmt_lib.ml" "$BENCH/dropin/arm/proofs/ix89_stmt_lib.ml" || return 96
@@ -240,7 +242,7 @@ ab () {
   echo "AB_CORRECT $correct"
   [ -f "$correct" ] || { echo "AB_BLOCKED task=$tid reason=no-correct rc=$rc"; return 1; }
 
-  grep -E '^(AB_L7|AB_COMPARE|AB_IDENTICAL|AB_MISMATCH|AB_RESULT|AB_INFERENCES|AB_STRICT|AB_BACKEND_SELECT|AB_STATEMENT_MODE|AB_STATEMENT_SKIPPED|STATEMENT_OK|STATEMENT_OK_UP|STATEMENT_FAIL)' \
+  grep -E '^(AB_MODE|AB_L7|AB_COMPARE|AB_IDENTICAL|AB_MISMATCH|AB_RESULT|AB_INFERENCES|AB_STRICT|AB_BACKEND_SELECT|AB_STATEMENT_MODE|AB_COMPARE_MODE|AB_STATEMENT_SKIPPED|STATEMENT_OK|STATEMENT_OK_UP|STATEMENT_FAIL)' \
     "$correct" || true
 
   local nident nmism nres

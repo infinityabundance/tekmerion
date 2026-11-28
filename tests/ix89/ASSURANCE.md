@@ -60,6 +60,21 @@ recording with the Tekmerion one using `aconv` (not string equality):
   in this comparison and also counted),
 * the bridge hypotheses (the assumptions at `BRIDGE_*_TAC`).
 
+**XXXI.A/E liveness changes this contract.**  The Tekmerion backend drops an
+assumption once every state component it reads is past its last use, so the
+*intermediate assumption sets differ by design*.  The comparison mode is
+selected by `TEKMERION_AB_MODE`:
+
+| value | compares |
+|---|---|
+| `goals` (default from `run_gen.sh`) | every goal, the **bridge hypotheses**, and (via `ab_statement_check`) the final theorem |
+| `full` | additionally every intermediate assumption list (only valid for a backend without liveness) |
+
+In `goals` mode the harness prints `AB_MODE compare_intermediate_assumptions=0`
+and still prints `AB_IDENTICAL`/`AB_MISMATCH`; the bridge hypotheses are always
+compared.  The final-theorem identity is the `STATEMENT_OK` line for both
+backends (`aconv`, `hyps=0`, `axioms=3`).
+
 A single difference prints `AB_MISMATCH task=... element=... tag=...` and makes
 the run fail.  Success prints:
 

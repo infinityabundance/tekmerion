@@ -6315,12 +6315,15 @@ in
 (* NOT part of the shared s2n-bignum framework.  Inlined only into generated *)
 (* Tekmerion answers; the upstream `ARM_ACCSTEPS_TAC`, `ARM_STEP_TAC` and    *)
 (* `ASSUMPTION_STATE_UPDATE_TAC` are untouched.  The step body is a copy of  *)
-(* `arm/proofs/arm.ml:ARM_STEP_TAC` with one substitution: the assumption    *)
-(* update skips a hypothesis about a component this step overwrites.         *)
-(* Such a hypothesis cannot be carried (the shipped tactic only ever fails   *)
-(* on it and drops it) and the STATE_UPDATE_NEW_RULE fact for the same       *)
-(* component supersedes it, so the resulting assumption set is identical.    *)
-(* See research/receipts/xxx-state-propagation-feasibility.md section 3.3.   *)
+(* `arm/proofs/arm.ml:ARM_STEP_TAC` with two substitutions: the assumption   *)
+(* update skips a hypothesis about a component this step overwrites, and it   *)
+(* drops a hypothesis once every state component it reads is past its last    *)
+(* use in the decoded instruction sequence (XXXI.A/E).  The liveness analysis *)
+(* is computed once per proof from the exec rule's `decode_ths` array and is  *)
+(* conservative: it records a superset of the true reads, so it never drops a *)
+(* fact whose component is read later.  Intermediate assumption sets differ   *)
+(* from the upstream backend; the final theorem and bridge hypotheses are     *)
+(* aconv-identical.  See research/receipts/xxx-state-propagation-feasibility. *)
 (* ========================================================================= *)
 
 (* `TRY` under another name.  The offline OCaml parse gate lower-cases HOL   *)
@@ -6352,13 +6355,344 @@ let TEKMERION_READS_OF_STATE s tm =
     | _ -> acc in
   go [] tm
 in
-let TEKMERION_SUPERSEDED uth s thi =
-  let ws = TEKMERION_WRITTEN_COMPONENTS uth in
-  let rs = TEKMERION_READS_OF_STATE s (concl thi) in
-  exists (fun r -> exists (aconv r) ws) rs
+(* ------------------------------------------------------------------------- *)
+(* XXXI.A: one static read/write/last-use analysis per proof.                *)
+(*                                                                           *)
+(* The decoded instruction sequence is available, once per proof, as the      *)
+(* exec rule's `decode_ths` array: entry i is the `arm_decode` theorem for    *)
+(* byte offset i, whose conclusion names the concrete instruction term.       *)
+(* From those terms this computes, once (cached on the array's identity),     *)
+(* a component key -> last simulated step at which some instruction can read  *)
+(* it, and the first store step.  It is a *conservative* analysis: a key is    *)
+(* recorded as read by every instruction whose decoded term mentions the       *)
+(* component (source or destination), every instruction is treated as reading *)
+(* all four flags and PC (the fetch), and a load is treated as reading the     *)
+(* 8-byte words at its immediate offset (or all memory if its offset is not   *)
+(* an immediate).  A superset of the true reads can only keep an assumption   *)
+(* longer; it can never drop a live one.                                      *)
+(*                                                                           *)
+(* Memory is keyed by the immediate byte offset (`mem:<off>`), extracted from *)
+(* the assumptions' `word_add base (word off)` address and from the load's    *)
+(* immediate.  Input-array facts therefore die after the load that consumes   *)
+(* them rather than after the last load of any address.  From the first store *)
+(* step onward memory liveness is disabled: store-produced facts must survive *)
+(* to the final proof and are only ever removed by the supersede rule.        *)
+(* ------------------------------------------------------------------------- *)
+
+let TEKMERION_NUMERAL_VALUE tm =
+  let rec go t =
+    match t with
+      Comb(Const("word",_),n) -> go n
+    | Comb(Const("iword",_),n) -> go n
+    | Comb(Const("int_of_num",_),n) -> go n
+    | Comb(Const("NUMERAL",_),n) -> go n
+    | Comb(Const("BIT0",_),n) -> 2 * go n
+    | Comb(Const("BIT1",_),n) -> 2 * go n + 1
+    | Const("_0",_) -> 0
+    | _ -> dest_small_numeral t in
+  try Some(go tm) with _ -> None
 in
-(* components.ml:ASSUMPTION_STATE_UPDATE_TAC plus the supersede filter. *)
-let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC =
+let TEKMERION_REG_INDEX name =
+  let n = String.length name in
+  if n >= 2 && (name.[0] = 'X' || name.[0] = 'W') then
+    (try Some(int_of_string(String.sub name 1 (n - 1))) with _ -> None)
+  else None
+in
+let TEKMERION_HAS_CONST name tm =
+  let rec go t =
+    match t with
+      Const(n,_) -> (n = name)
+    | Comb(a,b) -> go a || go b
+    | Abs(_,b) -> go b
+    | _ -> false in
+  go tm
+in
+let TEKMERION_HEAD_NAME tm =
+  let rec h t = match t with Comb(a,_) -> h a | Const(n,_) -> n | _ -> "" in
+  let n = h tm in
+  if String.length n > 4 && String.sub n 0 4 = "arm_"
+  then String.sub n 4 (String.length n - 4) else n
+in
+let TEKMERION_IS_LOAD h =
+  (String.length h >= 2 && String.sub h 0 2 = "LD") ||
+  List.mem h ["SWP";"SWPA";"SWPAL";"SWPL";
+              "CAS";"CASA";"CASAL";"CASL"]
+in
+let TEKMERION_IS_STORE h =
+  (String.length h >= 2 && String.sub h 0 2 = "ST") ||
+  List.mem h ["SWP";"SWPA";"SWPAL";"SWPL";
+              "CAS";"CASA";"CASAL";"CASL"]
+in
+(* Distinct numerals that appear as `word n` / `iword (&n)`.  A word literal is
+   consumed whole: its internal numeral representation must not be rescanned. *)
+let TEKMERION_DISTINCT_NUMERALS tm =
+  let rec go acc t =
+    match t with
+      Comb(Const("word",_),_) | Comb(Const("iword",_),_) ->
+        (match TEKMERION_NUMERAL_VALUE t with
+           Some v -> if List.mem v acc then acc else v::acc
+         | None -> acc)
+    | Const("_0",_) -> if List.mem 0 acc then acc else 0::acc
+    | Comb(a,b) -> go (go acc a) b
+    | Abs(_,b) -> go acc b
+    | _ -> acc in
+  List.sort compare (go [] tm)
+in
+(* Component key: `reg:<i>`, `flag:<name>`, `mem:<off>`, `PC`, `zero`. *)
+let TEKMERION_COMPONENT_KEY tm =
+  let h = TEKMERION_HEAD_NAME tm in
+  let ctor_reg () =
+    if List.mem h ["XREG";"XREG'";"XREG_SP";"WREG";"WREG'";"WREG_SP"] then
+      match tm with
+        Comb(_,arg) -> (match TEKMERION_NUMERAL_VALUE arg with
+                         Some k -> Some("reg:" ^ string_of_int k)
+                       | None -> None)
+      | _ -> None
+    else None in
+  let rec find_element t =
+    match t with
+      Comb(Comb(Const("element",_),_),n) -> TEKMERION_NUMERAL_VALUE n
+    | Comb(a,b) -> (match find_element a with
+                      Some _ as r -> r
+                    | None -> find_element b)
+    | Abs(_,b) -> find_element b
+    | _ -> None in
+  match tm with
+    Const(name,_) when name = "PC" -> Some "PC"
+  | Const(name,_) when List.mem name ["CF";"ZF";"NF";"VF"] ->
+      Some("flag:" ^ name)
+  | Const(name,_) when name = "events" -> Some "events"
+  | Const(name,_) when name = "SP" -> Some "reg:31"
+  | Const(name,_) when name = "XZR" || name = "ZR" || name = "WZR" ->
+      Some "zero"
+  | Const(name,_) ->
+      (match TEKMERION_REG_INDEX name with
+         Some k -> Some("reg:" ^ string_of_int k)
+       | None -> None)
+  | _ ->
+      (match ctor_reg() with
+         Some _ as r -> r
+       | None ->
+           if TEKMERION_HAS_CONST "memory" tm then
+             (match TEKMERION_DISTINCT_NUMERALS tm with
+                [v] -> Some("mem:" ^ string_of_int v)
+              | [] -> Some "mem:0"
+              | _ -> None)
+           else if TEKMERION_HAS_CONST "simdregisters" tm then Some "simd"
+           else if TEKMERION_HAS_CONST "flags" tm then Some "flag:any"
+           else if TEKMERION_HAS_CONST "registers" tm then
+             (match find_element tm with
+                Some k -> Some("reg:" ^ string_of_int k)
+              | None -> None)
+           else None)
+in
+(* The 8-byte offsets a load reads at immediate offset `off`; None = unknown. *)
+let TEKMERION_LOAD_OFFSETS h = function
+    None -> None
+  | Some off ->
+      if h = "LDP" || h = "LDPSW" then Some [off; off + 8]
+      else if List.mem h ["LDR";"LDUR";"LDAR";"LDAXR";"LDXR";"LDRSW";
+                          "LDRSB";"LDRSH";"LDRB";"LDRH"] then Some [off]
+      else None
+in
+let TEKMERION_FIRST_NUMERAL tm =
+  let rec go t =
+    match t with
+      Comb(Const("iword",_),_) | Comb(Const("word",_),_) ->
+        TEKMERION_NUMERAL_VALUE t
+    | Comb(a,b) -> (match go a with Some _ as r -> r | None -> go b)
+    | Abs(_,b) -> go b
+    | _ -> None in
+  go tm
+in
+(* Flags read by a condition code.  AL/NV read none. *)
+let TEKMERION_CONDITION_FLAGS name =
+  match name with
+    "Condition_EQ" | "Condition_NE" -> ["flag:ZF"]
+  | "Condition_CS" | "Condition_HS" | "Condition_CC" | "Condition_LO" ->
+      ["flag:CF"]
+  | "Condition_MI" | "Condition_PL" -> ["flag:NF"]
+  | "Condition_VS" | "Condition_VC" -> ["flag:VF"]
+  | "Condition_HI" | "Condition_LS" -> ["flag:CF";"flag:ZF"]
+  | "Condition_GE" | "Condition_LT" -> ["flag:NF";"flag:VF"]
+  | "Condition_GT" | "Condition_LE" ->
+      ["flag:ZF";"flag:NF";"flag:VF"]
+  | _ -> []
+in
+(* Flags an instruction reads: the carry-in of ADC/SBC/ADCK/SBCK/NGC, and the
+   flags its condition code consults.  No other ARM instruction reads a flag;
+   a condition-consuming mnemonic whose condition is not a recognisable alias
+   is treated as reading all four (conservative). *)
+let TEKMERION_INSTRUCTION_FLAG_KEYS inst =
+  let h = TEKMERION_HEAD_NAME inst in
+  let acc = ref [] in
+  let add k = if not (List.mem k !acc) then acc := k :: !acc in
+  if List.mem h ["ADC";"ADCS";"SBC";"SBCS";"NGC";"NGCS";
+                 "ADCK";"ADCSK";"SBCK";"SBCSK"] then add "flag:CF";
+  let saw_cond = ref false in
+  let rec scan t =
+    (match t with
+       Const(n,_) when String.length n > 10 &&
+                       String.sub n 0 10 = "Condition_" ->
+         saw_cond := true;
+         List.iter add (TEKMERION_CONDITION_FLAGS n)
+     | Const(n,_) when n = "Condition" -> saw_cond := true
+     | _ -> ());
+    match t with
+      Comb(a,b) -> scan a; scan b
+    | Abs(_,b) -> scan b
+    | _ -> () in
+  scan inst;
+  if !acc = [] && not !saw_cond &&
+     List.mem h ["CSEL";"CSINC";"CSINV";"CSNEG";"CCMP";"CCMN";"B"] then
+    List.iter add ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"];
+  !acc
+in
+(* Flags an instruction definitely writes.  Deliberately an under-approximation:
+   a missed write only keeps a fact longer, never drops a live one. *)
+let TEKMERION_INSTRUCTION_FLAG_WRITES inst =
+  let h = TEKMERION_HEAD_NAME inst in
+  if List.mem h ["ADDS";"SUBS";"ADCS";"SBCS";"NEGS";"NEGCS";
+                 "ANDS";"BICS";"EORS";"ORRS";"MOVS";"MOVKS";
+                 "CMP";"CMN";"TST";"CCMP";"CCMN"] then
+    ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"]
+  else []
+in
+(* Conservative read keys of one decoded instruction. *)
+let TEKMERION_INSTRUCTION_READ_KEYS inst =
+  let rec collect acc t =
+    let acc =
+      (match TEKMERION_COMPONENT_KEY t with
+         Some k when not (String.length k >= 4 && String.sub k 0 4 = "mem:")
+                    -> if List.mem k acc then acc else k::acc
+       | _ -> acc) in
+    match t with
+      Comb(a,b) -> collect (collect acc a) b
+    | Abs(_,b) -> collect acc b
+    | _ -> acc in
+  let h = TEKMERION_HEAD_NAME inst in
+  let keys = collect [] inst in
+  let keys =
+    if TEKMERION_IS_LOAD h then
+      (match TEKMERION_LOAD_OFFSETS h (TEKMERION_FIRST_NUMERAL inst) with
+         Some offs ->
+           List.fold_left
+             (fun a off -> ("mem:" ^ string_of_int off)::a) keys offs
+       | None -> "mem:coarse"::keys)
+    else keys in
+  List.fold_left (fun a k -> if List.mem k a then a else k::a)
+    ("PC"::keys) (TEKMERION_INSTRUCTION_FLAG_KEYS inst)
+in
+(* Cached (array identity, last_use, flag epoch-dead, first_store, n_instr). *)
+let tekmerion_liveness =
+  ref (None : (thm option array * (string * int) list *
+               (string * int) list * int * int) option)
+in
+let TEKMERION_LIVENESS decode_ths =
+  match !tekmerion_liveness with
+    Some(arr,lu,fd,fs,n) when arr == decode_ths -> Some(lu,fd,fs,n)
+  | _ ->
+      (try
+         let instrs =
+           Array.fold_right
+             (fun d acc ->
+                match d with
+                  Some th ->
+                    let body = snd(strip_forall(concl th)) in
+                    rand(snd(dest_imp body)) :: acc
+                | None -> acc)
+             decode_ths [] in
+         let n = List.length instrs in
+         if n = 0 then begin
+           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!"; None
+         end else begin
+           let lu = ref [] in
+           let first_store = ref (n + 1) in
+           let freads = ref [] and fwrites = ref [] in
+           List.iteri
+             (fun i inst ->
+                let step = i + 1 in
+                if TEKMERION_IS_STORE (TEKMERION_HEAD_NAME inst) &&
+                   !first_store > step then first_store := step;
+                List.iter
+                  (fun k -> lu := (k,step) :: List.remove_assoc k !lu)
+                  (TEKMERION_INSTRUCTION_READ_KEYS inst);
+                List.iter
+                  (fun k -> freads := (k,step) :: !freads)
+                  (TEKMERION_INSTRUCTION_FLAG_KEYS inst);
+                List.iter
+                  (fun k -> fwrites := (k,step) :: !fwrites)
+                  (TEKMERION_INSTRUCTION_FLAG_WRITES inst))
+             instrs;
+           let lu = !lu in
+           let fs = !first_store in
+           (* Epoch liveness for flags: a fact about flag f, created at the last
+              write of f, is dead once no read of f remains before the next write
+              of f (the write supersedes it).  Sharper than the global last-read
+              and conservative: the write table is an under-approximation. *)
+           let flags = ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"] in
+           let fdead =
+             List.fold_left
+               (fun acc f ->
+                  let ws = List.sort compare
+                    (List.filter_map
+                       (fun (k,s) -> if k = f then Some s else None) !fwrites)
+                  and rs = List.sort compare
+                    (List.filter_map
+                       (fun (k,s) -> if k = f then Some s else None) !freads) in
+                  let acc = ref acc in
+                  for step = 1 to n do
+                    let w =
+                      try List.find (fun s -> s >= step) ws
+                      with Not_found -> n + 1 in
+                    let live = List.exists (fun r -> step <= r && r <= w) rs in
+                    if not live then acc := (f,step) :: !acc
+                  done;
+                  !acc)
+               [] flags in
+           Printf.printf
+             "TEKMERION_LIVENESS instructions=%d first_store=%d last_use=%s flag_dead=%s\n%!"
+             n fs
+             (String.concat ";"
+                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                   (List.sort compare lu)))
+             (String.concat ";"
+                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                   (List.sort compare fdead)));
+           tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
+           Some(lu,fdead,fs,n)
+         end
+       with e ->
+         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!"
+           (Printexc.to_string e);
+         None)
+in
+(* A fact is dead when every component it reads is dead: a flag by its epoch,
+   anything else once it has passed its last use in the decoded sequence.  A
+   memory fact is never dropped from the first store step onward, so a
+   store-produced fact survives to the final proof (the supersede rule still
+   removes the one it overwrites).  An unclassified component, or a fact with
+   no state read, is never dropped. *)
+let TEKMERION_DEAD_READS step lu fdead first_store rs =
+  let is_mem k = String.length k >= 4 && String.sub k 0 4 = "mem:" in
+  let is_flag k = String.length k >= 5 && String.sub k 0 5 = "flag:" in
+  let key_dead k =
+    if is_flag k then List.mem (k,step) fdead
+    else if is_mem k && step > first_store then false
+    else
+      let last = try List.assoc k lu with Not_found -> 0 in
+      let last =
+        if is_mem k then
+          max last (try List.assoc "mem:coarse" lu with Not_found -> 0)
+        else last in
+      last < step in
+  let keys = List.filter_map TEKMERION_COMPONENT_KEY rs in
+  (List.length keys = List.length rs) && keys <> [] &&
+  List.for_all key_dead keys
+in
+(* components.ml:ASSUMPTION_STATE_UPDATE_TAC plus the supersede and liveness
+   filters (XXXI.A/E). *)
+let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
   let rec memorable tm =
     match tm with
       Var(_,_) -> false
@@ -6369,7 +6703,19 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC =
    let utm = lhand(concl uth)
    and thl = map snd (fst gl) in
    let s = repeat rand utm in
-   let keep thi = not (TEKMERION_SUPERSEDED uth s thi) in
+   let ws = TEKMERION_WRITTEN_COMPONENTS uth in
+   let dropped = ref [] in
+   let keep thi =
+     let rs = TEKMERION_READS_OF_STATE s (concl thi) in
+     let sup = exists (fun r -> exists (aconv r) ws) rs in
+     let dead =
+       match live with
+         Some(lu,fd,fs,_) -> not sup && TEKMERION_DEAD_READS step lu fd fs rs
+       | None -> false in
+     if dead then
+       dropped := List.map (fun r -> match TEKMERION_COMPONENT_KEY r with
+                                      Some k -> k | None -> "?") rs @ !dropped;
+     not sup && not dead in
    let newthms =
      if memorable utm then
        let thy,thn = partition (vfree_in s o concl) thl in
@@ -6378,6 +6724,10 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC =
      else
        let thy = filter (fun thi -> vfree_in s (concl thi) && keep thi) thl in
        mapfilter (fun thi -> STATE_UPDATE_RULE ([],[]) uth thi) thy in
+   (if step > 0 then
+      Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step
+        (List.length !dropped)
+        (String.concat "," (List.sort compare !dropped)));
    MP_TAC uth THEN MAP_EVERY ASSUME_TAC newthms)) gl
 in
 (* ------------------------------------------------------------------------- *)
@@ -6558,12 +6908,26 @@ in
 let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
       (store_inst_term_to: term ref option)
       (strip_component_tac: thm_tactic) =
+  let live =
+    match Sys.getenv_opt "TEKMERION_LIVENESS" with
+      Some "0" -> None
+    | _ -> TEKMERION_LIVENESS decode_ths in
+  let step =
+    try int_of_string(String.sub sname 1 (String.length sname - 1))
+    with _ -> 0 in
+  let inf0 = inference_count () in
+  let inf1 = ref inf0 in
   ARM_BASIC_STEP_TAC decode_ths sname store_inst_term_to THEN
   NONSELFMODIFYING_STATE_UPDATE_TAC
     (MATCH_MP aligned_bytes_loaded_update mc_length_th) THEN
   MAP_EVERY (TEKMERION_TRY o NONSELFMODIFYING_STATE_UPDATE_TAC o
     MATCH_MP aligned_bytes_loaded_update o CONJUNCT1) subths THEN
-  TEKMERION_ASSUMPTION_STATE_UPDATE_TAC THEN
+  (fun g -> inf1 := inference_count (); ALL_TAC g) THEN
+  TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step THEN
+  (fun g ->
+     Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
+       (inference_count () - !inf1);
+     ALL_TAC g) THEN
   TEKMERION_MAYCHANGE_STATE_UPDATE_TAC THEN
   DISCH_THEN(fun th ->
     let thl = STATE_UPDATE_NEW_RULE th in
