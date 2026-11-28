@@ -6211,7 +6211,10 @@ matched-session, with the addition/negation victories preserved.
 - [ ] **P7. Native checker soundness** (the independent Rust checker; the open assurance item).
 - [ ] **P8. Per-phrase library ledger** (`XXXIV.6`): the decisive strict-accounting measurement; one
   capped build, not a redesign.
-- [ ] **P-SUB. Beat subtraction** (`XXXIV.7`): the 0.3.1 release gate.
+- [x] **P-SUB. Beat subtraction** (`XXXIV.7`): the 0.3.1 release gate. — **Met for `sub_p25519`.**
+  Early borrow + generic direct-residue close: task-only **938,444 < 1,283,174** (0.731346×, 344,730
+  fewer), strict 2,435,041, `STATEMENT_OK`, three identical plain runs, measured matched session.
+  Other sub shapes fall back (`SUB.1d`). **Released as 0.3.1** (tag `v0.3.1`, crates.io).
 
 ## XXXIV.3 — The controlled 2×2 experiment (P1, the most important science)
 
@@ -6360,3 +6363,14 @@ Four layers, the first three with experimental foundations:
 7. `P4` — persistent multi-theorem session; `P8` per-phrase ledger.
 8. `P5`/`P6` — typed certificates, multiplication/Montgomery; `P7` native checker.
 9. Release **0.3.1** iff sub < 1,283,174 matched-session and add/neg are preserved.
+   — **Released 0.3.1** at `ed559c6`: sub **938,444** (0.7313×), add 1,844,583, neg 688,058; freeze
+   v10 verified; `main` fast-forwarded; tag `v0.3.1`; crates.io.
+
+### Result appended 2026-11-28 (`748232d`, receipts `xxxv`–`xxxvii`)
+
+Three measured matched-session victories: **add 1,844,583 (0.99788×)**, **neg 688,058 (0.95369×)**,
+**sub 938,444 (0.731346×)**. Strict add 3,341,180 · sub 2,435,041 · neg 2,184,655. The sub win removes
+both the state-engine and the general arithmetic path: SUB.0 located 77.4 % of task-only cost in
+arithmetic; SUB.1's early borrow alone bought −167,922; SUB.1b's ceiling was 938,432; the generic close
+reached 938,444 (+12). The 2×2 (`xxxiv-2x2`) shows the add/neg wins are state-engine-dominant, so
+**P1a (arithmetic parity on the same engine) remains the primary scientific target** for add/neg.
