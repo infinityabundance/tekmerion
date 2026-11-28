@@ -6471,12 +6471,17 @@ let TEKMERION_IS_STORE h =
               "CAS";"CASA";"CASAL";"CASL"]
 in
 (* Branches and returns.  The liveness filter is only valid on straight-line
-   code; any of these disables it (the old, correct behaviour). *)
+   code; a branch anywhere disables it (the old, correct behaviour).  A
+   single-entry straight-line body may end in `ret`, so a *trailing* return is
+   allowed: `CFI_RET` expands to `ret` in every s2n-bignum routine. *)
 let TEKMERION_IS_CONTROL_FLOW h =
   List.mem h ["B";"BL";"BR";"BLR";"RET";"CBZ";"CBNZ";"TBZ";"TBNZ";"BC";
               "BRAA";"BRAAZ";"BRAB";"BRABZ";"BLRAA";"BLRAAZ";"BLRAB";"BLRABZ";
               "ERET";"RETAA";"RETAB"] ||
   (String.length h >= 2 && String.sub h 0 2 = "B.")
+in
+let TEKMERION_IS_RETURN h =
+  List.mem h ["RET";"RETAA";"RETAB";"ERET"]
 in
 (* Distinct numerals that appear as `word n` / `iword (&n)`.  A word literal is
    consumed whole: its internal numeral representation must not be rescanned. *)
@@ -6671,9 +6676,14 @@ let TEKMERION_LIVENESS decode_ths =
            List.iteri
              (fun i inst ->
                 let step = i + 1 in
-                if TEKMERION_IS_CONTROL_FLOW (TEKMERION_HEAD_NAME inst) then
+                let h = TEKMERION_HEAD_NAME inst in
+                (* A trailing `ret` is the body's exit, not a control-flow
+                   join; anything else that transfers control disables the
+                   filter. *)
+                if TEKMERION_IS_CONTROL_FLOW h &&
+                   not (i = n - 1 && TEKMERION_IS_RETURN h) then
                   straight := false;
-                if TEKMERION_IS_STORE (TEKMERION_HEAD_NAME inst) &&
+                if TEKMERION_IS_STORE h &&
                    !first_store > step then first_store := step;
                 List.iter
                   (fun k -> lu := (k,step) :: List.remove_assoc k !lu)
