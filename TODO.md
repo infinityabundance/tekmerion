@@ -6299,13 +6299,20 @@ kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
   bucket falls 557,626 (six heavy closes 799,679 → 254,251) but the characterisation costs 258,897 and
   flattening +90,216; the structural path is unchanged, so the SUB.0 lower bound is not realised.
   This confirms the path must be **replaced**, not bypassed.
-- [ ] **SUB.1b. Direct residue close (the main engineering).** With the early borrow fact in scope,
-  replace the reference/aggregate/24-leaf path with a generic `CanonicalResidue` argument
-  (`EQUAL_FROM_CONGRUENT_MOD_MOD` / `INT_REM_UNIQ`: `r = d + p·b`, `0 ≤ r < p < H`, `z = C mod H`,
-  `Hb` and `Rc` multiples of `H`). **First a ceiling probe:** splice the human's post-simulation
-  arithmetic block (instrumentation removed) in place of `BRIDGE_SUB_REF_ALG_TAC`, measure it, and
-  record it as a **ceiling, not a deliverable**. Target: generated simulation 428,089 + human-like
-  finish ≈532,997 ≈ **0.96 M**.
+- [x] **SUB.1b. Direct residue close (the main engineering).** — **Ceiling measured
+  (`xxxvi-sub1b-ceiling.md`).** With the early borrow fact and the human post-simulation arithmetic
+  spliced in (labelled a ceiling, not a deliverable), the generated simulation closes at **task-only
+  938,432 (0.7313× human, 344,742 fewer)**, strict 2,435,029, three runs identical, `STATEMENT_OK`.
+  The generated simulation + early borrow needs **no accumulator adaptation**. A strong sub victory
+  is now a credible engineering target.
+- [ ] **SUB.1b-generic. Build the generic `CanonicalResidue` close.** Replace the general
+  reference/aggregate/24-leaf path for `sub` with a Tekmerion-owned tactic that **discovers** the
+  base `B`, limb count, `H`, mask, correction constant and modulus from the goal and the early
+  borrow fact, and emits: (1) the residue `r = d + p·b` with `0 ≤ r < p < H`; (2) the congruence
+  `z ≡ r (mod H)` from the carry equations (the `H·b` and `R·c` multiples); (3) the final
+  `EQUAL_FROM_CONGRUENT_*` close. Reject unsupported shapes; do not hardcode Curve25519. It must
+  declare `replaced-by-residue` to the lever gate instead of leaving the bridge levers `absent`.
+  Acceptance: `sub_p25519` task-only < 1,283,174; then the other sub tasks.
 - [ ] **SUB.1c. Complete the sub 2×2.** Measure the human `sub` proof on the Tekmerion simulator
   (five runs), as was done for `neg`/`add`; state the arithmetic-parity target for sub explicitly.
 - [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
