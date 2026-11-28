@@ -5752,9 +5752,10 @@ follow-up note. The backlog stays frozen (`XXV.G`).
 
 ## XXXI.A — One analysis, three uses (build this first)
 
-- [ ] **XXXI.A1.** Build **one** static analysis over the decoded instruction sequence: for each
+- [x] **XXXI.A1.** Build **one** static analysis over the decoded instruction sequence: for each
   component, its **write set**, **read set** and **last-use point**. This is the W1 dataflow machinery
-  applied to machine state.
+  applied to machine state. — **Done, `d680aaa`.** `TEKMERION_LIVENESS` in `src/tools/emit.rs`;
+  cached on the decode array's physical identity; one `TEKMERION_LIVENESS` line per proof.
 - [ ] **XXXI.A2.** Use it for: (a) the out-of-band write set feeding the static frame (`XXXI.D`);
   (b) general liveness, dropping an assumption after its last use (`XXXI.E`); (c) the relaxed discard
   of old-state facts. Order: analysis, frame, liveness (frame is the bigger bucket).
@@ -5814,8 +5815,9 @@ follow-up note. The backlog stays frozen (`XXV.G`).
   ≈607/step; the general version projects 122 K → ≈11.5 K.
 - [ ] **XXXI.E2.** Charge the saving to the task (no L7), and pre-register the target
   (`XXXI.0.3`). Publish every phase absolutely.
-- [ ] **XXXI.E3.** If liveness alone closes the gap, that is the first win; do not mix in the step
-  cache in the same receipt.
+- [x] **XXXI.E3.** If liveness alone closes the gap, that is the first win; do not mix in the step
+  cache in the same receipt. — **Ran; did not close by 3,224.** Recorded as a miss (not relabelled).
+  See `XXXII.2` for the next lever.
 
 ## XXXI.F — Comparison discipline for a win
 
@@ -5873,3 +5875,139 @@ follow-up note. The backlog stays frozen (`XXV.G`).
 6. `XXXI.G` — selector fold for add/sub.
 7. `XXXI.H` — library diet for a strict win.
 8. Step cache, both variants.
+
+---
+
+# XXXII — Intake 2026-11-28 (tenth): the liveness result, aggregate sharing, and the state compiler
+
+Nothing omitted. Records the review of `183a674` (IX.104), the follow-up note, and the measured result of
+`XXXI.E`. The backlog stays frozen (`XXV.G`): the next artefact is a measured win, not a new programme.
+
+## XXXII.0 — Status at `3ab5db9` [measured, append-only]
+
+- [x] **XXXII.0.1. Strict totals.** **add 3,614,049 · sub 4,592,446 · neg 2,221,294** (1.96× / 3.58× /
+  3.08× human). Cumulative since IX.89: **−37.1 % / −49.1 % / −60.9 %**; combined **−47.0 %**.
+  Every run `STATEMENT_OK aconv=1 hyps=0 axioms=3` with the pinned upstream hashes printed.
+- [x] **XXXII.0.2. Matched session (derived, L7 = 1,496,597, measured at `7acf887`).** **add 2,117,452
+  (1.145×) · sub 3,095,849 (2.412×) · neg 724,697 (1.0045×)**. The pre-registered neg target
+  (`XXXI.0.3`, matched < 721,473) was **MISSED by 3,224**. Recorded as a miss, with cause, in
+  `research/receipts/xxxi-a-e-liveness.md` §4. The mechanism is kept: it wins 135,008 / 120,441 /
+  54,727 on the task ledger and is the largest single lever since IX.104.
+- [x] **XXXII.0.3. Where the 3,224 is.** Neg's remaining 724,697 is simulation ≈ 360,962,
+  finalisation ≈ 152,359 (of which `ENSURES_FINAL_STATE_TAC` 142,511), branches 125,725, reference
+  reduction 24,705, bridge preamble/facts/cert ≈ 49,000, tail 10,885. The 3,224 is *not* a liveness
+  bug: the residual assume bucket (66,955) is genuinely live under the conservative criterion
+  (`n_2,n_3` cross steps 2–7; `X0` feeds both stores; the store-produced `z+0,z+8` facts are needed by
+  the final close).
+
+## XXXII.1 — The IX.104 review, item by item (nothing omitted)
+
+- [x] **XXXII.1.1. The one-shot frame is a real win.** add −91,717, sub −74,431, neg −69,803; sim
+  −14.2 % / −13.3 % / −16.0 %. Measured, whole-pipeline.
+- [x] **XXXII.1.2. The A/B control is the right evidence.** 19 frame predicates, 26 assumption
+  conclusions, all goals and all 7 bridge hypotheses `aconv`-identical. Keep it as a release gate.
+- [x] **XXXII.1.3. The accounting correction is a permanent rule.** Sim saved 79,179 but final
+  subsumption grew 9,376 (the removed commutations had been warming a cache); net 69,803. **Never
+  publish a single-tactic delta; publish the whole-pipeline delta.**
+- [ ] **XXXII.1.4. Engineering hardening of the state engine** (the review's five observations) —
+  carried as `XXXI.C1`–`C4`: write set once per instruction; read-set guard; interned component ids /
+  sequence frame / indexed swap cache / singleton `MAYCHANGE` validation; and withdraw the unqualified
+  “linear complexity” claim (the implementation still has linear `exists`, `MOVE_BACK` traversal and
+  list concatenation).
+- [ ] **XXXII.1.5. The frame is one-shot per instruction, not a whole-routine fixed frame.** That is
+  `XXXI.D`; it is the remaining architectural lever and it is the only route to the 142,511
+  `ENSURES_FINAL_STATE_TAC` bucket.
+- [ ] **XXXII.1.6. Opcode theorem library: measure all nine opcode shapes neg uses**, not the SBCS
+  extrapolation. Charge the derivation to both ledgers; an opcode summary is an L7 object only if it
+  is genuinely reusable across tasks.
+- [ ] **XXXII.1.7. Re-run the matched-session benchmark** after `XXXII.3` with theorem checks, cold
+  totals, timing and resource accounting. One canonical `.correct` per task (the stale-file pitfall).
+- [ ] **XXXII.1.8. Give the human proof the same optimised backend** (`TEKMERION_SIM_BACKEND`), so
+  state-engine superiority and arithmetic-compiler superiority are separate claims (`XXXI.F1`).
+- [ ] **XXXII.1.9. Generalise on a held-out corpus** (other Curve25519 routines and one non-Curve25519
+  family) before any claim of generality.
+- [ ] **XXXII.1.10. The step cache is published second**, with both charging variants side by side
+  (per-task and L7). The projected 77,140 → 702,284 (0.9734×) is a projection, and the receipt itself
+  says it is ~break-even on neg alone. A win that depends on a charging choice is stated in the same
+  sentence (`XXXI.0.2`, `XXXI.F3`).
+- [x] **XXXII.1.11. The two follow-ups from the last note.** Liveness ran first and is charged to the
+  task (done). The upstream hashes are printed next to the verdict on every run (done, `XXXI.B1`).
+
+## XXXII.2 — The next lever, pre-registered: share the aggregate theorem (task-charged)
+
+- [ ] **XXXII.2.1. The measured waste.** `XXX.F` §5.3: the chain aggregate is constructed **five
+  times** on neg with an identical printed term — pre-split hoist 12,213, zero-case leaf 10,338,
+  non-zero group 12,213, oracle leaf 1 12,213, oracle leaf 2 12,213 = **59,190**, design ceiling
+  **46,977** (5 × 12,213 − 12,213). It is a *theorem* about the limb equations, so it is shareable by
+  the same argument that shares the carry fact: the branch only *adds* assumptions.
+- [ ] **XXXII.2.2. Pre-registered target (before the run).** **matched-session `neg` below 721,473**,
+  with the aggregate-construction bucket reported in absolute inferences, `STATEMENT_OK`, upstream
+  hashes printed, saving charged to the task (no L7). If the cache does not fire, the receipt records
+  a miss and the reason; a no-op cache is not a win.
+- [ ] **XXXII.2.3. Reuse rule (sound, conservative).** Cache keyed on the limb-equation set; reuse only
+  when **every hypothesis of the cached theorem is `aconv` an assumption of the current goal**. A
+  cached theorem is an ordinary kernel theorem; the kernel re-checks every use. Failure to match →
+  rebuild (old behaviour, no regression). No cross-task accounting: the first construction is always
+  paid and is charged where it is built.
+- [ ] **XXXII.2.4. Why before the static frame.** The cache is ~20 lines and its ceiling (46,977) is
+  14.6× the miss; the static frame is a larger change whose risk is that it *moves* cost into the final
+  subsumption (the +76,687 lesson). Land the cheap win, measure it, then take the frame.
+
+## XXXII.3 — The state compiler: static frame certificate (`XXXI.D`, restated)
+
+- [ ] **XXXII.3.1.** Compute the program's **full write set F** from the decoded instructions before
+  simulation; start the frame at F; each step proves its writes are **inside** F (cached per-opcode
+  fact) and the frame is invariant; rely on a checked `F ∘ F = F` for the frame type.
+- [ ] **XXXII.3.2.** Targets, absolute: the per-step frame merge that remains, and
+  `ENSURES_FINAL_STATE_TAC` = **142,511** (which is also paid by the human proof, so cutting it is a
+  legitimate system win).
+- [ ] **XXXII.3.3.** Caveat to prove, not assume: `MAYCHANGE` composition is not an unordered set;
+  aliasing, events and relational composition need checked closure/containment. Restrict to the frame
+  types where idempotence is proved.
+
+## XXXII.4 — Novel mechanisms to evaluate (literature-grounded, ranked by expected value)
+
+Grounding and links are logged in `research/receipts/xxxii-literature.md`. The point of each is the
+*inversion*: reuse a checked object instead of re-deriving it, and prove a property of the *program*
+(a static set) instead of a property of every *step*.
+
+- [ ] **XXXII.4.1. Proof-DAG sharing by theorem identity (this round).** Proof terms are DAGs, not
+  trees; the counter charges a reused theorem once. This is CSE applied to derivations. The aggregate
+  cache is the first instance; generalise to `(statement, hypothesis-set)` keys for every constructed
+  aggregate/fact (bounded, explicitly scoped cache).
+- [ ] **XXXII.4.2. Static frame invariant (local reasoning / frame rule).** Separation-logic-style
+  local reasoning for machine code: prove the frame once from the static write set, then each
+  instruction only needs a containment fact. Inverts the current “merge then canonicalise” direction.
+- [ ] **XXXII.4.3. Interned component identity.** Hash-cons the component keys (Lean-4-style `Expr`
+  interning; HOL Light terms are already hash-consed, the *keys* are not). Replaces linear `exists`
+  and `aconv` scans in the frame and swap caches; makes cache scope explicit.
+- [ ] **XXXII.4.4. Library diet by import closure, inverted against the spent manifest.** The proof
+  object already records the imported theorem set (add: 612 imports) and the emitter already has a
+  **spent manifest** (`.bench/ix66/spent-manifest.json`). Inversion: the deletable set is the
+  *complement* of the spent/imported closure. Split the 327 inlined phrases into free OCaml code and
+  costly proved theorems; keep all code, keep only the theorem closure. **This is the only route to a
+  strict win.**
+- [ ] **XXXII.4.5. Selector as a typed piecewise-affine op (if-conversion).** `r = q·x + (1−q)·y`,
+  `q = bitval b`, kept as an IR node; never expanded to nonlinear polynomials. Target: one certificate
+  fire per theorem, branch count 2 (`XXXI.G`).
+- [ ] **XXXII.4.6. Parametric facts (proof-level let-generalisation).** Prove the carry-bound fact for
+  a *symbol* bounded by the aggregate once and instantiate it at each carrier, instead of one proof
+  per concrete carrier. This is the arithmetic analogue of let-polymorphism; it subsumes part of the
+  step cache's benefit without its charging ambiguity.
+- [ ] **XXXII.4.7. Proof slicing.** Keep only the antecedents in the chosen certificate's support
+  (already done for Farkas ≤3); extend to the final `INT_ARITH` antecedent list and to the branch
+  splitter, so unused branch facts never reach a prover call.
+- [ ] **XXXII.4.8. Opcode effect summaries (step cache).** Cache `(decoded instruction, pre-frame)` →
+  (post-state delta theorem); publish with both charging variants, second (`XXXII.1.10`).
+
+## XXXII.5 — Execution order (supersedes `XXXI.K`)
+
+1. `XXXII.2` — share the aggregate theorem; measure matched neg against 721,473 (the cheap win).
+2. `XXXII.1.7` — re-measure the matched session on the new answer; reproduce the win if it lands.
+3. `XXXII.3` — static frame certificate (the 142,511 bucket and the per-step merge).
+4. `XXXII.4.5` — selector fold for add/sub (pre-registered one fire / 2 branches).
+5. `XXXII.4.4` — library diet for a **strict** win.
+6. `XXXII.4.8` — step cache, both charging variants, second.
+7. `XXXI.C1`–`C4` and `XXXII.1.4` hardening; `XXXII.1.8`/`1.9` baselines and held-out corpus.
+8. `XXXI.I1` (aggregate sharing, now folded into `XXXII.2`); `XXX.A6`; `XXX.F3`; `XXX.G7`;
+   `XXX.G8`; `XXXI.B4`; `XXVII.H1`/`XXX.H1`/`XXXI.J1`.
