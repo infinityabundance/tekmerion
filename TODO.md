@@ -6444,15 +6444,14 @@ matched engine**, not more state-engine work.
   `xl-borrow-certificate-shipped.md`). Bridge §9d, generic scanner/telescope, parameterised word
   reconciliation, `ORELSE` fallback. Sub: **683,597** task-only (0.5327× human, 0.6894× human-on-Tek),
   `LEVER borrow fired=1`, three plain + phase + matched identical, `STATEMENT_OK`. Add/neg unchanged.
-- [ ] **XXXV.4.4. Add's direct close.** Add cannot use the borrow certificate as emitted: its chain is
-  `PAT_ADD` with a word constant (`carry_s13 ⇔ p_25519 ≤ m+n`), which `BRIDGE_CMP_FLAG_TAC` does not
-  match, and **the reference close `ref_add` still decides the condition** — a flag fact alone removes
-  no work. Needs a new **add direct-residue close** (the analogue of `XXXVII` for add), then the
-  dual certificate `M+N+b = S+R·cf`, `S<R ⇒ cf ⇔ R ≤ M+N+b`.
-- [ ] **XXXV.4.5. Neg's zero-test certificate.** Neg's branch is an OR reduction
-  (`orr c,d0,d1`, `orr c,c,d2`, `orr c,c,d3`, `cmp c,xzr`), not a subtract-with-borrow chain;
-  `SUB_CHAIN_FLAG` does not apply. Needs an OR-zero-reduction certificate feeding the selector, then
-  the same sort of direct close.
+- [ ] **XXXV.4.4. Add's direct close.** **Retargeted by `xli-provenance.md`:** the cost is the
+  `DECARRY` characterisation (**427,124**) and the final `DECARRY` (**307,097**), not `BOUNDER_TAC`
+  (62,568). Apply the two-sided certificate to `FLAG_FROM_CARRY_LE` first; that alone covers the
+  267,663 add gap. A separate add-residue close is only needed for the 2×/stronger milestones.
+- [ ] **XXXV.4.5. Neg's zero-test certificate.** **Retargeted:** neg has **no** carry
+  characterisation (C = 0, rewrite chain 1,586, close D 44,425). Do **not** build a flag
+  characterisation for neg; the 126,005 gap is in the generated close. Apply the residue engine (or a
+  cheaper final arithmetic) instead.
 
 ## XXXV.5 — Explicit lever events (replace inferred counts)
 
@@ -6516,20 +6515,22 @@ frontier map (saved as `claude/tekmerion-frontier-map-2026-11.md`).
   bignum_of_wordlist ys + bignum_of_wordlist ss /\ LENGTH ss = LENGTH xs /\
   bignum_of_wordlist ss < 2 EXP (64*LENGTH xs) ==> (cf <=> bignum_of_wordlist xs < bignum_of_wordlist ys)`.
   Parameterised by the lists and `LENGTH xs` — **any chain length**, not fitted to p25519.
-- [ ] **XXXVI.0.3. Measure their L7 cost.** Wrap the two `prove` bindings with `inference_count()`
-  markers in a scratch answer and measure the delta in one capped build (the existing `bridge_check`
-  prints OK/FAIL only). Report file/line, statements, cost, and the “charged once, reusable by every
-  sub-shaped task” argument. **If the cost is material, also publish `task + lemma cost` as a second
-  same-engine column.** This is the condition for the 64× to be read as honest.
+- [x] **XXXVI.0.3. Measure their L7 cost.** **Done, `effa722`** (`xli-provenance.md`).
+  `SUB_FLAG_ARITH` **5,432**, `SUB_CHAIN_FLAG` **253**, `BIGNUM_BOUND` **80**, `FLAG_LE` **1,930** —
+  total **7,695** (L7; wrappers inference-neutral, `STAMP 2180194` unchanged). `task + lemma cost =
+  691,292`. All four are chain-length independent (statements quoted in the receipt), so the 64× holds
+  under matched-session with the cost stated.
 
 ## XXXVI.1 — Add/neg per-call tables before designing `XXXV.4.4`/`4.5`
 
-- [ ] **XXXVI.1.1.** Measure Harrison's **add** arithmetic block per call (`FLAG_FROM_CARRY_LE`,
-  `MOD_ADD_CASES`, `BOUNDER_TAC`, `REAL_ARITH_TAC`, `NUM_REDUCE_CONV`) exactly as the sub table was
-  measured. The add shape mirrors sub's borrow + residue.
-- [ ] **XXXVI.1.2.** Measure Harrison's **neg** arithmetic per call. Its characterisation is a rewrite
-  chain (`BIGNUM_OF_WORDLIST_EQ_0`, `VAL_EQ_0`, `WORD_SUB_EQ_0`, `WORD_OR_EQ_0`), which is usually
-  cheap — so neg's 126K same-engine gap may **not** be in the characterisation. The table decides.
+- [x] **XXXVI.1.1.** Measure Harrison's **add** arithmetic block per call. **Done**
+  (`xli-provenance.md`): C **490,962** = `DECARRY` **427,124** + `BOUNDER_TAC` **62,568**; final
+  `DECARRY` **307,097**; `REAL_ARITH_TAC` 49,670; `C+D` 540,642. **Target the DECARRYs, not
+  BOUNDER.**
+- [x] **XXXVI.1.2.** Measure Harrison's **neg** arithmetic per call. **Done**: no carry block
+  (C = 0); rewrite chain **1,586**; `REAL_INTEGER_TAC` 16,290; `BOUNDER_TAC` 13,180; `ASM_ARITH_TAC`
+  11,216; close D **44,425**. Characterisation + close = 46,011 << 126,005 gap, so **the gap is not
+  the characterisation**; neg needs the residue engine (or a cheaper close), not a flag certificate.
 - [ ] **XXXVI.1.3.** Before writing a separate add close, check whether the residue tactic can take a
   **sign parameter** and cover add and sub from one engine (`x = r + q·p`, `0 ≤ r < p`).
 
