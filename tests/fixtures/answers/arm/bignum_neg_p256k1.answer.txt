@@ -3228,11 +3228,14 @@ in
    59,190 inferences, design ceiling 46,977.  The cache is keyed on the chain's
    own limb theorems -- not on every limb in scope, because a branch adds
    conditions and those must not defeat a legitimate reuse -- and it reuses a
-   theorem only when *every hypothesis it carries is one of the current limb
-   equations*.  A cached theorem is an ordinary kernel theorem and the kernel
-   re-checks every use.  A miss rebuilds exactly as before, so a context whose
-   equations differ loses nothing but the reuse. *)
+   theorem only when *every hypothesis it carries is present in the current proof
+   context* (the branch's assumptions and the limb equations).  A cached theorem
+   is an ordinary kernel theorem and the kernel re-checks every use.  A miss
+   rebuilds exactly as before, so a context whose equations differ loses nothing
+   but the reuse. *)
 let bridge_aggregate_cache : (string * thm) list ref = ref []
+in
+let bridge_aggregate_context : term list ref = ref []
 in
 let bridge_aggregates eqs =
   let limbs = List.filter (fun (_,f) -> bridge_limb_equation f) eqs in
@@ -3240,9 +3243,11 @@ let bridge_aggregates eqs =
   let forms = Array.map snd arr in
   let n = Array.length arr in
   if n < 2 then [] else
-  let limb_terms = List.map (fun (th,_) -> concl th) limbs in
+  let context = !bridge_aggregate_context in
+  let in_context t = List.exists (aconv t) context in
   let reusable th =
-    List.for_all (fun h -> List.exists (aconv h) limb_terms) (hyp th) in
+    List.for_all in_context (hyp th) &&
+    List.for_all (fun (limb,_) -> List.for_all in_context (hyp limb)) limbs in
   (* the selected chain's own premises, in path order, as the cache key *)
   let chain_key wpath =
     String.concat "\n"
@@ -3304,7 +3309,10 @@ let bridge_aggregates eqs =
                       "AGGREGATE cache-stale limbs=%d (rebuilding)"
                       (List.length wpath);
                     build ()
-                | None -> build ()))) comps
+                | None ->
+                    bridge_slice_note "AGGREGATE cache-miss limbs=%d"
+                      (List.length wpath);
+                    build ()))) comps
 in
 (* An integer equation that carries no `&(bitval c)' atom is not a limb of a
    carry chain: it is a *branch fact* such as a folded zero test
@@ -4355,6 +4363,7 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
       let eqs = List.filter_map (fun (_,th) ->
           match bridge_lf_row_of_thm th with
           | Some f -> Some (th,f) | None -> None) asl in
+      bridge_aggregate_context := List.concat (List.map (fun (_,th) -> concl th :: hyp th) asl);
       let aggs = bridge_aggregates eqs in
       let carriers = bridge_aggregate_carriers aggs in
       (* Only the single-carrier (final-carry) case is hoisted.  With two
@@ -4554,6 +4563,7 @@ let BRIDGE_ORACLE_TAC : tactic =
          same weighted sum the human proof performs.  This is *not* a larger
          `INT_ARITH' call; it is a constructed theorem, and its weights are the
          certificate. *)
+      bridge_aggregate_context := List.concat (List.map (fun (_,th) -> concl th :: hyp th) asl);
       let aggregates = bridge_aggregates eqs in
       let agg_facts = bridge_aggregate_facts aggregates all_hyps in
       let facts = facts @ agg_facts in
@@ -6460,6 +6470,14 @@ let TEKMERION_IS_STORE h =
   List.mem h ["SWP";"SWPA";"SWPAL";"SWPL";
               "CAS";"CASA";"CASAL";"CASL"]
 in
+(* Branches and returns.  The liveness filter is only valid on straight-line
+   code; any of these disables it (the old, correct behaviour). *)
+let TEKMERION_IS_CONTROL_FLOW h =
+  List.mem h ["B";"BL";"BR";"BLR";"RET";"CBZ";"CBNZ";"TBZ";"TBNZ";"BC";
+              "BRAA";"BRAAZ";"BRAB";"BRABZ";"BLRAA";"BLRAAZ";"BLRAB";"BLRABZ";
+              "ERET";"RETAA";"RETAB"] ||
+  (String.length h >= 2 && String.sub h 0 2 = "B.")
+in
 (* Distinct numerals that appear as `word n` / `iword (&n)`.  A word literal is
    consumed whole: its internal numeral representation must not be rescanned. *)
 let TEKMERION_DISTINCT_NUMERALS tm =
@@ -6542,7 +6560,8 @@ let TEKMERION_FIRST_NUMERAL tm =
     | _ -> None in
   go tm
 in
-(* Flags read by a condition code.  AL/NV read none. *)
+(* Flags read by a condition code.  AL/NV read none; an unrecognised condition
+   is treated as reading all four (conservative). *)
 let TEKMERION_CONDITION_FLAGS name =
   match name with
     "Condition_EQ" | "Condition_NE" -> ["flag:ZF"]
@@ -6554,7 +6573,8 @@ let TEKMERION_CONDITION_FLAGS name =
   | "Condition_GE" | "Condition_LT" -> ["flag:NF";"flag:VF"]
   | "Condition_GT" | "Condition_LE" ->
       ["flag:ZF";"flag:NF";"flag:VF"]
-  | _ -> []
+  | "Condition_AL" | "Condition_NV" -> []
+  | _ -> ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"]
 in
 (* Flags an instruction reads: the carry-in of ADC/SBC/ADCK/SBCK/NGC, and the
    flags its condition code consults.  No other ARM instruction reads a flag;
@@ -6580,8 +6600,9 @@ let TEKMERION_INSTRUCTION_FLAG_KEYS inst =
     | Abs(_,b) -> scan b
     | _ -> () in
   scan inst;
-  if !acc = [] && not !saw_cond &&
-     List.mem h ["CSEL";"CSINC";"CSINV";"CSNEG";"CCMP";"CCMN";"B"] then
+  if !acc = [] &&
+     (!saw_cond ||
+      List.mem h ["CSEL";"CSINC";"CSINV";"CSNEG";"CCMP";"CCMN";"B"]) then
     List.iter add ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"];
   !acc
 in
@@ -6643,12 +6664,15 @@ let TEKMERION_LIVENESS decode_ths =
          if n = 0 then begin
            Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!"; None
          end else begin
+           let straight = ref true in
            let lu = ref [] in
            let first_store = ref (n + 1) in
            let freads = ref [] and fwrites = ref [] in
            List.iteri
              (fun i inst ->
                 let step = i + 1 in
+                if TEKMERION_IS_CONTROL_FLOW (TEKMERION_HEAD_NAME inst) then
+                  straight := false;
                 if TEKMERION_IS_STORE (TEKMERION_HEAD_NAME inst) &&
                    !first_store > step then first_store := step;
                 List.iter
@@ -6661,6 +6685,11 @@ let TEKMERION_LIVENESS decode_ths =
                   (fun k -> fwrites := (k,step) :: !fwrites)
                   (TEKMERION_INSTRUCTION_FLAG_WRITES inst))
              instrs;
+           if not !straight then begin
+             Printf.printf
+               "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+             None
+           end else begin
            let lu = !lu in
            let fs = !first_store in
            (* Epoch liveness for flags: a fact about flag f, created at the last
@@ -6698,6 +6727,7 @@ let TEKMERION_LIVENESS decode_ths =
                    (List.sort compare fdead)));
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
+           end
          end
        with e ->
          Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!"

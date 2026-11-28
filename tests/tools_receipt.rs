@@ -106,7 +106,12 @@ use tekmerion::tools::{curve_check, dropin};
 /// `INT_VAL_WORD_SUB_CASES` never exposes the impossible `V + 2^64 = 0` branch.
 /// Additive: nine top-level phrases, no new `prove`, no new axiom; a goal with
 /// no zero selector is left untouched.)
-const BRIDGE_DIGEST: &str = "b15ea22b78e41844bb7f9eb5609777cab80867de33b39cfa3c25c57fcdc6ac4e";
+/// `839c3472…` (after XXXIII.1.4/XXXIII.2.1's straight-line restriction and
+/// full-context cache validation: `TEKMERION_IS_CONTROL_FLOW` disables the
+/// liveness filter on non-straight-line code, and the aggregate cache is reused
+/// only when every carried hypothesis is present in the current proof context.
+/// Additive: one new top-level `let` phrase, no new `prove`.)
+const BRIDGE_DIGEST: &str = "839c3472dcfcfa3e83ef1a23e10681672c37b42b1b550c99d5d8dae3e0a4f758";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -311,10 +316,12 @@ fn instrument_reproduces_the_recorded_output() {
     // test, the deep join fold, the zero-sub selector test, the shape
     // test/nominator, the conversion, its rule wrapper and the tactic), so
     // 299 -> 308 and the output digest moved.
-    assert_eq!(phrases, 309);
+    // XXXIII.2.1 adds one top-level `let` phrase (`bridge_aggregate_context`),
+    // so 309 -> 310 and the output digest moved.
+    assert_eq!(phrases, 310);
     assert_eq!(
         sha256(out.as_bytes()),
-        "202c0a4ff9a41f26dcc9160293f389543183cba8001eb8dbf4318bf403a69c25"
+        "a360820a2fa9636c199984acde03ca12994c25d523783b08e0a59a9685896270"
     );
 }
 
@@ -369,7 +376,9 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // literal-bound table and leaf, carrier kit and equation assembly, the
     // relation/step search, and the combination theorem): 323 -> 343.
     // XXVIII.D's zero-selector canonicalisation adds nine: 343 -> 352.
-    assert_eq!(parts.len(), 353);
+    // XXXIII.2.1 adds one top-level `let` phrase (`bridge_aggregate_context`):
+    // 353 -> 354.
+    assert_eq!(parts.len(), 354);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -497,22 +506,26 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // `BRIDGE_FINISH_KEEP_ALG_TAC`, so every inlined answer carries new library
     // text and the `add-ref`/`sub`/`neg` answer text changes only where that
     // step is emitted.
+    // XXXIII.2.1 boundary.  The XXVIII.D digests are retired: the
+    // full-context cache validation adds one top-level phrase
+    // (`bridge_aggregate_context`) to bridge.ml, so every inlined answer carries
+    // the new library text; the emitted tactics are unchanged.
     for (mode, digest) in [
         (
             "add-ref",
-            "36a052c920ee6fcc82c4ea9d228b70e769ac0f70822a1f98cc02fd4c98248e37",
+            "2232c0640354e20e76cc23f6988bfb2231e70673f077e323b65d4a47261e73d7",
         ),
         (
             "sub",
-            "897e97e96e7f01e241510735f6e52b15478e32f1ad907216d8f9dcca35f84841",
+            "44e0f6a56d1791a7533c934ffecddcc79ed5ebb91e4c3fd9bb36189fc6f97441",
         ),
         (
             "neg",
-            "b40029419d1bb90ace65dd70fff73c0b181f81733bada8c13a194d466e972eff",
+            "359dcb668fcb1d0c4ffd82339dd6c9c6b128b3d0a423df2c29adf9e7d9775dfe",
         ),
         (
             "add-p384",
-            "66371d07781dfba5ef9490a42d1b698a5f81fb832091642651bf6003ba270d2f",
+            "26e02e3dedb640647bf70cdd000fdcc65ad0f5a1cc5e7117ab195bb0f83b8c1d",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

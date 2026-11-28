@@ -12,6 +12,7 @@
 //! * [`ENV_VARS`] — read by the Rust binary (`std::env::var`/`var_os` in
 //!   `src/`).
 //! * [`BRIDGE_ENV_VARS`] — read by the OCaml bridge under `tools/`.
+//! * [`EMITTED_ENV_VARS`] — read by the generated answer (the emitted OCaml).
 //! * [`TEST_ENV_VARS`] — read by the fixture recorder under `tests/`.
 //!
 //! [`ALL_ENV_VARS`] is the union that the freeze binds. A test greps each
@@ -48,11 +49,18 @@ pub const BRIDGE_ENV_VARS: &[&str] = &["TEKMERION_SLICE_CONTROL", "TEKMERION_SLI
 /// `declared_test_vars_match_the_recorder`.
 pub const TEST_ENV_VARS: &[&str] = &["TEKMERION_RECORD_ANSWERS"];
 
+/// Variables the **generated answer** reads. These are read by the emitted
+/// OCaml tactic embedded in the answer, not by the Rust binary, `tools/bridge.ml`
+/// or the fixture recorder, so no source grep covers them; they are declared
+/// here so the freeze binds them.
+pub const EMITTED_ENV_VARS: &[&str] = &["TEKMERION_LIVENESS"];
+
 /// Every declared variable, sorted. This is the set the freeze binds and
 /// verifies; nothing outside this list is read by Tekmerion's own code.
 pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_FAULT",
+    "TEKMERION_LIVENESS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_RECORD_ANSWERS",
     "TEKMERION_SIM_BACKEND",
@@ -474,6 +482,7 @@ mod tests {
         let mut env = BTreeMap::new();
         env.insert("TEKMERION_ALG_CLOSE".to_string(), None);
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
+        env.insert("TEKMERION_LIVENESS".to_string(), None);
         env.insert("TEKMERION_PROBLEMS".to_string(), None);
         env.insert("TEKMERION_RECORD_ANSWERS".to_string(), None);
         env.insert("TEKMERION_SIM_BACKEND".to_string(), None);

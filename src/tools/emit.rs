@@ -1479,6 +1479,14 @@ let TEKMERION_IS_STORE h =
   List.mem h ["SWP";"SWPA";"SWPAL";"SWPL";
               "CAS";"CASA";"CASAL";"CASL"];;
 
+(* Branches and returns.  The liveness filter is only valid on straight-line
+   code; any of these disables it (the old, correct behaviour). *)
+let TEKMERION_IS_CONTROL_FLOW h =
+  List.mem h ["B";"BL";"BR";"BLR";"RET";"CBZ";"CBNZ";"TBZ";"TBNZ";"BC";
+              "BRAA";"BRAAZ";"BRAB";"BRABZ";"BLRAA";"BLRAAZ";"BLRAB";"BLRABZ";
+              "ERET";"RETAA";"RETAB"] ||
+  (String.length h >= 2 && String.sub h 0 2 = "B.");;
+
 (* Distinct numerals that appear as `word n` / `iword (&n)`.  A word literal is
    consumed whole: its internal numeral representation must not be rescanned. *)
 let TEKMERION_DISTINCT_NUMERALS tm =
@@ -1561,7 +1569,8 @@ let TEKMERION_FIRST_NUMERAL tm =
     | _ -> None in
   go tm;;
 
-(* Flags read by a condition code.  AL/NV read none. *)
+(* Flags read by a condition code.  AL/NV read none; an unrecognised condition
+   is treated as reading all four (conservative). *)
 let TEKMERION_CONDITION_FLAGS name =
   match name with
     "Condition_EQ" | "Condition_NE" -> ["flag:ZF"]
@@ -1573,7 +1582,8 @@ let TEKMERION_CONDITION_FLAGS name =
   | "Condition_GE" | "Condition_LT" -> ["flag:NF";"flag:VF"]
   | "Condition_GT" | "Condition_LE" ->
       ["flag:ZF";"flag:NF";"flag:VF"]
-  | _ -> [];;
+  | "Condition_AL" | "Condition_NV" -> []
+  | _ -> ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"];;
 
 (* Flags an instruction reads: the carry-in of ADC/SBC/ADCK/SBCK/NGC, and the
    flags its condition code consults.  No other ARM instruction reads a flag;
@@ -1599,8 +1609,9 @@ let TEKMERION_INSTRUCTION_FLAG_KEYS inst =
     | Abs(_,b) -> scan b
     | _ -> () in
   scan inst;
-  if !acc = [] && not !saw_cond &&
-     List.mem h ["CSEL";"CSINC";"CSINV";"CSNEG";"CCMP";"CCMN";"B"] then
+  if !acc = [] &&
+     (!saw_cond ||
+      List.mem h ["CSEL";"CSINC";"CSINV";"CSNEG";"CCMP";"CCMN";"B"]) then
     List.iter add ["flag:CF";"flag:ZF";"flag:NF";"flag:VF"];
   !acc;;
 
@@ -1662,12 +1673,15 @@ let TEKMERION_LIVENESS decode_ths =
          if n = 0 then begin
            Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!"; None
          end else begin
+           let straight = ref true in
            let lu = ref [] in
            let first_store = ref (n + 1) in
            let freads = ref [] and fwrites = ref [] in
            List.iteri
              (fun i inst ->
                 let step = i + 1 in
+                if TEKMERION_IS_CONTROL_FLOW (TEKMERION_HEAD_NAME inst) then
+                  straight := false;
                 if TEKMERION_IS_STORE (TEKMERION_HEAD_NAME inst) &&
                    !first_store > step then first_store := step;
                 List.iter
@@ -1680,6 +1694,11 @@ let TEKMERION_LIVENESS decode_ths =
                   (fun k -> fwrites := (k,step) :: !fwrites)
                   (TEKMERION_INSTRUCTION_FLAG_WRITES inst))
              instrs;
+           if not !straight then begin
+             Printf.printf
+               "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+             None
+           end else begin
            let lu = !lu in
            let fs = !first_store in
            (* Epoch liveness for flags: a fact about flag f, created at the last
@@ -1717,6 +1736,7 @@ let TEKMERION_LIVENESS decode_ths =
                    (List.sort compare fdead)));
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
+           end
          end
        with e ->
          Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!"

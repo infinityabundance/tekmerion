@@ -2419,11 +2419,13 @@ let bridge_chain_aggregate chain =
    59,190 inferences, design ceiling 46,977.  The cache is keyed on the chain's
    own limb theorems -- not on every limb in scope, because a branch adds
    conditions and those must not defeat a legitimate reuse -- and it reuses a
-   theorem only when *every hypothesis it carries is one of the current limb
-   equations*.  A cached theorem is an ordinary kernel theorem and the kernel
-   re-checks every use.  A miss rebuilds exactly as before, so a context whose
-   equations differ loses nothing but the reuse. *)
+   theorem only when *every hypothesis it carries is present in the current proof
+   context* (the branch's assumptions and the limb equations).  A cached theorem
+   is an ordinary kernel theorem and the kernel re-checks every use.  A miss
+   rebuilds exactly as before, so a context whose equations differ loses nothing
+   but the reuse. *)
 let bridge_aggregate_cache : (string * thm) list ref = ref [];;
+let bridge_aggregate_context : term list ref = ref [];;
 
 let bridge_aggregates eqs =
   let limbs = List.filter (fun (_,f) -> bridge_limb_equation f) eqs in
@@ -2431,9 +2433,11 @@ let bridge_aggregates eqs =
   let forms = Array.map snd arr in
   let n = Array.length arr in
   if n < 2 then [] else
-  let limb_terms = List.map (fun (th,_) -> concl th) limbs in
+  let context = !bridge_aggregate_context in
+  let in_context t = List.exists (aconv t) context in
   let reusable th =
-    List.for_all (fun h -> List.exists (aconv h) limb_terms) (hyp th) in
+    List.for_all in_context (hyp th) &&
+    List.for_all (fun (limb,_) -> List.for_all in_context (hyp limb)) limbs in
   (* the selected chain's own premises, in path order, as the cache key *)
   let chain_key wpath =
     String.concat "\n"
@@ -2495,7 +2499,10 @@ let bridge_aggregates eqs =
                       "AGGREGATE cache-stale limbs=%d (rebuilding)"
                       (List.length wpath);
                     build ()
-                | None -> build ()))) comps;;
+                | None ->
+                    bridge_slice_note "AGGREGATE cache-miss limbs=%d"
+                      (List.length wpath);
+                    build ()))) comps;;
 
 (* An integer equation that carries no `&(bitval c)' atom is not a limb of a
    carry chain: it is a *branch fact* such as a folded zero test
@@ -3545,6 +3552,7 @@ let BRIDGE_HOIST_AGG_FACTS_TAC : tactic =
       let eqs = List.filter_map (fun (_,th) ->
           match bridge_lf_row_of_thm th with
           | Some f -> Some (th,f) | None -> None) asl in
+      bridge_aggregate_context := List.concat (List.map (fun (_,th) -> concl th :: hyp th) asl);
       let aggs = bridge_aggregates eqs in
       let carriers = bridge_aggregate_carriers aggs in
       (* Only the single-carrier (final-carry) case is hoisted.  With two
@@ -3743,6 +3751,7 @@ let BRIDGE_ORACLE_TAC : tactic =
          same weighted sum the human proof performs.  This is *not* a larger
          `INT_ARITH' call; it is a constructed theorem, and its weights are the
          certificate. *)
+      bridge_aggregate_context := List.concat (List.map (fun (_,th) -> concl th :: hyp th) asl);
       let aggregates = bridge_aggregates eqs in
       let agg_facts = bridge_aggregate_facts aggregates all_hyps in
       let facts = facts @ agg_facts in
