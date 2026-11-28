@@ -2419,15 +2419,22 @@ fn sub_residue_shape(
 }
 
 /// The early-borrow characterisation, as a single tactic line.
+///
+/// `BRIDGE_BORROW_FLAG_TAC` proves the chain fact from the accumulator
+/// equations with the two-sided certificate and raises `Failure` if the shape
+/// is not the one it recognises.  The human `FLAG_FROM_CARRY_LT` block stays
+/// as the `ORELSE` fallback, so an unrecognised shape takes the unchanged old
+/// route (XXXIX, `research/receipts/xxxix-borrow-certificate.md`).
 fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> String {
     format!(
         "SUBGOAL_THEN `{flag} <=> {m} < {n}` SUBST_ALL_TAC THENL \
-         [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `{width}` THEN \
-          MAP_EVERY EXPAND_TAC [\"{m}\"; \"{n}\"] THEN \
-          REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN \
-          REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN \
-          ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN \
-          DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[]; \
+         [BRIDGE_BORROW_FLAG_TAC ORELSE \
+          (MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `{width}` THEN \
+           MAP_EVERY EXPAND_TAC [\"{m}\"; \"{n}\"] THEN \
+           REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN \
+           REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN \
+           ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN \
+           DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[]); \
           ALL_TAC]"
     )
 }

@@ -6294,6 +6294,176 @@ let BRIDGE_CMP_FLAG_TAC (pth:thm) : tactic = fun (asl,w) ->
   let th = MATCH_MP FLAG_LE th in
   ASSUME_TAC th (asl,w)
 in
+(* ========================================================================= *)
+(* 9d. Two-sided borrow certificate for the early subtract chain.            *)
+(*                                                                           *)
+(* The first chain's limbs are subtract-with-borrow equations               *)
+(*                                                                           *)
+(*   --(&2 pow 64) * &(bitval c) + &(val z) = &(val x) - &(n) [- &(bitval b)] *)
+(*                                                                           *)
+(* Converting each to the natural-number form with `SBC_ACC_NUM[_0]' and     *)
+(* folding with `CARRY_CHAIN_SUB_STEP' gives the single aggregate           *)
+(*                                                                           *)
+(*   M + R * bitval cf = N + S,   R = 2 EXP (64 * LENGTH xs),                *)
+(*                                                                           *)
+(* where `M = bignum_of_wordlist xs', `N = bignum_of_wordlist ys',           *)
+(* `S = bignum_of_wordlist ss'.  `BIGNUM_BOUND' supplies `S < R', and        *)
+(* `SUB_FLAG_ARITH' decides both sides at once:                              *)
+(*                                                                           *)
+(*   cf = 0  ==>  M = N + S,  S >= 0  ==>  N <= M,  so ~(M < N);             *)
+(*   cf = 1  ==>  M + R = N + S,  S < R  ==>  M < N.                         *)
+(*                                                                           *)
+(* No `DECARRY_RULE' rewrite and no `BOUNDER_TAC' search: the only bound is  *)
+(* `S < R', which `BIGNUM_BOUND' states from the limb count alone.  Nothing  *)
+(* here names a width, a curve constant or an index; the chain, the words,   *)
+(* the weight, the bound and the two digit-sum variables are all read from   *)
+(* the accumulator equations and the context.  Any shape that does not yield *)
+(* those values raises `Failure', so the caller can keep the old route.      *)
+(* ========================================================================= *)
+
+(* Every word of a flat digit sum `c0 * val w0 + c1 * val w1 + ...', in order. *)
+(* The coefficients are not inspected: the word sequence is what identifies   *)
+(* the digit-sum hypothesis, and a wrong match simply fails the final check. *)
+let bridge_borrow_flat_words tm =
+  let rec strip t =
+    if is_binop `(+):num->num->num` t then
+      let (a,b) = dest_binop `(+):num->num->num` t in strip a @ strip b
+    else [t] in
+  let word_of t =
+    let fail () = failwith "BRIDGE_BORROW_FLAG_TAC: not a digit term" in
+    match t with
+    | Comb(Const("val",_), w) -> w
+    | Comb(Comb(Const("*",_),_), v) ->
+        (match v with Comb(Const("val",_), w) -> w | _ -> fail ())
+    | Comb(Comb(Const("*",_),v), _) ->
+        (match v with Comb(Const("val",_), w) -> w | _ -> fail ())
+    | _ -> fail () in
+  map word_of (strip tm)
+in
+let rec bridge_borrow_same_words xs ys =
+  match xs, ys with
+  | [], [] -> true
+  | x::xs, y::ys -> aconv x y && bridge_borrow_same_words xs ys
+  | _ -> false
+in
+(* Find the context equation that turns `bignum_of_wordlist ws' into the      *)
+(* variable the goal names.  The digit-sum hypothesis introduced by          *)
+(* `BIGNUM_DIGITIZE_TAC' is `v = flat'; it is selected by matching the flat   *)
+(* sum's `val' words against the words the accumulator equations produced,    *)
+(* so no variable name or limb index is fixed here.                          *)
+let bridge_borrow_connect asl bt ws =
+  let matches side =
+    try bridge_borrow_same_words ws (bridge_borrow_flat_words side)
+    with Failure _ -> false in
+  let identity side =
+    prove(mk_eq(bt, side),
+          CONV_TAC (LAND_CONV BIGNUM_OF_WORDLIST_CONV) THEN ARITH_TAC) in
+  let rec go l =
+    match l with
+    | [] -> None
+    | (_,h)::r ->
+        (match concl h with
+         | Comb(Comb(Const("=",_),a),b)
+             when type_of a = `:num` && type_of b = `:num` ->
+             if matches a then Some(b, TRANS (identity a) h)
+             else if matches b then Some(a, TRANS (identity b) (SYM h))
+             else go r
+         | _ -> go r) in
+  match go asl with
+  | Some p -> p
+  | None -> failwith "BRIDGE_BORROW_FLAG_TAC: no digit-sum equation"
+in
+let BRIDGE_BORROW_FLAG_TAC : tactic = fun (asl,w) ->
+  let (gcf, glt) = dest_eq w in
+  let (gm, gn) = dest_binop `(<):num->num->bool` glt in
+  (* 1. collect the subtract-with-borrow limbs, in context order *)
+  let recs = ref [] in
+  let subtrahend th n =
+    match n with
+    | Comb(Const("val",_),wd) -> (wd,th)
+    | _ -> failwith "BRIDGE_BORROW_FLAG_TAC: unexpected subtrahend" in
+  List.iter (fun (_,th) ->
+    let t = concl th in
+    try
+      let [c;z;x;n;b] =
+        BRIDGE_MATCH_BIND PAT_SBC1 t
+          [`c:bool`; `z:int64`; `x:int64`; `n:num`; `b:bool`] in
+      let (y,th') = subtrahend th n in
+      recs := (th',c,z,x,y,Some b) :: !recs
+    with _ ->
+    try
+      let [c;z;x;n] =
+        BRIDGE_MATCH_BIND PAT_SBC0 t
+          [`c:bool`; `z:int64`; `x:int64`; `n:num`] in
+      let (y,th') = subtrahend th n in
+      recs := (th',c,z,x,y,None) :: !recs
+    with _ -> ()) asl;
+  (* 2. each limb as a natural-number equation, then order by borrow-in *)
+  let nrecs = List.map (fun (th,c,z,x,y,b) ->
+      match b with
+      | None -> MATCH_MP SBC_ACC_NUM_0 th
+      | Some _ -> MATCH_MP SBC_ACC_NUM th) !recs in
+  let nrecs = List.map (fun th ->
+      let [x;c;y;b;z] =
+        BRIDGE_MATCH_BIND PAT_NSUB (concl th)
+          [`x:int64`; `c:bool`; `y:int64`; `b:bool`; `z:int64`] in
+      (th,c,z,x,y,b)) nrecs in
+  let rec chain_build remaining prev acc =
+    let cands = List.filter (fun (_,_,_,_,_,b) -> aconv b prev) remaining in
+    match cands with
+    | [] -> List.rev acc
+    | [r] -> let (_,c,_,_,_,_) = r in
+             chain_build (List.filter (fun r' -> r' <> r) remaining) c (r :: acc)
+    | _ -> failwith "BRIDGE_BORROW_FLAG_TAC: ambiguous chain" in
+  let start = List.filter (fun (_,_,_,_,_,b) -> aconv b `F`) nrecs in
+  let limbs = match start with
+    | [r] -> let (_,c,_,_,_,_) = r in
+             chain_build (List.filter (fun r' -> r' <> r) nrecs) c [r]
+    | _ -> failwith "BRIDGE_BORROW_FLAG_TAC: no unique first limb" in
+  if limbs = [] then failwith "BRIDGE_BORROW_FLAG_TAC: empty chain";
+  (* 3. fold the telescope *)
+  let arr = Array.of_list limbs in
+  let k = Array.length arr in
+  let lastc = let (_,c,_,_,_,_) = arr.(k-1) in c in
+  let base = MP (ISPECL [lastc; lastc] CARRY_CHAIN_SUB_BASE) (REFL lastc) in
+  let rec fold i =
+    if i >= k then base
+    else MATCH_MP CARRY_CHAIN_SUB_STEP
+           (CONJ (let (th,_,_,_,_,_) = arr.(i) in th) (fold (i+1))) in
+  let cons = REWRITE_RULE[BITVAL_CLAUSES; ADD_CLAUSES] (fold 0) in
+  let tys = `:int64` in
+  let xwords = List.map (fun (_,_,_,x,_,_) -> x) limbs in
+  let ywords = List.map (fun (_,_,_,_,y,_) -> y) limbs in
+  let swords = List.map (fun (_,_,z,_,_,_) -> z) limbs in
+  let xs = mk_list (xwords, tys) in
+  let ys = mk_list (ywords, tys) in
+  let ss = mk_list (swords, tys) in
+  let cf = let (_,c,_,_,_,_) = arr.(k-1) in c in
+  if not (aconv cf gcf) then
+    failwith "BRIDGE_BORROW_FLAG_TAC: top carry is not the goal flag";
+  (* 4. the one required bound: S < R, from the discovered limb count *)
+  let lenf = prove(
+    subst [ss, `ll:int64 list`; xs, `mm:int64 list`]
+      `LENGTH (ll:int64 list) = LENGTH (mm:int64 list)`,
+    REWRITE_TAC[LENGTH]) in
+  let ktm = subst [xs, `mm:int64 list`] `LENGTH (mm:int64 list)` in
+  let boundf = MP (ISPECL [ss; ktm] BIGNUM_BOUND) lenf in
+  (* 5. cf <=> bignum xs < bignum ys *)
+  let lem = ISPECL [xs; ys; ss; cf] SUB_CHAIN_FLAG in
+  let th = MP lem (end_itlist CONJ [cons; lenf; boundf]) in
+  (* 6. reconcile `bignum_of_wordlist xs' and `bignum_of_wordlist ys' with  *)
+  (*    the two digit-sum variables of the goal, by word list, not by name  *)
+  let (mt, nt) = dest_binop `(<):num->num->bool` (rand (concl th)) in
+  let (vx,hx) = bridge_borrow_connect asl mt xwords in
+  let (vy,hy) = bridge_borrow_connect asl nt ywords in
+  let th = REWRITE_RULE[hx; hy] th in
+  if not (aconv vx gm && aconv vy gn) then
+    failwith "BRIDGE_BORROW_FLAG_TAC: certificate is not the goal comparison";
+  if not (aconv (concl th) w) then
+    failwith "BRIDGE_BORROW_FLAG_TAC: certificate does not match the goal";
+  bridge_slice_note "BORROW certificate fired=1 limbs=%d" k;
+  ACCEPT_TAC th (asl,w)
+in
 (* Read the CSETM result back as a mask over the two bits it tested. *)
 let PAT_MASKCOND =
  `val (word_add (word (0 + bitval (a:bool)):int64) (word (bitval (b:bool)):int64)) = 0`

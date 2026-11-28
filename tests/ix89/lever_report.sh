@@ -54,9 +54,14 @@
 #                     fired, those three levers report `replaced-by-residue`
 #                     instead of `absent` (and `absent` does not fail).
 #
+#   borrow            `BORROW certificate fired=1 ...` (XXXIX) is the
+#                     two-sided borrow/flag certificate.  Absent on a shape that
+#                     does not take the early-borrow split; reported as a
+#                     declared skip, not a failure.
+#
 # absent levers: `liveness`, `frame`, `aggregate cache` and `carry certificate`
-# are required and fail when entirely absent; `supersede`, `hoist` and
-# `selector fold` do not.
+# are required and fail when entirely absent; `supersede`, `hoist`,
+# `selector fold` and `borrow` do not.
 #
 # Reasons are sanitised for the comma list: whitespace becomes `_`, commas
 # become `;`.
@@ -270,6 +275,17 @@ if [ "$sel" -eq 0 ]; then
   emit "selector fold" 0 1 not-instrumented
 else
   emit "selector fold" "$sel" 0 none
+fi
+
+# --- borrow certificate (XXXIX) --------------------------------------------
+# The two-sided certificate prints exactly once when it closes the early
+# subtract chain.  A task without that shape declares the skip; it is not a
+# required lever.
+borrow=$(c '^BORROW certificate fired=1')
+if [ "$borrow" -eq 0 ]; then
+  emit borrow 0 1 not-used
+else
+  emit borrow "$borrow" 0 none
 fi
 
 # --- verdict ---------------------------------------------------------------

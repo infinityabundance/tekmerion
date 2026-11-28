@@ -117,7 +117,7 @@ use tekmerion::tools::{curve_check, dropin};
 /// `BRIDGE_SUB_RESIDUE_ALG_TAC`.  Additive: no existing tactic changed, no new
 /// `prove` (the mask equality is an `EQT_ELIM` of `NUM_REDUCE_CONV`), so the
 /// curve_check statement count and hits are unchanged.)
-const BRIDGE_DIGEST: &str = "b6f96d170542f43b3271e74cd1f9503be751c7dceb7652075c9d02fc8f49b90c";
+const BRIDGE_DIGEST: &str = "35d63b5c26ba04caf7198ba5ddeb6a9dc7efc20a90eca066151522f82a3b5029";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -235,11 +235,15 @@ fn curve_check_reproduces_the_recorded_report() {
     // `bridge_aggregate_carriers` and `BRIDGE_HOIST_AGG_FACTS_TAC` and calls the
     // existing bound helpers, so the `prove` count is still 94 and hits 0; only
     // the reported line numbers move.  XXIX.B's carry-bound certificate adds one
+    // XXIX.B's carry-bound certificate adds one
     // `prove` call (the certificate's small `INT_ARITH`), so the count is 95 and
     // hits remain 0.  XXX.D's canonical-row replay adds five `prove` calls (the
     // two cached ring identities, the top-level canonical bridge, and the two
     // ground numeral comparisons), so the count is 100 and hits remain 0.
-    assert_eq!(statements, 100);
+    // XXXIX's two-sided borrow certificate adds two `prove` calls (the
+    // bignum/digit-sum identity and the limb-count equality), so the count is
+    // 102 and hits remain 0.
+    assert_eq!(statements, 102);
     assert_eq!(hits, 0);
     let expected =
         fs::read_to_string(manifest_dir().join("tests/fixtures/curve_check_bridge.txt")).unwrap();
@@ -326,10 +330,14 @@ fn instrument_reproduces_the_recorded_output() {
     // so 309 -> 310 and the output digest moved.
     // XXXVII appends ten top-level phrases (the direct-residue close), so
     // 310 -> 320 and the output digest moved again.
-    assert_eq!(phrases, 320);
+    // XXXIX's two-sided borrow certificate adds four top-level phrases
+    // (`bridge_borrow_flat_words`, `bridge_borrow_same_words`,
+    // `bridge_borrow_connect` and `BRIDGE_BORROW_FLAG_TAC`), so 320 -> 324 and
+    // the output digest moved again.
+    assert_eq!(phrases, 324);
     assert_eq!(
         sha256(out.as_bytes()),
-        "91936f1adb50a1bd9d895d914b91b3adfc549b0b7fc7e545396be79916144b5c"
+        "c32d571846a3c6220b6ef34c28dd6ffe0fc46cf512c19ce8e87ba6f52b0e5ca8"
     );
 }
 
@@ -388,7 +396,9 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // 353 -> 354.
     // XXXVII appends ten top-level phrases to bridge.ml (the residue close),
     // so the inlined part count is 354 -> 364 and each digest moved.
-    assert_eq!(parts.len(), 364);
+    // XXXIX adds four top-level phrases to bridge.ml (the two-sided borrow
+    // certificate and its three helpers), so 364 -> 368 and each digest moved.
+    assert_eq!(parts.len(), 368);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -523,19 +533,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "6427c95c86f806ae1abb115b44609bf94d25a289813a1c3b9f2bd2885d176e90",
+            "1cba40a4aaa80790bdbfa8b25de564e669afd0e7c2254538a262f7f5b13bad47",
         ),
         (
             "sub",
-            "e4ff0fc060c5a814710223a786c600a460820a34a1ec3b928c6c4e1f7579d0e9",
+            "790fc73cf0380bce4619a4087579fd93aa95023cfa6fb716e1cc53018f2d1b3c",
         ),
         (
             "neg",
-            "df584d77eea9f64f604b8731a9e042d3f8aa6192cca4fbdbcda289b18d0762a8",
+            "dcc8482c8b42542f44a82e6acb943de70edbc1667a6258a6181803aca06e343d",
         ),
         (
             "add-p384",
-            "952832837401e13df8bacd94c2baf42215976642b5d69b3c70bdda32b302cca6",
+            "a92cf433fc7c92f8e73738259ccbcbf806b8fa442c9fbb7700715a7f2c33e801",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

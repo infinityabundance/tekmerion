@@ -196,6 +196,10 @@ line 4992: CLEAN
   bignum_of_wordlist
 line 4995: CLEAN
   ll:int64 list
-line 5028: CLEAN
+line 5069: CLEAN
+  :num
+line 5155: CLEAN
+  ll:int64 list
+line 5198: CLEAN
   (MOD):num->num->num
-statements=100 hits=0
+statements=102 hits=0
