@@ -2413,15 +2413,17 @@ let bridge_chain_aggregate chain =
 (* every aggregate this theorem's equations support.  Each result is the
    proved equation; the weights and premise count are printed with it. *)
 
-(* XXXII.2: the chain aggregate is a theorem about the *limb equations alone*,
-   so every branch that inherits those equations rebuilds an identical theorem.
-   Measured on `neg` (XXX.F 5.3): five constructions of the same term, 59,190
-   inferences, design ceiling 46,977.  The cache below is keyed on the limb
-   equation set and reuses a theorem only when *every hypothesis it carries is
-   one of the current limbs*; a cached theorem is an ordinary kernel theorem and
-   the kernel re-checks every use.  A miss rebuilds exactly as before, so a
-   context whose equations differ by a rewrite loses nothing but the reuse. *)
-let bridge_aggregate_cache : (string * thm list) list ref = ref [];;
+(* XXXII.2: the chain aggregate is a theorem about the *selected chain alone*,
+   so every branch that inherits those limb equations rebuilds an identical
+   theorem.  Measured on `neg` (XXX.F 5.3): five constructions of the same term,
+   59,190 inferences, design ceiling 46,977.  The cache is keyed on the chain's
+   own limb theorems -- not on every limb in scope, because a branch adds
+   conditions and those must not defeat a legitimate reuse -- and it reuses a
+   theorem only when *every hypothesis it carries is one of the current limb
+   equations*.  A cached theorem is an ordinary kernel theorem and the kernel
+   re-checks every use.  A miss rebuilds exactly as before, so a context whose
+   equations differ loses nothing but the reuse. *)
+let bridge_aggregate_cache : (string * thm) list ref = ref [];;
 
 let bridge_aggregates eqs =
   let limbs = List.filter (fun (_,f) -> bridge_limb_equation f) eqs in
@@ -2430,27 +2432,14 @@ let bridge_aggregates eqs =
   let n = Array.length arr in
   if n < 2 then [] else
   let limb_terms = List.map (fun (th,_) -> concl th) limbs in
-  (* The key is the canonical *linear form* of each limb, not its surface
-     syntax: the branch re-runs the normalisation and an `aconv` key would miss
-     on a harmless re-association.  Reuse is still validated against the raw
-     hypothesis terms below. *)
-  let key =
+  let reusable th =
+    List.for_all (fun h -> List.exists (aconv h) limb_terms) (hyp th) in
+  (* the selected chain's own premises, in path order, as the cache key *)
+  let chain_key wpath =
     String.concat "\n"
-      (List.sort compare
-         (Array.to_list (Array.map
-            (fun f -> string_of_term (bridge_lf_term f)) forms))) in
-  let reusable ths =
-    ths <> [] &&
-    List.for_all (fun th ->
-        List.for_all (fun h -> List.exists (aconv h) limb_terms) (hyps th))
-      ths in
-  match List.assoc_opt key !bridge_aggregate_cache with
-  | Some ths when reusable ths ->
-      bridge_slice_note "AGGREGATE cache-hit limbs=%d aggregates=%d"
-        n (List.length ths);
-      ths
-  | _ ->
-  let out =
+      (List.map (fun (i,w) ->
+           Num.string_of_num w ^ ":" ^
+           string_of_term (concl (fst arr.(i)))) wpath) in
   let (edges, clean) = bridge_chain_edges forms in
   if not clean then begin
     bridge_slice_note "AGGREGATE none: carry links are not disjoint paths";
@@ -2479,22 +2468,34 @@ let bridge_aggregates eqs =
           (match bridge_chain_weights forms path with
            | None -> None
            | Some wpath ->
-               (match bridge_chain_aggregate
-                        (List.map (fun (i,w) -> (fst arr.(i), w)) wpath) with
-                | None -> None
-                | Some th ->
-                    let b = if List.length wpath > 1
-                            then List.assoc (List.nth path 1) wpath else num_0 in
+               let key = chain_key wpath in
+               let build () =
+                 match bridge_chain_aggregate
+                         (List.map (fun (i,w) -> (fst arr.(i), w)) wpath) with
+                 | None -> None
+                 | Some th ->
+                     let b = if List.length wpath > 1
+                             then List.assoc (List.nth path 1) wpath else num_0 in
+                     bridge_slice_note
+                       "AGGREGATE limbs=%d base=%s weights=[%s] premises=%d conclusion=%s"
+                       (List.length path) (Num.string_of_num b)
+                       (String.concat ","
+                          (List.map (fun (_,w) -> Num.string_of_num w) wpath))
+                       (List.length wpath) (string_of_term (concl th));
+                     bridge_aggregate_cache :=
+                       (key,th) :: !bridge_aggregate_cache;
+                     Some th in
+               (match List.assoc_opt key !bridge_aggregate_cache with
+                | Some th when reusable th ->
+                    bridge_slice_note "AGGREGATE cache-hit limbs=%d"
+                      (List.length wpath);
+                    Some th
+                | Some _ ->
                     bridge_slice_note
-                      "AGGREGATE limbs=%d base=%s weights=[%s] premises=%d conclusion=%s"
-                      (List.length path) (Num.string_of_num b)
-                      (String.concat ","
-                         (List.map (fun (_,w) -> Num.string_of_num w) wpath))
-                      (List.length wpath) (string_of_term (concl th));
-                    Some th))) comps in
-  (if out <> [] then
-     bridge_aggregate_cache := (key,out) :: !bridge_aggregate_cache);
-  out;;
+                      "AGGREGATE cache-stale limbs=%d (rebuilding)"
+                      (List.length wpath);
+                    build ()
+                | None -> build ()))) comps;;
 
 (* An integer equation that carries no `&(bitval c)' atom is not a limb of a
    carry chain: it is a *branch fact* such as a folded zero test
