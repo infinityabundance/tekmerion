@@ -6496,3 +6496,85 @@ matched engine**, not more state-engine work.
 6. `P1a` arithmetic superiority for add/neg; then `P2` static frame, `P3` held-out corpus,
    `P4` amortisation, `P5`/`P6` typed certificates and multiplication, `P7` native checker,
    `P8` per-phrase ledger.
+
+---
+
+# XXXVI — Intake 2026-11-28 (fourteenth): provenance, add/neg targets, and the frontier axes
+
+Nothing omitted. Records the reviews of `0da12fe`, the 4,050-certificate follow-up, and the four-axis
+frontier map (saved as `claude/tekmerion-frontier-map-2026-11.md`).
+
+## XXXVI.0 — The provenance question (must close before 0.3.2)
+
+- [x] **XXXVI.0.1. Locate the lemmas.** They are **Tekmerion's**, not upstream: `tools/bridge.ml`
+  line **5160** `SUB_FLAG_ARITH`, **5167** `SUB_CHAIN_FLAG`, **5181** `BIGNUM_BOUND`, **5188**
+  `FLAG_LE`. They are `prove` at load, so their construction is in **L7**, outside the 4,050 task
+  count.
+- [x] **XXXVI.0.2. Their statements are general.**
+  `SUB_FLAG_ARITH: !A B S E (cf:bool). A + E*bitval cf = B + S /\ S < E ==> (cf <=> A < B)`;
+  `SUB_CHAIN_FLAG: !xs ys ss cf. bignum_of_wordlist xs + 2 EXP (64*LENGTH xs)*bitval cf =
+  bignum_of_wordlist ys + bignum_of_wordlist ss /\ LENGTH ss = LENGTH xs /\
+  bignum_of_wordlist ss < 2 EXP (64*LENGTH xs) ==> (cf <=> bignum_of_wordlist xs < bignum_of_wordlist ys)`.
+  Parameterised by the lists and `LENGTH xs` — **any chain length**, not fitted to p25519.
+- [ ] **XXXVI.0.3. Measure their L7 cost.** Wrap the two `prove` bindings with `inference_count()`
+  markers in a scratch answer and measure the delta in one capped build (the existing `bridge_check`
+  prints OK/FAIL only). Report file/line, statements, cost, and the “charged once, reusable by every
+  sub-shaped task” argument. **If the cost is material, also publish `task + lemma cost` as a second
+  same-engine column.** This is the condition for the 64× to be read as honest.
+
+## XXXVI.1 — Add/neg per-call tables before designing `XXXV.4.4`/`4.5`
+
+- [ ] **XXXVI.1.1.** Measure Harrison's **add** arithmetic block per call (`FLAG_FROM_CARRY_LE`,
+  `MOD_ADD_CASES`, `BOUNDER_TAC`, `REAL_ARITH_TAC`, `NUM_REDUCE_CONV`) exactly as the sub table was
+  measured. The add shape mirrors sub's borrow + residue.
+- [ ] **XXXVI.1.2.** Measure Harrison's **neg** arithmetic per call. Its characterisation is a rewrite
+  chain (`BIGNUM_OF_WORDLIST_EQ_0`, `VAL_EQ_0`, `WORD_SUB_EQ_0`, `WORD_OR_EQ_0`), which is usually
+  cheap — so neg's 126K same-engine gap may **not** be in the characterisation. The table decides.
+- [ ] **XXXVI.1.3.** Before writing a separate add close, check whether the residue tactic can take a
+  **sign parameter** and cover add and sub from one engine (`x = r + q·p`, `0 ≤ r < p`).
+
+## XXXVI.2 — Order before the next crate (the reviewer's gate)
+
+1. `XXXV.5` explicit lever events + `XXXVI.0.3` lemma provenance.
+2. **Cut 0.3.2** with sub at 0.533×.
+3. `XXXV.6` crash taxonomy (`p384` core dump, `p521` stack overflow).
+4. `XXXV.7` held-out generalisation under a sealed freeze.
+
+## XXXVI.3 — Near-term arithmetic
+
+- [ ] **Sub < 641,587** (2× Harrison): **42,011** to find. Candidates from the per-call table:
+  `REAL_INTEGER_TAC` 33,135, `INT_ARITH_TAC` 21,215, `BOUNDER_TAC` 24,687.
+- [ ] **Move the residue engine to integer identities, bounds and congruences** rather than
+  real-number reasoning, where practical. The certificate is `x = r + q·p ∧ 0 ≤ r < p`.
+- [ ] Orders-of-magnitude milestones (sub): 2× 641,587 · 3× 427,724 · 5× 256,634 · 10× 128,317 ·
+  100× 12,831 · 1,000× 1,283. The later ones need state compilation, block summaries and schema
+  reuse, not only arithmetic.
+
+## XXXVI.4 — The four frontier axes (`claude/tekmerion-frontier-map-2026-11.md`)
+
+- [ ] **Axis A — s2n-bignum-bench, official evaluator, 898 FC tasks.** Sealed Pass@1 run, every task
+  reported including failures; deterministic so Pass@1 = Pass@k. Check CHEATING/self-containment
+  rules first. Then coverage families: add/sub/neg/double/half, compare/select/copy, multiplication,
+  Montgomery, then loops (~25 %, unsolved publicly).
+- [ ] **Axis B — cost against expert human proofs.** Per-task distribution with matched, strict and
+  same-engine columns; held-out split sealed before search; publish the harness and accounting rules.
+- [ ] **Axis C — one top-level routine end to end** (e.g. `curve25519_x25519`), generated, at
+  matched-session cost ≤ the human proof; report trusted base and cost per instruction.
+- [ ] **Axis D — checker trust.** Differential replay against HOL Light's kernel; Lean soundness for
+  certificate rules; self-certification of the binary. Target `Accept ⇒ Valid` down to the executable.
+- [ ] **Claim discipline:** every frontier statement names **axis**, **benchmark version**,
+  **accounting**, and **in-sample/held-out**, in the same sentence.
+- [ ] **Reading list** (priority): Fast Verified Computation for HOL ITPs; Scalable Proof Engine;
+  CryptOpt; CoqCryptoLine; Candle; Metamath Zero; HOLTrace; grammar-compressed proof terms; Myreen
+  decompilation; AMulet 2.0; Islaris; AlphaProof Code; CakeML checkers; s2n-bignum-bench.
+
+## XXXVI.5 — Execution order
+
+1. `XXXVI.0.3` lemma provenance + `XXXVI.1` add/neg per-call tables (measurement).
+2. `XXXV.5` explicit lever events; re-record; green.
+3. **Release 0.3.2** with sub 0.533× and the provenance stated.
+4. `XXXV.6` crash taxonomy; then `XXXV.7` held-out generalisation under a sealed freeze.
+5. `XXXV.4.4`/`4.5` add/neg direct closes; `XXXVI.3` sub < 641,587.
+6. Axis A official run; then Axis B distribution; Axis C routine; Axis D checker.
+7. `P2` static frame, `P4` amortisation, `P5`/`P6` typed certificates and multiplication,
+   `P8` per-phrase ledger.
