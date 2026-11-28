@@ -7,6 +7,15 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### XXXIV.3 — controlled 2×2: the win is state-engine-dominant (`f861b7d`)
+
+- Filled the missing cell: the human proof on Tekmerion's simulator. `neg` **human 562,053 vs generated
+  688,058 (1.224×)**; `add` **human 1,576,920 vs generated 1,844,583 (1.170×)**. The state engine
+  improves the human proof by **−159,420 (−22.10 %)** on neg and **−271,574 (−14.69 %)** on add. The
+  0.3.0 matched-session victory is therefore a whole-system, state-engine-dominant victory; the
+  generated arithmetic still trails Harrison's by 126,005 (neg) / 267,663 (add) on the same engine.
+  Receipt `xxxiv-2x2`, JSON `xxxiv-2x2.json`.
+
 ### XXXIII — first measured matched-session wins (`a833e2f`)
 
 - The chain-aggregate theorem is now **shared** instead of rebuilt per branch (5 → 2 constructions on

@@ -6190,9 +6190,16 @@ matched-session, with the addition/negation victories preserved.
   a clean checkout at `v0.3.0`: five plain runs per task, matched for all three, statement checks,
   hashes, A/B, freeze verify. Publish **raw** evidence and a machine-readable receipt (JSON) — see
   `XXXIV.4`.
-- [ ] **P1. Controlled 2×2 simulator experiment** (`XXXIV.3`). Pre-registered prediction: the human
-  proof on the Tekmerion simulator will fall **below 688,058** (the state-engine gain is real for
-  expert proofs too), and the generated arithmetic is still ≈19 K behind Harrison's on `neg`.
+- [x] **P1. Controlled 2×2 simulator experiment** (`XXXIV.3`). **Done, `f861b7d`.** Pre-registered
+  prediction confirmed. `neg`: human 721,473 (orig) / **562,053** (Tek); generated 740,458 /
+  **688,058**. Arithmetic parity: generated **+126,005 (1.22419×)**. `add`: human 1,848,494 /
+  **1,576,920**; generated/Tek 1,844,583 ⇒ **+267,663 (1.16973×)**. State engine on the human proof:
+  **−159,420 (−22.10 %)** neg, **−271,574 (−14.69 %)** add. **The 0.3.0 win is whole-system and
+  state-engine-dominant; the generated arithmetic still trails.** Receipt `xxxiv-2x2` + JSON.
+- [ ] **P1a. Arithmetic parity (now the primary scientific target).** Close the 126,005 (neg) and
+  267,663 (add) gap between the generated bridge/close and Harrison's close on the **same** simulator.
+  The 2×2 locates ≈125,657 of the neg gap downstream of simulation, with identical dropped keys and an
+  `assume_cost` difference of 348 — it is the arithmetic close, not the state engine.
 - [ ] **P2. Static frame certificate** (`XXXII.3`): targets `ENSURES_FINAL_STATE_TAC` 142,511 and the
   per-step merge; do it for `neg` first, then all three.
 - [ ] **P3. Held-out generalisation**: the rest of the 27 tasks, then families not tuned on, under a

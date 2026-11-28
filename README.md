@@ -30,6 +30,13 @@ Tekmerion-owned simulation tactics (supersede, the one-shot `MAYCHANGE` frame, s
 it under. Beating the human proof with **both** proofs on the same simulator is the next target
 (arithmetic parity), and is not part of this claim.
 
+**Measured qualification (append-only, `xxxiv-2x2`, commit `f861b7d`).** The missing cell has now
+been measured. On the **same** Tekmerion simulator, Harrison's `neg` proof costs **562,053**, and the
+generated proof **688,058** (**1.224×**, 126,005 more). For `add`: human **1,576,920**, generated
+**1,844,583** (**1.170×**, 267,663 more). The state engine improves the human proof by 22.1 % (`neg`)
+and 14.7 % (`add`). So the 0.3.0 victory is a **whole-system, state-engine-dominant** victory; the
+generated arithmetic is **not yet cheaper than Harrison's**. Arithmetic parity is the next target.
+
 Both upstream reference proofs derive from John Harrison's original work (addition `d7e20406f`,
 negation `4c8f40eb9f`); the negation proof was added as “Add curve25519 field negation” on
 2022-03-08 and has since been maintained upstream.

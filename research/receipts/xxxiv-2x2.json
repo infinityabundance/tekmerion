@@ -1,0 +1,54 @@
+{
+  "schema": "tekmerion-controlled-2x2/1",
+  "date": "2026-11-28",
+  "commit": "f861b7d",
+  "accounting": "matched-session task-only; support library outside the stamp",
+  "task": {
+    "neg": "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+    "add": "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT"
+  },
+  "cells": {
+    "neg": {
+      "human_original_simulator": 721473,
+      "human_tekmerion_simulator": 562053,
+      "generated_original_simulator": 740458,
+      "generated_tekmerion_simulator": 688058
+    },
+    "add": {
+      "human_original_simulator": 1848494,
+      "human_tekmerion_simulator": 1576920,
+      "generated_original_simulator": 2259518,
+      "generated_tekmerion_simulator": 1844583
+    }
+  },
+  "derived": {
+    "neg": {
+      "state_engine_on_human_delta": -159420,
+      "state_engine_on_human_ratio": 0.77904,
+      "arithmetic_parity_delta": 126005,
+      "arithmetic_parity_ratio": 1.22419,
+      "arithmetic_gap_downstream_of_simulation": 125657,
+      "assume_cost_difference": 348
+    },
+    "add": {
+      "state_engine_on_human_delta": -271574,
+      "state_engine_on_human_ratio": 0.85312,
+      "arithmetic_parity_delta": 267663,
+      "arithmetic_parity_ratio": 1.16973
+    }
+  },
+  "runs": {"neg": 5, "add": 5},
+  "checks": {
+    "counts_identical_across_runs": true,
+    "liveness_fired": true,
+    "upstream_unchanged": true,
+    "human_baseline_byte_identical_after": true,
+    "git_clean": true
+  },
+  "notes": [
+    "The add generated/original-engine A/B cells are on a different basis from MATCHED_TASK by the aggregate-cache charge (272,869); they are reported but not used as a clean four-cell comparison.",
+    "The published 0.3.0 matched-session win is against the pinned upstream proof and is state-engine-dominant; arithmetic parity is not achieved.",
+    "Prediction pre-registered before measuring: human-on-Tekmerion below 688,058 on neg; confirmed (562,053)."
+  ],
+  "receipt": "research/receipts/xxxiv-2x2.md"
+}
