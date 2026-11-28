@@ -158,7 +158,12 @@ The `matched_session.sh` console transcript is `.bench/xxxiii-win2/{add,sub,neg}
 - **Not a wall-clock win.** No human wall time was measured.
 - **Not a world first.** Automated systems have found shorter proofs than human-authored ones
   (for example GPT-f on Metamath); historical priority for this machine-code theorem is not claimed.
-  The upstream proof was authored by John Harrison, the author of HOL Light.
+  Both upstream reference proofs derive from John Harrison's original work; the negation proof was
+  added as “Add curve25519 field negation” on 2022-03-08 and has since been maintained upstream.
+- **The win needs the Tekmerion state engine.** On the upstream simulation backend the same
+  generated `neg` proof costs 740,458 (`AB_STRICT backend=upstream 2237055`), above the human 721,473.
+  The arithmetic route alone does not beat the human proof; the state engine does. Beating the human
+  proof with both proofs on the same simulator (arithmetic parity) is the next target.
 - **One accounting model, one family.** Matched-session on `arm/neg_p25519` and `arm/add_p25519`.
   Sub loses. Other routines, other families and held-out generalisation are not measured.
 - **No isolation of the two mechanisms beyond §2.** The cache-only and liveness-only columns are

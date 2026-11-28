@@ -23,6 +23,17 @@ human proof (2,641,937, 2.05891×). Strict self-contained totals including the l
 3,341,180 · sub 4,138,534 · neg 2,184,655. It is **not** a strict win, a wall-clock win, or a world
 first; the claim is matched-session on one family.
 
+**The win requires Tekmerion's state engine.** On the *upstream* simulation backend the same
+generated `neg` proof costs **740,458** (measured A/B, `AB_STRICT backend=upstream 2237055`), which is
+above the human 721,473. The arithmetic route alone therefore does not beat the human proof; the
+Tekmerion-owned simulation tactics (supersede, the one-shot `MAYCHANGE` frame, static liveness) carry
+it under. Beating the human proof with **both** proofs on the same simulator is the next target
+(arithmetic parity), and is not part of this claim.
+
+Both upstream reference proofs derive from John Harrison's original work (addition `d7e20406f`,
+negation `4c8f40eb9f`); the negation proof was added as “Add curve25519 field negation” on
+2022-03-08 and has since been maintained upstream.
+
 ## Release 0.2.0 (2026-11-26)
 
 Published on crates.io as `tekmerion 0.2.0`. What is actually demonstrated, and

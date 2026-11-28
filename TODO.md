@@ -6143,3 +6143,192 @@ trailing `ret`; that is recorded as a diagnosed experiment, not a regression in 
 5. Receipt + `CHANGELOG`/`README` append; release 0.3.0 **only** if the threshold is met.
 6. Then `XXXII.3` static frame; `XXXII.4.5` selector fold; `XXXII.4.4` library diet.
 7. `XXXIII.1.1`/`1.2`/`1.6`/`2.2` hardening; `XXXII.1.8`/`1.9` baselines and held-out corpus.
+
+---
+
+# XXXIV — Intake 2026-11-28 (twelfth): 0.3.0, the controlled experiment, and Operation Subtraction
+
+Nothing omitted. Records the review of `52e0961`/0.3.0, the two follow-up notes, and the subtraction
+programme. The backlog stays frozen; the release gate for **0.3.1 is: subtraction below 1,283,174**
+matched-session, with the addition/negation victories preserved.
+
+## XXXIV.0 — The 0.3.0 milestone (append-only record)
+
+- [x] **XXXIV.0.1. Two measured matched-session victories.** neg **688,058** vs 721,473
+  (**0.95369×**, −33,415); add **1,844,583** vs 1,848,494 (**0.99788×**, −3,911). Both reference
+  proofs derive from John Harrison's work (neg `4c8f40eb9f`, added 2022-03-08; add `d7e20406f`),
+  maintained upstream since. Strict: 3,341,180 / 4,138,534 / 2,184,655 (1.8075× / 3.2252× / 3.0280×).
+  Cumulative since IX.89: **10,794,641 eliminated (52.76 %)**.
+- [x] **XXXIV.0.2. Aggregate sharing exceeded the neg-only prediction.** Measured savings add
+  −272,869, sub −453,912, neg −36,639 (**763,420 combined**); neg 5 constructions → 2 (3 hits, 0 stale).
+- [x] **XXXIV.0.3. The state engine carries the win.** A/B: generated `neg` = 688,058 on the
+  Tekmerion backend, **740,458** on the upstream backend (human 721,473). The arithmetic route alone
+  does not beat the human proof. This is now stated in the README claim section and the receipt §7.
+- [x] **XXXIV.0.4. Library diet is a negative result.** L7 = 1,496,597 lives in **64 theorem
+  phrases**; the SAT route owns ~0 (`xxxii-library-diet-probe.md`). Matched-session is the fair
+  accounting; strict is a later, separate problem. Do **not** spend weeks manufacturing a strict win.
+
+## XXXIV.1 — Corrections and assurance asks (do before any new performance claim)
+
+- [ ] **XXXIV.1.1. Re-measure the human baseline in the same receipt.** The 721,473 / 1,848,494
+  figures are carried forward from IX.89. Run `tests/ix89/run_human.sh` (or the equivalent) for
+  add/sub/neg through the **same harness, same binary, same counter placement**, five times, and
+  publish the human numbers next to the generated ones. Add's margin is 3,911 (0.2 %), and a
+  304-inference harness-mark artefact has already been observed: this is not a formality for add.
+  If add still wins, the claim is airtight; if not, record the miss immediately.
+- [ ] **XXXIV.1.2. State-engine attribution in the claim.** **Done** in README + receipt (`XXXIV.0.3`).
+- [ ] **XXXIV.1.3. Silent lever failures must be impossible.** Every lever — supersede, one-shot
+  frame, liveness, aggregate cache, carry certificate, hoist, selector fold — must report
+  **fired/skipped counts with a reason** in every measured receipt. A run in which a declared lever
+  skips without a declared reason **fails the receipt**. The trailing-`ret` bug (liveness silently
+  off on all three routines) is the failure mode this rule exists to prevent. Implement a
+  `tests/ix89/lever_report.sh` that parses the phase `.correct`, emits `LEVER <name> fired=<n>
+  skipped=<n> reasons=<...>`, and exits non-zero on an unexplained skip; wire it into `run_gen.sh`
+  and the receipt builder.
+- [ ] **XXXIV.1.4. Authorship wording.** **Done** in README + receipt: “derives from John
+  Harrison's original work … added as ‘Add curve25519 field negation’ on 2022-03-08 and maintained
+  upstream since”.
+
+## XXXIV.2 — Priorities (merged, executable)
+
+- [ ] **P0. Preserve and independently reproduce the 0.3.0 benchmark.** Re-run the full protocol from
+  a clean checkout at `v0.3.0`: five plain runs per task, matched for all three, statement checks,
+  hashes, A/B, freeze verify. Publish **raw** evidence and a machine-readable receipt (JSON) — see
+  `XXXIV.4`.
+- [ ] **P1. Controlled 2×2 simulator experiment** (`XXXIV.3`). Pre-registered prediction: the human
+  proof on the Tekmerion simulator will fall **below 688,058** (the state-engine gain is real for
+  expert proofs too), and the generated arithmetic is still ≈19 K behind Harrison's on `neg`.
+- [ ] **P2. Static frame certificate** (`XXXII.3`): targets `ENSURES_FINAL_STATE_TAC` 142,511 and the
+  per-step merge; do it for `neg` first, then all three.
+- [ ] **P3. Held-out generalisation**: the rest of the 27 tasks, then families not tuned on, under a
+  freeze sealed **before** any search.
+- [ ] **P4. Persistent multi-theorem session benchmark** (amortisation, `XXXIV.5`).
+- [ ] **P5. Typed arithmetic certificate consolidation** (`XXX.G1`): coefficients, premise
+  references and transformations preserved, then multiplication/Montgomery.
+- [ ] **P6. Multiplication and Montgomery arithmetic.**
+- [ ] **P7. Native checker soundness** (the independent Rust checker; the open assurance item).
+- [ ] **P8. Per-phrase library ledger** (`XXXIV.6`): the decisive strict-accounting measurement; one
+  capped build, not a redesign.
+- [ ] **P-SUB. Beat subtraction** (`XXXIV.7`): the 0.3.1 release gate.
+
+## XXXIV.3 — The controlled 2×2 experiment (P1, the most important science)
+
+Four cells, all measured fresh in one receipt, under controlled conditions (no cache-warmed A/B):
+
+| | original simulator | Tekmerion simulator |
+|---|---:|---:|
+| human proof | 721,473 (to re-measure, `XXXIV.1.1`) | **unknown — run this** |
+| generated proof | 740,458 (A/B; re-measure fresh) | 688,058 (measured) |
+
+- **Method.** Take a scratch copy of the upstream `bignum_neg_p25519.ml` (and add/sub if cheap),
+  prepend the Tekmerion simulation tactic extracted from a generated answer, replace
+  `ARM_ACCSTEPS_TAC` with `TEKMERION_ARM_ACCSTEPS_TAC`, and build it through the same `make -j1`
+  target. Do this outside `.bench/dropin` (a copied tree) or restore the file afterwards and verify
+  the upstream hashes. No tracked file changes.
+- **Pre-registered outcomes.** (a) If the human proof on the Tekmerion engine is below 688,058, the
+  current win is state-engine-dominant; arithmetic parity is the next target. (b) If it is above
+  688,058, the arithmetic compiler contributes independently. Both are publishable; neither changes
+  the pinned-upstream claim.
+- **Naming.** Report two comparisons under clear names: **“vs pinned upstream proof”** (the
+  competitive claim) and **“vs human proof on the same engine”** (arithmetic parity).
+
+## XXXIV.4 — Preserve the evidence (P0, P2)
+
+- [ ] **XXXIV.4.1.** Publish the raw `.correct` files, phase logs, matched transcripts and cap lines
+  as a machine-readable bundle (JSON manifest with sha256, commit, task, counter, verdict, hashes).
+  Keep the binaries out of git; publish a manifest that lets anyone re-derive the numbers.
+- [ ] **XXXIV.4.2.** `tests/ix89/build_receipt_json.sh` already exists; extend it to include the
+  lever report (`XXXIV.1.3`), the human re-measurement (`XXXIV.1.1`), and the four-cell table.
+
+## XXXIV.5 — Amortisation benchmark (P4)
+
+- [ ] **XXXIV.5.1.** The library is built once per session. Measure a **persistent multi-theorem
+  session**: build L7 once, then prove N comparable tasks in the same session, and report cost per
+  task. The model says the library pays for itself after ≈45 neg-sized tasks (50 tasks → 717,990 per
+  task, 0.99517× human); this is a **model**, not a measurement. State that in the receipt.
+- [ ] **XXXIV.5.2.** Do not double-count: one library construction, no cache interactions assumed to
+  be free.
+
+## XXXIV.6 — Per-phrase library ledger (P8)
+
+- [ ] **XXXIV.6.1.** Wrap the measured `library.ml` with `PHRASE_INF i (inference_count())` after each
+  `;;`, one capped build, and diff cumulative counts. Report the cost of each of the 64 theorem
+  phrases and the exact closure cost. This settles the strict question without a redesign; schedule
+  it after the subtraction work, not before.
+
+## XXXIV.7 — Operation Subtraction (P-SUB; the 0.3.1 release gate)
+
+Target: **matched-session sub < 1,283,174** (Harrison), ideally **< 1,000,000**. Current 2,641,937;
+gap 1,358,763 (51.43 %). Do **not** accelerate all 24 branches; prevent most from being constructed.
+
+### The mathematical route (to implement generically, not by transcription)
+
+For `p = H − 19`, `H = 2^255`, `R = 2^256`, `d = m − n`, borrow `b ∈ {0,1}`:
+
+1. first chain gives `A = d + R·b`, `0 ≤ A < R`;
+2. the bounds characterise `b = [m < n]`;
+3. the select is `19b`; the second chain gives `C = A − 19b + R·c`;
+4. substitute: `C = d + (R − 19)b + R·c = d + p·b + H·b + R·c`;
+5. `r = d + p·b` satisfies `0 ≤ r < p < H`;
+6. the final `z = C mod H`, and both `H·b` and `R·c` are multiples of `H`, so `z = r`;
+7. hence `z = (m − n) mod p`. The second carry disappears through congruence; the mask is a modular
+   projection, not a two-way case split.
+
+### Typed IR operations
+
+`SubtractionChain`, `BorrowCharacterisation`, `ConditionalConstant`, `LinearCombination`,
+`ModularProjection`, `CanonicalResidue`. Discover the base, width, correction constant, aggregate
+coefficients and modulus relation from the machine semantics; every emitted certificate is
+kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
+
+### Stages and acceptance
+
+- [ ] **SUB.0. Instrument the latest subtraction proof**: exact reconciliation to **2,641,937** task
+  inferences, with every phase and every lever's fired/skipped count. **Do this before choosing a
+  lever** — the neg breakdown is what made neg winnable; sub's gap is 10× the neg `ENSURES_FINAL`
+  bucket and is almost certainly elsewhere.
+- [ ] **SUB.1. Early borrow characterisation**: `carry_s8 ⇔ m < n` proved once and substituted,
+  instead of carrying the comparison into the general reference reduction.
+- [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
+- [ ] **SUB.3. Modular mask projection**: eliminate the low/high mask split.
+- [ ] **SUB.4. Compose both aggregates**: one checked linear identity.
+- [ ] **SUB.5. Canonical residue certificate**: range + congruence, direct.
+- [ ] **SUB.6. Zero fallback** on this supported shape.
+- [ ] **SUB.7. Static frame** (`P2`) on top.
+- [ ] **SUB.8. Victory benchmark**: < 1,283,174.
+- [ ] **SUB.9. Strong victory benchmark**: < 1,000,000.
+
+### Pre-registered milestones
+
+2,641,937 (baseline) → 2,000,000 (structural simplification) → 1,500,000 (approaching parity) →
+1,283,173 (human beaten) → 1,000,000 (strong victory) → 641,586 (2× fewer). Research targets, not
+promises.
+
+### Budget (engineering targets, not predictions)
+
+simulation 428,089 + arithmetic certificate ≤ 200,000 + everything else ≤ 350,000 ⇒ ≈978,089
+(0.7622× human). A substantial victory may be reachable without reducing simulation further.
+
+## XXXIV.8 — Architecture (vision, not a claim)
+
+Four layers, the first three with experimental foundations:
+
+1. **State Structure Compiler** — SSA, liveness, instruction effects, static frames.
+2. **Arithmetic Structure Compiler** — aggregates, bounds, selectors, polynomial certificates.
+3. **Proof Supercompiler** — sharing, slicing, parametric lemmas, reusable schemas.
+4. **Tekmerion Proof VM** — compact representation and deterministic certificate checking.
+5. **Formally justified native verification** — minimal trust, checked semantics, reproducible
+   evidence (P7).
+
+## XXXIV.9 — Execution order
+
+1. `XXXIV.1.1` + `XXXIV.1.3` + `P0` — re-measure the human baseline, add the lever gate, reproduce
+   0.3.0, publish machine-readable evidence.
+2. `P1` — the controlled 2×2 experiment, pre-registered as above.
+3. `SUB.0` — the reconciled subtraction breakdown (before any lever choice).
+4. `SUB.1`–`SUB.6` — the subtraction certificate, one measured stage at a time, preserving add/neg.
+5. `P2` — static frame; then `SUB.7`.
+6. `P3` — held-out generalisation under a pre-sealed freeze.
+7. `P4` — persistent multi-theorem session; `P8` per-phrase ledger.
+8. `P5`/`P6` — typed certificates, multiplication/Montgomery; `P7` native checker.
+9. Release **0.3.1** iff sub < 1,283,174 matched-session and add/neg are preserved.
