@@ -68,6 +68,17 @@ cp "$BENCH/dropin/${arch}/${dir}/${base}.correct" "$outdir/${tag}.correct" 2>/de
 n=$(grep -c '^PHASE_MARK' "$outdir/${tag}.correct" 2>/dev/null || echo 0)
 "$check" verdict "$tag" "$outdir/${tag}.correct"
 sc=$?
+
+# XXXIV.1.3: every declared lever must fire or declare why it skipped.  Only a
+# phase artefact carries the lever markers; plain mode is unchanged and leaves
+# lrc=0.
+lrc=0
+if [ "$mode" = phase ]; then
+  "$ROOT/tests/ix89/lever_report.sh" "$outdir/${tag}.correct"
+  lrc=$?
+  echo "LEVER_REPORT_RC $lrc"
+fi
+
 echo "GEN_RUN ${tag} rc=$rc phase_marks=$n statement_rc=$sc"
 if [ "$hash_rc" -eq 0 ]; then
   echo "GEN_UPSTREAM_UNCHANGED 1"
@@ -91,6 +102,7 @@ fi
 
 [ "$rc" -eq 0 ] || exit "$rc"
 [ "$sc" -eq 0 ] || exit "$sc"
+[ "$lrc" -eq 0 ] || exit "$lrc"
 [ "$hash_rc" -eq 0 ] || exit "$hash_rc"
 [ "$ab_rc" -eq 0 ] || exit "$ab_rc"
 exit 0
