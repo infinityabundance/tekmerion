@@ -7,6 +7,15 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Post-0.3.1 — two-sided borrow certificate shipped (`3169aba`)
+
+- `BRIDGE_BORROW_FLAG_TAC` (bridge §9d) replaces the 241,546-inference `DECARRY` characterisation
+  with **4,050**, using `SUB_CHAIN_FLAG` / `SUB_FLAG_ARITH` as kernel lemmas and discovering the
+  chain, weight and bound. `sub_p25519` task-only **938,444 → 683,597** (**0.5327× human**, **0.6894×
+  human-on-Tek**), `STATEMENT_OK`, three plain runs and matched identical; `LEVER borrow fired=1`.
+  `add`/`neg` unchanged, with recorded shape blockers (add needs a direct close; neg's zero test is an
+  OR reduction). Receipt `xl-borrow-certificate-shipped`.
+
 ### XXXVII — `arm/sub_p25519` beaten (matched-session, in-sample): 938,444 task-only (`748232d`)
 
 - **Early borrow characterisation** (`carry_s8 ⇔ m < n`, after step 8, substituted) plus a **generic

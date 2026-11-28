@@ -6196,10 +6196,9 @@ matched-session, with the addition/negation victories preserved.
   **1,576,920**; generated/Tek 1,844,583 ⇒ **+267,663 (1.16973×)**. State engine on the human proof:
   **−159,420 (−22.10 %)** neg, **−271,574 (−14.69 %)** add. **The 0.3.0 win is whole-system and
   state-engine-dominant; the generated arithmetic still trails.** Receipt `xxxiv-2x2` + JSON.
-- [ ] **P1a. Arithmetic parity (now the primary scientific target).** Close the 126,005 (neg) and
-  267,663 (add) gap between the generated bridge/close and Harrison's close on the **same** simulator.
-  The 2×2 locates ≈125,657 of the neg gap downstream of simulation, with identical dropped keys and an
-  `assume_cost` difference of 348 — it is the arithmetic close, not the state engine.
+- [ ] **P1a. Arithmetic superiority on a matched engine.** **Sub met:** 683,597 vs 991,532
+  (0.6894×). Add/neg pending (`XXXV.4.4`, `XXXV.4.5`). The 2×2 gaps are 267,663 (add) and 126,005
+  (neg) on the current routes.
 - [ ] **P2. Static frame certificate** (`XXXII.3`): targets `ENSURES_FINAL_STATE_TAC` 142,511 and the
   per-step merge; do it for `neg` first, then all three.
 - [ ] **P3. Held-out generalisation**: the rest of the 27 tasks, then families not tuned on, under a
@@ -6441,11 +6440,19 @@ matched engine**, not more state-engine work.
 - [x] **XXXV.4.2.** `DECARRY`/`BOUNDER` replacement: **done in the probe** (2,798 of the 4,050 is the
   bignum reconciliation, 1,252 the certificate). The residue close is unchanged (+4,179 vs the human
   `D` block) and is the next call to replace (`INT_ARITH_TAC` 21,215, `REAL_INTEGER_TAC` 33,135).
-- [ ] **XXXV.4.3. Ship `BRIDGE_BORROW_FLAG_TAC`.** Move the probe tactic into `tools/bridge.ml`
-  (keep the ADC branch), parameterise the `bignum_of_wordlist ↔ m/n` reconciliation (no fixed names or
-  indices), point the emitter at it for the sub shape with the old route as fallback, re-record, and
-  verify sub plus no regression on add/neg. Then apply the same certificate to addition (top carry
-  `p ≤ m+n`) and negation (zero test `n = 0`) — the `P1a` arithmetic-parity target.
+- [x] **XXXV.4.3. Ship `BRIDGE_BORROW_FLAG_TAC`.** **Done for sub, `3169aba`** (receipt
+  `xl-borrow-certificate-shipped.md`). Bridge §9d, generic scanner/telescope, parameterised word
+  reconciliation, `ORELSE` fallback. Sub: **683,597** task-only (0.5327× human, 0.6894× human-on-Tek),
+  `LEVER borrow fired=1`, three plain + phase + matched identical, `STATEMENT_OK`. Add/neg unchanged.
+- [ ] **XXXV.4.4. Add's direct close.** Add cannot use the borrow certificate as emitted: its chain is
+  `PAT_ADD` with a word constant (`carry_s13 ⇔ p_25519 ≤ m+n`), which `BRIDGE_CMP_FLAG_TAC` does not
+  match, and **the reference close `ref_add` still decides the condition** — a flag fact alone removes
+  no work. Needs a new **add direct-residue close** (the analogue of `XXXVII` for add), then the
+  dual certificate `M+N+b = S+R·cf`, `S<R ⇒ cf ⇔ R ≤ M+N+b`.
+- [ ] **XXXV.4.5. Neg's zero-test certificate.** Neg's branch is an OR reduction
+  (`orr c,d0,d1`, `orr c,c,d2`, `orr c,c,d3`, `cmp c,xzr`), not a subtract-with-borrow chain;
+  `SUB_CHAIN_FLAG` does not apply. Needs an OR-zero-reduction certificate feeding the selector, then
+  the same sort of direct close.
 
 ## XXXV.5 — Explicit lever events (replace inferred counts)
 

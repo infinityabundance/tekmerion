@@ -40,6 +40,15 @@ Scope and status, stated precisely:
 - It is still not a strict win, a wall-clock win, or a world first, and no historical-priority claim
   is made.
 
+**Post-0.3.1 development (staging, not in the 0.3.1 crate).** The two-sided borrow certificate
+(`BRIDGE_BORROW_FLAG_TAC`, receipt `xl-borrow-certificate-shipped`) replaces the 241,546-inference
+`DECARRY` characterisation with **4,050** inferences, bringing `arm/sub_p25519` to **task-only
+683,597 (0.5327× human; 0.6894× the human proof on the same engine)**. This is the first place where
+generated arithmetic is **cheaper** than the human proof's, not merely parameterised from it. It is
+**not yet released**. Addition and negation cannot use this certificate as emitted: add's chain is an
+`ADD` pattern with a word constant and its reference close still decides the condition; neg's zero
+test is an OR reduction, not a subtract-with-borrow chain. Each needs its own direct close (TODO).
+
 ## Release 0.3.0 (2026-11-28)
 
 Published on crates.io as `tekmerion 0.3.0`. This release records the first **measured**
