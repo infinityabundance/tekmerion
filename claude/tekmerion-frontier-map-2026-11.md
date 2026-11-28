@@ -80,6 +80,28 @@ soundness proofs for the certificate rules; (3) self-certification of the checke
 ultimate assurance objective as `Exec(K_binary, c, g) = Accept ⇒ Valid_T(g)`, conditional on an
 explicit execution environment, foundational theory and machine model.
 
+## Axis E — end-to-end efficiency (generate + verify, cross-system)
+
+**Public frontier:** CryptOpt (PLDI 2023) reports subsecond verified equivalence checking for
+substantial cryptographic arithmetic (e.g. Curve25519 multiplication ≈290 ms; P-224 ≈2.16 s;
+P-256 ≈1.07 s; P-384 ≈29.09 s; secp256k1 ≈1.78 s, averaged over ten platforms), with 20–40 h to
+generate and verify the full experimental set. CoqCryptoLine reports certified ECC field-operation
+benchmarks in about 6 minutes. CryptoLine's uncertified path is much faster; CoqCryptoLine attributes
+≈93 % of runtime to its external SMT solver.
+
+**Why this axis exists:** primitive-inference count is an intra-HOL-Light metric. It cannot be compared
+across foundational systems. End-to-end cost is the cross-system metric, and it is the one that decides
+whether the architecture is competitive outside HOL Light.
+
+**Target:** reproduce CryptOpt / CryptoLine / CoqCryptoLine on the same artifacts and equivalent
+theorem obligations on this host, then report `T_total = T_prepare + T_compile + T_emit + T_check`
+separately, plus marginal cost per theorem in a persistent session. Do not claim a cross-system speed
+comparison until the competitors' artifacts reproduce locally.
+
+**Tekmerion's current position:** no end-to-end cross-system measurement exists. The HOL Light proof
+construction is measured (inference counts and wall time); the native checker is provisional (≈3–4 s
+per full object, IX.87).
+
 ## The assurance ladder
 
 1. Generated proofs accepted by HOL Light.
