@@ -6538,9 +6538,9 @@ frontier map (saved as `claude/tekmerion-frontier-map-2026-11.md`).
 
 ## XXXVI.2 — Order before the next crate (the reviewer's gate)
 
-1. `XXXV.5` explicit lever events + `XXXVI.0.3` lemma provenance.
-2. **Cut 0.3.2** with sub at 0.533×.
-3. `XXXV.6` crash taxonomy (`p384` core dump, `p521` stack overflow).
+1. `XXXV.5` explicit lever events + `XXXVI.0.3` lemma provenance. **Done** (`426f5a3`, `effa722`).
+2. **Cut 0.3.2** with sub at 0.533×. **Done, `80924f3`** (tag `v0.3.2`, freeze v11, crates.io).
+3. `XXXV.6` crash taxonomy (`p384` core dump, `p521` stack overflow) — **next**.
 4. `XXXV.7` held-out generalisation under a sealed freeze.
 
 ## XXXVI.3 — Near-term arithmetic
