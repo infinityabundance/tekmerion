@@ -7,6 +7,26 @@ externally adjudicated criteria — without overstating what has been establishe
 
 ---
 
+## Release 0.3.1 (2026-11-28)
+
+Published on crates.io as `tekmerion 0.3.1`. **Subtraction is now beaten as well**
+(`research/receipts/xxxvii-direct-residue.md`, measured at `748232d`):
+
+- `arm/sub_p25519` **task-only 938,444 vs the human proof's 1,283,174 (0.731346×, 344,730 fewer)**, strict
+  2,435,041. Matched-session measured directly (`MATCHED_RESULT … task=938444 total=2435041`);
+  `STATEMENT_OK aconv=1 hyps=0 axioms=3`; three plain runs and the phase run all 2,435,041.
+- Mechanism: an **early borrow characterisation** (`carry_s8 ⇔ m < n`, proved after step 8 and
+  substituted) followed by a **generic direct-residue close**. The close discovers the limb base, limb
+  count, `k = 255`, the mask `2^63−1`, `δ = 19` and the residue from the goal and modulus theorem; it
+  does not contain Curve25519 literals. Unsupported shapes fall back to the old route unchanged.
+- `add` and `neg` are unchanged: 1,844,583 (0.99788×) and 688,058 (0.95369×) matched-session. Strict:
+  add 3,341,180 · sub **2,435,041** · neg 2,184,655.
+
+Scope: the measured victory is `sub_p25519`. The other sub shapes (`p256`, `p256k1`, `p384`, `p521`,
+`sm2`) currently **fall back** (different mask geometry) and are not claimed. The `add`/`neg` wins are
+state-engine-dominant (`xxxiv-2x2`); the sub win also removes the arithmetic path. It is still not a
+strict win, a wall-clock win, or a world first.
+
 ## Release 0.3.0 (2026-11-28)
 
 Published on crates.io as `tekmerion 0.3.0`. This release records the first **measured**
@@ -247,7 +267,7 @@ update. Rendering emits the node table, then the head map.
 
 ```
 README.md              this file
-Cargo.toml             crate `tekmerion`, published as 0.3.0
+Cargo.toml             crate `tekmerion`, published as 0.3.1
 src/                   Rust tooling: emitters, guard, freeze, proof objects; `src/native/` is the
                        independent certificate checker
 src/tools/mutate.rs    refusal-site mutation harness (`--bin mutate`)

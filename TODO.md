@@ -6305,14 +6305,16 @@ kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
   938,432 (0.7313× human, 344,742 fewer)**, strict 2,435,029, three runs identical, `STATEMENT_OK`.
   The generated simulation + early borrow needs **no accumulator adaptation**. A strong sub victory
   is now a credible engineering target.
-- [ ] **SUB.1b-generic. Build the generic `CanonicalResidue` close.** Replace the general
-  reference/aggregate/24-leaf path for `sub` with a Tekmerion-owned tactic that **discovers** the
-  base `B`, limb count, `H`, mask, correction constant and modulus from the goal and the early
-  borrow fact, and emits: (1) the residue `r = d + p·b` with `0 ≤ r < p < H`; (2) the congruence
-  `z ≡ r (mod H)` from the carry equations (the `H·b` and `R·c` multiples); (3) the final
-  `EQUAL_FROM_CONGRUENT_*` close. Reject unsupported shapes; do not hardcode Curve25519. It must
-  declare `replaced-by-residue` to the lever gate instead of leaving the bridge levers `absent`.
-  Acceptance: `sub_p25519` task-only < 1,283,174; then the other sub tasks.
+- [x] **SUB.1b-generic. Build the generic `CanonicalResidue` close.** **Done, `748232d`** (receipt
+  `xxxvii-direct-residue.md`). Early borrow + discovered-constant residue close: `sub_p25519` strict
+  **2,435,041**, task-only **938,444 (0.731346× human, 344,730 fewer)**, `STATEMENT_OK`, three plain
+  runs identical, matched measured. `TEKMERION_RESIDUE_CLOSE fired=1 limbs=4 k=255 mask_bits=63
+  delta=19`; the lever report declares the replaced path. Fallback preserved; `add` 3,341,180 and
+  `neg` 2,184,655 unchanged. Only +12 over the human-spliced ceiling.
+- [ ] **SUB.1d. Generalise the residue shape.** `p256`, `p256k1`, `p384`, `p521`, `sm2` currently fall
+  back with recorded reasons (top digit not masked; multi-limb or non-top-bit masks; p521's 511-bit
+  mask). Extend the discovery to those geometries, or prove they need a different residue form. No
+  shape may be forced.
 - [ ] **SUB.1c. Complete the sub 2×2.** Measure the human `sub` proof on the Tekmerion simulator
   (five runs), as was done for `neg`/`add`; state the arithmetic-parity target for sub explicitly.
 - [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
@@ -6321,8 +6323,8 @@ kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
 - [ ] **SUB.5. Canonical residue certificate**: range + congruence, direct.
 - [ ] **SUB.6. Zero fallback** on this supported shape.
 - [ ] **SUB.7. Static frame** (`P2`) on top.
-- [ ] **SUB.8. Victory benchmark**: < 1,283,174.
-- [ ] **SUB.9. Strong victory benchmark**: < 1,000,000.
+- [x] **SUB.8. Victory benchmark**: < 1,283,174. **Met: 938,444.**
+- [x] **SUB.9. Strong victory benchmark**: < 1,000,000. **Met: 938,444 (0.7313×).**
 
 ### Pre-registered milestones
 

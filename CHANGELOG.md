@@ -7,6 +7,15 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### XXXVII — subtraction beaten: 938,444 task-only (0.7313× human) (`748232d`)
+
+- **Early borrow characterisation** (`carry_s8 ⇔ m < n`, after step 8, substituted) plus a **generic
+  direct-residue close** that discovers the base, limb count, `k`, mask, `δ` and residue from the goal
+  and modulus theorem. `sub_p25519` drops from 4,138,534 strict / 2,641,937 task-only to
+  **2,435,041 / 938,444 (0.731346× human, 344,730 fewer)**, `STATEMENT_OK`, three identical plain
+  runs, measured matched session. `add` and `neg` unchanged. Other sub shapes fall back. Receipt
+  `xxxvii-direct-residue`.
+
 ### XXXIV.3 — controlled 2×2: the win is state-engine-dominant (`f861b7d`)
 
 - Filled the missing cell: the human proof on Tekmerion's simulator. `neg` **human 562,053 vs generated
