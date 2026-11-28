@@ -6293,11 +6293,21 @@ kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
   (8/8/4/4)**; six heavy closes **799,679**; aggregate cache 50 hits / 8 builds (saved ≈470,950).
   Simulation is already **316,069 cheaper** than the human's (428,089 vs 744,158). Early-borrow lever
   bounded **[449,653, 1,524,135]**; the 1,358,763 gap lies inside it.
-- [ ] **SUB.1. Early borrow characterisation**: `carry_s8 ⇔ m < n` proved once and substituted,
-  instead of carrying the comparison into the general reference reduction. **Next experiment:** split
-  the emitted simulation at step 8, insert the `FLAG_FROM_CARRY_LT` proof (the human's own route),
-  `SUBST_ALL_TAC`, then measure the **existing** bridge unchanged — that isolates how much the early
-  fact alone buys before any new close is designed. Then a general `BorrowCharacterisation` IR node.
+- [x] **SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**
+  Split the simulation at step 8, prove `carry_s8 ⇔ m < n`, `SUBST_ALL_TAC`, bridge unchanged:
+  **4,138,534 → 3,970,612 (−167,922, −6.36 %)**; task-only **2,474,015 (1.928× human)**. The close
+  bucket falls 557,626 (six heavy closes 799,679 → 254,251) but the characterisation costs 258,897 and
+  flattening +90,216; the structural path is unchanged, so the SUB.0 lower bound is not realised.
+  This confirms the path must be **replaced**, not bypassed.
+- [ ] **SUB.1b. Direct residue close (the main engineering).** With the early borrow fact in scope,
+  replace the reference/aggregate/24-leaf path with a generic `CanonicalResidue` argument
+  (`EQUAL_FROM_CONGRUENT_MOD_MOD` / `INT_REM_UNIQ`: `r = d + p·b`, `0 ≤ r < p < H`, `z = C mod H`,
+  `Hb` and `Rc` multiples of `H`). **First a ceiling probe:** splice the human's post-simulation
+  arithmetic block (instrumentation removed) in place of `BRIDGE_SUB_REF_ALG_TAC`, measure it, and
+  record it as a **ceiling, not a deliverable**. Target: generated simulation 428,089 + human-like
+  finish ≈532,997 ≈ **0.96 M**.
+- [ ] **SUB.1c. Complete the sub 2×2.** Measure the human `sub` proof on the Tekmerion simulator
+  (five runs), as was done for `neg`/`add`; state the arithmetic-parity target for sub explicitly.
 - [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
 - [ ] **SUB.3. Modular mask projection**: eliminate the low/high mask split.
 - [ ] **SUB.4. Compose both aggregates**: one checked linear identity.
