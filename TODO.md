@@ -6047,19 +6047,15 @@ The next artefact is **the first measured matched-session victory**, or a record
 - [ ] **XXXIII.1.2. ISA-derived effects.** Load sizes and flag writes come from mnemonic lists
   (`TEKMERION_LOAD_OFFSETS`, `TEKMERION_INSTRUCTION_FLAG_WRITES`). Replace with conservative effects
   read from the decoded instruction semantics; a mnemonic table is a maintenance liability.
-- [ ] **XXXIII.1.3. Unknown conditions default to all flags.** **Fix now.** A `Condition_*` name the
-  table does not know, or a bare `Condition`, currently yields *no* flag read (because `saw_cond` is
-  true and `acc = []`). Change the default arm to all four flags and make the bare-constructor case
-  add all four.
-- [ ] **XXXIII.1.4. Straight-line restriction made explicit.** **Fix now.** The analysis assumes the
-  decoded array is executed in order. Refuse to analyse (return `None` → no liveness, old behaviour)
-  if any instruction is a branch, return, or otherwise writes PC. Print
-  `TEKMERION_LIVENESS_UNAVAILABLE non-straight-line`. This turns an implicit assumption into a check.
-- [ ] **XXXIII.1.5. `TEKMERION_LIVENESS` in the freeze contract.** **Fix now.** It is read by the
-  emitted answer but absent from `config::ALL_ENV_VARS`. Add an `EMITTED_ENV_VARS` category (the
-  generated OCaml reads it), include it in `ALL_ENV_VARS`, and leave `ENV_VARS`/`BRIDGE_ENV_VARS`/
-  `TEST_ENV_VARS` and their greps unchanged. The freeze set becomes **8** variables (SIM_BACKEND was
-  the seventh); record the boundary and do not move the sealed v6 tag.
+- [x] **XXXIII.1.3. Unknown conditions default to all flags.** **Done, `ebcdce7`.** `Condition_AL`/
+  `Condition_NV` are the only empty arms; every other unrecognised `Condition_*` and a bare
+  `Condition` now read all four flags. The fallback fires on `!saw_cond` as well as the mnemonic list.
+- [x] **XXXIII.1.4. Straight-line restriction made explicit.** **Done, `ebcdce7`.**
+  `TEKMERION_IS_CONTROL_FLOW` covers branches/returns and `B.*`; any hit prints
+  `TEKMERION_LIVENESS_UNAVAILABLE non-straight-line` and returns `None` (filter off, old behaviour).
+- [x] **XXXIII.1.5. `TEKMERION_LIVENESS` in the freeze contract.** **Done, `ebcdce7`.**
+  `config::EMITTED_ENV_VARS` declares it and `ALL_ENV_VARS` now has **8** sorted entries. The three
+  category greps are unchanged and pass (399/399 tests).
 - [ ] **XXXIII.1.6. Withdraw the over-strong claim.** “The analysis always over-approximates true
   reads” is **not established**: the flag-read table is heuristic and memory keys are offsets. State
   the conservative *rule* (every recorded key is a superset on the instructions the tables cover)
@@ -6069,12 +6065,10 @@ The next artefact is **the first measured matched-session victory**, or a record
 
 ## XXXIII.2 — Aggregate-cache validation (P0)
 
-- [ ] **XXXIII.2.1. Validate against the full proof context, not limb conclusions.** The reviewer is
-  right: a *derived* limb theorem's `hyp` need not equal its conclusion. Both call sites currently
-  pass assumption theorems, but the cache must not rely on that. **Fix now:** set an explicit
-  aggregate context (the union of `concl` and `hyp` of every assumption at the call site) and reuse
-  only when every `hyp` of the cached theorem is `aconv` a member of that context. Instrument
-  rejection reasons (`cache-stale`, `cache-miss`) so a rejection is visible.
+- [x] **XXXIII.2.1. Validate against the full proof context, not limb conclusions.** **Done,
+  `ebcdce7`.** `bridge_aggregate_context` holds `concl :: hyp` of every assumption, set at both call
+  sites; reuse requires every `hyp` of the cached theorem *and* every limb theorem to be `aconv` a
+  context member. `cache-miss` / `cache-stale` / `cache-hit` are all printed in phase mode.
 - [ ] **XXXIII.2.2. Structural key eventually.** The key is a printed string of `(weight, limb
   conclusion)` pairs. Replace with structural/typed identity (interned ids, `XXXII.4.3`); the string
   key is exact but it is not evidence of structural equality.
