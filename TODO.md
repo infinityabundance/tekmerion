@@ -6104,8 +6104,12 @@ The next artefact is **the first measured matched-session victory**, or a record
   precedent; Harrison authored the upstream proof), not a strict win, not a wall-clock win, one family.
 - [x] **XXXIII.4.3. Victory threshold.** Neg **688,058 < 721,473** (33,415 fewer); add **1,844,583 <
   1,848,494** (3,911 fewer); sub 2,641,937 (loss).
-- [ ] **XXXIII.4.4. Release 0.3.0 only with that sentence and nothing broader.** Pending: bump, tag,
-  `main` fast-forward, publish.
+- [x] **XXXIII.4.4. Release 0.3.0 only with that sentence and nothing broader.** **Done.** Version
+  bumped (`Cargo.toml`, `Cargo.lock`), `freeze-closure-v9.json` generated at `9941ead` (77 files,
+  `source_digest 2880a661…`, 8 vars) and committed; `main` fast-forwarded to `1cc83a6`; annotated
+  (unsigned) tag **`v0.3.0`**; **published to crates.io as `tekmerion 0.3.0`** (`Packaged 545 files,
+  14.0 MiB`; `Published tekmerion v0.3.0`). The tag message and README release section carry exactly
+  the permitted sentence plus the explicit limits.
 
 ## XXXIII.5 — Priorities (the review's table, made executable)
 
