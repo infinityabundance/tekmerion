@@ -7129,16 +7129,19 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 ### XLI.6.2 — EPI.01 importer (this intake's first deliverable)
 
-- [ ] **XLI.6.2.1.** Deterministic, idempotent importer over `research/receipts/` with four outcomes:
+- [x] **XLI.6.2.** **EPI.01 importer — DONE (`xlii-epi01-importer.md`, `research/evidence/historical.json`).**
+  10 experiments imported (6 negatives first), 1 declared target reported unresolved, 13 tests; a second
+  pass appends 0 and moves no digest (`head 7e497d43…`, archive `fa129bd0…`).
+- [x] **XLI.6.2.1.** Deterministic, idempotent importer over `research/receipts/` with four outcomes:
   **verified against artifact** (a structured JSON receipt carries the number), **reported by receipt**
   (Markdown states it; anchors checked verbatim), **reconstructed** (typed difference/sum/ratio over
   identified observations, recomputable), **unresolved** (anchor missing or receipt absent — recorded as
   unresolved, never invented). Re-import must add zero records and change zero digests.
-- [ ] **XLI.6.2.2. Negatives first**: early borrow alone (−167,922, still 24 leaves); library diet
+- [x] **XLI.6.2.2. Negatives first**: early borrow alone (−167,922, still 24 leaves); library diet
   (strict unchanged / impossible for sub); deferred frame merging (+76,687); trailing-`RET` recogniser
   regression; p384/p521 fallback crashes; the 2×2 whole-system-vs-arithmetic distinction. Negatives
   carry their **scope**: a negative is not permanent, it is true for a stated representation/backend.
-- [ ] **XLI.6.2.3.** Import the positive chain too: 4,138,534 → 3,970,612 → 938,444 → 683,597 and the
+- [x] **XLI.6.2.3.** Import the positive chain too: 4,138,534 → 3,970,612 → 938,444 → 683,597 and the
   characterisation 258,897 → **4,050**, with the 254,847 improvement **reconstructed** as a difference.
 
 ### XLI.6.3 — EPI.03 / EPI.04 / EPI.05 / EPI.06

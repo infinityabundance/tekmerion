@@ -123,3 +123,23 @@ measurement here.
 ```
 LEMMAS: Tekmerion's own (bridge.ml 5160/5167/5181/5188), general and chain-length independent, L7 cost 7,695 (SUB_FLAG_ARITH 5,432, FLAG_LE 1,930, SUB_CHAIN_FLAG 253, BIGNUM_BOUND 80); task+lemma 691,292. ADD: C 490,962 = DECARRY 427,124 + BOUNDER 62,568; final DECARRY 307,097. NEG: no carry block; rewrite chain 1,586, close D 44,425 -> the 126K gap is NOT the characterisation.
 ```
+
+## 7. Correction appended 2026-11-29 (`XLI.0.2`) — append-only, nothing above is edited
+
+§1 says "None mentions 64, 4, 256, 19 or `p_25519`." That is **not accurate as written**.
+`SUB_CHAIN_FLAG`'s statement contains
+
+```
+bignum_of_wordlist xs + 2 EXP (64 * LENGTH xs) * bitval cf = ...
+```
+
+and its type is `int64 list`. The correct claim, which the 64× does not need to overstate:
+
+- **chain-length independent**: the limb count is symbolic (`LENGTH xs`); no chain length is built in,
+  and there is no `4`, `19`, `256` or `p_25519` length literal;
+- **not yet limb-width independent**: the words are `int64` and the radix is the literal `64`.
+
+Charging all four lemmas once remains correct: they are top-level `prove` values evaluated while the
+answer term is constructed, used thereafter as kernel lemmas. The published numbers stand:
+**task-only 683,597; task + four lemma costs 691,292 (0.5387×)**. This is the same per-instance versus
+per-width distinction `SUB_FLAG_ARITH` was already understood to draw.

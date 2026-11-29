@@ -25,6 +25,7 @@ pub mod chronology;
 pub mod evidence;
 pub mod experiment;
 pub mod hypothesis;
+pub mod import;
 pub mod provenance;
 pub mod query;
 
@@ -38,6 +39,10 @@ pub use evidence::{
 };
 pub use experiment::{ExperimentRecord, ExperimentVerdict, Prediction};
 pub use hypothesis::{Hypothesis, HypothesisStatus};
+pub use import::{
+    historical_experiment_ids, import_historical, ImportError, ImportOutcome, ImportReport,
+    ImportStatus, ImportedObservation, UnresolvedImport,
+};
 pub use provenance::{
     Checkpoint, EvidenceStore, JournalEntry, JournalKind, StoreError, EVIDENCE_ENCODING_VERSION,
     EVIDENCE_SCHEMA_VERSION,
