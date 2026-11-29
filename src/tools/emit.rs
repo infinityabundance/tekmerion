@@ -30,7 +30,7 @@ use crate::tools::derive;
 use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -771,10 +771,17 @@ pub fn post_text(op: &str, state: &str, modulus: &str) -> String {
 /// past the 12 GB cap, p256's accumulator presentation emits no aggregate, and
 /// p384 was not attempted.  Shipping them would make the gated answer
 /// unprovable, so the opt-in set stays limited to routes that close.
+///
+/// XXXVIII.1 adds the x86 p25519 rows so `TEKMERION_ALG_CLOSE` can be *tried*
+/// there; whether each closes is measured, never assumed.  A row that caps or
+/// fails is reported and left out of the solver-free split.
 pub const ALGEBRAIC_CLOSE_TASKS: &[&str] = &[
     "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
     "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
     "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+    "x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
+    "x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
+    "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
 ];
 
 /// The entry point a task's reference close emits.  `op` selects the family of
@@ -1350,6 +1357,27 @@ pub const ANSWER_SOURCES: &[&str] = &[
 /// nothing but an emitted answer refers to this name.
 pub const TEKMERION_ARM_SIMULATION: &str = "TEKMERION_ARM_ACCSTEPS_TAC";
 
+/// Measurement hooks for the Tekmerion ARM tactic.  The tactic text never names
+/// `inference_count`; it reads the counter through `!TEKMERION_INF` and prints
+/// only when `!TEKMERION_MEASURE` is true.  The *caller* supplies the two
+/// definitions, so the same tactic is portable (the benchmark's HOL Light
+/// `d30e823` has no counter) or instrumented (the axiom-stamp kernel), with the
+/// same proof steps in both cases:
+///
+/// * portable (`--mode answer`): the counter is the constant-zero thunk and
+///   every measurement print is suppressed;
+/// * instrumented (`--mode phase`/`dev`): the counter is the kernel's
+///   `inference_count` and the prints are enabled.
+///
+/// This is why the portable answer contains no reference to an
+/// instrumented-kernel-only function while running exactly the same tactics.
+pub const MEASURE_PREAMBLE_PORTABLE: &str =
+    "let TEKMERION_MEASURE = ref false;;\nlet TEKMERION_INF : (unit -> int) ref = ref (fun () -> 0);;";
+
+/// The instrumented preamble; the only place `inference_count` is named.
+pub const MEASURE_PREAMBLE_INSTRUMENTED: &str =
+    "let TEKMERION_MEASURE = ref true;;\nlet TEKMERION_INF : (unit -> int) ref = ref inference_count;;";
+
 /// The Tekmerion-owned ARM simulation tactic, inlined *only* into generated
 /// ARM answers (the emitter selects it in [`arm_simulation`]).  It is a copy of
 /// `arm/proofs/arm.ml:ARM_STEP_TAC` and the tactics above it, with two
@@ -1693,8 +1721,10 @@ let TEKMERION_LIVENESS decode_ths =
              decode_ths [] in
          let n = List.length instrs in
          if n = 0 then begin
-           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
-           Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!";
+           if !TEKMERION_MEASURE then begin
+             Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
+             Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!"
+           end;
            None
          end else begin
            let straight = ref true in
@@ -1724,9 +1754,11 @@ let TEKMERION_LIVENESS decode_ths =
                   (TEKMERION_INSTRUCTION_FLAG_WRITES inst))
              instrs;
            if not !straight then begin
-             Printf.printf
-               "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
-             Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!";
+             if !TEKMERION_MEASURE then begin
+               Printf.printf
+                 "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+               Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!"
+             end;
              None
            end else begin
            let lu = !lu in
@@ -1755,25 +1787,29 @@ let TEKMERION_LIVENESS decode_ths =
                   done;
                   !acc)
                [] flags in
-           Printf.printf
-             "TEKMERION_LIVENESS instructions=%d first_store=%d last_use=%s flag_dead=%s\n%!"
-             n fs
-             (String.concat ";"
-                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
-                   (List.sort compare lu)))
-             (String.concat ";"
-                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
-                   (List.sort compare fdead)));
-           Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
-             n fs;
+           if !TEKMERION_MEASURE then begin
+             Printf.printf
+               "TEKMERION_LIVENESS instructions=%d first_store=%d last_use=%s flag_dead=%s\n%!"
+               n fs
+               (String.concat ";"
+                  (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                     (List.sort compare lu)))
+               (String.concat ";"
+                  (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                     (List.sort compare fdead)));
+             Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
+               n fs
+           end;
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
            end
          end
        with e ->
          let msg = Printexc.to_string e in
-         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
-         Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg;
+         if !TEKMERION_MEASURE then begin
+           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
+           Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg
+         end;
          None);;
 
 (* A fact is dead when every component it reads is dead: a flag by its epoch,
@@ -1811,7 +1847,7 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
     | Const(n,_) -> n = "memory"
     | Comb(s,t) -> memorable s || memorable t in
   fun gl ->
-   let inf_before = inference_count () in
+   let inf_before = !TEKMERION_INF () in
    (DISCH_THEN(fun uth ->
    let utm = lhand(concl uth)
    and thl = map snd (fst gl) in
@@ -1837,14 +1873,14 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
      else
        let thy = filter (fun thi -> vfree_in s (concl thi) && keep thi) thl in
        mapfilter (fun thi -> STATE_UPDATE_RULE ([],[]) uth thi) thy in
-   (if step > 0 then begin
+   (if step > 0 && !TEKMERION_MEASURE then begin
       let nd = List.length !dropped in
       Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step nd
         (String.concat "," (List.sort compare !dropped));
       if nd > 0 then begin
         incr tekmerion_supersede_fired;
         Printf.printf "LEVER supersede step=%d dropped=%d delta=%d\n%!" step nd
-          (inference_count () - inf_before)
+          (!TEKMERION_INF () - inf_before)
       end
     end);
    MP_TAC uth THEN MAP_EVERY ASSUME_TAC newthms)) gl;;
@@ -1949,9 +1985,10 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
     | _ -> false in
   if not (is_write spine) then begin
     (* no write in this step: the frame is carried unchanged *)
-    Printf.printf "LEVER frame step=%d components=%d\n%!"
-      !tekmerion_frame_step
-      (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
+    if !TEKMERION_MEASURE then
+      Printf.printf "LEVER frame step=%d components=%d\n%!"
+        !tekmerion_frame_step
+        (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
     EQ_MP (AP_TERM (rator(concl th)) uth) th
   end else
   let frame = rator(rator(concl th)) in
@@ -2014,9 +2051,10 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let sq = match sqo with
              Some q -> q
            | None -> failwith "TEKMERION_MAYCHANGE_UPDATE_RULE: no write" in
-  Printf.printf "LEVER frame step=%d components=%d\n%!"
-    !tekmerion_frame_step
-    (List.length (TEKMERION_FRAME_COMPONENTS acur));
+  if !TEKMERION_MEASURE then
+    Printf.printf "LEVER frame step=%d components=%d\n%!"
+      !tekmerion_frame_step
+      (List.length (TEKMERION_FRAME_COMPONENTS acur));
   (* back to the shipped MAYCHANGE form, one conversion for the whole step *)
   let mth = MAYCHANGE_CANON_CONV (TEKMERION_FRAME_CHAIN sq nodes) in
   if not (rand(concl mth) = acur) then
@@ -2037,7 +2075,7 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
   let live =
     match Sys.getenv_opt "TEKMERION_LIVENESS" with
       Some "0" ->
-        if not !tekmerion_liveness_disabled_reported then begin
+        if !TEKMERION_MEASURE && not !tekmerion_liveness_disabled_reported then begin
           tekmerion_liveness_disabled_reported := true;
           Printf.printf "LEVER liveness on=0 reason=disabled\n%!"
         end;
@@ -2046,18 +2084,19 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
   let step =
     try int_of_string(String.sub sname 1 (String.length sname - 1))
     with _ -> 0 in
-  let inf0 = inference_count () in
+  let inf0 = !TEKMERION_INF () in
   let inf1 = ref inf0 in
   ARM_BASIC_STEP_TAC decode_ths sname store_inst_term_to THEN
   NONSELFMODIFYING_STATE_UPDATE_TAC
     (MATCH_MP aligned_bytes_loaded_update mc_length_th) THEN
   MAP_EVERY (TEKMERION_TRY o NONSELFMODIFYING_STATE_UPDATE_TAC o
     MATCH_MP aligned_bytes_loaded_update o CONJUNCT1) subths THEN
-  (fun g -> inf1 := inference_count (); ALL_TAC g) THEN
+  (fun g -> inf1 := !TEKMERION_INF (); ALL_TAC g) THEN
   TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step THEN
   (fun g ->
-     Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
-       (inference_count () - !inf1);
+     if !TEKMERION_MEASURE then
+       Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
+         (!TEKMERION_INF () - !inf1);
      ALL_TAC g) THEN
   (fun g -> tekmerion_frame_step := step; ALL_TAC g) THEN
   TEKMERION_MAYCHANGE_STATE_UPDATE_TAC THEN
@@ -2089,13 +2128,281 @@ let TEKMERION_ARM_XACCSTEPS_TAC th excs anums snums =
 let TEKMERION_ARM_ACCSTEPS_TAC th anums snums =
   TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums THEN
   (fun g ->
-     Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
+     if !TEKMERION_MEASURE then
+       Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
      ALL_TAC g);;
 "#;
 
 /// Does this emitted tactic call the Tekmerion-owned ARM simulation?
 fn tekmerion_arm_requested(tactic: &str) -> bool {
     tactic.contains(TEKMERION_ARM_SIMULATION)
+}
+
+/// Does this tactic use one of the bridge's solver-free algebraic entry points?
+/// The names are only emitted when `TEKMERION_ALG_CLOSE` selects the task, so
+/// this is also the condition for the solver-free assembly.
+fn tactic_is_algebraic(tactic: &str) -> bool {
+    [
+        "BRIDGE_ADD_REF_ALG_TAC",
+        "BRIDGE_SUB_REF_ALG_TAC",
+        "BRIDGE_NEG_REF_ALG_TAC",
+        "BRIDGE_SUB_RESIDUE_ALG_TAC",
+    ]
+    .iter()
+    .any(|name| tactic.contains(name))
+}
+
+/// Remove OCaml comments (nested `(* ... *)`), preserving newlines.  Strings,
+/// character literals and HOL backtick quotations are left intact so a `(*`
+/// inside a term is not mistaken for a comment.
+fn strip_ocaml_comments(src: &str) -> String {
+    let b = src.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    let mut depth = 0usize;
+    let mut in_str = false;
+    let mut in_tick = false;
+    while i < b.len() {
+        if depth > 0 {
+            if b[i] == b'(' && b.get(i + 1) == Some(&b'*') {
+                depth += 1;
+                i += 2;
+                continue;
+            }
+            if b[i] == b'*' && b.get(i + 1) == Some(&b')') {
+                depth -= 1;
+                i += 2;
+                continue;
+            }
+            if b[i] == b'\n' {
+                out.push(b'\n');
+            }
+            i += 1;
+            continue;
+        }
+        if in_str {
+            out.push(b[i]);
+            if b[i] == b'\\' && i + 1 < b.len() {
+                out.push(b[i + 1]);
+                i += 2;
+                continue;
+            }
+            if b[i] == b'"' {
+                in_str = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_tick {
+            out.push(b[i]);
+            if b[i] == b'`' {
+                in_tick = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b[i] == b'(' && b.get(i + 1) == Some(&b'*') {
+            depth = 1;
+            i += 2;
+            continue;
+        }
+        if b[i] == b'"' {
+            in_str = true;
+        } else if b[i] == b'`' {
+            in_tick = true;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The identifiers `src` uses in code: comments, strings and backtick
+/// quotations are skipped.  Only used to compute the bridge dependency closure.
+fn code_identifiers(src: &str) -> Vec<String> {
+    let b = src.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let mut depth = 0usize;
+    let mut in_str = false;
+    let mut in_tick = false;
+    while i < b.len() {
+        if depth > 0 {
+            if b[i] == b'(' && b.get(i + 1) == Some(&b'*') {
+                depth += 1;
+                i += 2;
+                continue;
+            }
+            if b[i] == b'*' && b.get(i + 1) == Some(&b')') {
+                depth -= 1;
+                i += 2;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if in_str {
+            if b[i] == b'\\' && i + 1 < b.len() {
+                i += 2;
+                continue;
+            }
+            if b[i] == b'"' {
+                in_str = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_tick {
+            if b[i] == b'`' {
+                in_tick = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b[i] == b'(' && b.get(i + 1) == Some(&b'*') {
+            depth = 1;
+            i += 2;
+            continue;
+        }
+        if b[i] == b'"' {
+            in_str = true;
+            i += 1;
+            continue;
+        }
+        if b[i] == b'`' {
+            in_tick = true;
+            i += 1;
+            continue;
+        }
+        let c = b[i];
+        if c.is_ascii_alphabetic() || c == b'_' {
+            let start = i;
+            i += 1;
+            while i < b.len() {
+                let d = b[i];
+                if d.is_ascii_alphanumeric() || d == b'_' || d == b'\'' {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            out.push(String::from_utf8_lossy(&b[start..i]).into_owned());
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Top-level bindings introduced by one phrase (`let`/`and` at column 0).
+fn top_level_definitions(phrase: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in phrase.lines() {
+        let rest = if let Some(rest) = line.strip_prefix("let ") {
+            rest
+        } else if let Some(rest) = line.strip_prefix("and ") {
+            rest
+        } else {
+            continue;
+        };
+        let rest = rest.strip_prefix("rec ").unwrap_or(rest);
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '\'')
+            .collect();
+        let starts_ok = name
+            .chars()
+            .next()
+            .map(|c| c.is_ascii_alphabetic() || c == '_')
+            .unwrap_or(false);
+        if starts_ok {
+            out.push(name);
+        }
+    }
+    out
+}
+
+/// The phrases of `tools/bridge.ml` that the given tactic needs at run time,
+/// with comments stripped.  Reachability follows top-level bindings: a phrase
+/// is kept when a binding it introduces is referenced by the tactic or by
+/// another kept phrase.  The SAT/cadical definitions are never reached from an
+/// algebraic entry point, so the result is solver-free by construction.
+fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<String>> {
+    let mut defs: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, phrase) in phrases.iter().enumerate() {
+        for name in top_level_definitions(phrase) {
+            defs.entry(name).or_default().push(i);
+        }
+    }
+    let refs: Vec<BTreeSet<String>> = phrases
+        .iter()
+        .map(|p| code_identifiers(p).into_iter().collect())
+        .collect();
+    let mut reach = vec![false; phrases.len()];
+    let mut queue: VecDeque<usize> = VecDeque::new();
+    let mark = |name: &str, reach: &mut Vec<bool>, queue: &mut VecDeque<usize>| {
+        if let Some(idxs) = defs.get(name) {
+            for &i in idxs {
+                if !reach[i] {
+                    reach[i] = true;
+                    queue.push_back(i);
+                }
+            }
+        }
+    };
+    for name in code_identifiers(tactic) {
+        mark(&name, &mut reach, &mut queue);
+    }
+    while let Some(i) = queue.pop_front() {
+        let names: Vec<String> = refs[i].iter().cloned().collect();
+        for name in names {
+            mark(&name, &mut reach, &mut queue);
+        }
+    }
+    let mut out = Vec::new();
+    for (i, phrase) in phrases.iter().enumerate() {
+        if reach[i] {
+            let clean = strip_ocaml_comments(phrase);
+            let banned = ["CSAT", "cadical", "BRIDGE_CSAT"];
+            if banned.iter().any(|b| clean.contains(b)) {
+                return other(format!(
+                    "solver-free bridge reached a SAT definition in phrase {i}: {}",
+                    clean.lines().next().unwrap_or("")
+                ));
+            }
+            out.push(clean);
+        }
+    }
+    Ok(out)
+}
+
+/// The solver-free answer: only the reachable algebraic part of the bridge is
+/// inlined (no Cadical readers, no `csat_lib.ml`), comments are removed, and
+/// the bridge's inert measurement gate is renamed so the text names no SAT
+/// machinery.  The proof steps are exactly those of the instrumented answer.
+pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
+    let path = repo.join("tools/bridge.ml");
+    let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let phrases = phrases_from(&src);
+    let kept = solver_free_bridge_phrases(tactic, &phrases)?;
+    let mut bridge = String::from("let bridge_notes_enabled = ref false;;\n");
+    for phrase in &kept {
+        bridge.push_str(phrase);
+        bridge.push_str(";;\n");
+    }
+    let bridge = bridge.replace("csat_mark_enabled", "bridge_notes_enabled");
+    let mut sources: Vec<(String, String)> = vec![("tools/bridge.ml".to_string(), bridge)];
+    if tekmerion_arm_requested(tactic) {
+        sources.push((
+            "tekmerion/arm_supersede.ml".to_string(),
+            format!("{MEASURE_PREAMBLE_PORTABLE}\n{TEKMERION_ARM_TACTIC}"),
+        ));
+    }
+    let refs: Vec<(&str, &str)> = sources
+        .iter()
+        .map(|(rel, src)| (rel.as_str(), src.as_str()))
+        .collect();
+    Ok(inlined_answer_from(tactic, &refs))
 }
 
 /// The judged artefact: the tactic inlined after the CSAT and bridge libraries.
@@ -2129,10 +2436,20 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
     // XXX.G3: the Tekmerion-owned ARM simulation tactic is inlined only for an
     // answer that calls it, so an x86 answer (which cannot resolve ARM names)
     // and every answer that does not use it are byte-identical to before.
+    //
+    // XXXVIII.1: the tactic names no counter.  The caller supplies the
+    // measurement hooks: portable (`--mode answer`) supplies an inert thunk, so
+    // the answer loads in the benchmark's HOL Light; instrumented
+    // (`--mode phase`) supplies the kernel counter.
     if tekmerion_arm_requested(tactic) {
+        let preamble = if measured {
+            MEASURE_PREAMBLE_INSTRUMENTED
+        } else {
+            MEASURE_PREAMBLE_PORTABLE
+        };
         sources.push((
             "tekmerion/arm_supersede.ml".to_string(),
-            TEKMERION_ARM_TACTIC.to_string(),
+            format!("{preamble}\n{TEKMERION_ARM_TACTIC}"),
         ));
     }
     let refs: Vec<(&str, &str)> = sources
@@ -2677,6 +2994,7 @@ pub fn dev_script_arm(info: &ArmInfo, policy: &GuardPolicy, repo: &Path) -> Resu
         "needs \"Cadical/make.ml\";;".to_string(),
         format!("loadt \"{}/tools/csat_lib.ml\";;", repo.display()),
         format!("loadt \"{}/tools/bridge.ml\";;", repo.display()),
+        MEASURE_PREAMBLE_INSTRUMENTED.to_string(),
         TEKMERION_ARM_TACTIC.to_string(),
         moddef,
         mcphrase,
@@ -3008,6 +3326,9 @@ pub fn cert_producer_source(info: &ArmInfo, repo: &Path, work: &Path) -> Result<
     }
     if tekmerion_arm_requested(&info.tactic) {
         parts.extend(crate::tools::inline_answer::phrases_from(
+            MEASURE_PREAMBLE_INSTRUMENTED,
+        ));
+        parts.extend(crate::tools::inline_answer::phrases_from(
             TEKMERION_ARM_TACTIC,
         ));
     }
@@ -3209,7 +3530,11 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         return Ok(());
     }
     let text = if args.mode == "answer" {
-        inlined_answer(&info.tactic, repo)?
+        if tactic_is_algebraic(&info.tactic) {
+            inlined_answer_solver_free(&info.tactic, repo)?
+        } else {
+            inlined_answer(&info.tactic, repo)?
+        }
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &args.task), repo)?
     } else {
@@ -3257,7 +3582,11 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     let op = op_of(&args.task).map_err(EmitError::Other)?;
     let info = build_x86(&op, &args.task, &policy, repo)?;
     let text = if args.mode == "answer" {
-        inlined_answer(&info.tactic, repo)?
+        if tactic_is_algebraic(&info.tactic) {
+            inlined_answer_solver_free(&info.tactic, repo)?
+        } else {
+            inlined_answer(&info.tactic, repo)?
+        }
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &args.task), repo)?
     } else {
