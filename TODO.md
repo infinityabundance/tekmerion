@@ -7429,17 +7429,16 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
   IX.87): construction **−47.0 % / −90.0 % / −87.2 %** (add/sub/neg); object bytes **−48.0 % / −92.8 % /
   −91.4 %**; replay wall **−61.3 % / −94.1 % / −95.1 %**. The object shrinks a little faster than the
   count and replay faster still; explaining that gap is the next question.
-- [ ] **L.3.3. KF.01 next**: same-derivation comparison against HOLTrace (or another independent HOL
-  checker) on one host, one derivation, both checkers, wall-clock and RSS. No frontier claim without
-  it. **Attempted 2026-11-29 (`liv-kf01-independent-comparison.md`): blocked, not done.** No checker is
-  installed; the exact missing set is the `holtrace-20261122` tarball, a `holtrace_save`-instrumented
-  HOL Light at the pinned kernel, and a `.50` trace (or a validated `.hlpo→.50` converter plus its
-  translation cost). Network works, so this is an installation decision, not an impossibility.
-  `TacticTrace` JSON is not `.50`. The local 25–110× table is **different work** and must not be quoted
-  as checker superiority.
-- [ ] **L.3.4. KF.01b**: install HOLTrace in a scratch tree (approved network + build), record one
-  `.50`, run both readers twice, and report translation cost, runtime, RSS, input size and statement
-  identity. This is the first result that could support a checker claim.
+- [x] **L.3.3. KF.01**: attempted, then **achieved with caveats** (`liv` then `lvii`). HOLTrace 20261122
+  and lrat-trim 0.2.1-rc3 installed in `.bench/kf01b/`. A complete `.50` of the `neg` derivation
+  (355,122,650 B, 11,906,347 inferences) is accepted by the C reader (4 s, 2.35 GB), the Python reader
+  (1,536 s) and `holtrace_restore` (860 s; axioms 3 = matching, typedefs 28 = matching, constants 1044
+  = matching). lrat-trim verified a project LRAT certificate (`s VERIFIED`, 1,149 clauses). Caveats:
+  source-level pause over `ADPR_ADD_FOLD` (verified absent from the proof), `hashtt`-transformed script,
+  two measurement-only stubs, record count ≠ inference count. **Not a same-derivation comparison.**
+- [ ] **L.3.4. KF.01c**: `.50` traces for `add` and `sub`; upstream the writer stall (91.2 M dedup
+  calls); and a validated `.hlpo → .50` converter or a `.50` reader, which is the only route to a true
+  same-derivation head-to-head.
 
 ---
 
