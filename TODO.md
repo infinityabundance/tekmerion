@@ -7793,6 +7793,12 @@ correction word `2^k − p`, selector semantics, chain bound.
 - [ ] **LX.5.3. Cheap prerequisite measurement (do first):** for each of p256, p384, p521, secp256k1, SM2,
   inspect the emitted chain and record (a) the final `cond`, (b) whether `c8` is ever `T`, and hence
   whether each real routine already realises a union-carry selector. No `tools/bridge.ml` change needed.
+  **Part (a)/(b) answered — receipt `lxix-p3-recon-guards.md`.** Exact big-integer check of
+  `2p ≤ E = 2^(64·limbs)`: **p25519 yes, p521 yes; p256, p256k1, p384, sm2 no** (`p < E` holds for all
+  six). So **four routes need `TWO_CARRY_RESIDUE`, and p521 was never blocked by it** — p521's blocker is
+  the selector or the chain shape, and p521 is 42 % of the 1,004,018,159 inference total. Remaining:
+  (c) the actual selector per route, which needs one proof run (to read the bridge's specific fallback
+  message) or a read of the machine's final `csel` in the ELF words. **Start with p521.**
 - [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
   library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
 | P4 | Negation same-engine and strict victories |
