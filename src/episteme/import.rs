@@ -258,6 +258,19 @@ fn official_run() -> Accounting {
     )
 }
 
+/// The human proof's own arithmetic, charged in full: the per-call segments sum
+/// to the whole proof.
+fn human_full() -> Accounting {
+    Accounting::new(
+        Preparation::Cold,
+        SimulationBackend::Upstream,
+        DependencyCharging::FullClosure,
+        Measurement::Construction,
+        EvaluationExposure::InSample,
+        SolverPolicy::SolverFree,
+    )
+}
+
 fn tek_matched() -> Accounting {
     Accounting::matched_session()
 }
@@ -1319,6 +1332,112 @@ fn plan_borrow_shipped(root: &Path, available: &Available) -> Result<ExperimentR
     )
 }
 
+/// XLI: Harrison's add arithmetic, per call. This is the evidence the additive
+/// certificate has to beat, and it is imported **before** the certificate is
+/// designed so the pre-registered target has a measured denominator.
+fn plan_add_human_per_call(root: &Path, available: &Available) -> Result<ExperimentRecord, String> {
+    let mut local = available.clone();
+    let anchor = "ADD: C 490,962";
+
+    let characterisation = receipt_count(
+        root,
+        oid("obs/add/human/characterisation-block")?,
+        R_PROVENANCE,
+        anchor,
+        490_962,
+        human_full(),
+    )?;
+    let decarry = receipt_count(
+        root,
+        oid("obs/add/human/decarry-characterisation")?,
+        R_PROVENANCE,
+        anchor,
+        427_124,
+        human_full(),
+    )?;
+    let bounder = receipt_count(
+        root,
+        oid("obs/add/human/bounder-characterisation")?,
+        R_PROVENANCE,
+        anchor,
+        62_568,
+        human_full(),
+    )?;
+    let final_decarry = receipt_count(
+        root,
+        oid("obs/add/human/decarry-final")?,
+        R_PROVENANCE,
+        anchor,
+        307_097,
+        human_full(),
+    )?;
+    for observation in [&characterisation, &decarry, &bounder, &final_decarry] {
+        remember(&mut local, observation);
+    }
+
+    let characterisation_sum = derived_sum(
+        &local,
+        oid("obs/add/human/characterisation-major-items")?,
+        &[
+            "obs/add/human/decarry-characterisation",
+            "obs/add/human/bounder-characterisation",
+        ],
+        489_692,
+        human_full(),
+        format!("derivation:{R_PROVENANCE}#add-characterisation-major"),
+    )?;
+    remember(&mut local, &characterisation_sum);
+
+    // 427,124 + 62,568 is 489,692, not the 490,962 the characterisation block
+    // costs. The 1,270 difference is the non-DECARRY material in that block
+    // (`C:flag` 679 + `C:flag:pre` 581 + `NUM_REDUCE_CONV` 10, from
+    // `ix89-human-phases.json`). Recording it as a residual keeps the receipt's
+    // headline number and its decomposition from being conflated.
+    let residual = derived_difference(
+        &local,
+        oid("obs/add/human/characterisation-residual")?,
+        "obs/add/human/characterisation-block",
+        "obs/add/human/characterisation-major-items",
+        1_270,
+        human_full(),
+        format!("derivation:{R_PROVENANCE}#add-characterisation-residual"),
+    )?;
+
+    let decarry_total = derived_sum(
+        &local,
+        oid("obs/add/human/decarry-total")?,
+        &[
+            "obs/add/human/decarry-characterisation",
+            "obs/add/human/decarry-final",
+        ],
+        734_221,
+        human_full(),
+        format!("derivation:{R_PROVENANCE}#add-decarry-total"),
+    )?;
+
+    record(
+        &Spec {
+            id: "exp/add/human-per-call",
+            hypothesis: "hyp/add-carry-certificate",
+            prediction: "Harrison's add spends most of its arithmetic budget in two DECARRY \
+                         regions, so an additive carry certificate is the largest single saving",
+            baseline: "snapshot/add-human-original-engine",
+            candidate: "snapshot/add-human-original-engine-profile",
+            benchmark: BENCH_ADD,
+            verdict: ExperimentVerdict::Accepted,
+        },
+        vec![
+            characterisation,
+            decarry,
+            bounder,
+            final_decarry,
+            characterisation_sum,
+            residual,
+            decarry_total,
+        ],
+    )
+}
+
 /// XLIII: the first official evaluator result. In-sample, upstream backend, part
 /// of the surface SAT-assisted, zero solver-free closes.
 fn plan_axis_a(root: &Path, available: &Available) -> Result<ExperimentRecord, String> {
@@ -1499,6 +1618,7 @@ fn plans() -> &'static [NamedPlan] {
         ("exp/sub/direct-residue", plan_direct_residue),
         ("exp/sub/borrow-certificate-probe", plan_borrow_probe),
         ("exp/sub/borrow-certificate-shipped", plan_borrow_shipped),
+        ("exp/add/human-per-call", plan_add_human_per_call),
         ("exp/axis-a/official-36", plan_axis_a),
         (
             "exp/axis-a/solver-free-rerun",

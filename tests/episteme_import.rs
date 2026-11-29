@@ -251,6 +251,44 @@ fn the_lemma_sum_is_the_sum_of_the_four_measured_lemmas() {
     assert_eq!(exact(&total), 7_695);
 }
 
+#[test]
+fn the_add_profile_is_decomposed_without_conflating_its_headline() {
+    let (store, report) = import_once();
+    let record = outcome(&report, "exp/add/human-per-call");
+    assert_eq!(
+        record.verdict,
+        tekmerion::episteme::ExperimentVerdict::Accepted
+    );
+    for (id, value) in [
+        ("obs/add/human/characterisation-block", 490_962),
+        ("obs/add/human/decarry-characterisation", 427_124),
+        ("obs/add/human/bounder-characterisation", 62_568),
+        ("obs/add/human/decarry-final", 307_097),
+        ("obs/add/human/characterisation-major-items", 489_692),
+        ("obs/add/human/characterisation-residual", 1_270),
+        ("obs/add/human/decarry-total", 734_221),
+    ] {
+        let id = observation_id(id);
+        store.verify_derivation(&id).ok();
+        assert_eq!(
+            exact(
+                &store.recalculate(&id).unwrap_or_else(|_| {
+                    value_quantity(store.observation(&id).expect("stored"))
+                })
+            ),
+            value
+        );
+    }
+    // The headline and its decomposition are deliberately different numbers.
+    let residual = store
+        .observation(&observation_id("obs/add/human/characterisation-residual"))
+        .expect("stored");
+    assert_eq!(
+        ImportStatus::of_observation(residual),
+        ImportStatus::Reconstructed
+    );
+}
+
 // ---------------------------------------------------------------------------
 // EPI.03: applicability is stored, typed, and not silently widened
 // ---------------------------------------------------------------------------

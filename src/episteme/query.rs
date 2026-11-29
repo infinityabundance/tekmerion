@@ -4,7 +4,9 @@
 //! supersession.
 
 use crate::episteme::chronology::Chronology;
-use crate::episteme::evidence::{ArtifactDigest, ExperimentId, HypothesisId, PreRegistrationId};
+use crate::episteme::evidence::{
+    ArtifactDigest, BenchmarkId, EnvironmentId, ExperimentId, HypothesisId, PreRegistrationId,
+};
 use crate::episteme::experiment::{ExperimentRecord, ExperimentVerdict};
 use crate::episteme::provenance::EvidenceStore;
 
@@ -88,5 +90,64 @@ impl EvidenceStore {
             .filter(|stored| matches!(stored.record.chronology, Chronology::Retrospective))
             .map(|stored| &stored.record)
             .collect()
+    }
+
+    /// Every record measured on one benchmark, in append order.
+    ///
+    /// This is the "what has already been tried on a shape like this" query. It
+    /// deliberately returns the **negative** records too: a comparable experiment
+    /// that failed is more useful than one that succeeded, because it says which
+    /// assumption to check first.
+    pub fn comparable(&self, benchmark: &BenchmarkId) -> Vec<&ExperimentRecord> {
+        self.records
+            .iter()
+            .filter(|stored| &stored.record.benchmark == benchmark)
+            .map(|stored| &stored.record)
+            .collect()
+    }
+
+    /// Every record measured in one environment, in append order.
+    pub fn find_by_environment(&self, environment: &EnvironmentId) -> Vec<&ExperimentRecord> {
+        self.records
+            .iter()
+            .filter(|stored| &stored.record.environment == environment)
+            .map(|stored| &stored.record)
+            .collect()
+    }
+
+    /// Every negative outcome, in append order.
+    ///
+    /// Negative means every verdict other than `Accepted`: a disconfirmed
+    /// hypothesis, a regression, an unsupported shape, a resource failure. These
+    /// are first-class evidence, not a list of things to forget.
+    pub fn negatives(&self) -> Vec<&ExperimentRecord> {
+        self.records
+            .iter()
+            .filter(|stored| stored.record.verdict.is_negative())
+            .map(|stored| &stored.record)
+            .collect()
+    }
+
+    /// The most recent record for each hypothesis, in first-seen order.
+    pub fn latest_by_hypothesis(&self) -> Vec<(&HypothesisId, &ExperimentRecord)> {
+        let mut seen: Vec<&HypothesisId> = Vec::new();
+        let mut out = Vec::new();
+        for stored in &self.records {
+            if !seen.iter().any(|id| *id == &stored.record.hypothesis) {
+                seen.push(&stored.record.hypothesis);
+            }
+        }
+        for hypothesis in seen {
+            let mut latest = None;
+            for stored in &self.records {
+                if &stored.record.hypothesis == hypothesis {
+                    latest = Some(&stored.record);
+                }
+            }
+            if let Some(record) = latest {
+                out.push((hypothesis, record));
+            }
+        }
+        out
     }
 }

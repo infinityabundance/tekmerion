@@ -7157,8 +7157,10 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 - [x] **XLI.6.3.1. EPI.03**: applicability records for the borrow certificate and the direct-residue
   close (typed premises, not prose) — stored in the same append-only graph, schema v3 (`xliv`).
-- [ ] **XLI.6.3.2. EPI.04**: query by hypothesis, verdict, environment and artifact; retrieve comparable
+- [x] **XLI.6.3.2. EPI.04**: query by hypothesis, verdict, environment and artifact; retrieve comparable
   experiments *and* relevant negative results (this is what makes Episteme more than an archive).
+  DONE (`xlvi`): `comparable`, `negatives`, `hypothesis`, `environment`, `latest`, `mechanisms`;
+  5 tests; `src/bin/episteme_query.rs`.
 - [ ] **XLI.6.3.3. EPI.05**: harness integration — emit a structured record from each measurement run
   instead of hand-transcribing Markdown.
 - [x] **XLI.6.3.4. EPI.06**: the sealed lever contract (`XLI.1`).
@@ -7194,10 +7196,10 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 ### XLI.6.5 — Episteme's first job: assist the addition experiment, then measure it
 
-- [ ] **XLI.6.5.1.** Retrieve the subtraction history during the add design: why early borrow alone
+- [x] **XLI.6.5.1.** Retrieve the subtraction history during the add design: why early borrow alone
   saved only 167,922, which assumption was disproved, why structural replacement mattered, and what the
   additive and subtractive carry conditions share and do not share. Present the failed approaches
-  beside the successful one.
+  beside the successful one. DONE (`xlvi` §3).
 - [ ] **XLI.6.5.2.** Measure the assistance. If Episteme does not measurably reduce research effort on
   a comparable experiment, say so and keep it as an archive until it does.
 
