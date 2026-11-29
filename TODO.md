@@ -7236,3 +7236,97 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 6. `XLI.4.1` addition certificate assisted by Episteme; measure the assistance (`XLI.6.5.2`).
 7. `XLI.4.2` negation per-call table; `XLI.4.3` sub < 641,587.
 8. `XLI.3.3` family ranking of the 862; certificate yield; Axis E baselines.
+
+---
+
+# XLVIII — Intake 2026-11-29 (twentieth): the checker frontier, and the execution order
+
+Source: two reviewer messages (the checker-frontier assessment and the "portable evaluator first"
+order). No measured result of this intake; it records what to do.
+
+## XLVIII.0 — Position accepted, with two corrections from the tree
+
+- [ ] **XLVIII.0.1.** The four-dimension statement is accepted: construction (measured), replay
+  (experimental baseline, IX.87), representation/compression (promising, substantial work left),
+  formally verified soundness (behind Candle). No comparative checker result exists yet.
+- [ ] **XLVIII.0.2. The IX.87 objects predate 0.3.0–0.3.2.** Every replay number in `ix87-checkers.md`
+  is historical. Do not quote a checker throughput next to a 0.3.2 construction cost as if they came
+  from the same proof. `KF.00` exists to remove that mismatch.
+- [ ] **XLVIII.0.3. `ALGEBRAIC_CLOSE_TRIALS` is dead.** The constant is defined in `src/tools/emit.rs`
+  and **never consulted**; `ALGEBRAIC_CLOSE_TASKS` gates ARM only. So the six-task "solver-free" target
+  cannot be met by setting the env var on x86: the x86 rows need explicit plumbing (and a measured
+  close) first. The earlier probe `.bench/s2n-bignum-bench/eval-20261129_005239` is **aborted, not a
+  failure**: ARM add `OK`, x86 add `OK`, x86 sub has no compile output and an empty errlog, so it never
+  ran. Do not cite that probe as evidence either way.
+
+## XLVIII.1 — The portable rerun (P0/P1), three configurations that must not be collapsed
+
+- [ ] **XLVIII.1.1. Configuration A** — upstream backend, solver-assisted: the existing **36/898**
+  (`xliii-axis-a.md`). This is the regression baseline, not a new result.
+- [ ] **XLVIII.1.2. Configuration B** — Tekmerion portable backend, solver-assisted: re-emit all 36
+  answers with the default simulator (no `TEKMERION_SIM_BACKEND=upstream`), `--mode answer`, and
+  require **36/36 `OK`**. Acceptance: identical verdicts to A, and every answer contains zero
+  `inference_count` references.
+- [ ] **XLVIII.1.3. Configuration C** — Tekmerion portable backend, solver-free: only where a measured
+  close exists (the three ARM p25519 tasks in `ALGEBRAIC_CLOSE_TASKS`; x86 p25519 needs plumbing).
+  Acceptance: `OK` on all three **with no solver available**.
+- [ ] **XLVIII.1.4. Solver-free is positive evidence, not a log silence.** Run configuration C with
+  `cadical` absent from `PATH` *and* a `cadical` shim that exits non-zero first on `PATH`; an `OK` under
+  both is evidence the SAT route was not taken. “No CSAT message” is not evidence.
+- [ ] **XLVIII.1.5.** Publish the four coverage figures separately (`XLI.2.3`): upstream+solver,
+  portable+solver, portable solver-free, native certificate+check. Never a mixed headline.
+
+## XLVIII.2 — Addition (P4), with Episteme as a prospective evaluation
+
+- [x] **XLVIII.2.1.** The Episteme brief exists (`xlvi` §3): measured denominator (DECARRY 734,221;
+  characterisation 490,962 with a 1,270 residual), the same-engine gap 267,663, the subtractive lesson
+  (early borrow alone is insufficient), and the additive identity to prove.
+- [ ] **XLVIII.2.2.** Use the brief as the **pre-registered input** to the addition experiment and record
+  as part of the result: preparation time, every recommendation that was wrong, and every investigation
+  it prevented or repeated. This is Episteme's first prospective evaluation (`XLI.6.5.2`).
+- [ ] **XLVIII.2.3.** Target ≤ **1,150,000** task-only on `arm.bignum_add_p25519`, add route unchanged
+  when the recogniser does not apply. Any projection (~1.11M) is labelled a projection.
+
+## XLVIII.3 — Operation KERNEL FRONTIER (Axis D)
+
+Add to `claude/tekmerion-frontier-map-2026-11.md` as Axis D's programme. The three simultaneous
+objectives: check the **same** derivations faster; produce **smaller** equivalent derivations; validate
+**non-expanded** computational certificates.
+
+| Stage | Deliverable | Acceptance criterion |
+|---|---|---|
+| KF.00 | Export and replay fresh 0.3.2 proof objects | new objects, new measured times, same statements |
+| KF.01 | Same-derivation HOLTrace comparison | one host, one derivation, both checkers, wall-clock and RSS |
+| KF.02 | Rule/allocation profile of native replay | per-rule cost and allocation attribution |
+| KF.03 | Canonical term/type arenas | identical acceptance, measured reduction |
+| KF.04 | Interned hypotheses, shared substitution | identical acceptance, measured reduction |
+| KF.05 | Compact proof bytecode | identical acceptance, smaller evidence |
+| KF.06 | Parameterised proof schemas | fewer nodes for the same theorem |
+| KF.07 | Verified non-expanding certificates | a checked certificate that skips expansion |
+| KF.08 | Large public HOL corpus | library-scale replay, not three tasks |
+| KF.09 | Native executable soundness | a theorem about the binary, not the source |
+| KF.10 | Independent competitive evaluation | third-party rerun of the comparison |
+
+- [ ] **XLVIII.3.1.** Targets are relative to IX.87 until KF.00 replaces them: 10× / 100× / 1000× on
+  the three objects. At 100× the addition object implies ≈116M nodes/s and ≈2.36 GB/s of input
+  throughput; state that the target is representation-bound, not only loop-bound.
+- [ ] **XLVIII.3.2.** The mechanism list is queued for KF.02–KF.07: interned typed arenas, canonical
+  binders, cached type IDs, interned hypothesis sets, shared substitution environments, proof bytecode,
+  extended frontier retention, verified arithmetic instructions, parameterised schemas, streaming.
+- [ ] **XLVIII.3.3. Do not claim a frontier breach without**: an independent HOL checker beaten on the
+  same derivation and hardware; smaller complete evidence; a public-library workload; and soundness
+  connected to a formal model. A 10× on a representative common workload is the first real result.
+
+## XLVIII.4 — Execution order (the reviewer's, adopted)
+
+| Priority | Deliverable | Acceptance |
+|---|---|---|
+| P0 | Portable official rerun | preserve all 36 accepted proofs |
+| P1 | Solver-free split | three ARM p25519 closes with no solver; x86 scoped honestly |
+| P2 | Instrumented subtraction | `borrow` and `modular-projection` each fire exactly once |
+| P3 | Transitive lemma ledger | measure the six remaining proof bindings |
+| P4 | Addition certificate | ≤ 1,150,000 task-only |
+| P5 | Negation | generated-side per-call measurements |
+| P6 | Subtraction | strictly below 641,587 task-only |
+| P7 | Conditional arithmetic | target 62/898 official successes |
+| P8 | KF.00 | export and replay fresh proof objects |
