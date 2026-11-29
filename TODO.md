@@ -7648,6 +7648,79 @@ correction word `2^k − p`, selector semantics, chain bound.
 | P9 | Executable soundness |
 | — | Install Candle, Metamath Zero, Metamath, Nanoda, Dedukti, Lambdapi (prerequisite for frontier measurement) |
 
+---
+
+# LX — Intake 2026-11-29 (twenty-fourth): KF.00b first, then the pruned HOLTrace comparison
+
+## LX.0 — Addition is a production victory
+
+| quantity | value |
+|---|---:|
+| Harrison original | 1,848,494 |
+| previous Tekmerion | 1,844,583 |
+| Harrison on the Tekmerion engine | 1,576,920 |
+| research target | 1,150,000 |
+| folded probe | 764,059 |
+| **shipped** | **740,901** |
+
+- [x] **LX.0.1.** Original-baseline advantage **2.4949×**, same-engine **2.1284×**, task inferences
+  eliminated **1,103,682**, and the shipped form is **3.03 % better than the probe** while removing
+  restrictions.
+- [ ] **LX.0.2. Pre-register the strict addition victory as a separate objective**: strict total
+  **< 1,848,494**, i.e. eliminate **465,763** more (strictly below requires one more than the
+  465,762 difference). With the task at 740,901, the support library must fall below **1,107,593**.
+  Do not delay cross-field work for it.
+- [x] **LX.0.3.** Support library is now **1,573,355 / 2,314,256 = 67.99 %** of the strict cost — more
+  than twice the task. The next strict win is a library-load problem, not an arithmetic one.
+- [ ] **LX.0.4.** Same-engine combined reduction, computed from the three totals
+  (2,112,556 / 3,130,505) is **32.52 %**; the review's 33.78 % is not reproduced by these three numbers.
+  Record the computed figure and the arithmetic. Negation (1.2242×) is the remaining same-engine gap.
+
+## LX.1 — P0: KF.00b, fresh folded-addition objects
+
+- [ ] **LX.1.1.** Export the shipped `arm.bignum_add_p25519` derivation as a proof object; confirm the
+  recorded **inference delta equals 2,314,256 exactly**. Preserve IX.87 and KF.00 objects. Record bytes,
+  raw/reachable nodes, imports, recording time, finalisation time, checker time (two runs), peak RSS,
+  peak live nodes.
+- [ ] **LX.1.2.** Do **not** infer replay from the 59.83 % task reduction; measure it. Exploratory targets:
+  object ≤ 15 MB (KF.00: 33.76), reachable ≤ 750 k (1,803,833), replay ≤ 500 ms (1,064), RSS ≤ 40 MiB
+  (62.7). Targets, not feasibility bounds.
+- [ ] **LX.1.3.** Three object generations must coexist and stay separable: IX.87 (original replay),
+  KF.00 (improved arithmetic), KF.00b (shipped folded arithmetic).
+
+## LX.2 — P1: the root-pruned HOLTrace comparison
+
+- [ ] **LX.2.1.** Prune the existing 355,122,650 B negation trace to the reachable closure of
+  `BIGNUM_NEG_P25519_CORRECT`; require **exact target identification**, a **validated dependency closure**,
+  a **matching axiom policy**, and **renewed acceptance by all three readers**. Measure pruning time
+  separately from verification.
+- [ ] **LX.2.2.** Compare the pruned artefact with Tekmerion's 218 ms / 5.4 MB / 20.1 MB, and report how
+  much of the 18.35× / 65.75× / ≈117× advantage survives. A defensible 3× against an optimally pruned
+  competitor is worth more than 100× against an unnecessarily expensive workload.
+
+## LX.3 — The six-system laboratory as architecture reference
+
+- [ ] **LX.3.1.** Use Metamath (minimal foundation), Metamath Zero (compact binary + explicit
+  substitution), Nanoda (Rust kernel architecture), Dedukti (interoperability), Lambdapi (rewriting/λΠ),
+  Candle (executable soundness) as **design references**, not only benchmarks: study representation,
+  allocation, trusted boundary, dependency handling and evaluation strategy, and adopt only what fits
+  without importing complexity.
+
+## LX.4 — Execution order (adopted)
+
+| Priority | Deliverable |
+|---|---|
+| P0 | KF.00b fresh folded-addition objects |
+| P1 | Root-pruned HOLTrace negation comparison |
+| P2 | Identical-derivation checker interoperability |
+| P3 | General two-carry certificate and cross-field addition |
+| P4 | Negation same-engine and strict victories |
+| P5 | Sealed held-out evaluation |
+| P6 | Native checker profiling |
+| P7 | Canonical Proof VM |
+| P8 | Non-expanding computational certificates |
+| P9 | Executable checker soundness |
+
 ## LIV.5 — Side effects to remember
 
 - [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
