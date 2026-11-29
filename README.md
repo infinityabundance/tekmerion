@@ -26,6 +26,17 @@ the emitted answers contain none of their text. **Solver split:** 0 of 36 are so
 and the arithmetic close are the next step. Receipt `xliii-axis-a`;
 `claude/tekmerion-frontier-map-2026-11.md` §Axis A.
 
+## Axis D — native replay of the current generation (KF.00, 2026-11-29)
+
+Fresh proof objects for the three ARM p25519 solver-free derivations are **33.8 / 6.5 / 5.4 MB**
+(add/sub/neg) against IX.87's 64.9 / 90.7 / 62.4 MB, with **1.80 M / 333 k / 273 k** reachable nodes and
+replay times of **1.064 / 0.257 / 0.218 s** (IX.87: 2.753 / 4.364 / 4.445 s). The inference deltas
+recorded in the objects equal the strict solver-free totals (3,043,006 / 901,348 / 726,212).
+**This is not a checker speed-up.** The derivations are much smaller, and almost all of the wall-clock
+reduction is the smaller object; per-node throughput is 1.34–1.80× higher on these objects, which is a
+locality effect, not a general implementation win. The native checker is still **not proved sound**,
+and there is no independent checker comparison yet (`KF.01`). Receipt `liii`.
+
 ## Release 0.3.2 (2026-11-28) — generated arithmetic beats the expert's on `arm/sub_p25519`
 
 Published on crates.io as `tekmerion 0.3.2`. The shipped two-sided borrow certificate

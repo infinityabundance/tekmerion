@@ -7419,8 +7419,16 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 
 ## L.3 — KF.00 as its own workstream
 
-- [ ] **L.3.1.** Export fresh 0.3.2 proof objects for add/sub/neg and replay them in the native checker;
-  report object size, reachable nodes, wall-clock, peak RSS and live theorems. **Preserve the IX.87
-  objects** so compiler improvements and checker improvements are separable.
+- [x] **L.3.1.** Export fresh 0.3.2 proof objects for add/sub/neg and replay them in the native checker;
+  report object size, reachable nodes, wall-clock, peak RSS and live theorems. DONE (`liii`): objects
+  33.8/6.5/5.4 MB, reachable 1.80 M/333 k/273 k, replay 1.064/0.257/0.218 s (IX.87:
+  64.9/90.7/62.4 MB, 3.21 M/4.22 M/3.08 M, 2.753/4.364/4.445 s). Inference deltas match
+  3,043,006/901,348/726,212 exactly; IX.87 preserved.
 - [ ] **L.3.2.** State the generation-cost change next to the replay change, but never infer one from
-  the other: construction inferences ≠ reachable nodes until measured.
+  the other: construction inferences ≠ reachable nodes until measured. Measured (solver-free strict vs
+  IX.87): construction **−47.0 % / −90.0 % / −87.2 %** (add/sub/neg); object bytes **−48.0 % / −92.8 % /
+  −91.4 %**; replay wall **−61.3 % / −94.1 % / −95.1 %**. The object shrinks a little faster than the
+  count and replay faster still; explaining that gap is the next question.
+- [ ] **L.3.3. KF.01 next**: same-derivation comparison against HOLTrace (or another independent HOL
+  checker) on one host, one derivation, both checkers, wall-clock and RSS. No frontier claim without
+  it.
