@@ -7678,15 +7678,23 @@ correction word `2^k − p`, selector semantics, chain bound.
 
 ## LX.1 — P0: KF.00b, fresh folded-addition objects
 
-- [ ] **LX.1.1.** Export the shipped `arm.bignum_add_p25519` derivation as a proof object; confirm the
+- [x] **LX.1.1.** Export the shipped `arm.bignum_add_p25519` derivation as a proof object; confirm the
   recorded **inference delta equals 2,314,256 exactly**. Preserve IX.87 and KF.00 objects. Record bytes,
   raw/reachable nodes, imports, recording time, finalisation time, checker time (two runs), peak RSS,
-  peak live nodes.
-- [ ] **LX.1.2.** Do **not** infer replay from the 59.83 % task reduction; measure it. Exploratory targets:
+  peak live nodes. **Done, KF.00c:** plain-assembly object 7,662,549 B, delta **2,314,256 exactly**,
+  reachable 399,673, imports 513, replay 308/312/305 ms at ~24 MiB. Receipt
+  `lx-kf00c-plain-object-and-split.md`.
+- [x] **LX.1.2.** Do **not** infer replay from the 59.83 % task reduction; measure it. Exploratory targets:
   object ≤ 15 MB (KF.00: 33.76), reachable ≤ 750 k (1,803,833), replay ≤ 500 ms (1,064), RSS ≤ 40 MiB
-  (62.7). Targets, not feasibility bounds.
-- [ ] **LX.1.3.** Three object generations must coexist and stay separable: IX.87 (original replay),
-  KF.00 (improved arithmetic), KF.00b (shipped folded arithmetic).
+  (62.7). Targets, not feasibility bounds. **All four met on both assemblies** (answer 7.78 MB /
+  406,422 / 313 ms / 23.4 MiB; plain 7.66 MB / 399,673 / 305 ms / 23.5 MiB).
+- [x] **LX.1.3.** Three object generations must coexist and stay separable: IX.87 (original replay),
+  KF.00 (improved arithmetic), KF.00b (shipped folded arithmetic). **Preserved in place.**
+- [x] **LX.1.4.** *New, KF.00c.* The strict total is **assembly-dependent**, now measured both ways:
+  task is **740,901 on both** routes; support is **1,573,355** (plain) vs **1,304,049** (answer), so
+  strict is **2,314,256** (plain, shipped) vs **2,044,950** (canonical answer). All claims must name the
+  assembly. Against Harrison 1,848,494 the answer route is **197,456** short, not 465,762. The
+  pre-registered strict objective (LX.0.2) is nearer than it looked and still **open**.
 
 ## LX.2 — P1: the root-pruned HOLTrace comparison
 
