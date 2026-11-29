@@ -7396,11 +7396,20 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 
 ## L.2 — Revised execution priorities
 
+> **P1 attempted, 2026-11-29 (`li-add-residue-feasibility.md`): negative.** `INT_RING` is 288
+> invocations (284 flat canonicalisations + 4 aggregates), not one call. The proposed
+> `ADD_FLAG_ARITH` was **false as stated**; the corrected form is
+> `A + B + bitval b = S + E*bitval c /\ S < E ==> (c <=> E <= A + B + bitval b)`. The chain telescope
+> already exists (`CARRY_CHAIN_ADD_STEP` 5150, `CARRY_CHAIN_ADD_BASE` 5163, `ADD_ACC_NUM` 5242). The
+> residue close builds but aborts: `solve_goal: Too deep`. Next: fold with `CARRY_CHAIN_ADD_STEP` and
+> close with `MOD_LT`/`MOD_UNIQ` instead of one `ARITH_TAC`.
+
 | Priority | Task |
 |---|---|
-| P0 | P3a cross-width addition profiling |
-| P1 | Direct-residue addition feasibility experiment (≤ 192,801 replacement budget under the provisional model) |
-| P2 | Ship addition at ≤ 1,150,000 |
+| P0 | P3a cross-width addition profiling — **DONE** |
+| P0a | **Clean solver-free assembly measurement** (`--mode answer` + `--stamp` for add/sub/neg; may change the headline matched numbers; do not cite 3,043,006 until it lands) |
+| P1 | Additive residue close, folded variant (fresh build budget) |
+| P2 | Ship addition at ≤ 1,150,000 (needs a close-level intervention, per P3a) |
 | P3 | KF.00 fresh proof-object export and replay (independent workstream) |
 | P4 | Six-task solver-free portable evaluation (x86 gate plumbing first; `ALGEBRAIC_CLOSE_TRIALS` is unused) |
 | P5 | Negation generated-side profile |
