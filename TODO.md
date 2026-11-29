@@ -7600,16 +7600,16 @@ so the advantage is mostly *smaller evidence*, not faster rule application.
 
 ### LVIII.2.10 — Install mandate (non-negotiable)
 
-- [ ] **LVIII.2.10.1.** Install, build and smoke-test: **Candle** (CakeML HOL Light), **Metamath Zero**
-  (`mm0`), **Metamath** (the C checker), **Nanoda**, **Dedukti**, **Lambdapi**. HOLTrace and lrat-trim are
-  already installed (`lvi`). Install under `.bench/frontier/` or `~/.local`; no sudo; one build at a time;
-  capped. Report version, build result, smoke test, time and disk for each, and the exact blocker if one
-  fails. Scope is set by the project owner; the orchestrator does not decline an installation for scope
-  reasons.
+- [x] **LVIII.2.10.1.** Install, build and smoke-test: **Candle**, **Metamath Zero**, **Metamath**,
+  **Nanoda**, **Dedukti**, **Lambdapi**. DONE (`lviii-frontier-installed.md`): all six installed and
+  re-verified by the orchestrator in 18 min 15 s. Metamath verifies 48,492 proofs of `set.mm` in 2.46 s;
+  `mm0-c` rc 0; Nanoda checks 59,980 declarations; Dedukti/Lambdapi rc 0; Candle proves `1+1=2` in its
+  verified kernel and passes 12/12 regression. Candle is verified HOL Light — interoperability is next.
 - [ ] **LVIII.2.10.2.** Measure where we sit with each, on a workload that system can actually check:
-  Metamath on `set.mm` (compare with the published ≤200 ms only as a workload-scaled reference); Nanoda on
-  its benchmark suite; Dedukti/Lambdapi on a small theory; Candle on its own self-test and, if
-  interoperable, a HOL proof. Record versions, hardware, input sizes and trust assumptions.
+  Metamath on `set.mm` (2.46 s measured, `lviii`); Nanoda on its benchmark suite (59,980 declarations in
+  4 s measured); Dedukti/Lambdapi on a small theory (rc 0); Candle on its self-test (12/12) — and next on
+  a Tekmerion HOL proof if interoperability is established. Record versions, hardware, input sizes and
+  trust assumptions. **No cross-system ranking:** the workloads differ in logic and evidence.
 
 ## LVIII.3 — A permanent differential-validation suite
 
