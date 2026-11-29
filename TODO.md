@@ -7799,6 +7799,21 @@ correction word `2^k − p`, selector semantics, chain bound.
   the selector or the chain shape, and p521 is 42 % of the 1,004,018,159 inference total. Remaining:
   (c) the actual selector per route, which needs one proof run (to read the bridge's specific fallback
   message) or a read of the machine's final `csel` in the ELF words. **Start with p521.**
+- [x] **LX.5.3a. p521 reconnaissance done — receipt `lxx-p521-recon.md` (pre-registration committed at
+  `af09288` before the trace was opened).** Verdict **M-C**: no Mersenne end-around (no `extr`, no
+  `lsr #9`, no fold — **M-B falsified**), and M-A's machine form is absent. The machine is a **biased
+  conditional subtraction**: `A = x+y+1` (carry-in forced by `subs xzr,xzr,xzr`), then `sbcs`/`sbc` of
+  `1` or `2^521`; identity `z = A − 1 − (if c then p else 0)` with `c = [2^521 ≤ A]`. First precise
+  blocker is **static**: `ALGEBRAIC_CLOSE_TASKS` (emit.rs:786) never routes p521 to the residue entry
+  point; asking the planner directly gives `BRIDGE_ADD_RESIDUE(sum): no unique first limb`, because the
+  LSB limb is `… + &1` and matches neither `PAT_ADD1` nor `PAT_ADD_CONST0/1`; `CONSTREC count = 0`.
+  Probe runs: ~3 min each, ~1.14 GB peak. **No reduction measured.**
+- [ ] **LX.5.3b. Next for p521 (gate + new certificate).** Prove `p = H−1 ∧ x,y<p ∧ A = x+y+1 ∧
+  (c ⟺ H ≤ A) ∧ z = A−1−(if c then p else 0) ⟹ (x+y) MOD p = z`; teach the recogniser that `+ &1` starts
+  a chain and route the add planner through the existing `PAT_SBC0`/`PAT_SBC1` patterns
+  (`tools/bridge.ml:5350–5353`); then emit p521 through the residue close and read `STAMP_INFERENCES`
+  against 421,975,664. Do not add p521 to `ALGEBRAIC_CLOSE_TASKS` before the close actually fires — an
+  unmeasured trial emits an unprovable answer and red CI.
 - [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
   library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
 | P4 | Negation same-engine and strict victories |
