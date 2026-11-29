@@ -7431,7 +7431,15 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
   count and replay faster still; explaining that gap is the next question.
 - [ ] **L.3.3. KF.01 next**: same-derivation comparison against HOLTrace (or another independent HOL
   checker) on one host, one derivation, both checkers, wall-clock and RSS. No frontier claim without
-  it.
+  it. **Attempted 2026-11-29 (`liv-kf01-independent-comparison.md`): blocked, not done.** No checker is
+  installed; the exact missing set is the `holtrace-20261122` tarball, a `holtrace_save`-instrumented
+  HOL Light at the pinned kernel, and a `.50` trace (or a validated `.hlpo→.50` converter plus its
+  translation cost). Network works, so this is an installation decision, not an impossibility.
+  `TacticTrace` JSON is not `.50`. The local 25–110× table is **different work** and must not be quoted
+  as checker superiority.
+- [ ] **L.3.4. KF.01b**: install HOLTrace in a scratch tree (approved network + build), record one
+  `.50`, run both readers twice, and report translation cost, runtime, RSS, input size and statement
+  identity. This is the first result that could support a checker claim.
 
 ---
 
@@ -7507,3 +7515,9 @@ win. Both statements stay in the same sentence (receipt `liii`).
 | P5 | Held-out evaluation across all six field families |
 | P6 | KF.02 native checker profiling |
 | P7 | Canonical arenas, compact bytecode, verified computational certificates |
+
+## LIV.5 — Side effects to remember
+
+- [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
+  during the KF.01 inventory. It is outside the repository and unused; the environment is no longer a
+  clean slate for Lean, so any future Lean work must pin the toolchain explicitly.
