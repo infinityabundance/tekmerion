@@ -4473,6 +4473,1063 @@ mod tests {
         );
     }
 
+    // ---- differential oracle: de Bruijn canonicalisation ------------------
+
+    // The tests below exist because `alpha_eq` decides logical rules and its
+    // sharing fast path was once unsound under binders (`\x.x` vs `\y.x`),
+    // caught by review rather than by the suite.  The oracle here is a second,
+    // independent implementation: it canonicalises *one* term at a time and
+    // compares canonical forms structurally.  It has no `(left, right)` binder
+    // environment, never walks two terms in lockstep, and never uses pointer
+    // identity.  If the two implementations disagree, that is the finding.
+
+    /// A type key computed by this module's own recursion, so the oracle does
+    /// not depend on the `Ty` equality used by the implementation under test.
+    #[derive(Clone, PartialEq, Eq, Debug)]
+    enum OracleTy {
+        Var(String),
+        App(String, Vec<OracleTy>),
+    }
+
+    fn oracle_ty(t: &Type) -> OracleTy {
+        match t {
+            Type::Var(n) => OracleTy::Var(n.clone()),
+            Type::App(n, args) => OracleTy::App(n.clone(), args.iter().map(oracle_ty).collect()),
+        }
+    }
+
+    /// A term with its binders stripped: bound variables become de Bruijn
+    /// indices, free variables keep their name, abstractions keep only the
+    /// binder's type (HOL Light's `orda` requires binder types to be equal).
+    #[derive(Clone, PartialEq, Eq, Debug)]
+    enum OracleTerm {
+        Free(String, OracleTy),
+        Bound(usize),
+        Const(String, OracleTy),
+        Comb(Box<OracleTerm>, Box<OracleTerm>),
+        Abs(OracleTy, Box<OracleTerm>),
+    }
+
+    /// Canonicalise one term on its own.
+    ///
+    /// `ctx` is the stack of in-scope binders, innermost last.  A variable is
+    /// bound when some binder in scope has both its name and its type; the
+    /// index is the distance from the innermost such binder, so shadowing is
+    /// resolved by the *nearest* matching binder.  This is the de Bruijn
+    /// reading of HOL Light's `ordav`, computed without a second term.
+    fn oracle_term(t: &TermRef) -> OracleTerm {
+        fn go(t: &TermRef, ctx: &mut Vec<(String, OracleTy)>) -> OracleTerm {
+            match &**t {
+                Term::Var(n, ty) => {
+                    let key = oracle_ty(ty);
+                    match ctx.iter().rposition(|(bn, bt)| *bn == *n && *bt == key) {
+                        Some(pos) => OracleTerm::Bound(ctx.len() - 1 - pos),
+                        None => OracleTerm::Free(n.clone(), key),
+                    }
+                }
+                Term::Const(n, ty) => OracleTerm::Const(n.clone(), oracle_ty(ty)),
+                Term::Comb(s, x) => OracleTerm::Comb(Box::new(go(s, ctx)), Box::new(go(x, ctx))),
+                Term::Abs(v, body) => {
+                    let (n, key) = match &**v {
+                        Term::Var(n, ty) => (n.clone(), oracle_ty(ty)),
+                        // No generated or targeted term has a non-variable
+                        // binder; this keeps the oracle total anyway.
+                        _ => (
+                            String::from("<nonvar>"),
+                            OracleTy::Var(String::from("<nonvar>")),
+                        ),
+                    };
+                    ctx.push((n, key.clone()));
+                    let canonical = go(body, ctx);
+                    ctx.pop();
+                    OracleTerm::Abs(key, Box::new(canonical))
+                }
+            }
+        }
+        go(t, &mut Vec::new())
+    }
+
+    /// Render a term with a `#id` on every distinct node (a repeated pointer is
+    /// printed as `<#id>`), so failure output shows exactly which subterms are
+    /// shared across the two operands.
+    fn show_term(t: &TermRef) -> String {
+        fn go(t: &TermRef, seen: &mut Vec<usize>) -> String {
+            let ptr = Rc::as_ptr(t) as usize;
+            if let Some(pos) = seen.iter().position(|p| *p == ptr) {
+                return format!("<#{pos}>");
+            }
+            let id = seen.len();
+            seen.push(ptr);
+            match &**t {
+                Term::Var(n, ty) => format!("{n}:{}#{id}", show_ty(ty)),
+                Term::Const(n, ty) => format!("const {n}:{}#{id}", show_ty(ty)),
+                Term::Comb(a, b) => {
+                    let sa = go(a, seen);
+                    let sb = go(b, seen);
+                    format!("({sa} {sb})#{id}")
+                }
+                Term::Abs(v, b) => {
+                    let sv = go(v, seen);
+                    let sb = go(b, seen);
+                    format!("(\\{sv}. {sb})#{id}")
+                }
+            }
+        }
+        go(t, &mut Vec::new())
+    }
+
+    fn show_ty(t: &Type) -> String {
+        match t {
+            Type::Var(n) => format!("'{n}"),
+            Type::App(n, args) if args.is_empty() => n.clone(),
+            Type::App(n, args) => {
+                let parts: Vec<String> = args.iter().map(show_ty).collect();
+                format!("({n} {})", parts.join(" "))
+            }
+        }
+    }
+
+    /// Assert `alpha_eq` and the oracle agree, in both directions.
+    fn assert_alpha_pair(label: &str, a: &TermRef, b: &TermRef, expected: bool) -> usize {
+        let oa = oracle_term(a);
+        let ob = oracle_term(b);
+        let checks = [
+            ("alpha_eq forward", alpha_eq(a, b), expected),
+            ("alpha_eq reverse (symmetry)", alpha_eq(b, a), expected),
+            ("oracle forward", oa == ob, expected),
+            ("oracle reverse", ob == oa, expected),
+        ];
+        for (what, got, want) in checks {
+            assert_eq!(
+                got,
+                want,
+                "{what} failed for `{label}`\n  a = {}\n  b = {}",
+                show_term(a),
+                show_term(b)
+            );
+        }
+        4
+    }
+
+    /// Deterministic 64-bit xorshift; no external crates.
+    struct OracleRng(u64);
+
+    impl OracleRng {
+        fn new(seed: u64) -> Self {
+            // xorshift must not start at zero.
+            OracleRng(if seed == 0 { 1 } else { seed })
+        }
+
+        fn next_u64(&mut self) -> u64 {
+            let mut x = self.0;
+            x ^= x >> 12;
+            x ^= x << 25;
+            x ^= x >> 27;
+            self.0 = x;
+            x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+        }
+
+        fn below(&mut self, n: usize) -> usize {
+            (self.next_u64() % n as u64) as usize
+        }
+    }
+
+    /// Random term generator over a four-name pool (so collisions and
+    /// shadowing are forced), boolean constants, `Comb`, and `Abs` over
+    /// boolean variables.  `bank` holds earlier subterms that later terms reuse
+    /// by `Rc` clone, including underneath different binders.
+    struct TermGen {
+        rng: OracleRng,
+        vars: Vec<(String, TermRef)>,
+        consts: Vec<TermRef>,
+        bank: Vec<TermRef>,
+    }
+
+    impl TermGen {
+        fn new(seed: u64) -> Self {
+            let vars: Vec<(String, TermRef)> = ["x", "y", "z", "w"]
+                .iter()
+                .map(|n| ((*n).to_string(), bv(n)))
+                .collect();
+            let fun = |n: &str| Rc::new(Term::Const(n.into(), fun_ty(&bool_ty(), &bool_ty())));
+            let consts = vec![
+                fun("c"),
+                fun("f"),
+                fun("g"),
+                Rc::new(Term::Const("T".into(), bool_ty())),
+                Rc::new(Term::Const("F".into(), bool_ty())),
+            ];
+            TermGen {
+                rng: OracleRng::new(seed),
+                vars,
+                consts,
+                bank: Vec::new(),
+            }
+        }
+
+        fn var(&mut self) -> TermRef {
+            let i = self.rng.below(self.vars.len());
+            self.vars[i].1.clone()
+        }
+
+        fn fun_const(&mut self) -> TermRef {
+            let i = self.rng.below(3);
+            self.consts[i].clone()
+        }
+
+        fn leaf(&mut self) -> TermRef {
+            if self.rng.below(10) < 7 {
+                self.var()
+            } else {
+                let i = 3 + self.rng.below(2);
+                self.consts[i].clone()
+            }
+        }
+
+        fn gen(&mut self, depth: usize) -> TermRef {
+            let roll = self.rng.below(100);
+            if depth == 0 || roll < 22 {
+                return self.leaf();
+            }
+            if roll < 34 && !self.bank.is_empty() {
+                let i = self.rng.below(self.bank.len());
+                return self.bank[i].clone();
+            }
+            let t = match self.rng.below(12) {
+                0..=3 => {
+                    let h = self.fun_const();
+                    let x = self.gen(depth - 1);
+                    Rc::new(Term::Comb(h, x))
+                }
+                4..=5 => {
+                    let s = self.gen(depth - 1);
+                    let x = self.gen(depth - 1);
+                    Rc::new(Term::Comb(s, x))
+                }
+                6..=7 => {
+                    let v = self.var();
+                    let body = self.gen(depth - 1);
+                    Rc::new(Term::Abs(v, body))
+                }
+                8 => {
+                    // Deliberate sharing: one node in both argument positions.
+                    let s = self.gen(depth - 1);
+                    Rc::new(Term::Comb(s.clone(), s))
+                }
+                9..=10 => {
+                    let eq = Rc::new(Term::Const(
+                        "=".into(),
+                        fun_ty(&bool_ty(), &fun_ty(&bool_ty(), &bool_ty())),
+                    ));
+                    let a = self.gen(depth - 1);
+                    let b = self.gen(depth - 1);
+                    Rc::new(Term::Comb(Rc::new(Term::Comb(eq, a)), b))
+                }
+                _ => {
+                    let v = self.var();
+                    let inner = self.gen(depth - 1);
+                    Rc::new(Term::Abs(v, inner))
+                }
+            };
+            // Keep some subterms for reuse under later (and different) binders.
+            if self.rng.below(4) == 0 && self.bank.len() < 512 {
+                self.bank.push(t.clone());
+            }
+            t
+        }
+    }
+
+    /// Rebuild every node as a fresh `Rc` without changing names or types.
+    /// The result is structurally identical, hence alpha-equivalent, but shares
+    /// no node with its source: the false-negative side of the differential.
+    fn fresh_copy(t: &TermRef) -> TermRef {
+        match &**t {
+            Term::Var(n, ty) => Rc::new(Term::Var(n.clone(), ty.clone())),
+            Term::Const(n, ty) => Rc::new(Term::Const(n.clone(), ty.clone())),
+            Term::Comb(a, b) => Rc::new(Term::Comb(fresh_copy(a), fresh_copy(b))),
+            Term::Abs(v, b) => Rc::new(Term::Abs(fresh_copy(v), fresh_copy(b))),
+        }
+    }
+
+    fn free_names(t: &OracleTerm, out: &mut Vec<String>) {
+        match t {
+            OracleTerm::Free(n, _) => {
+                if !out.contains(n) {
+                    out.push(n.clone());
+                }
+            }
+            OracleTerm::Bound(_) | OracleTerm::Const(_, _) => {}
+            OracleTerm::Comb(a, b) => {
+                free_names(a, out);
+                free_names(b, out);
+            }
+            OracleTerm::Abs(_, b) => free_names(b, out),
+        }
+    }
+
+    fn check_differential(
+        label: &str,
+        i: usize,
+        j: usize,
+        corpus: &[TermRef],
+        oracles: &[OracleTerm],
+        equal: &mut usize,
+        unequal: &mut usize,
+    ) {
+        let a = &corpus[i];
+        let b = &corpus[j];
+        let want = oracles[i] == oracles[j];
+        if want {
+            *equal += 1;
+        } else {
+            *unequal += 1;
+        }
+        let got = alpha_eq(a, b);
+        if got != want {
+            panic!(
+                "DIFFERENTIAL MISMATCH: {label}\n  a = {}\n  b = {}\n  alpha_eq = {got}\n  oracle = {want}\n  direction = forward",
+                show_term(a),
+                show_term(b)
+            );
+        }
+        let want_rev = oracles[j] == oracles[i];
+        let got_rev = alpha_eq(b, a);
+        if got_rev != want_rev {
+            panic!(
+                "DIFFERENTIAL MISMATCH: {label}\n  a = {}\n  b = {}\n  alpha_eq = {got_rev}\n  oracle = {want_rev}\n  direction = reverse",
+                show_term(a),
+                show_term(b)
+            );
+        }
+    }
+
+    #[test]
+    fn alpha_eq_oracle_targeted_families() {
+        // Deliberate sharing: one variable node or one body node is reused
+        // across binders, on both sides of the family it is meant to stress.
+        let x = bv("x");
+        let y = bv("y");
+        let z = bv("z");
+        let w = bv("w");
+        let c = Rc::new(Term::Const("c".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let tru = Rc::new(Term::Const("T".into(), bool_ty()));
+        let fals = Rc::new(Term::Const("F".into(), bool_ty()));
+        let num = || Rc::new(Type::App("num".into(), vec![]));
+        let nv = |n: &str| Rc::new(Term::Var(n.to_string(), num()));
+
+        let mut assertions = 0usize;
+
+        // Family 1: plain binders, including the reviewer's shared-node case.
+        let ax = Rc::new(Term::Abs(x.clone(), x.clone()));
+        let ay = Rc::new(Term::Abs(y.clone(), y.clone()));
+        let ayx = Rc::new(Term::Abs(y.clone(), x.clone()));
+        let axy = Rc::new(Term::Abs(x.clone(), y.clone()));
+        assertions += assert_alpha_pair("lambda x.x = lambda y.y", &ax, &ay, true);
+        assertions += assert_alpha_pair("lambda x.x != lambda y.x", &ax, &ayx, false);
+        assertions += assert_alpha_pair("lambda x.x != lambda x.y", &ax, &axy, false);
+
+        // Family 2: shadowing.  The body resolves to the nearest same-name
+        // binder, so renaming only the outer binder is harmless ...
+        let sx = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Abs(x.clone(), x.clone())),
+        ));
+        let syx = Rc::new(Term::Abs(
+            y.clone(),
+            Rc::new(Term::Abs(x.clone(), x.clone())),
+        ));
+        let syy = Rc::new(Term::Abs(
+            y.clone(),
+            Rc::new(Term::Abs(y.clone(), y.clone())),
+        ));
+        assertions += assert_alpha_pair("shadowing: \\x.\\x.x = \\y.\\x.x", &sx, &syx, true);
+        assertions += assert_alpha_pair("shadowing: \\x.\\x.x = \\y.\\y.y", &sx, &syy, true);
+
+        // ... while moving the *inner* binder changes which occurrence `x`
+        // refers to, even though both terms contain the same variable names.
+        let sxyx = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Abs(y.clone(), x.clone())),
+        ));
+        assertions += assert_alpha_pair(
+            "shadowing changes the answer: \\x.\\x.x != \\x.\\y.x",
+            &sx,
+            &sxyx,
+            false,
+        );
+        let sxyy = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Abs(y.clone(), y.clone())),
+        ));
+        let sxzz = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Abs(z.clone(), z.clone())),
+        ));
+        assertions += assert_alpha_pair("shadowing: \\x.\\y.y = \\x.\\z.z", &sxyy, &sxzz, true);
+
+        // Family 3: a shared open body under binders.  `body` is one `Rc` node.
+        let body = Rc::new(Term::Comb(c.clone(), x.clone())); // c x
+        let cap_l = Rc::new(Term::Abs(x.clone(), body.clone())); // \x. c x
+        let cap_r = Rc::new(Term::Abs(y.clone(), body.clone())); // \y. c x
+        assertions += assert_alpha_pair(
+            "shared open body captured on one side only",
+            &cap_l,
+            &cap_r,
+            false,
+        );
+        let bind_l = Rc::new(Term::Abs(
+            y.clone(),
+            Rc::new(Term::Abs(x.clone(), body.clone())),
+        )); // \y.\x. c x
+        let bind_r = Rc::new(Term::Abs(
+            z.clone(),
+            Rc::new(Term::Abs(x.clone(), body.clone())),
+        )); // \z.\x. c x
+        assertions += assert_alpha_pair(
+            "shared open body bound on both sides",
+            &bind_l,
+            &bind_r,
+            true,
+        );
+        let nested_l = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Abs(y.clone(), body.clone())),
+        )); // \x.\y. c x
+        let nested_r = Rc::new(Term::Abs(
+            y.clone(),
+            Rc::new(Term::Abs(y.clone(), body.clone())),
+        )); // \y.\y. c x
+        assertions += assert_alpha_pair(
+            "shared open body under partly differing binders",
+            &nested_l,
+            &nested_r,
+            false,
+        );
+        // The same shared body under two binders of the same name on both
+        // sides: the fast path's safe case.
+        let same_l = Rc::new(Term::Abs(x.clone(), body.clone()));
+        let same_r = Rc::new(Term::Abs(bv("x"), body.clone()));
+        assertions += assert_alpha_pair(
+            "shared open body under identical binder names",
+            &same_l,
+            &same_r,
+            true,
+        );
+
+        // Family 4: a shared closed body under differing binders.
+        let closed = Rc::new(Term::Comb(c.clone(), tru.clone())); // c T
+        let cl_l = Rc::new(Term::Abs(x.clone(), closed.clone()));
+        let cl_r = Rc::new(Term::Abs(y.clone(), closed.clone()));
+        assertions += assert_alpha_pair(
+            "shared closed body under differing binders",
+            &cl_l,
+            &cl_r,
+            true,
+        );
+        let cl2_l = Rc::new(Term::Abs(
+            w.clone(),
+            Rc::new(Term::Abs(x.clone(), closed.clone())),
+        ));
+        let cl2_r = Rc::new(Term::Abs(
+            z.clone(),
+            Rc::new(Term::Abs(y.clone(), closed.clone())),
+        ));
+        assertions += assert_alpha_pair(
+            "shared closed body under two differing binders",
+            &cl2_l,
+            &cl2_r,
+            true,
+        );
+
+        // Family 5: equal terms that share no nodes (distinct binders and
+        // distinct bound occurrences).
+        let r_l = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Comb(c.clone(), x.clone())),
+        ));
+        let r_r = Rc::new(Term::Abs(
+            y.clone(),
+            Rc::new(Term::Comb(c.clone(), y.clone())),
+        ));
+        assertions += assert_alpha_pair("renamed body: \\x. c x = \\y. c y", &r_l, &r_r, true);
+        let ax_rebuilt = Rc::new(Term::Abs(bv("x"), Rc::new(Term::Comb(c.clone(), bv("x")))));
+        assertions += assert_alpha_pair("rebuilt same-name body", &r_l, &ax_rebuilt, true);
+
+        // Family 6: binder types participate in the decision.
+        let tyb = Rc::new(Term::Abs(bv("x"), bv("x"))); // \x:bool. x
+        let tyn = Rc::new(Term::Abs(nv("y"), nv("y"))); // \y:num. y
+        assertions += assert_alpha_pair(
+            "binder type mismatch: \\x:bool.x != \\y:num.y",
+            &tyb,
+            &tyn,
+            false,
+        );
+        // Closed bodies make this a pure binder-type test: without the binder
+        // type guard the two bodies compare equal.
+        let tyb_closed = Rc::new(Term::Abs(
+            bv("x"),
+            Rc::new(Term::Comb(c.clone(), tru.clone())),
+        ));
+        let tyn_closed = Rc::new(Term::Abs(
+            nv("y"),
+            Rc::new(Term::Comb(c.clone(), tru.clone())),
+        ));
+        assertions += assert_alpha_pair(
+            "binder type mismatch with a closed body",
+            &tyb_closed,
+            &tyn_closed,
+            false,
+        );
+        let tb1 = Rc::new(Term::Abs(bv("a"), Rc::new(Term::Abs(nv("b"), nv("b")))));
+        let tb2 = Rc::new(Term::Abs(bv("c"), Rc::new(Term::Abs(nv("d"), nv("d")))));
+        assertions += assert_alpha_pair("nested binder types match", &tb1, &tb2, true);
+        // Shadowing across types: `x:bool` must resolve past the inner
+        // same-named `x:num` binder to the outer one on both sides.
+        let sh1 = Rc::new(Term::Abs(bv("x"), Rc::new(Term::Abs(nv("x"), bv("x")))));
+        let sh2 = Rc::new(Term::Abs(bv("y"), Rc::new(Term::Abs(nv("z"), bv("y")))));
+        assertions += assert_alpha_pair("shadowing across binder types", &sh1, &sh2, true);
+        let sh3 = Rc::new(Term::Abs(bv("x"), Rc::new(Term::Abs(nv("x"), nv("x")))));
+        let sh4 = Rc::new(Term::Abs(bv("y"), Rc::new(Term::Abs(nv("z"), nv("z")))));
+        assertions += assert_alpha_pair("inner binder of a different type", &sh3, &sh4, true);
+
+        // Family 7: identical binder names with different bodies.  A slip that
+        // accepts `Abs` whenever the binder names match dies here.
+        let same1 = Rc::new(Term::Abs(
+            x.clone(),
+            Rc::new(Term::Comb(c.clone(), x.clone())),
+        ));
+        let same2 = Rc::new(Term::Abs(
+            bv("x"),
+            Rc::new(Term::Comb(c.clone(), y.clone())),
+        ));
+        assertions += assert_alpha_pair(
+            "same binder name, different free variable",
+            &same1,
+            &same2,
+            false,
+        );
+        // Two free variables, no binder involved: this reaches `ordav`'s
+        // no-match fallback rather than its matching-binder branch.
+        let name_only_l = Rc::new(Term::Abs(bv("x"), bv("y")));
+        let name_only_r = Rc::new(Term::Abs(bv("x"), bv("z")));
+        assertions += assert_alpha_pair(
+            "same binder name, different free variables",
+            &name_only_l,
+            &name_only_r,
+            false,
+        );
+        let same3 = Rc::new(Term::Abs(x.clone(), Rc::new(Term::Comb(c.clone(), tru))));
+        let same4 = Rc::new(Term::Abs(x.clone(), Rc::new(Term::Comb(c, fals))));
+        assertions += assert_alpha_pair(
+            "same binder name, different closed body",
+            &same3,
+            &same4,
+            false,
+        );
+
+        assert_eq!(assertions, 92, "targeted pair/assertion count changed");
+        eprintln!(
+            "alpha_eq_oracle_targeted_families: pairs={} assertions={assertions}",
+            assertions / 4
+        );
+    }
+
+    const CORPUS_BASES: usize = 800;
+    const PAIRS_PER_TERM: usize = 120;
+
+    #[test]
+    fn alpha_eq_oracle_generated_corpus() {
+        let started = std::time::Instant::now();
+        let mut gen = TermGen::new(0x9E37_79B9_7F4A_7C15);
+        let mut corpus: Vec<TermRef> = Vec::new();
+
+        for _ in 0..CORPUS_BASES {
+            let mut base = gen.gen(6);
+            let mut names = Vec::new();
+            free_names(&oracle_term(&base), &mut names);
+            if names.is_empty() {
+                // Force a free occurrence so the wrapping binders below have
+                // something to capture.
+                let c = gen.fun_const();
+                base = Rc::new(Term::Comb(c, gen.vars[0].1.clone()));
+                names.push(gen.vars[0].0.clone());
+            }
+            let vname = names[gen.rng.below(names.len())].clone();
+            let vnode = gen
+                .vars
+                .iter()
+                .find(|(n, _)| *n == vname)
+                .map(|(_, t)| t.clone())
+                .unwrap();
+            let wnode = gen
+                .vars
+                .iter()
+                .find(|(n, _)| *n != vname)
+                .map(|(_, t)| t.clone())
+                .unwrap();
+
+            // Both abstractions share the *same* `base` node.  The chosen
+            // variable occurs free in `base`, so it is captured by the left
+            // binder and left free by the right one: the original bug shape.
+            let p = Rc::new(Term::Abs(vnode, base.clone()));
+            let q = Rc::new(Term::Abs(wnode, base.clone()));
+            corpus.push(p.clone());
+            corpus.push(q);
+            // Pointer-disjoint twin: same names and types, different nodes.
+            corpus.push(fresh_copy(&p));
+        }
+
+        let oracles: Vec<OracleTerm> = corpus.iter().map(oracle_term).collect();
+        assert_eq!(corpus.len(), 3 * CORPUS_BASES, "corpus size");
+
+        // Prove the corpus really reaches the bug shape: the first constructed
+        // pair must share one body `Rc` across two differently named binders.
+        match (&*corpus[0], &*corpus[1]) {
+            (Term::Abs(_, pb), Term::Abs(_, qb)) => {
+                assert!(Rc::ptr_eq(pb, qb), "constructed pair must share its body")
+            }
+            _ => panic!("corpus[0..2] are not abstractions"),
+        }
+
+        let mut expected_equal = 0usize;
+        let mut expected_unequal = 0usize;
+        let mut paired_checks = 0usize;
+        for i in 0..CORPUS_BASES {
+            let p = 3 * i;
+            let q = p + 1;
+            let twin = p + 2;
+            assert!(
+                oracles[p] != oracles[q],
+                "generator failed to build a capturing pair at base {i}: {} vs {}",
+                show_term(&corpus[p]),
+                show_term(&corpus[q])
+            );
+            assert!(
+                oracles[p] == oracles[twin],
+                "fresh twin must be alpha-equal at base {i}"
+            );
+            check_differential(
+                "generated shared open body",
+                p,
+                q,
+                &corpus,
+                &oracles,
+                &mut expected_equal,
+                &mut expected_unequal,
+            );
+            paired_checks += 1;
+            check_differential(
+                "generated pointer-disjoint twin",
+                p,
+                twin,
+                &corpus,
+                &oracles,
+                &mut expected_equal,
+                &mut expected_unequal,
+            );
+            paired_checks += 1;
+        }
+
+        let mut sample = OracleRng::new(0xD1B5_4A32_D192_ED03);
+        let total = corpus.len();
+        let mut random_checks = 0usize;
+        for i in 0..total {
+            for _ in 0..PAIRS_PER_TERM {
+                let j = sample.below(total);
+                check_differential(
+                    "generated random pair",
+                    i,
+                    j,
+                    &corpus,
+                    &oracles,
+                    &mut expected_equal,
+                    &mut expected_unequal,
+                );
+                random_checks += 1;
+            }
+        }
+
+        let comparisons = paired_checks + random_checks;
+        let alpha_calls = comparisons * 2;
+        assert_eq!(paired_checks, 2 * CORPUS_BASES);
+        assert_eq!(random_checks, total * PAIRS_PER_TERM);
+        assert!(
+            expected_equal >= CORPUS_BASES,
+            "the sample must contain equal pairs (false-negative direction)"
+        );
+        assert!(
+            expected_unequal >= CORPUS_BASES,
+            "the sample must contain unequal pairs (false-positive direction)"
+        );
+        eprintln!(
+            "alpha_eq_oracle_generated_corpus: terms={total} bases={CORPUS_BASES} \
+             paired_checks={paired_checks} random_checks={random_checks} \
+             comparisons={comparisons} alpha_eq_calls={alpha_calls} \
+             expected_equal={expected_equal} expected_unequal={expected_unequal} \
+             wall_ms={}",
+            started.elapsed().as_millis()
+        );
+    }
+
+    // ---- HOL Light's `alphaorder` as the reference semantics -------------
+
+    /// The 50 pairs below are the ones run through HOL Light's `alphaorder`
+    /// (`.bench/p1alpha/hol_table.ml`, output in `hol_run.log`).  The boolean
+    /// is HOL's verdict (`alphaorder t1 t2 = 0`).  `alpha_eq` and the de Bruijn
+    /// oracle must both agree with it in both directions.
+    #[test]
+    fn alpha_eq_hol_light_reference_table() {
+        let cc = Rc::new(Term::Const("tek_cc".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let eqb = Rc::new(Term::Const(
+            "=".into(),
+            fun_ty(&bool_ty(), &fun_ty(&bool_ty(), &bool_ty())),
+        ));
+        let num_ty = || Rc::new(Type::App("num".into(), vec![]));
+        let eqn = Rc::new(Term::Const(
+            "=".into(),
+            fun_ty(&num_ty(), &fun_ty(&num_ty(), &bool_ty())),
+        ));
+        let tt = bc("T");
+        let ff = bc("F");
+        let b = bv;
+        let nb = |n: &str| Rc::new(Term::Var(n.to_string(), num_ty()));
+        let ap = |f: &TermRef, x: TermRef| Rc::new(Term::Comb(f.clone(), x));
+        let ab = |v: &TermRef, body: TermRef| Rc::new(Term::Abs(v.clone(), body));
+        let eq = |a: TermRef, b: TermRef| ap(&Rc::new(Term::Comb(eqb.clone(), a)), b);
+        let eq_num = |a: TermRef, b: TermRef| ap(&Rc::new(Term::Comb(eqn.clone(), a)), b);
+
+        let pairs: Vec<(&str, TermRef, TermRef, bool)> = vec![
+            ("hol-1", ab(&b("x"), b("x")), ab(&b("y"), b("y")), true),
+            ("hol-2", ab(&b("x"), b("x")), ab(&b("y"), b("x")), false),
+            ("hol-3", ab(&b("x"), b("x")), ab(&b("x"), b("y")), false),
+            ("hol-4", ab(&b("x"), b("x")), ab(&b("x"), b("x")), true),
+            (
+                "hol-5",
+                ab(&b("x"), ap(&cc, b("x"))),
+                ab(&b("y"), ap(&cc, b("y"))),
+                true,
+            ),
+            (
+                "hol-6",
+                ab(&b("x"), ap(&cc, b("x"))),
+                ab(&b("y"), ap(&cc, b("z"))),
+                false,
+            ),
+            (
+                "hol-7",
+                ab(&b("x"), ap(&cc, b("x"))),
+                ab(&b("x"), ap(&cc, b("y"))),
+                false,
+            ),
+            (
+                "hol-8",
+                ab(&b("x"), ab(&b("x"), b("x"))),
+                ab(&b("y"), ab(&b("x"), b("x"))),
+                true,
+            ),
+            (
+                "hol-9",
+                ab(&b("x"), ab(&b("x"), b("x"))),
+                ab(&b("y"), ab(&b("y"), b("y"))),
+                true,
+            ),
+            (
+                "hol-10",
+                ab(&b("x"), ab(&b("x"), b("x"))),
+                ab(&b("x"), ab(&b("y"), b("x"))),
+                false,
+            ),
+            (
+                "hol-11",
+                ab(&b("x"), ab(&b("y"), b("y"))),
+                ab(&b("x"), ab(&b("z"), b("z"))),
+                true,
+            ),
+            (
+                "hol-12",
+                ab(&b("x"), ab(&b("x"), b("x"))),
+                ab(&b("x"), ab(&b("y"), b("y"))),
+                true,
+            ),
+            (
+                "hol-13",
+                ab(&b("x"), ab(&b("y"), b("x"))),
+                ab(&b("x"), ab(&b("z"), b("x"))),
+                true,
+            ),
+            (
+                "hol-14",
+                ab(&b("x"), ab(&b("y"), b("x"))),
+                ab(&b("x"), ab(&b("z"), b("z"))),
+                false,
+            ),
+            (
+                "hol-15",
+                ab(&b("x"), ap(&cc, b("x"))),
+                ab(&b("y"), ap(&cc, b("x"))),
+                false,
+            ),
+            (
+                "hol-16",
+                ab(&b("y"), ab(&b("x"), ap(&cc, b("x")))),
+                ab(&b("z"), ab(&b("x"), ap(&cc, b("x")))),
+                true,
+            ),
+            (
+                "hol-17",
+                ab(&b("x"), ab(&b("y"), ap(&cc, b("x")))),
+                ab(&b("y"), ab(&b("y"), ap(&cc, b("x")))),
+                false,
+            ),
+            (
+                "hol-18",
+                ab(&b("x"), ab(&b("y"), ap(&cc, b("y")))),
+                ab(&b("z"), ab(&b("w"), ap(&cc, b("w")))),
+                true,
+            ),
+            (
+                "hol-19",
+                ab(&b("x"), ap(&cc, b("y"))),
+                ab(&b("x"), ap(&cc, b("z"))),
+                false,
+            ),
+            (
+                "hol-20",
+                ab(&b("x"), ab(&b("x"), ap(&cc, b("x")))),
+                ab(&b("y"), ab(&b("z"), ap(&cc, b("z")))),
+                true,
+            ),
+            (
+                "hol-21",
+                ab(&b("x"), ap(&cc, tt.clone())),
+                ab(&b("y"), ap(&cc, tt.clone())),
+                true,
+            ),
+            (
+                "hol-22",
+                ab(&b("x"), ab(&b("y"), ap(&cc, tt.clone()))),
+                ab(&b("a"), ab(&b("b"), ap(&cc, tt.clone()))),
+                true,
+            ),
+            (
+                "hol-23",
+                ab(&b("x"), ab(&b("y"), ap(&cc, tt.clone()))),
+                ab(&b("a"), ab(&b("b"), ap(&cc, ff.clone()))),
+                false,
+            ),
+            (
+                "hol-24",
+                ab(&b("x"), tt.clone()),
+                ab(&b("y"), tt.clone()),
+                true,
+            ),
+            (
+                "hol-25",
+                ab(&b("x"), tt.clone()),
+                ab(&b("y"), ff.clone()),
+                false,
+            ),
+            (
+                "hol-26",
+                ab(&b("x"), ab(&b("y"), eq(b("x"), b("y")))),
+                ab(&b("a"), ab(&b("b"), eq(b("a"), b("b")))),
+                true,
+            ),
+            (
+                "hol-27",
+                ab(&b("x"), ab(&b("y"), eq(b("x"), b("y")))),
+                ab(&b("a"), ab(&b("b"), eq(b("a"), b("a")))),
+                false,
+            ),
+            (
+                "hol-28",
+                ab(&b("x"), ab(&b("y"), eq(b("x"), b("y")))),
+                ab(&b("a"), ab(&b("b"), eq(b("b"), b("a")))),
+                false,
+            ),
+            (
+                "hol-29",
+                ab(&b("x"), ab(&b("x"), eq(b("x"), b("w")))),
+                ab(&b("y"), ab(&b("z"), eq(b("z"), b("w")))),
+                true,
+            ),
+            (
+                "hol-30",
+                ab(&b("x"), ab(&b("x"), eq(b("x"), b("w")))),
+                ab(&b("y"), ab(&b("z"), eq(b("y"), b("w")))),
+                false,
+            ),
+            ("hol-31", ab(&b("x"), b("x")), ab(&nb("y"), nb("y")), false),
+            (
+                "hol-32",
+                ab(&b("x"), ab(&nb("y"), nb("y"))),
+                ab(&b("a"), ab(&nb("b"), nb("b"))),
+                true,
+            ),
+            (
+                "hol-33",
+                ab(&b("x"), ab(&nb("y"), b("x"))),
+                ab(&b("a"), ab(&nb("b"), b("a"))),
+                true,
+            ),
+            (
+                "hol-34",
+                ab(&b("x"), ab(&nb("y"), b("x"))),
+                ab(&b("a"), ab(&nb("b"), nb("b"))),
+                false,
+            ),
+            (
+                "hol-35",
+                ab(&b("x"), ap(&cc, tt.clone())),
+                ab(&nb("y"), ap(&cc, tt.clone())),
+                false,
+            ),
+            (
+                "hol-36",
+                ab(&b("x"), ab(&nb("x"), nb("x"))),
+                ab(&b("y"), ab(&nb("y"), nb("y"))),
+                true,
+            ),
+            (
+                "hol-37",
+                ab(&b("x"), ab(&nb("x"), nb("x"))),
+                ab(&b("y"), ab(&nb("z"), nb("z"))),
+                true,
+            ),
+            (
+                "hol-38",
+                ab(&b("x"), ab(&nb("x"), nb("x"))),
+                ab(&b("y"), ab(&nb("z"), b("y"))),
+                false,
+            ),
+            (
+                "hol-39",
+                ab(&b("x"), ap(&cc, tt.clone())),
+                ab(&b("x"), ap(&cc, ff.clone())),
+                false,
+            ),
+            (
+                "hol-40",
+                ab(&b("x"), eq(ap(&cc, b("x")), tt.clone())),
+                ab(&b("x"), eq(ap(&cc, b("x")), ff.clone())),
+                false,
+            ),
+            (
+                "hol-41",
+                ab(&b("x"), eq(ap(&cc, b("x")), tt.clone())),
+                ab(&b("y"), eq(ap(&cc, b("y")), tt.clone())),
+                true,
+            ),
+            (
+                "hol-42",
+                ab(&b("x"), eq(b("y"), b("y"))),
+                ab(&b("x"), eq_num(nb("y"), nb("y"))),
+                false,
+            ),
+            (
+                "hol-43",
+                ab(&b("x"), eq(b("y"), b("y"))),
+                ab(&b("x"), eq(b("z"), b("z"))),
+                false,
+            ),
+            (
+                "hol-44",
+                ab(&b("x"), eq(b("y"), b("y"))),
+                ab(&b("x"), eq(b("y"), b("y"))),
+                true,
+            ),
+            (
+                "hol-45",
+                ab(&b("x"), eq(tt.clone(), tt.clone())),
+                ab(&b("y"), eq(tt.clone(), tt.clone())),
+                true,
+            ),
+            (
+                "hol-46",
+                ab(&b("x"), eq(tt.clone(), tt.clone())),
+                ab(&b("y"), eq(ff.clone(), ff.clone())),
+                false,
+            ),
+            (
+                "hol-47",
+                ab(&b("x"), ap(&ab(&b("z"), b("z")), b("x"))),
+                ab(&b("y"), ap(&ab(&b("z"), b("z")), b("y"))),
+                true,
+            ),
+            (
+                "hol-48",
+                ab(&b("x"), ap(&ab(&b("z"), b("z")), b("x"))),
+                ab(&b("y"), ap(&ab(&b("z"), b("z")), b("w"))),
+                false,
+            ),
+            (
+                "hol-49",
+                ab(&b("x"), ap(&ab(&b("x"), b("x")), b("x"))),
+                ab(&b("y"), ap(&ab(&b("z"), b("z")), b("y"))),
+                true,
+            ),
+            (
+                "hol-50",
+                ab(&b("x"), ap(&ab(&b("x"), b("x")), b("x"))),
+                ab(&b("y"), ap(&ab(&b("z"), b("z")), b("w"))),
+                false,
+            ),
+        ];
+
+        let total = pairs.len();
+        let mut assertions = 0usize;
+        for (idx, (label, a, b, hol_equal)) in pairs.into_iter().enumerate() {
+            let oa = oracle_term(&a);
+            let ob = oracle_term(&b);
+            let alpha_fwd = alpha_eq(&a, &b);
+            let alpha_rev = alpha_eq(&b, &a);
+            let oracle_fwd = oa == ob;
+            let oracle_rev = ob == oa;
+            eprintln!(
+                "HOLROW {} alpha_eq={} oracle={} hol={} {label}",
+                idx + 1,
+                if alpha_fwd { 0 } else { 1 },
+                if oracle_fwd { 0 } else { 1 },
+                if hol_equal { 0 } else { 1 }
+            );
+            assert_eq!(
+                alpha_fwd,
+                hol_equal,
+                "alpha_eq forward disagrees with HOL Light on pair {}\n  a = {}\n  b = {}",
+                idx + 1,
+                show_term(&a),
+                show_term(&b)
+            );
+            assert_eq!(
+                alpha_rev,
+                hol_equal,
+                "alpha_eq reverse disagrees with HOL Light on pair {}\n  a = {}\n  b = {}",
+                idx + 1,
+                show_term(&a),
+                show_term(&b)
+            );
+            assert_eq!(
+                oracle_fwd,
+                hol_equal,
+                "oracle forward disagrees on pair {}",
+                idx + 1
+            );
+            assert_eq!(
+                oracle_rev,
+                hol_equal,
+                "oracle reverse disagrees on pair {}",
+                idx + 1
+            );
+            assertions += 4;
+        }
+        assert_eq!(
+            total, 50,
+            "the HOL Light reference table must have 50 pairs"
+        );
+        assert_eq!(assertions, 200, "HOL table assertion count changed");
+        eprintln!("alpha_eq_hol_light_reference_table: pairs={total} assertions={assertions}");
+    }
+
     // ---- the four refusals, end to end ------------------------------------
 
     #[test]

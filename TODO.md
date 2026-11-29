@@ -7841,6 +7841,13 @@ correction word `2^k − p`, selector semantics, chain bound.
   randomised comparison against an independent de Bruijn implementation; and a differential run against
   HOL Light's own `alphaorder`. The suite passed the unsound version because it only asked about
   binder-free terms — that is the process gap this closes.
+- [x] **LX.6.6a. Done (receipt `lxviii-differential-alpha-eq.md`).** Independent de Bruijn oracle (single-term
+  canonicalisation, no env stack, no pointer equality, its own type comparison); 2,400-term deterministic
+  corpus, **289,600 comparisons / 579,200 `alpha_eq` calls in 31–38 ms**; 23 targeted families; **50 HOL
+  Light `alphaorder` pairs with 0 disagreements**. Mutation check on a scratch copy: the unconditional
+  pointer fast path (M1) and three other plausible slips are **caught**; M3 (env order) and M4 (binder
+  type guard) escape the *generated* component and are caught by the targeted table — stated plainly.
+  Orchestrator re-ran M1 and confirmed `test result: FAILED`. 490 tests, clippy clean, diff additive only.
 
 ## LIV.5 — Side effects to remember
 
