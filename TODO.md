@@ -7773,6 +7773,21 @@ correction word `2^k − p`, selector semantics, chain bound.
 | P1 | Root-pruned HOLTrace negation comparison |
 | P2 | Identical-derivation checker interoperability |
 | P3 | General two-carry certificate and cross-field addition |
+
+### LX.5 — P3 status (2026-11-29)
+
+- [x] **LX.5.1. The general two-carry residue theorem is proved.** Receipt
+  `lxiv-two-carry-theorem.md`. `TWO_CARRY_RESIDUE` is kernel-checked with **0 hypotheses**, axioms 3 → 3,
+  and drops `2*p <= E` while keeping both carries (`~(c0/\c1) /\ (M+N) MOD p = if c0\/c1 then T else S`).
+  Cost **50,938** support inferences, one-time (5,976 theorem + 44,962 helper shapes + `R`-form).
+- [ ] **LX.5.2. Integration is not a lemma swap.** The route requires the emitted written-value selector to
+  be the **union** carry `~(c8 \/ c13)`; `tools/bridge.ml` currently requires exactly `~c13`, which is
+  only equivalent because `2p <= E` forces `c8 = F`. The emitter must denote the union carry too.
+- [ ] **LX.5.3. Cheap prerequisite measurement (do first):** for each of p256, p384, p521, secp256k1, SM2,
+  inspect the emitted chain and record (a) the final `cond`, (b) whether `c8` is ever `T`, and hence
+  whether each real routine already realises a union-carry selector. No `tools/bridge.ml` change needed.
+- [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
+  library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
 | P4 | Negation same-engine and strict victories |
 | P5 | Sealed held-out evaluation |
 | P6 | Native checker profiling |
