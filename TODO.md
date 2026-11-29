@@ -7536,17 +7536,15 @@ win. Both statements stay in the same sentence (receipt `liii`).
 **Position (same engine, task-only):** add probe **764,059 (0.4845×)**, sub released **683,597 (0.6894×)**,
 neg released **688,058 (1.2242×)**. The add probe is the strongest arithmetic result and is **not shipped**.
 
-- [ ] **LVIII.1.1. Ship it** and reproduce **≤ 780,000**: move the lemmas and `ADD_RESIDUE_FOLD` into
-  `tools/bridge.ml`, add a gated `BRIDGE_ADD_RESIDUE_ALG_TAC`, re-record the 27 answer fixtures, and
-  measure three plain runs + one phase run with identical counts and `STATEMENT_OK`.
-- [ ] **LVIII.1.2. Do not transplant the scratch block verbatim.** Code-review findings to address in the
-  production form:
-  1. `ADD_RESIDUE_FOLD` fixes the radix at `2^256` → parameterise over the radix;
-  2. `EXP64_4_256` fixes the chain at four limbs → derive the radix from the discovered chain;
-  3. `bound256` collects limb bounds and calls arithmetic → reuse a general bignum-bound theorem;
-  4. `ADD_FLAG_ARITH` is constructed but not consumed by the final fold → measure and eliminate it;
-  5. chain scanners use broad `with _` handlers → catch expected recognition failures specifically;
-  6. chain discovery repeatedly filters remaining equations → indexed carry-dependency graph.
+- [x] **LVIII.1.1. Ship it** and reproduce **≤ 780,000**. DONE (`lix-add-folded-shipped.md`): shipped at
+  **task-only 740,901** (≤780,000 by 39,099); strict 2,314,256 (L7 1,573,355); conservative task+library
+  **817,659** (phase baseline) / **1,115,833** (solver-free baseline), both ≤1,150,000. Three plain runs
+  + one phase run identical; `STATEMENT_OK`; `LEVER_REPORT_OK`; sub/neg unchanged (683,597/688,058);
+  477 tests, clippy clean; fixtures re-recorded.
+- [x] **LVIII.1.2. Do not transplant the scratch block verbatim.** DONE in the ship: (a) radix is a
+  parameter extracted from the telescope with the chain length discovered; (b) `BIGNUM_BOUND` reused;
+  (c) `ADD_FLAG_ARITH` dropped; (d) no `with _` in the new section. **Recorded limitation:** both
+  telescopes must share one base `E`, so a wider correction chain takes the fallback.
 
 ### LVIII.1.3 — The general two-carry residue theorem (P1, before more field-specific closes)
 

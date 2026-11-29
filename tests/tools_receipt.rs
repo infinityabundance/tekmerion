@@ -117,7 +117,14 @@ use tekmerion::tools::{curve_check, dropin};
 /// `BRIDGE_SUB_RESIDUE_ALG_TAC`.  Additive: no existing tactic changed, no new
 /// `prove` (the mask equality is an `EQT_ELIM` of `NUM_REDUCE_CONV`), so the
 /// curve_check statement count and hits are unchanged.)
-const BRIDGE_DIGEST: &str = "e07c8cc999a49ac06d9e5a6920a898c4e5ec7a9c8fbcc15ea6e476ea95790f70";
+/// `7b514cf8…` (after LV's folded additive residue close: section 11 appends
+/// the additive analogue -- six `prove` lemmas (`VAL_WORD_EQ_64`,
+/// `ADD_ACC_NUM_CONST_W`, `ADD_ACC_NUM_CONST_W0`, `ADD_ACC_BIT_WORD`,
+/// `ADD_TOP_FLAG_NONE`, `ADD_RESIDUE_FOLD`) and the recognition/plan code --
+/// and turns `BRIDGE_ADD_REF_ALG_TAC` into the residue close with the aggregate
+/// algebra close as its fallback.  Additive: no other task's emitted tactic
+/// changed.)
+const BRIDGE_DIGEST: &str = "7b514cf8eae586cc877fe858f235dbc00cc64db6a96d5a29c84cf63e894abe28";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -245,7 +252,12 @@ fn curve_check_reproduces_the_recorded_report() {
     // 102 and hits remain 0.
     // XXXV.5's explicit `LEVER` events add no `prove`, so the statement count
     // is still 102 and hits remain 0; only the reported line numbers move.
-    assert_eq!(statements, 102);
+    // LV's folded additive residue close adds sixteen `prove` calls: six lemma
+    // `prove`s in the new section 11 and ten plan-time `prove`s (the constant-limb
+    // bounds, the digit-sum connections, the correction-sum evaluation, the two
+    // `BIGNUM_BOUND` length facts, the selector equation and the base offset),
+    // so 102 -> 118; hits remain 0 (no curve name and no 5+ digit numeral).
+    assert_eq!(statements, 118);
     assert_eq!(hits, 0);
     let expected =
         fs::read_to_string(manifest_dir().join("tests/fixtures/curve_check_bridge.txt")).unwrap();
@@ -338,10 +350,15 @@ fn instrument_reproduces_the_recorded_output() {
     // the output digest moved again.
     // XXXV.5's explicit `LEVER` events live inside existing phrases, so the
     // count stays 324; the output digest moved `c32d5718...` -> `5c843ac0...`.
-    assert_eq!(phrases, 324);
+    // LV's folded additive residue close appends twenty-two top-level phrases
+    // (section 11: six lemmas, three patterns, the matchers, the telescope
+    // helpers, the plan, the dispatcher and the two entry points) and renames
+    // the old algebra body to `bridge_add_ref_alg_close`, so 324 -> 346 and the
+    // output digest moved.
+    assert_eq!(phrases, 346);
     assert_eq!(
         sha256(out.as_bytes()),
-        "5c843ac04060151bac11a67b0b1fca30d3e38e5f5f9585b02be7b44f07517a89"
+        "8303c0d5ebf3c8e55feb72fecf228ce319276ab77d1dca320921e0c75cc1828a"
     );
 }
 
@@ -404,7 +421,10 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // certificate and its three helpers), so 364 -> 368 and each digest moved.
     // XXXV.5 boundary. The XXXIX digests are retired: the explicit `LEVER`
     // events move every inlined answer; the part count stays 368.
-    assert_eq!(parts.len(), 368);
+    // LV boundary. The folded additive residue close appends twenty-two
+    // top-level phrases to bridge.ml, so the inlined part count is 368 -> 390
+    // and each digest moved.
+    assert_eq!(parts.len(), 390);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -545,22 +565,25 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // so the official answer names no `inference_count` (absent from the
     // benchmark HOL Light); the part count stays 368 and the emitted tactics
     // are unchanged.
+    // LV boundary.  The folded additive residue close appends twenty-two
+    // top-level phrases to bridge.ml, so the part count is 390 and every digest
+    // moved; the four tactics are byte-identical.
     for (mode, digest) in [
         (
             "add-ref",
-            "e5643e0ad8225a922cc4085d0dd35996f8edecd3d33999a6afc1f0ff65d5d8bd",
+            "03ab8607c66cd0a5642d3e2007380b2acd40b2c221ad0e20761e7cd2343f06d1",
         ),
         (
             "sub",
-            "59c65b54cee134f46c745eb237beaff2f69b84d2ab2f28666622b046b9f6d1f7",
+            "a7c922d3587ac2309eb66b679b6bcef7d3bdabe88f467bc1d24205f00b40c479",
         ),
         (
             "neg",
-            "6407f8b4e3bdd00ee814e8db5d84d1cab183398b93b8bd53f94046ec98ffd362",
+            "7d7b85ff668437af6893f515e11cac01f24b88b852ac4a04a9c9eb1596cf99ed",
         ),
         (
             "add-p384",
-            "05fe48563fe97ba1cff21c74b3d1994f84e7035b4a6bb18deb787b6e32f7c11f",
+            "843da84bfb75c6b309d7927f3753fbe9e34f007537962ca4224b83cdd439b57f",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

@@ -775,6 +775,14 @@ pub fn post_text(op: &str, state: &str, modulus: &str) -> String {
 /// XXXVIII.1 records the x86 p25519 rows as **trials**, not gate entries: whether
 /// each closes is measured, never assumed.  They stay out of the gate (and out of
 /// the official emission) until a measured close exists.
+///
+/// LV: the gated `add` entry keeps the emitted name `BRIDGE_ADD_REF_ALG_TAC`
+/// (so the phase marker and the byte-identity fixtures stay valid) but the
+/// bridge now dispatches it to `BRIDGE_ADD_RESIDUE_ALG_TAC`, the folded
+/// additive residue close of `tools/bridge.ml` section 11.  The weighted-sum
+/// aggregate close is retained there as the fallback for a shape the residue
+/// planner does not recognise.  No task id was added to or removed from the
+/// gate; `sub` and `neg` still emit their own entry points.
 pub const ALGEBRAIC_CLOSE_TASKS: &[&str] = &[
     "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
     "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",

@@ -5589,10 +5589,13 @@ in
    opt-in per theorem: every other task keeps the emitted tactic it had, and
    its inference count is unchanged.  The gate is in the emitter
    (`src/tools/emit.rs', `ALGEBRAIC_CLOSE_TASKS'), so the choice is visible in
-   the emitted answer and recorded per theorem. *)
-let BRIDGE_ADD_REF_ALG_TAC expand pth : tactic =
-  ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
-  (fun (asl,w) ->
+   the emitted answer and recorded per theorem.
+
+   The body is kept separate from the entry point so the folded residue close
+   of section 11 can run the same close as a fallback on a goal it does not
+   recognise, without repeating the ELIM/rewrite/expand prefix. *)
+let bridge_add_ref_alg_close expand : tactic =
+  fun (asl,w) ->
     let (lhs,wv) = dest_eq w in
     let (sum,p) = dest_binop `(MOD):num->num->num` lhs in
     let (bx,by) = dest_binop `(+):num->num->num` sum in
@@ -5618,7 +5621,7 @@ let BRIDGE_ADD_REF_ALG_TAC expand pth : tactic =
     let rth = MP lem (end_itlist CONJ [s1; s2; hltx; hlty]) in
     let rth = SYM (REWRITE_RULE[thx; thy] rth) in
     (ASM_REWRITE_TAC[rth; SYM thw; ref_add; LET_DEF; LET_END_DEF] THEN
-     BRIDGE_FINISH_KEEP_ALG_TAC expand) (asl,w))
+     BRIDGE_FINISH_KEEP_ALG_TAC expand) (asl,w)
 in
 (* sub: the spec is `&<written value> = (&m - &n) rem &p' *)
 let BRIDGE_SUB_TAC expand pth : tactic =
@@ -6867,6 +6870,406 @@ let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
                "LEVER modular-projection result=skipped reason=proof-failed" in
            try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
     | None -> fallback ()
+in
+(* ========================================================================= *)
+(* 11. Folded additive residue close (LV).                                   *)
+(*                                                                           *)
+(* Unlike `sub` (section 10), the written value of an add is not a single    *)
+(* flat digit sum: the machine folds the sum limb by limb and then folds a   *)
+(* constant correction vector, and the written value is a selector over the  *)
+(* two routes.  This close reconstructs both telescopes from the accumulator *)
+(* equations in the context, reads the limb base out of each telescope's own *)
+(* exponent, and applies one generic lemma:                                *)
+(*                                                                           *)
+(*   M < p, N < p, 2*p <= E,                                                *)
+(*   M + N = S + E*bitval c8,  S + K = Z + E*bitval c13,                    *)
+(*   S < E, Z < E, p + K = E                                                *)
+(*     ==> (M + N) MOD p = (if c13 then Z else S).                          *)
+(*                                                                           *)
+(* No radix is spelled here.  `E` is the limb base of the discovered chain:  *)
+(* it is the exponent `2 EXP (64 * LENGTH xs)` of the fold itself, evaluated *)
+(* only after the chain has been found; the correction telescope is required *)
+(* to have the same base, which is a check, not an assumption.  `S < E` and *)
+(* `Z < E` are `BIGNUM_BOUND` at the discovered limb count; no limb bound is *)
+(* collected by hand.                                                        *)
+(*                                                                           *)
+(* Recorded limitation: one base is shared by both telescopes, so a machine  *)
+(* whose correction chain is wider than its sum chain is rejected here (the  *)
+(* base-equality proof fails) and takes the fallback.  The shape is          *)
+(* recognised structurally; an unrecognised shape raises `Failure' and the   *)
+(* caller keeps its previous route.  Nothing is guessed.                     *)
+(* ========================================================================= *)
+
+let VAL_WORD_EQ_64 = prove
+ (`!k:num. k < 2 EXP 64 ==> val(word k:int64) = k`,
+  GEN_TAC THEN REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN
+  DISCH_TAC THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[])
+in
+(* a constant limb of the correction chain as a natural-number equation *)
+let ADD_ACC_NUM_CONST_W = prove
+ (`!(x:int64) (z:int64) (k:num) (b:bool) (c:bool).
+      k < 2 EXP 64 /\
+      &2 pow 64 * &(bitval c) + &(val z):real =
+        &(val x) + &k + &(bitval b)
+      ==> val x + val(word k:int64) + bitval b = val z + 2 EXP 64 * bitval c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `val(word k:int64) = k` SUBST1_TAC THENL
+   [ MATCH_MP_TAC VAL_WORD_EQ_64 THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_ADD;
+              GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN
+  ASM_REAL_ARITH_TAC)
+in
+let ADD_ACC_NUM_CONST_W0 = prove
+ (`!(x:int64) (z:int64) (k:num) (c:bool).
+      k < 2 EXP 64 /\
+      &2 pow 64 * &(bitval c) + &(val z):real =
+        &(val x) + &k
+      ==> val x + val(word k:int64) + bitval F = val z + 2 EXP 64 * bitval c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `val(word k:int64) = k` SUBST1_TAC THENL
+   [ MATCH_MP_TAC VAL_WORD_EQ_64 THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_ADD;
+              GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; BITVAL_CLAUSES] THEN
+  ASM_REAL_ARITH_TAC)
+in
+(* a zero constant limb is the same equation at `word 0' *)
+let ADD_ACC_BIT_WORD = prove
+ (`!(x:int64) (z:int64) (b:bool) (c:bool).
+      &2 pow 64 * &(bitval c) + &(val z):real =
+        &(val x) + &(bitval b)
+      ==> val x + val(word 0:int64) + bitval b = val z + 2 EXP 64 * bitval c`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_ADD;
+              GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN
+  DISCH_TAC THEN ASM_REAL_ARITH_TAC)
+in
+(* a sum below its own limb base cannot have produced the top carry *)
+let ADD_TOP_FLAG_NONE = prove
+ (`!A S E:num (c:bool).
+      A = S + E * bitval c /\ S < E /\ A < E ==> ~c`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES] THEN
+  STRIP_TAC THEN ASM_ARITH_TAC)
+in
+(* the whole close, with the limb base as a parameter *)
+let ADD_RESIDUE_FOLD = prove
+ (`!p K M N S Z E:num (c8:bool) (c13:bool).
+      0 < p /\ p + K = E /\ 2 * p <= E /\
+      M < p /\ N < p /\
+      M + N = S + E * bitval c8 /\
+      S + K = Z + E * bitval c13 /\
+      S < E /\ Z < E
+      ==> (M + N) MOD p = (if c13 then Z else S)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `M + N < E` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `~c8` ASSUME_TAC THENL
+   [ MATCH_MP_TAC ADD_TOP_FLAG_NONE THEN
+     MAP_EVERY EXISTS_TAC [`M + N:num`; `S:num`; `E:num`] THEN
+     ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  SUBGOAL_THEN `M + N = S` ASSUME_TAC THENL
+   [ MP_TAC (ASSUME `M + N = S + E * bitval c8`) THEN
+     ASM_REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES]; ALL_TAC ] THEN
+  SUBGOAL_THEN `c13 <=> p <= S` ASSUME_TAC THENL
+   [ ASM_CASES_TAC `c13:bool` THENL
+      [ SUBST_ALL_TAC (EQT_INTRO (ASSUME `c13:bool`));
+        SUBST_ALL_TAC (EQF_INTRO (ASSUME `~c13`)) ] THEN
+     RULE_ASSUM_TAC (REWRITE_RULE[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES]) THEN
+     REWRITE_TAC[EQ_CLAUSES] THEN ASM_ARITH_TAC;
+     ALL_TAC ] THEN
+  ASM_CASES_TAC `c13:bool` THENL
+   [ SUBST_ALL_TAC (EQT_INTRO (ASSUME `c13:bool`)) THEN
+     RULE_ASSUM_TAC (REWRITE_RULE[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES]) THEN
+     ASM_REWRITE_TAC[COND_CLAUSES] THEN
+     SUBGOAL_THEN `Z = S - p` ASSUME_TAC THENL
+      [ MP_TAC (ASSUME `S + K = Z + E`) THEN ASM_ARITH_TAC; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES; COND_CLAUSES] THEN
+     MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC;
+     SUBST_ALL_TAC (EQF_INTRO (ASSUME `~c13`)) THEN
+     RULE_ASSUM_TAC (REWRITE_RULE[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES]) THEN
+     ASM_REWRITE_TAC[COND_CLAUSES] THEN
+     SUBGOAL_THEN `S < p` ASSUME_TAC THENL
+      [ MP_TAC (ASSUME `S + K = Z`) THEN ASM_ARITH_TAC; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES; COND_CLAUSES] THEN
+     MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[] ])
+in
+(* ------------------------------------------------------------------------- *)
+(* Recognition of the two additive chains.                                   *)
+(* ------------------------------------------------------------------------- *)
+
+(* constant correction limbs, distinguished from the sum chain by a numeral
+   right-hand operand *)
+let PAT_ADD_CONST0 =
+ `&2 pow 64 * &(bitval (c:bool)) + &(val (z:int64)):real =
+    &(val (x:int64)) + &(k:num)`
+in
+let PAT_ADD_CONST1 =
+ `&2 pow 64 * &(bitval (c:bool)) + &(val (z:int64)):real =
+    &(val (x:int64)) + &(k:num) + &(bitval (b:bool))`
+in
+let PAT_ADD_CONSTB =
+ `&2 pow 64 * &(bitval (c:bool)) + &(val (z:int64)):real =
+    &(val (x:int64)) + &(bitval (b:bool))`
+in
+(* a limb record is (natural-number equation, carry out, output word, left
+   operand word, right operand word, carry in option). *)
+let bridge_add_match_sum tag t th =
+  let _ = tag in
+  try
+    let [c;z;x;y;b] =
+      BRIDGE_MATCH_BIND PAT_ADD1 t
+        [`c:bool`; `z:int64`; `x:int64`; `y:int64`; `b:bool`] in
+    Some (MATCH_MP ADD_ACC_NUM th, c, z, x, y, Some b)
+  with Failure _ ->
+  try
+    let [c;z;x;y] =
+      BRIDGE_MATCH_BIND PAT_ADD0 t
+        [`c:bool`; `z:int64`; `x:int64`; `y:int64`] in
+    Some (MATCH_MP ADD_ACC_NUM_0 th, c, z, x, y, None)
+  with Failure _ -> None
+in
+let bridge_add_word_of_numeral tag k =
+  if not (is_numeral k) then
+    failwith (tag ^ ": constant limb is not a numeral");
+  mk_comb(`word:num->int64`, k)
+in
+let bridge_add_match_const tag t th =
+  try
+    let [c;z;x;k;b] =
+      BRIDGE_MATCH_BIND PAT_ADD_CONST1 t
+        [`c:bool`; `z:int64`; `x:int64`; `k:num`; `b:bool`] in
+    let y = bridge_add_word_of_numeral tag k in
+    let kbound = prove(mk_binop `(<):num->num->bool` k `2 EXP 64`, ARITH_TAC) in
+    Some (MATCH_MP ADD_ACC_NUM_CONST_W (CONJ kbound th), c, z, x, y, Some b)
+  with Failure _ ->
+  try
+    let [c;z;x;k] =
+      BRIDGE_MATCH_BIND PAT_ADD_CONST0 t
+        [`c:bool`; `z:int64`; `x:int64`; `k:num`] in
+    let y = bridge_add_word_of_numeral tag k in
+    let kbound = prove(mk_binop `(<):num->num->bool` k `2 EXP 64`, ARITH_TAC) in
+    Some (MATCH_MP ADD_ACC_NUM_CONST_W0 (CONJ kbound th), c, z, x, y, None)
+  with Failure _ ->
+  try
+    let [c;z;x;b] =
+      BRIDGE_MATCH_BIND PAT_ADD_CONSTB t
+        [`c:bool`; `z:int64`; `x:int64`; `b:bool`] in
+    Some (MATCH_MP ADD_ACC_BIT_WORD th, c, z, x, `word 0:int64`, Some b)
+  with Failure _ -> None
+in
+(* order the limbs least-significant first by following the carry in/out chain *)
+let bridge_add_order_fold tag recs =
+  let rec chain_build remaining prev acc =
+    let cands = List.filter
+        (fun (_,_,_,_,_,b) -> match b with Some bb -> aconv bb prev | None -> false)
+        remaining in
+    match cands with
+    | [] -> List.rev acc
+    | [r] -> let (_,c,_,_,_,_) = r in
+             chain_build (List.filter (fun r' -> r' <> r) remaining) c (r :: acc)
+    | _ -> failwith (tag ^ ": ambiguous chain") in
+  let start = List.filter (fun (_,_,_,_,_,b) -> b = None) recs in
+  match start with
+  | [r] -> let (_,c,_,_,_,_) = r in
+           chain_build (List.filter (fun r' -> r' <> r) recs) c [r]
+  | _ -> failwith (tag ^ ": no unique first limb")
+in
+let bridge_add_fold_recs tag limbs =
+  if limbs = [] then failwith (tag ^ ": empty chain");
+  let arr = Array.of_list limbs in
+  let n = Array.length arr in
+  let lastc = let (_,c,_,_,_,_) = arr.(n-1) in c in
+  let base = MP (ISPECL [lastc; lastc] CARRY_CHAIN_ADD_BASE) (REFL lastc) in
+  let rec fold i =
+    if i >= n then base
+    else let (numeq,_,_,_,_,_) = arr.(i) in
+         MATCH_MP CARRY_CHAIN_ADD_STEP (CONJ numeq (fold (i+1))) in
+  let th = REWRITE_RULE[BITVAL_CLAUSES; ADD_CLAUSES] (fold 0) in
+  let xs = mk_list (List.map (fun (_,_,_,x,_,_) -> x) limbs, `:int64`) in
+  let ys = mk_list (List.map (fun (_,_,_,_,y,_) -> y) limbs, `:int64`) in
+  let ss = mk_list (List.map (fun (_,_,z,_,_,_) -> z) limbs, `:int64`) in
+  (xs, ys, ss, lastc, th)
+in
+let bridge_add_fold_chain tag asl matcher =
+  let recs = ref [] in
+  List.iter
+    (fun (_,th) ->
+       match matcher tag (concl th) th with
+       | Some r -> recs := r :: !recs
+       | None -> ())
+    asl;
+  let limbs = bridge_add_order_fold tag !recs in
+  bridge_add_fold_recs tag limbs
+in
+(* the factor `2 EXP (64 * LENGTH xs)' of a folded telescope *)
+let bridge_add_fold_base th =
+  let (_, r) = dest_eq (concl th) in
+  let (_, prod) = dest_binop `(+):num->num->num` r in
+  let (e, _) = dest_binop `(*):num->num->num` prod in e
+in
+(* evaluate a `2 EXP (64 * LENGTH xs)' term and return `term = numeral' *)
+let bridge_add_fold_base_value tag tm =
+  let l = REWRITE_CONV[LENGTH] tm in
+  let r =
+    try NUM_REDUCE_CONV (rand (concl l))
+    with Failure _ -> failwith (tag ^ ": cannot evaluate the limb base") in
+  TRANS l r
+in
+let bridge_add_flat bm l =
+  let th = BIGNUM_OF_WORDLIST_CONV (bm l) in
+  (rand (concl th), th)
+in
+(* ------------------------------------------------------------------------- *)
+(* The plan.  Recognition is structural; any shape it cannot justify raises  *)
+(* `Failure', and the caller keeps its previous route.                       *)
+(* ------------------------------------------------------------------------- *)
+
+let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =
+  try
+    let tag = "BRIDGE_ADD_RESIDUE" in
+    let (lhs, rhs) = dest_eq w in
+    let (sum, pt) = dest_binop `(MOD):num->num->num` lhs in
+    let (mt, nt) = dest_binop `(+):num->num->num` sum in
+    let p0 = pt in
+    (* the goal's modulus is the numeral its definition theorem names *)
+    let (_, pr) = dest_eq (concl pth) in
+    if not (aconv pr p0) then
+      failwith (tag ^ ": modulus theorem is not the goal modulus");
+    let p_num = dest_numeral p0 in
+    (* the two telescopes *)
+    let (xs_a, ys_a, ss_a, c8, h_add) =
+      bridge_add_fold_chain (tag ^ "(sum)") asl bridge_add_match_sum in
+    let (xs_c, ys_c, ss_c, c13, h_cor) =
+      bridge_add_fold_chain (tag ^ "(const)") asl bridge_add_match_const in
+    (* limb base, read from the sum telescope's own exponent *)
+    let etm = bridge_add_fold_base h_add in
+    let ebase = bridge_add_fold_base_value tag etm in
+    let enum = rand (concl ebase) in
+    let e_num = dest_numeral enum in
+    let etcm = bridge_add_fold_base h_cor in
+    let etcm_base = bridge_add_fold_base_value tag etcm in
+    if not (aconv (rand (concl etcm_base)) enum) then
+      failwith (tag ^ ": correction chain has a different limb base");
+    (* recognition-side arithmetic guards *)
+    if not (Num.lt_num p_num e_num) then
+      failwith (tag ^ ": modulus is not below the limb base");
+    if not (Num.le_num (Num.mult_num (Num.num_of_int 2) p_num) e_num) then
+      failwith (tag ^ ": 2*p exceeds the limb base");
+    (* flat digit sums and their connection to the goal's own summands *)
+    let bm l = mk_comb(`bignum_of_wordlist:int64 list->num`, l) in
+    let (mflat, wm0) = bridge_add_flat bm xs_a in
+    let (nflat, wn0) = bridge_add_flat bm ys_a in
+    let (sflat, ws) = bridge_add_flat bm ss_a in
+    let (sflat_c, ws_c) = bridge_add_flat bm xs_c in
+    let (tflat, wt) = bridge_add_flat bm ss_c in
+    let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in
+    let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in
+    let ws_x = TRANS ws_c (prove(mk_eq(sflat_c, sflat), ARITH_TAC)) in
+    let h_add' = REWRITE_RULE[wm; wn; ws; ebase] h_add in
+    (* the correction constants sum to the limb base minus the modulus *)
+    let wc = prove(mk_eq(bm ys_c, mk_binop `(-):num->num->num` enum p0),
+        CONV_TAC (LAND_CONV BIGNUM_OF_WORDLIST_CONV) THEN
+        CONV_TAC (DEPTH_CONV WORD_VAL_CONV) THEN
+        CONV_TAC (BINOP_CONV NUM_REDUCE_CONV THENC NUM_EQ_CONV)) in
+    let h_cor' = REWRITE_RULE[ws_x; wt; wc; etcm_base] h_cor in
+    (* both digit sums are below the limb base, by BIGNUM_BOUND *)
+    let len_a = prove(
+        subst [ss_a, `ll:int64 list`; xs_a, `mm:int64 list`]
+          `LENGTH (ll:int64 list) = LENGTH (mm:int64 list)`,
+        REWRITE_TAC[LENGTH]) in
+    let ka = subst [xs_a, `mm:int64 list`] `LENGTH (mm:int64 list)` in
+    let ba = MP (ISPECL [ss_a; ka] BIGNUM_BOUND) len_a in
+    let sbound = REWRITE_RULE[ws; ebase] ba in
+    let len_c = prove(
+        subst [ss_c, `ll:int64 list`; xs_c, `mm:int64 list`]
+          `LENGTH (ll:int64 list) = LENGTH (mm:int64 list)`,
+        REWRITE_TAC[LENGTH]) in
+    let kc = subst [xs_c, `mm:int64 list`] `LENGTH (mm:int64 list)` in
+    let bc = MP (ISPECL [ss_c; kc] BIGNUM_BOUND) len_c in
+    let tbound = REWRITE_RULE[wt; etcm_base] bc in
+    (* the written value is the selector over the two routes *)
+    let conds = find_terms is_cond rhs in
+    let cond = match conds with
+      | c0::_ -> fst (dest_cond c0)
+      | [] -> failwith (tag ^ ": no selector in the written value") in
+    if not (is_neg cond && aconv (rand cond) c13) then
+      failwith (tag ^ ": selector is not the negation of the correction carry");
+    let hrhs = prove(mk_eq(rhs, mk_cond(c13, tflat, sflat)),
+        ASM_CASES_TAC `c13:bool` THEN
+        ASM_REWRITE_TAC[NOT_CLAUSES; COND_CLAUSES] THEN
+        ARITH_TAC) in
+    let ktm = mk_binop `(-):num->num->num` enum p0 in
+    let hk = prove(mk_eq(mk_binop `(+):num->num->num` p0 ktm, enum), ARITH_TAC) in
+    (* the ambient range hypotheses *)
+    let lt tm = mk_comb(mk_comb(`(<):num->num->bool`, tm), p0) in
+    let bound tm =
+      try snd (List.find (fun (_,th) -> aconv (concl th) (lt tm)) asl)
+      with Not_found ->
+        failwith (tag ^ ": missing `x < p' hypothesis") in
+    let hm = bound mt and hn = bound nt in
+    let limbs = List.length (dest_list ss_a) in
+    let note () =
+      bridge_slice_note
+        "TEKMERION_RESIDUE_CLOSE fired=1 kind=add limbs=%d radix_bits=%d"
+        limbs (64 * limbs);
+      bridge_slice_note
+        "LEVER modular-projection limbs=%d k=%d result=checked"
+        limbs (64 * limbs);
+      bridge_slice_note
+        "LEVER aggregate-cache result=replaced-by-residue reason=additive-fold";
+      bridge_slice_note
+        "LEVER carry-certificate result=replaced-by-residue reason=additive-fold";
+      bridge_slice_note
+        "LEVER hoist result=replaced-by-residue reason=additive-fold" in
+    Some (fun g ->
+      let r =
+        (REWRITE_TAC[hrhs] THEN
+         MATCH_MP_TAC
+           (ISPECL [p0; ktm; mt; nt; sflat; tflat; enum; c8; c13]
+              ADD_RESIDUE_FOLD) THEN
+         REPEAT CONJ_TAC THENL
+          [ ARITH_TAC;
+            ACCEPT_TAC hk;
+            ARITH_TAC;
+            ACCEPT_TAC hm;
+            ACCEPT_TAC hn;
+            ACCEPT_TAC h_add';
+            ACCEPT_TAC h_cor';
+            ACCEPT_TAC sbound;
+            ACCEPT_TAC tbound ]) g in
+      note ();
+      r)
+  with Failure msg ->
+    bridge_slice_note "TEKMERION_RESIDUE_CLOSE fallback=1 reason=%s" msg;
+    bridge_slice_note "LEVER modular-projection result=skipped reason=%s"
+      (String.concat "_" (String.split_on_char ' ' msg));
+    None
+in
+(* ------------------------------------------------------------------------- *)
+(* Entry points.  `BRIDGE_ADD_REF_ALG_TAC` keeps its name (the emitter's gate
+   and the phase marker anchor on it) and now runs the folded residue close;
+   the aggregate algebra close is the fallback for an unrecognised shape. *)
+(* ------------------------------------------------------------------------- *)
+
+let bridge_add_residue_dispatch tag expand pth (asl,w) =
+  let fallback () = bridge_add_ref_alg_close expand (asl,w) in
+  match bridge_add_residue_plan asl w pth with
+  | Some tac ->
+      (try tac (asl,w)
+       with Failure msg ->
+         bridge_slice_note "TEKMERION_RESIDUE_CLOSE fallback=1 reason=%s"
+           (String.concat "_" (String.split_on_char ' ' msg));
+         bridge_slice_note "LEVER modular-projection result=skipped reason=%s"
+           (String.concat "_" (String.split_on_char ' ' msg));
+         fallback ())
+  | None -> fallback ()
+in
+let BRIDGE_ADD_RESIDUE_ALG_TAC expand pth : tactic =
+  ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
+  bridge_add_residue_dispatch "BRIDGE_ADD_RESIDUE_ALG_TAC" expand pth
+in
+let BRIDGE_ADD_REF_ALG_TAC expand pth : tactic =
+  ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
+  bridge_add_residue_dispatch "BRIDGE_ADD_REF_ALG_TAC" expand pth
 in
 (fun g ->
   try
