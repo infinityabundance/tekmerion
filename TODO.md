@@ -7068,11 +7068,16 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
   backend and `TEKMERION_ALG_CLOSE` on the six p25519 obligations so the submitted answers and the
   receipted cost numbers come from the same tactics. Target: **≥ 6 solver-free closes** (currently
   0/36). Report `solver-free` / `SAT-assisted` split explicitly.
-- [ ] **XLI.3.3. Rank the 862 by family size × feasibility.** Count modular add/sub/neg/double/half
-  across every curve; then multiplication; then Montgomery; then the variable-length/loop routines.
-  Multiplication and loops are the frontier nobody has touched.
-- [ ] **XLI.3.4. Certificate yield** `Y = ΔN_proved / ΔN_mechanisms`, measured on held-out tasks too.
-  100 officially accepted FC proofs is the next Axis A milestone (36 → 50 → 100 → 250 → 500 → 898).
+- [x] **XLI.3.3. Rank the 862 by family size × feasibility** (`xlv-axis-a-families.md`,
+  `research/axis-a/families.csv`, `src/bin/axis_a_families.rs`): 36/862/47 families; every plain
+  add/sub/neg routine is solved and only the generic loop routines remain; the largest counted groups
+  are `mod` 75 (62 distinct routines — a bucket), `montmul` 51, `montsqr` 51, `mul` 46, `inv` 36,
+  `sqr` 35, `byte-order` 28, `demont` 26; conditional/select is 26 tasks in the already-solved shape.
+  Targets: 62 (6.904 %), 90 (10.022 %), 286 (31.848 %).
+- [x] **XLI.3.4. Certificate yield** `Y = ΔN_proved / ΔN_mechanisms`, measured on held-out tasks too.
+  Baseline recorded in `xlv` §5: the carry-chain recogniser class = 36 tasks; the borrow certificate
+  and residue close = **0 new tasks** (cost, not coverage). 100 officially accepted FC proofs is the
+  next Axis A milestone (36 → 50 → 100 → 250 → 500 → 898).
 - [ ] **XLI.3.5. Leaderboard ≠ evaluator.** An official evaluator result is a reproducible baseline,
   not an adjudicated record; confirm benchmark version, support-library and submission rules before
   submitting. Do not wait for 100 tasks: the first external run is the baseline.

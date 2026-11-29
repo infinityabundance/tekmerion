@@ -1,0 +1,48 @@
+family,tier,weight,unsupported,solved,routines,arms,priority,rationale
+bignum/mod,3,3,75,0,62,2,225,modular reduction on the solved carry-chain shape
+bignum/montmul,2,2,51,0,24,2,102,polynomial/Montgomery certificate family; bounded column identities
+bignum/montsqr,2,2,51,0,24,2,102,polynomial/Montgomery certificate family; bounded column identities
+bignum/mul,2,2,46,0,38,2,92,polynomial/Montgomery certificate family; bounded column identities
+bignum/byte-order,3,3,28,0,12,2,84,predicate/selection/representation: no arithmetic certificate needed
+bignum/demont,3,3,26,0,26,2,78,modular reduction on the solved carry-chain shape
+bignum/inv,2,2,36,0,14,2,72,polynomial/Montgomery certificate family; bounded column identities
+bignum/sqr,2,2,35,0,29,2,70,polynomial/Montgomery certificate family; bounded column identities
+curve/edwards25519,1,1,54,0,30,2,54,compositional verification (calls, loops, invariants)
+curve/p521,1,1,48,0,16,2,48,compositional verification (calls, loops, invariants)
+bignum/bits,3,3,16,0,16,2,48,predicate/selection/representation: no arithmetic certificate needed
+bignum/predicate,3,3,16,0,16,2,48,predicate/selection/representation: no arithmetic certificate needed
+bignum/tomont,3,3,15,0,15,2,45,modular reduction on the solved carry-chain shape
+bignum/triple,3,3,15,0,15,2,45,carry-chain extension of the solved add/sub/neg recogniser
+bignum/compare,3,3,14,0,10,2,42,predicate/selection/representation: no arithmetic certificate needed
+bignum/conditional,3,3,14,0,14,2,42,select/constant-time variant of a solved arithmetic shape
+bignum/cmul,2,2,20,0,20,2,40,constant-time multiply: the mul certificate plus a select layer
+bignum/montinv,2,2,18,0,6,2,36,polynomial/Montgomery certificate family; bounded column identities
+bignum/double,3,3,12,0,12,2,36,carry-chain extension of the solved add/sub/neg recogniser
+bignum/half,3,3,10,0,10,2,30,carry-chain extension of the solved add/sub/neg recogniser
+curve/p256,1,1,27,0,24,2,27,compositional verification (calls, loops, invariants)
+bignum/select,3,3,8,0,8,2,24,predicate/selection/representation: no arithmetic certificate needed
+curve/mldsa,1,1,22,0,21,2,22,compositional verification (calls, loops, invariants)
+curve/mlkem,1,1,22,0,22,2,22,compositional verification (calls, loops, invariants)
+curve/curve25519,1,1,20,0,20,2,20,compositional verification (calls, loops, invariants)
+curve/p384,1,1,20,0,16,2,20,compositional verification (calls, loops, invariants)
+curve/word,1,1,18,0,18,2,18,compositional verification (calls, loops, invariants)
+bignum/redc,2,2,9,0,7,2,18,polynomial/Montgomery certificate family; bounded column identities
+bignum/cm,3,3,6,0,6,2,18,select/constant-time variant of a solved arithmetic shape
+bignum/divide,3,3,6,0,6,2,18,predicate/selection/representation: no arithmetic certificate needed
+bignum/opt-arith,3,3,6,0,6,2,18,select/constant-time variant of a solved arithmetic shape
+curve/sm2,1,1,16,0,16,2,16,compositional verification (calls, loops, invariants)
+aes,1,1,13,0,2,1,13,long-term / out of the arithmetic compiler's scope
+bignum/invsqrt,1,1,12,0,4,2,12,needs an inverse/square-root certificate plus a bound argument
+bignum/sqrt,1,1,12,0,4,2,12,needs an inverse/square-root certificate plus a bound argument
+curve/secp256k1,1,1,12,0,12,2,12,compositional verification (calls, loops, invariants)
+bignum/digit,3,3,4,0,4,2,12,predicate/selection/representation: no arithmetic certificate needed
+sha3,1,1,10,0,10,2,10,long-term / out of the arithmetic compiler's scope
+bignum/add,3,3,3,12,14,2,9,the recogniser already solves every plain routine in this family
+bignum/copy,3,3,3,0,3,2,9,predicate/selection/representation: no arithmetic certificate needed
+bignum/sub,3,3,3,12,14,2,9,the recogniser already solves every plain routine in this family
+bignum/bitfield,3,3,2,0,2,2,6,predicate/selection/representation: no arithmetic certificate needed
+bignum/normalize,3,3,2,0,2,2,6,predicate/selection/representation: no arithmetic certificate needed
+bignum/montifier,2,2,2,0,2,2,4,polynomial/Montgomery certificate family; bounded column identities
+bignum/montredc,2,2,2,0,2,2,4,polynomial/Montgomery certificate family; bounded column identities
+bignum/modexp,1,1,2,0,2,2,2,needs an inverse/square-root certificate plus a bound argument
+bignum/neg,3,3,0,12,12,2,0,the recogniser already solves every plain routine in this family
