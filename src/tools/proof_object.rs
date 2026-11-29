@@ -3068,10 +3068,17 @@ fn finish_validation(
 ) -> Result<Validation, Error> {
     let p = &scan.obj;
 
-    // Every type extension must be complete: both the abs/rep and rep/abs
-    // halves, under the same triple (`G1.4`).
+    // Every type extension that appears must be justified, but a *pruned*
+    // dependency closure need not carry both halves: `new_basic_type_definition`
+    // is one kernel act recorded as two nodes (abs/rep and rep/abs), and a
+    // closure that never uses one of them drops it. Requiring both was a
+    // completeness rule (G1.4), not a soundness rule — each half is justified
+    // independently by the same closed existence witness, checked at its own
+    // node (`Rule::TypeDefAbs` / `Rule::TypeDefRep`). See
+    // `research/receipts/lxiii-kf01c-identical-derivation.md` for the decision
+    // record and the failing trace that forced it.
     for (k, (abs, rep)) in &ctx.type_halves {
-        if !*abs || !*rep {
+        if !*abs && !*rep {
             return Err(Error::RuleFailure {
                 node: p.root as u64,
                 rule: "new_basic_type_definition",
@@ -3384,28 +3391,39 @@ fn apply_rule_checked(
                 let lhs = mk_comb_checked(abs, rep_a).map_err(|e| fail(e.to_string()))?;
                 concl = mk_eq(lhs, a_var).map_err(|e| fail(e.to_string()))?;
             } else {
-                let rep_r = mk_comb_checked(rep, r_var.clone()).map_err(|e| fail(e.to_string()))?;
-                let abs_rep_r = mk_comb_checked(abs, rep_r).map_err(|e| fail(e.to_string()))?;
-                let inner = mk_eq(abs_rep_r, r_var.clone()).map_err(|e| fail(e.to_string()))?;
+                // HOL Light's second theorem is `P r = (rep (abs r) = r)`:
+                // `abs : rty -> aty`, so it is `abs` that is applied to the
+                // representation element first, and `rep` to the result. The
+                // stream stores the *variable* `r : rty`; applying `rep` to it
+                // directly is ill-typed for every extension.
+                let abs_r = mk_comb_checked(abs, r_var.clone()).map_err(|e| fail(e.to_string()))?;
+                let rep_abs_r = mk_comb_checked(rep, abs_r).map_err(|e| fail(e.to_string()))?;
+                let inner = mk_eq(rep_abs_r, r_var.clone()).map_err(|e| fail(e.to_string()))?;
                 let p_r = mk_comb_checked(bigp, r_var).map_err(|e| fail(e.to_string()))?;
                 concl = mk_eq(p_r, inner).map_err(|e| fail(e.to_string()))?;
             }
             // G1.4: the extension must be in the registry, and every name fresh.
-            if types.contains(&tyname)
-                || constants.contains(&absname)
-                || constants.contains(&repname)
-            {
-                return Err(Error::TypeNotFresh { name: tyname });
+            // One kernel act produces two nodes under the same triple, so the
+            // freshness and authorisation tests apply to the first half only;
+            // the second half is a second conclusion of the same act, not a
+            // rebinding.
+            let key = (tyname.clone(), absname.clone(), repname.clone());
+            let seen = type_halves.contains_key(&key);
+            if !seen {
+                if types.contains(&tyname)
+                    || constants.contains(&absname)
+                    || constants.contains(&repname)
+                {
+                    return Err(Error::TypeNotFresh { name: tyname });
+                }
+                if !theory.permits_type_definition(&tyname, &absname, &repname) {
+                    return Err(Error::TypeDefinitionNotAuthorised { tyname });
+                }
+                types.insert(tyname.clone());
+                constants.insert(absname.clone());
+                constants.insert(repname.clone());
             }
-            if !theory.permits_type_definition(&tyname, &absname, &repname) {
-                return Err(Error::TypeDefinitionNotAuthorised { tyname });
-            }
-            types.insert(tyname.clone());
-            constants.insert(absname.clone());
-            constants.insert(repname.clone());
-            let e = type_halves
-                .entry((tyname, absname, repname))
-                .or_insert((false, false));
+            let e = type_halves.entry(key).or_insert((false, false));
             if rule == Rule::TypeDefAbs {
                 e.0 = true;
             } else {
@@ -3770,6 +3788,177 @@ mod tests {
             &mut BTreeMap::new(),
         );
         assert!(ok.is_ok(), "{:?}", ok.err());
+    }
+
+    /// One `new_basic_type_definition` is one kernel act recorded as two nodes.
+    /// The rep half must be built as `P r = (rep (abs r) = r)`; building
+    /// `abs (rep r) = r` is ill-typed for every extension, so the checker used
+    /// to be unable to replay any object containing a type definition.
+    #[test]
+    fn g1_4_type_definition_rep_half_replays() {
+        let pfun = Rc::new(Term::Const("P".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let x = bv("x");
+        let parent = Thm {
+            hyps: vec![],
+            concl: Rc::new(Term::Comb(pfun.clone(), x)),
+        };
+        let obj = obj_with_terms(vec![parent.concl.clone()]);
+        let mut payload = Vec::new();
+        put_str(&mut payload, "ty");
+        put_str(&mut payload, "abs");
+        put_str(&mut payload, "rep");
+        let store = CheckedTheoremStore::empty();
+        let mut td = BTreeSet::new();
+        td.insert(("ty".to_string(), "abs".to_string(), "rep".to_string()));
+        let theory = ValidatedTheory::new(
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            td,
+            store.digest(),
+        );
+
+        let mut types = BTreeSet::new();
+        let mut constants = BTreeSet::new();
+        let mut halves = BTreeMap::new();
+
+        let aty = Rc::new(Type::App("ty".to_string(), Vec::new()));
+        let rty = bool_ty();
+        let abs_c = Rc::new(Term::Const("abs".into(), fun_ty(&rty, &aty)));
+        let rep_c = Rc::new(Term::Const("rep".into(), fun_ty(&aty, &rty)));
+
+        let abs_thm = apply_rule_checked(
+            0,
+            Rule::TypeDefAbs,
+            &payload,
+            &obj,
+            std::slice::from_ref(&parent),
+            &theory,
+            &store,
+            &mut constants,
+            &mut types,
+            &mut halves,
+        )
+        .expect("abs half");
+        let a_var = Rc::new(Term::Var("a".into(), aty.clone()));
+        let expected_abs = mk_eq(
+            mk_comb_checked(
+                abs_c.clone(),
+                mk_comb_checked(rep_c.clone(), a_var.clone()).unwrap(),
+            )
+            .unwrap(),
+            a_var,
+        )
+        .unwrap();
+        assert!(alpha_eq(&abs_thm.concl, &expected_abs), "abs half shape");
+
+        let rep_thm = apply_rule_checked(
+            1,
+            Rule::TypeDefRep,
+            &payload,
+            &obj,
+            std::slice::from_ref(&parent),
+            &theory,
+            &store,
+            &mut constants,
+            &mut types,
+            &mut halves,
+        )
+        .expect("rep half must not be treated as a rebinding");
+        let r_var = Rc::new(Term::Var("r".into(), rty.clone()));
+        let inner = mk_eq(
+            mk_comb_checked(rep_c, mk_comb_checked(abs_c, r_var.clone()).unwrap()).unwrap(),
+            r_var.clone(),
+        )
+        .unwrap();
+        let expected_rep = mk_eq(mk_comb_checked(pfun, r_var).unwrap(), inner).unwrap();
+        assert!(alpha_eq(&rep_thm.concl, &expected_rep), "rep half shape");
+        assert_eq!(
+            halves.values().filter(|(a, r)| *a && *r).count(),
+            1,
+            "both halves registered under one triple"
+        );
+    }
+
+    /// A pruned dependency closure may reach only one half of an extension.
+    /// Each half is justified by the same closed existence witness, so either
+    /// one is accepted; a *different* triple reusing the type name is still
+    /// refused as a rebinding.
+    #[test]
+    fn g1_4_type_definition_single_half_is_accepted() {
+        let pfun = Rc::new(Term::Const("P".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let x = bv("x");
+        let parent = Thm {
+            hyps: vec![],
+            concl: Rc::new(Term::Comb(pfun, x)),
+        };
+        let obj = obj_with_terms(vec![parent.concl.clone()]);
+        let store = CheckedTheoremStore::empty();
+
+        let mk_payload = |abs: &str, rep: &str| {
+            let mut p = Vec::new();
+            put_str(&mut p, "ty");
+            put_str(&mut p, abs);
+            put_str(&mut p, rep);
+            p
+        };
+
+        for rule in [Rule::TypeDefRep, Rule::TypeDefAbs] {
+            let mut td = BTreeSet::new();
+            td.insert(("ty".to_string(), "abs".to_string(), "rep".to_string()));
+            let theory = ValidatedTheory::new(
+                BTreeSet::new(),
+                BTreeSet::new(),
+                BTreeSet::new(),
+                BTreeSet::new(),
+                td,
+                store.digest(),
+            );
+            let payload = mk_payload("abs", "rep");
+            let ok = apply_rule_checked(
+                0,
+                rule,
+                &payload,
+                &obj,
+                std::slice::from_ref(&parent),
+                &theory,
+                &store,
+                &mut BTreeSet::new(),
+                &mut BTreeSet::new(),
+                &mut BTreeMap::new(),
+            );
+            assert!(ok.is_ok(), "{rule:?}: {:?}", ok.err());
+        }
+
+        // The type name is already taken by a different extension: refused.
+        let mut td = BTreeSet::new();
+        td.insert(("ty".to_string(), "abs2".to_string(), "rep2".to_string()));
+        let theory = ValidatedTheory::new(
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            td,
+            store.digest(),
+        );
+        let mut types = BTreeSet::new();
+        types.insert("ty".to_string());
+        let payload = mk_payload("abs2", "rep2");
+        let err = apply_rule_checked(
+            0,
+            Rule::TypeDefAbs,
+            &payload,
+            &obj,
+            std::slice::from_ref(&parent),
+            &theory,
+            &store,
+            &mut BTreeSet::new(),
+            &mut types,
+            &mut BTreeMap::new(),
+        )
+        .unwrap_err();
+        assert!(matches!(err, Error::TypeNotFresh { .. }), "{err}");
     }
 
     #[test]

@@ -3595,6 +3595,20 @@ no export run, no tests.
 - [x] **G1.4. Type definitions use a complete registry.** `(type, abs, rep)` must be
   authorised, names fresh, and both halves present. Test:
   `g1_4_type_definition_requires_registry`.
+  *Append-only correction (2026-11-29, LXIII):* the **rep half was built as `abs (rep r) = r`** where
+  HOL Light's theorem is `P r = (rep (abs r) = r)` — ill-typed for every extension, so this path could
+  never accept any object containing a type definition (it was dead code: every exported object had
+  `type_definitions: []`). Fixed. "Both halves present" is **withdrawn as a refusal condition** because a
+  pruned dependency closure legitimately drops an unused half; each half is still justified at its own
+  node by the same closed existence witness, and the triple is still authorised and fresh exactly once.
+  New tests: `g1_4_type_definition_rep_half_replays`, `g1_4_type_definition_single_half_is_accepted`.
+  Receipt `lxiii-kf01c-identical-derivation.md`.
+- [x] **LX.2.3c. `.50` front-end delivered and the head-to-head run (receipt
+  `lxiii-kf01c-identical-derivation.md`).** `src/bin/holtrace_import.rs` reproduces the vendor counts
+  exactly (21,554 / 1,834,920 / 872,821 / 872,487 / 24) and converts the pruned trace to a zero-import
+  `.hlpo` whose `statement_digest` equals Tekmerion's own (`e4d125f1…`). Same 872,821 inferences:
+  **HOLTrace C 292 ms / 46.4 MB; Tekmerion 1,343 ms / 141.4 MB → 4.60× slower, 3.05× heavier, 4.62×
+  fewer records/s.** The 18.35× and 1.34× claims are both dead. The `.hlpo` is 0.80× the `.50` in bytes.
 - [x] **G1.5. Statement identity binds the theory.** `statement_id = H(theory_digest ‖ hyps ‖
   concl)`, and the theory digest binds the pinned store digest. Test:
   `g1_5_statement_identity_binds_the_theory`.
