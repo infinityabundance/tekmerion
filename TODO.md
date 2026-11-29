@@ -6693,3 +6693,78 @@ P8 multiplication and Montgomery certificates · P9 reproduce external end-to-en
 4. `XXXV.6` crash taxonomy from the Axis A failures; `XXXV.7` held-out under a sealed freeze.
 5. Sub < 641,587; `XXXVI.3` integer-only residue.
 6. `XXXVII.5` Axis E measurement; `XXXVII.7` bridge modularisation; then P7–P9.
+
+---
+
+# XXXVIII — Intake 2026-11-28 (sixteenth): Axis A disclosure, portable backend, coverage families
+
+Nothing omitted. Records the review of the Axis A result and the follow-up note. The 36/898 baseline
+stands; the corrections below are conditions for a leaderboard submission.
+
+## XXXVIII.0 — The disclosure (must appear in the submission)
+
+- [ ] **XXXVIII.0.1.** State outright: **the system's tactics for these families were designed with
+  reference to the upstream proofs, and the emitted answers contain none of their text.** The
+  benchmark replaces every upstream proof with `CHEAT_TAC`; “in-sample” says the system was tuned on
+  these tasks, **not** that its designers read the reference proofs. Say both.
+- [ ] **XXXVIII.0.2.** `XXXV.7` must choose held-out families whose upstream proofs **nobody on the
+  project read before the freeze**; record the reading history as part of the seal.
+
+## XXXVIII.1 — The cost wins are not in the official artifact (fix)
+
+- [ ] **XXXVIII.1.1.** The run used `TEKMERION_SIM_BACKEND=upstream` because the default tactic calls
+  `inference_count`, absent from the benchmark's HOL Light `d30e823`. **Emit the counter calls only in
+  measurement mode**, so the Tekmerion backend loads in the benchmark's own HOL Light. Three modes,
+  same theorem, equivalent mechanisms: **portable** (upstream-compatible), **instrumented**
+  (inference/phase accounting), **diagnostic** (certificate traces).
+- [ ] **XXXVIII.1.2.** Re-run the 36 with the portable Tekmerion backend; the official answers and the
+  receipted cost numbers must come from the same tactics. Report cost per task next to pass/fail.
+- [ ] **XXXVIII.1.3.** Differentially validate portable vs instrumented on the same input (same
+  theorem, same mechanism).
+
+## XXXVIII.2 — The solver split (fix)
+
+- [x] **XXXVIII.2.1. Measured from the artefacts.** The official emission did **not** set
+  `TEKMERION_ALG_CLOSE`, so **0 of 36 are solver-free**; all 36 use the certified-SAT route
+  (`CSAT`/`cadical` present in the combined `.ml`). The aggregate line must say so.
+- [ ] **XXXVIII.2.2.** Re-emit the six p25519 answers (add/sub/neg × ARM/x86) with
+  `TEKMERION_ALG_CLOSE` set and the portable backend, verify each closes **without** `CSAT`, and
+  publish the split: “36 solved, N with no SAT solver”. Expected N = 6 if all three p25519 tasks are
+  solver-free on both arches; measure it.
+
+## XXXVIII.3 — Coverage: rank the 862 by family size × feasibility
+
+Measured from `coverage-fc.csv` (the 862 unsupported): `BIGNUM` 525, `LOCAL` 93,
+`EDWARDS25519` 30, `P256` 27, `MLKEM` 22, `MLDSA` 22, `P384` 20, `CURVE25519` 20, `WORD` 18,
+`CORE` 18, `SM2` 16, `P521` 16, `SECP256K1` 12, `SHA3` 10, `AES` 10.
+
+Largest repeated families (with `_alt` variants, which multiply one mechanism's yield):
+`p521_jscalarmul` 15 + `_alt` 17 = **32**; `edwards25519_scalarmuldouble` 10 + `_alt` 10 = **20**;
+`bignum_montsqr_p384` 10 + `montsqr_p256` 10 = **20**; `bignum_montmul_p384` 10 + `montmul_p256` 10 =
+**20**; `bignum_inv_{p25519,p256,p384,p521,sm2}` 6 each = **30**; `bignum_sqrt_p25519` 6 + `_alt` 6;
+`bignum_invsqrt_p25519` 6 + `_alt` 6; `bignum_littleendian/bigendian_{4,6}` 6 each = **24**.
+
+- [ ] **XXXVIII.3.1.** Build the full family ranking (count × feasibility) and pick the first
+  expansion: modular add/sub/neg/double/half across every curve is the ASC's natural next class; then
+  multiplication columns; Montgomery; then loops (the frontier nobody has published).
+- [ ] **XXXVIII.3.2. Certificate yield** `Y = ΔN_proved / ΔN_certificate mechanisms`, tracked per
+  mechanism, including held-out successes. A mechanism that unlocks 40 routines is worth more than 40
+  scripts.
+- [ ] **XXXVIII.3.3.** Next Axis A milestone: **100 officially accepted FC proofs** (11.14 %).
+
+## XXXVIII.4 — Priorities (revised)
+
+P0 expected-lever contracts + transitive provenance · P1 portable optimised backend · P2 public
+leaderboard submission · P3 pre-sealed held-out · P4 addition ≤ 1,150,000 · P5 negation same-engine
+superiority · P6 subtraction < 641,587 · P7 Axis A 100 accepted · P8 multiplication/Montgomery ·
+P9 Axis E same-host competitor comparisons.
+
+## XXXVIII.5 — Execution order
+
+1. `XXXVIII.0` disclosure + `XXXVIII.2.1` solver-split statement in the receipt and README.
+2. `XXXVIII.1` portable backend; re-emit and re-run the 36; verify the 6 p25519 solver-free
+   (`XXXVIII.2.2`).
+3. `XXXVIII.3.1` family ranking; then the first coverage expansion.
+4. `XXXVII.4` lever contract; `XXXVII.1` transitive provenance; `XXXV.6` taxonomy; `XXXV.7` held-out.
+5. P4/P5/P6 arithmetic; P8 multiplication/Montgomery; P9 Axis E.
+6. `XXXVII.5` Axis E measurement; `XXXVII.7` bridge modularisation.

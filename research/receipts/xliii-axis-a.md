@@ -94,3 +94,28 @@ against other systems beyond the published baselines (0/864 original; 5 FC on v1
 ```
 AXIS A BASELINE: 36/898 FC = 4.009% Pass@1 (18/463 ARM, 18/435 x86), all OK, 862 unsupported. Official evaluator, scaffold e1c88a2, v1.1 corpus. In-sample supported surface; upstream sim backend (inference_count absent upstream); cadical used for part of the surface. No p384/p521 crash on this route.
 ```
+
+## 8. Append 2026-11-28 — disclosure and solver split (conditions for submission)
+
+### 8.1 Disclosure: the design consulted the upstream proofs
+
+The benchmark replaces every upstream proof with `CHEAT_TAC`; the emitted answers contain **no human
+proof text**. But the **design** of the tactics for these families did consult the upstream proofs:
+`SUB.1b`'s block was read from Harrison's sub proof, and the witness-compilation work was informed by
+the upstream add/neg proofs. “In-sample” means the system was tuned on these tasks; it does not mean
+the designers did not read the reference proofs. **Both statements belong in the submission.**
+
+Consequence for `XXXV.7`: the held-out families must be chosen so that **nobody on the project read
+their upstream proofs before the freeze was sealed**, and the reading history must be recorded as part
+of the seal.
+
+### 8.2 Solver split: 0 of 36 are solver-free
+
+Measured from the combined `.ml` artefacts: all 36 contain `CSAT`/`cadical`, because the official
+emission did **not** set `TEKMERION_ALG_CLOSE`; the emitter therefore used the certified-SAT entry
+point for every task. The aggregate line must say “36 solved, **0 with no SAT solver**”.
+
+The stronger claim is available: re-emit the six p25519 answers (add/sub/neg × ARM/x86) with
+`TEKMERION_ALG_CLOSE` set and a **portable** simulation backend (no `inference_count` references, so
+it loads in the benchmark's HOL Light), verify each closes without `CSAT`, and publish the split.
+That is `XXXVIII.1`/`XXXVIII.2.2`.

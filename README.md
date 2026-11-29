@@ -20,7 +20,11 @@ evaluation. The official run used `TEKMERION_SIM_BACKEND=upstream` because the d
 `inference_count`, which the benchmark's HOL Light `d30e823` does not define; the bridge (including the
 arithmetic certificates) is still Tekmerion's. The answers use the benchmark's own `cadical` for part
 of the surface, so they are not solver-free at run time. No p384/p521 crash reproduced on this route.
-Receipt `xliii-axis-a`; `claude/tekmerion-frontier-map-2026-11.md` §Axis A.
+**Disclosure:** the tactics for these families were designed with reference to the upstream proofs;
+the emitted answers contain none of their text. **Solver split:** 0 of 36 are solver-free in this run
+(the arithmetic close was not enabled at emission); the six p25519 answers with the portable backend
+and the arithmetic close are the next step. Receipt `xliii-axis-a`;
+`claude/tekmerion-frontier-map-2026-11.md` §Axis A.
 
 ## Release 0.3.2 (2026-11-28) — generated arithmetic beats the expert's on `arm/sub_p25519`
 
