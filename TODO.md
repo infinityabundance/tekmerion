@@ -7018,11 +7018,13 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
   **chain-length independent** (no `64` literal, `R = 2^(64·LENGTH xs)` symbols) but **not yet
   limb-width independent** — the support lemmas use `int64` and `64 * LENGTH`. Say both clauses in the
   receipt and README. Do not upgrade "general" to "width-general" until a width-parametric form exists.
-- [ ] **XLI.0.3. Transitive dependency-cost ledger.** The borrow tactic also invokes
+- [x] **XLI.0.3. Transitive dependency-cost ledger.** The borrow tactic also invokes
   `CARRY_CHAIN_SUB_STEP`, `CARRY_CHAIN_SUB_BASE`, `SBC_ACC_NUM`; the four measured lemmas are not
-  necessarily the closure. Build an automatic closure-cost ledger (walk the emitted answer's dependency
-  graph from each `BRIDGE_*` entry, charge every support lemma once, report both marginal and closure
-  numbers). Until then, the published figure is "four lemmas measured", never "all dependencies".
+  necessarily the closure. DONE for the **names** (`xlvii`, `src/bin/lemma_closure.rs`): borrow closure
+  = 9 proof-constructing bindings, 3 of 4 measured, `FLAG_LE` outside, 6 unmeasured; residue closure =
+  40, none measured. Costs still unmeasured: the next step is a per-phrase `bridge.ml` load ledger.
+  Until then, publish "four lemmas measured", never "all dependencies", and stop presenting
+  691,292 as a bound (it over-charges `FLAG_LE` and under-charges six bindings; the sign is unknown).
 - [ ] **XLI.0.4. Label in-sample everywhere.** The borrow certificate is mathematically general, which
   is a reason to run the held-out test, not to skip the label; `XXXV.7` stays gated on a freeze sealed
   **before** touching the recogniser.
