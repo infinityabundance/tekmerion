@@ -181,6 +181,10 @@ fi
 sampler=""
 if [ -n "$pgid" ]; then
   (
+    # Do not inherit the caller's stdout/stderr: a background subshell that
+    # outlives the command would hold the caller's pipe open and delay EOF
+    # until it exits. That inflated every wall-clock measured through a pipe.
+    exec >/dev/null 2>&1
     peak=0
     hwm=0
     while kill -0 "$pgid" 2>/dev/null; do
@@ -206,6 +210,9 @@ fi
 wd=""
 if [ -n "$timeout_secs" ] && [ -n "$pgid" ]; then
   (
+    # Same reason as the sampler: the watchdog's `sleep` must not keep the
+    # caller's pipe open after the command has finished.
+    exec >/dev/null 2>&1
     sleep "$timeout_secs"
     : > "$flagfile"
     kill -TERM -- "-$pgid" 2>/dev/null || true

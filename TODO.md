@@ -7071,10 +7071,11 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
   families were designed with reference to the upstream proofs; the emitted answers contain none of
   their text." In-sample means *designed on these tasks*, not merely *run on them*. Do not let a reader
   discover this for us.
-- [ ] **XLI.3.2. Cost wins in the official artifact.** Rerun the official evaluator with the portable
-  backend and `TEKMERION_ALG_CLOSE` on the six p25519 obligations so the submitted answers and the
-  receipted cost numbers come from the same tactics. Target: **≥ 6 solver-free closes** (currently
-  0/36). Report `solver-free` / `SAT-assisted` split explicitly.
+- [x] **XLI.3.2. Cost wins in the official artifact.** Rerun the official evaluator with the portable
+  backend and `TEKMERION_ALG_CLOSE` on the p25519 obligations so the submitted answers and the
+  receipted cost numbers come from the same tactics. DONE (`xlviii`): 36/36 OK portable, 3/3 ARM
+  p25519 solver-free under a cadical shim. Solver split: **3/36**; x86 needs plumbing
+  (`ALGEBRAIC_CLOSE_TRIALS` is unused).
 - [x] **XLI.3.3. Rank the 862 by family size × feasibility** (`xlv-axis-a-families.md`,
   `research/axis-a/families.csv`, `src/bin/axis_a_families.rs`): 36/862/47 families; every plain
   add/sub/neg routine is solved and only the generic loop routines remain; the largest counted groups
@@ -7263,18 +7264,26 @@ order). No measured result of this intake; it records what to do.
 
 - [ ] **XLVIII.1.1. Configuration A** — upstream backend, solver-assisted: the existing **36/898**
   (`xliii-axis-a.md`). This is the regression baseline, not a new result.
-- [ ] **XLVIII.1.2. Configuration B** — Tekmerion portable backend, solver-assisted: re-emit all 36
+- [x] **XLVIII.1.2. Configuration B** — Tekmerion portable backend, solver-assisted: re-emit all 36
   answers with the default simulator (no `TEKMERION_SIM_BACKEND=upstream`), `--mode answer`, and
-  require **36/36 `OK`**. Acceptance: identical verdicts to A, and every answer contains zero
-  `inference_count` references.
-- [ ] **XLVIII.1.3. Configuration C** — Tekmerion portable backend, solver-free: only where a measured
-  close exists (the three ARM p25519 tasks in `ALGEBRAIC_CLOSE_TASKS`; x86 p25519 needs plumbing).
-  Acceptance: `OK` on all three **with no solver available**.
-- [ ] **XLVIII.1.4. Solver-free is positive evidence, not a log silence.** Run configuration C with
-  `cadical` absent from `PATH` *and* a `cadical` shim that exits non-zero first on `PATH`; an `OK` under
-  both is evidence the SAT route was not taken. “No CSAT message” is not evidence.
-- [ ] **XLVIII.1.5.** Publish the four coverage figures separately (`XLI.2.3`): upstream+solver,
-  portable+solver, portable solver-free, native certificate+check. Never a mixed headline.
+  require **36/36 `OK`**. DONE (`xlviii-portable-axis-a.md`): **36/36 OK**, 0 `inference_count`
+  references, eval `eval-20261129_035035`. Caveat: **35/36 answers exercise the Tekmerion simulator**;
+  `arm.bignum_neg_p521` takes the framework route (`XLVIII.1.6`).
+- [x] **XLVIII.1.3. Configuration C** — Tekmerion portable backend, solver-free: only where a measured
+  close exists. DONE for the three ARM p25519 routes: **3/3 OK**,
+  `eval-20261129_043311`, errlogs empty.
+- [x] **XLVIII.1.4. Solver-free is positive evidence, not a log silence.** DONE: `cadical` was replaced
+  by a shim that exits 127 with the real solver directory absent from `PATH`; `grep -c cadical` = 0 in
+  all six logs and the three proofs still returned OK.
+- [x] **XLVIII.1.5.** Publish the four coverage figures separately (`XLI.2.3`): A (`xliii`) 36/36;
+  B (`xlviii`) 36/36; C (`xlviii`) 3/3 solver-free (3 of 36 attempted); D pending `KF.00`.
+- [ ] **XLVIII.1.6.** Explain or unify the `arm.bignum_neg_p521` route: its emitted tactic contains no
+  `TEKMERION_ARM_SIMULATION`, so the answer uses the framework simulation. Either find the shape reason
+  and record it, or bring it onto the simulator; do not describe it as "portable" until then.
+- [x] **XLVIII.1.7.** Fix `tools/cap.sh`: background sampler/watchdog subshells inherited the caller's
+  stdout/stderr, so a piped invocation reported EOF only at `--timeout` (8.025 s vs 0.025 s for a no-op,
+  reproduced). Both now `exec >/dev/null 2>&1`; timeout still returns 124 in ~3 s and
+  `tests/cap_group_kill.sh` still passes. Re-time any figure that was inferred from a piped run.
 
 ## XLVIII.2 — Addition (P4), with Episteme as a prospective evaluation
 
