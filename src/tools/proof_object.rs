@@ -1033,11 +1033,26 @@ fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
                         *ndiff += 1;
                     }
                     env.push((x1.clone(), x2.clone()));
+                    // `ndiff` must equal the number of in-scope pairs that are
+                    // not `teq`-equal, after every push and every pop — notably
+                    // after an early return from the recursive call, which is
+                    // why the pop/decrement pair below is unconditional in
+                    // control flow and not short-circuited by the caller.
+                    debug_assert_eq!(
+                        *ndiff,
+                        env.iter().filter(|p| !teq(&p.0, &p.1)).count(),
+                        "ndiff invariant broken after push"
+                    );
                     let r = orda(env, ndiff, t1, t2);
                     env.pop();
                     if differ {
                         *ndiff -= 1;
                     }
+                    debug_assert_eq!(
+                        *ndiff,
+                        env.iter().filter(|p| !teq(&p.0, &p.1)).count(),
+                        "ndiff invariant broken after pop (successful or not)"
+                    );
                     r
                 }
                 _ => false,
@@ -1045,7 +1060,14 @@ fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
             _ => false,
         }
     }
-    orda(&mut Vec::new(), &mut 0, a, b)
+    let mut env: Vec<(TermRef, TermRef)> = Vec::new();
+    let mut ndiff: usize = 0;
+    let r = orda(&mut env, &mut ndiff, a, b);
+    debug_assert!(
+        env.is_empty() && ndiff == 0,
+        "alpha_eq must leave the binder state balanced on every path"
+    );
+    r
 }
 
 fn vfree_in(v: &TermRef, t: &TermRef) -> bool {
