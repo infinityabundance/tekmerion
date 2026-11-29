@@ -26,6 +26,7 @@ pub mod evidence;
 pub mod experiment;
 pub mod hypothesis;
 pub mod import;
+pub mod intervention;
 pub mod lever;
 pub mod provenance;
 pub mod query;
@@ -34,9 +35,9 @@ pub use applicability::{Applicability, Mechanism};
 pub use chronology::{Chronology, PreRegistration};
 pub use evidence::{
     Accounting, ArtifactDigest, BenchmarkId, DependencyCharging, Derivation, DerivationOp,
-    EnvironmentId, EvaluationExposure, EvidenceKind, ExperimentId, HypothesisId, Measurement,
-    MechanismId, Observation, ObservationId, ObservationValue, PreRegistrationId, Preparation,
-    Quantity, SchemaError, SimulationBackend, SnapshotId, SolverPolicy,
+    EnvironmentId, EvaluationExposure, EvidenceKind, ExperimentId, HypothesisId, InterventionId,
+    Measurement, MechanismId, Observation, ObservationId, ObservationValue, PreRegistrationId,
+    Preparation, Quantity, SchemaError, SimulationBackend, SnapshotId, SolverPolicy,
 };
 pub use experiment::{ExperimentRecord, ExperimentVerdict, Prediction};
 pub use hypothesis::{Hypothesis, HypothesisStatus};
@@ -44,6 +45,7 @@ pub use import::{
     historical_experiment_ids, historical_mechanisms, import_historical, ImportError,
     ImportOutcome, ImportReport, ImportStatus, ImportedObservation, UnresolvedImport,
 };
+pub use intervention::Intervention;
 pub use lever::{
     check_contract, parse_events, LeverContract, LeverExpectation, LeverReport, LeverTally,
     LeverViolation,

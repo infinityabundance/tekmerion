@@ -26,15 +26,16 @@ use crate::episteme::applicability::Mechanism;
 use crate::episteme::chronology::{Chronology, PreRegistration};
 use crate::episteme::evidence::{
     array_field, field, json_object, optional_field, string_field, ArtifactDigest, DerivationOp,
-    ExperimentId, MechanismId, Observation, ObservationId, ObservationValue, PreRegistrationId,
-    Quantity, SchemaError,
+    ExperimentId, InterventionId, MechanismId, Observation, ObservationId, ObservationValue,
+    PreRegistrationId, Quantity, SchemaError,
 };
 use crate::episteme::experiment::ExperimentRecord;
+use crate::episteme::intervention::Intervention;
 use crate::tools::json::{encode, Json};
 
 /// The version of the record schema. A store written under a different version is
 /// refused rather than read with the wrong assumptions.
-pub const EVIDENCE_SCHEMA_VERSION: u32 = 3;
+pub const EVIDENCE_SCHEMA_VERSION: u32 = 4;
 
 /// The version of the canonical encoding used for content addresses.
 pub const EVIDENCE_ENCODING_VERSION: u32 = 1;
@@ -50,6 +51,21 @@ pub enum StoreError {
     DuplicatePreregistration(String),
     /// A mechanism with this identity is already stored.
     DuplicateMechanism(String),
+    /// An intervention with this identity is already stored.
+    DuplicateIntervention(String),
+    /// An intervention names an observation that is not stored.
+    InterventionTargetUnknown(String),
+    /// An intervention's target is not an exact quantity.
+    InterventionTargetNotQuantity(String),
+    /// An intervention's target has zero (or negative) measured cost.
+    InterventionTargetZero(String),
+    /// An intervention claims a saving larger than the measured target cost.
+    InterventionSavingExceedsCost {
+        /// The claimed saving, in debug form.
+        saving: String,
+        /// The measured cost, in debug form.
+        cost: String,
+    },
     /// An observation with this identity is already stored.
     DuplicateObservationId(String),
     /// A referenced record does not exist.
@@ -147,6 +163,24 @@ impl fmt::Display for StoreError {
             StoreError::DuplicateMechanism(id) => {
                 write!(f, "mechanism {id} is already stored")
             }
+            StoreError::DuplicateIntervention(id) => {
+                write!(f, "intervention {id} is already stored")
+            }
+            StoreError::InterventionTargetUnknown(id) => {
+                write!(f, "intervention target {id} is not stored")
+            }
+            StoreError::InterventionTargetNotQuantity(id) => {
+                write!(f, "intervention target {id} is not an exact quantity")
+            }
+            StoreError::InterventionTargetZero(id) => write!(
+                f,
+                "intervention target {id} has zero measured cost; a replacement needs a \
+                 measured target greater than zero"
+            ),
+            StoreError::InterventionSavingExceedsCost { saving, cost } => write!(
+                f,
+                "intervention claims saving {saving} against measured cost {cost}"
+            ),
             StoreError::DuplicateObservationId(id) => {
                 write!(f, "observation {id} is already stored")
             }
@@ -246,6 +280,8 @@ pub enum JournalKind {
     Preregistration(PreRegistrationId),
     /// A mechanism and its applicability.
     Mechanism(MechanismId),
+    /// A proposed replacement with a measured target.
+    Intervention(InterventionId),
 }
 
 impl JournalKind {
@@ -263,6 +299,10 @@ impl JournalKind {
                 ("kind", Json::Str("Mechanism".into())),
                 ("id", id.to_json()),
             ]),
+            JournalKind::Intervention(id) => json_object(vec![
+                ("kind", Json::Str("Intervention".into())),
+                ("id", id.to_json()),
+            ]),
         }
     }
 
@@ -273,6 +313,7 @@ impl JournalKind {
             "Record" => Ok(JournalKind::Record(ExperimentId::new(id)?)),
             "Preregistration" => Ok(JournalKind::Preregistration(PreRegistrationId::new(id)?)),
             "Mechanism" => Ok(JournalKind::Mechanism(MechanismId::new(id)?)),
+            "Intervention" => Ok(JournalKind::Intervention(InterventionId::new(id)?)),
             other => Err(SchemaError::UnknownEnum {
                 field: "journal entry kind",
                 value: other.to_string(),
@@ -449,6 +490,13 @@ struct StoredMechanism {
     mechanism: Mechanism,
 }
 
+/// An intervention together with its content address.
+#[derive(Clone, Debug, PartialEq)]
+struct StoredIntervention {
+    digest: ArtifactDigest,
+    intervention: Intervention,
+}
+
 /// An append-only, content-addressed collection of experiment records.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EvidenceStore {
@@ -459,6 +507,8 @@ pub struct EvidenceStore {
     by_preregistration: BTreeMap<PreRegistrationId, usize>,
     mechanisms: Vec<StoredMechanism>,
     by_mechanism: BTreeMap<MechanismId, usize>,
+    interventions: Vec<StoredIntervention>,
+    by_intervention: BTreeMap<InterventionId, usize>,
     checkpoint: Option<Checkpoint>,
 }
 
@@ -634,6 +684,86 @@ impl EvidenceStore {
         self.mechanisms.iter().map(|stored| &stored.mechanism)
     }
 
+    /// Append a proposed replacement, enforcing the intervention precondition.
+    ///
+    /// The target observation must already be stored, exact, and **strictly
+    /// positive**; the claimed saving must be positive and no larger than the
+    /// measured cost. This is the rule that the first prospective Episteme
+    /// evaluation produced, made a refusal rather than a convention: an
+    /// optimisation whose target costs nothing in this architecture is not
+    /// representable.
+    pub fn append_intervention(
+        &mut self,
+        intervention: Intervention,
+    ) -> Result<ArtifactDigest, StoreError> {
+        intervention.validate()?;
+        if self.by_intervention.contains_key(&intervention.id) {
+            return Err(StoreError::DuplicateIntervention(
+                intervention.id.to_string(),
+            ));
+        }
+        let target = self.observation(&intervention.target).ok_or_else(|| {
+            StoreError::InterventionTargetUnknown(intervention.target.to_string())
+        })?;
+        let cost = match &target.value {
+            ObservationValue::Quantity(quantity) => quantity,
+            ObservationValue::Text(_) => {
+                return Err(StoreError::InterventionTargetNotQuantity(
+                    intervention.target.to_string(),
+                ))
+            }
+        };
+        let Some((cost_num, cost_den)) = cost.exact_rational() else {
+            return Err(StoreError::InterventionTargetNotQuantity(
+                intervention.target.to_string(),
+            ));
+        };
+        if cost_num <= 0 {
+            return Err(StoreError::InterventionTargetZero(
+                intervention.target.to_string(),
+            ));
+        }
+        let (save_num, save_den) = intervention
+            .expected_saving
+            .exact_rational()
+            .expect("validate refused a non-exact saving");
+        if save_num.saturating_mul(cost_den) > cost_num.saturating_mul(save_den) {
+            return Err(StoreError::InterventionSavingExceedsCost {
+                saving: format!("{:?}", intervention.expected_saving),
+                cost: format!("{cost:?}"),
+            });
+        }
+        let digest = intervention_content_digest(&intervention);
+        let sequence = self.journal.len() as u64;
+        let previous_entry = self.journal.last().map(|entry| entry.entry_digest.clone());
+        let entry = JournalEntry::new(
+            sequence,
+            JournalKind::Intervention(intervention.id.clone()),
+            digest.clone(),
+            previous_entry,
+        );
+        let index = self.interventions.len();
+        self.by_intervention.insert(intervention.id.clone(), index);
+        self.interventions.push(StoredIntervention {
+            digest: digest.clone(),
+            intervention,
+        });
+        self.journal.push(entry);
+        Ok(digest)
+    }
+
+    /// Fetch an intervention by identity.
+    pub fn intervention(&self, id: &InterventionId) -> Option<&Intervention> {
+        self.by_intervention
+            .get(id)
+            .map(|index| &self.interventions[*index].intervention)
+    }
+
+    /// Every intervention, in append order.
+    pub fn interventions(&self) -> impl Iterator<Item = &Intervention> {
+        self.interventions.iter().map(|stored| &stored.intervention)
+    }
+
     /// Every pre-registration, in append order.
     pub fn preregistrations(&self) -> impl Iterator<Item = &PreRegistration> {
         self.preregistrations
@@ -790,6 +920,15 @@ impl EvidenceStore {
                 Json::Arr(self.mechanisms.iter().map(stored_mechanism_json).collect()),
             ),
             (
+                "interventions",
+                Json::Arr(
+                    self.interventions
+                        .iter()
+                        .map(stored_intervention_json)
+                        .collect(),
+                ),
+            ),
+            (
                 "records",
                 Json::Arr(self.records.iter().map(stored_record_json).collect()),
             ),
@@ -889,6 +1028,32 @@ impl EvidenceStore {
             }
         }
 
+        let mut interventions = BTreeMap::new();
+        if let Some(items) = optional_field(value, "interventions") {
+            for item in items.as_array().ok_or_else(|| {
+                StoreError::Schema(SchemaError::BadJson(
+                    "field \"interventions\" must be an array".into(),
+                ))
+            })? {
+                let stored = ArtifactDigest::from_json(field(item, "digest")?)?;
+                let intervention = Intervention::from_json(field(item, "intervention")?)?;
+                let computed = intervention_content_digest(&intervention);
+                if computed != stored {
+                    return Err(StoreError::DigestMismatch {
+                        stored: stored.to_string(),
+                        computed: computed.to_string(),
+                    });
+                }
+                let id = intervention.id.clone();
+                if interventions
+                    .insert(id.clone(), (stored, intervention))
+                    .is_some()
+                {
+                    return Err(StoreError::DuplicateIntervention(id.to_string()));
+                }
+            }
+        }
+
         let mut journal = Vec::new();
         let mut previous = None;
         for (index, item) in array_field(value, "journal")?.iter().enumerate() {
@@ -946,6 +1111,18 @@ impl EvidenceStore {
                     }
                     store.append_mechanism(mechanism)?;
                 }
+                JournalKind::Intervention(id) => {
+                    let (stored_digest, intervention) = interventions
+                        .remove(id)
+                        .ok_or_else(|| StoreError::JournalDangling(id.to_string()))?;
+                    if stored_digest != entry.content_digest {
+                        return Err(StoreError::DigestMismatch {
+                            stored: stored_digest.to_string(),
+                            computed: entry.content_digest.to_string(),
+                        });
+                    }
+                    store.append_intervention(intervention)?;
+                }
             }
         }
 
@@ -967,6 +1144,9 @@ impl EvidenceStore {
             return Err(StoreError::UnjournaledItem(id.to_string()));
         }
         if let Some((id, _)) = mechanisms.into_iter().next() {
+            return Err(StoreError::UnjournaledItem(id.to_string()));
+        }
+        if let Some((id, _)) = interventions.into_iter().next() {
             return Err(StoreError::UnjournaledItem(id.to_string()));
         }
 
@@ -1038,6 +1218,11 @@ pub(crate) fn mechanism_content_digest(mechanism: &Mechanism) -> ArtifactDigest 
     ArtifactDigest::of_bytes(encode(&mechanism.to_json()).as_bytes())
 }
 
+/// The canonical content address of an intervention.
+pub(crate) fn intervention_content_digest(intervention: &Intervention) -> ArtifactDigest {
+    ArtifactDigest::of_bytes(encode(&intervention.to_json()).as_bytes())
+}
+
 /// The canonical content address of a pre-registration.
 fn preregistration_content_digest(preregistration: &PreRegistration) -> ArtifactDigest {
     ArtifactDigest::of_bytes(encode(&preregistration.to_json()).as_bytes())
@@ -1080,6 +1265,13 @@ fn stored_mechanism_json(stored: &StoredMechanism) -> Json {
     json_object(vec![
         ("digest", stored.digest.to_json()),
         ("mechanism", stored.mechanism.to_json()),
+    ])
+}
+
+fn stored_intervention_json(stored: &StoredIntervention) -> Json {
+    json_object(vec![
+        ("digest", stored.digest.to_json()),
+        ("intervention", stored.intervention.to_json()),
     ])
 }
 

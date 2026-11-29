@@ -172,6 +172,7 @@ id_type!(SnapshotId, "snapshot id");
 id_type!(BenchmarkId, "benchmark id");
 id_type!(EnvironmentId, "environment id");
 id_type!(ObservationId, "observation id");
+id_type!(InterventionId, "intervention id");
 id_type!(PreRegistrationId, "pre-registration id");
 
 /// A SHA-256 digest of an artifact or a canonical encoding, kept as lowercase hex.

@@ -7351,3 +7351,59 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 | P6 | Subtraction | strictly below 641,587 task-only |
 | P7 | Conditional arithmetic | target 62/898 official successes |
 | P8 | KF.00 | export and replay fresh proof objects |
+
+---
+
+# L — Intake 2026-11-29 (twenty-first): P3a first, the intervention rule, timing supersession
+
+## L.0 — Status
+
+- [x] **L.0.1. EPI.03b — the intervention precondition is now a refusal** (`src/episteme/intervention.rs`,
+  store schema **v4**, 7 tests). An `Intervention` must name a stored, exact, **strictly positive**
+  target cost, and may not claim a saving larger than that cost. The add mistake (a zero-cost target)
+  is now unrepresentable; the test `a_zero_cost_target_is_refused` is the regression.
+- [x] **L.0.2. Timing supersession.** `tools/cap.sh` held the caller's pipe open until `--timeout`
+  (8.025 s vs 0.025 s for a no-op; fixed 2026-11-29). Any wall-clock inferred from a **piped**
+  invocation is superseded pending remeasurement; the original receipts stay. Proof-inference counts
+  are kernel-reported and unaffected. Re-timed figures must state the method (mtimes or the kernel's
+  own `Running time`, never a piped `date`).
+- [x] **L.0.3. Corrected addition target.** `INT_RING` 545,616 + `bridge:algebra-arith` ≈341,768 = the
+  candidate region; the accounting is phase-marker based and its **non-overlap is not yet established**
+  (nested instrumentation could double-count). Do not publish the 887,384 combination as exclusive
+  until P3a establishes it.
+
+## L.1 — P3a: cross-width addition profiling (P0)
+
+- [ ] **L.1.1.** Generalise the profiling harness (`tests/ix89/run_gen.sh`, `tests/ix89/stmt_check.sh`)
+  to an optional third argument naming the family, default `p25519` with the default invocation
+  byte-identical (no fixture re-record).
+- [ ] **L.1.2.** Profile `phase add` for the six ARM families (`p25519`, `p256`, `p256k1`, `p384`,
+  `p521`, `sm2`), sequentially and capped, collecting per family: limb count, modulus geometry,
+  carry-chain topology, conditional correction, `INT_RING`, exclusive arithmetic cost, proof branches,
+  finalisation cost.
+- [ ] **L.1.3.** Establish whether `INT_RING` and the `bridge:algebra-arith` blocks **overlap**. Until
+  they are shown disjoint, the 887,384 figure is a candidate, not a sum.
+- [ ] **L.1.4.** Classify the six into mathematical families and name the one mechanism (or small set)
+  that would cover them. The deliverable is **one reusable mechanism**, not six tactics.
+
+## L.2 — Revised execution priorities
+
+| Priority | Task |
+|---|---|
+| P0 | P3a cross-width addition profiling |
+| P1 | Direct-residue addition feasibility experiment (≤ 192,801 replacement budget under the provisional model) |
+| P2 | Ship addition at ≤ 1,150,000 |
+| P3 | KF.00 fresh proof-object export and replay (independent workstream) |
+| P4 | Six-task solver-free portable evaluation (x86 gate plumbing first; `ALGEBRAIC_CLOSE_TRIALS` is unused) |
+| P5 | Negation generated-side profile |
+| P6 | Subtraction below half Harrison's cost (< 641,587) |
+| P7 | Conditional arithmetic coverage expansion (target 62/898) |
+| P8 | KF.01 independent checker comparison |
+
+## L.3 — KF.00 as its own workstream
+
+- [ ] **L.3.1.** Export fresh 0.3.2 proof objects for add/sub/neg and replay them in the native checker;
+  report object size, reachable nodes, wall-clock, peak RSS and live theorems. **Preserve the IX.87
+  objects** so compiler improvements and checker improvements are separable.
+- [ ] **L.3.2.** State the generation-cost change next to the replay change, but never infer one from
+  the other: construction inferences ≠ reachable nodes until measured.
