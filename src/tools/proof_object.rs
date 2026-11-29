@@ -961,6 +961,12 @@ fn teq(a: &TermRef, b: &TermRef) -> bool {
     Rc::ptr_eq(a, b) || a == b
 }
 
+/// Type equality with a sharing fast path.  `Ty` values are rebuilt by `fun_ty`
+/// and `type_of`, so structurally equal types are frequently distinct objects.
+fn ty_eq(a: &Ty, b: &Ty) -> bool {
+    Rc::ptr_eq(a, b) || a == b
+}
+
 /// Alpha-equality, matching HOL Light's `alphaorder ... = 0`.
 fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
     fn ordav(env: &[(TermRef, TermRef)], x1: &TermRef, x2: &TermRef) -> bool {
@@ -980,12 +986,21 @@ fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
         teq(x1, x2)
     }
     fn orda(env: &mut Vec<(TermRef, TermRef)>, a: &TermRef, b: &TermRef) -> bool {
+        // Sharing fast path.  Alpha-equality is reflexive, so two references to
+        // the same term node are equal by construction, and everything below
+        // them need not be visited.  This is *only* a short-circuit: the
+        // structural walk is unchanged for distinct nodes, so the decision is
+        // identical to the unoptimised version (see
+        // `research/receipts/lxvi-kf02-alpha-fastpath.md`).
+        if Rc::ptr_eq(a, b) {
+            return true;
+        }
         match (&**a, &**b) {
             (Term::Var(_, _), Term::Var(_, _)) => ordav(env, a, b),
-            (Term::Const(n1, t1), Term::Const(n2, t2)) => n1 == n2 && t1 == t2,
+            (Term::Const(n1, t1), Term::Const(n2, t2)) => n1 == n2 && ty_eq(t1, t2),
             (Term::Comb(s1, t1), Term::Comb(s2, t2)) => orda(env, s1, s2) && orda(env, t1, t2),
             (Term::Abs(x1, t1), Term::Abs(x2, t2)) => match (&**x1, &**x2) {
-                (Term::Var(_, ty1), Term::Var(_, ty2)) if ty1 == ty2 => {
+                (Term::Var(_, ty1), Term::Var(_, ty2)) if ty_eq(ty1, ty2) => {
                     env.push((x1.clone(), x2.clone()));
                     let r = orda(env, t1, t2);
                     env.pop();
@@ -4075,6 +4090,36 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(err, Error::TypeNotFresh { .. }), "{err}");
+    }
+
+    /// The sharing fast path must not change any decision: pointer-equal terms
+    /// are equal, and separately rebuilt but alpha-equal terms still are too.
+    #[test]
+    fn alpha_eq_shared_and_rebuilt_are_both_equal() {
+        let f = Rc::new(Term::Const("f".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let build = || {
+            let mut t = mk_comb_checked(f.clone(), bv("x")).unwrap();
+            for _ in 0..64 {
+                t = mk_comb_checked(f.clone(), t).unwrap();
+            }
+            t
+        };
+        let a = build();
+        let shared = Rc::clone(&a);
+        assert!(alpha_eq(&a, &shared), "pointer-equal terms are alpha-equal");
+        let b = build();
+        assert!(!Rc::ptr_eq(&a, &b), "the rebuilt term is a distinct node");
+        assert!(
+            alpha_eq(&a, &b),
+            "rebuilt alpha-equal terms must compare equal"
+        );
+        assert!(alpha_eq(&b, &a), "and in the other direction");
+        let g = Rc::new(Term::Const("g".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let other = mk_comb_checked(g, bv("x")).unwrap();
+        assert!(
+            !alpha_eq(&a, &other),
+            "different constants are not alpha-equal"
+        );
     }
 
     #[test]

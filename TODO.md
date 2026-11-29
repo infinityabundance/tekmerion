@@ -7802,6 +7802,30 @@ correction word `2^k − p`, selector semantics, chain bound.
 | P8 | Non-expanding computational certificates |
 | P9 | Executable checker soundness |
 
+### LX.6 — KF.02 done (2026-11-29), receipt `lxvi-kf02-profile-and-alpha-fastpath.md`
+
+- [x] **LX.6.1. Profile.** `perf` unavailable (`perf_event_paranoid=2`); glibc 2.44 here is AVX-512, so
+  Valgrind and QEMU cannot run the shipped binary at all. Callgrind on a **musl build of the same crate**
+  (33.65 G instructions) attributes the run as: **`alpha_eq` 31.07 % self**, driving **88 % of a 21.53 %
+  `memcmp` bucket**; allocator **26.74 %**, clone 3.86 %, `sha2` 3.85 %, derived `Term`/`Type` equality
+  3.12 %, drop glue 2.61 %, hash 1.60 %, substitution 1.21 %. Per reachable node: **419 `alpha_eq` node
+  visits**, 2.26 `type_of`, 6.56 `vsubst`, 40.5 `Term::eq`, 216.8 `memcmp`, 34.8 allocations, 1,277 B
+  allocated. The `Interner` is not on the validation path (0 calls). HOLTrace C is **5,318
+  instructions/record** against **38,687** — 7.27×.
+- [x] **LX.6.2. First fix, shipped.** `orda` short-circuits on `Rc::ptr_eq` (alpha-equality is reflexive,
+  so no decision can change) and type comparison has a `ty_eq` sharing fast path. Fixed workload
+  **1,343 ms → 667 ms (2.01×)**; gap to HOLTrace **4.60× → 2.28×**; records/s 647.6 k → 1.30 M. Peak RSS
+  unchanged at 141.4 MB, so the 3.05× memory gap is untouched. Other objects improve only ~1.1× — the
+  benefit is concentrated on `.50`-derived derivations. Test `alpha_eq_shared_and_rebuilt_are_both_equal`;
+  485 tests, clippy clean.
+- [ ] **LX.6.3. Next, by measured cost.** (a) memoise `type_of` / share `Rc<Type>` in `Type::App` — 9.10 %
+  inclusive, `fun_ty` 8.38 %, and it drives 12.85 M `String::clone` + 11.3 M `Vec<Type>::clone`;
+  (b) a frontier slab indexed by node id, borrowing parents instead of cloning (hash 1.60 % plus `Thm`
+  clones and a 3.5 MB `remaining.clone()` per run); (c) canonical typed arenas, which would make
+  id-equality *sufficient* — sound only **in addition to** the structural test.
+- [ ] **LX.6.4.** 292 ms is the target; 2.28× remains. The receipt states plainly that micro-optimisation
+  alone is not claimed to close it.
+
 ## LIV.5 — Side effects to remember
 
 - [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
