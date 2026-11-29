@@ -6927,3 +6927,76 @@ product axis**; it must not displace the Arithmetic Structure Compiler programme
 5. `XXXVIII.1` portable backend (WIP at `afec547`) and the solver-free split; then the queued
    arithmetic work.
 6. EPI.07–EPI.09 ablation, held-out transfer, publication.
+
+---
+
+# XL — Intake 2026-11-28 (eighteenth): harden the evidence model before the importer
+
+Nothing omitted. Records the Episteme schema review. The guiding rule: **never confuse a recorded
+claim with an observation, an observation with an explanation, or an explanation with a theorem.**
+
+## XL.0 — P0 green CI (done)
+
+- [x] **XL.0.1.** `e7c6a64`: `cargo test` **421 passed / 0 failed**; clippy clean; fmt clean. The four
+  red tests were caused by two accumulated WIP changes, not by Episteme: the `csat_lib.ml` comment
+  (needed for the portable answer to contain no `inference_count`) and three **unmeasured** x86 rows in
+  the algebraic gate. The gate is now the three **measured** ARM routes; the x86 rows live in
+  `ALGEBRAIC_CLOSE_TRIALS` and are not selectable until measured. The stale `…one_task_only` test was
+  deliberately revised to `…gated_to_measured_tasks` with a `len == 3` assertion; the 27 answer
+  fixtures and four inline digests were re-recorded with the portable preamble.
+- [x] **XL.0.2.** The portable backend is wired: `MEASURE_PREAMBLE_PORTABLE` is emitted in answer mode
+  (`TEKMERION_MEASURE = ref false`, `TEKMERION_INF = fun () -> 0`) and the instrumented preamble in
+  phase/dev; the emitted answer contains no `inference_count`. The official-evaluator rerun and the
+  solver-free split remain (`XXXVIII.1.2`/`2.2`).
+
+## XL.1 — Five schema improvements before EPI.01
+
+- [ ] **XL.1.1 (A). Structural derivation.** Replace the textual `basis:` clause with typed provenance:
+  `Derivation { inputs: Box<[ObservationId]>, operation: DerivationOp }`; derived measurements must be
+  **independently recalculable** from identified inputs (e.g. 254,847 as the difference of two
+  observations, not a hand-entered number). This would have caught the withdrawn savings interval.
+- [ ] **XL.1.2 (B). Exact quantities.** Replace `f64` for counts with
+  `Quantity { Count(u64), SignedCount(i64), DurationNs(u64), Bytes(u64), Ratio { numerator: u64,
+  denominator: u64 } }`; inference counts, byte counts and durations are exact. Approximate values are
+  a separate variant, never silently coerced.
+- [ ] **XL.1.3 (C). Independently verifiable archive.** Schema and canonical-encoding versions;
+  stored record digests verified on load; a hash-linked append journal; externally anchored
+  checkpoints (sealed Git commit or signed manifest). State that a hash chain alone does not establish
+  authenticity without a trusted checkpoint.
+- [ ] **XL.1.4 (D). Accounting is a product, not an enum.** Independent dimensions: preparation
+  (cold/amortised), simulation backend (upstream/Tekmerion), dependency charging (full closure/
+  marginal), measurement (construction/replay), evaluation exposure (in-sample/held-out), solver policy
+  (solver-free/solver-assisted). Keep `Accounting` as a structured product; migrate existing records.
+- [ ] **XL.1.5 (E). Chronology.** Separate **pre-registration** records (committed before the run) from
+  **outcome** records that reference them; a historical prediction whose chronology cannot be
+  established is marked **retrospective**. The +12 residue margin is such a retrospective case and must
+  be marked so.
+
+## XL.2 — EPI.01: the importer must preserve ignorance
+
+- [ ] **XL.2.1.** Four import outcomes: **verified against artifact**; **reported by receipt**;
+  **reconstructed** from identified source observations; **unresolved**. Never upgrade a reported
+  result into a verified one. Deterministic and idempotent (same corpus twice → no new records).
+- [ ] **XL.2.2. Import the negative experiments first** (early borrow alone; library diet; deferred
+  frame; trailing `RET`; p384/p521 crashes; the 2×2 whole-system vs arithmetic distinction). They are
+  the most valuable initial assets.
+
+## XL.3 — Episteme's first research objective: assistance, not archive
+
+- [ ] **XL.3.1.** Use Episteme on the **addition** experiment: retrieve the subtraction experiments,
+  surface why early borrow alone was insufficient, distinguish the additive and subtractive carry
+  conditions, and present failed approaches alongside the successful one. Then measure whether it
+  reduces research effort on a comparable experiment.
+- [ ] **XL.3.2. Acceptance table:** addition ≤ 1,150,000; negation < 562,053 same-engine; subtraction
+  < 641,587; portable backend official-evaluator compatible; solver-free coverage ≥ 6 p25519
+  obligations; **Episteme demonstrates a reduction in research effort.** The last is essential.
+
+## XL.4 — Execution order
+
+1. `XL.1` harden the schema (A–E); tests green.
+2. `XL.2` deterministic importer, negatives first.
+3. `XXXIX.4` applicability records (EPI.03) for the borrow certificate and residue close.
+4. `XXXVII.4` sealed expected-lever contracts (EPI.06).
+5. `XXXVIII.1.2`/`2.2` portable evaluator rerun + solver-free split.
+6. Addition experiment assisted by Episteme; measure the assistance (`XL.3`).
+7. Negation and further subtraction optimisation.
