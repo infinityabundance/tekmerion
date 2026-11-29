@@ -59,6 +59,7 @@ use std::fmt;
 
 use sha2::{Digest as _, Sha256};
 
+pub mod episteme;
 pub mod native;
 pub mod tools;
 pub mod wire;

@@ -115,6 +115,76 @@ pub fn parse(bytes: &[u8]) -> Result<Json, String> {
     Ok(v)
 }
 
+/// Serialise a value as compact, canonical JSON.
+///
+/// Object keys are emitted in `BTreeMap` order (sorted), so equal values always
+/// produce the same bytes. That makes `encode` safe to hash for content
+/// addressing. This is the encoder half of the minimal reader above; it is not
+/// on the verdict path.
+pub fn encode(value: &Json) -> String {
+    let mut out = String::new();
+    encode_into(value, &mut out);
+    out
+}
+
+fn encode_into(value: &Json, out: &mut String) {
+    match value {
+        Json::Null => out.push_str("null"),
+        Json::Bool(true) => out.push_str("true"),
+        Json::Bool(false) => out.push_str("false"),
+        Json::Num(number) => {
+            if number.is_finite() {
+                out.push_str(&number.to_string());
+            } else {
+                out.push_str("null");
+            }
+        }
+        Json::Str(text) => encode_string(text, out),
+        Json::Arr(items) => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push(',');
+                }
+                encode_into(item, out);
+            }
+            out.push(']');
+        }
+        Json::Obj(members) => {
+            out.push('{');
+            for (index, (key, item)) in members.iter().enumerate() {
+                if index > 0 {
+                    out.push(',');
+                }
+                encode_string(key, out);
+                out.push(':');
+                encode_into(item, out);
+            }
+            out.push('}');
+        }
+    }
+}
+
+fn encode_string(text: &str, out: &mut String) {
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\u{000C}' => out.push_str("\\f"),
+            control if (control as u32) < 0x20 => {
+                out.push_str(&format!("\\u{:04x}", control as u32));
+            }
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+}
+
 struct Parser<'a> {
     s: &'a [u8],
     i: usize,
@@ -414,6 +484,14 @@ mod tests {
         assert_eq!(j.get("a").unwrap().as_str().unwrap(), "x\\y\n\"z\"");
         assert_eq!(j.get("b").unwrap().as_array().unwrap().len(), 2);
         assert_eq!(j.get("c").unwrap().get("d"), Some(&Json::Bool(true)));
+    }
+
+    #[test]
+    fn encode_round_trips_through_parse() {
+        let src = br#"{"a":"x\\y\n\"z\"","b":[1,-2.5,true,null],"c":{"d":false}}"#;
+        let value = parse(src).unwrap();
+        let encoded = encode(&value);
+        assert_eq!(parse(encoded.as_bytes()).unwrap(), value);
     }
 
     #[test]

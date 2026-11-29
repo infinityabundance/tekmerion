@@ -1,0 +1,37 @@
+//! Episteme — the typed evidence schema for evidence-guided compiler research.
+//!
+//! This is **research infrastructure**, not part of the verification product. It
+//! is not on the native verdict path: [`crate::native::check`] never calls it, and
+//! nothing here may acquire authority over the kernel, the checker, the evaluator,
+//! the axiom policy, the theorem statements, the resource limits or sealed data.
+//!
+//! The four kinds of knowledge are kept distinct rather than conflated:
+//!
+//! * an [`Observation`](evidence::Observation) is a measurement together with the
+//!   receipt that carries it,
+//! * a [`Hypothesis`](hypothesis::Hypothesis) is a falsifiable statement plus its
+//!   current status,
+//! * an [`ExperimentRecord`](experiment::ExperimentRecord) is one intervention
+//!   with a baseline, a candidate, a prediction and a verdict,
+//! * an [`Applicability`](applicability::Applicability) states the premises under
+//!   which a mechanism is claimed to work.
+//!
+//! The store ([`EvidenceStore`](provenance::EvidenceStore)) is append-only and
+//! content-addressed: a correction supersedes an earlier record, it never rewrites
+//! it.
+
+pub mod applicability;
+pub mod evidence;
+pub mod experiment;
+pub mod hypothesis;
+pub mod provenance;
+pub mod query;
+
+pub use applicability::{Applicability, Mechanism};
+pub use evidence::{
+    Accounting, ArtifactDigest, BenchmarkId, EnvironmentId, EvidenceKind, ExperimentId,
+    HypothesisId, Observation, ObservationValue, SchemaError, SnapshotId,
+};
+pub use experiment::{ExperimentRecord, ExperimentVerdict, Prediction};
+pub use hypothesis::{Hypothesis, HypothesisStatus};
+pub use provenance::{EvidenceStore, StoreError};
