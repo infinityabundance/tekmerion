@@ -7407,7 +7407,7 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 | Priority | Task |
 |---|---|
 | P0 | P3a cross-width addition profiling — **DONE** |
-| P0a | **Clean solver-free assembly measurement** (`--mode answer` + `--stamp` for add/sub/neg; may change the headline matched numbers; do not cite 3,043,006 until it lands) |
+| P0a | **Clean solver-free assembly measurement** — **DONE (`lii`)**: `ΔTASK = 0`; the whole difference is `L7` (add 1,198,423, sub 217,751, neg 38,154). Strict solver-free totals: 3,043,006 / 901,348 / 726,212. The implied 1,546,409 was wrong. |
 | P1 | Additive residue close, folded variant (fresh build budget) |
 | P2 | Ship addition at ≤ 1,150,000 (needs a close-level intervention, per P3a) |
 | P3 | KF.00 fresh proof-object export and replay (independent workstream) |

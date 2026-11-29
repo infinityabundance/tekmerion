@@ -61,6 +61,11 @@ with the portable backend and the arithmetic close enabled, so the submitted ans
 cost numbers come from the same tactics, and the solver-free split can be reported.
 - `add` and `neg` are unchanged: 1,844,583 (0.99788×) and 688,058 (0.95369×) matched-session. Strict:
   add 3,341,180 · sub **2,180,194** · neg 2,184,655.
+- **Assembly matters for strict totals (receipt `lii`).** The official **solver-free** answers for the
+  three p25519 tasks load a much smaller reachable bridge: strict **add 3,043,006 · sub 901,348 ·
+  neg 726,212** (`L7` 1,198,423 / 217,751 / 38,154), all `STATEMENT_OK`. The task-only numbers above do
+  **not** change (`ΔTASK = 0`); the whole reduction is the support-library load. A strict figure must
+  therefore name its **assembly** (phase vs solver-free), just as it names its accounting.
 - Every declared lever now emits an **explicit event** (`LEVER liveness/supersede/frame/borrow/
   modular-projection …`), and a phase run fails if a required lever fires or skips without one.
 - **Scope:** in-sample on one routine. `p256`, `p256k1`, `p384`, `p521`, `sm2` fall back (and
