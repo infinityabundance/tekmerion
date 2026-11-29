@@ -438,6 +438,7 @@ pub fn refusal_kind(e: &Error) -> &'static str {
         | Error::DefinitionNotFresh { .. }
         | Error::TypeDefinitionNotAuthorised { .. }
         | Error::TypeNotFresh { .. }
+        | Error::TypeExtensionMismatch { .. }
         | Error::TheoryDigestMismatch { .. }
         | Error::StoreDigestMismatch { .. }
         | Error::StoreMalformed(_) => "environment",

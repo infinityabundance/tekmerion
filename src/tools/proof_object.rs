@@ -221,6 +221,11 @@ pub enum Error {
     TypeNotFresh {
         name: String,
     },
+    /// Two halves of one `(type, abs, rep)` triple were justified by different
+    /// existence witnesses (`G1.4`).
+    TypeExtensionMismatch {
+        tyname: String,
+    },
     /// The checked-theorem store file is malformed.
     StoreMalformed(String),
     /// The object was checked against a different theory environment.
@@ -317,6 +322,10 @@ impl std::fmt::Display for Error {
             Error::TypeNotFresh { name } => {
                 write!(f, "refused: type definition rebinds existing type {name}")
             }
+            Error::TypeExtensionMismatch { tyname } => write!(
+                f,
+                "refused: type definition {tyname} is justified twice by different witnesses"
+            ),
             Error::StoreMalformed(m) => write!(f, "store: malformed: {m}"),
             Error::TheoryDigestMismatch { expected, got } => write!(
                 f,
@@ -2804,13 +2813,31 @@ impl ReplayMode {
     }
 }
 
+/// One `new_basic_type_definition` act.
+///
+/// The kernel returns two theorems from a **single** closed existence witness
+/// `|- P x` — `abs (rep a) = a` and `P r = (rep (abs r) = r)` — and the object
+/// records them as two nodes under one `(type, abs, rep)` triple. Two halves are
+/// one extension only if they share that witness (`G1.4`): two different
+/// witnesses justify two different subtypes, and treating them as one type would
+/// let an object assert `P2 r = (rep (abs r) = r)` for a predicate that never
+/// defined the type. The witness is therefore part of the recorded identity, not
+/// a pair of booleans.
+#[derive(Debug, Default)]
+struct TypeExtension {
+    /// The parent theorem's conclusion (`P x`), set by the first half seen.
+    witness: Option<TermRef>,
+    abs_seen: bool,
+    rep_seen: bool,
+}
+
 /// Work state that outlives individual rule applications.
 struct ReplayContext {
     axiom_seen: BTreeSet<[u8; 32]>,
     import_seen: BTreeSet<[u8; 32]>,
     constants: BTreeSet<String>,
     types: BTreeSet<String>,
-    type_halves: BTreeMap<(String, String, String), (bool, bool)>,
+    type_halves: BTreeMap<(String, String, String), TypeExtension>,
 }
 
 /// Record the foundational dependencies a rule contributes.
@@ -3068,22 +3095,23 @@ fn finish_validation(
 ) -> Result<Validation, Error> {
     let p = &scan.obj;
 
-    // Every type extension that appears must be justified, but a *pruned*
-    // dependency closure need not carry both halves: `new_basic_type_definition`
-    // is one kernel act recorded as two nodes (abs/rep and rep/abs), and a
-    // closure that never uses one of them drops it. Requiring both was a
-    // completeness rule (G1.4), not a soundness rule — each half is justified
-    // independently by the same closed existence witness, checked at its own
-    // node (`Rule::TypeDefAbs` / `Rule::TypeDefRep`). See
-    // `research/receipts/lxiii-kf01c-identical-derivation.md` for the decision
-    // record and the failing trace that forced it.
-    for (k, (abs, rep)) in &ctx.type_halves {
-        if !*abs && !*rep {
+    // G1.4: a type extension must be justified, and both halves of one kernel
+    // act must come from the *same* closed existence witness. A pruned
+    // dependency closure need not carry both halves — the kernel act produces
+    // two theorems, and a closure that never uses one of them drops it — so
+    // "both halves present" is deliberately **not** required. What is required
+    // is that any half present is checked at its own node and that a second
+    // half cannot be smuggled in under a different predicate.
+    for (k, ext) in &ctx.type_halves {
+        // Unreachable by construction: every entry is created by one of the two
+        // rules, which immediately sets the matching flag. Kept as a refusal so
+        // that a future change which could create an empty entry fails closed.
+        if !ext.abs_seen && !ext.rep_seen {
             return Err(Error::RuleFailure {
                 node: p.root as u64,
                 rule: "new_basic_type_definition",
                 why: format!(
-                    "incomplete extension registry for {} ({} / {})",
+                    "extension registry has an unproved entry for {} ({} / {})",
                     k.0, k.1, k.2
                 ),
             });
@@ -3169,7 +3197,7 @@ fn apply_rule_checked(
     imports: &CheckedTheoremStore,
     constants: &mut BTreeSet<String>,
     types: &mut BTreeSet<String>,
-    type_halves: &mut BTreeMap<(String, String, String), (bool, bool)>,
+    type_halves: &mut BTreeMap<(String, String, String), TypeExtension>,
 ) -> Result<Thm, Error> {
     let fail = |why: String| Error::RuleFailure {
         node,
@@ -3404,30 +3432,38 @@ fn apply_rule_checked(
             }
             // G1.4: the extension must be in the registry, and every name fresh.
             // One kernel act produces two nodes under the same triple, so the
-            // freshness and authorisation tests apply to the first half only;
-            // the second half is a second conclusion of the same act, not a
-            // rebinding.
+            // freshness and authorisation tests apply when the triple is first
+            // seen; a second half must additionally be justified by the *same*
+            // existence witness, or it would be a second, different subtype
+            // wearing the first one's name.
             let key = (tyname.clone(), absname.clone(), repname.clone());
-            let seen = type_halves.contains_key(&key);
-            if !seen {
-                if types.contains(&tyname)
-                    || constants.contains(&absname)
-                    || constants.contains(&repname)
-                {
-                    return Err(Error::TypeNotFresh { name: tyname });
+            let e = type_halves.entry(key).or_default();
+            match &e.witness {
+                None => {
+                    if types.contains(&tyname)
+                        || constants.contains(&absname)
+                        || constants.contains(&repname)
+                    {
+                        return Err(Error::TypeNotFresh { name: tyname });
+                    }
+                    if !theory.permits_type_definition(&tyname, &absname, &repname) {
+                        return Err(Error::TypeDefinitionNotAuthorised { tyname });
+                    }
+                    types.insert(tyname.clone());
+                    constants.insert(absname.clone());
+                    constants.insert(repname.clone());
+                    e.witness = Some(a.concl.clone());
                 }
-                if !theory.permits_type_definition(&tyname, &absname, &repname) {
-                    return Err(Error::TypeDefinitionNotAuthorised { tyname });
+                Some(w) => {
+                    if !alpha_eq(w, &a.concl) {
+                        return Err(Error::TypeExtensionMismatch { tyname });
+                    }
                 }
-                types.insert(tyname.clone());
-                constants.insert(absname.clone());
-                constants.insert(repname.clone());
             }
-            let e = type_halves.entry(key).or_insert((false, false));
             if rule == Rule::TypeDefAbs {
-                e.0 = true;
+                e.abs_seen = true;
             } else {
-                e.1 = true;
+                e.rep_seen = true;
             }
         }
         Rule::Import => {
@@ -3875,10 +3911,90 @@ mod tests {
         let expected_rep = mk_eq(mk_comb_checked(pfun, r_var).unwrap(), inner).unwrap();
         assert!(alpha_eq(&rep_thm.concl, &expected_rep), "rep half shape");
         assert_eq!(
-            halves.values().filter(|(a, r)| *a && *r).count(),
+            halves.values().filter(|e| e.abs_seen && e.rep_seen).count(),
             1,
             "both halves registered under one triple"
         );
+    }
+
+    /// The soundness test the boolean version could not express: two halves of
+    /// one `(type, abs, rep)` triple justified by **different** existence
+    /// witnesses are two different subtypes wearing one name, not one extension.
+    /// Accepting both would let an object assert `P2 r = (rep (abs r) = r)` for a
+    /// predicate that never defined the type.
+    #[test]
+    fn g1_4_type_definition_halves_must_share_the_witness() {
+        let bool_ty = bool_ty();
+        let x = bv("x");
+        // Two different closed predicates on `bool`, each with its own witness
+        // theorem `|- P x`. Both are perfectly well-formed; they are not the
+        // same type definition.
+        let p1 = Rc::new(Term::Const("P1".into(), fun_ty(&bool_ty, &bool_ty)));
+        let p2 = Rc::new(Term::Const("P2".into(), fun_ty(&bool_ty, &bool_ty)));
+        let parent_a = Thm {
+            hyps: vec![],
+            concl: Rc::new(Term::Comb(p1, x.clone())),
+        };
+        let parent_b = Thm {
+            hyps: vec![],
+            concl: Rc::new(Term::Comb(p2, x)),
+        };
+        let obj = obj_with_terms(vec![parent_a.concl.clone(), parent_b.concl.clone()]);
+        let mut payload = Vec::new();
+        put_str(&mut payload, "ty");
+        put_str(&mut payload, "abs");
+        put_str(&mut payload, "rep");
+        let store = CheckedTheoremStore::empty();
+        let mut td = BTreeSet::new();
+        td.insert(("ty".to_string(), "abs".to_string(), "rep".to_string()));
+        let theory = ValidatedTheory::new(
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            td,
+            store.digest(),
+        );
+
+        for (first, second, first_rule, second_rule) in [
+            (&parent_a, &parent_b, Rule::TypeDefAbs, Rule::TypeDefRep),
+            (&parent_b, &parent_a, Rule::TypeDefRep, Rule::TypeDefAbs),
+            (&parent_a, &parent_b, Rule::TypeDefAbs, Rule::TypeDefAbs),
+        ] {
+            let mut types = BTreeSet::new();
+            let mut constants = BTreeSet::new();
+            let mut halves = BTreeMap::new();
+            apply_rule_checked(
+                0,
+                first_rule,
+                &payload,
+                &obj,
+                std::slice::from_ref(first),
+                &theory,
+                &store,
+                &mut constants,
+                &mut types,
+                &mut halves,
+            )
+            .expect("first half is authorised");
+            let err = apply_rule_checked(
+                1,
+                second_rule,
+                &payload,
+                &obj,
+                std::slice::from_ref(second),
+                &theory,
+                &store,
+                &mut constants,
+                &mut types,
+                &mut halves,
+            )
+            .expect_err("a second witness must not be accepted for the same triple");
+            assert!(
+                matches!(err, Error::TypeExtensionMismatch { .. }),
+                "{first_rule:?}/{second_rule:?}: {err}"
+            );
+        }
     }
 
     /// A pruned dependency closure may reach only one half of an extension.

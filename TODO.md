@@ -3603,6 +3603,13 @@ no export run, no tests.
   node by the same closed existence witness, and the triple is still authorised and fresh exactly once.
   New tests: `g1_4_type_definition_rep_half_replays`, `g1_4_type_definition_single_half_is_accepted`.
   Receipt `lxiii-kf01c-identical-derivation.md`.
+  *Second correction (2026-11-29, LXV):* the registry stored only two booleans, so **nothing tied a
+  second half to the first half's defining predicate**. Two halves justified by different existence
+  witnesses would have been accepted as one extension — unsound, because the type defined by `P1` forces
+  `rep (abs r) = r` everywhere, so a rep half justified by `P2` forces `P2 r` for all `r`. Fixed: the
+  registry now records the witness conclusion and later halves must be `alpha_eq` to it, else
+  `Error::TypeExtensionMismatch`. Hostile test `g1_4_type_definition_halves_must_share_the_witness`
+  covers three orderings. Receipt `lxv-type-extension-witness.md`.
 - [x] **LX.2.3c. `.50` front-end delivered and the head-to-head run (receipt
   `lxiii-kf01c-identical-derivation.md`).** `src/bin/holtrace_import.rs` reproduces the vendor counts
   exactly (21,554 / 1,834,920 / 872,821 / 872,487 / 24) and converts the pruned trace to a zero-import

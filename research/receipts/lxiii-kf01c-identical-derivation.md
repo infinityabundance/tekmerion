@@ -54,7 +54,7 @@ only unit test (`g1_4_type_definition_requires_registry`) exercised `TypeDefAbs`
 |---|---|---|
 | 1 | `Rule::TypeDefRep` built `abs (rep r) = r` | HOL Light's second type-definition theorem is `P r = (rep (abs r) = r)`. `rep : aty → rty`, so `rep r` is ill-typed for **every** extension: the checker could not replay any object containing a type definition. |
 | 2 | Freshness/authorisation applied to both halves | `new_basic_type_definition` is one kernel act recorded as two nodes under one `(type, abs, rep)` triple. The second half was always refused as a rebinding. |
-| 3 | `finish_validation` required **both** halves among reachable nodes | `G1.4` completeness rule. A legitimately pruned dependency closure drops an unused half; three extensions here are rep-only (`condition`, `offset`, `regshift`). Each half is justified independently by the same closed existence witness, so this was completeness, not soundness. |
+| 3 | `finish_validation` required **both** halves among reachable nodes | `G1.4` completeness rule. A legitimately pruned dependency closure drops an unused half; three extensions here are rep-only (`condition`, `offset`, `regshift`). Each half is justified at its own node by the same closed existence witness, so requiring both was completeness, not soundness. **The witness identity itself is a soundness condition and is now enforced — see `lxv-type-extension-witness.md`.** |
 
 Fixes in `src/tools/proof_object.rs`: correct application order in the rep branch; freshness and
 authorisation on the first half only; completeness relaxed to "every half that appears is justified at
@@ -125,8 +125,9 @@ Replay, shipped checker, `--replay frontier --budget 50000000`, three runs:
 - Rule granularity: the native checker *type-checks* every `MkComb`/`Abs` and re-derives every
   substitution, where the C reader may do less per record. Equal record counts are not equal work per
   record; this is a property of the checkers, not of the counting.
-- Tekmerion checks **3 axioms and 341 reachable definitions** per object and requires both halves of
-  every extension; the trace is checked against the session. The axiom/definition accounting remains
+- Tekmerion checks **3 axioms and 341 reachable definitions** per object and requires that both halves of
+  an extension it does see share one existence witness; it does **not** require both halves to be
+  present (see §2). The trace is checked against the session, so the axiom/definition accounting remains
   unequal in a way this experiment does not quantify.
 - `statement_digest` identity establishes that the *theorem* is the same. It does not establish that both
   checkers performed identical derivations — only that the recorded graphs are the same size and shape
