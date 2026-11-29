@@ -672,7 +672,7 @@ in
 (* --- phase markers (IX.65; measurement mode only) -------------------------
    `csat_mark label` is the identity on the goal.  A measurement answer is
    emitted with
-     `csat_mark_reader := inference_count; csat_mark_enabled := true;`
+     `csat_mark_reader := <the kernel's inference counter>; csat_mark_enabled := true;`
    in front of the tactic; each marker then prints
      `PHASE_MARK <label> <primitive inferences at this point>`
    A normal answer never enables them, so nothing is printed and no inference
@@ -6868,6 +6868,10 @@ let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
            try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
     | None -> fallback ()
 in
+let TEKMERION_MEASURE = ref false
+in
+let TEKMERION_INF : (unit -> int) ref = ref (fun () -> 0)
+in
 (* ========================================================================= *)
 (* TEKMERION-OWNED ARM simulation tactic (XXX.G3).                           *)
 (*                                                                           *)
@@ -7181,8 +7185,10 @@ let TEKMERION_LIVENESS decode_ths =
              decode_ths [] in
          let n = List.length instrs in
          if n = 0 then begin
-           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
-           Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!";
+           if !TEKMERION_MEASURE then begin
+             Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE empty-decode\n%!";
+             Printf.printf "LEVER liveness on=0 reason=empty-decode\n%!"
+           end;
            None
          end else begin
            let straight = ref true in
@@ -7212,9 +7218,11 @@ let TEKMERION_LIVENESS decode_ths =
                   (TEKMERION_INSTRUCTION_FLAG_WRITES inst))
              instrs;
            if not !straight then begin
-             Printf.printf
-               "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
-             Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!";
+             if !TEKMERION_MEASURE then begin
+               Printf.printf
+                 "TEKMERION_LIVENESS_UNAVAILABLE non-straight-line\n%!";
+               Printf.printf "LEVER liveness on=0 reason=non-straight-line\n%!"
+             end;
              None
            end else begin
            let lu = !lu in
@@ -7243,25 +7251,29 @@ let TEKMERION_LIVENESS decode_ths =
                   done;
                   !acc)
                [] flags in
-           Printf.printf
-             "TEKMERION_LIVENESS instructions=%d first_store=%d last_use=%s flag_dead=%s\n%!"
-             n fs
-             (String.concat ";"
-                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
-                   (List.sort compare lu)))
-             (String.concat ";"
-                (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
-                   (List.sort compare fdead)));
-           Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
-             n fs;
+           if !TEKMERION_MEASURE then begin
+             Printf.printf
+               "TEKMERION_LIVENESS instructions=%d first_store=%d last_use=%s flag_dead=%s\n%!"
+               n fs
+               (String.concat ";"
+                  (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                     (List.sort compare lu)))
+               (String.concat ";"
+                  (List.map (fun (k,s) -> k ^ "@" ^ string_of_int s)
+                     (List.sort compare fdead)));
+             Printf.printf "LEVER liveness on=1 instructions=%d first_store=%d\n%!"
+               n fs
+           end;
            tekmerion_liveness := Some(decode_ths,lu,fdead,fs,n);
            Some(lu,fdead,fs,n)
            end
          end
        with e ->
          let msg = Printexc.to_string e in
-         Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
-         Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg;
+         if !TEKMERION_MEASURE then begin
+           Printf.printf "TEKMERION_LIVENESS_UNAVAILABLE %s\n%!" msg;
+           Printf.printf "LEVER liveness on=0 reason=%s\n%!" msg
+         end;
          None)
 in
 (* A fact is dead when every component it reads is dead: a flag by its epoch,
@@ -7299,7 +7311,7 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
     | Const(n,_) -> n = "memory"
     | Comb(s,t) -> memorable s || memorable t in
   fun gl ->
-   let inf_before = inference_count () in
+   let inf_before = !TEKMERION_INF () in
    (DISCH_THEN(fun uth ->
    let utm = lhand(concl uth)
    and thl = map snd (fst gl) in
@@ -7325,14 +7337,14 @@ let TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step =
      else
        let thy = filter (fun thi -> vfree_in s (concl thi) && keep thi) thl in
        mapfilter (fun thi -> STATE_UPDATE_RULE ([],[]) uth thi) thy in
-   (if step > 0 then begin
+   (if step > 0 && !TEKMERION_MEASURE then begin
       let nd = List.length !dropped in
       Printf.printf "TEKMERION_LIVE step=%d dropped=%d keys=%s\n%!" step nd
         (String.concat "," (List.sort compare !dropped));
       if nd > 0 then begin
         incr tekmerion_supersede_fired;
         Printf.printf "LEVER supersede step=%d dropped=%d delta=%d\n%!" step nd
-          (inference_count () - inf_before)
+          (!TEKMERION_INF () - inf_before)
       end
     end);
    MP_TAC uth THEN MAP_EVERY ASSUME_TAC newthms)) gl
@@ -7438,9 +7450,10 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
     | _ -> false in
   if not (is_write spine) then begin
     (* no write in this step: the frame is carried unchanged *)
-    Printf.printf "LEVER frame step=%d components=%d\n%!"
-      !tekmerion_frame_step
-      (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
+    if !TEKMERION_MEASURE then
+      Printf.printf "LEVER frame step=%d components=%d\n%!"
+        !tekmerion_frame_step
+        (List.length (TEKMERION_FRAME_COMPONENTS (rator(rator(concl th)))));
     EQ_MP (AP_TERM (rator(concl th)) uth) th
   end else
   let frame = rator(rator(concl th)) in
@@ -7503,9 +7516,10 @@ let TEKMERION_MAYCHANGE_UPDATE_RULE uth th =
   let sq = match sqo with
              Some q -> q
            | None -> failwith "TEKMERION_MAYCHANGE_UPDATE_RULE: no write" in
-  Printf.printf "LEVER frame step=%d components=%d\n%!"
-    !tekmerion_frame_step
-    (List.length (TEKMERION_FRAME_COMPONENTS acur));
+  if !TEKMERION_MEASURE then
+    Printf.printf "LEVER frame step=%d components=%d\n%!"
+      !tekmerion_frame_step
+      (List.length (TEKMERION_FRAME_COMPONENTS acur));
   (* back to the shipped MAYCHANGE form, one conversion for the whole step *)
   let mth = MAYCHANGE_CANON_CONV (TEKMERION_FRAME_CHAIN sq nodes) in
   if not (rand(concl mth) = acur) then
@@ -7526,7 +7540,7 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
   let live =
     match Sys.getenv_opt "TEKMERION_LIVENESS" with
       Some "0" ->
-        if not !tekmerion_liveness_disabled_reported then begin
+        if !TEKMERION_MEASURE && not !tekmerion_liveness_disabled_reported then begin
           tekmerion_liveness_disabled_reported := true;
           Printf.printf "LEVER liveness on=0 reason=disabled\n%!"
         end;
@@ -7535,18 +7549,19 @@ let TEKMERION_ARM_STEP_TAC (mc_length_th,decode_ths) (subths:thm list) sname
   let step =
     try int_of_string(String.sub sname 1 (String.length sname - 1))
     with _ -> 0 in
-  let inf0 = inference_count () in
+  let inf0 = !TEKMERION_INF () in
   let inf1 = ref inf0 in
   ARM_BASIC_STEP_TAC decode_ths sname store_inst_term_to THEN
   NONSELFMODIFYING_STATE_UPDATE_TAC
     (MATCH_MP aligned_bytes_loaded_update mc_length_th) THEN
   MAP_EVERY (TEKMERION_TRY o NONSELFMODIFYING_STATE_UPDATE_TAC o
     MATCH_MP aligned_bytes_loaded_update o CONJUNCT1) subths THEN
-  (fun g -> inf1 := inference_count (); ALL_TAC g) THEN
+  (fun g -> inf1 := !TEKMERION_INF (); ALL_TAC g) THEN
   TEKMERION_ASSUMPTION_STATE_UPDATE_TAC live step THEN
   (fun g ->
-     Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
-       (inference_count () - !inf1);
+     if !TEKMERION_MEASURE then
+       Printf.printf "TEKMERION_LIVE step=%d assume_cost=%d\n%!" step
+         (!TEKMERION_INF () - !inf1);
      ALL_TAC g) THEN
   (fun g -> tekmerion_frame_step := step; ALL_TAC g) THEN
   TEKMERION_MAYCHANGE_STATE_UPDATE_TAC THEN
@@ -7578,7 +7593,8 @@ in
 let TEKMERION_ARM_ACCSTEPS_TAC th anums snums =
   TEKMERION_ARM_XACCSTEPS_TAC th [`SP`] anums snums THEN
   (fun g ->
-     Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
+     if !TEKMERION_MEASURE then
+       Printf.printf "LEVER supersede fired=%d\n%!" !tekmerion_supersede_fired;
      ALL_TAC g)
 in
 (fun g ->

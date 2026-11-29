@@ -536,22 +536,31 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // full-context cache validation adds one top-level phrase
     // (`bridge_aggregate_context`) to bridge.ml, so every inlined answer carries
     // the new library text; the emitted tactics are unchanged.
+    // XXXVIII.1 boundary.  The XXXIII.2.1 digests were:
+    //   add-ref   58974febc08b36cef39137db6fe0d27e698de19d3fbd989c74960945d64f5484
+    //   sub       c2cface468714dcfa56e853a95fd632a03b24763a759bc77eab3dc2af295ce88
+    //   neg       b4117f6a9511d5b33bc63cabe97b357eb828f714f75d7dc94030aefa87d6be86
+    //   add-p384  bffa35c3fc3707c8a4608ad818cfff913bfda5cd819533deebadb86ac5c1db58
+    // The portable measurement hooks rewrite the `csat_lib.ml` phase-marker note
+    // so the official answer names no `inference_count` (absent from the
+    // benchmark HOL Light); the part count stays 368 and the emitted tactics
+    // are unchanged.
     for (mode, digest) in [
         (
             "add-ref",
-            "58974febc08b36cef39137db6fe0d27e698de19d3fbd989c74960945d64f5484",
+            "e5643e0ad8225a922cc4085d0dd35996f8edecd3d33999a6afc1f0ff65d5d8bd",
         ),
         (
             "sub",
-            "c2cface468714dcfa56e853a95fd632a03b24763a759bc77eab3dc2af295ce88",
+            "59c65b54cee134f46c745eb237beaff2f69b84d2ab2f28666622b046b9f6d1f7",
         ),
         (
             "neg",
-            "b4117f6a9511d5b33bc63cabe97b357eb828f714f75d7dc94030aefa87d6be86",
+            "6407f8b4e3bdd00ee814e8db5d84d1cab183398b93b8bd53f94046ec98ffd362",
         ),
         (
             "add-p384",
-            "bffa35c3fc3707c8a4608ad818cfff913bfda5cd819533deebadb86ac5c1db58",
+            "05fe48563fe97ba1cff21c74b3d1994f84e7035b4a6bb18deb787b6e32f7c11f",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

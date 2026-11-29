@@ -805,11 +805,18 @@ fn as_refs(v: &[(String, String)]) -> Vec<(&str, &str)> {
     v.iter().map(|(r, t)| (r.as_str(), t.as_str())).collect()
 }
 
-/// IX.70: the algebraic close is opt-in and gated to exactly one task. This is
-/// a pure string mapping (the driver's `TEKMERION_ALG_CLOSE` read is separate),
-/// so it does not depend on process environment or test ordering.
+/// IX.70/IX.83: the algebraic close is opt-in and gated to the **measured**
+/// routes, not to a single task.  This is a pure string mapping (the driver's
+/// `TEKMERION_ALG_CLOSE` read is separate), so it does not depend on process
+/// environment or test ordering.  Unmeasured trial routes must not be in the
+/// gate: an unprovable answer is worse than a missing feature.
 #[test]
-fn ix70_algebraic_close_is_opt_in_and_one_task_only() {
+fn ix70_algebraic_close_is_opt_in_and_gated_to_measured_tasks() {
+    assert_eq!(
+        emit::ALGEBRAIC_CLOSE_TASKS.len(),
+        3,
+        "the gate is the three measured ARM p25519 routes"
+    );
     let task = "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT";
     let sat = emit::post_text_for(Some(task), false, "add", "s4", "p");
     assert!(sat.contains("BRIDGE_ADD_REF_TAC "));

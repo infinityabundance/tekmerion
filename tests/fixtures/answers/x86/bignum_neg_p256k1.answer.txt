@@ -672,7 +672,7 @@ in
 (* --- phase markers (IX.65; measurement mode only) -------------------------
    `csat_mark label` is the identity on the goal.  A measurement answer is
    emitted with
-     `csat_mark_reader := inference_count; csat_mark_enabled := true;`
+     `csat_mark_reader := <the kernel's inference counter>; csat_mark_enabled := true;`
    in front of the tactic; each marker then prints
      `PHASE_MARK <label> <primitive inferences at this point>`
    A normal answer never enables them, so nothing is printed and no inference

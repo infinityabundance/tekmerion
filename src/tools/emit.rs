@@ -772,13 +772,19 @@ pub fn post_text(op: &str, state: &str, modulus: &str) -> String {
 /// p384 was not attempted.  Shipping them would make the gated answer
 /// unprovable, so the opt-in set stays limited to routes that close.
 ///
-/// XXXVIII.1 adds the x86 p25519 rows so `TEKMERION_ALG_CLOSE` can be *tried*
-/// there; whether each closes is measured, never assumed.  A row that caps or
-/// fails is reported and left out of the solver-free split.
+/// XXXVIII.1 records the x86 p25519 rows as **trials**, not gate entries: whether
+/// each closes is measured, never assumed.  They stay out of the gate (and out of
+/// the official emission) until a measured close exists.
 pub const ALGEBRAIC_CLOSE_TASKS: &[&str] = &[
     "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
     "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
     "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+];
+
+/// Routes to *try* the algebraic close on, never selected by the gate until a
+/// measured close is recorded.  Kept separate so an unmeasured trial cannot
+/// emit an unprovable answer.
+pub const ALGEBRAIC_CLOSE_TRIALS: &[&str] = &[
     "x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
     "x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
     "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
