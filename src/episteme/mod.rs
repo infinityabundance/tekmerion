@@ -21,6 +21,7 @@
 //! it.
 
 pub mod applicability;
+pub mod chronology;
 pub mod evidence;
 pub mod experiment;
 pub mod hypothesis;
@@ -28,10 +29,16 @@ pub mod provenance;
 pub mod query;
 
 pub use applicability::{Applicability, Mechanism};
+pub use chronology::{Chronology, PreRegistration};
 pub use evidence::{
-    Accounting, ArtifactDigest, BenchmarkId, EnvironmentId, EvidenceKind, ExperimentId,
-    HypothesisId, Observation, ObservationValue, SchemaError, SnapshotId,
+    Accounting, ArtifactDigest, BenchmarkId, DependencyCharging, Derivation, DerivationOp,
+    EnvironmentId, EvaluationExposure, EvidenceKind, ExperimentId, HypothesisId, Measurement,
+    Observation, ObservationId, ObservationValue, PreRegistrationId, Preparation, Quantity,
+    SchemaError, SimulationBackend, SnapshotId, SolverPolicy,
 };
 pub use experiment::{ExperimentRecord, ExperimentVerdict, Prediction};
 pub use hypothesis::{Hypothesis, HypothesisStatus};
-pub use provenance::{EvidenceStore, StoreError};
+pub use provenance::{
+    Checkpoint, EvidenceStore, JournalEntry, JournalKind, StoreError, EVIDENCE_ENCODING_VERSION,
+    EVIDENCE_SCHEMA_VERSION,
+};

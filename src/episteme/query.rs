@@ -3,7 +3,8 @@
 //! Queries never rewrite history: the original record stays retrievable after a
 //! supersession.
 
-use crate::episteme::evidence::{ArtifactDigest, ExperimentId, HypothesisId};
+use crate::episteme::chronology::Chronology;
+use crate::episteme::evidence::{ArtifactDigest, ExperimentId, HypothesisId, PreRegistrationId};
 use crate::episteme::experiment::{ExperimentRecord, ExperimentVerdict};
 use crate::episteme::provenance::EvidenceStore;
 
@@ -54,6 +55,37 @@ impl EvidenceStore {
         self.records
             .iter()
             .filter(|stored| stored.record.artifacts.iter().any(|item| item == artifact))
+            .map(|stored| &stored.record)
+            .collect()
+    }
+
+    /// Every outcome that names a given pre-registration, in append order.
+    pub fn find_by_preregistration(
+        &self,
+        pre_registration: &PreRegistrationId,
+    ) -> Vec<&ExperimentRecord> {
+        self.records
+            .iter()
+            .filter(|stored| {
+                stored
+                    .record
+                    .chronology
+                    .pre_registration()
+                    .map(|named| named == pre_registration)
+                    .unwrap_or(false)
+            })
+            .map(|stored| &stored.record)
+            .collect()
+    }
+
+    /// Every retrospective outcome, in append order.
+    ///
+    /// A retrospective record is representable, but it is visibly not a
+    /// pre-registered one; this query is how callers keep them apart.
+    pub fn find_retrospective(&self) -> Vec<&ExperimentRecord> {
+        self.records
+            .iter()
+            .filter(|stored| matches!(stored.record.chronology, Chronology::Retrospective))
             .map(|stored| &stored.record)
             .collect()
     }

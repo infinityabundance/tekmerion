@@ -3,9 +3,10 @@
 //! The record is the unit of history. It is never mutated; a correction is a new
 //! record that names what it supersedes.
 
+use crate::episteme::chronology::Chronology;
 use crate::episteme::evidence::{
-    array_field, field, json_object, optional_number_field, optional_string_field, string_field,
-    ArtifactDigest, BenchmarkId, EnvironmentId, ExperimentId, HypothesisId, Observation,
+    array_field, field, json_object, optional_field, optional_string_field, string_field,
+    ArtifactDigest, BenchmarkId, EnvironmentId, ExperimentId, HypothesisId, Observation, Quantity,
     SchemaError, SnapshotId,
 };
 use crate::tools::json::Json;
@@ -15,8 +16,9 @@ use crate::tools::json::Json;
 pub struct Prediction {
     /// The falsifiable statement. It must be checkable against observations.
     pub statement: String,
-    /// The value the statement predicts, when one is meaningful.
-    pub expected_threshold: Option<f64>,
+    /// The value the statement predicts, when one is meaningful. It is an exact
+    /// [`Quantity`], never an `f64`.
+    pub expected_threshold: Option<Quantity>,
 }
 
 impl Prediction {
@@ -32,15 +34,13 @@ impl Prediction {
         })
     }
 
-    /// Build a prediction with a finite threshold.
+    /// Build a prediction with an exact threshold.
     pub fn with_threshold(
         statement: impl Into<String>,
-        threshold: f64,
+        threshold: Quantity,
     ) -> Result<Self, SchemaError> {
         let mut prediction = Self::new(statement)?;
-        if !threshold.is_finite() {
-            return Err(SchemaError::BadNumber(threshold.to_string()));
-        }
+        threshold.validate()?;
         prediction.expected_threshold = Some(threshold);
         Ok(prediction)
     }
@@ -50,10 +50,8 @@ impl Prediction {
         if self.statement.trim().is_empty() {
             return Err(SchemaError::EmptyField("prediction statement"));
         }
-        if let Some(threshold) = self.expected_threshold {
-            if !threshold.is_finite() {
-                return Err(SchemaError::BadNumber(threshold.to_string()));
-            }
+        if let Some(threshold) = &self.expected_threshold {
+            threshold.validate()?;
         }
         Ok(())
     }
@@ -64,8 +62,8 @@ impl Prediction {
             ("statement", Json::Str(self.statement.clone())),
             (
                 "expected_threshold",
-                match self.expected_threshold {
-                    Some(threshold) => Json::Num(threshold),
+                match &self.expected_threshold {
+                    Some(threshold) => threshold.to_json(),
                     None => Json::Null,
                 },
             ),
@@ -75,7 +73,10 @@ impl Prediction {
     /// Decode from a JSON object.
     pub fn from_json(value: &Json) -> Result<Self, SchemaError> {
         let statement = string_field(value, "statement")?;
-        let expected_threshold = optional_number_field(value, "expected_threshold")?;
+        let expected_threshold = match optional_field(value, "expected_threshold") {
+            Some(threshold) => Some(Quantity::from_json(threshold)?),
+            None => None,
+        };
         let prediction = Self {
             statement,
             expected_threshold,
@@ -191,6 +192,9 @@ pub struct ExperimentRecord {
     pub verdict: ExperimentVerdict,
     /// Artifacts attached to the experiment.
     pub artifacts: Vec<ArtifactDigest>,
+    /// Whether the outcome references a committed pre-registration or is
+    /// explicitly retrospective.
+    pub chronology: Chronology,
     /// The earlier record this one corrects, if any.
     pub supersedes: Option<ExperimentId>,
 }
@@ -249,6 +253,7 @@ impl ExperimentRecord {
                 "artifacts",
                 Json::Arr(self.artifacts.iter().map(ArtifactDigest::to_json).collect()),
             ),
+            ("chronology", self.chronology.to_json()),
             (
                 "supersedes",
                 match &self.supersedes {
@@ -281,6 +286,7 @@ impl ExperimentRecord {
             .iter()
             .map(ArtifactDigest::from_json)
             .collect::<Result<Vec<_>, _>>()?;
+        let chronology = Chronology::from_json(field(value, "chronology")?)?;
         let supersedes = match optional_string_field(value, "supersedes")? {
             Some(text) => Some(ExperimentId::new(text)?),
             None => None,
@@ -297,6 +303,7 @@ impl ExperimentRecord {
             observations,
             verdict,
             artifacts,
+            chronology,
             supersedes,
         };
         record.validate()?;
