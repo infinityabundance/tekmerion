@@ -96,3 +96,11 @@ git status --short                     -> empty
 - The lrat-trim result is a SAT-certificate check, not a HOL-proof check.
 - Candle, Metamath, Nanoda, Dedukti and Lambdapi check other logics; installing them would not check a
   HOL derivation without a translation, so they were not installed for this measurement.
+
+## 8. Correction appended 2026-11-29 (append-only; nothing above is edited)
+
+§6 grouped Candle with Metamath, Nanoda, Dedukti and Lambdapi as checking "other logics". That is wrong
+for Candle: **Candle is a formally verified implementation of HOL Light** — the same logic — and is
+directly relevant to the assurance objective. It needs proof interoperability, not a change of
+foundation. The other four do check different foundations. Candle is now mandatory in the install
+programme (`TODO` §LVIII.2.10), together with Metamath Zero, Metamath, Nanoda, Dedukti and Lambdapi.

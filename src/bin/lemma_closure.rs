@@ -44,15 +44,10 @@ fn identifier(ch: char) -> bool {
 }
 
 fn binding_name(line: &str) -> Option<&str> {
-    let rest = if let Some(rest) = line.strip_prefix("let rec ") {
-        rest
-    } else if let Some(rest) = line.strip_prefix("let ") {
-        rest
-    } else if let Some(rest) = line.strip_prefix("and ") {
-        rest
-    } else {
-        return None;
-    };
+    let rest = line
+        .strip_prefix("let rec ")
+        .or_else(|| line.strip_prefix("let "))
+        .or_else(|| line.strip_prefix("and "))?;
     let end = rest
         .char_indices()
         .find(|(_, ch)| !identifier(*ch))

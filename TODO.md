@@ -7521,6 +7521,135 @@ win. Both statements stay in the same sentence (receipt `liii`).
 | P6 | KF.02 native checker profiling |
 | P7 | Canonical arenas, compact bytecode, verified computational certificates |
 
+---
+
+# LVIII — Intake 2026-11-29 (twenty-third): independent acceptance, the two-carry theorem, and the install mandate
+
+## LVIII.0 — CI restored
+
+- [x] **LVIII.0.1.** Clippy was red at `src/episteme/query.rs:136` (`seen.iter().any(|id| *id == &…`) and at
+  `src/bin/lemma_closure.rs:51` (manual `?`). Both fixed; `cargo clippy --offline --all-targets -- -D warnings`
+  returns **0**. The mutation workflow was cancelled behind the lint failure.
+
+## LVIII.1 — Arithmetic: the folded addition close
+
+**Position (same engine, task-only):** add probe **764,059 (0.4845×)**, sub released **683,597 (0.6894×)**,
+neg released **688,058 (1.2242×)**. The add probe is the strongest arithmetic result and is **not shipped**.
+
+- [ ] **LVIII.1.1. Ship it** and reproduce **≤ 780,000**: move the lemmas and `ADD_RESIDUE_FOLD` into
+  `tools/bridge.ml`, add a gated `BRIDGE_ADD_RESIDUE_ALG_TAC`, re-record the 27 answer fixtures, and
+  measure three plain runs + one phase run with identical counts and `STATEMENT_OK`.
+- [ ] **LVIII.1.2. Do not transplant the scratch block verbatim.** Code-review findings to address in the
+  production form:
+  1. `ADD_RESIDUE_FOLD` fixes the radix at `2^256` → parameterise over the radix;
+  2. `EXP64_4_256` fixes the chain at four limbs → derive the radix from the discovered chain;
+  3. `bound256` collects limb bounds and calls arithmetic → reuse a general bignum-bound theorem;
+  4. `ADD_FLAG_ARITH` is constructed but not consumed by the final fold → measure and eliminate it;
+  5. chain scanners use broad `with _` handlers → catch expected recognition failures specifically;
+  6. chain discovery repeatedly filters remaining equations → indexed carry-dependency graph.
+
+### LVIII.1.3 — The general two-carry residue theorem (P1, before more field-specific closes)
+
+With `0 < p < R`, `0 ≤ M, N < p`: the first chain gives `M + N = S + R·c₀`, the correction chain gives
+`S + (R − p) = T + R·c₁`, with `0 ≤ S, T < R` and `c₀, c₁ ∈ {0,1}`. Then
+
+```
+(M + N) mod p = if c₀ ∨ c₁ then T else S
+```
+
+and `¬(c₀ ∧ c₁)`. This removes the current `2p ≤ R` restriction and covers full-width primes where the
+first addition overflows the radix. The compiler must still establish that the machine realises the two
+equations and the selector; P-521's top-limb representation may need its own certificate.
+
+- [ ] **LVIII.1.4.** Prove it as a general HOL theorem **before** building separate additive closes; record
+  its premises in a mechanism record (`xliv` style).
+
+## LVIII.2 — Checker frontier
+
+**KF.00 (measured):** objects 33.8/6.5/5.4 MB; reachable 1.80 M/333 k/273 k; replay 1,064/257/218 ms;
+combined 1.539 s vs 11.562 s (**7.51×**), objects 218 → 45.7 MB (**4.77×**), nodes 10.50 M → 2.41 M.
+Throughput 1.25–1.70 M nodes/s.
+
+**KF.01b (measured):** a 355,122,650 B `.50` of the `neg` derivation is accepted by the C reader (**4 s**,
+2.35 GB), the Python reader (1,536 s), and `holtrace_restore` (**860 s**; axioms 3 = matching, typedefs
+28 = matching, constants 1,044 = matching). Versus the Tekmerion object: **65.75×** smaller input,
+**18.35×** faster than C, **≈117×** less memory. **Records are not equivalent units:** HOLTrace C
+processed ≈2,976,587 records/s against Tekmerion's ≈1,253,440 nodes/s (**2.37×** in HOLTrace's favour),
+so the advantage is mostly *smaller evidence*, not faster rule application.
+
+- [ ] **LVIII.2.1. KF.01c-A — root-pruned HOLTrace.** Prune the existing trace to the target theorem's
+  reachable dependency closure, revalidate with all readers, and remeasure size/time/RSS.
+- [ ] **LVIII.2.2. KF.01c-B — identical primitive derivation.** Implement a `.hlpo ↔ .50` converter or a
+  `.50` reader in the native checker so both consume the same rule applications.
+- [ ] **LVIII.2.3. KF.01c-C — identical theorem and complete dependency closure.** Charge both systems for
+  their full dependencies, preparation and checking.
+- [ ] **LVIII.2.4. ADPR transitive dependence.** `grep` absence in the proof text is **not** proof of
+  non-dependence. Establish it from the actual derivation graph and imported theorem identities before
+  the trace is cited as complete.
+- [ ] **LVIII.2.5.** Independent acceptance for `add` and `sub` (only `neg` is accepted so far).
+- [ ] **LVIII.2.6.** Export **fresh folded-addition** proof objects (`KF.00b`) and measure the new replay
+  numbers; the KF.00 table predates the folded close.
+- [ ] **LVIII.2.7.** Report the HOLTrace writer stall upstream (91.2 M dedup calls, 73 B/s) — the pause is
+  a workaround, not a fix.
+- [ ] **LVIII.2.8.** Targets relative to KF.00, labelled as targets: 10× → 21.80/2.18 ms; 100× →
+  2.18/0.22 ms; 1,000× → 218 µs. At 1,000× the negation object implies ~25 GB/s input throughput; the
+  route is representation change, not Rust micro-optimisation.
+- [ ] **LVIII.2.9.** Correction to `lvi` §6: **Candle is a formally verified implementation of HOL Light**,
+  i.e. the same logic, not an unrelated one. It needs proof interoperability, but it is directly relevant
+  to the assurance objective. Amend the receipt by append, not edit.
+
+### LVIII.2.10 — Install mandate (non-negotiable)
+
+- [ ] **LVIII.2.10.1.** Install, build and smoke-test: **Candle** (CakeML HOL Light), **Metamath Zero**
+  (`mm0`), **Metamath** (the C checker), **Nanoda**, **Dedukti**, **Lambdapi**. HOLTrace and lrat-trim are
+  already installed (`lvi`). Install under `.bench/frontier/` or `~/.local`; no sudo; one build at a time;
+  capped. Report version, build result, smoke test, time and disk for each, and the exact blocker if one
+  fails. Scope is set by the project owner; the orchestrator does not decline an installation for scope
+  reasons.
+- [ ] **LVIII.2.10.2.** Measure where we sit with each, on a workload that system can actually check:
+  Metamath on `set.mm` (compare with the published ≤200 ms only as a workload-scaled reference); Nanoda on
+  its benchmark suite; Dedukti/Lambdapi on a small theory; Candle on its own self-test and, if
+  interoperable, a HOL proof. Record versions, hardware, input sizes and trust assumptions.
+
+## LVIII.3 — A permanent differential-validation suite
+
+- [ ] **LVIII.3.1.** Tracks: SAT certificates → lrat-trim; HOL derivations → HOLTrace; foundational
+  assurance → Candle; internal replay → native checker. Include **positive and corrupted** cases:
+  flipped inferences, wrong imports, unauthorised axioms, mismatched statements. Make it runnable, not a
+  one-off experiment.
+
+## LVIII.4 — Cross-field elimination (the billion-inference prize)
+
+**Measured SAT-bound add routes:** p256 118,597,580 · p256k1 115,282,692 · p384 240,212,655 ·
+p521 421,975,664 · sm2 107,949,568 = **1,004,018,159** strict.
+
+| hypothetical average per routine | combined | improvement |
+|---|---:|---:|
+| 10 M | 50 M | 20.1× |
+| 5 M | 25 M | 40.2× |
+| 2 M | 10 M | 100.4× |
+| 1 M | 5 M | 200.8× |
+
+Research scenarios, not feasibility bounds. Sequence: prove `LVIII.1.3` → transfer to **one** full-width
+prime (p256) → held-out across the six families. Premises per field: limb width/radix, mask geometry,
+correction word `2^k − p`, selector semantics, chain bound.
+
+## LVIII.5 — Priorities (adopted)
+
+| Priority | Deliverable |
+|---|---|
+| P0 | Ship folded addition and reproduce ≤ 780,000; green CI |
+| P1 | Prune and remeasure the HOLTrace negation artefact |
+| P2 | Export fresh folded-addition proof objects |
+| P3 | KF.01c same-derivation interoperability (A/B/C) |
+| P4 | Independent acceptance of addition and subtraction |
+| P5 | Report the HOLTrace writer stall upstream |
+| P6 | KF.02 native checker profiling |
+| P7 | Canonical Proof VM (arenas, bytecode, schemas) |
+| P8 | Verified non-expanding computational certificates |
+| P9 | Executable soundness |
+| — | Install Candle, Metamath Zero, Metamath, Nanoda, Dedukti, Lambdapi (prerequisite for frontier measurement) |
+
 ## LIV.5 — Side effects to remember
 
 - [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`

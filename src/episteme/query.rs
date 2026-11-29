@@ -133,7 +133,7 @@ impl EvidenceStore {
         let mut seen: Vec<&HypothesisId> = Vec::new();
         let mut out = Vec::new();
         for stored in &self.records {
-            if !seen.iter().any(|id| *id == &stored.record.hypothesis) {
+            if !seen.contains(&&stored.record.hypothesis) {
                 seen.push(&stored.record.hypothesis);
             }
         }
