@@ -9,7 +9,11 @@
 # ... why=carry-cert`, `HOIST ...`, `BORROW certificate ...`); those remain as
 # human-readable detail but carry no gate authority.
 #
-# usage: lever_report.sh <phase.correct>
+# usage: lever_report.sh <phase.correct> [contract.json]
+#
+# With a contract, the explicit events are additionally checked against a sealed
+# expected-lever contract (EPI.06, `src/episteme/lever.rs`) and a missing or
+# unexpected mechanism fails the run.
 #
 # output (one line per lever, then a verdict):
 #   LEVER <name> fired=<n> skipped=<n> reasons=<comma-list-or-none>
@@ -59,8 +63,9 @@
 set -u
 
 F=${1:-}
+CONTRACT=${2:-}
 if [ -z "$F" ] || [ ! -f "$F" ]; then
-  echo "usage: lever_report.sh <phase.correct>" >&2
+  echo "usage: lever_report.sh <phase.correct> [contract.json]" >&2
   echo "LEVER_REPORT_FAIL no-input-file"
   exit 2
 fi
@@ -277,6 +282,20 @@ else
   done < <(lines '^LEVER modular-projection ')
   emit "modular-projection" "$mchecked" "$((mtot - mchecked))" \
     ${reasons[@]+"${reasons[@]}"}
+fi
+
+# --- sealed expected-lever contract (EPI.06) -------------------------------
+if [ -n "$CONTRACT" ]; then
+  LEVER_BIN=""
+  for candidate in target/debug/lever_contract target/release/lever_contract; do
+    if [ -x "$candidate" ]; then LEVER_BIN=$candidate; break; fi
+  done
+  if [ -z "$LEVER_BIN" ]; then
+    echo "LEVER_CONTRACT_FAIL no-checker-binary (build it: cargo build --offline --bin lever_contract)" >&2
+    fail "contract:no-checker-binary"
+  elif ! "$LEVER_BIN" "$CONTRACT" "$F"; then
+    fail "contract:rejected"
+  fi
 fi
 
 # --- verdict ---------------------------------------------------------------

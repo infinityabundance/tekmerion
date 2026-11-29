@@ -167,6 +167,7 @@ macro_rules! id_type {
 
 id_type!(ExperimentId, "experiment id");
 id_type!(HypothesisId, "hypothesis id");
+id_type!(MechanismId, "mechanism id");
 id_type!(SnapshotId, "snapshot id");
 id_type!(BenchmarkId, "benchmark id");
 id_type!(EnvironmentId, "environment id");

@@ -1,0 +1,73 @@
+{
+  "task": "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
+  "basis": "research/receipts/xl-borrow-certificate-shipped.md section 3 (the measured phase-sub lever report) and TODO XLI.1. The xl report shows 'LEVER borrow fired=1' but no modular-projection line at all; this contract requires modular-projection exactly once so that the discrepancy is a hard failure on the next phase run, not a silent skip.",
+  "expectations": [
+    {
+      "lever": "liveness",
+      "min_fires": 1,
+      "max_fires": 1,
+      "allowed_skip_reasons": []
+    },
+    {
+      "lever": "frame",
+      "min_fires": 17,
+      "max_fires": null,
+      "allowed_skip_reasons": []
+    },
+    {
+      "lever": "supersede",
+      "min_fires": 1,
+      "max_fires": null,
+      "allowed_skip_reasons": []
+    },
+    {
+      "lever": "aggregate-cache",
+      "min_fires": 0,
+      "max_fires": 0,
+      "allowed_skip_reasons": ["modular-projection", "replaced-by-residue"]
+    },
+    {
+      "lever": "carry-certificate",
+      "min_fires": 0,
+      "max_fires": 0,
+      "allowed_skip_reasons": [
+        "modular-projection",
+        "replaced-by-residue",
+        "antecedent",
+        "aggregate-band",
+        "aggregate",
+        "undetermined"
+      ]
+    },
+    {
+      "lever": "hoist",
+      "min_fires": 0,
+      "max_fires": 0,
+      "allowed_skip_reasons": [
+        "modular-projection",
+        "replaced-by-residue",
+        "multi-carrier",
+        "no-facts",
+        "failed"
+      ]
+    },
+    {
+      "lever": "selector-fold",
+      "min_fires": 0,
+      "max_fires": 0,
+      "allowed_skip_reasons": ["not-instrumented", "no-zero-selector"]
+    },
+    {
+      "lever": "borrow",
+      "min_fires": 1,
+      "max_fires": 1,
+      "allowed_skip_reasons": []
+    },
+    {
+      "lever": "modular-projection",
+      "min_fires": 1,
+      "max_fires": 1,
+      "allowed_skip_reasons": []
+    }
+  ]
+}

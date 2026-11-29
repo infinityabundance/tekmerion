@@ -11,7 +11,8 @@ use tekmerion::episteme::import::{
     historical_experiment_ids, import_historical, ImportError, ImportStatus,
 };
 use tekmerion::episteme::{
-    EvidenceStore, ExperimentId, Observation, ObservationId, ObservationValue, Quantity,
+    EvidenceStore, ExperimentId, MechanismId, Observation, ObservationId, ObservationValue,
+    Quantity,
 };
 
 fn repository_root() -> PathBuf {
@@ -135,6 +136,7 @@ fn a_second_import_appends_nothing_and_moves_no_digest() {
     let second = import_historical(&repository_root(), &mut store).expect("second import succeeds");
 
     assert_eq!(second.appended(), 0);
+    assert_eq!(second.mechanisms_appended, 0);
     assert!(second.is_noop());
     assert_eq!(second.unresolved, first.unresolved);
     assert_eq!(store.len(), length);
@@ -155,6 +157,8 @@ fn the_store_round_trips_with_every_derivation_intact() {
 
     assert_eq!(decoded.len(), store.len());
     assert_eq!(decoded.journal_head(), store.journal_head());
+    assert_eq!(decoded.mechanisms().count(), store.mechanisms().count());
+    assert_eq!(decoded.mechanisms().count(), 2);
     let derived = [
         "obs/sub/early-borrow/strict-saving",
         "obs/frame/deferred/total-delta",
@@ -245,6 +249,78 @@ fn the_lemma_sum_is_the_sum_of_the_four_measured_lemmas() {
         .expect("recalculates");
     assert_eq!(exact(&total), 5_432 + 253 + 80 + 1_930);
     assert_eq!(exact(&total), 7_695);
+}
+
+// ---------------------------------------------------------------------------
+// EPI.03: applicability is stored, typed, and not silently widened
+// ---------------------------------------------------------------------------
+
+#[test]
+fn mechanisms_carry_typed_premises_and_limitations() {
+    let (store, report) = import_once();
+    assert_eq!(report.mechanisms_total, 2);
+    assert_eq!(report.mechanisms_appended, 2);
+
+    let borrow = store
+        .mechanism(&MechanismId::new("BRIDGE_BORROW_FLAG_TAC").unwrap())
+        .expect("the borrow certificate is registered");
+    assert!(!borrow.applicability.unconditional);
+    assert!(borrow.applicability.premises.len() >= 5);
+    assert!(borrow
+        .applicability
+        .limitations
+        .iter()
+        .any(|limitation| limitation.contains("not limb-width independent")));
+    assert!(borrow
+        .applicability
+        .limitations
+        .iter()
+        .any(|limitation| limitation.contains("sub_p384")));
+
+    let residue = store
+        .mechanism(&MechanismId::new("BRIDGE_SUB_RESIDUE_ALG_TAC").unwrap())
+        .expect("the residue close is registered");
+    assert!(residue.applicability.premises.len() >= 6);
+    assert!(residue
+        .applicability
+        .limitations
+        .iter()
+        .any(|limitation| limitation.contains("not yet measured")));
+}
+
+#[test]
+fn a_mechanism_cannot_be_appended_twice() {
+    let (mut store, _) = import_once();
+    let borrow = store
+        .mechanism(&MechanismId::new("BRIDGE_BORROW_FLAG_TAC").unwrap())
+        .expect("registered")
+        .clone();
+    match store.append_mechanism(borrow) {
+        Err(tekmerion::episteme::StoreError::DuplicateMechanism(id)) => {
+            assert_eq!(id, "BRIDGE_BORROW_FLAG_TAC")
+        }
+        other => panic!("expected a duplicate refusal, found {other:?}"),
+    }
+}
+
+#[test]
+fn a_changed_mechanism_is_a_conflict_not_a_rewrite() {
+    let (store, _) = import_once();
+    let mut other = EvidenceStore::new();
+    let mut borrow = store
+        .mechanism(&MechanismId::new("BRIDGE_BORROW_FLAG_TAC").unwrap())
+        .expect("registered")
+        .clone();
+    borrow
+        .applicability
+        .limitations
+        .push("a different limitation".into());
+    other.append_mechanism(borrow).expect("decoy appends");
+
+    match import_historical(&repository_root(), &mut other) {
+        Err(ImportError::Conflict { item }) => assert_eq!(item, "BRIDGE_BORROW_FLAG_TAC"),
+        found => panic!("expected a conflict, found {found:?}"),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -355,8 +431,8 @@ fn a_different_record_under_the_same_identity_is_a_conflict() {
     other.append(decoy).expect("decoy appends");
 
     match import_historical(&repository_root(), &mut other) {
-        Err(ImportError::Conflict { experiment }) => {
-            assert_eq!(experiment, "exp/sub/early-borrow-alone")
+        Err(ImportError::Conflict { item }) => {
+            assert_eq!(item, "exp/sub/early-borrow-alone")
         }
         found => panic!("expected a conflict, found {found:?}"),
     }

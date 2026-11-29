@@ -22,18 +22,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::episteme::applicability::Mechanism;
 use crate::episteme::chronology::{Chronology, PreRegistration};
 use crate::episteme::evidence::{
     array_field, field, json_object, optional_field, string_field, ArtifactDigest, DerivationOp,
-    ExperimentId, Observation, ObservationId, ObservationValue, PreRegistrationId, Quantity,
-    SchemaError,
+    ExperimentId, MechanismId, Observation, ObservationId, ObservationValue, PreRegistrationId,
+    Quantity, SchemaError,
 };
 use crate::episteme::experiment::ExperimentRecord;
 use crate::tools::json::{encode, Json};
 
 /// The version of the record schema. A store written under a different version is
 /// refused rather than read with the wrong assumptions.
-pub const EVIDENCE_SCHEMA_VERSION: u32 = 2;
+pub const EVIDENCE_SCHEMA_VERSION: u32 = 3;
 
 /// The version of the canonical encoding used for content addresses.
 pub const EVIDENCE_ENCODING_VERSION: u32 = 1;
@@ -47,6 +48,8 @@ pub enum StoreError {
     DuplicateId(String),
     /// A pre-registration with this identity is already stored.
     DuplicatePreregistration(String),
+    /// A mechanism with this identity is already stored.
+    DuplicateMechanism(String),
     /// An observation with this identity is already stored.
     DuplicateObservationId(String),
     /// A referenced record does not exist.
@@ -140,6 +143,9 @@ impl fmt::Display for StoreError {
             StoreError::DuplicateId(id) => write!(f, "record {id} is already stored"),
             StoreError::DuplicatePreregistration(id) => {
                 write!(f, "pre-registration {id} is already stored")
+            }
+            StoreError::DuplicateMechanism(id) => {
+                write!(f, "mechanism {id} is already stored")
             }
             StoreError::DuplicateObservationId(id) => {
                 write!(f, "observation {id} is already stored")
@@ -238,6 +244,8 @@ pub enum JournalKind {
     Record(ExperimentId),
     /// A pre-registration.
     Preregistration(PreRegistrationId),
+    /// A mechanism and its applicability.
+    Mechanism(MechanismId),
 }
 
 impl JournalKind {
@@ -251,6 +259,10 @@ impl JournalKind {
                 ("kind", Json::Str("Preregistration".into())),
                 ("id", id.to_json()),
             ]),
+            JournalKind::Mechanism(id) => json_object(vec![
+                ("kind", Json::Str("Mechanism".into())),
+                ("id", id.to_json()),
+            ]),
         }
     }
 
@@ -260,6 +272,7 @@ impl JournalKind {
         match kind.as_str() {
             "Record" => Ok(JournalKind::Record(ExperimentId::new(id)?)),
             "Preregistration" => Ok(JournalKind::Preregistration(PreRegistrationId::new(id)?)),
+            "Mechanism" => Ok(JournalKind::Mechanism(MechanismId::new(id)?)),
             other => Err(SchemaError::UnknownEnum {
                 field: "journal entry kind",
                 value: other.to_string(),
@@ -429,6 +442,13 @@ struct StoredPreregistration {
     preregistration: PreRegistration,
 }
 
+/// A mechanism together with its content address.
+#[derive(Clone, Debug, PartialEq)]
+struct StoredMechanism {
+    digest: ArtifactDigest,
+    mechanism: Mechanism,
+}
+
 /// An append-only, content-addressed collection of experiment records.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EvidenceStore {
@@ -437,6 +457,8 @@ pub struct EvidenceStore {
     pub(crate) journal: Vec<JournalEntry>,
     preregistrations: Vec<StoredPreregistration>,
     by_preregistration: BTreeMap<PreRegistrationId, usize>,
+    mechanisms: Vec<StoredMechanism>,
+    by_mechanism: BTreeMap<MechanismId, usize>,
     checkpoint: Option<Checkpoint>,
 }
 
@@ -568,6 +590,48 @@ impl EvidenceStore {
         self.by_preregistration
             .get(id)
             .map(|index| &self.preregistrations[*index].preregistration)
+    }
+
+    /// Append a mechanism and its applicability.
+    ///
+    /// A mechanism's identity is its name, so appending the same mechanism twice
+    /// is refused. The returned digest is the SHA-256 of the mechanism's
+    /// canonical JSON.
+    pub fn append_mechanism(&mut self, mechanism: Mechanism) -> Result<ArtifactDigest, StoreError> {
+        mechanism.validate()?;
+        let id = mechanism.id()?;
+        if self.by_mechanism.contains_key(&id) {
+            return Err(StoreError::DuplicateMechanism(id.to_string()));
+        }
+        let digest = mechanism_content_digest(&mechanism);
+        let sequence = self.journal.len() as u64;
+        let previous_entry = self.journal.last().map(|entry| entry.entry_digest.clone());
+        let entry = JournalEntry::new(
+            sequence,
+            JournalKind::Mechanism(id.clone()),
+            digest.clone(),
+            previous_entry,
+        );
+        let index = self.mechanisms.len();
+        self.by_mechanism.insert(id, index);
+        self.mechanisms.push(StoredMechanism {
+            digest: digest.clone(),
+            mechanism,
+        });
+        self.journal.push(entry);
+        Ok(digest)
+    }
+
+    /// Fetch a mechanism by identity (its name).
+    pub fn mechanism(&self, id: &MechanismId) -> Option<&Mechanism> {
+        self.by_mechanism
+            .get(id)
+            .map(|index| &self.mechanisms[*index].mechanism)
+    }
+
+    /// Every mechanism, in append order.
+    pub fn mechanisms(&self) -> impl Iterator<Item = &Mechanism> {
+        self.mechanisms.iter().map(|stored| &stored.mechanism)
     }
 
     /// Every pre-registration, in append order.
@@ -722,6 +786,10 @@ impl EvidenceStore {
                 ),
             ),
             (
+                "mechanisms",
+                Json::Arr(self.mechanisms.iter().map(stored_mechanism_json).collect()),
+            ),
+            (
                 "records",
                 Json::Arr(self.records.iter().map(stored_record_json).collect()),
             ),
@@ -798,6 +866,29 @@ impl EvidenceStore {
             }
         }
 
+        let mut mechanisms = BTreeMap::new();
+        if let Some(items) = optional_field(value, "mechanisms") {
+            for item in items.as_array().ok_or_else(|| {
+                StoreError::Schema(SchemaError::BadJson(
+                    "field \"mechanisms\" must be an array".into(),
+                ))
+            })? {
+                let stored = ArtifactDigest::from_json(field(item, "digest")?)?;
+                let mechanism = Mechanism::from_json(field(item, "mechanism")?)?;
+                let computed = mechanism_content_digest(&mechanism);
+                if computed != stored {
+                    return Err(StoreError::DigestMismatch {
+                        stored: stored.to_string(),
+                        computed: computed.to_string(),
+                    });
+                }
+                let id = mechanism.id()?;
+                if mechanisms.insert(id.clone(), (stored, mechanism)).is_some() {
+                    return Err(StoreError::DuplicateMechanism(id.to_string()));
+                }
+            }
+        }
+
         let mut journal = Vec::new();
         let mut previous = None;
         for (index, item) in array_field(value, "journal")?.iter().enumerate() {
@@ -843,6 +934,18 @@ impl EvidenceStore {
                     }
                     store.append_preregistration(preregistration)?;
                 }
+                JournalKind::Mechanism(id) => {
+                    let (stored_digest, mechanism) = mechanisms
+                        .remove(id)
+                        .ok_or_else(|| StoreError::JournalDangling(id.to_string()))?;
+                    if stored_digest != entry.content_digest {
+                        return Err(StoreError::DigestMismatch {
+                            stored: stored_digest.to_string(),
+                            computed: entry.content_digest.to_string(),
+                        });
+                    }
+                    store.append_mechanism(mechanism)?;
+                }
             }
         }
 
@@ -861,6 +964,9 @@ impl EvidenceStore {
             return Err(StoreError::UnjournaledItem(id.to_string()));
         }
         if let Some((id, _)) = preregistrations.into_iter().next() {
+            return Err(StoreError::UnjournaledItem(id.to_string()));
+        }
+        if let Some((id, _)) = mechanisms.into_iter().next() {
             return Err(StoreError::UnjournaledItem(id.to_string()));
         }
 
@@ -927,6 +1033,11 @@ pub(crate) fn record_content_digest(record: &ExperimentRecord) -> ArtifactDigest
     ArtifactDigest::of_bytes(encode(&record.to_json()).as_bytes())
 }
 
+/// The canonical content address of a mechanism record.
+pub(crate) fn mechanism_content_digest(mechanism: &Mechanism) -> ArtifactDigest {
+    ArtifactDigest::of_bytes(encode(&mechanism.to_json()).as_bytes())
+}
+
 /// The canonical content address of a pre-registration.
 fn preregistration_content_digest(preregistration: &PreRegistration) -> ArtifactDigest {
     ArtifactDigest::of_bytes(encode(&preregistration.to_json()).as_bytes())
@@ -962,6 +1073,13 @@ fn stored_preregistration_json(stored: &StoredPreregistration) -> Json {
     json_object(vec![
         ("digest", stored.digest.to_json()),
         ("preregistration", stored.preregistration.to_json()),
+    ])
+}
+
+fn stored_mechanism_json(stored: &StoredMechanism) -> Json {
+    json_object(vec![
+        ("digest", stored.digest.to_json()),
+        ("mechanism", stored.mechanism.to_json()),
     ])
 }
 

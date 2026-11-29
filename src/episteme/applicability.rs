@@ -6,7 +6,7 @@
 //! applicability; the field is not optional.
 
 use crate::episteme::evidence::{
-    bool_field, field, json_object, string_array, string_field, SchemaError,
+    bool_field, field, json_object, string_array, string_field, MechanismId, SchemaError,
 };
 use crate::tools::json::Json;
 
@@ -123,6 +123,12 @@ impl Mechanism {
         };
         mechanism.validate()?;
         Ok(mechanism)
+    }
+
+    /// The mechanism's identity. It is its name: renaming a mechanism creates a
+    /// new identity rather than silently mutating the old one.
+    pub fn id(&self) -> Result<MechanismId, SchemaError> {
+        MechanismId::new(self.name.clone())
     }
 
     /// Re-check the invariant after a struct literal was built.

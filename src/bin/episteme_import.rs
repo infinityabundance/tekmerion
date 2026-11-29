@@ -89,9 +89,11 @@ fn main() -> ExitCode {
     }
 
     println!(
-        "EPI_IMPORT_OK records={} appended={} unresolved={} head={} archive={}",
+        "EPI_IMPORT_OK records={} mechanisms={} appended={} mechanisms_appended={} unresolved={} head={} archive={}",
         store.len(),
+        report.mechanisms_total,
         report.appended(),
+        report.mechanisms_appended,
         report.unresolved.len(),
         store.journal_head(),
         out.display()

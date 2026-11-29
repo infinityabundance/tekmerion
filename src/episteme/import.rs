@@ -46,6 +46,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
+use crate::episteme::applicability::{Applicability, Mechanism};
 use crate::episteme::chronology::Chronology;
 use crate::episteme::evidence::{
     Accounting, ArtifactDigest, BenchmarkId, DependencyCharging, Derivation, DerivationOp,
@@ -159,6 +160,10 @@ pub struct ImportReport {
     pub outcomes: Vec<ImportOutcome>,
     /// Declared records whose evidence could not be read.
     pub unresolved: Vec<UnresolvedImport>,
+    /// How many mechanisms the corpus declares.
+    pub mechanisms_total: usize,
+    /// How many of them this pass appended.
+    pub mechanisms_appended: usize,
 }
 
 impl ImportReport {
@@ -183,7 +188,7 @@ impl ImportReport {
     /// [`unresolved`](Self::unresolved) and are not a change to the store, so they
     /// do not make a pass non-idempotent.
     pub fn is_noop(&self) -> bool {
-        self.appended() == 0 && !self.outcomes.is_empty()
+        self.appended() == 0 && self.mechanisms_appended == 0 && !self.outcomes.is_empty()
     }
 
     /// The appended outcomes, in order.
@@ -195,10 +200,10 @@ impl ImportReport {
 /// A refusal: a changed receipt, or the store rejecting a record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImportError {
-    /// A record with this identity is already stored, with different content.
+    /// An item with this identity is already stored, with different content.
     Conflict {
-        /// The experiment identity.
-        experiment: String,
+        /// The experiment or mechanism identity.
+        item: String,
     },
     /// The store refused the record (schema or referential integrity).
     Store(String),
@@ -207,9 +212,9 @@ pub enum ImportError {
 impl fmt::Display for ImportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ImportError::Conflict { experiment } => write!(
+            ImportError::Conflict { item } => write!(
                 f,
-                "{experiment} is already stored with different content; a correction \
+                "{item} is already stored with different content; a correction \
                  must be a new record that supersedes it, not a silent rewrite"
             ),
             ImportError::Store(detail) => write!(f, "the store refused the import: {detail}"),
@@ -1396,6 +1401,86 @@ fn plan_axis_a_solver_free(
     Err("not yet measured: the solver-free official rerun is XLI.3.2".to_string())
 }
 
+// --------------------------------------------------------------------------
+// EPI.03 — applicability of the measured mechanisms
+// ---------------------------------------------------------------------------
+
+/// The two arithmetic mechanisms whose applicability is established by the
+/// receipts above.
+///
+/// The premises are the checked conditions under which the mechanism is claimed
+/// to work; the limitations are what is *not* yet established. Both are stated so
+/// that a silent widening of either has to be an explicit edit. The numbers
+/// quoted here are the measured ones; the per-call split of the generated residue
+/// close is not yet measured, and is named as such.
+pub fn historical_mechanisms() -> Vec<Mechanism> {
+    let borrow = Applicability::new(
+        vec![
+            "a connected subtraction-with-borrow (SBC) chain; the chain order and weights are \
+             discovered from the state, not fixed"
+                .to_string(),
+            "a valid initial borrow flag is present in the proof context".to_string(),
+            "the chain's aggregate result is bounded by its own modulus \
+             (`BIGNUM_BOUND`, `SUB_CHAIN_FLAG`)"
+                .to_string(),
+            "a checked relation between the chain's final flag and the target comparison \
+             (`SUB_FLAG_ARITH`)"
+                .to_string(),
+            "at least two limbs on the chain".to_string(),
+        ],
+        vec![
+            "chain-length independent but not limb-width independent: the support lemmas use \
+             `int64` and radix 64 (`XLI.0.2`)"
+                .to_string(),
+            "the recogniser requires a top-bit truncation mask (one discarded top bit); \
+             `sub_p384` and `sub_p521` are rejected and take the fallback"
+                .to_string(),
+            "the specialised route is guarded by `ORELSE` against the unchanged reference \
+             close; it must stay recoverable on unsupported shapes (`XLI.4.5`)"
+                .to_string(),
+            "measured split on `sub_p25519`: 2,798 bignum reconciliation + 1,252 \
+             construction; 69.1% is representation mismatch (`XLI.4.4`)"
+                .to_string(),
+            "the transitive closure beyond the four measured lemmas \
+             (`CARRY_CHAIN_SUB_STEP`, `CARRY_CHAIN_SUB_BASE`, `SBC_ACC_NUM`) is not yet \
+             charged (`XLI.0.3`)"
+                .to_string(),
+        ],
+    )
+    .expect("the borrow certificate premises are non-empty");
+
+    let residue = Applicability::new(
+        vec![
+            "the written value is a multi-limb bignum at power-of-two limb weights".to_string(),
+            "non-top digits are unmasked".to_string(),
+            "the top digit is masked by a `2^w - 1` top-bit truncation".to_string(),
+            "the modulus theorem is the goal's modulus and the modulus lies in `(0, 2^k)`"
+                .to_string(),
+            "the conditional correction word equals `2^k - p`".to_string(),
+            "a substituted borrow fact `m < n` is present".to_string(),
+        ],
+        vec![
+            "mask geometry is limited to a single discarded top bit; multi-limb masks \
+             (p256/p384/sm2) and the unmasked p256k1 case need their own recognisers"
+                .to_string(),
+            "the generated residue close still ends in `REAL_INTEGER_TAC`, `INT_ARITH_TAC` \
+             and `BOUNDER_TAC`; the human proof's corresponding calls cost 33,135 / 21,215 / \
+             24,687 (`ix89-human-phases.json`) and are the next certificate targets, but the \
+             generated-side per-call split is not yet measured (`XLI.4.3`)"
+                .to_string(),
+            "measured task-only 938,444 on `sub_p25519`, +12 over the spliced ceiling \
+             (`xxxvii-direct-residue.md`)"
+                .to_string(),
+        ],
+    )
+    .expect("the residue close premises are non-empty");
+
+    vec![
+        Mechanism::new("BRIDGE_BORROW_FLAG_TAC", borrow).expect("a named mechanism"),
+        Mechanism::new("BRIDGE_SUB_RESIDUE_ALG_TAC", residue).expect("a named mechanism"),
+    ]
+}
+
 // ---------------------------------------------------------------------------
 // The corpus and the import pass
 // ---------------------------------------------------------------------------
@@ -1470,6 +1555,27 @@ pub fn import_historical(
     store: &mut EvidenceStore,
 ) -> Result<ImportReport, ImportError> {
     let mut report = ImportReport::default();
+
+    // Mechanisms first: they are the general knowledge the experiments test.
+    for mechanism in historical_mechanisms() {
+        let id = mechanism
+            .id()
+            .map_err(|error| ImportError::Store(error.to_string()))?;
+        match store.mechanism(&id) {
+            Some(existing) if *existing == mechanism => {}
+            Some(_) => {
+                return Err(ImportError::Conflict {
+                    item: id.to_string(),
+                })
+            }
+            None => {
+                store.append_mechanism(mechanism)?;
+                report.mechanisms_appended += 1;
+            }
+        }
+        report.mechanisms_total += 1;
+    }
+
     let mut available = available_from(store);
 
     for (declared, plan) in plans() {
@@ -1480,7 +1586,7 @@ pub fn import_historical(
                 }
                 Some(_) => {
                     return Err(ImportError::Conflict {
-                        experiment: record.id.to_string(),
+                        item: record.id.to_string(),
                     })
                 }
                 None => {

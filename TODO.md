@@ -7029,19 +7029,23 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 ## XLI.1 — Make the lever gate enforceable (EPI.06, now P0)
 
-- [ ] **XLI.1.1.** The current `tests/ix89/lever_report.sh` accepts a missing `borrow` or
+- [x] **XLI.1.1.** The current `tests/ix89/lever_report.sh` accepts a missing `borrow` or
   `modular-projection` event as `not-used no-event`, invents `no-reason`, and classifies unknown
-  carry-certificate results as ordinary skips. Replace "report" with "contract":
+  carry-certificate results as ordinary skips. Replace "report" with "contract": (`xliv` —
+  `src/episteme/lever.rs`, `src/bin/lever_contract.rs`, 9 tests)
 
   ```text
   LeverExpectation { lever: LeverId, min_fires: u32, max_fires: Option<u32>,
                      allowed_skip_reasons: Box<[SkipReason]> }
   ```
 
-- [ ] **XLI.1.2.** For `sub_p25519` seal a contract requiring `borrow` **exactly once** and
+- [x] **XLI.1.2.** For `sub_p25519` seal a contract requiring `borrow` **exactly once** and
   `modular-projection` **exactly once**; a missing event, an unknown `result=`, or an undeclared skip
   reason **fails** the benchmark. Optional levers must first declare `allowed_skip_reasons`.
-- [ ] **XLI.1.3.** The contract lives beside the benchmark (`research/protocols/`), is hashed, and is
+  (`research/protocols/lever-contract-sub-p25519.json`; the measured `xl` report has **no**
+  modular-projection line and now fails the gate — that discrepancy must be settled by the next phase
+  run, not explained away.)
+- [x] **XLI.1.3.** The contract lives beside the benchmark (`research/protocols/`), is hashed, and is
   referenced by the run receipt. A green run without a contract is not evidence of a fired lever.
 
 ## XLI.2 — Portable / instrumented / diagnostic backend (P1)
@@ -7146,13 +7150,13 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 ### XLI.6.3 — EPI.03 / EPI.04 / EPI.05 / EPI.06
 
-- [ ] **XLI.6.3.1. EPI.03**: applicability records for the borrow certificate and the direct-residue
-  close (typed premises, not prose).
+- [x] **XLI.6.3.1. EPI.03**: applicability records for the borrow certificate and the direct-residue
+  close (typed premises, not prose) — stored in the same append-only graph, schema v3 (`xliv`).
 - [ ] **XLI.6.3.2. EPI.04**: query by hypothesis, verdict, environment and artifact; retrieve comparable
   experiments *and* relevant negative results (this is what makes Episteme more than an archive).
 - [ ] **XLI.6.3.3. EPI.05**: harness integration — emit a structured record from each measurement run
   instead of hand-transcribing Markdown.
-- [ ] **XLI.6.3.4. EPI.06**: the sealed lever contract (`XLI.1`).
+- [x] **XLI.6.3.4. EPI.06**: the sealed lever contract (`XLI.1`).
 
 ### XLI.6.4 — The research programme around Episteme
 
