@@ -7725,6 +7725,23 @@ correction word `2^k − p`, selector semantics, chain bound.
   axioms and 24 typedefs. The 1.34× wall win is therefore on **unequal evidence**. KF.01c-C must charge
   both systems for the same evidence (export with the import closure expanded or replay the store
   closure, and add its cost) before any head-to-head performance claim is published.
+- [x] **LX.2.3a. KF.01c-B — self-contained export attempted and blocked (receipt
+  `lxii-kf01c-selfcontained-blocked.md`).** Recording from before `base.ml` reached **183,770,415,111 B /
+  42,508,743 nodes / 62.17 %** of the session at **4,323.1 B per node**, 8,302 nodes/s, 5,120 s, before
+  the 180 GB guard stopped it. Projected full stream **295.6 GB** against 241.6 GB free: does not fit.
+  Second, independent blocker: the first record is a rule-14 IMPORT and 118 imports appear in the first
+  2,000 nodes, so **zero imports is unreachable by design** (the `-init hol.ml` baseline is always
+  outside the recording window).
+- [ ] **LX.2.3b. Recorder-side interning is the enabling fix.** Raw stores full types/terms per node
+  (4,323 B) while the finalised object is **19.2 B per reachable node** vs HOLTrace's 29.39 B. Emitting a
+  shared term/type table once and indexing it per node should take the full-session raw from ~296 GB to
+  the order of 2–4 GB and make the equal-evidence export affordable. This is KF.03 pulled forward.
+- [ ] **LX.2.3c. The remaining route to a same-derivation comparison is a `.50` front-end** (P2): map the
+  pruned trace's records, which are exactly HOL Light's primitive rules, into the native checker's rule
+  set (`Refl..DeductAntisym`, `Axiom`, `Definition`, `TypeDefAbs/Rep`) and replay the **identical**
+  872,821 inferences. Format is specified in `.bench/kf01b/holtrace-20261122/doc/format.md` (550 lines)
+  and `prooftrace.md` (114 lines). Two orders of magnitude cheaper than re-recording, because it reuses
+  the competitor's artefact.
 
 ## LX.3 — The six-system laboratory as architecture reference
 
