@@ -17,7 +17,11 @@ result is **in-sample or held-out** — in the same sentence.
   GPT-5.3-Codex, 6.35 % Pass@1 and 10.26 % Pass@5 on the 2,301-task legacy set.
 
 **Tekmerion:** 27/27 generated FC proofs accepted by upstream s2n-bignum's own build, plus an earlier
-sealed judge run (9/9 x86). **None has been submitted through the official evaluator.**
+sealed judge run (9/9 x86). **First official evaluator result (2026-11-28, scaffold `e1c88a2`, v1.1
+corpus, Pass@1): 36/898 FC = 4.009 %, all `OK` (18/463 ARM, 18/435 x86); 862 unsupported, reported.**
+In-sample supported surface; the official run used the upstream simulation backend (the default calls
+`inference_count`, absent upstream) and the benchmark's `cadical` for part of the surface. Receipt
+`xliii-axis-a`.
 
 **Target:** a sealed, official-evaluator, Pass@1 run over all **898 FC tasks** at the pin, with every
 task reported including failures. Beating 5 is not the goal; the goal is a different order of

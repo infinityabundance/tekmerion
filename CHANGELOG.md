@@ -7,6 +7,14 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Axis A — first official s2n-bignum-bench result: 36/898 (`503f558`)
+
+- Official evaluator, v1.1 corpus, scaffold `e1c88a2`: **36/898 FC = 4.009 % Pass@1**, all `OK`
+  (18/463 ARM, 18/435 x86); 862 unsupported, reported. Published baselines: 0/864 original, 5 FC on
+  v1.1. In-sample supported surface, not held-out; official run used the upstream simulation backend
+  (the default calls `inference_count`, absent upstream) and the benchmark's `cadical` for part of the
+  surface. No p384/p521 crash on this route. Receipt `xliii-axis-a`.
+
 ### 0.3.2 — borrow certificate shipped; sub 683,597 (0.5327× human) (`426f5a3`)
 
 - `BRIDGE_BORROW_FLAG_TAC` ships: characterisation **4,050** vs 241,546 (`DECARRY`) / 258,897

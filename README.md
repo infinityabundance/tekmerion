@@ -7,6 +7,21 @@ externally adjudicated criteria — without overstating what has been establishe
 
 ---
 
+## External frontier result — Axis A (2026-11-28)
+
+Official **s2n-bignum-bench** evaluator, v1.1 corpus (2,622 tasks; **898 functional-correctness**),
+scaffold `e1c88a2`: **36/898 functional-correctness tasks = 4.009 % Pass@1, all `OK`**
+(18/463 ARM = 3.888 %, 18/435 x86 = 4.138 %); the other 862 are reported as **unsupported**.
+The published baselines are **0/864** functional-correctness successes for the original systems and
+**five** on v1.1 (Grok 4.6).
+
+**Scope, stated precisely:** this is the compiler's **in-sample supported surface**, not a held-out
+evaluation. The official run used `TEKMERION_SIM_BACKEND=upstream` because the default tactic calls
+`inference_count`, which the benchmark's HOL Light `d30e823` does not define; the bridge (including the
+arithmetic certificates) is still Tekmerion's. The answers use the benchmark's own `cadical` for part
+of the surface, so they are not solver-free at run time. No p384/p521 crash reproduced on this route.
+Receipt `xliii-axis-a`; `claude/tekmerion-frontier-map-2026-11.md` §Axis A.
+
 ## Release 0.3.2 (2026-11-28) — generated arithmetic beats the expert's on `arm/sub_p25519`
 
 Published on crates.io as `tekmerion 0.3.2`. The shipped two-sided borrow certificate
