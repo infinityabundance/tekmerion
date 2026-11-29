@@ -968,6 +968,28 @@ fn ty_eq(a: &Ty, b: &Ty) -> bool {
 }
 
 /// Alpha-equality, matching HOL Light's `alphaorder ... = 0`.
+///
+/// # The sharing fast path, and why it is conditioned on the binder environment
+///
+/// Two references to the same term node denote the same term, but **not** the
+/// same term *in context*: a shared `x` is bound in `\x. x` and free in
+/// `\y. x`.  So `orda(env, a, b)` may return `true` on `a == b` only when the
+/// environment cannot change the reading of a variable — that is, when every
+/// binder pair in `env` binds the same variable on both sides.  `ndiff` counts
+/// the pairs that do not (`!teq(t1, t2)`); the shortcut is taken only while it
+/// is zero.
+///
+/// Soundness of the shortcut, when `ndiff == 0`: for every pair `(t1, t2)` we
+/// have `teq(t1, t2)`, so for any variable `v`, `teq(v, t1)` implies
+/// `teq(v, t2)` and vice versa.  `ordav` therefore returns `true` at the first
+/// matching pair instead of falling through to the mismatched-binder branch, and
+/// the body induction carries the same property to every subterm.  Hence
+/// `orda(env, n, n) = true`, and replacing that walk by `true` changes nothing.
+/// When `ndiff > 0` the shortcut is disabled entirely and the original walk
+/// runs; the two implementations therefore agree on every input.
+///
+/// Regression: `alpha_eq_shared_body_respects_binders` (reviewer-supplied
+/// counterexample) and `alpha_eq_shared_body_under_partly_differing_binders`.
 fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
     fn ordav(env: &[(TermRef, TermRef)], x1: &TermRef, x2: &TermRef) -> bool {
         // `env` is a stack of (left, right) binder pairs with the innermost
@@ -985,25 +1007,37 @@ fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
         }
         teq(x1, x2)
     }
-    fn orda(env: &mut Vec<(TermRef, TermRef)>, a: &TermRef, b: &TermRef) -> bool {
-        // Sharing fast path.  Alpha-equality is reflexive, so two references to
-        // the same term node are equal by construction, and everything below
-        // them need not be visited.  This is *only* a short-circuit: the
-        // structural walk is unchanged for distinct nodes, so the decision is
-        // identical to the unoptimised version (see
-        // `research/receipts/lxvi-kf02-alpha-fastpath.md`).
-        if Rc::ptr_eq(a, b) {
+    fn orda(
+        env: &mut Vec<(TermRef, TermRef)>,
+        ndiff: &mut usize,
+        a: &TermRef,
+        b: &TermRef,
+    ) -> bool {
+        // Sharing fast path, enabled only while every binder in scope binds the
+        // same variable on both sides (`ndiff == 0`).  See the note on
+        // `alpha_eq` for the proof; with `ndiff > 0` this is skipped and the
+        // structural walk below is unchanged.
+        if *ndiff == 0 && Rc::ptr_eq(a, b) {
             return true;
         }
         match (&**a, &**b) {
             (Term::Var(_, _), Term::Var(_, _)) => ordav(env, a, b),
             (Term::Const(n1, t1), Term::Const(n2, t2)) => n1 == n2 && ty_eq(t1, t2),
-            (Term::Comb(s1, t1), Term::Comb(s2, t2)) => orda(env, s1, s2) && orda(env, t1, t2),
+            (Term::Comb(s1, t1), Term::Comb(s2, t2)) => {
+                orda(env, ndiff, s1, s2) && orda(env, ndiff, t1, t2)
+            }
             (Term::Abs(x1, t1), Term::Abs(x2, t2)) => match (&**x1, &**x2) {
                 (Term::Var(_, ty1), Term::Var(_, ty2)) if ty_eq(ty1, ty2) => {
+                    let differ = !teq(x1, x2);
+                    if differ {
+                        *ndiff += 1;
+                    }
                     env.push((x1.clone(), x2.clone()));
-                    let r = orda(env, t1, t2);
+                    let r = orda(env, ndiff, t1, t2);
                     env.pop();
+                    if differ {
+                        *ndiff -= 1;
+                    }
                     r
                 }
                 _ => false,
@@ -1011,7 +1045,7 @@ fn alpha_eq(a: &TermRef, b: &TermRef) -> bool {
             _ => false,
         }
     }
-    orda(&mut Vec::new(), a, b)
+    orda(&mut Vec::new(), &mut 0, a, b)
 }
 
 fn vfree_in(v: &TermRef, t: &TermRef) -> bool {
@@ -4090,6 +4124,74 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(err, Error::TypeNotFresh { .. }), "{err}");
+    }
+
+    /// Reviewer-supplied counterexample (`LXIII.1`): two abstraction bodies that
+    /// share one `Rc` variable node but are not alpha-equivalent, because the
+    /// shared variable is bound in one and free in the other.  A pointer fast
+    /// path that ignores the binder environment answers `true` here.
+    #[test]
+    fn alpha_eq_shared_body_respects_binders() {
+        let x = bv("x");
+        let y = bv("y");
+
+        // `\x. x` — the body occurrence is bound by the lambda.
+        let a = Rc::new(Term::Abs(x.clone(), x.clone()));
+        // `\y. x` — the body occurrence is the same node, but free here.
+        let b = Rc::new(Term::Abs(y.clone(), x.clone()));
+
+        assert!(
+            !alpha_eq(&a, &b),
+            "lambda x. x is not alpha-equal to lambda y. x"
+        );
+        assert!(!alpha_eq(&b, &a), "and not in the other direction");
+
+        // `\y. y` — genuinely alpha-equivalent to `\x. x`.
+        let c = Rc::new(Term::Abs(y.clone(), y));
+        assert!(
+            alpha_eq(&a, &c),
+            "lambda x. x is alpha-equal to lambda y. y"
+        );
+    }
+
+    /// The conditioned fast path: it stays correct when a *differing* binder is
+    /// in scope but does not capture the shared subterm, and it still refuses
+    /// when it does.
+    #[test]
+    fn alpha_eq_shared_body_under_partly_differing_binders() {
+        let x = bv("x");
+        let y = bv("y");
+        let con = Rc::new(Term::Const("c".into(), fun_ty(&bool_ty(), &bool_ty())));
+        let tru = Rc::new(Term::Const("T".into(), bool_ty()));
+
+        // (1) Differing outer binder, identical inner binder, shared body: the
+        // inner `x` binds the body on both sides, so these are alpha-equal.
+        let inner = Rc::new(Term::Abs(x.clone(), x.clone()));
+        let d = Rc::new(Term::Abs(x.clone(), inner.clone()));
+        let e = Rc::new(Term::Abs(y.clone(), inner));
+        assert!(alpha_eq(&d, &e), "inner binder is identical on both sides");
+        assert!(alpha_eq(&e, &d));
+
+        // (2) Differing outer binder that *does* capture the shared body: `x` is
+        // bound in `f` and free in `g`, so these are not alpha-equal.
+        let body = Rc::new(Term::Comb(con.clone(), x.clone()));
+        let f = Rc::new(Term::Abs(x.clone(), body.clone()));
+        let g = Rc::new(Term::Abs(y.clone(), body));
+        assert!(
+            !alpha_eq(&f, &g),
+            "x is bound in the first and free in the second"
+        );
+        assert!(!alpha_eq(&g, &f));
+
+        // (3) A shared *closed* subterm under differing binders is alpha-equal.
+        let closed = Rc::new(Term::Comb(con, tru));
+        let h1 = Rc::new(Term::Abs(x, closed.clone()));
+        let h2 = Rc::new(Term::Abs(y, closed));
+        assert!(
+            alpha_eq(&h1, &h2),
+            "a closed subterm is not affected by binders"
+        );
+        assert!(alpha_eq(&h2, &h1));
     }
 
     /// The sharing fast path must not change any decision: pointer-equal terms

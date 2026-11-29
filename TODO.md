@@ -7825,6 +7825,22 @@ correction word `2^k − p`, selector semantics, chain bound.
   id-equality *sufficient* — sound only **in addition to** the structural test.
 - [ ] **LX.6.4.** 292 ms is the target; 2.28× remains. The receipt states plainly that micro-optimisation
   alone is not claimed to close it.
+- [x] **LX.6.5. Soundness regression found by external review and fixed (receipt
+  `lxvii-alpha-eq-binder-soundness.md`).** The unconditional `Rc::ptr_eq` shortcut in `orda` was **wrong**:
+  `\x. x` and `\y. x` share the variable node but are not alpha-equal, one binding it and the other
+  leaving it free. The reviewer's test failed on `e12cc44` exactly as predicted. Fixed by conditioning the
+  shortcut on `ndiff == 0` — the count of in-scope binder pairs that are not `teq`-equal — with the
+  soundness argument in the doc comment. Re-measured: **673 ms** median of five (670/676/673/672/673),
+  `e4d125f1…` unchanged, RSS 141.5 MB; the sound condition costs **+0.90 %**, the **2.00×** survives and
+  the gap to HOLTrace is **2.305×**. 487 tests, clippy clean. Other objects also still faster
+  (sub 223, neg 188, add 271/267 ms).
+- [ ] **LX.6.6. The next task is differential alpha-equivalence testing, not another optimisation.**
+  `alpha_eq` decides `TRANS`, `EQ_MP`, hypothesis removal, root validation and the type-extension witness
+  check, so it must be specified and tested as a foundational component: nested binders, shadowing,
+  shared open subterms under different binders, shared closed subterms, free-vs-bound distinction;
+  randomised comparison against an independent de Bruijn implementation; and a differential run against
+  HOL Light's own `alphaorder`. The suite passed the unsound version because it only asked about
+  binder-free terms — that is the process gap this closes.
 
 ## LIV.5 — Side effects to remember
 

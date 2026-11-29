@@ -1,5 +1,13 @@
 # LXVI — KF.02: the profile, and the first 2× (4.60× deficit → 2.28×)
 
+> **Append-only correction (2026-11-29, LXVII).** The `Rc::ptr_eq` fast path described below was
+> **unsound under binders** and is superseded. Reviewer counterexample: `\x. x` vs `\y. x` share the
+> variable node but are not alpha-equal, one binding it and the other leaving it free; the unconditional
+> shortcut returned `true`. Fixed in LXVII by conditioning the shortcut on a counter of in-scope binder
+> pairs that differ (`ndiff == 0`). Re-measured after the fix: **673 ms** (median of five), i.e. the
+> sound condition costs **+0.90 %** and the **2.00×** survives; gap to HOLTrace is **2.305×**. The
+> performance conclusion below stands; the soundness claim in §2 does **not**, and is withdrawn.
+
 - **Date:** 2026-11-29
 - **Branch:** `staging`, HEAD `318156d` + this change. Profile artefacts under `.bench/kf02/` (git-ignored);
   the only tracked change is `src/tools/proof_object.rs`.
