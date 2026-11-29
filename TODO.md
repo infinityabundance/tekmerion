@@ -7000,3 +7000,218 @@ claim with an observation, an observation with an explanation, or an explanation
 5. `XXXVIII.1.2`/`2.2` portable evaluator rerun + solver-free split.
 6. Addition experiment assisted by Episteme; measure the assistance (`XL.3`).
 7. Negation and further subtraction optimisation.
+
+---
+
+# XLI — Intake 2026-11-29 (nineteenth): close provenance, make the levers enforceable, start Axis A/E, and give Episteme a job
+
+Source: four reviewer messages (0.3.2 assessment; 36/898 assessment; Episteme programme; EPI.00 review),
+consolidated. Nothing here is a measured result of this intake; the measured numbers are the ones already
+in `research/receipts/`. This section records *what to do*, not *what was found*.
+
+## XLI.0 — State accepted, with three corrections
+
+- [x] **XLI.0.1.** 0.3.2 accepted: sub task-only **683,597**, human **1,283,174** (0.5327×), human-on-Tek
+  **991,532** (0.6894×); task + four lemma costs = **691,292** (0.5387×). Lemmas are Tekmerion's own,
+  general, **7,695** in L7 (`xli-provenance.md`). The 64× arithmetic claim stands with nothing hidden.
+- [ ] **XLI.0.2. Scope correction (append-only).** `SUB_CHAIN_FLAG`/`SUB_FLAG_ARITH` are
+  **chain-length independent** (no `64` literal, `R = 2^(64·LENGTH xs)` symbols) but **not yet
+  limb-width independent** — the support lemmas use `int64` and `64 * LENGTH`. Say both clauses in the
+  receipt and README. Do not upgrade "general" to "width-general" until a width-parametric form exists.
+- [ ] **XLI.0.3. Transitive dependency-cost ledger.** The borrow tactic also invokes
+  `CARRY_CHAIN_SUB_STEP`, `CARRY_CHAIN_SUB_BASE`, `SBC_ACC_NUM`; the four measured lemmas are not
+  necessarily the closure. Build an automatic closure-cost ledger (walk the emitted answer's dependency
+  graph from each `BRIDGE_*` entry, charge every support lemma once, report both marginal and closure
+  numbers). Until then, the published figure is "four lemmas measured", never "all dependencies".
+- [ ] **XLI.0.4. Label in-sample everywhere.** The borrow certificate is mathematically general, which
+  is a reason to run the held-out test, not to skip the label; `XXXV.7` stays gated on a freeze sealed
+  **before** touching the recogniser.
+
+## XLI.1 — Make the lever gate enforceable (EPI.06, now P0)
+
+- [ ] **XLI.1.1.** The current `tests/ix89/lever_report.sh` accepts a missing `borrow` or
+  `modular-projection` event as `not-used no-event`, invents `no-reason`, and classifies unknown
+  carry-certificate results as ordinary skips. Replace "report" with "contract":
+
+  ```text
+  LeverExpectation { lever: LeverId, min_fires: u32, max_fires: Option<u32>,
+                     allowed_skip_reasons: Box<[SkipReason]> }
+  ```
+
+- [ ] **XLI.1.2.** For `sub_p25519` seal a contract requiring `borrow` **exactly once** and
+  `modular-projection` **exactly once**; a missing event, an unknown `result=`, or an undeclared skip
+  reason **fails** the benchmark. Optional levers must first declare `allowed_skip_reasons`.
+- [ ] **XLI.1.3.** The contract lives beside the benchmark (`research/protocols/`), is hashed, and is
+  referenced by the run receipt. A green run without a contract is not evidence of a fired lever.
+
+## XLI.2 — Portable / instrumented / diagnostic backend (P1)
+
+- [ ] **XLI.2.1.** Three modes, one theorem: **portable** (upstream HOL Light, no `inference_count`),
+  **instrumented** (Tekmerion counts + phase ledger), **diagnostic** (certificate/optimisation traces).
+  All three must emit the same theorem through equivalent mechanisms.
+- [ ] **XLI.2.2. Differential validation**: portable vs instrumented answer equality on the measured
+  tasks; any difference is a defect in the measurement layer, not in the proof.
+- [ ] **XLI.2.3.** Publish four coverage figures separately, never mixed: upstream sim + solver;
+  Tekmerion sim + solver; Tekmerion sim solver-free; native certificate + independent check.
+
+## XLI.3 — Axis A: the external benchmark is now a strategic priority
+
+- [ ] **XLI.3.1. Disclosure wording (must appear in the submission).** "Tekmerion's tactics for these
+  families were designed with reference to the upstream proofs; the emitted answers contain none of
+  their text." In-sample means *designed on these tasks*, not merely *run on them*. Do not let a reader
+  discover this for us.
+- [ ] **XLI.3.2. Cost wins in the official artifact.** Rerun the official evaluator with the portable
+  backend and `TEKMERION_ALG_CLOSE` on the six p25519 obligations so the submitted answers and the
+  receipted cost numbers come from the same tactics. Target: **≥ 6 solver-free closes** (currently
+  0/36). Report `solver-free` / `SAT-assisted` split explicitly.
+- [ ] **XLI.3.3. Rank the 862 by family size × feasibility.** Count modular add/sub/neg/double/half
+  across every curve; then multiplication; then Montgomery; then the variable-length/loop routines.
+  Multiplication and loops are the frontier nobody has touched.
+- [ ] **XLI.3.4. Certificate yield** `Y = ΔN_proved / ΔN_mechanisms`, measured on held-out tasks too.
+  100 officially accepted FC proofs is the next Axis A milestone (36 → 50 → 100 → 250 → 500 → 898).
+- [ ] **XLI.3.5. Leaderboard ≠ evaluator.** An official evaluator result is a reproducible baseline,
+  not an adjudicated record; confirm benchmark version, support-library and submission rules before
+  submitting. Do not wait for 100 tasks: the first external run is the baseline.
+- [ ] **XLI.3.6. P-384/P-521 crash taxonomy (`XXXV.6`)** is now fed by the official run: both `OK` on
+  both arches via the evaluator; only the internal ALG fallback core-dumps / stack-overflows. Find the
+  earliest divergence between the routes (recursion depth, term growth, allocation, exception paths),
+  not merely a bigger limit.
+
+## XLI.4 — Axis B: the next two arithmetic certificates
+
+- [ ] **XLI.4.1. Add.** Harrison's add spends `DECARRY` **427,124** (characterisation) + **307,097**
+  (final) = **734,221**, ~40% of his proof; the same-engine gap is **267,663** (`xli-provenance.md`,
+  `ix89-human-phases.json`). Build the additive counterpart of the borrow certificate:
+  `M + N + b = S + R·c`, `0 ≤ S < R` ⟹ `c = 1 ⇔ R ≤ M + N + b`. Pre-registered target:
+  **≤ 1,150,000 task-only** (current 1,844,583; human 1,848,494; human-on-Tek 1,576,920).
+  A rough projection is ~1.1M; it is a projection and must be labelled one.
+- [ ] **XLI.4.2. Neg needs measurement before design.** Its rewrite chain is only **1,586** and its
+  close `D` block **44,425**, yet the same-engine gap is **126,005** — so the excess is in the
+  generated bridge doing more than Harrison's close. Get a **generated-side per-call table** and compare
+  call by call before building 4.5. Do not transplant the borrow mechanism into an OR-based zero test.
+  Target: **< 562,053 same-engine**.
+- [ ] **XLI.4.3. Sub < 641,587** (less than half Harrison): 42,011 to find, sequentially, one call at a
+  time — `REAL_INTEGER_TAC` 33,135, `INT_ARITH_TAC` 21,215, `BOUNDER_TAC` 24,687 in the residue close.
+- [ ] **XLI.4.4. Common arithmetic IR.** The certificate and the residue close must share a canonical
+  bignum representation; the borrow certificate's own split is 2,798 reconciliation / 1,252
+  construction, i.e. 69.1% is representation mismatch. Design the typed arithmetic IR before adding a
+  fourth certificate family.
+- [ ] **XLI.4.5.** Generalise the recognisers: arbitrary valid truncation widths (not "exactly one
+  discarded top bit"); carry dependencies from typed semantic effects, not mnemonics; whole specialised
+  route recoverable on unsupported shapes (early-borrow proof must not precede the fallback).
+
+## XLI.5 — Axis E and the fifth axis
+
+- [ ] **XLI.5.1.** Add **Axis E — end-to-end efficiency** (generate + verify complete arithmetic
+  certificates, wall-clock, on one host) to `claude/tekmerion-frontier-map-2026-11.md`, explicitly
+  including CryptOpt, CryptoLine and CoqCryptoLine. Inference counts are an Axis B metric, not a
+  substitute for Axis E.
+- [ ] **XLI.5.2.** Reproduce competitor end-to-end baselines on this host under identical accounting;
+  report generation, checking and total separately, with peak RSS and certificate size.
+
+## XLI.6 — Episteme: research infrastructure with a job
+
+### XLI.6.1 — The knowledge model (already implemented; keep it)
+
+- [x] **XLI.6.1.1.** Four kinds of knowledge stay distinct: **observation** (measured, with receipt),
+  **hypothesis** (falsifiable), **experimental result** (scoped to environment/benchmark), **mathematical
+  theorem** (reusable wherever premises hold). Never conflate them.
+- [x] **XLI.6.1.2.** Append-only, content-addressed, independently inspectable; corrections supersede,
+  never rewrite.
+- [ ] **XLI.6.1.3. Knowledge hierarchy** to climb: L0 historical result ("sub succeeded") → L1
+  implementation ("`BRIDGE_BORROW_FLAG_TAC` is cheaper") → L2 structural ("a connected bounded
+  subtraction chain determines its final borrow") → L3 mathematical (proved for all premises) → L4
+  computational (a certificate checker validates instances without expansion). Record the level of
+  every mechanism; prefer the higher level when two mechanisms tie on cost.
+- [ ] **XLI.6.1.4. Applicability, not just success.** Every mechanism records the premises under which
+  it applies (borrow: connected SBC chain, known limb weights, valid initial borrow, bounded aggregate,
+  checked final-flag relation; residue: supported mask geometry, correction/modulus relation).
+
+### XLI.6.2 — EPI.01 importer (this intake's first deliverable)
+
+- [ ] **XLI.6.2.1.** Deterministic, idempotent importer over `research/receipts/` with four outcomes:
+  **verified against artifact** (a structured JSON receipt carries the number), **reported by receipt**
+  (Markdown states it; anchors checked verbatim), **reconstructed** (typed difference/sum/ratio over
+  identified observations, recomputable), **unresolved** (anchor missing or receipt absent — recorded as
+  unresolved, never invented). Re-import must add zero records and change zero digests.
+- [ ] **XLI.6.2.2. Negatives first**: early borrow alone (−167,922, still 24 leaves); library diet
+  (strict unchanged / impossible for sub); deferred frame merging (+76,687); trailing-`RET` recogniser
+  regression; p384/p521 fallback crashes; the 2×2 whole-system-vs-arithmetic distinction. Negatives
+  carry their **scope**: a negative is not permanent, it is true for a stated representation/backend.
+- [ ] **XLI.6.2.3.** Import the positive chain too: 4,138,534 → 3,970,612 → 938,444 → 683,597 and the
+  characterisation 258,897 → **4,050**, with the 254,847 improvement **reconstructed** as a difference.
+
+### XLI.6.3 — EPI.03 / EPI.04 / EPI.05 / EPI.06
+
+- [ ] **XLI.6.3.1. EPI.03**: applicability records for the borrow certificate and the direct-residue
+  close (typed premises, not prose).
+- [ ] **XLI.6.3.2. EPI.04**: query by hypothesis, verdict, environment and artifact; retrieve comparable
+  experiments *and* relevant negative results (this is what makes Episteme more than an archive).
+- [ ] **XLI.6.3.3. EPI.05**: harness integration — emit a structured record from each measurement run
+  instead of hand-transcribing Markdown.
+- [ ] **XLI.6.3.4. EPI.06**: the sealed lever contract (`XLI.1`).
+
+### XLI.6.4 — The research programme around Episteme
+
+- [ ] **XLI.6.4.1. Ablation E0–E4** on equal time/budget: E0 code + failures; E1 + git history; E2 +
+  textual receipts; E3 + typed evidence; E4 + applicability and dependency closure. Evaluate on
+  independently reserved tasks. Measure **coverage gain, research efficiency, transfer, computational
+  efficiency, assurance, complexity** — never knowledge volume as a success metric.
+- [ ] **XLI.6.4.2. Held-out separation**: development / validation / sealed evaluation corpora, with
+  whole-field and whole-family splits (ARM/x86 near-duplicates and shared field parameters leak). Retire
+  and replace a sealed corpus once its per-task outcomes are disclosed.
+- [ ] **XLI.6.4.3. Quality-diversity**: keep a Pareto frontier over generation cost, checking cost,
+  certificate size, peak memory, applicable shapes, dependency cost and assurance; production selection
+  is deterministic among reviewed mechanisms, not a single aggregate winner.
+- [ ] **XLI.6.4.4. Literature to combine, not reproduce**: FunSearch (cheap evaluation, informative
+  feedback, isolated component); RRSI (penalise complexity, prefer replacement over accretion); Ruler /
+  equality saturation (`egg`; rules must become HOL theorems); ProofOptimizer (optimise computational
+  work, not text length); MAP-Elites (diversity); TacticToe / LeanDojo (state→procedure retrieval and
+  generalisation evaluation); Alive2 (independent validation of each transformation); Reusable Holdout
+  (adaptive contamination). Record which idea maps to which Tekmerion axis and which is **inverted**
+  (e.g. our objective is construction cost, not proof length).
+- [ ] **XLI.6.4.5. Research-efficiency frontier**: `Y_coverage = new held-out obligations solved /
+  research expenditure`; `Y_cost = verified inference savings / research expenditure`; keep engineer
+  time, benchmark compute and model usage separate; never collapse to one currency.
+- [ ] **XLI.6.4.6. Non-negotiable boundaries**: Episteme may not touch the kernel, the native checker,
+  the evaluator, theorem statements, axiom policy, resource limits, sealed data or release promotion.
+  It must not acquire permissions or change its own oversight. It is not required to verify a proof.
+- [ ] **XLI.6.4.7. Naming**: public name **Episteme**; internal descriptive modules (Aitia = causes /
+  hypotheses; Methodos = experiments; Peira = immutable archive) only if they earn their keep. Keep
+  academic attribution regardless of naming.
+
+### XLI.6.5 — Episteme's first job: assist the addition experiment, then measure it
+
+- [ ] **XLI.6.5.1.** Retrieve the subtraction history during the add design: why early borrow alone
+  saved only 167,922, which assumption was disproved, why structural replacement mattered, and what the
+  additive and subtractive carry conditions share and do not share. Present the failed approaches
+  beside the successful one.
+- [ ] **XLI.6.5.2.** Measure the assistance. If Episteme does not measurably reduce research effort on
+  a comparable experiment, say so and keep it as an archive until it does.
+
+## XLI.7 — Merged priorities (external reviewer order, then internal dependencies)
+
+| Priority | Deliverable |
+|---|---|
+| P0 | Green CI (verify), enforceable lever contracts, transitive lemma ledger |
+| P1 | Portable/instrumented/diagnostic backend boundary + differential validation |
+| P2 | EPI.01 importer (negatives first), EPI.03 applicability |
+| P3 | Official evaluator rerun with portable backend; solver-free split; disclosure |
+| P4 | Public leaderboard eligibility and submission |
+| P5 | Addition ≤ 1,150,000 (certificate + shared arithmetic IR) |
+| P6 | Negation same-engine superiority (measure per-call first) |
+| P7 | Subtraction < 641,587 |
+| P8 | Held-out freeze; Axis A 100 accepted obligations; certificate yield |
+| P9 | Multiplication / Montgomery certificates; static frame; Axis E baselines |
+
+## XLI.8 — Execution order (this intake)
+
+1. Verify CI green; record the command and output (P0).
+2. `XLI.6.2` EPI.01 importer + idempotency tests; import negatives first.
+3. `XLI.6.3.1` EPI.03 applicability; `XLI.1` lever contract checker (EPI.06) with a sealed sub
+   contract.
+4. `XLI.2` backend modes + differential validation.
+5. `XLI.3.2` portable official rerun (delegated, capped, one run) and solver-free split.
+6. `XLI.4.1` addition certificate assisted by Episteme; measure the assistance (`XLI.6.5.2`).
+7. `XLI.4.2` negation per-call table; `XLI.4.3` sub < 641,587.
+8. `XLI.3.3` family ranking of the 862; certificate yield; Axis E baselines.
