@@ -2,7 +2,10 @@
 # IX.89: emit, (optionally) further-instrument, assemble, build and run one
 # generated ARM Curve25519 task under the algebraic close.  Capped, -j1.
 #
-# usage: run_gen.sh <plain|phase> <add|sub|neg>
+# usage: run_gen.sh <plain|phase> <add|sub|neg> [family]
+#   family defaults to p25519 and selects the task directory:
+#   p25519->curve25519, p256->p256, p256k1->secp256k1, p384->p384,
+#   p521->p521, sm2->sm2.  The existing two-argument form is unchanged.
 #
 # XXIX.A4: the repository root is derived from this script's location; every
 # other path is relative to it (or to TEKMERION_BENCH when a caller supplies
@@ -20,8 +23,19 @@ OPAM_BIN=$(command -v opam 2>/dev/null || true)
 eval "$("$OPAM_BIN" env --switch "$HOL" --set-switch)"
 export PATH="$BENCH/bin:${ELAN_HOME:-$HOME/.elan}/toolchains/leanprover--lean4---v4.29.1/bin:$PATH"
 
-mode=$1; op=$2
-arch=arm dir=curve25519 fam=p25519
+mode=$1; op=$2; fam=${3:-p25519}
+arch=arm
+case "$fam" in
+  p25519) dir=curve25519 ;;
+  p256)   dir=p256 ;;
+  p256k1) dir=secp256k1 ;;
+  p384)   dir=p384 ;;
+  p521)   dir=p521 ;;
+  sm2)    dir=sm2 ;;
+  *) echo "run_gen.sh: unknown family '$fam' (want p25519|p256|p256k1|p384|p521|sm2)" >&2; exit 91 ;;
+esac
+# Pass the family to stmt_check.sh; it defaults to p25519 when unset.
+export TEKMERION_IX89_FAMILY="$fam"
 base="bignum_${op}_${fam}"
 th="BIGNUM_$(echo "${op}_${fam}" | tr 'a-z' 'A-Z')_CORRECT"
 tid="$arch.bignum_${op}_${fam}.$th"

@@ -7367,24 +7367,32 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
   invocation is superseded pending remeasurement; the original receipts stay. Proof-inference counts
   are kernel-reported and unaffected. Re-timed figures must state the method (mtimes or the kernel's
   own `Running time`, never a piped `date`).
-- [x] **L.0.3. Corrected addition target.** `INT_RING` 545,616 + `bridge:algebra-arith` ≈341,768 = the
-  candidate region; the accounting is phase-marker based and its **non-overlap is not yet established**
-  (nested instrumentation could double-count). Do not publish the 887,384 combination as exclusive
-  until P3a establishes it.
+- [x] **L.0.3. Corrected addition target.** DONE and corrected again by P3a (`l-p3a-cross-width-add.md`): the
+  non-overlapping candidate is **548,932** (`INT_RING` 545,616 + the parser's `bridge:algebra-arith`
+  row 3,316), **not** 887,384 — the 341,768 end-spans are already inside the `INT_RING`/`algebra` rows.
+  And even a zero-cost replacement of `INT_RING` + `D` leaves **1,209,769**, so ≤ 1,150,000 requires a
+  close-level intervention, not one call replaced. Choose (a) close-level scope or (b) a new reachable
+  pre-registration before the next run.
 
 ## L.1 — P3a: cross-width addition profiling (P0)
 
-- [ ] **L.1.1.** Generalise the profiling harness (`tests/ix89/run_gen.sh`, `tests/ix89/stmt_check.sh`)
+- [x] **L.1.1.** Generalise the profiling harness (`tests/ix89/run_gen.sh`, `tests/ix89/stmt_check.sh`)
   to an optional third argument naming the family, default `p25519` with the default invocation
-  byte-identical (no fixture re-record).
-- [ ] **L.1.2.** Profile `phase add` for the six ARM families (`p25519`, `p256`, `p256k1`, `p384`,
-  `p521`, `sm2`), sequentially and capped, collecting per family: limb count, modulus geometry,
-  carry-chain topology, conditional correction, `INT_RING`, exclusive arithmetic cost, proof branches,
-  finalisation cost.
-- [ ] **L.1.3.** Establish whether `INT_RING` and the `bridge:algebra-arith` blocks **overlap**. Until
-  they are shown disjoint, the 887,384 figure is a candidate, not a sum.
+  byte-identical (no fixture re-record). DONE: +29/−5, `bash -n` clean, default maps to the same paths.
+- [x] **L.1.2.** Profile `phase add` for the six ARM families, sequentially and capped. DONE: only
+  `p25519` takes the algebraic close (strict 3,341,180); the other five are SAT-bound at **107.9 M –
+  422.0 M** strict, `C = 0`, `D = 0`, `INT_RING = 0` on every one, all `STATEMENT_OK`.
+- [x] **L.1.3.** Establish whether `INT_RING` and the `bridge:algebra-arith` blocks overlap. DONE: the
+  rows are disjoint but the big spans are already counted; additive candidate **548,932**.
 - [ ] **L.1.4.** Classify the six into mathematical families and name the one mechanism (or small set)
-  that would cover them. The deliverable is **one reusable mechanism**, not six tactics.
+  that would cover them. First answer: one **algebraic-close** family (`p25519`, implemented) and one
+  SAT-bridge family (the other five). The reusable mechanism is the close, not six tactics — but
+  `ref_entry` gates it on `ALGEBRAIC_CLOSE_TASKS`, so extending it is an `emit.rs` change.
+- [ ] **L.1.5.** Make `tests/ix89/lever_report.sh` route-aware: it exits 1 on the five SAT routes with
+  `aggregate cache:absent,carry certificate:absent` even though `rc=0` and `STATEMENT_OK`. The
+  required-lever list must depend on the route, or the contract must allow `absent` for SAT tasks.
+- [ ] **L.1.6.** Record, next to the Axis A coverage claim, that the 36 are **not uniformly cheap**:
+  `p25519` add is 3.34 M strict and the other add families are 32–126× that. Coverage ≠ cost.
 
 ## L.2 — Revised execution priorities
 

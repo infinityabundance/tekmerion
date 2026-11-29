@@ -31,9 +31,19 @@ BENCH="${TEKMERION_BENCH:-$ROOT/.bench}"
 HOL="${TEKMERION_HOL:-$BENCH/hol-light-stamp2}"
 UPSTREAM="${TEKMERION_UPSTREAM:-$BENCH/human-baseline}"
 
+# The family is supplied by run_gen.sh through TEKMERION_IX89_FAMILY.  When
+# it is unset the historic p25519/curve25519 task is selected unchanged.
 ARCH=arm
-DIR=curve25519
-FAM=p25519
+FAM="${TEKMERION_IX89_FAMILY:-p25519}"
+case "$FAM" in
+  p25519) DIR=curve25519 ;;
+  p256)   DIR=p256 ;;
+  p256k1) DIR=secp256k1 ;;
+  p384)   DIR=p384 ;;
+  p521)   DIR=p521 ;;
+  sm2)    DIR=sm2 ;;
+  *) echo "stmt_check.sh: unknown family '$FAM' (want p25519|p256|p256k1|p384|p521|sm2)" >&2; exit 91 ;;
+esac
 
 usage () {
   echo "usage: stmt_check.sh <ensure|extract|inject|validate|provenance|verdict> <op> [args]" >&2
