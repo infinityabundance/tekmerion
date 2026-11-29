@@ -7432,3 +7432,78 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 - [ ] **L.3.3. KF.01 next**: same-derivation comparison against HOLTrace (or another independent HOL
   checker) on one host, one derivation, both checkers, wall-clock and RSS. No frontier claim without
   it.
+
+---
+
+# LIV — Intake 2026-11-29 (twenty-second): KF.01 first, the folded add close, and pre-registered milestones
+
+## LIV.0 — The combined checker result, stated with its cause
+
+| metric | IX.87 | KF.00 | ratio |
+|---|---:|---:|---:|
+| combined object bytes | 218.03 MB | 45.70 MB | 4.77× |
+| reachable nodes | 10,495,902 | 2,409,692 | 4.36× |
+| combined replay (run 1) | 11.562 s | 1.539 s | **7.51×** |
+
+This is a **derivation-size** effect (the proofs are 1.9–14× smaller), not a checker implementation
+win. Both statements stay in the same sentence (receipt `liii`).
+
+## LIV.1 — Strict-accounting position (solver-free assembly)
+
+| op | human original | Tekmerion solver-free total | ratio |
+|---|---:|---:|---:|
+| add | 1,848,494 | 3,043,006 | 1.6462× |
+| sub | 1,283,174 | **901,348** | **0.7024×** |
+| neg | 721,473 | 726,212 | 1.0066× |
+
+- [x] **LIV.1.1. Subtraction now beats Harrison even charging the reduced support-library load** —
+  subject to the accounting-boundary caveat that the human figure is task-only and the solver-free
+  figure is library + task. State that boundary in any submission.
+- [ ] **LIV.1.2. Pre-register the negation strict-accounting milestone**: neg solver-free total
+  **< 721,473**, i.e. **4,740 fewer** inferences. This is a new milestone; it does not replace the
+  matched-session target.
+
+## LIV.2 — Addition: keep 1,150,000, add intermediate milestones
+
+| milestone | task-only target | status |
+|---|---:|---|
+| functional feasibility | exact theorem via folded certificates | pending |
+| no regression | ≤ 1,844,583 | pending |
+| equal-backend victory | ≤ 1,576,919 | pending |
+| strong intermediate | ≤ 1,500,000 | pending |
+| original objective | **≤ 1,150,000** | **unchanged** |
+
+- [ ] **LIV.2.1.** The folded construction to test: `R = 2^256`, `p = 2^255 − 19`, `s = m + n`,
+  `0 ≤ s < 2p < R`; the correction chain gives `s + (R − p) = t + R·c` with `t` bounded, hence
+  `c = 1 ⟺ p ≤ s`; when `c` holds, `t = s − p`; with the selector proved to choose `t` on carry, the
+  output is `z = s − p·c` with `0 ≤ z < p`. The question is whether the compiler can certify that
+  relation from the machine equations **without 288 arithmetic canonicalisations**.
+- [x] **LIV.2.2.** Keep `INT_RING`-only arithmetic out of the acceptance argument: it cannot reach
+  1,150,000 (`li`/`l`).
+
+## LIV.3 — Cross-field generalisation (the billion-inference prize)
+
+- [ ] **LIV.3.1.** The five SAT-bound `add` routes total **1,004,018,159 strict** inferences (p256
+  118,597,580 + p256k1 115,282,692 + p384 240,212,655 + p521 421,975,664 + sm2 107,949,568). A
+  structural close at ~2 M per routine would be ~10 M combined, a hypothetical ~100× — a research
+  target, **not** a measured result or a feasibility bound.
+- [ ] **LIV.3.2.** Do not merely add task names to the gate. For each field, establish which
+  certificate premises hold: limb width and radix, mask geometry, correction word `2^k − p`, the
+  conditional selector, and the chain bound. The p25519 close's premises are recorded in `xliv`; each
+  new field needs its own.
+- [ ] **LIV.3.3. Route-sensitive lever contracts**: SAT routes must declare the arithmetic mechanisms
+  **inapplicable**, not absent-with-silence and not `fired`. This replaces the unconditional
+  required-lever list that makes the five SAT `phase add` runs exit 1 (`l-p3a-cross-width-add.md` §4).
+
+## LIV.4 — Execution order (adopted)
+
+| Priority | Deliverable |
+|---|---|
+| P0 | KF.01 independent checker comparison |
+| P1 | Folded additive residue feasibility |
+| P2 | Addition same-engine victory, then ≤ 1.15 M |
+| P3 | Negation strict-accounting victory (< 721,473) |
+| P4 | Generalised algebraic close on one additional field |
+| P5 | Held-out evaluation across all six field families |
+| P6 | KF.02 native checker profiling |
+| P7 | Canonical arenas, compact bytecode, verified computational certificates |
