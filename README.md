@@ -41,6 +41,24 @@ Published on crates.io as `tekmerion 0.3.2`. The shipped two-sided borrow certif
 - **Provenance, stated:** the four lemmas are **Tekmerion's own** (`tools/bridge.ml` 5160/5167/5181/
   5188), chain-length independent, and cost **7,695** inferences in the support library (**L7**), not
   in the 4,050. `task + lemma cost = 691,292` (0.5387× human) is reported as the conservative number.
+  **Update (receipt `xlvii`, 2026-11-29):** the transitive static ledger shows `FLAG_LE` is *not* in the
+  borrow tactic's closure and six further proof-constructing bindings *are*, so 691,292 is a
+  **four-lemma charge, not a closure bound** — it over-charges one lemma and under-charges six, and the
+  net sign is unknown. The task-only figure (683,597) and the four measured costs are unaffected.
+
+### Backend modes, and what is validated
+
+| mode | hooks | purpose | evidence |
+|---|---|---|---|
+| `--mode answer` | `TEKMERION_MEASURE = ref false`, counter is the constant-zero thunk | loads in the benchmark's HOL Light, which does not define `inference_count` | no `inference_count` in the emitted text |
+| `--mode phase` | kernel counter | primitive-inference measurement and phase accounting | `phase_mode_is_the_normal_emitter_plus_marks`, `deinstrument ∘ instrument = id` |
+| `--mode dev` | harness only | certificate/optimisation traces in a scratch process | dev scripts are never part of an answer |
+
+The three produce the same theorem through the same tactics: the phase artefact, de-instrumented and
+re-issued with the portable hooks, is **byte-identical** to the answer artefact (`tests/tools_emit.rs`,
+the three-part round-trip test). What is still missing is **XLI.3.2**: running the official evaluator
+with the portable backend and the arithmetic close enabled, so the submitted answers and the receipted
+cost numbers come from the same tactics, and the solver-free split can be reported.
 - `add` and `neg` are unchanged: 1,844,583 (0.99788×) and 688,058 (0.95369×) matched-session. Strict:
   add 3,341,180 · sub **2,180,194** · neg 2,184,655.
 - Every declared lever now emits an **explicit event** (`LEVER liveness/supersede/frame/borrow/

@@ -7052,13 +7052,18 @@ in `research/receipts/`. This section records *what to do*, not *what was found*
 
 ## XLI.2 — Portable / instrumented / diagnostic backend (P1)
 
-- [ ] **XLI.2.1.** Three modes, one theorem: **portable** (upstream HOL Light, no `inference_count`),
+- [x] **XLI.2.1.** Three modes, one theorem: **portable** (upstream HOL Light, no `inference_count`),
   **instrumented** (Tekmerion counts + phase ledger), **diagnostic** (certificate/optimisation traces).
-  All three must emit the same theorem through equivalent mechanisms.
-- [ ] **XLI.2.2. Differential validation**: portable vs instrumented answer equality on the measured
-  tasks; any difference is a defect in the measurement layer, not in the proof.
+  All three must emit the same theorem through equivalent mechanisms. Status: they exist as
+  `--mode answer` / `--mode phase` / `--mode dev`; mapping documented in README (no rename — that would
+  churn every answer fixture for no evidence gain).
+- [x] **XLI.2.2. Differential validation**: portable vs instrumented answer equality on the measured
+  tasks; any difference is a defect in the measurement layer, not in the proof. DONE — already
+  covered by `tests/tools_emit.rs` (`phase_mode_is_the_normal_emitter_plus_marks`, and the three-part
+  `deinstrument ∘ instrument = id` round trip, including the real inlined set).
 - [ ] **XLI.2.3.** Publish four coverage figures separately, never mixed: upstream sim + solver;
   Tekmerion sim + solver; Tekmerion sim solver-free; native certificate + independent check.
+  Blocked on `XLI.3.2` (needs an evaluator run).
 
 ## XLI.3 — Axis A: the external benchmark is now a strategic priority
 
