@@ -7575,18 +7575,27 @@ Throughput 1.25–1.70 M nodes/s.
 processed ≈2,976,587 records/s against Tekmerion's ≈1,253,440 nodes/s (**2.37×** in HOLTrace's favour),
 so the advantage is mostly *smaller evidence*, not faster rule application.
 
-- [ ] **LVIII.2.1. KF.01c-A — root-pruned HOLTrace.** Prune the existing trace to the target theorem's
-  reachable dependency closure, revalidate with all readers, and remeasure size/time/RSS.
+- [x] **LVIII.2.1. KF.01c-A — root-pruned HOLTrace.** Prune the existing trace to the target theorem's
+  reachable dependency closure, revalidate with all readers, and remeasure size/time/RSS. **Done —
+  receipt `lxi-kf01c-pruned-holtrace.md`.** *Supersession note (append-only, 2026-11-29):* the
+  **18.35× / 65.75× / ≈117×** figures above are **superseded** as comparative claims. They were against an
+  unpruned session trace. Against HOLTrace's own pruned closure (25,654,077 B, 872,821 infs, `b0237af…`,
+  byte-identical from two pruners, idempotent, kernel-accepted) the measured ratios are **1.34× wall,
+  4.75× bytes, 2.30× RSS** — and per checked record HOLTrace is **2.38× faster**. Cite the pruned numbers.
 - [ ] **LVIII.2.2. KF.01c-B — identical primitive derivation.** Implement a `.hlpo ↔ .50` converter or a
   `.50` reader in the native checker so both consume the same rule applications.
 - [ ] **LVIII.2.3. KF.01c-C — identical theorem and complete dependency closure.** Charge both systems for
-  their full dependencies, preparation and checking.
+  their full dependencies, preparation and checking. **This is now the highest-value checker task
+  (LX.2.3):** Tekmerion's 218 ms imports 534 theorems it does not replay; the pruned trace re-derives its
+  library from 3 axioms. No head-to-head performance claim may be published until both are charged the
+  same evidence.
 - [ ] **LVIII.2.4. ADPR transitive dependence.** `grep` absence in the proof text is **not** proof of
   non-dependence. Establish it from the actual derivation graph and imported theorem identities before
   the trace is cited as complete.
 - [ ] **LVIII.2.5.** Independent acceptance for `add` and `sub` (only `neg` is accepted so far).
-- [ ] **LVIII.2.6.** Export **fresh folded-addition** proof objects (`KF.00b`) and measure the new replay
-  numbers; the KF.00 table predates the folded close.
+- [x] **LVIII.2.6.** Export **fresh folded-addition** proof objects (`KF.00b`) and measure the new replay
+  numbers; the KF.00 table predates the folded close. **Done — receipts `lx-kf00c-plain-object-and-split.md`:
+  answer object 7.78 MB / 406,422 / 313 ms, plain object 7.66 MB / 399,673 / 305 ms, both ~24 MiB.**
 - [ ] **LVIII.2.7.** Report the HOLTrace writer stall upstream (91.2 M dedup calls, 73 B/s) — the pause is
   a workaround, not a fix.
 - [ ] **LVIII.2.8.** Targets relative to KF.00, labelled as targets: 10× → 21.80/2.18 ms; 100× →
@@ -7698,13 +7707,24 @@ correction word `2^k − p`, selector semantics, chain bound.
 
 ## LX.2 — P1: the root-pruned HOLTrace comparison
 
-- [ ] **LX.2.1.** Prune the existing 355,122,650 B negation trace to the reachable closure of
+- [x] **LX.2.1.** Prune the existing 355,122,650 B negation trace to the reachable closure of
   `BIGNUM_NEG_P25519_CORRECT`; require **exact target identification**, a **validated dependency closure**,
   a **matching axiom policy**, and **renewed acceptance by all three readers**. Measure pruning time
-  separately from verification.
-- [ ] **LX.2.2.** Compare the pruned artefact with Tekmerion's 218 ms / 5.4 MB / 20.1 MB, and report how
-  much of the 18.35× / 65.75× / ≈117× advantage survives. A defensible 3× against an optimally pruned
-  competitor is worth more than 100× against an unnecessarily expensive workload.
+  separately from verification. **Done (KF.01c-A, receipt `lxi-kf01c-pruned-holtrace.md`):** 25,654,077 B
+  (7.224 %), 872,821 infs (7.331 %), exactly one name line, C and Python pruners **byte-identical**
+  (`b0237af…`) and idempotent; accepted by C reader (291 ms), Python reader (75.98 s) and the HOL Light
+  kernel (232 s; axioms 3 = 3, typedefs 24 = 24, constants 670 = 670). Pruning cost 1,833 ms C /
+  76,961 ms Python, measured separately.
+- [x] **LX.2.2.** Compare the pruned artefact with Tekmerion's 218 ms / 5.4 MB / 20.1 MB, and report how
+  much of the 18.35× / 65.75× / ≈117× advantage survives. **Answer: 1.34× wall, 4.75× bytes, 2.30× RSS**
+  (median 292 ms / 46.4 MB vs 218 ms / 20.1 MB). The 18.35× figure is **superseded**. The as-exported
+  advantage was against an unpruned session trace carrying ~13.6× more derivations than the theorem needs.
+- [ ] **LX.2.3.** *New, and blocking any checker-speed claim.* Per checked record HOLTrace is **2.38×
+  faster** (2.99 M vs 1.25 M records/s). Tekmerion's 218 ms replays 273,250 nodes but **imports 534
+  theorems** whose derivations are not replayed, while the pruned trace re-derives its library from 3
+  axioms and 24 typedefs. The 1.34× wall win is therefore on **unequal evidence**. KF.01c-C must charge
+  both systems for the same evidence (export with the import closure expanded or replay the store
+  closure, and add its cost) before any head-to-head performance claim is published.
 
 ## LX.3 — The six-system laboratory as architecture reference
 
