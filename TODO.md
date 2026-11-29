@@ -6768,3 +6768,163 @@ P9 Axis E same-host competitor comparisons.
 4. `XXXVII.4` lever contract; `XXXVII.1` transitive provenance; `XXXV.6` taxonomy; `XXXV.7` held-out.
 5. P4/P5/P6 arithmetic; P8 multiplication/Montgomery; P9 Axis E.
 6. `XXXVII.5` Axis E measurement; `XXXVII.7` bridge modularisation.
+
+---
+
+# XXXIX — Intake 2026-11-28 (seventeenth): the Evidence-Guided Compiler Laboratory (Episteme)
+
+Nothing omitted. Records the Episteme proposal in full. **This is research infrastructure, not a sixth
+product axis**; it must not displace the Arithmetic Structure Compiler programme.
+
+## XXXIX.0 — The evidence and the claim
+
+- [ ] **XXXIX.0.1. Source.** *Self-Improvement Memory Enables Continual Recursive Self-Improvement*,
+  Xin Yu et al. (Google / Penn State), arXiv:2611.18856, 2026-11-13. Finding: transferring the
+  **experimental history** (interventions, predictions, outcomes, provenance) beats transferring the
+  harness alone. Held-out target scores after ten optimisation rounds: shared start 18.36,
+  harness-only 19.33, experimental history **21.70**; mean paired benefit **+2.36** (95 % CI 1.05–3.68,
+  paired p = 0.003), **9/10** experiments improved; **one regressed**, and continuation underperformed
+  fresh optimisation on one newer model generation. Useful transfer, not guaranteed continual
+  improvement.
+- [ ] **XXXIX.0.2. Why Tekmerion fits.** Objective feedback: kernel acceptance of the exact theorem;
+  whether a declared mechanism fired; primitive-inference counts; certificate dependencies; whether a
+  mechanism transfers across fields and instruction sets. This supports **testable hypotheses**, not
+  merely remembering successful edits.
+
+## XXXIX.1 — Literature to combine (not merely reproduce)
+
+- **Meta-Harness** (2603.28052): access to historical implementations, traces, measured outcomes.
+- **RRSI** (2609.24972): penalise unnecessary complexity and benchmark-specific adaptation.
+- **HarnessFlow** (2611.06254): reusable mechanisms; preserve alternatives.
+- **FunSearch** (Nature 2024): objective evaluator + isolated varyable component.
+- **AlphaEvolve** (2025): objective-guided algorithm discovery.
+- **OpenTuner** (2014): domain-specific multi-objective compiler tuning.
+- **MAP-Elites** (1504.04909): preserve diverse high performers (Pareto frontier).
+- **Ruler** (TOPLAS 2021): compact, general rewrite-rule sets via equality saturation.
+- **TacticToe** (1804.00596): which procedures apply to which proof states.
+- **ProofOptimizer** (2510.15700): simplify formally checked proofs (but it optimises **length**;
+  Tekmerion's objective is **computational work**).
+- **LeanDojo** (2306.15626): retrieval and held-out generalisation.
+- **Alive2** (2021): independently validate compiler transformations.
+- **The Reusable Holdout** (1506.02629): repeated adaptive use contaminates a holdout.
+- [ ] **XXXIX.1.1.** Ground each in `research/receipts/xxxix-episteme-literature.md` with the claim it
+  licenses and the claim it does not; no citation may be used to assert a result we have not measured.
+
+## XXXIX.2 — Architecture and boundaries
+
+- **Episteme** = evidence-guided compiler research: literature, measurements, a Research Evidence
+  Graph, a bounded Experiment Workbench, and an independent evaluation boundary. It sits above the
+  state compiler, arithmetic compiler, proof supercompiler and proof VM, and produces validated
+  experiment receipts.
+- **Four kinds of knowledge, never conflated:** Observation (e.g. sub close 832,726); Hypothesis
+  (structure will remove it); Experimental result (938,444); Mathematical theorem (a bounded carry
+  aggregate characterises the borrow). A theorem is reusable wherever its premises hold; an
+  experimental result is scoped to its conditions; a diagnosis may be wrong.
+- **The subtraction history as the exemplar:** SUB.0 observation → SUB.1 intervention (167,922 saved,
+  24 leaves remain) → revised hypothesis (replace the path) → 0.3.1 direct residue (938,444) → 0.3.2
+  borrow certificate (683,597; char 258,897 → 4,050). Preserve **why** the first approach was limited.
+- **Non-negotiable boundaries:** the proof kernel, the native checker, the benchmark evaluator, the
+  theorem statements, the axiom policy, the resource limits and the sealed evaluation data are
+  **outside** the experiment. Release promotion requires human approval. Episteme is inspectable,
+  interruptible and bounded; it cannot change its own oversight.
+
+## XXXIX.3 — The typed evidence schema (EPI.00)
+
+- [ ] **XXXIX.3.1.** Implement `src/episteme/` with:
+  `ExperimentRecord { id, hypothesis, parent, baseline, candidate, environment, benchmark, prediction,
+  observations, verdict, artifacts }`; `EvidenceKind { DirectMeasurement, DerivedMeasurement,
+  Counterfactual, MathematicalTheorem, DiagnosticHypothesis, ExternalLiterature }`;
+  `Accounting { Strict, MatchedSession, SameEngine, TransitiveClosure, AmortisedSession,
+  IndependentReplay }`; `ExperimentVerdict { Accepted, CorrectButSlower, UnsupportedShape,
+  HypothesisDisconfirmed, Regression, Timeout, ResourceExhaustion, InvalidCertificate,
+  EnvironmentMismatch, Inconclusive }`; `Applicability` (premises/limits); `ArtifactDigest`.
+- [ ] **XXXIX.3.2. Invariants:** every observation names its kind and source; every experiment names
+  its accounting; negative verdicts are first-class; the store is append-only and
+  content-addressed; a correction **supersedes**, never rewrites; missing values are absent, never
+  invented.
+- [ ] **XXXIX.3.3. Storage:** versioned JSON manifests (use the existing `src/tools/json.rs`; do not
+  add a dependency without need), structured tables for measurements, SQLite for local queries,
+  content-addressed artefacts, generated Markdown. No vector DB, no distributed graph, no ML stack in
+  the first version.
+
+## XXXIX.4 — Applicability and the knowledge hierarchy
+
+- [ ] **XXXIX.4.1.** Record the **conditions** under which a mechanism succeeds, not just that it did.
+  Borrow certificate: a connected subtraction-with-borrow chain; known limb weights; a valid initial
+  borrow; a bounded aggregate; a checked relationship between the final flag and the comparison.
+  Residue: supported mask geometry; the correction/modulus relationship.
+- [ ] **XXXIX.4.2.** Knowledge hierarchy: L0 historical result → L1 implementation knowledge → L2
+  structural knowledge → L3 mathematical knowledge → L4 computational knowledge. Episteme should help
+  climb it.
+
+## XXXIX.5 — Failures as first-class assets
+
+- Preserve, with explicit scope: early borrow alone (a fact the architecture cannot consume); library
+  diet (host-code removal ≠ theorem-construction cost); deferred frame merging (local savings moved to
+  finalisation); trailing `RET` (a recogniser silently disabled a mechanism); p384/p521 crashes
+  (route-specific); the 2×2 (whole-system ≠ arithmetic superiority). A failure may be revisited when
+  the representation/backend changes; its conclusion carries its scope.
+
+## XXXIX.6 — Stronger experiment than the paper's (E0–E4)
+
+- Conditions: E0 source + current failures; E1 + git diffs; E2 + diagnoses/text receipts; E3 + typed
+  evidence; E4 + applicability/dependencies. Evaluate on independently reserved tasks. Metrics:
+  coverage gain, research efficiency (human + machine time per validated improvement), transfer across
+  fields/ISAs, computational efficiency, assurance preservation, complexity/reuse.
+- [ ] **XXXIX.6.1.** Do not use knowledge volume as evidence of success; measure development outcomes.
+
+## XXXIX.7 — Held-out separation
+
+- **Development corpus** (full traces, failures); **validation corpus** (engineering acceptance, no
+  longer held out after adaptive use); **sealed evaluation corpus** (no per-task outcomes during
+  development; retire and replace when disclosed). For machine code, random theorem splits leak:
+  hold out **entire field families, implementations and operation classes**. `XXXV.7` must pick
+  families whose upstream proofs nobody read before the seal (the Axis A disclosure).
+
+## XXXIX.8 — First experiments (already in the programme)
+
+- Additive carry/residue (pre-registered ≤ 1,150,000); negation residue (beat 562,053 same-engine);
+  state-frame compilation (measured net savings through finalisation); multiplication-column
+  certificates. Episteme improves the evidence, not the scope.
+
+## XXXIX.9 — Quality-diversity and selection
+
+- Preserve a **Pareto frontier** (generation cost, checking cost, certificate size, peak memory,
+  shapes, dependency cost, assurance). Production selection is explicit, deterministic and reviewed —
+  not an unrestricted code-evolution architecture.
+
+## XXXIX.10 — Roadmap and repository layout
+
+- EPI.00 schema · EPI.01 receipt importer (no invented values) · EPI.02 artifact provenance ·
+  EPI.03 applicability records · EPI.04 query · EPI.05 benchmark integration · EPI.06 expected-lever
+  contracts · EPI.07 evidence-assisted vs code-only ablation · EPI.08 held-out transfer ·
+  EPI.09 publication/archive.
+- Layout: `src/episteme/{evidence,hypothesis,experiment,applicability,provenance,query}.rs`;
+  `research/{receipts,evidence,protocols}`; `tests/episteme/`.
+
+## XXXIX.11 — Research-efficiency frontier (new metrics)
+
+- `Y_coverage = new held-out obligations solved / research expenditure`;
+  `Y_cost = verified inference savings / research expenditure` (engineer time, benchmark compute and
+  model usage kept separate). Targets (proposed, not evidence): repeated unsuccessful investigations
+  2×/10×; time locating evidence 10×/100×; report preparation 5×/20×; coverage per engineering hour
+  2×/10×; mechanism transfer across fields/ISAs demonstrated.
+
+## XXXIX.12 — Naming and the strongest recommendation
+
+- Public umbrella **Episteme**; internal modules descriptive; if Greek names are used, `Aitia`
+  (diagnosis), `Methodos` (experiment), `Peira` (archive) — but avoid obscuring the architecture.
+  Retain academic attribution regardless.
+- **Do not derail the ASC programme.** Start with: (1) typed schema; (2) import existing receipts;
+  (3) fresh observations from the current harnesses; (4) applicability and failed assumptions;
+  (5) use it during the planned add/neg/held-out experiments; (6) measure whether it improves research.
+
+## XXXIX.13 — Execution order
+
+1. **EPI.00** schema + invariants + tests (this round).
+2. EPI.01 receipt importer over `research/receipts/` (append-only, no invented values).
+3. EPI.02/03 provenance + applicability for the sub borrow certificate and the residue close.
+4. Use it in the add certificate and neg generated-side experiments; EPI.06 lever contracts.
+5. `XXXVIII.1` portable backend (WIP at `afec547`) and the solver-free split; then the queued
+   arithmetic work.
+6. EPI.07–EPI.09 ablation, held-out transfer, publication.
