@@ -6830,18 +6830,17 @@ product axis**; it must not displace the Arithmetic Structure Compiler programme
 
 ## XXXIX.3 — The typed evidence schema (EPI.00)
 
-- [ ] **XXXIX.3.1.** Implement `src/episteme/` with:
-  `ExperimentRecord { id, hypothesis, parent, baseline, candidate, environment, benchmark, prediction,
-  observations, verdict, artifacts }`; `EvidenceKind { DirectMeasurement, DerivedMeasurement,
-  Counterfactual, MathematicalTheorem, DiagnosticHypothesis, ExternalLiterature }`;
-  `Accounting { Strict, MatchedSession, SameEngine, TransitiveClosure, AmortisedSession,
-  IndependentReplay }`; `ExperimentVerdict { Accepted, CorrectButSlower, UnsupportedShape,
-  HypothesisDisconfirmed, Regression, Timeout, ResourceExhaustion, InvalidCertificate,
-  EnvironmentMismatch, Inconclusive }`; `Applicability` (premises/limits); `ArtifactDigest`.
-- [ ] **XXXIX.3.2. Invariants:** every observation names its kind and source; every experiment names
-  its accounting; negative verdicts are first-class; the store is append-only and
-  content-addressed; a correction **supersedes**, never rewrites; missing values are absent, never
-  invented.
+- [x] **XXXIX.3.1.** Implement `src/episteme/` with:
+  **Done, `07e1096`.** `ExperimentRecord`, `EvidenceKind` (6), `Accounting` (6),
+  `ExperimentVerdict` (10), `Applicability`, `Mechanism`, `Hypothesis`, `ArtifactDigest`, and an
+  append-only content-addressed `EvidenceStore` (`append`, `supersede`, `latest`, queries). 21 tests;
+  `cargo test --lib` 153; clippy clean. JSON uses the existing `src/tools/json.rs` with a new minimal
+  canonical encoder (no `serde`).
+- [x] **XXXIX.3.2. Invariants:** **Done.** Every observation names its kind and source; derived and
+  counterfactual observations must name a basis; a record needs ≥1 observation; a negative verdict may
+  not omit evidence; `supersedes` is linear and acyclic; stored records are never mutated or deleted;
+  content address = sha256 of canonical JSON; empty premises require an explicit `unconditional`
+  declaration; non-finite numbers refused.
 - [ ] **XXXIX.3.3. Storage:** versioned JSON manifests (use the existing `src/tools/json.rs`; do not
   add a dependency without need), structured tables for measurements, SQLite for local queries,
   content-addressed artefacts, generated Markdown. No vector DB, no distributed graph, no ML stack in
