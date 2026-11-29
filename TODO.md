@@ -7475,19 +7475,25 @@ win. Both statements stay in the same sentence (receipt `liii`).
 
 | milestone | task-only target | status |
 |---|---:|---|
-| functional feasibility | exact theorem via folded certificates | pending |
-| no regression | ≤ 1,844,583 | pending |
-| equal-backend victory | ≤ 1,576,919 | pending |
-| strong intermediate | ≤ 1,500,000 | pending |
-| original objective | **≤ 1,150,000** | **unchanged** |
+| functional feasibility | exact theorem via folded certificates | **MET** — `STATEMENT_OK aconv=1 hyps=0 axioms=3` |
+| no regression | ≤ 1,844,583 | **MET** — 764,059 |
+| equal-backend victory | ≤ 1,576,919 | **MET** |
+| strong intermediate | ≤ 1,500,000 | **MET** |
+| original objective | **≤ 1,150,000** | **MET by 385,941 — probe, not shipped** |
 
-- [ ] **LIV.2.1.** The folded construction to test: `R = 2^256`, `p = 2^255 − 19`, `s = m + n`,
-  `0 ≤ s < 2p < R`; the correction chain gives `s + (R − p) = t + R·c` with `t` bounded, hence
-  `c = 1 ⟺ p ≤ s`; when `c` holds, `t = s − p`; with the selector proved to choose `t` on carry, the
-  output is `z = s − p·c` with `0 ≤ z < p`. The question is whether the compiler can certify that
-  relation from the machine equations **without 288 arithmetic canonicalisations**.
+- [x] **LIV.2.1.** The folded construction was tested and **works** (`lv-add-folded-residue.md`):
+  task-only **764,059**, strict 2,151,670, L7 +189,188, conservative task+lemmas **953,247**. The patch
+  is `research/receipts/lv-add-residue-block.ml`. `CARRY_CHAIN_ADD_STEP` fold + constant-vector fold +
+  `ADD_TOP_FLAG_NONE` + `MOD_LT`/`MOD_SUB_ONE`; the unfolded `ARITH_TAC` route still fails.
+- [ ] **LIV.2.4. Ship it** (the only path to a release claim): move the lemmas and `ADD_RESIDUE_FOLD`
+  into `tools/bridge.ml`, add a gated `BRIDGE_ADD_RESIDUE_ALG_TAC`, re-record all 27 answer fixtures,
+  then measure **three plain runs plus one phase run** with identical counts and a `STATEMENT_OK`.
+  Until then 764,059 is a probe on one answer and must be labelled one.
+- [ ] **LIV.2.5.** Repeat the probe once independently before shipping (one run so far).
+- [ ] **LIV.2.6.** Test the same fold on `sub` and `neg` (separate experiments; 683,597 and 688,058
+  are the matched baselines).
 - [x] **LIV.2.2.** Keep `INT_RING`-only arithmetic out of the acceptance argument: it cannot reach
-  1,150,000 (`li`/`l`).
+  1,150,000 (`li`/`l`). The folded close is what reaches it.
 
 ## LIV.3 — Cross-field generalisation (the billion-inference prize)
 
