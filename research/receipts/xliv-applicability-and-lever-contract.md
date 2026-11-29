@@ -124,3 +124,11 @@ cap.sh: group=526286 rc=0 sampled_group_peak_rss_kb=3553464 max_process_vmhwm_kb
 - Applicability is recorded for two mechanisms only. The additive certificate is **not** registered: it
   has no measured result yet, and a mechanism record without a measurement would be a prediction
   wearing a mechanism's clothes.
+
+## 5. Update appended 2026-11-29 (append-only; nothing above is edited)
+
+The open question in §2 is settled by a real instrumented run (`xlix-add-generated-ledger.md` §3):
+`LEVER borrow chain=4 limbs=4 result=checked`, `LEVER modular-projection limbs=4 k=255 mask_bits=63
+result=checked`, and the sealed contract returns `LEVER_CONTRACT_OK` with exit 0. The missing line in
+the `xl` report was **stale**, not a silent skip. The contract is retained unchanged: it now has one
+real artefact that passes it, which is what makes it evidence rather than a report.

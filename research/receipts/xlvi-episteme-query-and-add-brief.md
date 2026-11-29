@@ -121,3 +121,16 @@ test result: ok. 17 passed; 0 failed
 - The addition certificate does not exist; §3 is a brief with a measured denominator and a proposed
   identity.
 - The generated-side add and neg per-call splits remain unmeasured (`XLI.4.2`).
+
+## 7. Correction appended 2026-11-29 (append-only; nothing above is edited)
+
+§3's headline recommendation — build the additive carry certificate to replace Harrison's two
+`DECARRY` regions — **does not transfer to our route**. The measured generated-side ledger
+(`xlix-add-generated-ledger.md`) shows `C = 0` for `arm.bignum_add_p25519`: the emitted proof runs no
+`DECARRY`/`BOUNDER` at all. The real cost is `INT_RING` 545,616 and the `bridge:algebra-arith` blocks
+(≈341,768), in `E` (1,251,096) and `D` (85,882).
+
+The retrieval itself worked: it surfaced the human denominator and the subtraction lesson correctly.
+What it got wrong was the **transfer** from the human proof's structure to ours, which only a
+generated-side measurement could settle. This is the first entry in Episteme's prospective evaluation,
+and it is a miss, recorded as one.

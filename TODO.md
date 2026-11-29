@@ -7287,14 +7287,25 @@ order). No measured result of this intake; it records what to do.
 
 ## XLVIII.2 — Addition (P4), with Episteme as a prospective evaluation
 
+> **Premise corrected 2026-11-29 (`xlix-add-generated-ledger.md`).** The generated
+> `arm.bignum_add_p25519` proof has **`C = 0`**: it runs no `DECARRY`/`BOUNDER` at all. Harrison's
+> 734,221 is entirely his. Our add is `B` 504,346 (simulation) + `D` 85,882 + `E` 1,251,096, with
+> `INT_RING` **545,616** the largest arithmetic procedure and `bridge:algebra-arith` ≈341,768. The
+> additive carry identity has no measured target on this task until another width's `C` is measured.
+> Revised mechanism: a certificate for the final algebra or a direct-residue close for addition.
+
 - [x] **XLVIII.2.1.** The Episteme brief exists (`xlvi` §3): measured denominator (DECARRY 734,221;
   characterisation 490,962 with a 1,270 residual), the same-engine gap 267,663, the subtractive lesson
-  (early borrow alone is insufficient), and the additive identity to prove.
+  (early borrow alone is insufficient), and the additive identity to prove. **The Harrison-side
+  denominator is real; its transfer to our route is disconfirmed by `xlix`.**
 - [ ] **XLVIII.2.2.** Use the brief as the **pre-registered input** to the addition experiment and record
   as part of the result: preparation time, every recommendation that was wrong, and every investigation
-  it prevented or repeated. This is Episteme's first prospective evaluation (`XLI.6.5.2`).
+  it prevented or repeated. This is Episteme's first prospective evaluation (`XLI.6.5.2`). **First
+  entry already earned: the brief's headline recommendation (additive carry certificate) is wrong for
+  our route, and the measured ledger is what caught it.**
 - [ ] **XLVIII.2.3.** Target ≤ **1,150,000** task-only on `arm.bignum_add_p25519`, add route unchanged
-  when the recogniser does not apply. Any projection (~1.11M) is labelled a projection.
+  when the recogniser does not apply. Any projection (~1.11M) is labelled a projection. **Mechanism
+  revised: replace `INT_RING` / the bridge algebra blocks, not `DECARRY`.**
 
 ## XLVIII.3 — Operation KERNEL FRONTIER (Axis D)
 
@@ -7332,9 +7343,10 @@ objectives: check the **same** derivations faster; produce **smaller** equivalen
 |---|---|---|
 | P0 | Portable official rerun | preserve all 36 accepted proofs |
 | P1 | Solver-free split | three ARM p25519 closes with no solver; x86 scoped honestly |
-| P2 | Instrumented subtraction | `borrow` and `modular-projection` each fire exactly once |
+| P2 | Instrumented subtraction | `borrow` and `modular-projection` each fire exactly once — **DONE (`xlix`)**: both fire, contract exit 0 |
 | P3 | Transitive lemma ledger | measure the six remaining proof bindings |
-| P4 | Addition certificate | ≤ 1,150,000 task-only |
+| P3a | Cross-width add ledger | measure `C` for the other seven `bignum_add_*` tasks before any additive-certificate claim |
+| P4 | Addition certificate | ≤ 1,150,000 task-only **via the corrected mechanism (`xlix`)** |
 | P5 | Negation | generated-side per-call measurements |
 | P6 | Subtraction | strictly below 641,587 task-only |
 | P7 | Conditional arithmetic | target 62/898 official successes |
