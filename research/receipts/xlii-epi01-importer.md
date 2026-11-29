@@ -163,3 +163,17 @@ cap.sh: group=503714 rc=0 sampled_group_peak_rss_kb=3794544 max_process_vmhwm_kb
 
 No answer fixture, receipt pin or freeze manifest moved: `tools/bridge.ml`, `src/tools/emit.rs`,
 `tools/csat_lib.ml` and the native checker are untouched by this change.
+
+## 9. Update appended 2026-11-29 (append-only; nothing above is edited)
+
+After `EPI.03` (mechanisms in the same graph) and the addition profile (`xlvi`), the corpus is
+**11 experiments + 2 mechanisms**, and the archive head moved:
+
+```
+EPI_IMPORT_OK records=11 mechanisms=2 appended=0 mechanisms_appended=0 unresolved=1 head=00ea052f71bfd836513ec328f73a1f2822563680bc85ffc9c53b6e081eec0237 archive=research/evidence/historical.json
+sha256 6791db1f171a5bec881d526c1e6b97b4c984c50d22a8bd2216e60f49872827cc  research/evidence/historical.json
+```
+
+The additional record is `exp/add/human-per-call`. Its reconstruction is what exposed
+`427,124 + 62,568 = 489,692 ≠ 490,962` and produced the 1,270 residual (`xlvi` §1). The earlier
+figures in §2–§4 remain the record of that commit; they are not rewritten.
