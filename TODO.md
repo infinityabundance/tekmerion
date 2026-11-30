@@ -1796,10 +1796,15 @@ needs **people**, not code; for a solo programme it is budgeted and cannot be wa
 objectives", never "qualified"/"certified"); [x] O12.4 a regression withdraws the claim it
 contradicts.
 
-**O13 — revocation.** [ ] O13.1 any change to a bound digest revokes, automatically, with typed
+**O13 — revocation.** [~] O13.1 any change to a bound digest revokes, automatically, with typed
 severity; re-certification runs the full Ordeal again. Control: change one ISA-model digest;
 exactly the dependent theorems revoke. The engine exists (`src/lib.rs`) but is not wired to
-proofs.
+proofs. **Wired 2026-11-30:** `src/proofs.rs` builds a `Kind::Theorem` record with the proof
+convention (spec/ISA semantic, artefact subject, kernel attestation), and
+`only_the_dependent_theorem_revokes` passes — changing one ISA digest revokes exactly the
+dependent theorem and leaves the other at `None`. 6 tests, clippy clean. Remaining: the sealed CLI
+does not yet build records from manifests, and an Ordeal re-run is a process.
+`research/receipts/o13.1-proof-revocation.md`.
 
 **O14 — longevity.** [ ] O14.1 plain documented versioned text for certificates, statements,
 checker rules; [ ] O14.2 re-implementation test: someone re-implements the smallest checker from

@@ -61,6 +61,7 @@ use sha2::{Digest as _, Sha256};
 
 pub mod episteme;
 pub mod native;
+pub mod proofs;
 pub mod tools;
 pub mod wire;
 
