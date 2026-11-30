@@ -6,6 +6,7 @@
 
 pub mod attempt_id;
 pub mod attempt_lifecycle;
+pub mod cegis;
 pub mod challenge;
 pub mod config;
 pub mod corpus;

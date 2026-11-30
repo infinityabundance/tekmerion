@@ -317,12 +317,23 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
   complete derivation with a substituted premise is refused (`CnfMismatch`), so "complete" is not
   "proved". Receipt `n1-residual-pilot.md`. **Remaining:** the model-driven matched-budget
   experiment (Campaign B) — this pilot uses hand-written policies, not a learned residual.
-- [ ] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
+- [x] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
   only lemmas reused in another proof. **BLOCKED:** no solver (`cadical` absent) and no
   lemma-reuse harness.
   **REVALIDATED 2026-11-30:** `cadical` 3.1.0 is installed at `/usr/bin/cadical` and its LRAT is
   verified by `lrat-trim` (Aporia A.1 receipt); Z3/cvc5 are apt-installable via
   `tools/bootstrap_lab.sh --apply`. The lemma-reuse harness remains the real work.
+  **Done 2026-11-30 for the bit-vector fragment.** `src/tools/cegis.rs` + `src/bin/cegis.rs`:
+  `counterexample` bit-blasts the negation and asks `cadical`; `generalise` instantiates
+  constants (back-substitution recovers the original, checked not assumed); `certify` assembles a
+  `bitblast` certificate from `cadical --lrat` and **returns it only if `native::check` accepts
+  it**; `run` is a deterministic budgeted loop. Measured: 4 goals, 6 solver calls, `comm8 =
+  (x+y)=(y+x)` reused by two different accepted derivations (`congr_left`, `congr_right`), `assoc`
+  proved directly with no lemma, `comm8_alt` used once → reuse 0; the false lemma `x+3=x` is
+  generalised twice, still falsifiable, and **dropped** (`certified=0`). 11 tests; missing solver
+  exits non-zero with the exact error (no silent skip). Receipt `n2-cegis.md`. **Scope:** `cadical`
+  is propositional SAT over the bit-blasted formula, not a theory solver — sufficient for the
+  bit-vector fragment, not for integer lemmas outside it. No model is involved (this is not F4).
 - [!] **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if
   calibration degrades. **BLOCKED (F4):** needs calibration and temporal-holdout rollouts. Only
   `PLAUSIBLY_NOVEL` row; its exchangeability caveat is registered.
