@@ -8361,7 +8361,7 @@ refined / executable verified / independently reproduced — and they are never 
   Only the `Unsat → Valid` direction is claimed; the converse is not true of this encoding and is
   not used. Receipt `xi-g2b-unconditional-theorem1.md`. Residual: no byte-level or executable
   correspondence (ALE.01, ALE.09).
-- [ ] **ALE.01. Prove the production encoder's representation correspondence.** Model
+- [~] **ALE.01. Prove the production encoder's representation correspondence.** Model
   `src/native/bitblast.rs` as it is (gate decomposition, constant pinning, auxiliary numbering,
   clause order, `top.neg()`), and prove the model refines `G1.blast`'s semantics clause-for-clause:
   `Sat (rustModel t) σ ↔ Sat (G1.blast t) σ'` under an explicit numbering bijection. Then a
@@ -8369,6 +8369,17 @@ refined / executable verified / independently reproduced — and they are never 
   canonical encoding of the negated proposition. Acceptance: machine-checked model correspondence
   plus validator soundness; explicitly state that the Rust binary is still not proved to produce
   those clauses (that is ALE.09).
+  **Partial 2026-11-30** (`verification/tnps/Ale01.lean`, imports `G1`, pinned Lean exit 0,
+  axioms `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`): the invariance core a
+  correspondence proof needs is proved — injective renaming (`sat_rename`, both directions and the
+  inverse form), `List.Perm` clause permutation, duplicate clauses, freshness-guarded pinning
+  (`sat_pin_true`/`sat_pin_false`), unused-auxiliary invariance (`satis_unused_aux`), and an
+  instance `rustStyle_equiv : (∃τ, Sat (rustStyle t) τ) ↔ (∃τ, Sat (blast t) τ)` for the declared
+  fragment `RS` (tru/fls/not/eq over var/const/add). Receipt `ale01-encoder-correspondence.md`.
+  **Remaining:** the exact emitter (clause order, the `or` inside `majority`, constant folding,
+  `top.neg()` polarity as emitted) is modelled only up to permutation and a fresh pin, and
+  `blastAdd`/`blastSub` are not connected to `rustStyle`; the Rust binary producing these clauses
+  is ALE.09. The encoding validator is not yet written.
 - [ ] **ALE.02. Prove hint-directed LRAT acceptance.** Define the algorithm of
   `src/native/lrat.rs` (hint-order unit propagation, deletion liveness, id freshness, literal
   bounds, no records after the empty clause) in Lean and prove: accepted hints ⇒ `Rup`; the final
