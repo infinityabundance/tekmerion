@@ -442,3 +442,35 @@ $ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale01b.lean
 - **Full-fragment *completeness*** is the gap of §7.4; only `Soundness` (the
   direction the checker needs: `Unsat ⇒ valid`) is proved for `eq`/`add`/`sub`.
 - Still no link to any executable (G3 / ALE.09).
+
+## 8. Correction (2026-11-30, review): the direction claim in §7 is wrong
+
+§7 says the proved implication is "the direction the checker needs: `Unsat ⇒ valid`". **That is
+incorrect and is retracted.**
+
+Proved: `Sat (rustBlastNeg P) τ → agrees τ ρ → evalBool ρ P = some false` (for `HasTy P .bool`).
+
+Required for acceptance: `Unsat (rustBlastNeg P) → Valid P`, i.e. *no countermodel exists*. Its
+contrapositive is **countermodel preservation**:
+
+    evalBool ρ P = some false  →  ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ
+
+The proved implication does not yield it. A deliberately broken encoder that always emits `[[]]`
+satisfies `Sat → P false` vacuously (there is no satisfying assignment) while making every
+proposition "provable". The two directions are not interchangeable, and only
+`rustBlastNeg_complete_bool` (Boolean fragment) exists at present.
+
+This does not affect `G1` or the `Ale04` composition: those use `G1.blast`, whose countermodel
+construction (`blast_complete`, `blast_equiv`) is proved and is what `Cert.blast_sound_derived`
+consumes.
+
+**Second defect, also from the review.** `vbit x i = 2 * (x * 64 + i)` is not injective on all
+`(x, i)`: `vbit 0 64 = vbit 1 0 = 128`. `agrees τ ρ := ∀ x i, τ (vbit x i) = (ρ x).testBit i` is
+unrestricted in `i`, so for `ρ ≡ 1` it demands `τ 128 = true` and `τ 128 = false`. No completeness
+proof can hold for unrestricted agreement. `G1.HasTy` does not enforce the production width bound
+`1..=64`, so the bound must be carried explicitly (or the numbering replaced by a globally
+injective pairing). This is trust-relevant, not cosmetic: the acceptance theorem depends on it.
+
+Consequences for status: RV.4 remains **partial**. The gate layer, numbering disjointness,
+equality-fold, ripple invariant and term-level soundness stand; completeness, the assignment
+extension lemmas and the acceptance theorem do not.

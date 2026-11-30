@@ -8796,6 +8796,15 @@ The decisive milestone is a single closed chain:
   `rustBlastNeg_sound : HasTy t .bool → agrees τ ρ → Sat (rustBlastNeg t) τ → evalBool ρ t =
   some false`, via the new `eqFoldAux_prefix` (the previously blocked `Sat` splitting), `eqFold_sound`,
   `bitsOf_determine`, `addBits_sound` and `bval_neg`. Receipt `rv4-independent-encoder.md` §7.
+  **CORRECTION 2026-11-30 (review): the direction claim above was wrong.**
+  `Sat ∧ agrees → P false` is **not** the implication acceptance needs; a deliberately broken
+  encoder that always emits `[[]]` satisfies it while proving everything. Acceptance must
+  establish `Unsat (rustBlastNeg P) → Valid P`, whose contrapositive needs **countermodel
+  preservation** (`evalBool ρ P = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ`). Only
+  `rustBlastNeg_complete_bool` exists today. A second defect: `vbit x i = 2*(x*64+i)` collides
+  (`vbit 0 64 = vbit 1 0 = 128`) while `agrees` is unrestricted in `i`, so no completeness proof
+  can hold for every valuation; `G1.HasTy` does not enforce the production `1..=64` bound. Both
+  must be fixed before RV.4 can close. See RV.12/RV.13.
 - [ ] **RV.5 (P0). Reproducible provisioning, not an inventory.** The reviewer's concrete list:
   `probe_bin` must execute a semantic probe, not test `-x`; a missing CORE tool must fail closed;
   the bootstrap must detect the platform (CachyOS/Arch, Debian, macOS) instead of always using
@@ -8821,3 +8830,44 @@ The decisive milestone is a single closed chain:
   identities; state plainly that the two policies coincide on reachable goals today.
 - [ ] **RV.11 (P2). Evidence-derived assurance status (ALE.15).** The dashboard must refuse a claim
   whose cited evidence is missing or whose digest changed.
+
+## LXXVIII. Review round 2026-11-30 (third) — make the mathematics executable, finish RV.4
+
+The review found a direction error and a representation defect, and set the order: *vertical*
+completion of one trust chain, not more horizontal expansion.
+
+- [ ] **RV.12 (P0, highest value). A computable reference checker.** `modelCheckStr` uses
+  `noncomputable` classical acceptance. Implement `checkSteps : List MStep → Bool` with
+  `checkSteps_iff : checkSteps ss = true ↔ MChecked ss` (both directions proved), then
+  `checkStr : G2.Str → Option Term` built only from decidable functions, and re-prove
+  `checkStr_sound`/`checkStr_bound`. Acceptance: no `noncomputable`/`Classical.choice` in the
+  checker's own path; the equivalence theorem is proved, not assumed; the check is executed on a
+  real committed certificate text and agrees with `native::check`.
+- [ ] **RV.13 (P0). Repair the variable representation invariant.** `vbit x i = 2*(x*64+i)` collides
+  at `vbit 0 64 = vbit 1 0 = 128`; `agrees` is unrestricted in `i`. Either (a) bound `agrees` to
+  `i < 64` and carry an explicit `WidthsOK` predicate proved for every admitted term (the Rust
+  checker enforces `1..=64`; `G1.HasTy` does not), or (b) use a globally injective pairing and
+  prove the correspondence to the production numbering. Add adversarial controls: the collision
+  itself (`vbit 0 64 = vbit 1 0`), a width-65 term refused, repeated variables, same name at two
+  widths, contradictory propositions, and an intentionally over-constrained encoder.
+- [ ] **RV.14 (P0). Assignment extension.** Prove, for the modelled encoder: fresh gate allocation
+  does not disturb input bits or earlier gates; satisfaction depends only on mentioned variables;
+  `Sat` is preserved under extension; disjoint increasing gate intervals compose. This is the
+  missing transport behind countermodel preservation.
+- [ ] **RV.15 (P0). Countermodel preservation and the acceptance theorem.**
+  `evalBool ρ P = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ` for every admitted
+  Boolean proposition; hence `rustBlastNeg_unsat_valid : Unsat (rustBlastNeg P) → Valid P`; then
+  compose with hint-directed LRAT and the string-level checker. Acceptance: both semantic
+  directions proved for the full fragment, axioms core only, and the boundary to the Rust binary
+  named (ALE.09).
+- [ ] **RV.16 (P0). Finish provisioning; do not extend the inventory.** Fix the real defect in
+  `tools/bootstrap_lab.sh` (`if ! "$@"; then rc=$?` records the *negated* status, i.e. zero) by
+  running the command, capturing `rc=$?`, and branching on it; implement actual download +
+  SHA-256 verification + installation for pinned artefacts; give every comparator a semantic probe
+  or label it honestly as `usage`; resolve `cargo`/`rustc` to the real toolchain binaries rather
+  than the rustup shims. Acceptance: a clean-environment recreation attempt whose transcript is the
+  evidence, and the script exits non-zero when any step fails.
+- [ ] **RV.17 (P1). Install and execute CakeLPR**, then Verus/Aeneas/RefinedRust, with a real
+  Tekmerion spike each; **RV.18 (P1)** Kani harness on the numeric parser and one gate encoder;
+  **RV.19 (P1)** CI that compiles the Lean chain in dependency order and fails on a non-core axiom
+  or a `sorry` in a proof.
