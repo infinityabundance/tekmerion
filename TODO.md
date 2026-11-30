@@ -1769,13 +1769,14 @@ bit flip in one transcript must be caught.
 
 **O9 — adversarial robustness.** [~] O9.1 standing hostile corpus (malformed, truncated,
 transplanted, ill-typed, definitional exploits, hash-collision padding); [~] O9.2 differential
-fuzzing of kernels against each other; [~] O9.3 refusal-site mutation score = 1.0 across the whole
+fuzzing of kernels against each other; [x] O9.3 refusal-site mutation score = 1.0 across the whole
 TCB — **Rust 16/16; lifecycle 5/5 + parser 16/16; Python guard 66/71 with the 5 survivors
-proved equivalent (`ix-o9-guard-mutation.md`), so 66/66 non-equivalent sites.** Remaining TCB:
-the native checker's refusal sites. **Measured 2026-11-30:** `mutate_native` scores the native
-checker **68/90** (check.rs 5/5, lrat.rs 30/32, cert.rs 30/32, bitblast.rs 3/21); 22 sites survive.
-check.rs, lrat.rs and cert.rs each have only recorded equivalent mutants left; bitblast.rs remains.
-`research/receipts/o9.3-native-mutation.md`.
+proved equivalent (`ix-o9-guard-mutation.md`), so 66/66 non-equivalent sites.** Native checker,
+measured 2026-11-30: `mutate_native` kills **80/90** (check 5/5, lrat 30/32, cert 30/32, bitblast
+15/21); the **10 survivors are recorded equivalent mutants** with structural reasons (2 lrat,
+2 cert, 6 bitblast), so the non-equivalent score is **80/80 = 1.0** under the same accounting used
+for the Python guard. Equivalence is argued from constructors, private fields and `Term::validate`,
+not machine-proved. `research/receipts/o9.3-native-mutation.md`.
 
 **O10 — evaluation integrity.** [~] O10.1 freeze tagged and pushed *before* the run; manifest is
 the only authority. **Strengthened 2026-11-24:** `verify_freeze` now also refuses unless

@@ -1250,3 +1250,122 @@ fn cert_parse_rejects_non_canonical_usize() {
     assert!(matches!(err, Error::BadNumber(_)), "got {err}");
     assert!(err.to_string().contains("R-N08"));
 }
+
+// ---------------------------------------------------------------------------
+// O9.3 bit-blaster refusal sites.
+//
+// Each test below targets one `Err(..)` expression in `src/native/bitblast.rs`
+// that the native refusal-mutation harness (`bin mutate_native`) reported as
+// surviving. The assertion names the `Error` variant and message the guarded
+// branch produces, so each test maps to a source line.
+//
+// Six sites are unreachable through the public API (`bitblast` and the strict
+// DIMACS parser are the only entry points) and are recorded as equivalent
+// mutants instead of tested:
+//   * line 151 (`input is not the canonical DIMACS rendering`): every earlier
+//     check in `parse_dimacs` already forces the input to consist solely of
+//     canonical decimal fields separated by single spaces, one clause per
+//     line, each terminated by `0`, with the declared counts matching. Because
+//     `to_dimacs` re-renders exactly those same values, an accepted input is
+//     always byte-identical to its rendering, so this comparison cannot differ.
+//   * lines 364, 375 and 397 (`WidthMismatch` in `bits`/`bool_lit`): `bitblast`
+//     calls `Term::validate` first, which already refuses any `add`/`sub`/`eq`
+//     whose operand widths differ from each other or from the declared width
+//     (`logic.rs`, R-N05). `bits` therefore always returns exactly `width` bits
+//     for a validated operand, so these re-checks cannot fire.
+//   * lines 382 and 404 (`SortMismatch` catch-alls in `bits` and `bool_lit`):
+//     the same `validate` pass refuses any Boolean-sorted operand where a word
+//     is required and any word-sorted proposition where a Boolean is required,
+//     so neither catch-all is reachable from a value that `bitblast` accepts.
+// ---------------------------------------------------------------------------
+
+fn assert_bad_dimacs(input: &[u8], expected: &str) {
+    match tekmerion::native::Cnf::parse_dimacs(input) {
+        Err(Error::BadDimacs(msg)) => assert!(
+            msg.contains(expected),
+            "expected BadDimacs containing {expected:?} for {input:?}, got {msg:?}"
+        ),
+        Err(other) => panic!("expected BadDimacs {expected:?} for {input:?}, got {other:?}"),
+        Ok(cnf) => panic!("expected BadDimacs {expected:?} for {input:?}, parsed {cnf:?}"),
+    }
+}
+
+#[test]
+fn dimacs_refuses_empty_input() {
+    // line 76: a lone newline is the only length-1 input that ends in `\n`.
+    assert_bad_dimacs(b"\n", "empty input");
+}
+
+#[test]
+fn dimacs_refuses_extra_header_fields() {
+    // line 94: the header is exactly `p cnf <vars> <clauses>`.
+    assert_bad_dimacs(b"p cnf 1 0 extra\n", "extra header fields");
+}
+
+#[test]
+fn dimacs_refuses_too_many_variables() {
+    // line 99: `MAX_VARS` is `i32::MAX`; one more must be refused, not allocated.
+    assert_bad_dimacs(b"p cnf 2147483648 0\n", "too many variables");
+}
+
+#[test]
+fn dimacs_refuses_too_many_clauses() {
+    // line 102: `MAX_CLAUSES` is 4_000_000; one more must be refused.
+    assert_bad_dimacs(b"p cnf 1 4000001\n", "too many clauses");
+}
+
+#[test]
+fn dimacs_refuses_tokens_after_clause_terminator() {
+    // line 114: nothing may follow the terminating `0` on a clause line.
+    assert_bad_dimacs(b"p cnf 1 1\n1 0 1\n", "tokens after clause terminator");
+}
+
+#[test]
+fn dimacs_refuses_literal_beyond_variable_count() {
+    // line 123: a literal may not exceed the declared variable count.
+    assert_bad_dimacs(b"p cnf 1 1\n2 0\n", "exceeds variable count");
+}
+
+#[test]
+fn dimacs_refuses_unterminated_clause() {
+    // line 131: every clause line must end in `0`.
+    assert_bad_dimacs(b"p cnf 1 1\n1\n", "not terminated by 0");
+}
+
+#[test]
+fn dimacs_refuses_more_clauses_than_declared() {
+    // line 136: a clause line beyond the declared count is refused.
+    assert_bad_dimacs(b"p cnf 1 0\n1 0\n", "more clauses than declared");
+}
+
+#[test]
+fn dimacs_refuses_fewer_clauses_than_declared() {
+    // line 141: the file must contain exactly the declared clause count.
+    assert_bad_dimacs(b"p cnf 1 2\n1 0\n", "declared 2 clauses, found 1");
+}
+
+#[test]
+fn dimacs_refuses_non_canonical_variable_count() {
+    // line 162: `parse_canonical_u32` rejects a leading zero in the header.
+    assert_bad_dimacs(b"p cnf 01 0\n", "bad variable count");
+}
+
+#[test]
+fn dimacs_refuses_non_canonical_clause_count() {
+    // line 171: `parse_canonical_usize` rejects a leading zero in the header.
+    assert_bad_dimacs(b"p cnf 1 01\n", "bad clause count");
+}
+
+#[test]
+fn bitblast_refuses_non_boolean_proposition() {
+    // line 197: the top-level proposition must have sort `Bool`.
+    let err = tekmerion::native::bitblast(&var(8, "x"))
+        .expect_err("a bit-vector is not a Boolean proposition");
+    assert_eq!(
+        err,
+        Error::SortMismatch {
+            expected: "Bool",
+            found: "BitVec",
+        }
+    );
+}

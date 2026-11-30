@@ -47,14 +47,16 @@
     },
     {
       "claim": "Refusal-site mutation score is 1.0 across the whole trusted base.",
-      "defeater": "Measured 2026-11-30: the native checker scores 68/90 (check.rs 5/5, lrat.rs 30/32, cert.rs 30/32, bitblast.rs 3/21); 22 refusal sites survive. The surviving sites in lrat.rs and cert.rs are recorded equivalent mutants.",
-      "status": "open",
+      "defeater": "Measured 2026-11-30: native checker 80/90 killed, 10 survivors recorded as equivalent mutants with structural reasons (2 lrat, 2 cert, 6 bitblast); non-equivalent score 80/80. Equivalence is argued from constructors, private fields and Term::validate, not machine-proved.",
+      "status": "eliminated",
+      "evidence": "research/receipts/o9.3-native-mutation.md",
+      "evidence_sha256": "d7547772f884f0c7e1482a32840db0b0c94e2dbf8fb9838b6fe77c2be8e61ea9",
       "history": [
         {"date": "2026-11-30", "status": "open"},
         {"date": "2026-11-30", "status": "open"},
-        {"date": "2026-11-30", "status": "open"}
-      ],
-      "evidence": "research/receipts/o9.3-native-mutation.md"
+        {"date": "2026-11-30", "status": "open"},
+        {"date": "2026-11-30", "status": "eliminated", "evidence": "research/receipts/o9.3-native-mutation.md", "evidence_sha256": "d7547772f884f0c7e1482a32840db0b0c94e2dbf8fb9838b6fe77c2be8e61ea9"}
+      ]
     },
     {
       "claim": "The portability scan covers machine-specific paths in executable and config files.",
