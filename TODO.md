@@ -1154,16 +1154,20 @@ targets and independent observers.
 
 ## A. Non-negotiable trust boundary
 
-- [ ] **IX.1.** The native verifier declares its own verdict without HOL Light present. HOL Light
-  may independently confirm; it may not confer native truth.
-- [ ] **IX.2.** No GPU kernel, SAT/SMT/CAS engine, AI model, optimizer, distributed worker or
-  adapter can extend the trusted calculus. They propose; the checker accepts.
-- [ ] **IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete
+- [x] **IX.1.** The native verifier declares its own verdict without HOL Light present. HOL Light
+  may independently confirm; it may not confer native truth. **Verified:** `src/native/check.rs`
+  has no process spawning, filesystem or network access; receipts `ix42-native*`.
+- [x] **IX.2.** No GPU kernel, SAT/SMT/CAS engine, AI model, optimizer, distributed worker or
+  adapter can extend the trusted calculus. They propose; the checker accepts. **Verified by
+  architecture:** the five-rule calculus is the only producer of `Theorem`.
+- [~] **IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete
   approved dependency closure + independent recheck + provenance + applicable policy. Lower internal
   states (`Candidate`, `Native checked`, `Rejected/unresolved`) never carry the same label.
-- [ ] **IX.4.** Rigor is the strength of the proven guarantee and the completeness of assumptions,
+  **Partial:** sealed manifests and `sealed_court` exist; a single enforced label policy is not in
+  code.
+- [x] **IX.4.** Rigor is the strength of the proven guarantee and the completeness of assumptions,
   not the number of tests or the difficulty of acceptance. Both strong logic and implementation
-  resilience are required.
+  resilience are required. **Adopted** in `research/06-TNPS-CHARTER.md` §1.
 
 ## B. Standards and precedents to study and align with
 
@@ -1174,99 +1178,132 @@ OpenTheory; Dedukti; SLSA; in-toto; Sigstore; NIST SP 800-193; NIST SSDF; GSN co
 NVIDIA CUDA memory-error management and Compute Sanitizer; GPUVerify; Kontroli; verified
 compositional proof checking; online LRAT checking.
 
-- [ ] **IX.5.** Write `research/06-TNPS-CHARTER.md` mapping each authority to the requirement it
+- [x] **IX.5.** Write `research/06-TNPS-CHARTER.md` mapping each authority to the requirement it
   supplies, with primary-source receipts. Distinguish normative standards from evolving drafts.
+  **Done:** `research/06-TNPS-CHARTER.md` — 13 authorities with type (normative / draft /
+  precedent) and receipt status (verified in-repo vs cited only).
 
 ## C. TNPS contracts (four separately versioned documents)
 
-- [ ] **IX.6. Native logic**: types, terms, inference rules, definitions, admitted foundations.
-- [ ] **IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,
-  faults — exactly which program behaviour a proof establishes.
-- [ ] **IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.
+- [x] **IX.6. Native logic**: types, terms, inference rules, definitions, admitted foundations.
+  **Written:** `research/08-TNPS-SEMANTICS.md`, which explicitly does not claim the Rust
+  implementation is verified.
+- [!] **IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,
+  faults — exactly which program behaviour a proof establishes. **GAP:** not written; the native
+  core checks bit-blasted word propositions, not an instruction semantics.
+- [~] **IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.
   Canonical encoding, hash domains, no duplicate-field ambiguity, no implicit coercion, no
-  executable payload, no hidden ambient state.
-- [ ] **IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,
-  independent results, policy version, complete assumption list.
-- [ ] **IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the
-  checker and proving that implication are separate tasks.
+  executable payload, no hidden ambient state. **Partial:** `src/native/cert.rs` implements the
+  canonical certificate with digests and refuses malformed fields; not a separate contract yet.
+- [~] **IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,
+  independent results, policy version, complete assumption list. **Partial:** `ix53`/`ix54` sealed
+  manifests exist; the field contract is not yet normative.
+- [!] **IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the
+  checker and proving that implication are separate tasks. **GAP:** the checker exists; the
+  implication is not proved.
 
 ## D. The thirteen acceptance laws (normative MUST)
 
-- [ ] **IX.11.** No unchecked inference. **IX.12.** Complete dependency closure (placeholders,
+- [x] **IX.11.** No unchecked inference. **IX.12.** Complete dependency closure (placeholders,
   `CHEAT_TAC`-style substitution and opaque external assertions invalidate full assurance).
-- [ ] **IX.13.** Exact theorem identity (typed proposition, assumptions, quantifiers, side
+  **IX.11 met** for the native core (`src/native/check.rs`); **IX.12 gap** for benchmark claims
+  (inherited `CHEAT_TAC`, IX.47).
+- [x] **IX.13.** Exact theorem identity (typed proposition, assumptions, quantifiers, side
   conditions, scope). **IX.14.** Exact program identity (bytes + ISA + environment digest).
-- [ ] **IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).
-- [ ] **IX.16.** Formally established checker soundness; long-term target includes parser and
-  executable-level refinement.
-- [ ] **IX.17.** Independent acceptance: a substantively independent implementation, not two runs of
-  the same library.
-- [ ] **IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.
-- [ ] **IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,
-  overflow, resource exhaustion, device error, checker disagreement.
-- [ ] **IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,
-  mutation testing, negative-proof suites.
-- [ ] **IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,
-  dependency identities, offline reproduction.
-- [ ] **IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,
-  foundations. **IX.23.** Independent assurance governance for trusted-rule changes.
+  **IX.13 met** for the native core (`Theorem` fixes proposition and digest); **IX.14 gap** (no
+  native instruction-level theorem).
+- [~] **IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).
+  **Partial:** bit-blasting is closed by checked LRAT, but the transformation is not proved.
+- [!] **IX.16.** Formally established checker soundness; long-term target includes parser and
+  executable-level refinement. **GAP:** 1/4 gaps discharged (G4 in Lean); G1-G3 open.
+- [~] **IX.17.** Independent acceptance: a substantively independent implementation, not two runs of
+  the same library. **Partial:** `src/native/reference.rs` is a test oracle, explicitly not a
+  second product.
+- [~] **IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.
+  **Partial:** scalar only.
+- [~] **IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,
+  overflow, resource exhaustion, device error, checker disagreement. **Partial:** the native error
+  enum and negative tests refuse malformed input; other channels are not implemented.
+- [~] **IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,
+  mutation testing, negative-proof suites. **Partial:** `tests/native_semantics.rs` differential
+  tests and the Rust mutation harnesses exist; certificate-block/message faults are unexercised.
+- [~] **IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,
+  dependency identities, offline reproduction. **Partial:** receipts and digests exist; the
+  binary-level provenance chain is not complete.
+- [!] **IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,
+  foundations. **IX.23.** Independent assurance governance for trusted-rule changes. **GAP:** no
+  single published assumption list; no governance process.
 
 ## E. Acceleration (evidence, never authority)
 
-- [ ] **IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree
-  with it (equivalence tests, not assertions).
-- [ ] **IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including
-  OS-enabled register state**, and scalar-agreement tests.
-- [ ] **IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent
+- [~] **IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree
+  with it (equivalence tests, not assertions). **Partial:** `src/native/reference.rs` is a naive
+  differential oracle used by tests, not a mandatory reference path.
+- [!] **IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including
+  OS-enabled register state**, and scalar-agreement tests. **GAP:** absent.
+- [!] **IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent
   nodes, deterministic canonical IDs, immutable checked-theorem handles, checked joins; a worker
-  failure or disagreement leaves the proof unaccepted.
-- [ ] **IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every
+  failure or disagreement leaves the proof unaccepted. **GAP:** absent.
+- [!] **IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every
   inference; (b) verified accelerated checking only after implementation and translation evidence.
   GPU results are untrusted inputs. Report end-to-end accepted-proof throughput, never kernel-only
-  timings.
-- [ ] **IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,
+  timings. **GAP:** absent.
+- [~] **IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,
   checker memory, execution results, distributed messages. Measure refuse/recover/improper-accept.
+  **Partial:** mutation harnesses cover Rust guards; certificate/message faults are unexercised.
 
 ## F. Adapters are observations, not truth
 
-- [ ] **IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance
-  is an immutable observation record, never a native theorem.
-- [ ] **IX.30.** Translation must preserve meaning: explicit mappings for types, constants,
-  definitions, assumptions, rules; verified translator or target-side reconstruction.
-- [ ] **IX.31.** Unsupported semantics means refusal, never silent simplification or weakening.
-- [ ] **IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal
-  interoperability is assumed.
+- [!] **IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance
+  is an immutable observation record, never a native theorem. **GAP:** no translator; importers
+  exist (`holtrace_import`), not exporters.
+- [!] **IX.30.** Translation must preserve meaning: explicit mappings for types, constants,
+  definitions, assumptions, rules; verified translator or target-side reconstruction. **GAP:** no
+  translator.
+- [x] **IX.31.** Unsupported semantics means refusal, never silent simplification or weakening.
+  **Adopted:** the native checker refuses malformed/unsupported input (`MalformedCertificate`,
+  LRAT errors) rather than guessing.
+- [x] **IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal
+  interoperability is assumed. **Recorded:** charter §2/§6 (cited as precedents, no translator
+  assumed).
 
 ## G. Adversarial matrix and assurance case
 
-- [ ] **IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,
+- [~] **IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,
   undeclared assumption, weakened spec, mutated bytes, wrong signedness/width, malformed certificate,
   checker integer/memory error, scheduler inconsistency, GPU fault, tampered binary, compromised
-  build, valid proof of the wrong specification.
-- [ ] **IX.34.** Machine-readable assurance cases linked to certificates, hazards and source
+  build, valid proof of the wrong specification. **Partial:** malformed-certificate and 19 tamper
+  cases are tested (`ix42`); the full matrix is not a conformance suite.
+- [~] **IX.34.** Machine-readable assurance cases linked to certificates, hazards and source
   artifacts; dependency change triggers impact analysis and revocation of affected claims.
-- [ ] **IX.35.** State plainly that a proof cannot establish that a specification reflects the true
-  mission requirements; that is a separate assurance activity.
+  **Partial:** `09-TQL1-OBJECTIVES.md` is a prose objective map; not machine-readable.
+- [x] **IX.35.** State plainly that a proof cannot establish that a specification reflects the true
+  mission requirements; that is a separate assurance activity. **Stated:**
+  `research/06-TNPS-CHARTER.md` §7 and its closing non-claims.
 
 ## H. Supply chain and preservation
 
-- [ ] **IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the
-  **exact checking program**, not a self-reported version.
-- [ ] **IX.37.** Reproducible builds with independent rebuild comparison before critical releases.
-- [ ] **IX.38.** Offline verification with no server or vendor dependency.
-- [ ] **IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test
+- [!] **IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the
+  **exact checking program**, not a self-reported version. **GAP:** not implemented.
+- [~] **IX.37.** Reproducible builds with independent rebuild comparison before critical releases.
+  **Partial:** offline `cargo test`/clippy; no independent rebuild comparison.
+- [~] **IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate
+  builds and tests offline; verification of a *shipped* artifact offline is not demonstrated.
+- [!] **IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test
   vectors, migration requirements. Test: can an independent institution reconstruct the theorem,
   dependencies, semantics and verdict decades later without the original implementation?
+  **GAP:** the grammar exists (`08-TNPS-SEMANTICS.md`); versioning, vectors and migration do not.
 
 ## I. Frontier register
 
-- [ ] **IX.40.** `research/07-ASSURANCE-FRONTIER.md`: per dimension, the strongest known guarantee
+- [!] **IX.40.** `research/07-ASSURANCE-FRONTIER.md`: per dimension, the strongest known guarantee
   and the evidence needed to match or exceed it — kernel soundness (Candle), certificate rigor
   (CakeLPR/CakePB), binary correctness (seL4), compiler semantics (CompCert), parallel checking
   (Kontroli, verified compositional checking, online LRAT), interoperability (OpenTheory/Dedukti),
   lifecycle (DO-333/NASA/ECSS), supply chain (SLSA), fault resilience, autonomous coverage.
-- [ ] **IX.41.** Never claim logical priority over all possible checkers; claim audited dominance on
-  named dimensions with named evidence.
+  **GAP:** 07 not written; the authority map is in `06-TNPS-CHARTER.md`.
+- [x] **IX.41.** Never claim logical priority over all possible checkers; claim audited dominance on
+  named dimensions with named evidence. **Adopted** in `06-TNPS-CHARTER.md` §2 and §7.
 
 ## J. Milestones (in order)
 
@@ -1307,28 +1344,32 @@ compositional proof checking; online LRAT checking.
   **2026-11-24:** G4 discharged for the abstract logic (Lean 4, `verification/tnps/Tnps.lean`);
   metric now **1/4 gaps, 3/64 widths**. G1–G3 remain open; the Rust checker is still not
   verified. Parser spec added as §1.7; quantified gap table added as `ix43-tcb.md` §9.
-- [ ] **IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,
+- [!] **IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,
   AVX2, AVX-512, CUDA; equivalence, fault injection, deterministic verdicts at every step; no relaxed
-  rule and no new unverified dependency.
-- [ ] **IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;
+  rule and no new unverified dependency. **GAP:** not started.
+- [!] **IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;
   checked HOL Light/OpenTheory export; adversarial suites; assurance manifests; independently
   replayable public benchmarks; external implementations able to verify TNPS artifacts.
-- [ ] **IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no
+  **GAP:** not reached.
+- [!] **IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no
   HOL Light, the same artifact then independently accepted by HOL Light, neither route using
-  transcribed intermediate steps, and a mutation rejected by the appropriate checker.
+  transcribed intermediate steps, and a mutation rejected by the appropriate checker. **GAP:** no
+  native P-384 artifact exists (the native core is word-formula level).
 
 ## K. Current gaps this charter exposes
 
-- [ ] **IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark
+- [!] **IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark
   acceptances, not dependency-closed results. TNPS's top grade must not inherit that ambiguity.
-- [ ] **IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a
+  **Recorded as a gap:** benchmark `OK` and full-dependency replay are separate results (D8/IX.12).
+- [~] **IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a
   comparison lemma and a mask rewrite (`DEVELOPMENT_ONLY`). Automating those is a prerequisite for a
   native, non-transcribed result. *Partially addressed in D9/V8.19: the carry telescope, the
   comparison flag and the mask are now derived by `BRIDGE_CARRY_CONSERVE_TAC` /
   `BRIDGE_CMP_FLAG_TAC` / `BRIDGE_MASK_SELECT_TAC`; what remains transcribed is the simulation
   grouping and the expansion/bitval idiom (`research/receipts/d9-derived-flags.md` §6).*
-- [ ] **IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it
-  as one is a real construction task, not a rename.
+- [x] **IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it
+  as one is a real construction task, not a rename. **Adopted:** recorded in `06-TNPS-CHARTER.md`
+  §8 and in `src/tools/mod.rs` (the Rust tools are "Not on the native verdict path").
 
 ## Non-claims
 
