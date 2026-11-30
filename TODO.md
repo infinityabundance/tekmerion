@@ -8692,7 +8692,7 @@ must be consulted first.
   SHA-256 for every provisioned artefact (cadical 3.1.0, lrat-trim, Candle/Cake, Metamath,
   Metamath Zero, Nanoda, Dedukti, Lambdapi, HOLTrace, Lean 4.29.1, Rocq, qemu, Kani 0.67.0), plus
   the still-missing set (verus, isabelle, cake_lpr, sail, z3, cvc5) with their acquisition source.
-  **Done 2026-11-30.** `research/toolchains.lock.json` (13 executed tools with measured digests,
+  **Done 2026-11-30.** `research/toolchains.lock.json` (16 executed tools with measured digests,
   6 missing with acquisition routes and what they block) and `tests/toolchains_lock.rs` (3 tests):
   every digest canonical, every missing tool has a route and a blocked obligation, and the lock is
   cross-checked against the doctor inventory so a tool cannot be missing in one and absent from the
@@ -8719,3 +8719,62 @@ must be consulted first.
 7. Accelerate verified mechanisms (Campaign G).
 8. Complete provenance, issuance and preservation (Campaign H/I).
 9. Obtain external verification and hardware evidence (Campaign J).
+
+## LXXVII. Review round 2026-11-30 (second) — P0 defects and closed-chain priority
+
+The reviewer inspected `staging` at `aa7e6f2` and found two modelling defects that must not survive
+into a correspondence theorem. Both are confirmed in the tree:
+
+- `verification/tnps/Ale04.lean:84`: `def nameNat (s : G2.Str) : Nat := s.length`. **Not injective.**
+  Distinct single-character names (`x`, `y`) both map to `1`; distinct five-character names map to
+  `5`. In that translation `x = y` becomes `v₁ = v₁`, which is trivially valid. The file's header
+  discloses the limitation; disclosure does not make the theorem stronger.
+- `verification/tnps/Ale04.lean:108`: `initLive F = initLiveFrom F 0`, i.e. initial LRAT clause ids
+  are `0 … n−1`, while `src/native/lrat.rs:146` inserts `(i + 1) as u64`, i.e. `1 … n`. A model
+  that accepts a hint naming clause `0` is not the production checker.
+
+The decisive milestone is a single closed chain:
+`∀ b P, Check_exec(b) = Accept(P) → Valid(P)`, narrow but unbroken, then widened without weakening.
+
+- [ ] **RV.1 (P0). Injective variable names in the Ale04 translation.** Replace `nameNat`; prove
+  name and typing preservation for the translation; add adversarial controls with distinct
+  same-length names (`x`/`y`; two five-character names) that must map to distinct identifiers and
+  must **not** translate `x = y` into a reflexive proposition. Acceptance: machine-checked
+  injectivity (or a proved-injective concrete instance, not a hypothesis left dangling), the
+  adversarial examples checked, all five Lean builds still exit 0, axioms unchanged.
+- [ ] **RV.2 (P0). Reconcile LRAT clause numbering.** Make the model's initial live set `1 … n` and
+  prove the corresponding bound lemma; add a negative control that a hint naming clause `0` is
+  refused, matching `src/native/lrat.rs`. Acceptance: machine-checked, and the model's refusal
+  agrees with the Rust error for the same input.
+- [ ] **RV.3 (P0). ALE.04 Layer B — bytes to proposition.** Compose `parseCert` with Layer A so the
+  theorem is about an input string, not an already-parsed certificate. Depends on RV.1/RV.2.
+- [ ] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
+  `src/native/bitblast.rs` as it is (clause emission order, the `or` inside `majority`, constant
+  pinning, auxiliary numbering, `top.neg()`); renaming/permutation of `G1.blast` is **not** this
+  proof. Acceptance: an independent `rustBlast` model with its own `sound`/`complete` theorems and
+  an explicit mapping to `G1.blast`'s semantics; the Rust binary correspondence still named as open.
+- [ ] **RV.5 (P0). Reproducible provisioning, not an inventory.** The reviewer's concrete list:
+  `probe_bin` must execute a semantic probe, not test `-x`; a missing CORE tool must fail closed;
+  the bootstrap must detect the platform (CachyOS/Arch, Debian, macOS) instead of always using
+  `apt-get`; installation failures must propagate a non-zero exit; `cargo`/`rustc` digests must
+  name the resolved toolchain binaries, not the rustup shims; the missing-tool list must be allowed
+  to be empty (a fully provisioned laboratory is the goal, not an error); and the lock/TODO counts
+  must agree. Acceptance: all of the above, with tests that fail if any regresses.
+- [ ] **RV.6 (P1). Install and execute the verified/ Rust toolchains.** CakeLPR first (a *verified*
+  external checker, not another conventional one), then Verus, Aeneas, RefinedRust. Each needs a
+  pinned URL + SHA-256 in the lock, a functional probe, and a real Tekmerion spike — not a smoke
+  test of the tool on its own examples.
+- [ ] **RV.7 (P1). Kani harness on a real checker component.** Kani 0.67.0 is installed; write
+  harnesses for the numeric parser and one gate encoder, with stated preconditions, and record what
+  Kani's boundary does and does not cover.
+- [ ] **RV.8 (P1). Lean build and axiom audit in CI.** One script that compiles `G1`, `Tnps`, `G2`,
+  `G2More`, `Ale01`, `Ale02`, `Ale04` in dependency order, asserts exit 0, and fails if
+  `#print axioms` names anything beyond `propext`/`Classical.choice`/`Quot.sound` or if the
+  `sorry` scan matches a proof. Wire it into the repository's CI.
+- [ ] **RV.9 (P1). Equivalent-derivation comparisons with Candle and HOLTrace.** Both are installed
+  (`research/toolchains-lock`); the work is a real translation with identical theorem and complete
+  dependency closure, and losses reported as prominently as wins.
+- [ ] **RV.10 (P2). Residual-driven construction on unseen tasks.** Extend N1/R7 beyond the fixture
+  identities; state plainly that the two policies coincide on reachable goals today.
+- [ ] **RV.11 (P2). Evidence-derived assurance status (ALE.15).** The dashboard must refuse a claim
+  whose cited evidence is missing or whose digest changed.
