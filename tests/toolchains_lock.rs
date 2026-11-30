@@ -65,10 +65,8 @@ fn every_locked_tool_has_a_canonical_digest() {
 fn the_missing_list_names_a_blocker_and_an_acquisition_route() {
     let lock = load("research/toolchains.lock.json");
     let missing = arr(&lock, "missing");
-    assert!(
-        !missing.is_empty(),
-        "a lock with no missing tools is not credible"
-    );
+    // A fully provisioned laboratory is the goal, so an empty list is legal. What is
+    // not legal is an entry with no route or no blocked obligation.
     for tool in missing {
         let name = s(tool, "name");
         assert!(

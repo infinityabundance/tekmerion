@@ -163,6 +163,16 @@
       "name": "sail",
       "acquisition": "opam package; pin the switch and record the lock",
       "blocks": "O6, IX.7, W3"
+    },
+    {
+      "name": "aeneas",
+      "acquisition": "upstream release; URL and SHA-256 required",
+      "blocks": "ALE.09 (Rust-to-Lean translation spike)"
+    },
+    {
+      "name": "refinedrust",
+      "acquisition": "upstream Rocq development; URL and SHA-256 required",
+      "blocks": "ALE.09 (foundational Rust verification spike)"
     }
   ],
   "rules": [

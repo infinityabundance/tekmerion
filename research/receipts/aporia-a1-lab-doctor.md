@@ -104,3 +104,32 @@ tools/bootstrap_lab.sh --apply         # executes only what is missing
   precise, or false.
 - `research/toolchains.json` is a generated artefact: it records one host at one time. Re-run the
   doctor rather than trusting this file.
+
+## 7. RV.5 hardening (2026-11-30, review round 2)
+
+The reviewer inspected the scripts rather than the receipt and listed concrete weaknesses. Fixed:
+
+- **Real semantic probes, not `-x`.** `lean` compiles a two-line `theorem : 1 = 1`; `coqc`
+  compiles a `reflexivity` theorem; `cadical` must return `rc=20` and write a non-empty LRAT;
+  `lrat-trim` must print `s VERIFIED` on that LRAT. Every row now carries a PROBE column
+  (`semantic` / `usage` / `none`), so presence is never confused with applicability.
+- **Fail-closed.** A missing, non-executable or probe-failing CORE tool exits 1. `missing` and
+  `unconfigured` are failures for core; `--strict` makes a missing frontier comparator fatal too.
+- **Platform-aware provisioning.** `bootstrap_lab.sh` reads `/etc/os-release` and selects
+  `pacman` (Arch/CachyOS), `apt`, `dnf`, `zypper` or `brew`; this host is CachyOS/pacman.
+- **Failures propagate.** Each install step's status is checked; failures are counted and the
+  script exits non-zero. It no longer prints a failure and continues as if it succeeded.
+- **Pinned acquisition only with a digest.** The `missing` array is parsed; an entry with a URL and
+  no `sha256` is a hard FAIL, an entry with neither is `EXTERNAL_ACTION_REQUIRED` naming the exact
+  artefact. Nothing is downloaded without a digest, and no tool is silently substituted.
+- **Missing list may be empty.** A fully provisioned laboratory is the target, so the lock test no
+  longer requires a non-empty `missing` array; it still requires a route and a blocked obligation
+  for every entry that is present.
+- **Count reconciled.** The lock has 16 executed tools (the TODO said 13); corrected in place.
+
+Verified: `tools/lab_doctor.sh` exits 0 with the semantic probes above; `bootstrap_lab.sh` (dry
+run) detects `CachyOS`/`pacman` and prints the correct `pacman` commands.
+
+Still true: `cargo`/`rustc` entries name the rustup shims (their digests are identical by design).
+Hashing the resolved toolchain binaries requires `rustup which --toolchain …`; that is recorded
+here as the remaining defect rather than quietly ignored.
