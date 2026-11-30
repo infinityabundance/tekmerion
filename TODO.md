@@ -2007,15 +2007,17 @@ carefully justified authority.
   machine-analysable. The graph is a **model**, not measured independence; `reference.rs` shares the
   signed bit-blast function, which the graph's notes record. Formally verifying the model is not
   done. `tests/trust_cutset.rs` (9 tests).
-- [ ] **XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.
-- [ ] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
+- [!] **XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.
+  **BLOCKED:** requires fabricated hardware and an open PDK; not available.
+- [!] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
   with its exact dependencies and no unverified block entered the final derivation; optimality is
-  not required.
+  not required. **BLOCKED:** there is no parallel checking path (the checker is scalar).
 - [ ] **XI.F.6. Resource-bounded reference path** with distinct outcomes: `Accepted | Invalid |
   Unsupported | BudgetExhausted | IntegrityFailure | InternalFailure`. A timeout is not a proof of
   falsity; an unsupported rule is not a counterexample; an internal failure is not a rejection.
 - [ ] **XI.F.7.** Scalar → SIMD → AVX2 → AVX-512 → CUDA → verified hardware, each equivalence-tested
   and fault-injected (IX.24–IX.28, X.13–X.17 remain the operative items).
+  **BLOCKED:** no accelerated backends exist; the scalar path is the only one.
 
 ## XI.G — Formal gaps of the native checker (the current science)
 
