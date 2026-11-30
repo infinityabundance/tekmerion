@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "what": "Defeater ledger (XI.C.6 / Assurance 2.0). Every assurance claim carries its strongest unrefuted defeater. An 'eliminated' defeater names the receipt that eliminates it. A claim is never 'certified' while any defeater against it is open.",
+  "rule": "Open defeaters are printed on the claim, not hidden. An entry may be added by anyone; removal requires evidence. The validator requires at least one open entry.",
+  "entries": [
+    {
+      "claim": "P-521 modular addition reduces strict primitive inferences 112.66x.",
+      "defeater": "The comparator is Tekmerion's own historical SAT route, not an external system.",
+      "status": "open",
+      "evidence": "research/receipts/lxxii-p521-shipped.md"
+    },
+    {
+      "claim": "The native checker establishes its verdict without HOL Light.",
+      "defeater": "Checker soundness is not proved: 1/4 gaps discharged, and the README must keep saying 'not verified'.",
+      "status": "open",
+      "evidence": "research/receipts/ix43-tcb.md"
+    },
+    {
+      "claim": "Alpha-equivalence preserves binding semantics.",
+      "defeater": "Soundness rests on an argument plus a differential suite, not a formal refinement proof.",
+      "status": "open",
+      "evidence": "research/receipts/lxvii-alpha-eq-binder-soundness.md"
+    },
+    {
+      "claim": "Attempt streams are lossless.",
+      "defeater": "Default retention drops events; P1 found no routine lossless even at a 100M success cap.",
+      "status": "open",
+      "evidence": "research/receipts/p1-attempt-streams.md"
+    },
+    {
+      "claim": "A benchmark verdict of OK establishes correctness.",
+      "defeater": "The bench setup inherits CHEAT_TAC axioms; OK is not dependency-closed.",
+      "status": "open",
+      "evidence": "research/receipts/w2-witnesses.md"
+    },
+    {
+      "claim": "Sealed runs are structurally isolated.",
+      "defeater": "The container borrows host userland read-only, and the judge directory was tmpfs in IX.54.",
+      "status": "open",
+      "evidence": "research/receipts/ix54-sealed-container.md"
+    },
+    {
+      "claim": "Revocation is wired to proof records.",
+      "defeater": "The sealed CLI does not yet build records from manifests; the adapter is tested in isolation.",
+      "status": "open",
+      "evidence": "research/receipts/o13.1-proof-revocation.md"
+    },
+    {
+      "claim": "Refusal-site mutation score is 1.0 across the whole trusted base.",
+      "defeater": "The native checker's refusal sites are not covered by a refusal-site campaign.",
+      "status": "open",
+      "evidence": "research/receipts/ordeal-triage.md"
+    },
+    {
+      "claim": "The portability scan covers machine-specific paths in executable and config files.",
+      "defeater": "tests/fixtures and research are excluded by design (recorded inputs; receipts quoting commands).",
+      "status": "eliminated",
+      "evidence": "research/receipts/xi0d-portability-scan.md"
+    }
+  ]
+}

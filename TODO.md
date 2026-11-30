@@ -1874,39 +1874,49 @@ dependency that decays, (2) remove or make it renewable, (3) drill the cold star
 
 ## XI.C — Areopagus (the court that administers the Ordeal)
 
-- [ ] **XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem
+- [!] **XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem
   `Cert(T)` whose hypotheses are exactly the residual trust assumptions: judges sound (H1),
   translations meaning-preserving (H2), hardware faithful (H3), statement transcribed correctly
   (H4), stored certificate is the checked one (H5). Nothing trusted that is not a named
-  hypothesis. Precedent: Milawa; gap: per-result, whole-pipeline.
-- [ ] **XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,
+  hypothesis. Precedent: Milawa; gap: per-result, whole-pipeline. **GAP:** no certified `T` and no
+  `Cert(T)`; `research/11-areopagus.md`.
+- [!] **XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,
   enabling the Littlewood–Rushby bound for a possibly-perfect channel: `P(false accepted) ≤
   P(rich judge false-accepts) × P(Stele imperfect)`, without assuming independence. Publish the
-  evidence for each factor and the epistemic uncertainty; never a bare number.
-- [ ] **XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record
+  evidence for each factor and the epistemic uncertainty; never a bare number. **GAP:** factors
+  unmeasured; `11-areopagus.md`.
+- [~] **XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record
   which others still catch it) and publish a pairwise diversity matrix. Judges whose failures
   correlate are merged in the risk calculation, not counted twice. Record strategy classes:
   different logics (strongest), different execution technologies, different architectures.
-- [ ] **XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open
+  **Partial:** native checker vs `reference` oracle agree on 10 certificates and reject the same 18
+  of 19 mutations (one benign reordering accepted by both), `ix43-tcb.md`; no full pairwise matrix.
+- [!] **XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open
   PDK, fabricated at two foundries, imaged against the netlist, air-gapped, one-way media,
   signed verdicts; plus dissimilar commodity execution with bit-identical transcripts; TMR for
-  radiation environments.
-- [ ] **XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records
+  radiation environments. **GAP:** hardware fabrication; `11-areopagus.md`.
+- [!] **XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records
   with worked examples, and a paid red cell (technically, managerially, financially independent)
-  that hunts for a program satisfying the statement but violating the intent.
-- [ ] **XI.C.6. Defeater ledger (Assurance 2.0).** Every assurance case is a ledger of defeaters:
-  each eliminated with evidence or printed as open on the certificate.
-- [ ] **XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof
+  that hunts for a program satisfying the statement but violating the intent. **BLOCKED:** needs
+  people; `11-areopagus.md`.
+- [x] **XI.C.6. Defeater ledger (Assurance 2.0).** Every assurance case is a ledger of defeaters:
+  each eliminated with evidence or printed as open on the certificate. **Done:**
+  `research/defeater-ledger.json` (9 entries, 8 open, 1 eliminated with a receipt) and
+  `tests/defeater_ledger.rs` (3 tests: non-empty fields, evidence path for eliminated, at least one
+  open). `research/11-areopagus.md`.
+- [!] **XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof
   systems (root cause, versions, defeating input, regression vectors); confidential near-miss
   reporting (the `BRIDGE_CSAT_TAC` bug is founding entry); standing bounties sized to make
-  breaking the court worth more than silence.
-- [ ] **XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every
+  breaking the court worth more than silence. **GAP:** an institution, not a repository.
+- [~] **XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every
   judge must reject; one miss halts all certification. Plus a flight recorder: every verdict
-  deterministic and replayable forever.
-- [ ] **XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians
+  deterministic and replayable forever. **Partial:** the native 19-case tamper suite is a standing
+  known-bad set; there is no continuous stream and no halt-all-certification policy.
+- [!] **XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians
   with independently held keys, plus a mutation control proving the suite would notice removal.
-- [ ] **XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its
-  history so confidence changes only by evidence.
+  **BLOCKED:** needs people and key custody.
+- [!] **XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its
+  history so confidence changes only by evidence. **GAP:** depends on C.2 and O20.
 
 ## XI.D — Eight-layer architecture, TNPS-0, proof-carrying checkers
 
