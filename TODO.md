@@ -8462,11 +8462,24 @@ refined / executable verified / independently reproduced — and they are never 
   blobs, malformed hex). `digestBytes` is modelled **uninterpreted** — no SHA-256 property is
   assumed. Receipt `xi-g3-parser-lemmas.md`. **Out of scope by the item's own text:** the Rust
   refinement (ALE.09); also not modelled: §8 acyclicity and premise-id existence.
-- [ ] **ALE.04. Compose native word-checker soundness.** From decoded bytes to
+- [~] **ALE.04. Compose native word-checker soundness.** From decoded bytes to
   `Check(cert) = Ok(theorem) → Valid(theorem.proposition)`: unique ids, acyclic order, premise
   lookup, rule side conditions, exact CNF/LRAT blob association, root identity. Acceptance: a
   source-level composition theorem in the model; structural equality vs digest identity stated
   explicitly (hashes establish identity, not truth).
+  **Partial 2026-11-30 — the headline theorem, Layer A done.** `verification/tnps/Ale04.lean`
+  (pinned Lean exit 0, axioms core only, no `sorry`): a relational model checker over modelled
+  certificate steps, `bitblast` discharged through `Ale02.hint_checker_sound` and
+  `Cert.blast_sound_derived`, with
+  `modelCheck_sound : ModelAccepts ss i P → Valid P` (accepted ⇒ **valid**, not weakened) and
+  `modelCheck_bound : ModelAccepts ss i P → ∃ s, theoremStep ss i = some s ∧ P = conclOf s`
+  (the returned proposition is exactly the bound theorem step, not merely some valid theorem).
+  Three hostile inputs are proved refused (dangling premise, mismatched CNF, deleting an original
+  clause id) and a genuine accepted `refl` step witnesses non-vacuity. Receipt
+  `ale04-composition.md`. **Remaining (Layer B):** the string-level composition
+  `modelCheck : Str → Option Term` is a declared gap with its exact obstruction — the typing bridge
+  `WellTyped → HasType ∘ toTnps`, byte→`CNF` decoding, and uninterpreted SHA-256. No executable
+  statement (ALE.09).
 - [ ] **ALE.05. Establish the HOL foundation.** Reuse mature metatheory (self-formalised HOL /
   verified OpenTheory checker / Candle) rather than a bespoke kernel. Deliverable: a decision record
   naming the foundation, its permitted axioms and the correspondence to Tekmerion's imported
