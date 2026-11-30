@@ -69,7 +69,7 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 36 answers across 
 | x86 | 18 | 435 |
 | **Total** | **36** | **898** |
 
-That is 4.009% corpus coverage under the reported Pass@1 accounting; the remaining 862 tasks are unsupported. The portable rerun exercises Tekmerion's simulation route on 35 of 36 answers. Three ARM Curve25519 answers also pass with the SAT solver unavailable.
+That is 4.009% corpus coverage under the reported Pass@1 accounting; the remaining 862 tasks are unsupported. **Solver split:** 0 of 36 are solver-free on the official route. The portable rerun exercises Tekmerion's simulation route on 35 of 36 answers. Three ARM Curve25519 answers also pass with the SAT solver unavailable.
 
 The tactics were developed with reference to the upstream proofs, although the emitted answers do not contain their proof text. This is a supported-surface evaluation, not blind generalisation, and benchmark acceptance does not establish a closed dependency-free native theorem.
 
