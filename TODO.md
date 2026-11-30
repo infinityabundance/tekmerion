@@ -710,22 +710,29 @@ loops, and x86. Nothing here is claimable until a sealed full-set run.
 
 ## Method — the R2 split is spent
 
-- [ ] **V4.1.** Treat the nine ARM R2 tasks as **development data**. Fixes motivated by their
+- [x] **V4.1.** Treat the nine ARM R2 tasks as **development data**. Fixes motivated by their
   failure traces are development, not held-out evidence — even if the files are later hidden.
-- [ ] **V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation
-  families on untouched curves, and the openssl-rs objects.
-- [ ] **V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run
+  **Adopted:** `research/receipts/v4-protocol-notes.md`.
+- [~] **V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation
+  families on untouched curves, and the openssl-rs objects. **Defined;** `openssl-rs` is blocked
+  (no rustc→object→proof pipeline).
+- [~] **V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run
   each split **once**, in an isolated filesystem containing only ELF objects and
-  `problems.json`. Hashes recorded after the fact are not a freeze.
+  `problems.json`. Hashes recorded after the fact are not a freeze. **Partial:** freeze tags exist
+  (`freeze-rust-closure-v5/v6`, `freeze-x86-sealed-v1…v4`) and isolation is now built (R3); a
+  tagged single run in an objects-only filesystem is still pending.
 
 ## Wall 1 — C-SAT: close the arithmetic with certified SAT, not templates
 
-- [ ] **C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is
+- [~] **C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is
   stated in `num`/`real` with `MOD`, `rem`, `bignum_of_wordlist` and `&` equations; pure SAT cannot
   expand those atoms, so CaDiCaL returns SAT in 3–38 ms at every stage. C-SAT closes word-level
   tautologies only. Implement one generic, modulus-agnostic lemma per linear operation shape that
   relates the `num`/`MOD` specification to the word-level circuit statement, then let C-SAT close
-  the remainder. This is the next task, not a re-tuning of the template.
+  the remainder. This is the next task, not a re-tuning of the template. **Partial/superseded:**
+  the structural residue routes (borrow, folded, seeded) now close linear operations without
+  C-SAT; the generic C-SAT bridge lemma is not the production path, and the C-SAT route cannot be
+  measured here (`cadical` absent).
 - [x] **C2.** `BITBLAST_THEN` + CaDiCaL + **kernel LRAT replay** is now connected (`tools/csat_lib.ml`,
   `CSAT_TAC`). `Examples/bitblast.ml` indeed defines `BITBLAST_CADICAL` only inside a commented-out
   block. Working binary: CaDiCaL 2.1.2 emitting LRAT natively; `lrat-trim` is absent, which matters
@@ -733,29 +740,34 @@ loops, and x86. Nothing here is claimable until a sealed full-set run.
 - [x] **C3.** Measured: 64-bit carry 0.81 s, 128-bit 1.41 s, 256-bit 2.67 s, 256-bit carry 4.67 s,
   320-bit carry 5.86 s, against a 120 s timeout. Replay is **not** the bottleneck; the per-limb split
   is unnecessary.
-- [ ] **C4.** Record the trust difference: the LCF kernel replays LRAT, so no compiler enters
-  the trusted base (unlike `bv_decide`, which verifies by reflection).
-- [ ] **C5.** Scope: linear families only (`add`, `sub`, `neg`, `double`, `half`, `optneg`,
-  `triple`, small-constant `cmul`). Multiplicative families need W4's algebraic closer.
+- [x] **C4.** Record the trust difference: the LCF kernel replays LRAT, so no compiler enters
+  the trusted base (unlike `bv_decide`, which verifies by reflection). **Recorded:**
+  `tools/csat_lib.ml` replays every refutation with `LRAT_REFUTE_GEN` inside the kernel;
+  `research/receipts/v4-protocol-notes.md` §C4.
+- [x] **C5.** Scope: linear families only (`add`, `sub`, `neg`, `double`, `half`, `optneg`,
+  `triple`, small-constant `cmul`). Multiplicative families need W4's algebraic closer. **Recorded:**
+  `v4-protocol-notes.md` §C5.
 
 ## Wall 2 — L-FIT: loop invariants from the postcondition
 
-- [ ] **L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).
-- [ ] **L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable
-  model**, not on hardware.
-- [ ] **L3.** Frame each input's unread suffix by pointer advance.
-- [ ] **L4.** Filter every candidate on the model, then check initiation, preservation and exit
-  with `ENSURES_WHILE_UP_TAC`; loop body compiled by W1.
-- [ ] **L5.** Recount the "282 of 548 invariants use `lowdigits`/`highdigits`" figure **on the FC
+- [!] **L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).
+  **BLOCKED:** L-FIT is not implemented.
+- [!] **L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable
+  model**, not on hardware. **BLOCKED:** no executable-model fitter.
+- [!] **L3.** Frame each input's unread suffix by pointer advance. **BLOCKED:** depends on L2.
+- [!] **L4.** Filter every candidate on the model, then check initiation, preservation and exit
+  with `ENSURES_WHILE_UP_TAC`; loop body compiled by W1. **BLOCKED:** depends on L2/L3.
+- [~] **L5.** Recount the "282 of 548 invariants use `lowdigits`/`highdigits`" figure **on the FC
   set at the pin** before citing it (the current figure is whole-tree, HEAD, regex-based).
+  **Not done:** the current figure remains whole-tree/HEAD and must not be cited as FC-at-pin.
 
 ## Wall 3 — x86
 
-- [ ] **X1.** Re-run W1 on the x86 object; map flags through a small ISA-semantics table
+- [!] **X1.** Re-run W1 on the x86 object; map flags through a small ISA-semantics table
   (x86 `sbb` carry vs ARM's inverted no-borrow). Witnesses are value statements, so they
-  should transport; everything else is re-derived.
-- [ ] **X2.** Evaluate the nine x86 counterparts **once**, after a tagged freeze. Report x86
-  conditional on ARM, with order ablated.
+  should transport; everything else is re-derived. **BLOCKED:** no x86 route.
+- [!] **X2.** Evaluate the nine x86 counterparts **once**, after a tagged freeze. Report x86
+  conditional on ARM, with order ablated. **BLOCKED:** no x86 route.
 
 ## Defects and protocol from review
 
@@ -763,31 +775,37 @@ loops, and x86. Nothing here is claimable until a sealed full-set run.
   readers are transparent. Regression tests `ADDS; ADC; ADCS` (derives `[1,2,3]`) and
   `ADDS; CMP; ADCS` (derives `[3]`). W1 gate re-run: derived lists unchanged on P-256, so the old
   bug never fired on those routines.
-- [ ] **D2. `w2_witnesses.py` invariant field is the postcondition**, not an inductive loop
-  invariant. Do not advertise loop verification until L-FIT actually synthesises one.
-- [ ] **D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,
-  Montgomery-friendly), with one close path per class.
-- [ ] **D4. Two held-out protocols:** LOCO *within* a class, and **leave-one-class-out**. The
-  second is the one a reviewer will respect.
-- [ ] **D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where
+- [x] **D2. `w2_witnesses.py` invariant field is the postcondition**, not an inductive loop
+  invariant. Do not advertise loop verification until L-FIT actually synthesises one. **Recorded:**
+  the correction and an example row are in `research/receipts/v4-protocol-notes.md` §D2.
+- [!] **D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,
+  Montgomery-friendly), with one close path per class. **BLOCKED:** the shipped certificates
+  distinguish shapes operationally, but there is no typed witness field.
+- [x] **D4. Two held-out protocols:** LOCO *within* a class, and **leave-one-class-out**. The
+  second is the one a reviewer will respect. **Adopted:** `v4-protocol-notes.md` §D4.
+- [~] **D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where
   bit-blasting is too slow: derive `input = output + p*q` from machine equations and prove
-  `0 <= output < p` separately. Untrusted algebra proposes; the kernel checks.
+  `0 <= output < p` separately. Untrusted algebra proposes; the kernel checks. **Partial:** the
+  shipped seeded route is structurally this shape, but the shared quotient-remainder interface
+  (FB.02) is not implemented.
 - [x] **D6. GitHub CI** for the generator and regression tests. `.github/workflows/ci.yml` runs
   `cargo test`, `clippy -D warnings`, `pytest`, both mutation harnesses and `selftest.sh`; all pass
   locally. Rust pinned to 1.98.0.
-- [ ] **D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton
+- [~] **D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton
   incrementally; measure which fragments can be selected mechanically from the witness and
-  residual goal rather than copied from example proofs.
-- [ ] **D8. Axiom closure.** Report benchmark `OK` and full-dependency replay as **two different
+  residual goal rather than copied from example proofs. **Partial:** the P-521 shipped route is
+  structural; the P-256 close skeleton remains `DEVELOPMENT_ONLY`.
+- [x] **D8. Axiom closure.** Report benchmark `OK` and full-dependency replay as **two different
   results**. The bench setup inherits thousands of `CHEAT_TAC` axioms; only the second supports
-  a security claim.
+  a security claim. **Recorded:** `v4-protocol-notes.md` §D8.
 
 ## The claim v4 is built to win
 
-- [ ] **K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on
+- [!] **K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on
   all **898 FC tasks** at pin `5e0fc782`, isolated, after a tagged freeze. Report OK/898,
   `CHEATING` = 0, replay results, per-task close times, and results split between
   development curves/classes and fresh held-out ones. Comparator: 5/898 (poster abstract).
+  **BLOCKED:** arm Z needs W3 and L-FIT, neither of which exists.
 - [ ] **Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;
   draft `bstep` engine (PR #505) as comparator.
 - [ ] **Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived
