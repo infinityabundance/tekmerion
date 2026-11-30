@@ -56,8 +56,8 @@
        wrapper, how many events were written and how many were suppressed;
      * the manifest states, per channel and per wrapper, total events, retained,
        dropped, written/suppressed by kind, the cap, the rolling digest and the
-       byte totals, and sets `stream_complete = false` whenever anything was
-       dropped.
+       byte totals, and sets `stream_complete = true` exactly when no event was
+       dropped or suppressed (false otherwise);
 
    Byte budget. The declared per-attempt budget is
    `exptrace_declared_budget_bytes` = 128 MiB for the attempt stream plus the
@@ -907,8 +907,13 @@ let exptrace_attempt_end_line
   let tac = exptrace_tactic_channel and conv = exptrace_conv_channel in
   let total_streamed = tac.ch_streamed + conv.ch_streamed in
   let total_dropped = tac.ch_dropped + conv.ch_dropped in
+  (* The stream is complete exactly when every counted event was written, i.e.
+     nothing fell outside its wrapper's head/tail window and no success was
+     suppressed by the cap.  "Complete" is a claim about events, not about
+     retained term text: an event whose term was dropped is still present. *)
+  let complete = total_streamed = events in
   Printf.sprintf
-    "{\"seq\":%d,\"kind\":\"attempt_end\",\"name\":\"attempt_end\",\"scope\":\"attempt\",\"goal_sha256\":null,\"goal_bytes\":0,\"elapsed_cpu_s\":%g,\"outcome\":\"%s\",\"events\":%d,\"tactic_events\":%d,\"conv_events\":%d,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d,\"kinds\":{\"attempt_start\":1,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d},\"tactic_ok_written\":%d,\"tactic_ok_suppressed\":%d,\"tactic_raised_written\":%d,\"tactic_raised_suppressed\":%d,\"conv_ok_written\":%d,\"conv_ok_suppressed\":%d,\"conv_raised_written\":%d,\"conv_raised_suppressed\":%d,\"success_cap\":%d,\"streamed_events\":%d,\"dropped_events\":%d,\"stream_complete\":false}\n"
+    "{\"seq\":%d,\"kind\":\"attempt_end\",\"name\":\"attempt_end\",\"scope\":\"attempt\",\"goal_sha256\":null,\"goal_bytes\":0,\"elapsed_cpu_s\":%g,\"outcome\":\"%s\",\"events\":%d,\"tactic_events\":%d,\"conv_events\":%d,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d,\"kinds\":{\"attempt_start\":1,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d},\"tactic_ok_written\":%d,\"tactic_ok_suppressed\":%d,\"tactic_raised_written\":%d,\"tactic_raised_suppressed\":%d,\"conv_ok_written\":%d,\"conv_ok_suppressed\":%d,\"conv_raised_written\":%d,\"conv_raised_suppressed\":%d,\"success_cap\":%d,\"streamed_events\":%d,\"dropped_events\":%d,\"stream_complete\":%b}\n"
     seq
     elapsed
     (exptrace_json_escape outcome)
@@ -930,6 +935,7 @@ let exptrace_attempt_end_line
     exptrace_success_cap
     total_streamed
     total_dropped
+    complete
 
 let exptrace_rolling_digest (roll : int64) (total : int) : string =
   exptrace_sha256_hex
@@ -937,7 +943,7 @@ let exptrace_rolling_digest (roll : int64) (total : int) : string =
 
 let exptrace_channel_manifest (c : exptrace_channel) : string =
   Printf.sprintf
-    "{\n      \"total_events\": %d,\n      \"ok\": %d,\n      \"raised\": %d,\n      \"ok_written\": %d,\n      \"ok_suppressed\": %d,\n      \"raised_written\": %d,\n      \"raised_suppressed\": %d,\n      \"streamed\": %d,\n      \"dropped\": %d,\n      \"retained_terms\": %d,\n      \"dropped_terms\": %d,\n      \"term_bytes\": %d,\n      \"success_cap\": %d,\n      \"cap\": {\"first\": %d, \"last\": %d, \"max_term_bytes\": %d, \"retained_cap_bytes\": %d},\n      \"digest\": \"%s\",\n      \"digest_kind\": \"sha256-chain over the serialized terms of retained events\",\n      \"rolling_digest\": \"%s\",\n      \"rolling_digest_kind\": \"sha256 of a 64-bit fingerprint roll over every event (structural hash; not a term digest)\",\n      \"complete\": false\n    }"
+    "{\n      \"total_events\": %d,\n      \"ok\": %d,\n      \"raised\": %d,\n      \"ok_written\": %d,\n      \"ok_suppressed\": %d,\n      \"raised_written\": %d,\n      \"raised_suppressed\": %d,\n      \"streamed\": %d,\n      \"dropped\": %d,\n      \"retained_terms\": %d,\n      \"dropped_terms\": %d,\n      \"term_bytes\": %d,\n      \"success_cap\": %d,\n      \"cap\": {\"first\": %d, \"last\": %d, \"max_term_bytes\": %d, \"retained_cap_bytes\": %d},\n      \"digest\": \"%s\",\n      \"digest_kind\": \"sha256-chain over the serialized terms of retained events\",\n      \"rolling_digest\": \"%s\",\n      \"rolling_digest_kind\": \"sha256 of a 64-bit fingerprint roll over every event (structural hash; not a term digest)\",\n      \"complete\": %b\n    }"
     c.ch_total c.ch_ok c.ch_raised
     c.ch_ok_streamed (c.ch_ok - c.ch_ok_streamed)
     c.ch_raised_streamed (c.ch_raised - c.ch_raised_streamed)
@@ -947,6 +953,7 @@ let exptrace_channel_manifest (c : exptrace_channel) : string =
     exptrace_first_n exptrace_last_n exptrace_max_term_bytes
     exptrace_channel_retained_cap_bytes c.ch_digest
     (exptrace_rolling_digest c.ch_roll c.ch_total)
+    (c.ch_streamed = c.ch_total)
 
 let exptrace_wrapper_manifest (w : exptrace_wrapper) : string =
   Printf.sprintf
@@ -1027,9 +1034,13 @@ let exptrace_write_manifest
       exptrace_max_term_bytes;
     Printf.fprintf oc "    \"channel_retained_cap_bytes\": %d,\n"
       exptrace_channel_retained_cap_bytes;
-    Printf.fprintf oc "    \"stream_complete\": false,\n";
+    let complete =
+      exptrace_tactic_channel.ch_streamed + exptrace_conv_channel.ch_streamed
+      = exptrace_tactic_channel.ch_total + exptrace_conv_channel.ch_total
+    in
+    Printf.fprintf oc "    \"stream_complete\": %b,\n" complete;
     Printf.fprintf oc
-      "    \"note\": \"events outside the per-wrapper window are counted, fingerprinted and digested but not serialized or written to the stream; each wrapper that suppressed events carries an explicit <kind>_suppressed summary line in the stream. The stream is never a complete event log and must not be presented as one\"\n";
+      "    \"note\": \"when stream_complete is true no event fell outside its wrapper window and none was suppressed, so the stream is the complete event log.  When it is false, events outside the per-wrapper window are counted, fingerprinted and digested but not serialized or written, and each wrapper that suppressed events carries an explicit <kind>_suppressed summary line.  A false stream is never a complete event log and must not be presented as one\"\n";
     Printf.fprintf oc "  },\n";
     Printf.fprintf oc "  \"channels\": {\n";
     Printf.fprintf oc "    \"tactic\": %s,\n"

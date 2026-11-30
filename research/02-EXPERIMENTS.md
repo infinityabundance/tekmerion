@@ -94,6 +94,11 @@ Light semantics, the instrument is wrong; stop and fix before any downstream exp
 **Artefact.** Schema plus loader, released with the harness, so failure trajectories are
 usable by people who do not adopt Tekmerion.
 
+**No text retrieval (E1).** No arm reads `arm/proofs/*.ml` or `x86/proofs/*.ml` of a
+development, sealed or spent task. This is enforced in code, not promised: `Policy::check_proof`
+in `src/tools/guard.rs` refuses proof text "in any mode", and `tests/tools_guard.rs` asserts
+the refusal in sealed and spent modes. See `protocols/fc-pivot-preregistration.md` §7.
+
 ---
 
 ## E2 · Functional-correctness category
@@ -122,9 +127,17 @@ are long symbolic-simulation scripts that a one-shot answer cannot produce.
 A0 and A1 are **reproduction arms**. If they do not land near the published numbers, the
 environment is wrong and no other arm may be interpreted.
 
-**Primary endpoint.** Strict `OK` count on the FC category at Pass@1, with equal budget.
+**Primary endpoint (D5).** Kernel-accepted functional-correctness proofs **per fixed compute
+budget** — the strict `OK` count normalised by the kernel calls and wall clock actually spent,
+every failed attempt included. Forecast accuracy, motif precision and trajectory fidelity are
+**diagnostics only** and never the endpoint.
 Secondary: total `OK` across all 2,622; cost per `OK` (kernel calls, wall clock, tokens);
 `CHEATING` count (must be 0).
+
+**Ordering (D3, registered before any run).** Arms run **ARM first, then x86**, and within each
+architecture **smallest-first** by machine-instruction count in the disassembled object text
+(ties by canonical task id); both the architecture order and the size order are reported. See
+`protocols/fc-pivot-preregistration.md` §4.
 
 **Controls.**
 - Same solved-task set is re-checked with `collect-verdicts.py`; any `CHEATING` or

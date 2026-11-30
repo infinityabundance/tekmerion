@@ -47,7 +47,7 @@ let set_jrh_lexer = ();;
 const DRIVER: &str = r#"
 let () =
   if Array.length Sys.argv < 2 then begin
-    prerr_endline "usage: write_through_test OUTDIR [no-dump|dump|dump-twice|env|default|attempt|scale|sha|json|conv-lazy]";
+    prerr_endline "usage: write_through_test OUTDIR [no-dump|dump|dump-twice|env|default|attempt|scale|complete|sha|json|conv-lazy]";
     exit 2
   end;
   let dir = Sys.argv.(1) in
@@ -56,7 +56,7 @@ let () =
   in
   (match mode with
    | "env" | "default" | "sha" | "json" | "conv-lazy" -> ()
-   | "attempt" | "scale" ->
+   | "attempt" | "scale" | "complete" ->
      (try Sys.mkdir dir 0o777 with Sys_error _ -> ());
      exptrace_failures_set_dir dir;
      exptrace_attempt_set_dir (dir ^ "/attempts")
@@ -116,6 +116,19 @@ let () =
          (fun () -> "ok"));
     exptrace_attempt_end "proved";
     Printf.printf "ATTEMPT-OK forced=%b\n" !forced
+  | "complete" ->
+    (* Nothing is dropped here: three events, all inside the first window, one
+       success per name.  The stream must therefore declare itself complete. *)
+    exptrace_attempt_start "COMPLETEID" "thm.complete" "proofsha" ""
+      "wrappersha" "modulesha";
+    let goal : goal = "|- x = x" in
+    ignore (exptrace_guard "REFL_TAC" goal (fun () -> ()));
+    (try ignore (exptrace_guard "CONJ_TAC" goal (fun () -> failwith "no"))
+     with Failure _ -> ());
+    ignore
+      (exptrace_guard_conv "ETA_CONV" (fun () -> "y") (fun () -> "ok"));
+    exptrace_attempt_end "proved";
+    Printf.printf "COMPLETE-OK\n"
   | "scale" ->
     exptrace_attempt_start "SCALEID" "thm.scale" "proofsha" ""
       "wrappersha" "modulesha";
@@ -1021,4 +1034,43 @@ fn exptrace_conversion_retention_scale() {
         total_bytes < budget,
         "scale run wrote {total_bytes} bytes, budget {budget}"
     );
+}
+
+/// A lossless attempt stream must declare itself complete.  This is the
+/// condition C1 needs: "no sampling on this stream" is only a measurable
+/// claim if the stream says, truthfully, whether it dropped anything.
+#[test]
+fn attempt_stream_is_complete_when_nothing_dropped() {
+    if !ocamlc_available() {
+        return;
+    }
+    let tmp = Tmp::new("complete-stream");
+    let executable = compile_harness(&tmp);
+    let root = tmp.path().join("complete-run");
+    let stdout = run_ok(
+        &executable,
+        &[&root.display().to_string(), "complete"],
+        None,
+        None,
+    );
+    assert!(stdout.contains("COMPLETE-OK"), "complete run: {stdout:?}");
+
+    let stream =
+        fs::read_to_string(root.join("attempts/COMPLETEID.jsonl")).expect("complete stream");
+    let last = stream.lines().last().expect("a last line");
+    let end = parse_json(last.as_bytes(), "complete end");
+    assert_eq!(str_at(&end, &["kind"]), "attempt_end");
+    assert!(
+        bool_at(&end, &["stream_complete"]),
+        "a lossless stream reported itself incomplete"
+    );
+    assert_eq!(int_at(&end, &["dropped_events"]), 0);
+
+    let manifest = read_json(&root.join("attempts/COMPLETEID.manifest.json"));
+    assert!(
+        bool_at(&manifest, &["retention", "stream_complete"]),
+        "manifest should agree the stream is complete"
+    );
+    assert!(bool_at(&manifest, &["channels", "tactic", "complete"]));
+    assert!(bool_at(&manifest, &["channels", "conv", "complete"]));
 }

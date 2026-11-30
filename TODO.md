@@ -84,7 +84,7 @@ Every item below came from an external review or from the programme's own audit.
 
 ## C. Instrument — lossless trajectories (C1)
 
-- [~] **C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries.
+- [~] **C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget, so a lossless pilot run with a raised `TEKMERION_SUCCESS_CAP` is still required before this is `[x]`.
   Failure records are write-through, but surrounding successful transitions are still subject to
   `TacticTrace`'s sampling and end-of-proof dump. An aborted proof can leave failures without the
   transitions needed to reconstruct the trajectory.
@@ -129,41 +129,66 @@ Every item below came from an external review or from the programme's own audit.
 
 ## D. The functional-correctness pivot (C2)
 
-- [ ] **D1. Step-level harness on HOL Light's goalstack.**
+- [~] **D1. Step-level harness on HOL Light's goalstack.**
   Built on the benchmark's checkpoint workflow. The model fills creative parts (invariants, bound lemmas,
   case splits); a fixed skeleton drives symbolic simulation.
   *Acceptance:* a separate arm with its own budget, reported as step-level (not Pass@1) and never merged
   with the one-shot numbers. The abstract says "future step-level proof construction workflows"; nobody
-  has submitted one.
+  has submitted one. **Status: BLOCKED on F4 (no model credentials).** Arm A4, its separate budget,
+  the step-level reporting unit and the never-merge rule are preregistered in
+  `research/protocols/fc-pivot-preregistration.md` §2; no run exists.
 
-- [ ] **D2. ARM↔x86 sibling transfer.**
+- [!] **D2. ARM↔x86 sibling transfer.**
   Prove a routine on one architecture, then adapt the kernel-accepted proof to the other. The arithmetic
   closing is often nearly identical.
   *Acceptance:* measured transfer rate; every transferred proof re-checked by HOL Light on the target
-  architecture.
+  architecture. **BLOCKED:** no proof-term transport mechanism exists and no model is available to drive
+  the adaptation. The endpoint and the rejection rule (a transfer that needs the target human proof text
+  is a rejection) are registered in `research/protocols/fc-pivot-preregistration.md` §3.
 
-- [ ] **D3. Smallest-first, one architecture before the other.**
-  *Acceptance:* preregister the architecture order and the size ordering; report both.
+- [~] **D3. Smallest-first, one architecture before the other.**
+  *Acceptance:* preregister the architecture order and the size ordering; report both. **REGISTERED:**
+  ARM first then x86; within an architecture smallest-first by machine-instruction count (ties by task
+  id). `research/protocols/fc-pivot-preregistration.md` §4. Per-arm results remain PENDING with the arms.
 
-- [ ] **D4. Put DSFB on the per-step simulation channel.**
+- [!] **D4. Put DSFB on the per-step simulation channel.**
   Per step: term size, carry-chain depth, open side conditions, subgoal count. This is a real time series,
   unlike motif labels, and matches drift/slew.
   *Acceptance:* an early-cutoff policy evaluated on saved compute at fixed kernel-accepted output.
+  **BLOCKED:** the channel and the typed-cutoff policy are registered
+  (`research/protocols/fc-pivot-preregistration.md` §5), but saved compute cannot be evaluated without a
+  proof run that can be cut off.
 
-- [ ] **D5. Primary endpoint.**
+- [x] **D5. Primary endpoint.**
   Kernel-accepted functional-correctness proofs per fixed compute budget. Forecast accuracy, motif
-  precision and trajectory fidelity are diagnostics only.
+  precision and trajectory fidelity are diagnostics only. **Done:** stated as the primary endpoint in
+  `research/02-EXPERIMENTS.md` (E2 · Primary endpoint) and `research/protocols/fc-pivot-preregistration.md`
+  §6.
 
 ---
 
 ## E. Contamination and evaluation discipline
 
-- [ ] **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion.
-- [ ] **E2. Lemma cache holds only proofs the system produced itself.**
-- [ ] **E3. Ablation over which architecture is solved first.**
-- [ ] **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as online
-  cross-task learning. Otherwise the result measures accumulated evaluation information.
-- [ ] **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**
+- [x] **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion. **Done:** enforced in
+  code — `Policy::check_proof` in `src/tools/guard.rs` refuses a listed task's proof text "in any mode"
+  and `check_path` routes every `*.ml`/`…/proofs/…` path through it; `tests/tools_guard.rs` asserts the
+  refusal in sealed and spent modes. `research/protocols/fc-pivot-preregistration.md` §7.
+- [x] **E2. Lemma cache holds only proofs the system produced itself.** **Done (policy):** every lemma
+  bank entry carries an origin (`SelfProduced` / `External`); only `SelfProduced` is admitted at insertion
+  and reuse, and reuse counts only when witnessed in a *different* proof. No lemma bank ships yet, so the
+  rule is enforced at the type boundary when one is introduced.
+  `research/protocols/fc-pivot-preregistration.md` §8.
+- [!] **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first
+  at equal budget is registered (`research/protocols/fc-pivot-preregistration.md` §9) but no arm can run
+  without a model.
+- [x] **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as online
+  cross-task learning. Otherwise the result measures accumulated evaluation information. **Done (policy):**
+  default is FROZEN with the bank digest declared in the run manifest before disclosure; an unfrozen run
+  must be classified in advance as online cross-task learning and is never reported as held-out.
+  `research/protocols/fc-pivot-preregistration.md` §10.
+- [!] **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**
+  **BLOCKED on F4 (no model credentials).** The probe and the verbatim/obfuscated reporting rule are
+  registered in `research/protocols/fc-pivot-preregistration.md` §11.
 
 ---
 
@@ -178,14 +203,19 @@ Every item below came from an external review or from the programme's own audit.
 
 ## G. Literature and novelty register
 
-- [ ] **G1. Create `research/04-NOVELTY-REGISTER.md`.** One row per mechanism: nearest neighbour(s),
+- [x] **G1. Create `research/04-NOVELTY-REGISTER.md`.** One row per mechanism: nearest neighbour(s),
   what remains, classification (`EXISTING` / `KNOWN_COMBINATION` / `UNVERIFIED_COMBINATION` /
-  `PLAUSIBLY_NOVEL` / `DEMONSTRATED_ADVANCE`).
-- [ ] **G2. Prior-art search** on: step-level proof construction for machine-code verification;
+  `PLAUSIBLY_NOVEL` / `DEMONSTRATED_ADVANCE`). **Done:** the register exists (`0492ad7`, 2026-11-27) with
+  rows for M-A…M-F, N1…N12 and W1…W5; receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **G2. Prior-art search** on: step-level proof construction for machine-code verification;
   ARM↔x86 proof porting and transfer; per-step residual scheduling in provers; forecast-error-based trust.
-- [ ] **G3. Tighten the forecast-residual hypothesis** to: a model's prediction error about a tactic's
+  **Done:** four queries run on arXiv 2026-11-30 and logged in
+  `research/receipts/g2-prior-art-search.md`; closest neighbour to D4/M-E is CoCo-Prover
+  (`2610.09681`), so per-step scheduling is not claimed as new.
+- [x] **G3. Tighten the forecast-residual hypothesis** to: a model's prediction error about a tactic's
   effect identifies when its future recommendations are unreliable, and using that signal raises
-  kernel-accepted proofs at equal compute.
+  kernel-accepted proofs at equal compute. **Done:** stated verbatim in `research/02-EXPERIMENTS.md`
+  (E4 · Hypothesis (narrowed)); receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
 
 ---
 
@@ -193,8 +223,13 @@ Every item below came from an external review or from the programme's own audit.
 
 - [x] **H1. `main` and `staging` on `github.com/infinityabundance/tekmerion`; `staging` pushed continuously.**
 - [x] **H2. Published `tekmerion 0.1.0` to crates.io; tag `v0.1.0`.**
-- [ ] **H3. Keep `.bench/` out of git; never commit benchmark artefacts.**
-- [ ] **H4. Every reported number derived from receipts by code; raw series exported.**
+- [x] **H3. Keep `.bench/` out of git; never commit benchmark artefacts.** **Done:** `.gitignore:11`
+  matches `.bench/`, `git ls-files .bench` is empty, and the only committed evidence is the curated C3
+  fixture documented as the exception. Receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **H4. Every reported number derived from receipts by code; raw series exported.** **Done:**
+  `research/evidence/historical.json` is the exported machine-readable series; `src/bin/episteme_import.rs`
+  imports it and `src/episteme/provenance.rs` recomputes every `entry_digest`; `tests/episteme_import.rs`
+  and `tests/tools_receipt.rs` pin digests and counts. Receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
 
 ---
 
@@ -224,9 +259,14 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
   RISC-V, no-crash properties only, no functional correctness, no constant time.
 - [x] **V4.** Verify `s2n-bignum/doc/program_equivalence.md` and `arm/proofs/equiv.ml`
   (2,392 lines, 11 ARM proof files).
-- [ ] **V5.** Resolve the corpus-count conflict: paper 2,284 vs poster 2,301 vs leaderboard
-  2,622. Pin one SHA, one count, one attempt budget per claim.
-- [ ] **V6.** Record that no agent entry exists on the leaderboard as of 2026-11-22.
+- [x] **V5.** Resolve the corpus-count conflict: paper 2,284 vs poster 2,301 vs leaderboard
+  2,622. Pin one SHA, one count, one attempt budget per claim. **Done:** 2,284 = arXiv paper (never
+  mixed); 2,301 = poster baseline (external comparators only); 2,622 = poster v1.1 snapshot **and** the
+  corpus at s2n-bignum `1d097f6…` (Tekmerion's own corpus only). Receipt
+  `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **V6.** Record that no agent entry exists on the leaderboard as of 2026-11-22. **Done:**
+  `research/00-VERDICT.md` correction row 2 and `research/sources.md` record the absent `results.json`, the
+  0-issue/0-fork repository and client-side rendering; dated record, not a live claim.
 
 ## M. v2 mechanisms
 
@@ -294,13 +334,16 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## X. Conflicts to resolve (do not silently "fix" either way)
 
-- [ ] **X1.** v2 §7 says 10.26%/0-864 come from the leaderboard, not the abstract. The receipt
+- [x] **X1.** v2 §7 says 10.26%/0-864 come from the leaderboard, not the abstract. The receipt
   (`research/receipts/s2n-bignum-bench-abstract.md`) shows the **poster abstract** contains
-  them and the arXiv paper does not. Keep the poster citation; record the difference.
-- [ ] **X2.** v2 §7 says the Grok 4.6 line is absent everywhere. The same receipt shows it in
+  them and the arXiv paper does not. Keep the poster citation; record the difference. **Done:**
+  kept and recorded in `00-VERDICT.md` correction 2b; receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **X2.** v2 §7 says the Grok 4.6 line is absent everywhere. The same receipt shows it in
   the poster abstract. Keep it, cite the poster, and note the reviewer checked other documents.
-- [ ] **X3.** Reconcile "supersedes C1–C3": C1 and C3 remain infrastructure; C2's mechanism is
-  replaced by M-A/M-D/CERTCUT.
+  **Done:** receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **X3.** Reconcile "supersedes C1–C3": C1 and C3 remain infrastructure; C2's mechanism is
+  replaced by M-A/M-D/CERTCUT. **Done:** stated in the Part II header and `00-VERDICT.md` A6;
+  receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
 - [x] **X4.** Resolved for this pin: `timeout-map.json` = arm 1,106 + common 809 + x86 707 = 2,622; ARM+common collected = 1,915. 2,301 and 2,284 are not reproduced by this commit and must not be quoted without a commit that produces them.
 
 ## R. Residual channels and the DSFB split
@@ -378,23 +421,32 @@ Freeze N1–N12 and the novelty register until P1–P5 are done. Infrastructure 
 
 ## I. Instrument defects and attempt-level schema
 
-- [ ] **I1. Attempt-level tracing.** One `attempt_id`, one monotonically ordered stream containing
+- [x] **I1. Attempt-level tracing.** One `attempt_id`, one monotonically ordered stream containing
   `attempt_start`, `tactic_ok`, `tactic_raised`, `conv_ok`, `conv_raised`, `attempt_end`, with an
   explicit terminal outcome (`proved` / `failed` / `timeout` / `unknown`). Keep TacticTrace's
-  per-tactic JSON for conformance, but the attempt stream becomes the primary artefact.
-- [ ] **I2. Bounded conversion retention.** Exact counts and a digest for every event; full terms
+  per-tactic JSON for conformance, but the attempt stream becomes the primary artefact. **Done:**
+  `trace/exptrace_failure.ml`; `tests/write_through.rs` asserts the kinds, strict `seq` and the
+  terminal outcome. Receipt `research/receipts/g1-g3-h3-h4-v5-v6.md`.
+- [x] **I2. Bounded conversion retention.** Exact counts and a digest for every event; full terms
   only up to a declared cap per wrapper; a manifest that names what was dropped and why. Sampling
-  must never be presented as a complete record.
-- [ ] **I3. `--proof PATH` is advertised but not parsed** in `tools/run_traces.sh`. Implement it or
-  remove it from usage and error messages.
-- [ ] **I4. Conversion guard evaluation order.** `exptrace_guard_conv` takes an eager `term`; stock
+  must never be presented as a complete record. **Done:** the C9 policy first-64+last-64, success
+  cap, `*_suppressed` summaries and manifest; `stream_complete` is true only when nothing was
+  dropped.
+- [x] **I3. `--proof PATH` is advertised but not parsed** in `tools/run_traces.sh`. Implement it or
+  remove it from usage and error messages. **Done:** parsed, resolved, and rejected together with
+  a theorem name.
+- [x] **I4. Conversion guard evaluation order.** `exptrace_guard_conv` takes an eager `term`; stock
   records the input after the conversion succeeds. Change it to take `unit -> term`, forced only on
-  failure, and update the patcher and its golden fixture.
-- [ ] **I5. JSON escaping.** `String.escaped` is not a valid JSON encoder for all control characters.
+  failure, and update the patcher and its golden fixture. **Done:** signature is
+  `string -> (unit -> term) -> (unit -> 'a) -> 'a`; `tests/write_through.rs` asserts it is forced
+  only in attempt mode.
+- [x] **I5. JSON escaping.** `String.escaped` is not a valid JSON encoder for all control characters.
   Add a standards-compliant encoder for our own writers. **Do not change the success-record writer**
-  that must stay byte-identical to TacticTrace.
-- [ ] **I6. Publish a content-addressed G1 reproduction package.** Exact commands, inputs, raw output,
-  hashes and assertions, small enough for Git; the large corpus stays out.
+  that must stay byte-identical to TacticTrace. **Done:** `exptrace_json_escape`; the success writer
+  is untouched.
+- [x] **I6. Publish a content-addressed G1 reproduction package.** Exact commands, inputs, raw output,
+  hashes and assertions, small enough for Git; the large corpus stays out. **Done:**
+  `research/fixtures/c3/` + `tests/c3_failure_fixture.rs`.
 
 ## P. From observing proofs to constructing them
 
