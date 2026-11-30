@@ -1715,9 +1715,12 @@ does not exist cannot be marked done.
 Rule: only a theorem passing **every** trial may be called `TEKMERION-CERTIFIED`. Anything
 else is `SCOPED_ACCEPTED [failed: …]`. No partial credit, no rounding up.
 
-- [ ] **XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime
+- [~] **XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime
   appears in Annex A with an Ordeal clause at least as strong; every clause has a planted defect
   its check must catch, run on every build. A control that stops firing fails the build.
+  **Partial:** `research/annex-a-ordeal-map.md` maps every named authority to O1–O14 and records,
+  per row, whether a firing control exists. Several rows have no control; the superset-plus-control
+  requirement is not met.
 
 **O1 — statement fidelity.** [~] O1.1 challenge file written before search, frozen by digest
   (**post-hoc for the nine, `ix-o1-challenges.md`**); [~] O1.2 independent comparator:
