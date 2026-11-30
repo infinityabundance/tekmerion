@@ -18,28 +18,46 @@
   Line-level references for the model are given in the receipt
   `research/receipts/rv4-independent-encoder.md`.
 
-  ## Status of this file (RV.4 continuation)
+  ## Status of this file (RV.4, critical-path formalisation)
 
-  * **Proved, full modelled fragment** (`tru`, `fls`, `not`, `eq`, `add`, `sub`,
-    `var`, `const`): `rustBlastNeg_sound` — any assignment satisfying
-    `rustBlastNeg P` (which asserts `¬P`) makes `P` evaluate to `false` under any
-    `ρ` it agrees with. This is the soundness direction the proof checker needs:
-    `Unsat (rustBlastNeg P) → P` valid.
-  * Supporting lemmas, all proved: `bitsOf_determine`/`bitsOf_congr`
-    (bits determine value), `addBits_sound` (ripple invariant
-    `Σ sumᵢ·2ⁱ + carry·2ᵏ = Σaᵢ·2ⁱ + Σbᵢ·2ⁱ + carryIn`), `bval_neg` (two's
-    complement), `eqFold_sound` (`eq_bits` chain), `bits_val` (word values),
-    `boolLit_sound` (top literal), plus the gate soundness lemmas.
-  * **Proved, Boolean fragment only**: `rustBlastNeg_complete_bool`.
-  * **DECLARED GAP — completeness on the full fragment**
-    (`rustBlastNeg_complete` for `eq`/`add`/`sub`): if `evalBool ρ P = some false`
-    then `rustBlastNeg P` is satisfiable. No weakened theorem is stated under that
-    name. The obstruction is the *witness-construction / freshness-merge* lemma:
-    the gate variables of the sub-encoders occupy disjoint increasing ranges, so a
-    satisfying assignment for the concatenated clause list must be assembled by
-    `Function.update`-style extension with the invariant "unchanged on inputs and
-    on gates `< m`", and `Sat` must be transported across that extension. This is
-    not impossible, only unfinished; see the receipt for the failing goal state.
+  **What acceptance needs — and the direction it comes from.**  A proof checker
+  is sound when "`rustBlastNeg P` is unsatisfiable" implies "`P` is valid".
+  The contrapositive of that is **countermodel preservation**: for every `ρ` with
+  `evalBool ρ P = some false` there is `τ` with `agrees τ ρ` and
+  `Sat (rustBlastNeg P) τ`.  Proving `Sat → evalBool = false` (the "soundness"
+  direction, `rustBlastNeg_sound` below) is **not** the acceptance-critical fact:
+  a broken encoder emitting `[[]]` satisfies it vacuously.  This file now proves
+  the pieces of the *countermodel* direction (RV.14/RV.15).
+
+  **Representation fix (RV.1/RV.2).**  `agrees` is restricted to `i < 64` and
+  carries `WidthsOK t` (all widths `1..=64`).  The production numbering
+  `vbit x i = 2*(x*64+i)` is *not* globally injective — `vbit 0 64 = vbit 1 0`
+  (`vbit_collision`) — so an unrestricted `∀ i` would make `agrees` unsatisfiable
+  for e.g. `ρ ≡ 1`; controls `not_widthsOK_var65` (width 65 rejected) and
+  `widthsOK_var64` (width 64 admitted) pin the admitted fragment.
+
+  **Proved (this round):**
+  * the extension invariant `Ext` and its lemmas (`ext_refl`, `ext_mono`,
+    `ext_override`, `ext_of_chain`, `sat_ext`), the primitive-variable facts
+    (`prim_vbit`, `prim_gvar`, `not_prim_gvar`, `prim_lit_ne`,
+    `ELit.prim_neg`, `ELit.prim_mono`, `ELit.val_override`), two-stage
+    composition (`sat_compose`), mentions transport (`mentions_append`), and the
+    gate counter/mentions lemmas (`eAnd_next`…`eOr_next`, `eAnd_mentions`…);
+  * **gate completeness for all five gates** — `eAnd_sat`, `eXor_sat`,
+    `eXnor_sat`, `eOr_sat`, `eMaj_sat` (each: some `τ'` with `Ext m τ' τ`,
+    `Sat` of the clauses, and the output literal primitive at the finish counter),
+    plus `for the clause iff directions `andCl_sat_iff`/`xorCl_sat_iff`;
+  * soundness (`rustBlastNeg_sound`) and Boolean-fragment completeness
+    (`rustBlastNeg_complete_bool`), unchanged from the prior round.
+
+  **NOT proved here — the declared gap.**  `rustBlastNeg_complete`
+  (`WidthsOK t → evalBool ρ t = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ`)
+  and `rustBlastNeg_valid` are **not** stated under those names: the word/fold
+  layer that would use the gate lemmas is unfinished.  Concretely, the missing
+  glue is the *fold* completeness (`eqFold_sat`, `addBits_sat`) and its word-level
+  assembly (`bits_sat`, `boolLit_sat`); the gate layer they compose is now fully
+  proved, and the composition tool (`sat_compose` + gate `_mentions` + gate
+  `_next`) exists.  See the receipt §9 for the exact boundary.
 -/
 
 import G1
@@ -317,8 +335,42 @@ def rustBlastNeg (P : Term) : Cnf :=
 def bitsOf (v n : Nat) : List Bool := (List.range n).map (fun i => v.testBit i)
 
 /-- Agreement between a CNF assignment `τ` and a term valuation `ρ`: the CNF
-    variable for bit `i` of word variable `x` carries the `i`-th bit of `ρ x`. -/
-def agrees (τ : Assignment) (ρ : Nat → Nat) : Prop := ∀ x i, τ (vbit x i) = (ρ x).testBit i
+    variable for bit `i < 64` of word variable `x` carries the `i`-th bit of `ρ x`.
+
+    **The `i < 64` restriction is essential** (RV.13): the numbering
+    `vbit x i = 2*(x*64 + i)` is *not* globally injective — `vbit 0 64 = vbit 1 0`
+    (see `vbit_collision`).  An unrestricted `∀ i` would demand
+    `τ 128 = (ρ 0).testBit 64` and `τ 128 = (ρ 1).testBit 0`, contradictory for
+    e.g. `ρ ≡ 1`; the hypothesis could never hold.  Restricting to `i < 64` (the
+    width bound the Rust checker enforces) makes `agrees` satisfiable, and the
+    accompanying `WidthsOK` records that every width is in `1..=64`. -/
+def agrees (τ : Assignment) (ρ : Nat → Nat) : Prop :=
+  ∀ x i, i < 64 → τ (vbit x i) = (ρ x).testBit i
+
+/-- The widths occurring in a term are all in `1..=64`, matching `logic.rs`'s
+    accepted input (`G1.HasTy` alone does not enforce this).  This is the
+    ``admitted fragment'' for the theorems that read `agrees`. -/
+def WidthsOK : Term → Prop
+  | .tru => True
+  | .fls => True
+  | .not t => WidthsOK t
+  | .eq n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .add n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .sub n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .var n _ => 1 ≤ n ∧ n ≤ 64
+  | .const n _ => 1 ≤ n ∧ n ≤ 64
+
+/-- Control: the production numbering `2*(x*64+i)` **collides** at `i = 64`.
+    This is exactly why `agrees` must be restricted to `i < 64`. -/
+theorem vbit_collision : vbit 0 64 = vbit 1 0 := rfl
+
+/-- Control: a width-65 term is *outside* the admitted fragment. -/
+theorem not_widthsOK_var65 : ¬ WidthsOK (.var 65 0) := by
+  simp [WidthsOK]
+
+/-- Control: a width-64 term is inside the admitted fragment. -/
+theorem widthsOK_var64 : WidthsOK (.var 64 0) := by
+  simp [WidthsOK]
 
 /-- Declared fragment: `eq` operands are bit-vector *leaves* (`var`/`const`). -/
 def LeafWord : Term → Prop
@@ -754,12 +806,14 @@ theorem bits_length (t : Term) :
 /-- **Item 5a — `bits` soundness.** -/
 theorem bits_val (t : Term) :
     ∀ (n m : Nat) (τ : Assignment) (ρ : Nat → Nat) (v : Nat),
-      HasTy t (.bitvec n) → agrees τ ρ → evalWord ρ t = some v →
+      WidthsOK t → HasTy t (.bitvec n) → agrees τ ρ → evalWord ρ t = some v →
       Sat (bits t m).1 τ → bval ((bits t m).2.1.map (fun l => l.val τ)) = v := by
   induction t with
   | var w x =>
-      intro n m τ ρ v hty hag hev hsat
+      intro n m τ ρ v hw hty hag hev hsat
       cases hty
+      simp only [WidthsOK] at hw
+      obtain ⟨_, hw64⟩ := hw
       simp only [evalWord, Option.some.injEq] at hev
       rw [← hev]
       simp only [bits]
@@ -768,13 +822,14 @@ theorem bits_val (t : Term) :
           = bitsOf (ρ x) w := by
         unfold bitsOf
         apply List.map_congr_left
-        intro i _
+        intro i hi
+        have hiw : i < w := List.mem_range.mp hi
         simp only [Function.comp_apply, ELit.val_ev, Lit.eval_pos]
-        exact hag x i
+        exact hag x i (by omega)
       rw [key]
       exact bval_bitsOf (ρ x) w
   | const w c =>
-      intro n m τ ρ v hty hag hev hsat
+      intro n m τ ρ v hw hty hag hev hsat
       cases hty
       simp only [evalWord, Option.some.injEq] at hev
       rw [← hev]
@@ -789,9 +844,11 @@ theorem bits_val (t : Term) :
       rw [key]
       exact bval_bitsOf c w
   | add w a b iha ihb =>
-      intro n m τ ρ v hty hag hev hsat
+      intro n m τ ρ v hw hty hag hev hsat
       cases hty with
       | add ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
           obtain ⟨va, hva⟩ := evalWord_some (ρ := ρ) a ha
           obtain ⟨vb, hvb⟩ := evalWord_some (ρ := ρ) b hb
           rw [evalWord, hva, hvb] at hev
@@ -800,8 +857,8 @@ theorem bits_val (t : Term) :
           simp only [bits] at hsat ⊢
           rw [sat_append, sat_append] at hsat
           obtain ⟨⟨hsa, hsb⟩, hsr⟩ := hsat
-          have ha_val := iha w m τ ρ va ha hag hva hsa
-          have hb_val := ihb w (bits a m).2.2 τ ρ vb hb hag hvb hsb
+          have ha_val := iha w m τ ρ va hwa ha hag hva hsa
+          have hb_val := ihb w (bits a m).2.2 τ ρ vb hwb hb hag hvb hsb
           have hla : (bits a m).2.1.length = w := bits_length a w m ha
           have hlb : (bits b (bits a m).2.2).2.1.length = w :=
             bits_length b w (bits a m).2.2 hb
@@ -841,9 +898,11 @@ theorem bits_val (t : Term) :
                 + bit co * 2 ^ w) % 2 ^ w := by rw [Nat.add_mul_mod_self_right]
             _ = (va + vb) % 2 ^ w := by rw [hsum']
   | sub w a b iha ihb =>
-      intro n m τ ρ v hty hag hev hsat
+      intro n m τ ρ v hw hty hag hev hsat
       cases hty with
       | sub ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
           obtain ⟨va, hva⟩ := evalWord_some (ρ := ρ) a ha
           obtain ⟨vb, hvb⟩ := evalWord_some (ρ := ρ) b hb
           rw [evalWord, hva, hvb] at hev
@@ -852,8 +911,8 @@ theorem bits_val (t : Term) :
           simp only [bits] at hsat ⊢
           rw [sat_append, sat_append] at hsat
           obtain ⟨⟨hsa, hsb⟩, hsr⟩ := hsat
-          have ha_val := iha w m τ ρ va ha hag hva hsa
-          have hb_val := ihb w (bits a m).2.2 τ ρ vb hb hag hvb hsb
+          have ha_val := iha w m τ ρ va hwa ha hag hva hsa
+          have hb_val := ihb w (bits a m).2.2 τ ρ vb hwb hb hag hvb hsb
           have hla : (bits a m).2.1.length = w := bits_length a w m ha
           have hlb : (bits b (bits a m).2.2).2.1.length = w :=
             bits_length b w (bits a m).2.2 hb
@@ -903,10 +962,10 @@ theorem bits_val (t : Term) :
                 (.ec true) (bits b (bits a m).2.2).2.2).2.1.map (fun l => l.val τ))
                 + bit co * 2 ^ w) % 2 ^ w := by rw [Nat.add_mul_mod_self_right]
             _ = (va + 2 ^ w - vb) % 2 ^ w := by rw [hsum']
-  | tru => intro n m τ ρ v hty; cases hty
-  | fls => intro n m τ ρ v hty; cases hty
-  | not u ihu => intro n m τ ρ v hty; cases hty
-  | eq w a b iha ihb => intro n m τ ρ v hty; cases hty
+  | tru => intro n m τ ρ v hw hty; cases hty
+  | fls => intro n m τ ρ v hw hty; cases hty
+  | not u ihu => intro n m τ ρ v hw hty; cases hty
+  | eq w a b iha ihb => intro n m τ ρ v hw hty; cases hty
 
 /-! ## 6h. Equality helpers and term-level soundness
 
@@ -993,23 +1052,24 @@ theorem evalBool_some (t : Term) :
     `bool_lit` produces carries the term's truth value. -/
 theorem boolLit_sound (t : Term) :
     ∀ (m : Nat) (τ : Assignment) (ρ : Nat → Nat) (b : Bool),
-      HasTy t .bool → agrees τ ρ → evalBool ρ t = some b →
+      WidthsOK t → HasTy t .bool → agrees τ ρ → evalBool ρ t = some b →
       Sat (boolLit t m).1 τ → (boolLit t m).2.1.val τ = b := by
   induction t with
   | tru =>
-      intro m τ ρ b hty hag hev hsat
+      intro m τ ρ b hw hty hag hev hsat
       simp only [evalBool, Option.some.injEq] at hev
       simp only [boolLit, ELit.val_ec]
       rw [← hev]
   | fls =>
-      intro m τ ρ b hty hag hev hsat
+      intro m τ ρ b hw hty hag hev hsat
       simp only [evalBool, Option.some.injEq] at hev
       simp only [boolLit, ELit.val_ec]
       rw [← hev]
   | not u ihu =>
-      intro m τ ρ b hty hag hev hsat
+      intro m τ ρ b hw hty hag hev hsat
       cases hty with
       | not hb =>
+          simp only [WidthsOK] at hw
           simp only [evalBool] at hev
           cases hu : evalBool ρ u with
           | none => rw [hu] at hev; exact absurd hev (by simp)
@@ -1017,11 +1077,13 @@ theorem boolLit_sound (t : Term) :
               rw [hu] at hev
               simp only [Option.some.injEq] at hev
               simp only [boolLit] at hsat ⊢
-              rw [ELit.val_neg, ihu m τ ρ bu hb hag hu hsat, ← hev]
+              rw [ELit.val_neg, ihu m τ ρ bu hw hb hag hu hsat, ← hev]
   | eq w a b0 iha ihb =>
-      intro m τ ρ b hty hag hev hsat
+      intro m τ ρ b hw hty hag hev hsat
       cases hty with
       | eq ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
           obtain ⟨va, hva⟩ := evalWord_some (ρ := ρ) a ha
           obtain ⟨vb, hvb⟩ := evalWord_some (ρ := ρ) b0 hb
           rw [evalBool, hva, hvb] at hev
@@ -1029,8 +1091,8 @@ theorem boolLit_sound (t : Term) :
           simp only [boolLit] at hsat ⊢
           rw [sat_append, sat_append] at hsat
           obtain ⟨⟨hsa, hsb⟩, hsr⟩ := hsat
-          have ha_val := bits_val a w m τ ρ va ha hag hva hsa
-          have hb_val := bits_val b0 w (bits a m).2.2 τ ρ vb hb hag hvb hsb
+          have ha_val := bits_val a w m τ ρ va hwa ha hag hva hsa
+          have hb_val := bits_val b0 w (bits a m).2.2 τ ρ vb hwb hb hag hvb hsb
           rw [eqFold_sound _ _ τ hsr]
           have hlen' : (bits a m).2.1.length =
               (bits b0 (bits a m).2.2).2.1.length := by
@@ -1049,19 +1111,20 @@ theorem boolLit_sound (t : Term) :
               | false => rfl
               | true => exact absurd (hiff.mp hc) hP
             rw [hfalse]; simp [hP]
-  | add _ _ _ _ _ => intro m τ ρ b hty; cases hty
-  | sub _ _ _ _ _ => intro m τ ρ b hty; cases hty
-  | var _ _ => intro m τ ρ b hty; cases hty
-  | const _ _ => intro m τ ρ b hty; cases hty
+  | add _ _ _ _ _ => intro m τ ρ b hw hty; cases hty
+  | sub _ _ _ _ _ => intro m τ ρ b hw hty; cases hty
+  | var _ _ => intro m τ ρ b hw hty; cases hty
+  | const _ _ => intro m τ ρ b hw hty; cases hty
 
 /-- **Item 5c — term-level soundness (full modelled fragment).**  If `P` is a
     well-typed Boolean term and `rustBlastNeg P` (which asserts `¬P`) is
     satisfiable under `τ` agreeing with `ρ`, then `P` is false under `ρ`. -/
 theorem rustBlastNeg_sound {t : Term} {ρ : Nat → Nat} {τ : Assignment}
-    (hty : HasTy t .bool) (hag : agrees τ ρ) (h : Sat (rustBlastNeg t) τ) :
+    (hty : HasTy t .bool) (hw : WidthsOK t) (hag : agrees τ ρ)
+    (h : Sat (rustBlastNeg t) τ) :
     evalBool ρ t = some false := by
   obtain ⟨b, hev⟩ := evalBool_some t hty
-  have hbl := boolLit_sound t 0 τ ρ b hty hag hev
+  have hbl := boolLit_sound t 0 τ ρ b hw hty hag hev
   rw [hev]
   rw [rustBlastNeg, sat_append] at h
   obtain ⟨hsatbl, hassert⟩ := h
@@ -1070,6 +1133,374 @@ theorem rustBlastNeg_sound {t : Term} {ρ : Nat → Nat} {τ : Assignment}
   rw [ELit.val_neg, hblv] at hneg
   have hb : b = false := by cases b <;> simp_all
   rw [hb]
+
+/-! ## 7. Extension lemmas and countermodel preservation (RV.14 / RV.15)
+
+  The encoder turns a term into a conjunction of Tseitin gate definitions.  Every
+  gate is satisfiable *given any values of its inputs* by setting its output
+  variable; the job here is to package that as a countermodel: from
+  `evalBool ρ t = some false` build `τ` with `agrees τ ρ` and `Sat (rustBlastNeg t) τ`.
+
+  The key invariant is `Ext m τ τ₀` — `τ` agrees with `τ₀` on all *old* variables
+  (`PrimVar m`: word bits, and gates with index `< m`).  A gate allocated at
+  counter `m` is written with `override`, changing only `gvar m`, which is not old,
+  so the invariant is preserved.  Later stages never touch old variables, so the
+  `Sat`-support lemma `sat_ext` transports satisfiability forward. -/
+
+/-! ### 7.1 Primitive ("old") variables -/
+
+/-- `ELit` lifted primitive predicate: constants are trivially old. -/
+def ELit.prim (k : Nat) : ELit → Prop
+  | .ec _ => True
+  | .ev v => PrimVar k v.var
+
+@[simp] theorem prim_ec (k : Nat) (b : Bool) : (ELit.ec b).prim k := trivial
+
+/-- Every word bit is a primitive ("old") variable at any counter (it is even). -/
+theorem prim_vbit (k x i : Nat) : PrimVar k (vbit x i) := by
+  left
+  show vbit x i % 2 = 0
+  unfold vbit
+  exact Nat.mul_mod_right 2 (x * 64 + i)
+
+/-- A gate below the counter is old. -/
+theorem prim_gvar (k j : Nat) (h : j < k) : PrimVar k (gvar j) := by
+  right
+  show gvar j ≤ 2 * k
+  unfold gvar
+  omega
+
+/-- The gate allocated *at* the counter is **not** old — this is what lets
+    `override` extend the assignment without disturbing old variables. -/
+theorem not_prim_gvar (k : Nat) : ¬ PrimVar k (gvar k) := by
+  intro h
+  have h2 : gvar k ≠ av k := prim_fresh (l := Lit.pos (gvar k)) h (Nat.le_refl k)
+  exact h2 (by unfold gvar av; rfl)
+
+/-- If `l` is old then overriding `gvar k` does not touch it. -/
+theorem prim_lit_ne {k : Nat} {l : Lit} (h : PrimVar k l.var) : l.var ≠ gvar k := by
+  have h2 : l.var ≠ av k := prim_fresh (l := l) h (Nat.le_refl k)
+  intro hc
+  exact h2 (hc.trans (by unfold gvar av; rfl))
+
+/-- Negation preserves the primitive predicate. -/
+theorem ELit.prim_neg (k : Nat) (l : ELit) (h : l.prim k) : l.neg.prim k := by
+  cases l with
+  | ec b => cases b <;> trivial
+  | ev v =>
+      show PrimVar k (v.not).var
+      rw [Lit.var_not]
+      exact h
+
+/-- The primitive predicate is monotone in the counter. -/
+theorem ELit.prim_mono {l : ELit} {k k' : Nat} (h : l.prim k) (hkk : k ≤ k') : l.prim k' := by
+  cases l with
+  | ec b => trivial
+  | ev v => exact primVar_mono h hkk
+
+/-- Evaluating an old literal is unchanged by overriding `gvar m` (`k ≤ m`). -/
+theorem ELit.val_override {k m : Nat} {τ : Assignment} {l : ELit} (h : l.prim k)
+    (hkm : k ≤ m) {b : Bool} : l.val (override τ (gvar m) b) = l.val τ := by
+  cases l with
+  | ec c => rfl
+  | ev v =>
+      simp only [ELit.val_ev]
+      exact G1.eval_override τ (gvar m) b v (prim_lit_ne (primVar_mono h hkm))
+
+/-! ### 7.2 The extension predicate -/
+
+/-- `Ext m τ τ₀`: `τ` agrees with `τ₀` on every old variable `< m`. -/
+def Ext (m : Nat) (τ τ₀ : Assignment) : Prop := ∀ v, PrimVar m v → τ v = τ₀ v
+
+theorem ext_refl (m : Nat) (τ : Assignment) : Ext m τ τ := fun _ _ => rfl
+
+theorem ext_mono {a b : Nat} (hab : a ≤ b) {τ τ₀ : Assignment} (h : Ext b τ τ₀) :
+    Ext a τ τ₀ := fun v hv => h v (primVar_mono hv hab)
+
+/-- Setting a fresh gate preserves the extension. -/
+theorem ext_override {m : Nat} {τ : Assignment} (h : ¬ PrimVar m (gvar m)) (b : Bool) :
+    Ext m (override τ (gvar m) b) τ := by
+  intro v hv
+  exact override_ne τ (gvar m) b (by intro hc; exact h (hc ▸ hv))
+
+/-- Chaining two extensions across a range `a ≤ b`. -/
+theorem ext_of_chain {a b : Nat} (hab : a ≤ b) {τ₁ τ₂ τ₃ : Assignment}
+    (h1 : Ext a τ₂ τ₁) (h2 : Ext b τ₃ τ₂) : Ext a τ₃ τ₁ := by
+  intro v hv
+  rw [h2 v (primVar_mono hv hab), h1 v hv]
+
+/-! ### 7.3 Satisfiability depends only on mentioned variables -/
+
+/-- `Sat` is preserved under an extension that fixes every mentioned variable. -/
+theorem sat_ext {F : Cnf} {k : Nat} {τ τ₀ : Assignment}
+    (hF : ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var) (hext : Ext k τ τ₀) :
+    Sat F τ₀ → Sat F τ :=
+  fun h => (sat_congr F τ τ₀ k hF hext).mpr h
+
+/-! ### 7.4 Gate clause satisfiability (the completeness half of each gate) -/
+
+theorem andCl_sat_iff (x y : Lit) (m : Nat) (τ : Assignment) :
+    Sat (andCl x y m) τ ↔ τ (gvar m) = (x.eval τ && y.eval τ) := by
+  constructor
+  · exact sat_andCl x y m τ
+  · intro h
+    simp only [andCl, Sat, CSat, or_false, and_true, Lit.eval_pos, Lit.eval_neg, Lit.eval_not]
+    rw [h]
+    cases hx : x.eval τ <;> cases hy : y.eval τ <;> simp_all
+
+theorem xorCl_sat_iff (x y : Lit) (m : Nat) (τ : Assignment) :
+    Sat (xorCl x y m) τ ↔ τ (gvar m) = (x.eval τ != y.eval τ) := by
+  constructor
+  · exact sat_xorCl x y m τ
+  · intro h
+    simp only [xorCl, Sat, CSat, or_false, and_true, Lit.eval_pos, Lit.eval_neg, Lit.eval_not]
+    rw [h]
+    cases hx : x.eval τ <;> cases hy : y.eval τ <;> simp_all
+
+/-- Every literal of `andCl x y m` mentions only old variables (bound `k`). -/
+theorem andCl_mentions {x y : Lit} {m k : Nat} (hx : PrimVar k x.var) (hy : PrimVar k y.var)
+    (hg : PrimVar k (gvar m)) : ∀ C ∈ andCl x y m, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [andCl, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl
+  · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl
+    · simpa using hx
+    · simpa using hy
+    · simpa using hg
+  · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl
+    · simpa using hx
+    · simpa using hg
+  · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl
+    · simpa using hy
+    · simpa using hg
+
+/-- Every literal of `xorCl x y m` mentions only old variables (bound `k`). -/
+theorem xorCl_mentions {x y : Lit} {m k : Nat} (hx : PrimVar k x.var) (hy : PrimVar k y.var)
+    (hg : PrimVar k (gvar m)) : ∀ C ∈ xorCl x y m, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [xorCl, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl | rfl <;>
+    (simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
+     rcases hl with rfl | rfl | rfl <;>
+       (first | simpa using hx | simpa using hy | simpa using hg))
+
+/-- **Gate completeness: `and`.**  A satisfying extension exists. -/
+theorem eAnd_sat {a b : ELit} {m : Nat} {τ : Assignment}
+    (ha : a.prim m) (hb : b.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eAnd a b m).1 τ' ∧ (eAnd a b m).2.1.prim (eAnd a b m).2.2 := by
+  cases a with
+  | ec ca =>
+      cases ca with
+      | false => exact ⟨τ, ext_refl m τ, sat_nil τ, trivial⟩
+      | true => exact ⟨τ, ext_refl m τ, sat_nil τ, hb⟩
+  | ev x =>
+      cases b with
+      | ec cb =>
+          cases cb with
+          | false => exact ⟨τ, ext_refl m τ, sat_nil τ, trivial⟩
+          | true => exact ⟨τ, ext_refl m τ, sat_nil τ, ha⟩
+      | ev y =>
+          refine ⟨override τ (gvar m) (x.eval τ && y.eval τ),
+            ext_override (not_prim_gvar m) _, ?_, ?_⟩
+          · show Sat (andCl x y m) (override τ (gvar m) (x.eval τ && y.eval τ))
+            rw [andCl_sat_iff, override_same,
+                G1.eval_override τ (gvar m) (x.eval τ && y.eval τ) x (prim_lit_ne ha),
+                G1.eval_override τ (gvar m) (x.eval τ && y.eval τ) y (prim_lit_ne hb)]
+          · show PrimVar (m + 1) (gvar m)
+            exact prim_gvar (m + 1) m (Nat.lt_succ_self m)
+
+/-- **Gate completeness: `xor`.** -/
+theorem eXor_sat {a b : ELit} {m : Nat} {τ : Assignment}
+    (ha : a.prim m) (hb : b.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eXor a b m).1 τ' ∧ (eXor a b m).2.1.prim (eXor a b m).2.2 := by
+  cases a with
+  | ec ca =>
+      cases ca with
+      | false => exact ⟨τ, ext_refl m τ, sat_nil τ, hb⟩
+      | true => exact ⟨τ, ext_refl m τ, sat_nil τ, ELit.prim_neg m b hb⟩
+  | ev x =>
+      cases b with
+      | ec cb =>
+          cases cb with
+          | false => exact ⟨τ, ext_refl m τ, sat_nil τ, ha⟩
+          | true => exact ⟨τ, ext_refl m τ, sat_nil τ, ELit.prim_neg m (ELit.ev x) ha⟩
+      | ev y =>
+          refine ⟨override τ (gvar m) (x.eval τ != y.eval τ),
+            ext_override (not_prim_gvar m) _, ?_, ?_⟩
+          · show Sat (xorCl x y m) (override τ (gvar m) (x.eval τ != y.eval τ))
+            rw [xorCl_sat_iff, override_same,
+                G1.eval_override τ (gvar m) (x.eval τ != y.eval τ) x (prim_lit_ne ha),
+                G1.eval_override τ (gvar m) (x.eval τ != y.eval τ) y (prim_lit_ne hb)]
+          · show PrimVar (m + 1) (gvar m)
+            exact prim_gvar (m + 1) m (Nat.lt_succ_self m)
+
+/-- **Gate completeness: `xnor`.** -/
+theorem eXnor_sat {a b : ELit} {m : Nat} {τ : Assignment}
+    (ha : a.prim m) (hb : b.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eXnor a b m).1 τ' ∧ (eXnor a b m).2.1.prim (eXnor a b m).2.2 := by
+  obtain ⟨τ', hext, hsat, hprim⟩ := eXor_sat (m := m) (τ := τ) ha hb
+  exact ⟨τ', hext, hsat, ELit.prim_neg _ _ hprim⟩
+
+/-- **Gate completeness: `or`.** -/
+theorem eOr_sat {a b : ELit} {m : Nat} {τ : Assignment}
+    (ha : a.prim m) (hb : b.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eOr a b m).1 τ' ∧ (eOr a b m).2.1.prim (eOr a b m).2.2 := by
+  obtain ⟨τ', hext, hsat, hprim⟩ := eAnd_sat (m := m) (τ := τ) (a := a.neg) (b := b.neg)
+    (ELit.prim_neg m a ha) (ELit.prim_neg m b hb)
+  exact ⟨τ', hext, hsat, ELit.prim_neg _ _ hprim⟩
+
+/-! ### 7.5 Counter monotonicity and clause mentions (for composition) -/
+
+theorem eAnd_next (a b : ELit) (m : Nat) : m ≤ (eAnd a b m).2.2 := by
+  cases a with
+  | ec ca => cases ca <;> (simp only [eAnd]; omega)
+  | ev x => cases b with
+    | ec cb => cases cb <;> (simp only [eAnd]; omega)
+    | ev y => (simp only [eAnd]; omega)
+
+theorem eXor_next (a b : ELit) (m : Nat) : m ≤ (eXor a b m).2.2 := by
+  cases a with
+  | ec ca => cases ca <;> (simp only [eXor]; omega)
+  | ev x => cases b with
+    | ec cb => cases cb <;> (simp only [eXor]; omega)
+    | ev y => (simp only [eXor]; omega)
+
+theorem eXnor_next (a b : ELit) (m : Nat) : m ≤ (eXnor a b m).2.2 := by
+  simp only [eXnor]
+  exact eXor_next a b m
+
+theorem eOr_next (a b : ELit) (m : Nat) : m ≤ (eOr a b m).2.2 := by
+  simp only [eOr]
+  exact eAnd_next a.neg b.neg m
+
+/-- Clauses produced by `eAnd` mention only old variables (`k = finish`). -/
+theorem eAnd_mentions {a b : ELit} {m : Nat} (ha : a.prim m) (hb : b.prim m) :
+    ∀ C ∈ (eAnd a b m).1, ∀ l ∈ C, PrimVar (eAnd a b m).2.2 l.var := by
+  cases a with
+  | ec ca =>
+      cases ca with
+      | false => intro C hC; exact absurd hC (by simp [eAnd])
+      | true => intro C hC; exact absurd hC (by simp [eAnd])
+  | ev x =>
+      cases b with
+      | ec cb =>
+          cases cb with
+          | false => intro C hC; exact absurd hC (by simp [eAnd])
+          | true => intro C hC; exact absurd hC (by simp [eAnd])
+      | ev y =>
+          intro C hC
+          simp only [eAnd]
+          exact andCl_mentions (primVar_mono ha (Nat.le_succ m))
+            (primVar_mono hb (Nat.le_succ m))
+            (prim_gvar (m + 1) m (Nat.lt_succ_self m)) C hC
+
+/-- Clauses produced by `eXor` mention only old variables (`k = finish`). -/
+theorem eXor_mentions {a b : ELit} {m : Nat} (ha : a.prim m) (hb : b.prim m) :
+    ∀ C ∈ (eXor a b m).1, ∀ l ∈ C, PrimVar (eXor a b m).2.2 l.var := by
+  cases a with
+  | ec ca =>
+      cases ca with
+      | false => intro C hC; exact absurd hC (by simp [eXor])
+      | true => intro C hC; exact absurd hC (by simp [eXor])
+  | ev x =>
+      cases b with
+      | ec cb =>
+          cases cb with
+          | false => intro C hC; exact absurd hC (by simp [eXor])
+          | true => intro C hC; exact absurd hC (by simp [eXor])
+      | ev y =>
+          intro C hC
+          simp only [eXor]
+          exact xorCl_mentions (primVar_mono ha (Nat.le_succ m))
+            (primVar_mono hb (Nat.le_succ m))
+            (prim_gvar (m + 1) m (Nat.lt_succ_self m)) C hC
+
+/-- Clauses produced by `eOr` mention only old variables (`k = finish`). -/
+theorem eOr_mentions {a b : ELit} {m : Nat} (ha : a.prim m) (hb : b.prim m) :
+    ∀ C ∈ (eOr a b m).1, ∀ l ∈ C, PrimVar (eOr a b m).2.2 l.var := by
+  simp only [eOr]
+  exact eAnd_mentions (ELit.prim_neg m a ha) (ELit.prim_neg m b hb)
+
+/-- Clauses produced by `eXnor` mention only old variables (`k = finish`). -/
+theorem eXnor_mentions {a b : ELit} {m : Nat} (ha : a.prim m) (hb : b.prim m) :
+    ∀ C ∈ (eXnor a b m).1, ∀ l ∈ C, PrimVar (eXnor a b m).2.2 l.var := by
+  simp only [eXnor]
+  exact eXor_mentions ha hb
+
+/-! ### 7.6 Composing stages across disjoint increasing gate intervals -/
+
+/-- Two encoder stages with disjoint increasing gate intervals compose: the
+    first stage's clauses survive the second (via `sat_ext`), and extensions chain. -/
+theorem sat_compose {F1 F2 : Cnf} {m m1 : Nat} {τ τ1 τ2 : Assignment}
+    (hE1 : Ext m τ1 τ) (hS1 : Sat F1 τ1) (hE2 : Ext m1 τ2 τ1) (hS2 : Sat F2 τ2)
+    (hm : m ≤ m1) (hM : ∀ C ∈ F1, ∀ l ∈ C, PrimVar m1 l.var) :
+    Ext m τ2 τ ∧ Sat (F1 ++ F2) τ2 := by
+  refine ⟨ext_of_chain hm hE1 hE2, ?_⟩
+  rw [sat_append]
+  exact ⟨sat_ext hM hE2 hS1, hS2⟩
+
+/-- Mentions are preserved by clause-list concatenation. -/
+theorem mentions_append {F G : Cnf} {k : Nat}
+    (hF : ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var)
+    (hG : ∀ C ∈ G, ∀ l ∈ C, PrimVar k l.var) :
+    ∀ C ∈ F ++ G, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  rw [List.mem_append] at hC
+  rcases hC with hC | hC
+  · exact hF C hC l hl
+  · exact hG C hC l hl
+
+theorem eMaj_next (a b c : ELit) (m : Nat) : m ≤ (eMaj a b c m).2.2 := by
+  have h1 : m ≤ (eXor a b (eAnd a b m).2.2).2.2 :=
+    Nat.le_trans (eAnd_next a b m) (eXor_next a b (eAnd a b m).2.2)
+  have h2 : m ≤ (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2 :=
+    Nat.le_trans h1 (eAnd_next c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2)
+  simp only [eMaj]
+  exact Nat.le_trans h2 (eOr_next (eAnd a b m).2.1
+    (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.1
+    (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2)
+
+/-- **Gate completeness: `majority`.**  Composes `and`, `xor`, `and`, `or`. -/
+theorem eMaj_sat {a b c : ELit} {m : Nat} {τ : Assignment}
+    (ha : a.prim m) (hb : b.prim m) (hc : c.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eMaj a b c m).1 τ' ∧ (eMaj a b c m).2.1.prim (eMaj a b c m).2.2 := by
+  obtain ⟨τ1, hE1, hS1, hP1⟩ := eAnd_sat (m := m) (τ := τ) ha hb
+  obtain ⟨τ2, hE2, hS2, hP2⟩ := eXor_sat (m := (eAnd a b m).2.2) (τ := τ1)
+    (ELit.prim_mono ha (eAnd_next a b m)) (ELit.prim_mono hb (eAnd_next a b m))
+  obtain ⟨τ3, hE3, hS3, hP3⟩ := eAnd_sat
+    (m := (eXor a b (eAnd a b m).2.2).2.2) (τ := τ2)
+    (a := c) (b := (eXor a b (eAnd a b m).2.2).2.1)
+    (ELit.prim_mono hc (Nat.le_trans (eAnd_next a b m) (eXor_next a b (eAnd a b m).2.2))) hP2
+  obtain ⟨τ4, hE4, hS4, hP4⟩ := eOr_sat
+    (m := (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2) (τ := τ3)
+    (a := (eAnd a b m).2.1)
+    (b := (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.1)
+    (ELit.prim_mono hP1 (Nat.le_trans (eXor_next a b (eAnd a b m).2.2)
+      (eAnd_next c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2))) hP3
+  have hAB : (eAnd a b m).2.2 ≤ (eXor a b (eAnd a b m).2.2).2.2 :=
+    eXor_next a b (eAnd a b m).2.2
+  have hBC : (eXor a b (eAnd a b m).2.2).2.2 ≤
+      (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2 :=
+    eAnd_next c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2
+  have hmA : m ≤ (eAnd a b m).2.2 := eAnd_next a b m
+  have hmB : m ≤ (eXor a b (eAnd a b m).2.2).2.2 := Nat.le_trans hmA hAB
+  have hmC : m ≤ (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2 :=
+    Nat.le_trans hmB hBC
+  refine ⟨τ4, ?_, ?_, ?_⟩
+  · exact ext_of_chain hmC (ext_of_chain hmB (ext_of_chain hmA hE1 hE2) hE3) hE4
+  · simp only [eMaj]
+    rw [sat_append, sat_append, sat_append]
+    refine ⟨⟨⟨?s1, ?s2⟩, ?s3⟩, ?s4⟩
+    · exact sat_ext (eAnd_mentions ha hb)
+        (ext_of_chain (Nat.le_trans hAB hBC) (ext_of_chain hAB hE2 hE3) hE4) hS1
+    · exact sat_ext (eXor_mentions (ELit.prim_mono ha hmA) (ELit.prim_mono hb hmA))
+        (ext_of_chain hBC hE3 hE4) hS2
+    · exact sat_ext (eAnd_mentions (ELit.prim_mono hc hmB) hP2) hE4 hS3
+    · exact hS4
+  · exact hP4
 
 end Ale01b
 
@@ -1129,3 +1560,73 @@ end Ale01b
 #print axioms Ale01b.evalBool_some
 #print axioms Ale01b.boolLit_sound
 #print axioms Ale01b.rustBlastNeg_sound
+
+/-! ### 9.2 Critical-path round (RV.14 / RV.15): representation, extension lemmas, gates -/
+
+#check @Ale01b.vbit_collision
+#check @Ale01b.not_widthsOK_var65
+#check @Ale01b.widthsOK_var64
+#check @Ale01b.prim_vbit
+#check @Ale01b.prim_gvar
+#check @Ale01b.not_prim_gvar
+#check @Ale01b.prim_lit_ne
+#check @Ale01b.ELit.prim_neg
+#check @Ale01b.ELit.prim_mono
+#check @Ale01b.ELit.val_override
+#check @Ale01b.Ext
+#check @Ale01b.ext_refl
+#check @Ale01b.ext_mono
+#check @Ale01b.ext_override
+#check @Ale01b.ext_of_chain
+#check @Ale01b.sat_ext
+#check @Ale01b.sat_compose
+#check @Ale01b.mentions_append
+#check @Ale01b.andCl_sat_iff
+#check @Ale01b.xorCl_sat_iff
+#check @Ale01b.andCl_mentions
+#check @Ale01b.xorCl_mentions
+#check @Ale01b.eAnd_next
+#check @Ale01b.eXor_next
+#check @Ale01b.eOr_next
+#check @Ale01b.eMaj_next
+#check @Ale01b.eAnd_mentions
+#check @Ale01b.eXor_mentions
+#check @Ale01b.eOr_mentions
+#check @Ale01b.eAnd_sat
+#check @Ale01b.eXor_sat
+#check @Ale01b.eXnor_sat
+#check @Ale01b.eOr_sat
+#check @Ale01b.eMaj_sat
+
+#print axioms Ale01b.vbit_collision
+#print axioms Ale01b.not_widthsOK_var65
+#print axioms Ale01b.prim_vbit
+#print axioms Ale01b.prim_gvar
+#print axioms Ale01b.not_prim_gvar
+#print axioms Ale01b.prim_lit_ne
+#print axioms Ale01b.ELit.prim_neg
+#print axioms Ale01b.ELit.prim_mono
+#print axioms Ale01b.ELit.val_override
+#print axioms Ale01b.ext_refl
+#print axioms Ale01b.ext_mono
+#print axioms Ale01b.ext_override
+#print axioms Ale01b.ext_of_chain
+#print axioms Ale01b.sat_ext
+#print axioms Ale01b.sat_compose
+#print axioms Ale01b.mentions_append
+#print axioms Ale01b.andCl_sat_iff
+#print axioms Ale01b.xorCl_sat_iff
+#print axioms Ale01b.andCl_mentions
+#print axioms Ale01b.xorCl_mentions
+#print axioms Ale01b.eAnd_next
+#print axioms Ale01b.eXor_next
+#print axioms Ale01b.eOr_next
+#print axioms Ale01b.eMaj_next
+#print axioms Ale01b.eAnd_mentions
+#print axioms Ale01b.eXor_mentions
+#print axioms Ale01b.eOr_mentions
+#print axioms Ale01b.eAnd_sat
+#print axioms Ale01b.eXor_sat
+#print axioms Ale01b.eXnor_sat
+#print axioms Ale01b.eOr_sat
+#print axioms Ale01b.eMaj_sat

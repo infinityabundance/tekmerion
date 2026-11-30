@@ -474,3 +474,209 @@ injective pairing). This is trust-relevant, not cosmetic: the acceptance theorem
 Consequences for status: RV.4 remains **partial**. The gate layer, numbering disjointness,
 equality-fold, ripple invariant and term-level soundness stand; completeness, the assignment
 extension lemmas and the acceptance theorem do not.
+
+---
+
+# §9. Critical-path round (RV.14 / RV.15): representation fix, extension lemmas, gate completeness
+
+This round acts on both review findings (§8) and builds the *countermodel* machinery.
+
+## 9.1 The representation invariant chosen — option (a), and why
+
+`vbit x i = 2*(x*64+i)` **collides**: `vbit 0 64 = vbit 1 0 = 128`. The old
+`agrees τ ρ := ∀ x i, τ (vbit x i) = (ρ x).testBit i` is unsatisfiable for `i = 64`
+(e.g. `ρ ≡ 1` demands `τ 128 = true ∧ τ 128 = false`), so **no** completeness
+statement could hold with it. Fix adopted: **option (a)** —
+
+```
+def agrees (τ : Assignment) (ρ : Nat → Nat) : Prop :=
+  ∀ x i, i < 64 → τ (vbit x i) = (ρ x).testBit i
+```
+
+plus an explicit admitted-fragment predicate (the Rust checker enforces `1..=64`;
+`G1.HasTy` does not):
+
+```
+def WidthsOK : Term → Prop
+  | .tru => True | .fls => True | .not t => WidthsOK t
+  | .eq n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .add n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .sub n a b => 1 ≤ n ∧ n ≤ 64 ∧ WidthsOK a ∧ WidthsOK b
+  | .var n _ => 1 ≤ n ∧ n ≤ 64 | .const n _ => 1 ≤ n ∧ n ≤ 64
+```
+
+Controls (all proved):
+```
+Ale01b.vbit_collision       : vbit 0 64 = vbit 1 0
+Ale01b.not_widthsOK_var65   : ¬ WidthsOK (.var 65 0)
+Ale01b.widthsOK_var64       : WidthsOK (.var 64 0)
+```
+The first shows *why* the `i < 64` restriction is necessary; the width-65 control
+shows a term outside the admitted fragment. Under `WidthsOK`, a `.var w x` leaf has
+`w ≤ 64`, so its `i < w` bit indices lie in `i < 64`, exactly the range `agrees`
+constrains — the soundness lemmas `bits_val`/`boolLit_sound`/`rustBlastNeg_sound`
+were re-stated with `WidthsOK` and still hold.
+
+## 9.2 Extension lemmas (RV.14) — proved
+
+The invariant is `Ext m τ τ₀` = "agree on all *old* variables `PrimVar m`" (word
+bits, which are even, and gates with index `< m`). A gate at counter `m` is written
+by `override`, touching only `gvar m`, which is not old, so `Ext` is preserved; later
+stages never touch old variables, so `sat_ext` transports `Sat` forward.
+
+```
+Ale01b.ELit.prim (k) (l)                 -- constants old; .ev v iff PrimVar k v.var
+Ale01b.prim_vbit   : PrimVar k (vbit x i)
+Ale01b.prim_gvar   : j < k → PrimVar k (gvar j)
+Ale01b.not_prim_gvar : ¬ PrimVar k (gvar k)
+Ale01b.prim_lit_ne : PrimVar k l.var → l.var ≠ gvar k
+Ale01b.ELit.prim_neg  : l.prim k → l.neg.prim k
+Ale01b.ELit.prim_mono : l.prim k → k ≤ k' → l.prim k'
+Ale01b.ELit.val_override : l.prim k → k ≤ m → l.val (override τ (gvar m) b) = l.val τ
+Ale01b.Ext (m) (τ) (τ₀)   : ∀ v, PrimVar m v → τ v = τ₀ v
+Ale01b.ext_refl  : Ext m τ τ
+Ale01b.ext_mono  : a ≤ b → Ext b τ τ₀ → Ext a τ τ₀
+Ale01b.ext_override : ¬ PrimVar m (gvar m) → Ext m (override τ (gvar m) b) τ
+Ale01b.ext_of_chain : a ≤ b → Ext a τ₂ τ₁ → Ext b τ₃ τ₂ → Ext a τ₃ τ₁
+Ale01b.sat_ext : (∀ C∈F, ∀ l∈C, PrimVar k l.var) → Ext k τ τ₀ → Sat F τ₀ → Sat F τ
+Ale01b.sat_compose : two stages over disjoint increasing gate intervals compose
+    Ext m τ1 τ → Sat F1 τ1 → Ext m1 τ2 τ1 → Sat F2 τ2 → m ≤ m1 →
+      (∀ C∈F1, ∀ l∈C, PrimVar m1 l.var) →  Ext m τ2 τ ∧ Sat (F1 ++ F2) τ2
+Ale01b.mentions_append : clause mentions are preserved by `++`
+```
+
+These are exactly the "fresh gate allocation preserves input bits and earlier gates"
+(`ext_override`, `ELit.val_override`), "`Sat` depends only on mentioned variables"
+(`sat_ext`), "satisfaction preserved under extension" (`sat_ext`), and "disjoint
+increasing gate intervals compose" (`sat_compose`, `ext_of_chain`) lemmas RV.14 asks for.
+
+## 9.3 Gate completeness (RV.15, gate layer) — proved
+
+For each gate, from primitive inputs there is an extension satisfying its clauses with
+the output literal primitive at the finish counter:
+
+```
+Ale01b.andCl_sat_iff / xorCl_sat_iff : Sat (·Cl x y m) τ ↔ τ (gvar m) = fn (x.eval τ) (y.eval τ)
+Ale01b.andCl_mentions / xorCl_mentions : clause vars are PrimVar at the finish
+Ale01b.eAnd_next / eXor_next / eXnor_next / eOr_next / eMaj_next : m ≤ finish
+Ale01b.eAnd_mentions / eXor_mentions / eOr_mentions : produced clause vars PrimVar finish
+Ale01b.eAnd_sat  : a.prim m → b.prim m →
+    ∃ τ', Ext m τ' τ ∧ Sat (eAnd a b m).1 τ' ∧ (eAnd a b m).2.1.prim (eAnd a b m).2.2
+Ale01b.eXor_sat  : (same shape for `eXor`)
+Ale01b.eXnor_sat : (same shape for `eXnor`)
+Ale01b.eOr_sat   : (same shape for `eOr`)
+Ale01b.eMaj_sat  : a.prim m → b.prim m → c.prim m →
+    ∃ τ', Ext m τ' τ ∧ Sat (eMaj a b c m).1 τ' ∧ (eMaj a b c m).2.1.prim (eMaj a b c m).2.2
+```
+
+`eMaj_sat` is the hard one: it composes `eAnd`/`eXor`/`eAnd`/`eOr` via `sat_compose`
+and the `ext_of_chain` chaining across `mA ≤ mB ≤ mC`.
+
+## 9.4 Coverage table (updated)
+
+| Rust construct (`bitblast.rs`) | model | countermodel (completeness) |
+|---|---|---|
+| variable bit | `bits .var` via `vbit` | leaf, no clauses — trivial (relies on `WidthsOK` + `agrees` `i<64`) |
+| constant pin | `bits .const` | leaf, no clauses — trivial |
+| `and` gate | `eAnd`/`andCl` | **proved** (`eAnd_sat`, `andCl_sat_iff`, `eAnd_mentions`) |
+| `xor` gate | `eXor`/`xorCl` | **proved** (`eXor_sat`, `xorCl_sat_iff`, `eXor_mentions`) |
+| `xnor` | `eXnor` | **proved** (`eXnor_sat`) |
+| `or` | `eOr` | **proved** (`eOr_sat`, `eOr_mentions`) |
+| `majority` | `eMaj` | **proved** (`eMaj_sat`, `eMaj_next`) |
+| ripple-carry `add` | `addBits` | **partly** — composition machinery ready; `addBits_sat` not written |
+| subtraction `a+¬b+1` | `bits .sub` | **not** — needs `addBits_sat` + list-primitivity |
+| equality `eq_bits` | `eqFold` | **partly** — `eXnor_sat`+`eAnd_sat` ready; `eqFold_sat` not written |
+| word assembly | `bits` | **not** — needs `addBits_sat`/`eqFold_sat` |
+| top literal | `boolLit` | **not** — needs `bits`/`eqFold` completeness (tru/fls/not trivial once inner done) |
+| `rustBlastNeg_complete` / `_valid` | — | **NOT proved** (see §9.6) |
+
+## 9.5 Verbatim outputs
+
+`lean --version`:
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Build chain:
+```
+LEAN_PATH=. lean -o G1.olean G1.lean   ; rc=0
+LEAN_PATH=. lean Ale01b.lean           ; rc=0
+```
+
+`#check` (key signatures):
+```
+@Ale01b.eAnd_sat : ∀ {a b : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a → Ale01b.ELit.prim m b →
+    ∃ τ', Ale01b.Ext m τ' τ ∧ G1.Sat (Ale01b.eAnd a b m).fst τ' ∧
+      Ale01b.ELit.prim (Ale01b.eAnd a b m).snd.snd (Ale01b.eAnd a b m).snd.fst
+@Ale01b.eXor_sat : (same shape)
+@Ale01b.eXnor_sat : (same shape)
+@Ale01b.eOr_sat : (same shape)
+@Ale01b.eMaj_sat : ∀ {a b c : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a → Ale01b.ELit.prim m b → Ale01b.ELit.prim m c →
+    ∃ τ', Ale01b.Ext m τ' τ ∧ G1.Sat (Ale01b.eMaj a b c m).fst τ' ∧
+      Ale01b.ELit.prim (Ale01b.eMaj a b c m).snd.snd (Ale01b.eMaj a b c m).snd.fst
+@Ale01b.sat_compose : ∀ {F1 F2 : G1.Cnf} {m m1 : Nat} {τ τ1 τ2 : G1.Assignment},
+  Ale01b.Ext m τ1 τ → G1.Sat F1 τ1 → Ale01b.Ext m1 τ2 τ1 → G1.Sat F2 τ2 → m ≤ m1 →
+    (∀ C∈F1, ∀ l∈C, G1.PrimVar m1 l.var) → Ale01b.Ext m τ2 τ ∧ G1.Sat (F1 ++ F2) τ2
+@Ale01b.sat_ext : ∀ {F : G1.Cnf} {k : Nat} {τ τ₀ : G1.Assignment},
+  (∀ C∈F, ∀ l∈C, G1.PrimVar k l.var) → Ale01b.Ext k τ τ₀ → G1.Sat F τ₀ → G1.Sat F τ
+Ale01b.vbit_collision : Ale01b.vbit 0 64 = Ale01b.vbit 1 0
+Ale01b.not_widthsOK_var65 : ¬ Ale01b.WidthsOK (G1.Term.var 65 0)
+```
+
+`#print axioms` (all ⊆ `{propext, Classical.choice, Quot.sound}` — verified for every
+new theorem; representative):
+```
+'Ale01b.eAnd_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXor_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXnor_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eOr_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eMaj_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.sat_compose' depends on axioms: [propext, Quot.sound]
+'Ale01b.sat_ext' depends on axioms: [propext]
+'Ale01b.ext_override' depends on axioms: [propext]
+'Ale01b.ext_of_chain' depends on axioms: [propext, Quot.sound]
+'Ale01b.ELit.val_override' depends on axioms: [propext, Quot.sound]
+'Ale01b.not_widthsOK_var65' depends on axioms: [propext]
+```
+
+`sorry` scan:
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale01b.lean
+(no matches)
+```
+
+`git status --short` (oleans deleted):
+```
+ M verification/tnps/Ale01b.lean
+```
+
+## 9.6 What this does NOT establish (honest boundary)
+
+* **The acceptance theorem is still not proved.** `rustBlastNeg_complete`
+  (`WidthsOK t → evalBool ρ t = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ`)
+  and `rustBlastNeg_valid` (`… → Unsat (rustBlastNeg P) → Valid P`) are **not** stated
+  under those names. Only the Boolean-fragment `rustBlastNeg_complete_bool` (§2.3)
+  predates this round. The **gate layer underneath them is now fully proved**; what is
+  missing is the fold/word assembly.
+* **Precise remaining work.** Next lemmas, in order, to finish `rustBlastNeg_complete`:
+  1. `eMaj_mentions` (clause mentions for `eMaj` at its finish) — same pattern as
+     `eAnd_mentions` via `mentions_append` + `primVar_mono`;
+  2. `addBits_sat : ∀ ps carry m τ, (∀ p∈ps, p.1.prim m ∧ p.2.prim m) → carry.prim m →
+     ∃ τ', Ext m τ' τ ∧ Sat (addBits ps carry m).1 τ' ∧
+       (∀ l∈(addBits ps carry m).2.1, l.prim (addBits ps carry m).2.2.2) ∧
+       (addBits ps carry m).2.2.1.prim (addBits ps carry m).2.2.2` — induction on `ps`,
+     composing `eXor`/`eXor`/`eMaj`/recursion with `sat_compose`;
+  3. `eqFold_sat` over the XNOR-and fold (compose `eXnor`/`eAnd`);
+  4. `bits_sat` (`var`/`const` trivial; `add`/`sub` compose two `bits` + `addBits`, with
+     the negated-list primitivity for `sub`);
+  5. `boolLit_sat` (`tru`/`fls` trivial, `not` wraps, `eq` composes `bits` + `eqFold`);
+  6. `rustBlastNeg_complete` (fold `boolLit_sat` into `rustBlastNeg`, split `assertLit`)
+     and `rustBlastNeg_valid`.
+  No failing *goal* was reached — the gate layer compiles — the shortfall is the amount of
+  remaining fold/word composition, not a technical obstruction; the tools
+  (`sat_compose`, `ext_of_chain`, gate `_sat`/`_next`/`_mentions`) are all in place.
+* No byte-level identity with `src/native/bitblast.rs`; the Rust binary is not proved to
+  emit these clauses (ALE.09); no link to any executable (G3). SHA-256 and any term
+  translation are untouched here.
