@@ -2040,18 +2040,27 @@ carefully justified authority.
   **parameter**, not an axiom; `#print axioms` reports only `propext`, `Classical.choice`,
   `Quot.sound`; no `sorry`. Receipt `research/receipts/ix43-g4-lean.md`. G1–G3 remain open
   and the Rust checker is still **not** verified.
-- [~] **XI.G.2. G1 (bit-blaster equivalence).** Prove `blast` correct for the restricted fragment
+- [x] **XI.G.2. G1 (bit-blaster equivalence).** Prove `blast` correct for the restricted fragment
   or replace it with a verified generator; state the width-indexed-name caveat. Acceptance:
   machine-checked or an independently generated encoding with a checked certificate.
-  **Partial 2026-11-30** (`verification/tnps/G1.lean`, self-contained Lean 4 core, `lean` exit 0,
-  axioms `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`/`axiom`): M1 gate layer
-  (AND/XOR/XNOR/ITE-mux/majority, each with a soundness iff **and** an extension/completeness
-  lemma); M2 `blastEq` sound **and** complete (`blastEq_equiv`); M5 width-indexed naming proved
-  injective for every width (`encWord_inj`) and disjoint from the aux namespace. Receipt
-  `research/receipts/xi-g2-blast-fragment.md`. **Remaining:** M3 ripple-carry `add` / `sub =
-  a+¬b+1` (obstacle: chain completeness needs a freshness/override lemma for threaded aux
-  variables) and M4 term-level `blast`. No byte-level correspondence to `bitblast.rs` is proved;
-  G3 untouched.
+  **Done 2026-11-30 for the modelled fragment.** `verification/tnps/G1.lean` (3,491 lines,
+  self-contained Lean 4 core, exit 0 on both the pinned 4.29.1 and 4.36.0 toolchains, axioms
+  `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`/`axiom`/`admit`/`native_decide`):
+  M1 gate layer (AND/XOR/XNOR/ITE-mux/majority + n-ary AND) with a soundness iff **and** an
+  extension/completeness lemma for each; M2 `blastEq` sound+complete; M3a ripple-carry addition
+  sound+complete at word level (`blastAdd_sound`/`blastAdd_complete`); M3b two's-complement
+  `a+¬b+1` sound+complete; M4 term-level `blast` over all eight constructors
+  (`blast_sound`/`blast_complete`/`blast_equiv`, hypothesis `HasTy t .bool` only, arbitrary
+  width); M5 width-indexed naming injective for every width (`encWord_inj`) and disjoint from the
+  aux namespace. Modelling deviations from `bitblast.rs` (constant pinning, one-gate majority,
+  n-ary `and`, pinned carry-in, own numbering/clause order) are declared in the file header and
+  receipt §5(c). Receipt `research/receipts/xi-g2-blast-fragment.md`.
+- [ ] **XI.G.2b. Wire the proved encoder into the abstract model.** Replace `opaque Cert.blast`
+  in `verification/tnps/Tnps.lean` with the concrete `G1.blast` (align the `CNF`/literal types),
+  so `blast_sound` stops being a hypothesis parameter and `Cert.theorem1` becomes unconditional.
+  Then state and prove (or declare as an explicit gap) the clause-level correspondence between
+  `G1.blast` and `src/native/bitblast.rs` (byte order, aux numbering, constant handling).
+  Acceptance: `Cert.theorem1` with no `blast_sound` argument, exit 0, axioms unchanged.
 - [~] **XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for
   `Term`, `Certificate` and `Cnf::parse_dimacs` (each re-renders and compares; new test
   `dimacs_acceptance_is_exactly_the_canonical_rendering`). Remaining: (P1) for the LRAT reader,

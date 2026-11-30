@@ -43,18 +43,42 @@
         (`encWord_inj`) and disjoint from the auxiliary gate namespace `av`
         (`encWord_ne_av`).
 
-  **M4 is NOT DONE.**  The composition into a single `blast : Term → Cnf` over
-  `tru, fls, not, eq, add, sub, var, const` is not defined and not stated in
-  this file.  M1, M2, M3a and M3b are each complete; what remains for M4 is the
-  term-level mutual recursion that wires them together (see the `NOT DONE` block
-  near the end and `research/receipts/xi-g2-blast-fragment.md`).
+    M4  term-level composition, **complete** for the fragment
+        `tru | fls | not | eq n a b | add n a b | sub n a b | var n x | const n v`:
+        * the *both-valued* XNOR witness `eqGo` closes the `not (eq …)` gap
+          (`eqGo_sat`, `eqGo_val`, with `eqLits_all_eq_decide` turning the
+          `andNC` output into `decide (va = vb)`);
+        * `encW_sound` and `encW_complete`: the word encoder's output literals
+          are exactly the bits of `evalWord ρ t`, both directions, with the
+          composition invariant "preserves every `PrimVar k` variable" and the
+          freshness/allocation bound `encW_cnf_prim`;
+        * `encB_sound` and `encB_complete` for the Boolean encoder over
+          `tru`, `fls`, `not`, `eq` (word subterms go through `encW`);
+        * `blast t := (encB t 0).1 ++ [[(encB t 0).2.1]]` and the term-level
+          equivalence
+          `blast_equiv : HasTy t .bool →
+             ((∃ τ, Sat (blast t) τ ∧ Agrees τ ρ) ↔ evalBool ρ t = some true)`,
+          plus the two named directions `blast_sound` and `blast_complete`.
+        The typing hypothesis `HasTy t .bool` is required in the direction
+        `→` of the equivalence (a word term has no Boolean value, so the two
+        sides are not equivalent without it); it mirrors the `HasType P .bool`
+        hypothesis of `Tnps.blast_sound`.  Widths are tracked precisely because
+        `eq n a b` compares the full values, while the CNF only sees bits
+        `0 … n-1`; well-typedness at the *same* width is what makes the
+        comparison agree (`evalWord_lt`).
+
+  THE FRAGMENT.  Everything above is for terms built from the eight
+  constructors of `Term` (equivalently: every well-typed term of `logic.rs`).
+  `HasTy` drops the `1 ≤ n ≤ 64` side conditions, so the result is for
+  arbitrary widths — see the width note below.
 
   WIDTH BOUND (M5 caveat).  `src/native/logic.rs` (`check_width`) enforces
-  `1 ≤ width ≤ 64`.  The injectivity proof and the equality theorem in this
-  file make **no width assumption at all**: `encWord_inj` holds for every
-  `n`, and `blastEq_equiv` holds for every `n ≥ 0` (the `n = 0` case is the
-  vacuous equality).  This is strictly stronger than the `1..=64` the Rust code
-  enforces, so the Rust bound is not assumed anywhere.  Concretely, the Rust
+  `1 ≤ width ≤ 64`.  The injectivity proof and every theorem in this file make
+  **no width assumption at all**: `encWord_inj` holds for every `n`,
+  `blastEq_equiv` holds for every `n ≥ 0` (the `n = 0` case is the vacuous
+  equality), and `blast_equiv` holds for arbitrary widths because `HasTy` has
+  no width side condition.  This is strictly stronger than the `1..=64` the
+  Rust code enforces, so the Rust bound is not assumed anywhere.  Concretely, the Rust
   encoder names a bit by `(width, name, bit index)`; `encWord` is exactly that
   naming function, and its injectivity is what guarantees that distinct bits of
   distinct `(width, name)` pairs receive distinct CNF variables — without it the
@@ -80,10 +104,24 @@
       `Cnf { num_vars, clauses }` header and the DIMACS rendering are not
       modelled.
     * the term grammar and evaluator of `Tnps.lean` are not imported (to keep
-      this file free of build artefacts); `blastEq_equiv` is stated against a
-      valuation `σ : Nat → Nat` and `Nat.testBit`, which is the same
-      width-modular semantics for the equality fragment.  A formal identity with
-      `Tnps.eval` is not proved.
+      this file free of build artefacts); the word/Boolean evaluators here
+      (`evalWord`, `evalBool`) are a local copy of `Tnps.eval` projected onto its
+      two result shapes, and `blast_equiv` is stated against a valuation
+      `ρ : Nat → Nat` and `Nat.testBit`.  `evalWord`/`evalBool` are definitionally
+      the same computations as `Tnps.eval` on the same constructors, but no
+      formal identity theorem with `Tnps.eval` is stated here.
+    * in `encB`, a word term in Boolean position gets the dummy encoding
+      `([], pos 0, k)`.  Such a term is unreachable under `HasTy t .bool` in
+      the soundness/equivalence theorems, so the dummy never affects a proved
+      statement; the Rust encoder rejects such terms by typing instead.
+    * `blast t` asserts the output literal *positively* (a final unit clause),
+      i.e. SAT means "evaluates to true"; Rust's `bitblast` asserts the
+      negation so that UNSAT means valid.  The two differ by one literal; we
+      prove the positive form (and `blast_equiv` is its exact statement).
+    * clause order, variable numbering and the unused-variable policy are this
+      model's own (`encWord` even, `av` odd).  A literal byte-level
+      correspondence between the emitted clause lists is **not** proved; what is
+      proved is that the clause *sets* of this model have the stated semantics.
 -/
 
 namespace G1
@@ -1534,17 +1572,1893 @@ example : ∃ τ : Assignment, Sat (blastAdd 2 0 0 0) τ ∧ (blastSum 0 0).eval
   rw [h3 0 (by omega)]
   rfl
 
-/-! ## NOT DONE
+/-! ## Part 5 (M4) — term-level composition -/
 
-  **M4 is NOT DONE.**  The composition of the proved pieces into a single
-  `blast : Term → Cnf` over `tru, fls, not, eq, add, sub, var, const`, with the
-  term-level equivalence theorem, is not defined and not stated here.  It would
-  be a mutual structural recursion over the `logic.rs` grammar wiring together
-  `blastEq` (M2) and `addGates`/`blastSub` (M3), with the `Agrees` invariant
-  threaded through; the primitive pieces it needs are all present and proved.
+/-! ### 5.1 Generic equality over arbitrary bit families
 
-  `research/receipts/xi-g2-blast-fragment.md` states the boundary.
--/
+  `eqGates n 0 k a b` already accepts arbitrary operand bit families `a b : Nat
+  → Lit`.  This section builds the equality apparatus on top of it and proves
+  soundness and completeness relative to the freshness predicate `Prim k`, so
+  that it composes inside the term encoder (where operands may be gate outputs
+  of earlier sub-encoders). -/
+
+def eqCnf (n k : Nat) (a b : Nat → Lit) : Cnf :=
+  eqGates n 0 k a b
+    ++ [[Lit.pos (av (k + n))]]
+    ++ andFold (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1)
+
+def eqOut (n k : Nat) : Lit :=
+  andFoldLit (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1)
+
+def eqAll (n k : Nat) (a b : Nat → Lit) : Cnf := eqCnf n k a b ++ [[eqOut n k]]
+
+/-- Completeness of the XNOR layer, with the "all auxiliary variables true"
+    hypothesis restricted to counters `≥ k`. -/
+theorem eqGates_complete_from (n off k : Nat) (a b : Nat → Lit) (α : Assignment)
+    (hav : ∀ j, k ≤ j → α (av j) = true)
+    (hbits : ∀ j, j < n → (a (off + j)).eval α = (b (off + j)).eval α) :
+    Sat (eqGates n off k a b) α := by
+  induction n generalizing off k with
+  | zero => simp [eqGates, Sat]
+  | succ m ih =>
+      simp only [eqGates]
+      rw [sat_append]
+      refine ⟨?_, ?_⟩
+      · rw [sat_xnorC, hav k (by omega)]
+        have hb0 : (b (off + 0)).eval α = (a (off + 0)).eval α :=
+          (hbits 0 (by omega)).symm
+        simp only [Nat.add_zero] at hb0
+        rw [hb0]
+        cases (a off).eval α <;> simp [Bool.xor]
+      · apply ih (off + 1) (k + 1) (fun j hj => hav j (by omega))
+        intro j hj
+        have hh := hbits (j + 1) (by omega)
+        have he : off + (j + 1) = (off + 1) + j := by omega
+        rw [he] at hh
+        exact hh
+
+theorem eqLits_true_from (n k : Nat) (α : Assignment) (hav : ∀ j, k ≤ j → α (av j) = true) :
+    ∀ l, l ∈ eqLits n k → l.eval α = true := by
+  induction n generalizing k with
+  | zero => intro l hl; simp [eqLits] at hl
+  | succ m ih =>
+      intro l hl
+      simp only [eqLits, List.mem_cons] at hl
+      rcases hl with rfl | hl
+      · simpa using hav k (by omega)
+      · exact ih (k + 1) (fun j hj => hav j (by omega)) l hl
+
+theorem andFold_true_from (acc : Lit) (ls : List Lit) (k : Nat) (α : Assignment)
+    (hav : ∀ j, k ≤ j → α (av j) = true) (ha : acc.eval α = true)
+    (hl : ∀ l, l ∈ ls → l.eval α = true) :
+    Sat (andFold acc ls k) α ∧ (andFoldLit acc ls k).eval α = true := by
+  induction ls generalizing acc k with
+  | nil =>
+      refine ⟨trivial, ?_⟩
+      simpa [andFoldLit] using ha
+  | cons l ls ih =>
+      simp only [andFold, andFoldLit]
+      have hgate : Sat (andC acc l (av k)) α := by
+        rw [sat_andC, hav k (by omega), ha, hl l (List.mem_cons_self)]
+        rfl
+      obtain ⟨hs, he⟩ := ih (Lit.pos (av k)) (k + 1) (fun j hj => hav j (by omega))
+        (by simpa using hav k (by omega))
+        (fun l' hl' => hl l' (List.mem_cons_of_mem _ hl'))
+      exact ⟨(sat_append _ _ _).mpr ⟨hgate, hs⟩, he⟩
+
+/-- The witness that keeps `Prim k` variables and raises everything else. -/
+noncomputable def Raise (k : Nat) (α : Assignment) : Assignment := by
+  classical
+  exact fun m => if PrimVar k m then α m else true
+
+theorem Raise_agree (k : Nat) (α : Assignment) (m : Nat) (h : PrimVar k m) :
+    Raise k α m = α m := by
+  unfold Raise
+  split
+  · rfl
+  · rename_i hn; exact absurd h hn
+
+theorem Raise_av (k : Nat) (α : Assignment) (j : Nat) (hj : k ≤ j) :
+    Raise k α (av j) = true := by
+  unfold Raise
+  split
+  · rename_i h
+    exfalso
+    unfold PrimVar at h
+    unfold av at h
+    omega
+  · rfl
+
+/-- **M4 (equality).**  Any satisfying assignment makes the XNOR vector agree
+    bitwise. -/
+theorem eq_sound (n k : Nat) (a b : Nat → Lit) (α : Assignment)
+    (h : Sat (eqAll n k a b) α) :
+    ∀ j, j < n → (a j).eval α = (b j).eval α := by
+  unfold eqAll eqCnf at h
+  have hD := (sat_append ((eqGates n 0 k a b ++ [[Lit.pos (av (k + n))]])
+    ++ andFold (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1)) [[eqOut n k]] α).mp h
+  have hC := (sat_append (eqGates n 0 k a b ++ [[Lit.pos (av (k + n))]])
+    (andFold (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1)) α).mp hD.1
+  have hB := (sat_append (eqGates n 0 k a b) [[Lit.pos (av (k + n))]] α).mp hC.1
+  have hout : (eqOut n k).eval α = true := by
+    have hh := hD.2
+    simpa [Sat, CSat] using hh
+  have hseedval : (Lit.pos (av (k + n))).eval α = true := by
+    have hh := hB.2
+    simpa [Sat, CSat] using hh
+  have hchainval := andFold_sat (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1) α hC.2
+  have hall : (eqLits n k).all (Lit.eval α) = true := by
+    rw [eqOut, hchainval, hseedval] at hout
+    simpa using hout
+  have hxnorval : ∀ j, j < n → α (av (k + j)) = true := by
+    intro j hj
+    have htrue := (List.all_eq_true).mp hall _ (mem_eqLits n k j hj)
+    simpa using htrue
+  intro j hj
+  have hx := eqGates_sat n 0 k a b α hB.1 j hj
+  simp only [Nat.zero_add] at hx
+  rw [hxnorval j hj] at hx
+  have hxor : Bool.xor ((a j).eval α) ((b j).eval α) = false := by
+    cases hh : Bool.xor ((a j).eval α) ((b j).eval α)
+    · rfl
+    · simp [hh] at hx
+  exact xor_false_eq hxor
+
+/-- **M4 (equality), completeness.**  When the bit pairs agree and the operands
+    avoid the fresh range, `Raise k α` satisfies the CNF and makes the output
+    literal true. -/
+theorem eq_complete (n k : Nat) (a b : Nat → Lit) (α : Assignment)
+    (ha : ∀ j, Prim k (a j)) (hb : ∀ j, Prim k (b j))
+    (hbits : ∀ j, j < n → (a j).eval α = (b j).eval α) :
+    (∀ m, PrimVar k m → Raise k α m = α m)
+      ∧ Sat (eqAll n k a b) (Raise k α) ∧ (eqOut n k).eval (Raise k α) = true := by
+  have hav : ∀ j, k ≤ j → Raise k α (av j) = true := fun j hj => Raise_av k α j hj
+  have hbitsτ : ∀ j, j < n → (a (0 + j)).eval (Raise k α) = (b (0 + j)).eval (Raise k α) := by
+    intro j hj
+    simp only [Nat.zero_add]
+    have ea : (a j).eval (Raise k α) = (a j).eval α :=
+      eval_congr (a j) (Raise_agree k α (a j).var (ha j))
+    have eb : (b j).eval (Raise k α) = (b j).eval α :=
+      eval_congr (b j) (Raise_agree k α (b j).var (hb j))
+    rw [ea, eb, hbits j hj]
+  have hg := eqGates_complete_from n 0 k a b (Raise k α) hav hbitsτ
+  have hseed : Sat [[Lit.pos (av (k + n))]] (Raise k α) := by
+    show CSat [Lit.pos (av (k + n))] (Raise k α) ∧ Sat [] (Raise k α)
+    exact ⟨Or.inl (by simpa using hav (k + n) (by omega)), trivial⟩
+  have hchain := andFold_true_from (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1) (Raise k α)
+    (fun j hj => hav j (by omega)) (by simpa using hav (k + n) (by omega))
+    (eqLits_true_from n k (Raise k α) hav)
+  refine ⟨fun m hm => Raise_agree k α m hm, ?_, ?_⟩
+  · unfold eqAll eqCnf
+    rw [sat_append, sat_append, sat_append]
+    refine ⟨⟨⟨hg, hseed⟩, hchain.1⟩, ?_⟩
+    show CSat [eqOut n k] (Raise k α) ∧ Sat [] (Raise k α)
+    exact ⟨Or.inl hchain.2, trivial⟩
+  · show Lit.eval (Raise k α)
+      (andFoldLit (Lit.pos (av (k + n))) (eqLits n k) (k + n + 1)) = true
+    exact hchain.2
+
+/-! ### 5.2 Arithmetic glue for arbitrary bit families -/
+
+theorem sumb_bit (n : Nat) (f g : Nat → Bool) (i : Nat) (hi : i < n) :
+    sumb f g false i = ((bval f n + bval g n) % 2 ^ n).testBit i := by
+  rw [← testBit_bval (sumb f g false) hi, bval_sumb, show b2n (false : Bool) = 0 from rfl,
+    Nat.add_zero]
+
+theorem sumb_sub_bit (n : Nat) (f g : Nat → Bool) (i : Nat) (hi : i < n) :
+    sumb f (fun j => !(g j)) true i = ((bval f n + 2 ^ n - bval g n) % 2 ^ n).testBit i := by
+  rw [← testBit_bval (sumb f (fun j => !(g j)) true) hi, bval_sumb]
+  have hg : bval (fun j => !(g j)) n = 2 ^ n - 1 - bval g n := bval_comp g n
+  have hlt := bval_lt g n
+  rw [hg, show b2n (true : Bool) = 1 from rfl]
+  rw [show bval f n + (2 ^ n - 1 - bval g n) + 1 = bval f n + 2 ^ n - bval g n by omega]
+
+theorem bval_testBits (n v : Nat) (f : Nat → Bool) (h : ∀ j, j < n → f j = v.testBit j) :
+    bval f n = v % 2 ^ n := by
+  rw [bval_ext f (fun j => v.testBit j) n (fun j hj => h j hj)]
+  exact bval_testBit v n
+
+/-- Saturate a bit family with the dummy literal `pos 0` beyond `n` (which is
+    even, hence `Prim` for every counter).  The dummy entries are never read by
+    the encoder; saturation only lets the `∀ j, Prim k …` hypotheses of the
+    ripple lemmas be discharged. -/
+def fin (n : Nat) (f : Nat → Lit) : Nat → Lit := fun j => if j < n then f j else Lit.pos 0
+
+theorem fin_apply_lt {n j : Nat} {f : Nat → Lit} (h : j < n) : fin n f j = f j := by
+  simp [fin, h]
+
+theorem fin_prim (n k : Nat) (f : Nat → Lit) (h : ∀ j, j < n → PrimVar k (f j).var) :
+    ∀ j, PrimVar k (fin n f j).var := by
+  intro j
+  by_cases hj : j < n
+  · rw [fin_apply_lt hj]; exact h j hj
+  · simp [fin, hj, PrimVar]
+
+/-- Every clause literal of `addGates n k …` is `PrimVar (k + 3n)`, given fresh
+    inputs at counter `k`. -/
+theorem addGates_prim (n : Nat) : ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit),
+    (∀ j, Prim k (xa j)) → (∀ j, Prim k (ya j)) → Prim k c →
+    ∀ C ∈ addGates n k xa ya c, ∀ l ∈ C, PrimVar (k + 3 * n) l.var := by
+  induction n with
+  | zero =>
+      intro k xa ya c hx hy hc C hC
+      simp [addGates] at hC
+  | succ n ih =>
+      intro k xa ya c hx hy hc C hC l hl
+      simp only [addGates, List.mem_append] at hC
+      rcases hC with hC | hC
+      · exact primVar_mono (bitGates_prim k xa ya c (hx 0) (hy 0) hc C hC l hl) (by omega)
+      · have h1 := ih (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+          (Lit.pos (av (k + 2)))
+          (fun j => prim_mono (hx (j + 1)) (by omega))
+          (fun j => prim_mono (hy (j + 1)) (by omega)) (prim_av (by omega)) C hC l hl
+        have he : (k + 3) + 3 * n = k + 3 * (n + 1) := by omega
+        rwa [he] at h1
+
+/-! ### 5.3 The term language (mirroring `logic.rs` / `Tnps.lean`) -/
+
+inductive Term : Type where
+  | tru
+  | fls
+  | not (t : Term)
+  | eq (n : Nat) (a b : Term)
+  | add (n : Nat) (a b : Term)
+  | sub (n : Nat) (a b : Term)
+  | var (n : Nat) (x : Nat)
+  | const (n : Nat) (v : Nat)
+
+def wwidth : Term → Nat
+  | .var n _ => n
+  | .const n _ => n
+  | .add n _ _ => n
+  | .sub n _ _ => n
+  | _ => 0
+
+def evalWord (ρ : Nat → Nat) : Term → Option Nat
+  | .var n x => some (ρ x % 2 ^ n)
+  | .const n v => some (v % 2 ^ n)
+  | .add n a b =>
+      match evalWord ρ a, evalWord ρ b with
+      | some x, some y => some ((x + y) % 2 ^ n)
+      | _, _ => none
+  | .sub n a b =>
+      match evalWord ρ a, evalWord ρ b with
+      | some x, some y => some ((x + 2 ^ n - y) % 2 ^ n)
+      | _, _ => none
+  | _ => none
+
+def evalBool (ρ : Nat → Nat) : Term → Option Bool
+  | .tru => some true
+  | .fls => some false
+  | .not t =>
+      match evalBool ρ t with
+      | some b => some (!b)
+      | none => none
+  | .eq _ a b =>
+      match evalWord ρ a, evalWord ρ b with
+      | some x, some y => some (decide (x = y))
+      | _, _ => none
+  | _ => none
+
+/-! ### 5.4 Constant pins -/
+
+def constPins : (n : Nat) → (k : Nat) → (v : Nat) → Cnf
+  | 0, _, _ => []
+  | n + 1, k, v =>
+      [if v.testBit 0 then Lit.pos (av k) else Lit.neg (av k)] ::
+        constPins n (k + 1) (v / 2)
+
+theorem pin_sat {α : Assignment} {k : Nat} {b : Bool}
+    (h : (if b then Lit.pos (av k) else Lit.neg (av k)).eval α = true) : α (av k) = b := by
+  cases b with
+  | true => simpa using h
+  | false => simpa [Lit.eval_neg] using h
+
+theorem constPins_sat (n : Nat) : ∀ (k v : Nat) (α : Assignment),
+    Sat (constPins n k v) α → ∀ j, j < n → α (av (k + j)) = v.testBit j := by
+  induction n with
+  | zero => intro k v α h j hj; omega
+  | succ n ih =>
+      intro k v α h j hj
+      simp only [constPins, Sat] at h
+      obtain ⟨h1, h2⟩ := h
+      have hclause : (if v.testBit 0 then Lit.pos (av k) else Lit.neg (av k)).eval α = true :=
+        by simpa [CSat] using h1
+      cases j with
+      | zero =>
+          show α (av (k + 0)) = v.testBit 0
+          rw [Nat.add_zero]
+          exact pin_sat hclause
+      | succ j' =>
+          show α (av (k + (j' + 1))) = v.testBit (j' + 1)
+          have hrest := ih (k + 1) (v / 2) α h2 j' (by omega)
+          have he : (k + 1) + j' = k + (j' + 1) := by omega
+          rw [he] at hrest
+          rw [hrest, Nat.testBit_succ]
+
+/-! ### 5.5 The word encoder -/
+
+def encW : Term → Nat → Cnf × (Nat → Lit) × Nat
+  | .tru, k => ([], fun _ => Lit.pos 0, k)
+  | .fls, k => ([], fun _ => Lit.pos 0, k)
+  | .not _, k => ([], fun _ => Lit.pos 0, k)
+  | .eq _ _ _, k => ([], fun _ => Lit.pos 0, k)
+  | .var n x, k => ([], varBits n x, k)
+  | .const n v, k => (constPins n k v, fin n (fun j => Lit.pos (av (k + j))), k + n)
+  | .add n a b, k =>
+      let ra := encW a k
+      let rb := encW b ra.2.2
+      let kg := rb.2.2
+      ((ra.1 ++ rb.1 ++ [[Lit.pos (av kg)]])
+          ++ addGates n (kg + 1) ra.2.1 rb.2.1 (Lit.neg (av kg)),
+        fin n (fun j => addSum (kg + 1) j), kg + 1 + 3 * n)
+  | .sub n a b, k =>
+      let ra := encW a k
+      let rb := encW b ra.2.2
+      let kg := rb.2.2
+      ((ra.1 ++ rb.1 ++ [[Lit.neg (av kg)]])
+          ++ addGates n (kg + 1) ra.2.1 (fun j => (rb.2.1 j).not) (Lit.neg (av kg)),
+        fin n (fun j => addSum (kg + 1) j), kg + 1 + 3 * n)
+
+/-- The encoder only allocates variables at or beyond its starting counter. -/
+theorem encW_next_ge (t : Term) : ∀ k, k ≤ (encW t k).2.2 := by
+  induction t with
+  | tru => intro k; simp [encW]
+  | fls => intro k; simp [encW]
+  | not _ ih => intro k; simp [encW]
+  | eq _ _ _ => intro k; simp [encW]
+  | var _ _ => intro k; simp [encW]
+  | const n v => intro k; simp [encW]
+  | add n a b iha ihb =>
+      intro k
+      simp only [encW]
+      have h1 := iha k
+      have h2 := ihb (encW a k).2.2
+      omega
+  | sub n a b iha ihb =>
+      intro k
+      simp only [encW]
+      have h1 := iha k
+      have h2 := ihb (encW a k).2.2
+      omega
+
+/-- The word encoder's result bits are all `Prim` for its `next` counter. -/
+theorem encW_bits_prim (t : Term) : ∀ k j, Prim (encW t k).2.2 ((encW t k).2.1 j) := by
+  induction t with
+  | tru => intro k j; simp [encW, Prim, PrimVar]
+  | fls => intro k j; simp [encW, Prim, PrimVar]
+  | not _ ih => intro k j; simp [encW, Prim, PrimVar]
+  | eq _ _ _ => intro k j; simp [encW, Prim, PrimVar]
+  | var n x =>
+      intro k j
+      simp only [encW]
+      exact prim_varBits k n x j
+  | const n v =>
+      intro k j
+      simp only [encW]
+      apply fin_prim
+      intro j' hj'
+      show PrimVar (k + n) (av (k + j'))
+      exact primVar_av (by omega)
+  | add n a b iha ihb =>
+      intro k j
+      simp only [encW]
+      apply fin_prim
+      intro j' hj'
+      have hv : (addSum ((encW b (encW a k).2.2).2.2 + 1) j').var
+          = av ((encW b (encW a k).2.2).2.2 + 3 * j' + 2) := by
+        simp only [addSum, Lit.var_pos]; congr 1; omega
+      rw [hv]
+      exact primVar_av (by omega)
+  | sub n a b iha ihb =>
+      intro k j
+      simp only [encW]
+      apply fin_prim
+      intro j' hj'
+      have hv : (addSum ((encW b (encW a k).2.2).2.2 + 1) j').var
+          = av ((encW b (encW a k).2.2).2.2 + 3 * j' + 2) := by
+        simp only [addSum, Lit.var_pos]; congr 1; omega
+      rw [hv]
+      exact primVar_av (by omega)
+
+/-! ### 5.6 n-ary conjunction gate (term-level equality encoder) -/
+
+def andNC (ins : List Lit) (out : Nat) : Cnf :=
+  ins.map (fun l => [Lit.neg out, l]) ++ [Lit.pos out :: ins.map Lit.not]
+
+theorem sat_map_singleton (ins : List Lit) (f : Lit → Clause) (α : Assignment) :
+    Sat (ins.map f) α ↔ ∀ l ∈ ins, CSat (f l) α := by
+  induction ins with
+  | nil => simp [Sat]
+  | cons l ls ih => simp [Sat, ih]
+
+theorem sat_single (C : Clause) (α : Assignment) : Sat [C] α ↔ CSat C α := by
+  simp [Sat]
+
+theorem csat_map_not (ins : List Lit) (α : Assignment) :
+    CSat (ins.map Lit.not) α ↔ ∃ l ∈ ins, l.eval α = false := by
+  rw [csat_exists]
+  constructor
+  · rintro ⟨l, hl, hv⟩
+    rw [List.mem_map] at hl
+    obtain ⟨l0, hl0, rfl⟩ := hl
+    exact ⟨l0, hl0, by simpa [Lit.eval_not] using hv⟩
+  · rintro ⟨l, hl, hv⟩
+    exact ⟨l.not, by rw [List.mem_map]; exact ⟨l, hl, rfl⟩,
+      by simpa [Lit.eval_not] using hv⟩
+
+theorem csat_pair (x y : Lit) (α : Assignment) :
+    CSat [x, y] α ↔ x.eval α = true ∨ y.eval α = true := by
+  simp [CSat]
+
+theorem all_eq_false {ins : List Lit} {f : Lit → Bool} :
+    ins.all f = false ↔ ∃ l ∈ ins, f l = false := by
+  rw [List.all_eq_false]
+  constructor
+  · rintro ⟨l, hl, hv⟩
+    exact ⟨l, hl, Bool.eq_false_iff.mpr hv⟩
+  · rintro ⟨l, hl, hv⟩
+    exact ⟨l, hl, Bool.eq_false_iff.mp hv⟩
+
+theorem sat_andNC (ins : List Lit) (out : Nat) (α : Assignment) :
+    Sat (andNC ins out) α ↔ α out = ins.all (Lit.eval α) := by
+  unfold andNC
+  rw [sat_append, sat_map_singleton, sat_single]
+  have hbig : CSat (Lit.pos out :: ins.map Lit.not) α
+      ↔ α out = true ∨ ∃ l ∈ ins, l.eval α = false := by
+    show ((Lit.pos out).eval α = true ∨ CSat (ins.map Lit.not) α) ↔ _
+    rw [Lit.eval_pos, csat_map_not]
+  have hsmall : (∀ l ∈ ins, CSat [Lit.neg out, l] α)
+      ↔ (∀ l ∈ ins, α out = false ∨ l.eval α = true) := by
+    constructor
+    · intro h l hl
+      have hh := h l hl
+      rw [csat_pair, Lit.eval_neg] at hh
+      rcases hh with h' | h'
+      · exact Or.inl (by simpa using h')
+      · exact Or.inr h'
+    · intro h l hl
+      rw [csat_pair, Lit.eval_neg]
+      rcases h l hl with h' | h'
+      · exact Or.inl (by simpa using h')
+      · exact Or.inr h'
+  rw [hbig, hsmall]
+  constructor
+  · rintro ⟨h1, h2⟩
+    by_cases hout : α out = true
+    · have hall : ins.all (Lit.eval α) = true := by
+        rw [List.all_eq_true]
+        intro l hl
+        rcases h1 l hl with h' | h'
+        · rw [hout] at h'; exact Bool.noConfusion h'
+        · exact h'
+      rw [hout, hall]
+    · have houtf : α out = false := by
+        cases hh : α out with
+        | true => exact absurd hh hout
+        | false => rfl
+      rcases h2 with h' | ⟨l, hl, hv⟩
+      · exact absurd h' hout
+      · have hall : ins.all (Lit.eval α) = false := all_eq_false.mpr ⟨l, hl, hv⟩
+        rw [houtf, hall]
+  · intro h
+    by_cases hout : α out = true
+    · refine ⟨?_, Or.inl hout⟩
+      intro l hl
+      have hall : ins.all (Lit.eval α) = true := by rw [← h]; exact hout
+      exact Or.inr (List.all_eq_true.mp hall l hl)
+    · have houtf : α out = false := by
+        cases hh : α out with
+        | true => exact absurd hh hout
+        | false => rfl
+      refine ⟨?_, Or.inr ?_⟩
+      · intro l hl; exact Or.inl houtf
+      · have hall : ins.all (Lit.eval α) = false := by rw [← h]; exact houtf
+        exact all_eq_false.mp hall
+
+/-! ### 5.7 CNF-level freshness (`PrimCnf`) and list helpers
+
+  The composition of the term-level encoder needs one further freshness notion:
+  every clause literal of a CNF is "old" relative to a counter.  `PrimCnf k F`
+  says exactly that, and `sat_congr` lets a satisfying assignment be transported
+  along any witness that agrees on those variables. -/
+
+/-- Every clause literal of `F` is `PrimVar k`. -/
+def PrimCnf (k : Nat) (F : Cnf) : Prop := ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var
+
+theorem primVar_even {k m : Nat} (h : m % 2 = 0) : PrimVar k m := Or.inl h
+
+theorem even_ne_av {m k : Nat} (h : m % 2 = 0) : m ≠ av k := by
+  unfold av; omega
+
+theorem primVar_encWord (k n x i : Nat) : PrimVar k (encWord n x i) := by
+  show encWord n x i % 2 = 0 ∨ encWord n x i ≤ 2 * k
+  left; unfold encWord; omega
+
+/-- The variable of a one-literal pin clause is `av k` whichever polarity it has. -/
+theorem pin_var (b : Bool) (k : Nat) :
+    (if b then Lit.pos (av k) else Lit.neg (av k)).var = av k := by
+  cases b <;> rfl
+
+/-- `override` at a variable unused by a clause list leaves `List.all` unchanged. -/
+theorem all_eval_override (ins : List Lit) (α : Assignment) (v : Nat) (b : Bool)
+    (hfresh : ∀ l ∈ ins, l.var ≠ v) :
+    ins.all (Lit.eval (override α v b)) = ins.all (Lit.eval α) := by
+  induction ins with
+  | nil => rfl
+  | cons l ls ih =>
+      simp only [List.all_cons]
+      rw [eval_override α v b l (hfresh l List.mem_cons_self),
+        ih (fun l' hl' => hfresh l' (List.mem_cons_of_mem _ hl'))]
+
+/-- The **both-valued** extension of the n-ary conjunction gate: any assignment
+    extends, by one override of the output variable, to one satisfying `andNC`
+    with the output set to the actual conjunction of the inputs. -/
+theorem andNC_extend (ins : List Lit) (out : Nat) (α : Assignment)
+    (hfresh : ∀ l ∈ ins, l.var ≠ out) :
+    Sat (andNC ins out) (override α out (ins.all (Lit.eval α))) := by
+  rw [sat_andNC, override_same, all_eval_override ins α out _ hfresh]
+
+/-- Under an `Agrees` assignment the dummy literal `pos 0` is false. -/
+theorem agree_zero {τ : Assignment} {ρ : Nat → Nat} (h : Agrees τ ρ) : τ 0 = false := by
+  have hh := h 0 0 0
+  have he : encWord 0 0 0 = 0 := rfl
+  rw [he] at hh
+  rw [show ρ 0 % 2 ^ 0 = 0 from Nat.mod_one _, Nat.zero_testBit] at hh
+  exact hh
+
+theorem clause_prim_xnor (a b : Lit) (v k : Nat)
+    (ha : PrimVar k a.var) (hb : PrimVar k b.var) (hv : PrimVar k v) :
+    ∀ C ∈ xnorC a b v, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [xnorC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl | rfl <;>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hl <;>
+    rcases hl with rfl | rfl | rfl <;> simp [ha, hb, hv]
+
+/-- The XNOR layer only allocates variables below its final counter. -/
+theorem eqGates_primCnf (n : Nat) :
+    ∀ (off k : Nat) (a b : Nat → Lit), (∀ j, Prim k (a j)) → (∀ j, Prim k (b j)) →
+      PrimCnf (k + n) (eqGates n off k a b) := by
+  induction n with
+  | zero => intro off k a b ha hb C hC; simp [eqGates] at hC
+  | succ n ih =>
+      intro off k a b ha hb C hC l hl
+      simp only [eqGates, List.mem_append] at hC
+      rcases hC with hC | hC
+      · exact clause_prim_xnor (a off) (b off) (av k) (k + n + 1)
+          (primVar_mono (ha off) (by omega)) (primVar_mono (hb off) (by omega))
+          (primVar_av (by omega)) C hC l hl
+      · have h1 := ih (off + 1) (k + 1) a b
+          (fun j => prim_mono (ha j) (by omega))
+          (fun j => prim_mono (hb j) (by omega)) C hC l hl
+        rwa [show (k + 1) + n = k + (n + 1) by omega] at h1
+
+/-- Constant pins only use variables below their final counter. -/
+theorem constPins_prim (n : Nat) : ∀ (k v : Nat), PrimCnf (k + n) (constPins n k v) := by
+  induction n with
+  | zero => intro k v C hC; simp [constPins] at hC
+  | succ n ih =>
+      intro k v C hC l hl
+      simp only [constPins, List.mem_cons] at hC
+      rcases hC with hC | hC
+      · subst hC
+        simp only [List.mem_singleton] at hl
+        subst hl
+        show PrimVar (k + (n + 1))
+          (if v.testBit 0 then Lit.pos (av k) else Lit.neg (av k)).var
+        rw [pin_var]
+        exact primVar_av (by omega)
+      · exact primVar_mono (ih (k + 1) (v / 2) C hC l hl) (by omega)
+
+/-- **Allocation discipline of the word encoder:** every clause literal of
+    `(encW t k).1` is `PrimVar (encW t k).2.2`.  This is what lets a later
+    sub-encoder's witness replace an earlier one without disturbing it. -/
+theorem encW_cnf_prim (t : Term) : ∀ k, PrimCnf (encW t k).2.2 (encW t k).1 := by
+  induction t with
+  | tru => intro k C hC; simp [encW] at hC
+  | fls => intro k C hC; simp [encW] at hC
+  | not _ ih => intro k C hC; simp [encW] at hC
+  | eq _ _ _ ih1 ih2 => intro k C hC; simp [encW] at hC
+  | var _ _ => intro k C hC; simp [encW] at hC
+  | const n v => intro k; exact constPins_prim n k v
+  | add n a b iha ihb =>
+      intro k
+      simp only [encW]
+      intro C hC l hl
+      simp only [List.mem_append] at hC
+      rcases hC with ((hC | hC) | hC) | hC
+      · have h1 := iha k C hC l hl
+        have h2 := encW_next_ge b (encW a k).2.2
+        exact primVar_mono h1 (by omega)
+      · have h1 := ihb (encW a k).2.2 C hC l hl
+        have h2 := encW_next_ge b (encW a k).2.2
+        exact primVar_mono h1 (by omega)
+      · simp only [List.mem_singleton] at hC
+        subst hC
+        simp only [List.mem_singleton] at hl
+        subst hl
+        show PrimVar ((encW b (encW a k).2.2).2.2 + 1 + 3 * n)
+          (av (encW b (encW a k).2.2).2.2)
+        exact primVar_av (by omega)
+      · have h2 := encW_next_ge b (encW a k).2.2
+        have hx : ∀ j, Prim ((encW b (encW a k).2.2).2.2 + 1) ((encW a k).2.1 j) :=
+          fun j => prim_mono (encW_bits_prim a k j) (by omega)
+        have hy : ∀ j, Prim ((encW b (encW a k).2.2).2.2 + 1) ((encW b (encW a k).2.2).2.1 j) :=
+          fun j => prim_mono (encW_bits_prim b (encW a k).2.2 j) (by omega)
+        have hc : Prim ((encW b (encW a k).2.2).2.2 + 1)
+            (Lit.neg (av (encW b (encW a k).2.2).2.2)) :=
+          prim_not (prim_av (by omega))
+        exact addGates_prim n ((encW b (encW a k).2.2).2.2 + 1) _ _ _ hx hy hc C hC l hl
+  | sub n a b iha ihb =>
+      intro k
+      simp only [encW]
+      intro C hC l hl
+      simp only [List.mem_append] at hC
+      rcases hC with ((hC | hC) | hC) | hC
+      · have h1 := iha k C hC l hl
+        have h2 := encW_next_ge b (encW a k).2.2
+        exact primVar_mono h1 (by omega)
+      · have h1 := ihb (encW a k).2.2 C hC l hl
+        have h2 := encW_next_ge b (encW a k).2.2
+        exact primVar_mono h1 (by omega)
+      · simp only [List.mem_singleton] at hC
+        subst hC
+        simp only [List.mem_singleton] at hl
+        subst hl
+        show PrimVar ((encW b (encW a k).2.2).2.2 + 1 + 3 * n)
+          (av (encW b (encW a k).2.2).2.2)
+        exact primVar_av (by omega)
+      · have h2 := encW_next_ge b (encW a k).2.2
+        have hx : ∀ j, Prim ((encW b (encW a k).2.2).2.2 + 1) ((encW a k).2.1 j) :=
+          fun j => prim_mono (encW_bits_prim a k j) (by omega)
+        have hy : ∀ j, Prim ((encW b (encW a k).2.2).2.2 + 1)
+            (((encW b (encW a k).2.2).2.1 j).not) :=
+          fun j => prim_not (prim_mono (encW_bits_prim b (encW a k).2.2 j) (by omega))
+        have hc : Prim ((encW b (encW a k).2.2).2.2 + 1)
+            (Lit.neg (av (encW b (encW a k).2.2).2.2)) :=
+          prim_not (prim_av (by omega))
+        exact addGates_prim n ((encW b (encW a k).2.2).2.2 + 1) _ _ _ hx hy hc C hC l hl
+
+
+/-! ### 5.8 Local typing and evaluation facts (mirroring `Tnps.HasType`) -/
+
+/-- Sorts (`Bool` and `BitVec n`). -/
+inductive Ty : Type where
+  | bool
+  | bitvec (n : Nat)
+
+/-- Local typing for the term grammar.  This is `Tnps.HasType` without the
+    `1 ≤ n ≤ 64` side conditions of `logic.rs`: those bound the accepted input,
+    and play no role in the correctness of the encoder.  Widths *are* tracked,
+    because `eq n a b` compares the full values of `a` and `b`, while the CNF
+    only sees bits `0 … n-1`. -/
+inductive HasTy : Term → Ty → Prop where
+  | tru : HasTy .tru .bool
+  | fls : HasTy .fls .bool
+  | not {t : Term} : HasTy t .bool → HasTy (.not t) .bool
+  | eq {n : Nat} {a b : Term} :
+      HasTy a (.bitvec n) → HasTy b (.bitvec n) → HasTy (.eq n a b) .bool
+  | add {n : Nat} {a b : Term} :
+      HasTy a (.bitvec n) → HasTy b (.bitvec n) → HasTy (.add n a b) (.bitvec n)
+  | sub {n : Nat} {a b : Term} :
+      HasTy a (.bitvec n) → HasTy b (.bitvec n) → HasTy (.sub n a b) (.bitvec n)
+  | var {n : Nat} (x : Nat) : HasTy (.var n x) (.bitvec n)
+  | const {n : Nat} (v : Nat) : HasTy (.const n v) (.bitvec n)
+
+/-- A well-typed word term evaluates. -/
+theorem evalWord_some {ρ : Nat → Nat} (t : Term) :
+    ∀ {n : Nat}, HasTy t (.bitvec n) → ∃ v, evalWord ρ t = some v := by
+  induction t with
+  | tru => intro n h; cases h
+  | fls => intro n h; cases h
+  | not _ ih => intro n h; cases h
+  | eq _ _ _ _ _ => intro n h; cases h
+  | var n x => intro n' h; cases h; exact ⟨_, rfl⟩
+  | const n v => intro n' h; cases h; exact ⟨_, rfl⟩
+  | add n a b iha ihb =>
+      intro n' h
+      cases h with
+      | add ha hb =>
+          obtain ⟨x, hx⟩ := iha ha
+          obtain ⟨y, hy⟩ := ihb hb
+          exact ⟨(x + y) % 2 ^ n, by simp [evalWord, hx, hy]⟩
+  | sub n a b iha ihb =>
+      intro n' h
+      cases h with
+      | sub ha hb =>
+          obtain ⟨x, hx⟩ := iha ha
+          obtain ⟨y, hy⟩ := ihb hb
+          exact ⟨(x + 2 ^ n - y) % 2 ^ n, by simp [evalWord, hx, hy]⟩
+
+/-- A well-typed word term evaluates below `2^n`. -/
+theorem evalWord_lt {ρ : Nat → Nat} (t : Term) :
+    ∀ {n : Nat}, HasTy t (.bitvec n) → ∀ v, evalWord ρ t = some v → v < 2 ^ n := by
+  induction t with
+  | tru => intro n h; cases h
+  | fls => intro n h; cases h
+  | not _ ih => intro n h; cases h
+  | eq _ _ _ _ _ => intro n h; cases h
+  | var n x =>
+      intro n' h v hv
+      cases h
+      simp only [evalWord, Option.some.injEq] at hv
+      rw [← hv]
+      exact Nat.mod_lt _ (Nat.two_pow_pos n)
+  | const n v0 =>
+      intro n' h v hv
+      cases h
+      simp only [evalWord, Option.some.injEq] at hv
+      rw [← hv]
+      exact Nat.mod_lt _ (Nat.two_pow_pos n)
+  | add n a b iha ihb =>
+      intro n' h v hv
+      cases h with
+      | add ha hb =>
+          cases hx : evalWord ρ a with
+          | none => simp [evalWord, hx] at hv
+          | some x =>
+              cases hy : evalWord ρ b with
+              | none => simp [evalWord, hx, hy] at hv
+              | some y =>
+                  simp only [evalWord, hx, hy, Option.some.injEq] at hv
+                  rw [← hv]
+                  exact Nat.mod_lt _ (Nat.two_pow_pos n)
+  | sub n a b iha ihb =>
+      intro n' h v hv
+      cases h with
+      | sub ha hb =>
+          cases hx : evalWord ρ a with
+          | none => simp [evalWord, hx] at hv
+          | some x =>
+              cases hy : evalWord ρ b with
+              | none => simp [evalWord, hx, hy] at hv
+              | some y =>
+                  simp only [evalWord, hx, hy, Option.some.injEq] at hv
+                  rw [← hv]
+                  exact Nat.mod_lt _ (Nat.two_pow_pos n)
+
+/-- A well-typed Boolean term evaluates. -/
+theorem evalBool_some {ρ : Nat → Nat} (t : Term) :
+    ∀ (_h : HasTy t .bool), ∃ b, evalBool ρ t = some b := by
+  induction t with
+  | tru => intro h; exact ⟨true, rfl⟩
+  | fls => intro h; exact ⟨false, rfl⟩
+  | not t ih =>
+      intro h
+      cases h with
+      | not hb =>
+          obtain ⟨b, hbv⟩ := ih hb
+          cases b with
+          | true => exact ⟨false, by simp [evalBool, hbv]⟩
+          | false => exact ⟨true, by simp [evalBool, hbv]⟩
+  | eq n a b _ _ =>
+      intro h
+      cases h with
+      | eq ha hb =>
+          obtain ⟨x, hx⟩ := evalWord_some (ρ := ρ) a ha
+          obtain ⟨y, hy⟩ := evalWord_some (ρ := ρ) b hb
+          exact ⟨decide (x = y), by simp [evalBool, hx, hy]⟩
+  | add n a b iha ihb => intro h; cases h
+  | sub n a b iha ihb => intro h; cases h
+  | var n x => intro h; cases h
+  | const n v => intro h; cases h
+
+/-- Option inversion for `not`. -/
+theorem option_not_some {o : Option Bool} {b : Bool}
+    (h : (match o with | some b' => some (Bool.not b') | none => none) = some b) :
+    ∃ b', o = some b' ∧ b = Bool.not b' := by
+  cases o with
+  | none => simp at h
+  | some b' =>
+      have h1 : some (Bool.not b') = some b := h
+      rw [Option.some.injEq] at h1
+      exact ⟨b', rfl, h1.symm⟩
+
+/-- Inversion for `not`: a defined Boolean evaluation of `not t` yields the
+    evaluation of `t` with the flipped value. -/
+theorem evalBool_not_some {ρ : Nat → Nat} {t : Term} {b : Bool}
+    (h : evalBool ρ (.not t) = some b) :
+    ∃ b', evalBool ρ t = some b' ∧ b = Bool.not b' :=
+  option_not_some h
+
+/-- Option inversion for `eq`. -/
+theorem option_eq_some {o1 o2 : Option Nat} {b0 : Bool}
+    (h : (match o1, o2 with
+        | some x, some y => some (decide (x = y))
+        | _, _ => none) = some b0) :
+    ∃ x y, o1 = some x ∧ o2 = some y ∧ b0 = decide (x = y) := by
+  cases o1 with
+  | none => simp at h
+  | some x =>
+      cases o2 with
+      | none => simp at h
+      | some y =>
+          have h1 : some (decide (x = y)) = some b0 := h
+          rw [Option.some.injEq] at h1
+          exact ⟨x, y, rfl, rfl, h1.symm⟩
+
+/-- Inversion for `eq`: a defined Boolean evaluation yields the two word values
+    and the decided equality. -/
+theorem evalBool_eq_some {ρ : Nat → Nat} {n : Nat} {a b : Term} {b0 : Bool}
+    (h : evalBool ρ (.eq n a b) = some b0) :
+    ∃ x y, evalWord ρ a = some x ∧ evalWord ρ b = some y ∧ b0 = decide (x = y) :=
+  option_eq_some h
+
+/-! ### 5.9 Bit-level lemmas for the equality encoder -/
+
+/-- Two distinct `n`-bit values differ in some bit below `n`. -/
+theorem exists_bit_ne (n x y : Nat) (hx : x < 2 ^ n) (hy : y < 2 ^ n) (hne : x ≠ y) :
+    ∃ j, j < n ∧ x.testBit j ≠ y.testBit j := by
+  classical
+  by_cases hex : ∃ j, j < n ∧ x.testBit j ≠ y.testBit j
+  · exact hex
+  · exfalso
+    apply hne
+    apply Nat.eq_of_testBit_eq
+    intro j
+    by_cases hj : j < n
+    · by_cases hb : x.testBit j = y.testBit j
+      · exact hb
+      · exact absurd ⟨j, hj, hb⟩ hex
+    · have hle : 2 ^ n ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx hle),
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hy hle)]
+
+theorem xnor_false_of_ne {a b : Bool} (h : a ≠ b) : (!(Bool.xor a b)) = false := by
+  cases a <;> cases b <;> simp_all
+
+theorem xnor_true_of_eq {a b : Bool} (h : a = b) : (!(Bool.xor a b)) = true := by
+  rw [h]; cases b <;> rfl
+
+/-- Membership in `eqLits n k` is membership at some index below `n`. -/
+theorem eqLits_mem_iff (n k : Nat) (l : Lit) :
+    l ∈ eqLits n k ↔ ∃ j, j < n ∧ l = Lit.pos (av (k + j)) := by
+  induction n generalizing k with
+  | zero =>
+      constructor
+      · intro h; simp [eqLits] at h
+      · rintro ⟨j, hj, _⟩; omega
+  | succ m ih =>
+      simp only [eqLits, List.mem_cons]
+      constructor
+      · rintro (rfl | hl)
+        · exact ⟨0, by omega, by simp⟩
+        · obtain ⟨j, hj, rfl⟩ := (ih (k + 1)).mp hl
+          exact ⟨j + 1, by omega, by rw [show k + (j + 1) = (k + 1) + j by omega]⟩
+      · rintro ⟨j, hj, rfl⟩
+        cases j with
+        | zero => exact Or.inl (by simp)
+        | succ j' =>
+            refine Or.inr ?_
+            rw [ih (k + 1)]
+            exact ⟨j', by omega, by rw [show k + (j' + 1) = (k + 1) + j' by omega]⟩
+
+theorem eqLits_all_true (n k : Nat) (α : Assignment) :
+    (eqLits n k).all (Lit.eval α) = true ↔ ∀ j, j < n → α (av (k + j)) = true := by
+  rw [List.all_eq_true]
+  constructor
+  · intro h j hj
+    have hh := h _ ((eqLits_mem_iff n k _).mpr ⟨j, hj, rfl⟩)
+    simpa using hh
+  · intro h l hl
+    obtain ⟨j, hj, rfl⟩ := (eqLits_mem_iff n k l).mp hl
+    simpa using h j hj
+
+theorem eqLits_all_false (n k : Nat) (α : Assignment) :
+    (eqLits n k).all (Lit.eval α) = false ↔ ∃ j, j < n ∧ α (av (k + j)) = false := by
+  rw [List.all_eq_false]
+  constructor
+  · rintro ⟨l, hl, hv⟩
+    obtain ⟨j, hj, rfl⟩ := (eqLits_mem_iff n k l).mp hl
+    exact ⟨j, hj, by simpa using Bool.eq_false_iff.mpr hv⟩
+  · rintro ⟨j, hj, hv⟩
+    refine ⟨Lit.pos (av (k + j)), (eqLits_mem_iff n k _).mpr ⟨j, hj, rfl⟩, ?_⟩
+    simpa using Bool.eq_false_iff.mp hv
+
+/-- The `andNC` output of the XNOR literals decides equality of the two values,
+    provided both are below `2^n`.  This is the *both-valued* equality fact: it
+    covers the `false` case needed under a `not`. -/
+theorem eqLits_all_eq_decide (n kb va vb : Nat) (α : Assignment)
+    (hxn : ∀ j, j < n → α (av (kb + j)) = !(Bool.xor (va.testBit j) (vb.testBit j)))
+    (hva : va < 2 ^ n) (hvb : vb < 2 ^ n) :
+    (eqLits n kb).all (Lit.eval α) = decide (va = vb) := by
+  by_cases heq : va = vb
+  · have htrue : (eqLits n kb).all (Lit.eval α) = true := by
+      rw [eqLits_all_true]
+      intro j hj
+      rw [hxn j hj, heq]
+      cases vb.testBit j <;> rfl
+    have hdec : decide (va = vb) = true := by
+      rw [decide_eq_true_eq]
+      exact heq
+    rw [htrue, hdec]
+  · obtain ⟨j0, hj0, hne0⟩ := exists_bit_ne n va vb hva hvb heq
+    have hfalse : (eqLits n kb).all (Lit.eval α) = false := by
+      rw [eqLits_all_false]
+      exact ⟨j0, hj0, by rw [hxn j0 hj0]; exact xnor_false_of_ne hne0⟩
+    have hdec : decide (va = vb) = false := by
+      rw [decide_eq_false_iff_not]
+      exact heq
+    rw [hfalse, hdec]
+
+/-! ### 5.10 The both-valued XNOR witness for arbitrary bit families
+
+  This is the piece that closes the `not (eq …)` gap: `eqGo` sets every XNOR
+  output variable to its *actual* Boolean value, so the resulting assignment
+  satisfies the XNOR layer whether the operand bits agree or not.  `eq_complete`
+  (all-true witness) is the special case; `eqGo` is the general one. -/
+
+/-- Extend an assignment with the XNOR outputs of `eqGates n off k a b`, each set
+    to its actual (possibly false) Boolean value. -/
+def eqGo : Nat → Nat → Nat → (Nat → Lit) → (Nat → Lit) → Assignment → Assignment
+  | 0, _, _, _, _, α => α
+  | n + 1, off, k, a, b, α =>
+      eqGo n (off + 1) (k + 1) a b
+        (override α (av k) (!(Bool.xor ((a off).eval α) ((b off).eval α))))
+
+/-- `eqGo` leaves every "old" variable alone. -/
+theorem eqGo_agree (n : Nat) :
+    ∀ (off k : Nat) (a b : Nat → Lit) (α : Assignment) (m : Nat),
+      PrimVar k m → eqGo n off k a b α m = α m := by
+  induction n with
+  | zero => intro off k a b α m hm; rfl
+  | succ n ih =>
+      intro off k a b α m hm
+      simp only [eqGo]
+      rw [ih (off + 1) (k + 1) a b _ m (primVar_mono hm (by omega))]
+      exact override_ne α (av k) _ (primVar_ne_av hm (by omega))
+
+/-- At its output variables, `eqGo` carries the XNOR of the (fixed) input bits. -/
+theorem eqGo_val (n : Nat) :
+    ∀ (off k : Nat) (a b : Nat → Lit) (α : Assignment),
+      (∀ j, Prim k (a (off + j))) → (∀ j, Prim k (b (off + j))) →
+      ∀ j, j < n → eqGo n off k a b α (av (k + j))
+        = !(Bool.xor ((a (off + j)).eval α) ((b (off + j)).eval α)) := by
+  induction n with
+  | zero => intro off k a b α ha hb j hj; omega
+  | succ n ih =>
+      intro off k a b α ha hb j hj
+      simp only [eqGo]
+      cases j with
+      | zero =>
+          simp only [Nat.add_zero]
+          rw [eqGo_agree n (off + 1) (k + 1) a b _ (av k) (primVar_av (by omega))]
+          exact override_same α (av k) _
+      | succ j' =>
+          have hk : k + (j' + 1) = (k + 1) + j' := by omega
+          have ho : off + (j' + 1) = (off + 1) + j' := by omega
+          rw [hk, ho]
+          rw [ih (off + 1) (k + 1) a b
+            (override α (av k) (!(Bool.xor ((a off).eval α) ((b off).eval α))))
+            (fun j => by
+              have hh : Prim (k + 1) (a (off + (j + 1))) := prim_mono (ha (j + 1)) (by omega)
+              rwa [show off + (j + 1) = (off + 1) + j by omega] at hh)
+            (fun j => by
+              have hh : Prim (k + 1) (b (off + (j + 1))) := prim_mono (hb (j + 1)) (by omega)
+              rwa [show off + (j + 1) = (off + 1) + j by omega] at hh) j' (by omega)]
+          have hA : Prim k (a ((off + 1) + j')) := by
+            have hh := ha (j' + 1)
+            rwa [show off + (j' + 1) = (off + 1) + j' by omega] at hh
+          have hB : Prim k (b ((off + 1) + j')) := by
+            have hh := hb (j' + 1)
+            rwa [show off + (j' + 1) = (off + 1) + j' by omega] at hh
+          rw [eval_congr (a ((off + 1) + j'))
+                (override_ne α (av k) _ (prim_fresh hA (by omega))),
+              eval_congr (b ((off + 1) + j'))
+                (override_ne α (av k) _ (prim_fresh hB (by omega)))]
+
+/-- **Completeness of the XNOR layer, both-valued.**  For *any* assignment to
+    the input literals, `eqGo` extends it to a satisfying assignment of the
+    XNOR gates, with each output equal to the actual XNOR. -/
+theorem eqGo_sat (n : Nat) :
+    ∀ (off k : Nat) (a b : Nat → Lit) (α : Assignment),
+      (∀ j, Prim k (a (off + j))) → (∀ j, Prim k (b (off + j))) →
+      Sat (eqGates n off k a b) (eqGo n off k a b α) := by
+  induction n with
+  | zero => intro off k a b α ha hb; simp [eqGates, Sat]
+  | succ n ih =>
+      intro off k a b α ha hb
+      simp only [eqGates, eqGo]
+      rw [sat_append]
+      refine ⟨?_, ?_⟩
+      · exact (sat_congr (xnorC (a off) (b off) (av k))
+          (eqGo n (off + 1) (k + 1) a b
+            (override α (av k) (!(Bool.xor ((a off).eval α) ((b off).eval α)))))
+          (override α (av k) (!(Bool.xor ((a off).eval α) ((b off).eval α)))) (k + 1)
+          (fun C hC l hl => clause_prim_xnor (a off) (b off) (av k) (k + 1)
+            (primVar_mono (ha 0) (by omega)) (primVar_mono (hb 0) (by omega))
+            (primVar_av (by omega)) C hC l hl)
+          (fun m hm => eqGo_agree n (off + 1) (k + 1) a b _ m hm)).mpr
+          (extend_xnorC (a off) (b off) (av k) α
+            (prim_fresh (ha 0) (by omega)) (prim_fresh (hb 0) (by omega))).1
+      · exact ih (off + 1) (k + 1) a b _
+          (fun j => by
+            have hh : Prim (k + 1) (a (off + (j + 1))) := prim_mono (ha (j + 1)) (by omega)
+            rwa [show off + (j + 1) = (off + 1) + j by omega] at hh)
+          (fun j => by
+            have hh : Prim (k + 1) (b (off + (j + 1))) := prim_mono (hb (j + 1)) (by omega)
+            rwa [show off + (j + 1) = (off + 1) + j by omega] at hh)
+
+/-! ### 5.11 Constant pins: the completeness witness -/
+
+/-- A pin literal is true when the assignment carries its bit. -/
+theorem pin_eval {β : Assignment} {k : Nat} {b : Bool} (h : β (av k) = b) :
+    Lit.eval β (if b then Lit.pos (av k) else Lit.neg (av k)) = true := by
+  cases b with
+  | true => simpa using h
+  | false => simp [Lit.eval_neg, h]
+
+/-- Set the pin variables of `constPins n k v` to the bits of `v`. -/
+def pinGo : Nat → Nat → Nat → Assignment → Assignment
+  | 0, _, _, α => α
+  | n + 1, k, v, α => pinGo n (k + 1) (v / 2) (override α (av k) (v.testBit 0))
+
+/-- The pin witness leaves every "old" variable alone. -/
+theorem pinGo_agree (n : Nat) :
+    ∀ (k v : Nat) (α : Assignment) (m : Nat), PrimVar k m → pinGo n k v α m = α m := by
+  induction n with
+  | zero => intro k v α m hm; rfl
+  | succ n ih =>
+      intro k v α m hm
+      simp only [pinGo]
+      rw [ih (k + 1) (v / 2) (override α (av k) _) m (primVar_mono hm (by omega))]
+      exact override_ne α (av k) _ (primVar_ne_av hm (by omega))
+
+/-- The pin witness satisfies the pin clauses. -/
+theorem pinGo_sat (n : Nat) : ∀ (k v : Nat) (α : Assignment),
+    Sat (constPins n k v) (pinGo n k v α) := by
+  induction n with
+  | zero => intro k v α; simp [constPins, Sat]
+  | succ n ih =>
+      intro k v α
+      simp only [constPins, pinGo]
+      have hhead : Lit.eval (pinGo n (k + 1) (v / 2) (override α (av k) (v.testBit 0)))
+          (if v.testBit 0 then Lit.pos (av k) else Lit.neg (av k)) = true := by
+        apply pin_eval
+        rw [pinGo_agree n (k + 1) (v / 2) _ (av k) (primVar_av (by omega)), override_same]
+      exact ⟨Or.inl hhead, ih (k + 1) (v / 2) (override α (av k) (v.testBit 0))⟩
+
+/-- The pin witness sets variable `av (k+j)` to bit `j` of `v`. -/
+theorem pinGo_val (n : Nat) :
+    ∀ (k v : Nat) (α : Assignment) (j : Nat), j < n →
+      pinGo n k v α (av (k + j)) = v.testBit j := by
+  induction n with
+  | zero => intro k v α j hj; omega
+  | succ n ih =>
+      intro k v α j hj
+      simp only [pinGo]
+      cases j with
+      | zero =>
+          simp only [Nat.add_zero]
+          rw [pinGo_agree n (k + 1) (v / 2) _ (av k) (primVar_av (by omega))]
+          exact override_same α (av k) _
+      | succ j' =>
+          have hk : k + (j' + 1) = (k + 1) + j' := by omega
+          rw [hk]
+          rw [ih (k + 1) (v / 2) (override α (av k) _) j' (by omega)]
+          rw [Nat.testBit_succ]
+
+/-! ### 5.12 Soundness of the word encoder -/
+
+/-- **M4 (word encoder, soundness).**  Under any satisfying, `ρ`-agreeing
+    assignment, the encoder's output literals carry exactly the bits of
+    `evalWord ρ t`.  No freshness assumption is needed: soundness only reads the
+    clauses. -/
+theorem encW_sound (t : Term) :
+    ∀ (n k : Nat) (ρ : Nat → Nat) (v : Nat) (τ : Assignment),
+      HasTy t (.bitvec n) → evalWord ρ t = some v → Agrees τ ρ →
+      Sat (encW t k).1 τ → ∀ i, ((encW t k).2.1 i).eval τ = v.testBit i := by
+  induction t with
+  | tru => intro n k ρ v τ hty hv _ _ i; cases hty
+  | fls => intro n k ρ v τ hty hv _ _ i; cases hty
+  | not _ ih => intro n k ρ v τ hty hv _ _ i; cases hty
+  | eq _ _ _ _ _ => intro n k ρ v τ hty hv _ _ i; cases hty
+  | var n0 x =>
+      intro n k ρ v τ hty hv hagree hsat i
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      simp only [encW, varBits, Lit.eval_pos]
+      rw [← hv]
+      exact hagree n0 x i
+  | const n0 v0 =>
+      intro n k ρ v τ hty hv hagree hsat i
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      simp only [encW]
+      by_cases hi : i < n0
+      · rw [fin_apply_lt hi, Lit.eval_pos]
+        have hp : τ (av (k + i)) = v0.testBit i := constPins_sat n0 k v0 τ hsat i hi
+        rw [hp, ← hv, Nat.testBit_mod_two_pow]
+        simp [hi]
+      · simp only [fin, hi, ite_false, Lit.eval_pos]
+        rw [agree_zero hagree, ← hv]
+        have hlt : v0 % 2 ^ n0 < 2 ^ i := by
+          have h1 : v0 % 2 ^ n0 < 2 ^ n0 := Nat.mod_lt _ (Nat.two_pow_pos n0)
+          have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+          omega
+        rw [Nat.testBit_lt_two_pow hlt]
+  | add n0 a b iha ihb =>
+      intro n k ρ v τ hty hv hagree hsat i
+      obtain ⟨ha, hb⟩ : HasTy a (.bitvec n0) ∧ HasTy b (.bitvec n0) := by
+        cases hty with
+        | add ha hb => exact ⟨ha, hb⟩
+      cases hva : evalWord ρ a with
+      | none => simp [evalWord, hva] at hv
+      | some va =>
+          cases hvb : evalWord ρ b with
+          | none => simp [evalWord, hva, hvb] at hv
+          | some vb =>
+              simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+              have hsp1 : Sat ((encW a k).1 ++ (encW b (encW a k).2.2).1
+                    ++ [[Lit.pos (av (encW b (encW a k).2.2).2.2)]]) τ
+                  ∧ Sat (addGates n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (encW b (encW a k).2.2).2.1
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))) τ :=
+                (sat_append _ _ _).mp (by simpa only [encW] using hsat)
+              have hsp2 : Sat ((encW a k).1 ++ (encW b (encW a k).2.2).1) τ
+                  ∧ Sat [[Lit.pos (av (encW b (encW a k).2.2).2.2)]] τ :=
+                (sat_append _ _ _).mp hsp1.1
+              have hsp3 : Sat (encW a k).1 τ ∧ Sat (encW b (encW a k).2.2).1 τ :=
+                (sat_append _ _ _).mp hsp2.1
+              have hpin : τ (av (encW b (encW a k).2.2).2.2) = true := by
+                have hh := hsp2.2
+                simpa [Sat, CSat] using hh
+              have hcv : (Lit.neg (av (encW b (encW a k).2.2).2.2)).eval τ = false := by
+                rw [Lit.eval_neg, hpin]; rfl
+              have hxA : ∀ j, ((encW a k).2.1 j).eval τ = va.testBit j :=
+                iha n0 k ρ va τ ha hva hagree hsp3.1
+              have hyB : ∀ j, ((encW b (encW a k).2.2).2.1 j).eval τ = vb.testBit j :=
+                ihb n0 (encW a k).2.2 ρ vb τ hb hvb hagree hsp3.2
+              have hsum := (addGates_sat n0 ((encW b (encW a k).2.2).2.2 + 1)
+                  (encW a k).2.1 (encW b (encW a k).2.2).2.1
+                  (Lit.neg (av (encW b (encW a k).2.2).2.2)) τ hsp1.2).1
+              simp only [encW]
+              by_cases hi : i < n0
+              · rw [fin_apply_lt hi]
+                show (addSum ((encW b (encW a k).2.2).2.2 + 1) i).eval τ = v.testBit i
+                rw [hsum i hi, hcv]
+                rw [show (fun j => ((encW a k).2.1 j).eval τ) = (fun j => va.testBit j)
+                      from funext hxA,
+                    show (fun j => ((encW b (encW a k).2.2).2.1 j).eval τ)
+                        = (fun j => vb.testBit j) from funext hyB]
+                rw [sumb_bit n0 (fun j => va.testBit j) (fun j => vb.testBit j) i hi,
+                  bval_testBit va n0, bval_testBit vb n0, ← hv]
+                exact congrArg (·.testBit i) (Nat.add_mod va vb (2 ^ n0)).symm
+              · simp only [fin, hi, ite_false, Lit.eval_pos]
+                rw [agree_zero hagree, ← hv]
+                have hlt : (va + vb) % 2 ^ n0 < 2 ^ i := by
+                  have h1 : (va + vb) % 2 ^ n0 < 2 ^ n0 := Nat.mod_lt _ (Nat.two_pow_pos n0)
+                  have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+                  omega
+                rw [Nat.testBit_lt_two_pow hlt]
+  | sub n0 a b iha ihb =>
+      intro n k ρ v τ hty hv hagree hsat i
+      obtain ⟨ha, hb⟩ : HasTy a (.bitvec n0) ∧ HasTy b (.bitvec n0) := by
+        cases hty with
+        | sub ha hb => exact ⟨ha, hb⟩
+      cases hva : evalWord ρ a with
+      | none => simp [evalWord, hva] at hv
+      | some va =>
+          cases hvb : evalWord ρ b with
+          | none => simp [evalWord, hva, hvb] at hv
+          | some vb =>
+              simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+              have hsp1 : Sat ((encW a k).1 ++ (encW b (encW a k).2.2).1
+                    ++ [[Lit.neg (av (encW b (encW a k).2.2).2.2)]]) τ
+                  ∧ Sat (addGates n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))) τ :=
+                (sat_append _ _ _).mp (by simpa only [encW] using hsat)
+              have hsp2 : Sat ((encW a k).1 ++ (encW b (encW a k).2.2).1) τ
+                  ∧ Sat [[Lit.neg (av (encW b (encW a k).2.2).2.2)]] τ :=
+                (sat_append _ _ _).mp hsp1.1
+              have hsp3 : Sat (encW a k).1 τ ∧ Sat (encW b (encW a k).2.2).1 τ :=
+                (sat_append _ _ _).mp hsp2.1
+              have hpin : τ (av (encW b (encW a k).2.2).2.2) = false := by
+                have hh : (Lit.neg (av (encW b (encW a k).2.2).2.2)).eval τ = true := by
+                  have h2 := hsp2.2
+                  simpa [Sat, CSat] using h2
+                rw [Lit.eval_neg] at hh
+                simpa using hh
+              have hcv : (Lit.neg (av (encW b (encW a k).2.2).2.2)).eval τ = true := by
+                rw [Lit.eval_neg, hpin]; rfl
+              have hxA : ∀ j, ((encW a k).2.1 j).eval τ = va.testBit j :=
+                iha n0 k ρ va τ ha hva hagree hsp3.1
+              have hyB : ∀ j, ((encW b (encW a k).2.2).2.1 j).eval τ = vb.testBit j :=
+                ihb n0 (encW a k).2.2 ρ vb τ hb hvb hagree hsp3.2
+              have hsum := (addGates_sat n0 ((encW b (encW a k).2.2).2.2 + 1)
+                  (encW a k).2.1 (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                  (Lit.neg (av (encW b (encW a k).2.2).2.2)) τ hsp1.2).1
+              simp only [encW]
+              by_cases hi : i < n0
+              · rw [fin_apply_lt hi]
+                show (addSum ((encW b (encW a k).2.2).2.2 + 1) i).eval τ = v.testBit i
+                rw [hsum i hi, hcv]
+                rw [show (fun j => ((encW a k).2.1 j).eval τ) = (fun j => va.testBit j)
+                      from funext hxA,
+                    show (fun j => (((encW b (encW a k).2.2).2.1 j).not).eval τ)
+                        = (fun j => Bool.not (vb.testBit j)) from by
+                      funext j; rw [Lit.eval_not, hyB j]]
+                rw [sumb_sub_bit n0 (fun j => va.testBit j) (fun j => vb.testBit j) i hi,
+                  bval_testBit va n0, bval_testBit vb n0,
+                  Nat.mod_eq_of_lt (evalWord_lt a ha va hva),
+                  Nat.mod_eq_of_lt (evalWord_lt b hb vb hvb), ← hv]
+              · simp only [fin, hi, ite_false, Lit.eval_pos]
+                rw [agree_zero hagree, ← hv]
+                have hlt : (va + 2 ^ n0 - vb) % 2 ^ n0 < 2 ^ i := by
+                  have h1 : (va + 2 ^ n0 - vb) % 2 ^ n0 < 2 ^ n0 :=
+                    Nat.mod_lt _ (Nat.two_pow_pos n0)
+                  have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+                  omega
+                rw [Nat.testBit_lt_two_pow hlt]
+
+/-! ### 5.13 Completeness of the word encoder -/
+
+/-- **M4 (word encoder, completeness).**  If `evalWord ρ t = some v`, any
+    `ρ`-agreeing base assignment `β` extends to a satisfying assignment of the
+    encoder whose output literals are the bits of `v`; the extension preserves
+    every `PrimVar k` variable (so it composes with later sub-encoders), and it
+    keeps `Agrees` with `ρ`. -/
+theorem encW_complete (t : Term) :
+    ∀ (n k : Nat) (ρ : Nat → Nat) (v : Nat) (β : Assignment),
+      HasTy t (.bitvec n) → evalWord ρ t = some v → Agrees β ρ →
+      ∃ τ, Sat (encW t k).1 τ ∧ Agrees τ ρ ∧ (∀ m, PrimVar k m → τ m = β m)
+        ∧ ∀ i, ((encW t k).2.1 i).eval τ = v.testBit i := by
+  induction t with
+  | tru => intro n k ρ v β hty hv _; cases hty
+  | fls => intro n k ρ v β hty hv _; cases hty
+  | not _ ih => intro n k ρ v β hty hv _; cases hty
+  | eq _ _ _ _ _ => intro n k ρ v β hty hv _; cases hty
+  | var n0 x =>
+      intro n k ρ v β hty hv hβ
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      refine ⟨β, trivial, hβ, fun m hm => rfl, ?_⟩
+      intro i
+      simp only [encW, varBits, Lit.eval_pos]
+      rw [← hv]
+      exact hβ n0 x i
+  | const n0 v0 =>
+      intro n k ρ v β hty hv hβ
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      refine ⟨pinGo n0 k v0 β, pinGo_sat n0 k v0 β, ?_, ?_, ?_⟩
+      · intro n' x' i'
+        rw [pinGo_agree n0 k v0 β _ (primVar_encWord k n' x' i')]
+        exact hβ n' x' i'
+      · intro m hm
+        exact pinGo_agree n0 k v0 β m hm
+      · intro i
+        simp only [encW]
+        by_cases hi : i < n0
+        · rw [fin_apply_lt hi, Lit.eval_pos, pinGo_val n0 k v0 β i hi, ← hv,
+            Nat.testBit_mod_two_pow]
+          simp [hi]
+        · simp only [fin, hi, ite_false, Lit.eval_pos]
+          rw [pinGo_agree n0 k v0 β 0 (by show PrimVar k 0; exact Or.inl rfl),
+            agree_zero hβ, ← hv]
+          have hlt : v0 % 2 ^ n0 < 2 ^ i := by
+            have h1 : v0 % 2 ^ n0 < 2 ^ n0 := Nat.mod_lt _ (Nat.two_pow_pos n0)
+            have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+            omega
+          rw [Nat.testBit_lt_two_pow hlt]
+  | add n0 a b iha ihb =>
+      intro n k ρ v β hty hv hβ
+      obtain ⟨ha, hb⟩ : HasTy a (.bitvec n0) ∧ HasTy b (.bitvec n0) := by
+        cases hty with
+        | add ha hb => exact ⟨ha, hb⟩
+      have hka : k ≤ (encW a k).2.2 := encW_next_ge a k
+      have hge : (encW a k).2.2 ≤ (encW b (encW a k).2.2).2.2 := encW_next_ge b (encW a k).2.2
+      cases hva : evalWord ρ a with
+      | none => simp [evalWord, hva] at hv
+      | some va =>
+          cases hvb : evalWord ρ b with
+          | none => simp [evalWord, hva, hvb] at hv
+          | some vb =>
+              simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+              obtain ⟨τa, hsa, haga, hpa, hba⟩ := iha n0 k ρ va β ha hva hβ
+              obtain ⟨τb, hsb, hagb, hpb, hbb⟩ :=
+                ihb n0 (encW a k).2.2 ρ vb τa hb hvb haga
+              refine ⟨addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                  (encW b (encW a k).2.2).2.1
+                  (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                  (override τb (av (encW b (encW a k).2.2).2.2) true), ?_, ?_, ?_, ?_⟩
+              · have hW_a : ∀ m, PrimVar (encW a k).2.2 m →
+                    addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                        (encW b (encW a k).2.2).2.1
+                        (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                        (override τb (av (encW b (encW a k).2.2).2.2) true) m = τa m := by
+                  intro m hm
+                  rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega)),
+                    override_ne τb _ true
+                      (primVar_ne_av (primVar_mono hm (by omega : (encW a k).2.2
+                        ≤ (encW b (encW a k).2.2).2.2)) (by omega))]
+                  exact hpb m hm
+                have hW_b : ∀ m, PrimVar (encW b (encW a k).2.2).2.2 m →
+                    addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                        (encW b (encW a k).2.2).2.1
+                        (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                        (override τb (av (encW b (encW a k).2.2).2.2) true) m = τb m := by
+                  intro m hm
+                  rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega))]
+                  exact override_ne τb _ true (primVar_ne_av hm (by omega))
+                have hW_pin : addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) true)
+                    (av (encW b (encW a k).2.2).2.2) = true := by
+                  rw [addGo_agree n0 _ _ _ _ _ _ (primVar_av (by omega))]
+                  exact override_same τb _ true
+                have hW_add : Sat (addGates n0 ((encW b (encW a k).2.2).2.2 + 1)
+                    (encW a k).2.1 (encW b (encW a k).2.2).2.1
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2)))
+                    (addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (encW b (encW a k).2.2).2.1
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                      (override τb (av (encW b (encW a k).2.2).2.2) true)) :=
+                  (addGo_facts n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) true)
+                    (fun j => prim_mono (encW_bits_prim a k j) (by omega))
+                    (fun j => prim_mono (encW_bits_prim b (encW a k).2.2 j) (by omega))
+                    (prim_not (prim_av (by omega)))).1
+                have hsa' := (sat_congr (encW a k).1 _ τa (encW a k).2.2
+                    (encW_cnf_prim a k) hW_a).mpr hsa
+                have hsb' := (sat_congr (encW b (encW a k).2.2).1 _ τb
+                    (encW b (encW a k).2.2).2.2 (encW_cnf_prim b (encW a k).2.2)
+                    hW_b).mpr hsb
+                simp only [encW]
+                exact (sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1
+                    ++ [[Lit.pos (av (encW b (encW a k).2.2).2.2)]])
+                    (addGates n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (encW b (encW a k).2.2).2.1
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))) _).mpr
+                  ⟨(sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1)
+                      [[Lit.pos (av (encW b (encW a k).2.2).2.2)]] _).mpr
+                    ⟨(sat_append (encW a k).1 (encW b (encW a k).2.2).1 _).mpr
+                      ⟨hsa', hsb'⟩,
+                     by show CSat [Lit.pos (av (encW b (encW a k).2.2).2.2)] _ ∧ Sat [] _
+                        exact ⟨Or.inl hW_pin, trivial⟩⟩,
+                   hW_add⟩
+              · intro n' x' i'
+                rw [addGo_agree n0 _ _ _ _ _ _ (primVar_encWord _ n' x' i'),
+                  override_ne τb _ true (even_ne_av (by unfold encWord; omega))]
+                exact hagb n' x' i'
+              · intro m hm
+                rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega)),
+                  override_ne τb _ true
+                    (primVar_ne_av (primVar_mono hm (by omega : k
+                      ≤ (encW b (encW a k).2.2).2.2)) (by omega)),
+                  hpb m (primVar_mono hm (by omega)), hpa m hm]
+              · have hxa : ∀ j, ((encW a k).2.1 j).eval
+                    (override τb (av (encW b (encW a k).2.2).2.2) true) = va.testBit j := by
+                  intro j
+                  rw [eval_congr _ (override_ne τb _ true
+                        (primVar_ne_av (primVar_mono (encW_bits_prim a k j) (by omega))
+                          (by omega))),
+                    eval_congr _ (hpb _ (encW_bits_prim a k j))]
+                  exact hba j
+                have hya : ∀ j, ((encW b (encW a k).2.2).2.1 j).eval
+                    (override τb (av (encW b (encW a k).2.2).2.2) true) = vb.testBit j := by
+                  intro j
+                  rw [eval_congr _ (override_ne τb _ true
+                    (primVar_ne_av (encW_bits_prim b (encW a k).2.2 j) (by omega)))]
+                  exact hbb j
+                intro i
+                simp only [encW]
+                by_cases hi : i < n0
+                · rw [fin_apply_lt hi]
+                  show (addSum ((encW b (encW a k).2.2).2.2 + 1) i).eval _ = v.testBit i
+                  rw [(addGo_facts n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) true)
+                    (fun j => prim_mono (encW_bits_prim a k j) (by omega))
+                    (fun j => prim_mono (encW_bits_prim b (encW a k).2.2 j) (by omega))
+                    (prim_not (prim_av (by omega)))).2.1 i hi]
+                  have hcv : (Lit.neg (av (encW b (encW a k).2.2).2.2)).eval
+                      (override τb (av (encW b (encW a k).2.2).2.2) true) = false := by
+                    rw [Lit.eval_neg, override_same]; rfl
+                  rw [hcv,
+                    show (fun j => ((encW a k).2.1 j).eval
+                        (override τb (av (encW b (encW a k).2.2).2.2) true))
+                      = (fun j => va.testBit j) from funext hxa,
+                    show (fun j => ((encW b (encW a k).2.2).2.1 j).eval
+                        (override τb (av (encW b (encW a k).2.2).2.2) true))
+                      = (fun j => vb.testBit j) from funext hya,
+                    sumb_bit n0 (fun j => va.testBit j) (fun j => vb.testBit j) i hi,
+                    bval_testBit va n0, bval_testBit vb n0, ← hv]
+                  exact congrArg (·.testBit i) (Nat.add_mod va vb (2 ^ n0)).symm
+                · simp only [fin, hi, ite_false, Lit.eval_pos]
+                  rw [addGo_agree n0 _ _ _ _ _ 0 (by show PrimVar _ 0; exact Or.inl rfl),
+                    override_ne τb _ true (even_ne_av (by decide)),
+                    hpb 0 (by show PrimVar (encW a k).2.2 0; exact Or.inl rfl),
+                    hpa 0 (by show PrimVar k 0; exact Or.inl rfl), agree_zero hβ, ← hv]
+                  have hlt : (va + vb) % 2 ^ n0 < 2 ^ i := by
+                    have h1 : (va + vb) % 2 ^ n0 < 2 ^ n0 :=
+                      Nat.mod_lt _ (Nat.two_pow_pos n0)
+                    have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+                    omega
+                  rw [Nat.testBit_lt_two_pow hlt]
+  | sub n0 a b iha ihb =>
+      intro n k ρ v β hty hv hβ
+      obtain ⟨ha, hb⟩ : HasTy a (.bitvec n0) ∧ HasTy b (.bitvec n0) := by
+        cases hty with
+        | sub ha hb => exact ⟨ha, hb⟩
+      have hka : k ≤ (encW a k).2.2 := encW_next_ge a k
+      have hge : (encW a k).2.2 ≤ (encW b (encW a k).2.2).2.2 := encW_next_ge b (encW a k).2.2
+      cases hva : evalWord ρ a with
+      | none => simp [evalWord, hva] at hv
+      | some va =>
+          cases hvb : evalWord ρ b with
+          | none => simp [evalWord, hva, hvb] at hv
+          | some vb =>
+              simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+              obtain ⟨τa, hsa, haga, hpa, hba⟩ := iha n0 k ρ va β ha hva hβ
+              obtain ⟨τb, hsb, hagb, hpb, hbb⟩ :=
+                ihb n0 (encW a k).2.2 ρ vb τa hb hvb haga
+              refine ⟨addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                  (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                  (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                  (override τb (av (encW b (encW a k).2.2).2.2) false), ?_, ?_, ?_, ?_⟩
+              · have hW_a : ∀ m, PrimVar (encW a k).2.2 m →
+                    addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                        (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                        (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                        (override τb (av (encW b (encW a k).2.2).2.2) false) m = τa m := by
+                  intro m hm
+                  rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega)),
+                    override_ne τb _ false
+                      (primVar_ne_av (primVar_mono hm (by omega : (encW a k).2.2
+                        ≤ (encW b (encW a k).2.2).2.2)) (by omega))]
+                  exact hpb m hm
+                have hW_b : ∀ m, PrimVar (encW b (encW a k).2.2).2.2 m →
+                    addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                        (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                        (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                        (override τb (av (encW b (encW a k).2.2).2.2) false) m = τb m := by
+                  intro m hm
+                  rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega))]
+                  exact override_ne τb _ false (primVar_ne_av hm (by omega))
+                have hW_pin : addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) false)
+                    (av (encW b (encW a k).2.2).2.2) = false := by
+                  rw [addGo_agree n0 _ _ _ _ _ _ (primVar_av (by omega))]
+                  exact override_same τb _ false
+                have hW_add : Sat (addGates n0 ((encW b (encW a k).2.2).2.2 + 1)
+                    (encW a k).2.1 (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2)))
+                    (addGo n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                      (override τb (av (encW b (encW a k).2.2).2.2) false)) :=
+                  (addGo_facts n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) false)
+                    (fun j => prim_mono (encW_bits_prim a k j) (by omega))
+                    (fun j => prim_not (prim_mono (encW_bits_prim b (encW a k).2.2 j)
+                      (by omega)))
+                    (prim_not (prim_av (by omega)))).1
+                have hsa' := (sat_congr (encW a k).1 _ τa (encW a k).2.2
+                    (encW_cnf_prim a k) hW_a).mpr hsa
+                have hsb' := (sat_congr (encW b (encW a k).2.2).1 _ τb
+                    (encW b (encW a k).2.2).2.2 (encW_cnf_prim b (encW a k).2.2)
+                    hW_b).mpr hsb
+                simp only [encW]
+                exact (sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1
+                    ++ [[Lit.neg (av (encW b (encW a k).2.2).2.2)]])
+                    (addGates n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                      (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                      (Lit.neg (av (encW b (encW a k).2.2).2.2))) _).mpr
+                  ⟨(sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1)
+                      [[Lit.neg (av (encW b (encW a k).2.2).2.2)]] _).mpr
+                    ⟨(sat_append (encW a k).1 (encW b (encW a k).2.2).1 _).mpr
+                      ⟨hsa', hsb'⟩,
+                     by show CSat [Lit.neg (av (encW b (encW a k).2.2).2.2)] _ ∧ Sat [] _
+                        refine ⟨Or.inl ?_, trivial⟩
+                        rw [Lit.eval_neg, hW_pin]; rfl⟩,
+                   hW_add⟩
+              · intro n' x' i'
+                rw [addGo_agree n0 _ _ _ _ _ _ (primVar_encWord _ n' x' i'),
+                  override_ne τb _ false (even_ne_av (by unfold encWord; omega))]
+                exact hagb n' x' i'
+              · intro m hm
+                rw [addGo_agree n0 _ _ _ _ _ m (primVar_mono hm (by omega)),
+                  override_ne τb _ false
+                    (primVar_ne_av (primVar_mono hm (by omega : k
+                      ≤ (encW b (encW a k).2.2).2.2)) (by omega)),
+                  hpb m (primVar_mono hm (by omega)), hpa m hm]
+              · have hxa : ∀ j, ((encW a k).2.1 j).eval
+                    (override τb (av (encW b (encW a k).2.2).2.2) false) = va.testBit j := by
+                  intro j
+                  rw [eval_congr _ (override_ne τb _ false
+                        (primVar_ne_av (primVar_mono (encW_bits_prim a k j) (by omega))
+                          (by omega))),
+                    eval_congr _ (hpb _ (encW_bits_prim a k j))]
+                  exact hba j
+                have hya : ∀ j, (((encW b (encW a k).2.2).2.1 j).not).eval
+                    (override τb (av (encW b (encW a k).2.2).2.2) false)
+                    = Bool.not (vb.testBit j) := by
+                  intro j
+                  rw [Lit.eval_not,
+                    eval_congr _ (override_ne τb _ false
+                      (primVar_ne_av (encW_bits_prim b (encW a k).2.2 j) (by omega)))]
+                  rw [hbb j]
+                intro i
+                simp only [encW]
+                by_cases hi : i < n0
+                · rw [fin_apply_lt hi]
+                  show (addSum ((encW b (encW a k).2.2).2.2 + 1) i).eval _ = v.testBit i
+                  rw [(addGo_facts n0 ((encW b (encW a k).2.2).2.2 + 1) (encW a k).2.1
+                    (fun j => ((encW b (encW a k).2.2).2.1 j).not)
+                    (Lit.neg (av (encW b (encW a k).2.2).2.2))
+                    (override τb (av (encW b (encW a k).2.2).2.2) false)
+                    (fun j => prim_mono (encW_bits_prim a k j) (by omega))
+                    (fun j => prim_not (prim_mono (encW_bits_prim b (encW a k).2.2 j)
+                      (by omega)))
+                    (prim_not (prim_av (by omega)))).2.1 i hi]
+                  have hcv : (Lit.neg (av (encW b (encW a k).2.2).2.2)).eval
+                      (override τb (av (encW b (encW a k).2.2).2.2) false) = true := by
+                    rw [Lit.eval_neg, override_same]; rfl
+                  rw [hcv,
+                    show (fun j => ((encW a k).2.1 j).eval
+                        (override τb (av (encW b (encW a k).2.2).2.2) false))
+                      = (fun j => va.testBit j) from funext hxa,
+                    show (fun j => (((encW b (encW a k).2.2).2.1 j).not).eval
+                        (override τb (av (encW b (encW a k).2.2).2.2) false))
+                      = (fun j => Bool.not (vb.testBit j)) from funext hya,
+                    sumb_sub_bit n0 (fun j => va.testBit j) (fun j => vb.testBit j) i hi,
+                    bval_testBit va n0, bval_testBit vb n0,
+                    Nat.mod_eq_of_lt (evalWord_lt a ha va hva),
+                    Nat.mod_eq_of_lt (evalWord_lt b hb vb hvb), ← hv]
+                · simp only [fin, hi, ite_false, Lit.eval_pos]
+                  rw [addGo_agree n0 _ _ _ _ _ 0 (by show PrimVar _ 0; exact Or.inl rfl),
+                    override_ne τb _ false (even_ne_av (by decide)),
+                    hpb 0 (by show PrimVar (encW a k).2.2 0; exact Or.inl rfl),
+                    hpa 0 (by show PrimVar k 0; exact Or.inl rfl), agree_zero hβ, ← hv]
+                  have hlt : (va + 2 ^ n0 - vb) % 2 ^ n0 < 2 ^ i := by
+                    have h1 : (va + 2 ^ n0 - vb) % 2 ^ n0 < 2 ^ n0 :=
+                      Nat.mod_lt _ (Nat.two_pow_pos n0)
+                    have h2 : 2 ^ n0 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+                    omega
+                  rw [Nat.testBit_lt_two_pow hlt]
+
+/-! ### 5.14 The Boolean encoder -/
+
+/-- The Boolean encoder: `(clauses, output literal, next counter)`.
+    `tru`/`fls` are pinned variables (both expose the *positive* literal as the
+    output, so the clause polarity sets its value); `not` flips the output
+    literal in place (no gate); `eq` encodes both operands with `encW`, then an
+    XNOR layer feeding an n-ary conjunction gate.  Word terms (no Boolean value)
+    get the dummy `([], pos 0, k)`: unreachable under the typing hypothesis. -/
+def encB : Term → Nat → Cnf × Lit × Nat
+  | .tru, k => ([[Lit.pos (av k)]], Lit.pos (av k), k + 1)
+  | .fls, k => ([[Lit.neg (av k)]], Lit.pos (av k), k + 1)
+  | .not t, k => ((encB t k).1, (encB t k).2.1.not, (encB t k).2.2)
+  | .eq n a b, k =>
+      ((encW a k).1 ++ (encW b (encW a k).2.2).1
+          ++ eqGates n 0 (encW b (encW a k).2.2).2.2 (encW a k).2.1
+              (encW b (encW a k).2.2).2.1
+          ++ andNC (eqLits n (encW b (encW a k).2.2).2.2)
+              (av ((encW b (encW a k).2.2).2.2 + n)),
+        Lit.pos (av ((encW b (encW a k).2.2).2.2 + n)),
+        (encW b (encW a k).2.2).2.2 + n + 1)
+  | _, k => ([], Lit.pos 0, k)
+
+/-- **M4 (Boolean encoder, soundness).**  Under a satisfying, `ρ`-agreeing
+    assignment the output literal carries the Boolean value of the term. -/
+theorem encB_sound (t : Term) :
+    ∀ (k : Nat) (ρ : Nat → Nat) (τ : Assignment),
+      HasTy t .bool → Agrees τ ρ → Sat (encB t k).1 τ →
+      ∀ b, evalBool ρ t = some b → ((encB t k).2.1).eval τ = b := by
+  induction t with
+  | tru =>
+      intro k ρ τ hty hagree hsat b hb
+      cases hty
+      have hp : τ (av k) = true := by simpa [encB, Sat, CSat] using hsat
+      simp only [evalBool, Option.some.injEq] at hb
+      simp only [encB, Lit.eval_pos]
+      rw [hp, ← hb]
+  | fls =>
+      intro k ρ τ hty hagree hsat b hb
+      cases hty
+      have hp : τ (av k) = false := by
+        have h : (Lit.neg (av k)).eval τ = true := by
+          simpa [encB, Sat, CSat] using hsat
+        rw [Lit.eval_neg] at h
+        simpa using h
+      simp only [evalBool, Option.some.injEq] at hb
+      simp only [encB, Lit.eval_pos]
+      rw [hp, ← hb]
+  | not t ih =>
+      intro k ρ τ hty hagree hsat b hb
+      cases hty with
+      | not hbty =>
+          obtain ⟨b', hb', hbeq⟩ := evalBool_not_some hb
+          have hout := ih k ρ τ hbty hagree (by simpa only [encB] using hsat) b' hb'
+          simp only [encB, Lit.eval_not]
+          rw [hout, hbeq]
+  | eq n a b _ _ =>
+      intro k ρ τ hty hagree hsat b0 hb
+      cases hty with
+      | eq ha hbty =>
+          obtain ⟨va, vb, hva, hvb, hbeq⟩ := evalBool_eq_some hb
+          have hge : (encW a k).2.2 ≤ (encW b (encW a k).2.2).2.2 := encW_next_ge b (encW a k).2.2
+          have hsp1 : Sat (((encW a k).1 ++ (encW b (encW a k).2.2).1)
+                ++ eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1) τ
+              ∧ Sat (andNC (eqLits n ((encW b (encW a k).2.2).2.2))
+                    (av (((encW b (encW a k).2.2).2.2) + n))) τ :=
+            (sat_append _ _ _).mp (by simpa only [encB] using hsat)
+          have hsp2 : Sat ((encW a k).1 ++ (encW b (encW a k).2.2).1) τ
+              ∧ Sat (eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1) τ :=
+            (sat_append _ _ _).mp hsp1.1
+          have hsp3 : Sat (encW a k).1 τ ∧ Sat (encW b (encW a k).2.2).1 τ :=
+            (sat_append _ _ _).mp hsp2.1
+          have hbitsA : ∀ i, ((encW a k).2.1 i).eval τ = va.testBit i :=
+            encW_sound a n k ρ va τ ha hva hagree hsp3.1
+          have hbitsB : ∀ i, ((encW b (encW a k).2.2).2.1 i).eval τ = vb.testBit i :=
+            encW_sound b n (encW a k).2.2 ρ vb τ hbty hvb hagree hsp3.2
+          have hxn : ∀ j, j < n →
+              τ (av (((encW b (encW a k).2.2).2.2) + j))
+                = !(Bool.xor (va.testBit j) (vb.testBit j)) := by
+            intro j hj
+            have h := eqGates_sat n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τ hsp2.2 j hj
+            rw [Nat.zero_add] at h
+            rw [hbitsA j, hbitsB j] at h
+            simpa using h
+          have houtval : τ (av (((encW b (encW a k).2.2).2.2) + n))
+              = (eqLits n ((encW b (encW a k).2.2).2.2)).all (Lit.eval τ) := by
+            have h := (sat_andNC (eqLits n ((encW b (encW a k).2.2).2.2))
+              (av (((encW b (encW a k).2.2).2.2) + n)) τ).mp hsp1.2
+            exact h
+          have hdec := eqLits_all_eq_decide n ((encW b (encW a k).2.2).2.2) va vb τ hxn
+            (evalWord_lt a ha va hva) (evalWord_lt b hbty vb hvb)
+          simp only [encB, Lit.eval_pos]
+          rw [houtval, hdec, ← hbeq]
+  | add n0 a b _ _ => intro k ρ τ hty _ _ b0 _; cases hty
+  | sub n0 a b _ _ => intro k ρ τ hty _ _ b0 _; cases hty
+  | var n0 x => intro k ρ τ hty _ _ b0 _; cases hty
+  | const n0 v0 => intro k ρ τ hty _ _ b0 _; cases hty
+
+/-- **M4 (Boolean encoder, completeness).**  If `evalBool ρ t = some b`, any
+    `ρ`-agreeing base assignment extends to a satisfying assignment whose output
+    literal carries `b`; the extension preserves `PrimVar k` and `Agrees`. -/
+theorem encB_complete (t : Term) :
+    ∀ (k : Nat) (ρ : Nat → Nat) (b : Bool) (β : Assignment),
+      HasTy t .bool → evalBool ρ t = some b → Agrees β ρ →
+      ∃ τ, Sat (encB t k).1 τ ∧ Agrees τ ρ ∧ (∀ m, PrimVar k m → τ m = β m)
+        ∧ ((encB t k).2.1).eval τ = b := by
+  induction t with
+  | tru =>
+      intro k ρ b β hty hb hβ
+      cases hty
+      simp only [evalBool, Option.some.injEq] at hb
+      refine ⟨override β (av k) true, ?_, ?_, ?_, ?_⟩
+      · show CSat [Lit.pos (av k)] (override β (av k) true) ∧ Sat [] _
+        exact ⟨Or.inl (by simp), trivial⟩
+      · intro n' x' i'
+        rw [override_ne β (av k) true (by unfold encWord av; omega)]
+        exact hβ n' x' i'
+      · intro m hm
+        exact override_ne β (av k) true (primVar_ne_av hm (by omega))
+      · simp only [encB, Lit.eval_pos]
+        rw [override_same, ← hb]
+  | fls =>
+      intro k ρ b β hty hb hβ
+      cases hty
+      simp only [evalBool, Option.some.injEq] at hb
+      refine ⟨override β (av k) false, ?_, ?_, ?_, ?_⟩
+      · show CSat [Lit.neg (av k)] (override β (av k) false) ∧ Sat [] _
+        refine ⟨Or.inl ?_, trivial⟩
+        rw [Lit.eval_neg, override_same]; rfl
+      · intro n' x' i'
+        rw [override_ne β (av k) false (by unfold encWord av; omega)]
+        exact hβ n' x' i'
+      · intro m hm
+        exact override_ne β (av k) false (primVar_ne_av hm (by omega))
+      · simp only [encB, Lit.eval_pos]
+        rw [override_same, ← hb]
+  | not t ih =>
+      intro k ρ b β hty hb hβ
+      cases hty with
+      | not hbty =>
+          obtain ⟨b', hb', hbeq⟩ := evalBool_not_some hb
+          obtain ⟨τ, hsat, hag, hpres, hout⟩ := ih k ρ b' β hbty hb' hβ
+          refine ⟨τ, ?_, hag, hpres, ?_⟩
+          · simpa only [encB] using hsat
+          · simp only [encB, Lit.eval_not]
+            rw [hout, hbeq]
+  | eq n a b _ _ =>
+      intro k ρ b0 β hty hb hβ
+      obtain ⟨ha, hbty⟩ : HasTy a (.bitvec n) ∧ HasTy b (.bitvec n) := by
+        cases hty with
+        | eq ha hb => exact ⟨ha, hb⟩
+      obtain ⟨va, vb, hva, hvb, hbeq⟩ := evalBool_eq_some hb
+      have hka : k ≤ (encW a k).2.2 := encW_next_ge a k
+      have hge : (encW a k).2.2 ≤ (encW b (encW a k).2.2).2.2 :=
+        encW_next_ge b (encW a k).2.2
+      obtain ⟨τa, hsa, haga, hpa, hba⟩ := encW_complete a n k ρ va β ha hva hβ
+      obtain ⟨τb, hsb, hagb, hpb, hbb⟩ :=
+        encW_complete b n (encW a k).2.2 ρ vb τa hbty hvb haga
+      have hprimA : ∀ j, Prim ((encW b (encW a k).2.2).2.2) ((encW a k).2.1 j) :=
+        fun j => prim_mono (encW_bits_prim a k j) (by omega)
+      have hprimB : ∀ j, Prim ((encW b (encW a k).2.2).2.2)
+          ((encW b (encW a k).2.2).2.1 j) :=
+        fun j => encW_bits_prim b (encW a k).2.2 j
+      refine ⟨override (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+            (encW b (encW a k).2.2).2.1 τb)
+          (av (((encW b (encW a k).2.2).2.2) + n))
+          ((eqLits n ((encW b (encW a k).2.2).2.2)).all
+            (Lit.eval (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb))), ?_, ?_, ?_, ?_⟩
+      · -- satisfaction
+        have hτ_eqg : Sat (eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1)
+              (override (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 τb)
+                (av (((encW b (encW a k).2.2).2.2) + n))
+                ((eqLits n ((encW b (encW a k).2.2).2.2)).all
+                  (Lit.eval (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1 τb)))) :=
+          (sat_congr (eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1) _ _
+              (((encW b (encW a k).2.2).2.2) + n)
+              (eqGates_primCnf n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 (fun j => by simpa using hprimA j) (fun j => by simpa using hprimB j))
+              (fun m hm => override_ne _ _ _ (primVar_ne_av hm (by omega)))).mpr
+            (eqGo_sat n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb (fun j => by simpa using hprimA j) (fun j => by simpa using hprimB j))
+        have hsa' : Sat (encW a k).1
+            (override (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb)
+              (av (((encW b (encW a k).2.2).2.2) + n))
+              ((eqLits n ((encW b (encW a k).2.2).2.2)).all
+                (Lit.eval (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                  (encW b (encW a k).2.2).2.1 τb)))) :=
+          (sat_congr (encW a k).1 _ τa (encW a k).2.2 (encW_cnf_prim a k)
+            (fun m hm => by
+              rw [override_ne (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1 τb) (av _) _
+                  (primVar_ne_av hm (by omega)),
+                eqGo_agree n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                  (encW b (encW a k).2.2).2.1 τb m (primVar_mono hm (by omega))]
+              exact hpb m hm)).mpr hsa
+        have hsb' : Sat (encW b (encW a k).2.2).1
+            (override (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb)
+              (av (((encW b (encW a k).2.2).2.2) + n))
+              ((eqLits n ((encW b (encW a k).2.2).2.2)).all
+                (Lit.eval (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                  (encW b (encW a k).2.2).2.1 τb)))) :=
+          (sat_congr (encW b (encW a k).2.2).1 _ τb ((encW b (encW a k).2.2).2.2)
+            (encW_cnf_prim b (encW a k).2.2)
+            (fun m hm => by
+              rw [override_ne (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 τb) (av _) _ (primVar_ne_av hm (by omega))]
+              exact eqGo_agree n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 τb m hm)).mpr hsb
+        have hfresh : ∀ l ∈ eqLits n ((encW b (encW a k).2.2).2.2),
+            l.var ≠ av (((encW b (encW a k).2.2).2.2) + n) := by
+          intro l hl
+          obtain ⟨j, hj, rfl⟩ := (eqLits_mem_iff n ((encW b (encW a k).2.2).2.2) l).mp hl
+          show av (((encW b (encW a k).2.2).2.2) + j)
+            ≠ av (((encW b (encW a k).2.2).2.2) + n)
+          unfold av; omega
+        have hτ_and : Sat (andNC (eqLits n ((encW b (encW a k).2.2).2.2))
+              (av (((encW b (encW a k).2.2).2.2) + n)))
+              (override (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 τb)
+                (av (((encW b (encW a k).2.2).2.2) + n))
+                ((eqLits n ((encW b (encW a k).2.2).2.2)).all
+                  (Lit.eval (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                    (encW b (encW a k).2.2).2.1 τb)))) :=
+          andNC_extend (eqLits n ((encW b (encW a k).2.2).2.2))
+            (av (((encW b (encW a k).2.2).2.2) + n))
+            (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb) hfresh
+        simp only [encB]
+        exact (sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1
+            ++ eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1)
+            (andNC (eqLits n ((encW b (encW a k).2.2).2.2))
+              (av (((encW b (encW a k).2.2).2.2) + n))) _).mpr
+          ⟨(sat_append ((encW a k).1 ++ (encW b (encW a k).2.2).1)
+              (eqGates n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1) _).mpr
+            ⟨(sat_append (encW a k).1 (encW b (encW a k).2.2).1 _).mpr ⟨hsa', hsb'⟩,
+             hτ_eqg⟩,
+           hτ_and⟩
+      · intro n' x' i'
+        rw [override_ne (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb) (av _) _ (by unfold encWord av; omega),
+          eqGo_agree n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+            (encW b (encW a k).2.2).2.1 τb _ (primVar_encWord _ n' x' i')]
+        exact hagb n' x' i'
+      · intro m hm
+        rw [override_ne (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb) (av _) _ (primVar_ne_av hm (by omega)),
+          eqGo_agree n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+            (encW b (encW a k).2.2).2.1 τb m (primVar_mono hm (by omega)),
+          hpb m (primVar_mono hm (by omega)), hpa m hm]
+      · have hxn : ∀ j, j < n →
+            eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+                (encW b (encW a k).2.2).2.1 τb
+                (av (((encW b (encW a k).2.2).2.2) + j))
+              = !(Bool.xor (va.testBit j) (vb.testBit j)) := by
+          intro j hj
+          have h := eqGo_val n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+            (encW b (encW a k).2.2).2.1 τb (fun j => by simpa using hprimA j) (fun j => by simpa using hprimB j) j hj
+          rw [Nat.zero_add] at h
+          rw [eval_congr ((encW a k).2.1 j) (hpb _ (encW_bits_prim a k j)), hba j,
+            hbb j] at h
+          exact h
+        simp only [encB, Lit.eval_pos]
+        rw [override_same,
+          eqLits_all_eq_decide n ((encW b (encW a k).2.2).2.2) va vb
+            (eqGo n 0 ((encW b (encW a k).2.2).2.2) (encW a k).2.1
+              (encW b (encW a k).2.2).2.1 τb) hxn
+            (evalWord_lt a ha va hva) (evalWord_lt b hbty vb hvb),
+          ← hbeq]
+  | add n0 a b _ _ => intro k ρ b0 β hty _ _; cases hty
+  | sub n0 a b _ _ => intro k ρ b0 β hty _ _; cases hty
+  | var n0 x => intro k ρ b0 β hty _ _; cases hty
+  | const n0 v0 => intro k ρ b0 β hty _ _; cases hty
+
+/-! ### 5.15 The term-level encoder and the equivalence theorem -/
+
+/-- `blast t` is the clause set of `encB t` with its output literal asserted. -/
+def blast (t : Term) : Cnf := (encB t 0).1 ++ [[(encB t 0).2.1]]
+
+/-- **M4, soundness direction.**  A satisfying, `ρ`-agreeing assignment of
+    `blast t` forces `t` to evaluate to `true`. -/
+theorem blast_sound (t : Term) (ρ : Nat → Nat) (τ : Assignment)
+    (hty : HasTy t .bool) (hagree : Agrees τ ρ) (h : Sat (blast t) τ) :
+    evalBool ρ t = some true := by
+  obtain ⟨b, hb⟩ := evalBool_some t hty
+  have hsplit := (sat_append (encB t 0).1 [[(encB t 0).2.1]] τ).mp h
+  have hout : ((encB t 0).2.1).eval τ = true := by
+    have hh := hsplit.2
+    simpa [Sat, CSat] using hh
+  have hval := encB_sound t 0 ρ τ hty hagree hsplit.1 b hb
+  rw [hb, ← hval, hout]
+
+/-- **M4, completeness direction.**  If `t` evaluates to `true`, `blast t` is
+    satisfiable under a `ρ`-agreeing assignment. -/
+theorem blast_complete (t : Term) (ρ : Nat → Nat) (hty : HasTy t .bool)
+    (h : evalBool ρ t = some true) :
+    ∃ τ, Sat (blast t) τ ∧ Agrees τ ρ := by
+  obtain ⟨τ, hsat, hag, _, hout⟩ :=
+    encB_complete t 0 ρ true (wordAssign ρ) hty h (wordAssign_agree ρ)
+  refine ⟨τ, ?_, hag⟩
+  unfold blast
+  rw [sat_append]
+  refine ⟨hsat, ?_⟩
+  show CSat [(encB t 0).2.1] τ ∧ Sat [] τ
+  refine ⟨Or.inl ?_, trivial⟩
+  rw [hout]
+
+/-- **M4 — the term-level equivalence.**  For a well-typed Boolean term, the
+    encoder's CNF is satisfiable under a `ρ`-agreeing assignment exactly when the
+    term evaluates to `true`.  (`HasTy t .bool` is the typing hypothesis, the
+    same one `Tnps.blast_sound` carries; word terms have no Boolean value, so
+    the statement is only meaningful for Boolean terms.) -/
+theorem blast_equiv (t : Term) (ρ : Nat → Nat) (hty : HasTy t .bool) :
+    (∃ τ, Sat (blast t) τ ∧ Agrees τ ρ) ↔ evalBool ρ t = some true :=
+  ⟨fun ⟨τ, hsat, hag⟩ => blast_sound t ρ τ hty hag hsat,
+   fun h => blast_complete t ρ hty h⟩
+
+/-- Non-vacuity: `eq 2 x x` (with `x` a word variable) is satisfiable. -/
+example : ∃ τ : Assignment, Sat (blast (.eq 2 (.var 2 0) (.var 2 0))) τ
+    ∧ Agrees τ (fun _ => 0) :=
+  (blast_equiv _ _ (HasTy.eq (HasTy.var 0) (HasTy.var 0))).mpr rfl
 
 end G1
 
@@ -1566,3 +3480,12 @@ end G1
 #print axioms G1.blastAdd_complete
 #print axioms G1.blastSub_sound
 #print axioms G1.blastSub_complete
+#print axioms G1.eq_sound
+#print axioms G1.eq_complete
+#print axioms G1.sat_andNC
+#print axioms G1.encW_bits_prim
+#print axioms G1.encW_sound
+#print axioms G1.encW_complete
+#print axioms G1.encB_sound
+#print axioms G1.encB_complete
+#print axioms G1.blast_equiv
