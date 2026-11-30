@@ -2431,6 +2431,11 @@ pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
             format!("{MEASURE_PREAMBLE_PORTABLE}\n{TEKMERION_ARM_TACTIC}"),
         ));
     }
+    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
+        let path = repo.join("tools/bridge_seeded.ml");
+        let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        sources.push(("tools/bridge_seeded.ml".to_string(), src));
+    }
     let refs: Vec<(&str, &str)> = sources
         .iter()
         .map(|(rel, src)| (rel.as_str(), src.as_str()))
@@ -2484,6 +2489,16 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
             "tekmerion/arm_supersede.ml".to_string(),
             format!("{preamble}\n{TEKMERION_ARM_TACTIC}"),
         ));
+    }
+    // LXXIII: the seeded (biased) residue close is inlined **only** into an
+    // answer whose bridge entry point calls it.  Every other route stays
+    // byte-identical and pays zero support, which is the point: a capability
+    // must not be charged to a task that does not use it.
+    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
+        let rel = "tools/bridge_seeded.ml";
+        let path = repo.join(rel);
+        let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        sources.push((rel.to_string(), src));
     }
     let refs: Vec<(&str, &str)> = sources
         .iter()

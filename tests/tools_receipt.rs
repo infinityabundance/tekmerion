@@ -124,7 +124,7 @@ use tekmerion::tools::{curve_check, dropin};
 /// and turns `BRIDGE_ADD_REF_ALG_TAC` into the residue close with the aggregate
 /// algebra close as its fallback.  Additive: no other task's emitted tactic
 /// changed.)
-const BRIDGE_DIGEST: &str = "d2665f8e7a0754703fc426d7186c78282fdb96fdace58d3d6aabf3ee1a59267a";
+const BRIDGE_DIGEST: &str = "7b514cf8eae586cc877fe858f235dbc00cc64db6a96d5a29c84cf63e894abe28";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -257,10 +257,7 @@ fn curve_check_reproduces_the_recorded_report() {
     // bounds, the digit-sum connections, the correction-sum evaluation, the two
     // `BIGNUM_BOUND` length facts, the selector equation and the base offset),
     // so 102 -> 118; hits remain 0 (no curve name and no 5+ digit numeral).
-    // LXXI adds the seeded (biased) residue close: 25 more `prove` statements
-    // in section 11b (the certificate, the borrow identity, the top-limb test
-    // and the accumulator lemmas), so 118 -> 143; hits remain 0.
-    assert_eq!(statements, 143);
+    assert_eq!(statements, 118);
     assert_eq!(hits, 0);
     let expected =
         fs::read_to_string(manifest_dir().join("tests/fixtures/curve_check_bridge.txt")).unwrap();
@@ -358,11 +355,12 @@ fn instrument_reproduces_the_recorded_output() {
     // helpers, the plan, the dispatcher and the two entry points) and renames
     // the old algebra body to `bridge_add_ref_alg_close`, so 324 -> 346 and the
     // output digest moved.
-    // LXXI appends the seeded close: the phrase count is 346 -> 383.
-    assert_eq!(phrases, 383);
+    // LXXIII: the seeded close moved to tools/bridge_seeded.ml, so the
+    // inlined bridge.ml is byte-identical to the pre-LXXI one.
+    assert_eq!(phrases, 346);
     assert_eq!(
         sha256(out.as_bytes()),
-        "8087e098ac8e90333d9a130d995f99b1b38086271d1a6803d7fe72ea1aa72fea"
+        "8303c0d5ebf3c8e55feb72fecf228ce319276ab77d1dca320921e0c75cc1828a"
     );
 }
 
@@ -432,7 +430,11 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // thirty-seven top-level phrases to bridge.ml (the certificate, the borrow
     // identity, the top-limb test, the seeded matcher and the entry point), so
     // the inlined part count is 390 -> 427 and each digest moved.
-    assert_eq!(parts.len(), 427);
+    // LXXIII boundary. The seeded close moved to `tools/bridge_seeded.ml` and
+    // is inlined only into an answer that calls its entry point, so the
+    // inlined `bridge.ml` is byte-identical to the pre-LXXI one again: 427 ->
+    // 390 and every digest returned to its pre-LXXI value.
+    assert_eq!(parts.len(), 390);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -579,19 +581,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "e9f051fa41a1019a3c892eee202990250486ce42a3fe43a07588af33e4a01f46",
+            "03ab8607c66cd0a5642d3e2007380b2acd40b2c221ad0e20761e7cd2343f06d1",
         ),
         (
             "sub",
-            "96e0f919523687ebd40fb457f575f78e418ca2e95e8102e05dc2468090087f69",
+            "a7c922d3587ac2309eb66b679b6bcef7d3bdabe88f467bc1d24205f00b40c479",
         ),
         (
             "neg",
-            "5f9f48f06c375a163f7bd4c8df6e9b506b0d898bbdf40b6a58b8a1aa02813222",
+            "7d7b85ff668437af6893f515e11cac01f24b88b852ac4a04a9c9eb1596cf99ed",
         ),
         (
             "add-p384",
-            "5c340c2bba2c953e3f33ee9e0e88b181f75133c94334488dd7316128ea8ee283",
+            "843da84bfb75c6b309d7927f3753fbe9e34f007537962ca4224b83cdd439b57f",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

@@ -7842,6 +7842,18 @@ correction word `2^k − p`, selector semantics, chain bound.
   (740,901 / 683,597 / 688,058). Fix: make §11b lazy so only a seeded route pays, and/or make
   `BIASED_RESIDUE_SUB` cheap (103,439 of the 349,916). Until then the contract item "no regression in
   existing arithmetic routes" is **not met** and the p25519 strict totals are worse than before.
+- [x] **LX.5.3f-fix. Regression eliminated exactly — receipt `lxxiii-route-specific-support.md`.**
+  §11b/11c moved to `tools/bridge_seeded.ml`, inlined only when the answer calls
+  `BRIDGE_ADD_SEEDED_ALG_TAC`. **add 2,314,256 · sub 2,256,952 · neg 2,261,413 — delta 0** (not merely
+  smaller); p521 unchanged at 3,745,339, phase `LEVER_REPORT_OK`. `tools/bridge.ml` is back to digest
+  `7b514cf8…`, part count 390, and every golden back to its pre-integration value; re-recording the 30
+  answer fixtures produced byte-identical files. This is route-specific assembly, not lazy construction,
+  so no cost can migrate from support into task-only.
+- [ ] **LX.5.3h. Remaining follow-ups from LXXIII.** (a) `cert_producer_source` (measurement-only path)
+  does not yet include `tools/bridge_seeded.ml`; (b) `BIASED_RESIDUE_SUB` is 103,439 — the
+  quotient-remainder normal form `s = q·p + r ∧ r < p ⟹ s MOD p = r` would make it cheap and give the
+  folded/seeded/two-carry mechanisms one residue interface; (c) p521's support/task split is still
+  unmeasured because `matched_session.sh` is p25519-only.
 - [ ] **LX.5.3g. Not measurable here.** The matched reference control needs `cadical`, which is absent, so
   the same-bridge reference is derived (baseline + measured support delta = 422,325,580 → 112.76×), not
   measured. p521 task-only is not measurable either: `matched_session.sh` is p25519-only.
