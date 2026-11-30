@@ -2614,3 +2614,34 @@ theorem parseDigest_rejects_uppercase (rest : Str) :
 #print axioms parseDigest_rejects_short
 #print axioms parseDigest_rejects_odd
 #print axioms parseDigest_rejects_uppercase
+
+/-! ## RV.25 execution driver: parse the committed LRAT payloads -/
+
+/-- One byte as a character (the LRAT payloads are ASCII). -/
+def u8ToChar (b : UInt8) : Char := Char.ofNat b.toNat
+
+/-- The hex payload of the (single) `blob lrat …` line in a certificate. -/
+def lratHexes (content : String) : List String :=
+  (content.splitOn "\n").filterMap (fun line =>
+    match line.splitOn " " with
+    | ["blob", "lrat", _d, _n, hex] => some hex
+    | _ => none)
+
+/-- Parse the certificate's LRAT blob, run the grammar and conformance check, and
+    report counts. -/
+def reportLrat (path : String) : IO Unit := do
+  let content ← IO.FS.readFile path
+  match lratHexes content with
+  | [] => IO.println s!"{path}: NO LRAT BLOB"
+  | hex :: _ =>
+      let bytes := Sha256.bytesOfHex hex.toList
+      let text : G2.Str := bytes.map u8ToChar
+      match G2.parseFile text with
+      | none => IO.println s!"{path}: PARSE FAILED ({bytes.length} bytes)"
+      | some f =>
+          let rs := f.records
+          let cnt (p : G2.Record → Bool) := (rs.filter p).length
+          IO.println s!"{path}: records={rs.length} adds={cnt (fun r => match r with | .add .. => true | _ => false)} annDel={cnt (fun r => match r with | .annDel .. => true | _ => false)} del={cnt (fun r => match r with | .del .. => true | _ => false)} conform={G2.conformB rs}"
+
+#eval reportLrat "../../tests/fixtures/native/add_comm_8.cert"
+#eval reportLrat "../../tests/fixtures/native/sub_add_64.cert"

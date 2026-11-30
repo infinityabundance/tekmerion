@@ -1177,6 +1177,7 @@ theorem fieldsOn_noSep {sep : Char} {s : Str} {ts : List Str}
 structure Pos where
   val : Nat
   pos : 0 < val
+  deriving DecidableEq
 
 def renderPos (p : Pos) : Str := renderNat p.val
 
@@ -1316,6 +1317,7 @@ theorem renderPos_ne_d (p : Pos) : renderPos p ≠ ['d'] := by
 structure Lit where
   neg : Bool
   mag : Pos
+  deriving DecidableEq
 
 def renderLit (l : Lit) : Str :=
   if l.neg then '-' :: renderPos l.mag else renderPos l.mag
@@ -1573,6 +1575,10 @@ theorem renderLit_ne_nil (l : Lit) : renderLit l ≠ [] := by
 inductive Record where
   | add (id : Pos) (lits : List Lit) (hints : List Pos)
   | del (first : Pos) (rest : List Pos)
+  /-- CaDiCaL `--lrat` annotated deletion `<ann> d <id>* 0`: the annotation
+      (erased for checking) and a non-empty list of deleted ids. -/
+  | annDel (ann : Pos) (first : Pos) (rest : List Pos)
+  deriving DecidableEq
 
 /-- The `SP`-separated fields of a record, in canonical order. -/
 def recordTokens : Record → List Str
@@ -1581,6 +1587,8 @@ def recordTokens : Record → List Str
         ([['0']] ++ ((hints.map renderPos) ++ [['0']])))
   | Record.del first rest =>
       [['d']] ++ (((first :: rest).map renderPos) ++ [['0']])
+  | Record.annDel ann first rest =>
+      renderPos ann :: (['d'] :: (((first :: rest).map renderPos) ++ [['0']]))
 
 def renderRecord (r : Record) : Str := joinOn SP (recordTokens r)
 
@@ -1658,6 +1666,11 @@ theorem recordTokens_ok (r : Record) : TokOK (recordTokens r) := by
       rw [recordTokens]
       exact tokOK_append tokOK_d
         (tokOK_append (tokOK_map_renderPos (first :: rest)) tokOK_zero)
+  | annDel ann first rest =>
+      rw [recordTokens]
+      exact tokOK_append (tokOK_singleton (renderPos_ne_nil ann) (renderPos_noSP ann))
+        (tokOK_append tokOK_d
+          (tokOK_append (tokOK_map_renderPos (first :: rest)) tokOK_zero))
 
 theorem recordTokens_ne (r : Record) : recordTokens r ≠ [] := by
   cases r <;> simp [recordTokens]
@@ -1697,13 +1710,32 @@ def parseAdd (idF : Str) (fs : List Str) : Option Record :=
                 | _, _ => none
               else none
 
+/-- Parse the fields after the leading annotation id of an annotated deletion
+    `<ann> d <id>+ 0`.  The `d` must be the next field; the id list is parsed by
+    `parseDel` (which refuses an empty list). -/
+def parseAnnDel (annF : Str) (fs : List Str) : Option Record :=
+  match fs with
+  | d :: rest =>
+      if d = ['d'] then
+        match parsePos annF, parseDel rest with
+        | some ann, some (Record.del first more) => some (Record.annDel ann first more)
+        | _, _ => none
+      else none
+  | [] => none
+
+/-- Dispatch on the fields after the leading id `f0`: an annotated deletion if
+    the next field is `d`, otherwise an addition. -/
+def parseAfterId (f0 : Str) : List Str → Option Record
+  | f1 :: rest => if f1 = ['d'] then parseAnnDel f0 (f1 :: rest) else parseAdd f0 (f1 :: rest)
+  | [] => parseAdd f0 []
+
 def parseRecord (s : Str) : Option Record :=
   match fieldsOn SP s with
   | none => none
   | some fs =>
       match fs with
       | [] => none
-      | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAdd f0 fret
+      | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAfterId f0 fret
 
 /-- P2 for deletions. -/
 theorem parseDel_render (first : Pos) (rest : List Pos) :
@@ -1767,6 +1799,45 @@ theorem parseAdd_render (id : Pos) (lits : List Lit) (hints : List Pos) :
   rw [if_pos rfl, parseAll_render parseLit renderLit parseLit_renderLit lits,
       parseAll_render parsePos renderPos parsePos_renderPos hints]
 
+/-- `renderLit` never equals the deletion marker `d`. -/
+theorem renderLit_ne_d (l : Lit) : renderLit l ≠ ['d'] := by
+  cases l with
+  | mk neg mag =>
+      cases neg with
+      | false => simpa [renderLit] using renderPos_ne_d mag
+      | true => simp [renderLit]
+
+/-- P2 for annotated deletions. -/
+theorem parseAnnDel_render (ann first : Pos) (rest : List Pos) :
+    parseAnnDel (renderPos ann) (['d'] :: (((first :: rest).map renderPos) ++ [['0']])) =
+      some (Record.annDel ann first rest) := by
+  simp only [parseAnnDel]
+  rw [if_pos trivial]
+  simp only [parsePos_renderPos, parseDel_render]
+
+/-- P2 for additions through `parseAfterId`. -/
+theorem parseAfterId_render_add (id : Pos) (lits : List Lit) (hints : List Pos) :
+    parseAfterId (renderPos id)
+      ((lits.map renderLit) ++ ['0'] :: ((hints.map renderPos) ++ ['0'] :: [])) =
+      some (Record.add id lits hints) := by
+  cases lits with
+  | nil =>
+      simp only [List.map_nil, List.nil_append, parseAfterId]
+      rw [if_neg (by decide : (['0'] : Str) ≠ ['d'])]
+      exact parseAdd_render id [] hints
+  | cons l ls =>
+      simp only [List.map_cons, List.cons_append, parseAfterId]
+      rw [if_neg (renderLit_ne_d l)]
+      exact parseAdd_render id (l :: ls) hints
+
+/-- P2 for annotated deletions through `parseAfterId`. -/
+theorem parseAfterId_render_annDel (ann first : Pos) (rest : List Pos) :
+    parseAfterId (renderPos ann) (['d'] :: (((first :: rest).map renderPos) ++ [['0']])) =
+      some (Record.annDel ann first rest) := by
+  simp only [parseAfterId]
+  rw [if_pos trivial]
+  exact parseAnnDel_render ann first rest
+
 /-- P2 for records. -/
 theorem parseRecord_render (r : Record) : parseRecord (renderRecord r) = some r := by
   cases r with
@@ -1775,31 +1846,46 @@ theorem parseRecord_render (r : Record) : parseRecord (renderRecord r) = some r 
       rw [fieldsOn_renderRecord]
       change (match recordTokens (Record.add id lits hints) with
               | [] => none
-              | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAdd f0 fret)
+              | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAfterId f0 fret)
              = some (Record.add id lits hints)
       change (if renderPos id = ['d'] then
                 parseDel ((lits.map renderLit) ++ ['0'] ::
                   ((hints.map renderPos) ++ ['0'] :: []))
               else
-                parseAdd (renderPos id) ((lits.map renderLit) ++ ['0'] ::
+                parseAfterId (renderPos id) ((lits.map renderLit) ++ ['0'] ::
                   ((hints.map renderPos) ++ ['0'] :: [])))
              = some (Record.add id lits hints)
       rw [if_neg (renderPos_ne_d id)]
-      exact parseAdd_render id lits hints
+      exact parseAfterId_render_add id lits hints
   | del first rest =>
       unfold parseRecord
       rw [fieldsOn_renderRecord]
       change (match recordTokens (Record.del first rest) with
               | [] => none
-              | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAdd f0 fret)
+              | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAfterId f0 fret)
              = some (Record.del first rest)
       change (if (['d'] : Str) = ['d'] then
                 parseDel (((first :: rest).map renderPos) ++ ['0'] :: [])
               else
-                parseAdd (['d'] : Str) (((first :: rest).map renderPos) ++ ['0'] :: []))
+                parseAfterId (['d'] : Str) (((first :: rest).map renderPos) ++ ['0'] :: []))
              = some (Record.del first rest)
       rw [if_pos rfl]
       exact parseDel_render first rest
+  | annDel ann first rest =>
+      unfold parseRecord
+      rw [fieldsOn_renderRecord]
+      change (match recordTokens (Record.annDel ann first rest) with
+              | [] => none
+              | f0 :: fret => if f0 = ['d'] then parseDel fret else parseAfterId f0 fret)
+             = some (Record.annDel ann first rest)
+      change (if renderPos ann = ['d'] then
+                parseDel (['d'] :: (((first :: rest).map renderPos) ++ ['0'] :: []))
+              else
+                parseAfterId (renderPos ann)
+                  (['d'] :: (((first :: rest).map renderPos) ++ ['0'] :: [])))
+             = some (Record.annDel ann first rest)
+      rw [if_neg (renderPos_ne_d ann)]
+      exact parseAfterId_render_annDel ann first rest
 
 theorem parseRecord_det {s : Str} {r r' : Record}
     (h : parseRecord s = some r) (h' : parseRecord s = some r') : r = r' :=
@@ -1931,7 +2017,63 @@ theorem parseAdd_sound {idF : Str} {fs : List Str} {r : Record}
               · rw [if_neg ha] at h
                 simp at h
 
-/-- P1 for records. -/
+/-- An annotated deletion renders as its annotation, a space, then the plain
+    deletion. -/
+theorem renderRecord_annDel (ann first : Pos) (rest : List Pos) :
+    renderRecord (.annDel ann first rest) =
+      renderPos ann ++ [SP] ++ renderRecord (.del first rest) := by
+  unfold renderRecord
+  simp only [recordTokens]
+  rw [joinOn_cons_cons]
+  rw [List.append_assoc]
+  rfl
+
+/-- P1 for annotated deletions. -/
+theorem parseAnnDel_sound {annF : Str} {fs : List Str} {r : Record}
+    (h : parseAnnDel annF fs = some r) :
+    joinOn SP (annF :: fs) = renderRecord r := by
+  cases fs with
+  | nil => simp [parseAnnDel] at h
+  | cons d rest =>
+      simp only [parseAnnDel] at h
+      split at h
+      · rename_i hd
+        cases hp : parsePos annF with
+        | none => rw [hp] at h; simp at h
+        | some ann =>
+            cases hq : parseDel rest with
+            | none => rw [hp, hq] at h; simp at h
+            | some r' =>
+                rw [hp, hq] at h
+                cases r' with
+                | add a l hi => simp at h
+                | annDel a f m => simp at h
+                | del first more =>
+                    rw [Option.some.injEq] at h
+                    subst h
+                    have ha : annF = renderPos ann := (parsePos_sound hp).symm
+                    have hq' : joinOn SP (['d'] :: rest) = renderRecord (Record.del first more) :=
+                      parseDel_sound hq
+                    rw [hd, ha, renderRecord_annDel, ← hq', joinOn_cons_cons]
+                    rw [List.append_assoc]
+                    rfl
+      · simp at h
+
+/-- P1 for the annotation/id dispatch. -/
+theorem parseAfterId_sound {f0 : Str} {fret : List Str} {r : Record}
+    (h : parseAfterId f0 fret = some r) : joinOn SP (f0 :: fret) = renderRecord r := by
+  cases fret with
+  | nil =>
+      simp only [parseAfterId] at h
+      exact parseAdd_sound h
+  | cons f1 rest =>
+      simp only [parseAfterId] at h
+      by_cases hd : f1 = ['d']
+      · rw [if_pos hd] at h
+        exact parseAnnDel_sound h
+      · rw [if_neg hd] at h
+        exact parseAdd_sound h
+
 theorem parseRecord_sound {s : Str} {r : Record}
     (h : parseRecord s = some r) : renderRecord r = s := by
   unfold parseRecord at h
@@ -1946,14 +2088,14 @@ theorem parseRecord_sound {s : Str} {r : Record}
       | nil =>
           simp at h
       | cons f0 fret =>
-          change (if f0 = ['d'] then parseDel fret else parseAdd f0 fret) = some r at h
+          change (if f0 = ['d'] then parseDel fret else parseAfterId f0 fret) = some r at h
           by_cases hd : f0 = ['d']
           · rw [if_pos hd] at h
             have hs := parseDel_sound h
             rw [← hj, hd]
             exact hs.symm
           · rw [if_neg hd] at h
-            have hs := parseAdd_sound h
+            have hs := parseAfterId_sound h
             rw [← hj]
             exact hs.symm
 
@@ -2052,6 +2194,11 @@ theorem recordTokens_noNL (r : Record) : TokNoNL (recordTokens r) := by
       rw [recordTokens]
       exact tokNoNL_append tokNoNL_d
         (tokNoNL_append (tokNoNL_map_renderPos (first :: rest)) tokNoNL_zero)
+  | annDel ann first rest =>
+      rw [recordTokens]
+      exact tokNoNL_append (tokNoNL_singleton (renderPos_noNL ann))
+        (tokNoNL_append tokNoNL_d
+          (tokNoNL_append (tokNoNL_map_renderPos (first :: rest)) tokNoNL_zero))
 
 theorem joinOn_noNL (sep : Char) (hsep : sep ≠ NL) :
     ∀ (ts : List Str), TokNoNL ts → ∀ c ∈ joinOn sep ts, c ≠ NL
@@ -2460,3 +2607,185 @@ theorem parseAdd_rejects_extra (idF : Str) (litFs hintFs extra : List Str)
                  | _, _ => none)
               else none) = none
       rw [if_neg he]
+
+/-! ## 8. Production conformance for LRAT record sequences (RV.25)
+
+  This is deliberately **separate** from the foundational RUP proof (`Ale02`):
+  it records the *production* discipline of `src/native/lrat.rs` over the record
+  grammar — identifier history, the CaDiCaL annotation rule, no reuse of a
+  deleted id as an addition, and nothing after the empty-clause addition.  It
+  says nothing about clause *content* (literal ranges, hint validity), which is
+  the logical checker's job. -/
+
+/-- Conformance state carried left-to-right over a record list. -/
+structure CSt where
+  /-- The greatest addition id seen so far (additions must strictly exceed it). -/
+  maxId : Nat
+  /-- The most recently added clause id (`some id`), for the annotation rule. -/
+  lastAdded : Option Nat
+  /-- Ids that have been deleted (an addition may not reuse one). -/
+  deleted : List Nat
+
+/-- `conformFrom st rs` is the production-conformance relation for `rs`,
+    starting from state `st`. -/
+def conformFrom : CSt → List Record → Prop
+  | _, [] => True
+  | st, r :: rs =>
+      match r with
+      | .add id lits hints =>
+          st.maxId < id.val ∧ id.val ∉ st.deleted ∧
+          (lits = [] → rs = []) ∧
+          conformFrom { maxId := id.val, lastAdded := some id.val, deleted := st.deleted } rs
+      | .del first rest =>
+          (first :: rest).Nodup ∧
+          conformFrom { st with deleted := (first :: rest).map Pos.val ++ st.deleted } rs
+      | .annDel ann first rest =>
+          st.lastAdded = some ann.val ∧
+          (first :: rest).Nodup ∧
+          conformFrom { st with deleted := (first :: rest).map Pos.val ++ st.deleted } rs
+
+/-- `Conform rs`: `rs` is a production-conforming record sequence (starting from
+    an empty history). -/
+def Conform (rs : List Record) : Prop :=
+  conformFrom { maxId := 0, lastAdded := none, deleted := [] } rs
+
+/-- The executable mirror of `conformFrom`. -/
+def conformFromB (st : CSt) : List Record → Bool
+  | [] => true
+  | r :: rs =>
+      match r with
+      | .add id lits hints =>
+          decide (st.maxId < id.val) && decide (id.val ∉ st.deleted) &&
+          decide (lits = [] → rs = []) &&
+          conformFromB { maxId := id.val, lastAdded := some id.val, deleted := st.deleted } rs
+      | .del first rest =>
+          decide (first :: rest).Nodup &&
+          conformFromB { st with deleted := (first :: rest).map Pos.val ++ st.deleted } rs
+      | .annDel ann first rest =>
+          decide (st.lastAdded = some ann.val) &&
+          decide (first :: rest).Nodup &&
+          conformFromB { st with deleted := (first :: rest).map Pos.val ++ st.deleted } rs
+
+/-- The executable mirror of `Conform`. -/
+def conformB (rs : List Record) : Bool :=
+  conformFromB { maxId := 0, lastAdded := none, deleted := [] } rs
+
+/-- **Decidability.**  `conformFromB` decides `conformFrom`. -/
+theorem conformFromB_iff : ∀ (rs : List Record) (st : CSt),
+    conformFromB st rs = true ↔ conformFrom st rs
+  | [], st => by simp [conformFromB, conformFrom]
+  | r :: rs, st => by
+      cases r with
+      | add id lits hints =>
+          simp only [conformFromB, conformFrom, Bool.and_eq_true, decide_eq_true_eq]
+          rw [conformFromB_iff rs _]
+          simp only [and_assoc]
+      | del first rest =>
+          simp only [conformFromB, conformFrom, Bool.and_eq_true, decide_eq_true_eq]
+          rw [conformFromB_iff rs _]
+      | annDel ann first rest =>
+          simp only [conformFromB, conformFrom, Bool.and_eq_true, decide_eq_true_eq]
+          rw [conformFromB_iff rs _]
+          simp only [and_assoc]
+
+theorem conformB_iff (rs : List Record) : conformB rs = true ↔ Conform rs :=
+  conformFromB_iff rs _
+
+/-! ## 9. Refusal and negative controls (RV.25) -/
+
+/-- A fixed literal (positive 1) for the controls. -/
+def cLit : Lit := ⟨false, ⟨1, by decide⟩⟩
+
+/-! ### Grammar refusals for the annotated deletion -/
+
+/-- `<id> d 0` (empty annotation list) is refused: `parseDel` requires an id. -/
+theorem parse_annDel_empty_refused :
+    parseRecord ['5', ' ', 'd', ' ', '0'] = none := by decide
+
+/-- A leading-zero annotation id is non-canonical and refused. -/
+theorem parse_annDel_leading_zero_refused :
+    parseRecord ['0', '5', ' ', 'd', ' ', '1', ' ', '0'] = none := by decide
+
+/-- A trailing space (empty final field) is refused. -/
+theorem parse_annDel_trailing_space_refused :
+    parseRecord ['5', ' ', 'd', ' ', '1', ' ', '0', ' '] = none := by decide
+
+/-- A leading space (empty first field) is refused. -/
+theorem parse_annDel_leading_space_refused :
+    parseRecord [' ', '5', ' ', 'd', ' ', '1', ' ', '0'] = none := by decide
+
+/-! ### Conformance negative controls (one per rule) -/
+
+theorem annMismatch_not_conform :
+    ¬ Conform [Record.add ⟨5, by decide⟩ [cLit] [],
+               Record.annDel ⟨6, by decide⟩ ⟨1, by decide⟩ []] := by
+  intro h
+  have hb := (conformB_iff _).mpr h
+  rw [show conformB [Record.add ⟨5, by decide⟩ [cLit] [],
+        Record.annDel ⟨6, by decide⟩ ⟨1, by decide⟩ []] = false by decide] at hb
+  exact Bool.noConfusion hb
+
+theorem reuseDeleted_not_conform :
+    ¬ Conform [Record.del ⟨3, by decide⟩ [],
+               Record.add ⟨3, by decide⟩ [cLit] []] := by
+  intro h
+  have hb := (conformB_iff _).mpr h
+  rw [show conformB [Record.del ⟨3, by decide⟩ [],
+        Record.add ⟨3, by decide⟩ [cLit] []] = false by decide] at hb
+  exact Bool.noConfusion hb
+
+theorem dupAdditionId_not_conform :
+    ¬ Conform [Record.add ⟨5, by decide⟩ [cLit] [],
+               Record.add ⟨5, by decide⟩ [cLit] []] := by
+  intro h
+  have hb := (conformB_iff _).mpr h
+  rw [show conformB [Record.add ⟨5, by decide⟩ [cLit] [],
+        Record.add ⟨5, by decide⟩ [cLit] []] = false by decide] at hb
+  exact Bool.noConfusion hb
+
+theorem afterEmpty_not_conform :
+    ¬ Conform [Record.add ⟨5, by decide⟩ [] [],
+               Record.add ⟨6, by decide⟩ [cLit] []] := by
+  intro h
+  have hb := (conformB_iff _).mpr h
+  rw [show conformB [Record.add ⟨5, by decide⟩ [] [],
+        Record.add ⟨6, by decide⟩ [cLit] []] = false by decide] at hb
+  exact Bool.noConfusion hb
+
+theorem dupInAnnList_not_conform :
+    ¬ Conform [Record.add ⟨5, by decide⟩ [cLit] [],
+               Record.annDel ⟨5, by decide⟩ ⟨7, by decide⟩ [⟨7, by decide⟩]] := by
+  intro h
+  have hb := (conformB_iff _).mpr h
+  rw [show conformB [Record.add ⟨5, by decide⟩ [cLit] [],
+        Record.annDel ⟨5, by decide⟩ ⟨7, by decide⟩ [⟨7, by decide⟩]] = false by decide] at hb
+  exact Bool.noConfusion hb
+
+end G2
+
+/-! ## Self-checks (RV.25): grammar extension and conformance -/
+
+#check @G2.parseAnnDel_render
+#check @G2.parseAnnDel_sound
+#check @G2.parseRecord_render
+#check @G2.parseRecord_sound
+#check @G2.parseRecord_total
+#check @G2.conformFromB_iff
+#check @G2.conformB_iff
+#check @G2.annMismatch_not_conform
+#check @G2.reuseDeleted_not_conform
+#check @G2.dupAdditionId_not_conform
+#check @G2.afterEmpty_not_conform
+#check @G2.dupInAnnList_not_conform
+#check @G2.parse_annDel_empty_refused
+#check @G2.parse_annDel_leading_zero_refused
+#check @G2.parse_annDel_trailing_space_refused
+#check @G2.parse_annDel_leading_space_refused
+
+#print axioms G2.parseRecord_total
+#print axioms G2.conformB_iff
+#print axioms G2.annMismatch_not_conform
+#print axioms G2.reuseDeleted_not_conform
+#print axioms G2.dupAdditionId_not_conform
+#print axioms G2.afterEmpty_not_conform
+#print axioms G2.dupInAnnList_not_conform

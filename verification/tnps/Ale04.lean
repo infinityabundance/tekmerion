@@ -844,9 +844,69 @@ def recordToHSteps : G2.Record → List Ale02.HStep
       [Ale02.HStep.add id.val (lits.map litToInt) (hints.map (fun p => p.val))]
   | .del first rest =>
       (first :: rest).map (fun p => Ale02.HStep.del p.val)
+  | .annDel _ first rest =>
+      (first :: rest).map (fun p => Ale02.HStep.del p.val)
 
 def fileToHSteps (f : G2.File) : List Ale02.HStep :=
   f.records.flatMap recordToHSteps
+
+/-- A run of single-id deletions does not disturb the empty-clause discipline. -/
+theorem noAfterEmpty_del_map (ps : List G2.Pos) (rest : List Ale02.HStep) :
+    Ale02.NoAfterEmpty (ps.map (fun p => Ale02.HStep.del p.val) ++ rest) ↔
+      Ale02.NoAfterEmpty rest := by
+  induction ps with
+  | nil => simp
+  | cons p ps ih =>
+      simp only [List.map_cons, List.cons_append, Ale02.NoAfterEmpty]
+      exact ih
+
+/-- **Erasure preserves the empty-clause discipline.**  A conforming record
+    sequence (annotated deletions included) erases to an `HStep` sequence that
+    obeys `NoAfterEmpty` — the history-dependent precondition of `HAccepted`.
+    The remaining `HAccepted` requirements (hint checking, legality, ranges,
+    freshness) are content checks, not implied by grammar conformance. -/
+theorem conformFrom_erase_noAfterEmpty :
+    ∀ (rs : List G2.Record) (st : G2.CSt),
+      G2.conformFrom st rs → Ale02.NoAfterEmpty (rs.flatMap recordToHSteps)
+  | [], _, _ => by simp [List.flatMap, Ale02.NoAfterEmpty]
+  | r :: rs, st, h => by
+      cases r with
+      | add id lits hints =>
+          obtain ⟨_, _, hemp, hrest⟩ := h
+          rw [List.flatMap_cons]
+          rw [show recordToHSteps (G2.Record.add id lits hints) =
+                [Ale02.HStep.add id.val (lits.map litToInt) (hints.map (fun p => p.val))]
+              from rfl]
+          rw [List.singleton_append]
+          refine ⟨?_, conformFrom_erase_noAfterEmpty rs _ hrest⟩
+          intro hnil
+          have hl : lits = [] := by
+            cases lits with
+            | nil => rfl
+            | cons _ _ => simp at hnil
+          rw [hemp hl]
+          simp
+      | del first rest =>
+          obtain ⟨_, hrest⟩ := h
+          rw [List.flatMap_cons]
+          rw [show recordToHSteps (G2.Record.del first rest) =
+                (first :: rest).map (fun p => Ale02.HStep.del p.val) from rfl]
+          rw [noAfterEmpty_del_map]
+          exact conformFrom_erase_noAfterEmpty rs _ hrest
+      | annDel ann first rest =>
+          obtain ⟨_, _, hrest⟩ := h
+          rw [List.flatMap_cons]
+          rw [show recordToHSteps (G2.Record.annDel ann first rest) =
+                (first :: rest).map (fun p => Ale02.HStep.del p.val) from rfl]
+          rw [noAfterEmpty_del_map]
+          exact conformFrom_erase_noAfterEmpty rs _ hrest
+
+/-- **Conformance ⇒ erased `NoAfterEmpty`.**  Erasing annotations (and splitting
+    deletions) cannot hide a violation of the empty-clause discipline: if the
+    annotated sequence conforms, its erasure obeys `NoAfterEmpty`. -/
+theorem conform_erase_noAfterEmpty (rs : List G2.Record) (h : G2.Conform rs) :
+    Ale02.NoAfterEmpty (rs.flatMap recordToHSteps) :=
+  conformFrom_erase_noAfterEmpty rs _ h
 
 /-- Decode an LRAT blob payload (bytes → text → `G2.File` → `HStep`s). -/
 def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) :=
@@ -1826,3 +1886,11 @@ end Ale04
 
 -- Execution evidence: the compiler evaluates the real (well-founded) renderer.
 #eval Ale04.checkStr Ale04.execCertText
+
+/-! ## RV.25: annotation erasure and the empty-clause discipline -/
+
+#check @Ale04.recordToHSteps
+#check @Ale04.fileToHSteps
+#check @Ale04.noAfterEmpty_del_map
+#check @Ale04.conform_erase_noAfterEmpty
+#print axioms Ale04.conform_erase_noAfterEmpty

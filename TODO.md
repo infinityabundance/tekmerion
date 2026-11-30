@@ -8994,7 +8994,7 @@ Confirmed in the tree:
   `TnpsCountermodelPreserving` returns `Sat (enc t)` rather than an assignment *lifted* to the CNF
   (`FSat (Bridge.liftA τ) (enc t)`); and validity alone does not bind the returned proposition.
 
-- [ ] **RV.25 (P0). Extend the Lean LRAT grammar to annotated deletions and the production
+- [x] **RV.25 (P0). Extend the Lean LRAT grammar to annotated deletions and the production
   state machine.** Parse `<id> d <id>* 0`; enforce the annotation-follows-previous rule, strictly
   increasing addition ids, and permanent non-reuse of deleted ids; extend `G2.lean`'s P1–P4 and
   `Ale02`'s `HAccepted` accordingly, with an adversarial control for each violation. Acceptance:
@@ -9076,3 +9076,27 @@ comparison):
 - **RV.37 (P1). Differential harness.** Run Rust and Lean stages independently on the same bytes and
   emit a measured matrix; allow independent stages to continue after an unrelated failure, while
   the issuance path still fails closed.
+
+### LXXXI.1 — RV.25 done (2026-11-30): the Lean grammar parses production LRAT
+
+`G2.Record` now has `annDel` (`<id> d <id>+ 0`), with P1–P4 and determinism re-proved for the whole
+type; `Conform` (separate from the logical checker) enforces strictly-increasing unique additions,
+annotation = most-recent addition, no re-adding a deleted id, no record after an empty-clause
+addition, and `Nodup` deletion lists — with **decidability proved** (`conformB`, `conformB_iff`).
+`Ale04`'s erasure maps an annotated deletion to `HStep.del`s and proves
+`conform_erase_noAfterEmpty`, so conformance cannot be laundered into acceptability.
+
+Executed on the committed evidence, not asserted:
+
+```
+add_comm_8.cert: records=208 adds=183 annDel=25  del=0 conform=true
+sub_add_64.cert: records=1251 adds=1055 annDel=196 del=0 conform=true
+```
+
+Five negative controls (annotation mismatch, deleted-id reuse, duplicate addition id,
+record-after-empty, duplicate id in the list) are proved `¬ Conform`; four grammar refusals are
+`by decide`. `Ale04.lean` needed a minimal, documented edit because it owns the erasure and the new
+`Record` constructor made it non-exhaustive. Content checks (literal ranges, hint validity,
+live-target deletion) stay with `Ale02`/`checkCnf`, by design.
+
+**Still open:** RV.24 (exact Rust encoder), then RV.20 (whole-certificate `checkStr` acceptance).
