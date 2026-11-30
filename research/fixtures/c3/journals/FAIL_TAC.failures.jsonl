@@ -1,0 +1,1 @@
+{"scope": "tactic","tactic":"FAIL_TAC","goal_before": "\n`val (if val b <= val a then a else b) = MAX (val a) (val b)`\n","exception_text": "Failure(\"G1-terminal-failure\")","subgoal_index": null,"elapsed_cpu_s": 0}

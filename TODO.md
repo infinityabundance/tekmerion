@@ -102,9 +102,18 @@ Every item below came from an external review or from the programme's own audit.
   `derived_exhausted_label_agreement` (the only modelled number, reported with its own sample and never
   pooled). `01-PRIOR-ART.md` M6 was narrowed to match.
 
-- [~] **C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.
+- [x] **C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.
   *Acceptance:* a real HOL Light run produces a failed attempt whose trajectory replays to the same
-  exception and goal state, archived and content-addressed.
+  exception and goal state, archived and content-addressed. **Done:** the 30 terminal journals are
+  committed under `research/fixtures/c3/` with `manifest.json` (per-file sha256, `journal_count`), the
+  failing event as `FAIL_TAC.event.jsonl`, and `tests/c3_failure_fixture.rs` recomputing every digest so
+  the fixture cannot drift. The replay claim was re-verified in this session: **all 30 journals are
+  byte-identical to the replay after normalising `elapsed_cpu_s`** (timing, not reproducible), and the
+  `FAIL_TAC` event line is byte-identical *as-is* (`elapsed_cpu_s = 0` in both), with the same
+  exception `Failure("G1-terminal-failure")` and the same `goal_before`. Note this narrows the earlier
+  receipt's "byte-identical" wording, which described the failing line, not the whole journal set. This
+  is a curated evidence fixture, not a benchmark output: it is content-addressed and small (2.3 MB), so
+  it is the documented exception to H3.
 
 - [x] **C4. Guard conversions.** Implemented in `tools/patch_wrapper.py` (211 conversion wrappers). An injected `BETA_CONV` failure wrote `BETA_CONV.conv.failures.jsonl`; stock and patched success trees are byte-identical (`diff -rq` exit 0).
 

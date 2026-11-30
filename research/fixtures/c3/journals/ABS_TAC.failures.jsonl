@@ -1,0 +1,2 @@
+{"scope": "tactic","tactic":"ABS_TAC","goal_before": "\n`j < l2 /\\ ((a1 + k) + i == (a2 + k) + j) (mod n) <=>\n j < l2 /\\ (a1 + i == a2 + j) (mod n)`\n","exception_text": "Failure(\"ABS_TAC\")","subgoal_index": null,"elapsed_cpu_s": 0}
+{"scope": "tactic","tactic":"ABS_TAC","goal_before": "\n`j < l2 /\\ ((a + k1) + i == (a + k2) + j) (mod n) <=>\n j < l2 /\\ (k1 + i == k2 + j) (mod n)`\n","exception_text": "Failure(\"ABS_TAC\")","subgoal_index": null,"elapsed_cpu_s": 1e-06}

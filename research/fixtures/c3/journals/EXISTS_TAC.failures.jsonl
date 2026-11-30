@@ -1,0 +1,2 @@
+{"scope": "tactic","tactic":"EXISTS_TAC","goal_before": "\n  0 [`a = &0 /\\ b = &0`]\n\n`a = &1 * gcd (a,b) /\\ b = &1 * gcd (a,b) /\\ coprime (&1,&1)`\n","exception_text": "Failure(\"EXISTS_TAC: Goal not existentially quantified\")","subgoal_index": null,"elapsed_cpu_s": 0}
+{"scope": "tactic","tactic":"EXISTS_TAC","goal_before": "\n`[] = APPEND [] [] /\\ LENGTH [] = 0`\n","exception_text": "Failure(\"EXISTS_TAC: Goal not existentially quantified\")","subgoal_index": null,"elapsed_cpu_s": 0}
