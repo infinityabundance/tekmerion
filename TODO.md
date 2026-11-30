@@ -1923,28 +1923,37 @@ dependency that decays, (2) remove or make it renewable, (3) drill the cold star
 Complexity increases outward; trust decreases outward. The smallest component has the most
 carefully justified authority.
 
-- [ ] **XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and
+- [~] **XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and
   conformance standard: (01) Eternal nucleus, (02) Proof calculus, (03) Semantic verification,
   (04) Accelerated computation, (05) Verified execution, (06) Adversarial verification,
-  (07) Assurance authority, (08) Continuity.
-- [ ] **XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability
+  (07) Assurance authority, (08) Continuity. **Partial:** `research/12-eight-layers.md` states each
+  layer's purpose, trust boundary, existing artefact and conformance standard, and names which
+  standards are met (none fully) and which are gaps.
+- [~] **XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability
   relation — not a Rust/HOL/VM implementation. Investigate LF/Dedukti-style frameworks vs the
   Metamath-style single-rule approach before freezing. Constraints: unambiguous syntax, explicit
   capture-avoiding binding, exact arithmetic (no implicit overflow), precise equality and checked
   conversion, conservative definitions or declared axioms, machine-checked soundness per rule,
   decidable checking for the supported language, complete dependencies, extensions cannot add
   trusted inference silently, interpretation independent of language/hardware/runtime.
-- [ ] **XI.D.3.** No arbitrary user rewrite becomes trusted by registration; no unconstrained
+  **Partial:** `08-TNPS-SEMANTICS.md` v0.1 is the candidate language (fixed-width words, no
+  implicit overflow, five rules, decidable acceptance); the framework choice is not frozen and the
+  metatheory is unproved.
+- [x] **XI.D.3.** No arbitrary user rewrite becomes trusted by registration; no unconstrained
   normalisation inside the nucleus — require explicit conversion evidence or a separately verified
-  decision procedure whose soundness theorem the nucleus can use.
-- [ ] **XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as
+  decision procedure whose soundness theorem the nucleus can use. **Met by architecture:** the
+  nucleus has five rules and no rewrite registry; bit-blasting is external and its output is closed
+  by checked RUP/LRAT (`src/native/check.rs`, `lrat.rs`).
+- [~] **XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as
   executable mathematics; `Check(F,J,C,R)=Accepted ⇒ F ⊢ J`; separate metatheorem from
-  derivability to validity.
-- [ ] **XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,
+  derivability to validity. **Partial:** `native::check(cert) -> Result<Theorem, Error>` is the
+  executable core; it has no explicit `foundation` or `budget` parameters and the implication is
+  unproved (G1–G3).
+- [!] **XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,
   polynomial identity, GPU) carries its spec, implementation, correctness certificate, resource
   contract, permitted capabilities and dependencies; `Run_M(x,c)=Accept ⇒ Valid_M(x)`, plus a
   proof of how the module's judgment is interpreted by TNPS-0. **The justification must not be
-  circular.**
+  circular.** **GAP:** no proof-carrying modules.
 
 ## XI.E — Semantic Constitution, assumptions, anti-vacuity, applicability
 
