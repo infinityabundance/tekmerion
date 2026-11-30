@@ -8911,3 +8911,48 @@ returns `some (eq bv1 (var bv1 x) (var bv1 x))`; three hostile inputs are refuse
 descending ids, absent CNF blob). `checkedB`/`MChecked` agree by the proved iff, so the classical
 and executable checkers have the same acceptance relation. Receipt `ale04-composition.md` Part V.
 Boundary: SHA-256 uninterpreted, no Rust refinement (ALE.09), all `Decidable` instances derived.
+
+## LXXIX. Review round 2026-11-30 (fourth) — make the verified checker govern real evidence
+
+The review establishes a P0 defect that the previous round missed:
+
+- **`G2More.lean:1424`**: `opaque digestBytes : Bytes → Digest := fun _ => ⟨List.replicate 32 0, _⟩`.
+  Under `#eval` this is 32 zero bytes for every input, while `WellFormedCert` requires
+  `(blobs.map digest).Nodup` **and** `∀ b, b.digest = digestBytes b.bytes`. Two blobs of different
+  kinds cannot both satisfy both conditions, so **no bitblast certificate can be accepted at
+  runtime**. The fixtures carry real digests (`6ce66dc5…`, `d0d808b2…`, `16e801a0…`, `533cf103…`),
+  so even with real hashing the CNF condition is checked against zero bytes unless the hash is
+  implemented.
+- **Second blocker, found while checking this:** `Ale04.ShapeOK` requires the attached CNF to equal
+  `Cert.blast` — `G1`'s encoder. The fixtures carry the **Rust** encoder's CNF, whose variable
+  numbering is a sequential counter in traversal order with bit-interning and constant folding
+  (`src/native/bitblast.rs`), not `G1`'s (or `Ale01b`'s) scheme. So accepting the real fixtures
+  needs either an exact clause-level port of the Rust emitter or verified translation validation;
+  changing the hash alone is not sufficient. RV.12's "execution on a real committed certificate and
+  agreement with `native::check`" is therefore **not** met and is reopened as RV.20.
+
+- [ ] **RV.20 (P0). Accept a real committed certificate, end to end.** Feed `sub_add_64.cert`
+  (and `add_comm_8.cert`) byte-for-byte to the computed checker; obtain the exact proposition;
+  show `checkStr_sound` applies to it; corrupt one essential byte and show rejection at both the
+  digest and the LRAT level. Acceptance: an executed transcript plus a machine-checked statement
+  that the accepted proposition is the fixture's; agreement with `native::check`.
+- [ ] **RV.21 (P0). Real SHA-256 and the production digest encoding.** Implement SHA-256 in Lean
+  core; `blobDigest b = SHA-256("tekmerion/native/blob/v1" ‖ 0x00 ‖ u64_le(|b|) ‖ b)` exactly as
+  `src/lib.rs:286–321`; prove the two NIST vectors by `decide`/`rfl` if cheap, and at minimum
+  `#eval` them plus the four fixture digests, matching the certificates' recorded prefixes. Replace
+  the zero `digestBytes`. No soundness proof depends on the hash (it was uninterpreted); this is
+  about executability, and the receipt must say so.
+- [ ] **RV.22 (P0). Contract module with negative controls.** `verification/tnps/Contracts.lean`
+  states the acceptance obligations independently of implementation names: (i) countermodel
+  preservation for the encoder, (ii) `Unsat → Valid`, (iii) "accepted ⇒ the bound proposition".
+  Instantiate them for every encoder in the tree and add **deliberately broken** implementations
+  that must fail: the always-`[[]]` encoder must not discharge (i) or (ii). A CI failure on a
+  contract is the regression protection the axiom audit cannot give.
+- [ ] **RV.23 (P0). Constructive `wordAssign`.** `wordAssign ρ v := if v % 2 = 0 then (ρ ((v/2)/64)).testBit
+  ((v/2) % 64) else false`, with `wordAssign_agrees : agrees (wordAssign ρ) ρ`; remove
+  `Classical.choice` from `exists_agrees`'s witness construction (not necessarily from the rest of
+  the development).
+- [ ] **RV.24 (P1). Exact production encoder or verified translation validation.** Port
+  `bitblast.rs`'s numbering/interning/folding/clause order exactly, or build
+  `ValidateEncoding(P, F, w)` with `ValidateEncoding ∧ CheckLRAT(F,π) → Valid P`. Record which
+  route is chosen and why.
