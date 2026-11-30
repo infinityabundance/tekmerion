@@ -24,6 +24,7 @@ pub mod lrat_trim;
 pub mod mutate;
 pub mod mutate_guard;
 pub mod mutate_lifecycle;
+pub mod mutate_native;
 pub mod patch_wrapper;
 pub mod proof_object;
 pub mod run_traces_inject;

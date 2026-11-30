@@ -118,6 +118,63 @@ fn refl_sym_trans_congr_are_sound_and_checked() {
     let _ = (xy, yx);
 }
 
+/// The `trans`/`congr` shape refusals are reachable with a well-formed
+/// certificate whose premises are reflexive. These tests exist because the
+/// native mutation harness (O9.3) showed those refusals survived: nothing
+/// asserted them.
+#[test]
+fn trans_and_congr_shape_refusals_are_asserted() {
+    let x = var(8, "x");
+    let y = var(8, "y");
+    let xx = eq_of(x.clone(), x.clone());
+    let yy = eq_of(y.clone(), y.clone());
+
+    // trans: the premises' middle terms differ (b = y, c = x).
+    let mismatch = Certificate::new(
+        2,
+        vec![
+            Step::refl(0, yy.clone()),
+            Step::refl(1, xx.clone()),
+            Step::trans(2, 0, 1, yy.clone()),
+        ],
+        vec![],
+    )
+    .expect("structurally valid");
+    assert!(matches!(check(&mismatch), Err(Error::RuleMismatch(_))));
+
+    // trans: the conclusion is not the outer pair (a = y, d = y, but x = x).
+    let not_outer = Certificate::new(
+        2,
+        vec![
+            Step::refl(0, yy.clone()),
+            Step::refl(1, yy.clone()),
+            Step::trans(2, 0, 1, xx.clone()),
+        ],
+        vec![],
+    )
+    .expect("structurally valid");
+    assert!(matches!(check(&not_outer), Err(Error::RuleMismatch(_))));
+
+    // congr: the conclusion does not replace exactly one operand.
+    let bad_congr = Certificate::new(
+        1,
+        vec![
+            Step::refl(0, yy.clone()),
+            Step::congr(
+                1,
+                0,
+                eq_of(
+                    Term::add(x.clone(), y.clone()).unwrap(),
+                    Term::add(x.clone(), x.clone()).unwrap(),
+                ),
+            ),
+        ],
+        vec![],
+    )
+    .expect("structurally valid");
+    assert!(matches!(check(&bad_congr), Err(Error::RuleMismatch(_))));
+}
+
 #[test]
 fn tamper_flip_one_hint_is_rejected() {
     let text = mutate_payload(ADD_COMM_CERT, BlobKind::Lrat, |bytes| {

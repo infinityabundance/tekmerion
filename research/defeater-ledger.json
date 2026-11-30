@@ -47,9 +47,9 @@
     },
     {
       "claim": "Refusal-site mutation score is 1.0 across the whole trusted base.",
-      "defeater": "The native checker's refusal sites are not covered by a refusal-site campaign.",
+      "defeater": "Measured 2026-11-30: the native checker scores 23/90 (check.rs 5/5, lrat.rs 8/32, cert.rs 7/32, bitblast.rs 3/21); 67 refusal sites survive because no test asserts them.",
       "status": "open",
-      "evidence": "research/receipts/ordeal-triage.md"
+      "evidence": "research/receipts/o9.3-native-mutation.md"
     },
     {
       "claim": "The portability scan covers machine-specific paths in executable and config files.",
