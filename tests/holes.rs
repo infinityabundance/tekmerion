@@ -7,8 +7,8 @@
 
 use tekmerion::native::{BlobKind, Certificate, Rule, Term};
 use tekmerion::tools::holes::{
-    premises_from_certificates, search, term_size, HolesError, Policy, Premise, SearchOutcome,
-    Verdict,
+    premises_from_certificates, search, term_size, HolesError, Policy, Premise, Search,
+    SearchOutcome, Verdict,
 };
 
 const ADD_COMM_CERT: &str = include_str!("fixtures/native/add_comm_8.cert");
@@ -500,6 +500,182 @@ fn policies_coincide_on_reachable_goals() {
                 ),
                 "{name} budget {budget}: the policies should coincide on a reachable goal"
             );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// R7 proof-term channel
+// ---------------------------------------------------------------------------
+
+#[test]
+fn channel_hole_types_sum_to_holes() {
+    let premises = premises();
+    let goals = goals();
+    for (name, goal) in &goals {
+        for policy in POLICIES {
+            for budget in [0usize, 1, 2, 4, 8, 16] {
+                let outcome = search(goal, &premises, policy, budget);
+                let sample = outcome.term.channel(&premises);
+                let context = format!("{name} {policy:?} budget {budget}");
+
+                assert_eq!(sample.holes, outcome.residual.holes, "{context}");
+                assert_eq!(
+                    sample.hole_types.values().sum::<usize>(),
+                    sample.holes,
+                    "{context}: hole-type counts must sum to the hole count"
+                );
+                if sample.holes == 0 {
+                    assert!(sample.hole_types.is_empty(), "{context}");
+                } else {
+                    // In this fragment every hole goal is a Boolean proposition.
+                    assert_eq!(sample.hole_types.get("Bool"), Some(&sample.holes));
+                }
+                assert_eq!(sample.proof_term_size, outcome.term.size(), "{context}");
+                assert_eq!(
+                    sample.failure_pairs,
+                    outcome.residual.failure_pairs.len(),
+                    "{context}"
+                );
+                assert_eq!(
+                    sample.certificate_progress,
+                    (outcome.term.size() - sample.holes, outcome.term.size()),
+                    "{context}"
+                );
+            }
+        }
+    }
+}
+
+/// Replacing one hole with a `trans` node adds one rule node and two hole
+/// children, so the derivation grows by exactly two nodes and the hole count by
+/// one. A `sym` expansion adds exactly one node; a leaf rule adds none.
+#[test]
+fn channel_proof_term_size_grows_by_the_trans_split() {
+    let premises = premises();
+    let goals = goals();
+    let probe = find("probe_x_eq_y_bv8", &goals);
+
+    let mut run = Search::new(&probe, &premises, Policy::GoalSize, 2).record_channels(true);
+    let outcome = run.run();
+    let series = run.channel_series();
+    assert_eq!(series.len(), outcome.expanded + 1);
+    assert_eq!(series.len(), 3);
+
+    // Sample 0 is the single root hole.
+    assert_eq!(series[0].holes, 1);
+    assert_eq!(series[0].proof_term_size, 1);
+
+    // Expansion 1 is `sym`: one rule node and one hole replace one hole.
+    assert_eq!(series[1].holes, 1);
+    assert_eq!(
+        series[1].proof_term_size - series[0].proof_term_size,
+        1,
+        "a one-premise rule adds exactly one node"
+    );
+
+    // Expansion 2 is the `trans` split: one rule node plus two holes replace one
+    // hole, so the term grows by exactly two nodes and one extra hole.
+    assert_eq!(series[2].holes, 2);
+    assert_eq!(
+        series[2].proof_term_size - series[1].proof_term_size,
+        2,
+        "a trans split adds exactly the rule node and its two children"
+    );
+}
+
+#[test]
+fn certificate_progress_is_one_only_for_a_complete_derivation() {
+    let premises = premises();
+    let goals = goals();
+    let mut complete_seen = 0usize;
+    for (name, goal) in &goals {
+        for policy in POLICIES {
+            for budget in [0usize, 1, 2, 4, 8, 16] {
+                let outcome = search(goal, &premises, policy, budget);
+                let sample = outcome.term.channel(&premises);
+                let context = format!("{name} {policy:?} budget {budget}");
+                if outcome.complete {
+                    complete_seen += 1;
+                    assert_eq!(sample.progress, 1.0, "{context}");
+                    assert_eq!(
+                        sample.certificate_progress,
+                        (sample.proof_term_size, sample.proof_term_size),
+                        "{context}"
+                    );
+                } else {
+                    assert!(
+                        sample.progress < 1.0,
+                        "{context}: a partial derivation must be below 1.0, got {}",
+                        sample.progress
+                    );
+                    assert!(
+                        sample.certificate_progress.0 < sample.certificate_progress.1,
+                        "{context}"
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        complete_seen > 0,
+        "the sweep must include complete derivations"
+    );
+}
+
+#[test]
+fn channel_series_length_is_expansions_plus_one() {
+    let premises = premises();
+    let goals = goals();
+    for (name, goal) in &goals {
+        for policy in POLICIES {
+            for budget in [0usize, 1, 2, 4, 8, 16] {
+                let context = format!("{name} {policy:?} budget {budget}");
+
+                let mut run = Search::new(goal, &premises, policy, budget).record_channels(true);
+                let outcome = run.run();
+                let series = run.channel_series();
+                assert_eq!(
+                    series.len(),
+                    outcome.expanded + 1,
+                    "{context}: sample 0 plus one sample per expansion"
+                );
+                assert_eq!(
+                    series.last(),
+                    Some(&outcome.term.channel(&premises)),
+                    "{context}: the last sample must describe the final term"
+                );
+
+                // Recording is off by default, and off means an empty series.
+                let mut off = Search::new(goal, &premises, policy, budget);
+                let outcome_off = off.run();
+                assert!(off.channel_series().is_empty(), "{context}");
+                assert_eq!(outcome, outcome_off, "{context}");
+            }
+        }
+    }
+}
+
+/// The channel is a read-out, not a change to the search: turning the toggle on
+/// must leave the term, residual, expansion count and table row untouched.
+#[test]
+fn channel_recording_does_not_change_the_search() {
+    let premises = premises();
+    let goals = goals();
+    for (name, goal) in &goals {
+        for policy in POLICIES {
+            for budget in [0usize, 1, 2, 4, 8, 16] {
+                let mut recorded =
+                    Search::new(goal, &premises, policy, budget).record_channels(true);
+                let with_channel = recorded.run();
+                let without_channel = search(goal, &premises, policy, budget);
+                assert_eq!(with_channel, without_channel, "{name} {policy:?} {budget}");
+                assert_eq!(
+                    recorded.channel_series().len(),
+                    with_channel.expanded + 1,
+                    "{name} {policy:?} {budget}"
+                );
+            }
         }
     }
 }

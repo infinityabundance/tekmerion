@@ -55,6 +55,16 @@
 //!   because a `bitblast` step's CNF is tied to that exact conclusion.
 //! * `size` — number of [`PTerm`] nodes, holes included.
 //!
+//! ## The R7 proof-term channel
+//!
+//! [`PTerm::channel`] reads one [`ChannelSample`] — hole count, hole counts per
+//! required sort, proof-term size, certificate progress, and the failure-pair
+//! count — without changing the term. [`Search::record_channels`] turns on
+//! per-expansion sampling, and [`Search::channel_series`] then holds
+//! `expanded + 1` samples: the initial root hole plus the state after each
+//! expansion. Channel recording is off by default; with it off the outcome and
+//! every printed table are unchanged.
+//!
 //! ## The search
 //!
 //! The search is goal-directed backwards over the five rules with a **declared
@@ -225,6 +235,36 @@ impl PTerm {
             hole_type_complexity,
             failure_pairs,
             size: self.size(),
+        }
+    }
+
+    /// Read off the R7 proof-term channel for this partial derivation.
+    ///
+    /// Every field is a deterministic function of the term and the premise set;
+    /// see [`ChannelSample`] for the definitions. `failure_pairs` is a count, not
+    /// the pair list: the residual keeps the list, this channel keeps the size of
+    /// that list so a per-step series stays cheap.
+    pub fn channel(&self, premises: &[Premise]) -> ChannelSample {
+        let holes = self.holes();
+        let mut hole_types: BTreeMap<String, usize> = BTreeMap::new();
+        for (_, _, sort) in &holes {
+            *hole_types.entry(sort_name(*sort)).or_insert(0) += 1;
+        }
+        let closed_conclusions = self.size() - holes.len();
+        let total = closed_conclusions + holes.len();
+        ChannelSample {
+            holes: holes.len(),
+            hole_types,
+            proof_term_size: self.size(),
+            certificate_progress: (closed_conclusions, total),
+            // `total` is never zero: every `PTerm` has at least one node, so the
+            // guard only exists to keep the division total.
+            progress: if total == 0 {
+                0.0
+            } else {
+                closed_conclusions as f64 / total as f64
+            },
+            failure_pairs: self.residual(premises).failure_pairs.len(),
         }
     }
 
@@ -441,6 +481,65 @@ pub struct Residual {
     pub failure_pairs: Vec<(Term, Term)>,
     /// Number of derivation nodes, holes included.
     pub size: usize,
+}
+
+// ---------------------------------------------------------------------------
+// Proof-term channel (R7)
+// ---------------------------------------------------------------------------
+
+/// One read-out of the R7 proof-term channel: hole structure, hole types,
+/// proof-term size, certificate progress, and the unification-failure count.
+///
+/// Every field is a deterministic function of the partial derivation and the
+/// premise set. The channel is a *description of the search state*; it is not a
+/// reward, and it is never fed to a model here.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChannelSample {
+    /// Number of holes, in pre-order.
+    pub holes: usize,
+    /// Hole count per required sort.
+    ///
+    /// Keys use the term grammar's own spelling: `Bool` for [`Sort::Bool`], and
+    /// `bv{w}` for [`Sort::BitVec`]`(w)` — the token that appears in
+    /// [`Term::render`]. In the native fragment every rule conclusion is Boolean,
+    /// so in practice the map is `{"Bool": holes}`; the width-carrying spelling
+    /// is kept so the channel does not silently collapse a future non-Boolean hole
+    /// into `BitVec`.
+    pub hole_types: BTreeMap<String, usize>,
+    /// Number of derivation nodes, holes included. Equal to
+    /// [`Residual::size`] for the same term.
+    pub proof_term_size: usize,
+    /// `(closed_conclusions, closed_conclusions + holes)`.
+    ///
+    /// A *closed conclusion* is a node that carries a rule, i.e. a conclusion the
+    /// search has committed to. The second component counts every node slot,
+    /// holes included. A complete derivation has `(size, size)`; a partial one
+    /// has a strictly smaller first component.
+    pub certificate_progress: (usize, usize),
+    /// `closed_conclusions / (closed_conclusions + holes)`, derived from
+    /// [`certificate_progress`](Self::certificate_progress).
+    ///
+    /// It is exactly `1.0` for a complete derivation and strictly below `1.0` for
+    /// a partial one. **It is a progress proxy, not a probability**: there is no
+    /// ensemble, no calibration, and no claim that `0.5` means "half likely to be
+    /// proved". It only says how much of the derivation tree already carries a
+    /// rule rather than a hole.
+    pub progress: f64,
+    /// Number of `(hole goal, premise)` pairs whose unification failed. This is
+    /// the length of [`Residual::failure_pairs`] for the same term and premises.
+    pub failure_pairs: usize,
+}
+
+/// The type name used by [`ChannelSample::hole_types`].
+///
+/// [`Sort::Bool`] uses [`Sort::name`]. [`Sort::BitVec`]`(w)` uses the term
+/// grammar's own spelling of that sort, `bv{w}` (the token that appears after
+/// `eq`, `var`, `add`, and so on in [`Term::render`]), so the width is not lost.
+fn sort_name(sort: Sort) -> String {
+    match sort {
+        Sort::Bool => Sort::Bool.name().to_string(),
+        Sort::BitVec(width) => format!("bv{width}"),
+    }
 }
 
 /// The result of handing a derivation to the real checker.
@@ -913,75 +1012,143 @@ impl SearchOutcome {
     }
 }
 
+/// A configured search run.
+///
+/// The free [`search`] function is exactly `Search::new(..).run()`; the struct
+/// exists so the same run can also emit the R7 proof-term channel. With the
+/// series toggle **off** (the default), the outcome and the printed table are
+/// byte-identical to the free function.
+///
+/// ```ignore
+/// let mut run = Search::new(&goal, &premises, Policy::GoalSize, 16).record_channels(true);
+/// let outcome = run.run();
+/// for (step, sample) in run.channel_series().iter().enumerate() { /* … */ }
+/// ```
+pub struct Search<'a> {
+    goal: &'a Term,
+    premises: &'a [Premise],
+    policy: Policy,
+    budget: usize,
+    record_channels: bool,
+    samples: Vec<ChannelSample>,
+}
+
+impl<'a> Search<'a> {
+    /// Configure a search. Channel recording is off.
+    pub fn new(goal: &'a Term, premises: &'a [Premise], policy: Policy, budget: usize) -> Self {
+        Search {
+            goal,
+            premises,
+            policy,
+            budget,
+            record_channels: false,
+            samples: Vec::new(),
+        }
+    }
+
+    /// Turn the series toggle on or off. The default is off.
+    pub fn record_channels(mut self, on: bool) -> Self {
+        self.record_channels = on;
+        self
+    }
+
+    /// Run the search. Calling it again restarts the run and clears the series.
+    ///
+    /// The search semantics are unchanged from the free [`search`] function: the
+    /// same goal, premise set, policy and budget give the same outcome whether or
+    /// not the channel is recorded.
+    pub fn run(&mut self) -> SearchOutcome {
+        debug_assert_eq!(
+            self.goal.sort(),
+            Sort::Bool,
+            "the search goal must be a Boolean proposition"
+        );
+
+        self.samples.clear();
+        let mut term = PTerm::hole(self.goal.clone());
+        let mut expanded = 0usize;
+        let mut stuck = false;
+
+        if self.record_channels {
+            self.samples.push(term.channel(self.premises));
+        }
+
+        loop {
+            if expanded >= self.budget {
+                break;
+            }
+            let holes = term.holes();
+            if holes.is_empty() {
+                break;
+            }
+
+            let mut candidates = Vec::new();
+            for (path, hole_goal, _sort) in &holes {
+                let ancestors = ancestor_goals(&term, path);
+                let goal_middles = middles(hole_goal, self.premises);
+                let applications: Vec<Application> =
+                    apply_rules(hole_goal, self.premises, &goal_middles)
+                        .into_iter()
+                        .filter(|application| {
+                            application
+                                .children
+                                .iter()
+                                .all(|child| !ancestors.contains(&child.render()))
+                        })
+                        .collect();
+                let Some(application) = applications.into_iter().next() else {
+                    continue;
+                };
+                candidates.push(Candidate {
+                    path: path.clone(),
+                    goal: hole_goal.clone(),
+                    application,
+                });
+            }
+
+            if candidates.is_empty() {
+                stuck = true;
+                break;
+            }
+
+            let chosen = select(&candidates, &holes, self.policy);
+            expand_at(&mut term, &chosen.path, &chosen.application);
+            expanded += 1;
+            if self.record_channels {
+                self.samples.push(term.channel(self.premises));
+            }
+        }
+
+        let residual = term.residual(self.premises);
+        let complete = term.is_complete();
+        SearchOutcome {
+            policy: self.policy,
+            budget: self.budget,
+            expanded,
+            term,
+            residual,
+            complete,
+            stuck,
+        }
+    }
+
+    /// The samples recorded by the last [`run`](Self::run), in order.
+    ///
+    /// With recording on, the length is `expanded + 1`: sample 0 is the initial
+    /// root hole, and sample `k` is the state after `k` expansions. With recording
+    /// off, the slice is empty.
+    pub fn channel_series(&self) -> &[ChannelSample] {
+        &self.samples
+    }
+}
+
 /// Run the goal-directed search for `policy` with a declared `budget` of node
 /// expansions.
 ///
 /// The goal must be a Boolean proposition. The search is deterministic: the same
 /// goal, premise set, policy and budget always produce the same outcome.
 pub fn search(goal: &Term, premises: &[Premise], policy: Policy, budget: usize) -> SearchOutcome {
-    debug_assert_eq!(
-        goal.sort(),
-        Sort::Bool,
-        "the search goal must be a Boolean proposition"
-    );
-
-    let mut term = PTerm::hole(goal.clone());
-    let mut expanded = 0usize;
-    let mut stuck = false;
-
-    loop {
-        if expanded >= budget {
-            break;
-        }
-        let holes = term.holes();
-        if holes.is_empty() {
-            break;
-        }
-
-        let mut candidates = Vec::new();
-        for (path, hole_goal, _sort) in &holes {
-            let ancestors = ancestor_goals(&term, path);
-            let goal_middles = middles(hole_goal, premises);
-            let applications: Vec<Application> = apply_rules(hole_goal, premises, &goal_middles)
-                .into_iter()
-                .filter(|application| {
-                    application
-                        .children
-                        .iter()
-                        .all(|child| !ancestors.contains(&child.render()))
-                })
-                .collect();
-            let Some(application) = applications.into_iter().next() else {
-                continue;
-            };
-            candidates.push(Candidate {
-                path: path.clone(),
-                goal: hole_goal.clone(),
-                application,
-            });
-        }
-
-        if candidates.is_empty() {
-            stuck = true;
-            break;
-        }
-
-        let chosen = select(&candidates, &holes, policy);
-        expand_at(&mut term, &chosen.path, &chosen.application);
-        expanded += 1;
-    }
-
-    let residual = term.residual(premises);
-    let complete = term.is_complete();
-    SearchOutcome {
-        policy,
-        budget,
-        expanded,
-        term,
-        residual,
-        complete,
-        stuck,
-    }
+    Search::new(goal, premises, policy, budget).run()
 }
 
 #[derive(Clone, Debug)]

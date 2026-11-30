@@ -432,3 +432,165 @@ answer of `native::check`, plus the accepted proposition in the tests).
   read from `.bench/` or from the environment at run time.
 - `.bench/n1-*.log` holds the raw run logs from this session; `.bench/` is git-ignored and no
   benchmark artefact is committed.
+
+---
+
+# R7: the proof-term channel
+
+- **Date:** 2026-11-30
+- **Branch / HEAD:** `staging` at `c98dea7` (no commits were made for this extension)
+- **Changed files:** `src/tools/holes.rs`, `src/bin/holes.rs`, `tests/holes.rs`, this receipt
+- **Not touched:** `src/native/**`, existing tests, `Cargo.*`, `TODO.md`, Lean files
+
+The same pilot search now exposes a proof-term channel, without changing the search
+semantics or the N1 table.
+
+## What was added
+
+`ChannelSample` is one read-out of a partial derivation (`PTerm::channel(&premises)`):
+
+| field | definition |
+|---|---|
+| `holes` | number of `hole` nodes, pre-order; equal to `Residual::holes` |
+| `hole_types` | hole count per required sort. Keys use the existing renderings: `Bool` from `Sort::name()`, and `bv{w}` for `Sort::BitVec(w)` — the term grammar's own spelling of that sort in `Term::render`. In this fragment every rule conclusion is Boolean, so the map is `{"Bool": holes}`; the width-carrying spelling is kept so a future non-Boolean hole is not silently flattened to `BitVec` |
+| `proof_term_size` | number of `PTerm` nodes, holes included; equal to `Residual::size` |
+| `certificate_progress` | `(closed_conclusions, closed_conclusions + holes)`, where a *closed conclusion* is a node that carries a rule (a conclusion the search has committed to). Complete ⇒ `(size, size)`; partial ⇒ first component strictly smaller |
+| `progress` | `closed_conclusions / (closed_conclusions + holes)`, derived from `certificate_progress`. Exactly `1.0` for a complete derivation, strictly below `1.0` for a partial one. **It is a progress proxy, not a probability**: no ensemble, no calibration, no claim that `0.5` means "half likely" |
+| `failure_pairs` | length of `Residual::failure_pairs`, i.e. the number of `(hole goal, premise)` unification failures |
+
+`Search` is the same run as the free `search` function (`search` is now
+`Search::new(..).run()`), with two additions:
+
+- `Search::record_channels(true)` sets the series toggle. The default is off.
+- `Search::channel_series()` returns the samples of the last run. Convention: with the
+toggle on, the length is **`expanded + 1`** — sample 0 is the initial root hole, sample
+`k` is the state after `k` expansions. With the toggle off the slice is empty.
+
+A `trans` expansion replaces one hole with one rule node and two holes, so
+`proof_term_size` grows by exactly 2 and `holes` by 1; a `sym`/`congr` expansion grows the
+term by 1; a `refl`/`bitblast` expansion leaves the size unchanged (and removes a hole).
+This is asserted by `channel_proof_term_size_grows_by_the_trans_split`.
+
+## Default output is unchanged
+
+Captured before the change and again after it, stdout only:
+
+```
+$ tools/cap.sh 12G -- cargo run --offline --quiet --bin holes > .bench/r7-default-before.txt   # before the change
+$ tools/cap.sh 12G -- cargo run --offline --quiet --bin holes > .bench/r7-default-after.txt
+$ diff -u .bench/r7-default-before.txt .bench/r7-default-after.txt
+$ sha256sum .bench/r7-default-before.txt .bench/r7-default-after.txt
+14f76f218d64515c94222ce84a0f59878cccf30f32395744cb9a4cc1c3750752  .bench/r7-default-before.txt
+14f76f218d64515c94222ce84a0f59878cccf30f32395744cb9a4cc1c3750752  .bench/r7-default-after.txt
+```
+
+The diff is empty and the digests match: the default 121-line table is byte-identical.
+`channel_recording_does_not_change_the_search` also asserts, for every goal, policy and
+budget, that recording produces the identical `SearchOutcome`.
+
+## Verbatim `--channel` output
+
+Command (stdout only; `--quiet` suppresses cargo's status lines, and stderr held only
+`cap.sh: group=3516949 rc=0 sampled_group_peak_rss_kb=4500 max_process_vmhwm_kb=4560`):
+
+```
+$ tools/cap.sh 12G -- cargo run --offline --quiet --bin holes -- --channel
+```
+
+The default 121-line block is printed first and is unchanged; the appended block is:
+
+```
+# R7 proof-term channel: goal probe_frontier_8, budget 16
+# step 0 is the root hole; step k is the state after k expansions
+# policy GoalSize expanded=16 complete=false stuck=false
+step holes types size progress failures
+0 1 Bool:1 1 0.0000 1
+1 1 Bool:1 2 0.5000 1
+2 2 Bool:2 4 0.5000 2
+3 2 Bool:2 5 0.6000 2
+4 3 Bool:3 7 0.5714 4
+5 3 Bool:3 8 0.6250 4
+6 4 Bool:4 10 0.6000 5
+7 4 Bool:4 11 0.6364 5
+8 5 Bool:5 13 0.6154 6
+9 5 Bool:5 14 0.6429 6
+10 6 Bool:6 16 0.6250 8
+11 6 Bool:6 17 0.6471 7
+12 5 Bool:5 17 0.7059 7
+13 5 Bool:5 18 0.7222 7
+14 6 Bool:6 20 0.7000 8
+15 6 Bool:6 21 0.7143 8
+16 7 Bool:7 23 0.6957 10
+# policy Residual expanded=16 complete=false stuck=false
+step holes types size progress failures
+0 1 Bool:1 1 0.0000 1
+1 1 Bool:1 2 0.5000 1
+2 2 Bool:2 4 0.5000 2
+3 1 Bool:1 4 0.7500 1
+4 1 Bool:1 5 0.8000 1
+5 2 Bool:2 7 0.7143 3
+6 2 Bool:2 8 0.7500 3
+7 2 Bool:2 9 0.7778 3
+8 3 Bool:3 11 0.7273 4
+9 3 Bool:3 12 0.7500 4
+10 3 Bool:3 13 0.7692 4
+11 4 Bool:4 15 0.7333 5
+12 4 Bool:4 16 0.7500 5
+13 4 Bool:4 17 0.7647 5
+14 5 Bool:5 19 0.7368 7
+15 5 Bool:5 20 0.7500 7
+16 5 Bool:5 21 0.7619 7
+```
+
+The goal is `probe_frontier_8`, the unreachable probe where N1 already showed the policy
+divergence, at the largest declared budget. The block is informative exactly there:
+
+- Both policies spend all 16 expansions and neither completes.
+- `Residual` performs its first leaf closure at step 3: holes fall 2 → 1 while the term
+  size is unchanged (a `refl`/`bitblast` rule replaces a hole). Under the N1 mechanism this
+  is the closable premise hole left next to a larger open goal by the `trans` split.
+  `GoalSize` does not close anything until step 12 (holes 6 → 5, size unchanged) — nine
+  expansions later — and ends with 7 holes against `Residual`'s 5, the same divergence the
+  N1 table reports at budget 16.
+- `progress` is **not monotone**. A `trans` split adds two holes for one rule node, so
+  `GoalSize` goes `0.6000` (step 4) → `0.6250` (5) → `0.6000` (6). The channel reports this;
+  it does not define a reward and nothing sums or differences these values.
+- `types` is `Bool:n` throughout: in this fragment every rule conclusion is a Boolean
+  proposition, so the sort channel cannot distinguish hole types beyond `Bool`.
+
+## Tests added (18 total in `tests/holes.rs`)
+
+- `channel_hole_types_sum_to_holes` — the type counts sum to `holes`; `proof_term_size`,
+  `failure_pairs` and `certificate_progress` agree with `Residual`/`size` for every goal,
+  policy and budget; an empty derivation has an empty type map.
+- `channel_proof_term_size_grows_by_the_trans_split` — on `probe_x_eq_y_bv8` the `sym`
+  expansion grows the term by 1, and the `trans` split grows it by exactly 2 while the hole
+  count rises by 1.
+- `certificate_progress_is_one_only_for_a_complete_derivation` — exactly `1.0` (and
+  `(size, size)`) for every complete row, strictly below `1.0` (and first component
+  strictly smaller) for every partial row, with a non-vacuous count of complete rows.
+- `channel_series_length_is_expansions_plus_one` — the documented convention holds for every
+  goal, policy and budget; the last sample equals the final term's channel; the toggle-off
+  series is empty and its outcome is identical.
+- `channel_recording_does_not_change_the_search` — recording and not recording produce the
+  identical `SearchOutcome` on every row.
+
+## Honest boundary
+
+- **This is a channel over a pilot search.** The goals are the two committed native
+  fixtures, three congruence/symmetry variants, and two constructed probes; the premise set
+  is those two fixtures. No s2n-bignum task is involved.
+- **It is not fed to a model.** No policy reads `ChannelSample`; there is no training, no
+  rollout, no reward. This is R7's *channel*, not an F4 arm, and nothing here measures a
+  model's use of it.
+- **`progress` is a proxy, not a probability.** It is the fraction of derivation nodes that
+  carry a rule rather than a hole; it can fall when a `trans` split adds holes, and it is
+  not calibrated against anything.
+- **`hole_types` is degenerate in this fragment.** Every hole goal is Boolean, so the map is
+  `{"Bool": n}`. The channel records sort names, not proposition shapes; a richer hole-type
+  channel would key on the goal terms and is future work.
+- **`failure_pairs` is a count.** The pairs themselves are in `Residual`; the channel keeps
+  only the size so a per-step series stays cheap. As in N1, the unification is a diagnostic,
+  not a closure test.
+- **No verification claim is added.** The channel never touches `native::check`; acceptance
+  still comes only from the existing `verify` path.

@@ -11,11 +11,18 @@
 //!
 //! Lines beginning with `#` are comments; the table itself is whitespace
 //! separated in the order of [`TABLE_HEADER`].
+//!
+//! With `--channel`, a second block is appended: the R7 proof-term channel for
+//! one goal, one sample per expansion, under both policies. The default output
+//! is unchanged when the flag is absent.
 
+use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use tekmerion::native::{Certificate, Term};
-use tekmerion::tools::holes::{premises_from_certificates, search, Policy, Premise, TABLE_HEADER};
+use tekmerion::tools::holes::{
+    premises_from_certificates, search, Policy, Premise, Search, TABLE_HEADER,
+};
 
 const ADD_COMM_CERT: &str = include_str!("../../tests/fixtures/native/add_comm_8.cert");
 const SUB_ADD_CERT: &str = include_str!("../../tests/fixtures/native/sub_add_64.cert");
@@ -84,6 +91,7 @@ fn goals(add_comm: Term, sub_add: Term) -> Vec<(&'static str, Term)> {
 }
 
 fn main() -> ExitCode {
+    let want_channel = std::env::args().any(|argument| argument == "--channel");
     let add_comm_cert = match Certificate::parse(ADD_COMM_CERT) {
         Ok(cert) => cert,
         Err(error) => {
@@ -160,5 +168,58 @@ fn main() -> ExitCode {
         }
     }
 
+    if want_channel {
+        print_channel(&premises, &goal_list);
+    }
+
     ExitCode::SUCCESS
+}
+
+/// The R7 proof-term channel for one goal, one sample per expansion, under both
+/// policies. This block is only printed when `--channel` is passed.
+fn print_channel(premises: &[Premise], goals: &[(&'static str, Term)]) {
+    const CHANNEL_BUDGET: usize = 16;
+    const CHANNEL_GOAL: &str = "probe_frontier_8";
+    let goal = goals
+        .iter()
+        .find(|(name, _)| *name == CHANNEL_GOAL)
+        .map(|(_, goal)| goal)
+        .expect("the channel goal is in the pilot list");
+
+    println!("# R7 proof-term channel: goal {CHANNEL_GOAL}, budget {CHANNEL_BUDGET}");
+    println!("# step 0 is the root hole; step k is the state after k expansions");
+    for policy in [Policy::GoalSize, Policy::Residual] {
+        let mut run = Search::new(goal, premises, policy, CHANNEL_BUDGET).record_channels(true);
+        let outcome = run.run();
+        println!(
+            "# policy {} expanded={} complete={} stuck={}",
+            policy.name(),
+            outcome.expanded,
+            outcome.complete,
+            outcome.stuck
+        );
+        println!("step holes types size progress failures");
+        for (step, sample) in run.channel_series().iter().enumerate() {
+            println!(
+                "{} {} {} {} {:.4} {}",
+                step,
+                sample.holes,
+                render_types(&sample.hole_types),
+                sample.proof_term_size,
+                sample.progress,
+                sample.failure_pairs
+            );
+        }
+    }
+}
+
+fn render_types(types: &BTreeMap<String, usize>) -> String {
+    if types.is_empty() {
+        return "-".to_string();
+    }
+    types
+        .iter()
+        .map(|(name, count)| format!("{name}:{count}"))
+        .collect::<Vec<_>>()
+        .join(",")
 }

@@ -410,10 +410,19 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## R. Residual channels and the DSFB split
 
-- [ ] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
+- [x] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
   progress. **BLOCKED:** needs typed holes (same blocker as N1).
   **REVALIDATED 2026-11-30:** the elaborator exists (Lean/Rocq, probed); this shares N1's
   implementation work, not N1's old environment blocker.
+  **Done 2026-11-30 (pilot scope).** `ChannelSample` in `src/tools/holes.rs`: `holes`,
+  `hole_types` (sort→count, `Bool`/`bv{w}`), `proof_term_size` (nodes including holes),
+  `certificate_progress = closed/(closed+holes)` (documented as a proxy), `failure_pairs`;
+  `Search::channel_series()` records one sample per expansion. Measured on `probe_frontier_8`:
+  `Residual` closes its first leaf at step 3 while `GoalSize` closes none until step 12, ending at
+  5 vs 7 holes; `progress` is **not** monotone (a `trans` split adds two holes for one rule node),
+  which the channel reports and no reward is formed from. Default N1 table byte-identical
+  (sha256 unchanged). 18 tests. Receipt `n1-residual-pilot.md` (R7 section). **Scope:** pilot
+  search only — the channel is not yet consumed by a model (Campaign B).
 - [!] **R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty
   delta. **BLOCKED:** no candidate-spec generator or SemantEq distance implementation.
 - [!] **R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.
