@@ -270,67 +270,94 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## M. v2 mechanisms
 
-- [ ] **M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;
+- [!] **M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;
   discharge twin ≡ shipped with `ensures2`; compose. Metric: FC solve with vs without twin.
-- [ ] **M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /
+  **BLOCKED (F4).** Mechanism is EXISTING (s2n-bignum prescribes it); re-scoped to an agent-policy
+  A/B only. `research/receipts/m-n-c-r-triage.md`.
+- [!] **M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /
   ideal-membership cofactors, in-kernel ring check, LRAT for bit-width side conditions.
-- [ ] **M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the
+  **BLOCKED:** no certificate emitter, and LRAT cannot run without `cadical`.
+- [!] **M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the
   machine model before the kernel. Metric: kernel calls per accepted proof, false invariants
-  reaching the kernel.
-- [ ] **M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no
+  reaching the kernel. **BLOCKED:** no executable model wired before the kernel.
+- [!] **M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no
   human proof text. Metric: conditional x86 solve rate vs unconditional, order ablated.
-- [ ] **M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,
-  open side conditions; typed early-cutoff reason instead of timeout.
-- [ ] **M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new
-  ISA model; contamination-free held-out set by construction.
+  **BLOCKED:** no proof-term transport mechanism (same blocker as D2).
+- [!] **M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,
+  open side conditions; typed early-cutoff reason instead of timeout. **BLOCKED:** needs rollout
+  traces and a cut-off run (same blocker as D4).
+- [!] **M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new
+  ISA model; contamination-free held-out set by construction. **BLOCKED:** the rustc→object→proof
+  pipeline does not exist.
 
 ## N. N1–N12
 
-- [ ] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
+- [!] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
   is hole count, hole type complexity, unification failure pair. Compare against goal-size
-  pruning at equal budget.
-- [ ] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
-  only lemmas reused in another proof.
-- [ ] **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if
-  calibration degrades.
-- [ ] **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +
-  μ·CertificateProgress`; sparse vs dense at equal budget.
-- [ ] **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search
-  transport rate, with the theorem statement guarded.
-- [ ] **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs
-  (binder capture, definition shadowing, implicit-argument mismatch) must be caught.
-- [ ] **N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;
-  bind to the slice digest; mutation controls must fire.
-- [ ] **N8.** Relational leakage by transformation: prove the transformer once; leaky control
-  variant must be distinguished or the build fails.
-- [ ] **N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that
-  feeds N2; precision = intersected subgoals that unblock the original proof.
-- [ ] **N10.** Proof difficulty as a specification-health metric; detect weakened postconditions
+  pruning at equal budget. **BLOCKED:** HOL Light has no typed holes; needs an elaborator
+  (Lean/Coq/Agda). Register feasibility warning 1.
+- [!] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
+  only lemmas reused in another proof. **BLOCKED:** no solver (`cadical` absent) and no
+  lemma-reuse harness.
+- [!] **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if
+  calibration degrades. **BLOCKED (F4):** needs calibration and temporal-holdout rollouts. Only
+  `PLAUSIBLY_NOVEL` row; its exchangeability caveat is registered.
+- [!] **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +
+  μ·CertificateProgress`; sparse vs dense at equal budget. **BLOCKED (F4):** mechanism EXISTING,
+  so not a novelty claim; evaluation needs training rollouts.
+- [!] **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search
+  transport rate, with the theorem statement guarded. **BLOCKED:** needs proof-term transport
+  (with D2/M-D).
+- [!] **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs
+  (binder capture, definition shadowing, implicit-argument mismatch) must be caught. **BLOCKED:**
+  no HOL→Lean translation.
+- [!] **N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;
+  bind to the slice digest; mutation controls must fire. **BLOCKED:** no executed-instruction
+  slice digest and no semantic mutation control (the IX.69 slice is a hypothesis cone).
+- [!] **N8.** Relational leakage by transformation: prove the transformer once; leaky control
+  variant must be distinguished or the build fails. **BLOCKED:** no proved constant-time
+  transformer.
+- [!] **N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that
+  feeds N2; precision = intersected subgoals that unblock the original proof. **BLOCKED:** no Lean
+  backend.
+- [!] **N10.** Proof difficulty as a specification-health metric; detect weakened postconditions
   (e.g. Montgomery `out < m` dropped) by proof-difficulty collapse plus mutation sensitivity.
-- [ ] **N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×
-  replay at identical accepted theorems.
-- [ ] **N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform
-  gap is the memorisation score.
+  **BLOCKED:** needs a difficulty metric invariant to irrelevant edits and proof re-runs for the
+  mutation leg.
+- [!] **N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×
+  replay at identical accepted theorems. **BLOCKED:** no GPU; and parallelism helps across
+  independent obligations, not within one derivation.
+- [!] **N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform
+  gap is the memorisation score. **BLOCKED (F4):** mechanism EXISTING; needs model solve rates.
 
 ## C. CERTCUT (RFC execution)
 
-- [ ] **C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic
-  bridge lemmas, every one kernel-checked, original theorem unchanged.
-- [ ] **C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified
+- [~] **C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic
+  bridge lemmas, every one kernel-checked, original theorem unchanged. **Adopted:** smallest
+  kernel-checked instance is P3; machine-code instance is the residue-certificate programme.
+  `research/protocols/certcut-rfc.md`.
+- [~] **C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified
   cutpoint) → G3 (generalised lemma reused on a held-out family) → G4 (benchmark
-  confrontation) → G5 (production-relevant theorem).
-- [ ] **C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,
-  kernel calls, hardware.
-- [ ] **C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add
-  date), S3 (openssl-rs objects).
-- [ ] **C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only
-  from a verified response of the pinned HOL Light process.
-- [ ] **C.6.** Modules: harness, trace, obligation, certcut, strategy, evidence, frontier.
-  Do not start with fourteen crates.
-- [ ] **C.7.** Reject list: new Rust kernel as first deliverable; forecast accuracy as a
+  confrontation) → G5 (production-relevant theorem). **G0 met** (freeze manifests), **G1 met**
+  (C3/P1), **G2 demonstrated on `num`** (P3), **G3 partial** (seeded reuse on P-521), **G4/G5
+  pending**. Gate table in `research/protocols/certcut-rfc.md`.
+- [!] **C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,
+  kernel calls, hardware. **BLOCKED (F4):** arms defined in `02-EXPERIMENTS.md`; no model.
+- [!] **C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add
+  date), S3 (openssl-rs objects). **BLOCKED (F4):** defined; no arm evaluated on them.
+- [~] **C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only
+  from a verified response of the pinned HOL Light process. **Partial:** `Intervention` is
+  implemented (`src/episteme/intervention.rs`); `AttemptOutcome` is recorded as the attempt
+  stream's `outcome` string (proved/failed/timeout/unknown); `KernelAccepted` is a recorded
+  contract, deliberately not implemented until a consumer exists. `certcut-rfc.md` §C.5.
+- [x] **C.6.** Modules: harness, trace, obligation, certcut, strategy, evidence, frontier.
+  Do not start with fourteen crates. **Done:** the existing tree maps onto all seven roles;
+  no new crates. `research/protocols/certcut-rfc.md` §C.6.
+- [x] **C.7.** Reject list: new Rust kernel as first deliverable; forecast accuracy as a
   frontier claim; 6.35% vs 10.26% as a like-for-like comparison; counting near-duplicate
   proofs independently; calling a replay a security theorem; speculative constant time from a
-  sequential model without a hardware contract.
+  sequential model without a hardware contract. **Done:** adopted with reasons in
+  `research/protocols/certcut-rfc.md` §C.7.
 
 ## X. Conflicts to resolve (do not silently "fix" either way)
 
@@ -348,13 +375,16 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## R. Residual channels and the DSFB split
 
-- [ ] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
-  progress.
-- [ ] **R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty
-  delta.
-- [ ] **R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.
-- [ ] **R10.** Separate numeric residuals (subtraction meaningful: drift/slew/envelopes) from
-  typed residuals (no subtraction: typed transitions, grammar, motifs). Never mix them.
+- [!] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
+  progress. **BLOCKED:** needs typed holes (same blocker as N1).
+- [!] **R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty
+  delta. **BLOCKED:** no candidate-spec generator or SemantEq distance implementation.
+- [!] **R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.
+  **BLOCKED:** no Lean backend (same blocker as N6/N9).
+- [x] **R10.** Separate numeric residuals (subtraction meaningful: drift/slew/envelopes) from
+  typed residuals (no subtraction: typed transitions, grammar, motifs). Never mix them. **Done:**
+  `02-EXPERIMENTS.md` E4 reports subgoal-count delta, term-size delta, leading-connective match,
+  multiset distance and edit distance separately and forbids summing them without an ablation.
 
 ## Immediate order (v2)
 
