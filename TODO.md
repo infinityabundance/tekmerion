@@ -8936,19 +8936,19 @@ The review establishes a P0 defect that the previous round missed:
   show `checkStr_sound` applies to it; corrupt one essential byte and show rejection at both the
   digest and the LRAT level. Acceptance: an executed transcript plus a machine-checked statement
   that the accepted proposition is the fixture's; agreement with `native::check`.
-- [ ] **RV.21 (P0). Real SHA-256 and the production digest encoding.** Implement SHA-256 in Lean
+- [x] **RV.21 (P0). Real SHA-256 and the production digest encoding.** Implement SHA-256 in Lean
   core; `blobDigest b = SHA-256("tekmerion/native/blob/v1" ‖ 0x00 ‖ u64_le(|b|) ‖ b)` exactly as
   `src/lib.rs:286–321`; prove the two NIST vectors by `decide`/`rfl` if cheap, and at minimum
   `#eval` them plus the four fixture digests, matching the certificates' recorded prefixes. Replace
   the zero `digestBytes`. No soundness proof depends on the hash (it was uninterpreted); this is
   about executability, and the receipt must say so.
-- [ ] **RV.22 (P0). Contract module with negative controls.** `verification/tnps/Contracts.lean`
+- [x] **RV.22 (P0). Contract module with negative controls.** `verification/tnps/Contracts.lean`
   states the acceptance obligations independently of implementation names: (i) countermodel
   preservation for the encoder, (ii) `Unsat → Valid`, (iii) "accepted ⇒ the bound proposition".
   Instantiate them for every encoder in the tree and add **deliberately broken** implementations
   that must fail: the always-`[[]]` encoder must not discharge (i) or (ii). A CI failure on a
   contract is the regression protection the axiom audit cannot give.
-- [ ] **RV.23 (P0). Constructive `wordAssign`.** `wordAssign ρ v := if v % 2 = 0 then (ρ ((v/2)/64)).testBit
+- [x] **RV.23 (P0). Constructive `wordAssign`.** `wordAssign ρ v := if v % 2 = 0 then (ρ ((v/2)/64)).testBit
   ((v/2) % 64) else false`, with `wordAssign_agrees : agrees (wordAssign ρ) ρ`; remove
   `Classical.choice` from `exists_agrees`'s witness construction (not necessarily from the rest of
   the development).
@@ -8956,3 +8956,26 @@ The review establishes a P0 defect that the previous round missed:
   `bitblast.rs`'s numbering/interning/folding/clause order exactly, or build
   `ValidateEncoding(P, F, w)` with `ValidateEncoding ∧ CheckLRAT(F,π) → Valid P`. Record which
   route is chosen and why.
+
+### LXXIX.1 — Status after RV.21–RV.23 (2026-11-30)
+
+- **RV.21 done.** `verification/tnps/Sha256.lean`: core-only SHA-256 with the production digest
+  encoding `SHA-256("tekmerion/native/blob/v1" ‖ 0x00 ‖ u64_le(|p|) ‖ p)`. Verified by execution,
+  not assertion: NIST `""`/`"abc"`/56-byte vectors and all **four fixture digests** match the
+  certificates' recorded values (e.g. CNF `6ce66dc5…` 4247 B, LRAT `d0d808b2…` 9146 B;
+  `sub_add_64` CNF `16e801a0…` 42928 B, LRAT `533cf103…` 72822 B). `G2More.digestBytes` now computes
+  it; the zero placeholder is gone, so `WellFormedCert` no longer rejects every blob. The hash was
+  uninterpreted in the soundness proofs; this is an executability fix, and the receipt says so.
+- **RV.23 done.** `wordAssign`/`wordAssign_agrees` are proved and `exists_agrees` is now
+  `Classical.choice`-free. The headline theorems still list `Classical.choice`, and the receipt names
+  the actual source: `bval`/`testBit` lemmas (`bval_bitsOf`, `bval_zip_fst/snd`, `zip_pairs_eq`),
+  not the witness.
+- **RV.22 done.** `verification/tnps/Contracts.lean` states the three obligations independently of
+  names — `CountermodelPreserving`, `UnsatValid`, `AcceptsImpliesValid` — proves the instances for
+  `rustBlastNeg` and `Cert.blast`, and refutes them for `badEnc := fun _ => [[]]`
+  (`badEnc_not_countermodel`, `badEnc_not_unsatValid`, axioms `[propext]`). This is the regression
+  protection an axiom audit cannot give: the always-empty-clause encoder is now formally excluded,
+  which is exactly the mistake that was made in RV.4's first receipt.
+- **Still open:** RV.20 (accepting a real fixture) is blocked on RV.24: the fixtures' CNF is the Rust
+  emitter's output (sequential fresh variables, bit-interning, constant folding, clause order), not
+  `Cert.blast`'s. Changing the hash was necessary, not sufficient.

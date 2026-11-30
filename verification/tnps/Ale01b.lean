@@ -1920,20 +1920,31 @@ theorem assertLit_neg_sat (l : ELit) (τ : Assignment) (h : l.val τ = false) :
       simp only [ELit.val_ev] at h
       simp [assertLit, ELit.neg, Sat, CSat, Lit.eval_not, h]
 
-/-- Any valuation `ρ` is realised by some CNF assignment that agrees with it
-    (`vbit x i` for `i < 64` is injective by `vbit_inj`). -/
-theorem exists_agrees (ρ : Nat → Nat) : ∃ τ0 : Assignment, agrees τ0 ρ := by
-  classical
-  refine ⟨fun v => if h : ∃ p : Nat × Nat, p.2 < 64 ∧ v = vbit p.1 p.2 then
-    (ρ (Classical.choose h).1).testBit (Classical.choose h).2 else false, ?_⟩
+/-- An explicit, constructive CNF assignment realising a valuation `ρ`: on the
+    production variable `vbit x i` it stores bit `i` of `ρ x`, and `false`
+    elsewhere.  (RV.23: this replaces the `Classical.choose` witness formerly
+    used in `exists_agrees`.) -/
+def wordAssign (ρ : Nat → Nat) (v : Nat) : Bool :=
+  if v % 2 = 0 then (ρ ((v / 2) / 64)).testBit ((v / 2) % 64) else false
+
+/-- **`wordAssign` agrees with `ρ`.**  Because `vbit x i = 2*(x*64+i)` is even
+    and division by `2` then `64` recovers `(x, i)` for `i < 64`, the decoding
+    returns `(ρ x).testBit i` at every `vbit x i` with `i < 64`. -/
+theorem wordAssign_agrees (ρ : Nat → Nat) : agrees (wordAssign ρ) ρ := by
   intro x i hi
-  have h : ∃ p : Nat × Nat, p.2 < 64 ∧ vbit x i = vbit p.1 p.2 := ⟨(x, i), hi, rfl⟩
-  show (if h' : ∃ p : Nat × Nat, p.2 < 64 ∧ vbit x i = vbit p.1 p.2 then
-    (ρ (Classical.choose h').1).testBit (Classical.choose h').2 else false) = (ρ x).testBit i
-  rw [dif_pos h]
-  obtain ⟨hp2, hveq⟩ := Classical.choose_spec h
-  obtain ⟨hx, hi2⟩ := vbit_inj hi hp2 hveq
-  rw [← hx, ← hi2]
+  unfold wordAssign vbit
+  have heven : (2 * (x * 64 + i)) % 2 = 0 := by omega
+  rw [if_pos heven]
+  have hdiv : (2 * (x * 64 + i)) / 2 = x * 64 + i := by omega
+  rw [hdiv]
+  have hx : (x * 64 + i) / 64 = x := by omega
+  have hi' : (x * 64 + i) % 64 = i := by omega
+  rw [hx, hi']
+
+/-- Any valuation `ρ` is realised by a **constructive** CNF assignment that
+    agrees with it (RV.23: no `Classical.choice`). -/
+theorem exists_agrees (ρ : Nat → Nat) : ∃ τ0 : Assignment, agrees τ0 ρ :=
+  ⟨wordAssign ρ, wordAssign_agrees ρ⟩
 
 /-- A proposition is valid when it is `true` under every valuation. -/
 def Valid (t : Term) : Prop := ∀ ρ : Nat → Nat, evalBool ρ t = some true
@@ -2115,6 +2126,8 @@ end Ale01b
 #check @Ale01b.boolLit_sat
 #check @Ale01b.assertLit_neg_sat
 #check @Ale01b.exists_agrees
+#check @Ale01b.wordAssign
+#check @Ale01b.wordAssign_agrees
 #check @Ale01b.Valid
 #check @Ale01b.rustBlastNeg_complete
 #check @Ale01b.rustBlastNeg_valid
@@ -2133,5 +2146,6 @@ end Ale01b
 #print axioms Ale01b.boolLit_sat
 #print axioms Ale01b.assertLit_neg_sat
 #print axioms Ale01b.exists_agrees
+#print axioms Ale01b.wordAssign_agrees
 #print axioms Ale01b.rustBlastNeg_complete
 #print axioms Ale01b.rustBlastNeg_valid

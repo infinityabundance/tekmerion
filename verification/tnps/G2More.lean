@@ -53,6 +53,7 @@
 -/
 
 import G2
+import Sha256
 
 namespace G2More
 
@@ -1418,10 +1419,22 @@ abbrev Bytes := List (Fin 256)
 /-- A digest is 32 raw bytes (rendered as 64 lowercase hex characters). -/
 abbrev Digest := { bs : Bytes // bs.length = 32 }
 
-/-- `digest_bytes` is modelled as an *uninterpreted* total function: the parser
-    records the declared digest and the payload and checks their relation, but no
-    property of the hash is used anywhere. -/
-opaque digestBytes : Bytes → Digest := fun _ => ⟨List.replicate 32 0, by simp⟩
+/-- Map a `Fin 256` payload byte to a `UInt8`. -/
+def finToU8 (b : Fin 256) : UInt8 := UInt8.ofNat b.val
+
+/-- Map a `UInt8` to a `Fin 256` payload byte. -/
+def u8ToFin (u : UInt8) : Fin 256 := ⟨u.toNat, u.toNat_lt⟩
+
+/-- `digestBytes` is the **production** domain-separated blob digest of
+    `src/native/logic.rs:573` (`digest_bytes`): `Sha256.blobDigest` of the raw
+    payload (`sha256 ("tekmerion/native/blob/v1" ++ [0] ++ u64_le(len) ++ payload)`).
+
+    RV.21: this replaces the former `opaque` placeholder (32 zero bytes).  The
+    hash was *uninterpreted* in every proof, so this is an executability fix,
+    not a soundness change; `checkStr` can now compute real digests. -/
+def digestBytes (bytes : Bytes) : Digest :=
+  let d := Sha256.blobDigest (bytes.map finToU8)
+  ⟨d.map u8ToFin, by rw [List.length_map]; exact Sha256.blobDigest_length _⟩
 
 def magicLine : Str := "tekmerion-native-cert v1".toList
 def theoremPrefix : Str := "theorem ".toList

@@ -823,3 +823,70 @@ Ale01b.boolLit_sat : ∀ t m τ, WidthsOK t → HasTy t .bool →
   headline acceptance theorem `rustBlastNeg_valid` stands on its own.
 * **`exists_agrees` uses `Classical.choice`** (to pick the unique `(x,i)` decoding a
   word-bit variable); this is a core axiom, not a computable witness.
+
+# §11. RV.23 — constructive initial witness (`wordAssign`)
+
+**Supersedes** the last bullet of §10.5: `exists_agrees` is now
+`Classical.choice`-free.
+
+## 11.1 The constructive assignment
+
+```lean
+def wordAssign (ρ : Nat → Nat) (v : Nat) : Bool :=
+  if v % 2 = 0 then (ρ ((v / 2) / 64)).testBit ((v / 2) % 64) else false
+
+theorem wordAssign_agrees (ρ : Nat → Nat) : agrees (wordAssign ρ) ρ := by
+  intro x i hi
+  unfold wordAssign vbit
+  have heven : (2 * (x * 64 + i)) % 2 = 0 := by omega
+  rw [if_pos heven]
+  have hdiv : (2 * (x * 64 + i)) / 2 = x * 64 + i := by omega
+  rw [hdiv]
+  have hx : (x * 64 + i) / 64 = x := by omega
+  have hi' : (x * 64 + i) % 64 = i := by omega
+  rw [hx, hi']
+
+theorem exists_agrees (ρ : Nat → Nat) : ∃ τ0 : Assignment, agrees τ0 ρ :=
+  ⟨wordAssign ρ, wordAssign_agrees ρ⟩
+```
+
+On the production variable `vbit x i = 2*(x*64+i)` (even), dividing by `2` then`64`
+recovers `(x, i)` for `i < 64`, so the decode returns `(ρ x).testBit i`. The
+`else false` branch (odd `v`) is never taken on a `vbit`.
+
+## 11.2 Axiom status (verbatim)
+
+```
+'Ale01b.exists_agrees' depends on axioms: [propext, Quot.sound]
+'Ale01b.wordAssign_agrees' depends on axioms: [propext, Quot.sound]
+'Ale01b.rustBlastNeg_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.rustBlastNeg_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+**Removing `Classical.choice` from the headline theorems is NOT achievable in
+this round**, because it enters through the `bval`/`testBit` arithmetic lemmas,
+not through the initial witness:
+
+```
+'Ale01b.vbit_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.bval_bitsOf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.bval_zip_fst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.bval_zip_snd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.zip_pairs_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.bits_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.conjEq_zip_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.boolLit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`rustBlastNeg_complete` uses `boolLit_sound` (via `bits_val` and
+`conjEq_zip_iff`), which rests on the `bval` lemmas above; `rustBlastNeg_valid`
+is the contrapositive. So `wordAssign` removes choice from `exists_agrees` and
+from the *witness construction*, but the composition lemmas still carry it. The
+theorems themselves are true and unchanged; only the axiom list is noted here.
+
+## 11.3 What §11 does NOT establish
+
+- `Classical.choice` is **still** in `rustBlastNeg_complete`/`rustBlastNeg_valid`
+  (sources listed above). Removing it would require reworking `bval_bitsOf`,
+  `bval_zip_fst/snd`, `zip_pairs_eq`, `vbit_inj` and their proofs.
+- No new encoder content: `rustBlastNeg` is unchanged.
