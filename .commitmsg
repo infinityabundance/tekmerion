@@ -1,16 +1,20 @@
-P1: attempt-level tracing on three routines (receipt + negative result)
+P2/P3: step-level controller and one CERTCUT cutpoint, both kernel-checked
 
-Delegated to one capped sub-agent. word_clz, word_max and bignum_add_p25519 each traced and
-proved under tools/cap.sh 12G (rc=0, peak group RSS ~2.3-2.6 GB), producing ordered attempt
-streams of 7,489 / 7,554 / 8,133 rows over 4.17M / 4.18M / 4.42M events. Receipt:
-research/receipts/p1-attempt-streams.md. Verified on disk after return: the three attempt_end
-lines and manifest stream_complete values were re-read from the files.
+P2 tools/step_controller.ml owns the HOL goalstack: a provider chooses one tactic per step, the
+controller applies it with e, records goals_before/goals_after/hyps/concl_bytes/elapsed_cpu_s per
+step, and returns top_thm(). It matches the pinned image's subgoal package (p (); goal =
+(string * thm) list * term) rather than the stock goals ()/concl interface. tests/
+step_controller_driver.ml proves !x y. x + y = y + x and a conjunction with a structural
+provider (6 steps); tests/step_controller_selftest.sh passes on .bench/hol-light-stamp2 and
+skips cleanly without it. Receipt research/receipts/p2-step-controller.md.
 
-Negative result recorded: none was lossless even with TEKMERION_SUCCESS_CAP=100000000, because
-the per-wrapper first/last window and channel byte cap also drop events. A lossless stream is a
-derived estimate of ~2.0-2.9 GB per routine, incompatible with the 128 MiB budget. C1 therefore
-needs an explicit decision (raise the budget for a lossless pilot, or re-scope to 'no sampling of
-failures, exact accounting for successes'); it stays [~].
+P3 tests/certcut_cutpoint_driver.ml proves the cutpoint !z. z + z = 2 * z, then closes the
+unchanged original !x y. (x+y)+(x+y) = 2*(x+y) by rewriting with it; both are kernel-checked and
+the final theorem has no hypotheses. Receipt research/receipts/p3-certcut-cutpoint.md. Scope:
+num, not yet a machine-code obligation.
 
-P1 marked [x]. The lossless case remains covered by
-tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped.
+P4 and P5 marked [!]: P4 needs an FC proof generator (only the arithmetic close exists; the
+model-driven part waits on F4), P5 needs model rollouts. P2 and P3 marked [x].
+
+Both HOL selftests ran under tools/cap.sh 12G and exited rc=0; the step run peaked at ~115 MB and
+the cutpoint run at ~114 MB.

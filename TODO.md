@@ -456,10 +456,26 @@ Freeze N1–N12 and the novelty register until P1–P5 are done. Infrastructure 
   4.17M / 4.18M / 4.42M events. Receipt `research/receipts/p1-attempt-streams.md`. Negative
   result: none was lossless even with `TEKMERION_SUCCESS_CAP=100000000`, because the first/last
   window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine.
-- [ ] **P2. Minimal HOL Light step-level proof controller.**
-- [ ] **P3. Generate and kernel-check one CERTCUT intermediate lemma.**
-- [ ] **P4. Close an original functional-correctness theorem without its reference proof.**
-- [ ] **P5. Matched-budget baseline comparisons.**
+- [x] **P2. Minimal HOL Light step-level proof controller.** **Done:** `tools/step_controller.ml`
+  owns the goalstack, applies one provider-chosen tactic per step, records `goals_before`,
+  `goals_after`, `hyps`, `concl_bytes`, `elapsed_cpu_s` per step, and returns `top_thm()`.
+  `tests/step_controller_driver.ml` proves two goals with a structural provider (6 steps);
+  `tests/step_controller_selftest.sh` passes on the pinned image. Receipt
+  `research/receipts/p2-step-controller.md`.
+- [x] **P3. Generate and kernel-check one CERTCUT intermediate lemma.** **Done:**
+  `tests/certcut_cutpoint_driver.ml` proves the cutpoint `!z. z + z = 2 * z`, then closes the
+  unchanged original `!x y. (x+y)+(x+y) = 2*(x+y)` by rewriting with it; both are kernel-checked
+  and the final theorem has no hypotheses. Receipt `research/receipts/p3-certcut-cutpoint.md`.
+  Scope: on `num`, not yet on a machine-code obligation.
+- [!] **P4. Close an original functional-correctness theorem without its reference proof.**
+  **BLOCKED:** requires a proof generator that emits a kernel-accepted FC proof from the machine
+  code and specification alone. The Arithmetic Structure Compiler closes arithmetic subgoals
+  (`LXXII`), but the simulation/prefix construction for an unseen FC task is not implemented, and
+  the model-driven part is blocked on F4. P3 is the smallest honest instance of the required
+  mechanism.
+- [!] **P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4
+  require a model rollout; the budget, ordering and endpoint are preregistered in
+  `research/protocols/fc-pivot-preregistration.md`.
 
 Order: I1–I5 → I6 + P1 → P2 → P3 → P4 → P5.
 
