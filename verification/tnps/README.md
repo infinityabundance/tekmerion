@@ -24,13 +24,21 @@ specification itself* are proved:
 * §9 rule justifications and §10 Theorem 1 (abstract soundness) —
   `Cert.checked_sound`, `Cert.theorem1`.
 
-**Not discharged, and not claimed:**
+**Discharged in this development (2026-11-30):**
 
-* **G1 (blast lemma, §7).** `Cert.blast` is an `opaque` uninterpreted function.
-  Its soundness is the *hypothesis parameter* `blast_sound` of
-  `Cert.checked_sound` / `Cert.theorem1`. It is **not** an `axiom` declaration.
-  Nothing here proves anything about the gate clauses, the ripple-carry
-  encoder, or `blast` determinism.
+* **G1 (blast lemma, §7), for the modelled fragment.** `G1.lean` gives a concrete
+  gate/Tseitin layer, `blastEq`, ripple-carry `add`, two's-complement `sub` and a
+  term-level `blast`, each proved sound **and** complete at every width. `Tnps.lean`
+  imports it and contains a `Bridge` translating literals, clauses, CNF, terms and
+  sorts, preserving satisfaction and evaluation in both directions. `Cert.blast` is
+  now the concrete encoder applied to `¬P`, and `Cert.blast_sound_derived` is
+  **proved**, so `Cert.checked_sound` and `Cert.theorem1` take no `blast_sound`
+  argument. Receipt `research/receipts/xi-g2b-unconditional-theorem1.md`.
+  The build is now two-step: `lean -o G1.olean G1.lean` then
+  `LEAN_PATH=. lean Tnps.lean`; no `.olean` is committed.
+  Not proved: byte-level identity between `G1.blast` and `src/native/bitblast.rs`
+  (clause order, auxiliary numbering, constant handling), and the converse
+  `Valid → Unsat` (not needed by Theorem 1, and not true of this encoding).
 * **G2 (parser refinement, §1.7).** Not addressed at all.
 * **G3 (executable refinement).** Not addressed at all. **Nothing in this file
   says that the Rust checker in `src/` is verified.** The development talks
@@ -88,7 +96,7 @@ No warnings. `wc -l Tnps.lean` → `949 Tnps.lean`.
 | `Lrat.Step`, `Lrat.Accepted` (665, 679) | §6.3 LRAT records and the acceptance relation |
 | `Lrat.Legal`, `Lrat.NonTaut`, `Lrat.Fresh` (656–662) | §6.3 range / non-tautology / freshness side conditions |
 | `Lrat.accepted_models`, `Lrat.refutation_sound` (708, 728) | §6.3 Lemma (LRAT soundness), corrected proof |
-| `Cert.blast` (747) | §7 `blast` (opaque; G1) |
+| `Cert.blast` (948) | §7 `blast` — concrete, `G1.blast` on `¬P` via `Bridge` (G1 proved) |
 | `Cert.Step`, `Step.premises`, `Step.conclusion` (752–769) | §8 DAG node, rule, premises, conclusion |
 | `Cert.Justified`, `Cert.Checked` (785, 798) | §9 per-rule justification; §8/§9 whole-certificate acceptance |
 | `Cert.checked_sound`, `Cert.theorem1` (828, 903) | §10 induction invariant; Theorem 1 |
@@ -118,13 +126,14 @@ theorem Lrat.refutation_sound {F : CNF} {L₀ : Live} (hinit : L₀.cnf = F)
 Part 4 — §10:
 
 ```lean
-theorem Cert.checked_sound
-    (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) → Valid P) :
+theorem Cert.blast_sound_derived :
+    ∀ P, HasType P .bool → Unsat (blast P) → Valid P
+
+theorem Cert.checked_sound :
     ∀ {ss : List Step}, Checked ss →
       ∀ s ∈ ss, HasType s.conclusion .bool ∧ Valid s.conclusion
 
 theorem Cert.theorem1
-    (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) → Valid P)
     {ss : List Step} {root : Step} (h : Checked (ss ++ [root])) :
     Valid root.conclusion
 ```
@@ -156,7 +165,8 @@ Read the statements literally: `Unsat F` is `¬ Sat F`, `FSat α F` is
 
 These are exactly Lean's standard axioms (`Classical.choice` enters through
 `by_cases` on propositions, via `Classical.propDecidable`). No `sorryAx`, no
-`blast_sound` axiom, no custom axiom.
+`blast_sound` hypothesis (it is now the proved `Cert.blast_sound_derived`), no
+custom axiom.
 
 ---
 
@@ -216,8 +226,9 @@ These are exactly Lean's standard axioms (`Classical.choice` enters through
 10. **`bitblast`.** Justified when there **exists an accepted LRAT refutation of
     `blast (conclusion)`** whose final live set contains `[]`
     (`Cert.Justified`, `.bitblast` case). The rule is therefore discharged by
-    `Lrat.refutation_sound` + the hypothesis `blast_sound`; it is not assumed.
-    `blast` itself is `opaque`, so no equation about it is available anywhere.
+    `Lrat.refutation_sound` + the proved `Cert.blast_sound_derived`; nothing is
+    assumed. `blast` is a concrete definition (`G1.blast` on `¬P`, translated by
+    `Bridge`), so its clauses are available for reasoning.
 11. **No assumption channel.** As in the executable (§9, Remark 1), the only
     accepting instance is `E = ∅`; the root's conclusion is what is proved
     valid. Theorem 1 is therefore not relativised to an assumption set.
@@ -248,9 +259,11 @@ These are exactly Lean's standard axioms (`Classical.choice` enters through
 
 ### Not proved (open, and deliberately out of scope)
 
-* **G1** — `blast_sound` is a hypothesis. `blast` is opaque; nothing is proved
-  about the encoder, gate clauses, canonical variable allocation, or the
-  `i32::MAX` / 4,000,000 caps of §7.
+* **G1 beyond the model** — `G1.lean` proves the encoder model (gate clauses,
+  ripple-carry, equality, naming injectivity) sound **and** complete at every
+  width, and `Tnps.lean` uses it, so `blast_sound` is no longer a hypothesis.
+  Still not proved: that `G1.blast` emits the *same bytes* as
+  `src/native/bitblast.rs`, and the `i32::MAX` / 4,000,000 caps of §7.
 * **G2** — parser specification and canonical-language refinement (§1.7). Open.
 * **G3** — executable refinement: no statement here relates `Tnps.lean` to the
   Rust checker in `src/`. **The Rust checker is not verified by this work.**

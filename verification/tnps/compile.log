@@ -1,9 +1,47 @@
-$ /home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean Tnps.lean
+# Build log for the TNPS Lean development (pinned toolchain).
+#
+# The build is two-step since 2026-11-30: Tnps.lean imports the concrete encoder
+# in G1.lean, so G1 must be compiled to an olean first. No olean is committed.
+
+$ /home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean -o G1.olean G1.lean
+'G1.encWord_inj' depends on axioms: [propext, Quot.sound]
+'G1.sat_andC' depends on axioms: [propext]
+'G1.sat_xorC' depends on axioms: [propext]
+'G1.sat_xnorC' depends on axioms: [propext]
+'G1.sat_muxC' depends on axioms: [propext]
+'G1.sat_majC' depends on axioms: [propext]
+'G1.extend_andC' depends on axioms: [propext]
+'G1.blastEq_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastEq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blastEq_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.addGates_sat' depends on axioms: [propext, Quot.sound]
+'G1.addGo_facts' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blastSub_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastSub_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.eq_sound' depends on axioms: [propext, Quot.sound]
+'G1.eq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.sat_andNC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.encW_bits_prim' depends on axioms: [propext, Quot.sound]
+'G1.encW_sound' depends on axioms: [propext, Quot.sound]
+'G1.encW_complete' depends on axioms: [propext, Quot.sound]
+'G1.encB_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.encB_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blast_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+exit status: 0
+
+$ LEAN_PATH=. /home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean Tnps.lean
 'hasConflict_sound' depends on axioms: [propext]
 'propagate_no_conflict' depends on axioms: [propext]
 'rup_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lrat.accepted_models' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Lrat.refutation_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Cert.theorem1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.blast_sound_derived' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Cert.theorem1 : ∀ {ss : List Cert.Step} {root : Cert.Step}, Cert.Checked (ss ++ [root]) → Valid root.conclusion
+@Cert.checked_sound : ∀ {ss : List Cert.Step},
+  Cert.Checked ss → ∀ (s : Cert.Step), s ∈ ss → HasType s.conclusion Ty.bool ∧ Valid s.conclusion
 
 exit status: 0

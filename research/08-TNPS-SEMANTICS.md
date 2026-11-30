@@ -516,10 +516,14 @@ exceeding either trips an assertion (fail-closed abort, A2).
 ℓ = Var(v)    ->  the unit clause (¬v)         (assert ¬ℓ)
 ```
 
-*Blast lemma (assumed, not proved — G1).* For every well-typed Boolean `P`,
-`blast(P)` is UNSAT iff `⊨ P`. Soundness uses the direction
-`blast(P) UNSAT ⇒ ⊨ P`; incompleteness would follow from the converse failing.
-This lemma is the single semantic assumption of the `bitblast` rule.
+*Blast lemma (proved in the Lean model 2026-11-30; not proved for the Rust encoder).*
+For every well-typed Boolean `P`, `blast(P)` is UNSAT iff `⊨ P`. Soundness uses
+the direction `blast(P) UNSAT ⇒ ⊨ P`; incompleteness would follow from the
+converse failing. `verification/tnps/G1.lean` proves the encoding sound and
+complete at every width, and `Tnps.lean` instantiates `Cert.blast` with it, so
+the `bitblast` rule has **no remaining semantic assumption in the model**
+(`Cert.blast_sound_derived`). What remains unproved is the byte-level identity
+between that encoder and `src/native/bitblast.rs`.
 
 ---
 
@@ -594,7 +598,8 @@ an error. There is no repair, coercion, or guessing.
 ## 10. Soundness
 
 **Theorem 1 (abstract soundness).** For every assumption set `E`, if
-`Check(E, C, P) = Accept` and the blast lemma (G1) holds, then `E ⊨ P`.
+`Check(E, C, P) = Accept`, then `E ⊨ P` (the blast lemma is derived in-file, not
+assumed; see §7).
 
 *Proof.* By induction over a topological order of the DAG. The invariant is:
 the conclusion of every processed node is true in every model of `E`; for
@@ -646,7 +651,9 @@ The following are assumed, not proved here.
 - **A3 — `sha2` correctness.** The crate computes SHA-256 as specified.
 - **A4 — Parser faithfulness (G2).** `parse` accepts exactly the canonical
   language of §1 and `render` is its inverse.
-- **A5 — Blast correctness (G1).** The blast lemma of §7.
+- **A5 — Blast correctness (G1).** The blast lemma of §7, **proved in the Lean
+  model** (`G1.lean` + `Cert.blast_sound_derived`). Remaining: the model-to-Rust
+  byte-level identity.
 - **A6 — Executable refinement (G3).** The compiled checker implements the
   abstract relations of §3–§9.
 - **A7 — Paper proofs (now machine-checked for the abstract logic).** Lemmas 6.2–6.3 and
@@ -660,13 +667,15 @@ The following are assumed, not proved here.
 
 The checker must not be described as "verified". The following gaps are open.
 
-- **G1 — Bit-blaster equivalence.** No proof that `blast(P)` has the truth table
-  of `⟦P⟧` for every `P` and every width `1..=64`. Evidence collected:
-  exhaustive evaluation of each tested proposition at widths 1–3, with generated
-  refutations accepted and a false identity left SAT, plus hand-picked fixtures
-  at widths 8 and 64. Width 4 and above has no exhaustive evidence. The
-  width-indexed-name effect (§3) is also inside this gap. This is the assumption
-  used by the `bitblast` rule.
+- **G1 — Bit-blaster equivalence.** *Discharged 2026-11-30 for the Lean encoder
+  model* (`verification/tnps/G1.lean`: gate layer, `blastEq`, ripple-carry `add`,
+  two's-complement `sub`, term-level `blast`, sound **and** complete at every
+  width; width-indexed naming proved injective). `Tnps.lean` now uses it, so
+  `Cert.theorem1` is unconditional. **Still open:** that `G1.blast` emits the same
+  clauses/bytes as `src/native/bitblast.rs` (clause order, auxiliary numbering,
+  constant handling), and the `i32::MAX` / 4,000,000 caps of §7. The earlier
+  exhaustive-evaluation evidence at widths 1–3 and fixtures at 8 and 64 remain
+  the evidence for the *Rust* encoder; testing is not refinement.
 - **G2 — Parser refinement.** No proof that the parser recognises exactly the
   canonical grammar and rejects every non-canonical string. Evidence: 500 random
   term round-trips, 6 certificate round-trips, a malformed-input corpus, and
@@ -680,8 +689,10 @@ The checker must not be described as "verified". The following gaps are open.
   (2026-11-24).** Lemmas 6.2, 6.3 and Theorem 1 are formalised and checked in Lean 4 core in
   `verification/tnps/Tnps.lean` (`rup_sound`, `Lrat.refutation_sound`, `Cert.theorem1`), with
   the blast lemma as a *hypothesis parameter*, not an axiom. Axioms reported: `propext`,
-  `Classical.choice`, `Quot.sound`; no `sorry`. Limits of this discharge: `blast` is opaque
-  (G1), the parser is not modelled (G2), the executable is not connected (G3), §1.5/§1.6/§8 are
+  `Classical.choice`, `Quot.sound`; no `sorry`. Limits of this discharge: the
+  blast lemma is proved for the *model* (G1) but not shown to emit the same bytes as
+  `src/native/bitblast.rs`, the parser is not modelled (G2), the executable is not
+  connected (G3), §1.5/§1.6/§8 are
   not modelled, and the Lean `HasType` omits the `1 ≤ n ≤ 64` side conditions. Receipt:
   `research/receipts/ix43-g4-lean.md`, narrative: `verification/tnps/README.md`.
 
@@ -703,7 +714,7 @@ Current measurement (see `research/receipts/ix43-tcb.md`):
 
 | quantity | value |
 | --- | --- |
-| gaps discharged | **1 / 4** (G4 discharged for the abstract logic; G1, G2, G3 open) |
+| gaps discharged | **2 / 4** (G4 abstract logic; G1 for the Lean encoder model. The model-to-Rust identity, G2 and G3 remain open) |
 | widths with independent generation + acceptance agreement | **3 / 64** (`1,2,3`) |
 | widths with signed-checker fixtures only | `8, 64` |
 | oracle semantic budget | **20 free bits** (exhaustive evaluation above budget: declined) |

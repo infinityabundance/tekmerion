@@ -7,21 +7,32 @@
     Part 1  terms, local typing, evaluation, validity             (§2–§4)
     Part 2  CNF, unit propagation, RUP soundness (Lemma 6.2)      (§5–§6.2)
     Part 3  LRAT steps, refutation soundness (Lemma 6.3)          (§6.3)
+    Part 3.5 bridge to the verified concrete encoder (`G1.lean`)
     Part 4  certificate DAG, acceptance soundness (Theorem 1)     (§8–§10)
 
   Scope (see README.md for the full statement of what is and is not proved):
 
     * G4 (this file) is discharged for the ABSTRACT LOGIC only.
-    * G1 (bit-blasting equivalence) is the *hypothesis* `blast_sound`; `blast`
-      itself is an uninterpreted `opaque` function.
+    * G1 (bit-blasting equivalence) is **discharged** for this logic, in
+      `verification/tnps/G1.lean`, which this file imports: `Cert.blast` is the
+      concrete verified encoder (BitVec variables, ripple-carry add/sub,
+      XNOR/AND equality) and `Cert.blast_sound_derived` proves its soundness
+      with **no** hypothesis.  Part 3.5 is the bridge between the two
+      representations.  Byte-level identity with `src/native/bitblast.rs` is
+      still *not* proved (see the receipts), and G3 is not addressed.
     * G2 (parser refinement) and G3 (executable refinement of the Rust checker)
       are not addressed at all.
 
-  Lean 4.29.1 core only: no mathlib, no lake, no `sorry`, no `axiom`, no
+  Lean 4 core only: no mathlib, no lake, no `sorry`, no `axiom`, no
   `unsafe`, no `native_decide`.  The only axioms reported by `#print axioms`
   are Lean's standard `propext`, `Classical.choice`, `Quot.sound` (see the end
   of the file).
+
+  Build: because of `import G1`, the concrete encoder must be compiled first,
+  e.g. `lean -o G1.olean G1.lean && LEAN_PATH=. lean Tnps.lean`.
 -/
+
+import G1
 
 /-! ## Part 1 — terms, typing, semantics (§2–§4) -/
 
@@ -737,14 +748,234 @@ theorem refutation_sound {F : CNF} {L₀ : Live} (hinit : L₀.cnf = F)
 
 end Lrat
 
+/-! ## Part 3.5 — Bridge to the verified concrete encoder (`G1.lean`)
+
+  `G1.lean` proves the concrete bit-blaster correct: under a `ρ`-agreeing
+  assignment its CNF is satisfiable exactly when the term evaluates to `true`
+  (`G1.blast_equiv`).  This section transports that result into the
+  representation of this file:
+
+  * terms: `Term → G1.Term` (`tT`, `tS`), with typing preserved (`hasTy_tT`);
+  * literals: G1's `pos v` / `neg v` ↦ the 1-based `Int` literals `v+1` /
+    `-(v+1)` (`tLit`, `tClause`, `tCnf`);
+  * assignments: `liftA` / `dropA`;
+  * and the bridges `csat`/`fsat`/`sat` (satisfaction is preserved in both
+    directions) and `eval_bool_bridge` / `eval_word_bridge` (evaluation
+    agrees).
+
+  This is the only place where the two files meet; the dependency is one-way
+  (`Tnps.lean` imports `G1.lean`, never the reverse). -/
+
+namespace Bridge
+
+/-! ### Literals, clauses, CNFs and assignments -/
+
+/-- G1 literals to this file's 1-based `Int` literals. -/
+def tLit : G1.Lit → Lit
+  | .pos v => Int.ofNat (v + 1)
+  | .neg v => Int.negSucc v
+
+def tClause (C : G1.Clause) : Clause := C.map tLit
+
+def tCnf (F : G1.Cnf) : CNF := F.map tClause
+
+/-- Lift a G1 assignment (variables `0, 1, …`) to this file's numbering
+    (variables `1, 2, …`).  The value at `0` is never read. -/
+def liftA (τ : Nat → Bool) : TotalAssign
+  | 0 => false
+  | n + 1 => τ n
+
+/-- Drop this file's total assignment to a G1 assignment. -/
+def dropA (α : TotalAssign) : Nat → Bool := fun v => α (v + 1)
+
+theorem litTrue_lift (τ : Nat → Bool) (l : G1.Lit) :
+    litTrue (liftA τ) (tLit l) = G1.Lit.eval τ l := by
+  cases l <;> rfl
+
+theorem litTrue_drop (α : TotalAssign) (l : G1.Lit) :
+    litTrue α (tLit l) = G1.Lit.eval (dropA α) l := by
+  cases l <;> rfl
+
+theorem dropA_liftA (τ : Nat → Bool) : dropA (liftA τ) = τ := by
+  funext v; rfl
+
+theorem mem_tClause {l : Lit} {C : G1.Clause} :
+    l ∈ tClause C ↔ ∃ g, g ∈ C ∧ tLit g = l := by
+  simp [tClause]
+
+/-! ### Clause and CNF satisfaction -/
+
+theorem csat_tClause_lift (τ : Nat → Bool) (C : G1.Clause) :
+    CSat (liftA τ) (tClause C) ↔ G1.CSat C τ := by
+  show (∃ l, l ∈ tClause C ∧ litTrue (liftA τ) l = true) ↔ G1.CSat C τ
+  rw [G1.csat_exists]
+  constructor
+  · rintro ⟨l, hl, ht⟩
+    obtain ⟨g, hg, rfl⟩ := mem_tClause.mp hl
+    exact ⟨g, hg, by simpa [litTrue_lift] using ht⟩
+  · rintro ⟨g, hg, hgt⟩
+    exact ⟨tLit g, mem_tClause.mpr ⟨g, hg, rfl⟩, by simpa [litTrue_lift] using hgt⟩
+
+theorem csat_tClause_drop (α : TotalAssign) (C : G1.Clause) :
+    CSat α (tClause C) ↔ G1.CSat C (dropA α) := by
+  show (∃ l, l ∈ tClause C ∧ litTrue α l = true) ↔ G1.CSat C (dropA α)
+  rw [G1.csat_exists]
+  constructor
+  · rintro ⟨l, hl, ht⟩
+    obtain ⟨g, hg, rfl⟩ := mem_tClause.mp hl
+    exact ⟨g, hg, by simpa [litTrue_drop] using ht⟩
+  · rintro ⟨g, hg, hgt⟩
+    exact ⟨tLit g, mem_tClause.mpr ⟨g, hg, rfl⟩, by simpa [litTrue_drop] using hgt⟩
+
+theorem fsat_map (α : TotalAssign) (F : G1.Cnf) :
+    FSat α (tCnf F) ↔ ∀ C, C ∈ F → CSat α (tClause C) := by
+  unfold FSat tCnf
+  constructor
+  · intro h C hC
+    exact h (tClause C) (List.mem_map.mpr ⟨C, hC, rfl⟩)
+  · rintro h C' hC'
+    obtain ⟨C, hC, rfl⟩ := List.mem_map.mp hC'
+    exact h C hC
+
+theorem fsat_tCnf_lift (τ : Nat → Bool) (F : G1.Cnf) :
+    FSat (liftA τ) (tCnf F) ↔ G1.Sat F τ := by
+  rw [fsat_map, G1.sat_forall]
+  exact ⟨fun h C hC => (csat_tClause_lift τ C).mp (h C hC),
+    fun h C hC => (csat_tClause_lift τ C).mpr (h C hC)⟩
+
+theorem fsat_tCnf_drop (α : TotalAssign) (F : G1.Cnf) :
+    FSat α (tCnf F) ↔ G1.Sat F (dropA α) := by
+  rw [fsat_map, G1.sat_forall]
+  exact ⟨fun h C hC => (csat_tClause_drop α C).mp (h C hC),
+    fun h C hC => (csat_tClause_drop α C).mpr (h C hC)⟩
+
+/-- **Satisfiability of the translated CNF**: this file's notion and G1's agree,
+    existentially over the assignment. -/
+theorem sat_tCnf (F : G1.Cnf) :
+    Sat (tCnf F) ↔ ∃ τ : Nat → Bool, G1.Sat F τ := by
+  unfold Sat
+  constructor
+  · rintro ⟨α, hα⟩
+    exact ⟨dropA α, (fsat_tCnf_drop α F).mp hα⟩
+  · rintro ⟨τ, hτ⟩
+    exact ⟨liftA τ, (fsat_tCnf_lift τ F).mpr hτ⟩
+
+/-! ### Terms, typing and evaluation -/
+
+/-- Translation of this file's terms into the concrete encoder's terms. -/
+def tT : Term → G1.Term
+  | .tru => .tru
+  | .fls => .fls
+  | .not t => .not (tT t)
+  | .eq n a b => .eq n (tT a) (tT b)
+  | .add n a b => .add n (tT a) (tT b)
+  | .sub n a b => .sub n (tT a) (tT b)
+  | .var n x => .var n x
+  | .const n v => .const n v
+
+/-- Translation of sorts. -/
+def tS : Ty → G1.Ty
+  | .bool => .bool
+  | .bitvec n => .bitvec n
+
+/-- Typing is preserved by the term translation. -/
+theorem hasTy_tT : ∀ {P : Term} {s : Ty}, HasType P s → G1.HasTy (tT P) (tS s)
+  | _, _, .tru => G1.HasTy.tru
+  | _, _, .fls => G1.HasTy.fls
+  | _, _, .not hb => G1.HasTy.not (hasTy_tT hb)
+  | _, _, .eq ha hb => G1.HasTy.eq (hasTy_tT ha) (hasTy_tT hb)
+  | _, _, .add ha hb => G1.HasTy.add (hasTy_tT ha) (hasTy_tT hb)
+  | _, _, .sub ha hb => G1.HasTy.sub (hasTy_tT ha) (hasTy_tT hb)
+  | _, _, .var x _ _ => G1.HasTy.var x
+  | _, _, .const v _ _ _ => G1.HasTy.const v
+
+mutual
+
+/-- On well-typed Boolean terms, this file's evaluator and the encoder's
+    Boolean evaluator agree. -/
+theorem eval_bool_bridge :
+    ∀ {P : Term} (_h : HasType P .bool) (ρ : Nat → Nat) (b : Bool),
+      eval ρ P = some (.bool b) ↔ G1.evalBool ρ (tT P) = some b
+  | _, .tru, _, _ => by simp [eval, tT, G1.evalBool]
+  | _, .fls, _, _ => by simp [eval, tT, G1.evalBool]
+  | _, @HasType.not t hb, ρ, b => by
+      obtain ⟨b0, hb0⟩ := eval_bool ρ hb
+      have h1 : G1.evalBool ρ (tT t) = some b0 := (eval_bool_bridge hb ρ b0).mp hb0
+      simp [eval, hb0, tT, G1.evalBool, h1]
+  | _, @HasType.eq n a bb ha hb, ρ, b => by
+      obtain ⟨x, hx, _⟩ := eval_bitvec ρ ha
+      obtain ⟨y, hy, _⟩ := eval_bitvec ρ hb
+      have hx' : G1.evalWord ρ (tT a) = some x := (eval_word_bridge ha ρ x).mp hx
+      have hy' : G1.evalWord ρ (tT bb) = some y := (eval_word_bridge hb ρ y).mp hy
+      simp [eval, hx, hy, tT, G1.evalBool, hx', hy']
+
+/-- On well-typed word terms, this file's evaluator and the encoder's word
+    evaluator agree. -/
+theorem eval_word_bridge :
+    ∀ {P : Term} {n : Nat} (_h : HasType P (.bitvec n)) (ρ : Nat → Nat) (v : Nat),
+      eval ρ P = some (.bits v) ↔ G1.evalWord ρ (tT P) = some v
+  | _, _, @HasType.var n x _ _, _, _ => by simp [eval, tT, G1.evalWord]
+  | _, _, @HasType.const n c _ _ _, _, _ => by simp [eval, tT, G1.evalWord]
+  | _, _, @HasType.add n a bb ha hb, ρ, v => by
+      obtain ⟨x, hx, _⟩ := eval_bitvec ρ ha
+      obtain ⟨y, hy, _⟩ := eval_bitvec ρ hb
+      have hx' : G1.evalWord ρ (tT a) = some x := (eval_word_bridge ha ρ x).mp hx
+      have hy' : G1.evalWord ρ (tT bb) = some y := (eval_word_bridge hb ρ y).mp hy
+      simp [eval, hx, hy, tT, G1.evalWord, hx', hy']
+  | _, _, @HasType.sub n a bb ha hb, ρ, v => by
+      obtain ⟨x, hx, _⟩ := eval_bitvec ρ ha
+      obtain ⟨y, hy, _⟩ := eval_bitvec ρ hb
+      have hx' : G1.evalWord ρ (tT a) = some x := (eval_word_bridge ha ρ x).mp hx
+      have hy' : G1.evalWord ρ (tT bb) = some y := (eval_word_bridge hb ρ y).mp hy
+      simp [eval, hx, hy, tT, G1.evalWord, hx', hy']
+
+end
+
+end Bridge
 /-! ## Part 4 — certificate DAG, Theorem 1 (§8–§10) -/
 
 namespace Cert
 
-/-- §7/G1. The bit-blaster is *uninterpreted*: this development says nothing
-    about its implementation.  Its soundness is the hypothesis `blast_sound`
-    below; it is never declared as an axiom. -/
-opaque blast : Term → CNF
+/-- §7/G1. The bit-blaster is **concrete**: `blast P` is the clause set of
+    `¬ P` bit-blasted by the verified encoder `G1.blast` (through the bridge of
+    Part 3.5).  Encoding the *negation* is what turns a refutation into a proof
+    of validity: if the CNF for `¬ P` is unsatisfiable then `P` is valid (the
+    direction Theorem 1 needs, proved as `blast_sound_derived`).  This matches
+    `src/native/bitblast.rs`, whose `bitblast` asserts `top.neg()`.
+
+    (Previously `blast` was `opaque` and its soundness was the *hypothesis*
+    `blast_sound`; both are gone — see `blast_sound_derived`.) -/
+def blast (P : Term) : CNF := Bridge.tCnf (G1.blast (G1.Term.not (Bridge.tT P)))
+
+/-- **The blast lemma, derived (no hypotheses).**  `Unsat (blast P)` implies
+    that `P` is valid.  In G1's model the encoding of `¬ P` has a model that
+    agrees with a valuation `ρ` exactly when `¬ P` evaluates to `true` under `ρ`
+    (`G1.blast_equiv`); since no assignment satisfies it at all here, `¬ P` is
+    not `true` under any `ρ`, so `P` is true under every `ρ`.
+    `Bridge.sat_tCnf` transports satisfiability and `Bridge.eval_bool_bridge`
+    transports evaluation.  (The converse — valid implies unsatisfiable — is
+    *not* claimed; see the receipt.) -/
+theorem blast_sound_derived : ∀ P, HasType P .bool → Unsat (blast P) → Valid P := by
+  intro P hty hunsat ρ
+  have hty1 : G1.HasTy (Bridge.tT P) G1.Ty.bool := Bridge.hasTy_tT hty
+  have hneg_ty : G1.HasTy (G1.Term.not (Bridge.tT P)) G1.Ty.bool := G1.HasTy.not hty1
+  -- no assignment satisfies the encoded CNF for `¬ P`
+  have hno : ¬ ∃ τ : Nat → Bool, G1.Sat (G1.blast (G1.Term.not (Bridge.tT P))) τ := by
+    intro h
+    exact hunsat ((Bridge.sat_tCnf (G1.blast (G1.Term.not (Bridge.tT P)))).mpr h)
+  -- hence `¬ P` is not `true` under `ρ`
+  have hnoρ : ¬ (G1.evalBool ρ (G1.Term.not (Bridge.tT P)) = some true) := by
+    intro hev
+    obtain ⟨τ, hτ, _⟩ := (G1.blast_equiv (G1.Term.not (Bridge.tT P)) ρ hneg_ty).mpr hev
+    exact hno ⟨τ, hτ⟩
+  obtain ⟨b, hb⟩ := G1.evalBool_some (ρ := ρ) (Bridge.tT P) hty1
+  have hnot : G1.evalBool ρ (G1.Term.not (Bridge.tT P)) = some (!b) := by
+    simp [G1.evalBool, hb]
+  have hbtrue : b = true := by
+    cases b with
+    | true => rfl
+    | false => exact absurd (by simp [hnot]) hnoρ
+  exact (Bridge.eval_bool_bridge hty ρ true).mpr (by rw [hb, hbtrue])
 
 /-- §8. One certificate node.  Premises are *indices of earlier steps*; a step
     is only ever checked against the prefix that precedes it, so acyclicity is
@@ -825,7 +1056,7 @@ theorem premise_facts {ss : List Step}
 
 /-- §10. **Induction invariant.**  In a checked certificate every step's
     conclusion is a well-typed Boolean term and is valid. -/
-theorem checked_sound (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) → Valid P) :
+theorem checked_sound :
     ∀ {ss : List Step}, Checked ss →
       ∀ s ∈ ss, HasType s.conclusion .bool ∧ Valid s.conclusion := by
   intro ss h
@@ -895,15 +1126,15 @@ theorem checked_sound (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) 
                         | false => simp [Term.mkBin, eval, hv ρ]
         | bitblast id P =>
             obtain ⟨L₀, ssL, L, hinit, hacc, hempty⟩ := hok
-            exact blast_sound P hty (Lrat.refutation_sound hinit hacc hempty)
+            exact blast_sound_derived P hty (Lrat.refutation_sound hinit hacc hempty)
 
-/-- **Theorem 1 (abstract soundness).**  Given the blast lemma as a hypothesis,
-    if the certificate `ss ++ [root]` is checked then the root's conclusion is
-    valid. -/
-theorem theorem1 (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) → Valid P)
-    {ss : List Step} {root : Step} (h : Checked (ss ++ [root])) :
+/-- **Theorem 1 (abstract soundness).**  If the certificate `ss ++ [root]` is
+    checked then the root's conclusion is valid.  This takes **no** blast
+    hypothesis: the `bitblast` rule is discharged by
+    `blast_sound_derived`. -/
+theorem theorem1 {ss : List Step} {root : Step} (h : Checked (ss ++ [root])) :
     Valid root.conclusion :=
-  ((checked_sound blast_sound h) root (List.mem_append_right _ (List.mem_singleton_self _))).2
+  ((checked_sound h) root (List.mem_append_right _ (List.mem_singleton_self _))).2
 
 end Cert
 
@@ -930,9 +1161,8 @@ end Lrat
 namespace Cert
 
 /-- A concrete certificate: the `refl` rule proves `x = x` at width 4. -/
-example (blast_sound : ∀ P, HasType P .bool → Unsat (blast P) → Valid P) :
-    Valid (Term.eq 4 (.var 4 0) (.var 4 0)) :=
-  theorem1 blast_sound (ss := [])
+example : Valid (Term.eq 4 (.var 4 0) (.var 4 0)) :=
+  theorem1 (ss := [])
     (Checked.snoc [] (.refl 0 4 (.var 4 0)) Checked.nil
       (by intro i hi; simp [Step.premises] at hi)
       (HasType.eq (HasType.var 0 (by decide) (by decide))
@@ -947,3 +1177,7 @@ end Cert
 #print axioms Lrat.accepted_models
 #print axioms Lrat.refutation_sound
 #print axioms Cert.theorem1
+
+#print axioms Cert.blast_sound_derived
+#check @Cert.theorem1
+#check @Cert.checked_sound

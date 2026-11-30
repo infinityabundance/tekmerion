@@ -2055,12 +2055,24 @@ carefully justified authority.
   aux namespace. Modelling deviations from `bitblast.rs` (constant pinning, one-gate majority,
   n-ary `and`, pinned carry-in, own numbering/clause order) are declared in the file header and
   receipt §5(c). Receipt `research/receipts/xi-g2-blast-fragment.md`.
-- [ ] **XI.G.2b. Wire the proved encoder into the abstract model.** Replace `opaque Cert.blast`
+- [x] **XI.G.2b. Wire the proved encoder into the abstract model.** Replace `opaque Cert.blast`
   in `verification/tnps/Tnps.lean` with the concrete `G1.blast` (align the `CNF`/literal types),
   so `blast_sound` stops being a hypothesis parameter and `Cert.theorem1` becomes unconditional.
   Then state and prove (or declare as an explicit gap) the clause-level correspondence between
   `G1.blast` and `src/native/bitblast.rs` (byte order, aux numbering, constant handling).
   Acceptance: `Cert.theorem1` with no `blast_sound` argument, exit 0, axioms unchanged.
+  **Done 2026-11-30.** `Tnps.lean` imports `G1`; a new `Bridge` part translates literals,
+  clauses, CNF, terms and sorts with satisfaction/evaluation preserved in both directions
+  (`sat_tCnf` and `csat_tCnf_{lift,drop}` / `fsat_tCnf_{lift,drop}`, `hasTy_tT`,
+  `eval_bool_bridge`, `eval_word_bridge`). `Cert.blast P := Bridge.tCnf (G1.blast (G1.Term.not
+  (Bridge.tT P)))` — the negated form matching `bitblast.rs`'s `top.neg()` — and
+  `Cert.blast_sound_derived` has no hypotheses. `Cert.checked_sound`/`Cert.theorem1` lost the
+  parameter; `#check @Cert.theorem1` shows `Checked (ss ++ [root]) → Valid root.conclusion`.
+  Pinned two-step build exit 0 (`lean -o G1.olean`; `LEAN_PATH=. lean Tnps.lean`), axioms
+  `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`; conclusions unchanged; no olean
+  committed. Byte-level identity with `bitblast.rs` and the converse `Valid → Unsat` are **not**
+  claimed. Receipt `research/receipts/xi-g2b-unconditional-theorem1.md`; docs updated
+  (`verification/tnps/README.md`, `research/08-TNPS-SEMANTICS.md`, `verification/tnps/compile.log`).
 - [~] **XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for
   `Term`, `Certificate` and `Cnf::parse_dimacs` (each re-renders and compares; new test
   `dimacs_acceptance_is_exactly_the_canonical_rendering`). Remaining: (P1) for the LRAT reader,
