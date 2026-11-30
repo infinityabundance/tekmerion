@@ -8773,11 +8773,25 @@ The decisive milestone is a single closed chain:
   `sym_by_position_refused` pin the difference. Axioms core only. Receipt `ale04-composition.md`
   Parts III–IV. **Boundary:** `MChecked` is a classical relation, not an extracted algorithm;
   SHA-256 uninterpreted; no Rust refinement (ALE.09).
-- [ ] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
+- [~] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
   `src/native/bitblast.rs` as it is (clause emission order, the `or` inside `majority`, constant
   pinning, auxiliary numbering, `top.neg()`); renaming/permutation of `G1.blast` is **not** this
   proof. Acceptance: an independent `rustBlast` model with its own `sound`/`complete` theorems and
   an explicit mapping to `G1.blast`'s semantics; the Rust binary correspondence still named as open.
+  **Partial 2026-11-30.** `verification/tnps/Ale01b.lean` (imports `G1` **only** for shared
+  syntax/semantics; verified no use of `G1.blast`/`encB`/`encW`/`addGates`/`av`): `ELit`
+  (`Var|Const`) with constant folding, gate clause sets `andCl`/`xorCl` transcribed from the Rust
+  source, `eXnor`/`eOr`/`eMaj`, ripple-carry `addBits`, `a+¬b+1` subtraction, `eqFold`, and the
+  parity-separated numbering `vbit x i = 2*(x*64+i)` / `gvar m = 2*m+1`. Proved: numbering
+  injectivity and namespace disjointness; `sat_andCl`, `sat_xorCl`, `eAnd_sound`, `eXor_sound`,
+  `eXnor_sound`; the Boolean fragment `rustBlastNeg_sound_bool` / `_complete_bool`; polarity
+  controls `rustBlastNeg_tru = [[]]`, `rustBlastNeg_fls = []`, `_tru_unsat`, `_fls_sat`.
+  **Polarity correction:** `bitblast` asserts `top.neg()`, so a satisfying assignment makes `P`
+  **false**; the proved statement is `Sat → evalBool P = some false` (plus the `Unsat ↔ valid`
+  reading), not the inverted `= some true` in the earlier brief. Axioms core only, no `sorry`.
+  **Remaining:** the `eq`/`add`/`sub` composition needs three glue lemmas — `eqFold` soundness,
+  `bitsOf` injectivity to the word, and the ripple-carry invariant `Σ sum-bits + carry·2ᵏ =
+  a + b + carry-in`. Receipt `rv4-independent-encoder.md`.
 - [ ] **RV.5 (P0). Reproducible provisioning, not an inventory.** The reviewer's concrete list:
   `probe_bin` must execute a semantic probe, not test `-x`; a missing CORE tool must fail closed;
   the bootstrap must detect the platform (CachyOS/Arch, Debian, macOS) instead of always using
