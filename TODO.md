@@ -2078,6 +2078,18 @@ carefully justified authority.
   `dimacs_acceptance_is_exactly_the_canonical_rendering`). Remaining: (P1) for the LRAT reader,
   (P2)/(P3) grammar lemmas, and (P4) totality. Discharge (P1)–(P4) of `research/08-TNPS-SEMANTICS.md`
   §1.7, ideally by construction (typed parse target) plus a grammar/injectivity proof.
+  **Partial 2026-11-30** (`verification/tnps/G2.lean`, 2,462 lines, 177 theorems, Lean core,
+  exit 0 on the pinned 4.29.1 toolchain, no `sorry`): the **whole grammatical/canonical LRAT
+  reader** is now proved sound/complete/injective/total — `parseDec`/`parseHex`/`Pos`/`Lit`,
+  the field layer (`fieldsOn`), records (`id lits 0 hints 0`, `d ids 0`) and the `record+` + final
+  `NL` file rule: `parseFile_sound` (P1), `parseFile_renderFile` (P2), `renderFile_inj` (P3),
+  `parseFile_total` (P4, derived from P1+P2+determinism), plus determinism and grammatical
+  rejection lemmas (leading/trailing/double `SP`, empty line, missing final `NL`, uppercase/odd
+  hex, leading-zero integers, tokens after a terminator). Receipt
+  `research/receipts/xi-g3-parser-lemmas.md`. **Remaining:** the same P1–P4 theorems for the
+  `Term`, `Certificate` and DIMACS grammars (Rust P1 is tested, not proved), the semantic checks
+  of §1.4 (id freshness/order, hint validity, literal ranges, no-records-after-empty-clause),
+  numeric upper bounds, and the refinement to `src/native/lrat.rs` (that is G3).
 - [ ] **XI.G.4. G3 (executable refinement).** Connect the compiled checker to the abstract
   acceptance relation; include the parser and every trusted optimisation.
 - [ ] **XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF

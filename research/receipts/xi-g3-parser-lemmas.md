@@ -1,0 +1,774 @@
+# XI.G.3 / G2 — (P1)–(P4) for the LRAT reader fragment
+
+- Repository: `/mnt/1tb_kingston/Tekmerion`
+- Branch / HEAD at start: `staging` / `d9c593d` (no commits, no branch changes)
+- File proved: `verification/tnps/G2.lean`
+- Toolchains: pinned `leanprover--lean4---v4.29.1` (silent, exit 0) and default
+  Lean 4.36.0 (exit 0, deprecation warnings only). `G1.lean` → `G1.olean` →
+  `Tnps.lean` still exits 0 on the pinned toolchain.
+- Representation: `Str := List Char` (ASCII); `SP = ' '`, `NL = '\n'`.
+
+## 1. Fragment boundary
+
+**All three items of the XI.G.3 brief are proved, completely:**
+
+1. `dec_decimal` — P1–P4, determinism, and the required rejections (leading
+   zeros, `+`, `-`, empty, non-digits). Values in `Nat`, no wraparound.
+2. `dec_hex` — P1–P4, determinism, and rejection of uppercase, odd length and
+   non-hex. Value type `List (Fin 256)` (payload bytes); `""` is the empty
+   payload.
+3. The LRAT record/file layer — the single-`SP` token discipline, positive
+   canonical integers, literals, the addition record `id lits 0 hints 0`, the
+   deletion record `d ids 0`, and the non-empty `record+` file rule ending in
+   one `NL`. P1–P4 plus determinism for records and for files.
+
+Every theorem stated is fully proved: there is no `sorry`, `admit`, `axiom`,
+`unsafe` or `native_decide` in any proof.
+
+**Deliberately out of scope** (semantic, not grammatical; see §6): clause-id
+freshness/ordering, deletion of present ids, literal range against `n_vars`,
+repeated/tautological literals, RUP/hint validity, the "no records after the
+empty clause" rule, and the CaDiCaL annotated-deletion form
+`<id> d <ids> 0`.
+
+## 2. Fragment table: Rust construct → model → status
+
+| Rust construct (`src/native/lrat.rs`) | Model in `G2.lean` | Status |
+|---|---|---|
+| `token` (single `SP`, empty field refused) | `fieldsGo`/`fieldsOn`/`joinOn` | P1/P2, determinism, fields separator-free |
+| `canonical_digits`, `parse_u64` | `canonicalDec`, `parseDec`, `renderNat`, `Pos` | P1–P4, determinism, leading-zero/zero refusals |
+| `parse_i64` literal part (`-?` nonzero) | `Lit`, `parseLit`, `renderLit` | P1/P2, determinism |
+| `parse_hints` non-negative | `Pos` hints | typed (negatives and `0` unrepresentable) |
+| addition `id lits 0 hints 0` | `Record.add`, `parseAdd`, `recordTokens` | P1–P4, determinism |
+| deletion `d ids 0` | `Record.del`, `parseDel`, `recordTokens` | P1–P4, determinism |
+| line loop: final `NL`, split on `NL`, empty line refused | `File`, `parseFile`, `renderFile` | P1–P4, determinism; empty line / missing `NL` refusals |
+| `dec_hex` (certificate blobs) | `parseHex`, `renderHex` | P1–P4, determinism, rejections |
+| semantic checks (RUP, ids, ranges, ordering) | — | NOT PROVED (declared out of scope) |
+
+## 3. Theorem signatures (verbatim)
+
+### 3.1 `dec_decimal`
+
+```lean
+def renderNat (n : Nat) : Str
+
+def parseDec (s : Str) : Option Nat :=
+  if canonicalDec s then some (digitsVal s) else none
+
+theorem renderNat_canonical (n : Nat) : canonicalDec (renderNat n) = true
+theorem digitsVal_renderNat (n : Nat) : digitsVal (renderNat n) = n
+theorem renderNat_digitsVal {s : Str} (hc : canonicalDec s = true) :
+    renderNat (digitsVal s) = s
+
+theorem parseDec_renderNat (n : Nat) : parseDec (renderNat n) = some n
+theorem parseDec_sound {s : Str} {n : Nat} (h : parseDec s = some n) :
+    renderNat n = s
+theorem parseDec_det {s : Str} {n n' : Nat}
+    (h : parseDec s = some n) (h' : parseDec s = some n') : n = n'
+theorem renderNat_inj {n m : Nat} (h : renderNat n = renderNat m) : n = m
+theorem parseDec_total (s : Str) :
+    parseDec s = none ↔ ¬ ∃ n, renderNat n = s
+```
+
+Rejections:
+```lean
+theorem parseDec_rejects_empty : parseDec ([] : Str) = none
+theorem parseDec_rejects_leading_zero (c : Char) (rest : Str) :
+    parseDec ('0' :: c :: rest) = none
+theorem parseDec_rejects_plus (rest : Str) : parseDec ('+' :: rest) = none
+theorem parseDec_rejects_minus (rest : Str) : parseDec ('-' :: rest) = none
+theorem parseDec_rejects_nondigit (rest : Str) : parseDec ('a' :: rest) = none
+```
+
+### 3.2 `dec_hex`
+
+```lean
+def isHexLower (c : Char) : Bool
+def hexChar : Nat → Char
+def hexVal (c : Char) : Nat
+def parseByteFix (c d : Char) : Option (Fin 256)
+def renderByte (b : Fin 256) : Str
+def renderHex : List (Fin 256) → Str
+def parseHex : Str → Option (List (Fin 256))
+
+theorem parseHex_renderHex : ∀ bs : List (Fin 256), parseHex (renderHex bs) = some bs
+theorem parseHex_sound : ∀ (s : Str) (bs : List (Fin 256)),
+    parseHex s = some bs → renderHex bs = s
+theorem parseHex_det {s : Str} {bs bs' : List (Fin 256)}
+    (h : parseHex s = some bs) (h' : parseHex s = some bs') : bs = bs'
+theorem renderHex_inj {bs bs' : List (Fin 256)} (h : renderHex bs = renderHex bs') :
+    bs = bs'
+theorem parseHex_total (s : Str) :
+    parseHex s = none ↔ ¬ ∃ bs, renderHex bs = s
+
+theorem parseHex_rejects_odd (c : Char) : parseHex [c] = none
+theorem parseHex_rejects_uppercase (rest : Str) :
+    parseHex ('A' :: 'A' :: rest) = none
+theorem parseHex_rejects_nondigit (rest : Str) :
+    parseHex ('g' :: '0' :: rest) = none
+```
+
+### 3.3 Token layer
+
+```lean
+def joinOn : Char → List Str → Str
+def fieldsGo (sep : Char) : Str → Str → Option (List Str)
+def fieldsOn (sep : Char) (s : Str) : Option (List Str)
+
+theorem joinOn_fieldsOn {sep : Char} {s : Str} {ts : List Str}
+    (h : fieldsOn sep s = some ts) : joinOn sep ts = s
+theorem fieldsOn_joinOn {sep : Char} (ts : List Str)
+    (hne : ∀ t ∈ ts, t ≠ []) (hno : ∀ t ∈ ts, ∀ c ∈ t, c ≠ sep) (h : ts ≠ []) :
+    fieldsOn sep (joinOn sep ts) = some ts
+theorem fieldsOn_det {sep : Char} {s : Str} {ts ts' : List Str}
+    (h : fieldsOn sep s = some ts) (h' : fieldsOn sep s = some ts') : ts = ts'
+theorem fieldsOn_noSep {sep : Char} {s : Str} {ts : List Str}
+    (h : fieldsOn sep s = some ts) : ∀ t ∈ ts, ∀ c ∈ t, c ≠ sep
+```
+
+### 3.4 Positive integers and literals
+
+```lean
+structure Pos where
+  val : Nat
+  pos : 0 < val
+
+def renderPos (p : Pos) : Str := renderNat p.val
+def parsePos (s : Str) : Option Pos
+
+theorem parsePos_renderPos (p : Pos) : parsePos (renderPos p) = some p
+theorem parsePos_sound {s : Str} {p : Pos} (h : parsePos s = some p) :
+    renderPos p = s
+theorem parsePos_det {s : Str} {p p' : Pos}
+    (h : parsePos s = some p) (h' : parsePos s = some p') : p = p'
+
+structure Lit where
+  neg : Bool
+  mag : Pos
+
+def renderLit (l : Lit) : Str
+def parseLit (s : Str) : Option Lit
+
+theorem parseLit_renderLit (l : Lit) : parseLit (renderLit l) = some l
+theorem parseLit_sound {s : Str} {l : Lit} (h : parseLit s = some l) :
+    renderLit l = s
+theorem parseLit_det {s : Str} {l l' : Lit}
+    (h : parseLit s = some l) (h' : parseLit s = some l') : l = l'
+
+def parseAll {α : Type} (p : Str → Option α) : List Str → Option (List α)
+theorem parseAll_render {α : Type} (p : Str → Option α) (f : α → Str)
+    (h : ∀ a, p (f a) = some a) :
+    ∀ xs : List α, parseAll p (xs.map f) = some xs
+theorem parseAll_sound {α : Type} (p : Str → Option α) (f : α → Str)
+    (h : ∀ s a, p s = some a → s = f a) :
+    ∀ (fs : List Str) (as : List α), parseAll p fs = some as → fs = as.map f
+theorem parseAll_det {α : Type} {p : Str → Option α} {fs : List Str} {as as' : List α}
+    (h : parseAll p fs = some as) (h' : parseAll p fs = some as') : as = as'
+
+def takeUntilZero : List Str → Option (List Str × List Str)
+theorem takeUntilZero_render :
+    ∀ (fs rest : List Str), (∀ f ∈ fs, f ≠ ['0']) →
+    takeUntilZero (fs ++ ['0'] :: rest) = some (fs, rest)
+theorem takeUntilZero_sound {fs : List Str} {ts rest : List Str}
+    (h : takeUntilZero fs = some (ts, rest)) :
+    fs = ts ++ ['0'] :: rest ∧ (∀ f ∈ ts, f ≠ ['0'])
+```
+
+### 3.5 Records
+
+```lean
+inductive Record where
+  | add (id : Pos) (lits : List Lit) (hints : List Pos)
+  | del (first : Pos) (rest : List Pos)
+
+def recordTokens : Record → List Str
+def renderRecord (r : Record) : Str := joinOn SP (recordTokens r)
+def parseDel (fs : List Str) : Option Record
+def parseAdd (idF : Str) (fs : List Str) : Option Record
+def parseRecord (s : Str) : Option Record
+
+theorem parseRecord_render (r : Record) : parseRecord (renderRecord r) = some r
+theorem parseRecord_sound {s : Str} {r : Record}
+    (h : parseRecord s = some r) : renderRecord r = s
+theorem parseRecord_det {s : Str} {r r' : Record}
+    (h : parseRecord s = some r) (h' : parseRecord s = some r') : r = r'
+theorem renderRecord_inj {r r' : Record} (h : renderRecord r = renderRecord r') :
+    r = r'
+theorem parseRecord_total (s : Str) :
+    parseRecord s = none ↔ ¬ ∃ r, renderRecord r = s
+```
+
+### 3.6 Files
+
+```lean
+structure File where
+  records : List Record
+  hne : records ≠ []
+
+def renderFile (f : File) : Str :=
+  joinOn NL (f.records.map renderRecord) ++ [NL]
+def parseFile (s : Str) : Option File
+
+theorem parseFile_renderFile (f : File) : parseFile (renderFile f) = some f
+theorem parseFile_sound {s : Str} {f : File} (h : parseFile s = some f) :
+    renderFile f = s
+theorem parseFile_det {s : Str} {f f' : File}
+    (h : parseFile s = some f) (h' : parseFile s = some f') : f = f'
+theorem renderFile_inj {f f' : File} (h : renderFile f = renderFile f') : f = f'
+theorem parseFile_total (s : Str) :
+    parseFile s = none ↔ ¬ ∃ f, renderFile f = s
+```
+
+### 3.7 Grammatical refusals
+
+```lean
+theorem parseRecord_leading_SP (rest : Str) : parseRecord (SP :: rest) = none
+theorem parseRecord_trailing_SP (s : Str) : parseRecord (s ++ [SP]) = none
+theorem parseRecord_double_SP (a b : Str) :
+    parseRecord (a ++ SP :: SP :: b) = none
+
+theorem parseFile_empty : parseFile [] = none
+theorem parseFile_missing_NL (s : Str) (c : Char) (hc : c ≠ NL) :
+    parseFile (s ++ [c]) = none
+theorem parseFile_body_leading_NL (body : Str) :
+    parseFile ((NL :: body) ++ [NL]) = none
+theorem parseFile_body_double_NL (a b : Str) :
+    parseFile ((a ++ NL :: NL :: b) ++ [NL]) = none
+
+theorem parsePos_rejects_zero : parsePos ['0'] = none
+theorem parsePos_rejects_leading_zero (c : Char) (rest : Str) :
+    parsePos ('0' :: c :: rest) = none
+
+theorem parseDel_rejects_extra (idsFs extra : List Str)
+    (hz : ∀ f ∈ idsFs, f ≠ ['0']) (he : extra ≠ []) :
+    parseDel (idsFs ++ ['0'] :: extra) = none
+theorem parseAdd_rejects_extra (idF : Str) (litFs hintFs extra : List Str)
+    (hz1 : ∀ f ∈ litFs, f ≠ ['0']) (hz2 : ∀ f ∈ hintFs, f ≠ ['0'])
+    (he : extra ≠ []) :
+    parseAdd idF (litFs ++ ['0'] :: (hintFs ++ ['0'] :: extra)) = none
+```
+
+## 4. Proof mechanism
+
+- **P2** is by structural induction over the rendered value. For records,
+  `fieldsOn_renderRecord` reduces completeness to `fieldsOn_joinOn`; the token
+  list is proved non-empty and separator-free (`recordTokens_ok`). The field
+  list is split by `takeUntilZero_render`, and each value list is decoded by
+  `parseAll_render` from `parsePos_renderPos` / `parseLit_renderLit`.
+- **P1** uses the token reconstruction `joinOn_fieldsOn`, the split
+  reconstruction `takeUntilZero_sound`, and the value round trips
+  (`parseAll_sound` with `parsePos_sound` / `parseLit_sound`), assembling
+  `renderRecord r = s`.
+- Files: `parseFile` reverses the input; if the last character is `NL`, it
+  strips it and splits the body at `NL` with `fieldsOn`. P2 uses
+  `fieldsOn_joinOn` and `parseAll_render`; P1 uses `joinOn_fieldsOn`,
+  `parseAll_sound` and the reverse lemmas (`List.reverse_cons`,
+  `List.reverse_reverse`).
+- **P3** follows from P1/P2 in every layer (parse the common rendering twice and
+  inject `some`). It is stated literally as `..._inj`, not assumed.
+- **P4** is derived from P1 + P2 + determinism; the determinism lemmas are
+  stated separately (`parseDec_det`, `parseHex_det`, `fieldsOn_det`,
+  `parsePos_det`, `parseLit_det`, `parseAll_det`, `parseRecord_det`,
+  `parseFile_det`).
+- **Character injectivity.** Lean 4.29.1 lacks `Char.toNat_inj`, so the file
+  proves `char_eq_of_toNat_eq` from `Char.ext` and `UInt32.toNat_inj`.
+- No Mathlib, no `lake`, no `import`, no network; Lean 4 core only.
+
+## 5. Verbatim verification
+
+### 5.1 Pinned toolchain — `lean --version`
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+### 5.2 Pinned toolchain — `lean G2.lean`
+
+```
+```
+
+(No output; exit status 0.)
+
+### 5.3 Default toolchain — `lean --version`
+
+```
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+```
+
+### 5.4 Default toolchain — `lean G2.lean`
+
+Exit status 0. The output is deprecation warnings only (`if_pos`/`if_neg`,
+`dif_pos`/`dif_neg`, `if_true`/`if_false` renamed in 4.36). There are no errors
+and no warnings about proof content. Full verbatim output:
+
+```
+G2.lean:526:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:667:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:670:27: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:682:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:685:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:687:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:689:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:694:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:696:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:696:38: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:698:27: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:698:38: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:706:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:711:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:711:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:712:29: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:714:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:714:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:715:29: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:910:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:912:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:919:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:921:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:923:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:933:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:945:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:947:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:955:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:957:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:959:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:975:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1003:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1007:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1013:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1037:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1040:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1053:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1127:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1129:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1139:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1141:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1143:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1156:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1192:6: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1205:12: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1210:12: warning: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1351:45: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+G2.lean:1361:18: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1364:21: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+G2.lean:1384:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1403:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1413:23: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+G2.lean:1416:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1426:43: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+G2.lean:1519:48: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1532:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1542:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1723:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1723:18: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1767:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1787:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1801:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1832:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1834:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1836:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1855:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1907:20: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1931:20: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:1951:16: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:1955:16: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2144:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2177:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2211:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2245:42: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2247:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2248:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2254:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2256:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2257:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2259:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2269:42: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2271:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2272:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2274:29: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2281:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2283:14: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2284:14: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2286:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2351:6: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2371:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2392:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+G2.lean:2405:6: warning: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2424:6: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+G2.lean:2462:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+```
+
+### 5.5 `sorry` scan
+
+Command:
+
+```
+grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G2.lean
+```
+
+Output (the two matches are the file-header comment listing the forbidden
+tactics; **no match is in a proof**):
+
+```
+70:  Lean 4 core only: no `import`, no Mathlib, no `lake`, no `sorry`, no `admit`,
+71:  no `axiom`, no `unsafe`, no `native_decide`.
+```
+
+### 5.6 Existing files not broken
+
+`lean -o G1.olean G1.lean` (pinned 4.29.1): exit status 0. Tail:
+
+```
+'G1.encW_sound' depends on axioms: [propext, Quot.sound]
+'G1.encW_complete' depends on axioms: [propext, Quot.sound]
+'G1.encB_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.encB_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blast_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`LEAN_PATH=. lean Tnps.lean` (pinned 4.29.1): exit status 0. Tail:
+
+```
+'rup_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lrat.accepted_models' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lrat.refutation_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.theorem1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.blast_sound_derived' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Cert.theorem1 : ∀ {ss : List Cert.Step} {root : Cert.Step}, Cert.Checked (ss ++ [root]) → Valid root.conclusion
+@Cert.checked_sound : ∀ {ss : List Cert.Step},
+  Cert.Checked ss → ∀ (s : Cert.Step), s ∈ ss → HasType s.conclusion Ty.bool ∧ Valid s.conclusion
+```
+
+The `#print axioms` output lists only Lean core axioms (`propext`,
+`Classical.choice`, `Quot.sound`). The generated `G1.olean` was deleted; no
+`.olean`/`.ilean` is left in the tree.
+
+## 6. What this does NOT establish
+
+**(a) No refinement to the Rust decoder.** `G2.lean` is the abstract
+parse/render relation of §1.7 over `List Char`. It is not a model of
+`src/native/lrat.rs`: `token`, `parse_ids`, `parse_literals`, `parse_hints`,
+`parse_u64`, `parse_i64` and the line loop in `check` are not transcribed, and
+no theorem of the form "Rust accepts iff `G2.parse` accepts" is stated. That
+refinement is G3. In particular the Rust tokeniser/parsers return a remainder
+and can accept some non-canonical spacing that the canonical `fieldsOn` here
+refuses; and `parse_ids` would accept `d 0` (empty id list) whereas §1.4's
+grammar and our `Record.del first rest` require at least one id. The model is
+the canonical language, not the Rust accept set.
+
+**(b) Grammar coverage vs omitted semantic checks.** Covered: single-`SP`
+fields, positive canonical integers, `-?` nonzero literals, non-negative
+hints, `id lits 0 hints 0`, `d ids 0`, the non-empty `record+` file rule, the
+final `NL`, and the grammatical refusals in §3.7. **Omitted:** clause-id
+freshness and strict ordering, deletion of present/undeleted ids, literal range
+against `n_vars`, rejection of repeated/tautological literals, RUP/hint
+validity, the "no records after the empty clause" rule, and the CaDiCaL
+annotated-deletion form `<id> d <ids> 0`. The empty clause itself is
+representable (`Record.add id [] []`), but no global rule constrains what may
+follow it.
+
+**(c) P4 and determinism.** Both are stated as theorems (see §3). P4 is proved
+from P1+P2+determinism in each layer; the determinism lemmas are separate.
+
+**(d) Assumptions and bounds.** No upper bound is modelled: widths (`1..=64`),
+ids/hints (`< 2^32`) and DIMACS literals (`≤ n_vars`) are not enforced. The
+only constraints on ids/hints/literal magnitudes are the `Pos` positivity that
+matches the Rust refusals of `0` and `-0`. The only logical assumptions are
+Lean's core axioms; `#print axioms` above shows only `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**(e) Byte-level identity.** The representation is Unicode `Char`, not raw
+`UInt8`; only ASCII is ever produced or accepted. A byte-for-byte
+correspondence with the Rust `&str` decoder is not proved.
+
+**(f) Records after the empty clause / file-global properties** are not
+modelled, as noted in (b).
+
+## 7. Final `git status --short`
+
+```
+?? research/receipts/xi-g3-parser-lemmas.md
+?? verification/tnps/G2.lean
+```
