@@ -1,0 +1,29 @@
+{
+  "generated_utc": "2026-11-30T17:31:00Z",
+  "host": "Linux 7.3.6-1-cachyos x86_64",
+  "root": "/mnt/1tb_kingston/Tekmerion",
+  "tools": [
+    {"tier": "core", "name": "cargo", "state": "ok", "path": "/home/one/.cargo/bin/cargo", "detail": "executable"},
+    {"tier": "core", "name": "rustc", "state": "ok", "path": "/home/one/.cargo/bin/rustc", "detail": "executable"},
+    {"tier": "core", "name": "lean", "state": "ok", "path": "/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean", "detail": "Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)"},
+    {"tier": "core", "name": "rocq", "state": "ok", "path": "/usr/bin/coqc", "detail": "executable"},
+    {"tier": "core", "name": "cadical", "state": "ok", "path": "/usr/bin/cadical", "detail": "v3.1.0; UNSAT rc=20; wrote LRAT"},
+    {"tier": "core", "name": "lrat-trim", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/kf01b/lrat-trim-src/lrat-trim", "detail": "checked the cadical LRAT: s VERIFIED"},
+    {"tier": "core", "name": "hol-light", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/hol-light", "detail": "tree present"},
+    {"tier": "frontier", "name": "metamath", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/prefix/bin/metamath", "detail": "executable"},
+    {"tier": "frontier", "name": "metamath-zero", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/prefix/bin/mm0-c", "detail": "executable"},
+    {"tier": "frontier", "name": "nanoda", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/src/nanoda_lib/target/release/nanoda_bin", "detail": "executable"},
+    {"tier": "frontier", "name": "candle-cake", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/src/candle/candle/build/cake", "detail": "executable"},
+    {"tier": "frontier", "name": "dedukti", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/opam/dedukti/_opam/bin/dk", "detail": "executable"},
+    {"tier": "frontier", "name": "lambdapi", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/frontier/opam/lambdapi/_opam/bin/lambdapi", "detail": "executable"},
+    {"tier": "frontier", "name": "holtrace", "state": "ok", "path": "/mnt/1tb_kingston/Tekmerion/.bench/kf01b/holtrace-20261122/holtrace2pt-proofs", "detail": "executable"},
+    {"tier": "frontier", "name": "qemu-aarch64", "state": "ok", "path": "/usr/bin/qemu-aarch64", "detail": "executable"},
+    {"tier": "frontier", "name": "kani", "state": "ok", "path": "/home/one/.kani/kani-0.67.0/bin/kani-driver", "detail": "executable"},
+    {"tier": "frontier", "name": "verus", "state": "missing", "path": "—", "detail": "not on PATH"},
+    {"tier": "frontier", "name": "z3", "state": "missing", "path": "—", "detail": "not on PATH"},
+    {"tier": "frontier", "name": "cvc5", "state": "missing", "path": "—", "detail": "not on PATH"},
+    {"tier": "frontier", "name": "isabelle", "state": "missing", "path": "—", "detail": "not on PATH"},
+    {"tier": "frontier", "name": "cake_lpr", "state": "missing", "path": "—", "detail": "not on PATH"},
+    {"tier": "frontier", "name": "sail", "state": "missing", "path": "—", "detail": "not on PATH"}
+  ]
+}
