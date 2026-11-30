@@ -17,6 +17,7 @@ pub mod emit;
 pub mod fcdist;
 pub mod freeze;
 pub mod guard;
+pub mod holes;
 pub mod inline_answer;
 pub mod instrument;
 pub mod json;

@@ -297,7 +297,7 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## N. N1–N12
 
-- [ ] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
+- [~] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
   is hole count, hole type complexity, unification failure pair. Compare against goal-size
   pruning at equal budget. **BLOCKED:** HOL Light has no typed holes; needs an elaborator
   (Lean/Coq/Agda). Register feasibility warning 1.
@@ -305,6 +305,18 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
   probed by `tools/lab_doctor.sh`. The elaborator prerequisite is met; the remaining work is to
   implement the typed-hole encoding and the matched-budget comparison. Reclassified from
   `[!]` to `[ ]`.
+  **Pilot instrument 2026-11-30.** `src/tools/holes.rs` + `src/bin/holes.rs` implement partial
+  derivations with `hole(goal, sort)` over **Tekmerion's own five-rule native calculus**,
+  deterministic budgeted search with two policies (`GoalSize`, `Residual = (holes,
+  hole_type_complexity)`), and verification of any complete derivation through the real
+  `native::check`. 84 measured rows over six goals, 13 tests. Findings, stated plainly: both
+  policies coincide on every reachable goal (the fixture identities close in 1 expansion, the
+  congruence/symmetry goals in 2, all accepted by the checker); they diverge only on the two
+  deliberately unprovable probes (`probe_frontier_8` at budget 16: `(7,35)` vs `(5,25)`); `holes`
+  is **not** monotone in budget (`trans` splits one hole into two) while completeness is; and a
+  complete derivation with a substituted premise is refused (`CnfMismatch`), so "complete" is not
+  "proved". Receipt `n1-residual-pilot.md`. **Remaining:** the model-driven matched-budget
+  experiment (Campaign B) — this pilot uses hand-written policies, not a learned residual.
 - [ ] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
   only lemmas reused in another proof. **BLOCKED:** no solver (`cadical` absent) and no
   lemma-reuse harness.
