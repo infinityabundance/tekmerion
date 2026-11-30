@@ -968,6 +968,763 @@ theorem modelCheckStr_bound {s : G2.Str} {P : Term}
 
 end LayerB
 
+/-! ## 15. Computable acceptance (RV.12) -/
+
+/-! ### 15.1 Decidable side conditions (Bools mirroring the `HAccepted` guards) -/
+
+/-- `Lrat.Legal` as a `Bool`. -/
+def legalB (C : Clause) : Bool := C.all (fun l => decide (l ≠ 0))
+
+theorem legalB_iff (C : Clause) : legalB C = true ↔ Lrat.Legal C := by
+  unfold legalB Lrat.Legal
+  rw [List.all_eq_true]
+  simp
+
+/-- `Lrat.NonTaut` as a `Bool`. -/
+def nonTautB (C : Clause) : Bool := C.all (fun l => decide (negLit l ∉ C))
+
+theorem nonTautB_iff (C : Clause) : nonTautB C = true ↔ Lrat.NonTaut C := by
+  unfold nonTautB Lrat.NonTaut
+  rw [List.all_eq_true]
+  simp
+
+/-- `Ale02.InRange` as a `Bool`. -/
+def inRangeB (n : Nat) (C : Clause) : Bool := C.all (fun l => decide (litVar l ≤ n))
+
+theorem inRangeB_iff (n : Nat) (C : Clause) : inRangeB n C = true ↔ Ale02.InRange n C := by
+  unfold inRangeB Ale02.InRange
+  rw [List.all_eq_true]
+  simp
+
+/-- `Lrat.Fresh` as a `Bool`. -/
+def freshB (i : Nat) (L : Lrat.Live) : Bool := L.all (fun p => decide (p.1 ≠ i))
+
+theorem freshB_iff (i : Nat) (L : Lrat.Live) : freshB i L = true ↔ Lrat.Fresh i L := by
+  unfold freshB Lrat.Fresh
+  rw [List.all_eq_true]
+  constructor
+  · intro h C hmem'
+    have h2 : (i, C).1 ≠ i := of_decide_eq_true (h (i, C) hmem')
+    exact h2 rfl
+  · intro h p hp
+    obtain ⟨a, b⟩ := p
+    rw [decide_eq_true_eq]
+    intro hai
+    exact h b (hai ▸ hp)
+
+/-- Deletion liveness as a `Bool`. -/
+def liveB (i : Nat) (L : Lrat.Live) : Bool := L.any (fun p => decide (p.1 = i))
+
+theorem liveB_iff (i : Nat) (L : Lrat.Live) : liveB i L = true ↔ ∃ C, (i, C) ∈ L := by
+  unfold liveB
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨p, hp, hpi⟩
+    obtain ⟨a, b⟩ := p
+    rw [decide_eq_true_eq] at hpi
+    exact ⟨b, hpi ▸ hp⟩
+  · rintro ⟨C, hC⟩
+    exact ⟨(i, C), hC, by simp⟩
+
+/-- `Ale02.NoAfterEmpty` as a `Bool`. -/
+def noAfterEmptyB : List Ale02.HStep → Bool
+  | [] => true
+  | .del _ :: ss => noAfterEmptyB ss
+  | .add _ C _ :: ss => (if C = [] then ss.isEmpty else true) && noAfterEmptyB ss
+
+theorem noAfterEmptyB_iff (ss : List Ale02.HStep) :
+    noAfterEmptyB ss = true ↔ Ale02.NoAfterEmpty ss := by
+  induction ss with
+  | nil => simp [noAfterEmptyB, Ale02.NoAfterEmpty]
+  | cons s ss ih =>
+      cases s with
+      | del i => simp [noAfterEmptyB, Ale02.NoAfterEmpty, ih]
+      | add id C hints =>
+          simp only [noAfterEmptyB, Ale02.NoAfterEmpty, ih, Bool.and_eq_true]
+          by_cases hC : C = []
+          · subst hC; simp [List.isEmpty_iff]
+          · simp [hC]
+
+/-! ### 15.2 The Boolean run of the hint state machine -/
+
+def addSideB (n : Nat) (L : Lrat.Live) (i : Nat) (C : Clause) (hints : List Nat)
+    (ss : List Ale02.HStep) : Bool :=
+  Ale02.checkHints L (Ale02.falsify C) hints &&
+    (legalB C && (nonTautB C && (inRangeB n C && (freshB i L && noAfterEmptyB (.add i C hints :: ss)))))
+
+def delSideB (i : Nat) (L : Lrat.Live) (ss : List Ale02.HStep) : Bool :=
+  liveB i L && noAfterEmptyB (.del i :: ss)
+
+theorem addSideB_iff (n : Nat) (L : Lrat.Live) (i : Nat) (C : Clause) (hints : List Nat)
+    (ss : List Ale02.HStep) :
+    addSideB n L i C hints ss = true ↔
+      (Ale02.checkHints L (Ale02.falsify C) hints = true ∧ Lrat.Legal C ∧ Lrat.NonTaut C ∧
+        Ale02.InRange n C ∧ Lrat.Fresh i L ∧ Ale02.NoAfterEmpty (.add i C hints :: ss)) := by
+  unfold addSideB
+  simp only [Bool.and_eq_true, legalB_iff, nonTautB_iff, inRangeB_iff, freshB_iff,
+    noAfterEmptyB_iff]
+
+theorem delSideB_iff (i : Nat) (L : Lrat.Live) (ss : List Ale02.HStep) :
+    delSideB i L ss = true ↔
+      ((∃ C, (i, C) ∈ L) ∧ Ale02.NoAfterEmpty (.del i :: ss)) := by
+  unfold delSideB
+  simp only [Bool.and_eq_true, liveB_iff, noAfterEmptyB_iff]
+
+/-- Deterministic run of the hint state machine: the final live set, or `none`
+    if some record is refused. -/
+def runHA (n : Nat) : List Ale02.HStep → Lrat.Live → Option Lrat.Live
+  | [], L => some L
+  | .add i C hints :: ss, L =>
+      if addSideB n L i C hints ss then runHA n ss (Lrat.Live.insert i C L) else none
+  | .del i :: ss, L =>
+      if delSideB i L ss then runHA n ss (Lrat.Live.delete i L) else none
+
+/-- **`runHA` is exact.**  The Boolean run reaches `L'` iff the relational
+    `HAccepted` relates the initial and final states. -/
+theorem runHA_some_iff (n : Nat) : ∀ (ss : List Ale02.HStep) (L L' : Lrat.Live),
+    runHA n ss L = some L' ↔ Ale02.HAccepted n ss L L'
+  | [], L, L' => by
+      simp only [runHA]
+      constructor
+      · intro h; exact (Option.some.inj h) ▸ Ale02.HAccepted.nil L
+      · intro h; cases h with | nil => rfl
+  | .add i C hints :: ss, L, L' => by
+      cases hc : addSideB n L i C hints ss with
+      | true =>
+          have hrw : runHA n (.add i C hints :: ss) L = runHA n ss (Lrat.Live.insert i C L) := by
+            simp only [runHA, hc, if_true]
+          rw [hrw, runHA_some_iff n ss (Lrat.Live.insert i C L) L']
+          constructor
+          · intro hrec
+            obtain ⟨hck, hleg, hnt, hinr, hfresh, hnae⟩ :=
+              (addSideB_iff n L i C hints ss).mp hc
+            exact Ale02.HAccepted.add ss L L' i C hints hck hleg hnt hinr
+              hfresh hnae hrec
+          · intro h
+            cases h with
+            | add _ _ _ _ _ _ _ _ _ _ _ _ hrec => exact hrec
+      | false =>
+          have hrw : runHA n (.add i C hints :: ss) L = none := by
+            simp only [runHA, hc, Bool.false_eq_true, if_false]
+          rw [hrw]
+          constructor
+          · intro h; exact absurd h (by simp)
+          · intro h
+            exfalso
+            have hT : addSideB n L i C hints ss = true := by
+              rw [addSideB_iff]
+              cases h with
+              | add _ _ _ _ _ _ hck hleg hnt hinr hfresh hnae _ =>
+                  exact ⟨hck, hleg, hnt, hinr, hfresh, hnae⟩
+            rw [hT] at hc; exact absurd hc (by simp)
+  | .del i :: ss, L, L' => by
+      cases hc : delSideB i L ss with
+      | true =>
+          have hrw : runHA n (.del i :: ss) L = runHA n ss (Lrat.Live.delete i L) := by
+            simp only [runHA, hc, if_true]
+          rw [hrw, runHA_some_iff n ss (Lrat.Live.delete i L) L']
+          constructor
+          · intro hrec
+            obtain ⟨hlive, hnae⟩ := (delSideB_iff i L ss).mp hc
+            exact Ale02.HAccepted.del ss L L' i hlive hnae hrec
+          · intro h
+            cases h with
+            | del _ _ _ _ _ _ hrec => exact hrec
+      | false =>
+          have hrw : runHA n (.del i :: ss) L = none := by
+            simp only [runHA, hc, Bool.false_eq_true, if_false]
+          rw [hrw]
+          constructor
+          · intro h; exact absurd h (by simp)
+          · intro h
+            exfalso
+            have hT : delSideB i L ss = true := by
+              rw [delSideB_iff]
+              cases h with
+              | del _ _ _ _ hlive hnae _ => exact ⟨hlive, hnae⟩
+            rw [hT] at hc; exact absurd hc (by simp)
+
+/-! ## 15 (cont.) Computable shape checks and the Boolean checker (RV.12) -/
+
+/-! ### 15.3 Boolean mirrors of the `ShapeOK` alternatives -/
+
+def reflB (c : Term) : Bool :=
+  match c with
+  | .eq _ a b => decide (a = b)
+  | _ => false
+
+def symB (prem : Option Term) (c : Term) : Bool :=
+  match prem, c with
+  | some (.eq n a b), .eq m cc d => decide (n = m ∧ b = cc ∧ a = d)
+  | _, _ => false
+
+def transB (p q : Option Term) (c : Term) : Bool :=
+  match p, q, c with
+  | some (.eq n a b), some (.eq m cc d), .eq k e f =>
+      decide (n = m ∧ m = k ∧ a = e ∧ b = cc ∧ d = f)
+  | _, _, _ => false
+
+/-- The two `congr` orientations (`slot = true` replaces the second operand,
+    `slot = false` the first), OR-ed because both must be accepted for an
+    `add`/`add` (or `sub`/`sub`) pair. -/
+def congrShapeB (n : Nat) (a b : Term) : Term → Term → Bool
+  | .add n1 x1 y1, .add n2 x2 y2 =>
+      decide (n1 = n ∧ n2 = n ∧ x1 = a ∧ x2 = b ∧ y1 = y2) ||
+      decide (n1 = n ∧ n2 = n ∧ x1 = x2 ∧ y1 = a ∧ y2 = b)
+  | .sub n1 x1 y1, .sub n2 x2 y2 =>
+      decide (n1 = n ∧ n2 = n ∧ x1 = a ∧ x2 = b ∧ y1 = y2) ||
+      decide (n1 = n ∧ n2 = n ∧ x1 = x2 ∧ y1 = a ∧ y2 = b)
+  | _, _ => false
+
+def congrB (prem : Option Term) (concl : Term) : Bool :=
+  match prem, concl with
+  | some (.eq n a b), .eq k L R => decide (k = n) && congrShapeB n a b L R
+  | _, _ => false
+
+theorem reflB_iff (c : Term) :
+    reflB c = true ↔ ∃ n t, c = Term.eq n t t := by
+  cases c with
+  | eq n a b =>
+      simp only [reflB, decide_eq_true_eq]
+      constructor
+      · intro h; exact ⟨n, a, by rw [h]⟩
+      · rintro ⟨m, t, ht⟩
+        simp only [Term.eq.injEq] at ht
+        obtain ⟨_, h1, h2⟩ := ht
+        rw [h1, h2]
+  | tru => simp [reflB]
+  | fls => simp [reflB]
+  | not t => simp [reflB]
+  | add n a b => simp [reflB]
+  | sub n a b => simp [reflB]
+  | var n x => simp [reflB]
+  | const n v => simp [reflB]
+
+theorem symB_iff (prem : Option Term) (c : Term) :
+    symB prem c = true ↔
+      ∃ n a b, prem = some (Term.eq n a b) ∧ c = Term.eq n b a := by
+  cases prem with
+  | none => simp [symB]
+  | some T =>
+    cases T with
+    | eq n a b =>
+      cases c with
+      | eq m cc d =>
+          simp only [symB, decide_eq_true_eq]
+          constructor
+          · rintro ⟨h1, h2, h3⟩
+            exact ⟨n, a, b, rfl, by rw [← h1, ← h2, ← h3]⟩
+          · rintro ⟨n', a', b', hp, hc⟩
+            simp only [Option.some.injEq, Term.eq.injEq] at hp hc
+            rcases hp with ⟨h11, h12, h13⟩
+            rcases hc with ⟨h21, h22, h23⟩
+            exact ⟨by rw [h11, h21], by rw [h13, h22], by rw [h12, h23]⟩
+      | tru => simp [symB]
+      | fls => simp [symB]
+      | not _ => simp [symB]
+      | add _ _ _ => simp [symB]
+      | sub _ _ _ => simp [symB]
+      | var _ _ => simp [symB]
+      | const _ _ => simp [symB]
+    | tru => cases c <;> simp [symB]
+    | fls => cases c <;> simp [symB]
+    | not _ => cases c <;> simp [symB]
+    | add _ _ _ => cases c <;> simp [symB]
+    | sub _ _ _ => cases c <;> simp [symB]
+    | var _ _ => cases c <;> simp [symB]
+    | const _ _ => cases c <;> simp [symB]
+
+theorem transB_iff (p q : Option Term) (c : Term) :
+    transB p q c = true ↔
+      ∃ n a b c', p = some (Term.eq n a b) ∧ q = some (Term.eq n b c') ∧
+        c = Term.eq n a c' := by
+  cases p with
+  | none => simp [transB]
+  | some T =>
+    cases T with
+    | eq n a b =>
+      cases q with
+      | none => simp [transB]
+      | some U =>
+        cases U with
+        | eq m cc d =>
+          cases c with
+          | eq k e f =>
+              simp only [transB, decide_eq_true_eq]
+              constructor
+              · rintro ⟨h1, h2, h3, h4, h5⟩
+                refine ⟨n, a, b, d, rfl, ?_, ?_⟩
+                · rw [← h1, ← h4]
+                · rw [← h2, ← h1, ← h3, ← h5]
+              · rintro ⟨n', a', b', c', hp1, hp2, hc⟩
+                simp only [Option.some.injEq, Term.eq.injEq] at hp1 hp2 hc
+                rcases hp1 with ⟨h11, h12, h13⟩
+                rcases hp2 with ⟨h21, h22, h23⟩
+                rcases hc with ⟨h31, h32, h33⟩
+                exact ⟨by rw [h11, h21], by rw [h21, h31],
+                  by rw [h12, h32], by rw [h13, h22], by rw [h23, h33]⟩
+          | tru => simp [transB]
+          | fls => simp [transB]
+          | not _ => simp [transB]
+          | add _ _ _ => simp [transB]
+          | sub _ _ _ => simp [transB]
+          | var _ _ => simp [transB]
+          | const _ _ => simp [transB]
+        | tru => cases c <;> simp [transB]
+        | fls => cases c <;> simp [transB]
+        | not _ => cases c <;> simp [transB]
+        | add _ _ _ => cases c <;> simp [transB]
+        | sub _ _ _ => cases c <;> simp [transB]
+        | var _ _ => cases c <;> simp [transB]
+        | const _ _ => cases c <;> simp [transB]
+    | tru => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | fls => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | not _ => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | add _ _ _ => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | sub _ _ _ => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | var _ _ => cases q <;> (try cases ‹Term›) <;> simp [transB]
+    | const _ _ => cases q <;> (try cases ‹Term›) <;> simp [transB]
+
+theorem congrShapeB_iff (n : Nat) (a b L R : Term) :
+    congrShapeB n a b L R = true ↔
+      (∃ t, L = Term.add n a t ∧ R = Term.add n b t) ∨
+      (∃ t, L = Term.sub n a t ∧ R = Term.sub n b t) ∨
+      (∃ t, L = Term.add n t a ∧ R = Term.add n t b) ∨
+      (∃ t, L = Term.sub n t a ∧ R = Term.sub n t b) := by
+  cases L with
+  | add n1 x1 y1 =>
+      cases R with
+      | add n2 x2 y2 =>
+          simp only [congrShapeB, Bool.or_eq_true, decide_eq_true_eq]
+          constructor
+          · rintro (⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3, h4, h5⟩)
+            · left
+              exact ⟨y1, by rw [h1, h3], by rw [h2, h4, ← h5]⟩
+            · right; right; left
+              exact ⟨x1, by rw [h1, h4], by rw [h2, ← h3, h5]⟩
+          · rintro (⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩)
+            · simp only [Term.add.injEq] at hL hR
+              obtain ⟨e1, e2, e3⟩ := hL
+              obtain ⟨f1, f2, f3⟩ := hR
+              exact Or.inl ⟨e1, f1, e2, f2, e3.trans f3.symm⟩
+            · simp_all
+            · simp only [Term.add.injEq] at hL hR
+              obtain ⟨e1, e2, e3⟩ := hL
+              obtain ⟨f1, f2, f3⟩ := hR
+              exact Or.inr ⟨e1, f1, e2.trans f2.symm, e3, f3⟩
+            · simp_all
+      | eq _ _ _ => simp [congrShapeB]
+      | sub _ _ _ => simp [congrShapeB]
+      | tru => simp [congrShapeB]
+      | fls => simp [congrShapeB]
+      | not _ => simp [congrShapeB]
+      | var _ _ => simp [congrShapeB]
+      | const _ _ => simp [congrShapeB]
+  | sub n1 x1 y1 =>
+      cases R with
+      | sub n2 x2 y2 =>
+          simp only [congrShapeB, Bool.or_eq_true, decide_eq_true_eq]
+          constructor
+          · rintro (⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3, h4, h5⟩)
+            · right; left
+              exact ⟨y1, by rw [h1, h3], by rw [h2, h4, ← h5]⟩
+            · right; right; right
+              exact ⟨x1, by rw [h1, h4], by rw [h2, ← h3, h5]⟩
+          · rintro (⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩)
+            · simp_all
+            · simp only [Term.sub.injEq] at hL hR
+              obtain ⟨e1, e2, e3⟩ := hL
+              obtain ⟨f1, f2, f3⟩ := hR
+              exact Or.inl ⟨e1, f1, e2, f2, e3.trans f3.symm⟩
+            · simp_all
+            · simp only [Term.sub.injEq] at hL hR
+              obtain ⟨e1, e2, e3⟩ := hL
+              obtain ⟨f1, f2, f3⟩ := hR
+              exact Or.inr ⟨e1, f1, e2.trans f2.symm, e3, f3⟩
+      | eq _ _ _ => simp [congrShapeB]
+      | add _ _ _ => simp [congrShapeB]
+      | tru => simp [congrShapeB]
+      | fls => simp [congrShapeB]
+      | not _ => simp [congrShapeB]
+      | var _ _ => simp [congrShapeB]
+      | const _ _ => simp [congrShapeB]
+  | eq _ _ _ => cases R <;> simp [congrShapeB]
+  | tru => cases R <;> simp [congrShapeB]
+  | fls => cases R <;> simp [congrShapeB]
+  | not _ => cases R <;> simp [congrShapeB]
+  | var _ _ => cases R <;> simp [congrShapeB]
+  | const _ _ => cases R <;> simp [congrShapeB]
+
+theorem congrB_iff (prem : Option Term) (concl : Term) :
+    congrB prem concl = true ↔
+      ∃ n a b op t slot,
+        prem = some (Term.eq n a b) ∧
+        concl = (match slot with
+          | true => Term.eq n (Term.mkBin op n a t) (Term.mkBin op n b t)
+          | false => Term.eq n (Term.mkBin op n t a) (Term.mkBin op n t b)) := by
+  cases prem with
+  | none => simp [congrB]
+  | some T =>
+    cases T with
+    | eq n a b =>
+      cases concl with
+      | eq k L R =>
+          simp only [congrB, Bool.and_eq_true, decide_eq_true_eq, congrShapeB_iff]
+          constructor
+          · rintro ⟨hkn, hD⟩
+            rcases hD with ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩ | ⟨t, hL, hR⟩
+            · refine ⟨n, a, b, true, t, true, rfl, ?_⟩
+              show Term.eq k L R = Term.eq n (Term.add n a t) (Term.add n b t)
+              rw [hkn, hL, hR]
+            · refine ⟨n, a, b, false, t, true, rfl, ?_⟩
+              show Term.eq k L R = Term.eq n (Term.sub n a t) (Term.sub n b t)
+              rw [hkn, hL, hR]
+            · refine ⟨n, a, b, true, t, false, rfl, ?_⟩
+              show Term.eq k L R = Term.eq n (Term.add n t a) (Term.add n t b)
+              rw [hkn, hL, hR]
+            · refine ⟨n, a, b, false, t, false, rfl, ?_⟩
+              show Term.eq k L R = Term.eq n (Term.sub n t a) (Term.sub n t b)
+              rw [hkn, hL, hR]
+          · rintro ⟨n', a', b', op, t, slot, hp, hconcl⟩
+            simp only [Option.some.injEq, Term.eq.injEq] at hp
+            obtain ⟨rfl, rfl, rfl⟩ := hp
+            cases op <;> cases slot
+            · have hc : Term.eq k L R = Term.eq n (Term.sub n t a) (Term.sub n t b) :=
+                hconcl
+              simp only [Term.eq.injEq] at hc
+              obtain ⟨hk, hL, hR⟩ := hc
+              exact ⟨hk, Or.inr (Or.inr (Or.inr ⟨t, hL, hR⟩))⟩
+            · have hc : Term.eq k L R = Term.eq n (Term.sub n a t) (Term.sub n b t) :=
+                hconcl
+              simp only [Term.eq.injEq] at hc
+              obtain ⟨hk, hL, hR⟩ := hc
+              exact ⟨hk, Or.inr (Or.inl ⟨t, hL, hR⟩)⟩
+            · have hc : Term.eq k L R = Term.eq n (Term.add n t a) (Term.add n t b) :=
+                hconcl
+              simp only [Term.eq.injEq] at hc
+              obtain ⟨hk, hL, hR⟩ := hc
+              exact ⟨hk, Or.inr (Or.inr (Or.inl ⟨t, hL, hR⟩))⟩
+            · have hc : Term.eq k L R = Term.eq n (Term.add n a t) (Term.add n b t) :=
+                hconcl
+              simp only [Term.eq.injEq] at hc
+              obtain ⟨hk, hL, hR⟩ := hc
+              exact ⟨hk, Or.inl ⟨t, hL, hR⟩⟩
+      | tru => simp [congrB]
+      | fls => simp [congrB]
+      | not _ => simp [congrB]
+      | add _ _ _ => simp [congrB]
+      | sub _ _ _ => simp [congrB]
+      | var _ _ => simp [congrB]
+      | const _ _ => simp [congrB]
+    | tru => cases concl <;> simp [congrB]
+    | fls => cases concl <;> simp [congrB]
+    | not _ => cases concl <;> simp [congrB]
+    | add _ _ _ => cases concl <;> simp [congrB]
+    | sub _ _ _ => cases concl <;> simp [congrB]
+    | var _ _ => cases concl <;> simp [congrB]
+    | const _ _ => cases concl <;> simp [congrB]
+
+/-! ### 15.4 Boolean `bitblast` side condition (using the `runHA` state machine) -/
+
+def hasEmptyB (L : Lrat.Live) : Bool := L.any (fun p => decide (p.2 = []))
+
+theorem hasEmptyB_iff (L : Lrat.Live) :
+    hasEmptyB L = true ↔ ([] : Clause) ∈ L.cnf := by
+  unfold hasEmptyB
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨p, hp, hd⟩
+    have h2 : p.2 = [] := of_decide_eq_true hd
+    rw [Lrat.Live.cnf, ← h2]
+    exact List.mem_map_of_mem hp
+  · intro hmem
+    rw [Lrat.Live.cnf] at hmem
+    rw [List.mem_map] at hmem
+    obtain ⟨p, hp, hpC⟩ := hmem
+    refine ⟨p, hp, ?_⟩
+    rw [hpC]
+    exact decide_eq_true rfl
+
+def bitblastB (concl : Term) (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) : Bool :=
+  decide (cnf = Cert.blast concl) &&
+    (match runHA fuel lrat (initLive cnf) with
+     | some L => hasEmptyB L
+     | none => false)
+
+theorem bitblastB_iff (concl : Term) (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) :
+    bitblastB concl cnf lrat fuel = true ↔
+      (cnf = Cert.blast concl ∧
+        ∃ L, Ale02.HAccepted fuel lrat (initLive cnf) L ∧ ([] : Clause) ∈ L.cnf) := by
+  unfold bitblastB
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · rintro ⟨hc, hm⟩
+    refine ⟨hc, ?_⟩
+    cases hr : runHA fuel lrat (initLive cnf) with
+    | none => rw [hr] at hm; simp at hm
+    | some L =>
+        rw [hr] at hm
+        exact ⟨L, (runHA_some_iff fuel lrat (initLive cnf) L).mp hr, (hasEmptyB_iff L).mp hm⟩
+  · rintro ⟨hc, L, hacc, hempty⟩
+    have hr : runHA fuel lrat (initLive cnf) = some L :=
+      (runHA_some_iff fuel lrat (initLive cnf) L).mpr hacc
+    refine ⟨hc, ?_⟩
+    rw [hr]
+    exact (hasEmptyB_iff L).mpr hempty
+
+/-! ### 15.5 The Boolean shape checker and its equivalence to `ShapeOK` -/
+
+def shapeOKB (ss : List MStep) (s : MStep) : Bool :=
+  match s.rule with
+  | .refl => reflB (conclOf s)
+  | .sym p => symB (atConcl ss p) (conclOf s)
+  | .trans p q => transB (atConcl ss p) (atConcl ss q) (conclOf s)
+  | .congr p => congrB (atConcl ss p) (conclOf s)
+  | .bitblast cnf lrat fuel => bitblastB (conclOf s) cnf lrat fuel
+
+theorem shapeOKB_iff (ss : List MStep) (s : MStep) :
+    shapeOKB ss s = true ↔ ShapeOK ss s := by
+  obtain ⟨id, rule, concl, hty⟩ := s
+  cases rule with
+  | refl => exact reflB_iff _
+  | sym p => exact symB_iff _ _
+  | trans p q => exact transB_iff _ _ _
+  | congr p => exact congrB_iff _ _
+  | bitblast cnf lrat fuel =>
+      exact bitblastB_iff (conclOf ⟨id, .bitblast cnf lrat fuel, concl, hty⟩) cnf lrat fuel
+
+/-! ### 15.6 The Boolean sequential checker `checkedB` and `checkedB_iff` -/
+
+def premiseMemB (acc : List MStep) (p : Nat) : Bool :=
+  acc.any (fun t => decide (t.id = p))
+
+theorem premiseMemB_iff (acc : List MStep) (p : Nat) :
+    premiseMemB acc p = true ↔ ∃ t ∈ acc, t.id = p := by
+  unfold premiseMemB
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨t, ht, hd⟩; exact ⟨t, ht, of_decide_eq_true hd⟩
+  · rintro ⟨t, ht, hid⟩; exact ⟨t, ht, by simp [hid]⟩
+
+def checkedFrom (acc : List MStep) : List MStep → Bool
+  | [] => true
+  | s :: ss =>
+      (s.premises.all (fun p => premiseMemB acc p)) &&
+      shapeOKB acc s &&
+      checkedFrom (acc ++ [s]) ss
+
+def checkedB (ss : List MStep) : Bool := checkedFrom [] ss
+
+theorem checkedFrom_sound :
+    ∀ (ss acc : List MStep), checkedFrom acc ss = true → MChecked acc →
+      MChecked (acc ++ ss)
+  | [], acc, _, hacc => by simpa using hacc
+  | s :: ss, acc, h, hacc => by
+      simp only [checkedFrom, Bool.and_eq_true] at h
+      obtain ⟨⟨hpre, hshape⟩, hrest⟩ := h
+      have hpre' : ∀ p ∈ s.premises, ∃ t ∈ acc, t.id = p := fun p hp =>
+        (premiseMemB_iff acc p).mp ((List.all_eq_true.mp hpre) p hp)
+      have hshape' : ShapeOK acc s := (shapeOKB_iff acc s).mp hshape
+      have hacc' : MChecked (acc ++ [s]) := MChecked.snoc acc s hacc hpre' hshape'
+      have hrec := checkedFrom_sound ss (acc ++ [s]) hrest hacc'
+      simpa [List.append_assoc] using hrec
+
+theorem checkedFrom_append_singleton (acc : List MStep) :
+    ∀ (p : List MStep) (s : MStep),
+      checkedFrom acc (p ++ [s]) = true ↔
+        (checkedFrom acc p = true ∧
+         (∀ q ∈ s.premises, ∃ t ∈ acc ++ p, t.id = q) ∧
+         ShapeOK (acc ++ p) s)
+  | [], s => by
+      have hL : checkedFrom acc ([] ++ [s]) =
+          ((s.premises.all (fun p => premiseMemB acc p)) && shapeOKB acc s) := by
+        simp only [List.nil_append, checkedFrom, Bool.and_true]
+      rw [hL]
+      constructor
+      · intro h
+        rw [Bool.and_eq_true] at h
+        obtain ⟨hpre, hshape⟩ := h
+        refine ⟨rfl, ?_, ?_⟩
+        · intro q hq
+          have := (premiseMemB_iff acc q).mp ((List.all_eq_true.mp hpre) q hq)
+          simpa using this
+        · simpa using (shapeOKB_iff acc s).mp hshape
+      · rintro ⟨_, hpre, hshape⟩
+        rw [Bool.and_eq_true]
+        refine ⟨?_, ?_⟩
+        · exact List.all_eq_true.mpr
+            (fun q hq => (premiseMemB_iff acc q).mpr (by simpa using hpre q hq))
+        · exact (shapeOKB_iff acc s).mpr (by simpa using hshape)
+  | a :: p, s => by
+      have ih := checkedFrom_append_singleton (acc ++ [a]) p s
+      simp only [List.cons_append, checkedFrom, Bool.and_eq_true, ih,
+        List.append_assoc, List.nil_append, and_assoc]
+
+theorem checkedB_iff (ss : List MStep) : checkedB ss = true ↔ MChecked ss := by
+  unfold checkedB
+  constructor
+  · intro h
+    have := checkedFrom_sound ss [] h MChecked.nil
+    simpa using this
+  · intro h
+    induction h with
+    | nil => rfl
+    | snoc pre s hchk hpre hshape ih =>
+        rw [checkedFrom_append_singleton []]
+        refine ⟨ih, ?_, ?_⟩
+        · intro q hq
+          obtain ⟨t, ht, hid⟩ := hpre q hq
+          exact ⟨t, by simpa using ht, hid⟩
+        · simpa using hshape
+
+/-! ### 15.7 The computable checker `checkStr` (RV.12) -/
+
+/-- Computable string-level checker.  Identical algebra to `modelCheckStr`,
+    except that acceptance is decided by the executable `checkedB` (a `Bool`)
+    rather than the classical `if _h : MChecked ss`.  By `checkedB_iff` the two
+    accept exactly the same strings. -/
+def checkStr (s : G2.Str) : Option Term :=
+  (G2More.parseCert s).bind fun cert =>
+    (buildSteps cert.val cert.val.steps).bind fun ss =>
+      (theoremStep ss cert.val.thm).bind fun ts =>
+        match checkedB ss with
+        | true => some (conclOf ts)
+        | false => none
+
+/-- **Computable soundness.**  An accepted string yields a valid proposition. -/
+theorem checkStr_sound {s : G2.Str} {P : Term}
+    (h : checkStr s = some P) : Valid P := by
+  unfold checkStr at h
+  obtain ⟨cert, hpc, h1⟩ := option_bind_some _ _ _ h
+  obtain ⟨ss, hbs, h2⟩ := option_bind_some _ _ _ h1
+  obtain ⟨ts, hts, h3⟩ := option_bind_some _ _ _ h2
+  cases hb : checkedB ss with
+  | false => rw [hb] at h3; simp at h3
+  | true =>
+      rw [hb] at h3
+      simp only [Option.some.injEq] at h3
+      subst h3
+      exact modelCheck_sound ⟨(checkedB_iff ss).mp hb, ts, hts, rfl⟩
+
+/-- **Computable bound property.**  The returned `P` is the conclusion of the
+    certificate's theorem step. -/
+theorem checkStr_bound {s : G2.Str} {P : Term}
+    (h : checkStr s = some P) :
+    ∃ (cert : G2More.TyCert) (ss : List MStep) (ts : MStep),
+      G2More.parseCert s = some cert ∧
+      buildSteps cert.val cert.val.steps = some ss ∧
+      theoremStep ss cert.val.thm = some ts ∧ P = conclOf ts := by
+  unfold checkStr at h
+  obtain ⟨cert, hpc, h1⟩ := option_bind_some _ _ _ h
+  obtain ⟨ss, hbs, h2⟩ := option_bind_some _ _ _ h1
+  obtain ⟨ts, hts, h3⟩ := option_bind_some _ _ _ h2
+  cases hb : checkedB ss with
+  | false => rw [hb] at h3; simp at h3
+  | true =>
+      rw [hb] at h3
+      exact ⟨cert, ss, ts, hpc, hbs, hts, (Option.some.inj h3).symm⟩
+
+/-! ### 15.8 Execution evidence: a `refl` certificate, checked without kernel reduction
+    of the (well-founded) renderer -/
+
+def execTerm : G2More.RawTerm := .eq 1 (.var 1 ['x']) (.var 1 ['x'])
+
+theorem execTerm_wt : G2More.WellTyped execTerm = true := by decide
+theorem execTerm_wf : G2More.widthOf execTerm = none := by decide
+
+def execProp : G2More.TyProp := ⟨⟨execTerm, execTerm_wt⟩, execTerm_wf⟩
+def execStep : G2More.RStep := ⟨1, .refl, execProp⟩
+def execCert : G2More.RCert := ⟨1, [execStep], []⟩
+
+def execMStep : MStep :=
+  { id := 1, rule := .refl, concl := execProp, hty := tyProp_hasType execProp }
+
+/-- The rendered certificate text (a magic line, `theorem 1`, one `refl` step,
+    `end`). -/
+def execCertText : G2.Str := G2More.renderCert execCert
+
+theorem execCert_wf : G2More.WellFormedCert execCert = true := by decide
+
+theorem execMStep_checked : checkedB [execMStep] = true := by decide
+
+/-- Generic positive result for **any** well-formed, checkable certificate text.
+    Built from the proved `parseCert_render` (no kernel reduction of the
+    well-founded renderer is needed). -/
+theorem checkStr_of (cert : G2More.TyCert) (ss : List MStep) (ts : MStep)
+    (hbs : buildSteps cert.val cert.val.steps = some ss)
+    (hts : theoremStep ss cert.val.thm = some ts)
+    (hck : checkedB ss = true) :
+    checkStr (G2More.renderCert cert.val) = some (conclOf ts) := by
+  unfold checkStr
+  rw [G2More.parseCert_render cert]
+  simp only [Option.bind_some]
+  rw [hbs]
+  simp only [Option.bind_some]
+  rw [hts]
+  simp only [Option.bind_some]
+  rw [hck]
+
+/-- The classical Layer-B analogue of `checkStr_of`. -/
+theorem modelCheckStr_of (cert : G2More.TyCert) (ss : List MStep) (ts : MStep)
+    (hbs : buildSteps cert.val cert.val.steps = some ss)
+    (hts : theoremStep ss cert.val.thm = some ts)
+    (hmc : MChecked ss) :
+    modelCheckStr (G2More.renderCert cert.val) = some (conclOf ts) := by
+  unfold modelCheckStr
+  rw [G2More.parseCert_render cert]
+  simp only [Option.bind_some]
+  rw [hbs]
+  simp only [Option.bind_some]
+  rw [hts]
+  simp only [Option.bind_some]
+  rw [dif_pos hmc]
+
+/-- The executable checker accepts the concrete certificate string and returns
+    the translated conclusion. -/
+theorem execCheck :
+    checkStr execCertText = some (toTnps execTerm) :=
+  checkStr_of ⟨execCert, execCert_wf⟩ [execMStep] execMStep rfl rfl execMStep_checked
+
+/-- The same string is accepted by the classical Layer-B checker. -/
+theorem execCheck_model :
+    modelCheckStr execCertText = some (toTnps execTerm) := by
+  have hmc : MChecked [execMStep] := (checkedB_iff [execMStep]).mp execMStep_checked
+  exact modelCheckStr_of ⟨execCert, execCert_wf⟩ [execMStep] execMStep rfl rfl hmc
+
+/-! ### 15.9 Negative controls (RV.12) -/
+
+/-- Wrong magic line (`BAD` instead of `tekmerion-native-cert v1`): refused. -/
+theorem badMagic_refused :
+    checkStr (['B', 'A', 'D', '\n', 't', 'h', 'e', 'o', 'r', 'e', 'm', ' ', '1',
+      '\n', 'e', 'n', 'd', '\n'] : G2.Str) = none := by
+  decide
+
+/-- Two steps with descending ids (`2`, `1`), violating the ascending rule. -/
+def stepTwo : G2More.RStep := ⟨2, .refl, execProp⟩
+def badOrderCert : G2More.RCert := ⟨1, [stepTwo, execStep], []⟩
+
+theorem badOrder_wf_false : G2More.WellFormedCert badOrderCert = false := by decide
+
+theorem badOrder_refused : checkStr (G2More.renderCert badOrderCert) = none := by
+  have hp := G2More.parseCert_render_not_wellFormed badOrderCert badOrder_wf_false
+  unfold checkStr
+  rw [hp]
+  rfl
+
+/-- A `bitblast` step whose referenced CNF blob is absent (`blobs = []`): the
+    blob cannot decode, and the certificate is not well-formed. -/
+def d0 : G2More.Digest := ⟨List.replicate 32 0, by simp⟩
+def badBitsStep : G2More.RStep := ⟨1, .bitblast d0 d0, G2More.conclTru⟩
+def badBitsCert : G2More.RCert := ⟨1, [badBitsStep], []⟩
+
+theorem badBits_wf_false : G2More.WellFormedCert badBitsCert = false := by decide
+
+theorem badBits_refused : checkStr (G2More.renderCert badBitsCert) = none := by
+  have hp := G2More.parseCert_render_not_wellFormed badBitsCert badBits_wf_false
+  unfold checkStr
+  rw [hp]
+  rfl
+
 end Ale04
 
 /-! ## 8. Self-checks printed on every compile -/
@@ -1045,3 +1802,27 @@ end Ale04
 #print axioms Ale04.atConcl_position_1_refused
 #print axioms Ale04.sym_by_id_checked
 #print axioms Ale04.sym_by_position_refused
+
+/-! ## 15 (self-checks). Computable acceptance (RV.12) -/
+
+#check @Ale04.checkedB_iff
+#check @Ale04.checkStr
+#check @Ale04.checkStr_sound
+#check @Ale04.checkStr_bound
+#check @Ale04.execCheck
+#check @Ale04.execCheck_model
+#check @Ale04.badMagic_refused
+#check @Ale04.badOrder_refused
+#check @Ale04.badBits_refused
+
+#print axioms Ale04.checkedB_iff
+#print axioms Ale04.checkStr_sound
+#print axioms Ale04.checkStr_bound
+#print axioms Ale04.execCheck
+#print axioms Ale04.execCheck_model
+#print axioms Ale04.badMagic_refused
+#print axioms Ale04.badOrder_refused
+#print axioms Ale04.badBits_refused
+
+-- Execution evidence: the compiler evaluates the real (well-founded) renderer.
+#eval Ale04.checkStr Ale04.execCertText

@@ -725,3 +725,167 @@ over `G2.Str`, decodes blob **bytes** to CNF/LRAT, and premises are resolved by
   `bytesToStr`, the blob decoders, `buildSteps`, `atConcl`, or `modelCheckStr`.
 - The `HAccepted` range bound is taken from the DIMACS header's `numVars`; this
   is a modelling choice, not tied to the Rust reader's bound variable.
+
+# Part V — RV.12: computable acceptance
+
+## V.1 The defect and the fix
+
+`modelCheckStr` (Part III/IV) is `noncomputable`: acceptance was
+`if _h : MChecked ss then … else none`, and `MChecked` is a `Prop` built from
+`∃` and equalities, so the decision was classical.  RV.12 replaces the decision
+by an executable Boolean `checkedB` and proves the two agree.
+
+- **Boolean shape checks** (`§15.3–15.5`): `reflB`, `symB`, `transB`,
+  `congrShapeB`/`congrB`, `hasEmptyB`, `bitblastB`, and `shapeOKB`, each with a
+  proved `…_iff` against the corresponding `ShapeOK` alternative.  `congrShapeB`
+  OR-s the two `congr` orientations (one per operand slot); `bitblastB` runs the
+  deterministic `runHA` state machine and asks `hasEmptyB` of the result, bridged
+  to `HAccepted` by `runHA_some_iff`.
+- **Boolean sequential checker** (`§15.6`): `premiseMemB`, `checkedFrom`
+  (prefix accumulator, premises resolved **by id** via `atConcl`-style membership)
+  and `checkedB ss := checkedFrom [] ss`.
+- **Equivalence** (`checkedB_iff`, both directions, proved): the forward
+  direction is `checkedFrom_sound` (built with `MChecked.snoc`); the backward
+  direction uses the singleton-append characterisation
+  `checkedFrom_append_singleton` (proved by induction on the suffix, applying it
+  at the shifted accumulator `acc ++ [a]`).
+- **Computable checker** (`§15.7`): `def checkStr` — no `noncomputable`, its body
+  is `parseCert` → `buildSteps` → `theoremStep` → `match checkedB ss with …`.  The
+  `#eval` below demonstrates it executes.  Soundness `checkStr_sound` and bound
+  `checkStr_bound` are re-proved for it, reusing `modelCheck_sound` through
+  `checkedB_iff`.
+
+`modelCheckStr` and `checkStr` have the **same acceptance semantics**: both
+return a conclusion exactly when the decoded steps satisfy `MChecked ss`, by
+`checkedB_iff`.  The only difference is *how* acceptance is decided (classical
+`if _h: MChecked` versus executable `checkedB`).
+
+## V.2 Execution evidence
+
+A concrete one-step `refl` certificate for `(eq bv1 (var bv1 x) (var bv1 x))`
+(`§15.8`) is accepted and its conclusion returned.  Because the real renderer
+`G2.renderNat`/`renderCert` is well-founded recursion (kernel `decide` on
+`renderNat 1` is stuck; verified separately), the positive results are proved
+*structurally* via `parseCert_render` (P2 of `G2More`) together with the
+generic lemmas `checkStr_of` / `modelCheckStr_of`, and the runtime result is
+shown with `#eval` (the compiler evaluates the well-founded renderer):
+
+```
+Ale04.execCheck : Ale04.checkStr Ale04.execCertText = some (Ale04.toTnps Ale04.execTerm)
+Ale04.execCheck_model : Ale04.modelCheckStr Ale04.execCertText = some (Ale04.toTnps Ale04.execTerm)
+
+$ #eval Ale04.checkStr Ale04.execCertText
+some (Term.eq 1 (Term.var 1 121) (Term.var 1 121))
+```
+
+(`121 = nameNat ['x'] = 'x'.toNat + 1`, so the returned proposition is exactly the
+translated certificate conclusion.)
+
+## V.3 Negative controls (each `checkStr = none`, proved)
+
+```
+Ale04.badMagic_refused : Ale04.checkStr
+    ['B', 'A', 'D', '\n', 't', 'h', 'e', 'o', 'r', 'e', 'm', ' ', '1', '\n', 'e', 'n', 'd', '\n'] =
+  none
+Ale04.badOrder_refused : Ale04.checkStr (G2More.renderCert Ale04.badOrderCert) = none
+Ale04.badBits_refused : Ale04.checkStr (G2More.renderCert Ale04.badBitsCert) = none
+```
+
+- `badMagic` is a literal string whose first line is `BAD` (wrong magic); it is
+  refused at `parseCertLoose`, so `checkStr = none` by pure kernel evaluation.
+- `badOrder` has steps with ids `2, 1` (descending), so `ascending` fails and
+  `WellFormedCert badOrderCert = false` (proved by `decide`);
+  `parseCert_render_not_wellFormed` then gives `parseCert = none`.
+- `badBits` is a `bitblast` step whose referenced CNF digest has **no blob**
+  (`blobs = []`), so `refHasBlob` fails, `WellFormedCert = false` (by `decide`),
+  and `parseCert = none`.  (See the boundary note below: a *present-but-malformed*
+  payload cannot be built in the kernel because `digestBytes` is opaque.)
+
+## V.4 Verbatim outputs
+
+```
+$ ~/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean --version
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+
+$ rm -f *.olean *.ilean
+$ LEAN_PATH=. lean -o G1.olean G1.lean      ; echo $?   -> 0
+$ LEAN_PATH=. lean -o Tnps.olean Tnps.lean  ; echo $?   -> 0
+$ LEAN_PATH=. lean -o G2.olean G2.lean      ; echo $?   -> 0
+$ LEAN_PATH=. lean -o G2More.olean G2More.lean ; echo $? -> 0
+$ LEAN_PATH=. lean -o Ale02.olean Ale02.lean   ; echo $? -> 0
+$ LEAN_PATH=. lean Ale04.lean                  ; echo $? -> 0
+```
+
+`#check` / `#print axioms` for the RV.12 theorems (verbatim):
+
+```
+Ale04.checkedB_iff : ∀ (ss : List Ale04.MStep), Ale04.checkedB ss = true ↔ Ale04.MChecked ss
+Ale04.checkStr : G2.Str → Option Term
+@Ale04.checkStr_sound : ∀ {s : G2.Str} {P : Term}, Ale04.checkStr s = some P → Valid P
+@Ale04.checkStr_bound : ∀ {s : G2.Str} {P : Term},
+  Ale04.checkStr s = some P →
+    ∃ cert ss ts,
+      G2More.parseCert s = some cert ∧
+        Ale04.buildSteps cert.val cert.val.steps = some ss ∧
+          Ale04.theoremStep ss cert.val.thm = some ts ∧ P = Ale04.conclOf ts
+'Ale04.checkedB_iff' depends on axioms: [propext, Quot.sound]
+'Ale04.checkStr_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.checkStr_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.execCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.execCheck_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badMagic_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badOrder_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badBits_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+(All listed axioms — `propext`, `Classical.choice`, `Quot.sound` — are core
+Lean axioms; no `sorryAx`, no `native_decide`.)
+
+`sorry` scan on `Ale04.lean` (only comment matches, lines 69–70 of the header):
+
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale04.lean
+69:  Lean 4 core only: no Mathlib, no lake, no `sorry`, no `admit`, no `axiom`,
+70:  no `unsafe`, no `native_decide`.
+```
+
+```
+$ git status --short
+ M verification/tnps/Ale04.lean
+```
+
+(plus this receipt; all `.olean`/`.ilean` deleted — `.gitignore` does **not**
+cover them, so they are removed rather than committed.)
+
+## V.5 What Part V establishes, and what it does not
+
+**Established.**  Acceptance is now **computable** (`checkStr`, `checkedB`) and
+provably the same relation as the classical `MChecked` (`checkedB_iff`, both
+directions).  Soundness (`checkStr_sound`) and the bound property
+(`checkStr_bound`) are re-proved for the executable checker with no new axioms,
+and the checker is exercised by `#eval` on a real rendered certificate.
+
+**Not established / boundary.**
+
+- **`digestBytes` / SHA-256 is uninterpreted.**  No hash property is used.  A
+  *well-formed* certificate whose CNF blob is present but whose payload fails
+  `decodeCnf` cannot be constructed in the kernel, because deciding
+  `(b.digest = digestBytes b.bytes)` would require unfolding the `opaque`
+  `digestBytes`.  The provable third control therefore uses an **absent** blob
+  (dangling digest), which is refused at well-formedness (`refHasBlob`).
+- **`MChecked` remains a classical relation.**  `checkedB_iff` shows that the
+  executable Boolean accepts exactly the classical relation, but `checkedB` was
+  *designed to mirror* `MChecked`; it is not extracted from it.  Every side
+  condition is a decidable check (`Bool`), and the equivalence is proved, not
+  assumed.
+- **Which `Decidable` instances are used.**  All are *derived* from the
+  `DecidableEq` instances already present on `Tnps.Term` (and on `Nat`/`Bool`),
+  plus `Option`/`List` instance lifting; none is assumed as an axiom.  The
+  `decide`-based controls (wrong magic, descending ids, dangling blob) reduce
+  because `WellFormedCert` and the char comparisons are structural; the
+  well-founded renderer is deliberately *not* reduced in the kernel.
+- **No Rust refinement (ALE.09).**  `src/native/*.rs` is still not proved to
+  implement `checkedB`, `checkStr`, the blob decoders, or the parser.  There is
+  no byte-level identity with `src/native/bitblast.rs`/`cert.rs`.
+- **No executable/binary statement.**  RV.12 is about the model; it does not
+  assert that the compiled Rust binary computes `checkStr`.

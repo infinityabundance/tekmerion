@@ -8836,7 +8836,7 @@ The decisive milestone is a single closed chain:
 The review found a direction error and a representation defect, and set the order: *vertical*
 completion of one trust chain, not more horizontal expansion.
 
-- [ ] **RV.12 (P0, highest value). A computable reference checker.** `modelCheckStr` uses
+- [x] **RV.12 (P0, highest value). A computable reference checker.** `modelCheckStr` uses
   `noncomputable` classical acceptance. Implement `checkSteps : List MStep → Bool` with
   `checkSteps_iff : checkSteps ss = true ↔ MChecked ss` (both directions proved), then
   `checkStr : G2.Str → Option Term` built only from decidable functions, and re-prove
@@ -8898,3 +8898,16 @@ completion of one trust chain, not more horizontal expansion.
   is captured, and the branch tests `rc`; verified with a command returning 7 (`propagated rc=7`).
   Still open: real download + SHA-256 verification + installation, semantic probes for every
   comparator, and resolving `cargo`/`rustc` to toolchain binaries rather than rustup shims.
+
+### LXXVIII.2 — RV.12 done (2026-11-30): acceptance is now executable
+
+`checkedB : List MStep → Bool` mirrors `MChecked` step-by-step (premises by **id**), with per-rule
+Boolean checks (`reflB`, `symB`, `transB`, `congrB`, `bitblastB`) each proved equivalent to its
+`ShapeOK` alternative, and the whole `checkedB_iff : checkedB ss = true ↔ MChecked ss` proved in
+both directions. `checkStr : G2.Str → Option Term` is a **computable** definition (no
+`noncomputable`), composed of `parseCert`, `buildSteps`, `checkedB`, `theoremStep`, with
+`checkStr_sound` and `checkStr_bound` re-proved. Execution evidence: `#eval checkStr <literal>`
+returns `some (eq bv1 (var bv1 x) (var bv1 x))`; three hostile inputs are refused (wrong magic,
+descending ids, absent CNF blob). `checkedB`/`MChecked` agree by the proved iff, so the classical
+and executable checkers have the same acceptance relation. Receipt `ale04-composition.md` Part V.
+Boundary: SHA-256 uninterpreted, no Rust refinement (ALE.09), all `Decidable` instances derived.
