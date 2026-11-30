@@ -32,3 +32,4 @@ pub mod script_gate;
 pub mod sealed_court;
 pub mod sha256;
 pub mod trace_conformance;
+pub mod trust_cutset;

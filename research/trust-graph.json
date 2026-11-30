@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "id": "tekmerion/trust-graph/v1",
+  "what": "A failure-propagation MODEL of Tekmerion's verification infrastructure (XI.F.3). It is not a measured-independence claim and not a proof; it is a declared graph whose minimal vertex cut sets can be computed by machine.",
+  "rule": "Each node is a component. A directed edge from X to Y means: a defect in X can cause a wrong result in Y. `sources` are the declared component-defect entry nodes; `sink` is false issuance. A cut set is a set of vertices whose removal leaves no directed path from any source to the sink; a minimal cut set is inclusion-minimal. Removing the sink is itself a cut and is reported as such. This is a model, not a measurement of independence.",
+  "claim_status": "model, not a measured-independence claim and not a proved theorem",
+  "modelling_notes": [
+    "The independent test oracle is a separate node with no outgoing edge and no incoming edge from a signed-checker internal. In the source tree the oracle does import the signed bit-blaster (src/native/reference.rs), so its test independence is partial; this graph models issuance reachability, not test independence.",
+    "The machine/OS is modelled as reaching issuance through the Rust runtime and SHA-256, not by a direct edge. A raw hardware fault corrupting the issuance code itself is therefore outside this graph's edge set; the fault model records it separately.",
+    "The issuance policy reaches issuance through the rule engine and the proof-object replayer because the policy decides what those components may emit. A defective policy that bypasses both would be a graph change and would change the cuts.",
+    "SHA-256 is used for content identity, never for truth. Its edges model wrong byte or statement identity, not a false logical derivation.",
+    "The tool searches only the declared `candidates` list by brute force over its subsets and refuses to run above the declared cap. The cap is enforced by the tool, not by this file."
+  ],
+  "search": {
+    "method": "brute force over all subsets of the declared candidates list",
+    "cap": 20
+  },
+  "nodes": [
+    {
+      "id": "native.term-parser",
+      "what": "Strict canonical term grammar and parser (Term::parse): unknown tags, wrong arity/sort/width, and non-canonical input are refused.",
+      "evidence": [
+        "src/native/logic.rs"
+      ]
+    },
+    {
+      "id": "native.certificate-parser",
+      "what": "Strict canonical certificate container parser (Certificate::parse), including recomputation of every blob digest.",
+      "evidence": [
+        "src/native/cert.rs"
+      ]
+    },
+    {
+      "id": "native.dimacs-parser",
+      "what": "Strict canonical DIMACS parser (Cnf::parse_dimacs) used before the LRAT checker runs.",
+      "evidence": [
+        "src/native/bitblast.rs"
+      ]
+    },
+    {
+      "id": "native.bitblaster",
+      "what": "Deterministic Tseitin bit-blaster (bitblast) that fixes the canonical CNF of the claimed proposition.",
+      "evidence": [
+        "src/native/bitblast.rs",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "native.lrat-checker",
+      "what": "RUP-only LRAT checker (lrat::check); RAT hints and malformed or dangling hints are refused.",
+      "evidence": [
+        "src/native/lrat.rs"
+      ]
+    },
+    {
+      "id": "native.rule-engine",
+      "what": "The five-rule certificate calculus in check and the only constructor of Theorem.",
+      "evidence": [
+        "src/native/check.rs"
+      ]
+    },
+    {
+      "id": "native.issuance",
+      "what": "False issuance: the decision point emits a theorem that is not true, including issuance that ignores a checker refusal.",
+      "evidence": [
+        "src/native/check.rs",
+        "src/native/mod.rs"
+      ]
+    },
+    {
+      "id": "oracle.reference",
+      "what": "Test-only independent oracle (reference::accepts); not on the verdict path and with no route to issuance.",
+      "evidence": [
+        "src/native/reference.rs",
+        "tests/native_semantics.rs"
+      ]
+    },
+    {
+      "id": "proof-object.reader",
+      "what": "Raw and compact HOL proof-object scanner (scan_raw, scan_object) that parses rule, parent and payload records.",
+      "evidence": [
+        "src/tools/proof_object.rs"
+      ]
+    },
+    {
+      "id": "proof-object.replayer",
+      "what": "Independent replay and validation of a proof-object DAG (validate_with, validate_scan).",
+      "evidence": [
+        "src/tools/proof_object.rs"
+      ]
+    },
+    {
+      "id": "proof-object.imports",
+      "what": "Pinned IMPORT closure and checked-theorem store (CheckedTheoremStore::parse), the proof-object trust boundary.",
+      "evidence": [
+        "src/tools/proof_object.rs",
+        "research/receipts/ix84-export-and-cap.md"
+      ]
+    },
+    {
+      "id": "substrate.rust",
+      "what": "Rust compiler and runtime executing every Rust checker component; assumptions A2 and A6, not verified here.",
+      "evidence": [
+        "Cargo.toml",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "substrate.sha2",
+      "what": "SHA-256 as implemented by the sha2 crate; content identity only, never truth (assumptions A1 and A3).",
+      "evidence": [
+        "Cargo.toml",
+        "research/08-TNPS-SEMANTICS.md",
+        "src/tools/sha256.rs"
+      ]
+    },
+    {
+      "id": "substrate.machine",
+      "what": "Machine and operating system: transient and permanent hardware faults, allocation, I/O and process execution.",
+      "evidence": [
+        "research/fault-model.json",
+        "research/14-fault-model.md"
+      ]
+    },
+    {
+      "id": "policy.issuance",
+      "what": "Issuance policy: the declared rule for treating a checker result as a theorem, including failing closed on refusal.",
+      "evidence": [
+        "research/08-TNPS-SEMANTICS.md",
+        "src/native/check.rs"
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "substrate.rust", "to": "native.term-parser" },
+    { "from": "substrate.rust", "to": "native.certificate-parser" },
+    { "from": "substrate.rust", "to": "native.dimacs-parser" },
+    { "from": "substrate.rust", "to": "native.bitblaster" },
+    { "from": "substrate.rust", "to": "native.lrat-checker" },
+    { "from": "substrate.rust", "to": "native.rule-engine" },
+    { "from": "substrate.rust", "to": "oracle.reference" },
+    { "from": "substrate.rust", "to": "proof-object.reader" },
+    { "from": "substrate.rust", "to": "proof-object.replayer" },
+    { "from": "substrate.rust", "to": "proof-object.imports" },
+    { "from": "substrate.rust", "to": "native.issuance" },
+    { "from": "substrate.machine", "to": "substrate.rust" },
+    { "from": "substrate.machine", "to": "substrate.sha2" },
+    { "from": "substrate.sha2", "to": "native.certificate-parser" },
+    { "from": "substrate.sha2", "to": "native.rule-engine" },
+    { "from": "substrate.sha2", "to": "proof-object.reader" },
+    { "from": "substrate.sha2", "to": "proof-object.replayer" },
+    { "from": "policy.issuance", "to": "native.rule-engine" },
+    { "from": "policy.issuance", "to": "proof-object.replayer" },
+    { "from": "native.term-parser", "to": "native.certificate-parser" },
+    { "from": "native.term-parser", "to": "native.bitblaster" },
+    { "from": "native.term-parser", "to": "native.rule-engine" },
+    { "from": "native.certificate-parser", "to": "native.rule-engine" },
+    { "from": "native.dimacs-parser", "to": "native.lrat-checker" },
+    { "from": "native.dimacs-parser", "to": "native.rule-engine" },
+    { "from": "native.bitblaster", "to": "native.rule-engine" },
+    { "from": "native.lrat-checker", "to": "native.rule-engine" },
+    { "from": "native.rule-engine", "to": "native.issuance" },
+    { "from": "proof-object.reader", "to": "proof-object.replayer" },
+    { "from": "proof-object.imports", "to": "proof-object.replayer" },
+    { "from": "proof-object.replayer", "to": "native.issuance" }
+  ],
+  "sources": [
+    "native.term-parser",
+    "native.certificate-parser",
+    "native.dimacs-parser",
+    "native.bitblaster",
+    "native.lrat-checker",
+    "native.rule-engine",
+    "oracle.reference",
+    "proof-object.reader",
+    "proof-object.replayer",
+    "proof-object.imports",
+    "substrate.rust",
+    "substrate.sha2",
+    "substrate.machine",
+    "policy.issuance"
+  ],
+  "sink": "native.issuance",
+  "candidates": [
+    "native.term-parser",
+    "native.certificate-parser",
+    "native.dimacs-parser",
+    "native.bitblaster",
+    "native.lrat-checker",
+    "native.rule-engine",
+    "native.issuance",
+    "oracle.reference",
+    "proof-object.reader",
+    "proof-object.replayer",
+    "proof-object.imports",
+    "substrate.rust",
+    "substrate.sha2",
+    "substrate.machine",
+    "policy.issuance"
+  ]
+}

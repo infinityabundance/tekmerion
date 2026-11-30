@@ -1998,11 +1998,15 @@ carefully justified authority.
   unmodelled transient/permanent hardware, I/O and concurrency faults. `tests/fault_model.rs`
   validates the registry and requires an unmodelled transient entry. The property itself remains a
   design argument, not a proved theorem.
-- [!] **XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation
+- [~] **XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation
   graph; publish identified failure paths and minimal cut sets (shared parser, shared bit-blaster,
   same compiler, same machine model, wrong theorem, issuance ignoring failure). Make assurance
-  independence machine-analysable and partially formally verifiable. **GAP:** no infrastructure
-  graph or analyzer.
+  independence machine-analysable and partially formally verifiable. **Partial:**
+  `research/trust-graph.json` (15 nodes, 31 edges) and `trust_cutset` (deterministic minimal-vertex-
+  cut analyser, fail-closed above the candidate cap) publish the model and cuts; the checker is
+  machine-analysable. The graph is a **model**, not measured independence; `reference.rs` shares the
+  signed bit-blast function, which the graph's notes record. Formally verifying the model is not
+  done. `tests/trust_cutset.rs` (9 tests).
 - [ ] **XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.
 - [ ] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
   with its exact dependencies and no unverified block entered the final derivation; optimality is
