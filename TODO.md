@@ -9050,3 +9050,29 @@ verdict. Measured on the real fixtures, in the **Rust** pipeline:
 receipt states separately that the **Lean** model stops earlier: `G2.lean` cannot parse annotated
 deletions (RV.25) and `bitblastB` requires `cnf = Cert.blast concl` (RV.24). The two pipelines are
 never conflated.
+
+## LXXXI. Review round 2026-11-30 (sixth) — harness defects, then finish the vertical chain
+
+Correction to the previous summary: "no unknown unknowns" was wrong. Representation correspondence,
+resource limits, numeric narrowing, parser behaviour and execution semantics remain unexamined.
+
+Four defects in `tools/refcheck` (source-level findings; fix before the harness is trusted for
+comparison):
+- **RV.33 (P0). Invalid UTF-8 yields two `parse` stages.** The UTF-8 branch records `Stage::Parse`
+  and sets `blocked`, then the parse stage calls `skip(..., Stage::Parse, ...)`, producing ten
+  entries and violating `debug_assert_eq!(stages.len(), Stage::ALL.len())`. Enforce exactly one
+  outcome per stage; add a regression test with invalid UTF-8 that must produce a structured
+  refusal, not a panic.
+- **RV.34 (P0). LRAT timings misattribute the work.** `lrat_grammar` runs the whole logical checker
+  (`lrat::check`) and `lrat_accept` reports the stored result in ~0.001 ms; `root` re-runs
+  `native::check`. Separate parsing from replay, or label them as combined; never let a
+  verdict-inspection time look like checking time.
+- **RV.35 (P1). The harness is single-bitblast only.** `locate_bitblast` picks one step; failures in
+  other `bitblast` steps are attributed to `root`, and reflexivity-only certificates are refused.
+  Move to `StageKey { step_id: Option<u32>, stage }` with per-step attribution across the DAG.
+- **RV.36 (P1). Grammar acceptance is reported past the point of refusal.** A logical failure can
+  stop parsing early, so a later malformed record is never seen. Add a control with an early logical
+  failure followed by a malformed record, and report "accepted through the point of refusal".
+- **RV.37 (P1). Differential harness.** Run Rust and Lean stages independently on the same bytes and
+  emit a measured matrix; allow independent stages to continue after an unrelated failure, while
+  the issuance path still fails closed.
