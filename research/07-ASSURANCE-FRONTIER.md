@@ -21,7 +21,7 @@ column is a universal score.
 
 | # | Dimension | Strongest known (cited) | Tekmerion today | Evidence to match / exceed |
 |---|---|---|---|---|
-| 1 | Kernel soundness to executable | **Candle**: end-to-end soundness reaching machine code *(cited)* | `src/native/check.rs`: five rules, a `Theorem` with no public constructor, but **not verified**; 1/4 gaps discharged (G4 in Lean, `verification/tnps/Tnps.lean`) | a machine-checked refinement from the abstract checker to the executing code (IX.10/IX.16) |
+| 1 | Kernel soundness to executable | **Candle**: end-to-end soundness reaching machine code *(cited)* | `src/native/check.rs`: five rules, a `Theorem` with no public constructor, but **not verified**; 2/4 gaps discharged for the model (G4 in Lean, `verification/tnps/Tnps.lean`; G1 for the modelled encoder, `verification/tnps/G1.lean`), G2 partial (`G2.lean`, LRAT grammar only) | a machine-checked refinement from the abstract checker to the executing code (IX.10/IX.16) |
 | 2 | Certificate rigor | **cake_lpr / CakePB**: verified LRAT / proof checkers *(cited)* | `src/native/lrat.rs` is a strict RUP/LRAT checker, unverified; G4 only for the abstract logic | verify `lrat.rs` or link it to a verified checker |
 | 3 | Binary correctness | **seL4**: machine-checked functional correctness of an OS kernel *(cited)* | no native instruction-level theorem; the native core is word-formula level | a native instruction semantics and one non-transcribed program theorem (IX.7/IX.14) |
 | 4 | Compiler semantics | **CompCert**: verified C compiler *(cited)* | no compiler in the TCB for the HOL route; `rustc` is not in the pipeline | a verified translator, or a route with no compiler |

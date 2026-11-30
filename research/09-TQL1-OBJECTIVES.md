@@ -37,7 +37,7 @@ Legend: **met** = evidence exists and is cited · **partial** = something exists
 | 9 | **Tool executable object code is verified to its source** | none | **gap** — this is the charter's self-certifying kernel (`XVII.B8`): prove the shipped bytes by Tekmerion's own machine-code method. Nothing yet |
 | 10 | Tool is robust to invalid input and resource exhaustion | failure taxonomy (5 classes, allow-list retry), `tools/cap.sh` (`RLIMIT_AS`, group kill), streaming limits | **partial** — budgets apply after parsing in the proof-object path; TOCTOU between digest scan and replay (`XXI.B1`) |
 | 11 | Tool qualification data are summarised in a plan | this file | **partial** — no plan, no approval, no schedule |
-| 12 | **Soundness of the mathematical judgments the tool issues** | Lean: `rup_sound`, `Lrat.refutation_sound`, `Cert.theorem1` (G4); `blast_sound` a hypothesis | **partial** — G1 (bit-blaster), G2 (parser), G3 (executable) open. The strongest objective, and the least complete |
+| 12 | **Soundness of the mathematical judgments the tool issues** | Lean: `rup_sound`, `Lrat.refutation_sound`, `Cert.theorem1` (G4, now unconditional); `G1.lean` proves the modelled encoder; `G2.lean` proves the LRAT grammar P1–P4 | **partial** — G1 proved for the model, G2 partial (LRAT grammar only), G3 (executable refinement) open. The strongest objective, and the least complete |
 | 13 | Independence of the verification from the tool under test | generated proofs re-checked by upstream s2n-bignum's own build; independent Rust checker (provisional) | **partial** — the Rust checker is not proved sound; `HOLTrace`/`Candle` cross-check not yet run (`XXI.C`) |
 
 ## The two that dominate the effort

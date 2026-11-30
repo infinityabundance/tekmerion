@@ -45,7 +45,7 @@
       "meaning": "The bit-blast lemma of section 7 holds.",
       "provenance": "research/08-TNPS-SEMANTICS.md section 11 (G1)",
       "scope": "bit-blasting",
-      "justification": "hypothesis of the soundness theorem, not yet proved",
+      "justification": "proved for the modelled encoder in verification/tnps/G1.lean and used by Tnps.lean, so no longer a hypothesis of the abstract theorem (receipt research/receipts/xi-g2b-unconditional-theorem1.md); the correspondence between that model and src/native/bitblast.rs is still unproved",
       "invalidation": "a proposition and assignment where the blast disagrees with term semantics"
     },
     {

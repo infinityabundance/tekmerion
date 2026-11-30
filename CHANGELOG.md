@@ -7,6 +7,47 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Formal foundations — abstract soundness without the blast hypothesis (`d9c593d`)
+
+- **G1 (modelled bit-blaster) proved.** `verification/tnps/G1.lean` (3,491 lines, Lean core):
+  gate/Tseitin layer, n-ary AND, equality, ripple-carry addition and two's-complement subtraction,
+  each sound **and** complete at every width; term-level `blast` over all eight constructors;
+  width-indexed variable naming proved injective. Axioms: `propext`, `Classical.choice`,
+  `Quot.sound` only. Receipts `xi-g2-blast-fragment`, `xi-g2b-unconditional-theorem1`.
+- **XI.G.2b — `Cert.theorem1` is unconditional.** `Tnps.lean` imports `G1`, instantiates
+  `Cert.blast` with the concrete encoder applied to `¬P` through a satisfaction- and
+  evaluation-preserving `Bridge`, and proves `Cert.blast_sound_derived`. No byte-level identity
+  with `src/native/bitblast.rs` is claimed; G3 remains open.
+- **G2 (LRAT grammar) P1–P4.** `verification/tnps/G2.lean` (2,462 lines, 177 theorems): decoders,
+  field layer, addition/deletion records and the `record+`/final-`NL` file rule are proved sound,
+  complete, injective and total. Term/certificate/DIMACS grammars and the Rust refinement remain
+  open. Receipt `xi-g3-parser-lemmas`.
+- **Two-step build** for the development: `lean -o G1.olean G1.lean` then
+  `LEAN_PATH=. lean Tnps.lean`; `compile.log` and `verification/tnps/README.md` updated.
+
+### Native checker — resource-bounded outcomes (`d230930`)
+
+- **XI.F.6.** `src/native/bounded.rs` classifies every answer as `Accepted | Invalid |
+  Unsupported | BudgetExhausted | IntegrityFailure | InternalFailure` over the unchanged trusted
+  checker; the declared structural budget (steps, blob bytes, LRAT lines) is measured before
+  checking and the limits are inclusive. 14 tests. Receipt `xi-f6-bounded-outcomes`.
+
+### Assurance — issuance gates (`6ecbcf8`)
+
+- **XI.H.3.** `research/issuance-gates.json` records the fifteen issuance gates G01–G15 with total
+  applicability rules, evidence paths that must exist, and statuses that currently permit **no**
+  issuance (G07 implementation, G08 independence, G13 preservation are unsatisfied). Guarded by
+  `tests/issuance_gates.rs` (10 tests) and described in `research/15-issuance-gates.md`.
+
+### Documentation — README rewritten; claims reconciled
+
+- The README is now organised around the thesis (construction, verification, continuity) rather than
+  release history; every figure names its comparator and receipt.
+- Stale claims corrected where the formal work moved: assumption A5
+  (`research/assumptions.json`), the assurance frontier table (`research/07-ASSURANCE-FRONTIER.md`)
+  and objective 12 (`research/09-TQL1-OBJECTIVES.md`) now say G1 is proved for the model and G2 is
+  partial, instead of treating the blast lemma as an unproved hypothesis.
+
 ### Axis A — first official s2n-bignum-bench result: 36/898 (`503f558`)
 
 - Official evaluator, v1.1 corpus, scaffold `e1c88a2`: **36/898 FC = 4.009 % Pass@1**, all `OK`
