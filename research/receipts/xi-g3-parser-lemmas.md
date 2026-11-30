@@ -993,3 +993,188 @@ $ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G2More.lean
    target. DIMACS `|lit| ≤ n` is modelled in `WellFormedCnf`; no `u32`/`usize`
    overflow bound is modelled for `n` or `m` (they are `Nat`), and a header
    count is compared as a `Nat`.
+
+---
+
+## 9. ALE.03 completion: certificate grammar (§1.5) in `G2More.lean`
+
+**File.** `verification/tnps/G2More.lean` (`import G2`; `G2.lean` unmodified).
+Build: `lean -o G1.olean G1.lean`, `lean -o G2.olean G2.lean`,
+`LEAN_PATH=. lean G2More.lean`; all exit 0.
+
+### 9.1 Model
+
+`Bytes = List (Fin 256)`, `Digest = { bs : Bytes // bs.length = 32 }`
+(rendered as 64 lowercase hex characters). `digestBytes : Bytes → Digest` is
+declared `opaque` with a dummy body: it is used only in the well-formedness
+predicate and **no property of it is used anywhere**; the hash relation is
+therefore modelled *uninterpreted* (no axioms are added, and it is absent from
+every `#print axioms` line).
+
+Records (`RCert`, `RStep`, `RBlob`, `Rule`):
+
+* `Step` is `⟨id, rule, concl⟩` with `rule ∈ {refl, sym p, trans p q, congr p,
+  bitblast cnfDigest lratDigest}` and `concl : TyProp` (a well-typed Boolean term,
+  i.e. `TyTerm` with `widthOf = none`) — conclusion typing is intrinsic.
+* `Blob` is `⟨kind, digest, bytes⟩`; `Certificate` is `⟨theorem, steps, blobs⟩`.
+
+`WellFormedCert` (Bool) enforces §1.5 rules 1–5:
+
+1. `theorem` names an existing step id;
+2. step ids strictly ascending (hence unique);
+3. blobs sorted by `(kind, digest)` with `cnf < lrat`;
+4. blob digests unique, and each declared digest equals
+   `digestBytes bytes` (uninterpreted hash);
+5. every bitblast-referenced digest has a blob of the matching kind, and every
+   blob is referenced by at least one step.
+
+The magic line and `end` placement are enforced by `parseCertLoose`: first line
+must equal `magicLine`, the theorem line must start with `theorem `, records run
+until exactly one `end` which must be the last line, and the whole input must
+equal the canonical rendering (`renderText == input`, rule 8).
+
+### 9.2 Theorem signatures (verbatim `#check`)
+
+```
+parseCert : G2.Str → Option TyCert
+renderCert : RCert → G2.Str
+TyCert : Type
+WellFormedCert : RCert → Bool
+@parseCert_sound : ∀ {s : G2.Str} {a : TyCert}, parseCert s = some a → renderCert a.val = s
+parseCert_render : ∀ (a : TyCert), parseCert (renderCert a.val) = some a
+@renderCert_inj : ∀ {a a' : TyCert}, renderCert a.val = renderCert a'.val → a = a'
+parseCert_total : ∀ (s : G2.Str), parseCert s = none ↔ ¬∃ a, renderCert a.val = s
+@parseCert_det : ∀ {s : G2.Str} {a a' : TyCert}, parseCert s = some a → parseCert s = some a' → a = a'
+```
+
+Line/record round-trips (all proved):
+
+```
+parseStepBody_render : ∀ (s : RStep), parseStepBody (renderStepBody s) = some s
+parseBlobBody_render : ∀ (b : RBlob), parseBlobBody (renderBlobBody b) = some b
+parseRecords_render : ∀ (ss : List RStep) (bs : List RBlob),
+  parseRecords (List.map renderStepLine ss ++ List.map renderBlobLine bs ++ [endTok]) = some (ss, bs)
+```
+
+### 9.3 Refusals proved
+
+```
+parseCert_missing_NL : ∀ (s : G2.Str) (c : Char), c ≠ G2.NL → parseCert (s ++ [c]) = none
+parseCert_trailing_whitespace : ∀ (s : G2.Str), parseCert (s ++ [G2.SP]) = none
+parseCert_render_not_wellFormed : ∀ (c : RCert), WellFormedCert c = false → parseCert (renderCert c) = none
+parseCertLoose_wrongMagic : ∀ (m thm : G2.Str) (rest : List G2.Str),
+  m ≠ magicLine → (∀ t ∈ m :: thm :: rest, t ≠ []) →
+  (∀ t ∈ m :: thm :: rest, ∀ c ∈ t, c ≠ G2.NL) →
+  parseCertLoose (G2.joinOn G2.NL (m :: thm :: rest) ++ [G2.NL]) = none
+parseCert_not_ascending : parseCert (renderCert { thm := 2, steps := [reflStep 2, reflStep 1], blobs := [] }) = none
+parseCert_duplicate_id : parseCert (renderCert { thm := 1, steps := [reflStep 1, reflStep 1], blobs := [] }) = none
+parseCert_missing_theorem : parseCert (renderCert { thm := 3, steps := [reflStep 1], blobs := [] }) = none
+parseCert_unsorted_blobs : parseCert
+    (renderCert { thm := 1, steps := [reflStep 1], blobs := [blobCnf digestOne, blobCnf digestZero] }) = none
+@parseDigest_rejects_short : ∀ {s : G2.Str} {bs : Bytes},
+  G2.parseHex s = some bs → List.length bs ≠ 32 → parseDigest s = none
+parseDigest_rejects_odd : ∀ (c : Char), parseDigest [c] = none
+parseDigest_rejects_uppercase : ∀ (rest : G2.Str), parseDigest ('A' :: 'A' :: rest) = none
+```
+
+Mapping to the requested refusals: missing final newline and trailing
+whitespace are covered generally; wrong magic is general; non-ascending /
+duplicate step id / missing theorem / unsorted blobs are the concrete instances
+above, all via the general `parseCert_render_not_wellFormed`; malformed hex is
+covered at the digest level (odd length, uppercase, wrong length).
+
+**Not instantiated as separate theorems (declared gaps):**
+
+* a *second* `end` / bytes after `end`: rejected by `parseCertLoose` (it
+  requires the post-record remainder to be exactly `[endTok]`), but no separate
+  named refusal lemma is stated;
+* unknown rule and wrong premise count: rejected by `parseStepBody` (the rule
+  word selects a fixed number of fields; unknown rules fall through to `none`),
+  but not separately instantiated;
+* blob kind/digest mismatch: covered by `WellFormedCert`'s reference checks and
+  hence by `parseCert_render_not_wellFormed`, but not instantiated with concrete
+  data;
+* leading-zero / bad numbers at the certificate level: `parseDec` rejects them
+  (inherited from `G2.lean`), not separately instantiated for certificates.
+
+### 9.4 Coverage table (all four artefacts)
+
+| artefact | P1 | P2 | P3 | P4 | determinism |
+|---|---|---|---|---|---|
+| Term (§1.1–§1.2) | `parseTerm_sound` | `parseTerm_render` | `renderTerm_inj` | `parseTerm_total` | `parseTerm_det` |
+| DIMACS (§1.3) | `parseCnf_sound` | `parseCnf_render` | `renderCnf_inj` | `parseCnf_total` | `parseCnf_det` |
+| LRAT file (§1.4) | `G2.parseFile_sound` | `G2.parseFile_renderFile` | `G2.renderFile_inj` | `G2.parseFile_total` | `G2.parseFile_det` |
+| Certificate (§1.5) | `parseCert_sound` | `parseCert_render` | `renderCert_inj` | `parseCert_total` | `parseCert_det` |
+
+### 9.5 Verbatim outputs
+
+```
+$ ~/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean --version
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+
+$ lean -o G1.olean G1.lean          → exit=0
+$ lean -o G2.olean G2.lean          → exit=0
+$ LEAN_PATH=. lean G2More.lean      → exit=0
+```
+
+`#print axioms` for the certificate P1–P4 and the refusal theorems (only
+`propext`, `Classical.choice`, `Quot.sound`; no hash axiom appears):
+
+```
+'G2More.parseCert_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderCert_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCertLoose_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_missing_NL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_trailing_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_render_not_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCertLoose_wrongMagic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_not_ascending' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_duplicate_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_missing_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_unsorted_blobs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseDigest_rejects_short' depends on axioms: [propext, Quot.sound]
+'G2More.parseDigest_rejects_odd' depends on axioms: [propext, Quot.sound]
+'G2More.parseDigest_rejects_uppercase' depends on axioms: [propext, Quot.sound]
+```
+
+(Earlier sections' Term/DIMACS lines are unchanged and still list only core
+axioms.)
+
+`sorry` scan (matches are the header comment only):
+
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G2More.lean
+32:  PROVED HERE (all completely, no `sorry`):
+38:  Lean 4 core only: no Mathlib, no `lake`, no `sorry`, no `admit`, no `axiom`,
+39:  no `unsafe`, no `native_decide`.
+```
+
+`git status --short`:
+
+```
+ M research/receipts/xi-g3-parser-lemmas.md
+ M verification/tnps/G2More.lean
+```
+
+### 9.6 Remaining boundary
+
+1. **No Rust refinement.** `Certificate::parse`/`render` in
+   `src/native/cert.rs` is not proved to implement this relation; that is
+   ALE.09. The correspondence is the abstract canonical language of §1.5/§1.7.
+2. **Hashing is uninterpreted.** `digestBytes` is an `opaque` placeholder with
+   no axioms and no properties used; the check "declared digest equals
+   `digest_bytes(payload)`" is recorded structurally only. No SHA-256 property
+   is proved.
+3. **The §1.5 rule 7 typing** is intrinsic to `TyProp` (well-typed Boolean
+   conclusions); the §8 acyclicity/forward-reference graph and the existence of
+   premise ids are *not* modelled (only rule arity and the theorem-id existence
+   are).
+4. **Refusal gaps** as listed in §9.3 (second `end`/bytes after `end`, unknown
+   rule, wrong premise count, kind/digest mismatch instance, certificate-level
+   bad numbers are enforced by the parser but not instantiated as named
+   theorems).
+5. **Byte-level identity** with the Rust `&str` decoder is not proved; the
+   representation is `List Char` restricted to ASCII.

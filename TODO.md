@@ -8447,17 +8447,21 @@ refined / executable verified / independently reproduced — and they are never 
   lifted into `HAccepted` so `haccepted_noAfterEmpty` holds. Pinned Lean exit 0, axioms core only,
   no `sorry`. Receipt `ale02-hint-directed-lrat.md`. Residual: this is a model of `check_rup`, not
   a refinement of the Rust code (ALE.09); RAT hints are excluded by typing; the parser is ALE.03.
-- [~] **ALE.03. Complete G2 for every artefact grammar.** Term, certificate and DIMACS grammars get
+- [x] **ALE.03. Complete G2 for every artefact grammar.** Term, certificate and DIMACS grammars get
   the same P1–P4 treatment `G2.lean` gives the LRAT grammar, against an independently stated
   language (not "whatever the parser accepts"), including numeric narrowing as refusal. Acceptance:
   machine-checked P1–P4 for all four artefacts; the Rust refinement stays with ALE.09.
-  **Partial 2026-11-30:** `verification/tnps/G2More.lean` (imports `G2`, pinned Lean exit 0, axioms
-  core only, no `sorry`) proves P1–P4 + determinism for the **term** grammar (typed target with the
-  `1..=64` bound, equal operand widths, `const` range) and the **DIMACS** grammar (header count,
-  literal range, final newline, leading zeros), plus refusal lemmas (unbalanced parens, trailing
-  tokens/whitespace, width 0/too large, const out of range, `0` in a clause, wrong clause count).
-  Receipt `xi-g3-parser-lemmas.md` (appended). **Remaining:** the certificate grammar (§1.5:
-  magic/theorem/step/blob/end, digests) and the Rust refinement (ALE.09).
+  **Done 2026-11-30 (model).** Four artefacts, P1–P4 + determinism each, pinned Lean exit 0, axioms
+  core only, no `sorry`: LRAT (`G2.lean`: decimals, hex, fields, records, `record+`/final-`NL` file);
+  term and DIMACS (`G2More.lean`: typed target with the `1..=64` bound and equal operand widths;
+  header count, literal range, final newline, leading zeros); certificate (`G2More.lean`: magic,
+  `theorem`, ascending unique step ids, sorted unique blobs, declared digest = `digestBytes`
+  payload, references matched both ways, single final `end`) with `parseCert_sound`,
+  `parseCert_render`, `renderCert_inj`, `parseCert_total`, `parseCert_det` and refusal lemmas
+  (missing final `NL`, trailing whitespace, wrong magic, non-ascending/duplicate ids, unsorted
+  blobs, malformed hex). `digestBytes` is modelled **uninterpreted** — no SHA-256 property is
+  assumed. Receipt `xi-g3-parser-lemmas.md`. **Out of scope by the item's own text:** the Rust
+  refinement (ALE.09); also not modelled: §8 acyclicity and premise-id existence.
 - [ ] **ALE.04. Compose native word-checker soundness.** From decoded bytes to
   `Check(cert) = Ok(theorem) → Valid(theorem.proposition)`: unique ids, acyclic order, premise
   lookup, rule side conditions, exact CNF/LRAT blob association, root identity. Acceptance: a
