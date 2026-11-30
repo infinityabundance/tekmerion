@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 
+use tekmerion::native::cert::MAGIC;
 use tekmerion::native::{check, check_lrat, Certificate, Error, LratError, Step, Term};
 use tekmerion::native::{Blob, BlobKind, Rule};
 
@@ -943,4 +944,309 @@ fn dimacs_acceptance_is_exactly_the_canonical_rendering() {
             "non-canonical DIMACS accepted: {bytes:?}"
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// O9.3 certificate-container refusal sites.
+//
+// Each test below targets one `Err(..)` expression in `src/native/cert.rs`
+// that the native refusal-mutation harness (`bin mutate_native`) reported as
+// surviving: nothing reached the site, so replacing it with `Ok(todo!())` went
+// unnoticed. Each assertion names the `Error` variant and message the guarded
+// branch produces, so a test maps to a source line.
+//
+// Two sites are unreachable through the public API and are therefore recorded
+// as equivalent mutants instead of tested:
+//   * `Certificate::new`'s `BlobDigestMismatch` re-check (around line 241): a
+//     `Blob` can only be built by `Blob::new` (which recomputes the digest) or
+//     by `parse_blob` (which checks the digest at line ~586 before constructing
+//     it). Its stored digest therefore always names its bytes.
+//   * `WrongPremiseCount` (around line 294): every `Step` constructor sets
+//     `premises` to exactly `rule.arity()`, and the fields are private, so the
+//     guard never fires for a value reachable from outside the module.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn cert_construct_rejects_unknown_theorem() {
+    let x = var(8, "x");
+    let err = Certificate::new(7, vec![Step::refl(0, eq_of(x.clone(), x))], vec![])
+        .expect_err("a theorem id that names no step must be rejected");
+    assert!(matches!(err, Error::MissingTheorem(7)), "got {err}");
+    assert!(err.to_string().contains("R-N38"));
+}
+
+#[test]
+fn cert_step_conclusion_must_be_boolean() {
+    let err = Certificate::new(0, vec![Step::refl(0, var(8, "x"))], vec![])
+        .expect_err("a word-sorted conclusion must be rejected");
+    match err {
+        Error::RuleMismatch(m) => assert_eq!(m, "a step conclusion must be Boolean"),
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_refl_requires_identical_equality() {
+    let x = var(8, "x");
+    let y = var(8, "y");
+    let err = Certificate::new(0, vec![Step::refl(0, eq_of(x, y))], vec![])
+        .expect_err("refl over distinct sides must be rejected");
+    match err {
+        Error::RuleMismatch(m) => {
+            assert_eq!(m, "refl requires an equality with identical sides")
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_equational_rule_requires_equality_conclusion() {
+    let x = var(8, "x");
+    let xx = eq_of(x.clone(), x);
+    // `sym` whose conclusion is Boolean but not an equality.
+    let err = Certificate::new(
+        1,
+        vec![Step::refl(0, xx), Step::sym(1, 0, Term::Bool(true))],
+        vec![],
+    )
+    .expect_err("sym over a non-equality conclusion must be rejected");
+    match err {
+        Error::RuleMismatch(m) => assert_eq!(m, "this rule requires an equality conclusion"),
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_blob_lookup_checks_kind() {
+    let cert = Certificate::parse(ADD_COMM_CERT).expect("fixture parses");
+    let cnf = cert
+        .blobs()
+        .iter()
+        .find(|b| b.kind() == BlobKind::Cnf)
+        .expect("cnf blob present");
+    let err = cert
+        .blob(cnf.digest(), BlobKind::Lrat)
+        .expect_err("looking up a CNF blob as LRAT must be refused");
+    match err {
+        Error::BlobKindMismatch { expected, found } => {
+            assert_eq!((expected, found), ("lrat", "cnf"))
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_bitblast_digest_kind_clash_is_rejected() {
+    let x = var(8, "x");
+    let prop = eq_of(x.clone(), x);
+    let p = Blob::new(BlobKind::Cnf, vec![1]).digest();
+    let q = Blob::new(BlobKind::Cnf, vec![2]).digest();
+    let r = Blob::new(BlobKind::Cnf, vec![3]).digest();
+
+    // Same digest first seen as an LRAT reference, then reused as CNF.
+    let err = Certificate::new(
+        0,
+        vec![
+            Step::bitblast(0, p, q, prop.clone()),
+            Step::bitblast(1, q, r, prop.clone()),
+        ],
+        vec![],
+    )
+    .expect_err("a digest reused across kinds must be refused");
+    match err {
+        Error::BlobKindMismatch { expected, found } => {
+            assert_eq!((expected, found), ("cnf", "lrat"))
+        }
+        other => panic!("got {other}"),
+    }
+
+    // Same digest first seen as a CNF reference, then reused as LRAT.
+    let err = Certificate::new(
+        0,
+        vec![
+            Step::bitblast(0, p, q, prop.clone()),
+            Step::bitblast(1, r, p, prop),
+        ],
+        vec![],
+    )
+    .expect_err("a digest reused across kinds must be refused");
+    match err {
+        Error::BlobKindMismatch { expected, found } => {
+            assert_eq!((expected, found), ("lrat", "cnf"))
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_blob_kind_must_match_reference() {
+    let x = var(8, "x");
+    let prop = eq_of(x.clone(), x);
+    // A blob whose content digest is referenced as CNF but which is stored as
+    // LRAT: the presence check must compare the blob's declared kind.
+    let mislabelled = Blob::new(BlobKind::Lrat, b"mislabelled".to_vec());
+    let cnf_digest = mislabelled.digest();
+    let lrat = Blob::new(BlobKind::Lrat, b"real lrat".to_vec());
+    let lrat_digest = lrat.digest();
+    let err = Certificate::new(
+        0,
+        vec![Step::bitblast(0, cnf_digest, lrat_digest, prop)],
+        vec![mislabelled, lrat],
+    )
+    .expect_err("a blob present under the wrong kind must be refused");
+    match err {
+        Error::BlobKindMismatch { expected, found } => {
+            assert_eq!((expected, found), ("cnf", "lrat"))
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_unreferenced_blob_is_rejected() {
+    let x = var(8, "x");
+    let xx = eq_of(x.clone(), x);
+    let err = Certificate::new(
+        0,
+        vec![Step::refl(0, xx)],
+        vec![Blob::new(BlobKind::Cnf, b"unused".to_vec())],
+    )
+    .expect_err("a blob no step references must be refused");
+    assert!(matches!(err, Error::UnknownBlob(_)), "got {err}");
+    assert!(err.to_string().contains("R-N36"));
+}
+
+#[test]
+fn cert_parse_truncation_boundaries_are_asserted() {
+    // No terminal newline at all.
+    assert!(matches!(Certificate::parse(MAGIC), Err(Error::Truncated)));
+    // A lone newline: newline-terminated but with no content.
+    assert!(matches!(Certificate::parse("\n"), Err(Error::Truncated)));
+    // The magic line with no theorem line after it.
+    let magic_only = format!("{MAGIC}\n");
+    assert!(matches!(
+        Certificate::parse(&magic_only),
+        Err(Error::Truncated)
+    ));
+}
+
+#[test]
+fn cert_parse_rejects_bad_magic() {
+    let err = Certificate::parse("not-a-certificate\n").expect_err("bad magic must be refused");
+    assert!(matches!(err, Error::BadCertificateMagic), "got {err}");
+    assert!(err.to_string().contains("R-N20"));
+}
+
+#[test]
+fn cert_parse_rejects_unknown_record() {
+    let text = format!("{MAGIC}\ntheorem 0\nbanana\nend\n");
+    let err = Certificate::parse(&text).expect_err("unknown record must be refused");
+    assert!(matches!(err, Error::UnknownRecord(_)), "got {err}");
+    assert!(err.to_string().contains("R-N24"));
+}
+
+#[test]
+fn cert_parse_requires_end_line() {
+    let text = format!("{MAGIC}\ntheorem 0\n");
+    let err = Certificate::parse(&text).expect_err("missing end must be refused");
+    assert!(matches!(err, Error::Truncated), "got {err}");
+}
+
+#[test]
+fn cert_parse_rejects_records_after_end() {
+    // Two `end` lines: the loop stops at the first, `lines.last()` is still
+    // `end`, so the extra-record guard fires rather than the last-line check.
+    let text = format!("{MAGIC}\ntheorem 0\nend\nend\n");
+    let err = Certificate::parse(&text).expect_err("two end lines must be refused");
+    assert!(matches!(err, Error::TrailingGarbage), "got {err}");
+    assert!(err.to_string().contains("R-N23"));
+}
+
+#[test]
+fn cert_parse_rejects_non_canonical_order() {
+    let x = var(8, "x");
+    let term = eq_of(x.clone(), x).render();
+    // Two refl steps with identical conclusions, written out of id order; the
+    // canonical rendering sorts by id, so this input cannot round-trip.
+    let text = format!("{MAGIC}\ntheorem 0\nstep 1 refl - {term}\nstep 0 refl - {term}\nend\n");
+    let err = Certificate::parse(&text).expect_err("non-canonical step order must be refused");
+    assert!(matches!(err, Error::NonCanonicalCertificate), "got {err}");
+    assert!(err.to_string().contains("R-N39"));
+}
+
+#[test]
+fn cert_parse_refl_requires_dash() {
+    let x = var(8, "x");
+    let term = eq_of(x.clone(), x).render();
+    let text = format!("{MAGIC}\ntheorem 0\nstep 0 refl 5 {term}\nend\n");
+    let err = Certificate::parse(&text).expect_err("refl with a premise field must be refused");
+    match err {
+        Error::MalformedCertificate(m) => {
+            assert_eq!(m, "refl takes '-' where premises would go")
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_parse_blob_length_mismatch() {
+    let zero = "0".repeat(64);
+    let text = format!("{MAGIC}\ntheorem 0\nblob cnf {zero} 2 00\nend\n");
+    let err = Certificate::parse(&text).expect_err("declared length must match payload");
+    match err {
+        Error::BlobLengthMismatch { declared, actual } => {
+            assert_eq!((declared, actual), (2, 1))
+        }
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_parse_blob_digest_mismatch() {
+    let zero = "0".repeat(64);
+    let text = format!("{MAGIC}\ntheorem 0\nblob cnf {zero} 1 ff\nend\n");
+    let err = Certificate::parse(&text).expect_err("declared digest must name the bytes");
+    assert!(matches!(err, Error::BlobDigestMismatch(_)), "got {err}");
+    assert!(err.to_string().contains("R-N33"));
+}
+
+#[test]
+fn cert_parse_missing_field() {
+    // `step ` with no fields at all.
+    let text = format!("{MAGIC}\ntheorem 0\nstep \nend\n");
+    let err = Certificate::parse(&text).expect_err("an empty step record must be refused");
+    match err {
+        Error::MalformedCertificate(m) => assert_eq!(m, "missing field"),
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_parse_empty_field() {
+    let x = var(8, "x");
+    let term = eq_of(x.clone(), x).render();
+    // Two spaces after `step` leave an empty first field.
+    let text = format!("{MAGIC}\ntheorem 0\nstep  0 refl - {term}\nend\n");
+    let err = Certificate::parse(&text).expect_err("an empty field separator must be refused");
+    match err {
+        Error::MalformedCertificate(m) => assert_eq!(m, "empty field"),
+        other => panic!("got {other}"),
+    }
+}
+
+#[test]
+fn cert_parse_rejects_non_canonical_u32() {
+    let text = format!("{MAGIC}\ntheorem 01\nend\n");
+    let err = Certificate::parse(&text).expect_err("a leading zero is not canonical");
+    assert!(matches!(err, Error::BadNumber(_)), "got {err}");
+    assert!(err.to_string().contains("R-N08"));
+}
+
+#[test]
+fn cert_parse_rejects_non_canonical_usize() {
+    let zero = "0".repeat(64);
+    let text = format!("{MAGIC}\ntheorem 0\nblob cnf {zero} 01 00\nend\n");
+    let err = Certificate::parse(&text).expect_err("a leading zero length is not canonical");
+    assert!(matches!(err, Error::BadNumber(_)), "got {err}");
+    assert!(err.to_string().contains("R-N08"));
 }

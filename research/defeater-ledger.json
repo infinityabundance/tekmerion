@@ -47,9 +47,10 @@
     },
     {
       "claim": "Refusal-site mutation score is 1.0 across the whole trusted base.",
-      "defeater": "Measured 2026-11-30: the native checker scores 45/90 (check.rs 5/5, lrat.rs 30/32, cert.rs 7/32, bitblast.rs 3/21); 45 refusal sites survive because no test asserts them. lrat.rs's two survivors are recorded equivalent mutants.",
+      "defeater": "Measured 2026-11-30: the native checker scores 68/90 (check.rs 5/5, lrat.rs 30/32, cert.rs 30/32, bitblast.rs 3/21); 22 refusal sites survive. The surviving sites in lrat.rs and cert.rs are recorded equivalent mutants.",
       "status": "open",
       "history": [
+        {"date": "2026-11-30", "status": "open"},
         {"date": "2026-11-30", "status": "open"},
         {"date": "2026-11-30", "status": "open"}
       ],
