@@ -1773,9 +1773,9 @@ fuzzing of kernels against each other; [~] O9.3 refusal-site mutation score = 1.
 TCB — **Rust 16/16; lifecycle 5/5 + parser 16/16; Python guard 66/71 with the 5 survivors
 proved equivalent (`ix-o9-guard-mutation.md`), so 66/66 non-equivalent sites.** Remaining TCB:
 the native checker's refusal sites. **Measured 2026-11-30:** `mutate_native` scores the native
-checker **23/90** (check.rs 5/5, lrat.rs 8/32, cert.rs 7/32, bitblast.rs 3/21); 67 sites survive
-because no test asserts them. check.rs is at 1.0 after three negative tests were added.
-`research/receipts/o9.3-native-mutation.md`.
+checker **45/90** (check.rs 5/5, lrat.rs 30/32, cert.rs 7/32, bitblast.rs 3/21); 45 sites survive
+because no test asserts them. check.rs is at 1.0, and lrat.rs's two survivors are recorded
+equivalent mutants. `research/receipts/o9.3-native-mutation.md`.
 
 **O10 — evaluation integrity.** [~] O10.1 freeze tagged and pushed *before* the run; manifest is
 the only authority. **Strengthened 2026-11-24:** `verify_freeze` now also refuses unless

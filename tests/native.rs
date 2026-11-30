@@ -458,6 +458,193 @@ fn lrat_negative_zero_is_rejected() {
     assert!(matches!(err, LratError::BadInteger { .. }), "got {err}");
 }
 
+/// The 2-variable, 3-clause CNF shared by the direct LRAT refusal tests:
+/// clause 1 is (1 2), clause 2 is (-1 2), clause 3 is (-2).
+fn small_cnf() -> tekmerion::native::Cnf {
+    tekmerion::native::Cnf::parse_dimacs(b"p cnf 2 3\n1 2 0\n-1 2 0\n-2 0\n").expect("small CNF")
+}
+
+#[test]
+fn lrat_lone_newline_is_truncated() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "\n").expect_err("a lone newline carries no clause");
+    assert_eq!(err, LratError::Truncated { line: 1 });
+}
+
+#[test]
+fn lrat_blank_line_is_malformed() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 1 0 3 1 0\n\n5 0 4 3 2 0\n").expect_err("blank line");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 2,
+            detail: "empty line",
+        }
+    );
+}
+
+#[test]
+fn lrat_deletion_of_absent_or_repeated_clause_is_refused() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "d 99 0\n").expect_err("deleting an absent clause");
+    assert_eq!(err, LratError::UnknownClause { line: 1, id: 99 });
+
+    let err = check_lrat(&cnf, "d 1 0\nd 1 0\n").expect_err("deleting a clause twice");
+    assert_eq!(err, LratError::DeletedClause { line: 2, id: 1 });
+}
+
+#[test]
+fn lrat_deletion_annotation_is_checked() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 d 3 0\n").expect_err("annotation without an addition");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 1,
+            detail: "deletion annotation does not follow that clause id",
+        }
+    );
+
+    let err = check_lrat(&cnf, "4 1 0 3 1 0\n4 d 99 0\n")
+        .expect_err("annotation deleting an absent clause");
+    assert_eq!(err, LratError::UnknownClause { line: 2, id: 99 });
+
+    let err = check_lrat(&cnf, "4 1 0 3 1 0\n4 d 3 0\n4 d 3 0\n")
+        .expect_err("annotation deleting a clause twice");
+    assert_eq!(err, LratError::DeletedClause { line: 3, id: 3 });
+}
+
+#[test]
+fn lrat_clause_id_shape_is_checked() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "0 1 0 3 1 0\n").expect_err("clause id zero");
+    assert_eq!(
+        err,
+        LratError::BadInteger {
+            line: 1,
+            token: "0".to_string(),
+        }
+    );
+
+    let err = check_lrat(&cnf, "3 1 0 3 1 0\n").expect_err("reused clause id");
+    assert_eq!(err, LratError::DuplicateClauseId { line: 1, id: 3 });
+
+    let err = check_lrat(&cnf, "04 1 0 3 1 0\n").expect_err("non-canonical clause id");
+    assert_eq!(
+        err,
+        LratError::BadInteger {
+            line: 1,
+            token: "04".to_string(),
+        }
+    );
+}
+
+#[test]
+fn lrat_field_separators_are_strict() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 1 0 3 1 0 junk\n").expect_err("tokens after hint terminator");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 1,
+            detail: "tokens after the hint terminator",
+        }
+    );
+
+    let err = check_lrat(&cnf, "d \n").expect_err("missing deletion ids");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 1,
+            detail: "missing field",
+        }
+    );
+
+    let err = check_lrat(&cnf, "d  1 0\n").expect_err("empty field");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 1,
+            detail: "empty field",
+        }
+    );
+}
+
+#[test]
+fn lrat_deletion_list_is_checked() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "d 3 0 extra\n").expect_err("tokens after deletion terminator");
+    assert_eq!(
+        err,
+        LratError::Malformed {
+            line: 1,
+            detail: "tokens after deletion terminator",
+        }
+    );
+
+    let err = check_lrat(&cnf, "d 3\n").expect_err("unterminated deletion list");
+    assert_eq!(err, LratError::Truncated { line: 1 });
+}
+
+#[test]
+fn lrat_ambiguous_clauses_are_refused() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 1 1 0 3 1 0\n").expect_err("repeated literal");
+    assert_eq!(
+        err,
+        LratError::AmbiguousClause {
+            line: 1,
+            detail: "repeated literal",
+        }
+    );
+
+    let err = check_lrat(&cnf, "4 1 -1 0 3 1 0\n").expect_err("tautological clause");
+    assert_eq!(
+        err,
+        LratError::AmbiguousClause {
+            line: 1,
+            detail: "tautological clause",
+        }
+    );
+}
+
+#[test]
+fn lrat_truncated_literal_and_hint_lists_are_refused() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 1\n").expect_err("unterminated literal list");
+    assert_eq!(err, LratError::Truncated { line: 1 });
+
+    let err = check_lrat(&cnf, "4 1 0 3\n").expect_err("unterminated hint list");
+    assert_eq!(err, LratError::Truncated { line: 1 });
+}
+
+#[test]
+fn lrat_rup_failures_are_refused() {
+    let cnf = small_cnf();
+    let err = check_lrat(&cnf, "4 1 2 0 1 3 2 0\n").expect_err("first hint already conflicts");
+    assert!(
+        matches!(
+            err,
+            LratError::BadHint { line: 1, id: 1, detail }
+                if detail == "conflicts before the final hint"
+        ),
+        "got {err}"
+    );
+
+    let err = check_lrat(&cnf, "4 0 1 0\n").expect_err("non-unit hint on the empty clause");
+    assert!(
+        matches!(
+            err,
+            LratError::BadHint { line: 1, id: 1, detail } if detail == "is not unit"
+        ),
+        "got {err}"
+    );
+
+    let err = check_lrat(&cnf, "4 1 0 3 0\n").expect_err("unit hints that never conflict");
+    assert_eq!(err, LratError::NotRup { line: 1 });
+}
+
 #[test]
 fn hand_built_ill_typed_terms_are_refused_not_panicked() {
     let bad = Term::Add {
