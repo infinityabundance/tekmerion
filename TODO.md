@@ -1296,12 +1296,14 @@ compositional proof checking; online LRAT checking.
 
 ## I. Frontier register
 
-- [!] **IX.40.** `research/07-ASSURANCE-FRONTIER.md`: per dimension, the strongest known guarantee
+- [x] **IX.40.** `research/07-ASSURANCE-FRONTIER.md`: per dimension, the strongest known guarantee
   and the evidence needed to match or exceed it — kernel soundness (Candle), certificate rigor
   (CakeLPR/CakePB), binary correctness (seL4), compiler semantics (CompCert), parallel checking
   (Kontroli, verified compositional checking, online LRAT), interoperability (OpenTheory/Dedukti),
   lifecycle (DO-333/NASA/ECSS), supply chain (SLSA), fault resilience, autonomous coverage.
-  **GAP:** 07 not written; the authority map is in `06-TNPS-CHARTER.md`.
+  **Done:** `research/07-ASSURANCE-FRONTIER.md` — 12 dimensions, each with strongest known (cited),
+  Tekmerion today, and the evidence to match/exceed; only dimensions 10 and 11 carry same-workload
+  measurements from this repository.
 - [x] **IX.41.** Never claim logical priority over all possible checkers; claim audited dominance on
   named dimensions with named evidence. **Adopted** in `06-TNPS-CHARTER.md` §2 and §7.
 
@@ -1493,90 +1495,103 @@ that moves no published number is not a result.*
 
 ## X.A · Native independence architecture
 
-- [ ] **X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /
+- [!] **X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /
   carry / memory IR that lowers ARM, x86-64, RISC-V and (later) LLVM ops into a common semantic form
   only where the behaviours are genuinely equivalent. Bit-exact; no unjustified mathematical
   abstraction. Reads the same object bytes the bench reads.
   *Acceptance:* one IR program lowers to byte-identical machine semantics for a routine already
   proved on two ISAs (start with `bignum_neg_p384`, the cheapest), and the lowering is checked, not
-  asserted.
-- [ ] **X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes
+  asserted. **BLOCKED:** no IR exists.
+- [!] **X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes
   one backend: machine-state equations, intermediate arithmetic facts, step sets, flag meanings and
   close choices leave OCaml tactic fragments and enter the IR.
   *Acceptance:* a P-384 add proof is generated from the typed record with no tactic string produced
-  outside the backend.
-- [ ] **X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR
+  outside the backend. **BLOCKED:** depends on X.1.
+- [!] **X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR
   — symbolic execution, equality saturation, SAT-backed refinement, quotient-witness synthesis,
   inductive-invariant synthesis, algebraic decomposition — with a planner that chooses by obligation
   shape, not by routine name.
   *Acceptance:* at least two mechanisms compose on one obligation with the planner's choice logged,
-  and removing either mechanism loses the proof.
-- [ ] **X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect
+  and removing either mechanism loses the proof. **BLOCKED:** depends on X.1.
+- [!] **X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect
   arithmetic certificate must not certify a mistranslated instruction.
   *Acceptance:* a mutated decoder/encoder is rejected by the checker at the semantics boundary.
-- [ ] **X.5. [NEW] Constraints on the kernel: machine-verification-specific, deliberately small.** Do
+  **BLOCKED:** the native checker is word-formula level (IX.7/IX.14).
+- [x] **X.5. [NEW] Constraints on the kernel: machine-verification-specific, deliberately small.** Do
   not spend the programme reimplementing general higher-order logic. Expand rules only when a real
-  workload requires it, with a decision record.
-- [ ] **X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as
+  workload requires it, with a decision record. **Adopted:** the native calculus is five rules
+  (`src/native/check.rs`); the charter fixes the boundary.
+- [~] **X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as
   precedents; record what is borrowed and what is not.** No claim of novelty where they already do it.
+  **Partial:** they are named in `01-PRIOR-ART.md` as precedents; a borrow/not-borrow record is not
+  written.
 
 ## X.B · TNPS rigor, standards and the “no stronger standard” requirement
 
-- [ ] **X.7.** `research/06-TNPS-CHARTER.md` (IX.5) must state, per authority, the requirement it
+- [x] **X.7.** `research/06-TNPS-CHARTER.md` (IX.5) must state, per authority, the requirement it
   supplies **and** the residual gap Tekmerion still has. Authorities: DO-178C/DO-333/DO-330;
   NASA-STD-8739.8B + 2026-11-05 draft 8739.8C (evolving); ECSS-E-ST-40C Rev.1 + ECSS-Q-ST-80C
   Rev.2 (2025-04-30); Common Criteria EAL7; ARP4754B (systems context only); Candle/CakeML; CakeLPR;
   CakePB; seL4; CompCert; OpenTheory; Dedukti; SLSA; in-toto; Sigstore; NIST SP 800-193; NIST SSDF;
   GSN community standard; CUDA memory-error management; GPUVerify; Kontroli; verified compositional
-  checking; online LRAT checking.
-- [ ] **X.8. [NEW] “Match and outmatch” is an audited register, never a superlative.** For every
+  checking; online LRAT checking. **Done:** `06-TNPS-CHARTER.md` covers every named authority with
+  type and receipt status, and §3–§9 state the residual gaps.
+- [x] **X.8. [NEW] “Match and outmatch” is an audited register, never a superlative.** For every
   dimension in IX.40 there is a row with: strongest known system, its published evidence, the metric
   that would demonstrate an exceedance, and the current Tekmerion value or `unmeasured`. No row may
-  say "world-class" without a number and a receipt.
-- [ ] **X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.
-  Each law gets at least one negative test that fails closed.
-- [ ] **X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and
+  say "world-class" without a number and a receipt. **Done:** `research/07-ASSURANCE-FRONTIER.md`.
+- [~] **X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.
+  Each law gets at least one negative test that fails closed. **Partial:** malformed-certificate and
+  tamper tests exist (`ix42`, `tests/native.rs`); most laws are prose in the charter.
+- [!] **X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and
   sources; a dependency change revokes affected claims. State plainly (IX.35) that a proof cannot
-  establish that the specification reflects mission requirements.
-- [ ] **X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,
+  establish that the specification reflects mission requirements. **BLOCKED:** prose objective map
+  only; not machine-readable.
+- [!] **X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,
   binary digest, feature set, policy, semantics, cert root, independent results); reproducible
   rebuild comparison before critical releases; offline verification; decade-scale preservability
-  (IX.36–IX.39).
-- [ ] **X.12. [NEW] Fault model published, never "immune".** Logical soundness and execution
+  (IX.36–IX.39). **GAP:** digests/receipts only; no signed binary provenance.
+- [!] **X.12. [NEW] Fault model published, never "immune".** Logical soundness and execution
   integrity are separate claims; the fault-injection campaign (IX.28) measures refuse/recover/
-  improper-accept and publishes residual risk.
+  improper-accept and publishes residual risk. **GAP:** no published fault model.
 
 ## X.C · Acceleration (evidence, never authority)
 
-- [ ] **X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.
-- [ ] **X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).
-- [ ] **X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on
-  disagreement (IX.26).
-- [ ] **X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only
+- [!] **X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.
+  **GAP:** `reference.rs` is a test oracle, not a mandatory path.
+- [!] **X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).
+  **GAP:** absent.
+- [!] **X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on
+  disagreement (IX.26). **GAP:** absent.
+- [!] **X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only
   after implementation + translation evidence; report end-to-end accepted-proof throughput, never
-  kernel-only timings (IX.27).
-- [ ] **X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or
-  device must never change theorem truth.
+  kernel-only timings (IX.27). **GAP:** absent.
+- [~] **X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or
+  device must never change theorem truth. **Partial:** one scalar backend; determinism is not tested
+  across backends because there is only one.
 
 ## X.D · Interoperability is observation, not truth
 
-- [ ] **X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification
+- [!] **X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification
   compatibility, (ii) proof compatibility — HOL Light *reconstructs and checks* the proof, (iii)
   theory interoperability via OpenTheory where practical. Each level has its own conformance test.
-- [ ] **X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is
+  **GAP:** not written.
+- [~] **X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is
   an immutable observation record, never a native theorem (IX.29–IX.32). Unsupported semantics means
-  refusal, never silent weakening.
-- [ ] **X.20. [NEW] Native Tekmerion standard first, adapters second.** The native certificate format
+  refusal, never silent weakening. **Partial:** importers exist; no exporter.
+- [x] **X.20. [NEW] Native Tekmerion standard first, adapters second.** The native certificate format
   owns identity, hashing and replay; OpenTheory/Dedukti/Lean/Rocq are adapters with specified
-  mappings and target-side reconstruction.
+  mappings and target-side reconstruction. **Adopted:** `06-TNPS-CHARTER.md` §1/§6.
 
 ## X.E · Frontier and honesty
 
-- [ ] **X.21. [NEW] No nulls as outputs.** A failed arm is reported beside the positive arm **and**
+- [x] **X.21. [NEW] No nulls as outputs.** A failed arm is reported beside the positive arm **and**
   reallocates the budget to the next mechanism. "Negative result is pointless" = do not stop at a
-  null; identify which mechanism would move a published number and try it.
-- [ ] **X.22.** Every claim is scoped to its revision, model, mode and attempt budget (IX.41). Never
-  mix corpus revisions (2,301 / 2,284 / 2,622) or Pass@1 with Pass@5.
+  null; identify which mechanism would move a published number and try it. **Adopted:** P1's
+  negative result is published beside the positive tracing result.
+- [x] **X.22.** Every claim is scoped to its revision, model, mode and attempt budget (IX.41). Never
+  mix corpus revisions (2,301 / 2,284 / 2,622) or Pass@1 with Pass@5. **Recorded:** V5 and
+  `02-EXPERIMENTS.md` comparators.
 
 ## X.F · Deep research — un-combined and inverted-combined mechanisms [NEW]
 
@@ -1584,7 +1599,7 @@ Deliverable `research/09-NOVEL-COMBINATIONS.md`: for each candidate, state the c
 combination (or inversion), the closest published work with a citation, why the combination is not
 already done, the falsifiable experiment, and the cost. Only after that may it be called a candidate.
 
-- [ ] **X.23. Candidate space to investigate (minimum):**
+- [!] **X.23. Candidate space to investigate (minimum):**
   - **Carry-conservation as a first-class SAT certificate** rather than a tactic fold, so the
     arithmetic close is one checked object across ISAs and limb counts.
   - **Inverted reference route:** instead of proving `machine = ref`, synthesise the *weakest*
@@ -1599,13 +1614,15 @@ already done, the falsifiable experiment, and the cost. Only after that may it b
   - **Certificate compression with checked replay** (content-addressed dedup of identical inference
     subgraphs) with determinism and equivalence tests.
   - **Invariant synthesis from the postcondition + live machine state** for loops (Wall 2 / L-FIT),
-    with the synthesised invariant kernel-checked.
-- [ ] **X.24. [NEW] Literature sweep with receipts.** Primary sources only; every "nobody has
+    with the synthesised invariant kernel-checked. **GAP:** `research/09-NOVEL-COMBINATIONS.md` not written.
+- [~] **X.24. [NEW] Literature sweep with receipts.** Primary sources only; every "nobody has
   combined X and Y" claim must name the search terms used and the closest hit. Negative novelty
-  claims are the easiest to get wrong.
-- [ ] **X.25. [NEW] Update `research/04-NOVELTY-REGISTER.md`.** Current status: only N3
+  claims are the easiest to get wrong. **Partial:** `g2-prior-art-search.md`,
+  `n-mechanism-search-log.md`, `xxv-search-log.md` record queries and limits; arXiv-only.
+- [x] **X.25. [NEW] Update `research/04-NOVELTY-REGISTER.md`.** Current status: only N3
   (conformal abstention) is `PLAUSIBLY_NOVEL`; nothing is `DEMONSTRATED_ADVANCE`. A claim moves up
-  only with an experiment, never with an argument.
+  only with an experiment, never with an argument. **Done:** Table C (W1–W5) and the M/N rows are
+  current; no row is `DEMONSTRATED_ADVANCE`.
 
 ## X.G · Milestone B — logical core and critical parser, gaps stated precisely
 
