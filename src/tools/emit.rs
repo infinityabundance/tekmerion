@@ -2431,10 +2431,10 @@ pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
             format!("{MEASURE_PREAMBLE_PORTABLE}\n{TEKMERION_ARM_TACTIC}"),
         ));
     }
-    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
-        let path = repo.join("tools/bridge_seeded.ml");
+    for rel in route_support_sources(tactic) {
+        let path = repo.join(rel);
         let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        sources.push(("tools/bridge_seeded.ml".to_string(), src));
+        sources.push((rel.to_string(), src));
     }
     let refs: Vec<(&str, &str)> = sources
         .iter()
@@ -2490,12 +2490,9 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
             format!("{preamble}\n{TEKMERION_ARM_TACTIC}"),
         ));
     }
-    // LXXIII: the seeded (biased) residue close is inlined **only** into an
-    // answer whose bridge entry point calls it.  Every other route stays
-    // byte-identical and pays zero support, which is the point: a capability
-    // must not be charged to a task that does not use it.
-    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
-        let rel = "tools/bridge_seeded.ml";
+    // LXXIII/LXXV: route-specific support, selected through the one predicate so
+    // every assembly path agrees.
+    for rel in route_support_sources(tactic) {
         let path = repo.join(rel);
         let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         sources.push((rel.to_string(), src));
@@ -2711,6 +2708,18 @@ pub struct ArmInfo {
     pub modulus: String,
     pub tactic: String,
     pub last: usize,
+}
+
+/// LXXV (FB.01): **the** predicate for route-specific support.  Every assembly
+/// path must consult this list rather than repeating the string test, or one
+/// path will emit an entry point whose support was never inlined — the exact
+/// discrepancy `cert_producer_source` had (LXXIII §4).
+pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
+    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
+        &["tools/bridge_seeded.ml"]
+    } else {
+        &[]
+    }
 }
 
 /// `TEKMERION_ALG_CLOSE=<task id>` opts the named task into the algebraic
@@ -3370,6 +3379,13 @@ pub fn cert_producer_source(info: &ArmInfo, repo: &Path, work: &Path) -> Result<
         } else {
             src
         };
+        parts.extend(crate::tools::inline_answer::phrases_from(&src));
+    }
+    // FB.01: the certificate producer assembles the same support set as the
+    // answer producer.  This is the path LXXIII §4 named as divergent.
+    for rel in route_support_sources(&info.tactic) {
+        let path = repo.join(rel);
+        let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         parts.extend(crate::tools::inline_answer::phrases_from(&src));
     }
     if tekmerion_arm_requested(&info.tactic) {

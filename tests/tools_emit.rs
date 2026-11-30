@@ -831,6 +831,17 @@ fn ix70_algebraic_close_is_opt_in_and_gated_to_measured_tasks() {
     let p521_on = emit::post_text_for(Some(p521), true, "add", "s4", "p");
     assert!(p521_on.contains("BRIDGE_ADD_SEEDED_ALG_TAC "));
     assert!(!p521_on.contains("BRIDGE_ADD_REF_TAC "));
+    // FB.01: every assembly path selects route-specific support through the one
+    // predicate, so an entry point can never be emitted without its support.
+    assert_eq!(
+        emit::route_support_sources(&p521_on),
+        &["tools/bridge_seeded.ml"],
+        "the seeded entry point requires the seeded support"
+    );
+    assert!(
+        emit::route_support_sources(&p521_off).is_empty(),
+        "the reference entry point requires no route-specific support"
+    );
     // The seeded mapping must not leak onto the folded routes or other ops.
     let add25519 = emit::post_text_for(
         Some("arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT"),
