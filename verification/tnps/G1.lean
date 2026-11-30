@@ -27,17 +27,27 @@
         two-direction correspondence against the width-modular value semantics
         (`σ x % 2^n = σ y % 2^n`), under the explicit agreement relation
         `Agrees`.
+    M3a ripple-carry addition, including the carry auxiliary variables:
+        `addGates` builds `u = x⊕y`, `s = u⊕c`, `c' = maj(x,y,c)` per bit;
+        `addGates_sat` (soundness) and `addGo_facts` (completeness, with the
+        freshness/override lemma `sat_congr`) together give the Boolean
+        correspondence; `bval`/`ripple_val`/`sumb_testBit` turn it into
+        arithmetic; and `blastAdd_sound`/`blastAdd_complete` state it at the word
+        level: the sum-bit literals are exactly the bits of `(σ x + σ y) % 2^n`.
+    M3b two's-complement subtraction as `a + ¬b + 1`: `blastSub` negates the
+        second operand's literals and uses carry-in `true`; `blastSub_sound` and
+        `blastSub_complete` show the result bits are the bits of
+        `(σ x % 2^n + 2^n - σ y % 2^n) % 2^n`, which is the `sub` semantics of
+        `logic.rs` / `Tnps.lean` applied to the masked operand values.
     M5  the width/identifier/bit naming function `encWord`, proved injective
         (`encWord_inj`) and disjoint from the auxiliary gate namespace `av`
         (`encWord_ne_av`).
 
-  **M3 and M4 are NOT DONE.**  The ripple-carry addition encoder (including the
-  carry auxiliary variables), two's-complement subtraction as `a + ¬b + 1`, and
-  the composition into a single `blast : Term → Cnf` over
-  `tru, fls, not, eq, add, sub, var, const` are not defined and not stated in
-  this file.  No theorem below mentions them.  The boundary is restated in the
-  `NOT DONE` block near the end and in
-  `research/receipts/xi-g2-blast-fragment.md`.
+  **M4 is NOT DONE.**  The composition into a single `blast : Term → Cnf` over
+  `tru, fls, not, eq, add, sub, var, const` is not defined and not stated in
+  this file.  M1, M2, M3a and M3b are each complete; what remains for M4 is the
+  term-level mutual recursion that wires them together (see the `NOT DONE` block
+  near the end and `research/receipts/xi-g2-blast-fragment.md`).
 
   WIDTH BOUND (M5 caveat).  `src/native/logic.rs` (`check_width`) enforces
   `1 ≤ width ≤ 64`.  The injectivity proof and the equality theorem in this
@@ -107,6 +117,8 @@ def not : Lit → Lit
 
 @[simp] theorem eval_pos (α : Nat → Bool) (v : Nat) : (pos v).eval α = α v := rfl
 @[simp] theorem eval_neg (α : Nat → Bool) (v : Nat) : (neg v).eval α = !α v := rfl
+@[simp] theorem var_pos (v : Nat) : (pos v).var = v := rfl
+@[simp] theorem var_neg (v : Nat) : (neg v).var = v := rfl
 @[simp] theorem eval_not (α : Nat → Bool) (l : Lit) : (l.not).eval α = !(l.eval α) := by
   cases l <;> simp [not, eval]
 @[simp] theorem var_not (l : Lit) : l.not.var = l.var := by cases l <;> rfl
@@ -744,13 +756,794 @@ example : ¬ Sat (andC (Lit.pos 0) (Lit.pos 1) 2) (fun m => m == 2) := by
   have hh := (sat_andC (Lit.pos 0) (Lit.pos 1) 2 (fun m => m == 2)).mp h
   simp [Lit.eval] at hh
 
+/-! ## Part 4 (M3) — ripple-carry addition and two's-complement subtraction -/
+
+/-! ### 4.1 Bit values and the Boolean ripple -/
+
+/-- A Boolean as a `Nat` bit value. -/
+def b2n (b : Bool) : Nat := b.toNat
+
+/-- The numeric value of the first `n` bits of `f` (least significant first). -/
+def bval (f : Nat → Bool) : Nat → Nat
+  | 0 => 0
+  | n + 1 => bval f n + b2n (f n) * 2 ^ n
+
+/-- The carry into bit `i+1` of the ripple, with carry-in `c0`. -/
+def carryb (xa ya : Nat → Bool) (c0 : Bool) : Nat → Bool
+  | 0 => c0
+  | i + 1 => majb (xa i) (ya i) (carryb xa ya c0 i)
+
+/-- The sum bit `i` of the ripple. -/
+def sumb (xa ya : Nat → Bool) (c0 : Bool) (i : Nat) : Bool :=
+  Bool.xor (Bool.xor (xa i) (ya i)) (carryb xa ya c0 i)
+
+theorem b2n_le_one (b : Bool) : b2n b ≤ 1 := by cases b <;> simp [b2n]
+
+theorem bval_lt (f : Nat → Bool) : ∀ n, bval f n < 2 ^ n
+  | 0 => by simp [bval]
+  | n + 1 => by
+      have hp : 2 ^ (n + 1) = 2 ^ n * 2 := by rw [Nat.pow_succ]
+      have ih := bval_lt f n
+      simp only [bval]
+      cases h : f n <;> simp [b2n] at * <;> omega
+
+theorem bval_ext (f g : Nat → Bool) (n : Nat) (h : ∀ i, i < n → f i = g i) :
+    bval f n = bval g n := by
+  induction n with
+  | zero => simp [bval]
+  | succ n ih =>
+      simp only [bval]
+      rw [ih (fun i hi => h i (by omega)), h n (by omega)]
+
+theorem testBit_bval (f : Nat → Bool) : ∀ {n i : Nat}, i < n → (bval f n).testBit i = f i
+  | 0, i, h => by omega
+  | n + 1, i, h => by
+      have hlt := bval_lt f n
+      have hcomm : bval f n + b2n (f n) * 2 ^ n = 2 ^ n * b2n (f n) + bval f n := by
+        rw [Nat.mul_comm (b2n (f n)) (2 ^ n)]; omega
+      simp only [bval]
+      rw [hcomm, Nat.testBit_two_pow_mul_add (b2n (f n)) hlt i]
+      by_cases hi : i < n
+      · simp only [hi, ite_true]
+        exact testBit_bval f hi
+      · have hin : i = n := by omega
+        rw [hin]
+        simp only [Nat.lt_irrefl, ite_false, Nat.sub_self]
+        cases hf : f n <;> simp [b2n]
+
+theorem bval_testBit (v n : Nat) : bval (fun i => v.testBit i) n = v % 2 ^ n := by
+  apply Nat.eq_of_testBit_eq
+  intro j
+  by_cases hj : j < n
+  · rw [testBit_bval (fun i => v.testBit i) hj, Nat.testBit_mod_two_pow]
+    simp [hj]
+  · have hlt : bval (fun i => v.testBit i) n < 2 ^ n := bval_lt _ n
+    have hle : 2 ^ n ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) (by omega)
+    have hx : bval (fun i => v.testBit i) n < 2 ^ j := Nat.lt_of_lt_of_le hlt hle
+    rw [Nat.testBit_lt_two_pow hx, Nat.testBit_mod_two_pow]
+    simp [hj]
+
+theorem bval_comp (f : Nat → Bool) : ∀ n, bval (fun i => !(f i)) n = 2 ^ n - 1 - bval f n
+  | 0 => by simp [bval]
+  | n + 1 => by
+      have hp : 2 ^ (n + 1) = 2 ^ n * 2 := by rw [Nat.pow_succ]
+      have hlt := bval_lt f n
+      simp only [bval]
+      rw [bval_comp f n]
+      cases h : f n <;> simp [b2n, h] at * <;> omega
+
+theorem ripple_step_aux (x y c : Bool) :
+    b2n (Bool.xor (Bool.xor x y) c) + 2 * b2n (majb x y c) = b2n x + b2n y + b2n c := by
+  cases x <;> cases y <;> cases c <;> rfl
+
+theorem ripple_step (xa ya : Nat → Bool) (c0 : Bool) (n : Nat) :
+    b2n (sumb xa ya c0 n) + 2 * b2n (carryb xa ya c0 (n + 1))
+      = b2n (xa n) + b2n (ya n) + b2n (carryb xa ya c0 n) :=
+  ripple_step_aux (xa n) (ya n) (carryb xa ya c0 n)
+
+theorem ripple_val (xa ya : Nat → Bool) (c0 : Bool) :
+    ∀ n, bval (sumb xa ya c0) n + b2n (carryb xa ya c0 n) * 2 ^ n
+      = bval xa n + bval ya n + b2n c0 := by
+  intro n
+  induction n with
+  | zero => cases c0 <;> simp [bval, carryb, b2n]
+  | succ n ih =>
+      have hp : 2 ^ (n + 1) = 2 ^ n * 2 := by rw [Nat.pow_succ]
+      have hs := ripple_step xa ya c0 n
+      simp only [bval]
+      cases hx : xa n <;> cases hy : ya n <;> cases hc : carryb xa ya c0 n <;>
+        simp [sumb, carryb, majb, b2n, Bool.xor, hx, hy, hc] at ih hs ⊢ <;> omega
+
+/-! ### 4.2 Freshness: auxiliary variables versus inputs -/
+
+/-- A variable is "old" relative to counter `k`: even (a word bit), or below the
+    first auxiliary variable `av k = 2k+1`. -/
+def PrimVar (k m : Nat) : Prop := m % 2 = 0 ∨ m ≤ 2 * k
+
+/-- The same for a literal. -/
+def Prim (k : Nat) (l : Lit) : Prop := PrimVar k l.var
+
+theorem prim_fresh {k j : Nat} {l : Lit} (h : Prim k l) (hkj : k ≤ j) : l.var ≠ av j := by
+  have h' : l.var % 2 = 0 ∨ l.var ≤ 2 * k := h
+  unfold av
+  omega
+
+theorem prim_mono {k j : Nat} {l : Lit} (h : Prim k l) (hkj : k ≤ j) : Prim j l := by
+  have h' : l.var % 2 = 0 ∨ l.var ≤ 2 * k := h
+  show l.var % 2 = 0 ∨ l.var ≤ 2 * j
+  omega
+
+theorem prim_av {k j : Nat} (h : j < k) : Prim k (Lit.pos (av j)) := by
+  show (av j) % 2 = 0 ∨ av j ≤ 2 * k
+  unfold av
+  omega
+
+theorem prim_varBits (k n x i : Nat) : Prim k (varBits n x i) := by
+  show (varBits n x i).var % 2 = 0 ∨ (varBits n x i).var ≤ 2 * k
+  show encWord n x i % 2 = 0 ∨ encWord n x i ≤ 2 * k
+  unfold encWord
+  omega
+
+theorem prim_not {k : Nat} {l : Lit} (h : Prim k l) : Prim k l.not := by
+  show PrimVar k l.not.var
+  rw [Lit.var_not]
+  exact h
+
+theorem eval_congr {β α : Assignment} (l : Lit) (h : β l.var = α l.var) :
+    l.eval β = l.eval α := by
+  cases l with
+  | pos w => simpa [Lit.var, Lit.eval] using h
+  | neg w => simpa [Lit.var, Lit.eval] using congrArg (!·) h
+
+theorem eval_override3 (α : Assignment) (v1 v2 v3 : Nat) (b1 b2 b3 : Bool) (l : Lit)
+    (h1 : l.var ≠ v1) (h2 : l.var ≠ v2) (h3 : l.var ≠ v3) :
+    l.eval (override (override (override α v1 b1) v2 b2) v3 b3) = l.eval α := by
+  rw [eval_override _ _ _ l h3, eval_override _ _ _ l h2, eval_override _ _ _ l h1]
+
+theorem csat_congr (C : Clause) (β α : Assignment) (k : Nat)
+    (hC : ∀ l ∈ C, PrimVar k l.var) (hag : ∀ m, PrimVar k m → β m = α m) :
+    CSat C β ↔ CSat C α := by
+  induction C with
+  | nil => simp [CSat]
+  | cons l C ih =>
+      simp only [CSat]
+      have hl : l.eval β = l.eval α := eval_congr l (hag l.var (hC l List.mem_cons_self))
+      have hC' : ∀ l' ∈ C, PrimVar k l'.var :=
+        fun l' hl' => hC l' (List.mem_cons_of_mem _ hl')
+      rw [hl, ih hC']
+
+theorem sat_congr (F : Cnf) (β α : Assignment) (k : Nat)
+    (hF : ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var) (hag : ∀ m, PrimVar k m → β m = α m) :
+    Sat F β ↔ Sat F α := by
+  induction F with
+  | nil => simp [Sat]
+  | cons C F ih =>
+      simp only [Sat]
+      have h1 := csat_congr C β α k (hF C List.mem_cons_self) hag
+      have h2 := ih (fun D hD l hl => hF D (List.mem_cons_of_mem _ hD) l hl)
+      rw [h1, h2]
+
+/-! ### 4.3 Clause literals of a gate are "old" relative to the counter -/
+
+theorem clause_prim_and (a b : Lit) (v k : Nat)
+    (ha : PrimVar k a.var) (hb : PrimVar k b.var) (hv : PrimVar k v) :
+    ∀ C ∈ andC a b v, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [andC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl <;>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hl <;>
+    rcases hl with rfl | rfl | rfl <;> simp [ha, hb, hv]
+
+theorem clause_prim_xor (a b : Lit) (v k : Nat)
+    (ha : PrimVar k a.var) (hb : PrimVar k b.var) (hv : PrimVar k v) :
+    ∀ C ∈ xorC a b v, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [xorC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl | rfl <;>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hl <;>
+    rcases hl with rfl | rfl | rfl <;> simp [ha, hb, hv]
+
+theorem clause_prim_maj (a b c : Lit) (v k : Nat)
+    (ha : PrimVar k a.var) (hb : PrimVar k b.var) (hc : PrimVar k c.var)
+    (hv : PrimVar k v) :
+    ∀ C ∈ majC a b c v, ∀ l ∈ C, PrimVar k l.var := by
+  intro C hC l hl
+  simp only [majC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hl <;>
+    rcases hl with rfl | rfl | rfl <;> simp [ha, hb, hc, hv]
+
+/-! ### 4.4 The ripple-carry encoder (CNF) -/
+
+/-- The three gate clause sets of the current bit: `u = XOR(x0,y0)` at `av k`,
+    `s = XOR(u,c)` at `av (k+1)`, `c' = MAJ(x0,y0,c)` at `av (k+2)`. -/
+def bitGates (k : Nat) (xa ya : Nat → Lit) (c : Lit) : Cnf :=
+  xorC (xa 0) (ya 0) (av k)
+    ++ xorC (Lit.pos (av k)) c (av (k + 1))
+    ++ majC (xa 0) (ya 0) c (av (k + 2))
+
+/-- The ripple-carry encoder.  It processes the operands least-significant bit
+    first, shifting the operand functions and advancing the counter by 3 per bit. -/
+def addGates : Nat → Nat → (Nat → Lit) → (Nat → Lit) → Lit → Cnf
+  | 0, _, _, _, _ => []
+  | n + 1, k, xa, ya, c =>
+      bitGates k xa ya c
+        ++ addGates n (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+            (Lit.pos (av (k + 2)))
+
+/-- The sum-bit literal for bit `i`, when the encoder started at counter `k`. -/
+def addSum (k i : Nat) : Lit := Lit.pos (av (k + 3 * i + 1))
+
+/-- The carry-out literal after `n` bits starting at counter `k`. -/
+def addCarryOut : Nat → Nat → Lit → Lit
+  | 0, _, c => c
+  | n + 1, k, _ => Lit.pos (av (k + 3 * n + 2))
+
+theorem addCarryOut_succ (n k : Nat) (c : Lit) :
+    addCarryOut (n + 1) k c = addCarryOut n (k + 3) (Lit.pos (av (k + 2))) := by
+  cases n with
+  | zero => rfl
+  | succ m =>
+      show Lit.pos (av (k + 3 * (m + 1) + 2)) = Lit.pos (av ((k + 3) + 3 * m + 2))
+      rw [show k + 3 * (m + 1) + 2 = (k + 3) + 3 * m + 2 by omega]
+
+/-- Shifting the carry chain by one bit. -/
+theorem carryb_shift (xv yv : Nat → Bool) (cv : Bool) :
+    ∀ i, carryb (fun j => xv (j + 1)) (fun j => yv (j + 1)) (majb (xv 0) (yv 0) cv) i
+      = carryb xv yv cv (i + 1)
+  | 0 => rfl
+  | i + 1 => by
+      show majb (xv (i + 1)) (yv (i + 1))
+            (carryb (fun j => xv (j + 1)) (fun j => yv (j + 1)) (majb (xv 0) (yv 0) cv) i)
+          = majb (xv (i + 1)) (yv (i + 1)) (carryb xv yv cv (i + 1))
+      rw [carryb_shift xv yv cv i]
+
+/-- Shifting the sum chain by one bit. -/
+theorem sumb_shift (xv yv : Nat → Bool) (cv : Bool) (i : Nat) :
+    sumb (fun j => xv (j + 1)) (fun j => yv (j + 1)) (majb (xv 0) (yv 0) cv) i
+      = sumb xv yv cv (i + 1) := by
+  simp only [sumb, carryb_shift xv yv cv i]
+
+theorem bitGates_sat (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment)
+    (h : Sat (bitGates k xa ya c) α) :
+    α (av k) = Bool.xor ((xa 0).eval α) ((ya 0).eval α)
+      ∧ α (av (k + 1)) = Bool.xor (Bool.xor ((xa 0).eval α) ((ya 0).eval α)) (c.eval α)
+      ∧ α (av (k + 2)) = majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α) := by
+  simp only [bitGates] at h
+  have h12 := (sat_append (xorC (xa 0) (ya 0) (av k) ++ xorC (Lit.pos (av k)) c (av (k + 1)))
+    (majC (xa 0) (ya 0) c (av (k + 2))) α).mp h
+  have h1 := (sat_append (xorC (xa 0) (ya 0) (av k))
+    (xorC (Lit.pos (av k)) c (av (k + 1))) α).mp h12.1
+  have hg1 := (sat_xorC (xa 0) (ya 0) (av k) α).mp h1.1
+  have hg2 := (sat_xorC (Lit.pos (av k)) c (av (k + 1)) α).mp h1.2
+  have hg3 := (sat_majC (xa 0) (ya 0) c (av (k + 2)) α).mp h12.2
+  refine ⟨hg1, ?_, hg3⟩
+  simp only [Lit.eval_pos] at hg2 ⊢
+  rw [hg2, hg1]
+
+/-- **M3a soundness.**  Any satisfying CNF assignment computes, at each sum-bit
+    literal, the Boolean ripple sum of the input bits, and at each carry literal
+    the ripple carry. -/
+theorem addGates_sat (n : Nat) : ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment),
+    Sat (addGates n k xa ya c) α →
+    (∀ i, i < n → (addSum k i).eval α
+        = sumb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) i)
+      ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i))).eval α
+        = Bool.xor ((xa i).eval α) ((ya i).eval α))
+      ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i + 2))).eval α
+        = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) (i + 1))
+      ∧ (addCarryOut n k c).eval α
+        = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) n := by
+  induction n with
+  | zero =>
+      intro k xa ya c α h
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro i hi; omega
+      · intro i hi; omega
+      · intro i hi; omega
+      · simp [addCarryOut, carryb]
+  | succ n ih =>
+      intro k xa ya c α h
+      simp only [addGates] at h
+      have hsplit := (sat_append (bitGates k xa ya c)
+        (addGates n (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+          (Lit.pos (av (k + 2)))) α).mp h
+      have hb := bitGates_sat k xa ya c α hsplit.1
+      have ih' := ih (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+        (Lit.pos (av (k + 2))) α hsplit.2
+      have hco : (Lit.pos (av (k + 2))).eval α
+          = majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α) := by
+        rw [Lit.eval_pos]; exact hb.2.2
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro i hi
+        cases i with
+        | zero =>
+            simp only [addSum, Nat.mul_zero, Nat.add_zero, sumb, carryb, Lit.eval_pos]
+            exact hb.2.1
+        | succ j =>
+            have hj := ih'.1 j (by omega)
+            have hidx : addSum k (j + 1) = addSum (k + 3) j := by
+              show Lit.pos (av (k + 3 * (j + 1) + 1)) = Lit.pos (av ((k + 3) + 3 * j + 1))
+              rw [show k + 3 * (j + 1) + 1 = (k + 3) + 3 * j + 1 by omega]
+            rw [hidx]
+            rw [← sumb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) j]
+            rw [← hco]
+            exact hj
+      · intro i hi
+        cases i with
+        | zero =>
+            simpa using hb.1
+        | succ j =>
+            have hj := ih'.2.1 j (by omega)
+            simpa [show k + 3 * (j + 1) = (k + 3) + 3 * j by omega] using hj
+      · intro i hi
+        cases i with
+        | zero =>
+            simp only [Nat.mul_zero, Nat.add_zero, carryb, Lit.eval_pos]
+            exact hb.2.2
+        | succ j =>
+            have hj := ih'.2.2.1 j (by omega)
+            rw [show k + 3 * (j + 1) + 2 = (k + 3) + 3 * j + 2 by omega]
+            rw [← carryb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) (j + 1)]
+            rw [← hco]
+            exact hj
+      · rw [addCarryOut_succ]
+        rw [← carryb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) n]
+        rw [← hco]
+        exact ih'.2.2.2
+
+/-! ### 4.5 Freshness facts and the completeness witness -/
+
+theorem primVar_mono {k k' m : Nat} (h : PrimVar k m) (hkk : k ≤ k') : PrimVar k' m := by
+  unfold PrimVar at *; omega
+
+theorem primVar_ne_av {k j m : Nat} (h : PrimVar k m) (hkj : k ≤ j) : m ≠ av j := by
+  unfold PrimVar at h; unfold av; omega
+
+theorem primVar_av {j k : Nat} (h : j < k) : PrimVar k (av j) := by
+  unfold PrimVar av; omega
+
+/-- One bit-step of the witness: overwrite the three gate variables at counters
+    `k`, `k+1`, `k+2` with the Boolean values of the ripple. -/
+def addStep (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) : Assignment :=
+  override
+    (override
+      (override α (av k) (Bool.xor ((xa 0).eval α) ((ya 0).eval α)))
+      (av (k + 1)) (Bool.xor (Bool.xor ((xa 0).eval α) ((ya 0).eval α)) (c.eval α)))
+    (av (k + 2)) (majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α))
+
+theorem addStep_agree (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) (m : Nat)
+    (hm : PrimVar k m) : addStep k xa ya c α m = α m := by
+  simp only [addStep]
+  rw [override_ne _ _ _ (primVar_ne_av hm (by omega)),
+      override_ne _ _ _ (primVar_ne_av hm (by omega)),
+      override_ne _ _ _ (primVar_ne_av hm (by omega))]
+
+theorem addStep_avk (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) :
+    addStep k xa ya c α (av k) = Bool.xor ((xa 0).eval α) ((ya 0).eval α) := by
+  simp only [addStep]
+  rw [override_ne _ _ _ (show av k ≠ av (k + 2) by unfold av; omega),
+      override_ne _ _ _ (show av k ≠ av (k + 1) by unfold av; omega), override_same]
+
+theorem addStep_avk1 (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) :
+    addStep k xa ya c α (av (k + 1))
+      = Bool.xor (Bool.xor ((xa 0).eval α) ((ya 0).eval α)) (c.eval α) := by
+  simp only [addStep]
+  rw [override_ne _ _ _ (show av (k + 1) ≠ av (k + 2) by unfold av; omega), override_same]
+
+theorem addStep_avk2 (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) :
+    addStep k xa ya c α (av (k + 2)) = majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α) := by
+  simp only [addStep]
+  rw [override_same]
+
+/-- All clause literals of the current bit's gates are "old" relative to the
+    *next* counter `k+3`. -/
+theorem bitGates_prim (k : Nat) (xa ya : Nat → Lit) (c : Lit)
+    (hx : Prim k (xa 0)) (hy : Prim k (ya 0)) (hc : Prim k c) :
+    ∀ C ∈ bitGates k xa ya c, ∀ l ∈ C, PrimVar (k + 3) l.var := by
+  intro C hC l hl
+  simp only [bitGates, List.mem_append] at hC
+  rcases hC with (hC | hC) | hC
+  · exact clause_prim_xor (xa 0) (ya 0) (av k) (k + 3)
+      (prim_mono hx (by omega)) (prim_mono hy (by omega)) (primVar_av (by omega)) C hC l hl
+  · exact clause_prim_xor (Lit.pos (av k)) c (av (k + 1)) (k + 3)
+      (primVar_av (by omega)) (prim_mono hc (by omega)) (primVar_av (by omega)) C hC l hl
+  · exact clause_prim_maj (xa 0) (ya 0) c (av (k + 2)) (k + 3)
+      (prim_mono hx (by omega)) (prim_mono hy (by omega)) (prim_mono hc (by omega))
+      (primVar_av (by omega)) C hC l hl
+
+/-- The current bit's gates are satisfied by the step assignment. -/
+theorem bitGates_addStep (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment)
+    (hx : Prim k (xa 0)) (hy : Prim k (ya 0)) (hc : Prim k c) :
+    Sat (bitGates k xa ya c) (addStep k xa ya c α) := by
+  have ex : (xa 0).eval (addStep k xa ya c α) = (xa 0).eval α :=
+    eval_congr (xa 0) (addStep_agree k xa ya c α (xa 0).var hx)
+  have ey : (ya 0).eval (addStep k xa ya c α) = (ya 0).eval α :=
+    eval_congr (ya 0) (addStep_agree k xa ya c α (ya 0).var hy)
+  have ec : c.eval (addStep k xa ya c α) = c.eval α :=
+    eval_congr c (addStep_agree k xa ya c α c.var hc)
+  have hg1 : Sat (xorC (xa 0) (ya 0) (av k)) (addStep k xa ya c α) := by
+    rw [sat_xorC, addStep_avk, ex, ey]
+  have hg2 : Sat (xorC (Lit.pos (av k)) c (av (k + 1))) (addStep k xa ya c α) := by
+    rw [sat_xorC, addStep_avk1, Lit.eval_pos, addStep_avk, ec]
+  have hg3 : Sat (majC (xa 0) (ya 0) c (av (k + 2))) (addStep k xa ya c α) := by
+    rw [sat_majC, addStep_avk2, ex, ey, ec]
+  simp only [bitGates]
+  rw [sat_append, sat_append]
+  exact ⟨⟨hg1, hg2⟩, hg3⟩
+
+/-- The assignment produced by running the ripple top-down. -/
+def addGo : Nat → Nat → (Nat → Lit) → (Nat → Lit) → Lit → Assignment → Assignment
+  | 0, _, _, _, _, α => α
+  | n + 1, k, xa, ya, c, α =>
+      addGo n (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1)) (Lit.pos (av (k + 2)))
+        (addStep k xa ya c α)
+
+/-- The witness agrees with the base assignment on every "old" variable. -/
+theorem addGo_agree (n : Nat) :
+    ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment) (m : Nat),
+      PrimVar k m → addGo n k xa ya c α m = α m := by
+  induction n with
+  | zero => intro k xa ya c α m hm; rfl
+  | succ n ih =>
+      intro k xa ya c α m hm
+      simp only [addGo]
+      rw [ih (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1)) (Lit.pos (av (k + 2)))
+        (addStep k xa ya c α) m (primVar_mono hm (by omega))]
+      exact addStep_agree k xa ya c α m hm
+
+/-! ### 4.6 M3a completeness -/
+
+/-- **M3a completeness.**  For every base assignment, extending by the ripple's
+    gate values satisfies the CNF and makes each sum/carry literal equal the
+    Boolean ripple of the base assignment. -/
+theorem addGo_facts (n : Nat) :
+    ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment),
+      (∀ j, Prim k (xa j)) → (∀ j, Prim k (ya j)) → Prim k c →
+      Sat (addGates n k xa ya c) (addGo n k xa ya c α)
+        ∧ (∀ i, i < n → (addSum k i).eval (addGo n k xa ya c α)
+          = sumb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) i)
+        ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i))).eval (addGo n k xa ya c α)
+          = Bool.xor ((xa i).eval α) ((ya i).eval α))
+        ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i + 2))).eval (addGo n k xa ya c α)
+          = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) (i + 1))
+        ∧ (addCarryOut n k c).eval (addGo n k xa ya c α)
+          = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) n := by
+  induction n with
+  | zero =>
+      intro k xa ya c α hx hy hc
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · simp [addGates, Sat]
+      · intro i hi; omega
+      · intro i hi; omega
+      · intro i hi; omega
+      · simp [addGo, addCarryOut, carryb]
+  | succ n ih =>
+      intro k xa ya c α hx hy hc
+      simp only [addGates, addGo]
+      -- hypotheses for the tail
+      have hx' : ∀ j, Prim (k + 3) ((fun j => xa (j + 1)) j) := fun j => prim_mono (hx (j+1)) (by omega)
+      have hy' : ∀ j, Prim (k + 3) ((fun j => ya (j + 1)) j) := fun j => prim_mono (hy (j+1)) (by omega)
+      have hc' : Prim (k + 3) (Lit.pos (av (k + 2))) := prim_av (by omega)
+      have ih' := ih (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+        (Lit.pos (av (k + 2))) (addStep k xa ya c α) hx' hy' hc'
+      -- the three gate values under the step assignment
+      have hu : addStep k xa ya c α (av k) = Bool.xor ((xa 0).eval α) ((ya 0).eval α) :=
+        addStep_avk k xa ya c α
+      have hs : addStep k xa ya c α (av (k + 1))
+          = Bool.xor (Bool.xor ((xa 0).eval α) ((ya 0).eval α)) (c.eval α) :=
+        addStep_avk1 k xa ya c α
+      have hco : addStep k xa ya c α (av (k + 2))
+          = majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α) :=
+        addStep_avk2 k xa ya c α
+      -- value of the witness at the three gate variables (stable under the tail)
+      have bv (j : Nat) (hj : j < k + 3) :
+          addGo n (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+            (Lit.pos (av (k + 2))) (addStep k xa ya c α) (av j)
+          = addStep k xa ya c α (av j) :=
+        addGo_agree n (k + 3) _ _ _ _ (av j) (primVar_av hj)
+      -- each input literal value is unchanged by the step
+      have ex (j : Nat) : ((fun j => xa (j + 1)) j).eval (addStep k xa ya c α)
+          = ((fun j => xa (j + 1)) j).eval α :=
+        eval_congr _ (addStep_agree k xa ya c α _ (prim_mono (hx (j+1)) (by omega)))
+      have ey (j : Nat) : ((fun j => ya (j + 1)) j).eval (addStep k xa ya c α)
+          = ((fun j => ya (j + 1)) j).eval α :=
+        eval_congr _ (addStep_agree k xa ya c α _ (prim_mono (hy (j+1)) (by omega)))
+      have exf : (fun j => (xa (j + 1)).eval α)
+          = (fun j => (xa (j + 1)).eval (addStep k xa ya c α)) := by
+        funext j; exact (ex j).symm
+      have eyf : (fun j => (ya (j + 1)).eval α)
+          = (fun j => (ya (j + 1)).eval (addStep k xa ya c α)) := by
+        funext j; exact (ey j).symm
+      have hco' : (Lit.pos (av (k + 2))).eval (addStep k xa ya c α)
+          = majb ((xa 0).eval α) ((ya 0).eval α) (c.eval α) := by
+        rw [Lit.eval_pos, hco]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · -- Sat
+        rw [sat_append]
+        refine ⟨?_, ih'.1⟩
+        exact (sat_congr (bitGates k xa ya c) (addGo n (k + 3) _ _ _ (addStep k xa ya c α))
+          (addStep k xa ya c α) (k + 3) (bitGates_prim k xa ya c (hx 0) (hy 0) hc)
+          (fun m hm => addGo_agree n (k + 3) _ _ _ _ m hm)).mpr
+          (bitGates_addStep k xa ya c α (hx 0) (hy 0) hc)
+      · -- sum bits
+        intro i hi
+        cases i with
+        | zero =>
+            simp only [addSum, Nat.mul_zero, Nat.add_zero, sumb, carryb, Lit.eval_pos]
+            rw [bv (k + 1) (by omega), hs]
+        | succ j =>
+            have hj := ih'.2.1 j (by omega)
+            have hidx : addSum k (j + 1) = addSum (k + 3) j := by
+              show Lit.pos (av (k + 3 * (j + 1) + 1)) = Lit.pos (av ((k + 3) + 3 * j + 1))
+              rw [show k + 3 * (j + 1) + 1 = (k + 3) + 3 * j + 1 by omega]
+            rw [hidx]
+            rw [← sumb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α)
+              (c.eval α) j]
+            rw [exf, eyf, ← hco']
+            exact hj
+      · -- u bits
+        intro i hi
+        cases i with
+        | zero =>
+            simp only [Nat.mul_zero, Nat.add_zero, Lit.eval_pos]
+            rw [bv k (by omega), hu]
+        | succ j =>
+            have hj := ih'.2.2.1 j (by omega)
+            have hidx : k + 3 * (j + 1) = (k + 3) + 3 * j := by omega
+            rw [hidx]
+            rw [← ex j, ← ey j]
+            exact hj
+      · -- carry bits
+        intro i hi
+        cases i with
+        | zero =>
+            simp only [Nat.mul_zero, Nat.add_zero, carryb, Lit.eval_pos]
+            rw [bv (k + 2) (by omega), hco]
+        | succ j =>
+            have hj := ih'.2.2.2.1 j (by omega)
+            rw [show k + 3 * (j + 1) + 2 = (k + 3) + 3 * j + 2 by omega]
+            rw [← carryb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α)
+              (c.eval α) (j + 1)]
+            rw [exf, eyf, ← hco']
+            exact hj
+      · -- carry out
+        rw [addCarryOut_succ]
+        rw [← carryb_shift (fun j => (xa j).eval α) (fun j => (ya j).eval α)
+          (c.eval α) n]
+        rw [exf, eyf, ← hco']
+        exact ih'.2.2.2.2
+
+/-! ### 4.7 Numeric value of the sum bits -/
+
+theorem bval_testBit_mod (v n : Nat) :
+    bval (fun i => (v % 2 ^ n).testBit i) n = v % 2 ^ n := by
+  rw [bval_ext (fun i => (v % 2 ^ n).testBit i) (fun i => v.testBit i) n ?_]
+  · exact bval_testBit v n
+  · intro i hi
+    show (v % 2 ^ n).testBit i = v.testBit i
+    rw [Nat.testBit_mod_two_pow]
+    simp [hi]
+
+theorem bval_sumb (n : Nat) (xv yv : Nat → Bool) (c0 : Bool) :
+    bval (sumb xv yv c0) n = (bval xv n + bval yv n + b2n c0) % 2 ^ n := by
+  have h := ripple_val xv yv c0 n
+  have hlt := bval_lt (sumb xv yv c0) n
+  rw [← h]
+  rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hlt]
+
+/-- The bits of the Boolean ripple with carry-in `false` are the bits of `x+y`. -/
+theorem sumb_testBit (n x y i : Nat) (hi : i < n) :
+    sumb (fun j => (x % 2 ^ n).testBit j) (fun j => (y % 2 ^ n).testBit j) false i
+      = ((x + y) % 2 ^ n).testBit i := by
+  rw [← testBit_bval (sumb (fun j => (x % 2 ^ n).testBit j)
+    (fun j => (y % 2 ^ n).testBit j) false) hi]
+  have hx : bval (fun j => (x % 2 ^ n).testBit j) n = x % 2 ^ n := bval_testBit_mod x n
+  have hy : bval (fun j => (y % 2 ^ n).testBit j) n = y % 2 ^ n := bval_testBit_mod y n
+  rw [bval_sumb, hx, hy, show b2n (false : Bool) = 0 from rfl, Nat.add_zero]
+  rw [show (x + y) % 2 ^ n = (x % 2 ^ n + y % 2 ^ n) % 2 ^ n from Nat.add_mod x y (2 ^ n)]
+
+/-- The bits of the Boolean ripple, with the second operand complemented and
+    carry-in `true`, are the bits of `x + 2^n - y` (two's complement). -/
+theorem sumbSub_testBit (n x y i : Nat) (hi : i < n) :
+    sumb (fun j => (x % 2 ^ n).testBit j) (fun j => !((y % 2 ^ n).testBit j)) true i
+      = (((x % 2 ^ n) + 2 ^ n - (y % 2 ^ n)) % 2 ^ n).testBit i := by
+  rw [← testBit_bval (sumb (fun j => (x % 2 ^ n).testBit j)
+    (fun j => !((y % 2 ^ n).testBit j)) true) hi]
+  have hx : bval (fun j => (x % 2 ^ n).testBit j) n = x % 2 ^ n := bval_testBit_mod x n
+  have hy : bval (fun j => !((y % 2 ^ n).testBit j)) n = 2 ^ n - 1 - (y % 2 ^ n) := by
+    rw [bval_comp, bval_testBit_mod]
+  rw [bval_sumb, hx, hy, show b2n (true : Bool) = 1 from rfl]
+  have hY : y % 2 ^ n < 2 ^ n := Nat.mod_lt _ (Nat.two_pow_pos n)
+  have hAB : x % 2 ^ n + (2 ^ n - 1 - y % 2 ^ n) + 1
+      = (x % 2 ^ n) + 2 ^ n - (y % 2 ^ n) := by omega
+  rw [hAB]
+
+/-! ### 4.8 M3a at the word level: `add` -/
+
+/-- The addition CNF for two word variables, with the carry-in pinned false at
+    `av k` (unit clause `[av k]`, so the literal `¬av k` is false). -/
+def blastAdd (n k x y : Nat) : Cnf :=
+  [[Lit.pos (av k)]] ++ addGates n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k))
+
+/-- The sum-bit literal of `blastAdd`. -/
+def blastSum (k i : Nat) : Lit := addSum (k + 1) i
+
+theorem blastAdd_sound (n k x y : Nat) (σ : Nat → Nat) (τ : Assignment)
+    (hagree : Agrees τ σ) (h : Sat (blastAdd n k x y) τ) :
+    ∀ i, i < n → (blastSum k i).eval τ = ((σ x + σ y) % 2 ^ n).testBit i := by
+  unfold blastAdd at h
+  have hsplit := (sat_append [[Lit.pos (av k)]]
+    (addGates n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k))) τ).mp h
+  have hpin : τ (av k) = true := by
+    have hh := hsplit.1
+    simpa [Sat, CSat] using hh
+  have hcv : (Lit.neg (av k)).eval τ = false := by
+    rw [Lit.eval_neg, hpin]; rfl
+  have hsum := (addGates_sat n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k)) τ hsplit.2).1
+  have hx : (fun j => (varBits n x j).eval τ) = (fun j => (σ x % 2 ^ n).testBit j) := by
+    funext j; rw [varBits, Lit.eval_pos]; exact hagree n x j
+  have hy : (fun j => (varBits n y j).eval τ) = (fun j => (σ y % 2 ^ n).testBit j) := by
+    funext j; rw [varBits, Lit.eval_pos]; exact hagree n y j
+  intro i hi
+  have hs := hsum i hi
+  rw [hx, hy, hcv] at hs
+  show (addSum (k + 1) i).eval τ = ((σ x + σ y) % 2 ^ n).testBit i
+  rw [hs]
+  exact sumb_testBit n (σ x) (σ y) i hi
+
+theorem blastAdd_complete (n k x y : Nat) (σ : Nat → Nat) :
+    ∃ τ, Sat (blastAdd n k x y) τ ∧ Agrees τ σ
+      ∧ ∀ i, i < n → (blastSum k i).eval τ = ((σ x + σ y) % 2 ^ n).testBit i := by
+  refine ⟨addGo n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k)) (wordAssign σ),
+    ?_, ?_, ?_⟩
+  · unfold blastAdd
+    rw [sat_append]
+    refine ⟨?_, ?_⟩
+    · show CSat [Lit.pos (av k)] _ ∧ Sat [] _
+      refine ⟨Or.inl ?_, trivial⟩
+      rw [Lit.eval_pos,
+        addGo_agree n (k + 1) _ _ _ _ (av k) (primVar_av (by omega)), wordAssign_av]
+    · exact (addGo_facts n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k))
+        (wordAssign σ) (fun j => prim_varBits _ _ _ _) (fun j => prim_varBits _ _ _ _)
+        (by show PrimVar (k + 1) (av k); exact primVar_av (by omega))).1
+  · intro n' x' i'
+    rw [addGo_agree n (k + 1) _ _ _ _ (encWord n' x' i')
+      (by show PrimVar (k + 1) (encWord n' x' i'); unfold PrimVar encWord; omega)]
+    exact wordAssign_agree σ n' x' i'
+  · intro i hi
+    have hfacts := addGo_facts n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k))
+      (wordAssign σ) (fun j => prim_varBits _ _ _ _) (fun j => prim_varBits _ _ _ _)
+      (by show PrimVar (k + 1) (av k); exact primVar_av (by omega))
+    have hs := hfacts.2.1 i hi
+    have hx : (fun j => (varBits n x j).eval (wordAssign σ))
+        = (fun j => (σ x % 2 ^ n).testBit j) := by
+      funext j; rw [varBits, Lit.eval_pos]; exact wordAssign_agree σ n x j
+    have hy : (fun j => (varBits n y j).eval (wordAssign σ))
+        = (fun j => (σ y % 2 ^ n).testBit j) := by
+      funext j; rw [varBits, Lit.eval_pos]; exact wordAssign_agree σ n y j
+    have hcv : (Lit.neg (av k)).eval (wordAssign σ) = false := by
+      rw [Lit.eval_neg, wordAssign_av]; rfl
+    rw [hx, hy, hcv] at hs
+    show (addSum (k + 1) i).eval _ = ((σ x + σ y) % 2 ^ n).testBit i
+    rw [hs]
+    exact sumb_testBit n (σ x) (σ y) i hi
+
+/-! ### 4.9 M3b: subtraction as `a + ¬b + 1` -/
+
+/-- The subtraction CNF for two word variables: `a + ¬b + 1`, with the carry-in
+    pinned true at `av k` (unit clause `[¬av k]`, so `¬av k` is true). -/
+def blastSub (n k x y : Nat) : Cnf :=
+  [[Lit.neg (av k)]]
+    ++ addGates n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))
+
+theorem blastSub_sound (n k x y : Nat) (σ : Nat → Nat) (τ : Assignment)
+    (hagree : Agrees τ σ) (h : Sat (blastSub n k x y) τ) :
+    ∀ i, i < n → (blastSum k i).eval τ
+      = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i := by
+  unfold blastSub at h
+  have hsplit := (sat_append [[Lit.neg (av k)]]
+    (addGates n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))) τ).mp h
+  have hpin : τ (av k) = false := by
+    have hh := hsplit.1
+    have hh2 : (Lit.neg (av k)).eval τ = true := by simpa [Sat, CSat] using hh
+    rw [Lit.eval_neg] at hh2
+    simpa using hh2
+  have hcv : (Lit.neg (av k)).eval τ = true := by
+    rw [Lit.eval_neg, hpin]; rfl
+  have hsum := (addGates_sat n (k + 1) (varBits n x) (fun j => (varBits n y j).not)
+    (Lit.neg (av k)) τ hsplit.2).1
+  have hx : (fun j => (varBits n x j).eval τ) = (fun j => (σ x % 2 ^ n).testBit j) := by
+    funext j; rw [varBits, Lit.eval_pos]; exact hagree n x j
+  have hy : (fun j => ((varBits n y j).not).eval τ)
+      = (fun j => !((σ y % 2 ^ n).testBit j)) := by
+    funext j
+    rw [Lit.eval_not, varBits, Lit.eval_pos]
+    exact congrArg (!·) (hagree n y j)
+  intro i hi
+  have hs := hsum i hi
+  rw [hx, hy, hcv] at hs
+  show (addSum (k + 1) i).eval τ
+    = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i
+  rw [hs]
+  exact sumbSub_testBit n (σ x) (σ y) i hi
+
+theorem blastSub_complete (n k x y : Nat) (σ : Nat → Nat) :
+    ∃ τ, Sat (blastSub n k x y) τ ∧ Agrees τ σ
+      ∧ ∀ i, i < n → (blastSum k i).eval τ
+        = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i := by
+  refine ⟨addGo n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))
+    (override (wordAssign σ) (av k) false), ?_, ?_, ?_⟩
+  · unfold blastSub
+    rw [sat_append]
+    refine ⟨?_, ?_⟩
+    · show CSat [Lit.neg (av k)] _ ∧ Sat [] _
+      refine ⟨Or.inl ?_, trivial⟩
+      rw [Lit.eval_neg,
+        addGo_agree n (k + 1) _ _ _ _ (av k) (primVar_av (by omega)), override_same]
+      rfl
+    · exact (addGo_facts n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))
+        (override (wordAssign σ) (av k) false) (fun j => prim_varBits _ _ _ _)
+        (fun j => prim_not (by show PrimVar (k + 1) (varBits n y j).var; exact prim_varBits _ _ _ _))
+        (by show PrimVar (k + 1) (av k); exact primVar_av (by omega))).1
+  · intro n' x' i'
+    rw [addGo_agree n (k + 1) _ _ _ _ (encWord n' x' i')
+      (by show PrimVar (k + 1) (encWord n' x' i'); unfold PrimVar encWord; omega)]
+    rw [override_ne _ _ _ (show encWord n' x' i' ≠ av k by unfold encWord av; omega)]
+    exact wordAssign_agree σ n' x' i'
+  · intro i hi
+    have hfacts := addGo_facts n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))
+      (override (wordAssign σ) (av k) false) (fun j => prim_varBits _ _ _ _)
+      (fun j => prim_not (by show PrimVar (k + 1) (varBits n y j).var; exact prim_varBits _ _ _ _))
+      (by show PrimVar (k + 1) (av k); exact primVar_av (by omega))
+    have hs := hfacts.2.1 i hi
+    have hx : (fun j => (varBits n x j).eval (override (wordAssign σ) (av k) false))
+        = (fun j => (σ x % 2 ^ n).testBit j) := by
+      funext j
+      rw [varBits, Lit.eval_pos,
+        override_ne _ _ _ (show encWord n x j ≠ av k by unfold encWord av; omega)]
+      exact wordAssign_agree σ n x j
+    have hy : (fun j => ((varBits n y j).not).eval (override (wordAssign σ) (av k) false))
+        = (fun j => !((σ y % 2 ^ n).testBit j)) := by
+      funext j
+      rw [Lit.eval_not, varBits, Lit.eval_pos,
+        override_ne _ _ _ (show encWord n y j ≠ av k by unfold encWord av; omega)]
+      exact congrArg (!·) (wordAssign_agree σ n y j)
+    have hcv : (Lit.neg (av k)).eval (override (wordAssign σ) (av k) false) = true := by
+      rw [Lit.eval_neg, override_same]; rfl
+    rw [hx, hy, hcv] at hs
+    show (addSum (k + 1) i).eval _
+      = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i
+    rw [hs]
+    exact sumbSub_testBit n (σ x) (σ y) i hi
+
+/-! ### Non-vacuity checks for M3 (compile-time `example`s) -/
+
+example : ∃ τ : Assignment, Sat (blastAdd 2 0 0 0) τ := by
+  obtain ⟨τ, h, _⟩ := blastAdd_complete 2 0 0 0 (fun _ => 0)
+  exact ⟨τ, h⟩
+
+example : ∃ τ : Assignment, Sat (blastSub 2 0 0 0) τ := by
+  obtain ⟨τ, h, _⟩ := blastSub_complete 2 0 0 0 (fun _ => 0)
+  exact ⟨τ, h⟩
+
+/-- With both operands `0`, the low sum bit of `blastAdd` is forced to `false`. -/
+example : ∃ τ : Assignment, Sat (blastAdd 2 0 0 0) τ ∧ (blastSum 0 0).eval τ = false := by
+  obtain ⟨τ, h1, h2, h3⟩ := blastAdd_complete 2 0 0 0 (fun _ => 0)
+  refine ⟨τ, h1, ?_⟩
+  rw [h3 0 (by omega)]
+  rfl
+
 /-! ## NOT DONE
 
-  M3 (ripple-carry addition and two's-complement subtraction) and M4 (the
-  composition into `blast : Term → Cnf` over `tru, fls, not, eq, add, sub, var,
-  const`) are **not** proved here.  Nothing below states them.  See
-  `research/receipts/xi-g2-blast-fragment.md` for the boundary and for what a
-  proof of M3/M4 would still owe.
+  **M4 is NOT DONE.**  The composition of the proved pieces into a single
+  `blast : Term → Cnf` over `tru, fls, not, eq, add, sub, var, const`, with the
+  term-level equivalence theorem, is not defined and not stated here.  It would
+  be a mutual structural recursion over the `logic.rs` grammar wiring together
+  `blastEq` (M2) and `addGates`/`blastSub` (M3), with the `Agrees` invariant
+  threaded through; the primitive pieces it needs are all present and proved.
+
+  `research/receipts/xi-g2-blast-fragment.md` states the boundary.
 -/
 
 end G1
@@ -767,3 +1560,9 @@ end G1
 #print axioms G1.blastEq_sound
 #print axioms G1.blastEq_complete
 #print axioms G1.blastEq_equiv
+#print axioms G1.addGates_sat
+#print axioms G1.addGo_facts
+#print axioms G1.blastAdd_sound
+#print axioms G1.blastAdd_complete
+#print axioms G1.blastSub_sound
+#print axioms G1.blastSub_complete

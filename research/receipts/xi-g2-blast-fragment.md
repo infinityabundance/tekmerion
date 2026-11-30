@@ -1,129 +1,201 @@
-# Receipt — XI.G.2 / G1: bit-blaster equivalence for the equality fragment
+# Receipt — XI.G.2 / G1: bit-blaster equivalence (M1 + M2 + M3a + M3b; M4 open)
 
 - **Date:** 2026-11-30
-- **Branch:** `staging` (HEAD `d230930`, not moved, not committed, not pushed)
-- **Artefacts (new):**
-  - `verification/tnps/G1.lean` (769 lines)
-  - `research/receipts/xi-g2-blast-fragment.md` (this file)
+- **Branch:** `staging`.  HEAD is `e39bab7` (the earlier M1+M2+M5 state, committed
+  by the orchestrator between delegation turns).  This task did **not** commit,
+  branch, push, or touch any file outside the two named below.
+- **Artefacts (this task):**
+  - `verification/tnps/G1.lean` (1568 lines) — extended with M3a and M3b.
+  - `research/receipts/xi-g2-blast-fragment.md` (this file).
 - **Toolchain:** Lean core only — no Mathlib, no `lake`, no network, no `sorry`,
-  no `admit`, no `axiom` declaration, no `unsafe`, no `native_decide`.
-- **Verdict:** **M1 (gate layer), M2 (equality) and M5 (name injectivity) are
-  fully machine-checked. M3 (ripple-carry add / two's-complement sub) and M4
-  (composition into `blast : Term → Cnf`) are NOT DONE.** Nothing in `G1.lean`
-  states M3 or M4. This is the graceful-degradation outcome permitted by the
-  brief ("It is acceptable to deliver M1+M2 only").
+  no `admit`, no `axiom`, no `unsafe`, no `native_decide`.
+- **Verdict:** **M1, M2, M3a and M3b are fully machine-checked. M4 (the
+  term-level `blast : Term → Cnf` composition) is NOT DONE.**  Stopping after
+  M3b is the outcome the brief explicitly permits ("If M4 cannot be completed
+  cleanly, stop after M3b and declare M4 NOT DONE").
 
-> Toolchain note: the brief said Lean 4.29.1 is at `/home/one/.elan/bin/lean`.
-> That binary actually reports **4.36.0** (verbatim below). The file was compiled
-> with both the default binary and the pinned 4.29.1 toolchain binary; both exit
-> 0 with identical axiom output.
+> Toolchain note: `/home/one/.elan/bin/lean` (the binary the brief names) reports
+> **4.36.0**.  The pinned `…/leanprover--lean4---v4.29.1/bin/lean` is also
+> present.  `G1.lean` compiles with **both**, exit 0, same axiom audit (verified
+> below).  One proof step (`bval_testBit_mod`) was written with an explicit
+> `show` so that it beta-reduces identically under both versions.
 
 ---
 
 ## 1. The fragment actually proved
 
-`G1.lean` is a self-contained (no `import`) model of the gate layer, the equality
-encoder and the variable-naming discipline of `src/native/bitblast.rs`, for the
-term grammar of `src/native/logic.rs`:
+`G1.lean` is a self-contained (no `import`) model of `src/native/bitblast.rs`
+for the term grammar of `src/native/logic.rs` / `Tnps.lean` Part 1:
 
 ```
 Boolean terms:  tru | fls | not | eq n a b
 word terms:     var n x | const n v | add n a b | sub n a b
 ```
 
-* **M1 — gate layer.** Clauses are lists of `Lit` (`pos v` / `neg v`), a CNF is a
-  list of clauses, and satisfaction `Sat F α` is over a total assignment
-  `α : Nat → Bool`. Five Tseitin gates are defined — AND, XOR, XNOR (equality of
-  two bits), ITE/mux, and 3-input majority (`majb` is spelled exactly as Rust's
-  `or(and(a,b), and(c, xor(a,b)))`). For each gate the *iff* `sat_*` gives the
-  soundness direction and the extension theorem `extend_*` gives the completeness
-  direction (every input assignment extends, by one variable overwrite, to a
-  satisfying assignment with the output equal to the Boolean function).
-* **M2 — equality.** `blastEq n x y` is `n` XNOR gates (outputs at odd variables
-  `av 0 … av (n-1)`) feeding a binary AND chain (seed at `av n`, gated from
-  `av (n+1)`), with the final accumulator asserted by a unit clause.
-  `blastEq_equiv` is the exact two-direction correspondence under the explicit
-  agreement relation `Agrees`.
-* **M5 — naming.** `encWord n x i = 2 · pr n (pr x i)` (even namespace) is proved
-  injective (`encWord_inj`) and disjoint from the auxiliary gate namespace
-  `av k = 2k+1` (`encWord_ne_av`).
+* **M1 — gate layer.**  AND, XOR, XNOR (bit equality), ITE/mux, 3-input
+  majority as clause sets; `sat_*` is an exact iff (soundness) and `extend_*`
+  is the one-variable extension (completeness).
+* **M2 — equality.**  `blastEq`: `n` XNOR gates into a binary AND chain,
+  asserted true; `blastEq_equiv` is the two-direction correspondence under
+  `Agrees`.
+* **M3a — ripple-carry addition.**  `addGates` emits, per bit, `u = x⊕y`
+  (XOR gate at `av k`), `s = u⊕c` (XOR at `av (k+1)`), `c' = maj(x,y,c)`
+  (majority at `av (k+2)`), threading `c'` as the next carry-in; the carry
+  auxiliary variables and the discarded carry-out literal are both specified.
+  - **soundness:** `addGates_sat` — any satisfying assignment gives, at each
+    sum literal, `sumb` of the input bits, and at each carry literal and the
+    carry-out `carryb` (with the carry-in supplied as a hypothesis).
+  - **completeness:** `addGo_facts` — the computed witness `addGo` satisfies the
+    CNF and realises all those values.  The witness uses the freshness/override
+    lemma **`sat_congr`** (below) together with `addStep_agree`/`addStep_avk*`.
+  - **arithmetic:** `bval` (bit-vector → `Nat`), `ripple_val` (the numeric
+    ripple identity), `sumb_testBit`, `bval_sumb`, `bval_testBit` give
+    `sumb … false i = ((x+y)%2^n).testBit i` for `i<n`.
+  - **word level:** `blastAdd_sound` / `blastAdd_complete`: the sum literals are
+    exactly the bits of `(σ x + σ y) % 2^n`.
+* **M3b — two's-complement subtraction.**  `blastSub` is **`a + ¬b + 1`**:
+  the second operand's literals are negated (`Lit.not`, free, as in Rust) and
+  the carry-in is pinned **true**.  `blastSub_sound` / `blastSub_complete` show
+  the result bits are the bits of `((σ x % 2^n) + 2^n - (σ y % 2^n)) % 2^n`,
+  which is exactly `Tnps.eval`'s `sub` (`(x + 2^n - y) % 2^n`) applied to the
+  masked operand values.
+* **M5 — naming.**  `encWord n x i = 2·pr n (pr x i)` injective; disjoint from
+  `av k = 2k+1`.
+
+### The requested freshness / override lemma
+
+`sat_congr` is the general "setting a variable absent from the CNF does not
+change satisfaction" lemma (stated with the `PrimVar` freshness predicate rather
+than a per-formula literal scan):
+
+```lean
+def PrimVar (k m : Nat) : Prop := m % 2 = 0 ∨ m ≤ 2 * k
+def Prim (k : Nat) (l : Lit) : Prop := PrimVar k l.var
+
+theorem sat_congr (F : Cnf) (β α : Assignment) (k : Nat)
+    (hF : ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var) (hag : ∀ m, PrimVar k m → β m = α m) :
+    Sat F β ↔ Sat F α
+```
+
+It rests on `csat_congr` / `eval_congr` (already had `eval_override`,
+`override_ne`).  `bitGates_prim` proves every clause literal of a bit's gates is
+`PrimVar (k+3)`, and `addGo_agree` proves the recursive witness agrees with the
+step assignment on all such variables, so the earlier gates survive the later
+overrides.
 
 ---
 
 ## 2. Exact theorem statements (verbatim Lean signatures)
 
-M1 — gate soundness (`↔` is the soundness direction and its converse) and
-completeness (extension):
+Core arithmetic of the ripple:
 
 ```lean
-theorem sat_andC (a b : Lit) (v : Nat) (α : Assignment) :
-    Sat (andC a b v) α ↔ α v = (a.eval α && b.eval α) := by
+def bval (f : Nat → Bool) : Nat → Nat
+  | 0 => 0
+  | n + 1 => bval f n + b2n (f n) * 2 ^ n
 
-theorem sat_xorC (a b : Lit) (v : Nat) (α : Assignment) :
-    Sat (xorC a b v) α ↔ α v = Bool.xor (a.eval α) (b.eval α) := by
+def carryb (xa ya : Nat → Bool) (c0 : Bool) : Nat → Bool
+  | 0 => c0
+  | i + 1 => majb (xa i) (ya i) (carryb xa ya c0 i)
 
-theorem sat_xnorC (a b : Lit) (v : Nat) (α : Assignment) :
-    Sat (xnorC a b v) α ↔ α v = !(Bool.xor (a.eval α) (b.eval α)) := by
+def sumb (xa ya : Nat → Bool) (c0 : Bool) (i : Nat) : Bool :=
+  Bool.xor (Bool.xor (xa i) (ya i)) (carryb xa ya c0 i)
 
-theorem sat_muxC (c t e : Lit) (v : Nat) (α : Assignment) :
-    Sat (muxC c t e v) α ↔ α v = (if c.eval α = true then t.eval α else e.eval α) := by
-
-theorem sat_majC (a b c : Lit) (v : Nat) (α : Assignment) :
-    Sat (majC a b c v) α ↔ α v = majb (a.eval α) (b.eval α) (c.eval α) := by
-
-theorem extend_andC (a b : Lit) (v : Nat) (α : Assignment)
-    (ha : a.var ≠ v) (hb : b.var ≠ v) :
-    Sat (andC a b v) (override α v (a.eval α && b.eval α)) ∧
-      override α v (a.eval α && b.eval α) v = (a.eval α && b.eval α) ∧
-      (∀ m, m ≠ v → override α v (a.eval α && b.eval α) m = α m)
--- extend_xorC / extend_xnorC / extend_muxC / extend_majC are the same shape
--- (the mux and majority forms carry the extra freshness hypotheses for their
--- remaining input literals).
+theorem ripple_val (xa ya : Nat → Bool) (c0 : Bool) :
+    ∀ n, bval (sumb xa ya c0) n + b2n (carryb xa ya c0 n) * 2 ^ n
+      = bval xa n + bval ya n + b2n c0
 ```
 
-M2 — the CNF and the two directions, with `Agrees` spelled out:
+The encoder and its two-direction correspondence (M3a), at the bit level:
 
 ```lean
-def Agrees (τ : Assignment) (σ : Nat → Nat) : Prop :=
-  ∀ (n x i : Nat), τ (encWord n x i) = (σ x % 2 ^ n).testBit i
+def addGates : Nat → Nat → (Nat → Lit) → (Nat → Lit) → Lit → Cnf
+  | 0, _, _, _, _ => []
+  | n + 1, k, xa, ya, c =>
+      bitGates k xa ya c
+        ++ addGates n (k + 3) (fun j => xa (j + 1)) (fun j => ya (j + 1))
+            (Lit.pos (av (k + 2)))
 
-theorem blastEq_sound (n x y : Nat) (σ : Nat → Nat) (τ : Assignment)
-    (hagree : Agrees τ σ) (h : Sat (blastEq n x y) τ) :
-    σ x % 2 ^ n = σ y % 2 ^ n := by
+theorem addGates_sat (n : Nat) : ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment),
+    Sat (addGates n k xa ya c) α →
+    (∀ i, i < n → (addSum k i).eval α
+        = sumb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) i)
+      ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i))).eval α
+        = Bool.xor ((xa i).eval α) ((ya i).eval α))
+      ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i + 2))).eval α
+        = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) (i + 1))
+      ∧ (addCarryOut n k c).eval α
+        = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) n
 
-theorem blastEq_complete (n x y : Nat) (σ : Nat → Nat)
-    (h : σ x % 2 ^ n = σ y % 2 ^ n) :
-    ∃ τ, Sat (blastEq n x y) τ ∧ Agrees τ σ := by
-
-theorem blastEq_equiv (n x y : Nat) (σ : Nat → Nat) :
-    (∃ τ, Sat (blastEq n x y) τ ∧ Agrees τ σ) ↔ σ x % 2 ^ n = σ y % 2 ^ n := by
+theorem addGo_facts (n : Nat) :
+    ∀ (k : Nat) (xa ya : Nat → Lit) (c : Lit) (α : Assignment),
+      (∀ j, Prim k (xa j)) → (∀ j, Prim k (ya j)) → Prim k c →
+      Sat (addGates n k xa ya c) (addGo n k xa ya c α)
+        ∧ (∀ i, i < n → (addSum k i).eval (addGo n k xa ya c α)
+          = sumb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) i)
+        ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i))).eval (addGo n k xa ya c α)
+          = Bool.xor ((xa i).eval α) ((ya i).eval α))
+        ∧ (∀ i, i < n → (Lit.pos (av (k + 3 * i + 2))).eval (addGo n k xa ya c α)
+          = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) (i + 1))
+        ∧ (addCarryOut n k c).eval (addGo n k xa ya c α)
+          = carryb (fun j => (xa j).eval α) (fun j => (ya j).eval α) (c.eval α) n
 ```
 
-M5 — injectivity of the width/identifier/bit naming function:
+Word-level addition (M3a):
 
 ```lean
-theorem encWord_inj {n x i n' x' i' : Nat} (h : encWord n x i = encWord n' x' i') :
-    n = n' ∧ x = x' ∧ i = i' := by
+def blastAdd (n k x y : Nat) : Cnf :=
+  [[Lit.pos (av k)]] ++ addGates n (k + 1) (varBits n x) (varBits n y) (Lit.neg (av k))
 
-theorem encWord_ne_av (n x i k : Nat) : encWord n x i ≠ av k := by
+def blastSum (k i : Nat) : Lit := addSum (k + 1) i
 
-def encWord (n x i : Nat) : Nat := 2 * pr3 n x i     -- pr3 n x i = pr n (pr x i)
-def av (k : Nat) : Nat := 2 * k + 1
+theorem blastAdd_sound (n k x y : Nat) (σ : Nat → Nat) (τ : Assignment)
+    (hagree : Agrees τ σ) (h : Sat (blastAdd n k x y) τ) :
+    ∀ i, i < n → (blastSum k i).eval τ = ((σ x + σ y) % 2 ^ n).testBit i
+
+theorem blastAdd_complete (n k x y : Nat) (σ : Nat → Nat) :
+    ∃ τ, Sat (blastAdd n k x y) τ ∧ Agrees τ σ
+      ∧ ∀ i, i < n → (blastSum k i).eval τ = ((σ x + σ y) % 2 ^ n).testBit i
 ```
 
-`blastEq` is built from named parts:
+Subtraction as `a + ¬b + 1` and its two's-complement statement (M3b):
 
 ```lean
-def blastEq (n x y : Nat) : Cnf := blastEqA n x y ++ blastEqB n ++ blastEqC n ++ blastEqD n
--- blastEqA = eqGates n 0 0 (varBits n x) (varBits n y)   (n XNOR gates)
--- blastEqB = [[Lit.pos (av n)]]                          (seed pinned true)
--- blastEqC = andFold (Lit.pos (av n)) (eqLits n 0) (n+1) (binary AND chain)
--- blastEqD = [[andFoldLit ...]]                          (final accumulator asserted)
+def blastSub (n k x y : Nat) : Cnf :=
+  [[Lit.neg (av k)]]
+    ++ addGates n (k + 1) (varBits n x) (fun j => (varBits n y j).not) (Lit.neg (av k))
+
+theorem blastSub_sound (n k x y : Nat) (σ : Nat → Nat) (τ : Assignment)
+    (hagree : Agrees τ σ) (h : Sat (blastSub n k x y) τ) :
+    ∀ i, i < n → (blastSum k i).eval τ
+      = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i
+
+theorem blastSub_complete (n k x y : Nat) (σ : Nat → Nat) :
+    ∃ τ, Sat (blastSub n k x y) τ ∧ Agrees τ σ
+      ∧ ∀ i, i < n → (blastSum k i).eval τ
+        = (((σ x % 2 ^ n) + 2 ^ n - (σ y % 2 ^ n)) % 2 ^ n).testBit i
 ```
 
-Non-vacuity is checked by three compile-time `example`s in the file (a true
-equality yields a satisfiable CNF; a false equality is unsatisfiable under a
-separating valuation; the AND gate cannot have a true output with a false input).
+The bit-level glue to arithmetic:
+
+```lean
+theorem sumb_testBit (n x y i : Nat) (hi : i < n) :
+    sumb (fun j => (x % 2 ^ n).testBit j) (fun j => (y % 2 ^ n).testBit j) false i
+      = ((x + y) % 2 ^ n).testBit i
+
+theorem sumbSub_testBit (n x y i : Nat) (hi : i < n) :
+    sumb (fun j => (x % 2 ^ n).testBit j) (fun j => !((y % 2 ^ n).testBit j)) true i
+      = (((x % 2 ^ n) + 2 ^ n - (y % 2 ^ n)) % 2 ^ n).testBit i
+```
+
+M1, M2, M5 are unchanged from the previous receipt; the gate iff `sat_*`, the
+extension `extend_*`, `blastEq_equiv`, `blastEq_sound`, `blastEq_complete`,
+`encWord_inj`, `encWord_ne_av` are as before.
+
+Non-vacuity is checked by compile-time `example`s: `blastAdd`/`blastSub` are
+satisfiable at width 2, a `0+0` sum low bit is forced `false`, a true equality
+is satisfiable and a false one (under `σ = id`) is not, and the AND gate cannot
+have a true output with a false input.
 
 ---
 
@@ -136,10 +208,7 @@ $ /home/one/.elan/bin/lean --version
 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
 ```
 
-The pinned 4.29.1 toolchain is also present and reports
-`Lean (version 4.29.1, ...)`; both compile `G1.lean` (see 3.4).
-
-### 3.2 Compile `G1.lean`
+### 3.2 Compile `G1.lean` (the specified binary)
 
 ```
 $ cd verification/tnps
@@ -154,11 +223,19 @@ $ /home/one/.elan/bin/lean G1.lean
 'G1.blastEq_sound' depends on axioms: [propext, Quot.sound]
 'G1.blastEq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
 'G1.blastEq_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.addGates_sat' depends on axioms: [propext, Quot.sound]
+'G1.addGo_facts' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blastSub_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastSub_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
 EXIT_STATUS=0
 ```
 
-No warnings, no errors. The ten lines above are the file's trailing
-`#print axioms` audit (the file ends with them).
+No errors, no warnings.  The sixteen lines are the file's trailing `#print
+axioms` audit.  Every entry lists only `propext`, `Quot.sound` and (for the four
+completeness theorems, via `wordAssign`/`Classical.choose`) `Classical.choice`.
+No `sorryAx`, no custom axiom.
 
 ### 3.3 `sorry` / `admit` / `axiom` / `unsafe` / `native_decide` scan
 
@@ -169,32 +246,26 @@ $ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G1.lean
 GREP_EXIT=0
 ```
 
-Both hits are prose in the file header (lines 5–6). There is **no** occurrence of
-`sorry`, `admit`, `axiom`, `unsafe` or `native_decide` in any proof, definition
-or command. The only `axiom`-like constructs are the `#print axioms` queries at
-the end of the file.
+Both hits are prose in the file header.  There is no occurrence of those tokens
+in any proof, definition, or command.
 
 ### 3.4 Pinned 4.29.1 toolchain (cross-check)
 
 ```
 $ /home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean G1.lean
-'G1.encWord_inj' depends on axioms: [propext, Quot.sound]
-'G1.sat_andC' depends on axioms: [propext]
-'G1.sat_xorC' depends on axioms: [propext]
-'G1.sat_xnorC' depends on axioms: [propext]
-'G1.sat_muxC' depends on axioms: [propext]
-'G1.sat_majC' depends on axioms: [propext]
-'G1.extend_andC' depends on axioms: [propext]
-'G1.blastEq_sound' depends on axioms: [propext, Quot.sound]
-'G1.blastEq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
-'G1.blastEq_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+... (same sixteen axiom lines as 3.2) ...
 EXIT_STATUS=0
 ```
+
+No `error`, no `sorryAx` (grep count 0).  Before an explicit `show` was added to
+`bval_testBit_mod`, 4.29.1 reported one `rewrite`-pattern error there (it did not
+beta-reduce the lambda application before `rw [Nat.testBit_mod_two_pow]`); the
+file is now written to elaborate identically on both.
 
 ### 3.5 Existing file still compiles
 
 ```
-$ /home/one/.elan/bin/lean Tnps.lean      # (4.36.0)
+$ /home/one/.elan/bin/lean Tnps.lean
 EXIT_STATUS=0
 ... (tail)
 'hasConflict_sound' depends on axioms: [propext]
@@ -205,12 +276,22 @@ EXIT_STATUS=0
 'Cert.theorem1' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-Under 4.36.0 `Tnps.lean` additionally prints three `if_pos`/`if_neg` deprecated-
-lemma warnings (lines 369, 591, 598); these are pre-existing and unrelated to this
-task. Under the pinned 4.29.1 binary it compiles with no warnings and the same
-six axiom lines, `EXIT=0`.
+Under the pinned 4.29.1 binary `Tnps.lean` compiles with **0 warnings**, exit 0,
+same six lines.  `G1.lean` does not import or modify `Tnps.lean`.
 
-**`G1.lean` does not modify, import or otherwise touch `Tnps.lean`.**
+### 3.6 Artefacts and git
+
+- `lean G1.lean` (no `-o`) produced no `.olean`/`.ilean`; `ls | grep -E 'olean|ilean'` → none.
+- `.gitignore` does **not** contain an `olean`/`ilean` pattern (checked; **not**
+  edited, per the brief).  Latent trap: a future `lean -o` / `lake build` would
+  leave untracked artefacts.
+- `git --no-optional-locks status --short` (this task modifies both tracked
+  files; the M1+M2+M5 state was committed externally as `e39bab7`):
+
+```
+ M research/receipts/xi-g2-blast-fragment.md
+ M verification/tnps/G1.lean
+```
 
 ---
 
@@ -218,119 +299,92 @@ six axiom lines, `EXIT=0`.
 
 | `bitblast.rs` construct | Status | Where / note |
 |---|---|---|
-| AND gate `and` | **proved** | `sat_andC` (soundness iff), `extend_andC` (completeness) |
-| XOR gate `xor` | **proved** | `sat_xorC`, `extend_xorC` |
-| XNOR / equality of two bits (`xnor`) | **proved** | `sat_xnorC`, `extend_xnorC` |
-| ITE / mux | **proved** | `sat_muxC`, `extend_muxC` (mux is not used by Rust's add/sub path; included as required) |
-| majority (`or(and(a,b), and(c,xor(a,b)))`) | **proved** (as one 6-clause gate) | `sat_majC`, `extend_majC`; semantic function `majb` matches Rust's expression |
-| OR gate (`or a b = ¬and(¬a,¬b)`) | not separately modelled | not needed by the equality fragment; Rust derives it from `and` |
-| `eq` (`eq_bits`: XNOR chain conjoined) | **proved** for the equality fragment | `blastEq_equiv`; see deviations (seed pin, asserted positively) |
-| `add` (ripple-carry, `s_i = x_i⊕y_i⊕c_i`, `c_{i+1} = maj`) | **NOT proved** | M3 not done |
-| `sub` (`a + ¬b + 1`) | **NOT proved** | M3 not done |
-| `const` folding | not modelled | M4 not done; a `const` is described in the header as pins, but no encoder for it exists in this file |
-| `var` memoisation / `(name,width)` keying | **naming discipline proved** | M5: the pure function `encWord` names each bit by `(width,name,bit)`; its injectivity is the fact the encoder relies on. The traversal-level sharing is not proved (M4). |
-| top-level "assert the negation" | **shape proved for eq** | `blastEq` asserts the equality positively; Rust asserts `¬P`. Equal up to one literal; noted below. |
+| AND, XOR, XNOR, ITE/mux, majority gates | **proved** | `sat_*` (iff / soundness) and `extend_*` (completeness) |
+| `eq` (`eq_bits`: XNOR chain conjoined) | **proved** | `blastEq_equiv` |
+| `add` (ripple: `xy=xor`, `s=xor(xy,c)`, `c'=majority`) | **proved** | `addGates_sat` (soundness, incl. carry vars & carry-out) and `addGo_facts` (completeness); word level `blastAdd_sound`/`blastAdd_complete` |
+| `sub` (`a + ¬b + 1`) | **proved** | `blastSub_sound`/`blastSub_complete`; exact two's-complement statement in §2 |
+| `const` folding / pins | **not modelled** | M4 not done; a constant would be pinned by unit clauses |
+| `var` memoisation by `(name,width)` | naming discipline **proved** (M5); traversal sharing only used at word level (M3) | M4 composition not done |
+| top-level "assert the negation" | **shape proved positively** | `blastEq`/`blastAdd`/`blastSub` assert the proposition true; Rust asserts its negation (differ by one literal) |
 
 ---
 
 ## 5. What this does NOT establish
 
-**(a) M3 and M4 are open.** The Rust ripple-carry addition encoder, its carry
-auxiliary variables, and two's-complement subtraction (`a + ¬b + 1`) are **not**
-proved correct by this file. Equivalently, the blast lemma is not discharged for
-`add` or `sub`. The composition into a single term-level `blast` over
-`tru, fls, not, eq, add, sub, var, const` is also not done. Consequently this
-file closes G1 for the equality fragment only; `Cert.blast` in `Tnps.lean`
-remains `opaque` and `blast_sound` remains a hypothesis there.
+**(a) M4 is open.**  There is no `blast : Term → Cnf` defined or proved here,
+and therefore no term-level equivalence theorem over `tru, fls, not, eq, add,
+sub, var, const`.  The M3 theorems are stated for **word variables** (`varBits n
+x`), not for arbitrary subterm bit families; composing them into a mutual
+recursion with the `Agrees` invariant is the remaining work.  The primitive
+pieces M4 needs are proved: `addGates`/`addGo` accept arbitrary `Nat → Lit`
+operand families, `sat_congr`/`Prim` handle the freshness bookkeeping, and
+`blastEq`'s XNOR+AND pattern is proved (though its current statement is word
+variable-specific).  Consequently `Cert.blast` in `Tnps.lean` remains `opaque`
+and `blast_sound` remains a hypothesis there.
 
-**(b) No connection to the Rust executable (G3).** Nothing here says that
-`src/native/bitblast.rs` computes `blastEq`, that the compiled binary is
-correct, or that `Cnf::to_dimacs` renders these clauses. G3 is untouched.
-Likewise, no mechanical link to `Tnps.lean` is established: `G1.lean` does not
-import `Tnps` (to avoid committing `.olean` artefacts), so the identity of the
-`G1` evaluator with `Tnps.eval` is by inspection for the equality semantics
-(`σ x % 2^n = σ y % 2^n`), not a proved equation. Wiring `blastEq` into
-`Cert.theorem1`'s `blast_sound` hypothesis would require a separate file that
-imports both.
+**(b) No connection to the Rust executable (G3).**  Nothing says that
+`src/native/bitblast.rs` computes these CNFs, that the compiled binary is
+correct, or that `Cnf::to_dimacs` renders them.  G3 is untouched.  There is also
+no mechanical link to `Tnps.lean`: `G1.lean` does not import it (to avoid
+committing `.olean` artefacts), so agreement with `Tnps.eval` is by inspection
+of the arithmetic (the M3b statement is literally `Tnps`'s `sub` semantics on
+the masked operand values).
 
-**(c) The Lean encoder is a faithful model of `bitblast.rs` only insofar as the
-clause sets are argued to match.** Deliberate deviations (also in the file
-header):
+**(c) The Lean encoders are faithful models only up to the clause sets being
+argued to match.**  Deliberate deviations (also in the file header):
 
-1. **No constant folding.** Rust folds `Const` operands during gate construction;
-   this model pins constants to fresh variables with unit clauses. No gate sees a
-   constant either way, but the clause set differs.
-2. **Majority is one 6-clause gate**, not Rust's four-binary-gate composition
-   `or(and(a,b), and(c, xor(a,b)))`. Both compute `majb`.
-3. **The equality accumulator is seeded at a pinned variable `av n`**, whereas
-   Rust seeds it at `Const(true)`.
-4. **Own variable numbering** (`encWord` even, `av` odd). Rust's byte-level
-   allocation order (canonical traversal, `bb.next`) is not reproduced.
-5. **Clause order and literal order** are this file's own; they are irrelevant to
-   satisfiability but mean the CNF is not byte-identical to Rust's.
-6. **`CSat`/`Sat` are recursive definitions over lists**; the `Cnf { num_vars,
-   clauses }` header, `num_vars`, the `i32::MAX` / 4,000,000 caps, and the DIMACS
-   rendering are not modelled. There is no unused-variable policy to speak of.
-7. **Assertion polarity.** `blastEq` asserts the equality true; `bitblast`
-   asserts the negation of the proposition so that UNSAT means valid. The two
-   encodings differ by the sign of the top literal; we prove the positive form.
+1. **No constant folding**; (for M4, not present here) constants would be pinned
+   to fresh variables with unit clauses.
+2. **Majority is one 6-clause Tseitin gate**, not Rust's four-binary-gate
+   composition `or(and(a,b), and(c, xor(a,b)))`; `majb` is that Boolean function.
+3. **Three gates per ripple bit** (`xor`, `xor`, `maj`) at three consecutive odd
+   variables `av k, av(k+1), av(k+2)`, counter `+3` per bit; Rust allocates in
+   canonical traversal order and derives majority from more gates.
+4. **Carry-in is a pinned literal** (`[av k]` forced true, `¬av k` is *false* for
+   `add`; `[¬av k]` forced true, `¬av k` is *true* for `sub`), whereas Rust uses
+   `Const(false)`/`Const(true)`.
+5. **Own variable numbering** (`encWord` even, `av` odd); byte-level numbering of
+   `bitblast.rs` is not reproduced.  Clause order/literal order differ.
+6. **`CSat`/`Sat` are recursive definitions over clause lists**; the
+   `Cnf { num_vars, clauses }` header, `num_vars`, the `i32::MAX` / 4,000,000
+   caps, and DIMACS rendering are not modelled.
+7. **Assertion polarity**: the CNFs here assert the proposition true; Rust asserts
+   its negation (UNSAT = valid).  They differ by the sign of the top literal.
 
 **No literal byte-level correspondence with `bitblast.rs` is proved.**
 
-**(d) Width bounds and assumptions.** The Rust code enforces `1 ≤ width ≤ 64`
-(`check_width` in `src/native/logic.rs`). **This proof assumes no width bound:**
-`encWord_inj` holds for all widths, and `blastEq_equiv` holds for all `n ≥ 0`
-(the `n = 0` case is the vacuous equality). This is strictly stronger than
-`1..=64`, so the Rust bound is not used. The only logical assumptions are Lean's
-standard axioms `propext`, `Quot.sound` and `Classical.choice` (the latter only
-through the noncomputable completeness witness `wordAssign`, which decodes a
-variable number back to its `(width,name,bit)` triple using `encWord_inj`).
+**(d) Width bounds and assumptions.**  `logic.rs` enforces `1 ≤ width ≤ 64`.
+The M5 injectivity proof and **all** M2/M3 theorems make **no width bound**:
+they hold for every `n ≥ 0` (the M3 number `2^n`, the ripple over `n` bits, and
+the statements for every `n`).  This is stronger than `1..=64`, so the Rust bound
+is not assumed.  The only logical assumptions are Lean's standard axioms
+`propext`, `Quot.sound`, and `Classical.choice` (the last only through the
+noncomputable completeness witnesses `wordAssign`, which decodes a variable
+number back to its `(width,name,bit)` triple using `encWord_inj`).
 
 ---
 
-## 6. Build artefacts and `.gitignore`
+## 6. Why M4 was not completed
 
-- `lean G1.lean` (plain, no `-o`) produced **no** `.olean`/`.ilean` files; verified
-  with `ls | grep -E 'olean|ilean'` → none in `verification/tnps/`.
-- `.gitignore` does **not** contain an `olean`/`ilean` pattern (checked). Per the
-  brief this was **not** edited. Reported here instead. (This is a latent trap:
-  any future `lean -o` or `lake build` would leave untracked artefacts.)
-- `git --no-optional-locks status --short` after the run:
+M4 is a mutual structural recursion over the term grammar producing, for a
+Boolean term, a single literal asserted true, and for a word term a bit family,
+while threading the assignment and proving the `Agrees`-relative equivalence.
+The obstacles are bookkeeping, not mathematics:
 
-```
-?? verification/tnps/G1.lean
-?? research/receipts/xi-g2-blast-fragment.md
-```
+- M2's completeness is stated for word variables with the "all auxiliary
+  variables true" witness; generalising it to arbitrary subterm bit families
+  needs the same `Prim`/`sat_congr` machinery used for M3, plus a chain
+  completeness for the XNOR/AND layer.
+- The composition must interleave the encoders' counters/ranges so that each
+  sub-encoder's clauses avoid the next one's fresh variables; `sat_congr` is the
+  instrument, but each case (`not`, `eq`, `add`, `sub`, nested) needs its own
+  range bookkeeping.
+- The Boolean `tru`/`fls`/`not` and the `const` pins still need their small
+  soundness/completeness lemmas.
 
----
+Given the brief's explicit fallback ("stop after M3b"), the file stops at M3b
+with M4 declared `NOT DONE` rather than stated with weakened hypotheses.
 
-## 7. Why M3/M4 were not completed, and what they still owe
-
-This is the "precise blocking obstacle" required by acceptance criterion 3, and
-it is a complexity boundary, not a mathematical one.
-
-* **The arithmetic layer.** The ripple sum bits must be shown equal to the bits
-  of `(x + y) % 2^n`. The intended route is: define `bval` (bit-vector → `Nat`),
-  prove `(bval f n).testBit i = f i` for `i < n` and `bval (bitAt v) n = v % 2^n`
-  using core `Nat.testBit_succ`, `Nat.testBit_two_pow_mul_add`,
-  `Nat.testBit_mod_two_pow` and `Nat.eq_of_testBit_eq`; prove the numeric
-  ripple invariant `bval sum n + carry·2^n = bval x n + bval y n + c₀`. Then
-  subtract via `bval (¬b) n = 2^n − 1 − bval b n`, so `a + ¬b + 1 = a + 2^n − b`
-  agrees with `Tnps.eval`'s `(x + 2^n − y) % 2^n`.
-* **The CNF chain.** The gate equations (`sat_xorC`, `sat_andC`, `sat_majC`) are
-  already available. The hard part is **completeness of the chain**: unlike the
-  equality fragment, the witness for addition cannot set every auxiliary variable
-  to `true` (sum bits are not all true). Completeness therefore needs an
-  extension-along-a-chain invariant: a lemma "satisfaction is stable under
-  overriding a variable absent from the formula", plus a freshness predicate for
-  gate variables that is preserved by the counter-threaded allocation. Soundness
-  needs the dual chain induction. This is several hundred further lines of
-  bookkeeping and was not attempted within this task's budget; M3 is therefore
-  declared `NOT DONE` rather than stated with weakened hypotheses.
-* **M4** additionally requires mutual recursion over the term grammar (word
-  encoders returning bit functions, Boolean encoders returning a literal), the
-  `const` pins, and the `not`/`tru`/`fls` cases, with an `Agrees` invariant
-  threaded through the induction, and a decision on assertion polarity.
-
-**G1 overall is therefore partially discharged: M1 + M2 + M5 for the equality
-fragment. M3 and M4 remain open, and G3 (executable refinement) is untouched.**
+**Summary: G1 is discharged for the gate layer, equality, ripple-carry addition
+(including carry variables) and two's-complement subtraction, for all widths.
+Term-level composition (M4) and executable refinement (G3) remain open.**
