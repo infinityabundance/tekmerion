@@ -772,3 +772,224 @@ modelled, as noted in (b).
 ?? research/receipts/xi-g3-parser-lemmas.md
 ?? verification/tnps/G2.lean
 ```
+
+---
+
+## 8. ALE.03 continuation: Term and DIMACS grammars (`G2More.lean`)
+
+**Status of the earlier claims.** Sections 1–7 above are unchanged and still
+refer to `verification/tnps/G2.lean` (the LRAT fragment). The earlier note that
+"widths `1..=64` … are not enforced" applied to that LRAT grammar only; the new
+file below *does* model the width bound for terms.
+
+**New file.** `verification/tnps/G2More.lean` — `import G2`, no new
+dependencies, core Lean only. `G2.lean` is not modified.
+
+### 8.1 Term grammar (§1.1–§1.2), models `Term::render` / `Term::parse`
+
+```
+term ::= "true" | "false" | "(" "not" SP term ")"
+       | "(" tag SP width SP term SP term ")"     (tag = eq | add | sub)
+       | "(" "var" SP width SP name ")"
+       | "(" "const" SP width SP literal ")"
+width ::= "bv" decimal
+name  ::= name-start name-char*
+```
+
+Rendering matches `src/native/logic.rs`: one SP between tokens, no space
+before `)`, `bvN` width token, `const` value in canonical decimal. Parsing is
+the Rust discipline: a canonical-separator parser (`parseLoose`) followed by the
+`render() == input` check (`parseTerm`).
+
+**Typed target.** `TyTerm = { t : RawTerm // WellTyped t = true }`.
+`WellTyped` models, as a typed-target restriction:
+
+* widths in `1..=64` (the `check_width` bound) — **modelled**;
+* `const bvW v` with `v < 2^W` (for `W = 64`, `v < 2^64`, i.e. any `u64`);
+* a grammar-valid name;
+* both operands of `eq`/`add`/`sub` are `BitVec` of exactly the annotated
+  width (§1.2 item 5).
+
+**Proved (§1.7 P1–P4).** Verbatim `#check`:
+
+```
+@parseTerm_sound : ∀ {s : G2.Str} {a : TyTerm}, parseTerm s = some a → renderTerm a = s
+parseTerm_render : ∀ (a : TyTerm), parseTerm (renderTerm a) = some a
+@renderTerm_inj : ∀ {a a' : TyTerm}, renderTerm a = renderTerm a' → a = a'
+parseTerm_total : ∀ (s : G2.Str), parseTerm s = none ↔ ¬∃ a, renderTerm a = s
+@parseTerm_det : ∀ {s : G2.Str} {a a' : TyTerm}, parseTerm s = some a → parseTerm s = some a' → a = a'
+```
+
+**Term refusal lemmas proved.**
+
+```
+@parseTerm_unbalanced : ∀ {s : G2.Str}, balance s ≠ 0 → parseTerm s = none
+@parseTerm_render_append_none : ∀ {t : RawTerm} {u : G2.Str}, RawGood t → u ≠ [] → parseTerm (renderRaw t ++ u) = none
+parseTerm_var_width_zero : ∀ (name : G2.Str), isName name = true → parseTerm (renderRaw (RawTerm.var 0 name)) = none
+parseTerm_var_width_too_large : ∀ (name : G2.Str),
+  isName name = true → parseTerm (renderRaw (RawTerm.var 65 name)) = none
+parseTerm_const_out_of_range : ∀ (w v : Nat),
+  1 ≤ w → w ≤ 64 → 2 ^ w ≤ v → parseTerm (renderRaw (RawTerm.const w v)) = none
+```
+
+* unbalanced parentheses — `parseTerm_unbalanced` (via a `balance` function and
+  `renderRaw_balanced_good`);
+* trailing tokens / trailing whitespace / extra separators —
+  `parseTerm_render_append_none` (any non-empty suffix of a rendering is
+  refused);
+* leading space — `parseTerm_leading_SP`;
+* width outside `1..=64` — `parseTerm_var_width_zero`,
+  `parseTerm_var_width_too_large` (the bound is modelled);
+* out-of-range `const` — `parseTerm_const_out_of_range`;
+* non-canonical integer — `parseDec_rejects_leading_zero`,
+  `parseDec_rejects_plus`, `parseDec_rejects_minus`,
+  `parseDec_rejects_nondigit` (inherited from `G2.lean`; the width/value tokens
+  are `parseDec` tokens).
+
+**Not instantiated as separate concrete theorems** (they are consequences of P1,
+but no named lemma is stated): unknown constructor and wrong arity. Any accepted
+string equals `renderRaw t` (P1), and `renderRaw` emits only `true`, `false`,
+`not`, `eq`, `add`, `sub`, `var`, `const` with the fixed arities, so all other
+tags/arities are outside the image; P4 then refuses them. This is a modelling
+statement, not a separately named rejection theorem.
+
+### 8.2 DIMACS (§1.3), models `Cnf::to_dimacs` / `parse_dimacs`
+
+```
+dimacs ::= "p cnf " decimal SP decimal NL clause*
+clause ::= "0" NL | lit (SP lit)* SP "0" NL
+lit    ::= "-"? nonzero digit*
+```
+
+Rendering matches `src/native/bitblast.rs`: `p cnf n m\n`, literals separated by
+one SP and followed by ` 0\n`, empty clause as `0\n`, final `NL`. Parsing is the
+`parse_dimacs` discipline: a loose parser (`parseCnfLoose`), a well-formedness
+check (`WellFormedCnf`: every `|lit| ≤ n`), and the `to_dimacs() == text`
+equality check (`parseCnf`).
+
+**Typed target.** `TyCnf = { c : CnfRaw // WellFormedCnf c = true }`, where
+`CnfRaw` stores `numVars` and the clause list and `WellFormedCnf` checks the
+literal range. The header clause count is checked by `parseCnfLoose`.
+
+**Proved (§1.7 P1–P4).** Verbatim `#check`:
+
+```
+@parseCnf_sound : ∀ {s : G2.Str} {a : TyCnf}, parseCnf s = some a → renderCnf a.val = s
+parseCnf_render : ∀ (a : TyCnf), parseCnf (renderCnf a.val) = some a
+@renderCnf_inj : ∀ {a a' : TyCnf}, renderCnf a.val = renderCnf a'.val → a = a'
+parseCnf_total : ∀ (s : G2.Str), parseCnf s = none ↔ ¬∃ a, renderCnf a.val = s
+@parseCnf_det : ∀ {s : G2.Str} {a a' : TyCnf}, parseCnf s = some a → parseCnf s = some a' → a = a'
+```
+
+**DIMACS refusal lemmas proved.**
+
+```
+parseCnf_missing_NL : ∀ (s : G2.Str) (c : Char), c ≠ G2.NL → parseCnf (s ++ [c]) = none
+parseCnf_trailing_whitespace : ∀ (s : G2.Str), parseCnf (s ++ [G2.SP]) = none
+parseCnf_render_not_wellFormed : ∀ (c : CnfRaw), WellFormedCnf c = false → parseCnf (renderCnf c) = none
+parseCnf_lit_out_of_range : ∀ (n k : Nat), n < k → parseCnf (renderCnf ⟨n, [[⟨false, ⟨k+1, ⋯⟩⟩]]⟩) = none
+parseCnfLoose_wrongCount : ∀ (n m : Nat) (cs : List (List G2.Lit)), cs.length ≠ m →
+    parseCnfLoose (joinOn G2.NL (renderHeaderBody n m :: List.map renderClauseBody cs) ++ [G2.NL]) = none
+parseLit_zero : G2.parseLit ['0'] = none
+parseLit_leading_zero : ∀ (c : Char) (rest : G2.Str), G2.parseLit ('0' :: c :: rest) = none
+parseHeaderLoose_badFirst : parseHeaderLoose (joinOn G2.SP [['q'], ['c','n','f'], ['1'], ['2']]) = none
+```
+
+* missing final newline — `parseCnf_missing_NL`;
+* trailing whitespace — `parseCnf_trailing_whitespace`;
+* `|lit| > n` — `parseCnf_lit_out_of_range` (general form
+  `parseCnf_render_not_wellFormed`);
+* wrong clause count — `parseCnfLoose_wrongCount`;
+* bad header — `parseHeaderLoose_badFirst` (a wrong first header field; other
+  malformed headers are refused by `parseHeaderLoose` but are not separately
+  instantiated);
+* `0` inside a clause — `parseLit_zero`: the clause parser parses every
+  pre-terminator field with `parseLit`, and the terminator must be the last
+  field `['0']`;
+* leading-zero integers — `parseLit_leading_zero`, plus the inherited
+  `parseDec_rejects_leading_zero`.
+
+### 8.3 Coverage table
+
+| artefact | P1 | P2 | P3 | P4 | determinism |
+|---|---|---|---|---|---|
+| Term (§1.1–§1.2) | `parseTerm_sound` | `parseTerm_render` | `renderTerm_inj` | `parseTerm_total` | `parseTerm_det` |
+| DIMACS (§1.3) | `parseCnf_sound` | `parseCnf_render` | `renderCnf_inj` | `parseCnf_total` | `parseCnf_det` |
+| LRAT file (§1.4) | `G2.parseFile_sound` | `G2.parseFile_renderFile` | `G2.renderFile_inj` | `G2.parseFile_total` | `G2.parseFile_det` |
+
+### 8.4 Verbatim outputs
+
+```
+$ ~/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean --version
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+
+$ lean -o G1.olean G1.lean          → exit=0
+$ lean -o G2.olean G2.lean          → exit=0
+$ LEAN_PATH=. lean G2More.lean      → exit=0
+```
+
+`#print axioms` for every P1–P4 and refusal theorem (only `propext`,
+`Classical.choice`, `Quot.sound` or nothing):
+
+```
+'G2More.parseTerm_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderTerm_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderCnf_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_render_append_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_var_width_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_var_width_too_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_const_out_of_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_missing_NL' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_trailing_whitespace' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_lit_out_of_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnfLoose_wrongCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseLit_zero' depends on axioms: [propext, Quot.sound]
+'G2More.parseLit_leading_zero' depends on axioms: [propext]
+```
+
+`sorry` scan (matches are the header comment only):
+
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G2More.lean
+32:  PROVED HERE (all completely, no `sorry`):
+38:  Lean 4 core only: no Mathlib, no `lake`, no `sorry`, no `admit`, no `axiom`,
+39:  no `unsafe`, no `native_decide`.
+```
+
+`git status --short`:
+
+```
+?? verification/tnps/G2More.lean
+ M research/receipts/xi-g3-parser-lemmas.md
+```
+
+### 8.5 What this does NOT establish
+
+1. **No Rust refinement.** Neither `Term::parse` nor `Cnf::parse_dimacs` is
+   proved to implement these relations. The correspondence is the abstract
+   canonical language of §1.1–§1.3 and §1.7; the Rust link is G3/ALE.09.
+   No byte-level identity is proved (the representation is `List Char`, ASCII
+   only).
+2. **Certificate grammar (§1.5) is not covered.** `G2More.lean` does not model
+   `magic`, `theorem`, `step`, `blob`, `end`, or the digest/hex fields. The
+   `G2.lean` LRAT file grammar (§1.4) is the only certificate-adjacent grammar
+   proved.
+3. **Certificate/LRAT semantic checks remain out of scope**, as stated in §7:
+   clause-id freshness/ordering, deletion of present ids, RUP/hint validity,
+   "no records after the empty clause", annotated deletions.
+4. **Not every refusal is individually instantiated.** Unknown constructor and
+   wrong arity for terms, and malformed-header variants other than a wrong first
+   field, are consequences of the strict `parse → render → compare` design
+   (P1/P4) rather than separately named theorems.
+5. **Bounds.** Term widths (`1..=64`) and `const` range are modelled in the typed
+   target. DIMACS `|lit| ≤ n` is modelled in `WellFormedCnf`; no `u32`/`usize`
+   overflow bound is modelled for `n` or `m` (they are `Nat`), and a header
+   count is compared as a `Nat`.
