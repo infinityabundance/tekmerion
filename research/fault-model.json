@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "id": "tekmerion/fault-model/v1",
+  "what": "Bounded fault model for the native certificate checker (XI.F.2). It records, per fault class, what is detected, how the consequence is contained, and what risk remains. It is not a claim of immunity.",
+  "claim": "Under the declared bounded fault model, a check either yields a correct judgement or refuses issuance.",
+  "claim_status": "design argument, not a proved theorem",
+  "model_boundary": "In scope: faults that the source code itself detects, refuses, or converts into an abort (malformed input, resource budgets, panics). Conditional on assumptions A2, A3 and A6 of research/08-TNPS-SEMANTICS.md. Out of scope: transient and permanent hardware faults, compiler autonomy, and anything that happens after check returns.",
+  "classes": [
+    "hardware_transient",
+    "hardware_permanent",
+    "memory",
+    "io",
+    "concurrency",
+    "toolchain",
+    "input"
+  ],
+  "entries": [
+    {
+      "id": "FM-01",
+      "class": "memory",
+      "meaning": "A memory request that cannot be satisfied, including the bit-blaster's variable and clause budgets, terminates the checking process instead of returning a partial or optimistic answer.",
+      "detection": "Rust's infallible allocation path aborts on allocation failure. The blaster checks its hard budgets before growth: fresh() asserts next < MAX_VARS where MAX_VARS is i32::MAX, and clause() asserts clauses.len() < MAX_CLAUSES where MAX_CLAUSES is 4_000_000 (src/native/bitblast.rs). DIMACS parsing rejects headers above those bounds with Error::BadDimacs.",
+      "containment": "The process aborts with a non-zero status. No Theorem is constructed and no acceptance record is emitted, so the observable outcome is a refusal.",
+      "residual_risk": "Fail-closed, but availability is not guaranteed: an adversary can force an abort (denial of service). The budget asserts are themselves reactive, so memory between the last successful allocation and the abort is consumed. Nothing here bounds aggregate memory of a supervising suite.",
+      "evidence": [
+        "src/native/bitblast.rs",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "FM-02",
+      "class": "memory",
+      "meaning": "A deeply nested term can exhaust the call stack and abort the process. There is no explicit recursion-depth bound (assumption A2).",
+      "detection": "The operating system and Rust runtime terminate the process on stack overflow; the checker has no depth counter that would report a named error first.",
+      "containment": "Stack exhaustion aborts the process, so no Theorem is constructed. The outcome is refusal.",
+      "residual_risk": "Fail-closed but a denial-of-service surface (stated as such in A2). A depth budget that converts the abort into Error would improve availability but does not exist.",
+      "evidence": [
+        "research/08-TNPS-SEMANTICS.md",
+        "src/native/mod.rs"
+      ]
+    },
+    {
+      "id": "FM-03",
+      "class": "toolchain",
+      "meaning": "A panic from an internal assertion or an unreachable! branch is a refusal, not an acceptance. The unreachable! in Lit::require_var and the budget assertions are claimed unreachable for validated inputs (A2), but if reached they panic.",
+      "detection": "The panic is raised by the Rust runtime. check returns Result<Theorem, Error>, and Theorem has private fields and a private constructor reachable only from check (src/native/check.rs), so an unwinding panic cannot manufacture a Theorem.",
+      "containment": "No Theorem exists unless check returns Ok. Callers observe a panic or a non-zero exit and must treat it as failure; the library does not catch and reinterpret panics.",
+      "residual_risk": "Panics are fail-closed but are not modelled by the soundness argument (G3). A caller that wraps the check in catch_unwind and misreads a caught panic as success would void the guarantee; that is outside the library. A panic is also a denial of service.",
+      "evidence": [
+        "src/native/check.rs",
+        "src/native/bitblast.rs",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "FM-04",
+      "class": "input",
+      "meaning": "Malformed, non-canonical, truncated, or internally inconsistent certificate material is refused with a named error rather than repaired or coerced.",
+      "detection": "Certificate::parse and check return Error variants R-N01 through R-N52 (for example UnknownTermTag, WidthOutOfRange, Truncated, TrailingGarbage, DuplicateStep, Cycle, DanglingRef, BlobDigestMismatch, CnfMismatch, Lrat), each with a stable display prefix (src/native/mod.rs). tests/native.rs asserts the concrete variant for each tamper case, not merely that some error occurred.",
+      "containment": "The API returns Err and no Theorem is constructed. Unknown tags, arity, sort, width and canonicality errors are all errors; a CNF that is not the canonical bit-blast of the conclusion is Error::CnfMismatch.",
+      "residual_risk": "Parser refinement (G2) is unproved. The model covers refusals the parser actually makes; it does not prove that every string outside the intended grammar is refused. Fuzzing and a malformed corpus found no panic, but testing is not refinement.",
+      "evidence": [
+        "src/native/mod.rs",
+        "tests/native.rs",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "FM-05",
+      "class": "toolchain",
+      "meaning": "SHA-256 is used for content identity (blob, term and theorem digests). A practical collision would break cross-artefact binding, but not local validity.",
+      "detection": "Blob digests are recomputed from their bytes with digest_bytes and compared (Error::BlobDigestMismatch), and declared blob lengths are rechecked (Error::BlobLengthMismatch) in src/native/cert.rs. The attached CNF is recomputed from the conclusion and compared (Error::CnfMismatch).",
+      "containment": "Identity is not trusted on assertion: it is recomputed from bytes. Collision resistance is required for cross-artefact binding, not for Accept implies valid (A1); a collision could make two distinct artefacts share a name, but cannot by itself make a false proposition valid under Theorem 1.",
+      "residual_risk": "SHA-256 collision resistance (A1) is assumed, not proved, and no collision detector exists. This is outside the fault model. The residual is an identity/binding risk, not a local soundness risk.",
+      "evidence": [
+        "src/native/cert.rs",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "FM-06",
+      "class": "toolchain",
+      "meaning": "The Rust compiler or runtime may compile or execute the source other than as written (A2), and the compiled checker may fail to implement the abstract relations of the specification (A6).",
+      "detection": "None inside the checker. There is no verified compiler, no second execution backend, no run-time cross-check against the abstract relations, and no binary-level attestation. The test-only reference oracle is not on the verdict path and is not a refinement proof.",
+      "containment": "None at run time. The design argument rests on a conforming compiler, the absence of undefined behaviour, and the absence of unsafe, FFI, dynamic loading and subprocesses on the native path (src/native/mod.rs).",
+      "residual_risk": "Not modelled and unproved (A2/A6, gap G3). A miscompilation or compiler bug that produced a wrong Ok would be an improper acceptance, and nothing in this repository detects it. G3 explicitly records that the executable is not connected to the abstract logic.",
+      "evidence": [
+        "research/08-TNPS-SEMANTICS.md",
+        "src/native/mod.rs"
+      ]
+    },
+    {
+      "id": "FM-07",
+      "class": "toolchain",
+      "meaning": "The sha2 crate may not compute SHA-256 as specified (A3), which would affect identity computations.",
+      "detection": "None inside this repository. There is no independent SHA-256 implementation compared against sha2 on the verdict path; sha2 is the only external dependency of the native path.",
+      "containment": "The same containment as FM-05: digests are recomputed and compared, so a systematic defect changes names rather than local validity, provided the defect is deterministic. It cannot be ruled out for binding.",
+      "residual_risk": "Not modelled as a fault the checker can detect. A3 is an assumption; a defect in the dependency would have to be caught by supply-chain controls, which are outside this registry.",
+      "evidence": [
+        "research/08-TNPS-SEMANTICS.md",
+        "src/native/mod.rs"
+      ]
+    },
+    {
+      "id": "FM-08",
+      "class": "hardware_transient",
+      "meaning": "A bit flip or transient hardware fault in the CPU, memory, cache or storage could corrupt inputs, intermediate state, or the verdict after it is computed.",
+      "detection": "None. There is no ECC or RAS error hook, no redundant or diverse execution, no checksum of intermediate state, and no re-run comparison on the verdict path.",
+      "containment": "None for a transient fault that strikes in-memory comparison or control flow after parsing: a wrong Ok would be returned as if correct. Recomputing digests and the CNF catches corrupted committed bytes, not a corrupted in-memory decision.",
+      "residual_risk": "NOT MODELLED. Transient hardware faults are outside the current fault model and the correctness claim does not cover them. Covering them would need diverse redundant execution with verdict comparison, end-to-end checksums with hardware error reporting, or a trusted execution environment; none is present. The fault-injection campaign IX.28 is partial and covers software guards, not hardware transients.",
+      "evidence": [
+        "research/07-ASSURANCE-FRONTIER.md",
+        "research/08-TNPS-SEMANTICS.md"
+      ]
+    },
+    {
+      "id": "FM-09",
+      "class": "hardware_permanent",
+      "meaning": "A permanent hardware failure (persistent memory error, failing storage sector, dead core) could corrupt the program, the input bytes, or a recorded verdict.",
+      "detection": "None in the checker. Input bytes are hashed against declared digests, but the checker cannot distinguish a corrupted input from an adversarial one, and it cannot inspect the hardware that produced either.",
+      "containment": "Fail-closed only when the corruption yields malformed input, a digest mismatch, or a panic. A persistent wrong bit in a comparison or in the emitted verdict is not detected.",
+      "residual_risk": "NOT MODELLED. There is no redundant hardware, no ECC/RAS integration, and no second dissimilar platform. O8 (execution integrity) records one platform only; this registry does not claim otherwise.",
+      "evidence": [
+        "research/07-ASSURANCE-FRONTIER.md",
+        "research/receipts/ordeal-triage.md"
+      ]
+    },
+    {
+      "id": "FM-10",
+      "class": "io",
+      "meaning": "I/O faults upstream (short reads, corrupt files) could feed the checker wrong bytes, or corrupt a verdict after the checker returns.",
+      "detection": "The checker performs no I/O itself: check takes an in-memory Certificate, and the native path has no filesystem, network or subprocess access (src/native/check.rs). During parsing, blob length and digest declarations are checked against the payload (src/native/cert.rs).",
+      "containment": "The checker cannot accept material it did not receive. A short or corrupt read surfaces as a parse error, a length mismatch, or a digest mismatch. Everything after check returns is outside the checker's control.",
+      "residual_risk": "An I/O fault that yields a well-formed but different certificate is indistinguishable from an honest input. Persistence and transport of a verdict are not covered by this model.",
+      "evidence": [
+        "src/native/check.rs",
+        "src/native/cert.rs"
+      ]
+    },
+    {
+      "id": "FM-11",
+      "class": "concurrency",
+      "meaning": "Concurrent access, data races, or scheduler reordering could make the verdict depend on timing.",
+      "detection": "Not applicable to the current code: the native check path is single-threaded, uses no threads, no async runtime, no shared mutable state and no unsafe, and check is a function of its &Certificate argument apart from allocation (src/native/check.rs).",
+      "containment": "There is no concurrent path to race. A scalar sequential check cannot observe a scheduler-induced inconsistency from other checks.",
+      "residual_risk": "Parallel checking paths do not exist in this repository (the assurance register records parallel checking as absent), so there is nothing to model. If such a path is added, this entry must be replaced; the registry must not be read as covering it.",
+      "evidence": [
+        "src/native/check.rs",
+        "research/07-ASSURANCE-FRONTIER.md"
+      ]
+    }
+  ]
+}

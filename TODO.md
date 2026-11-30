@@ -1990,13 +1990,19 @@ carefully justified authority.
   high-performance Rust, independent research checkers). Acceptance requires **all** mandatory
   checkers to accept the same judgment; any refusal/crash/budget-exhaustion/different semantics
   stops issuance. Majority voting is rejected as the authority.
-- [ ] **XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking
+- [~] **XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking
   either yields a correct judgment or refuses issuance. Publish the fault model and residual risk;
-  never claim immunity.
-- [ ] **XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation
+  never claim immunity. **Partial:** `research/fault-model.json` (11 entries across seven classes)
+  and `research/14-fault-model.md` publish the model, detection, containment and residual risk for
+  allocation failure, panics, malformed input, SHA-256 identity, compiler/runtime, and the
+  unmodelled transient/permanent hardware, I/O and concurrency faults. `tests/fault_model.rs`
+  validates the registry and requires an unmodelled transient entry. The property itself remains a
+  design argument, not a proved theorem.
+- [!] **XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation
   graph; publish identified failure paths and minimal cut sets (shared parser, shared bit-blaster,
   same compiler, same machine model, wrong theorem, issuance ignoring failure). Make assurance
-  independence machine-analysable and partially formally verifiable.
+  independence machine-analysable and partially formally verifiable. **GAP:** no infrastructure
+  graph or analyzer.
 - [ ] **XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.
 - [ ] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
   with its exact dependencies and no unverified block entered the final derivation; optimality is
