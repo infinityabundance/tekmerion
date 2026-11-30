@@ -8843,18 +8843,18 @@ completion of one trust chain, not more horizontal expansion.
   `checkStr_sound`/`checkStr_bound`. Acceptance: no `noncomputable`/`Classical.choice` in the
   checker's own path; the equivalence theorem is proved, not assumed; the check is executed on a
   real committed certificate text and agrees with `native::check`.
-- [ ] **RV.13 (P0). Repair the variable representation invariant.** `vbit x i = 2*(x*64+i)` collides
+- [x] **RV.13 (P0). Repair the variable representation invariant.** `vbit x i = 2*(x*64+i)` collides
   at `vbit 0 64 = vbit 1 0 = 128`; `agrees` is unrestricted in `i`. Either (a) bound `agrees` to
   `i < 64` and carry an explicit `WidthsOK` predicate proved for every admitted term (the Rust
   checker enforces `1..=64`; `G1.HasTy` does not), or (b) use a globally injective pairing and
   prove the correspondence to the production numbering. Add adversarial controls: the collision
   itself (`vbit 0 64 = vbit 1 0`), a width-65 term refused, repeated variables, same name at two
   widths, contradictory propositions, and an intentionally over-constrained encoder.
-- [ ] **RV.14 (P0). Assignment extension.** Prove, for the modelled encoder: fresh gate allocation
+- [x] **RV.14 (P0). Assignment extension.** Prove, for the modelled encoder: fresh gate allocation
   does not disturb input bits or earlier gates; satisfaction depends only on mentioned variables;
   `Sat` is preserved under extension; disjoint increasing gate intervals compose. This is the
   missing transport behind countermodel preservation.
-- [ ] **RV.15 (P0). Countermodel preservation and the acceptance theorem.**
+- [x] **RV.15 (P0). Countermodel preservation and the acceptance theorem.**
   `evalBool ρ P = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ` for every admitted
   Boolean proposition; hence `rustBlastNeg_unsat_valid : Unsat (rustBlastNeg P) → Valid P`; then
   compose with hint-directed LRAT and the string-level checker. Acceptance: both semantic
@@ -8871,3 +8871,30 @@ completion of one trust chain, not more horizontal expansion.
   Tekmerion spike each; **RV.18 (P1)** Kani harness on the numeric parser and one gate encoder;
   **RV.19 (P1)** CI that compiles the Lean chain in dependency order and fails on a non-core axiom
   or a `sorry` in a proof.
+
+### LXXVIII.1 — Status after the RV.13–RV.15 round (2026-11-30)
+
+- **RV.13 done.** `agrees` is width-bounded (`i < 64`), `WidthsOK` is an explicit admitted-fragment
+  predicate, and the necessity of the bound is a proved control: `vbit_collision : vbit 0 64 =
+  vbit 1 0`, `not_widthsOK_var65`, `widthsOK_var64`. `rustBlastNeg_sound` was re-stated under
+  `WidthsOK` and still proves.
+- **RV.14 done.** Extension machinery: `ELit.prim*`, `Ext`/`ext_refl`/`ext_mono`/`ext_override`/
+  `ext_of_chain`, `sat_ext` (satisfaction depends only on mentioned variables), `sat_compose`
+  (disjoint increasing gate intervals), `mentions_append`/`mentions_mono`, and gate completeness
+  for AND/XOR/XNOR/OR/MAJ.
+- **RV.15 done for the model.** The six composition lemmas are proved — `eMaj_mentions`,
+  `addBits_sat` (ripple fold), `eqFold_sat` (XNOR-and fold, the previously blocked `Sat` split),
+  `bits_sat` (var/const/add/sub), `boolLit_sat` (tru/fls/not/eq) — and then
+  `rustBlastNeg_complete : HasTy t .bool → WidthsOK t → evalBool ρ t = some false → ∃ τ, agrees τ ρ
+  ∧ Sat (rustBlastNeg t) τ` and `rustBlastNeg_valid : … → (¬∃τ, Sat (rustBlastNeg t) τ) → Valid t`.
+  This is the direction acceptance needs; the earlier §7 claim is retracted in receipt §8 and the
+  file header.
+- **Not done, and not claimed:** no theorem equates `rustBlastNeg` with `G1.blast` (each carries its
+  own acceptance theorem; the equivalence is not needed for soundness and is not stated); RV.15c
+  (`ShapeOK`/`MChecked` composition in `Ale01b`) was not wired because it would require importing the
+  `Ale04` certificate model; `exists_agrees` uses `Classical.choice` to decode word-bit variables, so
+  the *witness* is classical even though acceptance is now a proved implication.
+- **RV.16 partly fixed.** The `if ! "$@"; then rc=$?` defect is corrected: the command runs, `rc=$?`
+  is captured, and the branch tests `rc`; verified with a command returning 7 (`propagated rc=7`).
+  Still open: real download + SHA-256 verification + installation, semantic probes for every
+  comparator, and resolving `cargo`/`rustc` to toolchain binaries rather than rustup shims.

@@ -46,18 +46,22 @@
   * **gate completeness for all five gates** — `eAnd_sat`, `eXor_sat`,
     `eXnor_sat`, `eOr_sat`, `eMaj_sat` (each: some `τ'` with `Ext m τ' τ`,
     `Sat` of the clauses, and the output literal primitive at the finish counter),
-    plus `for the clause iff directions `andCl_sat_iff`/`xorCl_sat_iff`;
+    plus the clause iff directions `andCl_sat_iff`/`xorCl_sat_iff`;
+  * **fold completeness** — `addBits_sat` (ripple-carry), `eqFoldAux_sat` /
+    `eqFold_sat` (equality chain); **word-level** `bits_sat` and `boolLit_sat`
+    (for all constructors, incl. `add`/`sub`/`eq`);
+  * **countermodel preservation and acceptance**:
+    `rustBlastNeg_complete : HasTy t .bool → WidthsOK t →
+      evalBool ρ t = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ`
+    and `rustBlastNeg_valid : HasTy t .bool → WidthsOK t →
+      (¬ ∃ τ, Sat (rustBlastNeg t) τ) → Valid t` (with `Valid t := ∀ ρ, evalBool ρ t = some true`);
   * soundness (`rustBlastNeg_sound`) and Boolean-fragment completeness
     (`rustBlastNeg_complete_bool`), unchanged from the prior round.
 
-  **NOT proved here — the declared gap.**  `rustBlastNeg_complete`
-  (`WidthsOK t → evalBool ρ t = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ`)
-  and `rustBlastNeg_valid` are **not** stated under those names: the word/fold
-  layer that would use the gate lemmas is unfinished.  Concretely, the missing
-  glue is the *fold* completeness (`eqFold_sat`, `addBits_sat`) and its word-level
-  assembly (`bits_sat`, `boolLit_sat`); the gate layer they compose is now fully
-  proved, and the composition tool (`sat_compose` + gate `_mentions` + gate
-  `_next`) exists.  See the receipt §9 for the exact boundary.
+  **Boundary.**  Everything is stated for the admitted fragment `WidthsOK`
+  (`1 ≤ width ≤ 64`) under `HasTy`, with `agrees` restricted to `i < 64`.  This is
+  a statement about the *model* `rustBlastNeg`; it does **not** prove the Rust
+  binary emits these clauses (ALE.09) and makes no byte-level claim.
 -/
 
 import G1
@@ -1502,6 +1506,470 @@ theorem eMaj_sat {a b c : ELit} {m : Nat} {τ : Assignment}
     · exact hS4
   · exact hP4
 
+/-! ### 7.7 Clause mentions are monotone in the counter -/
+
+theorem mentions_mono {F : Cnf} {k k' : Nat}
+    (h : ∀ C ∈ F, ∀ l ∈ C, PrimVar k l.var) (hkk : k ≤ k') :
+    ∀ C ∈ F, ∀ l ∈ C, PrimVar k' l.var :=
+  fun C hC l hl => primVar_mono (h C hC l hl) hkk
+
+/-- Clauses produced by `eMaj` mention only old variables (`k = finish`). -/
+theorem eMaj_mentions {a b c : ELit} {m : Nat} (ha : a.prim m) (hb : b.prim m) (hc : c.prim m) :
+    ∀ C ∈ (eMaj a b c m).1, ∀ l ∈ C, PrimVar (eMaj a b c m).2.2 l.var := by
+  obtain ⟨_, _, _, hP1⟩ := eAnd_sat (m := m) (τ := fun _ => false) ha hb
+  obtain ⟨_, _, _, hP2⟩ := eXor_sat (m := (eAnd a b m).2.2) (τ := fun _ => false)
+    (ELit.prim_mono ha (eAnd_next a b m)) (ELit.prim_mono hb (eAnd_next a b m))
+  obtain ⟨_, _, _, hP3⟩ := eAnd_sat (m := (eXor a b (eAnd a b m).2.2).2.2) (τ := fun _ => false)
+    (a := c) (b := (eXor a b (eAnd a b m).2.2).2.1)
+    (ELit.prim_mono hc (Nat.le_trans (eAnd_next a b m) (eXor_next a b (eAnd a b m).2.2))) hP2
+  have hAB : (eAnd a b m).2.2 ≤ (eXor a b (eAnd a b m).2.2).2.2 := eXor_next a b (eAnd a b m).2.2
+  have hBC : (eXor a b (eAnd a b m).2.2).2.2 ≤
+      (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2 :=
+    eAnd_next c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2
+  have hCM : (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2 ≤
+      (eMaj a b c m).2.2 := by
+    simp only [eMaj]
+    exact eOr_next (eAnd a b m).2.1
+      (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.1
+      (eAnd c (eXor a b (eAnd a b m).2.2).2.1 (eXor a b (eAnd a b m).2.2).2.2).2.2
+  simp only [eMaj]
+  refine mentions_append (mentions_append (mentions_append ?_ ?_) ?_) ?_
+  · exact mentions_mono (eAnd_mentions ha hb) (Nat.le_trans hAB (Nat.le_trans hBC hCM))
+  · exact mentions_mono (eXor_mentions (ELit.prim_mono ha (eAnd_next a b m))
+      (ELit.prim_mono hb (eAnd_next a b m))) (Nat.le_trans hBC hCM)
+  · exact mentions_mono (eAnd_mentions
+      (ELit.prim_mono hc (Nat.le_trans (eAnd_next a b m) (eXor_next a b (eAnd a b m).2.2))) hP2) hCM
+  · exact eOr_mentions (ELit.prim_mono hP1 (Nat.le_trans hAB hBC)) hP3
+
+/-- The `addBits` counter never decreases. -/
+theorem addBits_next : ∀ (ps : List (ELit × ELit)) (c : ELit) (m : Nat),
+    m ≤ (addBits ps c m).2.2.2
+  | [], c, m => Nat.le_refl m
+  | (x, y) :: rest, c, m => by
+      have h1 : m ≤ (eXor x y m).2.2 := eXor_next x y m
+      have h2 : m ≤ (eXor (eXor x y m).2.1 c (eXor x y m).2.2).2.2 :=
+        Nat.le_trans h1 (eXor_next (eXor x y m).2.1 c (eXor x y m).2.2)
+      have h3 : m ≤ (eMaj x y c (eXor (eXor x y m).2.1 c (eXor x y m).2.2).2.2).2.2 :=
+        Nat.le_trans h2 (eMaj_next x y c (eXor (eXor x y m).2.1 c (eXor x y m).2.2).2.2)
+      simp only [addBits]
+      exact Nat.le_trans h3 (addBits_next rest _ _)
+
+/-! ### 7.8 Countermodel completeness of the ripple-carry fold (`addBits`) -/
+
+/-- **`addBits` countermodel completeness.**  From primitive inputs there is an
+    extension satisfying the accumulated clauses, whose sum bits and carry-out are
+    primitive at the finish, and whose clauses mention only old variables there. -/
+theorem addBits_sat : ∀ (ps : List (ELit × ELit)) (carry : ELit) (m : Nat) (τ : Assignment),
+    (∀ p ∈ ps, p.1.prim m ∧ p.2.prim m) → carry.prim m →
+    ∃ τ', Ext m τ' τ ∧ Sat (addBits ps carry m).1 τ' ∧
+      (∀ l ∈ (addBits ps carry m).2.1, l.prim (addBits ps carry m).2.2.2) ∧
+      (addBits ps carry m).2.2.1.prim (addBits ps carry m).2.2.2 ∧
+      (∀ C ∈ (addBits ps carry m).1, ∀ l ∈ C, PrimVar (addBits ps carry m).2.2.2 l.var)
+  | [], carry, m, τ, _, hc => by
+      refine ⟨τ, ext_refl m τ, sat_nil τ, ?_, hc, ?_⟩
+      · simp [addBits]
+      · simp [addBits]
+  | (x, y) :: rest, carry, m, τ, hps, hc => by
+      obtain ⟨hx, hy⟩ := hps (x, y) (List.mem_cons.mpr (Or.inl rfl))
+      obtain ⟨τ1, hE1, hS1, hP1⟩ := eXor_sat (m := m) (τ := τ) hx hy
+      obtain ⟨τ2, hE2, hS2, hP2⟩ := eXor_sat (m := (eXor x y m).2.2) (τ := τ1)
+        hP1 (ELit.prim_mono hc (eXor_next x y m))
+      have hmA : m ≤ (eXor x y m).2.2 := eXor_next x y m
+      have hAB : (eXor x y m).2.2 ≤ (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2 :=
+        eXor_next (eXor x y m).2.1 carry (eXor x y m).2.2
+      have hmB : m ≤ (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2 := Nat.le_trans hmA hAB
+      obtain ⟨τ3, hE3, hS3, hP3⟩ := eMaj_sat
+        (m := (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2) (τ := τ2)
+        (ELit.prim_mono hx hmB) (ELit.prim_mono hy hmB) (ELit.prim_mono hc hmB)
+      have hBC : (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2 ≤
+          (eMaj x y carry (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2).2.2 :=
+        eMaj_next x y carry (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2
+      have hmC : m ≤ (eMaj x y carry (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2).2.2 :=
+        Nat.le_trans hmB hBC
+      obtain ⟨τ4, hE4, hS4, hSum4, hCarry4, hMent4⟩ := addBits_sat rest
+        (eMaj x y carry (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2).2.1
+        (eMaj x y carry (eXor (eXor x y m).2.1 carry (eXor x y m).2.2).2.2).2.2
+        τ3
+        (fun p hp => ⟨ELit.prim_mono (hps p (List.mem_cons.mpr (Or.inr hp))).1 hmC,
+                      ELit.prim_mono (hps p (List.mem_cons.mpr (Or.inr hp))).2 hmC⟩)
+        hP3
+      refine ⟨τ4, ?_, ?_, ?_, ?_, ?_⟩
+      · exact ext_of_chain hmC (ext_of_chain hmB (ext_of_chain hmA hE1 hE2) hE3) hE4
+      · simp only [addBits]
+        rw [sat_append, sat_append, sat_append]
+        refine ⟨⟨⟨?s1, ?s2⟩, ?s3⟩, ?s4⟩
+        · exact sat_ext (eXor_mentions hx hy)
+            (ext_of_chain (Nat.le_trans hAB hBC) (ext_of_chain hAB hE2 hE3) hE4) hS1
+        · exact sat_ext (eXor_mentions hP1 (ELit.prim_mono hc (eXor_next x y m)))
+            (ext_of_chain hBC hE3 hE4) hS2
+        · exact sat_ext (eMaj_mentions (ELit.prim_mono hx hmB) (ELit.prim_mono hy hmB)
+            (ELit.prim_mono hc hmB)) hE4 hS3
+        · exact hS4
+      · simp only [addBits]
+        intro l hl
+        rcases List.mem_cons.mp hl with rfl | hl'
+        · exact ELit.prim_mono hP2 (Nat.le_trans hBC (addBits_next rest _ _))
+        · exact hSum4 l hl'
+      · simp only [addBits]
+        exact hCarry4
+      · simp only [addBits]
+        refine mentions_append (mentions_append (mentions_append ?_ ?_) ?_) ?_
+        · exact mentions_mono (eXor_mentions hx hy)
+            (Nat.le_trans hAB (Nat.le_trans hBC (addBits_next rest _ _)))
+        · exact mentions_mono (eXor_mentions hP1 (ELit.prim_mono hc (eXor_next x y m)))
+            (Nat.le_trans hBC (addBits_next rest _ _))
+        · exact mentions_mono (eMaj_mentions (ELit.prim_mono hx hmB) (ELit.prim_mono hy hmB)
+            (ELit.prim_mono hc hmB)) (addBits_next rest _ _)
+        · exact hMent4
+
+/-! ### 7.9 Countermodel completeness of the equality fold (`eqFold`) -/
+
+/-- **`eqFoldAux` countermodel completeness.**  Threads the accumulated clause list
+    `cl` (satisfied by the incoming assignment, and primitive at the counter). -/
+theorem eqFoldAux_sat : ∀ (acc : ELit) (cl : Cnf) (ps : List (ELit × ELit))
+    (m : Nat) (τ : Assignment),
+    acc.prim m → (∀ p ∈ ps, p.1.prim m ∧ p.2.prim m) →
+    Sat cl τ → (∀ C ∈ cl, ∀ l ∈ C, PrimVar m l.var) →
+    ∃ τ', Ext m τ' τ ∧ Sat (eqFoldAux acc cl ps m).1 τ' ∧
+      (eqFoldAux acc cl ps m).2.1.prim (eqFoldAux acc cl ps m).2.2 ∧
+      (∀ C ∈ (eqFoldAux acc cl ps m).1, ∀ l ∈ C, PrimVar (eqFoldAux acc cl ps m).2.2 l.var)
+  | acc, cl, [], m, τ, hac, _, hSatCl, hMentCl =>
+      ⟨τ, ext_refl m τ, hSatCl, hac, hMentCl⟩
+  | acc, cl, (x, y) :: rest, m, τ, hac, hps, hSatCl, hMentCl => by
+      obtain ⟨hx, hy⟩ := hps (x, y) (List.mem_cons.mpr (Or.inl rfl))
+      obtain ⟨τ1, hE1, hS1, hP1⟩ := eXnor_sat (m := m) (τ := τ) hx hy
+      have hmA : m ≤ (eXnor x y m).2.2 := eXnor_next x y m
+      obtain ⟨τ2, hE2, hS2, hP2⟩ := eAnd_sat (m := (eXnor x y m).2.2) (τ := τ1)
+        (ELit.prim_mono hac hmA) hP1
+      have hAB : (eXnor x y m).2.2 ≤ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.2 :=
+        eAnd_next acc (eXnor x y m).2.1 (eXnor x y m).2.2
+      have hmB : m ≤ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.2 := Nat.le_trans hmA hAB
+      have hSatCl2 : Sat cl τ2 := sat_ext hMentCl (ext_of_chain hmA hE1 hE2) hSatCl
+      have hSat1_2 : Sat (eXnor x y m).1 τ2 := sat_ext (eXnor_mentions hx hy) hE2 hS1
+      have hSatCl' : Sat (cl ++ (eXnor x y m).1 ++ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).1) τ2 := by
+        rw [sat_append, sat_append]
+        exact ⟨⟨hSatCl2, hSat1_2⟩, hS2⟩
+      have hMentCl' : ∀ C ∈ cl ++ (eXnor x y m).1 ++ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).1,
+          ∀ l ∈ C, PrimVar (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.2 l.var := by
+        refine mentions_append (mentions_append ?_ ?_) ?_
+        · exact mentions_mono hMentCl hmB
+        · exact mentions_mono (eXnor_mentions hx hy) hAB
+        · exact eAnd_mentions (ELit.prim_mono hac hmA) hP1
+      obtain ⟨τ3, hE3, hS3, hP3, hMent3⟩ :=
+        eqFoldAux_sat (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.1
+          (cl ++ (eXnor x y m).1 ++ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).1) rest
+          (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.2 τ2 hP2
+          (fun p hp => ⟨ELit.prim_mono (hps p (List.mem_cons.mpr (Or.inr hp))).1 hmB,
+                        ELit.prim_mono (hps p (List.mem_cons.mpr (Or.inr hp))).2 hmB⟩)
+          hSatCl' hMentCl'
+      refine ⟨τ3, ?_, ?_, ?_, ?_⟩
+      · exact ext_of_chain hmB (ext_of_chain hmA hE1 hE2) hE3
+      · exact hS3
+      · exact hP3
+      · exact hMent3
+
+/-- **`eqFold` countermodel completeness.** -/
+theorem eqFold_sat (ps : List (ELit × ELit)) (m : Nat) (τ : Assignment)
+    (hps : ∀ p ∈ ps, p.1.prim m ∧ p.2.prim m) :
+    ∃ τ', Ext m τ' τ ∧ Sat (eqFold ps m).1 τ' ∧
+      (eqFold ps m).2.1.prim (eqFold ps m).2.2 ∧
+      (∀ C ∈ (eqFold ps m).1, ∀ l ∈ C, PrimVar (eqFold ps m).2.2 l.var) := by
+  have h := eqFoldAux_sat (.ec true) [] ps m τ (trivial) hps (sat_nil τ)
+    (fun C hC => absurd hC List.not_mem_nil)
+  simpa only [eqFold] using h
+
+/-! ### 7.10 Helpers for the word-level encoder -/
+
+/-- A member of a zip projects to members of both lists. -/
+theorem zip_mem : ∀ (la lb : List ELit) (p : ELit × ELit), p ∈ la.zip lb →
+    p.1 ∈ la ∧ p.2 ∈ lb
+  | [], _, _, h => by simp at h
+  | _ :: _, [], _, h => by simp at h
+  | a :: as, b :: bs, p, h => by
+      simp only [List.zip_cons_cons, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact ⟨List.mem_cons.mpr (Or.inl rfl), List.mem_cons.mpr (Or.inl rfl)⟩
+      · obtain ⟨h1, h2⟩ := zip_mem as bs p h
+        exact ⟨List.mem_cons.mpr (Or.inr h1), List.mem_cons.mpr (Or.inr h2)⟩
+
+/-- The `bits` counter never decreases. -/
+theorem bits_next (t : Term) (m : Nat) : m ≤ (bits t m).2.2 := by
+  induction t generalizing m with
+  | var n x => simp [bits]
+  | const n v => simp [bits]
+  | add n a b iha ihb =>
+      simp only [bits]
+      have h1 : m ≤ (bits a m).2.2 := iha m
+      have h2 : (bits a m).2.2 ≤ (bits b (bits a m).2.2).2.2 := ihb (bits a m).2.2
+      have h3 : (bits b (bits a m).2.2).2.2 ≤
+          (addBits ((bits a m).2.1.zip (bits b (bits a m).2.2).2.1) (.ec false)
+            (bits b (bits a m).2.2).2.2).2.2.2 := addBits_next _ _ _
+      exact Nat.le_trans (Nat.le_trans h1 h2) h3
+  | sub n a b iha ihb =>
+      simp only [bits]
+      have h1 : m ≤ (bits a m).2.2 := iha m
+      have h2 : (bits a m).2.2 ≤ (bits b (bits a m).2.2).2.2 := ihb (bits a m).2.2
+      have h3 : (bits b (bits a m).2.2).2.2 ≤
+          (addBits ((bits a m).2.1.zip ((bits b (bits a m).2.2).2.1.map ELit.neg)) (.ec true)
+            (bits b (bits a m).2.2).2.2).2.2.2 := addBits_next _ _ _
+      exact Nat.le_trans (Nat.le_trans h1 h2) h3
+  | tru => simp [bits]
+  | fls => simp [bits]
+  | not u ihu => simp [bits]
+  | eq n a b iha ihb => simp [bits]
+
+/-! ### 7.11 Countermodel completeness of the word encoder (`bits`) -/
+
+theorem bits_sat (t : Term) :
+    ∀ (n m : Nat) (τ : Assignment), WidthsOK t → HasTy t (.bitvec n) →
+    ∃ τ', Ext m τ' τ ∧ Sat (bits t m).1 τ' ∧
+      (∀ l ∈ (bits t m).2.1, l.prim (bits t m).2.2) ∧
+      (∀ C ∈ (bits t m).1, ∀ l ∈ C, PrimVar (bits t m).2.2 l.var) := by
+  induction t with
+  | var w x =>
+      intro n m τ hw hty
+      cases hty
+      refine ⟨τ, ext_refl m τ, sat_nil τ, ?_, ?_⟩
+      · simp only [bits]
+        intro l hl
+        rw [List.mem_map] at hl
+        obtain ⟨i, _, rfl⟩ := hl
+        exact prim_vbit m x i
+      · simp only [bits]
+        intro C hC
+        exact absurd hC List.not_mem_nil
+  | const w v =>
+      intro n m τ hw hty
+      cases hty
+      refine ⟨τ, ext_refl m τ, sat_nil τ, ?_, ?_⟩
+      · simp only [bits]
+        intro l hl
+        rw [List.mem_map] at hl
+        obtain ⟨i, _, rfl⟩ := hl
+        trivial
+      · simp only [bits]
+        intro C hC
+        exact absurd hC List.not_mem_nil
+  | add w a b iha ihb =>
+      intro n m τ hw hty
+      cases hty with
+      | add ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
+          obtain ⟨τa, hEa, hSa, hPa, hMa⟩ := iha w m τ hwa ha
+          obtain ⟨τb, hEb, hSb, hPb, hMb⟩ := ihb w (bits a m).2.2 τa hwb hb
+          have hnextA : m ≤ (bits a m).2.2 := bits_next a m
+          have hnextB : (bits a m).2.2 ≤ (bits b (bits a m).2.2).2.2 := bits_next b (bits a m).2.2
+          have hSatA : Sat (bits a m).1 τb := sat_ext hMa hEb hSa
+          have hzip : ∀ p ∈ (bits a m).2.1.zip (bits b (bits a m).2.2).2.1,
+              p.1.prim (bits b (bits a m).2.2).2.2 ∧ p.2.prim (bits b (bits a m).2.2).2.2 := by
+            intro p hp
+            obtain ⟨h1, h2⟩ := zip_mem _ _ p hp
+            exact ⟨ELit.prim_mono (hPa p.1 h1) hnextB, hPb p.2 h2⟩
+          obtain ⟨τc, hEc, hSc, hSumc, hCarryc, hMentc⟩ := addBits_sat
+            ((bits a m).2.1.zip (bits b (bits a m).2.2).2.1) (.ec false) (bits b (bits a m).2.2).2.2 τb
+            hzip (prim_ec (bits b (bits a m).2.2).2.2 false)
+          refine ⟨τc, ?_, ?_, ?_, ?_⟩
+          · exact ext_of_chain (Nat.le_trans hnextA hnextB) (ext_of_chain hnextA hEa hEb) hEc
+          · simp only [bits]
+            rw [sat_append, sat_append]
+            refine ⟨⟨?_, ?_⟩, ?_⟩
+            · exact sat_ext hMa (ext_of_chain hnextB hEb hEc) hSa
+            · exact sat_ext hMb hEc hSb
+            · exact hSc
+          · simp only [bits]
+            exact hSumc
+          · simp only [bits]
+            refine mentions_append (mentions_append ?_ ?_) ?_
+            · exact mentions_mono hMa (Nat.le_trans hnextB (addBits_next _ _ _))
+            · exact mentions_mono hMb (addBits_next _ _ _)
+            · exact hMentc
+  | sub w a b iha ihb =>
+      intro n m τ hw hty
+      cases hty with
+      | sub ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
+          obtain ⟨τa, hEa, hSa, hPa, hMa⟩ := iha w m τ hwa ha
+          obtain ⟨τb, hEb, hSb, hPb, hMb⟩ := ihb w (bits a m).2.2 τa hwb hb
+          have hnextA : m ≤ (bits a m).2.2 := bits_next a m
+          have hnextB : (bits a m).2.2 ≤ (bits b (bits a m).2.2).2.2 := bits_next b (bits a m).2.2
+          have hSatA : Sat (bits a m).1 τb := sat_ext hMa hEb hSa
+          have hzip : ∀ p ∈ (bits a m).2.1.zip ((bits b (bits a m).2.2).2.1.map ELit.neg),
+              p.1.prim (bits b (bits a m).2.2).2.2 ∧ p.2.prim (bits b (bits a m).2.2).2.2 := by
+            intro p hp
+            obtain ⟨h1, h2⟩ := zip_mem _ _ p hp
+            obtain ⟨l, hl, hlp⟩ := List.mem_map.mp h2
+            refine ⟨ELit.prim_mono (hPa p.1 h1) hnextB, ?_⟩
+            rw [← hlp]
+            exact ELit.prim_neg (bits b (bits a m).2.2).2.2 l (hPb l hl)
+          obtain ⟨τc, hEc, hSc, hSumc, hCarryc, hMentc⟩ := addBits_sat
+            ((bits a m).2.1.zip ((bits b (bits a m).2.2).2.1.map ELit.neg)) (.ec true)
+            (bits b (bits a m).2.2).2.2 τb
+            hzip (prim_ec (bits b (bits a m).2.2).2.2 true)
+          refine ⟨τc, ?_, ?_, ?_, ?_⟩
+          · exact ext_of_chain (Nat.le_trans hnextA hnextB) (ext_of_chain hnextA hEa hEb) hEc
+          · simp only [bits]
+            rw [sat_append, sat_append]
+            refine ⟨⟨?_, ?_⟩, ?_⟩
+            · exact sat_ext hMa (ext_of_chain hnextB hEb hEc) hSa
+            · exact sat_ext hMb hEc hSb
+            · exact hSc
+          · simp only [bits]
+            exact hSumc
+          · simp only [bits]
+            refine mentions_append (mentions_append ?_ ?_) ?_
+            · exact mentions_mono hMa (Nat.le_trans hnextB (addBits_next _ _ _))
+            · exact mentions_mono hMb (addBits_next _ _ _)
+            · exact hMentc
+  | tru => intro n m τ hw hty; cases hty
+  | fls => intro n m τ hw hty; cases hty
+  | not u ihu => intro n m τ hw hty; cases hty
+  | eq w a b iha ihb => intro n m τ hw hty; cases hty
+
+/-! ### 7.11b The `eqFold` counter never decreases -/
+
+theorem eqFoldAux_next : ∀ (acc : ELit) (cl : Cnf) (ps : List (ELit × ELit)) (m : Nat),
+    m ≤ (eqFoldAux acc cl ps m).2.2
+  | _, _, [], m => Nat.le_refl m
+  | acc, cl, (x, y) :: rest, m => by
+      have h1 : m ≤ (eXnor x y m).2.2 := eXnor_next x y m
+      have h2 : (eXnor x y m).2.2 ≤ (eAnd acc (eXnor x y m).2.1 (eXnor x y m).2.2).2.2 :=
+        eAnd_next acc (eXnor x y m).2.1 (eXnor x y m).2.2
+      simp only [eqFoldAux]
+      exact Nat.le_trans (Nat.le_trans h1 h2) (eqFoldAux_next _ _ rest _)
+
+theorem eqFold_next (ps : List (ELit × ELit)) (m : Nat) : m ≤ (eqFold ps m).2.2 := by
+  simp only [eqFold]
+  exact eqFoldAux_next _ _ ps m
+
+/-! ### 7.12 Countermodel completeness of the propositional encoder (`boolLit`) -/
+
+theorem boolLit_sat (t : Term) :
+    ∀ (m : Nat) (τ : Assignment), WidthsOK t → HasTy t .bool →
+    ∃ τ', Ext m τ' τ ∧ Sat (boolLit t m).1 τ' ∧
+      (boolLit t m).2.1.prim (boolLit t m).2.2 ∧
+      (∀ C ∈ (boolLit t m).1, ∀ l ∈ C, PrimVar (boolLit t m).2.2 l.var) := by
+  induction t with
+  | tru =>
+      intro m τ hw hty
+      exact ⟨τ, ext_refl m τ, sat_nil τ, prim_ec m true, by intro C hC; exact absurd hC List.not_mem_nil⟩
+  | fls =>
+      intro m τ hw hty
+      exact ⟨τ, ext_refl m τ, sat_nil τ, prim_ec m false, by intro C hC; exact absurd hC List.not_mem_nil⟩
+  | not u ihu =>
+      intro m τ hw hty
+      cases hty with
+      | not hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨τu, hEu, hSu, hPu, hMu⟩ := ihu m τ hw hb
+          refine ⟨τu, hEu, hSu, ?_, ?_⟩
+          · simp only [boolLit]
+            exact ELit.prim_neg _ _ hPu
+          · simp only [boolLit]
+            exact hMu
+  | eq w a b0 iha ihb =>
+      intro m τ hw hty
+      cases hty with
+      | eq ha hb =>
+          simp only [WidthsOK] at hw
+          obtain ⟨_, _, hwa, hwb⟩ := hw
+          obtain ⟨τa, hEa, hSa, hPa, hMa⟩ := bits_sat a w m τ hwa ha
+          obtain ⟨τb, hEb, hSb, hPb, hMb⟩ := bits_sat b0 w (bits a m).2.2 τa hwb hb
+          have hnextA : m ≤ (bits a m).2.2 := bits_next a m
+          have hnextB : (bits a m).2.2 ≤ (bits b0 (bits a m).2.2).2.2 := bits_next b0 (bits a m).2.2
+          have hSatA : Sat (bits a m).1 τb := sat_ext hMa hEb hSa
+          have hzip : ∀ p ∈ (bits a m).2.1.zip (bits b0 (bits a m).2.2).2.1,
+              p.1.prim (bits b0 (bits a m).2.2).2.2 ∧ p.2.prim (bits b0 (bits a m).2.2).2.2 := by
+            intro p hp
+            obtain ⟨h1, h2⟩ := zip_mem _ _ p hp
+            exact ⟨ELit.prim_mono (hPa p.1 h1) hnextB, hPb p.2 h2⟩
+          obtain ⟨τc, hEc, hSc, hPc, hMc⟩ := eqFold_sat
+            ((bits a m).2.1.zip (bits b0 (bits a m).2.2).2.1) (bits b0 (bits a m).2.2).2.2 τb hzip
+          refine ⟨τc, ?_, ?_, ?_, ?_⟩
+          · exact ext_of_chain (Nat.le_trans hnextA hnextB) (ext_of_chain hnextA hEa hEb) hEc
+          · simp only [boolLit]
+            rw [sat_append, sat_append]
+            refine ⟨⟨?_, ?_⟩, ?_⟩
+            · exact sat_ext hMa (ext_of_chain hnextB hEb hEc) hSa
+            · exact sat_ext hMb hEc hSb
+            · exact hSc
+          · simp only [boolLit]
+            exact hPc
+          · simp only [boolLit]
+            refine mentions_append (mentions_append ?_ ?_) ?_
+            · exact mentions_mono hMa (Nat.le_trans hnextB (eqFold_next _ _))
+            · exact mentions_mono hMb (eqFold_next _ _)
+            · exact hMc
+  | add _ _ _ _ _ => intro m τ hw hty; cases hty
+  | sub _ _ _ _ _ => intro m τ hw hty; cases hty
+  | var _ _ => intro m τ hw hty; cases hty
+  | const _ _ => intro m τ hw hty; cases hty
+
+/-! ### 7.13 Acceptance: countermodel preservation and validity (RV.15) -/
+
+/-- `assertLit l.neg` is satisfied whenever `l` evaluates to `false`. -/
+theorem assertLit_neg_sat (l : ELit) (τ : Assignment) (h : l.val τ = false) :
+    Sat (assertLit l.neg) τ := by
+  cases l with
+  | ec b =>
+      cases b with
+      | false => exact sat_nil τ
+      | true => simp [ELit.val_ec] at h
+  | ev v =>
+      simp only [ELit.val_ev] at h
+      simp [assertLit, ELit.neg, Sat, CSat, Lit.eval_not, h]
+
+/-- Any valuation `ρ` is realised by some CNF assignment that agrees with it
+    (`vbit x i` for `i < 64` is injective by `vbit_inj`). -/
+theorem exists_agrees (ρ : Nat → Nat) : ∃ τ0 : Assignment, agrees τ0 ρ := by
+  classical
+  refine ⟨fun v => if h : ∃ p : Nat × Nat, p.2 < 64 ∧ v = vbit p.1 p.2 then
+    (ρ (Classical.choose h).1).testBit (Classical.choose h).2 else false, ?_⟩
+  intro x i hi
+  have h : ∃ p : Nat × Nat, p.2 < 64 ∧ vbit x i = vbit p.1 p.2 := ⟨(x, i), hi, rfl⟩
+  show (if h' : ∃ p : Nat × Nat, p.2 < 64 ∧ vbit x i = vbit p.1 p.2 then
+    (ρ (Classical.choose h').1).testBit (Classical.choose h').2 else false) = (ρ x).testBit i
+  rw [dif_pos h]
+  obtain ⟨hp2, hveq⟩ := Classical.choose_spec h
+  obtain ⟨hx, hi2⟩ := vbit_inj hi hp2 hveq
+  rw [← hx, ← hi2]
+
+/-- A proposition is valid when it is `true` under every valuation. -/
+def Valid (t : Term) : Prop := ∀ ρ : Nat → Nat, evalBool ρ t = some true
+
+/-- **Countermodel preservation (RV.15).**  If `P` evaluates to `false` under `ρ`,
+    the encoder's CNF has a satisfying assignment agreeing with `ρ`.  (Its
+    contrapositive is the acceptance theorem `rustBlastNeg_valid`.) -/
+theorem rustBlastNeg_complete {t : Term} {ρ : Nat → Nat}
+    (hty : HasTy t .bool) (hw : WidthsOK t) (hev : evalBool ρ t = some false) :
+    ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ := by
+  obtain ⟨τ0, hτ0⟩ := exists_agrees ρ
+  obtain ⟨τ, hExt, hSat, _, _⟩ := boolLit_sat t 0 τ0 hw hty
+  have hag : agrees τ ρ := by
+    intro x i hi
+    rw [hExt (vbit x i) (prim_vbit 0 x i), hτ0 x i hi]
+  refine ⟨τ, hag, ?_⟩
+  have hblv := boolLit_sound t 0 τ ρ false hw hty hag hev hSat
+  rw [rustBlastNeg, sat_append]
+  exact ⟨hSat, assertLit_neg_sat (boolLit t 0).2.1 τ hblv⟩
+
+/-- **Acceptance (RV.15b).**  If the encoder's CNF is unsatisfiable, then `t` is
+    valid.  (Contrapositive of `rustBlastNeg_complete` + totality of `evalBool`.) -/
+theorem rustBlastNeg_valid {t : Term} (hty : HasTy t .bool) (hw : WidthsOK t)
+    (hunsat : ¬ ∃ τ, Sat (rustBlastNeg t) τ) : Valid t := by
+  intro ρ
+  obtain ⟨b, hb⟩ := evalBool_some (ρ := ρ) t hty
+  have hbf : b ≠ false := by
+    intro hbf
+    rw [hbf] at hb
+    obtain ⟨τ, _, hSat⟩ := rustBlastNeg_complete hty hw hb
+    exact hunsat ⟨τ, hSat⟩
+  rw [hb]
+  cases b with
+  | false => exact absurd rfl hbf
+  | true => rfl
+
 end Ale01b
 
 /-! ## 9. Self-checks -/
@@ -1630,3 +2098,40 @@ end Ale01b
 #print axioms Ale01b.eXnor_sat
 #print axioms Ale01b.eOr_sat
 #print axioms Ale01b.eMaj_sat
+
+/-! ### 9.3 RV.15 completion: fold/word completeness and acceptance -/
+
+#check @Ale01b.mentions_mono
+#check @Ale01b.eMaj_mentions
+#check @Ale01b.addBits_next
+#check @Ale01b.addBits_sat
+#check @Ale01b.eqFoldAux_next
+#check @Ale01b.eqFold_next
+#check @Ale01b.eqFoldAux_sat
+#check @Ale01b.eqFold_sat
+#check @Ale01b.zip_mem
+#check @Ale01b.bits_next
+#check @Ale01b.bits_sat
+#check @Ale01b.boolLit_sat
+#check @Ale01b.assertLit_neg_sat
+#check @Ale01b.exists_agrees
+#check @Ale01b.Valid
+#check @Ale01b.rustBlastNeg_complete
+#check @Ale01b.rustBlastNeg_valid
+
+#print axioms Ale01b.mentions_mono
+#print axioms Ale01b.eMaj_mentions
+#print axioms Ale01b.addBits_next
+#print axioms Ale01b.addBits_sat
+#print axioms Ale01b.eqFoldAux_next
+#print axioms Ale01b.eqFold_next
+#print axioms Ale01b.eqFoldAux_sat
+#print axioms Ale01b.eqFold_sat
+#print axioms Ale01b.zip_mem
+#print axioms Ale01b.bits_next
+#print axioms Ale01b.bits_sat
+#print axioms Ale01b.boolLit_sat
+#print axioms Ale01b.assertLit_neg_sat
+#print axioms Ale01b.exists_agrees
+#print axioms Ale01b.rustBlastNeg_complete
+#print axioms Ale01b.rustBlastNeg_valid

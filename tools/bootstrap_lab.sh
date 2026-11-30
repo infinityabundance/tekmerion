@@ -21,8 +21,9 @@ EXTERNAL=0
 run() {
     if [ "$APPLY" -eq 1 ]; then
         echo "+ $*"
-        if ! "$@"; then
-            rc=$?
+        "$@"
+        rc=$?
+        if [ "$rc" -ne 0 ]; then
             echo "bootstrap_lab: FAILED (rc=$rc): $*" >&2
             FAILURES=$((FAILURES + 1))
         fi

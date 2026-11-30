@@ -680,3 +680,146 @@ $ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale01b.lean
 * No byte-level identity with `src/native/bitblast.rs`; the Rust binary is not proved to
   emit these clauses (ALE.09); no link to any executable (G3). SHA-256 and any term
   translation are untouched here.
+
+---
+
+# §10. RV.15 completed — countermodel preservation and acceptance
+
+This round closes the six composition lemmas left open in §9.6 and states the
+two acceptance theorems. **`rustBlastNeg_complete` and `rustBlastNeg_valid` are now
+fully proved** (no `sorry`, core axioms only).
+
+## 10.1 The six composition lemmas (all proved)
+
+```
+Ale01b.mentions_mono  : mentions at k  →  k ≤ k'  →  mentions at k'
+Ale01b.eMaj_mentions  : a.prim m → b.prim m → c.prim m →
+    ∀ C∈(eMaj a b c m).1, ∀ l∈C, PrimVar (eMaj a b c m).2.2 l.var
+Ale01b.addBits_next   : m ≤ (addBits ps c m).2.2.2
+Ale01b.addBits_sat : ∀ ps carry m τ,
+    (∀ p∈ps, p.1.prim m ∧ p.2.prim m) → carry.prim m →
+    ∃ τ', Ext m τ' τ ∧ Sat (addBits ps carry m).1 τ' ∧
+      (∀ l ∈ (addBits ps carry m).2.1, l.prim (addBits ps carry m).2.2.2) ∧
+      (addBits ps carry m).2.2.1.prim (addBits ps carry m).2.2.2 ∧
+      (∀ C ∈ (addBits ps carry m).1, ∀ l∈C, PrimVar (addBits ps carry m).2.2.2 l.var)
+Ale01b.eqFoldAux_next / eqFold_next : m ≤ finish
+Ale01b.eqFoldAux_sat / eqFold_sat :
+    (∀ p∈ps, p.1.prim m ∧ p.2.prim m) →
+    ∃ τ', Ext m τ' τ ∧ Sat (eqFold ps m).1 τ' ∧ out.prim finish ∧ clause-mentions
+Ale01b.zip_mem        : p ∈ la.zip lb → p.1 ∈ la ∧ p.2 ∈ lb
+Ale01b.bits_next      : m ≤ (bits t m).2.2
+Ale01b.bits_sat : ∀ t n m τ, WidthsOK t → HasTy t (.bitvec n) →
+    ∃ τ', Ext m τ' τ ∧ Sat (bits t m).1 τ' ∧
+      (∀ l ∈ (bits t m).2.1, l.prim (bits t m).2.2) ∧
+      (∀ C ∈ (bits t m).1, ∀ l∈C, PrimVar (bits t m).2.2 l.var)
+Ale01b.boolLit_sat : ∀ t m τ, WidthsOK t → HasTy t .bool →
+    ∃ τ', Ext m τ' τ ∧ Sat (boolLit t m).1 τ' ∧
+      (boolLit t m).2.1.prim (boolLit t m).2.2 ∧ clause-mentions
+```
+
+Each composes its sub-stages with `sat_compose` / `sat_ext` / `ext_of_chain` and the
+per-gate `_sat`/`_next`/`_mentions` lemmas from §9; the result carries, for every
+stage, the extension `Ext`, the clause satisfaction, the primitivity of the output
+literal(s), and the clause-mentions bound that the parent needs. This is the
+"disjoint increasing gate intervals compose" pattern applied uniformly.
+
+## 10.2 Acceptance (RV.15/15b) — proved
+
+```
+Ale01b.assertLit_neg_sat : l.val τ = false → Sat (assertLit l.neg) τ
+Ale01b.exists_agrees : ∀ ρ, ∃ τ0, agrees τ0 ρ        (vbit x i, i<64, injective ⇒ definable)
+Ale01b.Valid : Term → Prop  :=  fun t => ∀ ρ, evalBool ρ t = some true
+
+@Ale01b.rustBlastNeg_complete : ∀ {t : Term} {ρ : Nat → Nat},
+  HasTy t .bool → WidthsOK t → evalBool ρ t = some false →
+    ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg t) τ
+
+@Ale01b.rustBlastNeg_valid : ∀ {t : Term},
+  HasTy t .bool → WidthsOK t → (¬∃ τ, Sat (rustBlastNeg t) τ) → Valid t
+```
+
+`rustBlastNeg_complete` is **countermodel preservation** (the contrapositive of the
+acceptance direction): from a falsifying `ρ` it builds `τ` by `boolLit_sat` on the
+`●`-assignment `τ0 = exists_agrees ρ`, transports agreement across `Ext 0`, and
+satisfies the final `assertLit ¬top` via `assertLit_neg_sat` + `boolLit_sound`.
+`rustBlastNeg_valid` then uses totality of `evalBool` on well-typed `.bool` terms
+(`evalBool_some`) to conclude `evalBool ρ t = some true` for every `ρ`.
+
+## 10.3 Coverage table (RV.15 complete)
+
+| Rust construct | model | completeness |
+|---|---|---|
+| variable bit / constant pin | `bits .var` / `.const` | **proved** (`bits_sat`, leaf) |
+| `and` / `xor` / `xnor` / `or` / `majority` | `eAnd`…`eMaj` | **proved** (`*_sat`, §9) |
+| ripple-carry `add` | `addBits` | **proved** (`addBits_sat`) |
+| subtraction `a+¬b+1` | `bits .sub` | **proved** (`bits_sat` sub arm, `ELit.prim_neg`) |
+| equality `eq_bits` | `eqFold` | **proved** (`eqFold_sat`) |
+| word assembly | `bits` | **proved** (`bits_sat`) |
+| top literal + `top.neg()` | `boolLit` / `rustBlastNeg` | **proved** (`boolLit_sat`, `rustBlastNeg_complete`) |
+| acceptance | — | **proved** (`rustBlastNeg_valid`) |
+
+All eight constructors (`tru`, `fls`, `not`, `eq`, `add`, `sub`, `var`, `const`)
+are covered.
+
+## 10.4 Verbatim outputs
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+lean -o G1.olean G1.lean ; rc=0
+LEAN_PATH=. lean Ale01b.lean ; rc=0
+
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale01b.lean
+(no matches)
+```
+
+`#check`:
+```
+@Ale01b.rustBlastNeg_complete : ∀ {t : G1.Term} {ρ : Nat → Nat},
+  G1.HasTy t G1.Ty.bool →
+    Ale01b.WidthsOK t → G1.evalBool ρ t = some false → ∃ τ, Ale01b.agrees τ ρ ∧ G1.Sat (Ale01b.rustBlastNeg t) τ
+@Ale01b.rustBlastNeg_valid : ∀ {t : G1.Term},
+  G1.HasTy t G1.Ty.bool → Ale01b.WidthsOK t → (¬∃ τ, G1.Sat (Ale01b.rustBlastNeg t) τ) → Ale01b.Valid t
+Ale01b.addBits_sat : ∀ ps carry m τ, (∀ p∈ps, p.1.prim m ∧ p.2.prim m) → carry.prim m →
+  ∃ τ', Ext m τ' τ ∧ Sat (addBits ps carry m).1 τ' ∧ (sum prim) ∧ (carry prim) ∧ (clause-mentions)
+Ale01b.eqFold_sat : ∀ ps m τ, (∀ p∈ps, p.1.prim m ∧ p.2.prim m) →
+  ∃ τ', Ext m τ' τ ∧ Sat (eqFold ps m).1 τ' ∧ (out prim) ∧ (clause-mentions)
+Ale01b.bits_sat : ∀ t n m τ, WidthsOK t → HasTy t (.bitvec n) →
+  ∃ τ', Ext m τ' τ ∧ Sat (bits t m).1 τ' ∧ (bits prim) ∧ (clause-mentions)
+Ale01b.boolLit_sat : ∀ t m τ, WidthsOK t → HasTy t .bool →
+  ∃ τ', Ext m τ' τ ∧ Sat (boolLit t m).1 τ' ∧ (out prim) ∧ (clause-mentions)
+```
+
+`#print axioms` (all ⊆ `{propext, Classical.choice, Quot.sound}`):
+```
+'Ale01b.addBits_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFoldAux_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFold_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.bits_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.boolLit_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.assertLit_neg_sat' depends on axioms: [propext]
+'Ale01b.exists_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.rustBlastNeg_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.rustBlastNeg_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`git status --short` (oleans deleted):
+```
+ M verification/tnps/Ale01b.lean
+```
+
+## 10.5 What this does NOT establish
+
+* **No Rust-binary link.** The theorem is about the *model* `rustBlastNeg`. That the
+  compiled `src/native/bitblast.rs` emits exactly these clauses is **ALE.09** and is
+  not addressed; no byte-level or clause-order claim is made.
+* **Admitted fragment only.** `WidthsOK` (widths `1 ≤ n ≤ 64`) and `agrees` restricted
+  to `i < 64` are hypotheses. `G1.HasTy` alone is not enough (the numbering collides at
+  `i = 64`); the width bound is what the production checker enforces.
+* **`Valid`** is defined here as `∀ ρ, evalBool ρ t = some true` (the `Ale01b` analogue
+  of `Tnps.Valid`); `Ale01b` imports only `G1`, so this is a local definition.
+* **RV.15c (optional ShapeOK composition) is not done.** Wiring a `ShapeOK`
+  `bitblast` step from `Ale04`'s certificate model into `Ale01b` would require importing
+  that model into this standalone file (and a term/Cnf translation); it is left out. The
+  headline acceptance theorem `rustBlastNeg_valid` stands on its own.
+* **`exists_agrees` uses `Classical.choice`** (to pick the unique `(x,i)` decoding a
+  word-bit variable); this is a core axiom, not a computable witness.
