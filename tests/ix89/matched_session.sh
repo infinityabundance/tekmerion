@@ -81,6 +81,21 @@ log "HOL=$HOL"
 [ -x ./target/release/dropin ] || { log "MATCHED_BLOCKED reason=missing-dropin"; exit 96; }
 [ -d "$HOL" ]                  || { log "MATCHED_BLOCKED reason=missing-hol"; exit 96; }
 
+# LXXVI: one proof at a time, enforced mechanically.
+# `tools/cap.sh` runs its child under `setsid`, so interrupting the parent shell
+# does NOT stop the build: the `make -j1 -B` tree keeps running to its cap and
+# timeout, and a second run started afterwards overlaps with it.  Two rebuilds
+# of `.bench/dropin` at once is exactly the memory pressure the OOM rules exist
+# to prevent.  Refuse instead of racing.  The unrelated ix88 replay
+# (`.bench/hol-light/_opam/bin/ocamlrun` on `.bench/ix88-hol-replay`) is a
+# different path and is deliberately not matched.
+busy=$(pgrep -af 'hol-light-stamp2/ocaml-hol|hol-light-objects/ocaml-hol' 2>/dev/null \
+        | grep -v 'matched_session.sh' | head -1)
+if [ -n "$busy" ]; then
+  log "MATCHED_BLOCKED reason=another-proof-running line=$busy"
+  exit 92
+fi
+
 # --- 1. emit the strict answer (same flags as run_gen.sh's plain path) -----
 if [ "$reuse" -eq 0 ]; then
   TEKMERION_ALG_CLOSE="$tid" ./target/release/emit --task "$tid" --mode phase \

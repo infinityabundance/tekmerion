@@ -44,6 +44,16 @@ tag="${arch}_${op}_${fam}.${mode}"
 check="$ROOT/tests/ix89/stmt_check.sh"
 fwcheck="$ROOT/tests/ix89/framework_check.sh"
 
+# LXXVI: one proof at a time, enforced mechanically.  `tools/cap.sh` runs its
+# child under `setsid`, so an interrupted caller leaves the `make -j1 -B` tree
+# alive; starting a second run then overlaps two rebuilds of `.bench/dropin`.
+busy=$(pgrep -af 'hol-light-stamp2/ocaml-hol|hol-light-objects/ocaml-hol' 2>/dev/null \
+        | grep -v 'run_gen.sh' | head -1)
+if [ -n "$busy" ]; then
+  echo "GEN_BLOCKED reason=another-proof-running line=$busy"
+  exit 92
+fi
+
 # XXXI.B1: print the pinned upstream framework digests and their verdict on
 # every run, before the build, so a drifted baseline is visible even if the
 # proof later fails.  The exit status is enforced below.
