@@ -1,6 +1,6 @@
 [package]
 name = "tekmerion"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2021"
 rust-version = "1.70"
 description = "Machine-code verification: generated HOL Light proofs, a solver-free arithmetic close, and an independent Rust proof-object checker"

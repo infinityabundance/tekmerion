@@ -5,7 +5,13 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased]
+## [0.3.3] — 2026-11-30
+
+### Release
+
+- Version 0.3.3. Documentation is now thesis-first (README), and the soundness claims recorded in the
+  assumption ledger, the assurance frontier and the objective register match the formal developments.
+  No runtime behaviour of the arithmetic compiler or the native checker changed in this release.
 
 ### Formal foundations — abstract soundness without the blast hypothesis (`d9c593d`)
 
