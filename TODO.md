@@ -198,6 +198,11 @@ Every item below came from an external review or from the programme's own audit.
 - [x] **F2. `collect-problems.py`; record actual counts by category.** **2,622 confirmed** at this pin: generic 686, program_state 601, FC-arm 463, bit_vector 437, FC-x86 435. 2,301 and 2,284 are not produced by this commit.
 - [x] **F3. Harness validation without a model.** Real proof → `OK` ×4; `CHEAT_TAC` → `CHEATING`; `ALL_TAC` → `FAIL`. **Correction: this revision has no `SYNTAX_ERROR` verdict**; malformed answers produce a compile error and no judge file. Use `ERROR`/pre-check failure instead.
 - [!] **F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model credentials exist, so no frontier arm has run. This stays `[!]` until an arm actually executes.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** the blocker is narrower than "no network". The host
+  has working network (cargo publish of 0.3.3 succeeded, commit `e629b64`). The exact missing
+  artefact is an authorised model endpoint: an HTTPS base URL plus a key supplied by the owner, or
+  a local model with its weights and licence. `tools/lab_doctor.sh` records no model provider.
+  Continuation command is prepared once a provider is supplied; nothing else blocks the arm.
 
 ---
 
@@ -292,13 +297,20 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## N. N1–N12
 
-- [!] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
+- [ ] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
   is hole count, hole type complexity, unification failure pair. Compare against goal-size
   pruning at equal budget. **BLOCKED:** HOL Light has no typed holes; needs an elaborator
   (Lean/Coq/Agda). Register feasibility warning 1.
-- [!] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
+  **REVALIDATED 2026-11-30:** Lean 4.29.1 and 4.36.0 and Rocq (`coqc`) are installed and
+  probed by `tools/lab_doctor.sh`. The elaborator prerequisite is met; the remaining work is to
+  implement the typed-hole encoding and the matched-budget comparison. Reclassified from
+  `[!]` to `[ ]`.
+- [ ] **N2.** CEGIS for lemmas: SMT counterexample → generalized lemma → kernel proof; count
   only lemmas reused in another proof. **BLOCKED:** no solver (`cadical` absent) and no
   lemma-reuse harness.
+  **REVALIDATED 2026-11-30:** `cadical` 3.1.0 is installed at `/usr/bin/cadical` and its LRAT is
+  verified by `lrat-trim` (Aporia A.1 receipt); Z3/cvc5 are apt-installable via
+  `tools/bootstrap_lab.sh --apply`. The lemma-reuse harness remains the real work.
 - [!] **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if
   calibration degrades. **BLOCKED (F4):** needs calibration and temporal-holdout rollouts. Only
   `PLAUSIBLY_NOVEL` row; its exchangeability caveat is registered.
@@ -375,8 +387,10 @@ otherwise. Nothing below is dropped; each item is one dispatchable unit.
 
 ## R. Residual channels and the DSFB split
 
-- [!] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
+- [ ] **R7.** Proof-term channel: hole structure, hole types, proof-term size, certificate
   progress. **BLOCKED:** needs typed holes (same blocker as N1).
+  **REVALIDATED 2026-11-30:** the elaborator exists (Lean/Rocq, probed); this shares N1's
+  implementation work, not N1's old environment blocker.
 - [!] **R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty
   delta. **BLOCKED:** no candidate-spec generator or SemantEq distance implementation.
 - [!] **R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.
@@ -764,11 +778,18 @@ loops, and x86. Nothing here is claimable until a sealed full-set run.
 
 ## Wall 3 — x86
 
-- [!] **X1.** Re-run W1 on the x86 object; map flags through a small ISA-semantics table
+- [ ] **X1.** Re-run W1 on the x86 object; map flags through a small ISA-semantics table
   (x86 `sbb` carry vs ARM's inverted no-borrow). Witnesses are value statements, so they
   should transport; everything else is re-derived. **BLOCKED:** no x86 route.
-- [!] **X2.** Evaluate the nine x86 counterparts **once**, after a tagged freeze. Report x86
+  **REVALIDATED 2026-11-30:** an x86 route exists in the tree — 18/435 x86 answers accepted by
+  the official evaluator (`research/receipts/xliii-axis-a.md`) and x86 answer fixtures under
+  `tests/fixtures/answers/x86/`. The obsolete diagnosis is removed; reclosure needs the original
+  W1 re-run, not new infrastructure.
+- [ ] **X2.** Evaluate the nine x86 counterparts **once**, after a tagged freeze. Report x86
   conditional on ARM, with order ablated. **BLOCKED:** no x86 route.
+  **REVALIDATED 2026-11-30:** x86 emission and evaluation are recorded
+  (`xliii-axis-a.md`, `xlv-axis-a-families.md`, `qemu-aarch64` present); what remains is a frozen
+  evaluation run.
 
 ## Defects and protocol from review
 
@@ -910,8 +931,10 @@ Everything else stays parked until step 7 produces a number.
 - [x] **V7.11. Then P-384 addition** — a genuinely different correction structure — as a
   development target. **Achieved 2026-11-23:** judge `OK`, 25.980 s, via
   `BRIDGE_ADD_REF_TAC`; simulation glue is `DEVELOPMENT_ONLY`. See V8.9.
-- [!] **V7.12. Then the nine x86 counterparts**, which are the first clean held-out number.
+- [ ] **V7.12. Then the nine x86 counterparts**, which are the first clean held-out number.
   **BLOCKED:** no x86 route (X1/V8.20).
+  **REVALIDATED 2026-11-30:** x86 routes exist (X1); the remaining requirement is the frozen
+  held-out evaluation, not an absent route.
 - [!] **V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency
   replay. **BLOCKED:** depends on V7.12.
 
@@ -971,13 +994,19 @@ Everything else stays parked until step 7 produces a number.
   close, 0 hypotheses, 94.877 s (not judge-run). `neg`: measured negative, SAT at 24.728 s.
   *Superseded by V8.13–V8.15: all three are judge-`OK` with the final `tools/bridge.ml`.*
 
-- [!] **V8.16. Judge runs depend on `cadical` being on `PATH`.** The working binary on this
+- [x] **V8.16. Judge runs depend on `cadical` being on `PATH`.** The working binary on this
   machine is `/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/cadical`; it is not
   in the repository and not on the non-interactive `PATH`. Every `OK` recorded above was
   produced with that directory prepended to `PATH`. `CSAT_REFUTE_GEN` shells out to `cadical`,
   so a judge run without it fails with exit 127, not with a proof failure. This belongs in the
   environment gate (section F), not in the proof accounting. **BLOCKED (environment):** the binary
   is absent from this host; recorded as an environment dependency, not a proof result.
+  **CORRECTED AND CLOSED 2026-11-30 (Aporia A.1).** The claim "the binary is absent from this
+  host" was **false**: `/usr/bin/cadical` has been installed since 2026-11-17 16:53 UTC and
+  reports 3.1.0; a 2-clause UNSAT probe returns rc=20 and writes a text LRAT that `lrat-trim`
+  verifies (`s VERIFIED`). The environment gate now exists and probes it functionally:
+  `tools/lab_doctor.sh` (fails if cadical is absent or its probe fails). Receipt
+  `research/receipts/aporia-a1-lab-doctor.md`.
 - [x] **V8.9. P-384 addition** as the first coverage improvement the old generator cannot reach.
   **Judge `OK` 2026-11-23, 25.980 s**,
   `.bench/eval-20261123_135102/arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT.judge.txt`,
@@ -1080,8 +1109,10 @@ yet a held-out result.
 - The seven failures are all the same class: `BOUNDER_TAC[]` on a derived flag subgoal for curves
   that fold a special-prime correction (`+19`, `2^32+977`, P-521 masking), plus `neg_p25519` failing
   in `REAL_INTEGER_TAC` on the `2^255-19` numeral. This is Wall 1, now measured on a complete family.
-- [!] **V8.20. x86 W1 + the nine x86 counterparts** — the first genuinely fresh held-out number.
+- [ ] **V8.20. x86 W1 + the nine x86 counterparts** — the first genuinely fresh held-out number.
   **BLOCKED:** no x86 route.
+  **REVALIDATED 2026-11-30:** x86 route present (18/435 accepted, `xliii-axis-a.md`); the item is
+  an evaluation run, not missing capability.
 - [~] **V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit
   127, not a proof failure, when the binary is absent. Pin or document it, and make the failure
   message say so. **Partial:** the dependency is documented
@@ -1221,8 +1252,11 @@ compositional proof checking; online LRAT checking.
   native instruction-level theorem).
 - [~] **IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).
   **Partial:** bit-blasting is closed by checked LRAT, but the transformation is not proved.
-- [!] **IX.16.** Formally established checker soundness; long-term target includes parser and
+- [~] **IX.16.** Formally established checker soundness; long-term target includes parser and
   executable-level refinement. **GAP:** 1/4 gaps discharged (G4 in Lean); G1-G3 open.
+  **REVALIDATED 2026-11-30:** **2/4** discharged for the model — G4 and G1 (`G1.lean`,
+  `xi-g2-blast-fragment.md`), G2 partial (`G2.lean`, LRAT grammar, `xi-g3-parser-lemmas.md`),
+  G3 open. The executable is still not verified; this is a status correction, not a completion.
 - [~] **IX.17.** Independent acceptance: a substantively independent implementation, not two runs of
   the same library. **Partial:** `src/native/reference.rs` is a test oracle, explicitly not a
   second product.
@@ -1237,9 +1271,13 @@ compositional proof checking; online LRAT checking.
 - [~] **IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,
   dependency identities, offline reproduction. **Partial:** receipts and digests exist; the
   binary-level provenance chain is not complete.
-- [!] **IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,
+- [~] **IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,
   foundations. **IX.23.** Independent assurance governance for trusted-rule changes. **GAP:** no
   single published assumption list; no governance process.
+  **REVALIDATED 2026-11-30:** the assumption list exists and is tested —
+  `research/assumptions.json` (classes, provenance, scope, invalidation) with
+  `tests/assumption_observatory.rs`; the defeater ledger exists (`research/defeater-ledger.json`,
+  `tests/defeater_ledger.rs`). IX.23 governance (independent reviewers) remains external.
 
 ## E. Acceleration (evidence, never authority)
 
@@ -1558,9 +1596,13 @@ that moves no published number is not a result.*
   binary digest, feature set, policy, semantics, cert root, independent results); reproducible
   rebuild comparison before critical releases; offline verification; decade-scale preservability
   (IX.36–IX.39). **GAP:** digests/receipts only; no signed binary provenance.
-- [!] **X.12. [NEW] Fault model published, never "immune".** Logical soundness and execution
+- [~] **X.12. [NEW] Fault model published, never "immune".** Logical soundness and execution
   integrity are separate claims; the fault-injection campaign (IX.28) measures refuse/recover/
   improper-accept and publishes residual risk. **GAP:** no published fault model.
+  **REVALIDATED 2026-11-30:** the fault model is published — `research/14-fault-model.md` and
+  `research/fault-model.json` (11 entries, seven classes, residual risk stated), validated by
+  `tests/fault_model.rs`. The remaining gap is that fault-relative soundness is a design
+  argument, not a theorem (XI.F.2 `[~]`).
 
 ## X.C · Acceleration (evidence, never authority)
 
@@ -8411,6 +8453,10 @@ refined / executable verified / independently reproduced — and they are never 
   objects; then the smallest machine-checked fragment that is genuinely reused. **BLOCKED in part:**
   no CakeML/HOL4 verified-kernel artefacts and no network; a bespoke formalisation is not a
   substitute and must not be labelled "reuse".
+  **REVALIDATED 2026-11-30 (Aporia A.1):** the premise is partly false. The Candle/Cake binary is
+  installed at `.bench/frontier/src/candle/candle/build/cake` and the host has network. What is
+  still missing is a HOL4/CakeML *source* development to reuse and a decision record naming the
+  foundation; provisioning it is now an engineering task, not an environment blocker.
 - [ ] **ALE.06. Verify alpha-equivalence and substitution.** Independent de Bruijn model; prove the
   `ndiff` fast path equals the differing in-scope binder count at every entry/return, canonical
   binding semantics, capture-avoiding simultaneous substitution, type preservation, and the
@@ -8434,6 +8480,11 @@ refined / executable verified / independently reproduced — and they are never 
   **BLOCKED for spikes:** none of the tools is installed and the host has no network; the
   evaluation can only be a documented plan until artefacts are available. Do not mark a tool
   "adopted" without a spike.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** **Kani 0.67.0** is installed
+  (`~/.kani/kani-0.67.0/bin/kani-driver`) and can run a real spike now; the host has network, so
+  Aeneas/RefinedRust/Verus can be provisioned. Aeneas, RefinedRust, Verus and RustCompCert remain
+  uninstalled, and the item is not complete until at least one spike runs on a real Tekmerion
+  component.
 - [ ] **ALE.10. Executable-level assurance.** Either refine the production Rust checker to the
   binary (verified compilation or binary validation) or maintain a verified foundational checker
   that authorises high-assurance results, with an explicit identity/correspondence argument.
@@ -8462,6 +8513,11 @@ refined / executable verified / independently reproduced — and they are never 
   cold/warm, toolchain, verified boundary, residual trust. Acceptance: published harness and raw
   measurements; no unlike-logic comparison. **BLOCKED for external numbers:** the comparators are
   not installed on this host and there is no network; local numbers only, labelled as such.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** six comparators are installed and functionally probed —
+  Candle/Cake, Metamath, Metamath Zero, Nanoda, Dedukti, Lambdapi — plus HOLTrace and `lrat-trim`
+  (`research/toolchains.json`, `research/receipts/aporia-a1-lab-doctor.md`). Still absent:
+  CakeLPR, Isabelle, Z3, cvc5, Verus, Sail. The remaining work is translation and identical-theorem
+  comparison, not provisioning.
 - [ ] **ALE.15. Mechanised assurance status.** Replace informal completion claims with
   evidence-derived status: per obligation, record statement, modelled semantics, implementation
   boundary, proof artefact, transitive axioms, verified revision, remaining assumptions,
@@ -8489,3 +8545,107 @@ justified imports and dependency closure; production implementation corresponden
 executable-level guarantee for the selected trusted path; reproducible positive and negative
 evaluation; transparent residual assumptions. The final assurance statement must name the checker,
 executable, logic, semantics, certificate language and environment it covers.
+
+## LXXVI. Operation Aporia (2026-11-30) — ACTIVE PROGRAMME, runs alongside LXXV
+
+Mission: eliminate accumulated infrastructure deficiencies, missing implementations, unfinished
+experiments and obsolete blockers recorded in this file. This is an execution mandate. An
+uninstalled dependency is an installation task; a missing implementation is an implementation task;
+a missing test is a test to write; a missed target is investigated, never redefined.
+
+### LXXVI.0 — Execution laws (binding on the orchestrator and every subagent)
+
+1. An uninstalled dependency is an installation task.
+2. A missing implementation is an implementation task.
+3. A missing test is a test-writing task.
+4. A missing benchmark is a benchmark-construction task.
+5. A missing adapter is an interoperability task.
+6. A missing formal proof is a formalisation task.
+7. A missing experiment is an experimental execution task.
+8. A resource limitation is an engineering and provisioning task.
+9. An unresolved dependency is resolved in dependency order.
+10. A documented blocker is not a resolved blocker.
+11. Delegating a task is not completing it.
+12. Writing a specification is not implementing it.
+13. Installing a tool is not demonstrating its applicability.
+14. Passing tests is not proving universal soundness.
+15. An abstract formalisation is not executable-level verification.
+16. A missed performance target is investigated, not silently redefined.
+17. No obligation disappears through renaming, deduplication, reclassification or supersession
+    without a traceable replacement preserving its original acceptance criterion.
+
+Corollary, now enforced: **a claim that something is blocked requires evidence.** `[!]` may only be
+used with the exact failing command, its exit status, and the missing artefact; `tools/lab_doctor.sh`
+must be consulted first.
+
+### LXXVI.1 — State vocabulary (maps onto the existing markers)
+
+- `[ ]` READY / IN_PROGRESS — actionable now on this host.
+- `[~]` VERIFYING / PARTIAL — an artefact exists; the acceptance criterion is not yet met.
+- `[!]` EXTERNAL_ACTION_REQUIRED — never for a merely missing binary; requires the exact
+  prerequisite (endpoint + credential, a person, an archive, fabricated hardware) and the exact
+  command that will run once supplied.
+- `[x]` COMPLETE — original acceptance criterion met, receipt cited, independently re-run.
+
+### LXXVI.2 — Campaigns (every original obligation keeps its identity)
+
+- **A. Environment and dependency provisioning** — V8.16, V8.21, ALE.05, ALE.09, ALE.14,
+  XXI.C3–C4, LVIII.2.10. Deliverables: `tools/lab_doctor.sh`, `tools/bootstrap_lab.sh`,
+  `research/toolchains.json`, `research/toolchains.lock.json`. **Started:** doctor, bootstrap and
+  inventory landed (receipt `aporia-a1-lab-doctor.md`); six comparators and cadical + lrat-trim are
+  functionally probed. Remaining: lock file with URL+digest for verus/isabelle/cake_lpr/sail;
+  Aeneas/RefinedRust/Verus spikes.
+- **B. Model access and executed experiments** — F4, D1, E3, E5, M-A, N3, N4, N12, C.3, C.4, P5,
+  W5, W8, M/A1/M vs A1/B0–B6, S2, Part VI arms. Requires an owner-supplied model endpoint or a
+  local model; the provider adapter and budget accounting are implementable now.
+- **C. Executable ISA model and compiler pipeline** — M-C, M-F, N7, N8, P4, W3, W9, S3, L1–L4,
+  Part VI D3, IX.7, X.1–X.4.
+- **D. Cross-ISA and cross-logic transport** — D2, M-D, N5, N6, N9, R9, W7, X1, X2, V7.12–13,
+  V8.20, IX.29–30, X.18.
+- **E. Proof search, residuals and evaluation** — D4, M-B, M-E, N1, N2, N10, R7, R8, W6, Z+6, L-x,
+  K1″, Secondary, C1, X.23.
+- **F. Formal soundness and independent checking** — IX.10, IX.16, IX.45–47, X.13, X.29, XI.F.1,
+  ALE.00–10, O2–O4.
+- **G. Accelerated verification** — N11, IX.25–27, IX.44, X.14–16, XI.D.5, XI.F.5, XI.F.7,
+  ALE.11–12.
+- **H. Assurance, provenance and issuance** — IX.22–23, IX.36, X.10–12, XI.C.1–2, XI.E.2,
+  XI.E.4–5, ALE.13, ALE.15, O1, O5, O7, O9, O10, O12, O13.
+- **I. Preservation and reconstruction** — IX.39, O14, O16, O17, O19–22, XI.C.10.
+- **J. Physical and institutional assurance** — XI.C.4–5, XI.C.7, XI.C.9, XI.F.4, O6, O8, O11.
+
+### LXXVI.3 — Deliverables
+
+- [ ] **APO.1. Machine-readable blocker inventory** `research/blockers.json`: for every `[!]`, `[~]`
+  and unfinished `[ ]` with a prerequisite — original id and section, original acceptance criterion,
+  current state, measured root cause with the failing command and exit status, dependencies,
+  action, verification command, evidence required, related historical items, commit and receipt.
+  A tool must prove every `[!]` appears. Acceptance: generated file + a test that fails when a
+  blocker has no evidence.
+- [x] **APO.2. Environment doctor and inventory** — `tools/lab_doctor.sh`,
+  `tools/bootstrap_lab.sh`, `research/toolchains.json`. Done (Aporia A.1 receipt).
+- [ ] **APO.3. Dependency lock manifest** `research/toolchains.lock.json`: pinned version, URL and
+  SHA-256 for every provisioned artefact (cadical 3.1.0, lrat-trim, Candle/Cake, Metamath,
+  Metamath Zero, Nanoda, Dedukti, Lambdapi, HOLTrace, Lean 4.29.1, Rocq, qemu, Kani 0.67.0), plus
+  the still-missing set (verus, isabelle, cake_lpr, sail, z3, cvc5) with their acquisition source.
+- [ ] **APO.4. Obsolete-blocker reconciliation** — each row of the audit table closed only by
+  re-running its original acceptance test, not by deleting the text. **Started:** the nine
+  contradictions are annotated with measured evidence (see the REVALIDATED notes on V8.16, N1, N2,
+  R7, X1, X2, V7.12, V8.20, IX.16, IX.22, X.12, ALE.05, ALE.09, ALE.14).
+- [ ] **APO.5. Comparator interoperability** — the smallest real translation per comparator
+  (Candle/Cake, HOLTrace, Lean→Nanoda, OpenTheory, Metamath, Dedukti/Lambdapi), with identical
+  theorem and dependency closure; report losses as prominently as wins.
+- [ ] **APO.6. Rust verification spike** — Kani first (installed); then Aeneas/RefinedRust/Verus
+  once provisioned. A real Tekmerion component, not a toy.
+- [ ] **APO.7. Evidence-derived assurance dashboard** — replaces hand-maintained status (ALE.15).
+
+### LXXVI.4 — Execution order
+
+1. Recover and doctor the laboratory (done).
+2. Provision the missing dependencies with a lock manifest (APO.3).
+3. Complete one byte-to-theorem trust chain (ALE.01–04, then a real refinement spike).
+4. Execute independent checker comparisons (APO.5).
+5. Implement executable ISA semantics (Campaign C).
+6. Execute held-out and model experiments (Campaign B).
+7. Accelerate verified mechanisms (Campaign G).
+8. Complete provenance, issuance and preservation (Campaign H/I).
+9. Obtain external verification and hardware evidence (Campaign J).
