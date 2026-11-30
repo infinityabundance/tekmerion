@@ -1792,7 +1792,7 @@ reproduction by an outsider from the frozen package (`EXTERNAL_REVIEW_PENDING` u
 needs **people**, not code; for a solo programme it is budgeted and cannot be waived.
 
 **O12 — honesty of claims.** [x] O12.1 numbers generated from receipts; [x] O12.2 losses beside
-wins; [ ] O12.3 certification language exact ("qualification-ready against DO-330 TQL-1
+- [x] **O12.3** certification language exact ("qualification-ready against DO-330 TQL-1
 objectives", never "qualified"/"certified"); [x] O12.4 a regression withdraws the claim it
 contradicts.
 

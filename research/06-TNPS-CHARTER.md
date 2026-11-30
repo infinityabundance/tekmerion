@@ -128,6 +128,16 @@ charter and are not softened here.
 
 ---
 
+## 10. Certification language (O12.3)
+
+The permitted phrases for Tekmerion itself are **"qualification-ready against DO-330 TQL-1
+objectives"** and **"assurance case with gaps"**. "Qualified" and "certified" are not permitted
+for Tekmerion.
+
+A *theorem* may carry **`TEKMERION-CERTIFIED`** only after every Ordeal trial (O1–O14) passes for
+that theorem. No current theorem is `TEKMERION-CERTIFIED`; the correct label is
+`SCOPED_ACCEPTED [failed: …]` with the failures named.
+
 ## What this charter does not claim
 
 It does not claim any standard is met, that the checker is sound, that the implementation refines
