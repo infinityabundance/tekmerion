@@ -600,3 +600,11 @@ this report names are deleted; reproduction is now:
 
 The figures this report quotes were measured with the Python original at the time of
 writing; the Rust output reproduces them exactly. Historical text above is untouched.
+
+## Correction — 2026-11-30 (V8.2)
+
+The header says "No commit or push was made" and "Nothing committed or pushed". That was true
+when the receipt was written and is kept as written. The work was committed afterwards on
+`staging` (see `git log -- research/receipts/bridge/REPORT.md`). This receipt is therefore a
+snapshot of the working tree at measurement time, not a claim that the change is absent from
+history.

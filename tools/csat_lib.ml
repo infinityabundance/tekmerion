@@ -237,7 +237,12 @@ let CSAT_REFUTE_GEN amap tm =
   let rc = Sys.command command in
   if rc <> 20 then
     (ignore (Sys.command ("rm -f "^cnfname^" "^lratname^" "^logname));
-     failwith ("CSAT: cadical did not report UNSAT, exit "^string_of_int rc));
+     if rc = 127 then
+       failwith "CSAT: cadical is not on PATH (exit 127); CSAT_REFUTE_GEN needs the Cadical binary, so prepend its directory to PATH or pin it in the environment gate"
+     else if rc = 10 then
+       failwith "CSAT: cadical reported SATISFIABLE (exit 10), so this is not a refutation"
+     else
+       failwith ("CSAT: cadical did not report UNSAT, exit "^string_of_int rc));
   let _ = if !csat_trim_enabled then csat_trim_lrat lratname in
   let _ = if !csat_mark_enabled then
             Printf.printf "PHASE_MARK bridge:pre-replay %d\n%!"

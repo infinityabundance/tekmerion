@@ -858,19 +858,23 @@ Everything else stays parked until step 7 produces a number.
   **Verified 2026-11-23:** all 38 top-level bindings report `BRIDGE_CHECK ... OK` in a fresh
   process; axiom count 3 → 3. Log `research/receipts/bridge/bridge_fresh.log`; harness
   `research/receipts/bridge/instrument.py`.
-- [ ] **V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and
+- [~] **V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and
   a hand-written simulation prefix. Acceptable to validate the bridge; the production path must be
-  driven by the witness and the machine-code analysis.
+  driven by the witness and the machine-code analysis. **Partial:** the production path is now
+  `tools/bridge.ml` / `tools/bridge_seeded.ml` (curve-constant check: 0 hits); `csat_bridge.ml`
+  remains the reference route and cannot be de-hardcoded/measured here because `cadical` is absent.
+  `research/receipts/v7-v8-measurement-honesty.md` §V7.5.
 
 ## Measurement honesty
 
-- [ ] **V7.6. Per-goal SAT times are not end-to-end proof times.** 0.807–5.858 s is per word goal;
+- [x] **V7.6. Per-goal SAT times are not end-to-end proof times.** 0.807–5.858 s is per word goal;
   the receipt also records ~78 s for the probe process and ~167 s for the post-simulation
-  experiment. Do not advertise 120 s timeout headroom without full attempt accounting.
-- [ ] **V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the
+  experiment. Do not advertise 120 s timeout headroom without full attempt accounting. **Recorded:**
+  `research/receipts/v7-v8-measurement-honesty.md` §V7.6.
+- [x] **V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the
   encoding is insufficient. After the bridge, a SAT result *is* a real counterexample on the
   bit-level problem, which makes the same machinery the cheapest falsifier for a wrong reference
-  function or wrong preconditions.
+  function or wrong preconditions. **Recorded:** `v7-v8-measurement-honesty.md` §V7.7.
 - [x] **V7.8. Drop "generated proofs check faster" for linear families.** Human: 1.555 s add,
   1.174 s sub, 0.522 s neg; one 256-bit SAT close is 2.7–4.7 s. Revisit only for long simulations
   where the stepping engine dominates.
@@ -901,15 +905,18 @@ Everything else stays parked until step 7 produces a number.
 - [x] **V7.11. Then P-384 addition** — a genuinely different correction structure — as a
   development target. **Achieved 2026-11-23:** judge `OK`, 25.980 s, via
   `BRIDGE_ADD_REF_TAC`; simulation glue is `DEVELOPMENT_ONLY`. See V8.9.
-- [ ] **V7.12. Then the nine x86 counterparts**, which are the first clean held-out number.
-- [ ] **V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency
-  replay.
+- [!] **V7.12. Then the nine x86 counterparts**, which are the first clean held-out number.
+  **BLOCKED:** no x86 route (X1/V8.20).
+- [!] **V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency
+  replay. **BLOCKED:** depends on V7.12.
 
 ## Architecture
 
-- [ ] **V7.14. Keep the certified HOL tactic/conversion machinery in OCaml.** Use Rust for the typed
+- [x] **V7.14. Keep the certified HOL tactic/conversion machinery in OCaml.** Use Rust for the typed
   witness compiler, orchestration, immutable evidence and experiment accounting. Do not rewrite the
-  trusted proof interface into Rust.
+  trusted proof interface into Rust. **Verified:** certified tactics/conversions are in
+  `tools/bridge.ml` / `bridge_seeded.ml`; `src/tools/mod.rs` states the Rust tree is "Not on the
+  native verdict path". `v7-v8-measurement-honesty.md` §V7.14.
 
 ---
 
@@ -925,9 +932,11 @@ Everything else stays parked until step 7 produces a number.
   *Acceptance:* mutation harness green locally (16/16 and 5/5) and a green runner run after push.
   **Verified green on the runner:** run `45153255724`, conclusion `success`. The preceding run
   `45153092405` had failed on the symlink.
-- [ ] **V8.2. Commit/receipt consistency.** The bridge report says no commit was made, but the work
+- [x] **V8.2. Commit/receipt consistency.** The bridge report says no commit was made, but the work
   was committed. Correct the report. Scratch artefacts never enter Git; receipts are `REPORT.md`
-  plus decisive logs, with hashes and compact reproduction instructions.
+  plus decisive logs, with hashes and compact reproduction instructions. **Done:** a dated
+  correction is appended to `research/receipts/bridge/REPORT.md` (the original text is kept; the
+  correction states the work was committed afterwards).
 - [x] **V8.3. 18 of 38 bindings are theorems.** Recorded: the other 20 are conversions and tactics
   that only type-check. Every report must state that distinction; type-checking is not proof of
   behaviour.
@@ -957,12 +966,13 @@ Everything else stays parked until step 7 produces a number.
   close, 0 hypotheses, 94.877 s (not judge-run). `neg`: measured negative, SAT at 24.728 s.
   *Superseded by V8.13–V8.15: all three are judge-`OK` with the final `tools/bridge.ml`.*
 
-- [ ] **V8.16. Judge runs depend on `cadical` being on `PATH`.** The working binary on this
+- [!] **V8.16. Judge runs depend on `cadical` being on `PATH`.** The working binary on this
   machine is `/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/cadical`; it is not
   in the repository and not on the non-interactive `PATH`. Every `OK` recorded above was
   produced with that directory prepended to `PATH`. `CSAT_REFUTE_GEN` shells out to `cadical`,
   so a judge run without it fails with exit 127, not with a proof failure. This belongs in the
-  environment gate (section F), not in the proof accounting.
+  environment gate (section F), not in the proof accounting. **BLOCKED (environment):** the binary
+  is absent from this host; recorded as an environment dependency, not a proof result.
 - [x] **V8.9. P-384 addition** as the first coverage improvement the old generator cannot reach.
   **Judge `OK` 2026-11-23, 25.980 s**,
   `.bench/eval-20261123_135102/arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT.judge.txt`,
@@ -987,9 +997,12 @@ Everything else stays parked until step 7 produces a number.
 
 ## Scope
 
-- [ ] **V8.10. Do not expand into loops or x86 until P-384 addition passes.** Completing the
-  existing bridge is worth more than a new subsystem.
-- [ ] **V8.11. Keep CI green before calling anything releasable.**
+- [x] **V8.10. Do not expand into loops or x86 until P-384 addition passes.** Completing the
+  existing bridge is worth more than a new subsystem. **Gate satisfied:** P-384 addition is judge
+  `OK` (V8.9, V8.19).
+- [~] **V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test
+  --offline` 318 passed / 0 failed and `cargo clippy --all-targets -- -D warnings` clean for the
+  2026-11-30 commits. **Remote CI for those commits not yet inspected.**
 
 ---
 
@@ -1016,8 +1029,12 @@ theorem the previous generator could not produce.
 `DEVELOPMENT_ONLY`; benchmark `OK` is under `CHEAT_TAC` context, not an axiom-free development; not
 yet a held-out result.
 
-- [ ] **V8.17.** `BRIDGE_SPLIT_CONDITIONS_TAC` is lossy (rewrites the branch condition to `true`)
+- [x] **V8.17.** `BRIDGE_SPLIT_CONDITIONS_TAC` is lossy (rewrites the branch condition to `true`)
   while its docstring claims it keeps the condition. Fix the tactic or the docstring before reuse.
+  **Done:** the loss is documented (`tools/bridge.ml` §4 comment) and a keeping variant
+  `BRIDGE_SPLIT_CONDITIONS_KEEP_TAC` exists and is used by the reference routes; the lossy variant
+  remains where the condition is restated arithmetically.
+  `research/receipts/v7-v8-measurement-honesty.md` §V8.17.
 - [x] **V8.18. Write `ref_sub` / `ref_neg`, and route every `add`/`sub`/`neg` task through the
   reference.** Done 2026-11-23. Section 8 of `tools/bridge.ml` defines `ref_sub` (subtract, add
   `pw` back on borrow), `ref_neg` (`0` at zero, else `pw - x`), nine generic lemmas
@@ -1058,10 +1075,13 @@ yet a held-out result.
 - The seven failures are all the same class: `BOUNDER_TAC[]` on a derived flag subgoal for curves
   that fold a special-prime correction (`+19`, `2^32+977`, P-521 masking), plus `neg_p25519` failing
   in `REAL_INTEGER_TAC` on the `2^255-19` numeral. This is Wall 1, now measured on a complete family.
-- [ ] **V8.20. x86 W1 + the nine x86 counterparts** — the first genuinely fresh held-out number.
-- [ ] **V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit
+- [!] **V8.20. x86 W1 + the nine x86 counterparts** — the first genuinely fresh held-out number.
+  **BLOCKED:** no x86 route.
+- [~] **V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit
   127, not a proof failure, when the binary is absent. Pin or document it, and make the failure
-  message say so.
+  message say so. **Partial:** the failure message now distinguishes 127 (not on PATH), 10
+  (SATISFIABLE) and other exits, and the dependency is documented
+  (`v7-v8-measurement-honesty.md`). The binary is still absent, so this is not exercised by a run.
 
 ## R4 · reference route across the family (2026-11-23)
 
