@@ -9006,7 +9006,7 @@ Confirmed in the tree:
   and assignment extension, using the already-proved gate semantics. Acceptance: `Unsat (enc P) →
   Valid P` for the exact model and, with RV.25, acceptance of the fixtures.
   (Alternative or complement: RV.32 translation validation.)
-- [ ] **RV.27 (P0). Stage-by-stage diagnostic harness.** A Rust executable that reads one certificate
+- [x] **RV.27 (P0). Stage-by-stage diagnostic harness.** A Rust executable that reads one certificate
   file and reports, per stage — bytes read, parse, digest verification, DSA decode, CNF decode,
   production-encoding validation, LRAT grammar, LRAT acceptance, root resolution, returned
   proposition — `OK`/`REFUSED` with the reason and elapsed time. Run it on both fixtures **now**,
@@ -9029,3 +9029,24 @@ Confirmed in the tree:
 - [ ] **RV.31 (P0). CI enforces contracts and executable tests**, not only compiles and axiom audits.
 - [ ] **RV.32 (P1). Verified translation validation** (`ValidateEncoding ∧ CheckLRAT → Valid`),
   independent of the optimising producer.
+
+### LXXX.1 — RV.27 done (2026-11-30): every stage is now measured
+
+`src/tools/refcheck.rs` + `src/bin/refcheck.rs`: nine stages (`read`, `parse`, `digests`, `cnf`,
+`encoding`, `lrat_grammar`, `lrat_accept`, `root`, `result`), each `Ok`/`Refused`/`NotAttempted`
+with a reason and elapsed time, per-blob digest/length rows, annotated-deletion counts, and a single
+verdict. Measured on the real fixtures, in the **Rust** pipeline:
+
+- `add_comm_8.cert`: ACCEPTED — CNF 121 vars / 370 clauses byte-identical on re-encoding, **25**
+  annotated deletions, RUP accepted, proposition `(eq bv8 (add …) (add …))`.
+- `sub_add_64.cert`: ACCEPTED — CNF 1018 vars / 3117 clauses byte-identical, **196** annotated
+  deletions, RUP accepted, proposition `(eq bv64 (sub (add x y) y) x)`.
+- `--rehash` control (antecedent changed, **digests recomputed**): `digests` ok, `lrat_accept`
+  refused with `R-L09: hint 1 is not unit` — the refusal reaches the logical checker.
+- truncated file → `parse` refused (`R-N22`); flipped declared digest → `digests` refused, with the
+  actual reason recorded at parse (`R-N33`), not hidden.
+
+`tests/refcheck.rs` (5 tests) pins these outcomes so the gap list cannot regress silently. The
+receipt states separately that the **Lean** model stops earlier: `G2.lean` cannot parse annotated
+deletions (RV.25) and `bitblastB` requires `cnf = Cert.blast concl` (RV.24). The two pipelines are
+never conflated.

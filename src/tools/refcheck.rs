@@ -1,0 +1,1014 @@
+//! RV.27: the stage-by-stage diagnostic harness for one native certificate.
+//!
+//! [`diagnose`] reads a single certificate file and reports every acceptance stage
+//! independently, in production order, so a compatibility gap is discovered by
+//! execution instead of by review. It is a diagnostic tool: the verdict that
+//! matters is still [`crate::native::check`]. **Not on the verdict path.**
+//!
+//! The stages are
+//!
+//! 1. [`Stage::Read`] — the exact bytes, their length and whole-file SHA-256;
+//! 2. [`Stage::Parse`] — [`Certificate::parse`];
+//! 3. [`Stage::Digests`] — every blob's recomputed digest and payload length
+//!    against the declared values, one row per blob;
+//! 4. [`Stage::Cnf`] — [`Cnf::parse_dimacs`] on the CNF blob;
+//! 5. [`Stage::Encoding`] — the step's conclusion re-bit-blasted in-process and
+//!    compared byte for byte with the decoded CNF;
+//! 6. [`Stage::LratGrammar`] — [`crate::native::lrat::check`], classified as a
+//!    grammatical or a logical refusal, plus the annotated-deletion count;
+//! 7. [`Stage::LratAccept`] — the logical verdict;
+//! 8. [`Stage::Root`] — the theorem step exists and returns its own conclusion;
+//! 9. [`Stage::Result`] — the proposition and its digest.
+//!
+//! A stage after a refusal is [`Outcome::NotAttempted`]; its detail names the
+//! stage that stopped the pipeline.
+//!
+//! ## The one re-attribution, stated explicitly
+//!
+//! The strict container parser verifies blob identity inline: a certificate whose
+//! declared blob digest or length does not name its bytes is refused by
+//! [`Certificate::parse`] itself (`R-N33`/`R-N34`), before any later stage can
+//! run. The harness still reports that refusal at [`Stage::Digests`], because that
+//! is what the refusal *is*. To keep the parse verdict honest, the text is
+//! re-parsed with the declared blob digests and lengths normalised to the
+//! recomputed values: only if that repaired text parses is [`Stage::Parse`]
+//! reported `Ok` (the grammar was accepted; identity is the digests stage's
+//! concern). If a structural error remains after repair, it is reported at
+//! [`Stage::Parse`]. See [`is_identity_refusal`].
+//!
+//! ## `--rehash` support
+//!
+//! [`rehash_lrat`] performs the malicious-evidence control: it changes one
+//! antecedent of the empty-clause derivation to a different existing clause id
+//! that is not unit under the empty assignment, then recomputes the LRAT blob
+//! digest and the step's declared digest and re-renders the certificate. The
+//! result is self-consistent bytes; every sound checker must refuse it at the
+//! logical stage, not at the digest stage.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use crate::native::logic::decode_hex;
+use crate::native::lrat::{self, LratError};
+use crate::native::{
+    bitblast, blob_digest, check, Blob, BlobKind, Certificate, Cnf, Error, Rule, Step,
+};
+use crate::tools::sha256;
+use crate::Digest;
+
+// ---------------------------------------------------------------------------
+// Stages and outcomes
+// ---------------------------------------------------------------------------
+
+/// One acceptance stage, in production order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stage {
+    Read,
+    Parse,
+    Digests,
+    Cnf,
+    Encoding,
+    LratGrammar,
+    LratAccept,
+    Root,
+    Result,
+}
+
+impl Stage {
+    /// Every stage, in order. [`diagnose`] records exactly these.
+    pub const ALL: [Stage; 9] = [
+        Stage::Read,
+        Stage::Parse,
+        Stage::Digests,
+        Stage::Cnf,
+        Stage::Encoding,
+        Stage::LratGrammar,
+        Stage::LratAccept,
+        Stage::Root,
+        Stage::Result,
+    ];
+
+    /// The stable table name of the stage (`lrat_grammar`, `lrat_accept`, …).
+    pub fn name(self) -> &'static str {
+        match self {
+            Stage::Read => "read",
+            Stage::Parse => "parse",
+            Stage::Digests => "digests",
+            Stage::Cnf => "cnf",
+            Stage::Encoding => "encoding",
+            Stage::LratGrammar => "lrat_grammar",
+            Stage::LratAccept => "lrat_accept",
+            Stage::Root => "root",
+            Stage::Result => "result",
+        }
+    }
+}
+
+/// The independent outcome of one stage.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// The stage ran and accepted its input.
+    Ok,
+    /// The stage ran and refused its input, for the stated reason.
+    Refused(String),
+    /// The stage did not run because an earlier stage refused.
+    NotAttempted,
+}
+
+impl Outcome {
+    /// Short label for the fixed-width table.
+    pub fn label(&self) -> &'static str {
+        match self {
+            Outcome::Ok => "ok",
+            Outcome::Refused(_) => "refused",
+            Outcome::NotAttempted => "not attempted",
+        }
+    }
+
+    /// Whether the stage accepted.
+    pub fn is_ok(&self) -> bool {
+        matches!(self, Outcome::Ok)
+    }
+
+    /// The refusal reason, when the stage refused.
+    pub fn reason(&self) -> Option<&str> {
+        match self {
+            Outcome::Refused(reason) => Some(reason),
+            _ => None,
+        }
+    }
+}
+
+/// One stage's recorded result.
+#[derive(Clone, Debug)]
+pub struct StageResult {
+    pub stage: Stage,
+    pub outcome: Outcome,
+    pub detail: String,
+    pub elapsed: Duration,
+}
+
+impl StageResult {
+    /// Elapsed wall time of the stage, in milliseconds.
+    pub fn millis(&self) -> f64 {
+        self.elapsed.as_secs_f64() * 1000.0
+    }
+}
+
+/// One blob's identity check, reported separately as stage 3 requires.
+#[derive(Clone, Debug)]
+pub struct BlobCheck {
+    /// `cnf` or `lrat`.
+    pub kind: String,
+    /// The digest the certificate declares.
+    pub declared_digest: String,
+    /// The digest recomputed from the payload (`""` if the hex is invalid).
+    pub computed_digest: String,
+    /// The length the certificate declares.
+    pub declared_len: usize,
+    /// The decoded payload length.
+    pub actual_len: usize,
+    /// Declared digest equals the recomputed digest.
+    pub digest_ok: bool,
+    /// Declared length equals the decoded payload length.
+    pub length_ok: bool,
+    /// Why the payload could not be decoded as lowercase hex, if it could not.
+    pub decode_error: Option<String>,
+}
+
+impl BlobCheck {
+    /// Both identity checks passed and the payload decoded.
+    pub fn ok(&self) -> bool {
+        self.decode_error.is_none() && self.digest_ok && self.length_ok
+    }
+
+    /// A one-line explanation of the first failed check.
+    pub fn failure(&self) -> String {
+        match &self.decode_error {
+            Some(error) => format!("blob {}: payload is not canonical hex: {error}", self.kind),
+            None if !self.digest_ok => format!(
+                "blob {}: declared digest {} but recomputed {}",
+                self.kind, self.declared_digest, self.computed_digest
+            ),
+            None => format!(
+                "blob {}: declared length {} but payload is {} bytes",
+                self.kind, self.declared_len, self.actual_len
+            ),
+        }
+    }
+}
+
+/// The complete diagnostic report for one certificate file.
+#[derive(Clone, Debug)]
+pub struct Report {
+    /// The certificate file the report is about.
+    pub path: PathBuf,
+    /// Bytes read (0 when reading failed).
+    pub file_len: usize,
+    /// Lowercase SHA-256 of the whole file (`None` when reading failed).
+    pub file_digest: Option<String>,
+    /// Exactly [`Stage::ALL`], one result each, in order.
+    pub stages: Vec<StageResult>,
+    /// One row per `blob` record found in the certificate text.
+    pub blobs: Vec<BlobCheck>,
+    /// Number of `<id> d <ids> 0` annotated-deletion records in the LRAT payload.
+    pub annotated_deletions: Option<usize>,
+    /// The proposition returned by the root step, when the result stage ran.
+    pub proposition: Option<String>,
+    /// The proposition's digest, when the result stage ran.
+    pub proposition_digest: Option<String>,
+}
+
+impl Report {
+    /// The recorded result for `stage`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `stage` was not recorded, which cannot happen for a report
+    /// returned by [`diagnose`].
+    pub fn stage(&self, stage: Stage) -> &StageResult {
+        self.stages
+            .iter()
+            .find(|result| result.stage == stage)
+            .expect("diagnose records every stage")
+    }
+
+    /// The outcome of `stage`.
+    pub fn outcome(&self, stage: Stage) -> &Outcome {
+        &self.stage(stage).outcome
+    }
+
+    /// True only when every stage accepted.
+    pub fn accepted(&self) -> bool {
+        self.stages.iter().all(|result| result.outcome.is_ok())
+    }
+
+    /// `ACCEPTED`, `REFUSED AT <stage>`, or `INCOMPLETE` if no stage refused but
+    /// some stage did not run (defensive; unreachable for [`diagnose`] output).
+    pub fn verdict(&self) -> String {
+        if self.accepted() {
+            return "ACCEPTED".to_string();
+        }
+        match self
+            .stages
+            .iter()
+            .find(|result| matches!(result.outcome, Outcome::Refused(_)))
+        {
+            Some(result) => format!("REFUSED AT {}", result.stage.name()),
+            None => "INCOMPLETE".to_string(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// diagnose
+// ---------------------------------------------------------------------------
+
+/// Diagnose one certificate file, stage by stage.
+pub fn diagnose(path: &Path) -> Report {
+    let mut stages: Vec<StageResult> = Vec::with_capacity(Stage::ALL.len());
+    let mut blobs: Vec<BlobCheck> = Vec::new();
+    let mut annotated_deletions: Option<usize> = None;
+    let mut proposition: Option<String> = None;
+    let mut proposition_digest: Option<String> = None;
+    let mut blocked: Option<Stage> = None;
+
+    // ---- 1. read ----------------------------------------------------------
+    let start = Instant::now();
+    let mut file_len = 0usize;
+    let mut file_digest: Option<String> = None;
+    let mut bytes: Option<Vec<u8>> = None;
+    match fs::read(path) {
+        Ok(payload) => {
+            file_len = payload.len();
+            let digest = sha256::hex(&payload);
+            file_digest = Some(digest.clone());
+            record(
+                &mut stages,
+                Stage::Read,
+                Outcome::Ok,
+                format!("{file_len} bytes sha256={digest}"),
+                start,
+            );
+            bytes = Some(payload);
+        }
+        Err(error) => {
+            let detail = format!("cannot read {}: {error}", path.display());
+            record(
+                &mut stages,
+                Stage::Read,
+                Outcome::Refused(detail.clone()),
+                detail,
+                start,
+            );
+            blocked = Some(Stage::Read);
+        }
+    }
+
+    // The text is needed by the parse and digest stages. Invalid UTF-8 is a
+    // parse refusal; it is recorded below only if reading succeeded.
+    let mut text: Option<&str> = None;
+    let parse_start = Instant::now();
+    if blocked.is_none() {
+        if let Some(raw) = bytes.as_deref() {
+            match std::str::from_utf8(raw) {
+                Ok(source) => text = Some(source),
+                Err(error) => {
+                    let detail = format!("certificate is not UTF-8: {error}");
+                    record(
+                        &mut stages,
+                        Stage::Parse,
+                        Outcome::Refused(detail.clone()),
+                        detail,
+                        parse_start,
+                    );
+                    blocked = Some(Stage::Parse);
+                }
+            }
+        }
+    }
+
+    // ---- 2. parse ---------------------------------------------------------
+    let mut parsed: Option<Certificate> = None;
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Parse, prior);
+    } else {
+        let source = text.expect("read and UTF-8 decoding succeeded");
+        let start = Instant::now();
+        match Certificate::parse(source) {
+            Ok(certificate) => {
+                let detail = format!(
+                    "theorem step {}, {} step(s), {} blob(s)",
+                    certificate.theorem_id(),
+                    certificate.steps().len(),
+                    certificate.blobs().len()
+                );
+                record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                parsed = Some(certificate);
+            }
+            Err(error) if is_identity_refusal(&error) => match normalize_blob_identity(source) {
+                Some(repaired) => match Certificate::parse(&repaired) {
+                    Ok(_) => {
+                        let detail = format!(
+                            "container grammar accepted; blob identity is judged at the \
+                                 digests stage ({error})"
+                        );
+                        record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                    }
+                    Err(structural) => {
+                        let detail =
+                            format!("malformed after blob identity is repaired: {structural}");
+                        record(
+                            &mut stages,
+                            Stage::Parse,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::Parse);
+                    }
+                },
+                None => {
+                    let detail = format!("{error}");
+                    record(
+                        &mut stages,
+                        Stage::Parse,
+                        Outcome::Refused(detail.clone()),
+                        detail,
+                        start,
+                    );
+                    blocked = Some(Stage::Parse);
+                }
+            },
+            Err(error) => {
+                let detail = format!("{error}");
+                record(
+                    &mut stages,
+                    Stage::Parse,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::Parse);
+            }
+        }
+    }
+
+    // ---- 3. digests -------------------------------------------------------
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Digests, prior);
+    } else {
+        let source = text.expect("read and UTF-8 decoding succeeded");
+        let start = Instant::now();
+        blobs = scan_blobs(source);
+        let failures: Vec<String> = blobs
+            .iter()
+            .filter(|blob| !blob.ok())
+            .map(BlobCheck::failure)
+            .collect();
+        if failures.is_empty() {
+            let detail = format!(
+                "{} blob(s) match their declared digest and length",
+                blobs.len()
+            );
+            record(&mut stages, Stage::Digests, Outcome::Ok, detail, start);
+        } else {
+            let detail = failures.join("; ");
+            record(
+                &mut stages,
+                Stage::Digests,
+                Outcome::Refused(detail.clone()),
+                detail,
+                start,
+            );
+            blocked = Some(Stage::Digests);
+        }
+    }
+
+    // ---- 4. cnf -----------------------------------------------------------
+    let mut decoded_cnf: Option<Cnf> = None;
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Cnf, prior);
+    } else if let Some(certificate) = parsed.as_ref() {
+        let start = Instant::now();
+        let located = locate_bitblast(certificate).and_then(|(_, cnf_digest, _)| {
+            let blob = certificate
+                .blob(cnf_digest, BlobKind::Cnf)
+                .map_err(|error| error.to_string())?;
+            Cnf::parse_dimacs(blob.bytes()).map_err(|error| error.to_string())
+        });
+        match located {
+            Ok(cnf) => {
+                let detail = format!(
+                    "num_vars={} clause_count={}",
+                    cnf.num_vars(),
+                    cnf.clauses().len()
+                );
+                record(&mut stages, Stage::Cnf, Outcome::Ok, detail, start);
+                decoded_cnf = Some(cnf);
+            }
+            Err(detail) => {
+                record(
+                    &mut stages,
+                    Stage::Cnf,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::Cnf);
+            }
+        }
+    } else {
+        let detail = "no parsed certificate is available for the CNF stage".to_string();
+        record(
+            &mut stages,
+            Stage::Cnf,
+            Outcome::Refused(detail.clone()),
+            detail,
+            Instant::now(),
+        );
+        blocked = Some(Stage::Cnf);
+    }
+
+    // ---- 5. encoding ------------------------------------------------------
+    let mut expected_cnf: Option<Cnf> = None;
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Encoding, prior);
+    } else {
+        let certificate = parsed.as_ref().expect("the CNF stage ran");
+        let attached = decoded_cnf.as_ref().expect("the CNF stage accepted");
+        let start = Instant::now();
+        let reencoded = locate_bitblast(certificate).and_then(|(step, _, _)| {
+            bitblast(step.conclusion()).map_err(|error| error.to_string())
+        });
+        match reencoded {
+            Err(detail) => {
+                record(
+                    &mut stages,
+                    Stage::Encoding,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::Encoding);
+            }
+            Ok(expected) => match compare_cnf(attached, &expected) {
+                None => {
+                    let detail = format!(
+                        "re-encoded canonical DIMACS matches the blob byte for byte \
+                         ({} variables, {} clauses)",
+                        expected.num_vars(),
+                        expected.clauses().len()
+                    );
+                    record(&mut stages, Stage::Encoding, Outcome::Ok, detail, start);
+                    expected_cnf = Some(expected);
+                }
+                Some(detail) => {
+                    record(
+                        &mut stages,
+                        Stage::Encoding,
+                        Outcome::Refused(detail.clone()),
+                        detail,
+                        start,
+                    );
+                    blocked = Some(Stage::Encoding);
+                }
+            },
+        }
+    }
+
+    // ---- 6. lrat grammar --------------------------------------------------
+    let mut lrat_verdict: Option<Result<lrat::LratStats, LratError>> = None;
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::LratGrammar, prior);
+    } else {
+        let certificate = parsed.as_ref().expect("the encoding stage ran");
+        let expected = expected_cnf.as_ref().expect("the encoding stage accepted");
+        let start = Instant::now();
+        let payload = locate_bitblast(certificate).and_then(|(_, _, lrat_digest)| {
+            certificate
+                .blob(lrat_digest, BlobKind::Lrat)
+                .map_err(|error| error.to_string())
+        });
+        match payload {
+            Err(detail) => {
+                record(
+                    &mut stages,
+                    Stage::LratGrammar,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::LratGrammar);
+            }
+            Ok(blob) => match std::str::from_utf8(blob.bytes()) {
+                Err(error) => {
+                    let detail = format!("LRAT payload is not UTF-8: {error}");
+                    record(
+                        &mut stages,
+                        Stage::LratGrammar,
+                        Outcome::Refused(detail.clone()),
+                        detail,
+                        start,
+                    );
+                    blocked = Some(Stage::LratGrammar);
+                }
+                Ok(payload) => {
+                    let annotated = count_annotated_deletions(payload);
+                    annotated_deletions = Some(annotated);
+                    let verdict = lrat::check(expected, payload);
+                    match &verdict {
+                        Ok(stats) => {
+                            let detail = format!(
+                                "grammar accepted; {annotated} annotated deletion record(s); \
+                                 {} addition(s)",
+                                stats.additions
+                            );
+                            record(&mut stages, Stage::LratGrammar, Outcome::Ok, detail, start);
+                        }
+                        Err(error) if is_logical_lrat_refusal(error) => {
+                            let detail = format!(
+                                "grammar accepted; {annotated} annotated deletion record(s); \
+                                 refusal is logical: {error}"
+                            );
+                            record(&mut stages, Stage::LratGrammar, Outcome::Ok, detail, start);
+                        }
+                        Err(error) => {
+                            let detail = format!(
+                                "grammatical refusal: {error}; {annotated} annotated deletion \
+                                 record(s)"
+                            );
+                            record(
+                                &mut stages,
+                                Stage::LratGrammar,
+                                Outcome::Refused(detail.clone()),
+                                detail,
+                                start,
+                            );
+                            blocked = Some(Stage::LratGrammar);
+                        }
+                    }
+                    lrat_verdict = Some(verdict);
+                }
+            },
+        }
+    }
+
+    // ---- 7. lrat accept ---------------------------------------------------
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::LratAccept, prior);
+    } else {
+        let start = Instant::now();
+        match lrat_verdict.as_ref().expect("the grammar stage ran") {
+            Ok(stats) => {
+                let detail = format!(
+                    "RUP refutation accepted: {} addition(s), {} deletion(s), {} hint(s), \
+                     max clause id {}",
+                    stats.additions, stats.deletions, stats.hints, stats.max_clause_id
+                );
+                record(&mut stages, Stage::LratAccept, Outcome::Ok, detail, start);
+            }
+            Err(error) => {
+                let detail = format!("logical refusal: {error}");
+                record(
+                    &mut stages,
+                    Stage::LratAccept,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::LratAccept);
+            }
+        }
+    }
+
+    // ---- 8. root ----------------------------------------------------------
+    let mut theorem: Option<crate::native::Theorem> = None;
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Root, prior);
+    } else {
+        let certificate = parsed.as_ref().expect("the accept stage ran");
+        let start = Instant::now();
+        match check(certificate) {
+            Err(error) => {
+                let detail = format!("checker refused: {error}");
+                record(
+                    &mut stages,
+                    Stage::Root,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::Root);
+            }
+            Ok(result) => match certificate.step(certificate.theorem_id()) {
+                Some(step) if step.conclusion() == result.proposition() => {
+                    let detail = format!(
+                        "theorem step {} returns its own conclusion",
+                        certificate.theorem_id()
+                    );
+                    record(&mut stages, Stage::Root, Outcome::Ok, detail, start);
+                    theorem = Some(result);
+                }
+                _ => {
+                    let detail = format!(
+                        "theorem step {} is missing or its conclusion is not the returned \
+                         proposition",
+                        certificate.theorem_id()
+                    );
+                    record(
+                        &mut stages,
+                        Stage::Root,
+                        Outcome::Refused(detail.clone()),
+                        detail,
+                        start,
+                    );
+                    blocked = Some(Stage::Root);
+                }
+            },
+        }
+    }
+
+    // ---- 9. result --------------------------------------------------------
+    if let Some(prior) = blocked {
+        skip(&mut stages, Stage::Result, prior);
+    } else {
+        let start = Instant::now();
+        match theorem.as_ref() {
+            None => {
+                let detail = "no theorem is available for the result stage".to_string();
+                record(
+                    &mut stages,
+                    Stage::Result,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
+                );
+                blocked = Some(Stage::Result);
+            }
+            Some(result) => {
+                let rendered = result.render();
+                let digest = result.digest().hex();
+                let detail = format!("{rendered} [{digest}]");
+                record(&mut stages, Stage::Result, Outcome::Ok, detail, start);
+                proposition = Some(rendered);
+                proposition_digest = Some(digest);
+            }
+        }
+    }
+
+    debug_assert_eq!(stages.len(), Stage::ALL.len());
+    debug_assert!(blocked.is_some() || stages.iter().all(|s| s.outcome.is_ok()));
+
+    Report {
+        path: path.to_path_buf(),
+        file_len,
+        file_digest,
+        stages,
+        blobs,
+        annotated_deletions,
+        proposition,
+        proposition_digest,
+    }
+}
+
+fn record(
+    stages: &mut Vec<StageResult>,
+    stage: Stage,
+    outcome: Outcome,
+    detail: impl Into<String>,
+    start: Instant,
+) {
+    stages.push(StageResult {
+        stage,
+        outcome,
+        detail: detail.into(),
+        elapsed: start.elapsed(),
+    });
+}
+
+fn skip(stages: &mut Vec<StageResult>, stage: Stage, prior: Stage) {
+    stages.push(StageResult {
+        stage,
+        outcome: Outcome::NotAttempted,
+        detail: format!("not attempted: {} refused", prior.name()),
+        elapsed: Duration::ZERO,
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Stage helpers
+// ---------------------------------------------------------------------------
+
+/// A blob digest or length mismatch is the digests stage's concern, not the
+/// grammar's. Everything else the container parser reports is a parse refusal.
+fn is_identity_refusal(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::BlobDigestMismatch(_) | Error::BlobLengthMismatch { .. }
+    )
+}
+
+/// Re-render the certificate text with every blob's declared digest and declared
+/// length replaced by the values recomputed from its payload. Used only to decide
+/// whether the *grammar* is sound when the container parser stopped at identity.
+///
+/// Returns `None` when a payload is not decodable as canonical lowercase hex; the
+/// digests stage reports that.
+fn normalize_blob_identity(text: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut repaired = false;
+    let mut first = true;
+    for line in text.split('\n') {
+        if !first {
+            out.push('\n');
+        }
+        first = false;
+        match line.strip_prefix("blob ") {
+            None => out.push_str(line),
+            Some(rest) => {
+                let mut fields = rest.splitn(4, ' ');
+                let kind = fields.next()?;
+                let _declared = fields.next()?;
+                let _len = fields.next()?;
+                let hex = fields.next()?;
+                let payload = decode_hex(hex).ok()?;
+                out.push_str(&format!(
+                    "blob {kind} {} {} {hex}",
+                    blob_digest(&payload).hex(),
+                    payload.len()
+                ));
+                repaired = true;
+            }
+        }
+    }
+    if repaired {
+        Some(out)
+    } else {
+        None
+    }
+}
+
+/// Every `blob` record in the text, with its declared and recomputed identity.
+fn scan_blobs(text: &str) -> Vec<BlobCheck> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let Some(rest) = line.strip_prefix("blob ") else {
+            continue;
+        };
+        let mut fields = rest.splitn(4, ' ');
+        let kind = fields.next().unwrap_or_default().to_string();
+        let declared_digest = fields.next().unwrap_or_default().to_string();
+        let declared_len_text = fields.next().unwrap_or_default();
+        let hex = fields.next().unwrap_or_default();
+        let decoded = decode_hex(hex);
+        let decode_error = decoded.as_ref().err().map(|error| error.to_string());
+        let payload = decoded.as_ref().ok();
+        let computed = payload.map(|bytes| blob_digest(bytes));
+        let declared = Digest::parse_hex(&declared_digest).ok();
+        let digest_ok = matches!((declared, computed), (Some(a), Some(b)) if a == b);
+        let declared_len = declared_len_text.parse::<usize>().ok();
+        let length_ok = matches!((declared_len, payload), (Some(declared), Some(bytes)) if declared == bytes.len());
+        out.push(BlobCheck {
+            kind,
+            declared_digest,
+            computed_digest: computed.map(|digest| digest.hex()).unwrap_or_default(),
+            declared_len: declared_len.unwrap_or(0),
+            actual_len: payload.map(|bytes| bytes.len()).unwrap_or(0),
+            digest_ok,
+            length_ok,
+            decode_error,
+        });
+    }
+    out
+}
+
+/// The certificate's bitblast step, preferring the theorem step.
+fn locate_bitblast(certificate: &Certificate) -> Result<(&Step, Digest, Digest), String> {
+    let step = certificate
+        .step(certificate.theorem_id())
+        .filter(|step| matches!(step.rule(), Rule::Bitblast { .. }))
+        .or_else(|| {
+            certificate
+                .steps()
+                .iter()
+                .find(|step| matches!(step.rule(), Rule::Bitblast { .. }))
+        })
+        .ok_or_else(|| "the certificate has no bitblast step".to_string())?;
+    match step.rule() {
+        Rule::Bitblast { cnf, lrat } => Ok((step, *cnf, *lrat)),
+        _ => unreachable!("filtered to bitblast steps"),
+    }
+}
+
+/// `None` when the attached CNF is byte-for-byte the canonical DIMACS of the
+/// re-encoding; otherwise a diagnosis naming the first differing clause.
+fn compare_cnf(attached: &Cnf, expected: &Cnf) -> Option<String> {
+    if attached.to_dimacs() == expected.to_dimacs() {
+        return None;
+    }
+    let attached_clauses = attached.clauses();
+    let expected_clauses = expected.clauses();
+    let shared = attached_clauses.len().min(expected_clauses.len());
+    let differing = (0..shared).find(|&index| attached_clauses[index] != expected_clauses[index]);
+    Some(match differing {
+        Some(index) => format!(
+            "attached CNF differs from the re-encoding at clause index {index} \
+             ({} vs {} clauses, {} vs {} variables)",
+            attached_clauses.len(),
+            expected_clauses.len(),
+            attached.num_vars(),
+            expected.num_vars()
+        ),
+        None if attached_clauses.len() != expected_clauses.len() => format!(
+            "clause counts differ ({} attached, {} re-encoded)",
+            attached_clauses.len(),
+            expected_clauses.len()
+        ),
+        None => format!(
+            "variable counts differ ({} attached, {} re-encoded)",
+            attached.num_vars(),
+            expected.num_vars()
+        ),
+    })
+}
+
+/// RUP validity failures are logical; everything else the LRAT checker reports is
+/// a grammatical (or trusted-base) refusal.
+fn is_logical_lrat_refusal(error: &LratError) -> bool {
+    matches!(error, LratError::BadHint { .. } | LratError::NotRup { .. })
+}
+
+/// Count `<id> d <ids> 0` annotated-deletion records in an LRAT payload.
+///
+/// A plain deletion (`d <ids> 0`) has `d` as its first token and is not counted.
+pub fn count_annotated_deletions(text: &str) -> usize {
+    text.lines()
+        .filter(|line| {
+            let mut fields = line.split(' ');
+            match (fields.next(), fields.next()) {
+                (Some(id), Some("d")) => {
+                    !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit())
+                }
+                _ => false,
+            }
+        })
+        .count()
+}
+
+// ---------------------------------------------------------------------------
+// The `--rehash` control
+// ---------------------------------------------------------------------------
+
+/// Rewrite a certificate so its LRAT payload is syntactically valid but logically
+/// wrong, with **all digests recomputed and declared correctly**.
+///
+/// One antecedent of the empty-clause derivation is replaced by a different
+/// existing clause id whose clause is not unit under the empty assignment. The
+/// LRAT blob digest and the step's declared digest are recomputed, so the result
+/// must be refused at [`Stage::LratAccept`], never at [`Stage::Digests`].
+///
+/// Returns the re-rendered certificate text, or a reason the control could not be
+/// constructed.
+pub fn rehash_lrat(text: &str) -> Result<String, String> {
+    let certificate = Certificate::parse(text).map_err(|error| error.to_string())?;
+    let (_, cnf_digest, lrat_digest) = locate_bitblast(&certificate)?;
+    let cnf = Cnf::parse_dimacs(
+        certificate
+            .blob(cnf_digest, BlobKind::Cnf)
+            .map_err(|error| error.to_string())?
+            .bytes(),
+    )
+    .map_err(|error| error.to_string())?;
+    let lrat_blob = certificate
+        .blob(lrat_digest, BlobKind::Lrat)
+        .map_err(|error| error.to_string())?;
+    let mutated = perturb_lrat(lrat_blob.bytes(), &cnf)?;
+    let replacement = Blob::new(BlobKind::Lrat, mutated);
+    let new_digest = replacement.digest();
+
+    let steps: Vec<Step> = certificate
+        .steps()
+        .iter()
+        .map(|step| match step.rule() {
+            Rule::Bitblast { cnf, lrat } if *lrat == lrat_digest => {
+                Step::bitblast(step.id(), *cnf, new_digest, step.conclusion().clone())
+            }
+            _ => step.clone(),
+        })
+        .collect();
+    let blobs: Vec<Blob> = certificate
+        .blobs()
+        .iter()
+        .filter(|blob| blob.digest() != lrat_digest)
+        .cloned()
+        .chain(std::iter::once(replacement))
+        .collect();
+    let rebuilt = Certificate::new(certificate.theorem_id(), steps, blobs)
+        .map_err(|error| error.to_string())?;
+    Ok(rebuilt.render())
+}
+
+/// Change one antecedent of the empty-clause derivation to a different existing
+/// clause id that is not unit under the empty assignment.
+fn perturb_lrat(bytes: &[u8], cnf: &Cnf) -> Result<Vec<u8>, String> {
+    let text = std::str::from_utf8(bytes)
+        .map_err(|error| format!("LRAT payload is not UTF-8: {error}"))?;
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let index = lines
+        .iter()
+        .rposition(|line| {
+            let mut fields = line.split(' ');
+            matches!(
+                (fields.next(), fields.next()),
+                (Some(id), Some("0")) if !id.is_empty()
+                    && id.bytes().all(|byte| byte.is_ascii_digit())
+            )
+        })
+        .ok_or_else(|| "no empty-clause addition to perturb".to_string())?;
+    let mut fields: Vec<String> = lines[index].split(' ').map(str::to_string).collect();
+    if fields.len() < 3 {
+        return Err("the empty-clause record has no antecedent to perturb".to_string());
+    }
+    let first = fields[2]
+        .parse::<u64>()
+        .map_err(|_| format!("antecedent {:?} is not a clause id", fields[2]))?;
+    let candidate = (1..=cnf.clauses().len() as u64)
+        .find(|&id| id != first && cnf.clauses()[(id - 1) as usize].len() >= 2)
+        .ok_or_else(|| "no clause id with at least two literals is available".to_string())?;
+    fields[2] = candidate.to_string();
+    lines[index] = fields.join(" ");
+    let mut out = lines.join("\n");
+    out.push('\n');
+    Ok(out.into_bytes())
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn annotated_deletion_counter_ignores_plain_deletions() {
+        let payload = "1 2 0 0\n3 d 1 0\nd 2 0\n4 0 3 0\n";
+        assert_eq!(count_annotated_deletions(payload), 1);
+    }
+
+    #[test]
+    fn stage_names_are_distinct() {
+        for (index, stage) in Stage::ALL.iter().enumerate() {
+            assert_eq!(
+                Stage::ALL
+                    .iter()
+                    .filter(|other| other.name() == stage.name())
+                    .count(),
+                1
+            );
+            assert_eq!(*stage, Stage::ALL[index]);
+        }
+    }
+}

@@ -29,6 +29,7 @@ pub mod mutate_lifecycle;
 pub mod mutate_native;
 pub mod patch_wrapper;
 pub mod proof_object;
+pub mod refcheck;
 pub mod run_traces_inject;
 pub mod script_gate;
 pub mod sealed_court;
