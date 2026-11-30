@@ -8380,11 +8380,22 @@ refined / executable verified / independently reproduced — and they are never 
   `top.neg()` polarity as emitted) is modelled only up to permutation and a fresh pin, and
   `blastAdd`/`blastSub` are not connected to `rustStyle`; the Rust binary producing these clauses
   is ALE.09. The encoding validator is not yet written.
-- [ ] **ALE.02. Prove hint-directed LRAT acceptance.** Define the algorithm of
+- [x] **ALE.02. Prove hint-directed LRAT acceptance.** Define the algorithm of
   `src/native/lrat.rs` (hint-order unit propagation, deletion liveness, id freshness, literal
   bounds, no records after the empty clause) in Lean and prove: accepted hints ⇒ `Rup`; the final
   live clause set containing `[]` ⇒ `Unsat`. Connect to `Lrat.refutation_sound` and `Cert.theorem1`.
   Acceptance: machine-checked `hints_sound` and `hint_checker_sound`, axioms unchanged.
+  **Done 2026-11-30 (model).** `verification/tnps/Ale02.lean` (imports `Tnps`): `checkHints`
+  mirrors `check_rup`; `hints_forces`/`checkHints_semantic` give the semantic direction;
+  `hints_sound : NodupCnf L.cnf → checkHints L (falsify C) hs = true → Legal C → NonTaut C →
+  Rup L.cnf C` closes the syntactic bridge (greedy-fixpoint domination of a successful hint chain,
+  with the fuel bound `litCount F + C.length + 1` proved genuine); `haccepted_models` and
+  `hint_checker_sound : L₀.cnf = F → HAccepted n ss L₀ L → [] ∈ L.cnf → Unsat F`; deletion
+  soundness (`delete_models`/`delete_sat`/`delete_unsat`); refusal lemmas for every Rust refusal
+  (live hint, in-range literal, fresh id, non-tautology, deletion liveness) and `NoAfterEmpty`
+  lifted into `HAccepted` so `haccepted_noAfterEmpty` holds. Pinned Lean exit 0, axioms core only,
+  no `sorry`. Receipt `ale02-hint-directed-lrat.md`. Residual: this is a model of `check_rup`, not
+  a refinement of the Rust code (ALE.09); RAT hints are excluded by typing; the parser is ALE.03.
 - [ ] **ALE.03. Complete G2 for every artefact grammar.** Term, certificate and DIMACS grammars get
   the same P1–P4 treatment `G2.lean` gives the LRAT grammar, against an independently stated
   language (not "whatever the parser accepts"), including numeric narrowing as refusal. Acceptance:
