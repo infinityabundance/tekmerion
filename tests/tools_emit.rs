@@ -817,6 +817,31 @@ fn ix70_algebraic_close_is_opt_in_and_gated_to_measured_tasks() {
         3,
         "the gate is the three measured ARM p25519 routes"
     );
+    // LXXI: the seeded (biased) residue is a *separate* measured list, so the
+    // folded gate above stays exactly as measured.
+    assert_eq!(
+        emit::SEEDED_CLOSE_TASKS,
+        &["arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT"],
+        "the seeded list holds the measured P-521 additive route"
+    );
+    let p521 = "arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT";
+    let p521_off = emit::post_text_for(Some(p521), false, "add", "s4", "p");
+    assert!(p521_off.contains("BRIDGE_ADD_REF_TAC "));
+    assert!(!p521_off.contains("BRIDGE_ADD_SEEDED_ALG_TAC"));
+    let p521_on = emit::post_text_for(Some(p521), true, "add", "s4", "p");
+    assert!(p521_on.contains("BRIDGE_ADD_SEEDED_ALG_TAC "));
+    assert!(!p521_on.contains("BRIDGE_ADD_REF_TAC "));
+    // The seeded mapping must not leak onto the folded routes or other ops.
+    let add25519 = emit::post_text_for(
+        Some("arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT"),
+        true,
+        "add",
+        "s4",
+        "p",
+    );
+    assert!(add25519.contains("BRIDGE_ADD_REF_ALG_TAC "));
+    let p521_sub = emit::post_text_for(Some(p521), true, "sub", "s4", "p");
+    assert!(!p521_sub.contains("BRIDGE_ADD_SEEDED_ALG_TAC"));
     let task = "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT";
     let sat = emit::post_text_for(Some(task), false, "add", "s4", "p");
     assert!(sat.contains("BRIDGE_ADD_REF_TAC "));

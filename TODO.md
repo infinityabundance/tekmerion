@@ -7828,6 +7828,23 @@ correction word `2^k − p`, selector semantics, chain bound.
   assembly and record the support-library delta (~138 k one-time). The drop-in p521 file assembled
   2026-11-29 08:07 inlines a **stale** bridge snapshot without `BRIDGE_ADD_RESIDUE_ALG_TAC`, which is why
   text-substitution alone cannot run it; a regenerated file (392,316 B) has the current bridge.
+- [x] **LX.5.3e. P-521 shipped — receipt `lxxii-p521-shipped.md`.** `tools/bridge.ml` §11b/11c +
+  `SEEDED_CLOSE_TASKS` + the `inapplicable` lever token; 30 fixtures re-recorded. **Strict 421,975,664 →
+  3,745,339 = 112.7×**, identical over four plain runs and one phase run, `STATEMENT_OK aconv=1 hyps=0
+  axioms=3`, phase `LEVER_REPORT_OK`. **100× target met**; 422× stretch not (3.75× away). **Solver-free is
+  demonstrated, not asserted:** there is no `cadical` on this host and the reference route fails with
+  `cadical: command not found` while the seeded route proves the theorem. Events:
+  `TEKMERION_BIASED_CLOSE fired=1 kind=add-seeded`, `LEVER aggregate-cache result=inapplicable`, `LEVER
+  carry-certificate result=inapplicable`.
+- [ ] **LX.5.3f. BLOCKING REGRESSION from the integration.** The seeded block is inlined into every
+  answer, so all three p25519 routes pay **+349,916** strict (add 2,314,256 → 2,664,172; sub 2,256,952 →
+  2,606,868; neg 2,261,413 → 2,611,329), measured A/B on the same tree. Task-only is unchanged
+  (740,901 / 683,597 / 688,058). Fix: make §11b lazy so only a seeded route pays, and/or make
+  `BIASED_RESIDUE_SUB` cheap (103,439 of the 349,916). Until then the contract item "no regression in
+  existing arithmetic routes" is **not met** and the p25519 strict totals are worse than before.
+- [ ] **LX.5.3g. Not measurable here.** The matched reference control needs `cadical`, which is absent, so
+  the same-bridge reference is derived (baseline + measured support delta = 422,325,580 → 112.76×), not
+  measured. p521 task-only is not measurable either: `matched_session.sh` is p25519-only.
 - [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
   library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
 | P4 | Negation same-engine and strict victories |

@@ -798,10 +798,29 @@ pub const ALGEBRAIC_CLOSE_TRIALS: &[&str] = &[
     "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
 ];
 
+/// LXXI: routes whose additive close is the **seeded** (biased) residue of
+/// `tools/bridge.ml` section 11b/11c.  The machine shape is an addition whose
+/// carry-in is a forced constant, followed by a subtract-with-borrow
+/// correction (`A = x + y + 1`, then subtract 1 or 2^521).  The recogniser and
+/// the certificate are parameterised — no limb width, radix or modulus of a
+/// particular field appears in them — so entry here means "this task's shape
+/// was measured to close", not "this task is special-cased".
+///
+/// `arm.bignum_add_p521` is the first entry: measured on the probe assembly at
+/// 2,698,361 task-only against 421,975,664 (receipt
+/// `lxxi-p521-biased-close.md`).  Unset `TEKMERION_ALG_CLOSE`, every task still
+/// emits its SAT entry point.
+pub const SEEDED_CLOSE_TASKS: &[&str] = &["arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT"];
+
 /// The entry point a task's reference close emits.  `op` selects the family of
-/// instructions (and therefore the reduction lemma); the gate selects the
-/// finish.  Pure, so the mapping is unit-testable without the environment.
+/// instructions (and therefore the reduction lemma); the seed list selects the
+/// biased finish and the gate the folded finish.  Pure, so the mapping is
+/// unit-testable without the environment.
 fn ref_entry(task: Option<&str>, enabled: bool, op: &str) -> &'static str {
+    let seeded = matches!(task, Some(t) if enabled && SEEDED_CLOSE_TASKS.contains(&t));
+    if seeded && op == "add" {
+        return "BRIDGE_ADD_SEEDED_ALG_TAC";
+    }
     let gated = matches!(task, Some(t) if enabled && ALGEBRAIC_CLOSE_TASKS.contains(&t));
     match (op, gated) {
         ("add", true) => "BRIDGE_ADD_REF_ALG_TAC",

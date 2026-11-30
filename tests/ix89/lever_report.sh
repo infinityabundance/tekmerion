@@ -162,7 +162,11 @@ ast=$(c '^LEVER aggregate-cache result=stale')
 am=$(c '^LEVER aggregate-cache result=miss')
 an=$(c '^LEVER aggregate-cache result=none')
 ar=$(c '^LEVER aggregate-cache result=replaced-by-residue')
-atot=$((ah + ast + am + an + ar))
+# LXXI: a route whose mechanism is *not part of* the close declares it
+# inapplicable.  That is a declared skip, not the silent absence the `absent`
+# verdict exists to catch.
+ai=$(c '^LEVER aggregate-cache result=inapplicable')
+atot=$((ah + ast + am + an + ar + ai))
 if [ "$atot" -eq 0 ]; then
   emit "aggregate cache" 0 0 absent
   fail "aggregate cache:absent"
@@ -176,7 +180,12 @@ else
     done < <(lines '^LEVER aggregate-cache result=none')
   fi
   [ "$ar" -gt 0 ] && reasons+=("replaced-by-residue")
-  emit "aggregate cache" "$ah" "$((ast + am + an + ar))" \
+  if [ "$ai" -gt 0 ]; then
+    while IFS= read -r line; do
+      reasons+=("$(event_reason "$line" aggregate-inapplicable)")
+    done < <(lines '^LEVER aggregate-cache result=inapplicable')
+  fi
+  emit "aggregate cache" "$ah" "$((ast + am + an + ar + ai))" \
     ${reasons[@]+"${reasons[@]}"}
 fi
 
