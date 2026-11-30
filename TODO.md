@@ -84,7 +84,7 @@ Every item below came from an external review or from the programme's own audit.
 
 ## C. Instrument — lossless trajectories (C1)
 
-- [~] **C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget, so a lossless pilot run with a raised `TEKMERION_SUCCESS_CAP` is still required before this is `[x]`.
+- [~] **C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to "no sampling of failures, successes retained with exact accounting" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.
   Failure records are write-through, but surrounding successful transitions are still subject to
   `TacticTrace`'s sampling and end-of-proof dump. An aborted proof can leave failures without the
   transitions needed to reconstruct the trajectory.
@@ -450,7 +450,12 @@ Freeze N1–N12 and the novelty register until P1–P5 are done. Infrastructure 
 
 ## P. From observing proofs to constructing them
 
-- [ ] **P1. Reproduce attempt-level tracing on three routines** of increasing difficulty.
+- [x] **P1. Reproduce attempt-level tracing on three routines** of increasing difficulty. **Done:**
+  `word_clz`, `word_max`, `bignum_add_p25519` each traced and proved under `tools/cap.sh 12G`
+  (rc=0), producing ordered attempt streams (7,489 / 7,554 / 8,133 rows) and manifests with
+  4.17M / 4.18M / 4.42M events. Receipt `research/receipts/p1-attempt-streams.md`. Negative
+  result: none was lossless even with `TEKMERION_SUCCESS_CAP=100000000`, because the first/last
+  window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine.
 - [ ] **P2. Minimal HOL Light step-level proof controller.**
 - [ ] **P3. Generate and kernel-check one CERTCUT intermediate lemma.**
 - [ ] **P4. Close an original functional-correctness theorem without its reference proof.**

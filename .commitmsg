@@ -1,0 +1,16 @@
+P1: attempt-level tracing on three routines (receipt + negative result)
+
+Delegated to one capped sub-agent. word_clz, word_max and bignum_add_p25519 each traced and
+proved under tools/cap.sh 12G (rc=0, peak group RSS ~2.3-2.6 GB), producing ordered attempt
+streams of 7,489 / 7,554 / 8,133 rows over 4.17M / 4.18M / 4.42M events. Receipt:
+research/receipts/p1-attempt-streams.md. Verified on disk after return: the three attempt_end
+lines and manifest stream_complete values were re-read from the files.
+
+Negative result recorded: none was lossless even with TEKMERION_SUCCESS_CAP=100000000, because
+the per-wrapper first/last window and channel byte cap also drop events. A lossless stream is a
+derived estimate of ~2.0-2.9 GB per routine, incompatible with the 128 MiB budget. C1 therefore
+needs an explicit decision (raise the budget for a lossless pilot, or re-scope to 'no sampling of
+failures, exact accounting for successes'); it stays [~].
+
+P1 marked [x]. The lossless case remains covered by
+tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped.
