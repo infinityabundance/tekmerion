@@ -1986,10 +1986,14 @@ carefully justified authority.
 
 ## XI.F — Verification fabric, trust cut-sets, hardware, execution
 
-- [ ] **XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,
+- [!] **XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,
   high-performance Rust, independent research checkers). Acceptance requires **all** mandatory
   checkers to accept the same judgment; any refusal/crash/budget-exhaustion/different semantics
-  stops issuance. Majority voting is rejected as the authority.
+  stops issuance. Majority voting is rejected as the authority. **BLOCKED (2 of 3):** the tree has
+  `native/reference.rs` (minimal oracle) and `native/check.rs` (performance), but they share the
+  same canonical bit-blaster, so they are not independent; `verification/tnps/Tnps.lean` is an
+  abstract model, not a third executable checker, and G1–G3 are open. A third, independent
+  executable checker cannot be produced in this environment.
 - [~] **XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking
   either yields a correct judgment or refuses issuance. Publish the fault model and residual risk;
   never claim immunity. **Partial:** `research/fault-model.json` (11 entries across seven classes)
@@ -2012,9 +2016,18 @@ carefully justified authority.
 - [!] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
   with its exact dependencies and no unverified block entered the final derivation; optimality is
   not required. **BLOCKED:** there is no parallel checking path (the checker is scalar).
-- [ ] **XI.F.6. Resource-bounded reference path** with distinct outcomes: `Accepted | Invalid |
+- [x] **XI.F.6. Resource-bounded reference path** with distinct outcomes: `Accepted | Invalid |
   Unsupported | BudgetExhausted | IntegrityFailure | InternalFailure`. A timeout is not a proof of
   falsity; an unsupported rule is not a counterexample; an internal failure is not a rejection.
+  **Done 2026-11-30.** `src/native/bounded.rs` (`Budget`, `Outcome`, `evaluate`,
+  `evaluate_certificate`, `classify_error`, `classify_result`) wraps the unchanged trusted
+  checker: `Accepted` only from `Ok(Theorem)`; `Unsupported` exactly
+  `RatUnsupported`/`UnknownRule`/`UnknownTermTag`/`UnsupportedCertificateVersion`; `IntegrityFailure`
+  exactly the four digest/blob-accounting errors; `BudgetExhausted` measured (steps, blob bytes,
+  LRAT lines) strictly before checking, inclusive limit; `InternalFailure` from `catch_unwind`;
+  everything else `Invalid`, documented as "does not establish its claim", never falsity. The
+  error match is exhaustive over `Error`/`LratError` (no wildcard). `tests/native_bounded.rs`
+  (14 tests). Receipt `research/receipts/xi-f6-bounded-outcomes.md`.
 - [ ] **XI.F.7.** Scalar → SIMD → AVX2 → AVX-512 → CUDA → verified hardware, each equivalence-tested
   and fault-injected (IX.24–IX.28, X.13–X.17 remain the operative items).
   **BLOCKED:** no accelerated backends exist; the scalar path is the only one.

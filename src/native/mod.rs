@@ -50,6 +50,7 @@
 use std::fmt;
 
 pub mod bitblast;
+pub mod bounded;
 pub mod cert;
 pub mod check;
 pub mod logic;
@@ -64,6 +65,7 @@ pub mod lrat;
 pub mod reference;
 
 pub use bitblast::{bitblast, Cnf};
+pub use bounded::{evaluate, evaluate_certificate, Budget, Outcome};
 pub use cert::{blob_digest, Blob, BlobKind, Certificate, Rule, Step};
 pub use check::{check, Theorem};
 pub use logic::{Sort, Term, Value};
