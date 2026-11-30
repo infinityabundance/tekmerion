@@ -58,3 +58,34 @@ tree, and the training file `bignum_add_p256.ml` is still present.
 - The destination is under `.bench/` and is not committed.
 
 R3 is met by this tool and the verification above.
+
+## Correction — 2026-11-30 (external review P0)
+
+The original tool copied with `cp -a "$SRC" "$DST"`. For an ordinary checkout that copies
+`.git` (the pinned source tree's `.git` is 36 MB), so a deleted held-out proof file remained
+recoverable with `git show`. Deleting working-tree files is not an isolation boundary when the
+history travels with them.
+
+**Fixed.** The tool now copies with `rsync -a --exclude=.git --exclude=.gitmodules
+--exclude=.gitattributes` and removes any VCS directory that survives. It also implements the
+planted-token control: with `TEKMERION_ISOLATION_TOKEN` set, it searches the whole destination and
+fails if the token appears anywhere.
+
+**Verified on the real tree:**
+
+```
+$ tools/cap.sh --timeout 600 12G -- tools/isolate_heldout.sh .bench/s2n-bignum .bench/isolated-s2n
+ISOLATE src=.bench/s2n-bignum dst=.bench/isolated-s2n proof_files_before=711 proof_files_after=498 held_out_remaining=0
+git-in-dst: absent
+held-out-token hits: 0
+```
+
+**Firing control:** `tests/isolate_heldout_selftest.sh` builds a synthetic tree with a planted
+token in (a) a held-out proof and (b) `.git/objects`, runs the tool, asserts `.git` is gone, the
+held-out files are gone, the training files remain, and the token is absent; then plants the token
+in a surviving file and requires the tool to **fail** with `planted token survived`. The selftest
+passes.
+
+**Residual limit, stated:** this isolates a development checkout built from the pinned source. A
+evaluator must still be denied network access, prior traces, receipts and any other solved
+artefact; the tool cannot enforce that from inside this repository.

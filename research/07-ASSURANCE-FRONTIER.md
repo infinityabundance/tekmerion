@@ -34,6 +34,30 @@ column is a universal score.
 | 11 | Arithmetic proof construction | Tekmerion's **own** historical route is the comparator here, not an external one | **112.66× strict reduction on P-521** (3,745,339 vs 421,975,664); folded/borrow/seeded routes on Curve25519; no regression on the three old tasks | a matched external comparison; the result is against the historical SAT route, not a competitor |
 | 12 | Autonomous coverage | **s2n-bignum-bench** baseline 5/898 FC (poster abstract) and Tekmerion's recorded 36/898 upstream coverage | recorded coverage only; no sealed held-out run | a sealed, isolated held-out run with a tagged freeze (R5/K1″) |
 
+## Two native substrates, two soundness obligations
+
+"Native" names two checkers that share a repository, not a kernel. They are separate substrates
+and their soundness obligations do not transfer.
+
+- **Native word-logic/LRAT checker** — `src/native/{logic,bitblast,lrat,cert,check}.rs`. It
+  accepts typed word formulas by deterministic Tseitin blasting to CNF, checks a RUP/LRAT
+  refutation, and checks a canonical certificate DAG. Its named obligations are **G1**
+  (bit-blaster equivalence), **G2** (parser refinement) and **G3** (executable-level
+  refinement); all three are open. **G4** (machine-checked lemmas) is discharged only for the
+  abstract logic, not for the executable (`08-TNPS-SEMANTICS.md` §12). Register rows 1–2 are
+  scoped to this substrate.
+- **Native HOL proof-object checker** — `src/tools/proof_object.rs` (front end
+  `src/bin/proof_object.rs`). It replays HOL Light primitive-inference DAGs. Its soundness rests
+  on different components: `alpha_eq` (binder-aware equality), `vsubst` (capture-avoiding
+  substitution in HOL's `rev_assocd` order), and type-extension witness consistency
+  (`TypeExtensionMismatch`), alongside axiom and definition authorisation. These are HOL-kernel
+  obligations; **G1–G3 say nothing about them**. This checker is explicitly **not on the native
+  verdict path** (`src/tools/mod.rs`).
+
+Progress is therefore not transferable. A discharged bit-blaster lemma is not evidence that
+`alpha_eq` is sound; a tested `alpha_eq` is not evidence of parser refinement. Each register row
+names the substrate it describes, and neither column inherits the other's progress.
+
 ## What Tekmerion's own measurements support
 
 Only dimensions 10 and 11 have same-workload measurements produced here:

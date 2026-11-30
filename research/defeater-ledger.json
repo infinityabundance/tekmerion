@@ -1,61 +1,78 @@
 {
   "version": 1,
-  "what": "Defeater ledger (XI.C.6 / Assurance 2.0). Every assurance claim carries its strongest unrefuted defeater. An 'eliminated' defeater names the receipt that eliminates it. A claim is never 'certified' while any defeater against it is open.",
-  "rule": "Open defeaters are printed on the claim, not hidden. An entry may be added by anyone; removal requires evidence. The validator requires at least one open entry.",
+  "what": "Defeater ledger (XI.C.6 / Assurance 2.0). Every assurance claim carries its strongest unrefuted defeater. An 'eliminated' defeater names the receipt that eliminates it and the receipt's sha256. Status is derived from an append-only history, not assigned by an editable field.",
+  "rule": "Open defeaters are printed on the claim, not hidden. An entry may be added by anyone; an elimination requires a receipt whose bytes are bound by sha256. History is append-only and its last status must equal the entry's status.",
   "entries": [
     {
       "claim": "P-521 modular addition reduces strict primitive inferences 112.66x.",
       "defeater": "The comparator is Tekmerion's own historical SAT route, not an external system.",
       "status": "open",
-      "evidence": "research/receipts/lxxii-p521-shipped.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
-      "claim": "The native checker establishes its verdict without HOL Light.",
-      "defeater": "Checker soundness is not proved: 1/4 gaps discharged, and the README must keep saying 'not verified'.",
+      "claim": "The native word/LRAT checker establishes its verdict without HOL Light.",
+      "defeater": "Checker soundness is not proved: 1/4 gaps discharged, and the README must keep saying 'not verified'. This is a different substrate from the native HOL proof-object checker; progress on one is not inherited by the other.",
       "status": "open",
-      "evidence": "research/receipts/ix43-tcb.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "Alpha-equivalence preserves binding semantics.",
       "defeater": "Soundness rests on an argument plus a differential suite, not a formal refinement proof.",
       "status": "open",
-      "evidence": "research/receipts/lxvii-alpha-eq-binder-soundness.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "Attempt streams are lossless.",
       "defeater": "Default retention drops events; P1 found no routine lossless even at a 100M success cap.",
       "status": "open",
-      "evidence": "research/receipts/p1-attempt-streams.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "A benchmark verdict of OK establishes correctness.",
       "defeater": "The bench setup inherits CHEAT_TAC axioms; OK is not dependency-closed.",
       "status": "open",
-      "evidence": "research/receipts/w2-witnesses.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "Sealed runs are structurally isolated.",
       "defeater": "The container borrows host userland read-only, and the judge directory was tmpfs in IX.54.",
       "status": "open",
-      "evidence": "research/receipts/ix54-sealed-container.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "Revocation is wired to proof records.",
       "defeater": "The sealed CLI does not yet build records from manifests; the adapter is tested in isolation.",
       "status": "open",
-      "evidence": "research/receipts/o13.1-proof-revocation.md"
+      "history": [{"date": "2026-11-30", "status": "open"}]
     },
     {
       "claim": "Refusal-site mutation score is 1.0 across the whole trusted base.",
       "defeater": "Measured 2026-11-30: the native checker scores 23/90 (check.rs 5/5, lrat.rs 8/32, cert.rs 7/32, bitblast.rs 3/21); 67 refusal sites survive because no test asserts them.",
       "status": "open",
+      "history": [{"date": "2026-11-30", "status": "open"}],
       "evidence": "research/receipts/o9.3-native-mutation.md"
     },
     {
       "claim": "The portability scan covers machine-specific paths in executable and config files.",
       "defeater": "tests/fixtures and research are excluded by design (recorded inputs; receipts quoting commands).",
       "status": "eliminated",
-      "evidence": "research/receipts/xi0d-portability-scan.md"
+      "evidence": "research/receipts/xi0d-portability-scan.md",
+      "evidence_sha256": "4b839686156a107e18db05bb4e41f9e4c2e2217e4e9706c5915cc6d8de122435",
+      "history": [
+        {"date": "2026-11-30", "status": "open"},
+        {"date": "2026-11-30", "status": "eliminated", "evidence": "research/receipts/xi0d-portability-scan.md", "evidence_sha256": "4b839686156a107e18db05bb4e41f9e4c2e2217e4e9706c5915cc6d8de122435"}
+      ]
+    },
+    {
+      "claim": "Held-out proof text is unrecoverable in an isolated development checkout.",
+      "defeater": "The first isolation tool copied .git, so a deleted proof remained recoverable from history (external review P0).",
+      "status": "eliminated",
+      "evidence": "research/receipts/r3-structural-isolation.md",
+      "evidence_sha256": "9b33eecf6447726b701c1c5ee398bd469e3935dd484e30fdac25c55741ac2d99",
+      "history": [
+        {"date": "2026-11-30", "status": "open"},
+        {"date": "2026-11-30", "status": "eliminated", "evidence": "research/receipts/r3-structural-isolation.md", "evidence_sha256": "9b33eecf6447726b701c1c5ee398bd469e3935dd484e30fdac25c55741ac2d99"}
+      ]
     }
   ]
 }

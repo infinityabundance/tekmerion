@@ -30,7 +30,9 @@ impl Dep {
     }
 }
 
-/// The four dependencies every proof record names.
+/// The dependencies every proof record names, plus any extra bound
+/// dependencies (foundational theory, imported-theorem closure, axiom policy,
+/// certificate format, checking configuration) with their own edge kinds.
 ///
 /// Omission is the failure mode the crate documentation warns about: a
 /// dependency left out of the record cannot revoke the proof.
@@ -40,32 +42,37 @@ pub struct ProofDeps {
     pub isa: Dep,
     pub artefact: Dep,
     pub kernel: Dep,
+    pub extra: Vec<(EdgeKind, Dep)>,
 }
 
 /// The theorem node for a proof, with the convention's edge kinds.
 pub fn theorem_node(semantic: Digest, bytes: Digest, deps: &ProofDeps) -> Node {
-    Node::new(
-        Kind::Theorem,
-        Some(semantic),
-        Some(bytes),
-        vec![
-            Pin::new(deps.spec.unit.clone(), deps.spec.digest, EdgeKind::Semantic),
-            Pin::new(deps.isa.unit.clone(), deps.isa.digest, EdgeKind::Semantic),
-            Pin::new(
-                deps.artefact.unit.clone(),
-                deps.artefact.digest,
-                EdgeKind::Subject,
-            ),
-            Pin::new(
-                deps.kernel.unit.clone(),
-                deps.kernel.digest,
-                EdgeKind::Attestation,
-            ),
-        ],
-    )
+    let mut pins = vec![
+        Pin::new(deps.spec.unit.clone(), deps.spec.digest, EdgeKind::Semantic),
+        Pin::new(deps.isa.unit.clone(), deps.isa.digest, EdgeKind::Semantic),
+        Pin::new(
+            deps.artefact.unit.clone(),
+            deps.artefact.digest,
+            EdgeKind::Subject,
+        ),
+        Pin::new(
+            deps.kernel.unit.clone(),
+            deps.kernel.digest,
+            EdgeKind::Attestation,
+        ),
+    ];
+    for (kind, dep) in &deps.extra {
+        pins.push(Pin::new(dep.unit.clone(), dep.digest, *kind));
+    }
+    Node::new(Kind::Theorem, Some(semantic), Some(bytes), pins)
 }
 
 /// Declare a proof record in `store`.
+///
+/// This is **registration, not admission**: it records the dependency edges a
+/// caller declares. It does not establish that the referenced proof was
+/// accepted. Admission must come from a separate, verified response of the
+/// checker; a record is evidence about dependencies, never a truth claim.
 pub fn insert(
     store: &mut Store,
     unit: UnitId,
@@ -138,6 +145,7 @@ mod tests {
             isa: Dep::new(isa.clone(), isa_d),
             artefact: Dep::new(artefact.clone(), artefact_d),
             kernel: Dep::new(kernel.clone(), kernel_d),
+            extra: Vec::new(),
         };
         let proof = insert(
             &mut store,
@@ -220,6 +228,57 @@ mod tests {
         assert_eq!(w.store.status(&w.proof), Some(Severity::SemanticsChanged));
     }
 
+    /// Extra bound dependencies (foundational theory, axiom policy, certificate
+    /// format, checking configuration) revoke with the edge kind the caller
+    /// declares. Here an extra `Semantic` edge on a theory unit must revoke the
+    /// theorem when that unit's meaning changes.
+    #[test]
+    fn an_extra_semantic_dependency_revokes() {
+        let mut w = world();
+        let theory = unit("theory");
+        let theory_v1 = w
+            .store
+            .insert(
+                theory.clone(),
+                Node::new(Kind::Spec, Some(digest("theory-v1")), None, vec![]),
+            )
+            .unwrap();
+        let deps = ProofDeps {
+            extra: vec![(EdgeKind::Semantic, Dep::new(theory.clone(), theory_v1))],
+            ..world_heads(&w)
+        };
+        let thm = insert(
+            &mut w.store,
+            unit("thm-extra"),
+            digest("thm-statement"),
+            digest("thm-proof"),
+            &deps,
+        )
+        .expect("extra dependency binds");
+        assert_eq!(w.store.status(&thm), None);
+
+        w.store
+            .update(
+                &theory,
+                Node::new(Kind::Spec, Some(digest("theory-v2")), None, vec![]),
+            )
+            .unwrap();
+        assert_eq!(w.store.status(&thm), Some(Severity::SemanticsChanged));
+    }
+
+    /// The four base dependencies at their current heads, for a test that adds
+    /// extra pins to the [`world`] store.
+    fn world_heads(w: &World) -> ProofDeps {
+        let d = |u: &UnitId| Dep::new(u.clone(), w.store.unit_named(u).expect("declared head"));
+        ProofDeps {
+            spec: d(&w.spec),
+            isa: d(&w.isa),
+            artefact: d(&w.artefact),
+            kernel: d(&w.kernel),
+            extra: Vec::new(),
+        }
+    }
+
     /// The control O13.1 names: change **one** ISA-model digest and exactly the
     /// dependent theorem revokes; a theorem on a different ISA is untouched.
     #[test]
@@ -270,6 +329,7 @@ mod tests {
             isa: Dep::new(isa.clone(), isa_d),
             artefact: Dep::new(artefact.clone(), artefact_d),
             kernel: Dep::new(kernel.clone(), kernel_d),
+            extra: Vec::new(),
         };
         let thm_a = insert(
             &mut store,
