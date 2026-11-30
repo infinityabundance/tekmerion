@@ -7814,6 +7814,20 @@ correction word `2^k − p`, selector semantics, chain bound.
   (`tools/bridge.ml:5350–5353`); then emit p521 through the residue close and read `STAMP_INFERENCES`
   against 421,975,664. Do not add p521 to `ALGEBRAIC_CLOSE_TASKS` before the close actually fires — an
   unmeasured trial emits an unprovable answer and red CI.
+- [x] **LX.5.3c. Certificate + recogniser done in scratch — receipt `lxxi-p521-biased-close.md`.**
+  `BIASED_RESIDUE_SUB` (0 hyps, 103,439 infs), `BIASED_BORROW_A2` (0 hyps, 8,408), `BIASED_TOP_TEST`
+  (0 hyps, 24,539), `BIASED_TOP_TEST_521` (0 hyps, 1,899), plus constant-borrow accumulator lemmas;
+  axioms 3 → 3. Seeded chain (`X+Y+bitval(c_in) = S+E·bitval(c_out)`), SBC reconstruction, top-limb
+  identification via the borrow identity, close at the goal's own `H`/`p`. **No field or task literal in
+  the added block.** Probe: `PROBE_PLAN_SOME`, **all seven obligations OK**, `aconv true`, close **44**
+  infs, recognition 41,782, bridge step **43,194**; prefix 2,655,167 → derived task-only **2,698,361** vs
+  421,975,664 = **156.4×** (met 10× and 100×; missed the 422× stretch: 2.70 M vs 1 M). Orchestrator
+  re-ran the probe and the prefix measurement.
+- [ ] **LX.5.3d. Integration (P7/P8), not research.** Add the biased entry point to the emitter, regenerate
+  the 27 fixtures (`tools/bridge.ml` is inlined into all of them), re-stamp, then measure on the **shipped**
+  assembly and record the support-library delta (~138 k one-time). The drop-in p521 file assembled
+  2026-11-29 08:07 inlines a **stale** bridge snapshot without `BRIDGE_ADD_RESIDUE_ALG_TAC`, which is why
+  text-substitution alone cannot run it; a regenerated file (392,316 B) has the current bridge.
 - [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
   library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
 | P4 | Negation same-engine and strict victories |
