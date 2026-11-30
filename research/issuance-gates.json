@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "id": "tekmerion/issuance-gates/v1",
+  "what": "Fifteen issuance gates G01-G15 (XI.H.3). Each gate states a falsifiable evidence requirement, a total applicability rule, a status and a reason. The registry is a citation convention: a satisfied status means the cited receipt exists, not that a theorem has been proved. The implementation of issuance against this policy is XI.H.4 and is not done here.",
+  "claim_status": "evidence-citation registry, not a theorem and not the issuance implementation",
+  "applies_unless": [
+    "no_subject_claim",
+    "no_exported_artefact",
+    "no_receipt"
+  ],
+  "condition_meanings": {
+    "no_subject_claim": "The claim names no concrete subject (no artefact, program or arithmetic instance), so the adequacy of a statement about a subject cannot be assessed.",
+    "no_exported_artefact": "The issuance exports no artefact intended to outlive this environment, so there is nothing to preserve.",
+    "no_receipt": "No receipt is issued, so there is no recorded result whose continuing validity must be tracked."
+  },
+  "policy": {
+    "rule": "Issue(C,P) holds if and only if every gate g in G that is applicable to (C,P) has status satisfied.",
+    "all_applicable_gates_required": true,
+    "no_score_compensation": true,
+    "no_waiver_keeps_label": true,
+    "not_applicable_requires_rationale": true,
+    "not_applicable_is_auditable": true,
+    "statement": "Issuance requires every applicable gate. No score, tally or aggregate compensates for a failed gate. No gate may be waived while the label is kept. A not_applicable status requires a written rationale, and that rationale is itself subject to audit."
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Identity",
+      "dimension": "identity",
+      "question": "Does the issued theorem identify exactly its proposition, its input bytes, its checker binary, and the semantics version it was checked under?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "Theorem fixes the proposition and its digest, and no other module can construct one.",
+          "artefact": "src/native/check.rs",
+          "check": "cargo test --offline --test native"
+        },
+        {
+          "claim": "Blob digests are recomputed from bytes and compared rather than trusted as declared.",
+          "artefact": "src/native/cert.rs",
+          "check": "cargo test --offline --test native"
+        },
+        {
+          "claim": "Verdict and digest are deterministic across runs.",
+          "artefact": "tests/native.rs",
+          "check": "determinism_same_verdict_and_digest"
+        },
+        {
+          "claim": "A comparison may back a performance result only when bound to exact identities.",
+          "artefact": "research/receipts/ix74-identity-and-config.md",
+          "check": "manual review: identity-bound comparison types"
+        },
+        {
+          "claim": "Sealed manifests record artefact and checker digests.",
+          "artefact": "research/receipts/ix53-sealed-manifest.json",
+          "check": "manual review: manifest digest fields"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "Theorem fixes the proposition and digest and digests are recomputed from bytes, but issuance does not bind the exact checker binary and semantics version; the sealed-manifest field contract is only partial (IX.9)."
+    },
+    {
+      "id": "G02",
+      "name": "Grammar",
+      "dimension": "grammar",
+      "question": "Do the parser and grammar accept exactly the canonical language and reject every non-canonical input, with a proved refinement?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The LRAT reader grammar is proved sound, complete, injective and total (P1-P4).",
+          "artefact": "verification/tnps/G2.lean",
+          "check": "lean G2.lean"
+        },
+        {
+          "claim": "The receipt records the pinned-toolchain exit status and the fragment boundary.",
+          "artefact": "research/receipts/xi-g3-parser-lemmas.md",
+          "check": "lean G2.lean"
+        },
+        {
+          "claim": "The Rust LRAT reader refuses RAT hints and malformed records with named errors.",
+          "artefact": "src/native/lrat.rs",
+          "check": "cargo test --offline --test native"
+        },
+        {
+          "claim": "Concrete error variants are asserted for each tampered grammar case.",
+          "artefact": "tests/native.rs",
+          "check": "cargo test --offline --test native"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "P1-P4 are proved for the LRAT reader only (verification/tnps/G2.lean, research/receipts/xi-g3-parser-lemmas.md); Term, Certificate and DIMACS parser refinement and the bridge to src/native/lrat.rs (G3) are missing."
+    },
+    {
+      "id": "G03",
+      "name": "Logic",
+      "dimension": "logic",
+      "question": "Is the acceptance relation sound: does an accepted derivation entail a valid proposition under the declared logic?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "Cert.theorem1 takes no blast_sound argument and is proved with axioms propext, Classical.choice and Quot.sound only.",
+          "artefact": "verification/tnps/Tnps.lean",
+          "check": "LEAN_PATH=. lean Tnps.lean"
+        },
+        {
+          "claim": "The receipt records the unconditional theorem and the two-step pinned build.",
+          "artefact": "research/receipts/xi-g2b-unconditional-theorem1.md",
+          "check": "LEAN_PATH=. lean Tnps.lean"
+        },
+        {
+          "claim": "G4 is discharged for the abstract logic only, not for the Rust checker.",
+          "artefact": "research/receipts/ix43-g4-lean.md",
+          "check": "LEAN_PATH=. lean Tnps.lean"
+        }
+      ],
+      "status": "satisfied",
+      "status_reason": "The Lean model proves Cert.theorem1 unconditionally after XI.G.2b (receipt research/receipts/xi-g2b-unconditional-theorem1.md); this is the abstract model, not the executable Rust checker, which remains at G3.",
+      "receipt": "research/receipts/xi-g2b-unconditional-theorem1.md"
+    },
+    {
+      "id": "G04",
+      "name": "Foundations",
+      "dimension": "foundations",
+      "question": "Are the foundational assumptions, axioms and encodings explicit, minimal, and machine-checked to the scope claimed?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The blast is proved sound and complete over all constructors at every width for the modelled fragment.",
+          "artefact": "verification/tnps/G1.lean",
+          "check": "lean G1.lean"
+        },
+        {
+          "claim": "The receipt records the G1 fragment boundary and the modelling deviations.",
+          "artefact": "research/receipts/xi-g2-blast-fragment.md",
+          "check": "lean G1.lean"
+        },
+        {
+          "claim": "The LRAT grammar foundations are machine-checked for the proved fragment.",
+          "artefact": "verification/tnps/G2.lean",
+          "check": "lean G2.lean"
+        },
+        {
+          "claim": "The receipt states that G2 covers the LRAT grammar only.",
+          "artefact": "research/receipts/xi-g3-parser-lemmas.md",
+          "check": "lean G2.lean"
+        },
+        {
+          "claim": "The development reports only propext, Classical.choice and Quot.sound as axioms, with no sorry.",
+          "artefact": "verification/tnps/compile.log",
+          "check": "LEAN_PATH=. lean Tnps.lean"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "Foundations are machine-checked only at the current G1/G2 scope: G1 for the modelled blast fragment (research/receipts/xi-g2-blast-fragment.md) and G2 for the LRAT grammar only (research/receipts/xi-g3-parser-lemmas.md); byte-level identity with src/native/bitblast.rs and P1-P4 for Term, Certificate and DIMACS are missing."
+    },
+    {
+      "id": "G05",
+      "name": "Semantics",
+      "dimension": "semantics",
+      "question": "Is there a written, subject-scoped semantics stating what an issued claim means, including its declared gaps?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The semantic constitution declares modelled, not-applicable and gap rows per verification subject.",
+          "artefact": "research/13-semantic-constitution.md",
+          "check": "manual review: subject table"
+        },
+        {
+          "claim": "The specification defines terms, grammars, the acceptance relation and the five rules.",
+          "artefact": "research/08-TNPS-SEMANTICS.md",
+          "check": "manual review: sections 1-10"
+        },
+        {
+          "claim": "Malformed or out-of-fragment input is refused with a named error rather than coerced.",
+          "artefact": "src/native/mod.rs",
+          "check": "cargo test --offline --test native"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "research/13-semantic-constitution.md declares subject-scoped semantics with gaps, but there is no instruction semantics (IX.7) and no receipt binds a semantics version to issuance."
+    },
+    {
+      "id": "G06",
+      "name": "Adequacy",
+      "dimension": "adequacy",
+      "question": "Does the formal statement express the intended claim about the intended subject, rather than a weaker or different one?",
+      "applicability": {
+        "kind": "unless",
+        "condition": "no_subject_claim"
+      },
+      "evidence": [
+        {
+          "claim": "There is no native instruction semantics: a native theorem is about a word formula, not a program's execution.",
+          "artefact": "research/13-semantic-constitution.md",
+          "check": "manual review: Subject 1 gap row"
+        },
+        {
+          "claim": "A statement, hypothesis and axiom check is run in the same HOL session that produces the generated theorem.",
+          "artefact": "research/receipts/xxviii-statement-check.md",
+          "check": "manual review: statement fidelity section"
+        },
+        {
+          "claim": "Native acceptance is tested against concrete add and sub propositions.",
+          "artefact": "tests/native.rs",
+          "check": "cargo test --offline --test native"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "Adequacy is argued for word-formula statements only; without an instruction semantics the registry cannot show that a program-level claim is the intended claim."
+    },
+    {
+      "id": "G07",
+      "name": "Implementation",
+      "dimension": "implementation",
+      "question": "Does the compiled executable refine the abstract acceptance relation, including the parser and every trusted optimisation?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The executable implements the five rules and is the only constructor of Theorem, but is not refined to the abstract relation.",
+          "artefact": "src/native/check.rs",
+          "check": "cargo test --offline --test native"
+        },
+        {
+          "claim": "Section 12 records G3, executable-level refinement, as open.",
+          "artefact": "research/08-TNPS-SEMANTICS.md",
+          "check": "manual review: section 12"
+        },
+        {
+          "claim": "The differential suite exercises behaviour; testing is not refinement.",
+          "artefact": "tests/native_semantics.rs",
+          "check": "cargo test --offline --test native_semantics"
+        }
+      ],
+      "status": "unsatisfied",
+      "status_reason": "G3 is open: no refinement proof connects src/native/check.rs to the abstract relation, and the differential suite is testing, not refinement."
+    },
+    {
+      "id": "G08",
+      "name": "Independence",
+      "dimension": "independence",
+      "question": "Is the result rechecked by a substantively independent implementation that shares no load-bearing component?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The trust graph records that the reference oracle imports the signed bit-blaster, so test independence is partial.",
+          "artefact": "research/trust-graph.json",
+          "check": "cargo test --offline --test trust_cutset"
+        },
+        {
+          "claim": "The second checker is a test oracle and shares the signed bit-blast function.",
+          "artefact": "src/native/reference.rs",
+          "check": "cargo test --offline --test native_semantics"
+        },
+        {
+          "claim": "IX.17 records no independent second implementation in production.",
+          "artefact": "research/07-ASSURANCE-FRONTIER.md",
+          "check": "manual review: register row 1-2 and IX.17"
+        },
+        {
+          "claim": "The two checker nodes alone are not a cut in the failure-propagation model.",
+          "artefact": "tests/trust_cutset.rs",
+          "check": "two_checkers_alone_are_not_a_cut"
+        }
+      ],
+      "status": "unsatisfied",
+      "status_reason": "Only two executable checkers exist and src/native/reference.rs shares the signed bit-blaster and compiler with src/native/check.rs (research/trust-graph.json modelling note); no third independent executable exists (XI.F.1 blocked)."
+    },
+    {
+      "id": "G09",
+      "name": "Fault integrity",
+      "dimension": "fault integrity",
+      "question": "Under the declared fault model, does a check either yield a correct judgement or refuse issuance?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The fault registry records eleven entries across seven classes and marks hardware transients as unmodelled.",
+          "artefact": "research/fault-model.json",
+          "check": "cargo test --offline --test fault_model"
+        },
+        {
+          "claim": "The narrative states the claim is a design argument, not a proved theorem.",
+          "artefact": "research/14-fault-model.md",
+          "check": "cargo test --offline --test fault_model"
+        },
+        {
+          "claim": "The validator requires an explicitly unmodelled transient residual risk.",
+          "artefact": "tests/fault_model.rs",
+          "check": "cargo test --offline --test fault_model"
+        },
+        {
+          "claim": "The bounded wrapper classifies refusals into six distinct outcomes without manufacturing a Theorem.",
+          "artefact": "research/receipts/xi-f6-bounded-outcomes.md",
+          "check": "cargo test --offline --test native_bounded"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "research/fault-model.json and research/14-fault-model.md declare a bounded design argument, but transient and permanent hardware faults, compiler miscompilation and sha2 correctness are unmodelled or assumed."
+    },
+    {
+      "id": "G10",
+      "name": "Adversarial scrutiny",
+      "dimension": "adversarial scrutiny",
+      "question": "Has the checker survived a hostile campaign (differential, fuzz, mutation, negative proofs) with no unexplained survivor?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The native refusal-site campaign killed 80 of 90 mutants, with ten survivors argued equivalent but not machine-proved.",
+          "artefact": "research/receipts/o9.3-native-mutation.md",
+          "check": "cargo run --offline --bin mutate_native"
+        },
+        {
+          "claim": "Differential, property and bit-flip suites run against the oracle.",
+          "artefact": "tests/native_semantics.rs",
+          "check": "cargo test --offline --test native_semantics"
+        },
+        {
+          "claim": "Seventy-one tamper and refusal tests assert concrete error variants.",
+          "artefact": "tests/native.rs",
+          "check": "cargo test --offline --test native"
+        },
+        {
+          "claim": "IX.28 records the fault-injection campaign as partial.",
+          "artefact": "research/07-ASSURANCE-FRONTIER.md",
+          "check": "manual review: register row 9"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "The native refusal-site campaign killed 80/90 with 10 survivors argued equivalent but not machine-proved, and coverage is not the whole trusted base; IX.28 remains partial."
+    },
+    {
+      "id": "G11",
+      "name": "Resource integrity",
+      "dimension": "resource integrity",
+      "question": "Is checking bounded by a declared resource envelope with distinct outcomes, so exhaustion is a result and never an acceptance?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The bounded wrapper exposes a Budget and a six-way Outcome, and only Ok(Theorem) yields Accepted.",
+          "artefact": "src/native/bounded.rs",
+          "check": "cargo test --offline --test native_bounded"
+        },
+        {
+          "claim": "Fourteen tests exercise envelope firing, classification and determinism.",
+          "artefact": "tests/native_bounded.rs",
+          "check": "cargo test --offline --test native_bounded"
+        },
+        {
+          "claim": "The receipt records the outcome table and the limits of the envelope.",
+          "artefact": "research/receipts/xi-f6-bounded-outcomes.md",
+          "check": "cargo test --offline --test native_bounded"
+        },
+        {
+          "claim": "The build wrapper caps one process with RLIMIT_AS and kills the group on timeout; it is not a checker-enforced budget.",
+          "artefact": "tools/cap.sh",
+          "check": "bash -n tools/cap.sh"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "src/native/bounded.rs and tests/native_bounded.rs provide a declared envelope and distinct outcomes, but no issuance path constructs a Budget and wall-clock or memory is not bounded."
+    },
+    {
+      "id": "G12",
+      "name": "Provenance",
+      "dimension": "provenance",
+      "question": "Is the exact checking program and its inputs whose bytes ran bound by signed provenance, not by assertion?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "Sealed manifests record artefact and checker digests.",
+          "artefact": "research/receipts/ix53-sealed-manifest.json",
+          "check": "manual review: manifest digest fields"
+        },
+        {
+          "claim": "The trusted-base report enumerates the trusted files and their dependence on sha2.",
+          "artefact": "research/receipts/ix43-tcb.md",
+          "check": "cargo tree --offline"
+        },
+        {
+          "claim": "The dependency closure is pinned, including sha2.",
+          "artefact": "Cargo.lock",
+          "check": "cargo tree --offline"
+        },
+        {
+          "claim": "The frontier register records signed provenance of the exact checking program as missing (IX.36).",
+          "artefact": "research/07-ASSURANCE-FRONTIER.md",
+          "check": "manual review: register row 8"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "Digests and sealed manifests bind content, but no signed provenance of the exact checking binary exists (frontier row 8 / IX.36), so a receipt cannot name the bytes that ran."
+    },
+    {
+      "id": "G13",
+      "name": "Preservation",
+      "dimension": "preservation",
+      "question": "Does a capsule or archive preserve the judgement, derivation, interpreter and correctness proof so it can be replayed after this environment is gone?",
+      "applicability": {
+        "kind": "unless",
+        "condition": "no_exported_artefact"
+      },
+      "evidence": [
+        {
+          "claim": "Layer 08, continuity, is recorded as a gap: preservation needs external parties.",
+          "artefact": "research/12-eight-layers.md",
+          "check": "manual review: layer 08 status"
+        },
+        {
+          "claim": "The freeze closure binds the Rust producer so a seal cannot be satisfied by a different emitter.",
+          "artefact": "research/receipts/ix59-freeze-closure.md",
+          "check": "manual review: freeze closure"
+        },
+        {
+          "claim": "The freeze closure is a digest record, not a replayable archive.",
+          "artefact": "research/receipts/ix59-freeze-closure.json",
+          "check": "manual review: closure fields"
+        }
+      ],
+      "status": "unsatisfied",
+      "status_reason": "No capsule or archive exists (XI.H.1 is open); freeze closures record digests but do not preserve a replayable interpretation."
+    },
+    {
+      "id": "G14",
+      "name": "Assurance",
+      "dimension": "assurance",
+      "question": "Is there a published assurance case stating what is claimed, with its open defeaters printed and independently reviewed?",
+      "applicability": {
+        "kind": "always"
+      },
+      "evidence": [
+        {
+          "claim": "The DO-330 objective map marks met, partial and gap per objective.",
+          "artefact": "research/09-TQL1-OBJECTIVES.md",
+          "check": "manual review: objective map"
+        },
+        {
+          "claim": "Every assurance claim carries its strongest unrefuted defeater, and open defeaters are printed.",
+          "artefact": "research/defeater-ledger.json",
+          "check": "cargo test --offline --test defeater_ledger"
+        },
+        {
+          "claim": "O11 records external review as pending, not performed.",
+          "artefact": "research/receipts/ordeal-triage.md",
+          "check": "manual review: O11"
+        },
+        {
+          "claim": "Several Ordeal regimes have no firing control, so the map is draft.",
+          "artefact": "research/annex-a-ordeal-map.md",
+          "check": "manual review: firing-control column"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "An objective map, defeater ledger and Ordeal map exist, but no independent external reviewer has signed (assumption E4) and no theorem is TEKMERION-CERTIFIED."
+    },
+    {
+      "id": "G15",
+      "name": "Continuing validity",
+      "dimension": "continuing validity",
+      "question": "Does the issued result remain valid as its dependencies change, with revocation or re-certification triggered on a digest change?",
+      "applicability": {
+        "kind": "unless",
+        "condition": "no_receipt"
+      },
+      "evidence": [
+        {
+          "claim": "Proof records bind the specification and ISA model semantically, the artefact as subject and the kernel as attestation.",
+          "artefact": "src/proofs.rs",
+          "check": "cargo test --offline --lib proofs"
+        },
+        {
+          "claim": "Six tests include the one-digest control that revokes exactly the dependent theorem.",
+          "artefact": "research/receipts/o13.1-proof-revocation.md",
+          "check": "cargo test --offline --lib proofs"
+        },
+        {
+          "claim": "Sealed manifests exist, but the CLI does not yet convert them into proof records.",
+          "artefact": "research/receipts/ix54-sealed-manifest.json",
+          "check": "manual review: manifest to proof-record wiring"
+        }
+      ],
+      "status": "partial",
+      "status_reason": "src/proofs.rs wires a revocation prototype (receipt research/receipts/o13.1-proof-revocation.md), but the sealed CLI does not construct proof records and no re-certification process runs."
+    }
+  ]
+}

@@ -2108,10 +2108,21 @@ carefully justified authority.
 - [ ] **XI.H.2. Adapters are observations.** HOL Light, OpenTheory, Lean, Rocq, Isabelle,
   Metamath, Alethe, LFSC, Dedukti via checked translations; each returns faithful export /
   characterised restricted export / refusal. No external format defines TNPS authority.
-- [ ] **XI.H.3. Fifteen issuance gates G01–G15** (identity, grammar, logic, foundations,
+- [x] **XI.H.3. Fifteen issuance gates G01–G15** (identity, grammar, logic, foundations,
   semantics, adequacy, implementation, independence, fault integrity, adversarial scrutiny,
   resource integrity, provenance, preservation, assurance, continuing validity), each with a
   falsifiable evidence requirement and explicit applicability rules.
+  **Done 2026-11-30.** `research/issuance-gates.json`: 15 gates in canonical order, each with a
+  question, a **total** applicability rule (declared `applies_unless` conditions), an evidence list
+  whose artefact paths all exist, a status from {satisfied, partial, unsatisfied, not_applicable},
+  a specific `status_reason`, and a receipt **only** when satisfied. Statuses: 1 satisfied
+  (G03 logic, scoped explicitly to the Lean model via
+  `research/receipts/xi-g2b-unconditional-theorem1.md`), 11 partial, 3 unsatisfied (G07
+  implementation/G3, G08 independence, G13 preservation). Normative text in
+  `research/15-issuance-gates.md` (policy: all applicable gates, no score compensation, no
+  waiver). `tests/issuance_gates.rs` (10 tests), including an explicit **guard against
+  overclaiming** that asserts G07/G08/G13 are never `satisfied` and G09/G15 are not
+  `satisfied`.
 - [ ] **XI.H.4.** `Issue(C,P) ⇔ ∀g∈G, Satisfied(g,C,P)`; the issuance implementation itself is
   verified against that policy; no score compensates for a failed gate; no one may waive a gate
   and keep the label.
