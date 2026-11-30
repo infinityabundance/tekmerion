@@ -8979,3 +8979,53 @@ The review establishes a P0 defect that the previous round missed:
 - **Still open:** RV.20 (accepting a real fixture) is blocked on RV.24: the fixtures' CNF is the Rust
   emitter's output (sequential fresh variables, bit-interning, constant folding, clause order), not
   `Cert.blast`'s. Changing the hash was necessary, not sufficient.
+
+## LXXX. Review round 2026-11-30 (fifth) — one complete acceptance path, measured stage by stage
+
+The review found a third production-compatibility blocker and three weaknesses in the contracts.
+Confirmed in the tree:
+
+- **Annotated deletions.** `src/native/lrat.rs:188–196` implements CaDiCaL's
+  `<id> d <id>* 0` and requires the annotation to name the most recently added clause.
+  `G2.lean`'s `parseRecord` only dispatches on a leading `d`, so an annotated record is parsed as an
+  addition and fails. Both committed fixtures contain them (25 in `add_comm_8`, 196 in `sub_add_64`
+  according to the review), so even an exact encoder port would not make the fixtures acceptable.
+- **Contracts are not implementation-independent**: `AcceptsImpliesValid` names `Ale04.checkStr`;
+  `TnpsCountermodelPreserving` returns `Sat (enc t)` rather than an assignment *lifted* to the CNF
+  (`FSat (Bridge.liftA τ) (enc t)`); and validity alone does not bind the returned proposition.
+
+- [ ] **RV.25 (P0). Extend the Lean LRAT grammar to annotated deletions and the production
+  state machine.** Parse `<id> d <id>* 0`; enforce the annotation-follows-previous rule, strictly
+  increasing addition ids, and permanent non-reuse of deleted ids; extend `G2.lean`'s P1–P4 and
+  `Ale02`'s `HAccepted` accordingly, with an adversarial control for each violation. Acceptance:
+  machine-checked, and the Lean grammar accepts both fixture LRAT payloads.
+- [ ] **RV.26 (P0). Exact production encoder model.** Port `bitblast.rs` as it is: the interning map
+  keyed by `(name, width)`, sequential fresh numbering in traversal order, constant folding,
+  clause emission order, `top.neg()`. Do not rebuild the mathematics if it can be reused: prove the
+  stateful encoder correct with explicit invariants for the map, the counter, the emitted clauses
+  and assignment extension, using the already-proved gate semantics. Acceptance: `Unsat (enc P) →
+  Valid P` for the exact model and, with RV.25, acceptance of the fixtures.
+  (Alternative or complement: RV.32 translation validation.)
+- [ ] **RV.27 (P0). Stage-by-stage diagnostic harness.** A Rust executable that reads one certificate
+  file and reports, per stage — bytes read, parse, digest verification, DSA decode, CNF decode,
+  production-encoding validation, LRAT grammar, LRAT acceptance, root resolution, returned
+  proposition — `OK`/`REFUSED` with the reason and elapsed time. Run it on both fixtures **now**,
+  before the stages exist, and record the transcript. Acceptance: the transcript exists and is
+  re-run by a test so the gap list cannot silently regress.
+- [ ] **RV.28 (P0). Independent contracts.** Move contracts into a specification module that does not
+  import the implementations; parameterise `AcceptsImpliesValid (check : G2.Str → Option Term)`;
+  strengthen countermodel preservation to return a lifted satisfying assignment
+  (`FSat (Bridge.liftA τ) (enc t)`); add `BindsStatement` (the returned proposition is the named
+  root) and `NonVacuous` (at least one accepted instance exists); keep the `badEnc` refutations and
+  add a "returns a different valid theorem" control that must fail `BindsStatement`.
+- [ ] **RV.29 (P0). Accept both fixtures, with corruption controls that reach the logical checker.**
+  Includes malicious evidence whose digests are **correctly recomputed**, so the refusal is proved
+  at the LRAT stage rather than short-circuited by a hash mismatch. Acceptance: executed transcript
+  and machine-checked statements.
+- [ ] **RV.30 (P0). SHA-256 CI assertions.** Separate the implementation from the test driver; a
+  missing fixture, a non-matching digest or a malformed input must fail the test, not print.
+  NIST vectors become assertions. Functional correspondence to the specification is a later,
+  separate obligation; collision resistance is not needed for the acceptance theorem.
+- [ ] **RV.31 (P0). CI enforces contracts and executable tests**, not only compiles and axiom audits.
+- [ ] **RV.32 (P1). Verified translation validation** (`ValidateEncoding ∧ CheckLRAT → Valid`),
+  independent of the optimising producer.
