@@ -31,7 +31,7 @@
 #   number.
 set -euo pipefail
 
-ROOT=/mnt/1tb_kingston/Tekmerion
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PO="$ROOT/target/release/proof_object"
 CAP="$ROOT/tools/cap.sh"
 
@@ -161,7 +161,7 @@ number is claimed.** What was looked for and what failed:
 
   * `holtrace`, `holtrace_restore`, `holtrace-verify`, `candle`,
     `candle-checker` on `PATH`: not found.
-  * The project tree, `/home/one`, `/usr`, `/usr/local`, `/opt`: no HOLTrace or
+  * The project tree, `$HOME`, `/usr`, `/usr/local`, `/opt`: no HOLTrace or
     Candle source or binary.
   * The installed opam switches (`hol-light`, `hol-light-objects`,
     `hol-light-stamp2`, `dsfb`, `creusot-zic`): neither package installed.

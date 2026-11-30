@@ -43,3 +43,12 @@ prefixes; it is the reference/C-SAT route. The production path is `tools/bridge.
 `tools/bridge_seeded.ml`, driven by the machine-code analysis, and the curve-constant check on it
 reports `statements=… hits=0` (`curve_check.log`). De-hardcoding `csat_bridge.ml` itself cannot be
 measured here because `cadical` is absent, so the reference route cannot be run.
+
+## Correction — 2026-11-30 (V8.21)
+
+An earlier version of this receipt recorded a message improvement in `tools/csat_lib.ml` that
+distinguished exit 127 (cadical absent), exit 10 (SATISFIABLE) and other exits. That change was
+**reverted**: `tools/csat_lib.ml` is inlined into every generated answer, so editing it moves all
+30 answer fixtures — observed as `arm_answers_are_byte_identical` failing at byte 30047. A
+message-only improvement is not worth re-recording and re-verifying every fixture, so the original
+message stands and the dependency is documented here instead.

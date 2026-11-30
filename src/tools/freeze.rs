@@ -155,9 +155,7 @@ impl Default for RuntimePaths {
         RuntimePaths {
             executable: PathBuf::from("target/release/emit"),
             hol_light: PathBuf::from(".bench/hol-light-stamp"),
-            cadical: PathBuf::from(
-                "/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/cadical",
-            ),
+            cadical: PathBuf::from("cadical"),
             benchmark_inputs: PathBuf::from(".bench/problems.json"),
             rustc: "rustc".to_string(),
         }

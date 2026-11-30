@@ -5,11 +5,14 @@
 #
 # usage: run_human.sh <plain|phase> <add|sub|neg>
 set -u
-ROOT=/mnt/1tb_kingston/Tekmerion
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 HOL="$ROOT/.bench/hol-light-stamp2"
 cd "$ROOT" || exit 99
-eval "$(/home/one/.local/bin/opam env --switch "$HOL" --set-switch)"
-export PATH="$ROOT/.bench/bin:/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin:$PATH"
+OPAM_BIN=$(command -v opam 2>/dev/null || true)
+[ -n "$OPAM_BIN" ] || OPAM_BIN="$HOME/.local/bin/opam"
+eval "$("$OPAM_BIN" env --switch "$HOL" --set-switch)"
+export PATH="$ROOT/.bench/bin:${ELAN_HOME:-$HOME/.elan}/toolchains/leanprover--lean4---v4.29.1/bin:$PATH"
 
 mode=$1; op=$2
 arch=arm dir=curve25519 fam=p25519

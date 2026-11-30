@@ -1079,9 +1079,11 @@ yet a held-out result.
   **BLOCKED:** no x86 route.
 - [~] **V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit
   127, not a proof failure, when the binary is absent. Pin or document it, and make the failure
-  message say so. **Partial:** the failure message now distinguishes 127 (not on PATH), 10
-  (SATISFIABLE) and other exits, and the dependency is documented
-  (`v7-v8-measurement-honesty.md`). The binary is still absent, so this is not exercised by a run.
+  message say so. **Partial:** the dependency is documented
+  (`v7-v8-measurement-honesty.md`). A message improvement in `tools/csat_lib.ml` was written and
+  then **reverted** because that file is inlined into every answer and the change moved all 30
+  fixtures; it awaits a change that is already re-recording the answers. The binary is still absent,
+  so nothing is exercised by a run.
 
 ## R4 · reference route across the family (2026-11-23)
 
@@ -1637,18 +1639,21 @@ already done, the falsifiable experiment, and the cost. Only after that may it b
 - [x] **X.28. [NEW] Narrow the gap that is cheapest to close first.** Decision 2026-11-24:
   **(a) G4**, machine-checked in Lean 4 (`verification/tnps/Tnps.lean`). The G1/G2/G3 routes
   are costed in `ix43-tcb.md` §9; (b) typed-by-construction parsing is next.
-- [ ] **X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two
+- [!] **X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two
   runs of the same library. The differential oracle is a start; it is not independent acceptance for
-  sealed results until it is used on the sealed artifact.
+  sealed results until it is used on the sealed artifact. **GAP:** the oracle has not been used on
+  the nine sealed x86 tasks.
 
 ## X.H · P-384 glue — finish deriving it
 
-- [ ] **X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping
+- [~] **X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping
   (`1--13 / 14--22 / [23;24] / 25--38`), the bignum expansion pass, the post-`REAL_BITVAL_NOT`
   rewrites, and the mask tactic's recognition of the CSETM two-bit shape without decoding the
   instruction. Derive each from the state equations, or record precisely why it cannot be derived yet.
   *Acceptance:* the judged P-384 answer contains none of these as hand-written input; judge still
-  `OK`; replay `hyps=0`, axioms unchanged; the removed lines are a receipt.
+  `OK`; replay `hyps=0`, axioms unchanged; the removed lines are a receipt. **Partial:** the carry
+  telescope, comparison flag and mask are now derived (D9/V8.19); what remains is the simulation
+  grouping and the expansion/bitval idiom.
 
 ## X.I · Sealed evaluation
 
@@ -1692,8 +1697,13 @@ does not exist cannot be marked done.
 - [x] **XI.0c. Leaked absolute paths** in `research/08-TNPS-SEMANTICS.md` and
   `research/receipts/ix43-tcb.md`; `tools/hol_tests/p256_carry_reuse.ml` used an absolute
   `loadt`. All removed; the harness now reads `TEKMERION_ROOT` with a relative fallback.
-- [ ] **XI.0d.** Run a repository-wide scan in CI for `/mnt/`, `/home/`, drive letters and
+- [x] **XI.0d.** Run a repository-wide scan in CI for `/mnt/`, `/home/`, drive letters and
   personal identifiers in tracked files. Firing control: a planted absolute path fails the build.
+  **Done:** `tests/portability_scan.rs` scans `src/ tools/ tests/ trace/ .github/ Cargo.toml` for
+  `/mnt/`, `/home/`, `C:\`, `D:\`, `E:\`; a planted-path unit test proves the detector fires, and
+  the repository test requires zero findings. Five real leaks fixed (`src/tools/freeze.rs`, two
+  `tests/ix89` scripts, `tools/compare_checkers.sh`, `tools/export_proof_objects.sh`). Receipt
+  `research/receipts/xi0d-portability-scan.md`.
 
 ## XI.A — The Ordeal, O1–O14 (fourteen trials; one public label)
 

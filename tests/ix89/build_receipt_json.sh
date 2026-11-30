@@ -2,7 +2,8 @@
 # IX.89: assemble research/receipts/ix89-human-phases.json from the recorded
 # `.correct` runs.  Every value is parsed from a run; nothing is typed.
 set -eu
-ROOT=/mnt/1tb_kingston/Tekmerion
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$ROOT"
 OUT=research/receipts/ix89-human-phases.json
 TMP=$(mktemp -d)

@@ -15,7 +15,7 @@
 # Every heavy step runs through tools/cap.sh, one at a time.
 set -euo pipefail
 
-ROOT=/mnt/1tb_kingston/Tekmerion
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOL="$ROOT/.bench/hol-light-objects"
 PROOFS="$ROOT/.bench/s2n-bignum"
 OPAM_LIB="$ROOT/.bench/hol-light/_opam/lib"
