@@ -36,11 +36,25 @@ HOL="${TEKMERION_HOL:-$BENCH/hol-light-stamp2}"
 cd "$ROOT" || exit 99
 
 op=${1:-}
-case "$op" in add|sub|neg) ;; *) echo "usage: matched_session.sh <add|sub|neg> [--reuse]" >&2; exit 90 ;; esac
+case "$op" in add|sub|neg) ;; *) echo "usage: matched_session.sh <add|sub|neg> [family] [--reuse]" >&2; exit 90 ;; esac
 reuse=0
-[ "${2:-}" = "--reuse" ] && reuse=1
+fam=p25519
+case "${2:-}" in
+  ""|--reuse) [ "${2:-}" = "--reuse" ] && reuse=1 ;;
+  *) fam=$2; [ "${3:-}" = "--reuse" ] && reuse=1 ;;
+esac
 
-arch=arm dir=curve25519 fam=p25519
+arch=arm
+case "$fam" in
+  p25519) dir=curve25519 ;;
+  p256)   dir=p256 ;;
+  p256k1) dir=secp256k1 ;;
+  p384)   dir=p384 ;;
+  p521)   dir=p521 ;;
+  sm2)    dir=sm2 ;;
+  *) echo "matched_session.sh: unknown family '$fam'" >&2; exit 91 ;;
+esac
+export TEKMERION_IX89_FAMILY="$fam"
 base="bignum_${op}_${fam}"
 th="BIGNUM_$(echo "${op}_${fam}" | tr 'a-z' 'A-Z')_CORRECT"
 tid="${arch}.${base}.${th}"
@@ -109,20 +123,48 @@ if grep -q 'Reading and writing DIMACS' "$work/${tag}.task.ml"; then
 fi
 
 # --- 4. assemble library-only, task-only and matched session --------------
+# LXXIV: the support library is split into the *shared* phrases and the
+# *route-specific* ones at the marker `tekm_route_specific_support` that
+# `tools/bridge_seeded.ml` carries.  The boundaries are measured, not inferred:
+#   B0  from session start to the end of the header (bootstrap + theory load)
+#   B1  shared support phrases
+#   B2  route-specific support phrases (zero when the route has none)
+#   B3+ the task (symbolic execution, recognition, closure)
+marker=$(grep -n 'tekm_route_specific_support' "$work/${tag}.phrases.ml" 2>/dev/null | head -1 | cut -d: -f1)
+if [ -n "${marker:-}" ] && [ "$marker" -ge 1 ]; then
+  head -n $((marker - 1)) "$work/${tag}.phrases.ml" > "$work/${tag}.shared.ml"
+  tail -n +"$marker" "$work/${tag}.phrases.ml" > "$work/${tag}.specific.ml"
+  log "SPLIT route_specific_at=$marker"
+else
+  cp "$work/${tag}.phrases.ml" "$work/${tag}.shared.ml"
+  : > "$work/${tag}.specific.ml"
+  log "SPLIT route_specific_at=0"
+fi
+
 {
   cat "$work/${tag}.header.ml"
-  printf 'let ix89_lib_before = inference_count ();;\n'
-  cat "$work/${tag}.phrases.ml"
-  printf 'Printf.printf "MATCHED_LIB_AFTER %%d\\n%%!" (inference_count ());;\n'
-  printf 'Printf.printf "MATCHED_L7 %%d\\n%%!" (inference_count () - ix89_lib_before);;\n'
+  printf 'let ix89_b0 = inference_count ();;\n'
+  cat "$work/${tag}.shared.ml"
+  printf 'let ix89_b1 = inference_count ();;\n'
+  cat "$work/${tag}.specific.ml"
+  printf 'let ix89_b2 = inference_count ();;\n'
+  printf 'let ix89_b1_delta = ix89_b1 - ix89_b0;;\n'
+  printf 'let ix89_b2_delta = ix89_b2 - ix89_b1;;\n'
+  printf 'let ix89_lib_before = ix89_b2;;\n'
+  printf 'Printf.printf "MATCHED_B0 %%d\\n%%!" ix89_b0;;\n'
+  printf 'Printf.printf "MATCHED_B1 %%d\\n%%!" ix89_b1_delta;;\n'
+  printf 'Printf.printf "MATCHED_B2 %%d\\n%%!" ix89_b2_delta;;\n'
+  printf 'Printf.printf "MATCHED_L7 %%d\\n%%!" (ix89_b1_delta + ix89_b2_delta);;\n'
 } > "$work/${tag}.library.ml" || exit 95
 
 {
   printf 'let ix89_task_before = inference_count ();;\n'
   cat "$work/${tag}.task.ml"
   printf 'Printf.printf "MATCHED_TASK %%d\\n%%!" (inference_count () - ix89_task_before);;\n'
-  printf 'Printf.printf "MATCHED_L7 %%d\\n%%!" (ix89_task_before - ix89_lib_before);;\n'
-  printf 'Printf.printf "MATCHED_TOTAL %%d\\n%%!" (inference_count () - ix89_lib_before);;\n'
+  printf 'let ix89_task_delta = inference_count () - ix89_task_before;;\n'
+  printf 'Printf.printf "MATCHED_TOTAL %%d\\n%%!" (ix89_b1_delta + ix89_b2_delta + ix89_task_delta);;\n'
+  printf 'Printf.printf "MATCHED_STRICT %%d\\n%%!" (ix89_b1_delta + ix89_b2_delta + ix89_task_delta);;\n'
+  printf 'Printf.printf "MATCHED_ACCOUNT b0=%%d b1=%%d b2=%%d task=%%d sum=%%d\\n%%!" ix89_b0 ix89_b1_delta ix89_b2_delta ix89_task_delta (ix89_b1_delta + ix89_b2_delta + ix89_task_delta);;\n'
   printf 'Printf.printf "STAMP_INF_BEFORE %%d\\n%%!" ix89_task_before;;\n'
   printf 'Printf.printf "STAMP_INF_AFTER %%d\\n%%!" (inference_count ());;\n'
   printf 'Printf.printf "STAMP_INFERENCES %%d\\n%%!" (inference_count () - ix89_task_before);;\n'
@@ -156,7 +198,10 @@ log "STATEMENT_RC $sc"
 log "MATCHED_RESULT task=$tid l7=$(grep -m1 '^MATCHED_L7 ' "$work/${tag}.correct" 2>/dev/null | awk '{print $2}')" \
     "task=$(grep -m1 '^MATCHED_TASK ' "$work/${tag}.correct" 2>/dev/null | awk '{print $2}')" \
     "total=$(grep -m1 '^MATCHED_TOTAL ' "$work/${tag}.correct" 2>/dev/null | awk '{print $2}')" \
-    "strict=$(grep -m1 '^STAMP_INFERENCES ' "$work/${tag}.correct" 2>/dev/null | awk '{print $2}')"
+    "strict=$(grep -m1 '^MATCHED_STRICT ' "$work/${tag}.correct" 2>/dev/null | awk '{print $2}')"
+# LXXIV: `strict` is the support+task total (B1+B2+task), the number the project
+# publishes.  `STAMP_INFERENCES` in a matched session counts only the `prove`
+# call, so it is the *task* interval and is reported as `task=`.
 
 [ "$rc" -eq 0 ] || exit "$rc"
 exit "$sc"

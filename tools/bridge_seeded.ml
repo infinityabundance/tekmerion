@@ -4,6 +4,12 @@
    Keeping it here means an unaffected route pays exactly zero support.
    Receipt: research/receipts/lxxii-p521-shipped.md, lxxiii.
 *)
+
+(* LXXIV: route-specific support marker.  The matched-session harness splits
+   the inlined phrases at this line, so the B2 interval (route-specific
+   dependencies materialised) is measured rather than inferred.  It costs no
+   inferences; it is a string binding. *)
+let tekm_route_specific_support = "seeded-add-residue";;
 (* ========================================================================= *)
 (* 11b. Seeded (biased) additive residue close.  DEV / RECON ONLY.           *)
 (*                                                                           *)

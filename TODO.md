@@ -7913,6 +7913,30 @@ correction word `2^k − p`, selector semantics, chain bound.
   type guard) escape the *generated* component and are caught by the targeted table — stated plainly.
   Orchestrator re-ran M1 and confirmed `test result: FAILED`. 490 tests, clippy clean, diff additive only.
 
+### LX.7 — The measurement harness is general (2026-11-30), receipt `lxxiv-generalised-harness.md`
+
+- [x] **LX.7.1. Family argument + measured boundaries.** `matched_session.sh <op> [family] [--reuse]`,
+  family map identical to `run_gen.sh`, `TEKMERION_IX89_FAMILY` exported. Support split at a marker phrase
+  (`tekm_route_specific_support` in `tools/bridge_seeded.ml`) into B1 shared and B2 route-specific.
+  `MATCHED_ACCOUNT b0=… b1=… b2=… task=… sum=…` reconciles **exactly** on all four routes: add 2,314,256 ·
+  sub 2,256,952 · neg 2,261,413 · p521 3,745,339 (each equal to the plain-assembly strict total).
+- [x] **LX.7.2. P-521 decomposed.** B0 67,710,801 (bootstrap 14,976,842 + arm theory 52,605,166 + ELF
+  128,793 — **not** proof work) · B1 1,573,355 · B2 **349,916** · task **1,822,068** · strict 3,745,339.
+  Task split by emitter marks: symbolic execution **1,374,918 (75.4 %)** · post-play 362,311 · seeded
+  bridge **78,969** · entry 3,094 · presentation 2,685.
+- [x] **LX.7.3. Corrections recorded.** (a) the shipped seeded bridge costs **78,969**, not the probe's
+  43,194, and that interval also contains `ELIM_DIGIT_EQS_TAC` + `BRIDGE_REWRITE_MODULUS` + the digit
+  expansion, so it is an upper bound; (b) two harness defects fixed — `-gt 1` → `-ge 1` on the marker
+  split, and `MATCHED_RESULT strict=` now reads `MATCHED_STRICT` instead of `STAMP_INFERENCES` (which
+  labelled the task as strict). Both verified inert by re-running both affected routes.
+- [ ] **LX.7.4. Named follow-ups.** (a) add a counter marker in `bridge_seeded.ml` so recognition and
+  closure are separable on the shipped artefact (currently one 78,969 interval); (b) the harness does not
+  fail on a `fallback=1` line — a refused certificate still reconciles, so a guard is needed before the
+  numbers are used to defend a claim; (c) x86 is not exercised by this harness.
+- [ ] **LX.7.5. The optimisation target has moved.** Symbolic execution is 75.4 % of the P-521 task and
+  both support (19.2 %) and certificate (4.3 % of task) are now second-order. Further certificate work
+  buys little on P-521; execution/finalisation is where the remaining 1.8 M task inferences live.
+
 ## LIV.5 — Side effects to remember
 
 - [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
