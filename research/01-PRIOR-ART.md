@@ -112,9 +112,13 @@ This is the sharpest unexploited idea in the brief because `TacticTrace` already
 Prior art: learned search guidance, clause selection (ENIGMA), value functions, timeout
 prediction. The algorithm is not novel.
 
-The novel artefact is a **ground-truth doomed-branch label from kernel failure events** on
-an industrial machine-code corpus. That label is exact, not heuristic, and it does not exist
-publicly.
+The novel artefact is a **ground-truth failure label from kernel failure events** on an
+industrial machine-code corpus. That label is exact **for two classes only** — a tactic
+application that raised, and an attempt that terminated without a proof. A *search-exhausted
+branch* (abandoned with no exception, e.g. swallowed by `TRY`/`ORELSE`, or pruned by a
+budget) is **not** kernel ground truth: it is derived downstream from the event stream and
+the search policy, and any agreement rate for it is reported separately and never pooled
+with the exact classes (see `research/02-EXPERIMENTS.md` E1).
 
 ### M7 · Per-motif trust fusion (HRET) — `EXISTING`
 

@@ -40,7 +40,19 @@ needs labelled failures. `TacticTrace` does not produce them, deliberately.
 
 **Hypothesis.** A tactic-level wrapper that records failures produces a corpus that is
 (a) bit-identical to `TacticTrace` on every success record, and (b) sufficient to compute
-exact doomed-branch labels at kernel ground truth.
+exact labels for the two classes that are **kernel-visible**:
+
+| class | what it is | status of the label |
+|---|---|---|
+| **failed tactic** | one tactic application raised, or returned no subgoals where one was required | **exact** — the wrapper sees the exception before re-raising |
+| **failed attempt** | the terminal outcome of a rollout in which no proof was produced | **exact** — read from the terminal outcome, not inferred |
+| **search-exhausted branch** | a branch abandoned because the search policy's budget or ordering exhausted it, **with no tactic raising** | **derived**, never claimed as a kernel label |
+
+The third class has to be distinguished explicitly. A tactic exception can be caught by
+`TRY` or `ORELSE`; catching it does not mean the branch was doomed, and a branch can be
+abandoned with no exception at all. E1 therefore claims exact labels only for the first two
+classes; the search-exhausted class is computed downstream from the ordered event stream
+plus the search policy, and is measured separately (see `label_agreement` below).
 
 **Construction.**
 
@@ -67,8 +79,14 @@ step, and keep the terminal failure. Target N=100 tasks × K=8 attempts as the p
 - `failure_events` captured per attempt.
 - `replay_exactness`: replaying a captured failure event reproduces the same exception and
   the same `goal_before`.
-- `label_agreement`: the derived doomed-branch label agrees with a hand-labelled sample of
-  50 trajectories.
+- `failed_tactic_label_agreement`: exact by construction (the label *is* the recorded
+  event); asserted 1.0 on the 50-trajectory hand-labelled sample, and any disagreement is a
+  harness bug, not a modelling error.
+- `failed_attempt_label_agreement`: exact from the terminal outcome; asserted 1.0.
+- `derived_exhausted_label_agreement`: the **derived** search-exhausted class against the
+  same hand-labelled sample, reported with its own sample size and its own error, and
+  **never pooled** with the two exact classes. This is the only number in E1 that depends on
+the downstream derivation rather than on the kernel.
 
 **Kill criterion.** If conformance diffs are non-zero and not fixable without changing HOL
 Light semantics, the instrument is wrong; stop and fix before any downstream experiment.

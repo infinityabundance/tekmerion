@@ -27,26 +27,57 @@
       records. A dropped record is still counted, with a rolling digest and a
       byte total, in the manifest.
 
-   Bounded retention (I2)
-   ----------------------
-   Event volume is dominated by conversions: one `word_max` run raised ~3.67M
-   conversion failures (578 MB when every input term was written). The policy:
+   Bounded retention (C9/I2)
+   -------------------------
+   Event volume is dominated by conversions: one `word_max` run wrote ~3.67M
+   conversion records (578 MB). The measurement fixes the policy: those records
+   were conversion *failures*, not successes. `.bench/runner-test/patched-failures`
+   holds 3,669,120 `.conv.failures.jsonl` lines against a 3,718,890-line total,
+   with `GEN_REWRITE_CONV` alone at 1,409,979 lines. Writing every failure
+   uncapped therefore reproduces the 578 MB and cannot meet a byte budget, so
+   the journal is capped as well as the stream, while the fact that a
+   conversion raised is preserved exactly. The policy:
 
      * every event updates its wrapper's count, kind counts, rolling digest and
        serialized byte total - nothing is silently lost;
      * a full serialized term is kept for the first 32 and last 32 events of
-       each (scope, name) wrapper, and only if the term is at most
-       `exptrace_max_term_bytes` (16 KiB) and the channel's retained-byte cap
-       (16 MiB) has room;
-     * events outside that window are counted, digested and sized, but not
-       written to the stream;
-     * the manifest states, per channel and per wrapper, total events,
-       retained, dropped, the cap, the rolling digest and the byte totals, and
-       sets `stream_complete = false` whenever anything was dropped.
+       each (scope, name) wrapper (at most 64 records per wrapper name), and
+       only if the term is at most `exptrace_max_term_bytes` (16 KiB) and the
+       channel's retained-byte cap (16 MiB) has room;
+     * successful events are additionally capped at `exptrace_success_cap` per
+       wrapper name (default 64, override with `TEKMERION_SUCCESS_CAP`);
+     * events outside a window are counted, digested and sized, but not written;
+     * whenever a wrapper suppresses events the attempt stream receives one
+       explicit summary line per kind, e.g.
+         {"kind":"conv_ok_suppressed","name":"GEN_REWRITE_CONV",
+          "count":13936,"written":64,"total":14000,...}
+       and likewise `conv_raised_suppressed`, `tactic_ok_suppressed` and
+       `tactic_raised_suppressed`. A reader can therefore state, for every
+       wrapper, how many events were written and how many were suppressed;
+     * the manifest states, per channel and per wrapper, total events, retained,
+       dropped, written/suppressed by kind, the cap, the rolling digest and the
+       byte totals, and sets `stream_complete = false` whenever anything was
+       dropped.
 
-   The declared per-attempt budget is `exptrace_declared_budget_bytes` (128 MiB)
-   for the attempt stream plus journals plus manifest. The hard caps above keep
-   the instrument below it with a wide margin.
+   Byte budget. The declared per-attempt budget is
+   `exptrace_declared_budget_bytes` = 128 MiB for the attempt stream plus the
+   failure journals plus the manifest. Arithmetic with the caps above:
+     - retained records per wrapper name: at most 32 first + 32 last = 64, and
+       at most `exptrace_success_cap` successes;
+     - the generated wrapper declares 274 tactic and 485 conversion names
+       (759 total; counted from `exptrace_add_tac` / `exptrace_add_conv` in
+       `.bench/verify/work-patched/wrapped.ml`), so at most 759 x 64 = 48,576
+       retained records per channel;
+     - a measured conversion-failure line from the word_max run is ~410 B (the
+       sample in `.bench/runner-test/patched-failures`); journals hold the
+       retained failures, so <= 48,576 x 410 B ~ 19 MiB per channel, and the
+       stream repeats them plus retained successes (<= 48,576 x ~350 B ~ 16 MiB);
+     - the retained-term caps bind serialized term text to 16 MiB per channel
+       (32 MiB over both), and summaries add 759 x 4 x ~120 B ~ 0.4 MiB;
+     - total: 19 + 19 + 16 + 32 + 0.4 + manifest (<= 1 MiB) < 128 MiB.
+   The pathological case with 16 KiB terms in every slot is bounded by the
+   per-channel retained-term cap. The offline harness and the real run report
+   measured bytes against this budget.
 
    Ordering and write-through
    --------------------------
@@ -265,6 +296,18 @@ let exptrace_channel_retained_cap_bytes = 16 * 1024 * 1024
 let exptrace_exception_text_max = 1024
 let exptrace_declared_budget_bytes = 128 * 1024 * 1024
 
+(* Per-wrapper-name cap on successful conversion (and tactic) events written to
+   the attempt stream.  A nonnegative override may be supplied through
+   TEKMERION_SUCCESS_CAP; a malformed value falls back to the default. *)
+let exptrace_success_cap : int =
+  match Sys.getenv_opt "TEKMERION_SUCCESS_CAP" with
+  | None -> 64
+  | Some value ->
+    (try
+       let n = int_of_string value in
+       if n >= 0 then n else 64
+     with _ -> 64)
+
 (* ------------------------------------------------------------------------- *)
 (* Records written to the legacy per-name journals.                          *)
 (* ------------------------------------------------------------------------- *)
@@ -356,6 +399,8 @@ type exptrace_channel = {
   mutable ch_ok: int;
   mutable ch_raised: int;
   mutable ch_streamed: int;
+  mutable ch_ok_streamed: int;
+  mutable ch_raised_streamed: int;
   mutable ch_dropped: int;
   mutable ch_terms_retained: int;
   mutable ch_terms_dropped: int;
@@ -371,6 +416,8 @@ let exptrace_new_channel (scope : string) : exptrace_channel = {
   ch_ok = 0;
   ch_raised = 0;
   ch_streamed = 0;
+  ch_ok_streamed = 0;
+  ch_raised_streamed = 0;
   ch_dropped = 0;
   ch_terms_retained = 0;
   ch_terms_dropped = 0;
@@ -419,6 +466,8 @@ type exptrace_wrapper = {
   mutable w_ok: int;
   mutable w_raised: int;
   mutable w_streamed: int;
+  mutable w_ok_streamed: int;
+  mutable w_raised_streamed: int;
   mutable w_dropped: int;
   mutable w_terms_retained: int;
   mutable w_terms_dropped: int;
@@ -426,6 +475,7 @@ type exptrace_wrapper = {
   mutable w_digest: string;
   mutable w_roll: int64;
   mutable w_seen: int;
+  mutable w_ok_seen: int;
   (* Newest first; bounded by exptrace_last_n. *)
   mutable w_tail: exptrace_pending list;
 }
@@ -451,6 +501,8 @@ let exptrace_get_wrapper (scope : string) (name : string) : exptrace_wrapper =
       w_ok = 0;
       w_raised = 0;
       w_streamed = 0;
+      w_ok_streamed = 0;
+      w_raised_streamed = 0;
       w_dropped = 0;
       w_terms_retained = 0;
       w_terms_dropped = 0;
@@ -458,6 +510,7 @@ let exptrace_get_wrapper (scope : string) (name : string) : exptrace_wrapper =
       w_digest = "";
       w_roll = 0L;
       w_seen = 0;
+      w_ok_seen = 0;
       w_tail = [];
     } in
     Hashtbl.replace table name w;
@@ -527,6 +580,8 @@ let exptrace_reset_state () : unit =
     c.ch_ok <- 0;
     c.ch_raised <- 0;
     c.ch_streamed <- 0;
+    c.ch_ok_streamed <- 0;
+    c.ch_raised_streamed <- 0;
     c.ch_dropped <- 0;
     c.ch_terms_retained <- 0;
     c.ch_terms_dropped <- 0;
@@ -701,7 +756,7 @@ let exptrace_drop_oldest_tail (wrapper : exptrace_wrapper) : unit =
       | [ x ] -> (List.rev acc, Some x)
       | x :: xs -> split_last (x :: acc) xs
     in
-    let kept, _evicted = split_last [] wrapper.w_tail in
+    let kept, _ = split_last [] wrapper.w_tail in
     wrapper.w_tail <- kept
   end
 
@@ -728,27 +783,43 @@ let exptrace_note_event
   end;
   exptrace_bump_kind kind;
   let is_failure = kind = "tactic_raised" || kind = "conv_raised" in
+  if not is_failure then wrapper.w_ok_seen <- wrapper.w_ok_seen + 1;
   match !exptrace_attempt with
   | Some a when not a.a_ended ->
     let seq = a.a_seq in
     a.a_seq <- a.a_seq + 1;
     wrapper.w_seen <- wrapper.w_seen + 1;
-    let pending =
-      exptrace_make_pending ~seq ~kind ~name ~scope ~exception_text ~elapsed
-        ~raw:(Some raw)
+    (* Successful events beyond the per-name cap are suppressed before a
+       pending record is built: they are already counted, rolled and sized, so
+       their evidence survives in the wrapper/channel totals and in the
+       explicit summary line emitted at finalisation. *)
+    let suppress_success =
+      (not is_failure) && wrapper.w_ok_seen > exptrace_success_cap
     in
-    if wrapper.w_seen <= exptrace_first_n then begin
-      (* Head window: serialize at once. *)
-      exptrace_serialize_pending channel pending;
-      a.a_retained <- pending :: a.a_retained;
-      if is_failure then exptrace_write_journal_line pending
-    end else begin
-      (* Tail window: hold up to exptrace_last_n, evicting the oldest.  The
-         evicted event is dropped without ever being serialized. *)
-      wrapper.w_tail <- pending :: wrapper.w_tail;
-      exptrace_drop_oldest_tail wrapper
-      (* Tail failures are journaled at finalisation, once retention is
-         settled.  Nothing is written yet. *)
+    if suppress_success then ()
+    else begin
+      let pending =
+        exptrace_make_pending ~seq ~kind ~name ~scope ~exception_text ~elapsed
+          ~raw:(Some raw)
+      in
+      if wrapper.w_seen <= exptrace_first_n then begin
+        (* Head window: serialize at once. *)
+        exptrace_serialize_pending channel pending;
+        a.a_retained <- pending :: a.a_retained;
+        wrapper.w_streamed <- wrapper.w_streamed + 1;
+        if is_failure then begin
+          wrapper.w_raised_streamed <- wrapper.w_raised_streamed + 1;
+          exptrace_write_journal_line pending
+        end else
+          wrapper.w_ok_streamed <- wrapper.w_ok_streamed + 1
+      end else begin
+        (* Tail window: hold up to exptrace_last_n, evicting the oldest.  The
+           evicted event is dropped without ever being serialized. *)
+        wrapper.w_tail <- pending :: wrapper.w_tail;
+        exptrace_drop_oldest_tail wrapper
+        (* Tail failures are journaled at finalisation, once retention is
+           settled.  Nothing is written yet. *)
+      end
     end
   | _ ->
     (* No active attempt: legacy write-through for failures only.  The guards
@@ -814,31 +885,49 @@ let exptrace_kind_count (kind : string) : int =
   | None -> 0
   | Some n -> n
 
-let exptrace_attempt_end_line
-    (a : exptrace_attempt) (outcome : string) (elapsed : float) : string =
-  let events = max 0 (a.a_seq - 1) in
-  let total_streamed =
-    exptrace_tactic_channel.ch_streamed + exptrace_conv_channel.ch_streamed
-  in
-  let total_dropped =
-    exptrace_tactic_channel.ch_dropped + exptrace_conv_channel.ch_dropped
-  in
+let exptrace_summary_line
+    (seq : int) (kind : string) (scope : string) (name : string)
+    (count : int) (written : int) (total : int) : string =
   Printf.sprintf
-    "{\"seq\":%d,\"kind\":\"attempt_end\",\"name\":\"attempt_end\",\"scope\":\"attempt\",\"goal_sha256\":null,\"goal_bytes\":0,\"elapsed_cpu_s\":%g,\"outcome\":\"%s\",\"events\":%d,\"tactic_events\":%d,\"conv_events\":%d,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d,\"kinds\":{\"attempt_start\":1,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d},\"streamed_events\":%d,\"dropped_events\":%d,\"stream_complete\":false}\n"
-    a.a_seq
+    "{\"seq\":%d,\"kind\":\"%s\",\"name\":\"%s\",\"scope\":\"%s\",\"goal_sha256\":null,\"goal_bytes\":0,\"elapsed_cpu_s\":0,\"count\":%d,\"written\":%d,\"total\":%d}\n"
+    seq
+    (exptrace_json_escape kind)
+    (exptrace_json_escape name)
+    (exptrace_json_escape scope)
+    count written total
+
+let exptrace_attempt_end_line
+    (a : exptrace_attempt) (outcome : string) (elapsed : float)
+    ~(seq : int) : string =
+  let tactic_ok = exptrace_kind_count "tactic_ok" in
+  let tactic_raised = exptrace_kind_count "tactic_raised" in
+  let conv_ok = exptrace_kind_count "conv_ok" in
+  let conv_raised = exptrace_kind_count "conv_raised" in
+  let events = tactic_ok + tactic_raised + conv_ok + conv_raised in
+  let tac = exptrace_tactic_channel and conv = exptrace_conv_channel in
+  let total_streamed = tac.ch_streamed + conv.ch_streamed in
+  let total_dropped = tac.ch_dropped + conv.ch_dropped in
+  Printf.sprintf
+    "{\"seq\":%d,\"kind\":\"attempt_end\",\"name\":\"attempt_end\",\"scope\":\"attempt\",\"goal_sha256\":null,\"goal_bytes\":0,\"elapsed_cpu_s\":%g,\"outcome\":\"%s\",\"events\":%d,\"tactic_events\":%d,\"conv_events\":%d,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d,\"kinds\":{\"attempt_start\":1,\"tactic_ok\":%d,\"tactic_raised\":%d,\"conv_ok\":%d,\"conv_raised\":%d},\"tactic_ok_written\":%d,\"tactic_ok_suppressed\":%d,\"tactic_raised_written\":%d,\"tactic_raised_suppressed\":%d,\"conv_ok_written\":%d,\"conv_ok_suppressed\":%d,\"conv_raised_written\":%d,\"conv_raised_suppressed\":%d,\"success_cap\":%d,\"streamed_events\":%d,\"dropped_events\":%d,\"stream_complete\":false}\n"
+    seq
     elapsed
     (exptrace_json_escape outcome)
     events
-    exptrace_tactic_channel.ch_total
-    exptrace_conv_channel.ch_total
-    (exptrace_kind_count "tactic_ok")
-    (exptrace_kind_count "tactic_raised")
-    (exptrace_kind_count "conv_ok")
-    (exptrace_kind_count "conv_raised")
-    (exptrace_kind_count "tactic_ok")
-    (exptrace_kind_count "tactic_raised")
-    (exptrace_kind_count "conv_ok")
-    (exptrace_kind_count "conv_raised")
+    tac.ch_total
+    conv.ch_total
+    tactic_ok
+    tactic_raised
+    conv_ok
+    conv_raised
+    tactic_ok
+    tactic_raised
+    conv_ok
+    conv_raised
+    tac.ch_ok_streamed (tac.ch_ok - tac.ch_ok_streamed)
+    tac.ch_raised_streamed (tac.ch_raised - tac.ch_raised_streamed)
+    conv.ch_ok_streamed (conv.ch_ok - conv.ch_ok_streamed)
+    conv.ch_raised_streamed (conv.ch_raised - conv.ch_raised_streamed)
+    exptrace_success_cap
     total_streamed
     total_dropped
 
@@ -848,19 +937,26 @@ let exptrace_rolling_digest (roll : int64) (total : int) : string =
 
 let exptrace_channel_manifest (c : exptrace_channel) : string =
   Printf.sprintf
-    "{\n      \"total_events\": %d,\n      \"ok\": %d,\n      \"raised\": %d,\n      \"streamed\": %d,\n      \"dropped\": %d,\n      \"retained_terms\": %d,\n      \"dropped_terms\": %d,\n      \"term_bytes\": %d,\n      \"cap\": {\"first\": %d, \"last\": %d, \"max_term_bytes\": %d, \"retained_cap_bytes\": %d},\n      \"digest\": \"%s\",\n      \"digest_kind\": \"sha256-chain over the serialized terms of retained events\",\n      \"rolling_digest\": \"%s\",\n      \"rolling_digest_kind\": \"sha256 of a 64-bit fingerprint roll over every event (structural hash; not a term digest)\",\n      \"complete\": false\n    }"
-    c.ch_total c.ch_ok c.ch_raised c.ch_streamed c.ch_dropped
+    "{\n      \"total_events\": %d,\n      \"ok\": %d,\n      \"raised\": %d,\n      \"ok_written\": %d,\n      \"ok_suppressed\": %d,\n      \"raised_written\": %d,\n      \"raised_suppressed\": %d,\n      \"streamed\": %d,\n      \"dropped\": %d,\n      \"retained_terms\": %d,\n      \"dropped_terms\": %d,\n      \"term_bytes\": %d,\n      \"success_cap\": %d,\n      \"cap\": {\"first\": %d, \"last\": %d, \"max_term_bytes\": %d, \"retained_cap_bytes\": %d},\n      \"digest\": \"%s\",\n      \"digest_kind\": \"sha256-chain over the serialized terms of retained events\",\n      \"rolling_digest\": \"%s\",\n      \"rolling_digest_kind\": \"sha256 of a 64-bit fingerprint roll over every event (structural hash; not a term digest)\",\n      \"complete\": false\n    }"
+    c.ch_total c.ch_ok c.ch_raised
+    c.ch_ok_streamed (c.ch_ok - c.ch_ok_streamed)
+    c.ch_raised_streamed (c.ch_raised - c.ch_raised_streamed)
+    c.ch_streamed c.ch_dropped
     c.ch_terms_retained c.ch_terms_dropped c.ch_term_bytes
+    exptrace_success_cap
     exptrace_first_n exptrace_last_n exptrace_max_term_bytes
     exptrace_channel_retained_cap_bytes c.ch_digest
     (exptrace_rolling_digest c.ch_roll c.ch_total)
 
 let exptrace_wrapper_manifest (w : exptrace_wrapper) : string =
   Printf.sprintf
-    "    {\"scope\":\"%s\",\"name\":\"%s\",\"total\":%d,\"ok\":%d,\"raised\":%d,\"streamed\":%d,\"dropped\":%d,\"retained_terms\":%d,\"dropped_terms\":%d,\"term_bytes\":%d,\"digest\":\"%s\",\"rolling_digest\":\"%s\"}"
+    "    {\"scope\":\"%s\",\"name\":\"%s\",\"total\":%d,\"ok\":%d,\"raised\":%d,\"ok_written\":%d,\"ok_suppressed\":%d,\"raised_written\":%d,\"raised_suppressed\":%d,\"streamed\":%d,\"dropped\":%d,\"retained_terms\":%d,\"dropped_terms\":%d,\"term_bytes\":%d,\"digest\":\"%s\",\"rolling_digest\":\"%s\"}"
     (exptrace_json_escape w.w_scope)
     (exptrace_json_escape w.w_name)
-    w.w_total w.w_ok w.w_raised w.w_streamed w.w_dropped
+    w.w_total w.w_ok w.w_raised
+    w.w_ok_streamed (w.w_ok - w.w_ok_streamed)
+    w.w_raised_streamed (w.w_raised - w.w_raised_streamed)
+    w.w_streamed w.w_dropped
     w.w_terms_retained w.w_terms_dropped w.w_term_bytes w.w_digest
     (exptrace_rolling_digest w.w_roll w.w_total)
 
@@ -922,16 +1018,18 @@ let exptrace_write_manifest
     Printf.fprintf oc
       "  \"budget_note\": \"declared per-attempt budget for attempt stream plus failure journals plus manifest; the hard retention caps bound the total well below it\",\n";
     Printf.fprintf oc "  \"retention\": {\n";
-    Printf.fprintf oc "    \"policy\": \"first_and_last_per_wrapper\",\n";
+    Printf.fprintf oc
+      "    \"policy\": \"first_and_last_per_wrapper_plus_success_cap\",\n";
     Printf.fprintf oc "    \"first\": %d,\n" exptrace_first_n;
     Printf.fprintf oc "    \"last\": %d,\n" exptrace_last_n;
+    Printf.fprintf oc "    \"success_cap\": %d,\n" exptrace_success_cap;
     Printf.fprintf oc "    \"max_term_bytes\": %d,\n"
       exptrace_max_term_bytes;
     Printf.fprintf oc "    \"channel_retained_cap_bytes\": %d,\n"
       exptrace_channel_retained_cap_bytes;
     Printf.fprintf oc "    \"stream_complete\": false,\n";
     Printf.fprintf oc
-      "    \"note\": \"events outside the per-wrapper window are counted and fingerprinted but not serialized or written to the stream; retained events are serialized and digested. The stream is never a complete event log and must not be presented as one\"\n";
+      "    \"note\": \"events outside the per-wrapper window are counted, fingerprinted and digested but not serialized or written to the stream; each wrapper that suppressed events carries an explicit <kind>_suppressed summary line in the stream. The stream is never a complete event log and must not be presented as one\"\n";
     Printf.fprintf oc "  },\n";
     Printf.fprintf oc "  \"channels\": {\n";
     Printf.fprintf oc "    \"tactic\": %s,\n"
@@ -941,7 +1039,8 @@ let exptrace_write_manifest
     Printf.fprintf oc "  },\n";
     Printf.fprintf oc
       "  \"event_counts\": {\"events\": %d, \"tactic_ok\": %d, \"tactic_raised\": %d, \"conv_ok\": %d, \"conv_raised\": %d},\n"
-      (max 0 (a.a_seq - 1))
+      (exptrace_kind_count "tactic_ok" + exptrace_kind_count "tactic_raised"
+       + exptrace_kind_count "conv_ok" + exptrace_kind_count "conv_raised")
       (exptrace_kind_count "tactic_ok")
       (exptrace_kind_count "tactic_raised")
       (exptrace_kind_count "conv_ok")
@@ -979,12 +1078,15 @@ let exptrace_finish (outcome : string) : unit =
         List.iter
           (fun p ->
             exptrace_serialize_pending
-              (exptrace_channel_of_scope p.p_scope) p)
+              (exptrace_channel_of_scope p.p_scope) p;
+            w.w_streamed <- w.w_streamed + 1;
+            if p.p_kind = "tactic_raised" || p.p_kind = "conv_raised"
+            then w.w_raised_streamed <- w.w_raised_streamed + 1
+            else w.w_ok_streamed <- w.w_ok_streamed + 1)
           (List.rev w.w_tail))
       wrappers;
     List.iter
       (fun w ->
-        w.w_streamed <- min w.w_total (exptrace_first_n + exptrace_last_n);
         w.w_dropped <- w.w_total - w.w_streamed;
         w.w_terms_dropped <- w.w_total - w.w_terms_retained)
       wrappers;
@@ -997,6 +1099,8 @@ let exptrace_finish (outcome : string) : unit =
             0 wrappers
         in
         c.ch_streamed <- sum (fun w -> w.w_streamed);
+        c.ch_ok_streamed <- sum (fun w -> w.w_ok_streamed);
+        c.ch_raised_streamed <- sum (fun w -> w.w_raised_streamed);
         c.ch_dropped <- c.ch_total - c.ch_streamed;
         c.ch_terms_dropped <- c.ch_total - c.ch_terms_retained)
       [ exptrace_tactic_channel; exptrace_conv_channel ];
@@ -1008,6 +1112,26 @@ let exptrace_finish (outcome : string) : unit =
     in
     let retained = List.rev_append a.a_retained tail_events in
     let retained = List.sort (fun x y -> compare x.p_seq y.p_seq) retained in
+    (* One explicit suppression summary per wrapper and kind.  These are how a
+       reader sees what the retention policy did not write, so a capped journal
+       never becomes a silent one. *)
+    let summary_records =
+      List.concat_map
+        (fun w ->
+          let ok_kind, raised_kind =
+            if w.w_scope = exptrace_conv_failure_scope
+            then ("conv_ok_suppressed", "conv_raised_suppressed")
+            else ("tactic_ok_suppressed", "tactic_raised_suppressed")
+          in
+          let ok_suppressed = w.w_ok - w.w_ok_streamed in
+          let raised_suppressed = w.w_raised - w.w_raised_streamed in
+          let make kind count written total =
+            if count <= 0 then [] else [ kind, w, count, written, total ]
+          in
+          make ok_kind ok_suppressed w.w_ok_streamed w.w_ok @
+          make raised_kind raised_suppressed w.w_raised_streamed w.w_raised)
+        wrappers
+    in
     let stream_bytes = ref 0 in
     (try
        (match a.a_stream with
@@ -1022,7 +1146,20 @@ let exptrace_finish (outcome : string) : unit =
               stream_bytes := !stream_bytes + String.length line;
               output_string oc line)
             retained;
-          let end_line = exptrace_attempt_end_line a outcome elapsed in
+          let next_seq = ref a.a_seq in
+          List.iter
+            (fun (kind, w, count, written, total) ->
+              let line =
+                exptrace_summary_line !next_seq kind w.w_scope w.w_name
+                  count written total
+              in
+              incr next_seq;
+              stream_bytes := !stream_bytes + String.length line;
+              output_string oc line)
+            summary_records;
+          let end_line =
+            exptrace_attempt_end_line a outcome elapsed ~seq:!next_seq
+          in
           stream_bytes := !stream_bytes + String.length end_line;
           output_string oc end_line;
           flush oc)

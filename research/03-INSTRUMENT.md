@@ -344,6 +344,19 @@ application and carries `"scope": "conv"`.
   and exercised with `exptrace_guard`, `exptrace_guard_conv`, and `exptrace_failures_dump`.
   The offline harness does not rebuild HOL Light; `tools/run_traces.sh` is the executable path
   for a real proof.
+
+  **Tracing requires the runner — `setup.sh` does not do it.** The pinned benchmark's
+  `setup.sh` ends with `make build_proofs` followed by `rm -rf trace-logs`; it never invokes
+  `tools/run_traces.sh`, so a tree prepared by `setup.sh` alone produces **no** trace and keeps
+  no `trace-logs` directory. That file lives in a pinned upstream tree and is deliberately not
+  edited here. The supported way to produce a trace is, after `setup.sh`:
+
+  ```sh
+  tools/run_traces.sh --success-dir run-001 --failure-dir failures-001 word_max
+  ```
+
+  Anything that reports trace statistics must state which `--success-dir` it read; there is no
+  implicit location.
 - **Write-through survives process exit, not necessarily machine loss.** The journal line is
   flushed by `close_out` before the exception is re-raised, so an ordinary exit preserves it.
   There is no `fsync`, because that would require the Unix library; a power loss or kernel

@@ -91,11 +91,16 @@ Every item below came from an external review or from the programme's own audit.
   *Acceptance:* one stream per attempt containing ordered success and failure events, attempt identity,
   and a terminal outcome; no sampling on this stream.
 
-- [ ] **C2. Fix E1's hypothesis.**
+- [x] **C2. Fix E1's hypothesis.**
   A tactic exception can be caught by `TRY`/`ORELSE`; it does not mean the branch is doomed. E1 currently
   promises exact doomed-branch labels.
   *Acceptance:* distinguish *failed tactic*, *failed attempt*, and *search-exhausted branch*; E1 claims only
-  the first two as labels, with the third derived separately.
+  the first two as labels, with the third derived separately. **Done:** `02-EXPERIMENTS.md` E1 now states
+  the three classes in a table, claims exact labels only for *failed tactic* and *failed attempt*, and
+  replaces the single `label_agreement` endpoint with three — `failed_tactic_label_agreement` and
+  `failed_attempt_label_agreement` (both asserted 1.0, a disagreement is a harness bug) and
+  `derived_exhausted_label_agreement` (the only modelled number, reported with its own sample and never
+  pooled). `01-PRIOR-ART.md` M6 was narrowed to match.
 
 - [~] **C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.
   *Acceptance:* a real HOL Light run produces a failed attempt whose trajectory replays to the same
@@ -108,8 +113,8 @@ Every item below came from an external review or from the programme's own audit.
 - [x] **C7. Fix `research/03-INSTRUMENT.md` §9.** Corrected to `exptrace_dump : string -> unit`. Note: the `exptrace_dump ()` on line 5 is a **verbatim quotation** of TacticTrace's README, so it stays as written.
 
 - [x] **C8. Provide a runner that actually executes proofs.** `tools/run_traces.sh` produces **266** success JSON files for `word_max` and writes journals under `TEKMERION_FAILURE_DIR`. Conformance **0 / 1,569**. TacticTrace restored clean (`git status` empty, wrapper sha `11943794…`).
-- [ ] **C9. Conversion-journal retention.** Guarding all 211 conversion wrappers produced ~3.7M lines / ~578 MB for one `word_max` run. Correct but unusable at corpus scale. Add a retention policy (cap per wrapper, keep first N and last N, or record only conversions above a size threshold) without dropping the evidence that a conversion raised. *Acceptance:* one run stays under a declared byte budget with no silent loss.
-- [ ] **C10. Wire the runner into `setup.sh`.** It still calls `make build_proofs` and `rm -rf trace-logs`; it never invokes `tools/run_traces.sh`. *Acceptance:* one documented command produces traces, or the README states that tracing requires the runner.
+- [x] **C9. Conversion-journal retention.** Guarding all 211 conversion wrappers produced ~3.7M lines / ~578 MB for one `word_max` run. Correct but unusable at corpus scale. Add a retention policy (cap per wrapper, keep first N and last N, or record only conversions above a size threshold) without dropping the evidence that a conversion raised. *Acceptance:* one run stays under a declared byte budget with no silent loss. **Done:** first-64 + last-64 window per wrapper name, cap override `TEKMERION_SUCCESS_CAP`, retained-term caps, **declared budget 128 MiB**, and an explicit `*_suppressed` summary line per name/kind plus `written`/`suppressed` in the manifest. **Measured correction:** the 578 MB were *failures*, not successes (3,669,120 of 3,718,890 lines; `GEN_REWRITE_CONV` alone 1,409,979), so "never drop a failure" and a byte budget are mutually exclusive — the first/last window, which this item lists as an option, is therefore applied to failures too, with exact counts preserved. Offline scale test: 200,000 successes over 5 names → 320 written, 199,680 suppressed, `written + suppressed == 200,000`, **113,218 B < 128 MiB**. Real `word_max` run: exit 0, 1m55.9s, **3,939,082 B (~3.76 MiB)** total, 1,647 failure-journal lines, max single conv journal 19,719 B, and the exact historical count **3,669,120 = 1,105 written + 3,668,015 suppressed**; conversion successes 413,354 = 2,640 written + 410,714 suppressed. `cargo test --offline` green, clippy clean. A pre-existing camlp5 parse bug (`_evicted` read as a constructor) was fixed in the same file with no semantic change.
+- [x] **C10. Wire the runner into `setup.sh`.** It still calls `make build_proofs` and `rm -rf trace-logs`; it never invokes `tools/run_traces.sh`. *Acceptance:* one documented command produces traces, or the README states that tracing requires the runner. **Done (documentation branch):** `setup.sh` lives in the pinned benchmark tree, which this repository does not edit, so `research/03-INSTRUMENT.md` §9 now states the fact explicitly — `setup.sh` ends with `make build_proofs` and `rm -rf trace-logs` and produces **no** trace, the supported path is `tools/run_traces.sh --success-dir … --failure-dir … <proof>` after setup, and any reported trace statistics must name the `--success-dir` they read. Verified against `.bench/s2n-bignum-bench/setup.sh` lines 194–195.
 
 ---
 

@@ -47,7 +47,7 @@ let set_jrh_lexer = ();;
 const DRIVER: &str = r#"
 let () =
   if Array.length Sys.argv < 2 then begin
-    prerr_endline "usage: write_through_test OUTDIR [no-dump|dump|dump-twice|env|default|attempt|sha|json|conv-lazy]";
+    prerr_endline "usage: write_through_test OUTDIR [no-dump|dump|dump-twice|env|default|attempt|scale|sha|json|conv-lazy]";
     exit 2
   end;
   let dir = Sys.argv.(1) in
@@ -56,7 +56,7 @@ let () =
   in
   (match mode with
    | "env" | "default" | "sha" | "json" | "conv-lazy" -> ()
-   | "attempt" ->
+   | "attempt" | "scale" ->
      (try Sys.mkdir dir 0o777 with Sys_error _ -> ());
      exptrace_failures_set_dir dir;
      exptrace_attempt_set_dir (dir ^ "/attempts")
@@ -116,6 +116,36 @@ let () =
          (fun () -> "ok"));
     exptrace_attempt_end "proved";
     Printf.printf "ATTEMPT-OK forced=%b\n" !forced
+  | "scale" ->
+    exptrace_attempt_start "SCALEID" "thm.scale" "proofsha" ""
+      "wrappersha" "modulesha";
+    (* 200,000 successful conversions over five names.  The success cap must
+       let each name write at most 64 and must state the rest. *)
+    let names = [ "CONV_A"; "CONV_B"; "CONV_C"; "CONV_D"; "CONV_E" ] in
+    List.iter
+      (fun name ->
+         for _ = 1 to 40000 do
+           ignore (exptrace_guard_conv name (fun () -> "x") (fun () -> "ok"))
+         done)
+      names;
+    (* A few failures, first, so they land in the retained head window. *)
+    for i = 1 to 3 do
+      (try
+         ignore
+           (exptrace_guard_conv "RARE_CONV" (fun () -> "r")
+              (fun () -> failwith (Printf.sprintf "rare-%d" i)))
+       with Failure _ -> ())
+    done;
+    (* 100 failures: 32 head + 32 tail retained, 36 suppressed. *)
+    for _ = 1 to 100 do
+      (try
+         ignore
+           (exptrace_guard_conv "NOISY_CONV" (fun () -> "n")
+              (fun () -> failwith "noise"))
+       with Failure _ -> ())
+    done;
+    exptrace_attempt_end "proved";
+    Printf.printf "SCALE-OK\n"
   | "no-dump" ->
     let goal : goal = "|- x = x" in
     (try
@@ -288,6 +318,7 @@ fn base_command(program: &Path) -> Command {
     let mut cmd = Command::new(program);
     cmd.env_remove("TEKMERION_FAILURE_DIR");
     cmd.env_remove("TEKMERION_ATTEMPT_DIR");
+    cmd.env_remove("TEKMERION_SUCCESS_CAP");
     cmd
 }
 
@@ -312,6 +343,46 @@ fn run_ok(program: &Path, args: &[&str], cwd: Option<&Path>, failure_dir: Option
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+// --- harness compilation ---------------------------------------------------
+
+fn ocamlc_available() -> bool {
+    if Command::new("ocamlc")
+        .arg("-version")
+        .output()
+        .map(|o| !o.status.success())
+        .unwrap_or(true)
+    {
+        eprintln!("skipping: ocamlc is not available");
+        false
+    } else {
+        true
+    }
+}
+
+fn compile_harness(tmp: &Tmp) -> PathBuf {
+    let module =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("trace/exptrace_failure.ml"))
+            .expect("trace/exptrace_failure.ml");
+    let source = format!("{STUBS}\n{module}\n{DRIVER}");
+    let source_path = tmp.path().join("write_through_test.ml");
+    let executable = tmp.path().join("write_through_test");
+    fs::write(&source_path, source).unwrap();
+
+    let compile = Command::new("ocamlc")
+        .args(["-w", "-a", "-o"])
+        .arg(&executable)
+        .arg(&source_path)
+        .output()
+        .expect("run ocamlc");
+    assert!(
+        compile.status.success(),
+        "could not compile exptrace_failure.ml against stubs\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&compile.stdout),
+        String::from_utf8_lossy(&compile.stderr)
+    );
+    executable
 }
 
 // --- record checks ---------------------------------------------------------
@@ -410,38 +481,12 @@ fn check_journals(outdir: &Path, where_: &str) -> (Json, Json) {
 
 #[test]
 fn exptrace_failure_write_through_and_attempt_stream() {
-    if Command::new("ocamlc")
-        .arg("-version")
-        .output()
-        .map(|o| !o.status.success())
-        .unwrap_or(true)
-    {
-        eprintln!("skipping: ocamlc is not available");
+    if !ocamlc_available() {
         return;
     }
 
-    let module =
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("trace/exptrace_failure.ml"))
-            .expect("trace/exptrace_failure.ml");
-    let source = format!("{STUBS}\n{module}\n{DRIVER}");
-
     let tmp = Tmp::new("harness");
-    let source_path = tmp.path().join("write_through_test.ml");
-    let executable = tmp.path().join("write_through_test");
-    fs::write(&source_path, source).unwrap();
-
-    let compile = Command::new("ocamlc")
-        .args(["-w", "-a", "-o"])
-        .arg(&executable)
-        .arg(&source_path)
-        .output()
-        .expect("run ocamlc");
-    assert!(
-        compile.status.success(),
-        "could not compile exptrace_failure.ml against stubs\nstdout:\n{}\nstderr:\n{}",
-        String::from_utf8_lossy(&compile.stdout),
-        String::from_utf8_lossy(&compile.stderr)
-    );
+    let executable = compile_harness(&tmp);
 
     // --- SHA-256 and JSON encoders, against independent implementations ----
     let samples = ["", "abc", "a\u{1}b\"c\\d", "the quick brown fox"];
@@ -698,7 +743,10 @@ fn exptrace_failure_write_through_and_attempt_stream() {
 
     let retained: Vec<&Json> = records
         .iter()
-        .filter(|r| r.get("name").and_then(|v| v.as_str()) == Some("RETENTION_TAC"))
+        .filter(|r| {
+            r.get("name").and_then(|v| v.as_str()) == Some("RETENTION_TAC")
+                && r.get("kind").and_then(|v| v.as_str()) == Some("tactic_raised")
+        })
         .collect();
     assert_eq!(
         retained.len(),
@@ -708,6 +756,22 @@ fn exptrace_failure_write_through_and_attempt_stream() {
     assert!(retained
         .iter()
         .all(|r| str_at(r, &["kind"]) == "tactic_raised"));
+    // The suppressed events must be stated, not merely omitted.
+    let suppressed_summary: Vec<&Json> = records
+        .iter()
+        .filter(|r| {
+            r.get("name").and_then(|v| v.as_str()) == Some("RETENTION_TAC")
+                && r.get("kind").and_then(|v| v.as_str()) == Some("tactic_raised_suppressed")
+        })
+        .collect();
+    assert_eq!(
+        suppressed_summary.len(),
+        1,
+        "RETENTION_TAC has no suppression summary"
+    );
+    assert_eq!(int_at(suppressed_summary[0], &["count"]), 36);
+    assert_eq!(int_at(suppressed_summary[0], &["written"]), 64);
+    assert_eq!(int_at(suppressed_summary[0], &["total"]), 100);
     assert!(
         raw_lines.iter().any(|line| line.contains("\\u0001")),
         "no event carried the escaped control character"
@@ -796,4 +860,165 @@ fn exptrace_failure_write_through_and_attempt_stream() {
     );
     assert!(is_null(&big_first, &["goal_before"]));
     assert_eq!(int_at(&big_first, &["goal_bytes"]), 20000);
+}
+
+// C9: the retention policy at scale.  200,000 successful conversions across
+// five names plus a few failures.  The journal must stay small, keep every
+// retained failure, state every suppressed success, and account for all of
+// them exactly.
+#[test]
+fn exptrace_conversion_retention_scale() {
+    if !ocamlc_available() {
+        return;
+    }
+
+    let tmp = Tmp::new("scale");
+    let executable = compile_harness(&tmp);
+    let root = tmp.path().join("scale-run");
+    let stdout = run_ok(
+        &executable,
+        &[&root.display().to_string(), "scale"],
+        None,
+        None,
+    );
+    assert!(stdout.contains("SCALE-OK"), "scale run failed: {stdout:?}");
+
+    let attempt_dir = root.join("attempts");
+    let stream_path = attempt_dir.join("SCALEID.jsonl");
+    let manifest_path = attempt_dir.join("SCALEID.manifest.json");
+    assert!(stream_path.is_file(), "scale stream missing");
+    assert!(manifest_path.is_file(), "scale manifest missing");
+
+    let raw = fs::read(&stream_path).unwrap();
+    let raw_text = String::from_utf8_lossy(&raw).into_owned();
+    let records: Vec<Json> = raw_text
+        .lines()
+        .map(|line| parse_json(line.as_bytes(), "scale stream line"))
+        .collect();
+
+    let kind_is = |r: &Json, want: &str| r.get("kind").and_then(|v| v.as_str()) == Some(want);
+    let name_is = |r: &Json, want: &str| r.get("name").and_then(|v| v.as_str()) == Some(want);
+
+    // (a) at most N = 64 successes per name, and (c) the summary accounts for
+    // exactly the number not written.
+    let names = ["CONV_A", "CONV_B", "CONV_C", "CONV_D", "CONV_E"];
+    let successes_per_name = 40_000i64;
+    let cap = 64i64;
+    let mut written = 0i64;
+    let mut suppressed = 0i64;
+    for name in names {
+        let ok = records
+            .iter()
+            .filter(|r| name_is(r, name) && kind_is(r, "conv_ok"))
+            .count() as i64;
+        assert_eq!(ok, cap, "{name} wrote {ok} successes; the cap is {cap}");
+        written += ok;
+
+        let summary: Vec<&Json> = records
+            .iter()
+            .filter(|r| name_is(r, name) && kind_is(r, "conv_ok_suppressed"))
+            .collect();
+        assert_eq!(summary.len(), 1, "{name} has no suppression summary");
+        assert_eq!(
+            int_at(summary[0], &["count"]),
+            successes_per_name - cap,
+            "{name} suppression count is wrong"
+        );
+        assert_eq!(int_at(summary[0], &["written"]), cap);
+        assert_eq!(int_at(summary[0], &["total"]), successes_per_name);
+        suppressed += int_at(summary[0], &["count"]);
+    }
+    assert_eq!(
+        written + suppressed,
+        successes_per_name * names.len() as i64,
+        "written successes plus suppressed successes is not the total"
+    );
+    assert_eq!(written, cap * names.len() as i64);
+    assert_eq!(suppressed, 199_680);
+
+    // (b) every injected failure is present, with its message.
+    let rare: Vec<&Json> = records
+        .iter()
+        .filter(|r| name_is(r, "RARE_CONV") && kind_is(r, "conv_raised"))
+        .collect();
+    assert_eq!(rare.len(), 3, "RARE_CONV did not keep all three failures");
+    for i in 1..=3 {
+        let needle = format!("rare-{i}");
+        assert!(
+            rare.iter()
+                .any(|r| str_at(r, &["exception_text"]).contains(&needle)),
+            "RARE_CONV lost the failure {needle}"
+        );
+    }
+
+    // A noisy wrapper keeps its first/last window and states the remainder.
+    let noisy: Vec<&Json> = records
+        .iter()
+        .filter(|r| name_is(r, "NOISY_CONV") && kind_is(r, "conv_raised"))
+        .collect();
+    assert_eq!(noisy.len(), 64, "NOISY_CONV retained the wrong number");
+    let noisy_summary: Vec<&Json> = records
+        .iter()
+        .filter(|r| name_is(r, "NOISY_CONV") && kind_is(r, "conv_raised_suppressed"))
+        .collect();
+    assert_eq!(noisy_summary.len(), 1);
+    assert_eq!(int_at(noisy_summary[0], &["count"]), 36);
+    assert_eq!(int_at(noisy_summary[0], &["written"]), 64);
+    assert_eq!(int_at(noisy_summary[0], &["total"]), 100);
+
+    // The per-name journals agree with the stream about retained failures.
+    let rare_journal = root.join("RARE_CONV.conv.failures.jsonl");
+    assert_eq!(
+        fs::read_to_string(&rare_journal).unwrap().lines().count(),
+        3
+    );
+    let noisy_journal = root.join("NOISY_CONV.conv.failures.jsonl");
+    assert_eq!(
+        fs::read_to_string(&noisy_journal).unwrap().lines().count(),
+        64
+    );
+
+    let end = &records[records.len() - 1];
+    assert_eq!(str_at(end, &["kind"]), "attempt_end");
+    assert_eq!(int_at(end, &["events"]), 200_103);
+    assert_eq!(int_at(end, &["conv_ok"]), 200_000);
+    assert_eq!(int_at(end, &["conv_ok_written"]), 320);
+    assert_eq!(int_at(end, &["conv_ok_suppressed"]), 199_680);
+    assert_eq!(int_at(end, &["conv_raised"]), 103);
+    assert_eq!(int_at(end, &["conv_raised_written"]), 67);
+    assert_eq!(int_at(end, &["conv_raised_suppressed"]), 36);
+    assert_eq!(int_at(end, &["success_cap"]), 64);
+
+    let manifest = read_json(&manifest_path);
+    assert_eq!(int_at(&manifest, &["channels", "conv", "ok"]), 200_000);
+    assert_eq!(int_at(&manifest, &["channels", "conv", "ok_written"]), 320);
+    assert_eq!(
+        int_at(&manifest, &["channels", "conv", "ok_suppressed"]),
+        199_680
+    );
+    assert_eq!(int_at(&manifest, &["retention", "success_cap"]), 64);
+
+    // (d) the whole run is under the declared budget.
+    let mut total_bytes = 0u64;
+    for dir in [&root, &attempt_dir] {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_file() {
+                total_bytes += fs::metadata(&path).unwrap().len();
+            }
+        }
+    }
+    let budget = 128 * 1024 * 1024u64;
+    println!(
+        "C9_SCALE total_bytes={} stream_bytes={} lines={} written_successes={} suppressed_successes={}",
+        total_bytes,
+        raw.len(),
+        records.len(),
+        written,
+        suppressed
+    );
+    assert!(
+        total_bytes < budget,
+        "scale run wrote {total_bytes} bytes, budget {budget}"
+    );
 }
