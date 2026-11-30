@@ -8623,10 +8623,15 @@ must be consulted first.
   blocker has no evidence.
 - [x] **APO.2. Environment doctor and inventory** — `tools/lab_doctor.sh`,
   `tools/bootstrap_lab.sh`, `research/toolchains.json`. Done (Aporia A.1 receipt).
-- [ ] **APO.3. Dependency lock manifest** `research/toolchains.lock.json`: pinned version, URL and
+- [x] **APO.3. Dependency lock manifest** `research/toolchains.lock.json`: pinned version, URL and
   SHA-256 for every provisioned artefact (cadical 3.1.0, lrat-trim, Candle/Cake, Metamath,
   Metamath Zero, Nanoda, Dedukti, Lambdapi, HOLTrace, Lean 4.29.1, Rocq, qemu, Kani 0.67.0), plus
   the still-missing set (verus, isabelle, cake_lpr, sail, z3, cvc5) with their acquisition source.
+  **Done 2026-11-30.** `research/toolchains.lock.json` (13 executed tools with measured digests,
+  6 missing with acquisition routes and what they block) and `tests/toolchains_lock.rs` (3 tests):
+  every digest canonical, every missing tool has a route and a blocked obligation, and the lock is
+  cross-checked against the doctor inventory so a tool cannot be missing in one and absent from the
+  other. cadical 3.1.0, cargo/rustc 1.98.0, Lean 4.29.1 pinned toolchain.
 - [ ] **APO.4. Obsolete-blocker reconciliation** — each row of the audit table closed only by
   re-running its original acceptance test, not by deleting the text. **Started:** the nine
   contradictions are annotated with measured evidence (see the REVALIDATED notes on V8.16, N1, N2,

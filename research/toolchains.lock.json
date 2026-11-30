@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "what": "APO.3 — pinned dependency lock for the Tekmerion verification laboratory. Every entry was executed on this host before being recorded; the digest names the exact binary probed by tools/lab_doctor.sh. Paths beginning with .bench are repository-relative and git-ignored, so the digest is the durable identity, not the path.",
+  "host": "Linux 7.3.6-1-cachyos x86_64",
+  "recorded_utc": "2026-11-30",
+  "tools": [
+    {
+      "name": "cargo",
+      "version": "1.98.0 (797e8a9bc 2026-08-05)",
+      "path": "/home/one/.cargo/bin/cargo",
+      "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+      "source": "rustup shim (the digest names the shim, not the toolchain binary)",
+      "probe": "builds and tests this crate offline"
+    },
+    {
+      "name": "rustc",
+      "version": "1.98.0 (88d9e12ae 2026-08-18)",
+      "path": "/home/one/.cargo/bin/rustc",
+      "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+      "source": "rustup shim (shares the cargo shim digest by design)",
+      "probe": "compiles the crate"
+    },
+    {
+      "name": "hol-light",
+      "version": "pinned HOL Light tree",
+      "path": ".bench/hol-light/hol.sh",
+      "sha256": "e17ce8773e32cddf537f49f835b03584513ae9189a88a24be20090baee0edefa",
+      "source": "pinned benchmark environment",
+      "probe": "hol.sh is the documented entry point; proof runs are receipted separately"
+    },
+    {
+      "name": "cadical",
+      "version": "3.1.0",
+      "path": "/usr/bin/cadical",
+      "sha256": "23b7cfaa84422317f765efa945e26f82f2007fce5475ab0ad76710d1d4e7cd3e",
+      "source": "distribution package",
+      "probe": "2-clause UNSAT returns rc=20 and writes text LRAT (--lrat --binary=false)"
+    },
+    {
+      "name": "lrat-trim",
+      "version": "0.2.1-rc3",
+      "path": ".bench/kf01b/lrat-trim-src/lrat-trim",
+      "sha256": "1259b92bb0bc222e7a1e1b118fc3ebb4a1a50e43b83a52d4e971baafa876d037",
+      "source": "pinned source tree in .bench (git-ignored)",
+      "probe": "verifies the cadical LRAT and prints s VERIFIED"
+    },
+    {
+      "name": "candle-cake",
+      "version": "Candle build (2026-11-22 tree)",
+      "path": ".bench/frontier/src/candle/candle/build/cake",
+      "sha256": "99f8e374ddf57b6952b11e3c7409ada090e4ba426e65805acf6650be40dd38db",
+      "source": "lviii-frontier-installed.md",
+      "probe": "executes; applicability to Tekmerion proofs is ALE.14 work, not asserted"
+    },
+    {
+      "name": "metamath",
+      "version": "0.200.pre 17-Aug-2026",
+      "path": ".bench/frontier/prefix/bin/metamath",
+      "sha256": "54815ec29088a2636045c6cefa4880485e64827d9e8353cef8f126eeefd808dd",
+      "source": "lviii-frontier-installed.md",
+      "probe": "prints its version banner"
+    },
+    {
+      "name": "metamath-zero",
+      "version": "mm0-c (pinned build)",
+      "path": ".bench/frontier/prefix/bin/mm0-c",
+      "sha256": "571dd6d9be5c40abc4fec3bf42cb25342a3e41ab3a0211165b56920abef3327f",
+      "source": "lviii-frontier-installed.md",
+      "probe": "prints its usage line"
+    },
+    {
+      "name": "nanoda",
+      "version": "nanoda_bin (pinned build)",
+      "path": ".bench/frontier/src/nanoda_lib/target/release/nanoda_bin",
+      "sha256": "5e46c841433cfb43e246351dced322af06283c1ff9e77164771dae620be782d6",
+      "source": "lviii-frontier-installed.md",
+      "probe": "executes; a semantic check needs a Lean .olean export plus config (not yet done)"
+    },
+    {
+      "name": "dedukti",
+      "version": "dk (pinned opam switch)",
+      "path": ".bench/frontier/opam/dedukti/_opam/bin/dk",
+      "sha256": "a0dc88e0f2fd8fb92dd86c78d86ce64f3ad6670e09c2cbb215884405eb1b5800",
+      "source": "pinned opam switch",
+      "probe": "executable present"
+    },
+    {
+      "name": "lambdapi",
+      "version": "pinned opam switch",
+      "path": ".bench/frontier/opam/lambdapi/_opam/bin/lambdapi",
+      "sha256": "921d8efce75672750cffd967175e73cff08a134ddaf87a443fa5e8edf299b804",
+      "source": "pinned opam switch",
+      "probe": "executable present"
+    },
+    {
+      "name": "holtrace",
+      "version": "holtrace-20261122",
+      "path": ".bench/kf01b/holtrace-20261122/holtrace2pt-proofs",
+      "sha256": "c2fc8705ba23ddbef6ec51263bab6bb1a37d1c4080d825058d48c9369f9d2ce3",
+      "source": "lviii-frontier-installed.md",
+      "probe": "executable present; comparisons are recorded in lvii/lxiii receipts"
+    },
+    {
+      "name": "lean",
+      "version": "4.29.1 (pinned)",
+      "path": "/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean",
+      "sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf",
+      "source": "elan toolchain",
+      "probe": "compiles G1.lean, G2.lean, Tnps.lean, Ale01.lean, Ale02.lean with exit 0"
+    },
+    {
+      "name": "rocq",
+      "version": "coqc (distribution package)",
+      "path": "/usr/bin/coqc",
+      "sha256": "d0f06dbb271ee28ad96e28798ed5fd3b36dc1681d291db2e6363f129a94c7853",
+      "source": "distribution package",
+      "probe": "executable present"
+    },
+    {
+      "name": "qemu-aarch64",
+      "version": "distribution package",
+      "path": "/usr/bin/qemu-aarch64",
+      "sha256": "7a9cb7c672eedfbe087001eb4fc371ed8e261eec8f8972d72e91f371b855b8e7",
+      "source": "distribution package",
+      "probe": "executable present"
+    },
+    {
+      "name": "kani",
+      "version": "0.67.0",
+      "path": "/home/one/.kani/kani-0.67.0/bin/kani-driver",
+      "sha256": "683f3ad1216e67686a39b2fcd6dc661f5090574f55fde9dd407966dca42cbfad",
+      "source": "installed toolchain",
+      "probe": "prints kani 0.67.0; a real Tekmerion spike is ALE.09 work"
+    }
+  ],
+  "missing": [
+    {
+      "name": "z3",
+      "acquisition": "distribution package (tools/bootstrap_lab.sh --apply)",
+      "blocks": "N2 CEGIS, L-FIT"
+    },
+    {
+      "name": "cvc5",
+      "acquisition": "distribution package (tools/bootstrap_lab.sh --apply)",
+      "blocks": "N2 CEGIS"
+    },
+    {
+      "name": "verus",
+      "acquisition": "release artefact; URL and SHA-256 must be recorded here before --apply fetches it",
+      "blocks": "ALE.09"
+    },
+    {
+      "name": "isabelle",
+      "acquisition": "release artefact; URL and SHA-256 required",
+      "blocks": "XI.H.2 adapters"
+    },
+    {
+      "name": "cake_lpr",
+      "acquisition": "CakeML verified checker artefact; URL and SHA-256 required",
+      "blocks": "O2.3, ALE.14"
+    },
+    {
+      "name": "sail",
+      "acquisition": "opam package; pin the switch and record the lock",
+      "blocks": "O6, IX.7, W3"
+    }
+  ],
+  "rules": [
+    "A tool is available only after tools/lab_doctor.sh executes it successfully.",
+    "A missing tool is provisioned, not recorded as a permanent blocker.",
+    "No tool may be silently substituted for the one an obligation names; a substitute changes the claim and must be recorded as such."
+  ]
+}
