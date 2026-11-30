@@ -60,7 +60,15 @@ than skipped.
 
 ## Scope and remaining work
 
+**Validated in the real instrument.** The P1 runs (`research/receipts/p1-attempt-streams.md`) used
+this committed `trace/exptrace_failure.ml` against `.bench/hol-light` and compiled cleanly; every
+one of the three `attempt_end` lines carries a computed `"stream_complete":false`, not a literal.
+So the change is exercised by real proofs, not only by the OCaml harness tests.
+
 The production default still bounds the stream (first-64 + last-64 per wrapper, success cap 64)
-for the C9 byte budget, so a large proof's stream is usually **not** complete. A lossless run is
-achievable by raising `TEKMERION_SUCCESS_CAP`; that run — not a documentation change — is what
-would close C1. C1 therefore stays `[~]`.
+for the C9 byte budget, so a large proof's stream is usually **not** complete. P1 showed that
+raising `TEKMERION_SUCCESS_CAP` alone does not help — the first/last window and channel byte cap
+still drop events — and a lossless stream is estimated at 2–3 GB per routine. Closing C1 needs a
+recorded decision: raise the budget for a lossless pilot, or re-scope the clause to "no sampling
+of failures, successes retained with exact accounting" (the C9 resolution). C1 therefore stays
+`[~]`.

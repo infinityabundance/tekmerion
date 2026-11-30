@@ -1,20 +1,19 @@
-P2/P3: step-level controller and one CERTCUT cutpoint, both kernel-checked
+TODO I7-I9: record status honestly (none closed by documentation)
 
-P2 tools/step_controller.ml owns the HOL goalstack: a provider chooses one tactic per step, the
-controller applies it with e, records goals_before/goals_after/hyps/concl_bytes/elapsed_cpu_s per
-step, and returns top_thm(). It matches the pinned image's subgoal package (p (); goal =
-(string * thm) list * term) rather than the stock goals ()/concl interface. tests/
-step_controller_driver.ml proves !x y. x + y = y + x and a conjunction with a structural
-provider (6 steps); tests/step_controller_selftest.sh passes on .bench/hol-light-stamp2 and
-skips cleanly without it. Receipt research/receipts/p2-step-controller.md.
+I7 stays [~]: P1 ran three proofs through the committed trace/exptrace_failure.ml and the
+failure channel fired (word_clz: 48,201 tactic_raised, 3,663,557 conv_raised), but a
+terminal-failure G1 re-run with the committed module has not been done, so the G1 receipt is not
+re-issued.
 
-P3 tests/certcut_cutpoint_driver.ml proves the cutpoint !z. z + z = 2 * z, then closes the
-unchanged original !x y. (x+y)+(x+y) = 2*(x+y) by rewriting with it; both are kernel-checked and
-the final theorem has no hypotheses. Receipt research/receipts/p3-certcut-cutpoint.md. Scope:
-num, not yet a machine-code obligation.
+I8 stays [~]: research/fixtures/c3/manifest.json carries the full sha256 of all 30 journals and
+the FAIL_TAC event, plus the normalisation command, and tests/c3_failure_fixture.rs recomputes
+every digest; the exact runner command and raw replay output are still missing, so the fixture is
+not rerunnable from the repository alone.
 
-P4 and P5 marked [!]: P4 needs an FC proof generator (only the arithmetic close exists; the
-model-driven part waits on F4), P5 needs model rollouts. P2 and P3 marked [x].
+I9 stays [~]: C9 records counts, per-name digests and written/suppressed totals for every event,
+but per-event numeric counters for suppressed events (term nodes, elapsed) are not recorded, and
+'abbreviation count' is not derivable from TacticTrace (it is a State-Structure quantity).
 
-Both HOL selftests ran under tools/cap.sh 12G and exited rc=0; the step run peaked at ~115 MB and
-the cutpoint run at ~114 MB.
+Also: research/receipts/c1-stream-complete.md now records that P1 validated the computed
+stream_complete field in the real instrument (three attempt_end lines with a computed false, not
+a literal), and restates the C1 decision needed.

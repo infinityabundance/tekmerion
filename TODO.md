@@ -489,14 +489,27 @@ a tactic script to a small typed **witness**; a deterministic compiler emits the
 ## Ledger corrections from external review
 
 - [x] **F4 is `[!]`, not `[x]`.** A recorded blocker is not a cleared one.
-- [ ] **I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified
+- [~] **I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified
   copy; `trace/exptrace_failure.ml` has since been made standalone (C6). Re-run and re-issue the
-  receipt so the evidence matches the code in Git.
-- [ ] **I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,
+  receipt so the evidence matches the code in Git. **Progress:** P1 ran three proofs through
+  `tools/run_traces.sh`, which loads the committed `trace/exptrace_failure.ml`, and the failure
+  channel fired (e.g. `word_clz` recorded 48,201 `tactic_raised` and 3,663,557 `conv_raised`
+  events). A *terminal-failure* G1 re-run with the committed module has not been done, so the G1
+  receipt itself is not yet re-issued.
+- [~] **I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,
   inputs, raw output and assertions, small enough to commit; the large corpus stays out.
-- [ ] **I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters
+  **Progress:** `research/fixtures/c3/manifest.json` carries the full sha256 of all 30 journals
+  and of the `FAIL_TAC` event, the normalisation command, and `tests/c3_failure_fixture.rs`
+  recomputes every digest. Missing: the exact runner command and the raw replay output. The
+  fixture records `.bench/G1` as the source run but not the command line, so it is not yet
+  rerunnable from the repository alone.
+- [~] **I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters
   (term size, elapsed time, abbreviation count) and keep full goal journals only on failure or at
   sampled steps. The M-E channel lives exactly where the journal currently explodes.
+  **Progress:** counts, per-name digests and written/suppressed totals exist for every event
+  (C9). Missing: per-event numeric counters for suppressed events (term nodes, elapsed) are not
+  recorded, and "abbreviation count" is not derivable from TacticTrace at all — it is a
+  State-Structure-Compiler quantity. This is a real instrument change, not a documentation gap.
 
 ## V3.0 — verify the measurements before citing them
 
