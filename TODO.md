@@ -568,7 +568,8 @@ a tactic script to a small typed **witness**; a deterministic compiler emits the
   `neg`; the congruence term and flag meaning are derived from the postcondition and derived steps.
   The tactic *skeleton* of the close is transcribed from the human proofs and labelled
   `DEVELOPMENT_ONLY` in code, witness and receipt.
-- [ ] **W3. Executable-model falsifier** gates every witness and invariant before the kernel.
+- [!] **W3. Executable-model falsifier** gates every witness and invariant before the kernel.
+  **BLOCKED:** no executable model wired into the witness loop (same blocker as M-C).
 - [~] **W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge
   accepts for `add`/`sub`/`neg` on P-256 ARM. No external solver was needed in this version; the
   Gröbner/cofactor path remains unexercised.
@@ -806,11 +807,11 @@ loops, and x86. Nothing here is claimable until a sealed full-set run.
   `CHEATING` = 0, replay results, per-task close times, and results split between
   development curves/classes and fresh held-out ones. Comparator: 5/898 (poster abstract).
   **BLOCKED:** arm Z needs W3 and L-FIT, neither of which exists.
-- [ ] **Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;
-  draft `bstep` engine (PR #505) as comparator.
-- [ ] **Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived
+- [!] **Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;
+  draft `bstep` engine (PR #505) as comparator. **BLOCKED:** part of the K1″ run, which needs W3/L-FIT.
+- [!] **Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived
   quotient; B3 + independent range proof; B4 + counterexample branch refinement; A1 full
-  tactic-script agent at equal total budget.
+  tactic-script agent at equal total budget. **BLOCKED (F4):** every arm needs a model or the K1″ run.
 
 ## Order of work (v4)
 
@@ -837,7 +838,7 @@ Everything else stays parked until step 7 produces a number.
 
 ## The bridge design that keeps the modulus out of the lemmas
 
-- [ ] **V7.2. Bridge through a reference function, not the implementation.** For `add`:
+- [x] **V7.2. Bridge through a reference function, not the implementation.** For `add`:
   `ref x y = let s = x + y in if s >= p then s - p else s`, with `p` a word constant. Split:
   1. **One generic lemma per operation, proved once for all `p` and widths:**
      `val x < p /\ val y < p ==> val (ref x y) = (val x + val y) MOD p`.
@@ -846,6 +847,10 @@ Everything else stays parked until step 7 produces a number.
      instance. All curve-specific reduction (`+19`, `2^32+977`, masks) lives here, in a purely
      bit-level problem.
   3. **`VAL_JOIN`-style lemmas** turning `bignum_of_wordlist [w0..w3]` into one word.
+  **Done:** `ref_add`/`ref_sub`/`ref_neg` and the generic `ADD_REF_VAL(_WORD)`,
+  `SUB_REF_VAL(_WORD)`, `NEG_REF_VAL(_WORD)` are proved once (V7.9b, V8.18);
+  `BRIDGE_ADD_REF_TAC` drives the judged answer through them (V8.15); `BRIDGE_WORD_OF_DIGITS`
+  is the flat-sum → `word_join` fold. Judge `OK` on P-256 and P-384.
 - [x] **V7.3. Contamination test for the design itself:** if any bridge lemma mentions a specific
   curve constant or reduction shape, class-specific templates have crept back in and the held-out
   failures will return. Enforce mechanically (grep the lemma statements for curve names).
