@@ -2134,10 +2134,19 @@ carefully justified authority.
   numeric upper bounds, and the refinement to `src/native/lrat.rs` (that is G3).
 - [ ] **XI.G.4. G3 (executable refinement).** Connect the compiled checker to the abstract
   acceptance relation; include the parser and every trusted optimisation.
-- [ ] **XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF
+- [~] **XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF
   **from the HOL statement itself**, not read the file CaDiCaL was given; then check a sealed
   task's certificate natively and in HOL Light. State plainly that the bit-blaster is trusted
   code until XI.G.2 lands.
+  **Partial 2026-11-30, unblocked by the real laboratory.** `tests/native_crosscheck.sh` extracts
+  the CNF and LRAT blobs from the committed certificates `add_comm_8` and `sub_add_64` and
+  verifies the *same bytes* with three routes: the Tekmerion native checker, `cadical -q`
+  (rc 20), and `lrat-trim` (`s VERIFIED`). All agree; the negative control (one antecedent
+  changed to a syntactically valid wrong clause id) is refused by **both** `lrat-trim` and the
+  native checker (`Lrat(BadHint { detail: "is not unit" })`). Receipt
+  `research/receipts/xi-g5-independent-crosscheck.md`. **Remaining:** the CNF is still the
+  certificate's own claim — re-deriving it from the HOL statement, and a sealed s2n-bignum task
+  checked natively and in HOL Light, are not done. `lrat-trim` is independent but unverified.
 
 ## XI.H — Capsule, adapters, gates, issuance
 
