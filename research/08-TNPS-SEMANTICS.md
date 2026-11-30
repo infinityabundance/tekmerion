@@ -5,6 +5,9 @@
 - **Status:** this document specifies the *abstract* system. It does **not** claim
   that the Rust implementation is verified. The gap between the two is named in
   §12 and measured in `research/receipts/ix43-tcb.md`.
+- **Version:** 0.1 (2026-11-30). This is the plain, versioned text for certificates, statements
+  and checker rules required by O14.1. A change to a rule, a grammar production or an acceptance
+  condition bumps the version and is recorded in the change log at the end.
 - **Rule of reading:** every "is" below refers to the abstract relation. Where
   the executable deviates, §12 says so.
 

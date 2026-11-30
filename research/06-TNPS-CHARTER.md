@@ -138,6 +138,21 @@ A *theorem* may carry **`TEKMERION-CERTIFIED`** only after every Ordeal trial (O
 that theorem. No current theorem is `TEKMERION-CERTIFIED`; the correct label is
 `SCOPED_ACCEPTED [failed: …]` with the failures named.
 
+## 11. Eternal vs empirical (O15)
+
+Claims in this repository are split by what can outlast us:
+
+- **Eternal:** the mathematics — the five rules, their soundness statements, the residue and
+  carry identities, the theorem statements. These are presented as mathematics and are expected
+  to outlast the implementation.
+- **Empirical / dated:** claims about silicon, toolchains, benchmark revisions, model versions,
+  timings, counts and people. Every such claim names its date, revision and environment and is
+  never presented as timeless. A benchmark number without its revision is a bug; a timing
+  without its machine is not evidence.
+
+A claim that mixes the two (for example, "the proof is correct" without naming the kernel and
+semantics it was checked against) is split before it is reported.
+
 ## What this charter does not claim
 
 It does not claim any standard is met, that the checker is sound, that the implementation refines

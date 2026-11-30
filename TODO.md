@@ -1806,10 +1806,14 @@ dependent theorem and leaves the other at `None`. 6 tests, clippy clean. Remaini
 does not yet build records from manifests, and an Ordeal re-run is a process.
 `research/receipts/o13.1-proof-revocation.md`.
 
-**O14 — longevity.** [ ] O14.1 plain documented versioned text for certificates, statements,
+**O14 — longevity.** [x] O14.1 plain documented versioned text for certificates, statements,
 checker rules; [ ] O14.2 re-implementation test: someone re-implements the smallest checker from
 its written spec and reaches identical verdicts on the whole corpus; [ ] O14.3 frozen packages
 archived with persistent identifiers (Software Heritage, Zenodo).
+**O14.1 done:** `research/08-TNPS-SEMANTICS.md` version 0.1 (2026-11-30) is the plain, versioned
+text for the terms, CNF/LRAT/certificate grammar, the acceptance relation and the five rules.
+**O14.2/O14.3 blocked:** they need an external re-implementer and an external archive; neither
+can be supplied from this repository.
 
 ### XI.A.1 Baseline against O1–O14 (the nine sealed x86 proofs, `c4e1eb4`)
 
@@ -1837,27 +1841,33 @@ archived with persistent identifiers (Software Heritage, Zenodo).
 Honest frame: nobody can prove a 1000-year property. What can be done is (1) name every
 dependency that decays, (2) remove or make it renewable, (3) drill the cold start.
 
-- [ ] **O15.** Eternal/empirical split: mathematics is stated to outlast us; evidence about
-  silicon, products and people is dated history, never presented as timeless.
-- [ ] **O16.** Closed-world statements: every symbol resolved inside the archive; a closure
-  checker walks symbols to a definition or axiom and blocks on a dangling reference.
-- [ ] **O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base
+- [x] **O15.** Eternal/empirical split: mathematics is stated to outlast us; evidence about
+  silicon, products and people is dated history, never presented as timeless. **Recorded:**
+  `research/06-TNPS-CHARTER.md` §11.
+- [!] **O16.** Closed-world statements: every symbol resolved inside the archive; a closure
+  checker walks symbols to a definition or axiom and blocks on a dangling reference. **GAP:** no
+  closure checker; the native logic has no named symbols to close over.
+- [!] **O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base
   system that proves its eternal part, with a checked proof in that system. Target: the
   certified-SAT closes stamped **propositional resolution**; the arithmetic bridge in a weak
   arithmetic (PRA or QF arithmetic with induction); anything stronger reported explicitly.
-  Control: a lemma silently using choice must be caught.
-- [ ] **O18.** The Stele: the root checker is a **one-page specification**, fully specified,
+  Control: a lemma silently using choice must be caught. **GAP:** no stamp exists.
+- [~] **O18.** The Stele: the root checker is a **one-page specification**, fully specified,
   with ~50 hand-checkable Rosetta vectors plus invalid vectors with reasons. Translators into
-  Stele format are untrusted because the Stele checks their output.
-- [ ] **O19.** Cold-start drill: strangers given only the archive implement a checker from
+  Stele format are untrusted because the Stele checks their output. **Partial:** the one-page
+  specification is the five-rule core in `research/08-TNPS-SEMANTICS.md` §1–§6; the ~50 Rosetta
+  vectors and the invalid-vector set are not written.
+- [!] **O19.** Cold-start drill: strangers given only the archive implement a checker from
   scratch; every ambiguity is a defect that blocks the next release; record time-to-first-verdict
-  and every question asked.
-- [ ] **O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;
-  each re-check appends an archived lineage entry.
-- [ ] **O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal
+  and every question asked. **BLOCKED:** needs people.
+- [!] **O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;
+  each re-check appends an archived lineage entry. **BLOCKED:** decennial, needs people and time.
+- [!] **O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal
   before weakness (RFC 4998 ERS model); succinct arguments are convenience, never the root.
-- [ ] **O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable
+  **GAP:** identity uses SHA-256 only; no multi-family renewal.
+- [!] **O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable
   media for the core; a primer teaching the notation from counting upward, in several languages.
+  **BLOCKED:** needs external custodians; no primer.
 
 ## XI.C — Areopagus (the court that administers the Ordeal)
 
