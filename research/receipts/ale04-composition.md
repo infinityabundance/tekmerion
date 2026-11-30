@@ -256,3 +256,235 @@ tracked file changed; no commits.
   lemmas (ALE.03) are available but, by the gap above, are not wired into a
   string-level theorem; and nothing here is a statement about any compiled
   binary.
+
+---
+
+# Part II — RV.1 / RV.2 corrections (P0 fixes)
+
+This part **supersedes** two claims above and repairs them. In particular the
+last bullet of §5 ("`toTnps`'s `nameNat = length` is non-injective") is now
+**false** of the current tree: `nameNat` is injective and that is proved. The
+two defects were real; both are fixed below and every previously stated theorem
+still compiles.
+
+## 6. The two defects
+
+1. **RV.1 — non-injective name encoding.**  The old
+   `def nameNat (s : G2.Str) : Nat := s.length` collapsed names of equal
+   length: `"x"` and `"y"` both mapped to `1`, so the correct-vs-wrong
+   distinction `x = y` became the tautology `v₁ = v₁`.  Any theorem that only
+   held because names collapsed is suspect; the fix makes the translation a
+   genuine injection.
+2. **RV.2 — zero-based LRAT numbering.**  The old
+   `def initLive (F : CNF) := initLiveFrom F 0` numbered the initial clauses
+   `0 … n−1`, but `src/native/lrat.rs:146` inserts `(i + 1) as u64`, i.e.
+   `1 … n`.  A model that accepts a record naming clause `0` is not the
+   production checker; in the Rust reader `0` terminates a hint list and is
+   never a clause id.
+
+## 7. RV.1 — the new injective encoding
+
+`nameNat` is now a little-endian base-`encBase` positional encoding with digits
+`c.toNat + 1 ∈ 1 … encBase−1` (the `+1` and `encBase > 2^32` make the empty
+list the only name encoded as `0`):
+
+```
+def encBase : Nat := 4294967297
+
+def nameNat : G2.Str → Nat
+  | [] => 0
+  | c :: cs => (c.toNat + 1) + nameNat cs * encBase
+```
+
+Injectivity is proved structurally by reading back the low digit (`% encBase`)
+and the high part (`/ encBase`), using `Nat.add_mul_mod_self_right`,
+`Nat.add_mul_div_right`, `Nat.mod_eq_of_lt`, `Nat.div_eq_of_lt`, and
+`Char.ofNat_toNat` (which makes `Char.toNat` injective, since
+`Char.val : UInt32`):
+
+```
+Ale04.char_toNat_lt : ∀ (c : Char), c.toNat < 2 ^ 32
+Ale04.char_toNat_succ_lt : ∀ (c : Char), c.toNat + 1 < encBase
+Ale04.char_toNat_inj : ∀ {a b : Char}, a.toNat = b.toNat → a = b
+Ale04.nameNat_injective : Function.Injective Ale04.nameNat
+```
+
+There is **no silent weakening**: `toTnps` is unchanged structurally; only
+`nameNat`'s body changed, and the injectivity obligation it created was
+discharged.
+
+### Adversarial controls (all previously false, now proved)
+
+```
+Ale04.nameNat_x_ne_y : Ale04.nameNat ['x'] ≠ Ale04.nameNat ['y']
+Ale04.nameNat_abcde_ne_abcdf :
+  Ale04.nameNat ['a','b','c','d','e'] ≠ Ale04.nameNat ['a','b','c','d','f']
+Ale04.trans_eq_xy_not_refl :
+  ¬∃ t, Ale04.toTnps (G2More.RawTerm.eq 8
+          (G2More.RawTerm.var 8 ['x']) (G2More.RawTerm.var 8 ['y']))
+        = Term.eq 8 t t
+```
+
+`trans_eq_xy_not_refl` is the sharp control: the translation of
+`(eq bv8 (var bv8 "x") (var bv8 "y"))` is `eq 8 (var 8 (nameNat "x"))
+(var 8 (nameNat "y"))`, and it is provably **not** of the form `eq 8 t t`;
+if it were, injecting twice would force `nameNat "x" = nameNat "y"` against
+`nameNat_x_ne_y`.
+
+`eqXX_hty`/`reflXX_shape` (the non-vacuity witness) were updated from the literal
+variable index `1` to `nameNat ['x']`, since the old `1` only matched because
+`nameNat ['x'] = 1` under the length encoding.  The rest of `mchecked_sound`
+et al. treat `toTnps` abstractly and recompiled unchanged.
+
+## 8. RV.2 — one-based initial live set
+
+```
+def initLive (F : CNF) : Lrat.Live := initLiveFrom F 1
+```
+
+The id-bound lemma and the zero-refusals:
+
+```
+Ale04.initLive_id_bounds :
+  ∀ {F : CNF} {i : Nat} {C : Clause}, (i, C) ∈ Ale04.initLive F → 1 ≤ i ∧ i ≤ List.length F
+  -- via  initLive_id_ge : 1 ≤ i   and   initLive_id_le : i ≤ F.length
+Ale04.initLive_no_zero : ∀ (F : CNF) (C : Clause), ¬ (0, C) ∈ Ale04.initLive F
+Ale04.initLive_lookup_zero : ∀ (F : CNF), Ale02.lookup (Ale04.initLive F) 0 = none
+```
+
+**Negative control (a record naming clause `0`).**  Two forms, both proved:
+
+```
+-- a deletion of id 0 in an accepted step is impossible:
+Ale04.hostile_lrat : ∀ {P : Term}, ¬ Ale04.ModelAccepts [Ale04.perturbStep] 1 P
+   -- perturbStep = bitblast (Cert.blast tru) [HStep.del 0] 0
+   -- from  Ale02.haccepted_del_live : ∃ C, (0, C) ∈ initLive …  vs  initLive_id_ge : 1 ≤ 0
+
+-- a hint list beginning with 0 cannot be accepted from the initial live set:
+Ale04.haccepted_hint_zero_refused :
+  ∀ {n F ss L' i C rest},
+    ¬ Ale02.HAccepted n (Ale02.HStep.add i C (0 :: rest) :: ss) (Ale04.initLive F) L'
+   -- via  haccepted_add_checkHints  +  Ale02.hint_mem_cnf  +  initLive_no_zero
+```
+
+This matches `src/native/lrat.rs`: `0` terminates the hint list and is never a
+clause id, so any record that *names* `0` (as a deletion or as a hint) is
+refused by the live-id discipline.
+
+**Reconciliation with `Ale02`.**  `Ale02` was **not modified** (it is identical
+at HEAD; `git status` shows only `Ale04.lean`).  Inspected: `Ale02.checkHints`
+looks hints up in the live set and returns `false` for a non-live id, and
+`Ale02.Fresh`/`Legal`/`InRange`/`NonTaut` are about *literals*, never about
+clause ids being `0`- or `1`-based.  There is no zero-based assumption to
+reconcile: `0` is simply "not a live id", which is exactly the Rust
+terminator's effect.  The refused record is modelled with `Ale02` unchanged.
+
+**Removed lemma.**  The old `initLive_id_lt : (i,C) ∈ initLive F → i < F.length`
+was a zero-based helper whose statement is **false** under the one-based set
+(id `|F|` is now valid).  It was therefore replaced by `initLive_id_ge` /
+`initLive_id_le` / `initLive_id_bounds`; the only former user (`hostile_lrat`)
+now uses `initLive_id_ge`.  No stated headline theorem (`modelCheck_sound`,
+`modelCheck_bound`, `mchecked_sound`) was weakened; only this internal helper
+whose old statement was wrong changed.
+
+## 9. Verbatim outputs (post-fix)
+
+### `lean --version`
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+### Build chain (exit codes)
+
+```
+lean -o G1.olean G1.lean -> rc=0
+LEAN_PATH=. lean -o Tnps.olean Tnps.lean -> rc=0
+lean -o G2.olean G2.lean -> rc=0
+LEAN_PATH=. lean -o G2More.olean G2More.lean -> rc=0
+LEAN_PATH=. lean -o Ale02.olean Ale02.lean -> rc=0
+LEAN_PATH=. lean Ale04.lean -> rc=0
+```
+
+### `LEAN_PATH=. lean Ale04.lean` — `#check` / `#print axioms` (verbatim)
+
+```
+@Ale04.modelCheck_sound : ∀ {ss : List Ale04.MStep} {i : Nat} {P : Term}, Ale04.ModelAccepts ss i P → Valid P
+@Ale04.modelCheck_bound : ∀ {ss : List Ale04.MStep} {i : Nat} {P : Term},
+  Ale04.ModelAccepts ss i P → ∃ s, Ale04.theoremStep ss i = some s ∧ P = Ale04.conclOf s
+Ale04.bitblast_rule_sound : ∀ (P : Term),
+  HasType P Ty.bool →
+    ∀ (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) (L : Lrat.Live),
+      cnf = Cert.blast P → Ale02.HAccepted fuel lrat (Ale04.initLive cnf) L → [] ∈ L.cnf → Valid P
+Ale04.hostile_dangling : ¬Ale04.MChecked [Ale04.truStep 1 (Ale04.MRule.sym 5)]
+@Ale04.hostile_cnf : ∀ {P : Term}, ¬Ale04.ModelAccepts [Ale04.truStep 1 (Ale04.MRule.bitblast [] [] 0)] 1 P
+@Ale04.hostile_lrat : ∀ {P : Term}, ¬Ale04.ModelAccepts [Ale04.perturbStep] 1 P
+Ale04.accepts_reflXX : Ale04.ModelAccepts [Ale04.reflXX] 1 (Ale04.conclOf Ale04.reflXX)
+Ale04.nonvacuous : Valid (Ale04.conclOf Ale04.reflXX)
+Ale04.nameNat_injective : Function.Injective Ale04.nameNat
+Ale04.nameNat_x_ne_y : Ale04.nameNat ['x'] ≠ Ale04.nameNat ['y']
+Ale04.nameNat_abcde_ne_abcdf : Ale04.nameNat ['a', 'b', 'c', 'd', 'e'] ≠ Ale04.nameNat ['a', 'b', 'c', 'd', 'f']
+Ale04.trans_eq_xy_not_refl : ¬∃ t,
+    Ale04.toTnps (G2More.RawTerm.eq 8 (G2More.RawTerm.var 8 ['x']) (G2More.RawTerm.var 8 ['y'])) = Term.eq 8 t t
+@Ale04.initLive_id_bounds : ∀ {F : CNF} {i : Nat} {C : Clause}, (i, C) ∈ Ale04.initLive F → 1 ≤ i ∧ i ≤ List.length F
+Ale04.initLive_no_zero : ∀ (F : CNF) (C : Clause), ¬(0, C) ∈ Ale04.initLive F
+Ale04.initLive_lookup_zero : ∀ (F : CNF), Ale02.lookup (Ale04.initLive F) 0 = none
+@Ale04.haccepted_hint_zero_refused : ∀ {n : Nat} {F : CNF} {ss : List Ale02.HStep} {L' : Lrat.Live} {i : Nat}
+  {C : Clause} {rest : List Nat}, ¬Ale02.HAccepted n (Ale02.HStep.add i C (0 :: rest) :: ss) (Ale04.initLive F) L'
+'Ale04.modelCheck_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheck_bound' depends on axioms: [propext]
+'Ale04.bitblast_rule_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.hostile_dangling' depends on axioms: [propext, Quot.sound]
+'Ale04.hostile_cnf' depends on axioms: [propext, Quot.sound]
+'Ale04.hostile_lrat' depends on axioms: [propext, Quot.sound]
+'Ale04.accepts_reflXX' depends on axioms: [propext, Quot.sound]
+'Ale04.nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.nameNat_injective' depends on axioms: [propext, Quot.sound]
+'Ale04.nameNat_x_ne_y' depends on axioms: [propext, Quot.sound]
+'Ale04.nameNat_abcde_ne_abcdf' depends on axioms: [propext, Quot.sound]
+'Ale04.trans_eq_xy_not_refl' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_id_bounds' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_no_zero' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_lookup_zero' depends on axioms: [propext, Quot.sound]
+'Ale04.haccepted_hint_zero_refused' depends on axioms: [propext, Quot.sound]
+LEAN_PATH=. lean Ale04.lean -> rc=0
+```
+
+Every axiom list is a subset of `{propext, Classical.choice, Quot.sound}` — the
+Lean core axioms only.  No `sorryAx`.
+
+### `sorry` scan
+
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale04.lean
+69:  Lean 4 core only: no Mathlib, no lake, no `sorry`, no `admit`, no `axiom`,
+70:  no `unsafe`, no `native_decide`.
+```
+
+Only the header disclaimer (lines 69–70); no proof-level match.  `Ale02.lean`
+was not touched, so no scan is needed there.
+
+### `git status --short` (after deleting all `.olean`/`.ilean`)
+
+```
+ M verification/tnps/Ale04.lean
+```
+
+(plus this receipt once committed by the orchestrator).  `Ale02.lean`,
+`Tnps.lean`, `G1.lean`, `G2.lean`, `G2More.lean` are unchanged.  No oleans
+remain.  No commits.
+
+## 10. What Part II still does NOT establish
+
+- The fixes are still **not** a refinement to `src/native/*.rs`; the Rust
+  implementation is not proved to implement `modelCheck` (ALE.09).
+- The name translation is now **injective**, but the full typing bridge
+  `WellTyped → HasType ∘ toTnps` remains unproved for all constructors; only the
+  `eq` used for non-vacuity is instantiated.  Layer B remains a named gap for
+  the byte-decoding / digest reasons of §1(b).
+- One-based numbering is modelled (matching `lrat.rs:146`), but the *reader's*
+  treatment of `0` as a terminator is modelled as "`0` is not a live id", not as
+  a byte-level parser refinement — the parser refinement is ALE.03/G3 and the
+  Rust refinement is ALE.09.
+- SHA-256 / `digestBytes` remains uninterpreted, and the structural equality
+  used in the `bitblast` rule is over parsed/computed values, not bytes.

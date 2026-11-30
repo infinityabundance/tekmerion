@@ -37,12 +37,13 @@
 
       (a) **Typing bridge.**  `G2More`'s typed terms are `RawTerm` with `Str`
       variable names; the abstract logic uses `Term` with `Nat` names.  The
-      translation `toTnps` is given below, but a proof `WellTyped t = true →
-      HasType (toTnps t) (tyOf t)` for *all* constructors (not just the `eq`)
-      used for the non-vacuity test) is not written, and `toTnps` on `.var`
-      uses `nameNat s = s.length`, which is **not** injective — so distinct
-      certificate names can collide in the translation.  This is a modelling
-      choice, not a proved refinement.
+      translation `toTnps` is given below via the now-**injective** name encoding
+      `nameNat` (RV.1: `nameNat_injective`, proved), so distinct certificate
+      names stay distinct.  What is still missing is a proof
+      `WellTyped t = true → HasType (toTnps t) (tyOf t)` for *all* constructors
+      (only the `eq` used for the non-vacuity test is instantiated).  The name
+      translation is now a proved injection; the remaining gap is the full
+      typing bridge, not the name encoding.
 
       (b) **Blob decoding + digest correspondence.**  The `bitblast` rule needs
       `cnf = Cert.blast (negated conclusion)`, a *structural* equality with the
@@ -59,7 +60,7 @@
 
   BUILD (the real chain):
     lean -o G1.olean G1.lean
-    LEAN_PATH=. lean -o olean lean
+    LEAN_PATH=. lean -o Tnps.olean Tnps.lean
     LEAN_PATH=. lean -o G2.olean G2.lean
     LEAN_PATH=. lean -o G2More.olean G2More.lean
     LEAN_PATH=. lean -o Ale02.olean Ale02.lean
@@ -78,10 +79,80 @@ namespace Ale04
 
 /-! ## 1. Translation from the parsed certificate terms to the abstract logic -/
 
-/-- Encoding of certificate variable names as abstract variable numbers.
-    This is a *fixed modelling choice* (it is not proved injective); the whole
-    subsequent development is about the translated terms. -/
-def nameNat (s : G2.Str) : Nat := s.length
+/-- The base of the positional name encoding.  It exceeds `2 ^ 32`, hence
+    exceeds every `Char.toNat + 1` (because `Char.val : UInt32`). -/
+def encBase : Nat := 4294967297
+
+theorem char_toNat_lt (c : Char) : c.toNat < 2 ^ 32 := by
+  unfold Char.toNat
+  exact UInt32.toNat_lt (Char.val c)
+
+theorem char_toNat_succ_lt (c : Char) : c.toNat + 1 < encBase := by
+  have := char_toNat_lt c
+  unfold encBase
+  omega
+
+theorem char_toNat_inj {a b : Char} (h : a.toNat = b.toNat) : a = b := by
+  rw [← Char.ofNat_toNat a, ← Char.ofNat_toNat b, h]
+
+/-- Encoding of certificate variable names as abstract variable numbers: a
+    little-endian base-`encBase` positional encoding whose digits lie in
+    `1 … encBase-1` (so the empty name is the only name encoded as `0`).  This
+    encoding is **injective** — see `nameNat_injective`. -/
+def nameNat : G2.Str → Nat
+  | [] => 0
+  | c :: cs => (c.toNat + 1) + nameNat cs * encBase
+
+/-- **The name encoding is injective.**  Distinct certificate names map to
+    distinct abstract variables.  This replaces the previous `s.length`
+    encoding (RV.1), which was **not** injective: `"x"` and `"y"` both had
+    length `1`, so `x = y` would have become `v₁ = v₁`. -/
+theorem nameNat_injective : Function.Injective nameNat := by
+  intro s
+  induction s with
+  | nil =>
+      intro t h
+      cases t with
+      | nil => rfl
+      | cons d ds =>
+          simp only [nameNat] at h
+          exfalso
+          omega
+  | cons c cs ih =>
+      intro t h
+      cases t with
+      | nil =>
+          simp only [nameNat] at h
+          exfalso
+          omega
+      | cons d ds =>
+          simp only [nameNat] at h
+          have hcd : c = d := by
+            have m1 : ((c.toNat + 1) + nameNat cs * encBase) % encBase
+                = c.toNat + 1 := by
+              rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (char_toNat_succ_lt c)]
+            have m2 : ((d.toNat + 1) + nameNat ds * encBase) % encBase
+                = d.toNat + 1 := by
+              rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (char_toNat_succ_lt d)]
+            have hcalc : ((c.toNat + 1) + nameNat cs * encBase) % encBase
+                = ((d.toNat + 1) + nameNat ds * encBase) % encBase := by rw [h]
+            rw [m1, m2] at hcalc
+            exact char_toNat_inj (by omega)
+          have htail : cs = ds := by
+            apply ih
+            have hBpos : 0 < encBase := by unfold encBase; omega
+            have e1 : ((c.toNat + 1) + nameNat cs * encBase) / encBase
+                = (c.toNat + 1) / encBase + nameNat cs :=
+              Nat.add_mul_div_right (c.toNat + 1) (nameNat cs) hBpos
+            have e2 : ((d.toNat + 1) + nameNat ds * encBase) / encBase
+                = (d.toNat + 1) / encBase + nameNat ds :=
+              Nat.add_mul_div_right (d.toNat + 1) (nameNat ds) hBpos
+            have hcalc : ((c.toNat + 1) + nameNat cs * encBase) / encBase
+                = ((d.toNat + 1) + nameNat ds * encBase) / encBase := by rw [h]
+            rw [e1, e2, Nat.div_eq_of_lt (char_toNat_succ_lt c),
+                Nat.div_eq_of_lt (char_toNat_succ_lt d)] at hcalc
+            omega
+          rw [hcd, htail]
 
 /-- Translation of `G2More` raw terms into `Term`. -/
 def toTnps : G2More.RawTerm → Term
@@ -97,6 +168,41 @@ def toTnps : G2More.RawTerm → Term
 /-- The translated conclusion of a typed certificate proposition. -/
 def toTnpsProp (q : G2More.TyProp) : Term := toTnps q.val.val
 
+/-! ## 1b. Adversarial controls for the name encoding (RV.1)
+
+These are the controls the review asked for: with the old `s.length` encoding
+they were all *false*; with the injective encoding they hold. -/
+
+/-- (a) `"x"` and `"y"` have the same length but translate to distinct
+    variables. -/
+theorem nameNat_x_ne_y : nameNat ['x'] ≠ nameNat ['y'] := by
+  intro h
+  have : (['x'] : G2.Str) = ['y'] := nameNat_injective h
+  exact absurd this (by decide)
+
+/-- (c) Two distinct five-character names likewise translate to distinct
+    variables. -/
+theorem nameNat_abcde_ne_abcdf :
+    nameNat ['a', 'b', 'c', 'd', 'e'] ≠ nameNat ['a', 'b', 'c', 'd', 'f'] := by
+  intro h
+  have : (['a', 'b', 'c', 'd', 'e'] : G2.Str) = ['a', 'b', 'c', 'd', 'f'] :=
+    nameNat_injective h
+  exact absurd this (by decide)
+
+/-- (b) The translation of `(eq bv8 (var bv8 "x") (var bv8 "y"))` is **not** a
+    reflexive proposition: there is no `t` with it equal to `eq 8 t t`.  Under
+    the old non-injective encoding this failed, because `x` and `y` collapsed. -/
+theorem trans_eq_xy_not_refl :
+    ¬ ∃ t : Term,
+        toTnps (.eq 8 (.var 8 ['x']) (.var 8 ['y'])) = Term.eq 8 t t := by
+  rintro ⟨t, h⟩
+  simp only [toTnps] at h
+  injection h with _ hA hB
+  have hv : Term.var 8 (nameNat ['x']) = Term.var 8 (nameNat ['y']) :=
+    hA.trans hB.symm
+  injection hv with _ hxy
+  exact nameNat_x_ne_y hxy
+
 /-! ## 2. The canonical initial live set of a CNF -/
 
 /-- The clauses of `F` numbered `k, k+1, …` (an index-carrying LRAT live set). -/
@@ -104,8 +210,11 @@ def initLiveFrom : CNF → Nat → Lrat.Live
   | [], _ => []
   | C :: F, k => (k, C) :: initLiveFrom F (k + 1)
 
-/-- The clauses of `F` numbered `0, 1, …` (the initial LRAT live set). -/
-def initLive (F : CNF) : Lrat.Live := initLiveFrom F 0
+/-- The clauses of `F` numbered `1, 2, …, |F|` (the initial LRAT live set).
+    One-based, matching `src/native/lrat.rs:146`, which inserts `(i + 1)`; a
+    clause id of `0` is never live — in the Rust reader `0` terminates a hint
+    list and is never a clause id. -/
+def initLive (F : CNF) : Lrat.Live := initLiveFrom F 1
 
 theorem initLiveFrom_cnf (F : CNF) (k : Nat) : (initLiveFrom F k).cnf = F := by
   induction F generalizing k with
@@ -114,7 +223,7 @@ theorem initLiveFrom_cnf (F : CNF) (k : Nat) : (initLiveFrom F k).cnf = F := by
       show C :: (initLiveFrom F (k + 1)).cnf = C :: F
       rw [ih (k + 1)]
 
-theorem initLive_cnf (F : CNF) : (initLive F).cnf = F := initLiveFrom_cnf F 0
+theorem initLive_cnf (F : CNF) : (initLive F).cnf = F := initLiveFrom_cnf F 1
 
 theorem initLiveFrom_id_lt {F : CNF} {k i : Nat} {C : Clause}
     (h : (i, C) ∈ initLiveFrom F k) : i < F.length + k := by
@@ -129,10 +238,76 @@ theorem initLiveFrom_id_lt {F : CNF} {k i : Nat} {C : Clause}
       · have hlt := ih h
         omega
 
-theorem initLive_id_lt {F : CNF} {i : Nat} {C : Clause}
-    (h : (i, C) ∈ initLive F) : i < F.length := by
-  have := initLiveFrom_id_lt (F := F) (k := 0) h
-  simpa using this
+theorem initLiveFrom_id_ge {F : CNF} {k i : Nat} {C : Clause}
+    (h : (i, C) ∈ initLiveFrom F k) : k ≤ i := by
+  induction F generalizing k i C with
+  | nil => simp [initLiveFrom] at h
+  | cons D F ih =>
+      simp only [initLiveFrom, List.mem_cons] at h
+      rcases h with h | h
+      · injection h with h1 h2
+        subst h1
+        omega
+      · have hge := ih h
+        omega
+
+/-- **Numbering bound, lower end (RV.2).**  Every initial clause id is at least
+    `1`. -/
+theorem initLive_id_ge {F : CNF} {i : Nat} {C : Clause}
+    (h : (i, C) ∈ initLive F) : 1 ≤ i :=
+  initLiveFrom_id_ge (F := F) (k := 1) h
+
+/-- **Numbering bound, upper end (RV.2).**  Every initial clause id is at most
+    `|F|`. -/
+theorem initLive_id_le {F : CNF} {i : Nat} {C : Clause}
+    (h : (i, C) ∈ initLive F) : i ≤ F.length := by
+  have hlt := initLiveFrom_id_lt (F := F) (k := 1) h
+  omega
+
+/-- Combined numbering bound: initial ids lie in `1 … |F|`. -/
+theorem initLive_id_bounds {F : CNF} {i : Nat} {C : Clause}
+    (h : (i, C) ∈ initLive F) : 1 ≤ i ∧ i ≤ F.length :=
+  ⟨initLive_id_ge h, initLive_id_le h⟩
+
+/-- No initial clause has id `0` (Rust: `0` terminates a hint list, never a
+    clause id). -/
+theorem initLive_no_zero (F : CNF) (C : Clause) : (0, C) ∉ initLive F := by
+  intro h
+  have := initLive_id_ge h
+  omega
+
+theorem lookup_initLiveFrom_lt (F : CNF) (k i : Nat) (hi : i < k) :
+    Ale02.lookup (initLiveFrom F k) i = none := by
+  induction F generalizing k with
+  | nil => rfl
+  | cons D F ih =>
+      simp only [initLiveFrom, Ale02.lookup]
+      rw [if_neg (by omega : ¬ i = k)]
+      exact ih (k + 1) (by omega)
+
+/-- `lookup` of id `0` in the initial live set is `none`. -/
+theorem initLive_lookup_zero (F : CNF) : Ale02.lookup (initLive F) 0 = none :=
+  lookup_initLiveFrom_lt F 1 0 (by omega)
+
+/-- Extract the hint-check hypothesis of an accepted addition. -/
+theorem haccepted_add_checkHints {n : Nat} {ss : List Ale02.HStep}
+    {L L' : Lrat.Live} {i : Nat} {C : Clause} {hints : List Nat}
+    (h : Ale02.HAccepted n (.add i C hints :: ss) L L') :
+    Ale02.checkHints L (Ale02.falsify C) hints = true := by
+  cases h with
+  | add ss L L' i C hints hcheck _ _ _ _ _ _ => exact hcheck
+
+/-- **Negative control (RV.2).**  A hint list that names clause id `0` cannot be
+    accepted from the initial live set, because id `0` is never live.  This
+    mirrors `src/native/lrat.rs`, where `0` terminates the hint list and is
+    never a clause id. -/
+theorem haccepted_hint_zero_refused {n : Nat} {F : CNF} {ss : List Ale02.HStep}
+    {L' : Lrat.Live} {i : Nat} {C : Clause} {rest : List Nat} :
+    ¬ Ale02.HAccepted n (.add i C (0 :: rest) :: ss) (initLive F) L' := by
+  intro h
+  have hcheck := haccepted_add_checkHints h
+  obtain ⟨D, hmem, _⟩ := Ale02.hint_mem_cnf hcheck
+  exact initLive_no_zero F D hmem
 
 /-- `blast P` is never the empty CNF (the encoder appends a final unit clause). -/
 theorem blast_ne_nil (P : Term) : Cert.blast P ≠ [] := by
@@ -408,26 +583,26 @@ theorem hostile_cnf {P : Term} :
     hshape.1
   exact blast_ne_nil _ hcnf.symm
 
-/-- A `bitblast` step whose LRAT deletes an id equal to the CNF length (so the
-    id is not in the canonical initial live set). -/
+/-- A `bitblast` step whose LRAT **deletes clause id `0`**, which is never a
+    live id under the one-based initial numbering (RV.2). -/
 def perturbStep : MStep :=
   truStep 1
-    (.bitblast (Cert.blast Term.tru)
-      [Ale02.HStep.del (Cert.blast Term.tru).length] 0)
+    (.bitblast (Cert.blast Term.tru) [Ale02.HStep.del 0] 0)
 
-/-- **Hostile 3: perturbed LRAT.**  A deletion of an absent id is refused by
-    `Ale02.HAccepted`. -/
+/-- **Hostile 3: perturbed LRAT (RV.2 negative control).**  A deletion naming
+    clause id `0` is refused, because `0` is never live: it contradicts the
+    lower numbering bound `1 ≤ i`.  This is exactly the `0`-is-a-terminator
+    discipline of `src/native/lrat.rs`. -/
 theorem hostile_lrat {P : Term} :
     ¬ ModelAccepts [perturbStep] 1 P := by
   intro h
   obtain ⟨_, hshape⟩ := mchecked_single_inv h.1
   simp only [ShapeOK, perturbStep, truStep] at hshape
   obtain ⟨hcnf, L, hacc, hempty⟩ := hshape
-  have hlive : ∃ C, ((Cert.blast Term.tru).length, C)
-      ∈ initLive (Cert.blast Term.tru) :=
+  have hlive : ∃ C, ((0 : Nat), C) ∈ initLive (Cert.blast Term.tru) :=
     Ale02.haccepted_del_live hacc
   obtain ⟨C, hC⟩ := hlive
-  have hid := initLive_id_lt hC
+  have hge := initLive_id_ge hC
   omega
 
 /-! ## 7. Non-vacuity: the checker accepts a genuine certificate step -/
@@ -442,17 +617,18 @@ theorem eqXX_width : G2More.widthOf eqXX = none := rfl
 /-- The typed proposition `eq bv1 (var bv1 x) (var bv1 x)`. -/
 def eqXXProp : G2More.TyProp := ⟨⟨eqXX, eqXX_wt⟩, eqXX_width⟩
 
-/-- Its typing witness (both operands are `bv1` variables). -/
+/-- Its typing witness (both operands are `bv1` variables).  The variable index
+    is the injective `nameNat ['x']`, not the literal `1` (RV.1). -/
 def eqXX_hty : HasType (toTnps eqXXProp.val.val) .bool :=
   HasType.eq
-    (HasType.var 1 (by omega) (by omega))
-    (HasType.var 1 (by omega) (by omega))
+    (HasType.var (nameNat ['x']) (by omega) (by omega))
+    (HasType.var (nameNat ['x']) (by omega) (by omega))
 
 /-- A checked `refl` step concluding `eq bv1 x x`. -/
 def reflXX : MStep := ⟨1, .refl, eqXXProp, eqXX_hty⟩
 
 theorem reflXX_shape : ShapeOK [] reflXX :=
-  ⟨1, Term.var 1 1, rfl⟩
+  ⟨1, Term.var 1 (nameNat ['x']), rfl⟩
 
 theorem mchecked_reflXX : MChecked [reflXX] := by
   have hpre : ∀ p ∈ reflXX.premises, p < ([] : List MStep).length := by
@@ -481,6 +657,18 @@ end Ale04
 #check @Ale04.accepts_reflXX
 #check @Ale04.nonvacuous
 
+-- RV.1: injectivity and adversarial controls
+#check @Ale04.nameNat_injective
+#check @Ale04.nameNat_x_ne_y
+#check @Ale04.nameNat_abcde_ne_abcdf
+#check @Ale04.trans_eq_xy_not_refl
+
+-- RV.2: one-based numbering and the `0`-refusals
+#check @Ale04.initLive_id_bounds
+#check @Ale04.initLive_no_zero
+#check @Ale04.initLive_lookup_zero
+#check @Ale04.haccepted_hint_zero_refused
+
 #print axioms Ale04.modelCheck_sound
 #print axioms Ale04.modelCheck_bound
 #print axioms Ale04.bitblast_rule_sound
@@ -489,3 +677,11 @@ end Ale04
 #print axioms Ale04.hostile_lrat
 #print axioms Ale04.accepts_reflXX
 #print axioms Ale04.nonvacuous
+#print axioms Ale04.nameNat_injective
+#print axioms Ale04.nameNat_x_ne_y
+#print axioms Ale04.nameNat_abcde_ne_abcdf
+#print axioms Ale04.trans_eq_xy_not_refl
+#print axioms Ale04.initLive_id_bounds
+#print axioms Ale04.initLive_no_zero
+#print axioms Ale04.initLive_lookup_zero
+#print axioms Ale04.haccepted_hint_zero_refused

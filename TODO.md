@@ -8736,16 +8736,26 @@ into a correspondence theorem. Both are confirmed in the tree:
 The decisive milestone is a single closed chain:
 `∀ b P, Check_exec(b) = Accept(P) → Valid(P)`, narrow but unbroken, then widened without weakening.
 
-- [ ] **RV.1 (P0). Injective variable names in the Ale04 translation.** Replace `nameNat`; prove
+- [x] **RV.1 (P0). Injective variable names in the Ale04 translation.** Replace `nameNat`; prove
   name and typing preservation for the translation; add adversarial controls with distinct
   same-length names (`x`/`y`; two five-character names) that must map to distinct identifiers and
   must **not** translate `x = y` into a reflexive proposition. Acceptance: machine-checked
   injectivity (or a proved-injective concrete instance, not a hypothesis left dangling), the
   adversarial examples checked, all five Lean builds still exit 0, axioms unchanged.
-- [ ] **RV.2 (P0). Reconcile LRAT clause numbering.** Make the model's initial live set `1 … n` and
+  **Done 2026-11-30.** `nameNat` is now a positional base-`2^32+1` encoding with a non-zero digit
+  sentinel; `nameNat_injective : Function.Injective nameNat` proved structurally, with controls
+  `nameNat_x_ne_y`, `nameNat_abcde_ne_abcdf`, and `trans_eq_xy_not_refl : ¬∃ t, toTnps (eq bv8
+  (var "x") (var "y")) = eq 8 t t`. The dependent proofs (`eqXX_hty`, `reflXX_shape`) were updated
+  from the literal index that only matched because names collapsed. Receipt `ale04-composition.md`
+  (Part II).
+- [x] **RV.2 (P0). Reconcile LRAT clause numbering.** Make the model's initial live set `1 … n` and
   prove the corresponding bound lemma; add a negative control that a hint naming clause `0` is
   refused, matching `src/native/lrat.rs`. Acceptance: machine-checked, and the model's refusal
   agrees with the Rust error for the same input.
+  **Done 2026-11-30.** `initLive F = initLiveFrom F 1`; `initLive_id_bounds : 1 ≤ i ∧ i ≤ |F|`,
+  `initLive_no_zero`, `initLive_lookup_zero`, and `haccepted_hint_zero_refused` (a hint naming `0`
+  cannot be accepted), matching the Rust parser where `0` terminates the hint list. `Ale02` needed
+  no change: its `checkHints` refuses non-live ids and its literal rules are index-independent.
 - [ ] **RV.3 (P0). ALE.04 Layer B — bytes to proposition.** Compose `parseCert` with Layer A so the
   theorem is about an input string, not an already-parsed certificate. Depends on RV.1/RV.2.
 - [ ] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
