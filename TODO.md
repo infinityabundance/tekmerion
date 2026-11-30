@@ -8789,9 +8789,13 @@ The decisive milestone is a single closed chain:
   **Polarity correction:** `bitblast` asserts `top.neg()`, so a satisfying assignment makes `P`
   **false**; the proved statement is `Sat → evalBool P = some false` (plus the `Unsat ↔ valid`
   reading), not the inverted `= some true` in the earlier brief. Axioms core only, no `sorry`.
-  **Remaining:** the `eq`/`add`/`sub` composition needs three glue lemmas — `eqFold` soundness,
-  `bitsOf` injectivity to the word, and the ripple-carry invariant `Σ sum-bits + carry·2ᵏ =
-  a + b + carry-in`. Receipt `rv4-independent-encoder.md`.
+  **Remaining:** full-fragment **completeness** (`rustBlastNeg_complete` for `eq`/`add`/`sub`); the
+  missing step is a witness-merge lemma (two disjoint increasing gate ranges, freshness, and
+  "`Sat` depends only on mentioned variables"), with the failing goal state recorded. The
+  soundness direction — the one acceptance needs — is now proved for **all eight constructors**:
+  `rustBlastNeg_sound : HasTy t .bool → agrees τ ρ → Sat (rustBlastNeg t) τ → evalBool ρ t =
+  some false`, via the new `eqFoldAux_prefix` (the previously blocked `Sat` splitting), `eqFold_sound`,
+  `bitsOf_determine`, `addBits_sound` and `bval_neg`. Receipt `rv4-independent-encoder.md` §7.
 - [ ] **RV.5 (P0). Reproducible provisioning, not an inventory.** The reviewer's concrete list:
   `probe_bin` must execute a semantic probe, not test `-x`; a missing CORE tool must fail closed;
   the bootstrap must detect the platform (CachyOS/Arch, Debian, macOS) instead of always using
