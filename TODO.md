@@ -572,12 +572,17 @@ a tactic script to a small typed **witness**; a deterministic compiler emits the
 - [~] **W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge
   accepts for `add`/`sub`/`neg` on P-256 ARM. No external solver was needed in this version; the
   Gröbner/cofactor path remains unexercised.
-- [ ] **W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).
-- [ ] **W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or
-  digitization. This is control, not early abort.
-- [ ] **W7. Cross-ISA transport of witnesses**, not scripts.
-- [ ] **W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped).
-- [ ] **W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out).
+- [!] **W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).
+  **BLOCKED (F4):** no model credentials.
+- [!] **W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or
+  digitization. This is control, not early abort. **BLOCKED:** the scheduler does not exist; the
+  per-step series is also not recorded for suppressed events (I9).
+- [!] **W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route
+  (same blocker as D2/M-D).
+- [!] **W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED
+  (F4):** needs agent rollouts.
+- [!] **W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no
+  rustc→object→proof pipeline.
 
 ## Witness record (the only thing a proposer emits)
 
@@ -586,32 +591,38 @@ of roughly 3–20 terms, not a script.
 
 ## Arms
 
-- [ ] **Z** = W1+W2+W3+W4, **zero model calls** (this is K1′).
-- [ ] **Z+6** = Z + W6 scheduler.
-- [ ] **M** = Z + W5.
-- [ ] **A1** = code agent writing full scripts (v2 floor).
-- [ ] **M vs A1** at equal budget: do witnesses beat scripts?
-- [ ] **L-x** leave-one-out over W1/W3/W4/W6.
-- [ ] **B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,
+- [~] **Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are
+  implemented; W3 (executable-model falsifier) is not, so Z cannot run as defined.
+- [!] **Z+6** = Z + W6 scheduler. **BLOCKED:** needs W3 and W6.
+- [!] **M** = Z + W5. **BLOCKED (F4).**
+- [!] **A1** = code agent writing full scripts (v2 floor). **BLOCKED (F4).**
+- [!] **M vs A1** at equal budget: do witnesses beat scripts? **BLOCKED (F4).**
+- [!] **L-x** leave-one-out over W1/W3/W4/W6. **BLOCKED:** W3 and W6 are missing.
+- [!] **B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,
   B3 stateful agent, B4 +invariant generator, B5 +certificates, B6 +residual scheduling.
+  **BLOCKED (F4):** every stated arm that is not B2 needs a model; B2 alone is not the comparison
+  the item describes.
 
 ## Splits and contamination
 
-- [ ] **LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).
-- [ ] **LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal
-  compute overlap).
-- [ ] **S2** temporal: files added after the compiler is frozen.
-- [ ] **S3** openssl-rs rustc objects.
-- [ ] Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced
+- [~] **LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).
+  **Partial:** the structural route is demonstrated on Curve25519 (`lxxii`) and P-521
+  (`lxxii-p521`); P-384/P-256/secp256k1/SM2 remain (the FB.05 backlog).
+- [~] **LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal
+  compute overlap). **Partial:** ARM is the developed side; no x86 structural route exists yet.
+- [!] **S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to
+  evaluate.
+- [!] **S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.
+- [~] Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced
   lemma bank; no retrieval of human proof text; development examples (`word_max`, `word_clz`,
   `bignum_add`, `bignum_sub`, `bignum_copy`, `montmul_p256`) are **not** blind held-out.
-
-## Axiom-closure caveat (must appear in every claim)
-
-- [ ] The benchmark replaces preceding proofs with `CHEAT_TAC`; an official `OK` is valid under
+  **Partial:** freeze manifests exist (`r2/r3/r5/r6`, `ix53/ix54`) and human-proof retrieval is
+  refused by `guard::check_proof` (E1); the witness grammar has no separate digest yet.
+- [x] The benchmark replaces preceding proofs with `CHEAT_TAC`; an official `OK` is valid under
   benchmark rules but is **not** an axiom-free development. Report the inherited-axiom closure
   separately, and for any production claim replay the generated proof in a complete, genuinely
-  proved s2n-bignum context.
+  proved s2n-bignum context. **Recorded:** the caveat is carried in the receipts and as IX.47; the
+  P-384/P-521 ansvers are still benchmark-`OK`, not axiom-free developments.
 
 ## R1 · first generated benchmark `OK` (2026-11-23)
 
@@ -641,15 +652,20 @@ theorems as `CHEAT_TAC`; the invariant that matters is that the proof adds none.
   comparable to 5/898; (3) training generalisation is incomplete — P-384 `add` and the whole P-521
   family fail or emit nothing. Training: P-256 3/3, P-384 `sub`/`neg` OK, P-384 `add` FAIL,
   P-521 FAIL/FAIL/none.
-- [ ] **R3. Structural isolation for held-out evaluation.** The path guard is not enough: an
+- [x] **R3. Structural isolation for held-out evaluation.** The path guard is not enough: an
   ordinary repository search still reached held-out proof text. Build a development checkout with
   held-out proof files removed or stubbed, and a search wrapper that cannot traverse them. A run is
-  blind only if exposure is structurally impossible, not if it is discouraged.
-- [ ] **R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521
+  blind only if exposure is structurally impossible, not if it is discouraged. **Done:**
+  `tools/isolate_heldout.sh` copies a checkout and deletes every `*/proofs/*.ml` whose name
+  matches `25519|secp256k1|p256k1|sm2`; measured 711 → 498 proof files, **0 held-out remaining**,
+  the `BIGNUM_ADD_P256K1_CORRECT` token is 1 hit in the source proofs tree and 0 in the isolated
+  one, and a training file survives. Receipt `research/receipts/r3-structural-isolation.md`.
+- [~] **R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521
   `add` (adds 1 then conditionally subtracts 2^521 or 1), P-521 `sub` (521-bit mask-aware), and the
   special-prime folds in `p25519` (`+19`) and `p256k1` (`+4294968273`). Develop only on training
-  curves.
-- [ ] **R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the
+  curves. **Partial:** P-521 `add` now ships under the seeded structural route (`lxxii-p521`);
+  P-384 `add`, P-521 `sub` and the two special-prime folds remain.
+- [~] **R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the
   isolated checkout. This, not R2, is the number that may be called K1′.
   **2026-11-23 result:** frozen at `8dc7a22` + working tree; training `OK,5 / FAIL,3`
   (P-521 neg not emitted); held-out ARM **4/9 accepted** (`add_sm2`, `sub_sm2`,
@@ -659,7 +675,8 @@ theorems as `CHEAT_TAC`; the invariant that matters is that the proof adds none.
   lines. Receipts: `research/receipts/r2-freeze-manifest.md`,
   `r2-heldout-eval.md`, `r2-heldout-verdicts.csv`, `r2-heldout-failures.md`,
   `r2-training-verdicts.csv`. A clean claim needs a re-run by a process that has
-  not seen held-out proof text.
+  not seen held-out proof text. **Progress:** the structural isolation R5 requires is now built
+  (R3); R4 coverage is partial, and the clean run itself is still pending.
 
 ## Claims (judgements, not measurements)
 
