@@ -343,8 +343,27 @@ def MStep.premises (s : MStep) : List Nat := s.rule.premises
 
 def conclOf (s : MStep) : Term := toTnps s.concl.val.val
 
-def atConcl (ss : List MStep) (p : Nat) : Option Term :=
-  (ss[p]?).map conclOf
+/-- Look a premise up **by step id** (as `src/native/cert.rs` does), returning
+    the conclusion of the step whose `id = p`, or `none` if no step of `ss` has
+    that id.  (The old positional `ss[p]?` was wrong: ids are only guaranteed
+    strictly ascending, so id `5` need not be at position `5`.) -/
+def atConcl : List MStep → Nat → Option Term
+  | [], _ => none
+  | s :: ss, p => if s.id = p then some (conclOf s) else atConcl ss p
+
+/-- A successful id lookup returns the conclusion of a step that is a member of
+    the list, with the requested id. -/
+theorem atConcl_mem : ∀ (ss : List MStep) (p : Nat) (T : Term),
+    atConcl ss p = some T → ∃ s ∈ ss, s.id = p ∧ conclOf s = T
+  | [], p, T, h => by simp [atConcl] at h
+  | s :: ss, p, T, h => by
+      change (if s.id = p then some (conclOf s) else atConcl ss p) = some T at h
+      by_cases hid : s.id = p
+      · rw [if_pos hid] at h
+        exact ⟨s, List.mem_cons_self .., hid, Option.some.inj h⟩
+      · rw [if_neg hid] at h
+        obtain ⟨s', hmem, hid', hT⟩ := atConcl_mem ss p T h
+        exact ⟨s', List.mem_cons_of_mem _ hmem, hid', hT⟩
 
 /-- The rule check against the earlier steps. -/
 def ShapeOK (ss : List MStep) (s : MStep) : Prop :=
@@ -368,14 +387,15 @@ def ShapeOK (ss : List MStep) (s : MStep) : Prop :=
       ∃ L, Ale02.HAccepted fuel lrat (initLive cnf) L ∧
         ([] : Clause) ∈ L.cnf
 
-/-- The sequential checker: each step is checked against the steps before it.
-    Premise indices therefore point backwards, so the checked DAG is acyclic by
-    construction (as in `Cert.Checked`). -/
+/-- The sequential checker: each step is checked against earlier steps, and a
+    premise names an earlier step **by id** (as `cert.rs` resolves premises).
+    `hpre` requires every premise id to be the id of a step in the prefix, so
+    the checked DAG is acyclic by construction (mirrors `Cert.Checked`). -/
 inductive MChecked : List MStep → Prop where
   | nil : MChecked []
   | snoc (ss : List MStep) (s : MStep) :
       MChecked ss →
-      (∀ p ∈ s.premises, p < ss.length) →
+      (∀ p ∈ s.premises, ∃ t ∈ ss, t.id = p) →
       ShapeOK ss s →
       MChecked (ss ++ [s])
 
@@ -384,16 +404,9 @@ theorem mpremise_facts {ss : List MStep}
     (ih : ∀ s ∈ ss, HasType (conclOf s) .bool ∧ Valid (conclOf s))
     {p : Nat} {T : Term} (h : atConcl ss p = some T) :
     HasType T .bool ∧ Valid T := by
-  unfold atConcl at h
-  cases hg : ss[p]? with
-  | none =>
-      rw [hg] at h
-      simp at h
-  | some s =>
-      rw [hg] at h
-      have hT : T = conclOf s := (Option.some.inj h).symm
-      subst hT
-      exact ih s (List.mem_of_getElem? hg)
+  obtain ⟨s, hmem, _, hT⟩ := atConcl_mem ss p T h
+  rw [← hT]
+  exact ih s hmem
 
 /-- **Layer A soundness.**  Every step of a checked certificate has a
     well-typed Boolean conclusion that is valid in the abstract logic. -/
@@ -545,13 +558,13 @@ def truStep (id : Nat) (r : MRule) : MStep :=
 theorem mchecked_inv {ss : List MStep} (h : MChecked ss) :
     ss = [] ∨ ∃ (pre : List MStep) (s : MStep),
       ss = pre ++ [s] ∧ MChecked pre ∧
-      (∀ p ∈ s.premises, p < pre.length) ∧ ShapeOK pre s := by
+      (∀ p ∈ s.premises, ∃ t ∈ pre, t.id = p) ∧ ShapeOK pre s := by
   cases h with
   | nil => exact Or.inl rfl
   | snoc pre s hc hp hs => exact Or.inr ⟨pre, s, rfl, hc, hp, hs⟩
 
 theorem mchecked_single_inv {s : MStep} (h : MChecked [s]) :
-    (∀ p ∈ s.premises, p < 0) ∧ ShapeOK [] s := by
+    (∀ p ∈ s.premises, ∃ t ∈ ([] : List MStep), t.id = p) ∧ ShapeOK [] s := by
   rcases mchecked_inv h with hnil | ⟨pre, s', heq, hc, hp, hshape⟩
   · exact absurd hnil (by simp)
   · have hlen := congrArg List.length heq
@@ -568,9 +581,9 @@ theorem mchecked_single_inv {s : MStep} (h : MChecked [s]) :
 theorem hostile_dangling : ¬ MChecked [truStep 1 (.sym 5)] := by
   intro h
   obtain ⟨hpre, _⟩ := mchecked_single_inv h
-  have h5 : (5 : Nat) < 0 :=
+  obtain ⟨t, hmem, _⟩ :=
     hpre 5 (by simp [MStep.premises, MRule.premises, truStep])
-  omega
+  simp at hmem
 
 /-- **Hostile 2: CNF blob does not match `blast`.**  A `bitblast` step whose CNF
     is empty cannot be accepted, since `blast P` is never empty. -/
@@ -631,7 +644,7 @@ theorem reflXX_shape : ShapeOK [] reflXX :=
   ⟨1, Term.var 1 (nameNat ['x']), rfl⟩
 
 theorem mchecked_reflXX : MChecked [reflXX] := by
-  have hpre : ∀ p ∈ reflXX.premises, p < ([] : List MStep).length := by
+  have hpre : ∀ p ∈ reflXX.premises, ∃ t ∈ ([] : List MStep), t.id = p := by
     simp [MStep.premises, MRule.premises, reflXX]
   exact MChecked.snoc [] reflXX MChecked.nil hpre reflXX_shape
 
@@ -643,6 +656,317 @@ theorem accepts_reflXX : ModelAccepts [reflXX] 1 (conclOf reflXX) := by
 
 /-- Consequently the checker does produce a valid proposition on this input. -/
 theorem nonvacuous : Valid (conclOf reflXX) := modelCheck_sound accepts_reflXX
+
+/-! ## 8. Id-based premise lookup: adversarial controls (RV.3) -/
+
+/-- A step with id `5` and conclusion `eq bv1 x x`. -/
+def advStep5 : MStep := ⟨5, .refl, eqXXProp, eqXX_hty⟩
+
+/-- A step with id `7` and conclusion `eq bv1 x x`. -/
+def advStep7 : MStep := ⟨7, .refl, eqXXProp, eqXX_hty⟩
+
+/-- Prefix with ids `5, 7` (so position `0` is id `5`, position `1` is id `7`). -/
+def advPrefix : List MStep := [advStep5, advStep7]
+
+/-- Premise id `5` resolves to the step whose id is `5` (which is at position
+    `0`, not position `5`). -/
+theorem atConcl_id_5 : atConcl advPrefix 5 = some (conclOf advStep5) := by
+  simp [atConcl, advPrefix, advStep5, advStep7]
+
+/-- Premise id `7` resolves to the step whose id is `7`. -/
+theorem atConcl_id_7 : atConcl advPrefix 7 = some (conclOf advStep7) := by
+  simp [atConcl, advPrefix, advStep5, advStep7]
+
+/-- Premise id `1` is **not** an id of the prefix, even though position `1`
+    exists (it is the step with id `7`); id lookup returns `none`. -/
+theorem atConcl_position_1_refused : atConcl advPrefix 1 = none := by
+  simp [atConcl, advPrefix, advStep5, advStep7]
+
+/-- Likewise position `0` exists but id `0` is not present. -/
+theorem atConcl_position_0_refused : atConcl advPrefix 0 = none := by
+  simp [atConcl, advPrefix, advStep5, advStep7]
+
+/-- **(a) Premise by id is checked against that step.**  A `sym` step whose
+    premise names id `5` (present) is checked against step `5`: `ShapeOK` holds. -/
+theorem sym_by_id_checked :
+    ShapeOK advPrefix ⟨9, .sym 5, eqXXProp, eqXX_hty⟩ := by
+  refine ⟨1, Term.var 1 (nameNat ['x']), Term.var 1 (nameNat ['x']), ?_, ?_⟩
+  · rw [atConcl_id_5]
+    rfl
+  · rfl
+
+/-- **(b) Premise by position is refused.**  A `sym` step whose premise names id
+    `1` (a position that exists but is not an id) is refused: `ShapeOK` fails. -/
+theorem sym_by_position_refused :
+    ¬ ShapeOK advPrefix ⟨9, .sym 1, eqXXProp, eqXX_hty⟩ := by
+  intro h
+  obtain ⟨n, a, b, hat, _⟩ := h
+  rw [atConcl_position_1_refused] at hat
+  simp at hat
+
+/-! ## 9. Layer B (RV.3): the typing bridge -/
+
+/-- The sort of a raw certificate term, as an abstract-logic `Ty`. -/
+def sortOf : G2More.RawTerm → Ty
+  | .tru => .bool | .fls => .bool | .not _ => .bool | .eq _ _ _ => .bool
+  | .add w _ _ => .bitvec w | .sub w _ _ => .bitvec w
+  | .var w _ => .bitvec w | .const w _ => .bitvec w
+
+theorem sortOf_of_width_none {t : G2More.RawTerm} (h : G2More.widthOf t = none) :
+    sortOf t = .bool := by
+  cases t <;> simp_all [G2More.widthOf, sortOf]
+
+theorem sortOf_of_width_some {t : G2More.RawTerm} {w : Nat} (h : G2More.widthOf t = some w) :
+    sortOf t = .bitvec w := by
+  cases t <;> simp_all [G2More.widthOf, sortOf]
+
+/-- **Typing bridge (RV.3).**  Every well-typed raw term translates to a
+    `Tnps.Term` of the corresponding sort.  This is the general theorem (by
+    induction over `RawTerm`), replacing the previous `eq`-only instantiation. -/
+theorem wellTyped_hasType : ∀ (t : G2More.RawTerm),
+    G2More.WellTyped t = true → HasType (toTnps t) (sortOf t)
+  | .tru, _ => HasType.tru
+  | .fls, _ => HasType.fls
+  | .not t, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      have ih := wellTyped_hasType t (by simp_all)
+      rw [sortOf_of_width_none (by simp_all)] at ih
+      exact HasType.not ih
+  | .eq w a b, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      have ha := wellTyped_hasType a (by simp_all)
+      have hb := wellTyped_hasType b (by simp_all)
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf a = some w)] at ha
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf b = some w)] at hb
+      exact HasType.eq ha hb
+  | .add w a b, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      have ha := wellTyped_hasType a (by simp_all)
+      have hb := wellTyped_hasType b (by simp_all)
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf a = some w)] at ha
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf b = some w)] at hb
+      exact HasType.add ha hb
+  | .sub w a b, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      have ha := wellTyped_hasType a (by simp_all)
+      have hb := wellTyped_hasType b (by simp_all)
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf a = some w)] at ha
+      rw [sortOf_of_width_some (by simp_all : G2More.widthOf b = some w)] at hb
+      exact HasType.sub ha hb
+  | .var w name, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      exact HasType.var (nameNat name) (by simp_all) (by simp_all)
+  | .const w v, h => by
+      simp only [G2More.WellTyped, Bool.and_eq_true, decide_eq_true_eq] at h
+      exact HasType.const v (by simp_all) (by simp_all) (by simp_all)
+
+/-- A typed Boolean proposition translates to a well-typed Boolean `Term`. -/
+theorem tyProp_hasType (q : G2More.TyProp) :
+    HasType (toTnps q.val.val) .bool := by
+  have h := wellTyped_hasType q.val.val q.val.property
+  rwa [sortOf_of_width_none q.property] at h
+
+/-! ## 10. Layer B (RV.3): the CNF bridge -/
+
+/-- View a blob payload as text (identity on code points; the DIMACS / LRAT
+    payload is ASCII). -/
+def bytesToStr : G2More.Bytes → G2.Str := fun bs => bs.map (fun (b : Fin 256) => Char.ofNat b.val)
+
+/-- Convert a G2 literal to a G1 literal.  `Lit.mag.val > 0`, so the 0-based G1
+    variable index is `mag.val - 1`. -/
+def litToG1 (l : G2.Lit) : G1.Lit :=
+  if l.neg then .neg (l.mag.val - 1) else .pos (l.mag.val - 1)
+
+/-- Convert a parsed DIMACS instance into the concrete encoder's `G1.Cnf`. -/
+def toG1Cnf (c : G2More.CnfRaw) : G1.Cnf :=
+  c.clauses.map (fun C => C.map litToG1)
+
+/-- G2 literal truth under a CNF assignment. -/
+def g2LitEval (α : Nat → Bool) (l : G2.Lit) : Bool :=
+  if l.neg then !(α (l.mag.val - 1)) else α (l.mag.val - 1)
+
+/-- The two literal evaluations agree on translated literals (atomic bridge). -/
+theorem litToG1_eval (α : Nat → Bool) (l : G2.Lit) :
+    G1.Lit.eval α (litToG1 l) = g2LitEval α l := by
+  obtain ⟨neg, mag⟩ := l
+  cases neg <;> simp [litToG1, g2LitEval, G1.Lit.eval]
+
+/-- Clause satisfaction is preserved by the literal translation (both ways). -/
+theorem toG1Cnf_csat (α : Nat → Bool) (C : List G2.Lit) :
+    G1.CSat (C.map litToG1) α ↔ ∃ l ∈ C, g2LitEval α l = true := by
+  rw [G1.csat_exists]
+  constructor
+  · rintro ⟨l, hl, hv⟩
+    rw [List.mem_map] at hl
+    obtain ⟨l0, hl0, rfl⟩ := hl
+    exact ⟨l0, hl0, by rw [← litToG1_eval]; exact hv⟩
+  · rintro ⟨l0, hl0, hv⟩
+    exact ⟨litToG1 l0, List.mem_map.mpr ⟨l0, hl0, rfl⟩,
+      by rw [litToG1_eval]; exact hv⟩
+
+/-- **CNF bridge (satisfaction, both directions).**  `toG1Cnf` preserves the
+    clause multiset and satisfaction. -/
+theorem toG1Cnf_sat (α : Nat → Bool) (c : G2More.CnfRaw) :
+    G1.Sat (toG1Cnf c) α ↔ ∀ C ∈ c.clauses, ∃ l ∈ C, g2LitEval α l = true := by
+  rw [G1.sat_forall]
+  constructor
+  · intro h C hC
+    exact (toG1Cnf_csat α C).mp (h (C.map litToG1) (List.mem_map.mpr ⟨C, hC, rfl⟩))
+  · intro h C' hC'
+    unfold toG1Cnf at hC'
+    rw [List.mem_map] at hC'
+    obtain ⟨C, hC, rfl⟩ := hC'
+    exact (toG1Cnf_csat α C).mpr (h C hC)
+
+/-- Decode a DIMACS string into a `G1.Cnf`. -/
+def decodeCnf (s : G2.Str) : Option G1.Cnf :=
+  (G2More.parseCnf s).map (fun tyc => toG1Cnf tyc.val)
+
+/-- **Decode/render round-trip (RV.3).**  `decodeCnf` inverts the canonical
+    DIMACS renderer on typed CNFs (from `parseCnf_render`). -/
+theorem decodeCnf_render (a : G2More.TyCnf) :
+    decodeCnf (G2More.renderCnf a.val) = some (toG1Cnf a.val) := by
+  unfold decodeCnf
+  rw [G2More.parseCnf_render a]
+  rfl
+
+/-! ## 11. Layer B (RV.3): decoding the LRAT blob to `Ale02.HStep`s -/
+
+/-- Convert a G2 literal to the abstract logic's signed `Int` literal. -/
+def litToInt (l : G2.Lit) : Int :=
+  if l.neg then -((l.mag.val : Int)) else (l.mag.val : Int)
+
+/-- Convert one LRAT record to `Ale02` steps.  A G2 deletion `d id₁ … idₖ 0`
+    becomes `k` single-id deletions (the `HAccepted` state machine deletes one id
+    at a time). -/
+def recordToHSteps : G2.Record → List Ale02.HStep
+  | .add id lits hints =>
+      [Ale02.HStep.add id.val (lits.map litToInt) (hints.map (fun p => p.val))]
+  | .del first rest =>
+      (first :: rest).map (fun p => Ale02.HStep.del p.val)
+
+def fileToHSteps (f : G2.File) : List Ale02.HStep :=
+  f.records.flatMap recordToHSteps
+
+/-- Decode an LRAT blob payload (bytes → text → `G2.File` → `HStep`s). -/
+def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) :=
+  (G2.parseFile (bytesToStr b.bytes)).map fileToHSteps
+
+/-- Decode a DIMACS blob payload into a `G1.Cnf` together with its declared
+    variable count (used as the `HAccepted` range bound). -/
+def decCnfBlob (b : G2More.RBlob) : Option (G1.Cnf × Nat) :=
+  (G2More.parseCnf (bytesToStr b.bytes)).map (fun tyc => (toG1Cnf tyc.val, tyc.val.numVars))
+
+/-- Find a blob by kind and digest (first match). -/
+def findBlob : List G2More.RBlob → G2More.BlobKind → G2More.Digest → Option G2More.RBlob
+  | [], _, _ => none
+  | b :: bs, k, d => if b.kind = k ∧ b.digest = d then some b else findBlob bs k d
+
+/-! ## 12. Layer B (RV.3): building the modelled steps from the parsed certificate -/
+
+/-- Build one modelled step from a parsed certificate step.  A `bitblast` step
+    is accepted only if both referenced blobs decode: the CNF blob to a
+    `G1.Cnf` (translated to `CNF` via `Bridge.tCnf`) and the LRAT blob to a list
+    of `Ale02.HStep`. -/
+def buildStep (cert : G2More.RCert) (s : G2More.RStep) : Option MStep :=
+  match s.rule with
+  | .refl => some { id := s.id, rule := .refl, concl := s.concl, hty := tyProp_hasType s.concl }
+  | .sym p => some { id := s.id, rule := .sym p, concl := s.concl, hty := tyProp_hasType s.concl }
+  | .trans p q =>
+      some { id := s.id, rule := .trans p q, concl := s.concl, hty := tyProp_hasType s.concl }
+  | .congr p => some { id := s.id, rule := .congr p, concl := s.concl, hty := tyProp_hasType s.concl }
+  | .bitblast dc dl =>
+      match findBlob cert.blobs .cnf dc, findBlob cert.blobs .lrat dl with
+      | some cb, some lb =>
+          match decCnfBlob cb, decLratBlob lb with
+          | some (cnf, nv), some lrat =>
+              some { id := s.id, rule := .bitblast (Bridge.tCnf cnf) lrat nv,
+                     concl := s.concl, hty := tyProp_hasType s.concl }
+          | _, _ => none
+      | _, _ => none
+
+def buildSteps (cert : G2More.RCert) : List G2More.RStep → Option (List MStep)
+  | [] => some []
+  | s :: ss =>
+      match buildStep cert s, buildSteps cert ss with
+      | some a, some b => some (a :: b)
+      | _, _ => none
+
+/-! ## 13. Layer B (RV.3): the string-level checker and its soundness -/
+
+section LayerB
+open Classical
+
+/-- **Layer B checker (RV.3).**  Parse the certificate text, decode every blob
+    from its bytes, build the modelled steps, and return the conclusion of the
+    certificate's theorem step — but only if the decoded steps pass the
+    relational check `MChecked`.  (The acceptance decision `MChecked ss` is
+    classical; see the receipt for the exact algorithmic gap.) -/
+noncomputable def modelCheckStr (s : G2.Str) : Option Term :=
+  (G2More.parseCert s).bind fun cert =>
+    (buildSteps cert.val cert.val.steps).bind fun ss =>
+      (theoremStep ss cert.val.thm).bind fun ts =>
+        if _h : MChecked ss then some (conclOf ts) else none
+
+/-- **Headline (Layer B): soundness on an input string.**  If the checker
+    returns `P`, then `P` is `Tnps.Valid`.  No `blast_sound` parameter and no
+    new axioms. -/
+theorem modelCheckStr_sound {s : G2.Str} {P : Term}
+    (h : modelCheckStr s = some P) : Valid P := by
+  unfold modelCheckStr at h
+  cases hpc : G2More.parseCert s with
+  | none => rw [hpc] at h; simp at h
+  | some cert =>
+      rw [hpc] at h
+      simp only [Option.bind_some] at h
+      cases hbs : buildSteps cert.val cert.val.steps with
+      | none => rw [hbs] at h; simp at h
+      | some ss =>
+          rw [hbs] at h
+          simp only [Option.bind_some] at h
+          cases hts : theoremStep ss cert.val.thm with
+          | none => rw [hts] at h; simp at h
+          | some ts =>
+              rw [hts] at h
+              simp only [Option.bind_some] at h
+              by_cases hmc : MChecked ss
+              · rw [dif_pos hmc] at h
+                simp only [Option.some.injEq] at h
+                subst h
+                exact modelCheck_sound ⟨hmc, ts, hts, rfl⟩
+              · rw [dif_neg hmc] at h
+                simp at h
+
+/-- Decompose `o.bind f = some b` into a witness `a` with `o = some a`.  This
+    eliminates on the *variable* `o`, so it does not disturb any goal. -/
+theorem option_bind_some {α β : Type} (o : Option α) (f : α → Option β) (b : β) :
+    o.bind f = some b → ∃ a, o = some a ∧ f a = some b := by
+  intro h
+  cases o with
+  | none => simp at h
+  | some a => exact ⟨a, rfl, by simpa [Option.bind_some] using h⟩
+
+/-- **Layer B: bound property.**  The returned `P` is exactly the conclusion of
+    the certificate's theorem step (of the parsed, decoded certificate) — not
+    merely *some* valid proposition. -/
+theorem modelCheckStr_bound {s : G2.Str} {P : Term}
+    (h : modelCheckStr s = some P) :
+    ∃ (cert : G2More.TyCert) (ss : List MStep) (ts : MStep),
+      G2More.parseCert s = some cert ∧
+      buildSteps cert.val cert.val.steps = some ss ∧
+      theoremStep ss cert.val.thm = some ts ∧
+      P = conclOf ts := by
+  unfold modelCheckStr at h
+  obtain ⟨cert, hpc, h1⟩ := option_bind_some _ _ _ h
+  obtain ⟨ss, hbs, h2⟩ := option_bind_some _ _ _ h1
+  obtain ⟨ts, hts, h3⟩ := option_bind_some _ _ _ h2
+  by_cases hmc : MChecked ss
+  · rw [dif_pos hmc] at h3
+    exact ⟨cert, ss, ts, hpc, hbs, hts, (Option.some.inj h3).symm⟩
+  · rw [dif_neg hmc] at h3
+    simp at h3
+
+end LayerB
 
 end Ale04
 
@@ -685,3 +1009,39 @@ end Ale04
 #print axioms Ale04.initLive_no_zero
 #print axioms Ale04.initLive_lookup_zero
 #print axioms Ale04.haccepted_hint_zero_refused
+
+/-! ## 14. Layer B self-checks (RV.3) -/
+
+#check @Ale04.wellTyped_hasType
+#check @Ale04.tyProp_hasType
+#check @Ale04.toG1Cnf_sat
+#check @Ale04.litToG1_eval
+#check @Ale04.decodeCnf_render
+#check @Ale04.modelCheckStr
+#check @Ale04.modelCheckStr_sound
+#check @Ale04.modelCheckStr_bound
+
+#print axioms Ale04.wellTyped_hasType
+#print axioms Ale04.tyProp_hasType
+#print axioms Ale04.toG1Cnf_sat
+#print axioms Ale04.litToG1_eval
+#print axioms Ale04.decodeCnf_render
+#print axioms Ale04.modelCheckStr_sound
+#print axioms Ale04.modelCheckStr_bound
+
+/-! ## 14b. Id-lookup and adversarial-control self-checks (RV.3) -/
+
+#check @Ale04.atConcl
+#check @Ale04.atConcl_mem
+#check @Ale04.atConcl_id_5
+#check @Ale04.atConcl_id_7
+#check @Ale04.atConcl_position_1_refused
+#check @Ale04.atConcl_position_0_refused
+#check @Ale04.sym_by_id_checked
+#check @Ale04.sym_by_position_refused
+
+#print axioms Ale04.atConcl_mem
+#print axioms Ale04.atConcl_id_5
+#print axioms Ale04.atConcl_position_1_refused
+#print axioms Ale04.sym_by_id_checked
+#print axioms Ale04.sym_by_position_refused

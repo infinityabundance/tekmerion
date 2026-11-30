@@ -8512,6 +8512,10 @@ refined / executable verified / independently reproduced — and they are never 
   `modelCheck : Str → Option Term` is a declared gap with its exact obstruction — the typing bridge
   `WellTyped → HasType ∘ toTnps`, byte→`CNF` decoding, and uninterpreted SHA-256. No executable
   statement (ALE.09).
+  **Update 2026-11-30: Layer B is now done** (see RV.3) — the theorem is over `G2.Str`, blob bytes
+  are decoded, and premises resolve by step id. Remaining for the item as a whole: a *computable*
+  checker (acceptance is a classical relation), SHA-256 is uninterpreted, and the Rust
+  implementation is not proved to implement the model (ALE.09).
 - [ ] **ALE.05. Establish the HOL foundation.** Reuse mature metatheory (self-formalised HOL /
   verified OpenTheory checker / Candle) rather than a bespoke kernel. Deliverable: a decision record
   naming the foundation, its permitted axioms and the correspondence to Tekmerion's imported
@@ -8756,8 +8760,19 @@ The decisive milestone is a single closed chain:
   `initLive_no_zero`, `initLive_lookup_zero`, and `haccepted_hint_zero_refused` (a hint naming `0`
   cannot be accepted), matching the Rust parser where `0` terminates the hint list. `Ale02` needed
   no change: its `checkHints` refuses non-live ids and its literal rules are index-independent.
-- [ ] **RV.3 (P0). ALE.04 Layer B — bytes to proposition.** Compose `parseCert` with Layer A so the
+- [x] **RV.3 (P0). ALE.04 Layer B — bytes to proposition.** Compose `parseCert` with Layer A so the
   theorem is about an input string, not an already-parsed certificate. Depends on RV.1/RV.2.
+  **Done 2026-11-30.** `modelCheckStr : G2.Str → Option Term` parses the certificate, decodes the
+  blob **bytes** (`decodeCnf`/`toG1Cnf` with `toG1Cnf_sat` both ways, `decLratBlob`/
+  `fileToHSteps`), builds the modelled steps, runs `MChecked`, and returns the conclusion of the
+  theorem step by id. Proved: `modelCheckStr_sound : modelCheckStr s = some P → Valid P` and
+  `modelCheckStr_bound` (the returned `P` is that step's conclusion), no `blast_sound` parameter.
+  A second modelling defect was found and fixed in the same round: premise lookup was positional
+  (`ss[p]?`) while `cert.rs` resolves by id; `atConcl` now folds by id, `MChecked` requires
+  id-existence, and the controls `atConcl_position_1_refused`, `sym_by_id_checked`,
+  `sym_by_position_refused` pin the difference. Axioms core only. Receipt `ale04-composition.md`
+  Parts III–IV. **Boundary:** `MChecked` is a classical relation, not an extracted algorithm;
+  SHA-256 uninterpreted; no Rust refinement (ALE.09).
 - [ ] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
   `src/native/bitblast.rs` as it is (clause emission order, the `or` inside `majority`, constant
   pinning, auxiliary numbering, `top.neg()`); renaming/permutation of `G1.blast` is **not** this

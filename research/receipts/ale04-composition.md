@@ -488,3 +488,240 @@ remain.  No commits.
   Rust refinement is ALE.09.
 - SHA-256 / `digestBytes` remains uninterpreted, and the structural equality
   used in the `bitblast` rule is over parsed/computed values, not bytes.
+
+---
+
+# Part III — Layer B (RV.3): the string-level checker
+
+Layer B composes the verified pieces into a checker over **certificate text**
+`G2.Str`, not over an already-parsed certificate.  The pipeline is:
+
+1. `G2More.parseCert : G2.Str → Option TyCert` (the proved certificate parser; a
+   `TyCert` carries `WellFormedCert = true`);
+2. for each `bitblast` step, look up the referenced blobs by `(kind, digest)`
+   (`findBlob`), turn the payload **bytes** into text (`bytesToStr`), then
+   decode:
+   - the CNF blob via `decodeCnf` (DIMACS `parseCnf` → `toG1Cnf : CnfRaw → G1.Cnf`
+     → `Bridge.tCnf : G1.Cnf → CNF`), keeping the declared variable count as the
+     `HAccepted` range bound;
+   - the LRAT blob via `decLratBlob` (`G2.parseFile` → `fileToHSteps :
+     G2.File → List Ale02.HStep`, flattening a multi-id `d … 0` deletion into
+     single-id `HStep.del`s);
+3. build the modelled steps (`buildStep`/`buildSteps`) and run the Layer A
+   relation `MChecked`;
+4. return the conclusion of the certificate's theorem step (found **by id** via
+   `theoremStep`) iff `MChecked` holds.
+
+```
+Ale04.modelCheckStr : G2.Str → Option Term
+@Ale04.modelCheckStr_sound :
+  ∀ {s : G2.Str} {P : Term}, Ale04.modelCheckStr s = some P → Valid P
+@Ale04.modelCheckStr_bound :
+  ∀ {s : G2.Str} {P : Term}, Ale04.modelCheckStr s = some P →
+    ∃ cert ss ts,
+      G2More.parseCert s = some cert ∧
+      Ale04.buildSteps cert.val cert.val.steps = some ss ∧
+      Ale04.theoremStep ss cert.val.thm = some ts ∧ P = Ale04.conclOf ts
+```
+
+Both have **no `blast_sound` parameter** and no new axioms (`#print axioms`:
+`propext, Classical.choice, Quot.sound`).
+
+## Bridge lemmas (Part III)
+
+```
+Ale04.wellTyped_hasType :
+  ∀ (t : G2More.RawTerm), G2More.WellTyped t = true → HasType (toTnps t) (sortOf t)
+Ale04.tyProp_hasType :
+  ∀ (q : G2More.TyProp), HasType (toTnps q.val.val) .bool
+Ale04.litToG1_eval :
+  ∀ (α : Nat → Bool) (l : G2.Lit), G1.Lit.eval α (litToG1 l) = g2LitEval α l
+Ale04.toG1Cnf_sat :
+  ∀ (α : Nat → Bool) (c : G2More.CnfRaw),
+    G1.Sat (toG1Cnf c) α ↔ ∀ C ∈ c.clauses, ∃ l ∈ C, g2LitEval α l = true
+Ale04.decodeCnf_render :
+  ∀ (a : G2More.TyCnf), decodeCnf (G2More.renderCnf a.val) = some (toG1Cnf a.val)
+```
+
+- **Typing bridge** (`wellTyped_hasType`): proved by induction over `RawTerm`
+  (`sortOf` maps `tru/fls/not/eq ↦ bool`, `add/sub/var/const w ↦ bitvec w`); this
+  replaces the earlier `eq`-only instantiation.  `tyProp_hasType` extracts the
+  Boolean typing from `widthOf = none`.
+- **CNF bridge** (`toG1Cnf_sat`, `litToG1_eval`): clause membership and
+  satisfaction are preserved in both directions; `litToG1` maps DIMACS `±m` to
+  `G1.Lit.pos/neg (m−1)` (the `−1` recalls `Lit.mag.val > 0`).
+- **Decode/render** (`decodeCnf_render`): `decodeCnf` inverts the canonical
+  DIMACS renderer on typed CNFs (from `G2More.parseCnf_render`).  Soundness does
+  **not** need the converse (re-render) direction: the `bitblast` rule checks the
+  decoded value against `Cert.blast …` *structurally*, so equality — not a
+  textual round-trip — is what closes the proof.
+
+## What Layer B does NOT establish (Part III)
+
+- `MChecked` (and hence acceptance) is a **classical** relation
+  (`Classical.propDecidable`), not an extracted algorithm: `modelCheckStr`
+  decides the relational spec on the decoded data.  A computable, proof-producing
+  checker (turning Boolean `checkHints`/shape runs into `HAccepted`/`ShapeOK`) is
+  not built.  This is the honest algorithmic gap.
+- `digestBytes` / SHA-256 is uninterpreted: blob↔digest identity is never used,
+  and the checker does not relate the declared digest to the decoded content
+  beyond the parse-time structural checks.
+- The Rust implementation is not proved to implement `modelCheckStr` (ALE.09).
+
+---
+
+# Part IV — id-based premise lookup + final report (RV.3)
+
+## IV.1 The defect
+
+`atConcl ss p := (ss[p]?).map conclOf` looked a premise up **by position**, but
+`src/native/cert.rs` resolves premises **by step id**.  The grammar only
+guarantees strictly ascending, unique ids, so ids `5, 7` are legal and position
+`5` need not exist.  The model thus had the wrong premise semantics and was
+internally inconsistent with `theoremStep` (which already searched by id).
+
+## IV.2 The fix — id lookup
+
+```
+def atConcl : List MStep → Nat → Option Term
+  | [], _ => none
+  | s :: ss, p => if s.id = p then some (conclOf s) else atConcl ss p
+
+theorem atConcl_mem : ∀ (ss : List MStep) (p : Nat) (T : Term),
+    atConcl ss p = some T → ∃ s ∈ ss, s.id = p ∧ conclOf s = T
+```
+
+`atConcl_mem` is the needed fact: a successful lookup returns the conclusion of a
+step **that is a member of the prefix**, carrying the requested id (so with
+unique ids the lookup is single-valued).  `mpremise_facts` now goes through it,
+`ShapeOK` is unchanged in shape (it already called `atConcl ss p`), and
+`MChecked.snoc`'s premise hypothesis changed from the positional bound
+`∀ p ∈ s.premises, p < ss.length` to the id-existence form
+
+```
+(∀ p ∈ s.premises, ∃ t ∈ ss, t.id = p)
+```
+
+which mirrors "each premise id resolves to an earlier step".  `mchecked_inv`,
+`mchecked_single_inv`, `hostile_dangling`, and the non-vacuity witness
+`mchecked_reflXX` were updated accordingly.  The Layer B builder `buildStep` maps
+`G2More.Rule.sym/trans/congr (p : Nat)` straight to `MRule.sym/trans/congr p`
+(p is the premise **id** in the certificate), so it is consistent with the new
+id lookup; no positional handling survives.
+
+## IV.3 Two adversarial controls (both compile)
+
+Prefix `advPrefix = [advStep5, advStep7]` (ids `5, 7`; positions `0, 1`):
+
+```
+Ale04.atConcl_id_5 : atConcl advPrefix 5 = some (conclOf advStep5)
+Ale04.atConcl_id_7 : atConcl advPrefix 7 = some (conclOf advStep7)
+Ale04.atConcl_position_1_refused : atConcl advPrefix 1 = none
+Ale04.atConcl_position_0_refused : atConcl advPrefix 0 = none
+
+-- (a) a premise naming an existing id is checked against *that* step:
+Ale04.sym_by_id_checked :
+  ShapeOK advPrefix { id := 9, rule := MRule.sym 5, concl := eqXXProp, hty := eqXX_hty }
+
+-- (b) a premise naming a *position* that exists but is not an id is refused:
+Ale04.sym_by_position_refused :
+  ¬ ShapeOK advPrefix { id := 9, rule := MRule.sym 1, concl := eqXXProp, hty := eqXX_hty }
+```
+
+Under the old positional lookup, `atConcl advPrefix 1` would have returned step
+`7`'s conclusion and `atConcl advPrefix 5` would have been `none`; both controls
+would have been false.  They now hold, and they pin the id semantics.
+
+## IV.4 Verbatim outputs (Part IV)
+
+Toolchain:
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Build chain (exit codes):
+
+```
+lean -o G1.olean G1.lean -> rc=0
+LEAN_PATH=. lean -o Tnps.olean Tnps.lean -> rc=0
+lean -o G2.olean G2.lean -> rc=0
+LEAN_PATH=. lean -o G2More.olean G2More.lean -> rc=0
+LEAN_PATH=. lean -o Ale02.olean Ale02.lean -> rc=0
+LEAN_PATH=. lean Ale04.lean -> rc=0
+```
+
+`#check` / `#print axioms` for the Layer B and lookup targets (from the `Ale04`
+compile):
+
+```
+@Ale04.modelCheckStr_sound : ∀ {s : G2.Str} {P : Term}, Ale04.modelCheckStr s = some P → Valid P
+@Ale04.modelCheckStr_bound : ∀ {s : G2.Str} {P : Term},
+  Ale04.modelCheckStr s = some P →
+    ∃ cert ss ts,
+      G2More.parseCert s = some cert ∧
+        Ale04.buildSteps cert.val cert.val.steps = some ss ∧
+          Ale04.theoremStep ss cert.val.thm = some ts ∧ P = Ale04.conclOf ts
+'Ale04.modelCheckStr_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheckStr_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Ale04.atConcl : List Ale04.MStep → Nat → Option Term
+Ale04.atConcl_mem : ∀ (ss : List Ale04.MStep) (p : Nat) (T : Term),
+  Ale04.atConcl ss p = some T → ∃ s, s ∈ ss ∧ s.id = p ∧ Ale04.conclOf s = T
+Ale04.atConcl_id_5 : Ale04.atConcl Ale04.advPrefix 5 = some (Ale04.conclOf Ale04.advStep5)
+Ale04.atConcl_id_7 : Ale04.atConcl Ale04.advPrefix 7 = some (Ale04.conclOf Ale04.advStep7)
+Ale04.atConcl_position_1_refused : Ale04.atConcl Ale04.advPrefix 1 = none
+Ale04.atConcl_position_0_refused : Ale04.atConcl Ale04.advPrefix 0 = none
+Ale04.sym_by_id_checked : Ale04.ShapeOK Ale04.advPrefix
+  { id := 9, rule := Ale04.MRule.sym 5, concl := Ale04.eqXXProp, hty := Ale04.eqXX_hty }
+Ale04.sym_by_position_refused : ¬Ale04.ShapeOK Ale04.advPrefix
+    { id := 9, rule := Ale04.MRule.sym 1, concl := Ale04.eqXXProp, hty := Ale04.eqXX_hty }
+'Ale04.atConcl_mem' depends on axioms: [propext]
+'Ale04.atConcl_id_5' depends on axioms: [propext, Quot.sound]
+'Ale04.atConcl_position_1_refused' depends on axioms: [propext, Quot.sound]
+'Ale04.sym_by_id_checked' depends on axioms: [propext, Quot.sound]
+'Ale04.sym_by_position_refused' depends on axioms: [propext, Quot.sound]
+```
+
+Every axiom list is a subset of `{propext, Classical.choice, Quot.sound}` — the
+Lean core axioms only.  No `sorryAx`.
+
+`sorry` scan:
+
+```
+$ grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' Ale04.lean
+69:  Lean 4 core only: no Mathlib, no lake, no `sorry`, no `admit`, no `axiom`,
+70:  no `unsafe`, no `native_decide`.
+```
+
+Only the header disclaimer (lines 69–70); no proof-level match.  All
+`.olean`/`.ilean`/`.err` artefacts were deleted.
+
+```
+$ git status --short
+ M verification/tnps/Ale04.lean
+```
+(plus this receipt, once committed by the orchestrator).
+
+## IV.5 What Part IV establishes, and what it does not
+
+**Established.**  This is the **first string-level accepted ⇒ valid theorem in
+the model**: `modelCheckStr s = some P → Tnps.Valid P`, together with the exact
+bound (`P` is the conclusion of the certificate's theorem step).  The checker is
+over `G2.Str`, decodes blob **bytes** to CNF/LRAT, and premises are resolved by
+**id** exactly as `cert.rs` does — confirmed by the two adversarial controls.
+
+**Not established.**
+
+- `MChecked` (hence acceptance) is a **classical relation**, not an extracted
+  algorithm: `modelCheckStr` decides `MChecked ss` classically over the decoded
+  data.  Building a computable Boolean checker that produces `HAccepted`/`ShapeOK`
+  proofs is still open (the honest algorithmic gap).
+- **SHA-256 / digests are uninterpreted.**  `digestBytes` has no axioms; the
+  checker does not relate a declared digest to the decoded content via hashing.
+  Structural equality (`decoded = Cert.blast …`) is what closes soundness, not a
+  digest comparison.
+- **No Rust refinement (ALE.09).**  `src/native/*.rs` is not proved to implement
+  `bytesToStr`, the blob decoders, `buildSteps`, `atConcl`, or `modelCheckStr`.
+- The `HAccepted` range bound is taken from the DIMACS header's `numVars`; this
+  is a modelling choice, not tied to the Rust reader's bound variable.
