@@ -8324,3 +8324,146 @@ correction word `2^k − p`, selector semantics, chain bound.
 - [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
   during the KF.01 inventory. It is outside the repository and unused; the environment is no longer a
   clean slate for Lean, so any future Lean work must pin the toolchain explicitly.
+
+## LXXV. Operation Aletheia (2026-11-30) — ACTIVE PROGRAMME
+
+The objective: an unbroken chain from untrusted input bytes to the validity of the exact theorem
+accepted by the executing checker, with the performance characteristics to challenge the frontier.
+Work this programme first, in order, then resume the earlier queue. Distinct states are used
+throughout — specified / abstractly proved / reference implementation verified / production source
+refined / executable verified / independently reproduced — and they are never collapsed into one
+"verified" flag. Trusted base and axiom policy are unchanged unless a decision record says otherwise.
+
+### LXXV.0 — Assurance stages (report against these, not against a percentage)
+
+- [ ] **ALE.S1. Mathematical encoder correctness.** Abstract proof of the encoder for the supported
+  fragment. **Done for the modelled fragment** (`G1.lean`, receipt `xi-g2-blast-fragment.md`); the
+  production Rust encoder is not covered.
+- [x] **ALE.S2. Integrated abstract acceptance soundness.** `Cert.theorem1` without a `blast_sound`
+  hypothesis. Done (`d9c593d`, receipt `xi-g2b-unconditional-theorem1.md`).
+- [ ] **ALE.S3. Executable reference checker.** A proved algorithm (not the Rust code) that decides
+  the abstract acceptance relation, including the hint-directed LRAT path.
+- [ ] **ALE.S4. Byte-level soundness.** Acceptance of exact bytes implies the decoded evidence is
+  well formed and the returned proposition is the bound one.
+- [ ] **ALE.S5. Production Rust refinement.** The Rust checker refines the verified reference.
+- [ ] **ALE.S6. Executable-level soundness.** The executing machine code (compiler, allocator,
+  runtime included) implies logical validity under explicit environmental assumptions.
+- [ ] **ALE.S7. Independently reproduced assurance.** External reproduction of the whole chain.
+
+### LXXV.1 — Aletheia work items
+
+- [x] **ALE.00. Prove the existing bit-blast integration correctly.** Polarity, representation and
+  the negated-proposition theorem. **Done 2026-11-30 (model).** `Tnps.lean` defines
+  `blast P := Bridge.tCnf (G1.blast (G1.Term.not (Bridge.tT P)))` — the negated form matching
+  `bitblast.rs`'s `top.neg()` — and proves `Cert.blast_sound_derived : ∀ P, HasType P .bool →
+  Unsat (blast P) → Valid P` with no hypotheses. The `Bridge` proves typing, term/sort translation
+  and evaluation preservation in both directions; width-indexed naming is injective (`encWord_inj`).
+  Only the `Unsat → Valid` direction is claimed; the converse is not true of this encoding and is
+  not used. Receipt `xi-g2b-unconditional-theorem1.md`. Residual: no byte-level or executable
+  correspondence (ALE.01, ALE.09).
+- [ ] **ALE.01. Prove the production encoder's representation correspondence.** Model
+  `src/native/bitblast.rs` as it is (gate decomposition, constant pinning, auxiliary numbering,
+  clause order, `top.neg()`), and prove the model refines `G1.blast`'s semantics clause-for-clause:
+  `Sat (rustModel t) σ ↔ Sat (G1.blast t) σ'` under an explicit numbering bijection. Then a
+  verified encoding *validator* that accepts an externally supplied CNF only when it is the
+  canonical encoding of the negated proposition. Acceptance: machine-checked model correspondence
+  plus validator soundness; explicitly state that the Rust binary is still not proved to produce
+  those clauses (that is ALE.09).
+- [ ] **ALE.02. Prove hint-directed LRAT acceptance.** Define the algorithm of
+  `src/native/lrat.rs` (hint-order unit propagation, deletion liveness, id freshness, literal
+  bounds, no records after the empty clause) in Lean and prove: accepted hints ⇒ `Rup`; the final
+  live clause set containing `[]` ⇒ `Unsat`. Connect to `Lrat.refutation_sound` and `Cert.theorem1`.
+  Acceptance: machine-checked `hints_sound` and `hint_checker_sound`, axioms unchanged.
+- [ ] **ALE.03. Complete G2 for every artefact grammar.** Term, certificate and DIMACS grammars get
+  the same P1–P4 treatment `G2.lean` gives the LRAT grammar, against an independently stated
+  language (not "whatever the parser accepts"), including numeric narrowing as refusal. Acceptance:
+  machine-checked P1–P4 for all four artefacts; the Rust refinement stays with ALE.09.
+- [ ] **ALE.04. Compose native word-checker soundness.** From decoded bytes to
+  `Check(cert) = Ok(theorem) → Valid(theorem.proposition)`: unique ids, acyclic order, premise
+  lookup, rule side conditions, exact CNF/LRAT blob association, root identity. Acceptance: a
+  source-level composition theorem in the model; structural equality vs digest identity stated
+  explicitly (hashes establish identity, not truth).
+- [ ] **ALE.05. Establish the HOL foundation.** Reuse mature metatheory (self-formalised HOL /
+  verified OpenTheory checker / Candle) rather than a bespoke kernel. Deliverable: a decision record
+  naming the foundation, its permitted axioms and the correspondence to Tekmerion's imported
+  objects; then the smallest machine-checked fragment that is genuinely reused. **BLOCKED in part:**
+  no CakeML/HOL4 verified-kernel artefacts and no network; a bespoke formalisation is not a
+  substitute and must not be labelled "reuse".
+- [ ] **ALE.06. Verify alpha-equivalence and substitution.** Independent de Bruijn model; prove the
+  `ndiff` fast path equals the differing in-scope binder count at every entry/return, canonical
+  binding semantics, capture-avoiding simultaneous substitution, type preservation, and the
+  interaction with type instantiation. Acceptance: machine-checked theorems for the modelled
+  algorithm, plus the existing differential oracle retained (proof for universals, tests for
+  correspondence).
+- [ ] **ALE.07. Verify every HOL inference and extension rule.** Per-rule refinement for REFL,
+  TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM,
+  definition, TypeDefAbs/Rep, IMPORT, with signature well-formedness not assumed. Include the
+  single-witness condition for type definitions. Acceptance: per-rule theorems or an explicit,
+  receipted gap list; no rule marked proved without a compile log.
+- [ ] **ALE.08. Verified import and dependency closure.** Registration is not admission. Formalise
+  import authority (replayed evidence / verified foundation / explicitly trusted store), and prove
+  dependency-closure preservation and revocation propagation over the recorded transitive pins.
+  Acceptance: model-level theorem plus the executable adapter tested; missing dependency ⇒
+  refusal, never "admissible by default".
+- [ ] **ALE.09. Verify the actual Rust implementation — feasibility first.** Evaluate Aeneas,
+  RefinedRust, Verus, RustCompCert and verified translation validation on one real component
+  (numeric parser, gate encoder, binder comparison). Record supported fragment, source changes,
+  effort, translation trust, compiler trust, runtime correspondence and performance cost.
+  **BLOCKED for spikes:** none of the tools is installed and the host has no network; the
+  evaluation can only be a documented plan until artefacts are available. Do not mark a tool
+  "adopted" without a spike.
+- [ ] **ALE.10. Executable-level assurance.** Either refine the production Rust checker to the
+  binary (verified compilation or binary validation) or maintain a verified foundational checker
+  that authorises high-assurance results, with an explicit identity/correspondence argument.
+  Acceptance: a machine-level theorem naming the exact executable, foundation and environment.
+  **BLOCKED:** depends on ALE.05/ALE.09 and on a verified compilation route.
+- [ ] **ALE.11. Verified performance architecture.** Every optimisation refines a simpler reference
+  semantics: canonical arenas where id equality implies mathematical equality (converse only where
+  canonicality is guaranteed), interned types, compact identities, verified hypothesis sets,
+  shared substitutions, liveness-directed storage, bounded decoding, streaming verification.
+  Acceptance: measured speed/memory gain **and** a refinement argument per change; never replace
+  semantic equality with hash equality without a proved relationship.
+- [ ] **ALE.12. Non-expanding verified computational certificates.** Small verifier families whose
+  soundness is proved once: exact linear arithmetic, sparse polynomial identities, carry/borrow
+  chains, quotient-remainder and residue certificates, bounded state-transition summaries.
+  Acceptance: `check(context, certificate, proposition) = true → context ⊨ proposition`, connected
+  to the production path, with the primitive-expansion count reported next to the direct check.
+- [ ] **ALE.13. Adversarial assurance, continuously.** Historical regressions, alpha/substitution
+  mutants, polarity and width errors, integer overflow, invalid hints, unjustified empty clauses,
+  false roots, cycles, illegal definitions, incompatible type-definition halves, forged stores,
+  unauthorised axioms, corrupt objects, missing dependencies, resource exhaustion. Classify mutants
+  killed/surviving/equivalent/unresolved; never change a denominator. Acceptance: end-to-end tests
+  from serialised input to observed verdict; a surviving mutant is reported, not hidden.
+- [ ] **ALE.14. Reproducible frontier evaluation.** Comparable semantics and equivalent evidence
+  against Candle, HOLTrace, CakeLPR and the verified UNSAT checkers: exact theorem, foundation,
+  permitted axioms, import closure, certificate size, preparation cost, check time, peak memory,
+  cold/warm, toolchain, verified boundary, residual trust. Acceptance: published harness and raw
+  measurements; no unlike-logic comparison. **BLOCKED for external numbers:** the comparators are
+  not installed on this host and there is no network; local numbers only, labelled as such.
+- [ ] **ALE.15. Mechanised assurance status.** Replace informal completion claims with
+  evidence-derived status: per obligation, record statement, modelled semantics, implementation
+  boundary, proof artefact, transitive axioms, verified revision, remaining assumptions,
+  reproduction command, evidence digest, known counterexamples, and one of the six distinct states.
+  Status must become stale when a dependency changes. Acceptance: a tool that reads the proof
+  artefacts and receipts and emits the dashboard, with tests proving it refuses a claim whose cited
+  evidence is missing or whose digest changed. Ties into `research/issuance-gates.json` (XI.H.3).
+
+### LXXV.2 — Adopted priorities (depth before breadth)
+
+1. [x] G2 for the LRAT grammar (XI.G.3 partial → `G2.lean`).
+2. [ ] G3 / ALE.02 / ALE.03 → ALE.04 (close one complete narrow path before expanding).
+3. [ ] End-to-end byte-to-theorem soundness (ALE.04 + ALE.09).
+4. [ ] Independent HOL kernel soundness (ALE.05–ALE.07).
+5. [ ] Sealed held-out arithmetic evaluation (XI.L.5, XI.L.12).
+6. [ ] Native machine-code semantics (XI.G.5).
+7. [ ] Independent adversarial reproduction (XI.C.5, XI.J.1).
+
+### LXXV.3 — Definition of done (do not substitute for it)
+
+A precise machine-checked semantics; a sound abstract acceptance calculus; verified parser
+correspondence; verified bit-blaster correspondence; verified LRAT acceptance; verified certificate
+composition; verified HOL inference and conservative extensions; verified binding and substitution;
+justified imports and dependency closure; production implementation correspondence; an explicit
+executable-level guarantee for the selected trusted path; reproducible positive and negative
+evaluation; transparent residual assumptions. The final assurance statement must name the checker,
+executable, logic, semantics, certificate language and environment it covers.
