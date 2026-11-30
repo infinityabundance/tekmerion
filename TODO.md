@@ -1957,23 +1957,28 @@ carefully justified authority.
 
 ## XI.E — Semantic Constitution, assumptions, anti-vacuity, applicability
 
-- [ ] **XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,
+- [~] **XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,
   alignment, translation, concurrency, interference, initialisation, termination, timing,
   observation model; for physical systems add numerics, units, tolerances, uncertainty, validity
-  domain.
-- [ ] **XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee
+  domain. **Partial:** `research/13-semantic-constitution.md` covers the native word logic and the
+  s2n-bignum ARM subject row by row; x86 and physical subjects are gaps.
+- [!] **XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee
   (proved), which break it (checked counterexample), which are unresolved. Report applicability
-  rather than a broad "correct".
-- [ ] **XI.E.3. Assumption Observatory:** assumptions are first-class objects with class
+  rather than a broad "correct". **GAP:** no sensitivity certificates.
+- [x] **XI.E.3. Assumption Observatory:** assumptions are first-class objects with class
   (logical/mathematical/semantic/environmental/physical/implementation/institutional), meaning,
   provenance, scope, justification, dependencies, invalidation conditions. A physical measurement
   must not masquerade as an axiom; an institutional signature must not masquerade as a proof.
-- [ ] **XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary
+  **Done:** `research/assumptions.json` (A1-A8 plus E1-E4 environment/institutional blockers) and
+  `tests/assumption_observatory.rs` (3 tests: declared classes and all fields, no physical entry
+  without a measurement, F4 and cadical remain recorded).
+- [!] **XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary
   (with checked countermodel) / unresolved; search for smaller sufficient sets; preserve
-  unresolved outcomes. Never claim full minimisation.
-- [ ] **XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec
+  unresolved outcomes. Never claim full minimisation. **GAP:** no counterfactual classification.
+- [!] **XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec
   implementability, over-unconstrained outputs, termination, hazard coverage. A valid vacuous
-  theorem is still a valid theorem; a *safety claim* built on it is refused.
+  theorem is still a valid theorem; a *safety claim* built on it is refused. **GAP:** no
+  anti-vacuity engine.
 
 ## XI.F — Verification fabric, trust cut-sets, hardware, execution
 

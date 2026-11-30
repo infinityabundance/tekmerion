@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "what": "Assumption Observatory (XI.E.3). Every assumption is a first-class object with a class, meaning, provenance, scope, justification and invalidation condition. A physical measurement must not masquerade as an axiom; an institutional signature must not masquerade as a proof.",
+  "classes": ["logical", "mathematical", "semantic", "environmental", "physical", "implementation", "institutional"],
+  "entries": [
+    {
+      "id": "A1",
+      "class": "mathematical",
+      "meaning": "SHA-256 is collision-resistant.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11",
+      "scope": "content identity across artefacts",
+      "justification": "required for cross-artefact binding, not for Accept implies valid",
+      "invalidation": "a practical SHA-256 collision"
+    },
+    {
+      "id": "A2",
+      "class": "implementation",
+      "meaning": "The Rust source is compiled by a conforming compiler and executes without undefined behaviour; widths are 1..=64 and overflow is avoided.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11",
+      "scope": "the native checker binary",
+      "justification": "no compiler or runtime proof exists; panics are refusals, not unsound acceptances",
+      "invalidation": "a compiler miscompilation, a stack-exhaustion abort, or an allocation failure"
+    },
+    {
+      "id": "A3",
+      "class": "implementation",
+      "meaning": "The sha2 crate computes SHA-256 as specified.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11",
+      "scope": "content identity",
+      "justification": "the only external dependency on the native path",
+      "invalidation": "a defect in sha2 0.10.9"
+    },
+    {
+      "id": "A4",
+      "class": "semantic",
+      "meaning": "parse accepts exactly the canonical language and render is its inverse.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11 (G2)",
+      "scope": "the certificate parser",
+      "justification": "specification written, refinement unproved",
+      "invalidation": "a parser acceptance outside the grammar, or a round-trip failure"
+    },
+    {
+      "id": "A5",
+      "class": "mathematical",
+      "meaning": "The bit-blast lemma of section 7 holds.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11 (G1)",
+      "scope": "bit-blasting",
+      "justification": "hypothesis of the soundness theorem, not yet proved",
+      "invalidation": "a proposition and assignment where the blast disagrees with term semantics"
+    },
+    {
+      "id": "A6",
+      "class": "implementation",
+      "meaning": "The compiled checker implements the abstract relations of sections 3-9.",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 11 (G3)",
+      "scope": "the native checker binary",
+      "justification": "no executable refinement proof",
+      "invalidation": "a machine-checked counterexample to refinement"
+    },
+    {
+      "id": "A7",
+      "class": "logical",
+      "meaning": "Lemmas 6.2-6.3 and Theorem 1 hold for the abstract logic.",
+      "provenance": "verification/tnps/Tnps.lean; research/08-TNPS-SEMANTICS.md section 11",
+      "scope": "the abstract acceptance relation",
+      "justification": "machine-checked in Lean 4 for the abstract logic",
+      "invalidation": "a Lean counterexample, or a mismatch between the Lean logic and sections 3-9"
+    },
+    {
+      "id": "A8",
+      "class": "semantic",
+      "meaning": "The decoders are only reachable with a &str (UTF-8 precondition).",
+      "provenance": "research/08-TNPS-SEMANTICS.md section 1",
+      "scope": "the certificate and DIMACS/LRAT decoders",
+      "justification": "types enforce it; no unchecked byte path is exposed",
+      "invalidation": "a decoder reachable with non-UTF-8 bytes"
+    },
+    {
+      "id": "E1",
+      "class": "environmental",
+      "meaning": "Every benchmark claim names its revision and attempt budget.",
+      "provenance": "research/02-EXPERIMENTS.md comparators; research/receipts/g1-g3-h3-h4-v5-v6.md",
+      "scope": "external comparator claims",
+      "justification": "2,301 and 2,622 are never mixed; Pass@1 never mixed with Pass@5",
+      "invalidation": "a claim that does not name its revision or budget"
+    },
+    {
+      "id": "E2",
+      "class": "environmental",
+      "meaning": "No model credentials exist in this environment, so no model arm has run.",
+      "provenance": "research/receipts/environment-gate.md (F4)",
+      "scope": "all model arms",
+      "justification": "recorded blocker, not a cleared one",
+      "invalidation": "credentials supplied and an arm executed"
+    },
+    {
+      "id": "E3",
+      "class": "environmental",
+      "meaning": "cadical is absent from this host, so the C-SAT route cannot be measured.",
+      "provenance": "TODO V8.16/V8.21; research/receipts/v7-v8-measurement-honesty.md",
+      "scope": "the SAT/reference route",
+      "justification": "documented dependency; not a proof result",
+      "invalidation": "cadical installed and the route run"
+    },
+    {
+      "id": "E4",
+      "class": "institutional",
+      "meaning": "No independent external reviewer or reproducer has signed a result.",
+      "provenance": "research/receipts/ordeal-triage.md (O11)",
+      "scope": "every certification claim",
+      "justification": "external review is pending, not performed",
+      "invalidation": "an external review or reproduction recorded"
+    }
+  ]
+}
