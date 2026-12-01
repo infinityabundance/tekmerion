@@ -30,16 +30,30 @@
   **state-threading invariants** `*_next_ge`, `*_res_bound`, `*_mentions` and the
   `Sat`-support lemma `sat_ext_below` (`csat_ext`, `andC_vars_below`,
   `xorC_vars_below`); the composed gate `majL_extend` (`majority`) and its
-  soundness twin `majL_sat`/`orL_sat`; and the **adder semantic correspondence**
+  soundness twin `majL_sat`/`orL_sat`; the **adder semantic correspondence**
   `addBitsL_val` (evaluated sum bits = `G1.sumb`, carry = `G1.carryb`, reusing
   `G1.ripple_step_aux`/`carryb`/`sumb`) together with the **numerical identity**
-  `addBitsL_num` (via `G1.ripple_val` and the list↔`bval` bridge `sumFun`).  The
-  remaining boundary is the **assignment-extension** for the adder
-  (`addBitsL_extend`, and hence the lift through `eqBitsL`/`bitsL`/`boolLitL`/
-  `assertNeg` to `enc_complete`/`enc_valid`).  Those are **NOT proved here**;
-  RV.40 is therefore **not closed** (semantics missing), even though the model
-  reproduces both fixtures byte for byte.  See
-  `research/receipts/rv40-exact-encoder.md` §14.
+  `addBitsL_num` (via `G1.ripple_val` and the list↔`bval` bridge `sumFun`); the
+  **`majL` state invariants** `majL_next_ge`/`majL_res_bound`/`majL_mentions`;
+  the reusable transition contract `TransitionOK` (counter monotone, emitted
+  clauses below the new counter, every assignment extends) and its composition
+  `transitionOK_append`; and the **assignment extension** of the whole ripple
+  fold `addBitsL_transitionOK`/`addBitsL_bounds` and of the equality chain
+  `eqBitsL_transitionOK`/`eqBitsL_bounds`/`eqBitsL_extend` (whose `andFold`
+  value is the XNOR-and chain).  The structural interning contract `WFState`
+  and its history predicate `StateExtends` are defined, with `stateExtends_refl`
+  /`_trans`, `wfState_initial`, `agreesWithState_ext`, the lookup-hit lemma
+  `bitsL_var_hit`, `lookupVar_some_of_key_mem`, and `WFState`/`StateExtends`
+  preservation for every **non-interning** transition (`andL`/`xorL`/`orL`/
+  `xnorL`/`majL`, `addBitsL`, `eqBitsL`) via `wfState_mono`.
+
+  The remaining boundary is the `bitsL` **variable-interning miss** (`var` on a
+  cache miss allocates a fresh `WFState`-preserving interval, and `const`/`add`/
+  `sub` composition), and on top of it the lift through `boolLitL`/`assertNeg`
+  to `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is
+  therefore **not closed** (semantics missing), even though the model reproduces
+  both fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md`
+  §15.
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -902,6 +916,527 @@ theorem addBitsL_num (ps : List (PLit × PLit)) (carry : PLit) (s : St) (τ : As
   rw [hS, hC]
   exact G1.ripple_val (bitsA τ ps) (bitsB τ ps) (pval τ carry) ps.length
 
+
+theorem majL_next_ge (a b c : PLit) (s : St) : s.next ≤ (majL a b c s).2.2.next := by
+  simp only [majL]
+  exact Nat.le_trans (andL_next_ge a b s)
+    (Nat.le_trans (xorL_next_ge a b (andL a b s).2.2)
+      (Nat.le_trans
+        (andL_next_ge c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2)
+        (orL_next_ge (andL a b s).2.1
+          (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+          (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2)))
+
+theorem majL_res_bound (a b c : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b)
+    (hc : VarsBelow s.next c) :
+    VarsBelow (majL a b c s).2.2.next (majL a b c s).2.1 := by
+  simp only [majL]
+  have h01 : s.next ≤ (andL a b s).2.2.next := andL_next_ge a b s
+  have h12 : (andL a b s).2.2.next ≤ (xorL a b (andL a b s).2.2).2.2.next :=
+    xorL_next_ge a b (andL a b s).2.2
+  have h23 : (xorL a b (andL a b s).2.2).2.2.next
+      ≤ (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next :=
+    andL_next_ge c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2
+  refine orL_res_bound _ _ _ ?_ ?_
+  · exact VarsBelow_mono (Nat.le_trans h12 h23) (andL_res_bound a b s ha hb)
+  · exact andL_res_bound c _ _ (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+      (xorL_res_bound a b (andL a b s).2.2 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb))
+
+theorem majL_mentions (a b c : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b)
+    (hc : VarsBelow s.next c) :
+    ∀ C ∈ (majL a b c s).1, ∀ l ∈ C, l.var < (majL a b c s).2.2.next := by
+  simp only [majL]
+  have h01 : s.next ≤ (andL a b s).2.2.next := andL_next_ge a b s
+  have h12 : (andL a b s).2.2.next ≤ (xorL a b (andL a b s).2.2).2.2.next :=
+    xorL_next_ge a b (andL a b s).2.2
+  have h23 : (xorL a b (andL a b s).2.2).2.2.next
+      ≤ (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next :=
+    andL_next_ge c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2
+  have h34 : (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next
+      ≤ (orL (andL a b s).2.1
+          (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+          (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2).2.2.next :=
+    orL_next_ge _ _ _
+  have hb1 : VarsBelow (andL a b s).2.2.next (andL a b s).2.1 := andL_res_bound a b s ha hb
+  have hb3 : VarsBelow (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next
+      (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1 :=
+    andL_res_bound c _ _ (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+      (xorL_res_bound a b (andL a b s).2.2 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb))
+  have m1 := andL_mentions a b s ha hb
+  have m2 := xorL_mentions a b (andL a b s).2.2 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb)
+  have m3 := andL_mentions c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2
+    (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+    (xorL_res_bound a b (andL a b s).2.2 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb))
+  have m4 := orL_mentions (andL a b s).2.1
+    (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+    (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2
+    (VarsBelow_mono (Nat.le_trans h12 h23) hb1) hb3
+  intro C hC l hl
+  rcases List.mem_append.mp hC with hC | hC4
+  · rcases List.mem_append.mp hC with hC | hC3
+    · rcases List.mem_append.mp hC with hC | hC2
+      · exact Nat.lt_of_lt_of_le (m1 C hC l hl) (Nat.le_trans h12 (Nat.le_trans h23 h34))
+      · exact Nat.lt_of_lt_of_le (m2 C hC2 l hl) (Nat.le_trans h23 h34)
+    · exact Nat.lt_of_lt_of_le (m3 C hC3 l hl) h34
+  · exact m4 C hC4 l hl
+
+def TransitionOK (s s' : St) (F : Cnf) : Prop :=
+  s.next ≤ s'.next ∧
+  (∀ C ∈ F, ∀ l ∈ C, l.var < s'.next) ∧
+  (∀ τ : Assignment, ∃ τ', ExtBelow s.next τ' τ ∧ Sat F τ')
+
+theorem transitionOK_append {s sm s' : St} {F1 F2 : Cnf}
+    (h1 : TransitionOK s sm F1) (h2 : TransitionOK sm s' F2) :
+    TransitionOK s s' (F1 ++ F2) := by
+  obtain ⟨hge1, hm1, he1⟩ := h1
+  obtain ⟨hge2, hm2, he2⟩ := h2
+  refine ⟨Nat.le_trans hge1 hge2, ?_, ?_⟩
+  · intro C hC l hl
+    rcases List.mem_append.mp hC with hC | hC
+    · exact Nat.lt_of_lt_of_le (hm1 C hC l hl) hge2
+    · exact hm2 C hC l hl
+  · intro τ
+    obtain ⟨τm, hm, hsat1⟩ := he1 τ
+    obtain ⟨τ', h', hsat2⟩ := he2 τm
+    have hstep : ExtBelow s.next τ' τm := extBelow_mono hge1 h'
+    refine ⟨τ', extBelow_trans hm hstep, ?_⟩
+    rw [G1.sat_append]
+    exact ⟨(sat_ext_below h' hm1).mp hsat1, hsat2⟩
+
+theorem andL_transitionOK (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    TransitionOK s (andL a b s).2.2 (andL a b s).1 :=
+  ⟨andL_next_ge a b s, andL_mentions a b s ha hb, fun τ => by
+    obtain ⟨τ', he, hsat, _⟩ := andL_extend a b s τ ha hb
+    exact ⟨τ', he, hsat⟩⟩
+
+theorem xorL_transitionOK (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    TransitionOK s (xorL a b s).2.2 (xorL a b s).1 :=
+  ⟨xorL_next_ge a b s, xorL_mentions a b s ha hb, fun τ => by
+    obtain ⟨τ', he, hsat, _⟩ := xorL_extend a b s τ ha hb
+    exact ⟨τ', he, hsat⟩⟩
+
+theorem orL_transitionOK (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    TransitionOK s (orL a b s).2.2 (orL a b s).1 :=
+  ⟨orL_next_ge a b s, orL_mentions a b s ha hb, fun τ => by
+    obtain ⟨τ', he, hsat, _⟩ := orL_extend a b s τ ha hb
+    exact ⟨τ', he, hsat⟩⟩
+
+theorem xnorL_transitionOK (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    TransitionOK s (xnorL a b s).2.2 (xnorL a b s).1 :=
+  ⟨xnorL_next_ge a b s, xnorL_mentions a b s ha hb, fun τ => by
+    obtain ⟨τ', he, hsat, _⟩ := xnorL_extend a b s τ ha hb
+    exact ⟨τ', he, hsat⟩⟩
+
+theorem majL_transitionOK (a b c : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b)
+    (hc : VarsBelow s.next c) :
+    TransitionOK s (majL a b c s).2.2 (majL a b c s).1 :=
+  ⟨majL_next_ge a b c s, majL_mentions a b c s ha hb hc, fun τ => by
+    obtain ⟨τ', he, hsat, _⟩ := majL_extend a b c s τ ha hb hc
+    exact ⟨τ', he, hsat⟩⟩
+
+
+theorem addBitsL_next_ge : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+    s.next ≤ (addBitsL ps carry s).2.2.2.next
+  | [], carry, s => Nat.le_refl s.next
+  | (x, y) :: rest, carry, s => by
+      simp only [addBitsL]
+      exact Nat.le_trans (xorL_next_ge x y s)
+        (Nat.le_trans (xorL_next_ge _ _ (xorL x y s).2.2)
+          (Nat.le_trans (majL_next_ge _ _ _ _) (addBitsL_next_ge rest _ _)))
+
+theorem addBitsL_transitionOK : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+    (∀ p ∈ ps, VarsBelow s.next p.1 ∧ VarsBelow s.next p.2) → VarsBelow s.next carry →
+    TransitionOK s (addBitsL ps carry s).2.2.2 (addBitsL ps carry s).1
+  | [], carry, s, hps, hc => by
+      simp only [addBitsL]
+      exact ⟨Nat.le_refl s.next, (by intro C hC; simp at hC), (fun τ => ⟨τ, extBelow_refl _ _, by simp [Sat]⟩)⟩
+  | (x, y) :: rest, carry, s, hps, hc => by
+      simp only [addBitsL]
+      have hx : VarsBelow s.next x := (hps (x, y) (by simp)).1
+      have hy : VarsBelow s.next y := (hps (x, y) (by simp)).2
+      have h01 : s.next ≤ (xorL x y s).2.2.next := xorL_next_ge x y s
+      have h12 : (xorL x y s).2.2.next
+          ≤ (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2.next := xorL_next_ge _ _ _
+      have h23 : (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2.next
+          ≤ (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next :=
+        majL_next_ge _ _ _ _
+      have t1 := xorL_transitionOK x y s hx hy
+      have t2 := xorL_transitionOK (xorL x y s).2.1 carry (xorL x y s).2.2
+          (xorL_res_bound x y s hx hy) (VarsBelow_mono h01 hc)
+      have t3 := majL_transitionOK x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2
+          (VarsBelow_mono (Nat.le_trans h01 h12) hx)
+          (VarsBelow_mono (Nat.le_trans h01 h12) hy)
+          (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+      have hcarry3 : VarsBelow
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1 :=
+        majL_res_bound x y carry _ (VarsBelow_mono (Nat.le_trans h01 h12) hx)
+          (VarsBelow_mono (Nat.le_trans h01 h12) hy) (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+      have hrest : ∀ p ∈ rest,
+          VarsBelow (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next p.1
+          ∧ VarsBelow (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next p.2 := by
+        intro p hp
+        obtain ⟨h1, h2⟩ := hps p (by simp [hp])
+        have H : s.next ≤ (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next :=
+          Nat.le_trans h01 (Nat.le_trans h12 h23)
+        exact ⟨VarsBelow_mono H h1, VarsBelow_mono H h2⟩
+      have trt := addBitsL_transitionOK rest
+        (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+        (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2 hrest hcarry3
+      exact transitionOK_append (transitionOK_append (transitionOK_append t1 t2) t3) trt
+
+theorem addBitsL_bounds : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+    (∀ p ∈ ps, VarsBelow s.next p.1 ∧ VarsBelow s.next p.2) → VarsBelow s.next carry →
+    (∀ l ∈ (addBitsL ps carry s).2.1, VarsBelow (addBitsL ps carry s).2.2.2.next l) ∧
+    VarsBelow (addBitsL ps carry s).2.2.2.next (addBitsL ps carry s).2.2.1
+  | [], carry, s, hps, hc => by
+      simp only [addBitsL]
+      exact ⟨(by intro l hl; simp at hl), hc⟩
+  | (x, y) :: rest, carry, s, hps, hc => by
+      simp only [addBitsL]
+      have hx : VarsBelow s.next x := (hps (x, y) (by simp)).1
+      have hy : VarsBelow s.next y := (hps (x, y) (by simp)).2
+      have h01 : s.next ≤ (xorL x y s).2.2.next := xorL_next_ge x y s
+      have h12 : (xorL x y s).2.2.next
+          ≤ (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2.next := xorL_next_ge _ _ _
+      have h23 : (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2.next
+          ≤ (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next :=
+        majL_next_ge _ _ _ _
+      have hrest : ∀ p ∈ rest,
+          VarsBelow (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next p.1
+          ∧ VarsBelow (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next p.2 := by
+        intro p hp
+        obtain ⟨h1, h2⟩ := hps p (by simp [hp])
+        have H : s.next ≤ (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next :=
+          Nat.le_trans h01 (Nat.le_trans h12 h23)
+        exact ⟨VarsBelow_mono H h1, VarsBelow_mono H h2⟩
+      have hcarry3 : VarsBelow
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1 :=
+        majL_res_bound x y carry _ (VarsBelow_mono (Nat.le_trans h01 h12) hx)
+          (VarsBelow_mono (Nat.le_trans h01 h12) hy) (VarsBelow_mono (Nat.le_trans h01 h12) hc)
+      obtain ⟨ihs, ihc⟩ := addBitsL_bounds rest
+        (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+        (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2 hrest hcarry3
+      have hrt_next : (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2.next
+          ≤ (addBitsL rest (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+              (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2).2.2.2.next :=
+        addBitsL_next_ge rest _ _
+      have hhead : VarsBelow
+          (addBitsL rest (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+            (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2).2.2.2.next
+          (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.1 :=
+        VarsBelow_mono (Nat.le_trans h23 hrt_next)
+          (xorL_res_bound _ _ _ (xorL_res_bound x y s hx hy) (VarsBelow_mono h01 hc))
+      refine ⟨?_, ihc⟩
+      intro l hl
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact hhead
+      · exact ihs l hl
+
+theorem eqBitsL_transitionOK : ∀ (ps : List (PLit × PLit)) (acc : PLit) (s : St),
+    (∀ p ∈ ps, VarsBelow s.next p.1 ∧ VarsBelow s.next p.2) → VarsBelow s.next acc →
+    TransitionOK s (eqBitsL ps acc s).2.2 (eqBitsL ps acc s).1
+  | [], acc, s, hps, hacc => by
+      simp only [eqBitsL]
+      exact ⟨Nat.le_refl s.next, (by intro C hC; simp at hC), (fun τ => ⟨τ, extBelow_refl _ _, by simp [Sat]⟩)⟩
+  | (x, y) :: rest, acc, s, hps, hacc => by
+      simp only [eqBitsL]
+      have hx : VarsBelow s.next x := (hps (x, y) (by simp)).1
+      have hy : VarsBelow s.next y := (hps (x, y) (by simp)).2
+      have h01 : s.next ≤ (xnorL x y s).2.2.next := xnorL_next_ge x y s
+      have h12 : (xnorL x y s).2.2.next
+          ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next := andL_next_ge _ _ _
+      have t1 := xnorL_transitionOK x y s hx hy
+      have t2 := andL_transitionOK acc (xnorL x y s).2.1 (xnorL x y s).2.2
+          (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy)
+      have hrest : ∀ p ∈ rest,
+          VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.1
+          ∧ VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.2 := by
+        intro p hp
+        obtain ⟨h1, h2⟩ := hps p (by simp [hp])
+        have H : s.next ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next :=
+          Nat.le_trans h01 h12
+        exact ⟨VarsBelow_mono H h1, VarsBelow_mono H h2⟩
+      have hacc2 : VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next
+          (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1 :=
+        andL_res_bound acc _ _ (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy)
+      have trt := eqBitsL_transitionOK rest
+        (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1
+        (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2 hrest hacc2
+      exact transitionOK_append (transitionOK_append t1 t2) trt
+
+theorem eqBitsL_bounds : ∀ (ps : List (PLit × PLit)) (acc : PLit) (s : St),
+    (∀ p ∈ ps, VarsBelow s.next p.1 ∧ VarsBelow s.next p.2) → VarsBelow s.next acc →
+    VarsBelow (eqBitsL ps acc s).2.2.next (eqBitsL ps acc s).2.1
+  | [], acc, s, hps, hacc => hacc
+  | (x, y) :: rest, acc, s, hps, hacc => by
+      simp only [eqBitsL]
+      have hx : VarsBelow s.next x := (hps (x, y) (by simp)).1
+      have hy : VarsBelow s.next y := (hps (x, y) (by simp)).2
+      have h01 : s.next ≤ (xnorL x y s).2.2.next := xnorL_next_ge x y s
+      have h12 : (xnorL x y s).2.2.next
+          ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next := andL_next_ge _ _ _
+      have hrest : ∀ p ∈ rest,
+          VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.1
+          ∧ VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.2 := by
+        intro p hp
+        obtain ⟨h1, h2⟩ := hps p (by simp [hp])
+        have H : s.next ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next :=
+          Nat.le_trans h01 h12
+        exact ⟨VarsBelow_mono H h1, VarsBelow_mono H h2⟩
+      have hacc2 : VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next
+          (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1 :=
+        andL_res_bound acc _ _ (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy)
+      exact eqBitsL_bounds rest _ _ hrest hacc2
+
+
+def andFold (τ : Assignment) : List (PLit × PLit) → Bool → Bool
+  | [], b => b
+  | p :: rest, b => andFold τ rest (b && (pval τ p.1 == pval τ p.2))
+
+theorem eqBitsL_extend : ∀ (ps : List (PLit × PLit)) (acc : PLit) (s : St) (τ : Assignment),
+    (∀ p ∈ ps, VarsBelow s.next p.1 ∧ VarsBelow s.next p.2) → VarsBelow s.next acc →
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (eqBitsL ps acc s).1 τ'
+      ∧ pval τ' (eqBitsL ps acc s).2.1 = andFold τ' ps (pval τ' acc)
+  | [], acc, s, τ, hps, hacc => by
+      simp only [eqBitsL]
+      exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [andFold]⟩
+  | (x, y) :: rest, acc, s, τ, hps, hacc => by
+      simp only [eqBitsL]
+      have hx : VarsBelow s.next x := (hps (x, y) (by simp)).1
+      have hy : VarsBelow s.next y := (hps (x, y) (by simp)).2
+      have h01 : s.next ≤ (xnorL x y s).2.2.next := xnorL_next_ge x y s
+      have h12 : (xnorL x y s).2.2.next
+          ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next := andL_next_ge _ _ _
+      obtain ⟨τ1, e1, s1, v1⟩ := xnorL_extend x y s τ hx hy
+      obtain ⟨τ2, e2, s2, v2⟩ := andL_extend acc (xnorL x y s).2.1 (xnorL x y s).2.2 τ1
+          (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy)
+      have hrest : ∀ p ∈ rest,
+          VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.1
+          ∧ VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next p.2 := by
+        intro p hp
+        obtain ⟨h1, h2⟩ := hps p (by simp [hp])
+        have H : s.next ≤ (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next :=
+          Nat.le_trans h01 h12
+        exact ⟨VarsBelow_mono H h1, VarsBelow_mono H h2⟩
+      have hacc2 : VarsBelow (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2.next
+          (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1 :=
+        andL_res_bound acc _ _ (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy)
+      obtain ⟨τ3, e3, s3, v3⟩ := eqBitsL_extend rest
+        (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1
+        (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.2 τ2 hrest hacc2
+      have e12 : ExtBelow s.next τ2 τ := extBelow_trans e1 (extBelow_mono h01 e2)
+      have e23 : ExtBelow s.next τ3 τ := extBelow_trans e12 (extBelow_mono (Nat.le_trans h01 h12) e3)
+      refine ⟨τ3, e23, ?_, ?_⟩
+      · have hτ3τ1 : ExtBelow (xnorL x y s).2.2.next τ3 τ1 :=
+          extBelow_trans e2 (extBelow_mono h12 e3)
+        have sr1 : Sat (xnorL x y s).1 τ3 :=
+          (sat_ext_below hτ3τ1 (xnorL_mentions x y s hx hy)).mp s1
+        have sr2 : Sat (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).1 τ3 :=
+          (sat_ext_below e3 (andL_mentions acc (xnorL x y s).2.1 (xnorL x y s).2.2
+            (VarsBelow_mono h01 hacc) (xnorL_res_bound x y s hx hy))).mp s2
+        rw [G1.sat_append, G1.sat_append]
+        exact ⟨⟨sr1, sr2⟩, s3⟩
+      · have hτ3τ1 : ExtBelow (xnorL x y s).2.2.next τ3 τ1 :=
+          extBelow_trans e2 (extBelow_mono h12 e3)
+        have hv2' : pval τ3 (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1
+            = (pval τ3 acc && pval τ3 (xnorL x y s).2.1) := by
+          rw [pval_ext e3 _ hacc2, v2,
+            ← pval_ext e3 acc (VarsBelow_mono (Nat.le_trans h01 h12) hacc),
+            ← pval_ext e3 (xnorL x y s).2.1 (VarsBelow_mono h12 (xnorL_res_bound x y s hx hy))]
+        have hv1' : pval τ3 (xnorL x y s).2.1 = (pval τ3 x == pval τ3 y) := by
+          rw [pval_ext hτ3τ1 _ (xnorL_res_bound x y s hx hy), v1,
+            ← pval_ext hτ3τ1 x (VarsBelow_mono h01 hx),
+            ← pval_ext hτ3τ1 y (VarsBelow_mono h01 hy)]
+        have key : pval τ3 (andL acc (xnorL x y s).2.1 (xnorL x y s).2.2).2.1
+            = (pval τ3 acc && (pval τ3 x == pval τ3 y)) := by rw [hv2', hv1']
+        rw [v3, key]
+        rfl
+
+/-- Structural well-formedness of the interning state (no history).  Note:
+    `AgreesWithState` alone is *not* enough — an empty vector, or a vector of
+    the wrong length, satisfies it vacuously — so the length, range, key and
+    bit-distinctness fields below are load-bearing for the `bitsL` interning. -/
+def WFState (s : St) : Prop :=
+  (1 ≤ s.next)
+  ∧ (∀ (x w : Nat) (bits : List Lit), lookupVar x w s.vars = some bits → bits.length = w)
+  ∧ (∀ (x w : Nat) (bits : List Lit), lookupVar x w s.vars = some bits →
+        ∀ l ∈ bits, 0 < l.var ∧ l.var < s.next)
+  ∧ (s.vars.map (fun p => p.1)).Nodup
+  ∧ (s.vars.flatMap (fun p => p.2.map Lit.var)).Nodup
+
+/-- `s'` extends `s`: the counter is monotone and every existing mapping is
+    unchanged.  History, if any, lives here, never inside `WFState`. -/
+def StateExtends (s s' : St) : Prop :=
+  s.next ≤ s'.next
+  ∧ (∀ (x w : Nat) (bits : List Lit), lookupVar x w s.vars = some bits → lookupVar x w s'.vars = some bits)
+
+theorem stateExtends_refl (s : St) : StateExtends s s :=
+  ⟨Nat.le_refl _, fun _ _ _ h => h⟩
+
+theorem stateExtends_trans {s1 s2 s3 : St} (h1 : StateExtends s1 s2) (h2 : StateExtends s2 s3) :
+    StateExtends s1 s3 :=
+  ⟨Nat.le_trans h1.1 h2.1, fun x w bits h => h2.2 x w bits (h1.2 x w bits h)⟩
+
+theorem wfState_initial : WFState initialSt := by
+  refine ⟨by decide, ?_, ?_, ?_, ?_⟩
+  · intro x w bits h; simp [initialSt, lookupVar] at h
+  · intro x w bits h; simp [initialSt, lookupVar] at h
+  · simp [initialSt]
+  · simp [initialSt]
+
+/-- Agreement is preserved by any `ExtBelow`-compatible reassignment, provided
+    every interned variable is below the counter (`WFState`). -/
+theorem agreesWithState_ext {s : St} (hwf : WFState s) {τ' τ : Assignment}
+    (h : ExtBelow s.next τ' τ) (hρ : AgreesWithState s τ ρ) : AgreesWithState s τ' ρ := by
+  intro x w bits hlk i l hl
+  rw [← hρ x w bits hlk i l hl]
+  exact lit_eval_ext h l (hwf.2.2.1 x w bits hlk l ((List.mem_iff_getElem?).mpr ⟨i, hl⟩)).2
+
+/-- A successful lookup returns the interned bits, emits nothing and leaves the
+    state unchanged. -/
+theorem bitsL_var_hit (n x : Nat) (s : St) (bits : List Lit)
+    (h : lookupVar x n s.vars = some bits) :
+    bitsL (.var n x) s = ([], bits.map PLit.pv, s) := by
+  simp only [bitsL, h]
+
+/-- A key present in the map is found by `lookupVar`. -/
+theorem lookupVar_some_of_key_mem {x w : Nat} :
+    ∀ {vars : List ((Nat × Nat) × List Lit)},
+      (x, w) ∈ vars.map (fun p => p.1) → ∃ bits, lookupVar x w vars = some bits
+  | [], h => by simp at h
+  | ((k, bits) :: rest), h => by
+      by_cases hk : k = (x, w)
+      · subst hk; exact ⟨bits, by simp [lookupVar]⟩
+      · have hrest : (x, w) ∈ rest.map (fun p => p.1) := by
+          rcases List.mem_map.mp h with ⟨p, hp, hpk⟩
+          rcases List.mem_cons.mp hp with rfl | hp
+          · exact absurd hpk hk
+          · exact List.mem_map.mpr ⟨p, hp, hpk⟩
+        obtain ⟨b, hb⟩ := lookupVar_some_of_key_mem (vars := rest) hrest
+        refine ⟨b, ?_⟩
+        simp only [lookupVar]
+        rw [if_neg]
+        · exact hb
+        · intro hc
+          exact hk (Prod.ext hc.1 hc.2)
+
+theorem wfState_mono {s s' : St} (hwf : WFState s) (hv : s'.vars = s.vars) (hn : s.next ≤ s'.next) :
+    WFState s' := by
+  obtain ⟨h1, hlen, hrange, hkey, hbit⟩ := hwf
+  refine ⟨Nat.le_trans h1 hn, ?_, ?_, ?_, ?_⟩
+  · intro x w bits hlk; rw [hv] at hlk; exact hlen x w bits hlk
+  · intro x w bits hlk l hl
+    rw [hv] at hlk
+    obtain ⟨hpos, hlt⟩ := hrange x w bits hlk l hl
+    exact ⟨hpos, Nat.lt_of_lt_of_le hlt hn⟩
+  · rw [hv]; exact hkey
+  · rw [hv]; exact hbit
+
+theorem stateExtends_of_vars_eq {s s' : St} (hv : s'.vars = s.vars) (hn : s.next ≤ s'.next) :
+    StateExtends s s' :=
+  ⟨hn, fun x w bits h => by rw [hv]; exact h⟩
+
+theorem andL_vars (a b : PLit) (s : St) : (andL a b s).2.2.vars = s.vars := by
+  unfold andL
+  by_cases h1 : a = b
+  · rw [if_pos h1]
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba <;> (cases b with
+        | pc bb => cases bb <;> rfl
+        | pv y => rfl)
+      | pv x => cases b with
+        | pc bb => cases bb <;> rfl
+        | pv y => rfl
+
+theorem xorL_vars (a b : PLit) (s : St) : (xorL a b s).2.2.vars = s.vars := by
+  unfold xorL
+  by_cases h1 : a = b
+  · rw [if_pos h1]
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba <;> (cases b with
+        | pc bb => cases bb <;> rfl
+        | pv y => rfl)
+      | pv x => cases b with
+        | pc bb => cases bb <;> rfl
+        | pv y => rfl
+
+theorem orL_vars (a b : PLit) (s : St) : (orL a b s).2.2.vars = s.vars := by
+  unfold orL; exact andL_vars a.neg b.neg s
+theorem xnorL_vars (a b : PLit) (s : St) : (xnorL a b s).2.2.vars = s.vars := by
+  unfold xnorL; exact xorL_vars a b s
+theorem majL_vars (a b c : PLit) (s : St) : (majL a b c s).2.2.vars = s.vars := by
+  unfold majL
+  rw [orL_vars, andL_vars, xorL_vars, andL_vars]
+
+theorem wfState_andL (a b s) (hwf : WFState s) : WFState (andL a b s).2.2 :=
+  wfState_mono hwf (andL_vars a b s) (andL_next_ge a b s)
+theorem wfState_xorL (a b s) (hwf : WFState s) : WFState (xorL a b s).2.2 :=
+  wfState_mono hwf (xorL_vars a b s) (xorL_next_ge a b s)
+theorem wfState_orL (a b s) (hwf : WFState s) : WFState (orL a b s).2.2 :=
+  wfState_mono hwf (orL_vars a b s) (orL_next_ge a b s)
+theorem wfState_xnorL (a b s) (hwf : WFState s) : WFState (xnorL a b s).2.2 :=
+  wfState_mono hwf (xnorL_vars a b s) (xnorL_next_ge a b s)
+theorem wfState_majL (a b c s) (hwf : WFState s) : WFState (majL a b c s).2.2 :=
+  wfState_mono hwf (majL_vars a b c s) (majL_next_ge a b c s)
+
+theorem stateExtends_andL (a b s) : StateExtends s (andL a b s).2.2 :=
+  stateExtends_of_vars_eq (andL_vars a b s) (andL_next_ge a b s)
+theorem stateExtends_xorL (a b s) : StateExtends s (xorL a b s).2.2 :=
+  stateExtends_of_vars_eq (xorL_vars a b s) (xorL_next_ge a b s)
+theorem stateExtends_orL (a b s) : StateExtends s (orL a b s).2.2 :=
+  stateExtends_of_vars_eq (orL_vars a b s) (orL_next_ge a b s)
+theorem stateExtends_xnorL (a b s) : StateExtends s (xnorL a b s).2.2 :=
+  stateExtends_of_vars_eq (xnorL_vars a b s) (xnorL_next_ge a b s)
+theorem stateExtends_majL (a b c s) : StateExtends s (majL a b c s).2.2 :=
+  stateExtends_of_vars_eq (majL_vars a b c s) (majL_next_ge a b c s)
+
+theorem addBitsL_vars : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+    (addBitsL ps carry s).2.2.2.vars = s.vars
+  | [], _, _ => rfl
+  | (x, y) :: rest, carry, s => by
+      simp only [addBitsL]
+      rw [addBitsL_vars, majL_vars, xorL_vars, xorL_vars]
+
+theorem eqBitsL_vars : ∀ (ps : List (PLit × PLit)) (acc : PLit) (s : St),
+    (eqBitsL ps acc s).2.2.vars = s.vars
+  | [], _, _ => rfl
+  | (x, y) :: rest, acc, s => by
+      simp only [eqBitsL]
+      rw [eqBitsL_vars, andL_vars, xnorL_vars]
+
+theorem eqBitsL_next_ge : ∀ (ps : List (PLit × PLit)) (acc : PLit) (s : St),
+    s.next ≤ (eqBitsL ps acc s).2.2.next
+  | [], _, s => Nat.le_refl s.next
+  | (x, y) :: rest, acc, s => by
+      simp only [eqBitsL]
+      exact Nat.le_trans (xnorL_next_ge x y s)
+        (Nat.le_trans (andL_next_ge acc _ _) (eqBitsL_next_ge rest _ _))
+
+theorem wfState_addBitsL (ps : List (PLit × PLit)) (carry : PLit) (s : St) (hwf : WFState s) :
+    WFState (addBitsL ps carry s).2.2.2 :=
+  wfState_mono hwf (addBitsL_vars ps carry s) (addBitsL_next_ge ps carry s)
+
+theorem wfState_eqBitsL (ps : List (PLit × PLit)) (acc : PLit) (s : St) (hwf : WFState s) :
+    WFState (eqBitsL ps acc s).2.2 :=
+  wfState_mono hwf (eqBitsL_vars ps acc s) (eqBitsL_next_ge ps acc s)
+
+theorem stateExtends_addBitsL (ps : List (PLit × PLit)) (carry : PLit) (s : St) :
+    StateExtends s (addBitsL ps carry s).2.2.2 :=
+  stateExtends_of_vars_eq (addBitsL_vars ps carry s) (addBitsL_next_ge ps carry s)
+
+theorem stateExtends_eqBitsL (ps : List (PLit × PLit)) (acc : PLit) (s : St) :
+    StateExtends s (eqBitsL ps acc s).2.2 :=
+  stateExtends_of_vars_eq (eqBitsL_vars ps acc s) (eqBitsL_next_ge ps acc s)
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures

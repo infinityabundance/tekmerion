@@ -709,3 +709,202 @@ declaring that the file uses none). No `sorry`/`admit`/`axiom`/`unsafe`/
 ```
 
 (Oleans deleted; none remain.)
+
+## 15. RV.49 (continued) — adder extension, equality chain, and the structural invariant
+
+This section records the next continuation of RV.49: **Phase A is complete**
+(items 1–4) and **Phase B is partly complete** (item 5 fully; item 6 for every
+non-interning transition; item 7 only the lookup *hit*).  The stop rule was
+applied at the `bitsL` variable-interning **miss** — Phase C
+(`bitsL_extend`/`boolLitL_extend`/`assertNeg` → `enc_complete`/`enc_valid`) is
+**not** reached.
+
+The arithmetic from §14 (`addBitsL_val`, `addBitsL_num`) was **not** re-proved;
+this round builds the *assignment-extension* and *structural* machinery on top.
+
+### 15.1 Phase A — what closed
+
+**Item 1 — `majL` state invariants** (the four binary gates already had theirs):
+
+```lean
+ProdEnc.majL_next_ge : ∀ (a b c : PLit) (s : St), s.next ≤ (majL a b c s).snd.snd.next
+ProdEnc.majL_res_bound : ∀ (a b c : PLit) (s : St),
+  VarsBelow s.next a → VarsBelow s.next b → VarsBelow s.next c →
+    VarsBelow (majL a b c s).snd.snd.next (majL a b c s).snd.fst
+ProdEnc.majL_mentions : ∀ (a b c : PLit) (s : St),
+  VarsBelow s.next a → VarsBelow s.next b → VarsBelow s.next c →
+    ∀ (C : G1.Clause), C ∈ (majL a b c s).fst → ∀ (l : G1.Lit), l ∈ C → l.var < (majL a b c s).snd.snd.next
+```
+
+**Item 2 — the reusable transition contract** `TransitionOK` (kept minimal, no
+framework) and its composition:
+
+```lean
+ProdEnc.TransitionOK : St → St → G1.Cnf → Prop
+  -- := s.next ≤ s'.next ∧ (every literal of F is below s'.next)
+  --    ∧ (∀ τ, ∃ τ', ExtBelow s.next τ' τ ∧ Sat F τ')
+@ProdEnc.transitionOK_append : ∀ {s sm s' : St} {F1 F2 : G1.Cnf},
+  TransitionOK s sm F1 → TransitionOK sm s' F2 → TransitionOK s s' (F1 ++ F2)
+```
+
+Each binary/majority gate now has a `*_transitionOK` instance (from the
+`*_extend` + `*_next_ge` + `*_mentions` lemmas).  `transitionOK_append` composes
+over `F1 ++ F2` with the intermediate state `sm`, using `extBelow_mono`/
+`extBelow_trans` for the extension and `sat_ext_below` to lift `F1`'s clauses to
+the final assignment.
+
+**Item 3 — `addBitsL_extend`** (the ripple fold), plus its output bounds and a
+bound-free counter lemma:
+
+```lean
+ProdEnc.addBitsL_next_ge : ∀ ps carry s, s.next ≤ (addBitsL ps carry s).snd.snd.snd.next
+ProdEnc.addBitsL_transitionOK : ∀ ps carry s,
+  (∀ p ∈ ps, VarsBelow s.next p.fst ∧ VarsBelow s.next p.snd) → VarsBelow s.next carry →
+    TransitionOK s (addBitsL ps carry s).snd.snd.snd (addBitsL ps carry s).fst
+ProdEnc.addBitsL_bounds : ∀ ps carry s,
+  (∀ p ∈ ps, VarsBelow s.next p.fst ∧ VarsBelow s.next p.snd) → VarsBelow s.next carry →
+    (∀ l ∈ (addBitsL ps carry s).snd.fst, VarsBelow (addBitsL ps carry s).snd.snd.snd.next l)
+      ∧ VarsBelow (addBitsL ps carry s).snd.snd.snd.next (addBitsL ps carry s).snd.snd.fst
+```
+
+Proof: induction on `ps`, chaining `xorL`/`xorL`/`majL`/recursive-tail with
+`transitionOK_append`; the per-stage input bounds come from `*_res_bound` pushed
+forward by `VarsBelow_mono`, and the output bounds (`_bounds`) feed the next
+stage.  No arithmetic appears in the extension itself.
+
+**Item 4 — `eqBitsL_extend`** (the XNOR-and chain), same machinery, plus the
+value-fold witness:
+
+```lean
+ProdEnc.andFold : G1.Assignment → List (PLit × PLit) → Bool → Bool
+ProdEnc.eqBitsL_transitionOK : ∀ ps acc s,
+  (∀ p ∈ ps, VarsBelow s.next p.fst ∧ VarsBelow s.next p.snd) → VarsBelow s.next acc →
+    TransitionOK s (eqBitsL ps acc s).snd.snd (eqBitsL ps acc s).fst
+ProdEnc.eqBitsL_bounds : ∀ ps acc s, (…) → VarsBelow s.next acc →
+    VarsBelow (eqBitsL ps acc s).snd.snd.next (eqBitsL ps acc s).snd.fst
+ProdEnc.eqBitsL_next_ge : ∀ ps acc s, s.next ≤ (eqBitsL ps acc s).snd.snd.next
+ProdEnc.eqBitsL_extend : ∀ ps acc s τ,
+  (∀ p ∈ ps, VarsBelow s.next p.fst ∧ VarsBelow s.next p.snd) → VarsBelow s.next acc →
+    ∃ τ', ExtBelow s.next τ' τ ∧ G1.Sat (eqBitsL ps acc s).fst τ'
+      ∧ pval τ' (eqBitsL ps acc s).snd.fst = andFold τ' ps (pval τ' acc)
+```
+
+`andFold` is the left-associated `acc && (x == y)` chain; the value conjunct of
+`eqBitsL_extend` states the chain's output equals that fold.  (`List.foldl` was
+avoided because its cons-unfolding is not a syntactic rewrite; `andFold`'s
+cons equation is definitional.)
+
+### 15.2 Phase B — the structural interning contract
+
+**Item 5 — `WFState` (no history) and `StateExtends`:**
+
+```lean
+ProdEnc.WFState : St → Prop
+  -- := 1 ≤ s.next
+  --    ∧ (lookup ⇒ length = width)
+  --    ∧ (lookup ⇒ every bit literal has 0 < var < s.next)
+  --    ∧ (s.vars.map (·.1)).Nodup           -- unique (name,width) keys
+  --    ∧ (s.vars.flatMap (·.2.map Lit.var)).Nodup   -- distinct source bits
+ProdEnc.StateExtends : St → St → Prop
+  -- := s.next ≤ s'.next ∧ (every mapping of s survives unchanged in s')
+ProdEnc.stateExtends_refl : ∀ s, StateExtends s s
+@ProdEnc.stateExtends_trans : ∀ {s1 s2 s3}, StateExtends s1 s2 → StateExtends s2 s3 → StateExtends s1 s3
+```
+
+`AgreesWithState` alone is *not* enough (an empty/garbage vector satisfies it
+vacuously); the length/range/key/bit fields are load-bearing for interning, as
+the comment on `WFState` records.
+
+**Item 6 (partial) — initial state and every non-interning transition:**
+`WFState` is preserved by any transition that only advances `next` and leaves
+`vars` unchanged (`wfState_mono`), and such a transition is a `StateExtends`
+(`stateExtends_of_vars_eq`).  Hence:
+
+```lean
+ProdEnc.wfState_initial : WFState initialSt
+ProdEnc.wfState_mono : WFState s → s'.vars = s.vars → s.next ≤ s'.next → WFState s'
+ProdEnc.stateExtends_of_vars_eq : s'.vars = s.vars → s.next ≤ s'.next → StateExtends s s'
+-- gate/adder/equality instances:
+ProdEnc.andL_vars  … ProdEnc.majL_vars          -- (and xor/or/xnor/maj) : result .vars = s.vars
+ProdEnc.addBitsL_vars  ProdEnc.eqBitsL_vars
+ProdEnc.wfState_andL … ProdEnc.wfState_majL  ProdEnc.wfState_addBitsL  ProdEnc.wfState_eqBitsL
+ProdEnc.stateExtends_andL … ProdEnc.stateExtends_majL
+ProdEnc.stateExtends_addBitsL  ProdEnc.stateExtends_eqBitsL
+ProdEnc.agreesWithState_ext : WFState s → ExtBelow s.next τ' τ → AgreesWithState s τ ρ → AgreesWithState s τ' ρ
+```
+
+**Item 7 (partial) — lookup hit, and the key-membership lemma needed for the
+miss:**
+
+```lean
+ProdEnc.bitsL_var_hit : ∀ n x s bits, lookupVar x n s.vars = some bits →
+    bitsL (.var n x) s = ([], bits.map PLit.pv, s)
+@ProdEnc.lookupVar_some_of_key_mem : ∀ {x w vars},
+    (x, w) ∈ vars.map (fun p => p.fst) → ∃ bits, lookupVar x w vars = some bits
+```
+
+### 15.3 Boundary — the exact remaining gap
+
+- **The `bitsL` variable-interning miss.** On a cache miss, `bitsL (.var n x) s`
+  allocates `n` fresh variables `[s.next, …, s.next+n-1]` and prepends
+  `((x,n), allocBits)` to the map.  Closing Phase B/C needs: `WFState`
+  preservation (key `(x,n)` absent — provable from `lookupVar_some_of_key_mem`
+  contrapositive; new interval `[s.next, s.next+n)` disjoint from the old
+  variables `< s.next`, so `Nodup` of the concatenation) and an **explicit**
+  assignment witness `missAssign` (no `Classical.choice`) whose `ExtBelow` and
+  `AgreesWithState` facts bottom out in `(ρ x).testBit i` on the new interval.
+  This, together with the `const`/`add`/`sub` cases of `bitsL`, is where the
+  stop rule was applied.
+- Consequently `bitsL_extend`/`boolLitL_extend`/`assertNeg`, and the headline
+  **`enc_complete` (countermodel preservation) and `enc_valid` (`Unsat → Valid`)
+  are NOT proved.** Phase C (item 8) was not reached.
+- `enc` and its emitted bytes are unchanged: both fixtures remain byte-equal.
+
+### 15.4 Verbatim outputs
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+Build chain (all rc=0):
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`#print axioms` of representative new lemmas (no `Classical.choice`, no
+`sorryAx`):
+
+```
+'ProdEnc.majL_res_bound'          depends on axioms: [propext]
+'ProdEnc.addBitsL_transitionOK'   depends on axioms: [propext, Quot.sound]
+'ProdEnc.addBitsL_bounds'         depends on axioms: [propext]
+'ProdEnc.eqBitsL_transitionOK'    depends on axioms: [propext, Quot.sound]
+'ProdEnc.eqBitsL_extend'          depends on axioms: [propext, Quot.sound]
+'ProdEnc.wfState_initial'         depends on axioms: [propext]
+'ProdEnc.agreesWithState_ext'     depends on axioms: [propext, Quot.sound]
+'ProdEnc.lookupVar_some_of_key_mem' depends on axioms: [propext, Quot.sound]
+'ProdEnc.wfState_addBitsL'        depends on axioms: [propext]
+'ProdEnc.stateExtends_eqBitsL'    depends on axioms: [propext]
+```
+
+Byte equality (`enc` unchanged):
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+`sorry` scan on `ProdEnc.lean`: only the header comment lines declaring that no
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` is used.  No such tactic in any
+proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+ M research/receipts/rv40-exact-encoder.md
+```
+
+(Oleans deleted; none remain.)

@@ -9374,3 +9374,19 @@ state and carry literal), the `WFState` structural interning invariant, then
   exists and the acceptance criterion is unmet; use a separate marker (e.g. `[-]`) only when work is
   genuinely active in the current round. The management metric is closed executable chains, not
   completed TODO counts.
+
+### LXXXV.6 — RV.49 further (2026-12-01): the extension machinery exists
+
+Proved in `ProdEnc.lean` (now 1,578 lines): `majL_next_ge`/`_res_bound`/`_mentions`; the reusable
+`TransitionOK` contract with `transitionOK_append` composition and per-gate instances;
+`addBitsL_transitionOK`/`_bounds`/`_next_ge`; `eqBitsL_transitionOK`/`_bounds`/`_extend`/`_next_ge`;
+`WFState` (structural only — positive counter, unique keys, length = width, `0 < var < next`,
+distinct source bits) and `StateExtends` with `stateExtends_refl`/`_trans`; `wfState_initial`;
+`WFState`/`StateExtends` preservation for all non-interning transitions; `agreesWithState_ext`; and
+the lookup-**hit** case (`bitsL_var_hit`, `lookupVar_some_of_key_mem`). Axioms `[propext(, Quot.sound)]`,
+no `Classical.choice`. Byte equality unchanged (121/370, 1018/3117).
+
+**Next, in order:** the lookup-**miss** case with an explicit `missAssign` witness (no
+`Classical.choice`), then `const`/`add`/`sub` through `bitsL_extend`, then `boolLitL_extend`,
+`assertNeg`, and finally `enc_complete`/`enc_valid`. Only then is RV.49 closed and RV.50/RV.51/RV.41
+can start.
