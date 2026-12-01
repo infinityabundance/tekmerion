@@ -9145,3 +9145,23 @@ sub_add_64.cert: PERTURBED(first hint -> 1)                             lrat_rep
 
 This is CNF-refutation checking only: it does not claim the CNF encodes the source proposition.
 **Remaining:** RV.40 (exact encoder), RV.41 (whole-certificate acceptance), RV.42 (CI).
+
+## LXXXIII. Review round 2026-12-01 — scalable parser, exact encoder, composed acceptance
+
+- [ ] **RV.43 (P1, blocks RV.41 execution). Scalable certificate parser with proved equivalence.**
+  `G2.parseHex` and `G2.renderHex` are non-tail-recursive and the replay driver had to bypass them
+  (stack overflow on the 145,644-character LRAT payload); `G2.fieldsGo` appends to the accumulator
+  (`tok ++ [c]`), quadratic in field length. Introduce tail-recursive implementations with a
+  reversed accumulator (`parseHexFast`, `renderHexFast`, `fieldsFast`) and prove
+  `parseHexFast s = parseHex s`, `renderHexFast a = renderHex a`, `fieldsFast = fieldsOn`; keep the
+  existing definitions as the specification. Acceptance: `#eval` parses both fixtures **through
+  `G2.parseCert`** without overflow, and the whole `checkStr` path reaches its encoder refusal rather
+  than crashing.
+- [ ] **RV.44 (P0, with RV.41). Negative-control taxonomy, one layer each.** Permanent tests that
+  each corruption is caught by its intended layer: wrong declared digest → identity; correctly
+  rehashed invalid LRAT → logical checking; correctly rehashed unrelated CNF → encoding
+  correspondence; wrong annotation → conformance; wrong theorem root → statement binding;
+  truncated/malformed → parser integrity. A refusal at the wrong layer is a failure of the test.
+- [ ] **RV.45 (P0, with RV.40). `EncodedCNF { numVars, clauses }`.** Production `Cnf` carries both;
+  the model compares clause lists only. Compare both fields, and record that the DIMACS variable
+  count does not affect satisfiability but does affect correspondence.
