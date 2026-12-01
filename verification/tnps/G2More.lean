@@ -2386,6 +2386,34 @@ theorem certLines_noNL (c : RCert) : ∀ t ∈ certLines c, ∀ ch ∈ t, ch ≠
 
 abbrev TyCert := { c : RCert // WellFormedCert c = true }
 
+/-! ### RV.43b — tail-recursive canonicality equality
+
+  `parseCert` finishes by testing `renderCert c = s` on two whole `Str`s.  The
+  decidable equality on `List Char` recurses once per character and is **not**
+  tail-recursive; on `tests/fixtures/native/sub_add_64.cert` (231,932 chars) it
+  overflows the interpreter.  The tail-recursive `strEqFast` below (recursive
+  call in the tail position of `&&`) is proved equal to `=` on **every** input,
+  so using it in `parseCert` keeps the accepted language unchanged. -/
+
+/-- Tail-recursive string equality (structurally recursive on the first
+    argument; the recursive call is in the tail position of `&&`). -/
+def strEqFast : Str → Str → Bool
+  | [], [] => true
+  | a :: as, b :: bs => decide (a = b) && strEqFast as bs
+  | [], _ :: _ => false
+  | _ :: _, [] => false
+
+/-- **RV.43b.**  The tail-recursive equality agrees with `=` on every input. -/
+theorem strEqFast_eq : ∀ (a b : Str), strEqFast a b = true ↔ a = b
+  | [], [] => by simp [strEqFast]
+  | [], _ :: _ => by simp [strEqFast]
+  | _ :: _, [] => by simp [strEqFast]
+  | x :: xs, y :: ys => by
+      simp only [strEqFast, Bool.and_eq_true, decide_eq_true_eq, List.cons.injEq]
+      constructor
+      · rintro ⟨h1, h2⟩; exact ⟨h1, (strEqFast_eq xs ys).mp h2⟩
+      · rintro ⟨h1, h2⟩; exact ⟨h1, (strEqFast_eq xs ys).mpr h2⟩
+
 def parseCertLoose (s : Str) : Option RCert :=
   match s.reverse with
   | [] => none
@@ -2412,7 +2440,7 @@ def parseCert (s : Str) : Option TyCert :=
   | none => none
   | some c =>
       if h : WellFormedCert c = true then
-        if renderCert c = s then some ⟨c, h⟩ else none
+        if strEqFast (renderCert c) s = true then some ⟨c, h⟩ else none
       else none
 
 theorem parseCertLoose_render (c : RCert) : parseCertLoose (renderCert c) = some c := by
@@ -2445,11 +2473,11 @@ theorem parseCert_sound {s : Str} {a : TyCert} (h : parseCert s = some a) :
       dsimp only at h
       by_cases hw : WellFormedCert c = true
       · rw [dif_pos hw] at h
-        by_cases hb : renderCert c = s
+        by_cases hb : strEqFast (renderCert c) s = true
         · rw [if_pos hb] at h
           rw [Option.some.injEq] at h
           subst h
-          exact hb
+          exact (strEqFast_eq _ _).mp hb
         · rw [if_neg hb] at h
           cases h
       · rw [dif_neg hw] at h
@@ -2464,7 +2492,7 @@ theorem parseCert_render (a : TyCert) : parseCert (renderCert a.val) = some a :=
       rw [hp]
       dsimp only
       rw [dif_pos hw]
-      rw [if_pos rfl]
+      rw [if_pos ((strEqFast_eq _ _).mpr rfl)]
 
 theorem parseCert_det {s : Str} {a a' : TyCert}
     (h : parseCert s = some a) (h' : parseCert s = some a') : a = a' :=

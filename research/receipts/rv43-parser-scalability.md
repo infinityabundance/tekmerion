@@ -266,3 +266,137 @@ No `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` occurs in any proof.
   inputs); it adds no axiom and no `unsafe`.
 - **Rust refinement (ALE.09)** is still not established: `src/native/*.rs` is not
   proved to implement these parsers.
+
+## RV.43b — the canonicality equality moved into `G2More`; no bypass remains
+
+This section **supersedes** §5's and §9's statement that the residual non-tail
+`List Char` equality was "reported, not fixed" and that the evidence necessarily
+used a shallow re-implementation. It is now fixed in `G2More.lean`, and the
+committed evidence runs the **real** `G2More.parseCert` and `Ale04.checkStr` on
+both fixtures.
+
+### What moved and what changed
+
+- `strEqFast` and `strEqFast_eq` were **moved** from `Replay.lean` into
+  `G2More.lean` (defined immediately before `parseCert`), so the fix lives on the
+  acceptance path rather than beside it.
+- `G2More.parseCert`'s final canonicality test changed from the non-tail
+  `if renderCert c = s then …` (decidable `List Char` equality, one stack frame
+  per character — 231,932 for `sub_add_64.cert`) to
+
+  ```lean
+  if strEqFast (renderCert c) s = true then some ⟨c, h⟩ else none
+  ```
+
+  `strEqFast`'s recursive call is in the **tail position of `&&`**, so it runs in
+  constant stack. The mathematical acceptance condition is unchanged: it is still
+  "the rendered certificate equals the input string", decided by an `=`-equivalent
+  Boolean.
+- `parseCertLoose` is unchanged — it has no whole-string comparison (only a
+  single `magic = magicLine` field and a trailing-newline `Char` test).
+- No `implemented_by` is used for this change: the fast decision is the literal
+  condition of `parseCert`, and its correctness is exactly `strEqFast_eq`.
+- `parseCert_sound` and `parseCert_render` were re-proved against the new
+  condition. `parseCert_sound` now reads the canonicality witness off the Boolean
+  (`(strEqFast_eq _ _).mp hb`); `parseCert_render` closes with
+  `if_pos ((strEqFast_eq _ _).mpr rfl)`.
+
+### The proof (verbatim signature)
+
+```lean
+/-- **RV.43b.**  The tail-recursive equality agrees with `=` on every input. -/
+theorem strEqFast_eq : ∀ (a b : Str), strEqFast a b = true ↔ a = b
+```
+
+Proved by structural recursion on the first argument (the empty cases reduce via
+`simp`, the cons case splits `Bool.and_eq_true` and `decide_eq_true_eq`). It holds
+for **all** `Str`, so `parseCert`'s accepted language is unchanged — there is no
+fragment restriction and no counterexample.
+
+### `Replay.lean` — bypass removed
+
+`parseCertShallow`, `parseCertShallow_eq`, `checkStrShallow`,
+`checkStrShallow_eq`, and `Replay.strEqFast` are deleted (no references remain).
+The driver `rv43` now calls the real `G2More.parseCert` and `Ale04.checkStr`
+directly on both fixtures.
+
+### `#eval` transcript (verbatim, from the `Replay` build)
+
+```
+../../tests/fixtures/native/add_comm_8.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=74
+../../tests/fixtures/native/add_comm_8.cert: stage=checkedB REFUSED; bitblast steps=1 (cnf = Cert.blast concl) per step=[false] -> encoding stage (RV.40)
+../../tests/fixtures/native/add_comm_8.cert: checkStr_isSome=false total_ms=84
+../../tests/fixtures/native/sub_add_64.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=631
+../../tests/fixtures/native/sub_add_64.cert: stage=checkedB REFUSED; bitblast steps=1 (cnf = Cert.blast concl) per step=[false] -> encoding stage (RV.40)
+../../tests/fixtures/native/sub_add_64.cert: checkStr_isSome=false total_ms=727
+```
+
+Both fixtures: the **real** parser succeeds (`steps=1 blobs=2 theorem=0`), then
+`Ale04.checkStr` returns `none` because the `bitblast` side condition
+`cnf = Cert.blast concl` is `false` — i.e. refusal at the **encoding** stage
+(RV.40, exact encoder, still open), **not** a crash and **not** a parse failure.
+`sub_add_64.cert` (231,932 chars) parses in ~0.63 s; the previous `rc=134` stack
+overflow is gone.
+
+The RV.39 replay lines in the same build are unchanged
+(`lrat_replay_accepts=true` for both fixtures, `false` when perturbed).
+
+### Verbatim verification
+
+Toolchain:
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Builds in dependency order (`LEAN_PATH=.`, `-o <M>.olean`):
+
+```
+Sha256 rc=0
+G1 rc=0
+Tnps rc=0
+G2 rc=0
+G2More rc=0
+Ale02 rc=0
+Ale04 rc=0
+Replay rc=0
+```
+
+`#check` / `#print axioms`:
+
+```
+G2.parseHexFast_eq : ∀ (s : G2.Str), G2.parseHexFast s = G2.parseHex s
+G2.renderHexFast_eq : ∀ (bs : List (Fin 256)), G2.renderHexFast bs = G2.renderHex bs
+G2.fieldsFast_eq : ∀ (sep : Char) (s : G2.Str), G2.fieldsFast sep s = G2.fieldsOn sep s
+G2More.strEqFast_eq : ∀ (a b : G2.Str), G2More.strEqFast a b = true ↔ a = b
+'G2.parseHexFast_eq' depends on axioms: [propext, Quot.sound]
+'G2.renderHexFast_eq' depends on axioms: [propext]
+'G2.fieldsFast_eq' depends on axioms: [propext]
+'G2More.strEqFast_eq' depends on axioms: [propext]
+```
+
+Only Lean core axioms; no `sorryAx`.
+
+`sorry` scan (`grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide'`):
+`Replay.lean` no matches; `G2More.lean` only lines 33, 51–52 (file header
+comments). No `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` in any proof.
+
+### Does any bypass remain?
+
+**None on the acceptance chain.** `G2More.parseCert` and `Ale04.checkStr` run
+as written, with only the proved-equal tail-recursive helpers (RV.43's
+`parseHex`/`renderHex`/`fieldsOn` and RV.43b's `strEqFast`, all backed by
+all-input equivalence theorems). The separate RV.39 `replay` helper still reads
+blob bytes with `Sha256.bytesOfHex` to build blobs *by kind* for the logical
+replay; that is not part of the `parseCert`/`checkStr` acceptance path and is no
+longer needed to avoid an overflow (it is a convenience, not a bypass of the
+verified parser).
+
+### What this does NOT establish
+
+- **RV.40 (exact encoder) remains open:** the fixtures still refuse because the
+  decoded CNF is not `Cert.blast` of the conclusion. No acceptance is claimed.
+- **RV.41 (`checkStr` whole-certificate acceptance) remains open** for the same
+  reason.
+- **Rust refinement (ALE.09)** is still not established: `src/native/*.rs` is not
+  proved to implement these parsers.

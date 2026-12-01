@@ -9181,3 +9181,18 @@ fixture (`real-parseCert-on-sub rc=134`). `Replay` therefore uses `parseCertShal
 (`parseCertShallow_eq`) and `checkStrShallow_eq`. Folding `strEqFast` into `G2More.parseCert` is a
 one-line change plus the same proof — tracked as RV.43b, so the acceptance chain can run with **no**
 bypass.
+
+### LXXXIII.2 — RV.43b done (2026-12-01): no bypass on the acceptance chain
+
+`G2More.strEqFast` + `strEqFast_eq` (all-input) replace the non-tail `renderCert c = s` test in
+`G2More.parseCert`; the fast decision *is* the condition, justified by the theorem, so no
+`implemented_by` is needed. `Replay.lean` deleted `parseCertShallow`/`checkStrShallow` entirely and
+now runs the **real** `G2More.parseCert` and `Ale04.checkStr`. Executed:
+
+```
+add_comm_8.cert: parse ok (78 ms)  checkStr=none  refusal stage = encoding check (RV.40)
+sub_add_64.cert: parse ok (639 ms) checkStr=none  refusal stage = encoding check (RV.40)
+```
+
+The previous `rc=134` stack overflow on the 231 KB fixture is gone. Both fixtures now fail at exactly
+one place — the encoder comparison — which is the remaining RV.40 work.
