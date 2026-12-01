@@ -9832,7 +9832,14 @@ coverage queue) — `TODO.md:9638-9645`.
   trusted input). TELOS.001/.002 commands added and actually run (`ACCEPT_OK rc=0`). Caveat found: the
   output digest is non-deterministic (timings) so the **exit code** is the establishment fact, not raw
   bytes. 50 tests. **Still open:** record+run commands for the 41 OPEN + 189 AWAITING_REVIEW items;
-  don't bind evidence to raw output. Receipt `research/receipts/telos008-acceptance-runner.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
+  don't bind evidence to raw output. Receipt `research/receipts/telos008-acceptance-runner.md`.
+  **PROGRESS 5 (2026-12-01): durable acceptance receipts + binding.** `--accept --receipt-out --revision`
+  writes a canonical 5-key receipt (`id,command,exit_code,revision,timed_out`; no timings), digest
+  stable across runs; TELOS.001/.002 now have **digest-bound** acceptance receipts
+  (`research/receipts/acceptance/*.json`) with immutable commit revisions; `--verify`/`--check` green.
+  The config invariant caught a real regression (`TEKMERION_REVISION` env read undeclared) → removed
+  the env fallback, revision is explicit. 55 obligations tests. **Still open:** receipts for the 41
+  OPEN + 189 AWAITING_REVIEW. Receipt `research/receipts/telos008-acceptance-receipts.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
 
 ## TELOS-III — Foundational assurance and executable correctness
 - [ ] TELOS.008b — Enforce the authoritative checking architecture (Lean = authoritative native verdict; Rust = untrusted fast pre-filter) as a SYSTEM PROPERTY: standalone checker executable, structured verdicts, exact input/statement/executable/toolchain identity, bounded resources, evidence-store integration, no authority from Rust acceptance alone. Reject forged output, substituted executables, mismatched statements, stale verdicts, truncation, abnormal exit, timeouts. Distinguish compiled-proved-Lean-function from machine-code-verified impl. Acceptance: no end-to-end bypass; every bypass is P0.

@@ -29,8 +29,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    assurance_gate, import_inventory, run_acceptance, verify_evidence, Blockers, Dashboard,
-    EvidenceStatus, Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
+    assurance_gate, import_inventory, run_acceptance, verify_evidence, write_acceptance_receipt,
+    Blockers, Dashboard, EvidenceStatus, Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
@@ -39,7 +39,7 @@ const DEFAULT_BLOCKERS: &str = "research/blockers.json";
 const DEFAULT_DISPOSITIONS: &str = "research/dispositions.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]] [--accept <id> [--accept-timeout <secs>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]] [--accept <id> [--accept-timeout <secs>] [--receipt-out <path>] [--revision <str>]]"
 }
 
 fn main() -> ExitCode {
@@ -56,6 +56,13 @@ fn main() -> ExitCode {
     let mut out_path: Option<String> = None;
     let mut accept_id: Option<String> = None;
     let mut accept_timeout: u64 = 300;
+    let mut receipt_out: Option<String> = None;
+    // The revision that an acceptance receipt records. It is supplied explicitly
+    // via `--revision` (default "unversioned"); it is intentionally NOT read from
+    // a TEKMERION_* env var, so the recorded revision is always an explicit,
+    // immutable choice rather than ambient state. (This also keeps the binary's
+    // env surface matching the declared set in src/tools/config.rs.)
+    let mut revision = "unversioned".to_string();
 
     let mut position = 0;
     while position < arguments.len() {
@@ -152,6 +159,26 @@ fn main() -> ExitCode {
                 println!("{}", usage());
                 return ExitCode::SUCCESS;
             }
+            "--receipt-out" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(path) => receipt_out = Some(path.clone()),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            "--revision" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(value) => revision = value.clone(),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             other if other.starts_with("--registry=") => {
                 registry_path = other["--registry=".len()..].to_string();
             }
@@ -181,6 +208,12 @@ fn main() -> ExitCode {
                         return ExitCode::from(2);
                     }
                 }
+            }
+            other if other.starts_with("--receipt-out=") => {
+                receipt_out = Some(other["--receipt-out=".len()..].to_string());
+            }
+            other if other.starts_with("--revision=") => {
+                revision = other["--revision=".len()..].to_string();
             }
             other => {
                 eprintln!("obligations: unknown argument {other:?}");
@@ -218,7 +251,13 @@ fn main() -> ExitCode {
     };
 
     if let Some(id) = accept_id.as_deref() {
-        return run_acceptance_cli(&registry, id, accept_timeout);
+        return run_acceptance_cli(
+            &registry,
+            id,
+            accept_timeout,
+            receipt_out.as_deref().map(Path::new),
+            &revision,
+        );
     }
 
     if verify {
@@ -284,7 +323,13 @@ fn run_check(
     }
 }
 
-fn run_acceptance_cli(registry: &Registry, id: &str, timeout_secs: u64) -> ExitCode {
+fn run_acceptance_cli(
+    registry: &Registry,
+    id: &str,
+    timeout_secs: u64,
+    receipt_out: Option<&Path>,
+    revision: &str,
+) -> ExitCode {
     let obligation = match registry.get(id) {
         Some(obligation) => obligation,
         None => {
@@ -296,15 +341,33 @@ fn run_acceptance_cli(registry: &Registry, id: &str, timeout_secs: u64) -> ExitC
     println!("ACCEPT_RUN {id} :: {}", obligation.verification_command);
     match run_acceptance(obligation, timeout_secs) {
         Ok(report) => {
+            let success = report.ok && !report.timed_out;
             if report.timed_out {
                 eprintln!("ACCEPT_TIMEOUT {id}");
-                ExitCode::FAILURE
             } else if report.ok {
                 println!("ACCEPT_OK {id} rc=0 sha256={}", report.output_sha256);
-                ExitCode::SUCCESS
             } else {
                 let rc = report.exit_code.unwrap_or(-1);
                 eprintln!("ACCEPT_FAIL {id} rc={rc} sha256={}", report.output_sha256);
+            }
+
+            if let Some(path) = receipt_out {
+                match write_acceptance_receipt(path, &report, revision) {
+                    Ok(digest) => {
+                        let line = format!("ACCEPT_RECEIPT {} sha256={digest}", path.display());
+                        if success {
+                            println!("{line}");
+                        } else {
+                            eprintln!("{line}");
+                        }
+                    }
+                    Err(reason) => eprintln!("ACCEPT_RECEIPT_ERROR {reason}"),
+                }
+            }
+
+            if success {
+                ExitCode::SUCCESS
+            } else {
                 ExitCode::FAILURE
             }
         }

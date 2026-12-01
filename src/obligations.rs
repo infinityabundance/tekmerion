@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::tools::json::{parse, Json};
+use crate::tools::json::{encode, parse, Json};
 use crate::tools::sha256;
 
 /// The allowed closure dispositions (TELOS.004).
@@ -1140,6 +1140,51 @@ pub fn run_acceptance(
         output_sha256,
         ok,
     })
+}
+
+/// The canonical receipt object for an [`AcceptanceReport`] (TELOS.008/.036).
+///
+/// A receipt records only the *facts* of an acceptance run — the obligation
+/// `id`, the exact `command`, the `exit_code` (a number, or `null` when the
+/// process left no status), whether it `timed_out`, and the explicit
+/// `revision`. It deliberately omits the captured output and its digest, which
+/// depend on timing and would make the receipt's own digest non-reproducible.
+/// Because [`encode`] sorts object keys, equal facts always serialise to the
+/// same bytes, so the result is safe to bind by content address.
+pub fn acceptance_receipt_json(report: &AcceptanceReport, revision: &str) -> Json {
+    let mut object = BTreeMap::new();
+    object.insert("command".to_string(), Json::Str(report.command.clone()));
+    object.insert(
+        "exit_code".to_string(),
+        match report.exit_code {
+            Some(code) => Json::Num(f64::from(code)),
+            None => Json::Null,
+        },
+    );
+    object.insert("id".to_string(), Json::Str(report.id.clone()));
+    object.insert("revision".to_string(), Json::Str(revision.to_string()));
+    object.insert("timed_out".to_string(), Json::Bool(report.timed_out));
+    Json::Obj(object)
+}
+
+/// Write the canonical receipt for `report` to `path` and return its digest.
+///
+/// The file is exactly `encode(&acceptance_receipt_json(report, revision))`
+/// followed by a single `'\n'`. The returned string is the lowercase-hex
+/// SHA-256 of **those exact bytes**, so a caller can bind the receipt without
+/// re-reading (or racing) the file. The result is deterministic: the same facts
+/// and revision always produce byte-identical content and therefore the same
+/// digest.
+pub fn write_acceptance_receipt(
+    path: &Path,
+    report: &AcceptanceReport,
+    revision: &str,
+) -> Result<String, String> {
+    let mut bytes = encode(&acceptance_receipt_json(report, revision)).into_bytes();
+    bytes.push(b'\n');
+    std::fs::write(path, &bytes)
+        .map_err(|error| format!("cannot write receipt {}: {error}", path.display()))?;
+    Ok(sha256::hex(&bytes))
 }
 
 /// The outcome of the single executable assurance gate (TELOS.037/.038).

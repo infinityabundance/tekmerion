@@ -43,7 +43,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "acceptance": "**R2. Freeze and evaluate LOCO \u2014 dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -60,7 +60,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "title": "**R2. Freeze and evaluate LOCO \u2014 dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
       "verification_command": ""
     },
     {
@@ -85,7 +85,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D2. ARM↔x86 sibling transfer.**",
+      "acceptance": "**D2. ARM\u2194x86 sibling transfer.**",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -102,7 +102,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**D2. ARM↔x86 sibling transfer.**",
+      "title": "**D2. ARM\u2194x86 sibling transfer.**",
       "verification_command": ""
     },
     {
@@ -127,7 +127,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.",
+      "acceptance": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully \u2014 `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (\u22484.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2\u20133 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -379,7 +379,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "acceptance": "**B0\u2013B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -396,7 +396,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "title": "**B0\u2013B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
       "verification_command": ""
     },
     {
@@ -568,7 +568,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×",
+      "acceptance": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2\u00d7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -585,7 +585,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×",
+      "title": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2\u00d7",
       "verification_command": ""
     },
     {
@@ -610,7 +610,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /",
+      "acceptance": "**M-B.** External certified algebra into HOL Light object-code proofs: Gr\u00f6bner /",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -627,7 +627,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /",
+      "title": "**M-B.** External certified algebra into HOL Light object-code proofs: Gr\u00f6bner /",
       "verification_command": ""
     },
     {
@@ -778,7 +778,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,",
+      "acceptance": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce\u2026`), exact commands,",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -795,7 +795,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,",
+      "title": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce\u2026`), exact commands,",
       "verification_command": ""
     },
     {
@@ -820,7 +820,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is",
+      "acceptance": "**C1. Generic bridge lemma \u2014 now the measured blocker.** The residual post-simulation goal is",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -837,7 +837,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is",
+      "title": "**C1. Generic bridge lemma \u2014 now the measured blocker.** The residual post-simulation goal is",
       "verification_command": ""
     },
     {
@@ -1030,7 +1030,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal",
+      "acceptance": "**O21.** Cryptographic expiry and renewal: \u22653 digests from unrelated families, renewal",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1047,7 +1047,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal",
+      "title": "**O21.** Cryptographic expiry and renewal: \u22653 digests from unrelated families, renewal",
       "verification_command": ""
     },
     {
@@ -1135,7 +1135,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
+      "acceptance": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc\u2192object\u2192proof pipeline.",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1152,11 +1152,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
+      "title": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc\u2192object\u2192proof pipeline.",
       "verification_command": ""
     },
     {
-      "acceptance": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +",
+      "acceptance": "**N4.** Dense residual reward `r_t = -\u0394GoalComplexity - \u03bb\u00b7KernelCalls +",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1173,7 +1173,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +",
+      "title": "**N4.** Dense residual reward `r_t = -\u0394GoalComplexity - \u03bb\u00b7KernelCalls +",
       "verification_command": ""
     },
     {
@@ -1219,7 +1219,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "acceptance": "**K1\u2033.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1236,11 +1236,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "title": "**K1\u2033.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
       "verification_command": ""
     },
     {
-      "acceptance": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are",
+      "acceptance": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1\u2032). **Partial:** W1, W2 and W4 are",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1257,7 +1257,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are",
+      "title": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1\u2032). **Partial:** W1, W2 and W4 are",
       "verification_command": ""
     },
     {
@@ -1639,7 +1639,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified",
+      "acceptance": "**C.2.** Gates G0 (frozen comparator) \u2192 G1 (real end-to-end tracing) \u2192 G2 (first certified",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1656,11 +1656,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified",
+      "title": "**C.2.** Gates G0 (frozen comparator) \u2192 G1 (real end-to-end tracing) \u2192 G2 (first certified",
       "verification_command": ""
     },
     {
-      "acceptance": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "acceptance": "**C.3.** Arms A0\u2013A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1677,7 +1677,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "title": "**C.3.** Arms A0\u2013A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
       "verification_command": ""
     },
     {
@@ -2227,7 +2227,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:",
+      "acceptance": "**IX.43. Milestone B \u2014 specification, oracle, and the measured gap.** Delivered:",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2244,11 +2244,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:",
+      "title": "**IX.43. Milestone B \u2014 specification, oracle, and the measured gap.** Delivered:",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "acceptance": "**IX.44. Milestone C \u2014 accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2265,11 +2265,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "title": "**IX.44. Milestone C \u2014 accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;",
+      "acceptance": "**IX.45. Milestone D \u2014 evaluated standard.** Native binary-level verification on ARM and x86;",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2286,7 +2286,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;",
+      "title": "**IX.45. Milestone D \u2014 evaluated standard.** Native binary-level verification on ARM and x86;",
       "verification_command": ""
     },
     {
@@ -2374,7 +2374,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX.53: two-mode guard adopted; `freeze-x86-sealed-v1` remains as the record of the defect.)* Freeze commit",
+      "acceptance": "**IX.51. Freeze, tag, then run \u2014 protocol defect found before any number.** *(Superseded by IX.52/IX.53: two-mode guard adopted; `freeze-x86-sealed-v1` remains as the record of the defect.)* Freeze commit",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2391,7 +2391,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX",
+      "title": "**IX.51. Freeze, tag, then run \u2014 protocol defect found before any number.** *(Superseded by IX.52/IX",
       "verification_command": ""
     },
     {
@@ -2521,7 +2521,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "acceptance": "**SUB.1. Early borrow characterisation** \u2014 **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2538,7 +2538,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "title": "**SUB.1. Early borrow characterisation** \u2014 **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
       "verification_command": ""
     },
     {
@@ -2559,6 +2559,13 @@
           "kind": "receipt",
           "path": "research/receipts/telos001-episteme-repair.md",
           "revision": "690705f972411dd5c8e50970744f2cb85872c60a"
+        },
+        {
+          "kind": "acceptance-receipt",
+          "path": "research/receipts/acceptance/telos001.accept.json",
+          "detail": "cargo test --offline --test episteme_import",
+          "revision": "e7d11b2c88b6e076baca17b170926357261c6280",
+          "digest": "d74cc88913cb9d82acbe365e0e8aa335b293154979c8fb2c93bda823db80b8fc"
         }
       ],
       "execution": "INACTIVE",
@@ -2616,6 +2623,13 @@
           "kind": "receipt",
           "path": "research/receipts/telos002-obligation-registry.md",
           "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        },
+        {
+          "kind": "acceptance-receipt",
+          "path": "research/receipts/acceptance/telos002.accept.json",
+          "detail": "cargo test --offline --test obligations",
+          "revision": "e7d11b2c88b6e076baca17b170926357261c6280",
+          "digest": "51474362f408e512843e8c12cf8f2ab3cafdabf0afd071af1ca068b46f1bdf44"
         }
       ],
       "execution": "INACTIVE",
@@ -3575,7 +3589,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.",
+      "acceptance": "**X.13.** Portable scalar reference checker (IX.24) \u2014 mandatory; every other path agrees with it.",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3592,11 +3606,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.",
+      "title": "**X.13.** Portable scalar reference checker (IX.24) \u2014 mandatory; every other path agrees with it.",
       "verification_command": ""
     },
     {
-      "acceptance": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).",
+      "acceptance": "**X.14.** Portable SIMD \u2192 AVX2 \u2192 AVX-512 with OS-enabled register-state detection (IX.25).",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3613,7 +3627,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).",
+      "title": "**X.14.** Portable SIMD \u2192 AVX2 \u2192 AVX-512 with OS-enabled register-state detection (IX.25).",
       "verification_command": ""
     },
     {
@@ -3869,7 +3883,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as",
+      "acceptance": "**X.6. [NEW] Study Aeneas (Rust\u2192prover separation) and Alive2 (semantic comparison) as",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3886,11 +3900,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as",
+      "title": "**X.6. [NEW] Study Aeneas (Rust\u2192prover separation) and Alive2 (semantic comparison) as",
       "verification_command": ""
     },
     {
-      "acceptance": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.",
+      "acceptance": "**X.9. [NEW] The thirteen laws (IX.11\u2013IX.23) become executable conformance tests,** not prose.",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3907,7 +3921,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.",
+      "title": "**X.9. [NEW] The thirteen laws (IX.11\u2013IX.23) become executable conformance tests,** not prose.",
       "verification_command": ""
     },
     {
@@ -3953,7 +3967,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its",
+      "acceptance": "**XI.C.10.** Recompute the \u00a7XI.C.2 risk bound at every lineage re-check; archive its",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3970,7 +3984,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its",
+      "title": "**XI.C.10.** Recompute the \u00a7XI.C.2 risk bound at every lineage re-check; archive its",
       "verification_command": ""
     },
     {
@@ -4163,7 +4177,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as",
+      "acceptance": "**XI.D.4.** `check(foundation, judgment, certificate, budget) \u2192 Result` specified as",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4180,7 +4194,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as",
+      "title": "**XI.D.4.** `check(foundation, judgment, certificate, budget) \u2192 Result` specified as",
       "verification_command": ""
     },
     {
@@ -4289,7 +4303,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,",
+      "acceptance": "**XI.F.1.** \u22653 substantially different checkers (minimal reference, formally verified,",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4306,7 +4320,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,",
+      "title": "**XI.F.1.** \u22653 substantially different checkers (minimal reference, formally verified,",
       "verification_command": ""
     },
     {
@@ -4667,7 +4681,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at",
+      "acceptance": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B\u00b7c_{i+1}` at",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4684,11 +4698,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at",
+      "title": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B\u00b7c_{i+1}` at",
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the",
+      "acceptance": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries \u2014 including the",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4705,11 +4719,11 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the",
+      "title": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries \u2014 including the",
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the",
+      "acceptance": "**XVI.F4. Reconstruction.** Recover the premises of (F1)\u2013(F3) automatically from the",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4726,7 +4740,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the",
+      "title": "**XVI.F4. Reconstruction.** Recover the premises of (F1)\u2013(F3) automatically from the",
       "verification_command": ""
     },
     {
@@ -4751,7 +4765,7 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B",
+      "acceptance": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. \u2014 **Partially:** the A/B",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4768,7 +4782,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B",
+      "title": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. \u2014 **Partially:** the A/B",
       "verification_command": ""
     }
   ]

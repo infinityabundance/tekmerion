@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    assurance_gate, import_inventory, run_acceptance, unfinished_justification, verify_evidence,
+    acceptance_receipt_json, assurance_gate, import_inventory, run_acceptance,
+    unfinished_justification, verify_evidence, write_acceptance_receipt, AcceptanceReport,
     Blockers, Closure, Critical, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
 };
-use tekmerion::tools::json::encode;
+use tekmerion::tools::json::{encode, parse, Json};
 use tekmerion::tools::sha256;
 
 /// An immutable 40-hex git commit identity used by SATISFIED fixtures.
@@ -1173,4 +1174,125 @@ fn seed_satisfied_obligations_have_verification_commands() {
             "{id} must record a non-empty verification_command"
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// Canonical acceptance receipts (TELOS.008 / TELOS.036)
+// ---------------------------------------------------------------------------
+
+fn acceptance_report(command: &str, exit_code: Option<i32>, timed_out: bool) -> AcceptanceReport {
+    AcceptanceReport {
+        id: "TELOS.RECEIPT".to_string(),
+        command: command.to_string(),
+        exit_code,
+        timed_out,
+        output_sha256: "0".repeat(64),
+        ok: !timed_out && exit_code == Some(0),
+    }
+}
+
+#[test]
+fn receipt_json_has_only_the_fact_keys() {
+    let report = acceptance_report("true", Some(0), false);
+    let json = acceptance_receipt_json(&report, "abc");
+    let object = json.as_obj().expect("a receipt is a JSON object");
+
+    let keys: Vec<&str> = object.keys().map(String::as_str).collect();
+    assert_eq!(
+        keys,
+        vec!["command", "exit_code", "id", "revision", "timed_out"],
+        "the receipt must carry exactly the five fact keys"
+    );
+    assert!(
+        matches!(object.get("exit_code"), Some(Json::Num(_))),
+        "a known exit code must be a JSON number"
+    );
+    for key in object.keys() {
+        assert!(!key.contains("output"), "no output key may appear: {key}");
+        if key.contains("time") {
+            assert_eq!(key, "timed_out", "only timed_out may mention time: {key}");
+        }
+    }
+}
+
+#[test]
+fn receipt_binds_to_a_real_file_digest() {
+    let dir = temp_dir("receipt-bind");
+    let path = dir.join("receipt.json");
+    let report = acceptance_report("true", Some(0), false);
+
+    let digest = write_acceptance_receipt(&path, &report, "abc").expect("receipt written");
+    let bytes = std::fs::read(&path).expect("receipt readable");
+    assert_eq!(
+        digest,
+        sha256::hex(&bytes),
+        "digest covers the exact file bytes"
+    );
+
+    let parsed = parse(&bytes).expect("receipt parses back");
+    assert_eq!(
+        parsed.get("revision").and_then(Json::as_str),
+        Some("abc"),
+        "the receipt must record the supplied revision"
+    );
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn receipt_is_deterministic() {
+    let dir = temp_dir("receipt-deterministic");
+    let first = dir.join("a.json");
+    let second = dir.join("b.json");
+    let report = acceptance_report("true", Some(0), false);
+
+    let first_digest = write_acceptance_receipt(&first, &report, "rev-1").expect("first written");
+    let second_digest =
+        write_acceptance_receipt(&second, &report, "rev-1").expect("second written");
+
+    let first_bytes = std::fs::read(&first).expect("first readable");
+    let second_bytes = std::fs::read(&second).expect("second readable");
+    assert_eq!(
+        first_bytes, second_bytes,
+        "equal facts must serialise identically"
+    );
+    assert_eq!(first_digest, second_digest, "equal bytes must hash equally");
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn receipt_timeout_is_recorded() {
+    let dir = temp_dir("receipt-timeout");
+    let path = dir.join("receipt.json");
+    let report = acceptance_report("sleep 5", Some(124), true);
+
+    write_acceptance_receipt(&path, &report, "rev").expect("receipt written");
+    let parsed = parse(&std::fs::read(&path).expect("receipt readable")).expect("parses");
+
+    assert_eq!(parsed.get("timed_out"), Some(&Json::Bool(true)));
+    match parsed.get("exit_code") {
+        Some(Json::Num(code)) => assert_eq!(*code, 124.0),
+        other => panic!("expected a numeric exit_code, got {other:?}"),
+    }
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn receipt_null_exit_code_when_unknown() {
+    let dir = temp_dir("receipt-null-exit");
+    let path = dir.join("receipt.json");
+    let report = acceptance_report("some-command", None, false);
+
+    write_acceptance_receipt(&path, &report, "rev").expect("receipt written");
+    let parsed = parse(&std::fs::read(&path).expect("receipt readable")).expect("parses");
+
+    assert_eq!(
+        parsed.get("exit_code"),
+        Some(&Json::Null),
+        "an unknown exit code must serialise as null"
+    );
+
+    std::fs::remove_dir_all(&dir).ok();
 }
