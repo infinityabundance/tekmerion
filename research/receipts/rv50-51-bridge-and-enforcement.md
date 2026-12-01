@@ -203,3 +203,187 @@ production-encoder bridge; the bridge itself (`prod_accept`,
   function; the claim is "this Lean function, given the certificate text,
   returns the proposition ⇒ that proposition is `Valid`". It is not a statement
   that the Rust `native` binary accepts the file.
+
+---
+
+## 9. XC.1 correction — where `Classical.choice` actually enters (measured)
+
+**This supersedes the attribution in §7** (do not rewrite §7; it stands as what
+was believed then). §7 said: "`Classical.choice` enters `checkStr_*` only
+through the pre-existing `checkedB_iff`/`mchecked_sound` relational layer". The
+measurement below shows that is wrong in two ways, and that the `rv43`
+parser attribution was the correct one for the parser route.
+
+Method: build the chain into a temp dir; `#print axioms` every named lemma on
+the path. Verbatim (Lean 4.29.1):
+
+```
+'Ale04.checkStr_sound'         depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.checkStr'               depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.checkStr_bound'         depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheck_sound'       depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.mchecked_sound'         depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.checkedB_iff'           depends on axioms: [propext, Quot.sound]            <-- choice-FREE
+'Ale04.checkedFrom_sound'      depends on axioms: [propext, Quot.sound]
+'Ale04.shapeOKB_iff'           depends on axioms: [propext, Quot.sound]
+'Ale04.bitblastB_iff'          depends on axioms: [propext, Quot.sound]
+'Ale04.reflB_iff'              depends on axioms: [propext, Quot.sound]
+'Ale04.symB_iff'               depends on axioms: [propext, Quot.sound]
+'Ale04.transB_iff'             depends on axioms: [propext, Quot.sound]
+'Ale04.congrB_iff'             depends on axioms: [propext, Quot.sound]
+'Ale04.runHA_some_iff'         depends on axioms: [propext, Quot.sound]
+'Ale04.decode_conform'         depends on axioms: [propext, Quot.sound]
+'Ale04.decLratBlobFor'         depends on axioms: [propext, Quot.sound]
+'Ale04.buildStep'              depends on axioms: [propext, Quot.sound]
+'Ale04.buildSteps'             depends on axioms: [propext, Quot.sound]
+'Ale04.toG1Cnf_csat'           depends on axioms: [propext, Quot.sound]
+'Ale04.toG1Cnf_sat'            depends on axioms: [propext, Quot.sound]
+'ProdBridge.prod_accept'       depends on axioms: [propext, Quot.sound]
+'ProdEnc.enc_valid'            depends on axioms: [propext, Quot.sound]
+'ProdEnc.enc_complete'         depends on axioms: [propext, Quot.sound]
+'Bridge.eval_bool_bridge'      depends on axioms: [propext]
+'valid_eq_iff'                 depends on axioms: [propext]
+'Ale02.hint_checker_sound'     depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.haccepted_models'       depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.checkHints_semantic'    depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.hints_forces'           depends on axioms: [propext, Quot.sound]
+'Ale02.hints_sound'            depends on axioms: [propext, Quot.sound]
+'Ale02.checkHints'             depends on axioms: [propext]
+'G2More.parseCert'             depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.cnfTok'                depends on axioms: [propext, Classical.choice, Quot.sound]
+'String.toList'                depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf'              depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm'             depends on axioms: [propext, Quot.sound]
+'G2More.parseDigest'           depends on axioms: [propext, Quot.sound]
+'G2More.WellFormedCert'        depends on axioms: [propext]
+'G2.parseFile'                 depends on axioms: [propext]
+'G2.parseHex'                  depends on axioms: [propext, Quot.sound]
+'G2.renderNat'                 depends on axioms: [propext, Quot.sound]
+```
+
+**Two independent sources**, each alone enough to make `checkStr_sound`
+classical:
+
+1. **Parser route — `String.toList` (Lean core).** The token literals are
+   defined as `def cnfTok : Str := "cnf".toList` / `lratTok := "lrat".toList`
+   (`G2More.lean:1450–1451`), and the magic line likewise. `cnfTok` is
+   `[propext, Classical.choice, Quot.sound]`, and `String.toList` itself is
+   `[propext, Classical.choice, Quot.sound]`. This propagates to
+   `kindName` → `renderCert`/`renderBlobBody` → `parseBlobs`/`parseSteps`/
+   `parseCert`. `checkStr`'s **definition** calls `parseCert`, so the definition
+   itself is classical, and `checkStr_bound`'s proof reasons about `parseCert`
+   directly. **Deepest introducer: `String.toList` (a core library definition).**
+
+2. **Logical route — `Ale02.checkHints_semantic`.** It uses
+   `by_cases hC : CSat α C`, where
+   `CSat α C := ∃ l, l ∈ C ∧ litTrue α l = true` is an **unbounded existential
+   over `Int`**, not constructively decidable, so the instance is
+   `Classical.propDecidable` → `Classical.choice`. Every other lemma it uses
+   (`hints_forces`, `checkHints_ok`, `agrees_falsify`, `litTrue_false_iff`) is
+   choice-free, so `checkHints_semantic` is the deepest named lemma here. It
+   reaches `checkStr_sound` via
+   `mchecked_sound` (bitblast branch) → `Ale02.hint_checker_sound` →
+   `Ale02.haccepted_models` → `checkHints_semantic`.
+
+**What §7 got wrong.**
+
+- `checkedB_iff` is **choice-free** (`[propext, Quot.sound]`); it is not a
+  source. The relational source is `hint_checker_sound → haccepted_models →
+  checkHints_semantic`, not `checkedB_iff`.
+- §7 omitted the **parser** source (`String.toList` through `parseCert`),
+  which makes `checkStr`'s own definition classical.  `rv43`'s statement that
+  choice "enters … through `G2More.parseCert`'s own definition" was correct.
+
+**Can it be removed cheaply? No — and not within the permitted write set.**
+The parser source is `String.toList` in Lean core, reached from string-literal
+`def`s in `G2More.lean`/`G2.lean`; the logical source is `by_cases CSat` in
+`Ale02.lean`. Replacing either means editing files outside
+`{ProdBridge.lean, Tnps.lean}` and reworking string-token literals or giving a
+constructive `Decidable (CSat α C)` over the finite literal set. Left as-is.
+**`checkStr_sound`'s axiom list is unchanged:**
+`[propext, Classical.choice, Quot.sound]`.
+
+---
+
+## 10. XC.3 — one-based and zero-based literals are now type-separated
+
+The silent-shift hazard: `ProdBridge.litToTnps` (one-based) and
+`Tnps.Bridge.tLit` (zero-based) both took a `G1.Lit` (`Nat` carrier) and
+differed only by name; mixing them shifts every variable. Now each convention
+has its own wrapper type and each conversion takes the wrapped type.
+
+New, in `Tnps.lean` (root):
+```lean
+structure ZeroBased where val : Nat deriving DecidableEq, Repr
+structure OneBased  where val : Nat deriving DecidableEq, Repr
+```
+In `Tnps.Bridge`:
+```lean
+structure ZLit where neg : Bool; var : ZeroBased deriving DecidableEq, Repr
+def ZLit.ofG1 : G1.Lit → ZLit
+  | .pos v => ⟨false, ⟨v⟩⟩ | .neg v => ⟨true, ⟨v⟩⟩
+def tLitZ : ZLit → Lit                    -- the wrapped (authoritative) conversion
+  | ⟨false, ⟨v⟩⟩ => Int.ofNat (v + 1) | ⟨true, ⟨v⟩⟩ => Int.negSucc v
+def tLit (l : G1.Lit) : Lit := tLitZ (ZLit.ofG1 l)   -- legacy shim
+```
+(`tLit` is kept as a shim so the existing statements `tClause`, `mem_tClause`,
+`litTrue_lift`, `litTrue_drop`, `csat_tClause_*` are **unchanged**.)
+In `ProdBridge`:
+```lean
+structure OLit where neg : Bool; var : OneBased deriving DecidableEq, Repr
+def OLit.ofG1 : G1.Lit → OLit
+  | .pos v => ⟨false, ⟨v⟩⟩ | .neg v => ⟨true, ⟨v⟩⟩
+def litToTnps : OLit → Lit                -- the wrapped one-based conversion
+  | ⟨false, ⟨v⟩⟩ => Int.ofNat v | ⟨true, ⟨v⟩⟩ => Int.negSucc (v - 1)
+def clauseToTnps (C : G1.Clause) : Clause := C.map (fun l => litToTnps (OLit.ofG1 l))
+```
+
+**Statement that changed (with reason):** `ProdBridge.litToTnps_eval` is now
+```lean
+litToTnps_eval : ∀ α l, 1 ≤ l.var →
+  litTrue α (litToTnps (OLit.ofG1 l)) = G1.Lit.eval α l
+```
+(previously `litTrue α (litToTnps l) = …`) — because `litToTnps` no longer takes
+a raw `G1.Lit` but a wrapped `OLit`. All *dependent* statements
+(`clauseToTnps_csat`, `cnfToTnps_fsat`, `cnfToTnps_sat`, `enc_bounds*`,
+`prod_accept`, `Ale04.encCnf`) are **unchanged**, since `clauseToTnps`/`cnfToTnps`
+keep their `G1.Clause`/`G1.Cnf` signatures and behaviour.
+
+`#check` of the wrapped conversions (verbatim):
+```
+litToTnps : OLit → Lit
+OLit : Type
+OLit.ofG1 : G1.Lit → OLit
+Bridge.tLitZ : Bridge.ZLit → Lit
+Bridge.ZLit : Type
+Bridge.tLit : G1.Lit → Lit
+```
+
+**Guard (scratch file, discarded).** `/tmp/guard.lean`:
+```lean
+import ProdBridge
+def oneLit : ProdBridge.OLit := ⟨false, ⟨1⟩⟩
+def bad : Lit := Bridge.tLitZ oneLit   -- one-based literal into zero-based conversion
+```
+Compile error (verbatim):
+```
+/tmp/guard.lean:5:30: error: Application type mismatch: The argument
+  oneLit
+has type
+  ProdBridge.OLit
+but is expected to have type
+  Bridge.ZLit
+in the application
+  Bridge.tLitZ oneLit
+```
+The `OLit` (one-based) is not a `ZLit` (zero-based): the mix-up is now a type
+error.  The scratch file was discarded (it is not part of the tree).
+
+**Axioms of the conversions:** `litToTnps`, `Bridge.tLitZ`, `Bridge.tLit` all
+"depend on no axioms".
+
+**Fixtures still accepted** after the refactor (verbatim):
+```
+add_comm_8.cert: checkStr = SOME Term.eq 8 (Term.add 8 (Term.var 8 121) (Term.var 8 122)) (Term.add 8 (Term.var 8 122) (Term.var 8 121)) (steps 1, blobs 2)
+sub_add_64.cert: checkStr = SOME Term.eq 64 (Term.sub 64 (Term.add 64 (Term.var 64 121) (Term.var 64 122)) (Term.var 64 122)) (Term.var 64 121) (steps 1, blobs 2)
+```

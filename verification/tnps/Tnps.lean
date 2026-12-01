@@ -191,6 +191,24 @@ abbrev CNF := List Clause
 abbrev TotalAssign := Nat → Bool
 abbrev PartialAssign := Nat → Option Bool
 
+/-! ### Variable-index conventions (XC.3)
+
+`ZeroBased` and `OneBased` are deliberately distinct types so a zero-based
+variable cannot be silently used where a one-based one is expected, or vice
+versa.  `G1.blast` and `Tnps.Bridge.tLit` use the zero-based convention
+(variables `0, 1, …`); `ProdEnc` / `ProdBridge.litToTnps` use one-based
+(variables `1, 2, …`). -/
+
+/-- A CNF variable index under the **zero-based** convention (`G1.Lit`). -/
+structure ZeroBased where
+  val : Nat
+deriving DecidableEq, Repr
+
+/-- A CNF variable index under the **one-based** convention (`ProdEnc`, DIMACS). -/
+structure OneBased where
+  val : Nat
+deriving DecidableEq, Repr
+
 /-- Variable index of a literal, `|l|`. -/
 def litVar : Lit → Nat
   | Int.ofNat n => n
@@ -770,10 +788,28 @@ namespace Bridge
 
 /-! ### Literals, clauses, CNFs and assignments -/
 
-/-- G1 literals to this file's 1-based `Int` literals. -/
-def tLit : G1.Lit → Lit
-  | .pos v => Int.ofNat (v + 1)
-  | .neg v => Int.negSucc v
+/-- A **zero-based** literal: a sign bit and a `ZeroBased` variable. -/
+structure ZLit where
+  neg : Bool
+  var : ZeroBased
+deriving DecidableEq, Repr
+
+/-- Wrap a `G1` literal (zero-based) as a `ZLit`. -/
+def ZLit.ofG1 : G1.Lit → ZLit
+  | .pos v => ⟨false, ⟨v⟩⟩
+  | .neg v => ⟨true, ⟨v⟩⟩
+
+/-- The **wrapped** zero-based conversion (the authoritative one).  It takes a
+    `ZLit`, so a one-based literal cannot be passed here by mistake. -/
+def tLitZ : ZLit → Lit
+  | ⟨false, ⟨v⟩⟩ => Int.ofNat (v + 1)
+  | ⟨true, ⟨v⟩⟩ => Int.negSucc v
+
+/-- G1 literals to this file's 1-based `Int` literals.  This is the legacy
+    unwrapped entry point, defined through the wrapped `tLitZ`; it is kept so
+    the existing statements (`tClause`, `mem_tClause`, `litTrue_lift`, …) are
+    unchanged.  New code should use `tLitZ` (wrapped). -/
+def tLit (l : G1.Lit) : Lit := tLitZ (ZLit.ofG1 l)
 
 def tClause (C : G1.Clause) : Clause := C.map tLit
 

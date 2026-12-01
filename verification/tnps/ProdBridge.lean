@@ -43,20 +43,34 @@ namespace ProdBridge
 
 /-! ## 1. One-based literal/clause/CNF translation -/
 
-/-- One-based translation of a `G1` literal into the abstract logic's signed
-    `Int` literal.  Emitted `ProdEnc` literals have `1 ≤ var`; on those this is
-    an exact correspondence with `litTrue`. -/
-def litToTnps : G1.Lit → Lit
-  | .pos v => Int.ofNat v
-  | .neg v => Int.negSucc (v - 1)
+/-- A **one-based** literal: a sign bit and a `OneBased` variable.  It is a
+    distinct type from `Tnps.Bridge.ZLit` (zero-based), so a zero-based literal
+    cannot be passed to a one-based conversion, or vice versa. -/
+structure OLit where
+  neg : Bool
+  var : OneBased
+deriving DecidableEq, Repr
 
-def clauseToTnps (C : G1.Clause) : Clause := C.map litToTnps
+/-- Wrap a `G1` literal (as `ProdEnc` emits it, one-based) as an `OLit`. -/
+def OLit.ofG1 : G1.Lit → OLit
+  | .pos v => ⟨false, ⟨v⟩⟩
+  | .neg v => ⟨true, ⟨v⟩⟩
+
+/-- One-based translation of a **wrapped** literal into the abstract logic's
+    signed `Int` literal.  Because it takes an `OLit`, a zero-based literal
+    (`Bridge.ZLit`) is a type error here.  Emitted `ProdEnc` literals have
+    `1 ≤ var`; on those this is an exact correspondence with `litTrue`. -/
+def litToTnps : OLit → Lit
+  | ⟨false, ⟨v⟩⟩ => Int.ofNat v
+  | ⟨true, ⟨v⟩⟩ => Int.negSucc (v - 1)
+
+def clauseToTnps (C : G1.Clause) : Clause := C.map (fun l => litToTnps (OLit.ofG1 l))
 
 def cnfToTnps (F : G1.Cnf) : CNF := F.map clauseToTnps
 
 /-- One-based literal evaluation agrees. -/
 theorem litToTnps_eval (α : Nat → Bool) (l : G1.Lit) (h : 1 ≤ l.var) :
-    litTrue α (litToTnps l) = G1.Lit.eval α l := by
+    litTrue α (litToTnps (OLit.ofG1 l)) = G1.Lit.eval α l := by
   cases l with
   | pos v =>
       have hv0 : 0 < v := by simp only [G1.Lit.var_pos] at h; omega
@@ -80,7 +94,7 @@ theorem clauseToTnps_csat (α : Nat → Bool) (C : G1.Clause) (h : ∀ l ∈ C, 
     obtain ⟨l, hl, rfl⟩ := hl'
     exact ⟨l, hl, by simpa [litToTnps_eval α l (h l hl)] using ht⟩
   · rintro ⟨l, hl, ht⟩
-    exact ⟨litToTnps l, List.mem_map.mpr ⟨l, hl, rfl⟩,
+    exact ⟨litToTnps (OLit.ofG1 l), List.mem_map.mpr ⟨l, hl, rfl⟩,
       by simpa [litToTnps_eval α l (h l hl)] using ht⟩
 
 /-- CNF satisfaction is preserved by the clause translation. -/
@@ -921,6 +935,12 @@ theorem prod_accept (t : G1.Term) (hty : G1.HasTy t .bool)
 /-! ## Self-checks -/
 
 #check @ProdBridge.cnfToTnps_sat
+#check @ProdBridge.litToTnps
+#check @ProdBridge.OLit
+#check @ProdBridge.OLit.ofG1
+#check @Bridge.tLitZ
+#check @Bridge.ZLit
+#check @Bridge.tLit
 #check @ProdBridge.enc_bounds_pos
 #check @ProdBridge.enc_bounds_le
 #check @ProdBridge.enc_bounds
