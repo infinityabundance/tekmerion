@@ -265,6 +265,14 @@ pub fn x86_doubling_semantics() -> BTreeMap<&'static str, InstructionSemantics> 
     let mut m = x86_semantics();
     let acc2 = with_sources(with_dest(sem(Form::Add), 0), &[0, 1]);
     m.insert("adc", always_link(writes_carry(reads_carry(acc2))));
+    // BT/BTR/BTC/BTS set CF to the selected bit (BTR clears it, BTC complements
+    // it, BTS sets it, after copying the original). They are CF writers, so the
+    // carry consumer that follows them is accumulated, but they write no digit of
+    // their own. Without this, the first ADC of a chain primed by `bt` is dropped
+    // from the accumulate set and its carry-in is left free.
+    for name in ["bt", "btr", "btc", "bts"] {
+        m.insert(name, writes_carry(NO_SEMANTICS));
+    }
     m
 }
 

@@ -9591,6 +9591,14 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   p256/p384/sm2 (D2) and p256k1 (D3) through `BRIDGE_ADD_REF_TAC` — all `STATEMENT_OK aconv=1 hyps=0
   axioms=3`. The statement oracle is now arch-configurable (`TEKMERION_IX89_ARCH`). p521 (D4) still
   fails (`bt` threshold CF not modelled). Receipt: `research/receipts/xcii1-x86-doubling.md` §Update.
+
+  **Update 2 (2026-12-01): p521 closed — doubling 12/12, 48/898.** `bt` was not a flag writer, so
+  the `carry_in_is_live` check dropped the first `adc` (the one consuming `bt`'s CF) from the
+  accumulate set. Adding `bt`/`btr`/`btc`/`bts` as CF writers in `x86_doubling_semantics` makes it
+  accumulate (p521 set 8 → 9 entries) and `x86.bignum_double_p521` closes:
+  `STATEMENT_OK aconv=1 hyps=0 axioms=3`. p25519's answer is byte-identical before/after, so the five
+  earlier x86 acceptances are unaffected. **All 12 doubling tasks (6 ARM + 6 x86) now accepted.**
+  Follow-up (not done): unify `x86_semantics`/`x86_doubling_semantics` into one canonical table.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).

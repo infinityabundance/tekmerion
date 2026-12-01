@@ -128,6 +128,41 @@ same `CSAT … exit 10`; it is not a reference-representation artefact. This mat
 representation-level gap (the 9-limb / 521-bit top-limb `bt` + `and $0x1ff` model), not a
 doubling-specific one. The D4→ADD_TAC trial was reverted; D1–D4 all route to `BRIDGE_ADD_REF_TAC`.
 
+### p521 closes — the `bt` fix (append)
+
+The p521 diagnosis above was correct, and the exact missing obligation is now established.
+`bt` was not a flag writer in the semantics, so `derive_accumulate_with`'s `carry_in_is_live` skipped
+the **first** `adc` — the one whose carry-in is `bt`'s CF — because no flag writer preceded it. Only
+8 of the 9 chain steps were accumulated; the 9th's carry-in was free, hence the SAT model.
+
+Fix: add `bt`/`btr`/`btc`/`bts` as CF writers (`writes_carry(NO_SEMANTICS)`) in
+`x86_doubling_semantics`. The exec rule supplies the actual relationship (`CF = selected bit`, with
+BTR/BTC/BTS clearing/complementing/setting after copying); the writer entry makes the consuming `adc`
+accumulated, so that relation enters the obligation.
+
+p521 accumulate before: `[7,10,13,16,19,22,25,27]` (8); after: `[4,7,10,13,16,19,22,25,27]` (9).
+Then:
+
+```
+STATEMENT_OK task=x86.bignum_double_p521 aconv=1 hyps=0 axioms=3
+```
+
+`.bench/dropin/x86/p521/bignum_double_p521.correct` — 799,336 B,
+`3847069e106acad3416f1aa08be7b1981e604d2423e502f0d9f050901f44d366`.
+
+Regression: p25519's doubling answer is byte-identical before and after the `bt*` change (accumulate
+unchanged `[2,4,6,8,13,14,15,16]`; answer sha `43ae5098…`), so the five earlier acceptances are
+unaffected. `cargo test` → 191 lib + 8 integration pass.
+
+**Doubling is now 12/12 across both ISAs. Corpus 47 → 48 of 898.**
+
+### Remaining semantics note (from review)
+
+The default `x86_semantics()` still marks `adc`/`adcx` as self-materialising (the bug fixed only in the
+doubling variant). That is a regression-preserving transitional split; unifying it into one canonical
+table with separate proof-planning rules is recorded as follow-up, not changed here because the
+accepted add/sub/neg accumulate sets depend on it.
+
 ### Scope
 
 x86 doubling is a **development** run (classes known from the decoded objects; see the spent manifest
