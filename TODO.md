@@ -9599,8 +9599,20 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   `STATEMENT_OK aconv=1 hyps=0 axioms=3`. p25519's answer is byte-identical before/after, so the five
   earlier x86 acceptances are unaffected. **All 12 doubling tasks (6 ARM + 6 x86) now accepted.**
   Follow-up (not done): unify `x86_semantics`/`x86_doubling_semantics` into one canonical table.
-- [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
+### XCII.2. Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
+
+  **Tripling boundary (2026-12-01, measured — a new mechanism, not a route).** `emit --task
+  arm.bignum_triple_p256…` is rejected at the parser: `not a bignum add/sub/neg/double task`
+  (`op_of` admits only `add|sub|neg|double`). Even admitted, tripling needs more than routing:
+  (1) `guard.rs`/`op_of`/`arm_family` must admit `triple`; (2) `Conclusion` has only `NatMul2`
+  (`classify_nat_inner` handles `2 * n`), so `3 * n` needs a `NatMul3`/`NatMulN` variant; (3) the
+  add close (`BRIDGE_ADD_REF_TAC`/`BRIDGE_ADD_TAC`) proves `(m + n) MOD p` where both operands are
+  state digit sums — the ARM triple computes `3x` as a fused `lsl x2,x3,#1; adds x2,x2,x3` chain (plus
+  a `subs/sbcs` subtract-mask correction), and `3n` is not a binary sum of two state operands, so a
+  **small-multiple close** is required. `bignum_triple` is 15 tasks (5 ARM + 10 x86) and `bignum_half`
+  is 10; both are new closes (tripling: `3x`; halving: parity-conditioned `(n + p)/2`). This is the
+  next mechanism after doubling, not a tweak, and it needs its own preregistration/seal.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
 
 ### XCII.4 — Polykrisis order correction
