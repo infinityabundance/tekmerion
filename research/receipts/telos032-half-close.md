@@ -1,5 +1,9 @@
 # TELOS.032 — ARM halving closes for p256, p384, p521 (reusable reference route)
 
+> **Solver status (measured 2026-12-01):** this close is **solver-assisted** — it ends
+> in `BRIDGE_FINISH_KEEP_TAC` → `CSAT_REFUTE_GEN` → shells out to `cadical`. See
+> `telos032-solver-status.md` (the p256 tripling control: exit-127 shim ⇒ proof fails).
+
 - **Date:** 2026-12-01
 - **Branch:** `staging`
 - **Scope:** the reusable halving reference route and three machine-code

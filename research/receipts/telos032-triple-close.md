@@ -1,5 +1,11 @@
 # TELOS.032 — ARM tripling closes for p256 and p384 (reusable reference route)
 
+> **Solver status (measured 2026-12-01):** this close is **solver-assisted** — it ends
+> in `BRIDGE_FINISH_KEEP_TAC` → `CSAT_REFUTE_GEN` → shells out to `cadical` and kernel-replays
+> the LRAT refutation. With `cadical` shadowed by an exit-127 shim the proof fails
+> (`CSAT: cadical did not report UNSAT, exit 127`); the 230,908,994 / 585,870,159 counts are
+> SAT replay, not pure algebra. See `telos032-solver-status.md`.
+
 - **Date:** 2026-12-01
 - **Branch:** `staging`
 - **Scope of this receipt:** the *mechanism* (a reusable, family-agnostic reference
