@@ -60,3 +60,30 @@ let SMALL_MULTIPLE_RESIDUE = prove
      MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `q:num` THEN CONJ_TAC THENL
       [ ACCEPT_TAC (ASSUME `k * x = q * p + r`) ;
         ACCEPT_TAC (ASSUME `r < p`) ] ]) ;;
+
+(* Noncanonical-input generalisation (the tripling theorem has no `x < p`).
+ * The residue identity needs only the quotient witness and `0 <= r < p`; the
+ * canonical `x < p` assumption is NOT required. *)
+let SMALL_MULTIPLE_RESIDUE_NOCANON = prove
+ (`!p k x q r. 0 < p /\ k * x = q * p + r /\ r < p ==> (k * x) MOD p = r`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `q:num` THEN
+  CONJ_TAC THENL [ ACCEPT_TAC (ASSUME `k * x = q * p + r`) ;
+                   ACCEPT_TAC (ASSUME `r < p`) ]) ;;
+
+(* The quotient bound from the machine representation `x < E` (E = 2^(w*L)),
+ * not from `x < p`:  `q <= floor(k*(E-1)/p)`. *)
+let SMALL_MULTIPLE_QUOTIENT_BOUND = prove
+ (`!p k x E q r. 0 < p /\ 0 < k /\ x < E /\ k * x = q * p + r /\ r < p
+    ==> q <= (k * (E - 1)) DIV p`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `~(p = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `k * x <= k * (E - 1)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LE_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `q * p <= k * (E - 1)` ASSUME_TAC THENL
+   [ UNDISCH_TAC `k * x = q * p + r` THEN UNDISCH_TAC `k * x <= k * (E - 1)` THEN ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `p * q <= k * (E - 1)` ASSUME_TAC THENL
+   [ SUBST1_TAC (SPECL [`p:num`; `q:num`] MULT_SYM) THEN
+     ACCEPT_TAC (ASSUME `q * p <= k * (E - 1)`) ; ALL_TAC ] THEN
+  ACCEPT_TAC (EQ_MP (GSYM (MP (ISPECL [`p:num`; `k * (E - 1)`; `q:num`] LE_RDIV_EQ) (ASSUME `~(p = 0)`)))
+               (ASSUME `p * q <= k * (E - 1)`))) ;;

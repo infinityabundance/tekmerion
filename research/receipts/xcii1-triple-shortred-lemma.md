@@ -101,6 +101,34 @@ Together these two are the "single generic mathematical theorem that justifies t
 the per-width reduction bounds: coefficient-parametric and prime-parametric, aimed at tripling and
 transferable to any `k*x MOD p` shape.
 
+## Noncanonical-input generalisation (addressing the review)
+
+The tripling theorem has **no** `x < p` assumption, but `SMALL_MULTIPLE_RESIDUE` requires it. Two further
+kernel-checked lemmas (0 hypotheses each) separate that dependency:
+
+```
+SMALL_MULTIPLE_RESIDUE_NOCANON
+  |- !p k x q r. 0<p /\ k*x = q*p + r /\ r<p ==> (k*x) MOD p = r      (* no x<p needed *)
+
+SMALL_MULTIPLE_QUOTIENT_BOUND
+  |- !p k x E q r. 0<p /\ 0<k /\ x<E /\ k*x = q*p + r /\ r<p
+       ==> q <= (k * (E - 1)) DIV p                                   (* bound from x<E, not x<p *)
+```
+
+The residue identity needs only the quotient witness and `0 <= r < p` — never a canonical input. The
+quotient bound is derived from the machine representation `x < E` (`E = 2^(w*L)`) as
+`q <= floor(k*(E-1)/p)`, exactly the bound the review requires, so a machine that only knows `x` is an
+`L`-limb value still gets a valid quotient bound. Verified verbatim (all four, `hyps=0`) by
+`tools/bridge_triple_check.ml`:
+
+```
+$ ./tcheck.exe
+TRIPLE_SHORT_RED hyps=0
+SMALL_MULTIPLE_RESIDUE hyps=0
+SMALL_MULTIPLE_RESIDUE_NOCANON hyps=0
+SMALL_MULTIPLE_QUOTIENT_BOUND hyps=0
+```
+
 ## Why a separate file
 
 Appending to `bridge.ml` moves every inlined-answer digest and recorded golden; the LXXIII
