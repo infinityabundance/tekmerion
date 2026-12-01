@@ -9100,3 +9100,26 @@ record-after-empty, duplicate id in the list) are proved `¬ Conform`; four gram
 live-target deletion) stay with `Ale02`/`checkCnf`, by design.
 
 **Still open:** RV.24 (exact Rust encoder), then RV.20 (whole-certificate `checkStr` acceptance).
+
+## LXXXII. Review round 2026-11-30 (seventh) — put the proved predicates on the acceptance path
+
+- [ ] **RV.38 (P0). Enforce CNF-relative conformance before erasure.** `Ale04.decLratBlob` parses
+  records and immediately erases annotations; `conformB` is never called on the acceptance path, so
+  an annotation mismatch can be erased before the logical checker sees it. Change decoding to
+  `conformForB (initialClauseCount) records` **before** erasing, with the initial boundary taken
+  from `cnf.clauses().len()` as `src/native/lrat.rs:145` does (`max_id = cnf.clauses().len()`), not
+  0. Prove: successful decode ⇒ conformance of the original record sequence, and an annotation
+  mismatch is refused by `checkStr`. Keep the documented conservative refusals (empty deletion list,
+  `d 0`) until production correspondence is established.
+- [ ] **RV.39 (P0). Execute the real refutations through the Lean logical checker.** No encoder
+  needed: decode the fixture CNF and LRAT, then
+  `match runHA nv steps (initLive (Bridge.tCnf cnf)) with | some live => hasEmptyB live | none => false`
+  and print the verdict for both fixtures, plus the rehashed control (which must be refused). This
+  establishes that the verified LRAT model runs on real production evidence; it claims nothing about
+  the CNF representing the source proposition.
+- [ ] **RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by
+  `(name, width)`, freshness, gate semantics, assignment extension, canonical emission). It must
+  satisfy the same semantic contract as `rustBlastNeg`, not emit the same CNF; byte agreement with
+  Rust is checked independently.
+- [ ] **RV.41 (P0). Compose and run both original certificates**; then RV.42: CI enforcement of the
+  contracts and the executable transcripts.
