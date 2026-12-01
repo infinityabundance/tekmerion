@@ -13,6 +13,7 @@
 | `coverage.csv` | 898 rows: `task,arch,op,family,status`. `status` ∈ {`official_accepted`, `unsupported`}. |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
 | `coverage-by-family.csv` | `family,total,accepted,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
+| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/48. |
 
 ## State (derived)
 
