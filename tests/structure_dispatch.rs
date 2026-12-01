@@ -241,14 +241,20 @@ fn the_route_table_names_no_routine_and_no_field_constant() {
 }
 
 #[test]
-fn only_the_additive_class_is_routed() {
+fn the_recognised_classes_are_routed() {
     assert_eq!(
         shape::route_for(Class::D1).map(|r| r.entry),
         Some("BRIDGE_ADD_REF_ALG_TAC")
     );
-    for class in [Class::D2, Class::D3, Class::D4, Class::Unknown] {
-        assert!(shape::route_for(class).is_none(), "{}", class.token());
+    for class in [Class::D2, Class::D3, Class::D4] {
+        assert_eq!(
+            shape::route_for(class).map(|r| r.entry),
+            Some("BRIDGE_ADD_REF_TAC"),
+            "{}",
+            class.token()
+        );
     }
+    assert!(shape::route_for(Class::Unknown).is_none());
 }
 
 #[test]
