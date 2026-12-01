@@ -41,4 +41,26 @@ let TRIPLE_SHORT_RED = prove
      STRIP_TAC THEN
      POP_ASSUM (fun h -> RULE_ASSUM_TAC (REWRITE_RULE[h]) THEN REWRITE_TAC[h]) THEN
      ASM_ARITH_TAC ]) ;;
-Printf.printf "TRIPLE_SHORT_RED hyps=%d\\n%!" (List.length (hyp TRIPLE_SHORT_RED));;
+
+(* The coefficient-parametric residue identity: a checked quotient witness
+ * `k*x = q*p + r` with `0 <= r < p` gives `(k*x) MOD p = r`, and bounds the
+ * quotient `q < k` under the input range `x < p`. This is the single theorem
+ * that justifies the residue step for any small multiple `k`, independent of the
+ * machine-code pattern that supplies the witness. *)
+let SMALL_MULTIPLE_RESIDUE = prove
+ (`!p k x q r. 0 < p /\ 0 < k /\ x < p /\ k * x = q * p + r /\ r < p
+    ==> q < k /\ (k * x) MOD p = r`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
+   [ SUBGOAL_THEN `k * x < k * p` ASSUME_TAC THENL
+      [ REWRITE_TAC[LT_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+     SUBGOAL_THEN `q * p < k * p` ASSUME_TAC THENL
+      [ UNDISCH_TAC `k * x = q * p + r` THEN UNDISCH_TAC `k * x < k * p` THEN
+        ARITH_TAC ; ALL_TAC ] THEN
+     ACCEPT_TAC (CONJUNCT1
+       (EQ_MP (ISPECL [`q:num`; `k:num`; `p:num`] LT_MULT_RCANCEL)
+              (ASSUME `q * p < k * p`))) ;
+     MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `q:num` THEN CONJ_TAC THENL
+      [ ACCEPT_TAC (ASSUME `k * x = q * p + r`) ;
+        ACCEPT_TAC (ASSUME `r < p`) ] ]) ;;
+Printf.printf "TRIPLE_SHORT_RED hyps=%d\n%!" (List.length (hyp TRIPLE_SHORT_RED));;
+Printf.printf "SMALL_MULTIPLE_RESIDUE hyps=%d\n%!" (List.length (hyp SMALL_MULTIPLE_RESIDUE));;

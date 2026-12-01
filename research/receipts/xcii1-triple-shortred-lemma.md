@@ -72,6 +72,35 @@ not overclaimed.
 - **Unchanged numbers:** coverage stays **48/898**; this receipt claims a proven reusable lemma, not a
   closed route.
 
+## The generic residue certificate (second, `SMALL_MULTIPLE_RESIDUE`)
+
+The short-reduction lemma supplies the quotient witness; the residue identity itself is the single generic
+theorem the programme needs for any small multiple:
+
+```
+SMALL_MULTIPLE_RESIDUE : thm =
+  |- !p k x q r.
+        0 < p /\ 0 < k /\ x < p /\ k * x = q * p + r /\ r < p
+        ==> q < k /\ (k * x) MOD p = r
+```
+
+Given a checked quotient witness `k*x = q*p + r` with `0 <= r < p`, this derives both the residue
+identity `(k*x) MOD p = r` (via `MOD_UNIQ`) and the bound `q < k` (via `LT_MULT_RCANCEL`), independent of
+the machine-code pattern that supplies the witness and independent of `k`. The machine-specific layer
+(fused `lsl`/`adds`, carry chains, mask/borrow correction) need only produce the witness and its range;
+this theorem does the arithmetic. Kernel-checked with **0 hypotheses**, verified verbatim by
+`tools/bridge_triple_check.ml`:
+
+```
+$ ./tcheck.exe
+TRIPLE_SHORT_RED hyps=0
+SMALL_MULTIPLE_RESIDUE hyps=0
+```
+
+Together these two are the "single generic mathematical theorem that justifies the residue identity" plus
+the per-width reduction bounds: coefficient-parametric and prime-parametric, aimed at tripling and
+transferable to any `k*x MOD p` shape.
+
 ## Why a separate file
 
 Appending to `bridge.ml` moves every inlined-answer digest and recorded golden; the LXXIII
