@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    acceptance_receipt_json, assurance_gate, import_inventory, run_acceptance,
+    acceptance_receipt_json, assurance_gate, import_inventory, run_acceptance, strict_gate_inputs,
     unfinished_justification, verify_evidence, write_acceptance_receipt, AcceptanceReport,
     Blockers, Closure, Critical, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
 };
@@ -1295,4 +1295,130 @@ fn receipt_null_exit_code_when_unknown() {
     );
 
     std::fs::remove_dir_all(&dir).ok();
+}
+
+// ---------------------------------------------------------------------------
+// P0-A: a cycle formed by combining dependency and supersession edges
+// ---------------------------------------------------------------------------
+
+#[test]
+fn mixed_dependency_supersession_cycle_is_refused() {
+    // A depends on B; C supersedes B; C depends on A. The dependency-only graph
+    // (A -> B, C -> A) and the supersession-only graph (C -> B) are each acyclic,
+    // but the union A -> B -> C -> A is a cycle.
+    let mut a = base("TELOS.A", "OPEN");
+    a.dependencies = dependencies(&["TELOS.B"]);
+
+    let b = base("TELOS.B", "SUPERSEDED");
+
+    let mut c = base("TELOS.C", "OPEN");
+    c.supersedes = Some("TELOS.B".to_string());
+    c.dependencies = dependencies(&["TELOS.A"]);
+
+    let error = Registry::from_obligations(vec![a, b, c])
+        .expect_err("a mixed dependency/supersession cycle must be refused");
+    assert!(error.contains("mixed-cycle"), "{error}");
+}
+
+// ---------------------------------------------------------------------------
+// P0-B: every evidence entry of a SATISFIED obligation must be bound
+// ---------------------------------------------------------------------------
+
+#[test]
+fn satisfied_with_an_unbound_evidence_entry_is_refused() {
+    let dir = temp_dir("unbound-entry");
+    let bytes = b"bound evidence bytes";
+    std::fs::write(dir.join("bound.bin"), bytes).expect("write bound evidence");
+    let digest = sha256::hex(bytes);
+
+    // One genuinely bound entry (digest matches a real temp file) plus one
+    // unbound entry: the only defect is the unbound one.
+    let mut obligation = base("TELOS.T1", "SATISFIED");
+    obligation
+        .evidence
+        .push(bound_receipt("bound.bin", &digest));
+    obligation.evidence.push(unbound_receipt());
+    obligation.closure = Some(decision());
+
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("an unbound evidence entry on a SATISFIED obligation must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("unbound-evidence"), "{error}");
+    assert!(error.contains("research/receipts/test.md"), "{error}");
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn satisfied_with_all_evidence_bound_is_accepted() {
+    let dir = temp_dir("all-bound");
+    let first = b"first bound bytes";
+    let second = b"second bound bytes";
+    std::fs::write(dir.join("first.bin"), first).expect("write first evidence");
+    std::fs::write(dir.join("second.bin"), second).expect("write second evidence");
+
+    let mut obligation = base("TELOS.T1", "SATISFIED");
+    obligation
+        .evidence
+        .push(bound_receipt("first.bin", &sha256::hex(first)));
+    obligation
+        .evidence
+        .push(bound_receipt("second.bin", &sha256::hex(second)));
+    obligation.closure = Some(decision());
+
+    let registry = Registry::from_obligations(vec![obligation])
+        .expect("a SATISFIED obligation with every entry bound is valid");
+
+    let report = verify_evidence(&registry, &dir);
+    assert!(report.ok, "stale ids: {:?}", report.stale_ids);
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn seed_satisfied_evidence_is_fully_bound() {
+    let root = repository_root();
+    let registry = Registry::load(&root.join("research/obligations.json"))
+        .expect("the seed registry validates");
+
+    for id in ["TELOS.001", "TELOS.002"] {
+        let obligation = registry.get(id).expect("seed obligation is present");
+        assert!(!obligation.evidence.is_empty(), "{id} must cite evidence");
+        for entry in &obligation.evidence {
+            assert!(
+                entry.digest.is_some(),
+                "{id} evidence {:?} must be digest-bound",
+                entry.path
+            );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// P1: strict gate inputs are tested directly through the pure helper; the CLI
+// formats its violations as `CHECK_FAIL missing <input>: <path>`.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn strict_check_requires_blockers_and_dispositions() {
+    let missing = strict_gate_inputs(None, None);
+    assert!(
+        missing
+            .iter()
+            .any(|violation| violation.contains("blockers")),
+        "absent blockers must yield a violation: {missing:?}"
+    );
+    assert!(
+        missing
+            .iter()
+            .any(|violation| violation.contains("dispositions")),
+        "absent dispositions must yield a violation: {missing:?}"
+    );
+
+    let blockers = Blockers { list: Vec::new() };
+    let present = strict_gate_inputs(Some(&blockers), Some(b"{}"));
+    assert!(
+        present.is_empty(),
+        "present inputs must yield no violation: {present:?}"
+    );
 }

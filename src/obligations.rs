@@ -503,6 +503,12 @@ impl Registry {
             supersession_visit(position, &obligations, &index, &mut supersession_marks)?;
         }
 
+        // Mixed-edge cycle: the two checks above refuse a cycle that uses one
+        // edge type. A circular justification can still be built by combining
+        // them, so build the union graph and refuse any cycle there too
+        // (TELOS.008 mixed-cycle).
+        mixed_cycle_check(&obligations, &index)?;
+
         // Rule 6: a closure record with no evidence is refused.
         for obligation in &obligations {
             if obligation.closure.is_some() && obligation.evidence.is_empty() {
@@ -590,7 +596,17 @@ impl Registry {
                     obligation.id
                 ));
             }
+            // Rule 5e: every evidence entry of a SATISFIED obligation must be
+            // content-bound. One unbound entry lets a cited implementation
+            // artefact drift while the bound receipt stays fixed, so the closure
+            // no longer describes the current tree (TELOS.008 unbound-evidence).
             for (position, entry) in obligation.evidence.iter().enumerate() {
+                if entry.digest.is_none() {
+                    return Err(format!(
+                        "obligation {:?}: evidence[{position}] path {:?} has no digest; a SATISFIED obligation requires every evidence entry content-bound (TELOS.008 unbound-evidence)",
+                        obligation.id, entry.path
+                    ));
+                }
                 if entry.path.is_empty() {
                     return Err(format!(
                         "obligation {:?}: evidence[{position}] has an empty path (TELOS.008 rule 5)",
@@ -1275,6 +1291,24 @@ pub fn assurance_gate(
     GateReport { violations, ok }
 }
 
+/// Strict-mode presence check for the gate's secondary inputs (TELOS.037).
+///
+/// A non-strict gate tolerates an absent blockers or dispositions file. A
+/// fail-closed gate must not: it treats a missing input as a violation so that
+/// deleting the file cannot silently disable a control. Each returned string
+/// names one missing input (`"missing blockers"` or `"missing dispositions"`);
+/// an empty result means both inputs are present.
+pub fn strict_gate_inputs(blockers: Option<&Blockers>, dispositions: Option<&[u8]>) -> Vec<String> {
+    let mut violations = Vec::new();
+    if blockers.is_none() {
+        violations.push("missing blockers".to_string());
+    }
+    if dispositions.is_none() {
+        violations.push("missing dispositions".to_string());
+    }
+    violations
+}
+
 /// The triage-ledger violations in one disposition ledger, or why it is unreadable.
 fn triage_violations(bytes: &[u8]) -> Result<Vec<String>, String> {
     let json = parse(bytes).map_err(|error| error.to_string())?;
@@ -1353,6 +1387,72 @@ fn supersession_visit(
         if let Some(&next) = index.get(target.as_str()) {
             supersession_visit(next, obligations, index, marks)?;
         }
+    }
+    marks[current] = 2;
+    Ok(())
+}
+
+/// Mixed dependency/supersession cycle check (TELOS.008 mixed-cycle).
+///
+/// Each id points to every dependency, and a `SUPERSEDED` id points to its
+/// superseder (the obligation whose `supersedes` names it). A cycle in this
+/// union graph is a circular justification even when the dependency-only and
+/// supersession-only graphs are each acyclic.
+fn mixed_cycle_check(
+    obligations: &[Obligation],
+    index: &BTreeMap<&str, usize>,
+) -> Result<(), String> {
+    let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); obligations.len()];
+
+    // The first id-sorted obligation that names `target` in `supersedes` is its
+    // superseder, matching [`superseder`].
+    let mut superseders: BTreeMap<&str, usize> = BTreeMap::new();
+    for (position, obligation) in obligations.iter().enumerate() {
+        if let Some(target) = obligation.supersedes.as_deref() {
+            superseders.entry(target).or_insert(position);
+        }
+    }
+
+    for (position, obligation) in obligations.iter().enumerate() {
+        for dependency in &obligation.dependencies {
+            if let Some(&next) = index.get(dependency.as_str()) {
+                adjacency[position].push(next);
+            }
+        }
+        if obligation.state == "SUPERSEDED" {
+            if let Some(&next) = superseders.get(obligation.id.as_str()) {
+                adjacency[position].push(next);
+            }
+        }
+    }
+
+    let mut marks = vec![0u8; obligations.len()];
+    for position in 0..obligations.len() {
+        mixed_cycle_visit(position, obligations, &adjacency, &mut marks)?;
+    }
+    Ok(())
+}
+
+/// Depth-first mixed-graph cycle check. `0` unvisited, `1` on stack, `2` done.
+fn mixed_cycle_visit(
+    current: usize,
+    obligations: &[Obligation],
+    adjacency: &[Vec<usize>],
+    marks: &mut [u8],
+) -> Result<(), String> {
+    match marks[current] {
+        1 => {
+            return Err(format!(
+                "obligation {:?}: cycle combining dependency and supersession edges detected (TELOS.008 mixed-cycle)",
+                obligations[current].id
+            ))
+        }
+        2 => return Ok(()),
+        _ => {}
+    }
+    marks[current] = 1;
+    for &next in &adjacency[current] {
+        mixed_cycle_visit(next, obligations, adjacency, marks)?;
     }
     marks[current] = 2;
     Ok(())

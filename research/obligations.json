@@ -2590,34 +2590,6 @@
       "equivalent_obligations": [],
       "evidence": [
         {
-          "detail": "registry types, strict loader, TELOS.008 validator, derived summary",
-          "digest": null,
-          "kind": "artifact",
-          "path": "src/obligations.rs",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "detail": "`obligations` CLI (human + --json), REGISTRY_INVALID on failure",
-          "digest": null,
-          "kind": "artifact",
-          "path": "src/bin/obligations.rs",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "detail": "11 adversarial controls incl keyword immunity and change-sensitivity",
-          "digest": null,
-          "kind": "artifact",
-          "path": "tests/obligations.rs",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "detail": "seed registry seeded from PART TELOS",
-          "digest": null,
-          "kind": "artifact",
-          "path": "research/obligations.json",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
           "detail": "registry + validator + tests",
           "digest": "9eca1c6d5e02885cfdfde8a80ace9ed0640c2b08cfe94c93dd6cccfc4f0fdb61",
           "kind": "receipt",

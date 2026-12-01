@@ -29,8 +29,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    assurance_gate, import_inventory, run_acceptance, verify_evidence, write_acceptance_receipt,
-    Blockers, Dashboard, EvidenceStatus, Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
+    assurance_gate, import_inventory, run_acceptance, strict_gate_inputs, verify_evidence,
+    write_acceptance_receipt, Blockers, Dashboard, EvidenceStatus, Registry, Summary, VerifyReport,
+    BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
@@ -39,7 +40,7 @@ const DEFAULT_BLOCKERS: &str = "research/blockers.json";
 const DEFAULT_DISPOSITIONS: &str = "research/dispositions.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]] [--accept <id> [--accept-timeout <secs>] [--receipt-out <path>] [--revision <str>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--strict] [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]] [--accept <id> [--accept-timeout <secs>] [--receipt-out <path>] [--revision <str>]]"
 }
 
 fn main() -> ExitCode {
@@ -49,6 +50,7 @@ fn main() -> ExitCode {
     let mut verify = false;
     let mut dashboard = false;
     let mut check = false;
+    let mut strict = false;
     let mut root = ".".to_string();
     let mut blockers_path = DEFAULT_BLOCKERS.to_string();
     let mut dispositions_path = DEFAULT_DISPOSITIONS.to_string();
@@ -72,6 +74,7 @@ fn main() -> ExitCode {
             "--verify" => verify = true,
             "--dashboard" => dashboard = true,
             "--check" => check = true,
+            "--strict" => strict = true,
             "--blockers" => {
                 position += 1;
                 match arguments.get(position) {
@@ -239,6 +242,7 @@ fn main() -> ExitCode {
             Path::new(&blockers_path),
             Path::new(&root),
             Path::new(&dispositions_path),
+            strict,
         );
     }
 
@@ -282,6 +286,7 @@ fn run_check(
     blockers_path: &Path,
     root: &Path,
     dispositions_path: &Path,
+    strict: bool,
 ) -> ExitCode {
     let registry = match Registry::load(registry_path) {
         Ok(registry) => registry,
@@ -291,7 +296,7 @@ fn run_check(
         }
     };
 
-    let blockers = if blockers_path.exists() {
+    let loaded_blockers = if blockers_path.exists() {
         let blockers = match Blockers::load(blockers_path) {
             Ok(blockers) => blockers,
             Err(reason) => {
@@ -303,13 +308,36 @@ fn run_check(
             eprintln!("CHECK_FAIL blockers: {reason}");
             return ExitCode::FAILURE;
         }
-        blockers
+        Some(blockers)
     } else {
-        eprintln!("BLOCKERS_ABSENT");
-        Blockers { list: Vec::new() }
+        // A missing blockers file is tolerated by a lenient check and noted.
+        // A strict check reports it below instead of treating it as empty.
+        if !strict {
+            eprintln!("BLOCKERS_ABSENT");
+        }
+        None
     };
 
     let dispositions = std::fs::read(dispositions_path).ok();
+
+    // Strict mode fails closed: an absent or unreadable secondary input is a
+    // violation, never silently an empty one.
+    if strict {
+        let missing = strict_gate_inputs(loaded_blockers.as_ref(), dispositions.as_deref());
+        if !missing.is_empty() {
+            for violation in &missing {
+                let path = if violation.ends_with(" blockers") {
+                    blockers_path
+                } else {
+                    dispositions_path
+                };
+                eprintln!("CHECK_FAIL {violation}: {}", path.display());
+            }
+            return ExitCode::FAILURE;
+        }
+    }
+
+    let blockers = loaded_blockers.unwrap_or(Blockers { list: Vec::new() });
 
     let report = assurance_gate(&registry, &blockers, root, dispositions.as_deref());
     if report.ok {
