@@ -1,0 +1,183 @@
+# RV.40 — exact model of `src/native/bitblast.rs`
+
+Branch `staging`, HEAD `b8b8280`. Lean 4 core only, pinned
+`leanprover--lean4---v4.29.1`. No `sorry`/`admit`/`axiom`/`native_decide` in any
+proof, no Python, no commits.
+
+## 1. What this file is
+
+`verification/tnps/ProdEnc.lean` transcribes the production encoder
+`src/native/bitblast.rs` **as written**: the `(name, width)` interning map, the
+single `next` counter starting at `1`, the gate clause emission order, constant
+folding (constants never become variables), the ripple-carry adder, the
+two's-complement subtraction `a + ¬b + 1`, the XNOR-and equality chain, and the
+final `top.neg()` assertion; `numVars = next - 1` exactly as in Rust.
+
+The **empirical** half (a `#eval` byte comparison against the committed fixtures)
+succeeds for **both** fixtures: the model reproduces the fixture CNF byte for
+byte. The **semantic** theorems (`enc_complete`, `enc_valid`) are **NOT proved**
+— see §6. RV.40 is therefore **not closed**; what is delivered is a faithful,
+byte-exact model plus structural and gate-soundness theorems, with the semantic
+obligation stated precisely.
+
+## 2. State / invariant design
+
+* `PLit` — a Rust `Lit`: `pv (l : G1.Lit)` (signed CNF variable) or `pc (b : Bool)`
+  (constant). `PLit.neg` is `Lit::neg`; `PLit.reqVar` is `Lit::require_var`.
+* `St` — the encoder state: `next : Nat` (the fresh-variable counter, starting at
+  `1`) and `vars : List ((Nat × Nat) × List Lit)` (the `(name, width)` interning
+  map, modelled as an association list). Emitted clauses are the **return value**
+  of each function (kept in emission order), so the state object itself only
+  carries `next` and `vars`.
+* `initialSt` — `next = 1`, empty map.
+* `lookupVar`, `allocBits` — interning lookup and `n`-at-a-time fresh allocation.
+
+Each gate/word function returns `(freshClauses, resultLit, nextState)`; the
+invariant the code obeys is: every emitted literal refers to a variable
+`< next` at the point of emission, and the state is threaded so that fresh gates
+are strictly increasing. This is the "invariant-first" shape the review asked
+for; the formal invariant predicate and the per-transition preservation lemmas
+are outlined below but only partly mechanised (see §6).
+
+## 3. Theorem signatures (verbatim, as printed by `#check`)
+
+```lean
+ProdEnc.enc_det : ∀ (t : G1.Term) {c c' : ProdEnc.EncodedCNF},
+  ProdEnc.enc t = c → ProdEnc.enc t = c' → c = c'
+
+ProdEnc.enc_numVars : ∀ (t : G1.Term),
+  (ProdEnc.enc t).numVars = (ProdEnc.boolLitL t ProdEnc.initialSt).snd.snd.next - 1
+
+ProdEnc.andL_sat : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.andL a b s).fst τ →
+    ProdEnc.pval τ (ProdEnc.andL a b s).snd.fst = (ProdEnc.pval τ a && ProdEnc.pval τ b)
+
+ProdEnc.xorL_sat : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.xorL a b s).fst τ →
+    ProdEnc.pval τ (ProdEnc.xorL a b s).snd.fst = (ProdEnc.pval τ a ^^ ProdEnc.pval τ b)
+```
+
+`#print axioms`:
+
+```
+'ProdEnc.enc_det' depends on axioms: [propext]
+'ProdEnc.enc_numVars' depends on axioms: [propext]
+'ProdEnc.andL_sat' depends on axioms: [propext]
+'ProdEnc.xorL_sat' depends on axioms: [propext]
+```
+
+Only Lean core axioms. `enc_det` is genuine determinism (`enc` is a function;
+any two encodings of a term are equal); `enc_numVars` records the Rust rule
+`numVars = next - 1`.
+
+## 4. Rust construct → model definition → covering theorem
+
+| `bitblast.rs` construct | `ProdEnc` definition | Status / covering theorem |
+|---|---|---|
+| `Cnf { num_vars, clauses }` (RV.45) | `structure EncodedCNF` | defined |
+| `Blaster { next, clauses, vars }` | `structure St` (+ returned `Cnf`) | defined |
+| `fresh` | `allocBits` / `s.next + 1` in gates | defined |
+| `and` (folding + 3 clauses) | `andL` | **soundness proved** `andL_sat`; completeness not done |
+| `xor` (folding + 4 clauses) | `xorL` | **soundness proved** `xorL_sat`; completeness not done |
+| `or = and(a.neg,b.neg).neg` | `orL` | defined (soundness follows from `andL`; not separately stated) |
+| `xnor = xor(a,b).neg` | `xnorL` | defined |
+| `majority = or(and a b, and c (xor a b))` | `majL` | defined; **no semantic theorem yet** |
+| `add_bits` (ripple carry) | `addBitsL` | defined; **no semantic theorem yet** |
+| `eq_bits` (XNOR-and chain) | `eqBitsL` | defined; **no semantic theorem yet** |
+| `bits` (var interning / const / add / sub) | `bitsL` | defined; **no semantic theorem yet** |
+| `bool_lit` | `boolLitL` | defined; **no semantic theorem yet** |
+| `bitblast` + `top.neg()` | `enc` + `assertNeg` | `enc_det`, `enc_numVars` |
+| `to_dimacs` | `toDimacs` | used by the byte comparison |
+
+## 5. Byte-comparison transcript (empirical, not a theorem)
+
+Driver: read the certificate, extract the `blob cnf` payload, parse the
+certificate's proposition, translate it to `G1.Term` (injectively mapping the
+source names), encode with `enc`, and compare the clause list and canonical
+DIMACS against the blob.
+
+```
+../../tests/fixtures/native/add_comm_8.cert:
+  proposition = G2More.RawTerm.eq 8
+    (G2More.RawTerm.add 8 (G2More.RawTerm.var 8 ['x']) (G2More.RawTerm.var 8 ['y']))
+    (G2More.RawTerm.add 8 (G2More.RawTerm.var 8 ['y']) (G2More.RawTerm.var 8 ['x']))
+  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+../../tests/fixtures/native/sub_add_64.cert:
+  proposition = G2More.RawTerm.eq 64
+    (G2More.RawTerm.sub 64
+      (G2More.RawTerm.add 64 (G2More.RawTerm.var 64 ['x']) (G2More.RawTerm.var 64 ['y']))
+      (G2More.RawTerm.var 64 ['y']))
+    (G2More.RawTerm.var 64 ['x'])
+  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+```
+
+Both fixtures agree **byte for byte** (variable counts, clause counts, every
+clause, literal order). This is stronger than the required "at least
+`add_comm_8`". It is empirical evidence of faithfulness, **not** a theorem.
+
+## 6. Boundary — what this does NOT establish
+
+- **`enc_complete` and `enc_valid` are NOT proved.** The countermodel-preservation
+  statement `HasTy t .bool → evalBool ρ t = some false → ∃ τ, agrees τ ρ ∧
+  Sat (enc t).clauses τ` and the acceptance statement `HasTy t .bool →
+  (¬ ∃ τ, Sat (enc t).clauses τ) → Valid t` are not mechanised for the exact
+  `enc`. What is proved is the **gate soundness direction** for `and`/`xor`
+  (`andL_sat`, `xorL_sat`), which is the building block; the remaining lift is
+  the assignment-extension (completeness) machinery across the whole state
+  (`addBitsL`, `eqBitsL`, `bitsL` with interning, `boolLitL`) plus the
+  constant-folding `a == b` / `a == b.neg` short-circuits, which the Rust `and`/
+  `xor` apply but the existing `Ale01b` gate lemmas do not model — so the
+  `Ale01b` completeness theorems cannot be transported to `enc` without
+  re-deriving the folding-aware exhaustive correspondence. That is the exact
+  obstruction; it is a multi-session lift, not a small gap.
+- **RV.40 is therefore not closed.** The empirical byte agreement is necessary
+  but not sufficient; the semantic theorems are the missing half.
+- **The Rust binary is not proved to emit these clauses.** `ProdEnc.enc` is a
+  transcription; that `src/native/bitblast.rs` produces exactly this output is
+  **ALE.09**. The byte comparison is evidence, not a refinement proof.
+- **`checkStr` composition is RV.41.** No statement here connects `enc` to the
+  certificate checker's `Cert.blast` boundary; the fixture CNF equals
+  `ProdEnc.enc P`, but that `ProdEnc.enc = Cert.blast` (or `checkStr` accepts) is
+  a separate result.
+- **Width bound.** `enc` models the Rust widths by construction (the `Nat` widths
+  in `G1.Term`); the Rust `1..=64` accepted-input bound is not re-imposed here
+  (it was already shown irrelevant to the encoder's correctness in `G1.lean`).
+
+## 7. Verbatim verification outputs
+
+Toolchain:
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Builds (`LEAN_PATH=.`, `-o <M>.olean`; `Sha256` before `G2More`):
+
+```
+Sha256 rc=0
+G1 rc=0
+Tnps rc=0
+G2 rc=0
+G2More rc=0
+Ale02 rc=0
+Ale04 rc=0
+Replay rc=0
+ProdEnc rc=0
+```
+
+`sorry` scan on `ProdEnc.lean` (`grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide'`):
+only the file-header comment lines (27–28, "no `sorry`, no `admit`, no `axiom`,
+no `unsafe`, no `native_decide`"). No `sorry`/`admit`/`axiom`/`unsafe`/
+`native_decide` in any proof.
+
+`git status --short`:
+
+```
+?? verification/tnps/ProdEnc.lean
+```
+
+(Oleans deleted; none remain.)

@@ -1,0 +1,393 @@
+/-
+  ProdEnc.lean — a faithful model of `src/native/bitblast.rs` (RV.40 / RV.45).
+
+  This file transcribes the production Rust encoder **exactly**: the
+  `(name, width)` interning map, the single `next` counter starting at `1`, the
+  gate clause emission order, constant folding (constants never become
+  variables), the ripple-carry adder, two's-complement subtraction, the XNOR-and
+  equality chain, and the final `top.neg()` assertion.
+
+  Structure:
+  * `PLit` — a Rust `Lit` (`Var(i32)` / `Const(bool)`), where the signed integer
+    literal is a `G1.Lit` (`.pos v` / `.neg v`);
+  * `St` — the mutable state: `next : Nat`, interned source bits, and an
+    emission-ordered clause list;
+  * the gate functions `andL`/`xorL`/`orL`/`xnorL`/`majL` and the ripple-carry
+    `addBitsL`, the equality `eqBitsL`, and `bitsL`/`boolLitL` — all returning
+    the freshly emitted clauses (in order), the result literal and the updated
+    state;
+  * `enc : G1.Term → EncodedCNF` with `numVars = next - 1` (the Rust rule).
+
+  The **empirical** half (byte agreement with the committed fixtures) is an
+  `#eval` driver at the bottom; it is not a theorem and does not substitute for
+  one.  The proven structural facts (`enc_det`, `enc_numVars`) and the gate-level
+  soundness directions (`andL_sat`, `xorL_sat`) are stated below.  The semantic
+  theorems `enc_complete` and `enc_valid` are **NOT proved here**: the assignment
+  extension (completeness) machinery and the full countermodel-preservation /
+  validity theorems are a declared boundary — see
+  `research/receipts/rv40-exact-encoder.md`.  RV.40 is therefore **not closed**
+  (semantics missing), even though the model reproduces both fixtures byte for
+  byte.
+
+  Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
+  `native_decide`.
+-/
+
+import G1
+import G2More
+
+namespace ProdEnc
+
+open G1
+
+/-! ## 1. Rust literals and the encoder state -/
+
+/-- A Rust `Lit`: a signed CNF variable (`G1.Lit`) or a Boolean constant. -/
+inductive PLit : Type where
+  | pv (l : Lit)
+  | pc (b : Bool)
+deriving DecidableEq, Repr
+
+namespace PLit
+
+/-- `Lit::neg`. -/
+def neg : PLit → PLit
+  | .pv l => .pv l.not
+  | .pc b => .pc (!b)
+
+/-- `Lit::require_var` — only called on non-constant literals. -/
+def reqVar : PLit → Lit
+  | .pv l => l
+  | .pc _ => Lit.pos 0
+
+@[simp] theorem neg_pv (l : Lit) : (PLit.pv l).neg = .pv l.not := rfl
+@[simp] theorem neg_pc (b : Bool) : (PLit.pc b).neg = .pc (!b) := rfl
+
+end PLit
+
+/-- The encoder's mutable state.  `vars` is the interning map from `(name, width)`
+    to the word-variable's bit literals (Rust `Blaster::vars`), modelled as an
+    association list; `next` is the fresh-variable counter (Rust `Blaster::next`,
+    starting at `1`).  The emitted clauses are the return value of each function
+    (kept in emission order), so the state itself only needs `next` and `vars`. -/
+structure St where
+  next : Nat
+  vars : List ((Nat × Nat) × List Lit)
+
+/-- The initial state: `next = 1`, empty interning map. -/
+def initialSt : St := { next := 1, vars := [] }
+
+/-- Look up the interned bits of `(name, width)`. -/
+def lookupVar (x n : Nat) : List ((Nat × Nat) × List Lit) → Option (List Lit)
+  | [] => none
+  | ((x', n'), bits) :: rest => if x' = x ∧ n' = n then some bits else lookupVar x n rest
+
+/-- Allocate `n` fresh variables (bits `0 … n-1`), in order, advancing `next`. -/
+def allocBits (s : St) (n : Nat) : List Lit × St :=
+  ((List.range n).map (fun i => Lit.pos (s.next + i)), { s with next := s.next + n })
+
+/-! ## 2. Gate layer — transcriptions of `Blaster::{and,xor,xnor,or,majority}`
+
+  Clause shapes and the **order in which they are emitted** follow the Rust
+  exactly.  `xnor` is `xor` then negation of the result literal (Rust
+  `self.xor(a,b).neg`), so it emits the four XOR clauses and returns the negated
+  literal — it is *not* the 4-clause "xnor gate" (`G1.xnorC`), which would differ
+  byte-for-byte.  `or` is `and(a.neg, b.neg)` then negation (Rust
+  `self.and(a.neg, b.neg).neg`). -/
+
+/-- `Blaster::and`. -/
+def andL (a b : PLit) (s : St) : Cnf × PLit × St :=
+  if a = b then ([], a, s)
+  else if a = b.neg then ([], PLit.pc false, s)
+  else
+    match a, b with
+    | .pc false, _ | _, .pc false => ([], PLit.pc false, s)
+    | .pc true, x | x, .pc true => ([], x, s)
+    | .pv x, .pv y => (andC x y s.next, PLit.pv (Lit.pos s.next), { s with next := s.next + 1 })
+
+/-- `Blaster::xor`. -/
+def xorL (a b : PLit) (s : St) : Cnf × PLit × St :=
+  if a = b then ([], PLit.pc false, s)
+  else if a = b.neg then ([], PLit.pc true, s)
+  else
+    match a, b with
+    | .pc false, x | x, .pc false => ([], x, s)
+    | .pc true, x | x, .pc true => ([], x.neg, s)
+    | .pv x, .pv y => (xorC x y s.next, PLit.pv (Lit.pos s.next), { s with next := s.next + 1 })
+
+/-- `Blaster::or` — `and(a.neg, b.neg)` then negation. -/
+def orL (a b : PLit) (s : St) : Cnf × PLit × St :=
+  let r := andL a.neg b.neg s
+  (r.1, r.2.1.neg, r.2.2)
+
+/-- `Blaster::xnor` — `xor(a, b)` then negation. -/
+def xnorL (a b : PLit) (s : St) : Cnf × PLit × St :=
+  let r := xorL a b s
+  (r.1, r.2.1.neg, r.2.2)
+
+/-- `Blaster::majority` — `or(and a b, and c (xor a b))`. -/
+def majL (a b c : PLit) (s : St) : Cnf × PLit × St :=
+  let r1 := andL a b s
+  let r2 := xorL a b r1.2.2
+  let r3 := andL c r2.2.1 r2.2.2
+  let r4 := orL r1.2.1 r3.2.1 r3.2.2
+  (r1.1 ++ r2.1 ++ r3.1 ++ r4.1, r4.2.1, r4.2.2)
+
+/-! ## 3. Ripple-carry adder, equality chain, `bits`, `bool_lit` -/
+
+/-- `Blaster::add_bits`: `s = x ⊕ y ⊕ c`, `c' = majority x y c`, LSB first. -/
+def addBitsL : List (PLit × PLit) → PLit → St → Cnf × List PLit × PLit × St
+  | [], carry, s => ([], [], carry, s)
+  | (x, y) :: rest, carry, s =>
+      let r1 := xorL x y s
+      let r2 := xorL r1.2.1 carry r1.2.2
+      let r3 := majL x y carry r2.2.2
+      let rt := addBitsL rest r3.2.1 r3.2.2
+      (r1.1 ++ r2.1 ++ r3.1 ++ rt.1, r2.2.1 :: rt.2.1, rt.2.2.1, rt.2.2.2)
+
+/-- `Blaster::eq_bits`: left-to-right XNOR-and accumulation. -/
+def eqBitsL : List (PLit × PLit) → PLit → St → Cnf × PLit × St
+  | [], acc, s => ([], acc, s)
+  | (x, y) :: rest, acc, s =>
+      let r1 := xnorL x y s
+      let r2 := andL acc r1.2.1 r1.2.2
+      let rt := eqBitsL rest r2.2.1 r2.2.2
+      (r1.1 ++ r2.1 ++ rt.1, rt.2.1, rt.2.2)
+
+/-- `Blaster::bits`: the bit literals of a word term.  `var`-bits are interned
+    on first use; `const` bits are folded constants. -/
+def bitsL : Term → St → Cnf × List PLit × St
+  | .var n x, s =>
+      match lookupVar x n s.vars with
+      | some bits => ([], bits.map PLit.pv, s)
+      | none =>
+          let r := allocBits s n
+          let s' := { r.2 with vars := ((x, n), r.1) :: r.2.vars }
+          ([], r.1.map PLit.pv, s')
+  | .const n v, s => ([], (List.range n).map (fun i => PLit.pc (v.testBit i)), s)
+  | .add n a b, s =>
+      let r1 := bitsL a s
+      let r2 := bitsL b r1.2.2
+      let r3 := addBitsL (r1.2.1.zip r2.2.1) (PLit.pc false) r2.2.2
+      (r1.1 ++ r2.1 ++ r3.1, r3.2.1, r3.2.2.2)
+  | .sub n a b, s =>
+      let r1 := bitsL a s
+      let r2 := bitsL b r1.2.2
+      let r3 := addBitsL (r1.2.1.zip (r2.2.1.map PLit.neg)) (PLit.pc true) r2.2.2
+      (r1.1 ++ r2.1 ++ r3.1, r3.2.1, r3.2.2.2)
+  | _, s => ([], [], s)
+
+/-- `Blaster::bool_lit`. -/
+def boolLitL : Term → St → Cnf × PLit × St
+  | .tru, s => ([], PLit.pc true, s)
+  | .fls, s => ([], PLit.pc false, s)
+  | .not t, s =>
+      let r := boolLitL t s
+      (r.1, r.2.1.neg, r.2.2)
+  | .eq n a b, s =>
+      let r1 := bitsL a s
+      let r2 := bitsL b r1.2.2
+      let r3 := eqBitsL (r1.2.1.zip r2.2.1) (PLit.pc true) r2.2.2
+      (r1.1 ++ r2.1 ++ r3.1, r3.2.1, r3.2.2)
+  | _, s => ([], PLit.pc false, s)
+
+/-! ## 4. `bitblast` and the encoded CNF (RV.45) -/
+
+/-- The encoder's output: a variable count and a clause list. -/
+structure EncodedCNF where
+  numVars : Nat
+  clauses : List Clause
+
+/-- The final assertion of `¬top` (Rust `match top.neg() { … }`). -/
+def assertNeg (top : PLit) : Cnf :=
+  match top.neg with
+  | .pc false => [[]]
+  | .pc true => []
+  | .pv l => [[l]]
+
+/-- **`enc P`** — bit-blast `P` and assert its negation.  `numVars = next - 1`
+    exactly as in `bitblast.rs`. -/
+def enc (P : Term) : EncodedCNF :=
+  let r := boolLitL P initialSt
+  { numVars := r.2.2.next - 1, clauses := r.1 ++ assertNeg r.2.1 }
+
+/-! ## 5. Canonical DIMACS rendering (matches `Cnf::to_dimacs`) -/
+
+def litToString : Lit → String
+  | .pos v => toString v
+  | .neg v => "-" ++ toString v
+
+def clauseToString (c : Clause) : String :=
+  c.foldl (fun acc l => acc ++ litToString l ++ " ") "" ++ "0\n"
+
+def toDimacs (e : EncodedCNF) : String :=
+  "p cnf " ++ toString e.numVars ++ " " ++ toString e.clauses.length ++ "\n"
+    ++ e.clauses.foldl (fun acc c => acc ++ clauseToString c) ""
+
+/-! ## 6. Structural theorems -/
+
+/-- Determinism: `enc` is a function, so a given term has a unique encoded CNF. -/
+theorem enc_det (t : Term) {c c' : EncodedCNF} (h : enc t = c) (h' : enc t = c') : c = c' :=
+  h.symm.trans h'
+
+/-- The reported variable count is the Rust rule `next - 1`. -/
+theorem enc_numVars (t : Term) : (enc t).numVars = (boolLitL t initialSt).2.2.next - 1 := rfl
+
+/-! ## 6b. Gate-layer soundness (transcribed `Blaster::and`/`xor`)
+
+  These are the exact truth conditions of the emitted gate clauses: under any
+  satisfying assignment the result literal carries `a ∧ b` (resp. `a ⊕ b`).
+  They are the soundness half of the two-direction gate correspondence; the
+  completeness half (assignment extension) is not yet proved — see the receipt. -/
+
+/-- The Boolean value of a Rust literal under a CNF assignment. -/
+def pval (τ : Assignment) : PLit → Bool
+  | .pv l => l.eval τ
+  | .pc b => b
+
+@[simp] theorem pval_pv (τ : Assignment) (l : Lit) : pval τ (.pv l) = l.eval τ := rfl
+@[simp] theorem pval_pc (τ : Assignment) (b : Bool) : pval τ (.pc b) = b := rfl
+
+@[simp] theorem pval_neg (τ : Assignment) (x : PLit) : pval τ x.neg = !(pval τ x) := by
+  cases x with
+  | pv l => simp [PLit.neg, pval, Lit.eval_not]
+  | pc b => cases b <;> simp [PLit.neg, pval]
+
+/-- `Blaster::and` soundness: a satisfying assignment makes the result literal
+    carry `a ∧ b`. -/
+theorem andL_sat (a b : PLit) (s : St) (τ : Assignment)
+    (h : Sat (andL a b s).1 τ) : pval τ (andL a b s).2.1 = (pval τ a && pval τ b) := by
+  unfold andL at h ⊢
+  by_cases h1 : a = b
+  · rw [if_pos h1] at h ⊢; subst h1; simp
+  · rw [if_neg h1] at h ⊢
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2] at h ⊢; subst h2; simp [pval_neg]
+    · rw [if_neg h2] at h ⊢
+      cases a with
+      | pc ba => cases ba <;> (cases b with
+        | pc bb => cases bb <;> simp_all [pval]
+        | pv y => simp_all [pval])
+      | pv x => cases b with
+        | pc bb => cases bb <;> simp_all [pval]
+        | pv y => exact (sat_andC x y s.next τ).mp h
+
+/-- `Blaster::xor` soundness: a satisfying assignment makes the result literal
+    carry `a ⊕ b`. -/
+theorem xorL_sat (a b : PLit) (s : St) (τ : Assignment)
+    (h : Sat (xorL a b s).1 τ) : pval τ (xorL a b s).2.1 = Bool.xor (pval τ a) (pval τ b) := by
+  unfold xorL at h ⊢
+  by_cases h1 : a = b
+  · rw [if_pos h1] at h ⊢; subst h1; simp [Bool.xor]
+  · rw [if_neg h1] at h ⊢
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2] at h ⊢; subst h2; simp [pval_neg, Bool.xor]
+    · rw [if_neg h2] at h ⊢
+      cases a with
+      | pc ba => cases ba <;> (cases b with
+        | pc bb => cases bb <;> simp_all [pval, Bool.xor]
+        | pv y => simp_all [pval, Bool.xor])
+      | pv x => cases b with
+        | pc bb => cases bb <;> simp_all [pval, Bool.xor]
+        | pv y => exact (sat_xorC x y s.next τ).mp h
+
+end ProdEnc
+
+/-! ## 7. Empirical half — byte agreement with the committed fixtures
+
+  This is **not** a theorem.  It parses each certificate's proposition, encodes it
+  with `enc`, and compares the canonical DIMACS and the clause list against the
+  committed CNF blob.  A mismatch is reported (first differing clause), never
+  "fixed" by adjusting the model or the fixture. -/
+
+namespace ProdEnc
+
+def u8ToFin (u : UInt8) : Fin 256 := ⟨u.toNat, u.toNat_lt⟩
+
+def blobHex (content : String) (kind : String) : Option String :=
+  ((content.splitOn "\n").filterMap (fun line =>
+    match line.splitOn " " with
+    | ["blob", k, _d, _n, hex] => if k == kind then some hex else none
+    | _ => none)).head?
+
+partial def namesOf : G2More.RawTerm → List G2.Str
+  | .tru => []
+  | .fls => []
+  | .not t => namesOf t
+  | .eq _ a b => namesOf a ++ namesOf b
+  | .add _ a b => namesOf a ++ namesOf b
+  | .sub _ a b => namesOf a ++ namesOf b
+  | .var _ nm => [nm]
+  | .const _ _ => []
+
+def nameIdx (nm : G2.Str) : List G2.Str → Nat
+  | [] => 0
+  | y :: ys => if nm = y then 0 else 1 + nameIdx nm ys
+
+def toG1 (nm : G2.Str → Nat) : G2More.RawTerm → G1.Term
+  | .tru => .tru
+  | .fls => .fls
+  | .not t => .not (toG1 nm t)
+  | .eq w a b => .eq w (toG1 nm a) (toG1 nm b)
+  | .add w a b => .add w (toG1 nm a) (toG1 nm b)
+  | .sub w a b => .sub w (toG1 nm a) (toG1 nm b)
+  | .var w name => .var w (nm name)
+  | .const w v => .const w v
+
+def g2LitToG1 (l : G2.Lit) : G1.Lit :=
+  if l.neg then G1.Lit.neg l.mag.val else G1.Lit.pos l.mag.val
+
+def g2Clause (c : List G2.Lit) : G1.Clause := List.map g2LitToG1 c
+
+def firstDiff : Nat → List G1.Clause → List G1.Clause →
+    Option (Nat × Option G1.Clause × Option G1.Clause)
+  | _, [], [] => none
+  | i, [], (b :: _) => some (i, none, some b)
+  | i, (a :: _), [] => some (i, some a, none)
+  | i, (a :: as), (b :: bs) => if a = b then firstDiff (i + 1) as bs else some (i, some a, some b)
+
+def propOf (c : G2More.RCert) : Option G2More.RawTerm :=
+  c.steps.findSome? (fun s => match s.rule with
+    | .bitblast _ _ => some s.concl.val.val
+    | _ => none)
+
+def report (path : String) : IO Unit := do
+  let content ← IO.FS.readFile path
+  match blobHex content "cnf", G2More.parseCertLoose content.toList with
+  | some hex, some cert =>
+    let bytes := (Sha256.bytesOfHex hex.toList).map u8ToFin
+    let blobStr := String.ofList (bytes.map (fun b => Char.ofNat b.toNat))
+    match G2More.parseCnf blobStr.toList, propOf cert with
+    | some tyc, some raw =>
+      let fclauses := tyc.val.clauses.map g2Clause
+      let nm : G2.Str → Nat := fun s => nameIdx s (namesOf raw)
+      let P := toG1 nm raw
+      let e := enc P
+      let dimacs := toDimacs e
+      IO.println s!"{path}:"
+      IO.println s!"  proposition = {repr raw}"
+      IO.println s!"  model numVars={e.numVars} clauses={e.clauses.length}   fixture numVars={tyc.val.numVars} clauses={fclauses.length}"
+      IO.println s!"  dimacs byte-equal = {dimacs == blobStr}"
+      match firstDiff 0 e.clauses fclauses with
+      | none => IO.println "  clauses: EQUAL (all clauses agree)"
+      | some (i, m, f) =>
+          IO.println s!"  FIRST DIFF at clause {i}:"
+          IO.println s!"    model:   {m.map clauseToString}"
+          IO.println s!"    fixture: {f.map clauseToString}"
+    | _, _ => IO.println s!"{path}: CNF/prop parse failed"
+  | _, _ => IO.println s!"{path}: blob/cert parse failed"
+
+end ProdEnc
+
+#eval ProdEnc.report "../../tests/fixtures/native/add_comm_8.cert"
+#eval ProdEnc.report "../../tests/fixtures/native/sub_add_64.cert"
+
+#check @ProdEnc.enc_det
+#check @ProdEnc.enc_numVars
+
+#check @ProdEnc.andL_sat
+#check @ProdEnc.xorL_sat
+#print axioms ProdEnc.enc_det
+#print axioms ProdEnc.enc_numVars
+#print axioms ProdEnc.andL_sat
+#print axioms ProdEnc.xorL_sat

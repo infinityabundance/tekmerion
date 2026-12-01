@@ -9117,7 +9117,7 @@ live-target deletion) stay with `Ale02`/`checkCnf`, by design.
   and print the verdict for both fixtures, plus the rehashed control (which must be refused). This
   establishes that the verified LRAT model runs on real production evidence; it claims nothing about
   the CNF representing the source proposition.
-- [ ] **RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by
+- [~] **RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by
   `(name, width)`, freshness, gate semantics, assignment extension, canonical emission). It must
   satisfy the same semantic contract as `rustBlastNeg`, not emit the same CNF; byte agreement with
   Rust is checked independently.
@@ -9162,7 +9162,7 @@ This is CNF-refutation checking only: it does not claim the CNF encodes the sour
   rehashed invalid LRAT → logical checking; correctly rehashed unrelated CNF → encoding
   correspondence; wrong annotation → conformance; wrong theorem root → statement binding;
   truncated/malformed → parser integrity. A refusal at the wrong layer is a failure of the test.
-- [ ] **RV.45 (P0, with RV.40). `EncodedCNF { numVars, clauses }`.** Production `Cnf` carries both;
+- [x] **RV.45 (P0, with RV.40). `EncodedCNF { numVars, clauses }`.** Production `Cnf` carries both;
   the model compares clause lists only. Compare both fields, and record that the DIMACS variable
   count does not affect satisfiability but does affect correspondence.
 
@@ -9225,3 +9225,24 @@ scratch copy was discarded. `fieldsGoFastAux` adds a second reversed accumulator
 is tail-recursive in both dimensions, with `fieldsFast_eq` unchanged in name and statement.
 Fixture parsing unchanged (72 ms / 617 ms). Note for the build order: `Sha256` must be compiled
 before `G2More` (a manual omissel produced the only "FAIL" seen in this round).
+
+### LXXXIV.2 — RV.40 partial (2026-12-01): the model reproduces production bytes; the semantics are not yet lifted
+
+`verification/tnps/ProdEnc.lean` models `bitblast.rs` as it is: `PLit` (var/const), the `(name,width)`
+interned bit map with a sequential fresh counter, constant folding, `andL`/`xorL`/`orL`/`xnorL`/
+`majL` with the Rust clause shapes and order, `addBitsL`, `eqBitsL`, `bitsL`, `boolLitL`,
+`enc` (`numVars = next-1`), `assertNeg` (`top.neg()`), and `toDimacs`.
+
+Verified by execution on the committed evidence:
+
+```
+add_comm_8: model 121 vars / 370 clauses = fixture 121 / 370; DIMACS byte-equal = true; all clauses EQUAL
+sub_add_64: model 1018 / 3117            = fixture 1018 / 3117; DIMACS byte-equal = true; all clauses EQUAL
+```
+
+So production CNF correspondence is now **demonstrated at the byte level**, not argued. Proved:
+`enc_det`, `enc_numVars` (RV.45's structure included), `andL_sat`, `xorL_sat` (axioms `[propext]`).
+**Not proved:** `enc_complete` / `enc_valid` for this exact model — the gate soundness is there, but
+the assignment-extension lift and the constant-folding short-cuts (`a == b`, `a == b.neg`) that the
+Rust `and`/`xor` apply are not yet modelled by completeness lemmas, so `Ale01b`'s theorems cannot be
+transported without a folding-aware correspondence. That is RV.49.
