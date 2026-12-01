@@ -72,6 +72,29 @@ jobs:
           sudo apt-get install -y --no-install-recommends binutils-aarch64-linux-gnu
           aarch64-linux-gnu-objdump --version | head -1
 
+      # TELOS.027 / CI P0 (2026-12-01): tests/cegis.rs requires a SAT solver, and
+      # clean CI lacked it (8 cegis failures: "cadical not found"). Provision the
+      # pinned CaDiCaL 3.1.0 from source, VERIFY its identity is exactly `3.1.0`,
+      # and run a semantic probe (UNSAT -> exit 20, SAT -> exit 10) before any
+      # test runs. A missing or wrong solver fails this step; no test is skipped.
+      - name: Provision pinned CaDiCaL 3.1.0 (identity + semantic probe)
+        run: |
+          set -euo pipefail
+          git clone --quiet --branch rel-3.1.0 --depth 1 https://github.com/arminbiere/cadical "$RUNNER_TEMP/cadical"
+          ( cd "$RUNNER_TEMP/cadical" && ./configure && make -j"$(nproc)" )
+          sudo install -m 0755 "$RUNNER_TEMP/cadical/build/cadical" /usr/local/bin/cadical
+          got="$(cadical --version)"
+          test "$got" = "3.1.0" || { echo "cadical version '$got' != 3.1.0"; exit 1; }
+          printf 'p cnf 1 2\n1 0\n-1 0\n' > "$RUNNER_TEMP/u.cnf"
+          printf 'p cnf 1 1\n1 0\n'        > "$RUNNER_TEMP/s.cnf"
+          set +e
+          cadical "$RUNNER_TEMP/u.cnf" >/dev/null 2>&1; urc=$?
+          cadical "$RUNNER_TEMP/s.cnf" >/dev/null 2>&1; src=$?
+          set -e
+          test "$urc" -eq 20 || { echo "UNSAT probe rc=$urc (want 20)"; exit 1; }
+          test "$src" -eq 10 || { echo "SAT probe rc=$src (want 10)"; exit 1; }
+          echo "cadical identity+probe OK: $(cadical --version)"
+
       # Bootstrap only. Every check below runs with --offline and therefore
       # needs no further network access.
       - name: Prime crate cache
@@ -144,6 +167,27 @@ jobs:
           sudo apt-get install -y --no-install-recommends ocaml-nox binutils-aarch64-linux-gnu
           ocamlc -version
           aarch64-linux-gnu-objdump --version | head -1
+
+      # TELOS.027 / CI P0 (2026-12-01): mutate_lifecycle runs `cargo test`, which
+      # includes tests/cegis.rs; provision the pinned solver here too. Identity-
+      # verified and semantically probed (UNSAT -> 20, SAT -> 10); no skip.
+      - name: Provision pinned CaDiCaL 3.1.0 (identity + semantic probe)
+        run: |
+          set -euo pipefail
+          git clone --quiet --branch rel-3.1.0 --depth 1 https://github.com/arminbiere/cadical "$RUNNER_TEMP/cadical"
+          ( cd "$RUNNER_TEMP/cadical" && ./configure && make -j"$(nproc)" )
+          sudo install -m 0755 "$RUNNER_TEMP/cadical/build/cadical" /usr/local/bin/cadical
+          got="$(cadical --version)"
+          test "$got" = "3.1.0" || { echo "cadical version '$got' != 3.1.0"; exit 1; }
+          printf 'p cnf 1 2\n1 0\n-1 0\n' > "$RUNNER_TEMP/u.cnf"
+          printf 'p cnf 1 1\n1 0\n'        > "$RUNNER_TEMP/s.cnf"
+          set +e
+          cadical "$RUNNER_TEMP/u.cnf" >/dev/null 2>&1; urc=$?
+          cadical "$RUNNER_TEMP/s.cnf" >/dev/null 2>&1; src=$?
+          set -e
+          test "$urc" -eq 20 || { echo "UNSAT probe rc=$urc (want 20)"; exit 1; }
+          test "$src" -eq 10 || { echo "SAT probe rc=$src (want 10)"; exit 1; }
+          echo "cadical identity+probe OK: $(cadical --version)"
 
       - name: Prime crate cache
         run: cargo fetch --locked
