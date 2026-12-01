@@ -1003,6 +1003,23 @@ fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String 
     }
 }
 
+/// The guarded tripling post (p521).  The spec is `n < p ==> bignum(z) =
+/// (3*n) MOD p`, so `STRIP_TAC` turns the guard into the `val B < p` hypothesis
+/// `BRIDGE_TRIPLE_RAW_REF_TAC` consumes.  It is otherwise the `add` shape (the
+/// keep-`ADD_CLAUSES` rewrite list and the lexpand/SYM presentation): the input
+/// is already canonical, so no `ref_norm` runs and the raw lemma carries the MOD
+/// for the two `ref_add` steps.  An unguarded tripling (p256/p384/...) keeps the
+/// `triple` arm of [`post_text_entry`] byte for byte.
+fn post_text_guarded_triple(state: &str, modulus: &str) -> String {
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+         CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
+         BRIDGE_TRIPLE_RAW_REF_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+    )
+}
+
 /// `TEKMERION_SIM_BACKEND` selects the ARM simulation backend the emitted answer
 /// calls (XXXI.B3).  The default, `tekmerion`, calls the Tekmerion-owned
 /// `TEKMERION_ARM_ACCSTEPS_TAC`; `upstream` calls the shared s2n-bignum
@@ -2857,10 +2874,13 @@ pub struct ArmInfo {
 pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
     if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
         &["tools/bridge_seeded.ml"]
-    } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC") {
-        // The tripling reference route (ref_norm/ref_triple/TRIPLE_REF_VAL_*).
-        // Listed after bridge.ml in ANSWER_SOURCES, so ref_add/ADD_REF_VAL are
-        // already in scope when this file is inlined.
+    } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC")
+        || tactic.contains("BRIDGE_TRIPLE_RAW_REF_TAC")
+    {
+        // The tripling reference route (ref_norm/ref_triple/TRIPLE_REF_VAL_* and
+        // the guarded raw route TRIPLE_RAW_VAL_WORD).  Both live in the same
+        // file, listed after bridge.ml in ANSWER_SOURCES, so ref_add/ADD_REF_VAL
+        // are already in scope when this file is inlined.
         &["tools/bridge_triple_ref.ml"]
     } else if tactic.contains("BRIDGE_HALF_REF_TAC") {
         // The halving reference route (ref_half/HALF_REF_VAL_WORD). bridge_half.ml
@@ -3129,15 +3149,26 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 ]
                 .join("\n")
             }
-            None => [
-                format!("{} THEN", preamble(&spec)),
-                format!(
-                    "{} THEN",
-                    arm_simulation(backend, &exec_name, &accumulate, last)
-                ),
-                post_text_for(Some(task), gated, op, &format!("s{last}"), &modulus),
-            ]
-            .join("\n"),
+            None => {
+                let state = format!("s{last}");
+                // A GUARDED tripling (p521) uses the raw reference route: the
+                // guard `n < p` becomes the `val B < p` hypothesis by STRIP_TAC.
+                // An unguarded tripling keeps the `triple` arm of post_text_for.
+                let post = if op == "triple" && !spec.guard.is_empty() {
+                    post_text_guarded_triple(&state, &modulus)
+                } else {
+                    post_text_for(Some(task), gated, op, &state, &modulus)
+                };
+                [
+                    format!("{} THEN", preamble(&spec)),
+                    format!(
+                        "{} THEN",
+                        arm_simulation(backend, &exec_name, &accumulate, last)
+                    ),
+                    post,
+                ]
+                .join("\n")
+            }
         }
     };
     Ok(ArmInfo {
@@ -3525,17 +3556,31 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 "not a doubling postcondition for {task:?}"
             )));
         }
-        [
-            format!("{} THEN", preamble(&spec)),
-            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+        let state = format!("s{last}");
+        // A GUARDED tripling (p521) uses the raw reference route: STRIP_TAC
+        // turns the guard into the `val B < p` hypothesis the raw lemma
+        // consumes.  An unguarded tripling (p256/p384) keeps the existing
+        // `triple` arm of post_simulation_x86 byte for byte.
+        let post = if op == "triple" && !spec.guard.is_empty() {
+            let mut text = post_text_guarded_triple(&state, &modulus);
+            if uses_neg {
+                text = insert_neg_cf_rewrite(&text);
+            }
+            text
+        } else {
             post_simulation_x86(
                 Some(task),
                 algebraic_close_requested(task),
                 op,
-                &format!("s{last}"),
+                &state,
                 &modulus,
                 uses_neg,
-            ),
+            )
+        };
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            post,
         ]
         .join("\n")
     };

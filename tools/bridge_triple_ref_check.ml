@@ -20,4 +20,6 @@ Printf.printf "REF_NORM_VAL hyps=%d\n%!" (List.length (hyp REF_NORM_VAL));;
 Printf.printf "TRIPLE_MOD_ADD hyps=%d\n%!" (List.length (hyp TRIPLE_MOD_ADD));;
 Printf.printf "TRIPLE_REF_VAL hyps=%d\n%!" (List.length (hyp TRIPLE_REF_VAL));;
 Printf.printf "TRIPLE_REF_VAL_WORD hyps=%d\n%!" (List.length (hyp TRIPLE_REF_VAL_WORD));;
+Printf.printf "RAW_TRIPLE_MOD_ADD hyps=%d\n%!" (List.length (hyp RAW_TRIPLE_MOD_ADD));;
+Printf.printf "TRIPLE_RAW_VAL_WORD hyps=%d\n%!" (List.length (hyp TRIPLE_RAW_VAL_WORD));;
 Printf.printf "TRIPLE_REF_CHECKS_DONE\n%!";;

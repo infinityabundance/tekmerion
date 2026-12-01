@@ -30,7 +30,7 @@ The results below are repository-recorded experiments, not independently reprodu
 
 | Result | Measured outcome | Scope |
 | --- | ---: | --- |
-| Functional-correctness synthesis | **70 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; frozen runs (`xcii1` 48 + `xcii2` 22 tripling/halving); in-sample |
+| Functional-correctness synthesis | **72 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; frozen runs (`xcii1` 48 + `xcii2` 24 tripling/halving); in-sample |
 | ARM Curve25519 subtraction | **0.6894×** the expert's task cost | Both proofs on Tekmerion's simulation engine |
 | ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route (421,975,664 → 3,745,339; receipts `lxxii`, `lxxxvi`); no external SAT solver is invoked — re-proved with CaDiCaL replaced by an exit-127 shim (`lxxxvi`) |
 | Abstract certificate soundness | **Proved in Lean 4** | Modelled word-logic fragment, not the Rust executable |
@@ -61,15 +61,15 @@ These are inference counts, not wall-clock speedups. The routines were used duri
 
 ### Machine-code proof synthesis
 
-On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 70 answers across prime-field families and two instruction-set architectures (addition, subtraction, negation, doubling, tripling and halving). All 70 received `OK` from the official evaluator across frozen runs: 48 in `xcii1`, then tripling ([`xcii2-official-eval-triple`](research/receipts/xcii2-official-eval-triple.md)) and halving ([`xcii2-official-eval-half`](research/receipts/xcii2-official-eval-half.md), 3 ARM + 3 x86), a disclosed held-out generalisation run on p256k1/sm2 ([`xcii2-official-eval-heldout`](research/receipts/xcii2-official-eval-heldout.md), 8 OK of 10), and a **dual-carry (ADCX/ADOX) fix** that re-closed the four x86 non-alt tripling routines it had earlier failed ([`xcii2-official-eval-dualc`](research/receipts/xcii2-official-eval-dualc.md), 4 OK). Every answer was re-evaluated under the tracked per-problem timeout.
+On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 72 answers across prime-field families and two instruction-set architectures (addition, subtraction, negation, doubling, tripling and halving). All 72 received `OK` from the official evaluator across frozen runs: 48 in `xcii1`, then tripling ([`xcii2-official-eval-triple`](research/receipts/xcii2-official-eval-triple.md)) and halving ([`xcii2-official-eval-half`](research/receipts/xcii2-official-eval-half.md)), a disclosed held-out generalisation run on p256k1/sm2 ([`xcii2-official-eval-heldout`](research/receipts/xcii2-official-eval-heldout.md)), a **dual-carry (ADCX/ADOX) fix** that re-closed the four x86 non-alt tripling routines it had earlier failed ([`xcii2-official-eval-dualc`](research/receipts/xcii2-official-eval-dualc.md)), and a **guarded raw reference route** that closed p521 tripling on ARM and x86-alt ([`xcii2-official-eval-p521`](research/receipts/xcii2-official-eval-p521.md)). Every answer was re-evaluated under the tracked per-problem timeout.
 
 | Architecture | Accepted | Functional-correctness tasks |
 | --- | ---: | ---: |
-| ARM | 33 | 463 |
-| x86 | 37 | 435 |
-| **Total** | **70** | **898** |
+| ARM | 34 | 463 |
+| x86 | 38 | 435 |
+| **Total** | **72** | **898** |
 
-That is 7.80% corpus coverage under the reported Pass@1 accounting; **828** are unsupported (no supported route) and none are `official_failure` after the dual-carry fix. Failure verdicts are preserved in the [triple](research/receipts/xcii2-official-eval-triple.csv) and [held-out](research/receipts/xcii2-official-eval-heldout.csv) CSVs and are superseded by their `OK` rows in [dualc](research/receipts/xcii2-official-eval-dualc.csv). **Solver split:** 1 of 70 (ARM Curve25519 doubling, the algebraic residue route) is solver-free; the other 69 are solver-assisted (SAT/reference closes, confirmed by an exit-127 shim on p256 tripling), including the 22 tripling/halving tasks added in `xcii2`, whose closes end in `BRIDGE_FINISH_KEEP_TAC` (see [`xcii1-doubling-cost-ledger`](research/receipts/xcii1-doubling-cost-ledger.md)).
+That is 8.02% corpus coverage under the reported Pass@1 accounting; **825** are unsupported (no supported route) and **1** is `official_failure` (the x86 non-alt p521 tripling — `CSAT … exit 10`, a shape the two-`ref_add` route does not match; recorded, not hidden). Failure verdicts are preserved in the [triple](research/receipts/xcii2-official-eval-triple.csv), [held-out](research/receipts/xcii2-official-eval-heldout.csv) and [p521](research/receipts/xcii2-official-eval-p521.csv) CSVs. **Solver split:** 1 of 72 (ARM Curve25519 doubling, the algebraic residue route) is solver-free; the other 71 are solver-assisted (SAT/reference closes, confirmed by an exit-127 shim on p256 tripling and halving), including the 24 tripling/halving tasks added in `xcii2`, whose closes end in `BRIDGE_FINISH_KEEP_TAC` (see [`xcii1-doubling-cost-ledger`](research/receipts/xcii1-doubling-cost-ledger.md)).
 
 The tactics were developed with reference to the upstream proofs, although the emitted answers do not contain their proof text. This is a supported-surface evaluation, not blind generalisation, and benchmark acceptance does not establish a closed dependency-free native theorem.
 
