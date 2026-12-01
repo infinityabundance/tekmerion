@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    verify_evidence, Blockers, Closure, Critical, Evidence, EvidenceStatus, Obligation, Registry,
-    Satisfied,
+    assurance_gate, verify_evidence, Blockers, Closure, Critical, Evidence, EvidenceStatus,
+    Obligation, Registry, Satisfied,
 };
 use tekmerion::tools::sha256;
 
@@ -627,4 +627,132 @@ fn seed_blockers_validate_against_registry() {
             .then_with(|| pair[0].failing_command.cmp(&pair[1].failing_command));
         assert!(order.is_le(), "blockers must be deterministically ordered");
     }
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.037/.038: the single executable assurance gate
+// ---------------------------------------------------------------------------
+
+#[test]
+fn gate_ok_on_clean_inputs() {
+    let dir = temp_dir("gate-clean");
+    let bytes = b"clean gate evidence";
+    std::fs::write(dir.join("evidence.bin"), bytes).expect("write evidence");
+    let digest = sha256::hex(bytes);
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+    let report = assurance_gate(&registry, &empty_blockers(), &dir, None);
+
+    assert!(report.ok, "violations: {:?}", report.violations);
+    assert!(report.violations.is_empty());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn gate_fails_on_tampered_evidence() {
+    let dir = temp_dir("gate-tampered");
+    let file = dir.join("evidence.bin");
+    std::fs::write(&file, b"original gate bytes").expect("write evidence");
+    let digest = sha256::hex(b"original gate bytes");
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+
+    std::fs::write(&file, b"flipped gate bytes").expect("retamper evidence");
+    let report = assurance_gate(&registry, &empty_blockers(), &dir, None);
+
+    assert!(!report.ok, "tampered evidence must fail the gate");
+    assert!(
+        report
+            .violations
+            .iter()
+            .any(|violation| violation.contains("stale evidence")),
+        "violations: {:?}",
+        report.violations
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn gate_fails_on_open_blocker_for_satisfied() {
+    let dir = temp_dir("gate-blocker");
+    let bytes = b"satisfied gate bytes";
+    std::fs::write(dir.join("evidence.bin"), bytes).expect("write evidence");
+    let digest = sha256::hex(bytes);
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.A", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+    let blockers = blockers_from_records(&[blocker_record("TELOS.A", "OPEN", "2026-12-01")]);
+
+    let report = assurance_gate(&registry, &blockers, &dir, None);
+
+    assert!(!report.ok, "an OPEN blocker on SATISFIED must fail");
+    assert!(
+        report
+            .violations
+            .iter()
+            .any(|violation| violation == "open blocker on satisfied obligation: TELOS.A"),
+        "violations: {:?}",
+        report.violations
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn gate_fails_on_disposition_completion_word() {
+    let dir = temp_dir("gate-dispositions");
+    let bytes = b"disposition gate bytes";
+    std::fs::write(dir.join("evidence.bin"), bytes).expect("write evidence");
+    let digest = sha256::hex(bytes);
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+    let blockers = empty_blockers();
+
+    let completed = br#"{"items":[{"id":"TELOS.T1","state":"SATISFIED"}]}"#;
+    let report = assurance_gate(&registry, &blockers, &dir, Some(completed));
+    assert!(!report.ok, "a completion word must fail the gate");
+    assert!(
+        report
+            .violations
+            .iter()
+            .any(|violation| violation.contains("non-review state")),
+        "violations: {:?}",
+        report.violations
+    );
+
+    let pending = br#"{"items":[{"id":"TELOS.T1","state":"AWAITING_REVIEW"}]}"#;
+    let clean = assurance_gate(&registry, &blockers, &dir, Some(pending));
+    assert!(
+        clean.ok,
+        "an all-AWAITING_REVIEW ledger must not violate: {:?}",
+        clean.violations
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn gate_is_deterministic() {
+    let dir = temp_dir("gate-deterministic");
+    let file = dir.join("evidence.bin");
+    std::fs::write(&file, b"deterministic bytes").expect("write evidence");
+    let digest = sha256::hex(b"deterministic bytes");
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+    std::fs::write(&file, b"changed bytes").expect("retamper evidence");
+
+    let dispositions = br#"{"items":[{"id":"TELOS.T1","state":"DONE"}]}"#;
+    let first = assurance_gate(&registry, &empty_blockers(), &dir, Some(dispositions));
+    let second = assurance_gate(&registry, &empty_blockers(), &dir, Some(dispositions));
+
+    assert!(!first.violations.is_empty(), "the fixture must violate");
+    assert_eq!(first, second);
+    std::fs::remove_dir_all(&dir).ok();
 }

@@ -23,16 +23,17 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    verify_evidence, Blockers, Dashboard, EvidenceStatus, Registry, Summary, VerifyReport,
-    BLOCKER_STATUSES, STATES,
+    assurance_gate, verify_evidence, Blockers, Dashboard, EvidenceStatus, Registry, Summary,
+    VerifyReport, BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
 const DEFAULT_REGISTRY: &str = "research/obligations.json";
 const DEFAULT_BLOCKERS: &str = "research/blockers.json";
+const DEFAULT_DISPOSITIONS: &str = "research/dispositions.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]]"
 }
 
 fn main() -> ExitCode {
@@ -41,8 +42,10 @@ fn main() -> ExitCode {
     let mut as_json = false;
     let mut verify = false;
     let mut dashboard = false;
+    let mut check = false;
     let mut root = ".".to_string();
     let mut blockers_path = DEFAULT_BLOCKERS.to_string();
+    let mut dispositions_path = DEFAULT_DISPOSITIONS.to_string();
 
     let mut position = 0;
     while position < arguments.len() {
@@ -51,6 +54,7 @@ fn main() -> ExitCode {
             "--json" => as_json = true,
             "--verify" => verify = true,
             "--dashboard" => dashboard = true,
+            "--check" => check = true,
             "--blockers" => {
                 position += 1;
                 match arguments.get(position) {
@@ -81,6 +85,16 @@ fn main() -> ExitCode {
                     }
                 }
             }
+            "--dispositions" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(path) => dispositions_path = path.clone(),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "-h" | "--help" => {
                 println!("{}", usage());
                 return ExitCode::SUCCESS;
@@ -94,6 +108,9 @@ fn main() -> ExitCode {
             other if other.starts_with("--root=") => {
                 root = other["--root=".len()..].to_string();
             }
+            other if other.starts_with("--dispositions=") => {
+                dispositions_path = other["--dispositions=".len()..].to_string();
+            }
             other => {
                 eprintln!("obligations: unknown argument {other:?}");
                 eprintln!("{}", usage());
@@ -101,6 +118,15 @@ fn main() -> ExitCode {
             }
         }
         position += 1;
+    }
+
+    if check {
+        return run_check(
+            Path::new(&registry_path),
+            Path::new(&blockers_path),
+            Path::new(&root),
+            Path::new(&dispositions_path),
+        );
     }
 
     let registry = match Registry::load(Path::new(&registry_path)) {
@@ -126,6 +152,52 @@ fn main() -> ExitCode {
         print_human(registry.len(), &summary);
     }
     ExitCode::SUCCESS
+}
+
+fn run_check(
+    registry_path: &Path,
+    blockers_path: &Path,
+    root: &Path,
+    dispositions_path: &Path,
+) -> ExitCode {
+    let registry = match Registry::load(registry_path) {
+        Ok(registry) => registry,
+        Err(reason) => {
+            eprintln!("CHECK_FAIL registry: {reason}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let blockers = if blockers_path.exists() {
+        let blockers = match Blockers::load(blockers_path) {
+            Ok(blockers) => blockers,
+            Err(reason) => {
+                eprintln!("CHECK_FAIL blockers: {reason}");
+                return ExitCode::FAILURE;
+            }
+        };
+        if let Err(reason) = blockers.validate(&registry) {
+            eprintln!("CHECK_FAIL blockers: {reason}");
+            return ExitCode::FAILURE;
+        }
+        blockers
+    } else {
+        eprintln!("BLOCKERS_ABSENT");
+        Blockers { list: Vec::new() }
+    };
+
+    let dispositions = std::fs::read(dispositions_path).ok();
+
+    let report = assurance_gate(&registry, &blockers, root, dispositions.as_deref());
+    if report.ok {
+        println!("CHECK_OK");
+        ExitCode::SUCCESS
+    } else {
+        for violation in &report.violations {
+            eprintln!("CHECK_FAIL {violation}");
+        }
+        ExitCode::FAILURE
+    }
 }
 
 fn print_verify(report: &VerifyReport) -> ExitCode {

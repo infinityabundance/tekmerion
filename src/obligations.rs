@@ -674,6 +674,106 @@ pub fn verify_evidence(registry: &Registry, root: &Path) -> VerifyReport {
     }
 }
 
+/// The outcome of the single executable assurance gate (TELOS.037/.038).
+///
+/// A report is `ok` exactly when it records no violations. Every violation is a
+/// human-readable string and the list is sorted lexicographically, so two runs
+/// over the same inputs produce identical output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GateReport {
+    pub violations: Vec<String>,
+    pub ok: bool,
+}
+
+/// Completion words a triage ledger must never claim while review is pending.
+pub const COMPLETION_STATES: &[&str] = &["SATISFIED", "DONE", "COMPLETE", "FIXED"];
+
+/// The single review state every pending disposition must carry.
+pub const AWAITING_REVIEW: &str = "AWAITING_REVIEW";
+
+/// Compose the existing checks into one derived pass/fail (TELOS.037/.038).
+///
+/// The gate reports, in deterministic order:
+///
+/// 1. stale evidence for any `SATISFIED` obligation, via [`verify_evidence`];
+/// 2. an `OPEN` blocker whose named obligation is `SATISFIED`, even when the
+///    blockers have not been bound to the registry by [`Blockers::validate`];
+/// 3. triage-ledger hygiene when `dispositions_json` is `Some`: the `items`
+///    array must be non-empty, every item must stay `AWAITING_REVIEW`, and no
+///    item may assert a completion word. A `None` ledger is not a violation, so
+///    the gate is usable without one.
+pub fn assurance_gate(
+    registry: &Registry,
+    blockers: &Blockers,
+    root: &Path,
+    dispositions_json: Option<&[u8]>,
+) -> GateReport {
+    let mut violations = Vec::new();
+
+    // 1. Evidence: a SATISFIED obligation must still hash to its recorded digest.
+    let report = verify_evidence(registry, root);
+    if !report.ok {
+        let mut stale = report.stale_ids;
+        stale.sort();
+        violations.push(format!("stale evidence: {}", stale.join(",")));
+    }
+
+    // 2. Blockers: an OPEN blocker must never sit on a SATISFIED obligation.
+    for blocker in &blockers.list {
+        if blocker.status != "OPEN" {
+            continue;
+        }
+        if let Some(obligation) = registry.get(&blocker.obligation) {
+            if obligation.state == "SATISFIED" {
+                violations.push(format!(
+                    "open blocker on satisfied obligation: {}",
+                    blocker.obligation
+                ));
+            }
+        }
+    }
+
+    // 3. Triage ledger: pending decisions stay pending until a reviewer decides.
+    if let Some(bytes) = dispositions_json {
+        match triage_violations(bytes) {
+            Ok(mut found) => violations.append(&mut found),
+            Err(reason) => violations.push(format!("dispositions unreadable: {reason}")),
+        }
+    }
+
+    violations.sort();
+    let ok = violations.is_empty();
+    GateReport { violations, ok }
+}
+
+/// The triage-ledger violations in one disposition ledger, or why it is unreadable.
+fn triage_violations(bytes: &[u8]) -> Result<Vec<String>, String> {
+    let json = parse(bytes).map_err(|error| error.to_string())?;
+    let items = json
+        .get("items")
+        .ok_or_else(|| "missing \"items\" array".to_string())?
+        .as_array()
+        .ok_or_else(|| "\"items\" must be a JSON array".to_string())?;
+    if items.is_empty() {
+        return Err("\"items\" is empty".to_string());
+    }
+
+    let mut violations = Vec::new();
+    for item in items {
+        let id = item.get("id").and_then(Json::as_str).unwrap_or("");
+        let state = item.get("state").and_then(Json::as_str).unwrap_or("");
+        if state != AWAITING_REVIEW {
+            violations.push(format!("disposition for {id} has non-review state {state}"));
+        }
+        if COMPLETION_STATES.contains(&state) {
+            violations.push(format!(
+                "disposition for {id} claims completion state {state}"
+            ));
+        }
+    }
+    Ok(violations)
+}
+
 /// Depth-first dependency cycle check. `0` unvisited, `1` on stack, `2` done.
 fn dependency_visit(
     current: usize,
