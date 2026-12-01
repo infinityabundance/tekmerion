@@ -18,13 +18,19 @@
 //! `--blockers <path>`). An absent blockers file is treated as empty and noted as
 //! `BLOCKERS_ABSENT`. `--json` emits the dashboard as canonical JSON.
 
+//! With `--import-inventory <path>` combined with `--out <path>`, the command
+//! folds the historical TODO inventory's backlog items (PARTIAL, BLOCKED and
+//! contradicting TICKED boxes) into the canonical registry as explicit
+//! `AWAITING_REVIEW` obligations. A duplicate id is refused (`IMPORT_FAIL`); a
+//! repeated import adds nothing. Success prints `IMPORT_OK added=<n> total=<m>`.
+
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    assurance_gate, verify_evidence, Blockers, Dashboard, EvidenceStatus, Registry, Summary,
-    VerifyReport, BLOCKER_STATUSES, STATES,
+    assurance_gate, import_inventory, verify_evidence, Blockers, Dashboard, EvidenceStatus,
+    Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
@@ -33,7 +39,7 @@ const DEFAULT_BLOCKERS: &str = "research/blockers.json";
 const DEFAULT_DISPOSITIONS: &str = "research/dispositions.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]]"
 }
 
 fn main() -> ExitCode {
@@ -46,6 +52,8 @@ fn main() -> ExitCode {
     let mut root = ".".to_string();
     let mut blockers_path = DEFAULT_BLOCKERS.to_string();
     let mut dispositions_path = DEFAULT_DISPOSITIONS.to_string();
+    let mut import_inventory_path: Option<String> = None;
+    let mut out_path: Option<String> = None;
 
     let mut position = 0;
     while position < arguments.len() {
@@ -95,6 +103,26 @@ fn main() -> ExitCode {
                     }
                 }
             }
+            "--import-inventory" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(path) => import_inventory_path = Some(path.clone()),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            "--out" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(path) => out_path = Some(path.clone()),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "-h" | "--help" => {
                 println!("{}", usage());
                 return ExitCode::SUCCESS;
@@ -111,6 +139,12 @@ fn main() -> ExitCode {
             other if other.starts_with("--dispositions=") => {
                 dispositions_path = other["--dispositions=".len()..].to_string();
             }
+            other if other.starts_with("--import-inventory=") => {
+                import_inventory_path = Some(other["--import-inventory=".len()..].to_string());
+            }
+            other if other.starts_with("--out=") => {
+                out_path = Some(other["--out=".len()..].to_string());
+            }
             other => {
                 eprintln!("obligations: unknown argument {other:?}");
                 eprintln!("{}", usage());
@@ -118,6 +152,15 @@ fn main() -> ExitCode {
             }
         }
         position += 1;
+    }
+
+    if let Some(inventory_path) = import_inventory_path.as_deref() {
+        let destination = out_path.clone().unwrap_or_else(|| registry_path.clone());
+        return run_import(
+            Path::new(&registry_path),
+            Path::new(inventory_path),
+            Path::new(&destination),
+        );
     }
 
     if check {
@@ -197,6 +240,113 @@ fn run_check(
             eprintln!("CHECK_FAIL {violation}");
         }
         ExitCode::FAILURE
+    }
+}
+
+fn run_import(registry_path: &Path, inventory_path: &Path, out_path: &Path) -> ExitCode {
+    let registry = match Registry::load(registry_path) {
+        Ok(registry) => registry,
+        Err(reason) => {
+            eprintln!("IMPORT_FAIL registry: {reason}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let inventory = match std::fs::read(inventory_path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            eprintln!(
+                "IMPORT_FAIL cannot read {}: {error}",
+                inventory_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let report = match import_inventory(&registry, &inventory) {
+        Ok(report) => report,
+        Err(reason) => {
+            eprintln!("IMPORT_FAIL {reason}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let rendered = render_registry(&report.registry);
+    if let Some(parent) = out_path
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+    {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Err(error) = std::fs::write(out_path, rendered.as_bytes()) {
+        eprintln!("IMPORT_FAIL cannot write {}: {error}", out_path.display());
+        return ExitCode::FAILURE;
+    }
+
+    println!(
+        "IMPORT_OK added={} total={}",
+        report.added,
+        report.registry.len()
+    );
+    ExitCode::SUCCESS
+}
+
+/// Render the registry as stable, human-readable JSON.
+fn render_registry(registry: &Registry) -> String {
+    let mut out = String::new();
+    render_json(&registry.to_json(), 0, &mut out);
+    out.push('\n');
+    out
+}
+
+fn render_json(value: &Json, level: usize, out: &mut String) {
+    match value {
+        Json::Null => out.push_str("null"),
+        Json::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
+        Json::Num(number) => out.push_str(&number.to_string()),
+        Json::Str(text) => out.push_str(&encode(&Json::Str(text.clone()))),
+        Json::Arr(items) => {
+            if items.is_empty() {
+                out.push_str("[]");
+                return;
+            }
+            out.push_str("[\n");
+            for (index, item) in items.iter().enumerate() {
+                indent(level + 1, out);
+                render_json(item, level + 1, out);
+                if index + 1 < items.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            indent(level, out);
+            out.push(']');
+        }
+        Json::Obj(members) => {
+            if members.is_empty() {
+                out.push_str("{}");
+                return;
+            }
+            out.push_str("{\n");
+            for (index, (key, item)) in members.iter().enumerate() {
+                indent(level + 1, out);
+                out.push_str(&encode(&Json::Str(key.clone())));
+                out.push_str(": ");
+                render_json(item, level + 1, out);
+                if index + 1 < members.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            indent(level, out);
+            out.push('}');
+        }
+    }
+}
+
+fn indent(level: usize, out: &mut String) {
+    for _ in 0..level {
+        out.push_str("  ");
     }
 }
 

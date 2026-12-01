@@ -23,6 +23,7 @@ pub const STATES: &[&str] = &[
     "OPEN",
     "PARTIAL",
     "BLOCKED",
+    "AWAITING_REVIEW",
     "SATISFIED",
     "STALE",
     "REGRESSED",
@@ -165,8 +166,9 @@ pub struct Satisfied {
 pub struct Summary {
     /// Count per disposition. Every allowed state is present, zero included.
     pub counts: BTreeMap<String, usize>,
-    /// Ids whose state is OPEN, PARTIAL, BLOCKED, STALE or REGRESSED. Every one
-    /// of these demands action; a stale or regressed obligation is not closed.
+    /// Ids whose state is OPEN, PARTIAL, BLOCKED, AWAITING_REVIEW, STALE or
+    /// REGRESSED. Every one of these demands action; an item awaiting review is
+    /// not complete, and a stale or regressed obligation is not closed.
     pub actionable: Vec<String>,
     /// For every OPEN, PARTIAL, STALE or REGRESSED obligation, the dependencies
     /// that are not yet discharged.
@@ -666,7 +668,7 @@ impl Registry {
             let state = obligation.state.as_str();
             if matches!(
                 state,
-                "OPEN" | "PARTIAL" | "BLOCKED" | "STALE" | "REGRESSED"
+                "OPEN" | "PARTIAL" | "BLOCKED" | "AWAITING_REVIEW" | "STALE" | "REGRESSED"
             ) {
                 actionable.push(obligation.id.clone());
             }
@@ -757,6 +759,252 @@ impl Registry {
             blockers: blockers.counts(),
         }
     }
+
+    /// Serialise the registry to the canonical `{ "obligations": [...] }` shape.
+    ///
+    /// Every obligation carries every field, so the result round-trips through
+    /// [`Registry::from_bytes`]. [`encode`](crate::tools::json::encode) emits
+    /// object keys in sorted order, so the output is stable for a given registry.
+    pub fn to_json(&self) -> Json {
+        let items = self.obligations.iter().map(obligation_to_json).collect();
+        let mut root = BTreeMap::new();
+        root.insert("obligations".to_string(), Json::Arr(items));
+        Json::Obj(root)
+    }
+}
+
+/// The result of folding a historical inventory into a registry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportReport {
+    /// The merged registry: the existing obligations plus the newly imported
+    /// backlog items, validated and id-sorted.
+    pub registry: Registry,
+    /// How many obligations this import added. Zero on a repeated run.
+    pub added: usize,
+}
+
+/// Why an inventory item is being imported, or `None` when it is not selected.
+///
+/// Only `PARTIAL`, `BLOCKED`, and ticked items that contradict themselves are
+/// backlog; an OPEN item is already visible and a plain tick is not evidence of
+/// completion (TELOS.003/.040).
+fn import_reason(kind: &str, contradiction: bool) -> Option<&'static str> {
+    match kind {
+        "PARTIAL" => Some("PARTIAL"),
+        "BLOCKED" => Some("BLOCKED"),
+        "TICKED" if contradiction => Some("TICKED_CONTRADICTION"),
+        _ => None,
+    }
+}
+
+/// A single-line, whitespace-trimmed title of at most 100 characters.
+fn title_from_text(text: &str) -> String {
+    text.lines()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .chars()
+        .take(100)
+        .collect()
+}
+
+/// The non-negative integer in `value`, if it is one.
+fn json_u64(value: &Json) -> Option<u64> {
+    match value {
+        Json::Num(number) if number.is_finite() && *number >= 0.0 => Some(*number as u64),
+        _ => None,
+    }
+}
+
+/// Build the obligations a historical inventory contributes, without merging.
+///
+/// Each selected item becomes an explicit `AWAITING_REVIEW` obligation whose
+/// acceptance is the item's full text and whose origin points at its TODO line.
+/// A duplicate selected id is refused rather than silently renamed.
+pub fn import_candidates(inventory_bytes: &[u8]) -> Result<Vec<Obligation>, String> {
+    let json =
+        parse(inventory_bytes).map_err(|error| format!("inventory is not valid JSON: {error}"))?;
+    let items = json
+        .get("items")
+        .ok_or_else(|| "inventory is missing the \"items\" member".to_string())?
+        .as_array()
+        .ok_or_else(|| "\"items\" must be a JSON array".to_string())?;
+
+    let mut candidates = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for (index, item) in items.iter().enumerate() {
+        let object = item
+            .as_obj()
+            .ok_or_else(|| format!("items[{index}] must be a JSON object"))?;
+        let kind = object.get("kind").and_then(Json::as_str).unwrap_or("");
+        let contradiction = matches!(object.get("contradiction"), Some(Json::Bool(true)));
+        let reason = match import_reason(kind, contradiction) {
+            Some(reason) => reason,
+            None => continue,
+        };
+
+        let id = object.get("id").and_then(Json::as_str).unwrap_or("");
+        if id.is_empty() {
+            return Err(format!("items[{index}] has an empty \"id\""));
+        }
+        let text = object.get("text").and_then(Json::as_str).unwrap_or("");
+        let line = object
+            .get("line")
+            .and_then(json_u64)
+            .ok_or_else(|| format!("items[{index}] ({id}) has no integer \"line\""))?;
+
+        if !seen.insert(id.to_string()) {
+            return Err(format!("duplicate selected id {id:?} in inventory"));
+        }
+
+        candidates.push(Obligation {
+            id: id.to_string(),
+            title: title_from_text(text),
+            origin: format!("TODO.md#L{line}"),
+            acceptance: text.to_string(),
+            state: AWAITING_REVIEW.to_string(),
+            execution: "QUEUED".to_string(),
+            assurance: Vec::new(),
+            dependencies: Vec::new(),
+            equivalent_obligations: Vec::new(),
+            supersedes: None,
+            evidence: Vec::new(),
+            closure: None,
+            verification_command: String::new(),
+            residual_assumptions: vec![
+                "marker-derived from a TODO checkbox; not evidence-adjudicated".to_string(),
+            ],
+            defeaters: vec![format!("triage: {reason}")],
+        });
+    }
+
+    Ok(candidates)
+}
+
+/// Fold an inventory's backlog items into `registry` as `AWAITING_REVIEW`.
+///
+/// Selected ids that are already present as `AWAITING_REVIEW` are skipped, so a
+/// repeated import adds nothing. A selected id that is already present in any
+/// other state is refused: it would overwrite a decided obligation, and
+/// renaming it would fork identity. The merged registry is re-validated, so an
+/// import can never smuggle an invalid ledger past [`Registry::from_obligations`].
+pub fn import_inventory(
+    registry: &Registry,
+    inventory_bytes: &[u8],
+) -> Result<ImportReport, String> {
+    let candidates = import_candidates(inventory_bytes)?;
+    let mut merged: Vec<Obligation> = registry.obligations().to_vec();
+    let mut added = 0usize;
+
+    for candidate in candidates {
+        match registry.get(&candidate.id) {
+            Some(existing) if existing.state == AWAITING_REVIEW => continue,
+            Some(existing) => {
+                return Err(format!(
+                    "duplicate obligation id {:?}: already in registry as {} (TELOS.008 rule 1)",
+                    candidate.id, existing.state
+                ));
+            }
+            None => {
+                merged.push(candidate);
+                added += 1;
+            }
+        }
+    }
+
+    let registry = Registry::from_obligations(merged)
+        .map_err(|reason| format!("merged registry is invalid: {reason}"))?;
+    Ok(ImportReport { registry, added })
+}
+
+fn string_array_json(values: &[String]) -> Json {
+    Json::Arr(values.iter().cloned().map(Json::Str).collect())
+}
+
+fn evidence_to_json(entry: &Evidence) -> Json {
+    let mut object = BTreeMap::new();
+    object.insert("kind".to_string(), Json::Str(entry.kind.clone()));
+    object.insert("path".to_string(), Json::Str(entry.path.clone()));
+    object.insert("detail".to_string(), Json::Str(entry.detail.clone()));
+    object.insert("revision".to_string(), Json::Str(entry.revision.clone()));
+    object.insert(
+        "digest".to_string(),
+        match &entry.digest {
+            Some(digest) => Json::Str(digest.clone()),
+            None => Json::Null,
+        },
+    );
+    Json::Obj(object)
+}
+
+fn closure_to_json(closure: &Closure) -> Json {
+    let mut object = BTreeMap::new();
+    object.insert("decision".to_string(), Json::Str(closure.decision.clone()));
+    object.insert(
+        "justification".to_string(),
+        Json::Str(closure.justification.clone()),
+    );
+    object.insert("revision".to_string(), Json::Str(closure.revision.clone()));
+    Json::Obj(object)
+}
+
+fn obligation_to_json(obligation: &Obligation) -> Json {
+    let mut object = BTreeMap::new();
+    object.insert("id".to_string(), Json::Str(obligation.id.clone()));
+    object.insert("title".to_string(), Json::Str(obligation.title.clone()));
+    object.insert("origin".to_string(), Json::Str(obligation.origin.clone()));
+    object.insert(
+        "acceptance".to_string(),
+        Json::Str(obligation.acceptance.clone()),
+    );
+    object.insert("state".to_string(), Json::Str(obligation.state.clone()));
+    object.insert(
+        "execution".to_string(),
+        Json::Str(obligation.execution.clone()),
+    );
+    object.insert(
+        "assurance".to_string(),
+        string_array_json(&obligation.assurance),
+    );
+    object.insert(
+        "dependencies".to_string(),
+        string_array_json(&obligation.dependencies),
+    );
+    object.insert(
+        "equivalent_obligations".to_string(),
+        string_array_json(&obligation.equivalent_obligations),
+    );
+    object.insert(
+        "supersedes".to_string(),
+        match &obligation.supersedes {
+            Some(id) => Json::Str(id.clone()),
+            None => Json::Null,
+        },
+    );
+    object.insert(
+        "evidence".to_string(),
+        Json::Arr(obligation.evidence.iter().map(evidence_to_json).collect()),
+    );
+    object.insert(
+        "closure".to_string(),
+        match &obligation.closure {
+            Some(closure) => closure_to_json(closure),
+            None => Json::Null,
+        },
+    );
+    object.insert(
+        "verification_command".to_string(),
+        Json::Str(obligation.verification_command.clone()),
+    );
+    object.insert(
+        "residual_assumptions".to_string(),
+        string_array_json(&obligation.residual_assumptions),
+    );
+    object.insert(
+        "defeaters".to_string(),
+        string_array_json(&obligation.defeaters),
+    );
+    Json::Obj(object)
 }
 
 /// Check every digest-bound evidence entry against the file it cites.

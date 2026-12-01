@@ -5,9 +5,10 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    assurance_gate, unfinished_justification, verify_evidence, Blockers, Closure, Critical,
-    Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
+    assurance_gate, import_inventory, unfinished_justification, verify_evidence, Blockers, Closure,
+    Critical, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
 };
+use tekmerion::tools::json::encode;
 use tekmerion::tools::sha256;
 
 /// An immutable 40-hex git commit identity used by SATISFIED fixtures.
@@ -961,4 +962,146 @@ fn stale_and_regressed_are_actionable() {
     assert!(dashboard
         .actionable
         .contains(&"TELOS.REGRESSED".to_string()));
+}
+
+// ---------------------------------------------------------------------------
+// The backlog fold: one truth system. AWAITING_REVIEW is actionable, never
+// completion, and the historical inventory is its input rather than a rival
+// store (TELOS.003/.040).
+// ---------------------------------------------------------------------------
+
+#[test]
+fn awaiting_review_is_actionable_but_never_satisfied() {
+    let obligation = base("TELOS.AWAIT", "AWAITING_REVIEW");
+    let registry = Registry::from_obligations(vec![obligation]).expect("AWAITING_REVIEW is valid");
+
+    let summary = registry.summary();
+    assert!(
+        summary.actionable.iter().any(|id| id == "TELOS.AWAIT"),
+        "an item awaiting review demands action"
+    );
+    assert!(
+        summary.satisfied.is_empty(),
+        "awaiting review is not completion"
+    );
+    assert_eq!(summary.counts.get("AWAITING_REVIEW"), Some(&1));
+    assert!(
+        !summary.blocked_by.contains_key("TELOS.AWAIT"),
+        "awaiting review has no dependency blocker"
+    );
+
+    let dashboard = registry.dashboard(&empty_blockers());
+    assert!(dashboard.actionable.iter().any(|id| id == "TELOS.AWAIT"));
+}
+
+#[test]
+fn import_selects_only_partial_blocked_and_contradiction() {
+    let inventory = br#"{
+        "total": 5,
+        "counts": {},
+        "contradictions": 1,
+        "items": [
+            {"id":"P.1","line":10,"marker":"~","kind":"PARTIAL","text":"a partial item","disposition":"PARTIAL","contradiction":false},
+            {"id":"B.1","line":20,"marker":"!","kind":"BLOCKED","text":"a blocked item","disposition":"BLOCKED","contradiction":false},
+            {"id":"T.1","line":30,"marker":"x","kind":"TICKED","text":"a partly ticked item","disposition":"TICKED_UNVERIFIED","contradiction":true},
+            {"id":"T.2","line":40,"marker":"x","kind":"TICKED","text":"a plain ticked item","disposition":"TICKED_UNVERIFIED","contradiction":false},
+            {"id":"O.1","line":50,"marker":" ","kind":"OPEN","text":"an open item","disposition":"OPEN","contradiction":false}
+        ]
+    }"#;
+
+    let empty = Registry::from_obligations(Vec::new()).expect("an empty registry is valid");
+    let report = import_inventory(&empty, inventory).expect("import selects backlog items");
+
+    assert_eq!(report.added, 3, "PARTIAL + BLOCKED + contradicting TICKED");
+    assert_eq!(report.registry.len(), 3);
+
+    let ids: Vec<&str> = report
+        .registry
+        .obligations()
+        .iter()
+        .map(|obligation| obligation.id.as_str())
+        .collect();
+    assert!(ids.contains(&"P.1"));
+    assert!(ids.contains(&"B.1"));
+    assert!(ids.contains(&"T.1"));
+    assert!(!ids.contains(&"T.2"), "a plain tick is not backlog");
+    assert!(!ids.contains(&"O.1"), "an open item is already visible");
+
+    for obligation in report.registry.obligations() {
+        assert_eq!(obligation.state, "AWAITING_REVIEW");
+        assert_eq!(obligation.execution, "QUEUED");
+        let expected_line = match obligation.id.as_str() {
+            "P.1" => 10,
+            "B.1" => 20,
+            _ => 30,
+        };
+        assert_eq!(obligation.origin, format!("TODO.md#L{expected_line}"));
+        assert!(!obligation.acceptance.is_empty());
+    }
+}
+
+#[test]
+fn import_refuses_duplicate_id() {
+    let existing = base("DUP.1", "OPEN");
+    let registry = Registry::from_obligations(vec![existing]).expect("valid registry");
+    let inventory = br#"{"items":[{"id":"DUP.1","line":5,"marker":"~","kind":"PARTIAL","text":"duplicate","disposition":"PARTIAL","contradiction":false}]}"#;
+
+    let error = import_inventory(&registry, inventory).expect_err("a duplicate id is refused");
+    assert!(
+        error.contains("DUP.1"),
+        "the refusal must name the offending id: {error}"
+    );
+}
+
+#[test]
+fn import_is_idempotent() {
+    let dir = temp_dir("import-idempotent");
+    let registry_path = dir.join("obligations.json");
+    let inventory = br#"{"items":[
+        {"id":"P.1","line":10,"marker":"~","kind":"PARTIAL","text":"partial","disposition":"PARTIAL","contradiction":false},
+        {"id":"B.1","line":20,"marker":"!","kind":"BLOCKED","text":"blocked","disposition":"BLOCKED","contradiction":false}
+    ]}"#;
+
+    let empty = Registry::from_obligations(Vec::new()).expect("empty registry");
+    let first = import_inventory(&empty, inventory).expect("first import");
+    assert_eq!(first.added, 2);
+
+    std::fs::write(&registry_path, encode(&first.registry.to_json()))
+        .expect("write merged registry");
+    let reloaded = Registry::load(&registry_path).expect("merged registry reloads");
+    let second = import_inventory(&reloaded, inventory).expect("second import");
+
+    assert_eq!(second.added, 0, "a repeated import adds nothing");
+    assert_eq!(second.registry.len(), 2);
+}
+
+#[test]
+fn merged_seed_has_the_full_backlog() {
+    let path = repository_root().join("research/obligations.json");
+    let registry = Registry::load(&path).expect("the merged registry validates");
+
+    assert_eq!(
+        registry.len(),
+        232,
+        "43 TELOS obligations plus 189 backlog items"
+    );
+
+    let awaiting = registry
+        .obligations()
+        .iter()
+        .filter(|obligation| obligation.state == "AWAITING_REVIEW")
+        .count();
+    assert_eq!(awaiting, 189);
+
+    let summary = registry.summary();
+    assert_eq!(summary.counts.get("AWAITING_REVIEW"), Some(&189));
+    assert_eq!(summary.counts.get("SATISFIED"), Some(&2));
+
+    let satisfied: Vec<&str> = summary
+        .satisfied
+        .iter()
+        .map(|record| record.id.as_str())
+        .collect();
+    assert_eq!(satisfied, vec!["TELOS.001", "TELOS.002"]);
+    assert_eq!(summary.actionable.len(), 230);
 }

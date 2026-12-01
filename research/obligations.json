@@ -1,703 +1,3245 @@
 {
   "obligations": [
     {
-      "id": "TELOS.001",
-      "title": "Episteme P0 repair",
-      "origin": "TODO.md#PART TELOS",
-      "acceptance": "Reproduce the 3 failing tests in tests/episteme_import.rs; fix the RECEIPT/IMPORT drift at its real cause (not by changing expected counts); preserve reported-vs-verified distinction, negative ordering, determinism, idempotence and exact derivations; green before Phase One.",
-      "state": "SATISFIED",
-      "execution": "INACTIVE",
+      "acceptance": "**ALE.01. Prove the production encoder's representation correspondence.** Model",
       "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
-      "evidence": [
-        {
-          "kind": "receipt",
-          "path": "research/receipts/telos001-episteme-repair.md",
-          "detail": "root cause, correction, controls",
-          "revision": "690705f972411dd5c8e50970744f2cb85872c60a",
-          "digest": "136321c1e55c45ca8add4215b1ea0fa1b1f76b127bd411b694342283826b77af"
-        }
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ALE.01",
+      "origin": "TODO.md#L8447",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
       ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**ALE.01. Prove the production encoder's representation correspondence.** Model",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**ALE.04. Compose native word-checker soundness.** From decoded bytes to",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ALE.04",
+      "origin": "TODO.md#L8497",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**ALE.04. Compose native word-checker soundness.** From decoded bytes to",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-0845fd3687fe8a3e",
+      "origin": "TODO.md#L692",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N8.** Relational leakage by transformation: prove the transformer once; leaky control",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-0a03ea4fed7855ba",
+      "origin": "TODO.md#L352",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N8.** Relational leakage by transformation: prove the transformer once; leaky control",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D2. ARM↔x86 sibling transfer.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-0b9c729e90041d4b",
+      "origin": "TODO.md#L141",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D2. ARM↔x86 sibling transfer.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W2. Witness enumerator** per operation family, **no model**. Implemented for `add`, `sub`,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-0edc3a5c04dcbe68",
+      "origin": "TODO.md#L613",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W2. Witness enumerator** per operation family, **no model**. Implemented for `add`, `sub`,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-0fceab5bf8d63fcf",
+      "origin": "TODO.md#L87",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure ",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L5.** Recount the \"282 of 548 invariants use `lowdigits`/`highdigits`\" figure **on the FC",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-1673d36a439e3de4",
+      "origin": "TODO.md#L807",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L5.** Recount the \"282 of 548 invariants use `lowdigits`/`highdigits`\" figure **on the FC",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O18.** The Stele: the root checker is a **one-page specification**, fully specified,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-19bc5671c9a686e7",
+      "origin": "TODO.md#L1936",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O18.** The Stele: the root checker is a **one-page specification**, fully specified,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**P4. Close an original functional-correctness theorem without its reference proof.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-1b416c9a67feba7a",
+      "origin": "TODO.md#L546",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**P4. Close an original functional-correctness theorem without its reference proof.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-1c226f73be83a476",
+      "origin": "TODO.md#L658",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-20bf57fb6d6dfcd2",
+      "origin": "TODO.md#L619",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**Z+6** = Z + W6 scheduler. **BLOCKED:** needs W3 and W6.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-213ed9450cba042d",
+      "origin": "TODO.md#L643",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**Z+6** = Z + W6 scheduler. **BLOCKED:** needs W3 and W6.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-270a54f9e257921a",
+      "origin": "TODO.md#L291",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-299cdc41a1c1ef18",
+      "origin": "TODO.md#L278",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-2c4a890fcc73c7af",
+      "origin": "TODO.md#L105",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical ",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-3cf33eae97ab7590",
+      "origin": "TODO.md#L835",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-3fc406aa0e2f7607",
+      "origin": "TODO.md#L800",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-521c4f95e895ed2b",
+      "origin": "TODO.md#L648",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-59beb23a2630e122",
+      "origin": "TODO.md#L552",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-5c5f5ecd57be7379",
+      "origin": "TODO.md#L631",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-5c643ab10004b4a8",
+      "origin": "TODO.md#L715",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-62031811b39eaea5",
+      "origin": "TODO.md#L622",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-633e1e302002b05a",
+      "origin": "TODO.md#L294",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-638989df9aafbaa5",
+      "origin": "TODO.md#L655",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O16.** Closed-world statements: every symbol resolved inside the archive; a closure",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-6aa0917f372d1d1c",
+      "origin": "TODO.md#L1928",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O16.** Closed-world statements: every symbol resolved inside the archive; a closure",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-70aae7c58463d05c",
+      "origin": "TODO.md#L1931",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-741b4c1c26cce7c1",
+      "origin": "TODO.md#L362",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model credentials exist, so no frontier arm has run. This stays `[!]` until an arm actually executes.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-749837dc8fe4e48d",
+      "origin": "TODO.md#L200",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model c",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-75aa055ca210687d",
+      "origin": "TODO.md#L282",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M vs A1** at equal budget: do witnesses beat scripts? **BLOCKED (F4).**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-768b42e29cc29a32",
+      "origin": "TODO.md#L646",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M vs A1** at equal budget: do witnesses beat scripts? **BLOCKED (F4).**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-7b11c4c9151d96f4",
+      "origin": "TODO.md#L285",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-7cf06496ae438ca8",
+      "origin": "TODO.md#L863",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L4.** Filter every candidate on the model, then check initiation, preservation and exit",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-809d8ae6ce9d911a",
+      "origin": "TODO.md#L805",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L4.** Filter every candidate on the model, then check initiation, preservation and exit",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-80e757ec7195e432",
+      "origin": "TODO.md#L1949",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N1.** Proof-term residuals: partial proof term with typed holes is the state; residual",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-85475e89b7dc634d",
+      "origin": "TODO.md#L300",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N1.** Proof-term residuals: partial proof term with typed holes is the state; residual",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-857d99b09cb6bea0",
+      "origin": "TODO.md#L288",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-8981f48aed618665",
+      "origin": "TODO.md#L575",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-8b6c4b44c6dfbbbd",
+      "origin": "TODO.md#L426",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-9206d4271c637690",
+      "origin": "TODO.md#L774",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-94e4029970ba06d6",
+      "origin": "TODO.md#L627",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D1. Step-level harness on HOL Light's goalstack.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-99f8730b382a5e69",
+      "origin": "TODO.md#L132",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D1. Step-level harness on HOL Light's goalstack.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-9d4b4f4374298e0e",
+      "origin": "TODO.md#L660",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-a406f099eb616d62",
+      "origin": "TODO.md#L629",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-a43a5936d4d12aa0",
+      "origin": "TODO.md#L355",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-a688e7aeed489c3d",
+      "origin": "TODO.md#L840",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L3.** Frame each input's unread suffix by pointer advance. **BLOCKED:** depends on L2.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-a7d8431b49b17d2f",
+      "origin": "TODO.md#L804",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L3.** Frame each input's unread suffix by pointer advance. **BLOCKED:** depends on L2.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ae0455eba662b71f",
+      "origin": "TODO.md#L865",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-aed76f89b3e92cfd",
+      "origin": "TODO.md#L181",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-b15c611859402e27",
+      "origin": "TODO.md#L1946",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-b24e34b91a8b03a3",
+      "origin": "TODO.md#L624",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-b33e9b540a873f7a",
+      "origin": "TODO.md#L582",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-b34b6cbcdad143c3",
+      "origin": "TODO.md#L428",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D4. Put DSFB on the per-step simulation channel.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-b60b70d07af1d583",
+      "origin": "TODO.md#L154",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D4. Put DSFB on the per-step simulation channel.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ba2388dfa09b96db",
+      "origin": "TODO.md#L662",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-c2112412c9528401",
+      "origin": "TODO.md#L340",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-c4310e7208b695b8",
+      "origin": "TODO.md#L802",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-c807d8b5d1ec4384",
+      "origin": "TODO.md#L349",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-cbe1b422c1ec0049",
+      "origin": "TODO.md#L858",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ce4bad06382644f8",
+      "origin": "TODO.md#L641",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L-x** leave-one-out over W1/W3/W4/W6. **BLOCKED:** W3 and W6 are missing.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-d7f434e7ef98a376",
+      "origin": "TODO.md#L647",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L-x** leave-one-out over W1/W3/W4/W6. **BLOCKED:** W3 and W6 are missing.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-dd6e7e9efd518474",
+      "origin": "TODO.md#L365",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ddbb02d831ec503c",
+      "origin": "TODO.md#L343",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-e06c4ce17e1105de",
+      "origin": "TODO.md#L189",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-e3e2273d1f7c9176",
+      "origin": "TODO.md#L710",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-e78f82c81ae146e9",
+      "origin": "TODO.md#L663",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O19.** Cold-start drill: strangers given only the archive implement a checker from",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-e7ac6a59b45a6541",
+      "origin": "TODO.md#L1941",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O19.** Cold-start drill: strangers given only the archive implement a checker from",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ecc03d86e27e4bd4",
+      "origin": "TODO.md#L848",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-f03d0b1a06b7a05a",
+      "origin": "TODO.md#L337",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**M** = Z + W5. **BLOCKED (F4).**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-f295b22ff7694914",
+      "origin": "TODO.md#L644",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**M** = Z + W5. **BLOCKED (F4).**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**A1** = code agent writing full scripts (v2 floor). **BLOCKED (F4).**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-f6bedc9478811a46",
+      "origin": "TODO.md#L645",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**A1** = code agent writing full scripts (v2 floor). **BLOCKED (F4).**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**D3. Smallest-first, one architecture before the other.**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-f83df867615af56f",
+      "origin": "TODO.md#L149",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**D3. Smallest-first, one architecture before the other.**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N6.** Dual-logic acceptance with a translation certificate; planted translation bugs",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-fade776ea2451bd0",
+      "origin": "TODO.md#L346",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N6.** Dual-logic acceptance with a translation certificate; planted translation bugs",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**W3. Executable-model falsifier** gates every witness and invariant before the kernel.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-fbf585e9bfd0e060",
+      "origin": "TODO.md#L617",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**W3. Executable-model falsifier** gates every witness and invariant before the kernel.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-fc48b36b9294c8d0",
+      "origin": "TODO.md#L1944",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**N10.** Proof difficulty as a specification-health metric; detect weakened postconditions",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-fd6d2d96de93020a",
+      "origin": "TODO.md#L358",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**N10.** Proof difficulty as a specification-health metric; detect weakened postconditions",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "ANON-ff1b87e89ea4d90c",
+      "origin": "TODO.md#L568",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "C.1",
+      "origin": "TODO.md#L370",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "C.2",
+      "origin": "TODO.md#L374",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "C.3",
+      "origin": "TODO.md#L379",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "C.4",
+      "origin": "TODO.md#L381",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "C.5",
+      "origin": "TODO.md#L383",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.10",
+      "origin": "TODO.md#L1271",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.15",
+      "origin": "TODO.md#L1285",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.16.** Formally established checker soundness; long-term target includes parser and",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.16",
+      "origin": "TODO.md#L1287",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.16.** Formally established checker soundness; long-term target includes parser and",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.17.** Independent acceptance: a substantively independent implementation, not two runs of",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.17",
+      "origin": "TODO.md#L1292",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.17.** Independent acceptance: a substantively independent implementation, not two runs of",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.18",
+      "origin": "TODO.md#L1295",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.19",
+      "origin": "TODO.md#L1297",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.20",
+      "origin": "TODO.md#L1300",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.21",
+      "origin": "TODO.md#L1303",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.22",
+      "origin": "TODO.md#L1306",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.24",
+      "origin": "TODO.md#L1316",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.25",
+      "origin": "TODO.md#L1319",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.26",
+      "origin": "TODO.md#L1321",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.27",
+      "origin": "TODO.md#L1324",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.28",
+      "origin": "TODO.md#L1328",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.29",
+      "origin": "TODO.md#L1334",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.3",
+      "origin": "TODO.md#L1233",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.30.** Translation must preserve meaning: explicit mappings for types, constants,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.30",
+      "origin": "TODO.md#L1337",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.30.** Translation must preserve meaning: explicit mappings for types, constants,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.32",
+      "origin": "TODO.md#L1343",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.33",
+      "origin": "TODO.md#L1349",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.34.** Machine-readable assurance cases linked to certificates, hazards and source",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.34",
+      "origin": "TODO.md#L1354",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.34.** Machine-readable assurance cases linked to certificates, hazards and source",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.36",
+      "origin": "TODO.md#L1363",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.37.** Reproducible builds with independent rebuild comparison before critical releases.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.37",
+      "origin": "TODO.md#L1365",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.37.** Reproducible builds with independent rebuild comparison before critical releases.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.38",
+      "origin": "TODO.md#L1367",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.39",
+      "origin": "TODO.md#L1369",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.43",
+      "origin": "TODO.md#L1404",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.44",
+      "origin": "TODO.md#L1426",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.45",
+      "origin": "TODO.md#L1429",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.46",
+      "origin": "TODO.md#L1433",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.47",
+      "origin": "TODO.md#L1440",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.48",
+      "origin": "TODO.md#L1443",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.49",
+      "origin": "TODO.md#L1449",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX.53: two-mode guard adopted; `freeze-x86-sealed-v1` remains as the record of the defect.)* Freeze commit",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.51",
+      "origin": "TODO.md#L1500",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.7",
+      "origin": "TODO.md#L1261",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.8",
+      "origin": "TODO.md#L1264",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "IX.9",
+      "origin": "TODO.md#L1268",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**L.0.2. Timing supersession.** `tools/cap.sh` held the caller's pipe open until `--timeout`",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "L.0.2",
+      "origin": "TODO.md#L7851",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**L.0.2. Timing supersession.** `tools/cap.sh` held the caller's pipe open until `--timeout`",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "RV.4",
+      "origin": "TODO.md#L8776",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "RV.40",
+      "origin": "TODO.md#L9120",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "SUB.1",
+      "origin": "TODO.md#L6784",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "Reproduce the 3 failing tests in tests/episteme_import.rs; fix the RECEIPT/IMPORT drift at its real cause (not by changing expected counts); preserve reported-vs-verified distinction, negative ordering, determinism, idempotence and exact derivations; green before Phase One.",
+      "assurance": [],
       "closure": {
         "decision": "evidence-satisfied",
         "justification": "Episteme P0 repaired at root cause; full test suite green",
         "revision": "research/receipts/telos001-episteme-repair.md"
       },
-      "verification_command": "",
-      "residual_assumptions": [],
-      "defeaters": []
-    },
-    {
-      "id": "TELOS.002",
-      "title": "Canonical obligation registry",
-      "origin": "TODO.md#PART TELOS",
-      "acceptance": "research/obligations.json plus a tekmerion obligations command with stable IDs and every registry field; extend Episteme/lifecycle rather than forking a new truth system.",
-      "state": "SATISFIED",
-      "execution": "INACTIVE",
-      "assurance": [],
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [
         {
-          "kind": "artifact",
-          "path": "src/obligations.rs",
-          "detail": "registry types, strict loader, TELOS.008 validator, derived summary",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "kind": "artifact",
-          "path": "src/bin/obligations.rs",
-          "detail": "`obligations` CLI (human + --json), REGISTRY_INVALID on failure",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "kind": "artifact",
-          "path": "tests/obligations.rs",
-          "detail": "11 adversarial controls incl keyword immunity and change-sensitivity",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
-          "kind": "artifact",
-          "path": "research/obligations.json",
-          "detail": "seed registry seeded from PART TELOS",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
-        },
-        {
+          "detail": "root cause, correction, controls",
+          "digest": "136321c1e55c45ca8add4215b1ea0fa1b1f76b127bd411b694342283826b77af",
           "kind": "receipt",
-          "path": "research/receipts/telos002-obligation-registry.md",
-          "detail": "registry + validator + tests",
-          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e",
-          "digest": "9eca1c6d5e02885cfdfde8a80ace9ed0640c2b08cfe94c93dd6cccfc4f0fdb61"
+          "path": "research/receipts/telos001-episteme-repair.md",
+          "revision": "690705f972411dd5c8e50970744f2cb85872c60a"
         }
       ],
+      "execution": "INACTIVE",
+      "id": "TELOS.001",
+      "origin": "TODO.md#PART TELOS",
+      "residual_assumptions": [],
+      "state": "SATISFIED",
+      "supersedes": null,
+      "title": "Episteme P0 repair",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "research/obligations.json plus a tekmerion obligations command with stable IDs and every registry field; extend Episteme/lifecycle rather than forking a new truth system.",
+      "assurance": [],
       "closure": {
         "decision": "evidence-satisfied",
         "justification": "registry + validator + CLI + adversarial tests green under cargo test/clippy/fmt",
         "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
       },
-      "verification_command": "",
+      "defeaters": [],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [
+        {
+          "detail": "registry types, strict loader, TELOS.008 validator, derived summary",
+          "digest": null,
+          "kind": "artifact",
+          "path": "src/obligations.rs",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        },
+        {
+          "detail": "`obligations` CLI (human + --json), REGISTRY_INVALID on failure",
+          "digest": null,
+          "kind": "artifact",
+          "path": "src/bin/obligations.rs",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        },
+        {
+          "detail": "11 adversarial controls incl keyword immunity and change-sensitivity",
+          "digest": null,
+          "kind": "artifact",
+          "path": "tests/obligations.rs",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        },
+        {
+          "detail": "seed registry seeded from PART TELOS",
+          "digest": null,
+          "kind": "artifact",
+          "path": "research/obligations.json",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        },
+        {
+          "detail": "registry + validator + tests",
+          "digest": "9eca1c6d5e02885cfdfde8a80ace9ed0640c2b08cfe94c93dd6cccfc4f0fdb61",
+          "kind": "receipt",
+          "path": "research/receipts/telos002-obligation-registry.md",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
+        }
+      ],
+      "execution": "INACTIVE",
+      "id": "TELOS.002",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "SATISFIED",
+      "supersedes": null,
+      "title": "Canonical obligation registry",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.003",
-      "title": "Inventory the entire programme",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Inventory every open/partial/blocked/active marker, nested criterion, narrative commitment, proof gap, research promise, negative follow-up, blocker, assumption/defeater ledger, issuance gate, known test failure and benchmark ID; audit all ticked boxes for evidence integrity.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.003",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Inventory the entire programme",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.004",
-      "title": "Explicit state model",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Keep dispositions, execution states and assurance dimensions separate, with no cross-inference; directly addresses LXXXVIII.1.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.004",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Explicit state model",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.005",
-      "title": "Evidence-driven closure",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "No keyword (done/fixed/accepted/result/update) confers closure authority; todo_triage remains a discovery aid only; evidence existence is distinguished from adequacy.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.005",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Evidence-driven closure",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.006",
-      "title": "Reconcile duplicates without deleting requirements",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Reconcile ALE.S5/ALE.09, ALE.S6/ALE.10, ALE.15/APO.7/RV.11, APO.6/RV.7/RV.18, RV.6/RV.17, XC.4/RV.55 and APO.5/RV.9/POLY.3 while preserving each identity and distinct acceptance predicates.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.006",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Reconcile duplicates without deleting requirements",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.007",
-      "title": "Eliminate stale-box ambiguity",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Re-examine the original criteria of ALE.S1, ALE.S3, ALE.S4, RV.8, RV.20, RV.24, RV.26, RV.29, RV.31, RV.32, RV.41, RV.49, RV.50, RV.51, LXXXVII.1, XC.1, XC.3 and POLY.2 and rerun their decisive commands; preserve RV.16/RV.28 as permanent false-closure regression controls.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.007",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Eliminate stale-box ambiguity",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.008",
-      "title": "Adversarial registry robustness",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Refuse duplicate IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution and unrelated same-ID references.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.008",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Adversarial registry robustness",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.008b",
-      "title": "Authoritative checking architecture",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Enforce Lean as the authoritative native verdict and Rust as an untrusted fast pre-filter as a system property: standalone checker, structured verdicts, exact identity, bounded resources, evidence-store integration and no authority from Rust acceptance alone; every end-to-end bypass is P0.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.008b",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Authoritative checking architecture",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.009",
-      "title": "Independent mathematical contracts",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide CountermodelPreserving, UnsatValid, parameterised AcceptsImpliesValid, BindsStatement, NonVacuous, representation well-formedness, parser acceptance soundness and dependency-closure validity, each with a demonstrated failure mode.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.009",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Independent mathematical contracts",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.010",
-      "title": "Residual production encoder obligations",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Discharge the exact-representation, const folding, var allocation, aux freshness, shared subexpr, gate decomposition, add/sub, negation polarity, literal numbering, complete literal bound, clause ordering, DIMACS header, canonical parsing, root resolution and structural blob equality obligations; separate semantic from byte correspondence.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.010",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Residual production encoder obligations",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.011",
-      "title": "Representation corpus and independent checker agreement",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Exercise widths 1..64 including 1/63/64 and the listed algebraic, malformed and boundary cases; compare Rust and Lean canonical DIMACS fully and both checkers on valid and digest-recomputed corrupt inputs; agreement is empirical, not a refinement theorem.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.011",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Representation corpus and independent checker agreement",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.012",
-      "title": "Mature HOL foundation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Reuse Candle / HOL4 verified metatheory / CakeML / OpenTheory with a pinned and provisioned source; record logic, primitive rules, admissible axioms, definitions, typedefs, import semantics, correspondence, executable guarantees, unresolved diffs and licensing; show actual reuse via one real translated Tekmerion proof with checked statement correspondence.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.012",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Mature HOL foundation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.013",
-      "title": "Binding, alpha-equivalence and substitution",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide an independent binding model, alpha-equivalence correctness with refl/sym/trans, shadowing and free-variable preservation, capture-avoiding simultaneous substitution, identity and composition, type preservation, instantiation interaction and renaming, with the ndiff invariant at every entry and return.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.013",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Binding, alpha-equivalence and substitution",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.014",
-      "title": "Verify every HOL inference and extension rule",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Verify REFL, TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM, constant/type definitions, TypeDefAbs, TypeDefRep, IMPORT and any others found; every admitted rule is sound or excluded from authority.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.014",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Verify every HOL inference and extension rule",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.015",
-      "title": "Imports, dependency closure and revocation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Treat registration as distinct from admission, distinguish the authorities, and prove dependency existence, acyclicity, closure preservation, authority propagation, identity binding, conservative revocation, re-admission, missing/stale detection and history preservation across semantic, subject and attestation dependencies.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.015",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Imports, dependency closure and revocation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.016",
-      "title": "Prove actual Rust components correct",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Apply a pinned portfolio (Kani / Aeneas / Verus / RefinedRust / RustCompCert / translation validation) to real components with real transcripts and precise outcomes; if Rust stays outside the authority boundary, say so and keep the obligation open.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.016",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Prove actual Rust components correct",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.017",
-      "title": "Executable-level soundness",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Establish the chain from exact bytes through decode, well-formedness, sound acceptance, exact statement binding, executable correspondence and verdict via routes A, B or C; the final theorem names executable identity, input representation, output interpretation, acceptance semantics, machine/runtime/memory/environment assumptions and logical foundations.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.017",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Executable-level soundness",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.018",
-      "title": "Verified performance architecture",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "For every optimisation (arenas, interning, compact ids, sharing, hash-consing, verified hyp sets, substitution memoisation, DAG liveness, streaming, bounded decoding, cache-awareness, dependency reclamation, common-subproof sharing) measure a real problem and give reference semantics, implementation, refinement argument, positive and adversarial tests and reproducible measurement; never use hash equality for mathematical equality without justification.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.018",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Verified performance architecture",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.019",
-      "title": "Non-expanding computational certificates",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide certificate families for linear arithmetic, sparse polynomial identities, weighted limb equations, carry/borrow chains, quotient/remainder, modular residues, interval bounds, linear inequalities and bounded state transitions such that a true check implies the context entails the proposition; integrate them into real proof construction.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.019",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Non-expanding computational certificates",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.020",
-      "title": "Independent Lean kernel federation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Have Nanoda and Lean4Lean validate the acceptance-critical closure with exact statements, definitions, universes, dependencies and axiom policy; no illicit admissions; distinguish kernel-check from exporter-verified and executable-sound.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "POLY.1"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.020",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Independent Lean kernel federation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.021",
-      "title": "Preserve and extend SAT certificate federation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Reproduce the existing receipt, extend it to the TELOS.011 corpus, compare Rust/Lean/CakeLPR/lrat-trim only within common semantics, classify invalid/unsupported/resource/parser/logical/environment failures and never use majority voting; a refutation is not the theorem that the CNF represents the proposition.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.021",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Preserve and extend SAT certificate federation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.022",
-      "title": "HOL proof interoperability and matched comparison",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Start with the smallest genuine complete derivation, then the four Polykrisis objects, across Candle, OpenTheory, HOLTrace, Metamath(Zero), Dedukti and Lambdapi; record translation/check cost, memory, size, cold/amortised closure, trusted base, unsupported features and negatives; a shared printed name is not interoperability.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "POLY.3",
         "APO.5",
         "RV.9"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.022",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "HOL proof interoperability and matched comparison",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.023",
-      "title": "Cross-foundational re-derivation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Independently re-derive countermodel preservation, RUP soundness, deletion-model preservation, refutation soundness, acceptance-implies-validity and statement binding via HOL4, Rocq and Metamath routes, with independent formulations, correspondence and a distinction between re-derivation and replay.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.023",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Cross-foundational re-derivation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.024",
-      "title": "Adversarial validation of every validator",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Exercise the listed forged, substituted, stale, malformed, corrupt, cyclic, unauthorised, overflowing, truncated and resource-exhausting attacks; classify KILLED/SURVIVED/EQUIVALENT/UNRESOLVED/ENV_FAILURE without silently removing denominators.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.024",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Adversarial validation of every validator",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.025",
-      "title": "Unified frontier validation records",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Create research/frontier-validation.json with artefact, proposition, foundation, translation, checker, executable digest, toolchain, dependencies, axioms, verdict, resources, reproduction, evidence digest, limits and trust dependencies; schema-check it and auto-invalidate on change; shared exporters are not independent validations.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.025",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Unified frontier validation records",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.026",
-      "title": "Independent external reproduction",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Produce a self-contained package with revision, pins, toolchains, build, scripts, statements, axiom audits, certificates, expected verdicts, controls, environment, resources and limits; distinguish internal rerun, same-environment subagent and external party, and do not fabricate independence.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.026",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Independent external reproduction",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.027",
-      "title": "Genuinely reproducible laboratory",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide platform detection, pinned dependencies with digests, error propagation, semantic probes, fail-closed behaviour on missing core tools, installed/executable/validated distinctions, resolved compiler identities and lock/manifest/environment/registry consistency; test failed download, bad digest, failed install, missing tool and unsupported platform.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.027",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Genuinely reproducible laboratory",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.028",
-      "title": "Evidence integrity and SHA-256 enforcement",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Convert SHA-256 test vectors to assertions, separate implementation from driver, cover standard vectors, cross-check with an independent utility, and treat functional correspondence to the specification as a separate obligation; do not make collision resistance a premise when structural equality removes the need.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "RV.30"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.028",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Evidence integrity and SHA-256 enforcement",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.029",
-      "title": "Airtight solver-independence experiments",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Use a genuinely unavailable solver, a complete process trace or an isolated environment with allowed executables; record programme identities, process tree, environment, trace, digests, results, strict counts and resources; run a known solver-assisted positive control and distinguish no external process, no SAT solver, no SAT reasoning and purely algebraic.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.029",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Airtight solver-independence experiments",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.030",
-      "title": "Complete dependency-closure accounting",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Report the three symmetric regimes (task-only, cold complete closure, amortised checked support) with identical statements, subjects, engines and dependencies; report total cost alongside local savings and preserve historical measurements even if the conclusion changes.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.030",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Complete dependency-closure accounting",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.031",
-      "title": "Residual-driven construction and unseen-family generalisation",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Build policies that respond to real residual obligations, compare honestly against baseline, preregister unseen families, use independent-party-controlled evaluation, freeze compiler/dependencies/IDs/exposure/budgets/protocol and keep spent holdouts spent.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.031",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Residual-driven construction and unseen-family generalisation",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.032",
-      "title": "Close XCII.2 tripling",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Resume from research/receipts/xcii2-triple-p256-accumulator.md and build a general small-multiple residue mechanism using TRIPLE_SHORT_RED / SMALL_MULTIPLE_QUOTIENT_BOUND / SMALL_MULTIPLE_RESIDUE_NOCANON where the hypotheses hold without adding a canonical n<p precondition; p256 first, then all 15 tasks with 15/15 official and no regression.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "XCII.2"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.032",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Close XCII.2 tripling",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.033",
-      "title": "Close XCII.3 and the entire 898 programme",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Discharge linear/conditional, nonlinear, modular, inductive, compositional and vectorised/bit-level obligations under the absolute gate of ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0 and regressions 0 under one frozen compiler and one unmodified-evaluator run.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "XCII.3",
         "AXIS.A"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.033",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Close XCII.3 and the entire 898 programme",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.034",
-      "title": "Breach the benchmark through generalisation and proof economy",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "After 898, run independent programmes for remaining categories, unseen FC tasks, new architectures, direct certificate checking, closed dependencies, memory/ABI, constant-time and executable assurance; expand matched expert comparison and report strict and task-only counts, sizes, prep/check cost, peak memory, support cost and distributions.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.034",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Breach the benchmark through generalisation and proof economy",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.035",
-      "title": "Audit the entire historical programme",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Recompute 1318/500/818/753/54/11 from frozen source, inventory beyond open boxes, reconcile ALE.01/ALE.04 and all partial items, assign the listed dispositions, require demonstrable achievement for alternative satisfaction, and drive the final actionable backlog to zero while keeping notes visible.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.035",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Audit the entire historical programme",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.036",
-      "title": "Replace heuristic closure with an obligation calculus",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide per-criterion registry fields, REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES relationships, no cyclic justification, closure only when every criterion, dependency, evidence, identity, decisive command and no-defeater condition holds and the obligation still applies, with adversarial controls.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.036",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Replace heuristic closure with an obligation calculus",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.037",
-      "title": "Evidence-derived dashboard and blocker inventory",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Provide research/blockers.json, the canonical registry and dashboard with regeneration commands, reusing Episteme/lifecycle; distinguish assurance dimensions and operational states and record blockers with root cause, failing command, exit status, environment, dependency, resolution, verification command, evidence, workstream and last revalidation; every number is derived and removing a dependency changes status.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [
         "ALE.15",
@@ -706,97 +3248,1528 @@
         "RV.11",
         "LXXXVIII.1"
       ],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.037",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Evidence-derived dashboard and blocker inventory",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.038",
-      "title": "Close all fifteen issuance gates",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Close G01 Identity through G15 Continuing validity against research/issuance-gates.json; no weighted score and no gate compensates another, with assurance-case structure (claims/arguments/evidence/defeaters) and N/A requiring declared conditions and justification.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.038",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Close all fifteen issuance gates",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.039",
-      "title": "Preservation, provenance and continuing validity",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Build durable evidence capsules (theorem, subject artefact, proof, definitions, closure, checker, toolchains, foundations, procedure, expected result, assumptions), study in-toto/SLSA and reproducible builds, state that signed provenance is not mathematical correctness, test preservation in a clean environment and prove invalidation on semantic/subject/attestation change, evidence loss and environment/checker change without discarding superseded history.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.039",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Preservation, provenance and continuing validity",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.040",
-      "title": "Reconcile every historical programme",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Crosswalk Aletheia, Aporia, Polykrisis, Axis A, Episteme, TNPS, ASC, native checker, HOL replay, lifecycle, issuance, preservation, reviews and earlier TODOs; recover objective and criteria, find evidence and gaps, revalidate, connect duplicates, resolve dependencies, implement, test and receipt; for every external criticism record the concern, whether it is still valid, the resolving evidence and the claim revision.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.040",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Reconcile every historical programme",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.041",
-      "title": "Breach the assurance frontier",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "Address the intersection of proof-producing arithmetic structure recovery, verified computational certificates, executable checker soundness, independent foundational validation, dependency-sensitive assurance, evidence-derived closure, efficient reconstruction and generalisation to unseen machine code, reporting each dimension separately with prior art, limitation, new mechanism, formal guarantee, empirical hypothesis, comparator, controls, failure criterion, evidence and limits.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.041",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Breach the assurance frontier",
+      "verification_command": ""
     },
     {
-      "id": "TELOS.042",
-      "title": "Final completion theorem",
-      "origin": "TODO.md#PART TELOS",
       "acceptance": "The release gate holds: historical inventory reconciled, no unclassified/open/partial/blocked/stale/regressed items, 898/898 functional coverage, formal proof, authoritative checker path, executable correspondence and independent validation established, applicable issuance gates satisfied, no unexplained critical soundness mutants or validator disagreements, reproduction package verified and independent reproduction recorded; no completion report if any criterion is unmet.",
-      "state": "OPEN",
-      "execution": "QUEUED",
       "assurance": [],
+      "closure": null,
+      "defeaters": [],
       "dependencies": [],
       "equivalent_obligations": [],
-      "supersedes": null,
       "evidence": [],
-      "closure": null,
-      "verification_command": "",
+      "execution": "QUEUED",
+      "id": "TELOS.042",
+      "origin": "TODO.md#PART TELOS",
       "residual_assumptions": [],
-      "defeaters": []
+      "state": "OPEN",
+      "supersedes": null,
+      "title": "Final completion theorem",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V4.2",
+      "origin": "TODO.md#L763",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V4.3",
+      "origin": "TODO.md#L766",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V7.13",
+      "origin": "TODO.md#L970",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V7.5",
+      "origin": "TODO.md#L919",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V7.7",
+      "origin": "TODO.md#L932",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V8.11",
+      "origin": "TODO.md#L1069",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "V8.21",
+      "origin": "TODO.md#L1148",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.1",
+      "origin": "TODO.md#L1575",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.10",
+      "origin": "TODO.md#L1623",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.11",
+      "origin": "TODO.md#L1627",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.12. [NEW] Fault model published, never \"immune\".** Logical soundness and execution",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.12",
+      "origin": "TODO.md#L1631",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.12. [NEW] Fault model published, never \"immune\".** Logical soundness and execution",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.13",
+      "origin": "TODO.md#L1641",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.14",
+      "origin": "TODO.md#L1643",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.15",
+      "origin": "TODO.md#L1645",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.16",
+      "origin": "TODO.md#L1647",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.17",
+      "origin": "TODO.md#L1650",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.18",
+      "origin": "TODO.md#L1656",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.19",
+      "origin": "TODO.md#L1660",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.2",
+      "origin": "TODO.md#L1582",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.23. Candidate space to investigate (minimum):**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.23",
+      "origin": "TODO.md#L1683",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.23. Candidate space to investigate (minimum):**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.24. [NEW] Literature sweep with receipts.** Primary sources only; every \"nobody has",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.24",
+      "origin": "TODO.md#L1699",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.24. [NEW] Literature sweep with receipts.** Primary sources only; every \"nobody has",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.29",
+      "origin": "TODO.md#L1721",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.3",
+      "origin": "TODO.md#L1587",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.30",
+      "origin": "TODO.md#L1728",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.4",
+      "origin": "TODO.md#L1593",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.6",
+      "origin": "TODO.md#L1601",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "X.9",
+      "origin": "TODO.md#L1620",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.A.0",
+      "origin": "TODO.md#L1792",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.1",
+      "origin": "TODO.md#L1955",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.10",
+      "origin": "TODO.md#L1996",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.2",
+      "origin": "TODO.md#L1961",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.3",
+      "origin": "TODO.md#L1966",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.4",
+      "origin": "TODO.md#L1972",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.5",
+      "origin": "TODO.md#L1976",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.7",
+      "origin": "TODO.md#L1985",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.8",
+      "origin": "TODO.md#L1989",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.C.9",
+      "origin": "TODO.md#L1993",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.D.1",
+      "origin": "TODO.md#L2004",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.D.2",
+      "origin": "TODO.md#L2010",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.D.4",
+      "origin": "TODO.md#L2025",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.D.5",
+      "origin": "TODO.md#L2030",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.E.1",
+      "origin": "TODO.md#L2038",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.E.2",
+      "origin": "TODO.md#L2043",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.E.4",
+      "origin": "TODO.md#L2053",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.E.5",
+      "origin": "TODO.md#L2056",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.F.1",
+      "origin": "TODO.md#L2063",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.F.2",
+      "origin": "TODO.md#L2071",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.F.3",
+      "origin": "TODO.md#L2079",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.F.4",
+      "origin": "TODO.md#L2088",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: BLOCKED"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.F.5",
+      "origin": "TODO.md#L2090",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.G.3",
+      "origin": "TODO.md#L2150",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XI.G.5",
+      "origin": "TODO.md#L2169",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XII.F1.1 (gate implemented; grammar target open).** `src/tools/script_gate.rs` parses with",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XII.F1.1",
+      "origin": "TODO.md#L2410",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XII.F1.1 (gate implemented; grammar target open).** `src/tools/script_gate.rs` parses with",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XII.F1.4.** Gate is implemented and tested; it is **not yet wired into the emitter**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XII.F1.4",
+      "origin": "TODO.md#L2428",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XII.F1.4.** Gate is implemented and tested; it is **not yet wired into the emitter**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XII.F6.3 (partial).** Dual extraction: `problems.json` vs pinned upstream `.ml`",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XII.F6.3",
+      "origin": "TODO.md#L2516",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XII.F6.3 (partial).** Dual extraction: `problems.json` vs pinned upstream `.ml`",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XII.F7.2 (partial).** All nine x86 sealed tasks built upstream with `check_axioms`",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XII.F7.2",
+      "origin": "TODO.md#L2529",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XII.F7.2 (partial).** All nine x86 sealed tasks built upstream with `check_axioms`",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIII.E3.** Matched human baseline, but **compare the goals first**: upstream's",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIII.E3",
+      "origin": "TODO.md#L2804",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIII.E3.** Matched human baseline, but **compare the goals first**: upstream's",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIII.E5.** Emit proofs that do not search: separate successful derivations from",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIII.E5",
+      "origin": "TODO.md#L2848",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIII.E5.** Emit proofs that do not search: separate successful derivations from",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIV.B2.** Publish per-task human vs generated primitive-inference counts and the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIV.B2",
+      "origin": "TODO.md#L2979",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIV.B2.** Publish per-task human vs generated primitive-inference counts and the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIV.B3.** Separate **successful derivation** inferences from **discarded search**",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIV.B3",
+      "origin": "TODO.md#L2987",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIV.B3.** Separate **successful derivation** inferences from **discarded search**",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIX.0.3.** A partial proof-object export is preserved at branch `wip/xxiii-b-proof-objects`",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIX.0.3",
+      "origin": "TODO.md#L3895",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIX.0.3.** A partial proof-object export is preserved at branch `wip/xxiii-b-proof-objects`",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIX.A4.** State what remains unproved: this is tested interval arithmetic, not a verified",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIX.A4",
+      "origin": "TODO.md#L3922",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIX.A4.** State what remains unproved: this is tested interval arithmetic, not a verified",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XIX.C4.** Extend to `sub`, `neg`, the x86 add and two wider curves (IX.83).",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XIX.C4",
+      "origin": "TODO.md#L3976",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XIX.C4.** Extend to `sub`, `neg`, the x86 add and two wider curves (IX.83).",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XVI.F1",
+      "origin": "TODO.md#L3548",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XVI.F2",
+      "origin": "TODO.md#L3555",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: PARTIAL"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XVI.F4",
+      "origin": "TODO.md#L3564",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XVII.0.3.** A partial carry-range attempt is preserved at branch",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XVII.0.3",
+      "origin": "TODO.md#L3617",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XVII.0.3.** A partial carry-range attempt is preserved at branch",
+      "verification_command": ""
+    },
+    {
+      "acceptance": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B",
+      "assurance": [],
+      "closure": null,
+      "defeaters": [
+        "triage: TICKED_CONTRADICTION"
+      ],
+      "dependencies": [],
+      "equivalent_obligations": [],
+      "evidence": [],
+      "execution": "QUEUED",
+      "id": "XXXI.B4",
+      "origin": "TODO.md#L6263",
+      "residual_assumptions": [
+        "marker-derived from a TODO checkbox; not evidence-adjudicated"
+      ],
+      "state": "AWAITING_REVIEW",
+      "supersedes": null,
+      "title": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B",
+      "verification_command": ""
     }
   ]
 }
