@@ -70,12 +70,18 @@ primary pages; OpenTheory/HOLTrace.
 
 ## T2 — Certifying equality saturation over ASC limb-polynomial normal forms (proof economy)
 
-**Maps to:** TELOS.018, TELOS.019, TELOS.034. **Status:** PREREGISTERED.
+**Maps to:** TELOS.018, TELOS.019, TELOS.034. **Status:** PREREGISTERED; multiplication-slice
+human-proof baseline measured (see *First slice* + `research/receipts/t2-mul-human-baseline.md`).
 
-- **Prior art.** egg-based certifying congruence closure gives near-optimal proof size for equalities
-  (arXiv:2209.03398) on SMT-style goals.
-- **Gap.** That work normalises *program terms*; it is not applied to *weighted-limb arithmetic
+- **Prior art.** Flatt et al., "Certifying Congruence Closure"
+  (arXiv:2209.03398, FMCAD 2022) — egg-based certifying congruence closure giving near-optimal
+  proof size for equalities on SMT-style goals. This is T2's explicit comparator.
+- **Gap.** That work normalises *program terms*; it is **not** applied to *weighted-limb arithmetic
   goals* with a separate range domain. Tekmerion today telescopes carries with hand-written folds.
+  T2's gap, stated precisely: applying certifying e-graphs to weighted-limb arithmetic goals, where
+  the algebraic identity is certified in a limb-polynomial term algebra and the range/bound
+  obligation is discharged by a *separate* domain — the two evidence streams disjoint and
+  independently checkable (the CryptoLine split).
 - **Inverted-combined mechanism.** Run certifying equality saturation over the **limb-polynomial
   term algebra**, with rewrite rules for radix regrouping, carry absorption and monomial
   cancellation, and extract a **minimal checked derivation** of the weighted identity — while the
@@ -96,6 +102,52 @@ primary pages; OpenTheory/HOLTrace.
   extraction larger/asymptotically worse than the fold ⇒ rejected.
 - **Honesty note.** Prior-art check owed: does any work already apply certifying e-graphs to
   machine-level limb arithmetic? Search terms recorded below.
+- **First slice — the multiplication block.** Coverage is 55/898; the unsupported bulk is
+  multiplication: `montsqr` 49, `montmul` 49, `sqr` 32, `mul` 32. The slice starts on the
+  **unguarded** 4-limb→8-limb block, which is pure column sum (no modular reduction), so it
+  isolates the T2 algebraic core from Montgomery/range complications.
+  - **Targets (Karatsuba pair).** `arm.bignum_sqr_4_8`: `bignum_from_memory(z,8) = a EXP 2`;
+    `arm.bignum_mul_4_8`: `bignum_from_memory(z,8) = a*b`. Both UNGUARDED, 4-limb operands →
+    8-limb result. The human proofs (`arm/proofs/bignum_sqr_4_8.ml`, 330 lines;
+    `arm/proofs/bignum_mul_4_8.ml`, 518 lines) are **Karatsuba**: half-splits, absolute-difference
+    cross terms, and `REAL_ARITH`/`BOUNDER_TAC`/`DESUM_RULE`/`DECARRY_RULE` accumulator
+    telescopes. Objects: `arm/fastmul/bignum_{mul,sqr}_4_8.o` (+ `_alt`).
+  - **Easy sub-target (once wired).** The schoolbook `UNOPT` objects are the intended low-hanging
+    sub-target, where the column sum is *direct*: `.bench/s2n-bignum/arm/fastmul/unopt/` holds
+    `bignum_mul_8_16_base.o` and `bignum_sqr_8_16_base.o` (8_16, schoolbook). Note: the brief's
+    "no UNOPT objects present" is true only for 4_8 — there is no schoolbook 4_8 object; the
+    available unopt pair is 8_16. This is recorded as a tree-vs-brief discrepancy, not a claim.
+  - **Certificate shape.** Each 64×64 partial product lifts as `val lo + 2^64 * val hi =
+    val ai * val bj` (from `mul`/`umulh`), and the result is
+    `sum_{i,j} 2^(64(i+j)) ai bj` plus carry propagation. The reusable core is
+    **kernel-checked, hyps=0** in `tools/bridge_mul.ml` (`MUL_PARTIAL_LIFT`,
+    `LIMB_POLY_EXPAND`, `MOD_CANCEL_COPRIME`); receipt
+    `research/receipts/t2-mul-core.md`. The convolution is certified as a nested
+    double `nsum` (pair-set restatement via `NSUM_NSUM_PRODUCT` needs a
+    higher-order match HOL declines — recorded in the receipt).
+  - **Comparator (measured).** The human-proof close, wall-clock `Running time` of the native
+    build (receipt: `research/receipts/t2-mul-human-baseline.md`):
+    **`bignum_sqr_4_8` = 26.000000 sec; `bignum_mul_4_8` = 28.000000 sec**, both hyps=0, peak RSS
+    ~208–216 MB, capped at 12G. Inference count is not obtainable in this environment (no
+    TacticTrace `tracer`; the kernel `thm` carries a dependency mask, not an inference counter) —
+    so the comparator is stated on wall-clock, and the inference-count comparison is owed once the
+    tracer is provisioned. These numbers are scoped to this object revision and this host.
+  - **Controls.** A separate **range check** must reject, independently of the algebraic
+    certificate: (i) a dropped limb, (ii) a wrong carry, (iii) a register that silently overflows
+    (a partial product or accumulator exceeding 2^64). The algebraic identity alone does not
+    catch the overflow case (the classic CryptoLine trap); the range certificate is what catches
+    it. An e-graph extracted derivation that assumes idealised (unbounded) limbs must therefore
+    fail the range control.
+  - **Failure criterion (for the slice).** If the e-graph-extracted close is not strictly cheaper
+    than the measured Karatsuba folds on ≥2 structurally distinct telescopes (sqr and mul), or its
+    checking cost exceeds the declared bound, T2 is rejected for this family and the null recorded.
+  - **Close status (this cycle).** *Engine only; no end-to-end close.* `src/tools/emit.rs` has no
+    `mul`/`sqr` operation (`post_text_entry` covers `add/sub/neg/triple/half` only) and was left
+    byte-identical per the brief. Two blocking steps remain, in order: (i) an additive emitter route
+    for `a EXP 2` / `a*b`; (ii) a tactic that, after simulating the Karatsuba object, lifts each
+    partial product by `MUL_PARTIAL_LIFT`, telescopes the carries, and hands the surviving
+    polynomial identity to `LIMB_POLY_EXPAND`. The range/overflow obligation is discharged by a
+    separate check (the algebraic identity alone does not catch a silently-overflowing register).
 
 ## T3 — Assurance-oriented compilation: defeaters as first-class compiler inputs
 
@@ -189,8 +241,12 @@ the general form.
   checkability, and reduces per-family proof cost.
 - **Status this cycle.** `MOD_CANCEL_2` (c=2) and `SMALL_MULTIPLE_RESIDUE[_NOCANON]`
   (arbitrary `k`, canonical/noncanonical) are kernel-checked (`tools/bridge_half.ml`,
-  `tools/bridge_triple.ml`). **Next:** generalise cancellation to coprime `c` with a checked
-  coprimality witness; then wire one machine-level trip/half close through it.
+  `tools/bridge_triple.ml`). **General form done:** `MOD_CANCEL_COPRIME`
+  (`!p c a b. 0<p /\ coprime(c,p) /\ a<p /\ b<p /\ (c*a) MOD p = (c*b) MOD p ==> a=b`)
+  is kernel-checked, hyps=0, in `tools/bridge_mul.ml` (receipt
+  `research/receipts/t2-mul-core.md`), proven from the library's
+  `CONG_MULT_LCANCEL`/`COPRIME_*` base (no bespoke `c`). **Next:** wire one
+  machine-level trip/half/Montgomery close through it (arithmetic core only so far).
 - **Comparator.** bespoke per-coefficient lemma vs generic coprime instance, strict inferences.
 - **Controls.** Non-coprime `c` (e.g. `c=p`) must fail to cancel; wrong quotient witness rejected.
 - **Failure criterion.** If the generic form needs more support than the bespoke lemmas for these
