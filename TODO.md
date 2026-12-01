@@ -9415,3 +9415,18 @@ can start.
 - [ ] **RV.56 (P1). Dependency-closure comparison.** The same three regimes with symmetric charging:
   task-only, cold complete closure, amortised checked support. The human and generated proofs must
   be charged by the same rule.
+
+### LXXXIX.1 — RV.49 further (2026-12-01): interning is now fully constructive
+
+Proved (all choice-free — the only `Classical.choice` string in `ProdEnc.lean` is a comment):
+`missAssign k w x ρ τ` with `missAssign_ext`/`missAssign_val`;
+`allocBits_len`/`_get`/`_mem_bounds`/`_nodup` and the choice-free `rangeMap_pairwise` (which replaced
+`List.nodup_range`'s use of choice); interval disjointness via `vars_flatMap_lt`;
+`stateExtends_missSt`, `wfState_missSt`, `agreesWithState_missSt`; and
+`bitsL_var_extend` (hit + miss) returning `ExtBelow ∧ Sat ∧ WFState ∧ StateExtends ∧
+AgreesWithState ∧ BitsEval`. `bitsL_const_extend` too. Byte equality unchanged.
+
+**Boundary:** the `bitsL` `add`/`sub` arithmetic bridge (threading a bits-bound, the `zip`
+membership, and turning `addBitsL_num` into `L = (va+vb) % 2^n` then per-literal `BitsEval`), then
+`boolLitL_extend`/`assertNeg` (whose `eq` case needs the `andFold`→`decide` bridge), then
+`enc_complete`/`enc_valid`.

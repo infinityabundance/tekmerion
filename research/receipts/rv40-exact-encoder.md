@@ -908,3 +908,146 @@ proof.
 ```
 
 (Oleans deleted; none remain.)
+
+## 16. RV.49 (final) — the interning miss, `bitsL_var_extend`, and the `const` case
+
+This section records the final RV.49 round. **Item 1 is complete**, **item 2 is
+complete** (the `bitsL` variable-interning miss is fully closed, both hit and
+miss), and **item 3 is partial**: `const` is proved, `add`/`sub` are the
+boundary.  The stop rule was applied at `add`/`sub`; `boolLitL` and
+`enc_complete`/`enc_valid` (items 4–5) were not reached.
+
+### 16.1 Item 1 — the miss witness and the allocation interval
+
+```lean
+ProdEnc.missAssign : Nat → Nat → Nat → (Nat → Nat) → Assignment → Assignment
+  -- := fun v => if k ≤ v ∧ v < k + w then (ρ x).testBit (v - k) else τ v
+ProdEnc.missSt : St → Nat → Nat → St
+  -- := { next := s.next + w, vars := ((x,w), (allocBits s w).1) :: s.vars }
+
+ProdEnc.missAssign_ext : ∀ k w x ρ τ, ExtBelow k (missAssign k w x ρ τ) τ
+ProdEnc.missAssign_val : ∀ k w x ρ τ i, i < w → missAssign k w x ρ τ (k + i) = (ρ x).testBit i
+
+ProdEnc.allocBits_len : ∀ s w, (allocBits s w).1.length = w
+ProdEnc.allocBits_get : ∀ s w i, i < w → (allocBits s w).1[i]? = some (Lit.pos (s.next + i))
+ProdEnc.allocBits_mem_bounds : ∀ s w l, l ∈ (allocBits s w).1 → s.next ≤ l.var ∧ l.var < s.next + w
+ProdEnc.rangeMap_pairwise : ∀ k w, ((List.range w).map (fun i => k + i)).Pairwise (· ≠ ·)
+ProdEnc.allocBits_nodup : ∀ s w, ((allocBits s w).1.map Lit.var).Nodup
+```
+
+`allocBits_mem_bounds` gives the interval membership `[s.next, s.next+w)`; the
+disjointness from the old variables (all `< s.next`, `vars_flatMap_lt`) is what
+makes the prepended entry well-formed.  **No `Classical.choice`** is used in
+constructing the witness: `missAssign` is a plain `if`, and even
+`allocBits_nodup` is proved via the choice-free `rangeMap_pairwise` rather than
+the core `List.nodup_range` (which carries `Classical.choice`).
+
+### 16.2 Item 2 — miss preservation and `bitsL_var_extend`
+
+```lean
+ProdEnc.lookupVar_cons_self / _other            -- cons behaviour of the interning map
+ProdEnc.lookupVar_finds : keys-nodup → (k,bits) ∈ vars → lookupVar k.1 k.2 vars = some bits
+ProdEnc.vars_flatMap_lt : WFState s → every var in s.vars.flatMap … is < s.next
+
+ProdEnc.stateExtends_missSt : lookupVar x w s.vars = none → StateExtends s (missSt s x w)
+ProdEnc.wfState_missSt      : WFState s → lookupVar … = none → WFState (missSt s x w)
+ProdEnc.agreesWithState_missSt :
+    WFState s → lookupVar … = none → AgreesWithState s τ ρ →
+      AgreesWithState (missSt s x w) (missAssign s.next w x ρ τ) ρ
+
+ProdEnc.BitsEval : Assignment → List PLit → Nat → Nat → Prop
+  -- := bs.length = n ∧ ∀ i<n, ∀ l, bs[i]? = some l → pval τ l = v.testBit i
+ProdEnc.testBit_mod : i < n → (v % 2^n).testBit i = v.testBit i
+
+ProdEnc.bitsL_var_miss : lookupVar x n s.vars = none →
+    bitsL (.var n x) s = ([], (allocBits s n).1.map PLit.pv, missSt s x n)
+ProdEnc.bitsL_var_extend (n x ρ s τ) (hwf : WFState s) (hρ : AgreesWithState s τ ρ) :
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL (.var n x) s).1 τ'
+      ∧ WFState (bitsL (.var n x) s).2.2 ∧ StateExtends s (bitsL (.var n x) s).2.2
+      ∧ AgreesWithState (bitsL (.var n x) s).2.2 τ' ρ
+      ∧ BitsEval τ' (bitsL (.var n x) s).2.1 n (ρ x % 2 ^ n)
+```
+
+`bitsL_var_extend` cases on `lookupVar` and assembles both branches: the hit
+branch (`bitsL_var_hit`) is refl/no-op; the miss branch uses `missAssign` as
+`τ'`, `wfState_missSt`/`stateExtends_missSt`/`agreesWithState_missSt` for the
+structural fields, and `allocBits_get`+`missAssign_val` for `BitsEval`.  All
+fields are proved; all axioms are `[propext, Quot.sound]`.
+
+### 16.3 Item 3 — `const` proved; `add`/`sub` is the boundary
+
+```lean
+ProdEnc.bitsL_const_extend (n v0 ρ s τ) (hwf) (hρ) :
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL (.const n v0) s).1 τ'
+      ∧ WFState (bitsL (.const n v0) s).2.2 ∧ StateExtends s (bitsL (.const n v0) s).2.2
+      ∧ AgreesWithState (bitsL (.const n v0) s).2.2 τ' ρ
+      ∧ BitsEval τ' (bitsL (.const n v0) s).2.1 n (v0 % 2 ^ n)
+```
+
+`const` emits `pc (v0.testBit i)` literals (no state change), so `BitsEval` is
+`pval (pc b) = b` plus `testBit_mod` to align `v0` with `v0 % 2^n`.
+
+- **`add`/`sub` are NOT closed.**  Closing them needs (a) a bits-bound conjunct
+  threaded through the `bitsL` induction (so the operand literals fed to
+  `addBitsL` satisfy `VarsBelow`), (b) `zip` membership and the
+  `bitsA`/`bitsB`–`BitsEval` correspondence, and (c) the arithmetic bridge that
+  turns `addBitsL_num`'s `L + b2n(carry)·2^n = bval A + bval B + b2n(carry₀)`
+  into `L = (va + vb) % 2^n` and then lifts it, via `sumFun`/`bval_testBit`,
+  back to a per-literal `BitsEval`.  That arithmetic web did not fit this
+  session's remaining budget; the stop rule was applied here.
+- Consequently `boolLitL_extend` (item 4 — the `eq` case needs the
+  `andFold`→`decide (va = vb)` bridge on top of `eqBitsL_extend`), `assertNeg`,
+  and the headline **`enc_complete`/`enc_valid` (item 5) are NOT proved.**
+- `enc` and its emitted bytes are unchanged (both fixtures byte-equal).
+
+### 16.4 Verbatim outputs
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+Build chain (all rc=0):
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`#print axioms` — every new lemma is **choice-free** (no `Classical.choice`, no
+`sorryAx`):
+
+```
+'ProdEnc.rangeMap_pairwise'      depends on axioms: [propext, Quot.sound]
+'ProdEnc.allocBits_nodup'        depends on axioms: [propext, Quot.sound]
+'ProdEnc.missAssign_ext'         depends on axioms: [propext, Quot.sound]
+'ProdEnc.missAssign_val'         depends on axioms: [propext, Quot.sound]
+'ProdEnc.lookupVar_finds'        depends on axioms: [propext, Quot.sound]
+'ProdEnc.vars_flatMap_lt'        depends on axioms: [propext, Quot.sound]
+'ProdEnc.stateExtends_missSt'    depends on axioms: [propext, Quot.sound]
+'ProdEnc.wfState_missSt'         depends on axioms: [propext, Quot.sound]
+'ProdEnc.agreesWithState_missSt' depends on axioms: [propext, Quot.sound]
+'ProdEnc.testBit_mod'            depends on axioms: [propext, Quot.sound]
+'ProdEnc.bitsL_var_miss'         depends on axioms: [propext]
+'ProdEnc.bitsL_var_extend'       depends on axioms: [propext, Quot.sound]
+'ProdEnc.bitsL_const_extend'     depends on axioms: [propext, Quot.sound]
+```
+
+Byte equality (`enc` unchanged):
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+`sorry` scan on `ProdEnc.lean`: only the header comment lines declaring that no
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` is used.  No such tactic in any
+proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+ M research/receipts/rv40-exact-encoder.md
+```
+
+(Oleans deleted; none remain.)

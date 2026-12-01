@@ -47,13 +47,21 @@
   preservation for every **non-interning** transition (`andL`/`xorL`/`orL`/
   `xnorL`/`majL`, `addBitsL`, `eqBitsL`) via `wfState_mono`.
 
-  The remaining boundary is the `bitsL` **variable-interning miss** (`var` on a
-  cache miss allocates a fresh `WFState`-preserving interval, and `const`/`add`/
-  `sub` composition), and on top of it the lift through `boolLitL`/`assertNeg`
-  to `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is
-  therefore **not closed** (semantics missing), even though the model reproduces
-  both fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md`
-  §15.
+  The `bitsL` **variable-interning miss** is now closed: the explicit witness
+  `missAssign` (no `Classical.choice` in its own construction), the interval
+  lemmas (`allocBits_len`/`_get`/`_mem_bounds`/`_nodup`), the key-uniqueness
+  bridge `lookupVar_finds`/`vars_flatMap_lt`, and the miss-preservation lemmas
+  `stateExtends_missSt`/`wfState_missSt`/`agreesWithState_missSt`, assembled into
+  `bitsL_var_extend` (hit+miss) with the new `BitsEval` value predicate.  The
+  `const` case `bitsL_const_extend` is also proved.
+
+  The remaining boundary is the `bitsL` `add`/`sub` cases (the bval/testBit
+  arithmetic through the operand `zip`, deriving the sum value
+  `(va + vb) % 2^n` from `addBitsL_num`), then `boolLitL` (whose `eq` case needs
+  the `andFold`→`decide` bridge), `assertNeg`, and hence `enc_complete`/
+  `enc_valid`.  Those are **NOT proved here**; RV.40 is therefore **not closed**
+  (semantics missing), even though the model reproduces both fixtures byte for
+  byte.  See `research/receipts/rv40-exact-encoder.md` §16.
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -1437,6 +1445,266 @@ theorem stateExtends_addBitsL (ps : List (PLit × PLit)) (carry : PLit) (s : St)
 theorem stateExtends_eqBitsL (ps : List (PLit × PLit)) (acc : PLit) (s : St) :
     StateExtends s (eqBitsL ps acc s).2.2 :=
   stateExtends_of_vars_eq (eqBitsL_vars ps acc s) (eqBitsL_next_ge ps acc s)
+
+def missAssign (k w x : Nat) (ρ : Nat → Nat) (τ : Assignment) : Assignment :=
+  fun v => if k ≤ v ∧ v < k + w then (ρ x).testBit (v - k) else τ v
+
+theorem missAssign_ext (k w x : Nat) (ρ : Nat → Nat) (τ : Assignment) :
+    ExtBelow k (missAssign k w x ρ τ) τ := by
+  intro v hv
+  unfold missAssign
+  rw [if_neg]
+  intro hc; omega
+
+theorem missAssign_val (k w x : Nat) (ρ : Nat → Nat) (τ : Assignment) (i : Nat) (hi : i < w) :
+    missAssign k w x ρ τ (k + i) = (ρ x).testBit i := by
+  unfold missAssign
+  rw [if_pos (show k ≤ k + i ∧ k + i < k + w from ⟨Nat.le_add_right k i, by omega⟩)]
+  congr 1
+  omega
+
+def missSt (s : St) (x w : Nat) : St :=
+  { next := s.next + w, vars := ((x, w), (allocBits s w).1) :: s.vars }
+
+theorem allocBits_len (s : St) (w : Nat) : (allocBits s w).1.length = w := by
+  simp only [allocBits, List.length_map, List.length_range]
+
+theorem allocBits_get (s : St) (w i : Nat) (hi : i < w) :
+    (allocBits s w).1[i]? = some (Lit.pos (s.next + i)) := by
+  simp only [allocBits, List.getElem?_map, List.getElem?_range hi, Option.map_some]
+
+theorem allocBits_mem_bounds (s : St) (w : Nat) (l : Lit) (hl : l ∈ (allocBits s w).1) :
+    s.next ≤ l.var ∧ l.var < s.next + w := by
+  rw [List.mem_iff_getElem?] at hl
+  obtain ⟨i, hi⟩ := hl
+  have hiw : i < w := by
+    obtain ⟨hl', _⟩ := List.getElem?_eq_some_iff.mp hi
+    rwa [allocBits_len] at hl'
+  rw [allocBits_get s w i hiw] at hi
+  rw [Option.some.injEq] at hi
+  subst hi
+  refine ⟨?_, ?_⟩ <;> (simp only [Lit.var]; omega)
+
+/-- `(range w).map (·+k)` has pairwise-distinct entries, proved without the
+    classical choice that the core `List.nodup_range` carries. -/
+theorem rangeMap_pairwise (k : Nat) :
+    ∀ w, ((List.range w).map (fun i => k + i)).Pairwise (· ≠ ·)
+  | 0 => by simp
+  | w + 1 => by
+      rw [List.range_succ, List.map_append, List.pairwise_append]
+      refine ⟨rangeMap_pairwise k w, by simp, ?_⟩
+      intro a ha b hb
+      rw [List.mem_map] at ha
+      obtain ⟨i, hi, rfl⟩ := ha
+      rw [List.mem_range] at hi
+      simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hb
+      subst hb
+      omega
+
+theorem allocBits_nodup (s : St) (w : Nat) : ((allocBits s w).1.map Lit.var).Nodup := by
+  simp only [allocBits, List.map_map]
+  exact rangeMap_pairwise s.next w
+
+theorem lookupVar_cons_self (x w : Nat) (bits : List Lit) (rest : List ((Nat × Nat) × List Lit)) :
+    lookupVar x w (((x, w), bits) :: rest) = some bits := by
+  simp [lookupVar]
+
+theorem lookupVar_cons_other (x w y u : Nat) (bits : List Lit) (rest : List ((Nat × Nat) × List Lit))
+    (h : ¬(y = x ∧ u = w)) : lookupVar x w (((y, u), bits) :: rest) = lookupVar x w rest := by
+  simp only [lookupVar, if_neg h]
+
+theorem lookupVar_finds {vars : List ((Nat × Nat) × List Lit)}
+    (hnd : (vars.map (fun p => p.1)).Nodup) :
+    ∀ {k : Nat × Nat} {bits : List Lit}, (k, bits) ∈ vars → lookupVar k.1 k.2 vars = some bits := by
+  induction vars with
+  | nil => intro k bits hm; simp at hm
+  | cons q rest ih =>
+      intro k bits hm
+      obtain ⟨qk, qb⟩ := q
+      rw [List.mem_cons] at hm
+      simp only [List.map_cons, List.nodup_cons] at hnd
+      obtain ⟨hqnotin, hndrest⟩ := hnd
+      rcases hm with heq | hm
+      · rw [Prod.mk.injEq] at heq; obtain ⟨hk, hbits⟩ := heq
+        rw [hk, hbits]
+        exact lookupVar_cons_self qk.1 qk.2 qb rest
+      · have hne : ¬(qk.1 = k.1 ∧ qk.2 = k.2) := by
+          intro hc
+          have hqk : qk = k := Prod.ext hc.1 hc.2
+          apply hqnotin
+          rw [hqk]
+          exact List.mem_map.mpr ⟨(k, bits), hm, rfl⟩
+        rw [lookupVar_cons_other k.1 k.2 qk.1 qk.2 qb rest hne]
+        exact ih hndrest hm
+
+theorem vars_flatMap_lt {s : St} (hwf : WFState s) :
+    ∀ v ∈ s.vars.flatMap (fun p => p.2.map Lit.var), v < s.next := by
+  intro v hv
+  rw [List.mem_flatMap] at hv
+  obtain ⟨p, hp, hv⟩ := hv
+  rw [List.mem_map] at hv
+  obtain ⟨l, hl, rfl⟩ := hv
+  obtain ⟨k, bits⟩ := p
+  have hfinds : lookupVar k.1 k.2 s.vars = some bits := lookupVar_finds hwf.2.2.2.1 hp
+  exact (hwf.2.2.1 k.1 k.2 bits hfinds l hl).2
+
+theorem lookupVar_missSt_new (s : St) (x w : Nat) :
+    lookupVar x w (missSt s x w).vars = some (allocBits s w).1 := by
+  simp only [missSt]; exact lookupVar_cons_self x w _ _
+
+theorem lookupVar_missSt_old (s : St) (x w y u : Nat) (b : List Lit)
+    (hmiss : lookupVar x w s.vars = none) (hb : lookupVar y u s.vars = some b) :
+    lookupVar y u (missSt s x w).vars = some b := by
+  simp only [missSt]
+  rw [lookupVar_cons_other]
+  · exact hb
+  · intro hc
+    obtain ⟨hxy, hwu⟩ := hc
+    rw [← hxy, ← hwu] at hb
+    rw [hb] at hmiss; simp at hmiss
+
+theorem stateExtends_missSt (s : St) (x w : Nat) (hmiss : lookupVar x w s.vars = none) :
+    StateExtends s (missSt s x w) :=
+  ⟨by simp only [missSt]; omega,
+   fun y u bits hb => lookupVar_missSt_old s x w y u bits hmiss hb⟩
+
+theorem wfState_missSt {s : St} (x w : Nat) (hwf : WFState s) (hmiss : lookupVar x w s.vars = none) :
+    WFState (missSt s x w) := by
+  have hwfkeep := hwf
+  obtain ⟨h1, hlen, hrange, hkey, hbit⟩ := hwf
+  have hkeyAbsent : (x, w) ∉ s.vars.map (fun p => p.1) := by
+    intro hmem
+    obtain ⟨b, hb⟩ := lookupVar_some_of_key_mem hmem
+    rw [hb] at hmiss; simp at hmiss
+  refine ⟨by simp only [missSt]; omega, ?_, ?_, ?_, ?_⟩
+  · intro y u bits hlk
+    simp only [missSt] at hlk ⊢
+    by_cases hxy : y = x ∧ u = w
+    · obtain ⟨hy, hu⟩ := hxy
+      rw [hy, hu] at hlk
+      rw [lookupVar_cons_self] at hlk
+      rw [Option.some.injEq] at hlk
+      rw [← hlk, allocBits_len]
+      exact hu.symm
+    · rw [lookupVar_cons_other] at hlk
+      · exact hlen y u bits hlk
+      · intro hc; exact hxy ⟨hc.1.symm, hc.2.symm⟩
+  · intro y u bits hlk l hl
+    simp only [missSt] at hlk ⊢
+    by_cases hxy : y = x ∧ u = w
+    · obtain ⟨hy, hu⟩ := hxy
+      rw [hy, hu] at hlk
+      rw [lookupVar_cons_self] at hlk
+      rw [Option.some.injEq] at hlk
+      rw [← hlk] at hl
+      obtain ⟨hge, hlt⟩ := allocBits_mem_bounds s w l hl
+      exact ⟨by omega, hlt⟩
+    · rw [lookupVar_cons_other] at hlk
+      · obtain ⟨hp, hlt⟩ := hrange y u bits hlk l hl
+        exact ⟨hp, Nat.lt_of_lt_of_le hlt (by omega)⟩
+      · intro hc; exact hxy ⟨hc.1.symm, hc.2.symm⟩
+  · simp only [missSt, List.map_cons]
+    exact List.nodup_cons.mpr ⟨hkeyAbsent, hkey⟩
+  · simp only [missSt, List.flatMap_cons]
+    rw [List.nodup_append]
+    refine ⟨allocBits_nodup s w, hbit, ?_⟩
+    intro a ha b hb hab
+    have hage : s.next ≤ a := by
+      rw [List.mem_map] at ha; obtain ⟨l, hl, rfl⟩ := ha
+      exact (allocBits_mem_bounds s w l hl).1
+    have hblt : b < s.next := vars_flatMap_lt hwfkeep b hb
+    omega
+
+theorem agreesWithState_missSt {s : St} {x w : Nat} (hwf : WFState s)
+    (hmiss : lookupVar x w s.vars = none) {τ : Assignment} {ρ : Nat → Nat}
+    (hρ : AgreesWithState s τ ρ) :
+    AgreesWithState (missSt s x w) (missAssign s.next w x ρ τ) ρ := by
+  intro y u bits hlk i l hl
+  simp only [missSt] at hlk
+  by_cases hxy : y = x ∧ u = w
+  · obtain ⟨hy, hu⟩ := hxy
+    rw [hy, hu] at hlk
+    rw [lookupVar_cons_self] at hlk
+    rw [Option.some.injEq] at hlk
+    rw [← hlk] at hl
+    have hiw : i < w := by
+      obtain ⟨hl', _⟩ := List.getElem?_eq_some_iff.mp hl
+      rwa [allocBits_len] at hl'
+    rw [allocBits_get s w i hiw] at hl
+    rw [Option.some.injEq] at hl
+    rw [← hl, Lit.eval_pos, missAssign_val s.next w x ρ τ i hiw, hy]
+  · rw [lookupVar_cons_other] at hlk
+    · have hlt : l.var < s.next :=
+        (hwf.2.2.1 y u bits hlk l ((List.mem_iff_getElem?).mpr ⟨i, hl⟩)).2
+      have hev : l.eval (missAssign s.next w x ρ τ) = l.eval τ :=
+        lit_eval_ext (missAssign_ext s.next w x ρ τ) l hlt
+      exact hev.trans (hρ y u bits hlk i l hl)
+    · intro hc; exact hxy ⟨hc.1.symm, hc.2.symm⟩
+
+def BitsEval (τ : Assignment) (bs : List PLit) (n v : Nat) : Prop :=
+  bs.length = n ∧ ∀ i, i < n → ∀ l, bs[i]? = some l → pval τ l = v.testBit i
+
+theorem testBit_mod (v n i : Nat) (hi : i < n) : (v % 2 ^ n).testBit i = v.testBit i := by
+  rw [Nat.testBit_mod_two_pow]; simp [hi]
+
+theorem bitsL_var_miss (n x : Nat) (s : St) (h : lookupVar x n s.vars = none) :
+    bitsL (G1.Term.var n x) s = ([], (allocBits s n).1.map PLit.pv, missSt s x n) := by
+  simp only [bitsL, h]; rfl
+
+theorem bitsL_var_extend (n x : Nat) (ρ : Nat → Nat) (s : St) (τ : Assignment)
+    (hwf : WFState s) (hρ : AgreesWithState s τ ρ) :
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL (G1.Term.var n x) s).1 τ'
+      ∧ WFState (bitsL (G1.Term.var n x) s).2.2 ∧ StateExtends s (bitsL (G1.Term.var n x) s).2.2
+      ∧ AgreesWithState (bitsL (G1.Term.var n x) s).2.2 τ' ρ
+      ∧ BitsEval τ' (bitsL (G1.Term.var n x) s).2.1 n (ρ x % 2 ^ n) := by
+  cases hlk : lookupVar x n s.vars with
+  | none =>
+      refine ⟨missAssign s.next n x ρ τ, missAssign_ext s.next n x ρ τ, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [bitsL_var_miss n x s hlk]; simp [Sat]
+      · rw [bitsL_var_miss n x s hlk]; exact wfState_missSt x n hwf hlk
+      · rw [bitsL_var_miss n x s hlk]; exact stateExtends_missSt s x n hlk
+      · rw [bitsL_var_miss n x s hlk]; exact agreesWithState_missSt hwf hlk hρ
+      · rw [bitsL_var_miss n x s hlk]
+        refine ⟨by simp only [List.length_map, allocBits_len], ?_⟩
+        intro i hi l hl
+        rw [List.getElem?_map, Option.map_eq_some_iff] at hl
+        obtain ⟨b, hb, hbl⟩ := hl
+        rw [allocBits_get s n i hi, Option.some.injEq] at hb
+        rw [← hbl, ← hb]
+        simp only [pval_pv, Lit.eval_pos, missAssign_val s.next n x ρ τ i hi, testBit_mod (ρ x) n i hi]
+  | some bits =>
+      refine ⟨τ, extBelow_refl _ _, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [bitsL_var_hit n x s bits hlk]; simp [Sat]
+      · rw [bitsL_var_hit n x s bits hlk]; exact hwf
+      · rw [bitsL_var_hit n x s bits hlk]; exact stateExtends_refl s
+      · rw [bitsL_var_hit n x s bits hlk]; exact hρ
+      · rw [bitsL_var_hit n x s bits hlk]
+        refine ⟨by rw [List.length_map]; exact hwf.2.1 x n bits hlk, ?_⟩
+        intro i hi l hl
+        rw [List.getElem?_map, Option.map_eq_some_iff] at hl
+        obtain ⟨b, hb, hbl⟩ := hl
+        rw [← hbl]
+        simp only [pval_pv]
+        rw [hρ x n bits hlk i b hb, testBit_mod (ρ x) n i hi]
+
+theorem bitsL_const_extend (n v0 : Nat) (ρ : Nat → Nat) (s : St) (τ : Assignment)
+    (hwf : WFState s) (hρ : AgreesWithState s τ ρ) :
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL (G1.Term.const n v0) s).1 τ'
+      ∧ WFState (bitsL (G1.Term.const n v0) s).2.2 ∧ StateExtends s (bitsL (G1.Term.const n v0) s).2.2
+      ∧ AgreesWithState (bitsL (G1.Term.const n v0) s).2.2 τ' ρ
+      ∧ BitsEval τ' (bitsL (G1.Term.const n v0) s).2.1 n (v0 % 2 ^ n) := by
+  refine ⟨τ, extBelow_refl _ _, by simp [bitsL, Sat], ?_, ?_, ?_, ?_⟩
+  · simp only [bitsL]; exact hwf
+  · simp only [bitsL]; exact stateExtends_refl s
+  · simp only [bitsL]; exact hρ
+  · simp only [bitsL]
+    refine ⟨by simp only [List.length_map, List.length_range], ?_⟩
+    intro i hi l hl
+    rw [List.getElem?_map, Option.map_eq_some_iff] at hl
+    obtain ⟨b, hb, hbl⟩ := hl
+    rw [List.getElem?_range hi, Option.some.injEq] at hb
+    rw [← hbl, ← hb]
+    simp only [pval_pc, testBit_mod v0 n i hi]
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
