@@ -315,3 +315,134 @@ ProdEnc rc=0
 ```
 
 (Oleans deleted; none remain.)
+
+## 12. RV.49 (continued) — generic gate completeness
+
+This section records the continuation of RV.49. The generic gate-completeness
+extensions for `and`, `xor`, `or`, `xnor` are now fully mechanised, **including
+all the Rust folding branches** (`a = b`, `a = ¬b`, constant operands). `majL`
+and the lift to `enc_complete`/`enc_valid` are the remaining boundary (§12.4);
+the stop rule was applied at the first unclosed item (`majL_extend`, inside
+item 3).
+
+### 12.1 New theorems (verbatim `#check`)
+
+```lean
+ProdEnc.andL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.andL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.andL a b s).snd.fst = (ProdEnc.pval τ' a && ProdEnc.pval τ' b)
+
+ProdEnc.xorL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.xorL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.xorL a b s).snd.fst = Bool.xor (ProdEnc.pval τ' a) (ProdEnc.pval τ' b)
+
+ProdEnc.orL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.orL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.orL a b s).snd.fst = (ProdEnc.pval τ' a || ProdEnc.pval τ' b)
+
+ProdEnc.xnorL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.xnorL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.xnorL a b s).snd.fst = (ProdEnc.pval τ' a == ProdEnc.pval τ' b)
+```
+
+Supporting lemmas proved alongside: `band_self`, `bnot_and`, `VarsBelow_mono`,
+`VarsBelow_neg`. `#print axioms`:
+
+```
+'ProdEnc.andL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.xorL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.orL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.xnorL_extend' depends on axioms: [propext, Quot.sound]
+```
+
+Only Lean core axioms.
+
+### 12.2 How the folding branches close
+
+`andL_extend`/`xorL_extend` `unfold` the def and split exactly as
+`bitblast.rs` does:
+
+* `a = b` — Rust returns `a` (and) / `const false` (xor), emits nothing: witness
+  `τ` (`ExtBelow` refl, `Sat [] τ`), value equation closed by `band_self` /
+  `Bool.xor` case analysis;
+* `a = ¬b` — Rust returns `const false` (and) / `const true` (xor): witness `τ`,
+  value closed by `bnot_and` / `pval_neg` + `Bool.xor`;
+* either operand a constant — Rust folds to the other operand (or a constant):
+  witness `τ`, `Sat [] τ`, value by `simp [pval]` on the `PLit`/`Bool` shape;
+* otherwise `pv x, pv y` — Rust allocates `s.next` and emits `andC`/`xorC`: the
+  witness is `override τ s.next (…)`, `ExtBelow` from `extBelow_override`, the
+  gate clauses satisfied via `sat_andC.mpr`/`sat_xorC.mpr` after rewriting the
+  input values through `lit_eval_ext` (they are `< s.next`, so unchanged).
+
+`orL`/`xnorL` are proved **in terms of** the already-proved `andL`/`xorL`
+(the task's permitted shorter route): `or = and(a.neg,b.neg).neg` and
+`xnor = xor(a,b).neg`, so the clauses are identical and the value is the
+negation, closed by case analysis on the two Bool values.
+
+### 12.3 `enc` unchanged; byte equality preserved
+
+`enc` was not edited. Re-run of the `#eval` byte comparison:
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+### 12.4 Boundary — the exact remaining gap
+
+- **`majL_extend` is not closed** (the remaining case of item 3).
+  `majL a b c s = orL (and a b) (and c (xor a b))` chains four gates with the
+  state advancing between them. Closing it needs three state-threading
+  invariants that are not yet mechanised: (i) `andL_next_ge`/`xorL_next_ge`
+  (`s.next ≤ (andL a b s).2.2.next`), so input bounds remain valid under
+  `VarsBelow_mono`; (ii) a "result literal's variable is below the new `next`"
+  fact for each gate, so the `xor`/`and` output can be fed as an input to the
+  next gate with its `VarsBelow` hypothesis; (iii) value stability of `a`,`b`,`c`
+  across the `τ` chain (`pval_ext` under the chained `ExtBelow`). Item 1 (`andL`)
+  and item 2 (`xorL`) are complete; item 3 is complete for `orL`/`xnorL` and
+  open for `majL`.
+- **Items 4 and 5 are not attempted** (they depend on `majL_extend`):
+  `addBitsL_extend` (ripple carry uses `majL` per bit), `eqBitsL_extend`,
+  `bitsL_extend` (interning), `boolLitL_extend`, `assertNeg`, and hence
+  `enc_complete`/`enc_valid`.
+- **RV.40 remains not closed** (byte agreement necessary but not sufficient).
+- **RV.50 (one-based bridge), RV.51 (enforcement), ALE.09 (Rust refinement)**
+  are untouched.
+
+### 12.5 Verbatim builds / scan
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`sorry` scan on `ProdEnc.lean`: only header comment lines (37–38). No
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` in any proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+```
+
+(Oleans deleted; none remain.)

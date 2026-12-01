@@ -9293,3 +9293,13 @@ equal, 121/370 and 1018/3117.
 `x = y.neg` folding branches that Rust short-circuits and `Ale01b` does not model), then the lift
 through `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then `enc_complete`/`enc_valid`.
 Neither theorem is stated under a weaker name; they are absent.
+
+### LXXXV.2 — RV.49 further (2026-12-01): four of five gates closed
+
+`andL_extend`, `xorL_extend`, `orL_extend`, `xnorL_extend` are proved with every Rust folding
+branch (`a = b`, `a = ¬b`, constant operands, and the `pv,pv` gate extended by
+`override τ next` + `sat_andC`/`sat_xorC`); `or`/`xnor` are derived from `and`/`xor`, which is
+recorded as the route taken. Byte equality unchanged. **Remaining:** the three state-threading
+invariants (`_next_ge` monotonicity, result-below-next, value stability across chained `ExtBelow`)
+to unlock `majL_extend`, then `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then
+`enc_complete`/`enc_valid`.

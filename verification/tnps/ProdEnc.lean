@@ -21,16 +21,18 @@
   The **empirical** half (byte agreement with the committed fixtures) is an
   `#eval` driver at the bottom; it is not a theorem and does not substitute for
   one.  The proven facts are: the structural `enc_det`, `enc_numVars`; the
-  gate-level soundness directions `andL_sat`, `xorL_sat`; and (RV.49) the
-  completion-proof **invariant foundation** — `ExtBelow` (with refl/mono/trans/
-  override), `pval_ext`, `AgreesWithState` (+ `agreesWithState_init`), and the
-  freshness-control theorem `andC_alias_no_extend`.  The semantic theorems
-  `enc_complete` and `enc_valid` are **NOT proved here**: the per-gate extension
-  (gate *completeness*) across the folding case analysis, and the lift through
-  `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`, remain a declared boundary — see
-  `research/receipts/rv40-exact-encoder.md`.  RV.40 is therefore **not closed**
-  (semantics missing), even though the model reproduces both fixtures byte for
-  byte.
+  gate-level soundness directions `andL_sat`, `xorL_sat`; the completion-proof
+  **invariant foundation** — `ExtBelow` (refl/mono/trans/override), `pval_ext`,
+  `AgreesWithState` (+ `agreesWithState_init`), and the freshness-control theorem
+  `andC_alias_no_extend`; and the **gate completeness** extensions
+  `andL_extend`, `xorL_extend`, `orL_extend`, `xnorL_extend` (each with all the
+  Rust folding branches `a = b`, `a = ¬b`, constant operands).  The remaining
+  boundary is: `majL_extend` (the composed `or(and,and)` gate — needs the
+  state-threading invariants `andL_next_ge`/result-var-below-next that are not yet
+  mechanised), and the lift through `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL` to
+  `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is therefore
+  **not closed** (semantics missing), even though the model reproduces both
+  fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md` §12.
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -379,6 +381,131 @@ theorem andC_alias_no_extend (v w : Nat) (τ : Assignment)
   rw [hv', hw'] at heq
   simp at heq
 
+/-! ## 6d. Gate completeness — the per-gate extension lemmas (RV.49 cont.)
+
+  For each gate, given that every input variable is below `s.next` (`VarsBelow`),
+  there is an assignment `τ'` that agrees with `τ` on every old variable
+  (`ExtBelow s.next`) and satisfies the freshly emitted clauses, with the result
+  literal carrying the gate's Boolean function.  The folding branches of the
+  Rust `and`/`xor` (`a = b`, `a = ¬b`, constant operands) emit nothing and return
+  a value that already equals the function — the witness is `τ` itself.  The
+  gate branch extends by `override τ s.next (...)` (`extBelow_override`), so the
+  extension never disturbs an old variable. -/
+
+/-- `x && x = x`. -/
+theorem band_self (x : Bool) : (x && x) = x := by cases x <;> rfl
+
+/-- `!x && x = false`. -/
+theorem bnot_and (x : Bool) : (!x && x) = false := by cases x <;> rfl
+
+/-- `VarsBelow` is monotone in the counter. -/
+theorem VarsBelow_mono {k k' : Nat} (h : k ≤ k') {a : PLit} (ha : VarsBelow k a) :
+    VarsBelow k' a := by
+  cases a with
+  | pc _ => trivial
+  | pv l => exact Nat.lt_of_lt_of_le ha h
+
+/-- Negation preserves `VarsBelow`. -/
+theorem VarsBelow_neg {k : Nat} {a : PLit} (h : VarsBelow k a) : VarsBelow k a.neg := by
+  cases a with
+  | pc b => trivial
+  | pv l =>
+      show l.not.var < k
+      rw [Lit.var_not]
+      exact h
+
+/-- **Gate completeness: `and`.**  There is a satisfying extension. -/
+theorem andL_extend (a b : PLit) (s : St) (τ : Assignment)
+    (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∃ τ' : Assignment, ExtBelow s.next τ' τ ∧ Sat (andL a b s).1 τ'
+      ∧ pval τ' (andL a b s).2.1 = (pval τ' a && pval τ' b) := by
+  unfold andL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; subst h1
+    exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp⟩
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; subst h2
+      exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval_pc, pval_neg]⟩
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b with
+          | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval]⟩
+          | pv y => exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval]⟩
+        | true => cases b with
+          | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval]⟩
+          | pv y => exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval]⟩
+      | pv x => cases b with
+        | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval]⟩
+        | pv y =>
+          have ha' : x.var < s.next := ha
+          have hb' : y.var < s.next := hb
+          refine ⟨override τ s.next (x.eval τ && y.eval τ), extBelow_override τ _, ?_, ?_⟩
+          · rw [sat_andC, override_same, lit_eval_ext (extBelow_override τ _) x ha',
+                lit_eval_ext (extBelow_override τ _) y hb']
+          · simp only [pval_pv, Lit.eval_pos, override_same]
+            rw [lit_eval_ext (extBelow_override τ _) x ha',
+                lit_eval_ext (extBelow_override τ _) y hb']
+
+/-- **Gate completeness: `xor`.** -/
+theorem xorL_extend (a b : PLit) (s : St) (τ : Assignment)
+    (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∃ τ' : Assignment, ExtBelow s.next τ' τ ∧ Sat (xorL a b s).1 τ'
+      ∧ pval τ' (xorL a b s).2.1 = Bool.xor (pval τ' a) (pval τ' b) := by
+  unfold xorL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; subst h1
+    exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; subst h2
+      exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval_pc, pval_neg, Bool.xor]⟩
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b with
+          | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+          | pv y => exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+        | true => cases b with
+          | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+          | pv y => exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+      | pv x => cases b with
+        | pc bb => cases bb <;> exact ⟨τ, extBelow_refl _ _, by simp [Sat], by simp [pval, Bool.xor]⟩
+        | pv y =>
+          have ha' : x.var < s.next := ha
+          have hb' : y.var < s.next := hb
+          refine ⟨override τ s.next (Bool.xor (x.eval τ) (y.eval τ)), extBelow_override τ _, ?_, ?_⟩
+          · rw [sat_xorC, override_same, lit_eval_ext (extBelow_override τ _) x ha',
+                lit_eval_ext (extBelow_override τ _) y hb']
+          · simp only [pval_pv, Lit.eval_pos, override_same]
+            rw [lit_eval_ext (extBelow_override τ _) x ha',
+                lit_eval_ext (extBelow_override τ _) y hb']
+
+/-- **Gate completeness: `or`** (`or = and(a.neg,b.neg).neg`, so this is
+    `andL_extend` under negation). -/
+theorem orL_extend (a b : PLit) (s : St) (τ : Assignment)
+    (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∃ τ' : Assignment, ExtBelow s.next τ' τ ∧ Sat (orL a b s).1 τ'
+      ∧ pval τ' (orL a b s).2.1 = (pval τ' a || pval τ' b) := by
+  unfold orL
+  obtain ⟨τ', hext, hsat, hval⟩ :=
+    andL_extend a.neg b.neg s τ (VarsBelow_neg ha) (VarsBelow_neg hb)
+  exact ⟨τ', hext, hsat, by
+    rw [pval_neg, hval, pval_neg, pval_neg]
+    cases h1 : pval τ' a <;> cases h2 : pval τ' b <;> simp_all⟩
+
+/-- **Gate completeness: `xnor`** (`xnor = xor(a,b).neg`). -/
+theorem xnorL_extend (a b : PLit) (s : St) (τ : Assignment)
+    (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∃ τ' : Assignment, ExtBelow s.next τ' τ ∧ Sat (xnorL a b s).1 τ'
+      ∧ pval τ' (xnorL a b s).2.1 = (pval τ' a == pval τ' b) := by
+  unfold xnorL
+  obtain ⟨τ', hext, hsat, hval⟩ := xorL_extend a b s τ ha hb
+  exact ⟨τ', hext, hsat, by
+    rw [pval_neg, hval]
+    cases h1 : pval τ' a <;> cases h2 : pval τ' b <;> simp_all [Bool.xor]⟩
+
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
@@ -488,3 +615,12 @@ end ProdEnc
 #print axioms ProdEnc.pval_ext
 #print axioms ProdEnc.agreesWithState_init
 #print axioms ProdEnc.andC_alias_no_extend
+
+#check @ProdEnc.andL_extend
+#check @ProdEnc.xorL_extend
+#check @ProdEnc.orL_extend
+#check @ProdEnc.xnorL_extend
+#print axioms ProdEnc.andL_extend
+#print axioms ProdEnc.xorL_extend
+#print axioms ProdEnc.orL_extend
+#print axioms ProdEnc.xnorL_extend
