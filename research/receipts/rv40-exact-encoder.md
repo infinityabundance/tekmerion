@@ -547,3 +547,165 @@ Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
 ```
 
 (Oleans deleted; none remain.)
+
+## 14. RV.49 (continued) — adder semantic correspondence and numerical identity (G1 arithmetic reused)
+
+This section records the next continuation of RV.49. **Item 1** (semantic
+correspondence for the adder) and **item 2** (numerical identity) are fully
+mechanised. **Item 3** (`addBitsL_extend`, the assignment extension for the
+ripple fold) is still the boundary; the stop rule was applied there.
+
+### 14.1 Framing correction (this supersedes the §13.4 arithmetic paragraph)
+
+§13.4 said the ripple arithmetic "must be re-derived for the interning state".
+That was wrong. `G1.ripple_step_aux`, `G1.ripple_val`, `G1.bval_sumb`,
+`G1.bval_testBit`, `G1.bval_ext` and `G1.bval_lt` are **allocation-independent**
+— they speak only about `bval`/`b2n`/`carryb`/`sumb`/`majb` over arbitrary
+`Nat → Bool` bit functions. The only genuinely new work for the adder is:
+
+* the **list↔`Nat→Bool` bridge** (`bitsA`, `bitsB`, `sumFun`) turning the
+  evaluated production literals into a bit function of the index; and
+* the **offset shift lemmas** (`carryb_succ`, `sumb_succ`) aligning the
+  production fold's `i+1` index with `G1`'s recursive `carryb`/`sumb` definition.
+
+No third ripple theory was developed.  `Ale01b`'s parity-based
+`agrees`/`vbit`/`bitsOf` are **not** imported or reused.
+
+### 14.2 Reused-lemma list
+
+| reused `G1` lemma | role |
+|---|---|
+| `G1.ripple_step_aux` | per-step full-adder identity `b2n(xor(xor x y)c) + 2·b2n(majb x y c) = b2n x + b2n y + b2n c` |
+| `G1.carryb`, `G1.sumb`, `G1.majb` | abstract ripple definitions (carry / sum bit / majority, recursive in `i`) |
+| `G1.ripple_val` | `bval(sumb …) n + b2n(carryb … n)·2^n = bval X n + bval Y n + b2n c0` |
+| `G1.bval_sumb` | `bval` of the sum function equals the sum index |
+| `G1.bval_testBit`, `G1.bval_ext`, `G1.bval_lt` | bit/value bookkeeping used in the fold and the `bval` bridge |
+
+New supporting lemmas (all in `ProdEnc`, all complete):
+
+* `bitsA`, `bitsB` — the evaluated first/second operand bits as `Nat → Bool`;
+* `sumFun` — the evaluated sum-list bits as `Nat → Bool` (the list↔`bval` bridge);
+* `carryb_succ`, `sumb_succ` — the ripple shift identities:
+  `carryb (X∘(+1)) (Y∘(+1)) (carryb X Y c0 1) i = carryb X Y c0 (i+1)` and the
+  twin for `sumb`;
+* `addBitsL_len` — the fold emits exactly one sum bit per input pair.
+
+### 14.3 New theorem signatures (verbatim `#check`)
+
+```lean
+ProdEnc.bitsA : G1.Assignment → List (PLit × PLit) → Nat → Bool
+ProdEnc.bitsB : G1.Assignment → List (PLit × PLit) → Nat → Bool
+ProdEnc.sumFun : G1.Assignment → List PLit → Nat → Bool
+
+ProdEnc.carryb_succ : ∀ (X Y : Nat → Bool) (c0 : Bool) (i : Nat),
+  G1.carryb (fun j => X (j + 1)) (fun j => Y (j + 1)) (G1.carryb X Y c0 1) i = G1.carryb X Y c0 (i + 1)
+ProdEnc.sumb_succ : ∀ (X Y : Nat → Bool) (c0 : Bool) (i : Nat),
+  G1.sumb (fun j => X (j + 1)) (fun j => Y (j + 1)) (G1.carryb X Y c0 1) i = G1.sumb X Y c0 (i + 1)
+ProdEnc.addBitsL_len : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+  (addBitsL ps carry s).snd.fst.length = ps.length
+
+ProdEnc.orL_sat : ∀ (a b : PLit) (s : St) (τ : G1.Assignment),
+  G1.Sat (orL a b s).fst τ → pval τ (orL a b s).snd.fst = (pval τ a || pval τ b)
+ProdEnc.majL_sat : ∀ (a b c : PLit) (s : St) (τ : G1.Assignment),
+  G1.Sat (majL a b c s).fst τ →
+    pval τ (majL a b c s).snd.fst = G1.majb (pval τ a) (pval τ b) (pval τ c)
+
+ProdEnc.addBitsL_val : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St) (τ : G1.Assignment),
+  G1.Sat (addBitsL ps carry s).fst τ →
+    (∀ (i : Nat) (l : PLit),
+        (addBitsL ps carry s).snd.fst[i]? = some l →
+          pval τ l = G1.sumb (bitsA τ ps) (bitsB τ ps) (pval τ carry) i) ∧
+      pval τ (addBitsL ps carry s).snd.snd.fst =
+        G1.carryb (bitsA τ ps) (bitsB τ ps) (pval τ carry) ps.length
+
+ProdEnc.addBitsL_num : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St) (τ : G1.Assignment),
+  G1.Sat (addBitsL ps carry s).fst τ →
+    G1.bval (sumFun τ (addBitsL ps carry s).snd.fst) ps.length +
+        G1.b2n (pval τ (addBitsL ps carry s).snd.snd.fst) * 2 ^ ps.length =
+      G1.bval (bitsA τ ps) ps.length + G1.bval (bitsB τ ps) ps.length + G1.b2n (pval τ carry)
+```
+
+Proof outline. `orL_sat` and `majL_sat` are the value-carrying soundness twins of
+the gates used inside the adder fold (the fold uses `xorL` twice + `majL` per bit;
+`majL` expands into `and`/`and`/`xor`/`or`). `addBitsL_val` inducts on `ps`,
+peeling one full adder at a time: the two `xorL` and the `majL` give the sum bit
+and carry-out as `G1.sumb`/`G1.carryb`; `carryb_succ`/`sumb_succ` reindex the tail
+so `G1`'s recursive `carryb`/`sumb` match the fold's `i+1` offset. `addBitsL_num`
+derives the numerical identity by combining the per-index `addBitsL_val` value
+facts with `G1.ripple_val` (via `bval_sumb`, `bval_ext`, `bval_testBit`) and the
+`sumFun` bridge.
+
+`#print axioms`:
+
+```
+'ProdEnc.orL_sat'    depends on axioms: [propext]
+'ProdEnc.majL_sat'   depends on axioms: [propext]
+'ProdEnc.addBitsL_val' depends on axioms: [propext, Quot.sound]
+'ProdEnc.addBitsL_num' depends on axioms: [propext, Quot.sound]
+```
+
+No `Classical.choice`, no `sorryAx`.
+
+### 14.4 `enc` unchanged; byte equality preserved
+
+`enc` was not edited.  Re-run of the `#eval` byte comparison:
+
+```
+../../tests/fixtures/native/add_comm_8.cert:
+  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+../../tests/fixtures/native/sub_add_64.cert:
+  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+```
+
+### 14.5 Boundary — the exact remaining gap
+
+* **Item 3 (`addBitsL_extend`) is the wall — now for extension, not arithmetic.**
+  The arithmetic is finished (§14.3). What remains is the *assignment
+  extension*: producing `τ'` with `ExtBelow s.next τ' τ` that satisfies the
+  fold's emitted clauses while preserving the value facts, by threading
+  `majL_extend`/`xorL_extend` per bit through `*_next_ge`/`*_res_bound`/
+  `_mentions`/`sat_ext_below` (`VarsBelow_mono`, `extBelow_trans`/`_mono`).  The
+  pattern is `majL_extend`; the difficulty is that the fold carries a *changing
+  state and carry literal* across `ps`, so each step's `VarsBelow` bound must be
+  re-established from the previous step's `_res_bound`, and the per-step `τ'`s
+  must be composed with `extBelow_trans` and lifted with `sat_ext_below`.  That
+  composition did not fit this session.
+* **Item 4 (`WFState`)** — the structural interning invariant (positivity,
+  allocation bound, per-`(name,width)` vector lengths, key uniqueness, bit
+  uniqueness, old-mapping stability) — is **still not started**.  It is required
+  to make `bitsL`'s interning sound (hit allocates nothing, miss extends the
+  assignment with the source bits); `AgreesWithState` alone is vacuous on an
+  empty vector (the review flagged this explicitly).
+* Consequently `eqBitsL_extend`, `bitsL_extend` (var/const/add/sub),
+  `boolLitL_extend` (tru/fls/not/eq), `assertNeg`, and hence **`enc_complete` and
+  `enc_valid` are NOT proved.** Items 1–2 are complete; item 3 is where the stop
+  rule was applied.
+* **RV.40 remains not closed** (byte agreement is necessary but not sufficient;
+  the semantics `enc_complete`/`enc_valid` are the missing half).  RV.50/RV.51
+  (one-based bridge, enforcement) and ALE.09 (Rust refinement) are untouched.
+
+### 14.6 Verbatim builds / scan
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`sorry` scan on `ProdEnc.lean`: only header comment lines 44–45 (the sentence
+declaring that the file uses none). No `sorry`/`admit`/`axiom`/`unsafe`/
+`native_decide` in any proof.
+
+`git status --short` (verification dir after deleting oleans):
+
+```
+ M verification/tnps/ProdEnc.lean
+ M research/receipts/rv40-exact-encoder.md
+```
+
+(Oleans deleted; none remain.)

@@ -29,13 +29,17 @@
   Rust folding branches `a = b`, `a = ¬b`, constant operands); the
   **state-threading invariants** `*_next_ge`, `*_res_bound`, `*_mentions` and the
   `Sat`-support lemma `sat_ext_below` (`csat_ext`, `andC_vars_below`,
-  `xorC_vars_below`); and the composed gate `majL_extend` (`majority`).  The
-  remaining boundary is the lift through `addBitsL` (ripple-carry arithmetic),
-  `eqBitsL` (XNOR-and), `bitsL` (interning/`add`/`sub`), `boolLitL`, `assertNeg`
-  to `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is
-  therefore **not closed** (semantics missing), even though the model reproduces
-  both fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md`
-  §13.
+  `xorC_vars_below`); the composed gate `majL_extend` (`majority`) and its
+  soundness twin `majL_sat`/`orL_sat`; and the **adder semantic correspondence**
+  `addBitsL_val` (evaluated sum bits = `G1.sumb`, carry = `G1.carryb`, reusing
+  `G1.ripple_step_aux`/`carryb`/`sumb`) together with the **numerical identity**
+  `addBitsL_num` (via `G1.ripple_val` and the list↔`bval` bridge `sumFun`).  The
+  remaining boundary is the **assignment-extension** for the adder
+  (`addBitsL_extend`, and hence the lift through `eqBitsL`/`bitsL`/`boolLitL`/
+  `assertNeg` to `enc_complete`/`enc_valid`).  Those are **NOT proved here**;
+  RV.40 is therefore **not closed** (semantics missing), even though the model
+  reproduces both fixtures byte for byte.  See
+  `research/receipts/rv40-exact-encoder.md` §14.
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -774,6 +778,130 @@ theorem majL_extend (a b c : PLit) (s : St) (τ : Assignment)
     simp only [G1.majb]
 
 
+
+theorem orL_sat (a b : PLit) (s : St) (τ : Assignment) (h : Sat (orL a b s).1 τ) :
+    pval τ (orL a b s).2.1 = (pval τ a || pval τ b) := by
+  unfold orL
+  have hv := andL_sat a.neg b.neg s τ h
+  rw [pval_neg, hv, pval_neg, pval_neg]
+  cases h1 : pval τ a <;> cases h2 : pval τ b <;> simp_all
+
+theorem majL_sat (a b c : PLit) (s : St) (τ : Assignment) (h : Sat (majL a b c s).1 τ) :
+    pval τ (majL a b c s).2.1 = G1.majb (pval τ a) (pval τ b) (pval τ c) := by
+  unfold majL at h ⊢
+  rw [G1.sat_append] at h
+  obtain ⟨h123, h4⟩ := h
+  rw [G1.sat_append] at h123
+  obtain ⟨h12, h3⟩ := h123
+  rw [G1.sat_append] at h12
+  obtain ⟨h1, h2⟩ := h12
+  have v1 := andL_sat a b s τ h1
+  have v2 := xorL_sat a b (andL a b s).2.2 τ h2
+  have v3 := andL_sat c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2 τ h3
+  have v4 := orL_sat (andL a b s).2.1
+    (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+    (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2 τ h4
+  rw [v4, v1, v3, v2]
+  simp only [G1.majb]
+
+def bitsA (τ : Assignment) : List (PLit × PLit) → Nat → Bool
+  | p :: _, 0 => pval τ p.1
+  | _ :: rest, i + 1 => bitsA τ rest i
+  | [], _ => false
+def bitsB (τ : Assignment) : List (PLit × PLit) → Nat → Bool
+  | p :: _, 0 => pval τ p.2
+  | _ :: rest, i + 1 => bitsB τ rest i
+  | [], _ => false
+
+theorem carryb_succ (X Y : Nat → Bool) (c0 : Bool) (i : Nat) :
+    carryb (fun j => X (j + 1)) (fun j => Y (j + 1)) (carryb X Y c0 1) i
+      = carryb X Y c0 (i + 1) := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+      show majb (X (i + 1)) (Y (i + 1))
+        (carryb (fun j => X (j + 1)) (fun j => Y (j + 1)) (carryb X Y c0 1) i)
+        = carryb X Y c0 (i + 1 + 1)
+      rw [ih]
+      rfl
+
+theorem sumb_succ (X Y : Nat → Bool) (c0 : Bool) (i : Nat) :
+    sumb (fun j => X (j + 1)) (fun j => Y (j + 1)) (carryb X Y c0 1) i
+      = sumb X Y c0 (i + 1) := by
+  unfold sumb
+  rw [carryb_succ]
+
+theorem addBitsL_val : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St) (τ : Assignment),
+    Sat (addBitsL ps carry s).1 τ →
+    (∀ (i : Nat) (l : PLit), (addBitsL ps carry s).2.1[i]? = some l →
+        pval τ l = sumb (bitsA τ ps) (bitsB τ ps) (pval τ carry) i)
+    ∧ pval τ (addBitsL ps carry s).2.2.1 = carryb (bitsA τ ps) (bitsB τ ps) (pval τ carry) ps.length
+  | [], carry, s, τ, h => by
+      refine ⟨?_, ?_⟩
+      · intro i l hl; simp only [addBitsL, List.getElem?_nil] at hl; exact absurd hl (by simp)
+      · simp [addBitsL, carryb]
+  | (x, y) :: rest, carry, s, τ, h => by
+      simp only [addBitsL] at h ⊢
+      rw [G1.sat_append] at h; obtain ⟨h123, h4⟩ := h
+      rw [G1.sat_append] at h123; obtain ⟨h12, h3⟩ := h123
+      rw [G1.sat_append] at h12; obtain ⟨h1, h2⟩ := h12
+      have v1 := xorL_sat x y s τ h1
+      have v2 := xorL_sat (xorL x y s).2.1 carry (xorL x y s).2.2 τ h2
+      have v3 := majL_sat x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2 τ h3
+      obtain ⟨ihs, ihc⟩ :=
+        addBitsL_val rest
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+          (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.2 τ h4
+      have hcarry : pval τ (majL x y carry (xorL (xorL x y s).2.1 carry (xorL x y s).2.2).2.2).2.1
+          = carryb (bitsA τ ((x, y) :: rest)) (bitsB τ ((x, y) :: rest)) (pval τ carry) 1 := by
+        rw [v3]; rfl
+      have hA : bitsA τ rest = (fun j => bitsA τ ((x, y) :: rest) (j + 1)) := funext (fun j => rfl)
+      have hB : bitsB τ rest = (fun j => bitsB τ ((x, y) :: rest) (j + 1)) := funext (fun j => rfl)
+      refine ⟨?_, ?_⟩
+      · intro i l hl
+        cases i with
+        | zero =>
+            simp only [List.getElem?_cons_zero, Option.some.injEq] at hl
+            subst hl
+            rw [v2, v1]; rfl
+        | succ i =>
+            simp only [List.getElem?_cons_succ] at hl
+            rw [ihs i l hl, hcarry, hA, hB]
+            exact sumb_succ (bitsA τ ((x, y) :: rest)) (bitsB τ ((x, y) :: rest)) (pval τ carry) i
+      · rw [ihc, hcarry, hA, hB]
+        simp only [carryb_succ, List.length_cons]
+
+/-- The evaluated bits of a list of `PLit`s (out of range = `false`). -/
+def sumFun (τ : Assignment) (ss : List PLit) (i : Nat) : Bool :=
+  ((ss[i]?).map (pval τ)).getD false
+
+theorem addBitsL_len : ∀ (ps : List (PLit × PLit)) (carry : PLit) (s : St),
+    (addBitsL ps carry s).2.1.length = ps.length
+  | [], _, _ => rfl
+  | (x, y) :: rest, carry, s => by
+      simp only [addBitsL, List.length_cons]
+      rw [addBitsL_len rest]
+
+theorem addBitsL_num (ps : List (PLit × PLit)) (carry : PLit) (s : St) (τ : Assignment)
+    (h : Sat (addBitsL ps carry s).1 τ) :
+    bval (sumFun τ (addBitsL ps carry s).2.1) ps.length
+      + b2n (pval τ (addBitsL ps carry s).2.2.1) * 2 ^ ps.length
+      = bval (bitsA τ ps) ps.length + bval (bitsB τ ps) ps.length + b2n (pval τ carry) := by
+  obtain ⟨ihs, ihc⟩ := addBitsL_val ps carry s τ h
+  have hsumfun : ∀ i, i < (addBitsL ps carry s).2.1.length →
+      sumFun τ (addBitsL ps carry s).2.1 i = sumb (bitsA τ ps) (bitsB τ ps) (pval τ carry) i := by
+    intro i hi
+    unfold sumFun
+    rw [List.getElem?_eq_getElem hi]
+    simp only [Option.map_some, Option.getD_some]
+    exact ihs i _ (List.getElem?_eq_getElem hi)
+  have hS : bval (sumFun τ (addBitsL ps carry s).2.1) ps.length
+      = bval (sumb (bitsA τ ps) (bitsB τ ps) (pval τ carry)) ps.length :=
+    bval_ext _ _ ps.length (fun i hi => hsumfun i (by rw [addBitsL_len]; exact hi))
+  have hC : pval τ (addBitsL ps carry s).2.2.1 = carryb (bitsA τ ps) (bitsB τ ps) (pval τ carry) ps.length := ihc
+  rw [hS, hC]
+  exact G1.ripple_val (bitsA τ ps) (bitsB τ ps) (pval τ carry) ps.length
+
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
@@ -904,3 +1032,12 @@ end ProdEnc
 #print axioms ProdEnc.xorL_next_ge
 #print axioms ProdEnc.majL_extend
 #print axioms ProdEnc.sat_ext_below
+
+#check @ProdEnc.orL_sat
+#check @ProdEnc.majL_sat
+#check @ProdEnc.addBitsL_val
+#check @ProdEnc.addBitsL_num
+#print axioms ProdEnc.orL_sat
+#print axioms ProdEnc.majL_sat
+#print axioms ProdEnc.addBitsL_val
+#print axioms ProdEnc.addBitsL_num

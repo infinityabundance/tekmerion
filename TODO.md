@@ -9326,3 +9326,16 @@ Also recorded: `AgreesWithState` alone does not validate the interning map struc
 vector satisfies agreement vacuously). A structural invariant is needed with width consistency,
 positivity, allocation bounds, key uniqueness, bit uniqueness, stability, and agreement — and both
 must be preserved together.
+
+### LXXXV.5 — RV.49 further (2026-12-01): the adder's arithmetic is proved, by reuse
+
+Proved in `ProdEnc.lean` §6e: `orL_sat`, `majL_sat`; the evaluated-bits ↔ `Nat → Bool` bridge
+(`bitsA`/`bitsB`/`sumFun`); `carryb_succ`/`sumb_succ`; `addBitsL_len`;
+`addBitsL_val` (under `Sat`, the evaluated sum bits are `G1.sumb` and the carry is `G1.carryb`,
+reusing `G1.ripple_step_aux`) and `addBitsL_num`
+(`bval sum + carryOut·2^n = a + b + carryIn`, via `G1.ripple_val` + `bval_sumb`). Axioms
+`[propext, Quot.sound]`. **This is the correction paying off: no third arithmetic was written.**
+
+**Remaining:** `addBitsL_extend` (chaining `xorL_extend`/`majL_extend` per bit across the changing
+state and carry literal), the `WFState` structural interning invariant, then
+`eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, `enc_complete`, `enc_valid`.
