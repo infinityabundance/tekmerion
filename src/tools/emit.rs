@@ -923,7 +923,6 @@ pub fn preamble(spec: &Spec) -> String {
         })
         .collect();
     let bytes_per = spec.bits / spec.digits.max(1) / 8;
-    let shape = format!("{bytes_per} * {}", spec.digits);
     let mut lines = vec![
         format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
         "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
@@ -931,6 +930,10 @@ pub fn preamble(spec: &Spec) -> String {
         "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\"".to_string(),
     ];
     for inp in &spec.inputs {
+        // An input's byte span is its own digit count, not the result's: a
+        // squaring reads `x[n]` (n limbs) while the result is `z[2n]`.  For an
+        // add/sub the two coincide, so this is byte-identical there.
+        let shape = format!("{bytes_per} * {}", inp.digits.max(1));
         lines.push(format!(
             "BIGNUM_DIGITIZE_TAC \"{}\" `read (memory :> bytes ({},{shape})) s0`",
             inp.digit_prefix(),
@@ -3116,6 +3119,41 @@ fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> St
     )
 }
 
+/// A schoolbook slice must accumulate its partial-product steps as well as the
+/// add/sub carry chain.  [`derive::derive_accumulate`] derives the add/sub
+/// chain from dataflow but treats `mul`/`umulh` as opaque; the 64x64 lift that
+/// `DECARRY_RULE` consumes only exists when the product step is marked
+/// accumulating.  Returns the sorted union.
+fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<usize> {
+    let mut out: Vec<usize> = derived.to_vec();
+    for step in steps {
+        if matches!(step.mnemonic.as_str(), "mul" | "umulh") {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The close for a schoolbook square.  After the generic simulation the goal is
+/// `bignum_from_memory (z,N) s = a EXP 2`; expand both sides, read the output
+/// wordlist back into the simulated registers, substitute the operand's
+/// weighted limb sum, then let the accumulator `DECARRY_RULE` and
+/// `REAL_ARITH_TAC` finish the column sum.  This is the upstream human tail
+/// (`arm/proofs/bignum_sqr_4_8_alt.ml`), limb-count agnostic: no limb count,
+/// radix or task name is baked in beyond the operand variable it substitutes.
+fn sqr_post_text(operand: &str) -> String {
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE[GSYM WORD_BITVAL; COND_SWAP]) THEN\n\
+         EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_ARITH_TAC"
+    )
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -3152,7 +3190,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     policy.check_object(&obj, Some(&s2n(repo)))?;
 
     let steps = disasm::disassemble(&obj, None, None)?;
-    let accumulate = derive::derive_accumulate(&steps);
+    let mut accumulate = derive::derive_accumulate(&steps);
     let last = steps
         .len()
         .checked_sub(1)
@@ -3178,28 +3216,71 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
-    // The multiplication slice is recognised end to end up to the arithmetic
-    // close, which the current column-sum engine cannot supply.  Refuse by
-    // structure, naming the two measured gaps, rather than emit a tactic that
-    // cannot finish.  See research/receipts/xcii3-sqr48-obstruction.md for the
-    // exact stuck goal and the missing lemmas.
-    if matches!(op, "sqr" | "mul") {
-        println!(
-            "ROUTE_REASON reason=no-column-close-for-{op} \
-             missing=32x32-umull-lift,signed-karatsuba-middle-term"
-        );
-        return Err(EmitError::Other(format!(
-            "REFUSED by structure: {task:?} ({op}) is recognised (spec parsed, object decoded, \
-             generic simulation applies) but no column-sum close exists for it. \
-             MUL_PARTIAL_LIFT is the 64x64 mul/umulh split; this object computes its \
-             partial products via 32x32 umull with a lsl #33 accumulate, so the missing \
-             lifts are a 32x32 analogue of VAL_WORD_MADDL_0 and the DIVMOD_33_31 shift \
-             law.  Its Karatsuba middle term is a difference carried through a \
-             borrow/sign chain (SBCS/CSETM; mul additionally tracks a sign register), \
-             which the unsigned additive convolution (LIMB_POLY_EXPAND) cannot express."
-        )));
+    // The multiplication slice is classified by structure, not by operation:
+    // a schoolbook/Comba object (64x64 mul/umulh partial products accumulated
+    // with adds/adcs/adc, no umull, no shifted accumulate, no borrow/sign
+    // correction) takes the column-sum route; anything else is refused with
+    // the structural reason it computed.  See
+    // research/receipts/xcii3-sqr48-obstruction.md for the two measured gaps
+    // that still refuse the Karatsuba objects.
+    let mul_class = if matches!(op, "sqr" | "mul") {
+        Some(shape::classify_mul(&steps))
+    } else {
+        None
+    };
+    if let Some(class) = mul_class {
+        if !class.is_schoolbook() {
+            println!(
+                "ROUTE_REASON reason=not-schoolbook-for-{op} class={}",
+                class.token()
+            );
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: {task:?} ({op}) is not schoolbook-shaped (class={}). \
+                 The column-sum route needs 64x64 mul/umulh partial products accumulated by \
+                 adds/adcs/adc, with no 32x32 umull widening, no shifted-register accumulate \
+                 (lsl #33), and no borrow/sign correction (SBCS/CSETM/EOR).  The two measured \
+                 gaps are a 32x32 umull lift (a VAL_WORD analogue) and the signed Karatsuba \
+                 middle term, which an unsigned additive convolution cannot express.",
+                class.token()
+            )));
+        }
+        // A schoolbook *product* is the same column sum, but only the square
+        // close is measured; refuse it by structure rather than emit an
+        // unproven answer.
+        if op != "sqr" {
+            println!("ROUTE_REASON reason=no-product-close-for-{op} class=Schoolbook");
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: {task:?} ({op}) is schoolbook-shaped (class=Schoolbook) \
+                 but only the square column-sum close is wired; the product close is not \
+                 measured."
+            )));
+        }
     }
-    let tactic = if let Some(classified) = classified {
+    // A schoolbook square takes the unsigned column-sum route: the partial
+    // products are accumulated as well as the add/sub chain (the 64x64
+    // mul/umulh lift only reaches DECARRY if the product step is in the
+    // accumulator set), then the upstream DECARRY + REAL_ARITH tail finishes
+    // the column sum.  The tail is limb-count agnostic.
+    let tactic = if matches!(op, "sqr")
+        && matches!(mul_class, Some(shape::MulClass::Schoolbook))
+    {
+        let acc = schoolbook_accumulate(&steps, &accumulate);
+        accumulate = acc.clone();
+        let operand = match &spec.conclusion {
+            Conclusion::NatSquare { operand } => operand.clone(),
+            _ => {
+                return Err(EmitError::Other(format!(
+                    "schoolbook sqr without a NatSquare conclusion: {task:?}"
+                )))
+            }
+        };
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", arm_simulation(backend, &exec_name, &acc, last)),
+            sqr_post_text(&operand),
+        ]
+        .join("\n")
+    } else if let Some(classified) = classified {
         let route = match classified.route() {
             Some(route) => route,
             None => {

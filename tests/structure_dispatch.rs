@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::disasm;
 use tekmerion::tools::emit;
-use tekmerion::tools::emit::shape::{self, Class, Shape};
+use tekmerion::tools::emit::shape::{self, Class, MulClass, Shape};
+use tekmerion::tools::guard::{self, GuardPolicy, Mode};
 use tekmerion::tools::json;
 
 fn repo() -> PathBuf {
@@ -271,4 +272,74 @@ fn the_folded_additive_close_does_not_require_distinct_operands() {
     assert!(plan.contains("let hm = bound mt and hn = bound nt"));
     assert!(!low.contains("distinct"));
     assert!(!plan.contains("mt <> nt"));
+}
+
+// --- multiplication slice: schoolbook vs Karatsuba -----------------------
+
+fn steps_of(dir: &str, base: &str) -> Option<Vec<Step>> {
+    let path = bench_object(dir, base);
+    if !path.is_file() {
+        return None;
+    }
+    Some(disasm::disassemble(&path, None, None).expect("disassemble"))
+}
+
+#[test]
+fn schoolbook_square_is_recognised_by_its_decoded_relations() {
+    let alt = match steps_of("fastmul", "bignum_sqr_4_8_alt") {
+        Some(s) => s,
+        None => {
+            eprintln!("skip: bignum_sqr_4_8_alt.o absent");
+            return;
+        }
+    };
+    assert_eq!(shape::classify_mul(&alt), MulClass::Schoolbook);
+
+    // The sibling Karatsuba object is refused for the relations it has, each
+    // of which is outside the unsigned column-sum engine.
+    if let Some(kar) = steps_of("fastmul", "bignum_sqr_4_8") {
+        let class = shape::classify_mul(&kar);
+        assert!(!class.is_schoolbook(), "Karatsuba must not be schoolbook");
+        assert!(
+            matches!(
+                class,
+                MulClass::Other("widen-multiply")
+                    | MulClass::Other("borrow-chain")
+                    | MulClass::Other("shifted-accumulate")
+                    | MulClass::Other("sign-or-select-correction")
+                    | MulClass::Other("sign-extraction")
+            ),
+            "expected a named structural reason, got {class:?}"
+        );
+    }
+}
+
+#[test]
+fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
+    // The decision is on the decoded object, so a Develop policy (no held-out
+    // manifest) is enough to reach `build_arm`.
+    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+        .expect("develop policy");
+    let alt = "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT";
+    let info = match emit::build_arm("sqr", alt, &policy, &repo()) {
+        Ok(info) => info,
+        Err(e) => {
+            eprintln!("skip: corpus or object absent ({e})");
+            return;
+        }
+    };
+    assert!(info.tactic.contains("TEKMERION_ARM_ACCSTEPS_TAC"), "{}", info.tactic);
+    assert!(info.tactic.contains("REAL_ARITH_TAC"), "{}", info.tactic);
+    assert!(info.tactic.contains("EXPAND_TAC \"a\""), "{}", info.tactic);
+    assert!(info.accumulate.contains(&2) && info.accumulate.contains(&3));
+
+    let kar = "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
+    let err = match emit::build_arm("sqr", kar, &policy, &repo()) {
+        Ok(_) => panic!("Karatsuba must be refused"),
+        Err(e) => e,
+    };
+    assert!(
+        err.to_string().contains("not schoolbook-shaped"),
+        "{err}"
+    );
 }

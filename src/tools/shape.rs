@@ -651,6 +651,94 @@ pub fn x86_route(class: Class) -> Option<Route> {
     }
 }
 
+// --- Multiplication slice: schoolbook/Comba eligibility ---------------------
+//
+// A squaring or product is *schoolbook-shaped* when its partial products are
+// the 64x64 `mul`/`umulh` pair and their accumulation is the unsigned
+// `adds`/`adcs`/`adc` chain.  The unsigned column-sum engine (`MUL_PARTIAL_LIFT`
+// plus `LIMB_POLY_EXPAND`) describes exactly that.  Three structural features
+// take an object outside it:
+//
+//   * a widening 32x32 multiply (`umull` and friends): its low/high split and
+//     `lsl #33` accumulate are not the 64x64 lift;
+//   * a shifted-register accumulate (`..., lsl #33`): the diagonal is built by
+//     OR-ing shifted half-products instead of one 64x64 product;
+//   * a subtract-with-borrow / sign correction (`subs`/`sbcs`/`sbc`, `csetm`,
+//     `csel*`, `eor`): the Karatsuba middle term is a difference carried
+//     through a borrow/sign chain, which an unsigned additive convolution
+//     cannot express.
+//
+// The predicate reads only the decoded instruction stream: no name, path,
+// operation spelling or proof text participates.  A class with no route is
+// refused with the structural reason it computed.
+
+/// The structural class of a multiplication slice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MulClass {
+    /// 64x64 `mul`/`umulh` partial products, unsigned `adds`/`adcs`/`adc`
+    /// accumulation, no widening multiply, no shifted accumulate, no
+    /// borrow/sign correction.  Eligible for the column-sum route.
+    Schoolbook,
+    /// Not schoolbook-shaped; carries the first structural reason found.
+    Other(&'static str),
+}
+
+impl MulClass {
+    pub fn is_schoolbook(self) -> bool {
+        matches!(self, MulClass::Schoolbook)
+    }
+
+    pub fn token(self) -> &'static str {
+        match self {
+            MulClass::Schoolbook => "Schoolbook",
+            MulClass::Other(reason) => reason,
+        }
+    }
+}
+
+/// A shifted-register operand.  `split_operands` keeps the shift as its own
+/// operand (e.g. `x6, lsl #33` becomes `"x6"` and `"lsl #33"`), so a bare
+/// shift mnemonic token is enough to see it.
+fn operand_has_shift(op: &str) -> bool {
+    op.split_whitespace()
+        .any(|w| matches!(w, "lsl" | "lsr" | "asr" | "ror"))
+}
+
+/// Classify a decoded slice as schoolbook-shaped, using only its instructions.
+pub fn classify_mul(steps: &[Step]) -> MulClass {
+    let mut saw_partial = false;
+    for step in steps {
+        match step.mnemonic.as_str() {
+            "mul" | "umulh" => saw_partial = true,
+            // Widening, fused or signed partial products: not the 64x64 lift.
+            "umull" | "smull" | "smulh" | "umaddl" | "smaddl" | "umsubl" | "smsubl"
+            | "madd" | "msub" | "umnegl" | "smnegl" => {
+                return MulClass::Other("widen-multiply")
+            }
+            // Borrow-carried difference (Karatsuba middle term).
+            "subs" | "sbcs" | "sbc" => return MulClass::Other("borrow-chain"),
+            // Sign or conditional correction.
+            "csetm" | "csel" | "csinc" | "csinv" | "csneg" => {
+                return MulClass::Other("sign-or-select-correction")
+            }
+            // Sign extraction.
+            "eor" => return MulClass::Other("sign-extraction"),
+            // Permitted: accumulation, carry materialisation, memory access and
+            // return.  Any other arithmetic is not schoolbook-shaped.
+            "adds" | "adcs" | "adc" | "cset" | "ldp" | "ldnp" | "ldr" | "ldur" | "stp"
+            | "stnp" | "str" | "stur" | "ret" | "nop" => {}
+            _ => return MulClass::Other("non-schoolbook-instruction"),
+        }
+        if step.operands.iter().any(|op| operand_has_shift(op)) {
+            return MulClass::Other("shifted-accumulate");
+        }
+    }
+    if !saw_partial {
+        return MulClass::Other("no-partial-product");
+    }
+    MulClass::Schoolbook
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -908,5 +996,67 @@ mod tests {
         let shape = classify_x86(&s);
         assert_eq!(shape.class, Class::Unknown);
         assert!(x86_route(shape.class).is_none());
+    }
+
+    // --- multiplication slice ---------------------------------------------
+
+    fn schoolbook_slice() -> Vec<Step> {
+        steps(&[
+            ("ldp", "x2 x3 [x1]"),
+            ("mul", "x9 x2 x3"),
+            ("umulh", "x10 x2 x3"),
+            ("mul", "x6 x2 x4"),
+            ("umulh", "x7 x2 x4"),
+            ("adds", "x10 x10 x6"),
+            ("adcs", "x11 x11 x7"),
+            ("adc", "x7 x7 xzr"),
+            ("adds", "x9 x9 x9"),
+            ("adcs", "x10 x10 x10"),
+            ("cset", "x7 hs"),
+            ("stp", "x8 x9 [x0]"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn schoolbook_slice_is_classified_schoolbook() {
+        assert_eq!(classify_mul(&schoolbook_slice()), MulClass::Schoolbook);
+    }
+
+    #[test]
+    fn one_flipped_relation_flips_the_schoolbook_verdict() {
+        // Each case starts from the same schoolbook slice and changes exactly
+        // one decoded relation; the verdict must flip on the relation alone.
+
+        // (a) a widening 32x32 multiply replaces a 64x64 `mul`.
+        let mut widen = schoolbook_slice();
+        widen[1].mnemonic = "umull".to_string();
+        widen[1].operands = vec!["x9".into(), "w2".into(), "w3".into()];
+        assert_eq!(classify_mul(&widen), MulClass::Other("widen-multiply"));
+
+        // (b) a subtract-with-borrow step is inserted.
+        let mut borrow = schoolbook_slice();
+        borrow.insert(5, Step::new(6, "sbcs", vec!["x7".into(), "x3".into(), "x5".into()]));
+        assert_eq!(classify_mul(&borrow), MulClass::Other("borrow-chain"));
+
+        // (c) a shifted-register accumulate constructs a diagonal.
+        let mut shifted = schoolbook_slice();
+        shifted[5].operands.push("lsl #33".into());
+        assert_eq!(classify_mul(&shifted), MulClass::Other("shifted-accumulate"));
+
+        // (d) a sign materialisation replaces the plain carry capture.
+        let mut sign = schoolbook_slice();
+        sign[10].mnemonic = "csetm".to_string();
+        assert_eq!(
+            classify_mul(&sign),
+            MulClass::Other("sign-or-select-correction")
+        );
+
+        // (e) a slice with no 64x64 partial product at all.
+        let only_adds = steps(&[
+            ("adds", "x9 x9 x9"),
+            ("adcs", "x10 x10 x10"),
+        ]);
+        assert_eq!(classify_mul(&only_adds), MulClass::Other("no-partial-product"));
     }
 }

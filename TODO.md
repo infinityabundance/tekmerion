@@ -10127,6 +10127,32 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   `assertions_on_constants`. Renamed to `plus/minus/times`; assertions now use bindings.
   `cargo clippy --offline --lib --tests -- -D warnings` is clean (rc 0).
 
+## T2 step 1 — DONE: first nonlinear close, `arm.bignum_sqr_4_8_alt` officially OK (73/898)
+
+- Official verdict **independently re-run by the orchestrator** in a fresh work dir
+  (`xcii4-recheck`): `PROFILE arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT 1.660 OK`,
+  verdict CSV `OK,1`, unmodified problem/setup/evaluator. Frozen as
+  `research/receipts/xcii4-official-eval-sqr48alt.csv`; prose receipt
+  `research/receipts/xcii4-sqr48alt-schoolbook-close.md`.
+- **Solver-assisted**, stated as measured: the emitted answer contains 36 `CSAT` uses and
+  8 `BRIDGE_FINISH_KEEP_TAC` invocations, so this is *not* a solver-free close. The
+  solver-free count stays 1 of 73.
+- **The op gate became a relation-driven classifier.** `shape::classify_mul` reads the
+  decoded slice and returns `Schoolbook` only when it has a 64x64 `mul`/`umulh`, only
+  `adds/adcs` accumulation, and none of `umull`, a shifted-register operand, a
+  `subs/sbcs` borrow chain, `csetm/csel*`, or `eor`. So `sqr_4_8` (Karatsuba,
+  `widen-multiply`) is still refused with its two named gaps, while `sqr_4_8_alt` routes.
+  `one_flipped_relation_flips_the_schoolbook_verdict` proves the decision tracks the
+  relations, not the task name.
+- Ledger derived from the verdict, not asserted: `coverage.csv` row updated,
+  `coverage-summary.json` (accepted 73 / unsupported 824 / ARM 35), `coverage-by-op.csv`
+  (`sqr,32,1,31`), `coverage-by-family.csv` (`4_8_alt,4,1,3`), and the guard
+  `tests/axis_a_ledger.rs` moved to 73 with the new receipt in its union (5/5 pass).
+- Not claimed: schoolbook **product** (`mul`) is recognised but refused
+  (`no-product-close-for-mul`, not measured); `bignum_sqr_6_12_alt` routes but was not
+  evaluated; Karatsuba needs the 32x32 `umull` lift, the `lsl #33` law and a signed
+  borrowed middle term.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,
