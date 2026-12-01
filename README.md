@@ -30,7 +30,7 @@ The results below are repository-recorded experiments, not independently reprodu
 
 | Result | Measured outcome | Scope |
 | --- | ---: | --- |
-| Functional-correctness synthesis | **36 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; in-sample |
+| Functional-correctness synthesis | **48 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; one frozen run; in-sample |
 | ARM Curve25519 subtraction | **0.6894×** the expert's task cost | Both proofs on Tekmerion's simulation engine |
 | ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route (421,975,664 → 3,745,339; receipts `lxxii`, `lxxxvi`); no external SAT solver is invoked — re-proved with CaDiCaL replaced by an exit-127 shim (`lxxxvi`) |
 | Abstract certificate soundness | **Proved in Lean 4** | Modelled word-logic fragment, not the Rust executable |
@@ -61,15 +61,15 @@ These are inference counts, not wall-clock speedups. The routines were used duri
 
 ### Machine-code proof synthesis
 
-On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 36 answers across six prime-field families and two instruction-set architectures. All 36 received `OK` from the official evaluator.
+On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 48 answers across six prime-field families and two instruction-set architectures (addition, subtraction, negation and doubling). All 48 received `OK` from the official evaluator in a single evaluation (receipt [`xcii1-official-eval-48`](research/receipts/xcii1-official-eval-48.md)).
 
 | Architecture | Accepted | Functional-correctness tasks |
 | --- | ---: | ---: |
-| ARM | 18 | 463 |
-| x86 | 18 | 435 |
-| **Total** | **36** | **898** |
+| ARM | 24 | 463 |
+| x86 | 24 | 435 |
+| **Total** | **48** | **898** |
 
-That is 4.009% corpus coverage under the reported Pass@1 accounting; the remaining 862 tasks are unsupported. **Solver split:** 0 of 36 are solver-free on the official route. The portable rerun exercises Tekmerion's simulation route on 35 of 36 answers. Three ARM Curve25519 answers also pass with the SAT solver unavailable.
+That is 5.35% corpus coverage under the reported Pass@1 accounting; the remaining 850 tasks are unsupported. **Solver split:** 1 of 48 (ARM Curve25519 doubling, the algebraic residue route) is solver-free; the other 47 are solver-assisted (SAT/reference closes, see [`xcii1-doubling-cost-ledger`](research/receipts/xcii1-doubling-cost-ledger.md)).
 
 The tactics were developed with reference to the upstream proofs, although the emitted answers do not contain their proof text. This is a supported-surface evaluation, not blind generalisation, and benchmark acceptance does not establish a closed dependency-free native theorem.
 
