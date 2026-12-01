@@ -386,7 +386,7 @@ verdict () {
   [ -n "$spec" ] && [ -n "$file" ] || usage
   local vop=""
   case "$spec" in
-    add|sub|neg) vop=$spec ;;
+    add|sub|neg|double) vop=$spec ;;
     *)
       case "$spec" in
         *add*) vop=add ;;
@@ -454,7 +454,7 @@ cmd=${1:-}
 case "$cmd" in
   ensure|extract|inject|validate|provenance)
     op=${2:-}
-    case "$op" in add|sub|neg) ;; *) usage ;; esac
+    case "$op" in add|sub|neg|double) ;; *) usage ;; esac
     set_op "$op" ;;
   verdict) ;;
   *) usage ;;

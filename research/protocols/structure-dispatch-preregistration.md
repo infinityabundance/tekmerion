@@ -1252,3 +1252,125 @@ binary; every task printed its class).
 So no `STATEMENT_OK` exists for doubling, **0 of 6 accepted**, 36/898 unchanged. This is a blocked
 build, not a partial acceptance. The next required artefacts are: a generic extraction driver (or a
 `double` driver built the same way as `add`), the whitelist change at 457, and the verdict mapping.
+
+---
+
+## 4.6 Phase B completion — D1 doubling accepted (run 2026-12-01)
+
+**Status: 1 of 6 accepted (H1), 5 of 6 refused by structure. Corpus coverage 36 → 37 of 898.**
+
+The §4.5 blocker is closed. `tests/ix89/stmt_check.sh` now admits the `double` token at the
+`ensure|extract|inject|validate|provenance` whitelist (line 457) and at the `verdict` spec map
+(line 389). The extraction driver is not carried in the tree: it is generated from the task id by
+`extract double` (`stmt_check.sh:255-282`), so the statement oracle is reproducible from the committed
+sources. Digest of `tests/ix89/stmt_check.sh` at this commit: `fcc312a8…`. Digest of this protocol
+before the append: `abb35e44…`.
+
+### 4.6.1 The run
+
+| field | value |
+|---|---|
+| task | `arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT` |
+| seal commit (tag `freeze-xcii1-structure`) | `1df8fd6` |
+| structure class | `D1` correction=add-constant-top-bit selector=per-limb-csel operands=equal limbs=4 |
+| route | `BRIDGE_ADD_REF_ALG_TAC` (unchanged); doubled goal normalised by `REWRITE_TAC[MULT_2]` |
+| phase A emitted answer | `.bench/ix89/gen/arm_double_p25519.phase.raw.answer`, 382,255 bytes |
+| assembled fixture | `.bench/dropin/arm/proofs/bignum_double_p25519.ml`, 391,134 bytes, sha256 `f0dafd4e…` |
+| proof-run output | `.bench/dropin/arm/curve25519/bignum_double_p25519.correct`, 799,335 bytes, sha256 `b148f4d6…` |
+| statement oracle | `.bench/ix89/stmt/arm_double_p25519.stmt` (TASK/THEOREM/REPARSE 1/STMT_LEN 601), `SOURCE_DIGEST a3ddb9aa…` |
+
+Verbatim lines from the phase-emit log and the proof-run output:
+
+```
+ROUTE class=D1 correction=add-constant-top-bit selector=per-limb-csel operands=equal limbs=4   (phase emit log)
+wrote .bench/ix89/gen/arm_double_p25519.phase.raw.answer mode=phase … bytes=382255               (phase emit log)
+TEKMERION_RESIDUE_CLOSE fired=1 kind=add limbs=4 radix_bits=256                                  (correct:22016)
+STAMP_INF_BEFORE 67641951
+STAMP_INF_AFTER 69878864
+STAMP_INFERENCES 2236913                                                                          (correct:22026)
+STATEMENT_OK task=arm.bignum_double_p25519 aconv=1 hyps=0 axioms=3                               (correct:22131)
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_p25519                                            (correct:22135)
+```
+
+The proved theorem, verbatim from the output:
+
+```
+val BIGNUM_DOUBLE_P25519_SUBROUTINE_CORRECT : thm = |- forall z x n pc returnaddress.
+       …
+           (\s.
+                read PC s = returnaddress /\
+                (n < p_25519
+                 ==> bignum_from_memory (z,4) s = (2 * n) MOD p_25519))
+```
+
+The three axioms (`axioms=3`) are the standard HOL Light ones — infinity, choice, eta:
+
+```
+exists f. ONE_ONE f /\ ~ONTO f
+forall P x. P x ==> P ((@) P)
+forall t. (\x. t x) = t
+```
+
+Recorded wall time: `Running time: 24.000000 sec`. No cap fired
+(the statement-oracle build under `cap.sh` reported `rc=0 sampled_group_peak_rss_kb=162824`).
+
+### 4.6.2 Independence of the construction (disclosure)
+
+The emitted answer (`f0dafd4e…`, 391,134 B; contains `BRIDGE_ADD_REF_ALG_TAC` 6×) is **not**
+byte-identical to the upstream human proof
+(`.bench/human-baseline/arm/proofs/bignum_double_p25519.ml`, 5,892 B, `a3ddb9aa…`); it is ~66×
+larger and closes through the residue certificate, not the human tactic skeleton. The *shape insight*
+(doubling = the additive carry chain with equal operands) was informed by inspecting the assembly and
+the human proof skeleton, as disclosed in §3. The theorem that was accepted is a Tekmerion emission,
+not a copy of the human proof body.
+
+### 4.6.3 Scope
+
+- This is 1 of the 6 held-out routines and 37 of 898 functional-correctness tasks. It is evidence that
+the **D1** shape class routes through an unchanged close. It is **not** evidence for D2–D4, which are
+still refused by structure (§9.6) and would each need their own bridge plan.
+- `STAMP_INFERENCES 2236913` is the stamped inference count of this proof run. It is **not** compared
+against a human baseline here, because no controlled same-engine human run for doubling exists.
+- The route was selected by the shape classifier, not by a task name or a curve constant
+  (`tests/ix89/structure_routing_contract.sh` → `ROUTE_CONTRACT_OK`).
+
+### 4.6.4 Per-task outcome (supersedes §9.5)
+
+| # | class | phase A | proof run | `STATEMENT_OK` |
+|---|---|---|---|---|
+| H1 | D1 | emitted | **accepted** (24 s, 2,236,913 inf, axioms=3) | **yes** |
+| H2 | D2 | refused by structure | not run | no |
+| H3 | D3 | refused by structure | not run | no |
+| H4 | D2 | refused by structure | not run | no |
+| H5 | D4 | refused by structure | not run | no |
+| H6 | D2 | refused by structure | not run | no |
+
+**Acceptance count: 1 of 6; corpus 37 of 898.** The next structural classes (D2 first) are the
+highest-yield mechanism for the 862 remaining tasks.
+
+### 4.6.5 Reproduction at review time (2026-12-01, HEAD `5e51fa5`)
+
+The sealed phase-A emission was re-run from the committed tree with the committed manifest and
+`TEKMERION_ALG_CLOSE` unset (the value the freeze closure records). The D1 route for a `double`
+task does not depend on that gate; the shape classifier selects it. The re-run printed
+`ROUTE class=D1 …` and `bytes=382255`, and its output is **byte-identical** to the recorded
+answer:
+
+```
+c1585fa8b43e03b638cf9cd57aca19bee971d403dfa0025fdf6febf90dd859cc  /tmp/xcii1-h1.repro.answer
+c1585fa8b43e03b638cf9cd57aca19bee971d403dfa0025fdf6febf90dd859cc  .bench/ix89/gen/arm_double_p25519.phase.raw.answer
+```
+
+The emission was reproduced; the theorem (`.correct`) was produced by a phase-B HOL Light run and is
+not re-run here, because it needs the full `HOLDIR` proof build. The acceptance evidence is therefore
+the emitted-answer digest (reproduced) plus the kernel-checked run output (recorded, 24 s,
+`STATEMENT_OK … aconv=1 hyps=0 axioms=3`).
+
+One pipeline note, recorded rather than hidden: the `.phase.stmt-ensure.log` and
+`.phase.stmt-inject.log` files show the *usage* error from before the whitelist fix. The statement
+comparison that produced `STATEMENT_OK` is the `ix89_stmt_check ()` block embedded in the emitted
+answer (`bignum_double_p25519.ml:8186-8231`), which validates the extracted cache
+(`.bench/ix89/stmt/arm_double_p25519.stmt`), compares `aconv (concl ix89_th) stmt` (line 8209), and
+requires `hyps=0` and the three standard axioms. It is not the `ensure`/`inject` path. The extraction
+that wrote the cache is `double.extract.log` (`STMT_EXTRACT task=arm.bignum_double_p25519
+reparse=1 axioms=3`), run under `cap.sh` with `rc=0 sampled_group_peak_rss_kb=162824`.

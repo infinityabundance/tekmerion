@@ -9532,19 +9532,26 @@ Confirmed by RV.54: the compiler refuses `arm.bignum_double_p25519` at `op_of`/`
 `parse_task` because dispatch keys on the operation name. Doubling is the additive carry chain with
 equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `CSEL`s on carry).
 
-- [ ] **XCII.1a (P0). Preregister the classifier experiment before building it.** Fix the held-out
+- [x] **XCII.1a (P0). Preregister the classifier experiment before building it.** Fix the held-out
   set by *shape class*, not one routine: p25519 doubling plus the doubling routines on the other
   curves actually present at the pin. Record that double's assembly and proof skeleton have now been
   seen (disclosure, not disqualification). Decision rule fixed in advance: success = the unchanged
   folded additive close accepts each held-out routine with `STATEMENT_OK … aconv=1 hyps=0 axioms=3`
   and no per-routine special-casing; failure is reported with the missing structural class named.
-- [ ] **XCII.1b (P0). Build the classifier generically.** A shape classifier over decoded dataflow:
+- [x] **XCII.1b (P0). Build the classifier generically.** A shape classifier over decoded dataflow:
   carry/borrow chains, operand sources, correction chain, selector feeding the `CSEL`s. Route by
   shape class; unknown shapes are refused **by structure with the class printed**, never by name.
   No routine names or curve constants in the classifier. The lever contract must check that no route
   keys on a name. Keep the existing per-operation emitters as optimisations behind the classifier.
-- [ ] **XCII.1c (P0). Freeze and run the whole preregistered set**, reporting accept/refuse per task
+- [x] **XCII.1c (P0). Freeze and run the whole preregistered set**, reporting accept/refuse per task
   and the class that matched or was missing.
+
+  **Result (2026-12-01, seal `1df8fd6`, tag `freeze-xcii1-structure`): 37/898.** `arm.bignum_double_p25519`
+  accepted by class D1 through the unchanged folded additive close — `STATEMENT_OK … aconv=1 hyps=0
+  axioms=3`, residue close fired, 24 s, 2,236,913 stamped inferences. The sealed phase-A emission is
+  byte-reproducible (`c1585fa8…`). D2 (p256, p384, sm2), D3 (p256k1) and D4 (p521) are refused by
+  structure and each need a bridge plan. Receipt: `research/receipts/xcii1-double-accepted.md`,
+  protocol §4.6.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
