@@ -16,7 +16,7 @@
           "kind": "receipt",
           "path": "research/receipts/telos001-episteme-repair.md",
           "detail": "root cause, correction, controls",
-          "revision": "staging",
+          "revision": "690705f972411dd5c8e50970744f2cb85872c60a",
           "digest": "136321c1e55c45ca8add4215b1ea0fa1b1f76b127bd411b694342283826b77af"
         }
       ],
@@ -45,38 +45,38 @@
           "kind": "artifact",
           "path": "src/obligations.rs",
           "detail": "registry types, strict loader, TELOS.008 validator, derived summary",
-          "revision": "staging"
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
         },
         {
           "kind": "artifact",
           "path": "src/bin/obligations.rs",
           "detail": "`obligations` CLI (human + --json), REGISTRY_INVALID on failure",
-          "revision": "staging"
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
         },
         {
           "kind": "artifact",
           "path": "tests/obligations.rs",
           "detail": "11 adversarial controls incl keyword immunity and change-sensitivity",
-          "revision": "staging"
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
         },
         {
           "kind": "artifact",
           "path": "research/obligations.json",
           "detail": "seed registry seeded from PART TELOS",
-          "revision": "staging"
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
         },
         {
           "kind": "receipt",
           "path": "research/receipts/telos002-obligation-registry.md",
           "detail": "registry + validator + tests",
-          "revision": "staging",
+          "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e",
           "digest": "9eca1c6d5e02885cfdfde8a80ace9ed0640c2b08cfe94c93dd6cccfc4f0fdb61"
         }
       ],
       "closure": {
         "decision": "evidence-satisfied",
         "justification": "registry + validator + CLI + adversarial tests green under cargo test/clippy/fmt",
-        "revision": "staging"
+        "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
       },
       "verification_command": "",
       "residual_assumptions": [],

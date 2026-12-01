@@ -10,6 +10,9 @@ use tekmerion::obligations::{
 };
 use tekmerion::tools::sha256;
 
+/// An immutable 40-hex git commit identity used by SATISFIED fixtures.
+const COMMIT_SHA: &str = "690705f972411dd5c8e50970744f2cb85872c60a";
+
 fn base(id: &str, state: &str) -> Obligation {
     Obligation {
         id: id.to_string(),
@@ -43,7 +46,7 @@ fn bound_receipt(path: &str, digest: &str) -> Evidence {
         kind: "receipt".to_string(),
         path: path.to_string(),
         detail: "test receipt".to_string(),
-        revision: "staging".to_string(),
+        revision: COMMIT_SHA.to_string(),
         digest: Some(digest.to_string()),
     }
 }
@@ -53,7 +56,7 @@ fn unbound_receipt() -> Evidence {
         kind: "receipt".to_string(),
         path: "research/receipts/test.md".to_string(),
         detail: "test receipt".to_string(),
-        revision: "staging".to_string(),
+        revision: COMMIT_SHA.to_string(),
         digest: None,
     }
 }
@@ -62,7 +65,7 @@ fn decision() -> Closure {
     Closure {
         decision: "evidence-satisfied".to_string(),
         justification: "test justification".to_string(),
-        revision: "staging".to_string(),
+        revision: COMMIT_SHA.to_string(),
     }
 }
 
@@ -844,4 +847,118 @@ fn gate_is_deterministic() {
     assert!(!first.violations.is_empty(), "the fixture must violate");
     assert_eq!(first, second);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.008 immutable-revision: a SATISFIED citation must name an immutable
+// identity, never a mutable ref such as `staging`.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn satisfied_evidence_revision_must_be_immutable() {
+    let mut obligation = satisfied("TELOS.T1");
+    obligation.evidence[0].revision = "staging".to_string();
+
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("a mutable evidence revision must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("immutable-revision"), "{error}");
+}
+
+#[test]
+fn satisfied_evidence_revision_commit_sha_is_accepted() {
+    let mut obligation = satisfied("TELOS.T1");
+    obligation.evidence[0].revision = "0123456789abcdef0123456789abcdef01234567".to_string();
+
+    let registry = Registry::from_obligations(vec![obligation])
+        .expect("a 40-hex commit revision is an immutable identity");
+    assert_eq!(registry.get("TELOS.T1").unwrap().state, "SATISFIED");
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.008 supersession: no false-closure through a dangling or undischarged
+// supersession chain.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn dangling_supersession_is_refused() {
+    let error = Registry::from_obligations(vec![base("TELOS.S", "SUPERSEDED")])
+        .expect_err("a SUPERSEDED obligation with no superseder must be refused");
+    assert!(error.contains("TELOS.S"), "{error}");
+    assert!(error.contains("supersession"), "{error}");
+}
+
+#[test]
+fn superseded_dependency_requires_satisfied_superseder() {
+    // A depends on B; B is SUPERSEDED by C.
+    let mut dependent = satisfied("TELOS.A");
+    dependent.dependencies = dependencies(&["TELOS.B"]);
+    let superseded = base("TELOS.B", "SUPERSEDED");
+    let mut open_superseder = base("TELOS.C", "OPEN");
+    open_superseder.supersedes = Some("TELOS.B".to_string());
+
+    // An OPEN superseder does not discharge B, so A cannot be SATISFIED.
+    let error = Registry::from_obligations(vec![
+        dependent.clone(),
+        superseded.clone(),
+        open_superseder.clone(),
+    ])
+    .expect_err("an open superseder cannot discharge a superseded dependency");
+    assert!(error.contains("TELOS.B"), "{error}");
+    assert!(error.contains("rule 5"), "{error}");
+
+    // blocked_by reflects the same discharge rule for an OPEN observer.
+    let mut observer = base("TELOS.O", "OPEN");
+    observer.dependencies = dependencies(&["TELOS.B"]);
+    let observed_open =
+        Registry::from_obligations(vec![observer.clone(), superseded.clone(), open_superseder])
+            .expect("an open superseder is a valid ledger");
+    assert_eq!(
+        observed_open.summary().blocked_by.get("TELOS.O"),
+        Some(&dependencies(&["TELOS.B"]))
+    );
+
+    // A satisfied superseder discharges B: A may now be SATISFIED.
+    let mut satisfied_superseder = satisfied("TELOS.C");
+    satisfied_superseder.supersedes = Some("TELOS.B".to_string());
+
+    let registry = Registry::from_obligations(vec![
+        dependent,
+        superseded.clone(),
+        satisfied_superseder.clone(),
+    ])
+    .expect("a satisfied superseder discharges the superseded dependency");
+    assert_eq!(registry.get("TELOS.A").unwrap().state, "SATISFIED");
+
+    let observed_satisfied =
+        Registry::from_obligations(vec![observer, superseded, satisfied_superseder])
+            .expect("a satisfied superseder is a valid ledger");
+    assert_eq!(
+        observed_satisfied.summary().blocked_by.get("TELOS.O"),
+        Some(&Vec::new())
+    );
+}
+
+// ---------------------------------------------------------------------------
+// STALE and REGRESSED demand action and must be listed as actionable.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn stale_and_regressed_are_actionable() {
+    let registry = Registry::from_obligations(vec![
+        base("TELOS.STALE", "STALE"),
+        base("TELOS.REGRESSED", "REGRESSED"),
+    ])
+    .expect("STALE and REGRESSED are valid states");
+
+    let summary = registry.summary();
+    assert!(summary.actionable.contains(&"TELOS.STALE".to_string()));
+    assert!(summary.actionable.contains(&"TELOS.REGRESSED".to_string()));
+    assert_eq!(summary.actionable.len(), 2);
+
+    let dashboard = registry.dashboard(&empty_blockers());
+    assert!(dashboard.actionable.contains(&"TELOS.STALE".to_string()));
+    assert!(dashboard
+        .actionable
+        .contains(&"TELOS.REGRESSED".to_string()));
 }

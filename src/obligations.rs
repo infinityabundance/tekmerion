@@ -46,14 +46,21 @@ pub const ASSURANCES: &[&str] = &[
     "independently_reproduced",
 ];
 
-/// States that count as closed for dependency satisfaction.
-fn is_closed_state(state: &str) -> bool {
-    matches!(state, "SATISFIED" | "SUPERSEDED")
-}
-
 /// Whether `value` is exactly 64 lowercase hexadecimal characters.
 fn is_sha256_hex(value: &str) -> bool {
     value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// Whether `value` is an immutable evidence identity (TELOS.008
+/// immutable-revision): a 40-character lowercase hexadecimal git commit SHA, or
+/// a 64-character lowercase hexadecimal content digest. Mutable refs such as
+/// `"staging"`, `"main"` or short strings are not identities.
+fn is_immutable_revision(value: &str) -> bool {
+    let length = value.len();
+    (length == 40 || length == 64)
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
@@ -158,9 +165,11 @@ pub struct Satisfied {
 pub struct Summary {
     /// Count per disposition. Every allowed state is present, zero included.
     pub counts: BTreeMap<String, usize>,
-    /// Ids whose state is OPEN, PARTIAL or BLOCKED.
+    /// Ids whose state is OPEN, PARTIAL, BLOCKED, STALE or REGRESSED. Every one
+    /// of these demands action; a stale or regressed obligation is not closed.
     pub actionable: Vec<String>,
-    /// For every OPEN or PARTIAL obligation, the dependencies that block it.
+    /// For every OPEN, PARTIAL, STALE or REGRESSED obligation, the dependencies
+    /// that are not yet discharged.
     pub blocked_by: BTreeMap<String, Vec<String>>,
     /// Every SATISFIED obligation and whether it has evidence.
     pub satisfied: Vec<Satisfied>,
@@ -323,6 +332,49 @@ impl Blockers {
     }
 }
 
+/// The id of the single obligation that supersedes `id`, if any.
+///
+/// `supersedes` points backwards (an obligation names what it replaces), so the
+/// superseder of `id` is the obligation whose `supersedes == Some(id)`. The
+/// registry is id-sorted, so the first match is deterministic.
+fn superseder<'a>(registry: &'a Registry, id: &str) -> Option<&'a str> {
+    registry
+        .obligations()
+        .iter()
+        .find(|obligation| obligation.supersedes.as_deref() == Some(id))
+        .map(|obligation| obligation.id.as_str())
+}
+
+/// Whether obligation `id` is discharged for dependency purposes.
+///
+/// A `SATISFIED` obligation is discharged. A `SUPERSEDED` obligation is
+/// discharged only when its supersession chain reaches a `SATISFIED`
+/// obligation: a superseded id whose superseder was never discharged cannot
+/// close a dependency, so there is no false-closure path. A visited set stops a
+/// malformed cycle from looping forever, even though the loader refuses
+/// supersession cycles.
+fn is_discharged(registry: &Registry, id: &str) -> bool {
+    let mut current = id;
+    let mut visited: BTreeSet<&str> = BTreeSet::new();
+    loop {
+        let obligation = match registry.get(current) {
+            Some(obligation) => obligation,
+            None => return false,
+        };
+        if !visited.insert(obligation.id.as_str()) {
+            return false;
+        }
+        match obligation.state.as_str() {
+            "SATISFIED" => return true,
+            "SUPERSEDED" => match superseder(registry, obligation.id.as_str()) {
+                Some(next) => current = next,
+                None => return false,
+            },
+            _ => return false,
+        }
+    }
+}
+
 impl Registry {
     /// Load and validate a registry from bytes.
     pub fn from_bytes(bytes: &[u8]) -> Result<Registry, String> {
@@ -458,9 +510,24 @@ impl Registry {
             }
         }
 
-        // Rule 5: SATISFIED requires closure, non-empty evidence with path and
-        // revision, and only closed dependencies.
-        for obligation in &obligations {
+        let registry = Registry { obligations };
+
+        // TELOS.008 supersession: a SUPERSEDED obligation must be superseded by
+        // an obligation in the registry, so its discharge can be resolved through
+        // the chain. A dangling superseded id is a false-closure path. The
+        // supersession cycle check above already refused malformed chains.
+        for obligation in registry.obligations() {
+            if obligation.state == "SUPERSEDED" && superseder(&registry, &obligation.id).is_none() {
+                return Err(format!(
+                    "obligation {:?}: SUPERSEDED but no obligation supersedes it (TELOS.008 supersession)",
+                    obligation.id
+                ));
+            }
+        }
+
+        // Rule 5: SATISFIED requires closure, non-empty content-bound evidence
+        // with an immutable revision, and only discharged dependencies.
+        for obligation in registry.obligations() {
             if obligation.state != "SATISFIED" {
                 continue;
             }
@@ -533,22 +600,28 @@ impl Registry {
                         obligation.id
                     ));
                 }
+                if !is_immutable_revision(&entry.revision) {
+                    return Err(format!(
+                        "obligation {:?}: evidence[{position}] revision {:?} is not an immutable commit or content identity (TELOS.008 immutable-revision)",
+                        obligation.id, entry.revision
+                    ));
+                }
             }
             for dependency in &obligation.dependencies {
-                let state = index
-                    .get(dependency.as_str())
-                    .map(|&position| obligations[position].state.as_str())
-                    .unwrap_or("");
-                if !is_closed_state(state) {
+                if !is_discharged(&registry, dependency) {
+                    let state = registry
+                        .get(dependency)
+                        .map(|target| target.state.as_str())
+                        .unwrap_or("");
                     return Err(format!(
-                        "obligation {:?}: dependency {:?} is {state:?}, not SATISFIED or SUPERSEDED (TELOS.008 rule 5)",
+                        "obligation {:?}: dependency {:?} is {state:?}, not SATISFIED or SUPERSEDED by a satisfied supersession chain; a SATISFIED obligation requires every dependency discharged (TELOS.008 rule 5)",
                         obligation.id, dependency
                     ));
                 }
             }
         }
 
-        Ok(Registry { obligations })
+        Ok(registry)
     }
 
     /// The obligations, sorted by id.
@@ -591,18 +664,17 @@ impl Registry {
 
         for obligation in &self.obligations {
             let state = obligation.state.as_str();
-            if matches!(state, "OPEN" | "PARTIAL" | "BLOCKED") {
+            if matches!(
+                state,
+                "OPEN" | "PARTIAL" | "BLOCKED" | "STALE" | "REGRESSED"
+            ) {
                 actionable.push(obligation.id.clone());
             }
-            if matches!(state, "OPEN" | "PARTIAL") {
+            if matches!(state, "OPEN" | "PARTIAL" | "STALE" | "REGRESSED") {
                 let mut blockers: Vec<String> = obligation
                     .dependencies
                     .iter()
-                    .filter(|dependency| {
-                        self.get(dependency)
-                            .map(|target| !is_closed_state(&target.state))
-                            .unwrap_or(true)
-                    })
+                    .filter(|dependency| !is_discharged(self, dependency))
                     .cloned()
                     .collect();
                 blockers.sort();
@@ -649,7 +721,7 @@ impl Registry {
 
         let mut critical = Vec::new();
         for obligation in &self.obligations {
-            if is_closed_state(&obligation.state) {
+            if is_discharged(self, &obligation.id) {
                 continue;
             }
             let mut seen: BTreeSet<&str> = BTreeSet::new();

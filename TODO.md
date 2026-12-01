@@ -9818,7 +9818,14 @@ coverage queue) — `TODO.md:9638-9645`.
   incomplete/remaining/todo/…); the gate composes the same check independently. Closes
   “partial-as-complete” and “future-tense-as-execution” for the closure field. 35 obligations tests;
   `CHECK_OK`. **Still open:** wrong-theorem binding beyond per-file digests, dependency-digest
-  propagation, unrelated-same-id. Receipt `research/receipts/telos008-unfinished-closure.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
+  propagation, unrelated-same-id. Receipt `research/receipts/telos008-unfinished-closure.md`.
+  **PROGRESS 3 (2026-12-01, review-driven).** Immutable evidence identity (SATISFIED evidence
+  revision must be 40-hex commit / 64-hex digest; `"staging"` refused); evidence-backed supersession
+  (dangling SUPERSEDED refused; a dependency is discharged only via a satisfied supersession chain —
+  closes the SUPERSEDED false-closure path); STALE and REGRESSED are now actionable. Seed revisions
+  moved to immutable commit SHAs; `grep '"staging"'` = 0. 40 obligations tests; CHECK_OK; VERIFY_OK.
+  **Still open:** running acceptance commands / independently establishing criteria, dependency-digest
+  propagation, historical crosswalk. Receipt `research/receipts/telos008-registry-hardening.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
 
 ## TELOS-III — Foundational assurance and executable correctness
 - [ ] TELOS.008b — Enforce the authoritative checking architecture (Lean = authoritative native verdict; Rust = untrusted fast pre-filter) as a SYSTEM PROPERTY: standalone checker executable, structured verdicts, exact input/statement/executable/toolchain identity, bounded resources, evidence-store integration, no authority from Rust acceptance alone. Reject forged output, substituted executables, mismatched statements, stale verdicts, truncation, abnormal exit, timeouts. Distinguish compiled-proved-Lean-function from machine-code-verified impl. Acceptance: no end-to-end bypass; every bypass is P0.
