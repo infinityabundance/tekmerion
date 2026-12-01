@@ -9313,3 +9313,16 @@ bound), `_next_ge`, `_res_bound`, `_mentions` for all four binary gates, and `ma
 `bval(sum) + carryOut·2^n = a + b + carryIn` re-derived against the interning state (the parity-based
 `Ale01b` lemmas are not importable by design), then `eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then
 `enc_complete`/`enc_valid`.
+
+### LXXXV.4 — Correction (2026-12-01): the adder wall is mostly framing
+
+The previous entry said `addBitsL_extend` needs "a fresh arithmetic development". That was wrong.
+`G1.ripple_val`, `G1.ripple_step_aux`, `G1.bval_sumb`, `G1.bval_testBit`, `G1.bval_comp` are
+allocation-independent, as are `Ale01b.bval_bitsOf`, `bval_lt`, `bval_neg`, `bits_eq`, and
+`ProdEnc.majL_extend` already produces `G1.majb`. The missing work is a **correspondence** between
+evaluated production literals and the abstract ripple — not a third proof that binary addition works.
+
+Also recorded: `AgreesWithState` alone does not validate the interning map structurally (an empty
+vector satisfies agreement vacuously). A structural invariant is needed with width consistency,
+positivity, allocation bounds, key uniqueness, bit uniqueness, stability, and agreement — and both
+must be preserved together.
