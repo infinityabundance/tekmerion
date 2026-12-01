@@ -383,3 +383,35 @@ Continuation command (verbatim, next task):
 ```sh
 cd /mnt/1tb_kingston/Tekmerion && tools/cap.sh --timeout 1800 12G -- env TEKMERION_ALG_CLOSE=arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT ./target/release/emit --task arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT --mode phase --out .bench/ix89/gen/arm_double_p25519.phase.raw.answer --spent --spent-manifest .bench/ix66/spent-manifest.json 2>&1 | tee .bench/ix89/gen/arm_double_p25519.phase.log
 ```
+
+## Result (run 2026-12-01, preregistration digest unchanged)
+
+Preregistration digest before the run: `c3f626f5…497d` (identical to the recorded value).
+
+Frozen command executed exactly as written (`target/release/emit`, `807a0e8f…`, no rebuild):
+
+```
+$ tools/cap.sh --timeout 600 12G -- env TEKMERION_ALG_CLOSE=arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT \
+    ./target/release/emit --task arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT --mode phase \
+    --out .bench/ix89/gen/arm_double_p25519.phase.raw.answer --spent --spent-manifest .bench/ix66/spent-manifest.json
+not a bignum add/sub/neg task: "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT"
+cap.sh: group=4029986 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+```
+
+**Verdict: FAILURE, as the decision rule required.** No answer was written; no proof was attempted.
+
+### What this does and does not establish
+
+It establishes, by execution, that the frozen compiler **dispatches on a fixed
+`add|sub|neg` list** and refuses any other shape at its front door. The whitelists are
+`stmt_check.sh:457`, `emit.rs::op_of` and `arm_family`, and `dropin.rs::parse_task`.
+
+It does **not** show that the arithmetic compiler fails to generalise mathematically — it was never
+asked to. It shows that the current *dispatch surface* is not general, so no unseen-operation
+experiment is possible until support for the new shape is implemented.
+
+Consequence for the frontier map: the "36/898" figure and any implication that unseen routines are
+handled automatically remain unsupported. The generalisation claim needs new compiler capability
+(a doubling emitter with its own certificate shape), not a re-run. That is a feature to build, not a
+measurement to repeat; it is recorded as the honest cost of the 3.5/10 "demonstrated generality"
+assessment.
