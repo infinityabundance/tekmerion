@@ -9791,7 +9791,12 @@ coverage queue) — `TODO.md:9638-9645`.
   **1536 boxes — OPEN 859, TICKED 502, PARTIAL 79, BLOCKED 96, 14 contradictions**; never emits
   `SATISFIED`. The 79 `[~]` + 96 `[!]` were invisible to the `- [ ]`-only classifier. **Still open:**
   assign justified final dispositions with evidence and adjudicate the 14 contradictions. Receipt
-  `research/receipts/telos003-historical-inventory.md`. all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
+  `research/receipts/telos003-historical-inventory.md`.
+  **PROGRESS 2 (2026-12-01).** Triage ledger: `todo_inventory --triage [--triage-out]` selects the
+  79 PARTIAL + 96 BLOCKED + 14 TICKED_CONTRADICTION = **189** items into
+  `research/dispositions.json`, each `AWAITING_REVIEW` (validator refuses missing/extra/dup ids and
+  any completion word). 13 todo_inventory tests, full suite green. **Still open:** per-item
+  evidence-based disposition. Receipt `research/receipts/telos035-triage-ledger.md`. all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
 - [ ] TELOS.004 — Explicit state model: dispositions + execution states + assurance dimensions (kept separate; no cross-inference). Directly addresses LXXXVIII.1.
 - [ ] TELOS.005 — Evidence-driven closure: no keyword (done/fixed/accepted/result/update) confers authority; todo_triage stays a discovery aid only; distinguish evidence existence from adequacy.
 - [ ] TELOS.006 — Reconcile duplicates without deleting requirements:

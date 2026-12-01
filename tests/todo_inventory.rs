@@ -6,7 +6,19 @@
 
 use std::path::PathBuf;
 
-use tekmerion::tools::todo_inventory::inventory;
+use tekmerion::tools::todo_inventory::{
+    dispositions_from_triage, inventory, triage, validate_dispositions, DispositionRecord,
+    Inventory,
+};
+
+/// The completion words a disposition may never carry.
+const COMPLETION_WORDS: &[&str] = &["SATISFIED", "DONE", "COMPLETE", "FIXED"];
+
+fn real_inventory() -> Inventory {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("TODO.md");
+    let text = std::fs::read_to_string(&path).expect("read the repository TODO.md");
+    inventory(&text)
+}
 
 const ALL_KINDS: &str = "\
 - [ ] an open box
@@ -132,5 +144,118 @@ fn real_todo_inventory_is_self_consistent() {
             .iter()
             .all(|item| item.disposition != "SATISFIED"),
         "no item may be reported SATISFIED"
+    );
+}
+
+const MIXED_KINDS: &str = "\
+- [ ] an open box\n\
+- [x] a plain ticked box\n\
+- [x] MIX.1 partly fixed\n\
+- [~] MIX.2 only some of it\n\
+- [!] MIX.3 blocked on a credential\n";
+
+#[test]
+fn triage_selects_partial_blocked_and_contradiction_only() {
+    let inventory = inventory(MIXED_KINDS);
+    let triaged = triage(&inventory);
+
+    let ids: Vec<&str> = triaged.iter().map(|item| item.id.as_str()).collect();
+    assert_eq!(ids, vec!["MIX.1", "MIX.2", "MIX.3"]);
+
+    let reasons: Vec<&str> = triaged.iter().map(|item| item.reason.as_str()).collect();
+    assert_eq!(
+        reasons,
+        vec!["TICKED_CONTRADICTION", "PARTIAL", "BLOCKED"],
+        "only the partial, blocked and contradicting-tick boxes are selected"
+    );
+    assert!(
+        triaged.iter().all(|item| item.reason != "OPEN"),
+        "open boxes belong to the original audit, not the triage ledger"
+    );
+    assert_eq!(
+        triaged
+            .iter()
+            .filter(|item| item.reason == "TICKED_CONTRADICTION")
+            .count(),
+        1,
+        "the plain ticked box must not be selected"
+    );
+}
+
+#[test]
+fn triage_count_matches_inventory_on_real_todo() {
+    let inventory = real_inventory();
+    let triaged = triage(&inventory);
+
+    let expected =
+        count(&inventory, "PARTIAL") + count(&inventory, "BLOCKED") + inventory.contradictions;
+    assert_eq!(
+        triaged.len(),
+        expected,
+        "triage must select exactly PARTIAL + BLOCKED + contradictions"
+    );
+    assert!(!triaged.is_empty(), "the real TODO.md has a triage backlog");
+}
+
+#[test]
+fn dispositions_never_assert_completion() {
+    let inventory = real_inventory();
+    let dispositions = dispositions_from_triage(&triage(&inventory));
+    assert!(!dispositions.items.is_empty());
+
+    for record in &dispositions.items {
+        assert_eq!(record.state, "AWAITING_REVIEW", "{record:?}");
+        assert!(
+            !COMPLETION_WORDS.contains(&record.state.as_str()),
+            "a disposition may never assert completion: {record:?}"
+        );
+    }
+}
+
+#[test]
+fn dispositions_validate_on_real_todo() {
+    let inventory = real_inventory();
+    let dispositions = dispositions_from_triage(&triage(&inventory));
+    assert!(
+        validate_dispositions(&dispositions, &inventory).is_ok(),
+        "a freshly built ledger must validate"
+    );
+}
+
+#[test]
+fn dispositions_reject_extra_or_missing_ids() {
+    let inventory = real_inventory();
+    let dispositions = dispositions_from_triage(&triage(&inventory));
+
+    let mut dropped = dispositions.clone();
+    dropped.items.remove(0);
+    assert!(
+        validate_dispositions(&dropped, &inventory).is_err(),
+        "a ledger missing an id must be refused"
+    );
+
+    let mut extra = dispositions.clone();
+    extra.items.push(DispositionRecord {
+        id: "EXTRA.999".to_string(),
+        reason: "PARTIAL".to_string(),
+        state: "AWAITING_REVIEW".to_string(),
+        required_evidence: String::new(),
+        note: String::new(),
+    });
+    assert!(
+        validate_dispositions(&extra, &inventory).is_err(),
+        "a ledger with an unknown id must be refused"
+    );
+}
+
+#[test]
+fn triage_is_deterministic_and_line_ordered() {
+    let inventory = real_inventory();
+    let first = triage(&inventory);
+    let second = triage(&inventory);
+    assert_eq!(first, second, "triage must be deterministic");
+    assert!(
+        first.windows(2).all(|pair| pair[0].line <= pair[1].line),
+        "triage must be ordered by line"
     );
 }

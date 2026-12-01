@@ -18,7 +18,7 @@
 //!
 //! **Not on the verdict path.**
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::tools::json::Json;
 use crate::tools::sha256;
@@ -31,6 +31,13 @@ pub const KINDS: [&str; 4] = ["OPEN", "TICKED", "PARTIAL", "BLOCKED"];
 const TICK_CONTRADICTIONS: &[&str] = &[
     "partly", "partial", "not done", "not yet", "open", "todo", "remains",
 ];
+
+/// The only state a disposition ledger may record. Awaiting review is the
+/// initial state; completion is never asserted by this module.
+pub const AWAITING_REVIEW: &str = "AWAITING_REVIEW";
+
+/// Words that would assert completion and are therefore refused in a state.
+const COMPLETION_WORDS: &[&str] = &["SATISFIED", "DONE", "COMPLETE", "FIXED"];
 
 /// One recognised box.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -210,6 +217,160 @@ pub fn inventory(text: &str) -> Inventory {
         counts,
         contradictions,
     }
+}
+
+/// One box the `- [ ]`-only audit missed, queued for evidence-based review.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TriageItem {
+    /// Stable identity copied from the inventory.
+    pub id: String,
+    /// 1-based line number in the input.
+    pub line: usize,
+    /// The inventory kind (`PARTIAL`, `BLOCKED` or `TICKED`).
+    pub kind: String,
+    /// Why the item was selected: `PARTIAL`, `BLOCKED` or
+    /// `TICKED_CONTRADICTION`.
+    pub reason: String,
+    /// The box text, unchanged.
+    pub text: String,
+}
+
+/// Select the boxes the `- [ ]`-only audit never surfaced: every `PARTIAL`,
+/// every `BLOCKED`, and every `TICKED` box that contradicts itself.
+///
+/// Deterministic: ordered by `line` ascending, then `id`.
+pub fn triage(inventory: &Inventory) -> Vec<TriageItem> {
+    let mut items: Vec<TriageItem> = inventory
+        .items
+        .iter()
+        .filter_map(|item| {
+            let reason = match item.kind.as_str() {
+                "PARTIAL" => "PARTIAL",
+                "BLOCKED" => "BLOCKED",
+                "TICKED" if item.contradiction => "TICKED_CONTRADICTION",
+                _ => return None,
+            };
+            Some(TriageItem {
+                id: item.id.clone(),
+                line: item.line,
+                kind: item.kind.clone(),
+                reason: reason.to_string(),
+                text: item.text.clone(),
+            })
+        })
+        .collect();
+    items.sort_by(|a, b| a.line.cmp(&b.line).then_with(|| a.id.cmp(&b.id)));
+    items
+}
+
+/// One ledger entry: a triaged item and the review state it is held in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DispositionRecord {
+    /// Stable identity copied from the triage item.
+    pub id: String,
+    /// Why the item is in the ledger.
+    pub reason: String,
+    /// Always `AWAITING_REVIEW`; never a completion word.
+    pub state: String,
+    /// What would be required to change the state; empty until reviewed.
+    pub required_evidence: String,
+    /// Reviewer note; empty until reviewed.
+    pub note: String,
+}
+
+/// A disposition ledger, one record per triaged item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dispositions {
+    pub items: Vec<DispositionRecord>,
+}
+
+/// Build the ledger from a triage result. Every record starts
+/// `AWAITING_REVIEW` with empty evidence and note; order matches `triage`.
+pub fn dispositions_from_triage(triage: &[TriageItem]) -> Dispositions {
+    Dispositions {
+        items: triage
+            .iter()
+            .map(|item| DispositionRecord {
+                id: item.id.clone(),
+                reason: item.reason.clone(),
+                state: AWAITING_REVIEW.to_string(),
+                required_evidence: String::new(),
+                note: String::new(),
+            })
+            .collect(),
+    }
+}
+
+/// Check a ledger against the inventory it was derived from.
+///
+/// Refuses a ledger whose ids differ from `triage(inventory)` (missing or
+/// extra), that repeats an id, or that records any state other than
+/// `AWAITING_REVIEW` — in particular a completion-like word. Every error names
+/// the offending id.
+pub fn validate_dispositions(
+    dispositions: &Dispositions,
+    inventory: &Inventory,
+) -> Result<(), String> {
+    let expected = triage(inventory);
+    let expected_ids: BTreeSet<&str> = expected.iter().map(|item| item.id.as_str()).collect();
+
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    for record in &dispositions.items {
+        if !seen.insert(record.id.as_str()) {
+            return Err(format!("id {} appears more than once", record.id));
+        }
+        let upper = record.state.to_ascii_uppercase();
+        if COMPLETION_WORDS.contains(&upper.as_str()) {
+            return Err(format!(
+                "id {} asserts completion with state {}",
+                record.id, record.state
+            ));
+        }
+        if record.state != AWAITING_REVIEW {
+            return Err(format!(
+                "id {} has state {}; every record must be {}",
+                record.id, record.state, AWAITING_REVIEW
+            ));
+        }
+    }
+
+    for id in &expected_ids {
+        if !seen.contains(id) {
+            return Err(format!("id {id} is missing from the dispositions"));
+        }
+    }
+    for id in &seen {
+        if !expected_ids.contains(id) {
+            return Err(format!("id {id} is not a triaged item"));
+        }
+    }
+
+    Ok(())
+}
+
+/// Render a disposition ledger as a stable JSON value:
+/// `{ items: [ {id,reason,state,required_evidence,note} ] }`.
+pub fn dispositions_to_json(dispositions: &Dispositions) -> Json {
+    let items: Vec<Json> = dispositions
+        .items
+        .iter()
+        .map(|record| {
+            let mut object: BTreeMap<String, Json> = BTreeMap::new();
+            object.insert("id".to_string(), Json::Str(record.id.clone()));
+            object.insert("reason".to_string(), Json::Str(record.reason.clone()));
+            object.insert("state".to_string(), Json::Str(record.state.clone()));
+            object.insert(
+                "required_evidence".to_string(),
+                Json::Str(record.required_evidence.clone()),
+            );
+            object.insert("note".to_string(), Json::Str(record.note.clone()));
+            Json::Obj(object)
+        })
+        .collect();
+
+    let mut root: BTreeMap<String, Json> = BTreeMap::new();
+    root.insert("items".to_string(), Json::Arr(items));
+    Json::Obj(root)
 }
 
 /// Render an inventory as a stable JSON value:
