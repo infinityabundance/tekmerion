@@ -21,6 +21,7 @@
 //! it.
 
 pub mod applicability;
+pub mod applicability_calculus;
 pub mod chronology;
 pub mod evidence;
 pub mod experiment;
@@ -32,6 +33,15 @@ pub mod provenance;
 pub mod query;
 
 pub use applicability::{Applicability, Mechanism};
+// The applicability calculus. `Hypothesis` is aliased because the evidence
+// schema already re-exports a different `Hypothesis` at this level; the
+// calculus type remains reachable as
+// `episteme::applicability_calculus::Hypothesis` and as
+// `episteme::ApplicabilityHypothesis`.
+pub use applicability_calculus::{
+    Antecedent, Check, Expr, Subject, Verdict, Violation,
+};
+pub use applicability_calculus::Hypothesis as ApplicabilityHypothesis;
 pub use chronology::{Chronology, PreRegistration};
 pub use evidence::{
     Accounting, ArtifactDigest, BenchmarkId, DependencyCharging, Derivation, DerivationOp,

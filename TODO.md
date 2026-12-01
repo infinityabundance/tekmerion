@@ -10043,17 +10043,39 @@ an entry must change an implementation decision or be marked REJECTED with reaso
   kernel-checked here. Tekmerion pins Lean 4.29.1 (`research/toolchains.lock.json`),
   the artefact requires 4.34.1; the version gap is recorded, not bridged.
 
-## NOESIS.009/.010 — NEXT (applicability calculus vertical slice; dispatched)
+## NOESIS.009/.010 — DONE (receipt `research/receipts/noesis009-applicability.md`)
 
-- Extend `src/episteme/applicability.rs` (string premises today) with a *checked*
-  `Applicable(theorem, subject)` judgment over an exact `u128` fragment. A caller
-  boolean or an unproved hypothesis must never confer applicability; inability to
-  prove is `Unresolved`, never `Inapplicable`.
-- First case study uses the verbatim P01 antecedents: deployed ML-KEM (n=256) must be
-  a **checked negative** (degree violated); a synthetic `n = 2^29` instance must stay
-  `Unresolved` unless every represented hypothesis is discharged (numeric subset alone
-  does not make the theorem applicable).
-- `Prime` supported only by an explicit exhaustive-trial-division certificate within a
-  stated bound; `2^n` bounds must be compared by a checked rule, never numerically
-  expanded.
+- `src/episteme/applicability_calculus.rs` implements a checked judgment
+  `check(antecedent, subject, witnesses) -> Verdict` with the four outcomes
+  `Applicable` / `Inapplicable` / `Unresolved` / `Unsupported`. `Applicable` is
+  returned only when every hypothesis is discharged by exact checked arithmetic;
+  one checked counter-witness gives `Inapplicable`; anything else is `Unresolved`.
+  There is no caller-supplied truth value, no env/file/clock read.
+- Fragment: exact `u128` comparisons (`Ge/Le/Eq/Ne`), `IsPowerOfTwo`, `Pow2Le`
+  (discharged only by a `Pow2Bound` witness, `2^exp` never evaluated), and `Prime`
+  (only by exhaustive trial division with `bound == isqrt(q)`, `q <= 2^40`).
+  `Opaque` is always pending, so an antecedent containing one can never be
+  `Applicable` (anti-vacuity).
+- Verdict table (independently re-run): deployed ML-KEM (256, 3329) -> `Inapplicable`
+  on `n >= 2^29`; deployed ML-DSA (256, 8380417) -> `Inapplicable` on `n >= 2^30`;
+  synthetic `n = 2^29`, `q = 6979321901` (smallest prime >= 13n) -> `Applicable`
+  numerically, `Unresolved` for the full antecedent (family membership + scheme
+  semantics remain `Opaque`). The refusals are attributed to the degree, not the
+  modulus: `13*256 = 3328 <= 3329` and `32736*256 = 8380416 <= 8380417` hold.
+- Controls: mutation set (inequality flip, dropped power-of-two, 13n<->32736n swap,
+  2^29<->2^30 swap, Prime->Ne), boundary strictness, overflow-as-pending, and a
+  25,350-case differential oracle against an independent `i128` implementation.
+  Tests: 15/15 `applicability_calculus`, 202/202 lib, 32/32 `episteme` (no regression).
+- Residual (stated in the receipt): `p in parameterSets`, `forall message`, the
+  distributional/computational-model hypotheses and the `exists program exists c`
+  asymptotic form are UNREPRESENTED. Any `Applicable` is scoped to the numeric
+  fragment and establishes no cryptographic security conclusion.
+
+## NEXT
+
+- (a) NOESIS tail: dependency change -> selective revalidation (NOESIS.013/.015),
+  so the slice is end-to-end rather than stopping at admission.
+- (b) Coverage: shape-aware accumulator for the `adcx`-doubling + `subq $512`/
+  `sbbq` fold, to close `x86.bignum_triple_p521` (-> 73/898) and provide the
+  weighted-limb + dual-carry + range machinery the 162 mul/sqr/montgomery tasks need.
 
