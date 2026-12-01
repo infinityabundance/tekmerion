@@ -10071,11 +10071,40 @@ an entry must change an implementation decision or be marked REJECTED with reaso
   asymptotic form are UNREPRESENTED. Any `Applicable` is scoped to the numeric
   fragment and establishes no cryptographic security conclusion.
 
-## NEXT
+## NOESIS.013/.014/.015 — DONE (receipt `research/receipts/noesis013-assurance.md`)
 
-- (a) NOESIS tail: dependency change -> selective revalidation (NOESIS.013/.015),
-  so the slice is end-to-end rather than stopping at admission.
+- `src/episteme/assurance_closure.rs`: append-only admission ledger over the checked
+  calculus. `issue` and `revalidate` **call `check` themselves** (`:603`, `:641`); a
+  caller cannot supply a verdict. Evidence carries a `EvidenceCategory`; only
+  `FoundationalDerivation` (and, with the stated justification, `ConditionalTheorem`)
+  may support `Admissible` — `ExpertAssessment`/`ComputationalExperiment` etc. are
+  refused. `retire_source` returns exactly the affected and unaffected claims;
+  history is preserved byte-for-byte; self-edges and support cycles are refused.
+- Case study (independently re-run): `retire_source(Cases.lean:513)` affects
+  `mlkem-deployed` and `synthetic-num` and leaves `mldsa-deployed` (cites `:542`)
+  untouched; revalidation appends a new `seq` and supersedes the stale issuance;
+  `logical_theorem_unchanged = true` (a source change does not falsify the theorem).
+- Tests: 8/8 `assurance_closure`, 15/15 `applicability_calculus`, 202/202 lib,
+  32/32 `episteme`. `src/native` has no reference to Episteme.
+
+## NOESIS.017 — vertical slice status (honest)
+
+Real so far: immutable source identity (revision + SHA-256 per file) -> exact
+statements quoted -> applicability judgment checked -> admission recorded with typed
+evidence -> dependency change -> selective revalidation with history preserved.
+
+**Not real:** an independent *derivation* of the external theorem. Tekmerion pins
+Lean 4.29.1; the artefact requires 4.34.1 and Mathlib at `d13f23b7…`, neither present,
+and provisioning them plus building Mathlib is outside the host budget. The kernel
+replay step is therefore recorded as UNFINISHED, not mocked.
+
+## NEXT — fork for the operator
+
+- (a) Finish NOESIS.017's derivation step with a *genuinely external* result that is
+  checkable on this host (e.g. an LRAT/CNF certificate through the existing verified
+  parser + `csat_trim`), or provision Lean 4.34.1 + Mathlib and attempt one P01
+  statement (large download, long build, must be capped and disclosed).
 - (b) Coverage: shape-aware accumulator for the `adcx`-doubling + `subq $512`/
-  `sbbq` fold, to close `x86.bignum_triple_p521` (-> 73/898) and provide the
-  weighted-limb + dual-carry + range machinery the 162 mul/sqr/montgomery tasks need.
+  `sbbq` fold, to close `x86.bignum_triple_p521` (-> 73/898), then the first mul close.
+- (c) CI mutation-job cancellation remains unresolved (cannot reproduce locally).
 

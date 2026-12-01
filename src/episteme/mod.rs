@@ -22,6 +22,7 @@
 
 pub mod applicability;
 pub mod applicability_calculus;
+pub mod assurance_closure;
 pub mod chronology;
 pub mod evidence;
 pub mod experiment;
@@ -42,6 +43,10 @@ pub use applicability_calculus::{
     Antecedent, Check, Expr, Subject, Verdict, Violation,
 };
 pub use applicability_calculus::Hypothesis as ApplicabilityHypothesis;
+pub use assurance_closure::{
+    AdmissionError, AdmissionLedger, AdmissionState, Claim, EvidenceCategory, EvidenceItem,
+    Issuance, RevalidationReport, SourceSnapshot,
+};
 pub use chronology::{Chronology, PreRegistration};
 pub use evidence::{
     Accounting, ArtifactDigest, BenchmarkId, DependencyCharging, Derivation, DerivationOp,
