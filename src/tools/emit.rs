@@ -35,6 +35,9 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[path = "shape.rs"]
+pub mod shape;
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
@@ -176,6 +179,8 @@ pub enum Conclusion {
         subtrahend: String,
         modulus: String,
     },
+    /// `(2 * x) MOD p`: a doubled operand, not a two-operand sum.
+    NatMul2 { operand: String, modulus: String },
 }
 
 impl Conclusion {
@@ -183,7 +188,8 @@ impl Conclusion {
         match self {
             Conclusion::NatMod { modulus, .. }
             | Conclusion::NatModSelf { modulus, .. }
-            | Conclusion::IntRem { modulus, .. } => modulus,
+            | Conclusion::IntRem { modulus, .. }
+            | Conclusion::NatMul2 { modulus, .. } => modulus,
         }
     }
 
@@ -192,6 +198,7 @@ impl Conclusion {
             Conclusion::NatMod { .. } => "nat_mod",
             Conclusion::NatModSelf { .. } => "nat_mod_self",
             Conclusion::IntRem { .. } => "int_rem",
+            Conclusion::NatMul2 { .. } => "nat_mul2",
         }
     }
 }
@@ -643,6 +650,17 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
             left: first,
             right: second,
             sum: inner.to_string(),
+            modulus,
+        });
+    }
+    if c.eat(b'*').is_some() {
+        c.skip_ws();
+        let second = c.word()?;
+        if c.i != s.len() || first != "2" {
+            return None;
+        }
+        return Some(Conclusion::NatMul2 {
+            operand: second,
             modulus,
         });
     }
@@ -2609,7 +2627,7 @@ fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
     let (op, tail) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg") {
+    if !matches!(op, "add" | "sub" | "neg" | "double") {
         return None;
     }
     let (family, after) = tail.split_once('.')?;
@@ -2869,6 +2887,16 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let modulus = spec.conclusion.modulus().to_string();
     let backend = simulation_backend()?;
     let gated = algebraic_close_requested(task);
+    // The operation whitelist is the fast path for the shapes it already names.
+    // A doubling operation takes the structural path: the decoded slice alone
+    // decides the class, and only a registered class may emit an answer.
+    let classified = if op == "double" {
+        let shape = shape::classify(&steps);
+        println!("{}", shape.route_record());
+        Some(shape)
+    } else {
+        None
+    };
     // The direct-residue route is opt-in with the algebraic close and is only
     // taken when the instruction stream has the shape it proves.  Its fallback
     // inside `BRIDGE_SUB_RESIDUE_ALG_TAC` is the unchanged reference close.
@@ -2877,37 +2905,79 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
-    let tactic = match residue {
-        Some(shape) => {
-            let first = arm_simulation_range(backend, &exec_name, &shape.first, 1, shape.split);
-            let second =
-                arm_simulation_range(backend, &exec_name, &shape.second, shape.split + 1, last);
-            let flag = format!("carry_s{}", shape.split);
-            let characterisation =
-                sub_borrow_characterisation(&flag, &shape.minuend, &shape.subtrahend, shape.width);
-            [
-                format!("{} THEN", preamble(&spec)),
-                format!("{first} THEN"),
-                format!("{characterisation} THEN"),
-                format!("{second} THEN"),
-                post_text_entry(
-                    "BRIDGE_SUB_RESIDUE_ALG_TAC",
-                    op,
-                    &format!("s{last}"),
-                    &modulus,
-                ),
-            ]
-            .join("\n")
-        }
-        None => [
+    let tactic = if let Some(classified) = classified {
+        let route = match classified.route() {
+            Some(route) => route,
+            None => {
+                println!(
+                    "ROUTE_REASON reason=no-route-registered-for-{}",
+                    classified.class.token()
+                );
+                if !classified.reason.is_empty() {
+                    println!("ROUTE_REASON detail={}", classified.reason);
+                }
+                return other(format!(
+                    "REFUSED by structure: class={} correction={} selector={} operands={} limbs={} has no registered route",
+                    classified.class.token(),
+                    classified.correction,
+                    classified.selector,
+                    classified.operands,
+                    classified.limbs
+                ));
+            }
+        };
+        let post = route_post_text(
+            route,
+            &format!("s{last}"),
+            &modulus,
+            matches!(spec.conclusion, Conclusion::NatMul2 { .. }),
+        );
+        [
             format!("{} THEN", preamble(&spec)),
             format!(
                 "{} THEN",
                 arm_simulation(backend, &exec_name, &accumulate, last)
             ),
-            post_text_for(Some(task), gated, op, &format!("s{last}"), &modulus),
+            post,
         ]
-        .join("\n"),
+        .join("\n")
+    } else {
+        match residue {
+            Some(shape) => {
+                let first = arm_simulation_range(backend, &exec_name, &shape.first, 1, shape.split);
+                let second =
+                    arm_simulation_range(backend, &exec_name, &shape.second, shape.split + 1, last);
+                let flag = format!("carry_s{}", shape.split);
+                let characterisation = sub_borrow_characterisation(
+                    &flag,
+                    &shape.minuend,
+                    &shape.subtrahend,
+                    shape.width,
+                );
+                [
+                    format!("{} THEN", preamble(&spec)),
+                    format!("{first} THEN"),
+                    format!("{characterisation} THEN"),
+                    format!("{second} THEN"),
+                    post_text_entry(
+                        "BRIDGE_SUB_RESIDUE_ALG_TAC",
+                        op,
+                        &format!("s{last}"),
+                        &modulus,
+                    ),
+                ]
+                .join("\n")
+            }
+            None => [
+                format!("{} THEN", preamble(&spec)),
+                format!(
+                    "{} THEN",
+                    arm_simulation(backend, &exec_name, &accumulate, last)
+                ),
+                post_text_for(Some(task), gated, op, &format!("s{last}"), &modulus),
+            ]
+            .join("\n"),
+        }
     };
     Ok(ArmInfo {
         task: task.to_string(),
@@ -3534,16 +3604,32 @@ fn write_outputs(
     Ok(())
 }
 
+/// The post-simulation chain for a registered structural route. A doubled
+/// operand is presented to the additive close as a sum by one generic rewrite;
+/// every other shape is left exactly as `post_text_entry` builds it.
+fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bool) -> String {
+    let post = post_text_entry(route.entry, route.goal_op, state, modulus);
+    if doubled {
+        post.replacen(
+            "ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC",
+            "ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_2] THEN DISCARD_STATE_TAC",
+            1,
+        )
+    } else {
+        post
+    }
+}
+
 fn op_of(task: &str) -> std::result::Result<String, String> {
     let at = find_from(task.as_bytes(), b"bignum_", 0)
-        .ok_or_else(|| format!("not a bignum add/sub/neg task: {task:?}"))?;
+        .ok_or_else(|| format!("not a bignum add/sub/neg/double task: {task:?}"))?;
     let rest = &task[at + "bignum_".len()..];
-    for op in ["add", "sub", "neg"] {
+    for op in ["add", "sub", "neg", "double"] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
         }
     }
-    Err(format!("not a bignum add/sub/neg task: {task:?}"))
+    Err(format!("not a bignum add/sub/neg/double task: {task:?}"))
 }
 
 /// ARM emitter CLI. Returns the process exit status.
@@ -3712,5 +3798,44 @@ mod backend_tests {
     fn backend_names_are_the_documented_spellings() {
         assert_eq!(SimBackend::Tekmerion.name(), "tekmerion");
         assert_eq!(SimBackend::Upstream.name(), "upstream");
+    }
+
+    #[test]
+    fn doubling_is_admitted_by_the_task_id_grammar() {
+        let task = "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT";
+        assert_eq!(op_of(task).unwrap(), "double");
+        assert_eq!(arm_family(task).as_deref(), Some("p25519"));
+    }
+
+    #[test]
+    fn a_doubled_postcondition_is_recognised() {
+        let parsed = classify_nat_inner("2 * n", "p_25519".to_string()).unwrap();
+        assert_eq!(
+            parsed,
+            Conclusion::NatMul2 {
+                operand: "n".to_string(),
+                modulus: "p_25519".to_string(),
+            }
+        );
+        assert_eq!(parsed.modulus(), "p_25519");
+        assert_eq!(parsed.kind(), "nat_mul2");
+    }
+
+    #[test]
+    fn the_additive_route_names_the_folded_close() {
+        let entry = crate::tools::emit::shape::route_for(crate::tools::emit::shape::Class::D1)
+            .map(|route| route.entry);
+        assert_eq!(entry, Some("BRIDGE_ADD_REF_ALG_TAC"));
+    }
+
+    #[test]
+    fn a_doubled_operand_reaches_the_additive_close_as_a_sum() {
+        let route = crate::tools::emit::shape::route_for(crate::tools::emit::shape::Class::D1)
+            .expect("route");
+        let post = route_post_text(route, "s9", "p_25519", true);
+        assert!(post.contains("BRIDGE_ADD_REF_ALG_TAC"));
+        assert!(post.contains("REWRITE_TAC[MULT_2]"));
+        let plain = route_post_text(route, "s9", "p_25519", false);
+        assert!(!plain.contains("MULT_2"));
     }
 }

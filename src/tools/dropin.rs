@@ -198,8 +198,8 @@ fn parse_task(task: &str) -> Result<(String, String, String, Family), String> {
         .strip_prefix("bignum_")
         .ok_or("task base does not start bignum_")?;
     let (op, fam) = body.split_once('_').ok_or("bignum base has no operation")?;
-    if !matches!(op, "add" | "sub" | "neg") {
-        return Err(format!("not an add/sub/neg task: {op:?}"));
+    if !matches!(op, "add" | "sub" | "neg" | "double") {
+        return Err(format!("not an add/sub/neg/double task: {op:?}"));
     }
     let f = family(fam).ok_or_else(|| format!("unknown family {fam:?}"))?;
     Ok((arch.to_string(), op.to_string(), fam.to_string(), f))
@@ -5368,6 +5368,23 @@ mod tests {
     fn sweep_requires_arch() {
         let err = parse_sweep_args(&[]).unwrap_err();
         assert!(err.contains("--arch is required"), "{err}");
+    }
+
+    #[test]
+    fn doubling_is_admitted_by_the_dropin_grammar() {
+        let (arch, op, fam, family) =
+            parse_task("arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT").unwrap();
+        assert_eq!(
+            (arch.as_str(), op.as_str(), fam.as_str()),
+            ("arm", "double", "p25519")
+        );
+        assert_eq!(family.modulus_name, "p_25519");
+        assert!(
+            parse_task("arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT")
+                .err()
+                .unwrap()
+                .contains("not an add/sub/neg/double task")
+        );
     }
 
     #[test]

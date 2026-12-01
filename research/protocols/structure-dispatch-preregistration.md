@@ -1075,3 +1075,150 @@ the routing-contract script, the sealed manifest, the freeze closure and the
 it (`sha256sum research/protocols/structure-dispatch-preregistration.md`); it is
 not embedded here because a file cannot contain its own hash. The digest must be
 quoted unchanged in the XCII.1c receipt before the first command runs.
+
+---
+
+## 9. Result (appended by XCII.1b)
+
+**Status: NOT RUN UNDER THE SEAL. No task is claimed. 0 of 6 accepted.**
+
+The body above is unchanged. The digest of this file before this append was
+`ae50fb972780785f3c4037973a0062d5b515fb7bc0add57c828c9ed4fe513547`.
+
+### 9.1 What XCII.1b added
+
+| file | sha256 |
+|---|---|
+| `src/tools/shape.rs` | `1eba57d6c1036d0daa5c182785e60290fa9f705b57eccdcbe926347acf2218ba` |
+| `src/tools/emit.rs` | `92d186db12bdc2d046a40ac9be6c04af6f2280725d552975b8d76624fc836c4e` |
+| `src/tools/dropin.rs` | `5364be633937423f3742aa589b0f3c834a76bd73bd3edb76596380c9c96e9b54` |
+| `tests/structure_dispatch.rs` | `d06936db44b3776806ff9c9ef27979d0a506bf62e26b787117ed0d579b05be83` |
+| `tools/bridge.ml` | `7b514cf8eae586cc877fe858f235dbc00cc64db6a96d5a29c84cf63e894abe28` (unchanged) |
+| `target/release/emit` | `f388e41483fa4d6bc4d7e2a9cbaf8a680a5083595e820cc64d5c7e3cc056e875` |
+| `target/release/dropin` | `aad4b5b36decbb132fd7ba8d097ae60612600294c1461d2e9f707dccc85d170a` |
+
+The classifier's only parameter is the decoded instruction slice. It returns
+`D1`–`D4` or `UnknownClass` with a reason, plus the correction, selector,
+operand relation and limb count. The route table is exactly
+`[(class=D1, entry=BRIDGE_ADD_REF_ALG_TAC, goal_op=add)]`; no routine basename
+and no field literal appears in the classifier or the table. The Rust test
+`the_classifier_source_names_no_routine_and_no_field_constant` checks the source
+file, and `the_route_table_names_no_routine_and_no_field_constant` checks every
+table field.
+
+### 9.2 Classifier observation (unsealed; decoded objects only)
+
+This is a classification of the decoded instruction stream, not a proof run.
+It reads no proof file and no corpus entry.
+
+| # | object | class | correction | selector | operands | limbs |
+|---|---|---|---|---|---|---|
+| H1 | `bignum_double_p25519.o` | `D1` | `add-constant-top-bit` | `per-limb-csel` | `equal` | 4 |
+| H2 | `bignum_double_p256.o` | `D2` | `subtract-modulus` | `per-limb-csel` | `equal` | 4 |
+| H3 | `bignum_double_p256k1.o` | `D3` | `single-constant` | `single-csel` | `same-shifted` | 4 |
+| H4 | `bignum_double_p384.o` | `D2` | `subtract-modulus` | `per-limb-csel` | `equal` | 6 |
+| H5 | `bignum_double_p521.o` | `D4` | `carry-in-threshold-mask` | `none` | `equal` | 9 |
+| H6 | `bignum_double_sm2.o` | `D2` | `subtract-modulus` | `per-limb-csel` | `equal` | 4 |
+
+`bignum_moddouble`, the five `bignum_triple_*` routines and the five
+`bignum_half_*` routines classified `UnknownClass` with a named reason; none was
+forced into a `D` class. The `p256 = p384 = sm2` equality and the pairwise
+distinctness of `p25519`, `p256k1` and `p521` therefore hold on the observed
+decoded streams.
+
+### 9.3 D1 route and the frozen close
+
+Only `D1` has a route. `BRIDGE_ADD_REF_ALG_TAC` is unchanged. Its plan
+destructures the goal as `(M + N) MOD p` (`tools/bridge.ml` lines 6308–6311), so
+the emitter presents a doubled postcondition as a sum with one generic
+`REWRITE_TAC[MULT_2]` before the call. The close then finds each operand's bound
+independently:
+
+```
+6383     let bound tm =
+6384       try snd (List.find (fun (_,th) -> aconv (concl th) (lt tm)) asl)
+6385       with Not_found ->
+6386         failwith (tag ^ ": missing `x < p' hypothesis") in
+6387     let hm = bound mt and hn = bound nt in
+```
+
+There is no distinctness test on `mt` and `nt`; equal operands reuse the same
+`< p` hypothesis. This is a source-level verification of the operands-equal
+case, not a measured proof run (P0 failed before P4).
+
+### 9.4 Protocol execution attempt
+
+The verbatim §4.2 runner was extracted and run. It stopped at the tracked-tree
+precondition:
+
+```
+PRECONDITION_FAIL tracked-dirty:  M src/tools/dropin.rs
+ M src/tools/emit.rs
+```
+
+The seal artifacts it requires are absent:
+
+```
+ls: cannot access 'research/protocols/structure-dispatch-freeze-closure.json': No such file or directory
+ls: cannot access 'research/protocols/structure-dispatch-sealed-manifest.json': No such file or directory
+REFUSED: cannot read research/protocols/structure-dispatch-freeze-closure.json: No such file or directory (os error 2)
+fatal: ambiguous argument 'freeze-xcii1-structure^{commit}': unknown revision or path not in the working tree.
+```
+
+The exact §4.2 phase-A sealed invocation was also run one task at a time under
+`tools/cap.sh --timeout 1800 12G --`. All six refused before reading an object:
+
+```
+refused: cannot stat sealed manifest research/protocols/structure-dispatch-sealed-manifest.json: No such file or directory (os error 2)
+```
+
+A separate develop-mode invocation (not the protocol run) exposed the class for
+the three families that the default guard does not mark held out. It printed the
+`ROUTE` line and then refused by structure; the three held-out families were
+refused by the guard before classification, and their classes in §9.2 come from
+the decoded-object test, not from the sealed path.
+
+The task-id grammar in `src/tools/guard.rs` still rejects the `double` token.
+This task's write set extended only the `dropin.rs` grammar, so a sealed manifest
+could not list the six ids even if the manifest file existed. That grammar
+change is part of the XCII.1c seal work, not this task.
+
+### 9.5 Per-task outcome
+
+| # | class | P1 emit (sealed) | P2–P4 | P5 `STATEMENT_OK` | P6 `TEKMERION_RESIDUE_CLOSE` | strict / task-only |
+|---|---|---|---|---|---|---|
+| H1 | `D1` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+| H2 | `D2` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+| H3 | `D3` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+| H4 | `D2` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+| H5 | `D4` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+| H6 | `D2` | `EMIT_FAIL` — sealed manifest absent | NOT REACHED | NOT REACHED | NOT REACHED | NOT MEASURED |
+
+### 9.6 Missing structural classes and the stop condition
+
+- **`D2` (H2, H4, H6).** The correction is a subtract-modulus chain. The frozen
+  additive close recognises an additive constant/top-bit correction telescope;
+  routing a subtract-modulus correction would need a different bridge plan.
+- **`D3` (H3).** Doubling is `EXTR`/`LSL` with the top bits folded by `AND` and
+  one selected constant. There is no additive carry chain for the close's sum
+  telescope.
+- **`D4` (H5).** The correction is a threshold carry-in and a final mask with no
+  selector; the close rejects a written value with `no selector in the written
+  value`.
+
+Per the instruction, `tools/bridge.ml` was not changed. These three classes are
+reported as missing routes, not as failed tasks. `D1` is the only routed class,
+and it was not run because P0 failed.
+
+### 9.7 Acceptance count and protocol discrepancy
+
+**0 of 6.** No `STATEMENT_OK`, no `TEKMERION_RESIDUE_CLOSE fired=1`, and no
+strict/task-only count exists for this experiment. The result is a blocked run,
+not a partial acceptance.
+
+One further discrepancy is recorded without changing the frozen text: §4.4
+freezes `target/release/dropin` at `2108c91f79960ea07585a5cbbcc5b6f3bf803edd63e9e5e5ad244f3be0554b19`,
+while §4.1 requires a `src/tools/dropin.rs` grammar change in this task. A
+binary built from the required source change cannot have the frozen digest; the
+rebuilt binary is `aad4b5b3…`. The run therefore also fails the §4.4 digest gate
+unless the seal is regenerated from the XCII.1b source.

@@ -1,0 +1,558 @@
+//! Structure-based classification of a decoded AArch64 instruction slice.
+//!
+//! The classifier receives only [`derive::Step`] records. It does not read the
+//! instruction's ELF path, a declared operation, a corpus entry, a proof file,
+//! or the environment. Its output names the carry-chain shape, the correction
+//! class, the selector class, the operand relation and the limb count.
+//!
+//! The route table below is deliberately tiny: only the additive class with a
+//! constant/top-bit correction and per-limb selection has a registered route.
+//! A class with no entry is refused with the class it computed; nothing is
+//! inferred from a routine or field name.
+
+use crate::tools::derive::Step;
+
+/// The structural class of a straight-line arithmetic slice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Class {
+    /// Additive carry chain; constant plus top-bit correction; per-limb select.
+    D1,
+    /// Additive carry chain; modulus subtracted; per-limb select.
+    D2,
+    /// Shift/extract doubling; folded top bits; one selected constant.
+    D3,
+    /// Threshold carry-in; equal-operand carry chain; final mask.
+    D4,
+    /// No recognised class.
+    Unknown,
+}
+
+impl Class {
+    pub fn token(self) -> &'static str {
+        match self {
+            Class::D1 => "D1",
+            Class::D2 => "D2",
+            Class::D3 => "D3",
+            Class::D4 => "D4",
+            Class::Unknown => "UnknownClass",
+        }
+    }
+}
+
+/// One classification result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Shape {
+    pub class: Class,
+    pub correction: &'static str,
+    pub selector: &'static str,
+    pub operands: &'static str,
+    pub limbs: usize,
+    pub reason: &'static str,
+}
+
+impl Shape {
+    /// The route record. It carries no operation, source path, proof, or
+    /// field value; only the structural tokens.
+    pub fn route_record(&self) -> String {
+        format!(
+            "ROUTE class={} correction={} selector={} operands={} limbs={}",
+            self.class.token(),
+            self.correction,
+            self.selector,
+            self.operands,
+            self.limbs
+        )
+    }
+
+    /// The registered route for this class, if any.
+    pub fn route(&self) -> Option<&'static Route> {
+        route_for(self.class)
+    }
+}
+
+/// A route table entry. `entry` is the close name; `goal_op` is the operation
+/// spelling the close's goal normalisation expects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Route {
+    pub class: &'static str,
+    pub entry: &'static str,
+    pub goal_op: &'static str,
+}
+
+/// The registered routes. Only the D1 shape is routed by this build. The
+/// entries contain no routine basename and no field constant.
+pub const ROUTE_TABLE: &[Route] = &[Route {
+    class: "D1",
+    entry: "BRIDGE_ADD_REF_ALG_TAC",
+    goal_op: "add",
+}];
+
+pub fn route_for(class: Class) -> Option<&'static Route> {
+    ROUTE_TABLE.iter().find(|r| r.class == class.token())
+}
+
+fn is_register(op: &str) -> bool {
+    if op.starts_with('#') || op.starts_with('[') {
+        return false;
+    }
+    if matches!(op, "sp" | "xzr" | "wzr" | "zr") {
+        return true;
+    }
+    let bytes = op.as_bytes();
+    if bytes.len() < 2 || (bytes[0] != b'x' && bytes[0] != b'w') {
+        return false;
+    }
+    bytes[1..].iter().all(|b| b.is_ascii_digit())
+}
+
+fn is_zero_register(op: &str) -> bool {
+    matches!(op, "xzr" | "wzr" | "zr")
+}
+
+/// Parse an AArch64 immediate operand, including a negative decimal or hex
+/// spelling. The result is the two's-complement 64-bit value.
+fn immediate(op: &str) -> Option<u64> {
+    let text = op.strip_prefix('#')?;
+    let (negative, body) = match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text),
+    };
+    let value = match body.strip_prefix("0x") {
+        Some(hex) => u64::from_str_radix(hex, 16).ok()?,
+        None => body.parse::<u64>().ok()?,
+    };
+    Some(if negative {
+        0u64.wrapping_sub(value)
+    } else {
+        value
+    })
+}
+
+fn is_add_carry(mnemonic: &str) -> bool {
+    matches!(mnemonic, "adds" | "adcs" | "adc")
+}
+
+fn is_sub_carry(mnemonic: &str) -> bool {
+    matches!(mnemonic, "subs" | "sbcs" | "sbc")
+}
+
+/// `d = a + b` with `d`, `a`, `b` registers. `d == a` is the self-addressed
+/// form used by a doubling chain and by the correction chain of a D3 slice;
+/// the two are separated by their position relative to the first selector.
+fn self_add(step: &Step) -> bool {
+    if !is_add_carry(&step.mnemonic) || step.operands.len() != 3 {
+        return false;
+    }
+    let d = &step.operands[0];
+    let a = &step.operands[1];
+    let b = &step.operands[2];
+    is_register(d) && is_register(a) && is_register(b) && !is_zero_register(d) && d == a
+}
+
+fn operand_relation(chain: &[&Step]) -> &'static str {
+    let mut equal = true;
+    let mut distinct = true;
+    for step in chain {
+        let a = &step.operands[1];
+        let b = &step.operands[2];
+        if a == b {
+            distinct = false;
+        } else {
+            equal = false;
+        }
+    }
+    if equal {
+        "equal"
+    } else if distinct {
+        "distinct"
+    } else {
+        "mixed"
+    }
+}
+
+fn is_selector(step: &Step) -> bool {
+    matches!(step.mnemonic.as_str(), "csel" | "csinc" | "csinv" | "csneg")
+}
+
+fn is_mov_immediate(step: &Step) -> bool {
+    matches!(step.mnemonic.as_str(), "mov" | "movz" | "movk" | "movn")
+        && step
+            .operands
+            .iter()
+            .skip(1)
+            .any(|op| immediate(op).is_some())
+}
+
+fn has_top_bit_mov(steps: &[Step]) -> bool {
+    steps.iter().filter(|s| is_mov_immediate(s)).any(|s| {
+        s.operands
+            .iter()
+            .skip(1)
+            .filter_map(|op| immediate(op))
+            .any(|v| v & (1u64 << 63) != 0)
+    })
+}
+
+/// Number of result words stored through the first argument pointer (`x0`).
+/// `stp` contributes two and `str`/`stur` one. A slice with no such store
+/// returns zero; the caller falls back to the chain length.
+fn result_words(steps: &[Step]) -> usize {
+    let mut words = 0;
+    for step in steps {
+        match step.mnemonic.as_str() {
+            "stp" | "stnp"
+                if step.operands.len() >= 3
+                    && step.operands[2].contains("[x0")
+                    && is_register(&step.operands[0])
+                    && is_register(&step.operands[1]) =>
+            {
+                words += 2;
+            }
+            "str" | "stur"
+                if step.operands.len() >= 2
+                    && step.operands[1].contains("[x0")
+                    && is_register(&step.operands[0]) =>
+            {
+                words += 1;
+            }
+            _ => {}
+        }
+    }
+    words
+}
+
+fn has_immediate_and_after(steps: &[Step], after: usize) -> bool {
+    steps.iter().any(|s| {
+        s.index > after
+            && s.mnemonic == "and"
+            && s.operands.len() >= 3
+            && immediate(&s.operands[2]).is_some()
+    })
+}
+
+fn has_register_and(steps: &[Step]) -> bool {
+    steps.iter().any(|s| {
+        s.mnemonic == "and"
+            && s.operands.len() >= 3
+            && is_register(&s.operands[0])
+            && is_register(&s.operands[1])
+            && is_register(&s.operands[2])
+    })
+}
+
+fn has_compare_before(steps: &[Step], before: usize) -> bool {
+    steps.iter().any(|s| {
+        s.index < before
+            && matches!(s.mnemonic.as_str(), "cmp" | "cmn" | "subs" | "sub")
+            && s.operands.iter().any(|op| immediate(op).is_some())
+    })
+}
+
+fn unknown(reason: &'static str, limbs: usize) -> Shape {
+    Shape {
+        class: Class::Unknown,
+        correction: "none",
+        selector: "none",
+        operands: "none",
+        limbs,
+        reason,
+    }
+}
+
+/// Classify one decoded slice.
+pub fn classify(steps: &[Step]) -> Shape {
+    let limb_count = result_words(steps);
+
+    let first_selector = steps.iter().position(is_selector);
+    let selector_cutoff = first_selector.unwrap_or(steps.len());
+
+    // The doubling chain is the self-addressed add-with-carry run before the
+    // first selector. For the shift form the only self-addressed run follows
+    // the selector, so that run is not treated as the doubling chain.
+    let chain: Vec<&Step> = steps
+        .iter()
+        .enumerate()
+        .filter(|(i, s)| *i < selector_cutoff && self_add(s))
+        .map(|(_, s)| s)
+        .collect();
+
+    let selector_count = steps.iter().filter(|s| s.mnemonic == "csel").count();
+    let extr_high = steps
+        .iter()
+        .filter(|s| {
+            s.mnemonic == "extr"
+                && s.operands
+                    .last()
+                    .and_then(|op| immediate(op))
+                    .map(|v| v == 63)
+                    .unwrap_or(false)
+        })
+        .count();
+    let left_shift_one = steps.iter().any(|s| {
+        s.mnemonic == "lsl"
+            && s.operands
+                .last()
+                .and_then(|op| immediate(op))
+                .map(|v| v == 1)
+                .unwrap_or(false)
+    });
+
+    if chain.len() >= 2 {
+        let width = if limb_count > 0 {
+            limb_count
+        } else {
+            chain.len()
+        };
+        let first = chain.first().map(|s| s.index).unwrap_or(0);
+        let last = chain.last().map(|s| s.index).unwrap_or(0);
+        let subtracts_after = steps
+            .iter()
+            .any(|s| s.index > last && is_sub_carry(&s.mnemonic));
+        let adds_after = steps
+            .iter()
+            .any(|s| s.index > last && is_add_carry(&s.mnemonic));
+        let top_bit = has_top_bit_mov(steps);
+        let operands = operand_relation(&chain);
+
+        if subtracts_after && selector_count >= width {
+            return Shape {
+                class: Class::D2,
+                correction: "subtract-modulus",
+                selector: "per-limb-csel",
+                operands,
+                limbs: width,
+                reason: "",
+            };
+        }
+        if !subtracts_after && adds_after && top_bit && selector_count >= width {
+            return Shape {
+                class: Class::D1,
+                correction: "add-constant-top-bit",
+                selector: "per-limb-csel",
+                operands,
+                limbs: width,
+                reason: "",
+            };
+        }
+        if selector_count == 0
+            && !subtracts_after
+            && has_compare_before(steps, first)
+            && has_immediate_and_after(steps, last)
+        {
+            return Shape {
+                class: Class::D4,
+                correction: "carry-in-threshold-mask",
+                selector: "none",
+                operands,
+                limbs: width,
+                reason: "",
+            };
+        }
+        return unknown(
+            "add carry chain found but no D1-D4 correction and selector combination",
+            width,
+        );
+    }
+
+    // Shift/extract form: the doubled words are formed by `EXTR`/`LSL`, the
+    // shifted-out bits are folded with `AND`, and one `CSEL` selects a single
+    // additive constant. A subtractive correction makes it a different class.
+    let selector_index = first_selector.unwrap_or(usize::MAX);
+    let subtracts_after_selector = steps.iter().any(|s| {
+        selector_index != usize::MAX && s.index > selector_index + 1 && is_sub_carry(&s.mnemonic)
+    });
+    let compares = steps
+        .iter()
+        .any(|s| matches!(s.mnemonic.as_str(), "cmp" | "cmn"));
+    if extr_high >= 2
+        && left_shift_one
+        && has_register_and(steps)
+        && selector_count == 1
+        && compares
+        && !subtracts_after_selector
+    {
+        let width = if limb_count > 0 {
+            limb_count
+        } else {
+            extr_high + 1
+        };
+        return Shape {
+            class: Class::D3,
+            correction: "single-constant",
+            selector: "single-csel",
+            operands: "same-shifted",
+            limbs: width,
+            reason: "",
+        };
+    }
+
+    if extr_high >= 2 && left_shift_one {
+        unknown(
+            "shift doubling found but no D3 selector and additive correction combination",
+            if limb_count > 0 {
+                limb_count
+            } else {
+                extr_high + 1
+            },
+        )
+    } else {
+        unknown(
+            "no self-addressed carry chain and no shift doubling",
+            limb_count,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn steps(rows: &[(&str, &str)]) -> Vec<Step> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, (mnemonic, operands))| Step {
+                index: i + 1,
+                mnemonic: (*mnemonic).to_string(),
+                operands: operands.split_whitespace().map(|o| o.to_string()).collect(),
+                raw: String::new(),
+                address: 0,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn additive_constant_top_bit_per_limb_select_is_d1() {
+        let s = steps(&[
+            ("adds", "x2 x2 x2"),
+            ("adcs", "x3 x3 x3"),
+            ("adcs", "x4 x4 x4"),
+            ("adc", "x5 x5 x5"),
+            ("mov", "x9 #-0x8000000000000000"),
+            ("adds", "x6 x2 #0x7"),
+            ("adcs", "x7 x3 xzr"),
+            ("adcs", "x8 x4 xzr"),
+            ("adcs", "x9 x5 x9"),
+            ("csel", "x2 x2 x6 lo"),
+            ("csel", "x3 x3 x7 lo"),
+            ("csel", "x4 x4 x8 lo"),
+            ("csel", "x5 x5 x9 lo"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+        ]);
+        let shape = classify(&s);
+        assert_eq!(shape.class, Class::D1);
+        assert_eq!(shape.operands, "equal");
+        assert_eq!(shape.limbs, 4);
+        assert_eq!(
+            shape.route().map(|r| r.entry),
+            Some("BRIDGE_ADD_REF_ALG_TAC")
+        );
+    }
+
+    #[test]
+    fn subtract_modulus_per_limb_select_is_d2() {
+        let s = steps(&[
+            ("adds", "x2 x2 x2"),
+            ("adcs", "x3 x3 x3"),
+            ("adcs", "x4 x4 x4"),
+            ("adcs", "x5 x5 x5"),
+            ("adc", "x6 xzr xzr"),
+            ("adds", "x7 x2 #0x1"),
+            ("mov", "x8 #0xffffffff"),
+            ("sbcs", "x8 x3 x8"),
+            ("sbcs", "x9 x4 xzr"),
+            ("sbcs", "x10 x5 x10"),
+            ("sbcs", "x6 x6 xzr"),
+            ("csel", "x2 x2 x7 lo"),
+            ("csel", "x3 x3 x8 lo"),
+            ("csel", "x4 x4 x9 lo"),
+            ("csel", "x5 x5 x10 lo"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+        ]);
+        let shape = classify(&s);
+        assert_eq!(shape.class, Class::D2);
+        assert_eq!(shape.operands, "equal");
+        assert_eq!(shape.limbs, 4);
+        assert!(shape.route().is_none());
+    }
+
+    #[test]
+    fn shift_extract_folded_top_bits_one_select_is_d3() {
+        let s = steps(&[
+            ("ldp", "x4 x5 [x1 #0x10]"),
+            ("lsr", "x6 x5 #63"),
+            ("extr", "x5 x5 x4 #0x3f"),
+            ("extr", "x4 x4 x3 #0x3f"),
+            ("and", "x7 x4 x5"),
+            ("extr", "x3 x3 x2 #0x3f"),
+            ("and", "x7 x7 x3"),
+            ("lsl", "x2 x2 #1"),
+            ("mov", "x8 #0x2d"),
+            ("orr", "x8 x8 #0x100000000"),
+            ("cmn", "x2 x8"),
+            ("adcs", "xzr x7 xzr"),
+            ("csel", "x8 x8 xzr ne"),
+            ("adds", "x2 x2 x8"),
+            ("adcs", "x3 x3 xzr"),
+            ("adcs", "x4 x4 xzr"),
+            ("adc", "x5 x5 xzr"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+        ]);
+        let shape = classify(&s);
+        assert_eq!(shape.class, Class::D3);
+        assert_eq!(shape.operands, "same-shifted");
+        assert_eq!(shape.limbs, 4);
+        assert!(shape.route().is_none());
+    }
+
+    #[test]
+    fn threshold_carry_in_final_mask_without_select_is_d4() {
+        let s = steps(&[
+            ("ldr", "x2 [x1 #0x40]"),
+            ("cmp", "x2 #0x40"),
+            ("adcs", "x4 x4 x4"),
+            ("adcs", "x3 x3 x3"),
+            ("stp", "x4 x3 [x0]"),
+            ("adcs", "x4 x4 x4"),
+            ("adcs", "x3 x3 x3"),
+            ("stp", "x4 x3 [x0 #0x10]"),
+            ("adcs", "x4 x4 x4"),
+            ("adcs", "x3 x3 x3"),
+            ("stp", "x4 x3 [x0 #0x20]"),
+            ("adcs", "x4 x4 x4"),
+            ("adcs", "x3 x3 x3"),
+            ("stp", "x4 x3 [x0 #0x30]"),
+            ("adc", "x2 x2 x2"),
+            ("and", "x2 x2 #0x7f"),
+            ("str", "x2 [x0 #0x40]"),
+        ]);
+        let shape = classify(&s);
+        assert_eq!(shape.class, Class::D4);
+        assert_eq!(shape.operands, "equal");
+        assert_eq!(shape.limbs, 9);
+        assert!(shape.route().is_none());
+    }
+
+    #[test]
+    fn an_unmatched_shape_is_unknown_with_a_reason() {
+        let s = steps(&[
+            ("ldr", "x2 [x1]"),
+            ("adds", "x2 x2 x3"),
+            ("adcs", "x3 x3 x4"),
+            ("stp", "x2 x3 [x0]"),
+        ]);
+        let shape = classify(&s);
+        assert_eq!(shape.class, Class::Unknown);
+        assert!(!shape.reason.is_empty());
+        assert!(shape.route().is_none());
+    }
+
+    #[test]
+    fn the_route_table_has_only_the_additive_entry() {
+        assert_eq!(ROUTE_TABLE.len(), 1);
+        assert_eq!(ROUTE_TABLE[0].class, "D1");
+        assert_eq!(ROUTE_TABLE[0].entry, "BRIDGE_ADD_REF_ALG_TAC");
+    }
+}
