@@ -1,40 +1,59 @@
 //! `obligations` — validate and summarise the evidence-driven obligation ledger.
 //!
-//! usage: `obligations [--registry <path>] [--json]`
+//! usage: `obligations [--registry <path>] [--json] [--verify [--root <dir>]]`
 //!
 //! The default registry is `research/obligations.json`. A registry that fails
 //! validation prints `REGISTRY_INVALID <reason>` to stderr and exits non-zero.
 //! A valid registry prints the derived summary; `--json` emits the same summary
 //! as canonical JSON. Output is deterministic because the registry is id-sorted
 //! and every map is ordered.
+//!
+//! With `--verify`, every digest-bound evidence entry is re-hashed against the
+//! file under `--root` (default `.`). The command prints `VERIFY_OK` and exits 0
+//! when no `SATISFIED` obligation is stale, else `VERIFY_STALE <n>` to stderr.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-use tekmerion::obligations::{Registry, Summary, STATES};
+use tekmerion::obligations::{
+    verify_evidence, EvidenceStatus, Registry, Summary, VerifyReport, STATES,
+};
 use tekmerion::tools::json::{encode, Json};
 
 const DEFAULT_REGISTRY: &str = "research/obligations.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]]"
 }
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let mut registry_path = DEFAULT_REGISTRY.to_string();
     let mut as_json = false;
+    let mut verify = false;
+    let mut root = ".".to_string();
 
     let mut position = 0;
     while position < arguments.len() {
         let argument = arguments[position].as_str();
         match argument {
             "--json" => as_json = true,
+            "--verify" => verify = true,
             "--registry" => {
                 position += 1;
                 match arguments.get(position) {
                     Some(path) => registry_path = path.clone(),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            "--root" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(dir) => root = dir.clone(),
                     None => {
                         eprintln!("{}", usage());
                         return ExitCode::from(2);
@@ -47,6 +66,9 @@ fn main() -> ExitCode {
             }
             other if other.starts_with("--registry=") => {
                 registry_path = other["--registry=".len()..].to_string();
+            }
+            other if other.starts_with("--root=") => {
+                root = other["--root=".len()..].to_string();
             }
             other => {
                 eprintln!("obligations: unknown argument {other:?}");
@@ -65,6 +87,10 @@ fn main() -> ExitCode {
         }
     };
 
+    if verify {
+        return print_verify(&verify_evidence(&registry, Path::new(&root)));
+    }
+
     let summary = registry.summary();
     if as_json {
         println!("{}", encode(&summary_json(&summary)));
@@ -72,6 +98,26 @@ fn main() -> ExitCode {
         print_human(registry.len(), &summary);
     }
     ExitCode::SUCCESS
+}
+
+fn print_verify(report: &VerifyReport) -> ExitCode {
+    for check in &report.checks {
+        let status = match check.status {
+            EvidenceStatus::Ok => "OK",
+            EvidenceStatus::Unbound => "UNBOUND",
+            EvidenceStatus::Missing => "MISSING",
+            EvidenceStatus::DigestMismatch { .. } => "MISMATCH",
+        };
+        println!("EVIDENCE {} {status} {}", check.id, check.path);
+    }
+
+    if report.ok {
+        println!("VERIFY_OK");
+        ExitCode::SUCCESS
+    } else {
+        eprintln!("VERIFY_STALE {}", report.stale_ids.len());
+        ExitCode::FAILURE
+    }
 }
 
 fn print_human(len: usize, summary: &Summary) {

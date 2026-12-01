@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::tools::json::{parse, Json};
+use crate::tools::sha256;
 
 /// The allowed closure dispositions (TELOS.004).
 pub const STATES: &[&str] = &[
@@ -50,6 +51,14 @@ fn is_closed_state(state: &str) -> bool {
     matches!(state, "SATISFIED" | "SUPERSEDED")
 }
 
+/// Whether `value` is exactly 64 lowercase hexadecimal characters.
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
 /// One piece of evidence cited by an obligation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
@@ -57,6 +66,9 @@ pub struct Evidence {
     pub path: String,
     pub detail: String,
     pub revision: String,
+    /// Optional lowercase hex SHA-256 content address. A present digest binds
+    /// the cited file's bytes to the obligation (TELOS.008 rule 5b).
+    pub digest: Option<String>,
 }
 
 /// The recorded closure decision. Its presence is necessary, never sufficient:
@@ -112,6 +124,36 @@ pub struct Summary {
     pub blocked_by: BTreeMap<String, Vec<String>>,
     /// Every SATISFIED obligation and whether it has evidence.
     pub satisfied: Vec<Satisfied>,
+}
+
+/// The outcome of checking one evidence entry against the file it cites.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EvidenceStatus {
+    /// The cited file exists and hashes to the recorded digest.
+    Ok,
+    /// The cited file does not exist or cannot be read.
+    Missing,
+    /// The cited file exists but hashes to a different digest.
+    DigestMismatch { expected: String, found: String },
+    /// The entry cites no digest, so content binding is not asserted.
+    Unbound,
+}
+
+/// One evidence entry evaluated by [`verify_evidence`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EvidenceCheck {
+    pub id: String,
+    pub path: String,
+    pub status: EvidenceStatus,
+}
+
+/// The result of a continuing-validity check over a registry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifyReport {
+    pub checks: Vec<EvidenceCheck>,
+    /// SATISFIED obligations with a missing/mismatched digest or no bound `Ok`.
+    pub stale_ids: Vec<String>,
+    pub ok: bool,
 }
 
 impl Registry {
@@ -185,6 +227,20 @@ impl Registry {
             .map(|(position, obligation)| (obligation.id.as_str(), position))
             .collect();
 
+        // Rule 5b (format): a present digest is exactly 64 lowercase hex chars.
+        for obligation in &obligations {
+            for (position, entry) in obligation.evidence.iter().enumerate() {
+                if let Some(digest) = &entry.digest {
+                    if !is_sha256_hex(digest) {
+                        return Err(format!(
+                            "obligation {:?}: evidence[{position}] digest must be 64 lowercase hex characters (TELOS.008 rule 5b)",
+                            obligation.id
+                        ));
+                    }
+                }
+            }
+        }
+
         // Rule 2: every dependency names an obligation in the registry.
         // Equivalent obligations are historical aliases and need not be present.
         for obligation in &obligations {
@@ -235,6 +291,16 @@ impl Registry {
             if obligation.evidence.is_empty() {
                 return Err(format!(
                     "obligation {:?}: SATISFIED requires evidence (TELOS.008 rule 5)",
+                    obligation.id
+                ));
+            }
+            if !obligation
+                .evidence
+                .iter()
+                .any(|entry| entry.digest.is_some())
+            {
+                return Err(format!(
+                    "obligation {:?}: SATISFIED requires at least one content-bound evidence digest (TELOS.008 rule 5b)",
                     obligation.id
                 ));
             }
@@ -341,6 +407,67 @@ impl Registry {
             blocked_by,
             satisfied,
         }
+    }
+}
+
+/// Check every digest-bound evidence entry against the file it cites.
+///
+/// A `SATISFIED` obligation becomes stale when any cited digest is missing or
+/// mismatched, or when it has no content-bound entry that verifies `Ok`.
+/// Digest-less entries are reported as [`EvidenceStatus::Unbound`] but are not
+/// fatal on their own.
+pub fn verify_evidence(registry: &Registry, root: &Path) -> VerifyReport {
+    let mut checks = Vec::new();
+    let mut stale_ids = Vec::new();
+
+    for obligation in registry.obligations() {
+        let mut has_ok_bound = false;
+        let mut has_bad_bound = false;
+
+        for entry in &obligation.evidence {
+            let status = match &entry.digest {
+                None => EvidenceStatus::Unbound,
+                Some(expected) => match std::fs::read(root.join(&entry.path)) {
+                    Ok(bytes) => {
+                        let found = sha256::hex(&bytes);
+                        if &found == expected {
+                            EvidenceStatus::Ok
+                        } else {
+                            EvidenceStatus::DigestMismatch {
+                                expected: expected.clone(),
+                                found,
+                            }
+                        }
+                    }
+                    Err(_) => EvidenceStatus::Missing,
+                },
+            };
+
+            match &status {
+                EvidenceStatus::Ok => has_ok_bound = true,
+                EvidenceStatus::Missing | EvidenceStatus::DigestMismatch { .. } => {
+                    has_bad_bound = true
+                }
+                EvidenceStatus::Unbound => {}
+            }
+
+            checks.push(EvidenceCheck {
+                id: obligation.id.clone(),
+                path: entry.path.clone(),
+                status,
+            });
+        }
+
+        if obligation.state == "SATISFIED" && (has_bad_bound || !has_ok_bound) {
+            stale_ids.push(obligation.id.clone());
+        }
+    }
+
+    let ok = stale_ids.is_empty();
+    VerifyReport {
+        checks,
+        stale_ids,
+        ok,
     }
 }
 
@@ -521,6 +648,7 @@ fn field_evidence(
                     path: field_str(entry, "path", id)?,
                     detail: field_str(entry, "detail", id)?,
                     revision: field_str(entry, "revision", id)?,
+                    digest: field_optional_string(entry, "digest", id)?,
                 });
             }
             Ok(evidence)

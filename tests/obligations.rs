@@ -2,8 +2,12 @@
 //! closure from evidence, and is immune to prose keywords.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 
-use tekmerion::obligations::{Closure, Evidence, Obligation, Registry, Satisfied};
+use tekmerion::obligations::{
+    verify_evidence, Closure, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
+};
+use tekmerion::tools::sha256;
 
 fn base(id: &str, state: &str) -> Obligation {
     Obligation {
@@ -30,11 +34,26 @@ fn base(id: &str, state: &str) -> Obligation {
 }
 
 fn receipt() -> Evidence {
+    bound_receipt("research/receipts/test.md", &"a".repeat(64))
+}
+
+fn bound_receipt(path: &str, digest: &str) -> Evidence {
+    Evidence {
+        kind: "receipt".to_string(),
+        path: path.to_string(),
+        detail: "test receipt".to_string(),
+        revision: "staging".to_string(),
+        digest: Some(digest.to_string()),
+    }
+}
+
+fn unbound_receipt() -> Evidence {
     Evidence {
         kind: "receipt".to_string(),
         path: "research/receipts/test.md".to_string(),
         detail: "test receipt".to_string(),
         revision: "staging".to_string(),
+        digest: None,
     }
 }
 
@@ -59,6 +78,25 @@ fn dependencies(ids: &[&str]) -> Vec<String> {
 
 fn repository_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn temp_dir(label: &str) -> PathBuf {
+    let unique = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!(
+        "tekmerion-obl-{}-{label}-{unique}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+fn bound_satisfied(id: &str, path: &str, digest: &str) -> Obligation {
+    let mut obligation = base(id, "SATISFIED");
+    obligation.evidence.push(bound_receipt(path, digest));
+    obligation.closure = Some(decision());
+    obligation
 }
 
 // ---------------------------------------------------------------------------
@@ -274,4 +312,112 @@ fn loader_is_id_sorted() {
         .map(|obligation| obligation.id.as_str())
         .collect();
     assert_eq!(ids, vec!["TELOS.A", "TELOS.B", "TELOS.C"]);
+}
+
+// ---------------------------------------------------------------------------
+// 11. SATISFIED requires content-bound evidence (TELOS.008 rule 5b)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn satisfied_without_digest_bound_evidence_is_refused() {
+    let mut obligation = base("TELOS.T1", "SATISFIED");
+    obligation.evidence.push(unbound_receipt());
+    obligation.closure = Some(decision());
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("SATISFIED with only digest-less evidence must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("5b"), "{error}");
+}
+
+// ---------------------------------------------------------------------------
+// 12. Continuing-validity checks bind closure to file bytes
+// ---------------------------------------------------------------------------
+
+#[test]
+fn an_evidence_digest_with_correct_bytes_verifies_ok() {
+    let dir = temp_dir("correct");
+    let bytes = b"tekmerion evidence bytes";
+    std::fs::write(dir.join("evidence.bin"), bytes).expect("write evidence");
+    let digest = sha256::hex(bytes);
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+
+    let report = verify_evidence(&registry, &dir);
+    assert!(report.ok, "stale ids: {:?}", report.stale_ids);
+    assert!(report.stale_ids.is_empty());
+    assert_eq!(report.checks.len(), 1);
+    assert_eq!(report.checks[0].status, EvidenceStatus::Ok);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn tampered_evidence_bytes_are_stale() {
+    let dir = temp_dir("tampered");
+    let file = dir.join("evidence.bin");
+    std::fs::write(&file, b"original bytes").expect("write evidence");
+    let digest = sha256::hex(b"original bytes");
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+
+    std::fs::write(&file, b"tampered bytes").expect("retamper evidence");
+    let report = verify_evidence(&registry, &dir);
+
+    assert!(!report.ok, "tampered bytes must make the id stale");
+    assert_eq!(report.stale_ids, vec!["TELOS.T1".to_string()]);
+    match &report.checks[0].status {
+        EvidenceStatus::DigestMismatch { expected, found } => {
+            assert_eq!(expected, &digest);
+            assert_eq!(found, &sha256::hex(b"tampered bytes"));
+        }
+        other => panic!("expected DigestMismatch, got {other:?}"),
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn missing_evidence_file_is_stale() {
+    let dir = temp_dir("missing");
+    let file = dir.join("evidence.bin");
+    std::fs::write(&file, b"present bytes").expect("write evidence");
+    let digest = sha256::hex(b"present bytes");
+
+    let registry =
+        Registry::from_obligations(vec![bound_satisfied("TELOS.T1", "evidence.bin", &digest)])
+            .expect("a digest-bound SATISFIED is valid");
+
+    std::fs::remove_file(&file).expect("delete evidence");
+    let report = verify_evidence(&registry, &dir);
+
+    assert!(!report.ok, "a missing file must make the id stale");
+    assert_eq!(report.stale_ids, vec!["TELOS.T1".to_string()]);
+    assert_eq!(report.checks[0].status, EvidenceStatus::Missing);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn unbound_evidence_is_reported_not_fatal() {
+    let mut obligation = base("TELOS.T1", "OPEN");
+    obligation.evidence.push(unbound_receipt());
+    let registry =
+        Registry::from_obligations(vec![obligation]).expect("OPEN may cite unbound evidence");
+
+    let report = verify_evidence(&registry, &std::env::temp_dir());
+    assert!(report.ok, "unbound evidence alone is not fatal");
+    assert!(report.stale_ids.is_empty());
+    assert_eq!(report.checks.len(), 1);
+    assert_eq!(report.checks[0].status, EvidenceStatus::Unbound);
+}
+
+#[test]
+fn seed_registry_verifies_ok() {
+    let root = repository_root();
+    let registry = Registry::load(&root.join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let report = verify_evidence(&registry, &root);
+    assert!(report.ok, "stale ids: {:?}", report.stale_ids);
+    assert!(report.stale_ids.is_empty());
 }

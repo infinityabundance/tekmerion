@@ -16,7 +16,8 @@
           "kind": "receipt",
           "path": "research/receipts/telos001-episteme-repair.md",
           "detail": "root cause, correction, controls",
-          "revision": "staging"
+          "revision": "staging",
+          "digest": "136321c1e55c45ca8add4215b1ea0fa1b1f76b127bd411b694342283826b77af"
         }
       ],
       "closure": {
@@ -63,6 +64,13 @@
           "path": "research/obligations.json",
           "detail": "seed registry seeded from PART TELOS",
           "revision": "staging"
+        },
+        {
+          "kind": "receipt",
+          "path": "research/receipts/telos002-obligation-registry.md",
+          "detail": "registry + validator + tests",
+          "revision": "staging",
+          "digest": "9eca1c6d5e02885cfdfde8a80ace9ed0640c2b08cfe94c93dd6cccfc4f0fdb61"
         }
       ],
       "closure": {
