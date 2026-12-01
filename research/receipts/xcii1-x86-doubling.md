@@ -122,6 +122,12 @@ the semantics table as a CF writer, so the carry-in to the first `adc` is free a
 a model. p521 is **not** accepted; it needs `bt`/`btc`/`btr` modelled as CF writers in the doubling
 semantics (and the `and`-mask handled) before it will close.
 
+The direct add-split close (`BRIDGE_ADD_TAC`, routed for D4 as a trial) also fails on p521 with the
+same `CSAT … exit 10`; it is not a reference-representation artefact. This matches the corpus:
+`x86.bignum_add_p521` is **not** among the accepted 36 either, so x86 p521 arithmetic is a
+representation-level gap (the 9-limb / 521-bit top-limb `bt` + `and $0x1ff` model), not a
+doubling-specific one. The D4→ADD_TAC trial was reverted; D1–D4 all route to `BRIDGE_ADD_REF_TAC`.
+
 ### Scope
 
 x86 doubling is a **development** run (classes known from the decoded objects; see the spent manifest
