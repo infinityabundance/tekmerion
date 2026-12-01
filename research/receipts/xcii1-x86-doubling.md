@@ -69,3 +69,62 @@ Either (a) extend the x86 simulation so a self-addressed `add/adc` doubling chai
 carries, then retry `BRIDGE_ADD_REF_TAC`; or (b) extend `bridge_add_residue_plan` to recognise the x86
 `mov eax,const` + `add/adc` + `btr`/`and`-mask + `cmovb` correction. (a) is the smaller first step.
 Only then can x86 doubling be re-attempted under a fresh seal.
+
+---
+
+## Update (append) — the accumulate fix closes 5 of 6 x86 doubles
+
+**Superseding result: 5 of 6 x86 doubling tasks accepted; p521 (D4) still fails. Corpus 42 → 47 of 898.**
+
+### Root cause of the earlier 0 of 6
+
+`derive::x86_semantics()` marks `adc` as `self_materialising`, with the comment "ADC r,r copies CF into
+r". That is wrong for `adc r,r`: it computes `r + r + CF` (a doubling step). The materialisation idiom
+is `sbb r,r` (`-CF`), not `adc r,r`. Because of the flag, `derive_accumulate_with` treats `adc r,r` as a
+carry materialisation and excludes it from the accumulate set, so the doubling chain's carries are left
+unconstrained — which is exactly the SAT countermodel seen earlier.
+
+Fix: `derive::x86_doubling_semantics()` (the default x86 table with `adc` **not** self-materialising),
+used only for a `NatMul2` postcondition through `accumulate_set_doubling_x86`. The accepted x86
+`add`/`sub`/`neg` accumulate sets are unchanged (they use `adc d,s` with distinct operands, which was
+already accumulated). p25519's accumulate set moves from `[2,13,14,15,16]` to `[2,4,6,8,13,14,15,16]` —
+the `adc r9,r9` / `r10,r10` / `r11,r11` doubling steps are now included.
+
+### Accepted (all `STATEMENT_OK … aconv=1 hyps=0 axioms=3`)
+
+| task | class | `.correct` size | sha256 |
+|---|---|---|---|
+| `x86.bignum_double_p25519` | D1 | 800,696 B | `baba303220ef5fdf06c71b75f5045f82fcc77edb51fa6371c154056d387ac144` |
+| `x86.bignum_double_p256` | D2 | 799,630 B | `118cbc7372c87031f2cce2cc6cc8974e8a3131422e09a136d2a6ebea1a727469` |
+| `x86.bignum_double_p256k1` | D3 | 800,610 B | `8500ae5d053c822189cf4a23276ff9889264b19e7a02f0273500665ed43f9719` |
+| `x86.bignum_double_p384` | D2 | 800,483 B | `330cef64cc9a4e38a8b35f97f794435dd783c743a7603f883f34c3e7797321e9` |
+| `x86.bignum_double_sm2` | D2 | 799,623 B | `3e9f23d3f0129c8ee6a165f3730de301aec564bd58948961ecb394b7293a3af6` |
+
+Verbatim, one per file:
+
+```
+STATEMENT_OK task=x86.bignum_double_p25519 aconv=1 hyps=0 axioms=3
+STATEMENT_OK task=x86.bignum_double_p256 aconv=1 hyps=0 axioms=3
+STATEMENT_OK task=x86.bignum_double_p256k1 aconv=1 hyps=0 axioms=3
+STATEMENT_OK task=x86.bignum_double_p384 aconv=1 hyps=0 axioms=3
+STATEMENT_OK task=x86.bignum_double_sm2 aconv=1 hyps=0 axioms=3
+```
+
+The statement oracle was extended to x86: `tests/ix89/stmt_check.sh` is now arch-configurable
+(`TEKMERION_IX89_ARCH`, default `arm`); it extracted each x86 human proof's conclusion to
+`.bench/ix89/stmt/x86_double_<curve>.stmt` and aconv'd it with the emitted theorem in-session.
+
+### p521 (D4) still fails
+
+`x86.bignum_double_p521`: `CSAT: cadical did not report UNSAT, exit 10`. D4 is the `bt` threshold
+carry-in plus `and`-mask form (`bt $0x8,%rcx` then `adc rax,rax` ×9 then `and $0x1ff`). `bt` is not in
+the semantics table as a CF writer, so the carry-in to the first `adc` is free and the SAT instance has
+a model. p521 is **not** accepted; it needs `bt`/`btc`/`btr` modelled as CF writers in the doubling
+semantics (and the `and`-mask handled) before it will close.
+
+### Scope
+
+x86 doubling is a **development** run (classes known from the decoded objects; see the spent manifest
+`research/protocols/xcii1-x86-spent.json`). The five accepted theorems are kernel-checked with exact
+statements and three standard axioms; the p521 negative is recorded, not hidden. Coverage is
+cumulative development coverage (42 ARM + 5 x86 = 47), not an official-evaluator result.

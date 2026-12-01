@@ -9583,6 +9583,14 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   self-addressed doubling carry chain is not constrained. **0 of 6 x86 accepted; no claim.** Receipt:
   `research/receipts/xcii1-x86-doubling.md`. Next: fix the x86 accumulate/carry model for the
   self-add doubling chain, then retry under a fresh seal.
+
+  **Update (2026-12-01): accumulate fix — 5 of 6 x86 doubles accepted; 42 → 47/898.** Root cause:
+  `x86_semantics()` marked `adc` as self-materialising, so `adc r,r` doubling steps were excluded from
+  the accumulate set and the SAT close saw a countermodel. `derive::x86_doubling_semantics()` (adc not
+  materialising, used only for `NatMul2` via `accumulate_set_doubling_x86`) closes p25519 (D1),
+  p256/p384/sm2 (D2) and p256k1 (D3) through `BRIDGE_ADD_REF_TAC` — all `STATEMENT_OK aconv=1 hyps=0
+  axioms=3`. The statement oracle is now arch-configurable (`TEKMERION_IX89_ARCH`). p521 (D4) still
+  fails (`bt` threshold CF not modelled). Receipt: `research/receipts/xcii1-x86-doubling.md` §Update.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).

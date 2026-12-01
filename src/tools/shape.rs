@@ -639,15 +639,12 @@ pub fn classify_x86(steps: &[Step]) -> Shape {
     }
 }
 
-/// The x86 route for a recognised doubling class. x86 uses the direct
-/// add-split close (`BRIDGE_ADD_TAC`): it asserts the written value equals the
-/// digit sum in the no-correction branch and the sum minus the modulus in the
-/// correction branch, which is exactly `2n mod p` here.
+/// The x86 route for a recognised doubling class: the reference add close.
 pub fn x86_route(class: Class) -> Option<Route> {
     match class {
         Class::D1 | Class::D2 | Class::D3 | Class::D4 => Some(Route {
             class: class.token(),
-            entry: "BRIDGE_ADD_TAC",
+            entry: "BRIDGE_ADD_REF_TAC",
             goal_op: "add",
         }),
         Class::Unknown => None,
@@ -850,7 +847,7 @@ mod tests {
         assert_eq!(shape.limbs, 4);
         assert_eq!(
             x86_route(shape.class).map(|r| r.entry),
-            Some("BRIDGE_ADD_TAC")
+            Some("BRIDGE_ADD_REF_TAC")
         );
     }
 

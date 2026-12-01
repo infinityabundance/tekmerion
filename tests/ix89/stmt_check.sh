@@ -38,7 +38,7 @@ UPSTREAM="${TEKMERION_UPSTREAM:-$BENCH/human-baseline}"
 
 # The family is supplied by run_gen.sh through TEKMERION_IX89_FAMILY.  When
 # it is unset the historic p25519/curve25519 task is selected unchanged.
-ARCH=arm
+ARCH="${TEKMERION_IX89_ARCH:-arm}"
 FAM="${TEKMERION_IX89_FAMILY:-p25519}"
 case "$FAM" in
   p25519) DIR=curve25519 ;;
@@ -62,7 +62,7 @@ set_op () {
   base="bignum_${op}_${FAM}"
   th="BIGNUM_$(echo "${op}_${FAM}" | tr 'a-z' 'A-Z')_CORRECT"
   task="$ARCH.bignum_${op}_${FAM}"
-  source_rel="arm/proofs/${base}.ml"
+  source_rel="${ARCH}/proofs/${base}.ml"
   cachedir="$BENCH/ix89/stmt"
   cache="$cachedir/${ARCH}_${op}_${FAM}.stmt"
   human="$BENCH/ix89/human"
@@ -169,7 +169,7 @@ validate_cache () {
   VALIDATE_REASON=""
   local vtask="$ARCH.bignum_${vop}_${FAM}"
   local vth="BIGNUM_$(echo "${vop}_${FAM}" | tr 'a-z' 'A-Z')_CORRECT"
-  local vsource="arm/proofs/bignum_${vop}_${FAM}.ml"
+  local vsource="${ARCH}/proofs/bignum_${vop}_${FAM}.ml"
   [ -f "$file" ] || { VALIDATE_REASON="cache-missing"; return 1; }
 
   local line n_task=0 n_theorem=0 n_source=0 n_reparse=0 n_len=0 n_stmt=0
@@ -259,8 +259,8 @@ extract () {
   cp "$ROOT/tests/ix89/stmt_lib.ml" "$human/$ARCH/proofs/ix89_stmt_lib.ml" || return 96
   cat > "$driver" <<EOF
 (* XXVIII.A / XXIX.A: cache concl of the upstream ${th}.  Generated; do not edit. *)
-needs "arm/proofs/${base}.ml";;
-needs "arm/proofs/ix89_stmt_lib.ml";;
+needs "${ARCH}/proofs/${base}.ml";;
+needs "${ARCH}/proofs/ix89_stmt_lib.ml";;
 
 let ix89_stmt = concl ${th};;
 let ix89_text = string_of_term ix89_stmt;;
@@ -272,7 +272,7 @@ let ix89_axes = List.map (fun t -> string_of_term (concl t)) (axioms ());;
 ix89_write_cache "${cache}"
   (["TASK ${task}";
     "THEOREM ${th}";
-    "SOURCE arm/proofs/${base}.ml";
+    "SOURCE ${ARCH}/proofs/${base}.ml";
     "REPARSE " ^ (if ix89_reparse then "1" else "0");
     "STMT_LEN " ^ string_of_int (String.length ix89_text);
     "STMT " ^ ix89_hex_of_string ix89_text;
@@ -327,10 +327,10 @@ inject () {
   cat >> "$dst" <<EOF
 
 (* ---- XXVIII.A / XXIX.A: statement / hypothesis / axiom check, same session ---- *)
-needs "arm/proofs/ix89_stmt_lib.ml";;
+needs "${ARCH}/proofs/ix89_stmt_lib.ml";;
 let ix89_task = "${task}";;
 let ix89_theorem = "${th}";;
-let ix89_source = "arm/proofs/${base}.ml";;
+let ix89_source = "${ARCH}/proofs/${base}.ml";;
 let ix89_cache = "${cache}";;
 let ix89_th = ${th};;
 let ix89_stmt_check () =

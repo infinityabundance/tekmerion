@@ -254,6 +254,20 @@ pub fn x86_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
     m
 }
 
+/// x86-64 add/sub semantics for a *doubling* postcondition.
+///
+/// Identical to [`x86_semantics`] except that `adc` is **not** treated as a
+/// self carry-materialisation. `adc r,r` is `r + r + CF` (a doubling step), not
+/// `CF` copied into `r`; the materialisation idiom is `sbb r,r` (`-CF`). The
+/// default table excludes `adc r,r` from the accumulate set, which leaves a
+/// self-addressed doubling chain's carries unconstrained. This variant keeps it.
+pub fn x86_doubling_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
+    let mut m = x86_semantics();
+    let acc2 = with_sources(with_dest(sem(Form::Add), 0), &[0, 1]);
+    m.insert("adc", always_link(writes_carry(reads_carry(acc2))));
+    m
+}
+
 /// Mnemonics that consume flags without being add/sub forms.
 const FLAG_READERS: &[&str] = &[
     "csel", "csinc", "csinv", "csneg", "cset", "csetm", "cinc", "cinv", "cneg",

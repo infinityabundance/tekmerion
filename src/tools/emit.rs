@@ -3240,6 +3240,17 @@ pub fn accumulate_set(steps: &[derive::Step]) -> Vec<usize> {
         .collect()
 }
 
+/// Accumulate set for an x86 *doubling* postcondition: `adc r,r` is a doubling
+/// step, not a carry materialisation, so it is kept (see
+/// [`derive::x86_doubling_semantics`]).
+fn accumulate_set_doubling_x86(steps: &[derive::Step]) -> Vec<usize> {
+    let derived = derive::derive_accumulate_with(steps, &derive::x86_doubling_semantics());
+    derived
+        .into_iter()
+        .filter(|&n| steps.get(n - 1).map(|s| s.mnemonic.as_str()) != Some("neg"))
+        .collect()
+}
+
 /// Index of the last instruction that writes memory, with a consistency check.
 ///
 /// The postcondition's target address must be the address of the instruction
@@ -3283,57 +3294,68 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
     let spec = parse_spec(&query)?;
-    let accumulate = accumulate_set(&steps);
+    let is_doubling = matches!(spec.conclusion, Conclusion::NatMul2 { .. });
+    let accumulate = if is_doubling {
+        accumulate_set_doubling_x86(&steps)
+    } else {
+        accumulate_set(&steps)
+    };
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();
-    // x86 doubling is classified by shape, but no close proves it yet: both the
-    // reference add close and the direct add-split close return a SAT model on
-    // the emitted x86 state, and the residue plan falls back. So a recognised
-    // x86 doubling shape is refused here, after printing its class, rather than
-    // emitting an answer that cannot be proved. See
-    // research/receipts/xcii1-x86-doubling.md.
-    if matches!(spec.conclusion, Conclusion::NatMul2 { .. }) {
+    let tactic = if is_doubling {
         let shape = shape::classify_x86(&steps);
         println!("{}", shape.route_record());
-        if shape.class == shape::Class::Unknown {
-            println!(
-                "ROUTE_REASON reason=no-route-registered-for-{}",
-                shape.class.token()
-            );
-            if !shape.reason.is_empty() {
-                println!("ROUTE_REASON detail={}", shape.reason);
+        let route = match shape::x86_route(shape.class) {
+            Some(route) => route,
+            None => {
+                println!(
+                    "ROUTE_REASON reason=no-route-registered-for-{}",
+                    shape.class.token()
+                );
+                if !shape.reason.is_empty() {
+                    println!("ROUTE_REASON detail={}", shape.reason);
+                }
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: x86 doubling class={} correction={} selector={} operands={} limbs={} has no registered route",
+                    shape.class.token(),
+                    shape.correction,
+                    shape.selector,
+                    shape.operands,
+                    shape.limbs
+                )));
             }
-        } else {
-            println!("ROUTE_REASON reason=x86-doubling-close-not-established");
+        };
+        let mut post = route_post_text(&route, &format!("s{last}"), &modulus, true);
+        if uses_neg {
+            post = insert_neg_cf_rewrite(&post);
         }
-        return Err(EmitError::Other(format!(
-            "REFUSED by structure: x86 doubling class={} correction={} selector={} operands={} limbs={} is recognised but no close proves it yet (direct and reference add closes give a SAT model; residue plan falls back)",
-            shape.class.token(),
-            shape.correction,
-            shape.selector,
-            shape.operands,
-            shape.limbs
-        )));
-    }
-    if op == "double" {
-        return Err(EmitError::Other(format!(
-            "not a doubling postcondition for {task:?}"
-        )));
-    }
-    let tactic = [
-        format!("{} THEN", preamble(&spec)),
-        format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
-        post_simulation_x86(
-            Some(task),
-            algebraic_close_requested(task),
-            op,
-            &format!("s{last}"),
-            &modulus,
-            uses_neg,
-        ),
-    ]
-    .join("\n");
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            post,
+        ]
+        .join("\n")
+    } else {
+        if op == "double" {
+            return Err(EmitError::Other(format!(
+                "not a doubling postcondition for {task:?}"
+            )));
+        }
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            post_simulation_x86(
+                Some(task),
+                algebraic_close_requested(task),
+                op,
+                &format!("s{last}"),
+                &modulus,
+                uses_neg,
+            ),
+        ]
+        .join("\n")
+    };
     Ok(X86Info {
         task: task.to_string(),
         op: op.to_string(),
