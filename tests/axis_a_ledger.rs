@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 58, "exactly 58 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 66, "exactly 66 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt:
     // xcii1 (48 add/sub/neg/double) + xcii2 (2 ARM tripling).
@@ -52,6 +52,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii1-official-eval-48.csv",
         "research/receipts/xcii2-official-eval-triple.csv",
         "research/receipts/xcii2-official-eval-half.csv",
+        "research/receipts/xcii2-official-eval-heldout.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -61,8 +62,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        58,
-        "the verdict CSVs have 58 OK rows in total"
+        66,
+        "the verdict CSVs have 66 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -81,7 +82,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 58.0;
+    let accepted = 66.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("unsupported"), total - accepted, "summary unsupported");

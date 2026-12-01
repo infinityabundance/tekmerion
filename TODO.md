@@ -9905,7 +9905,10 @@ coverage queue) — `TODO.md:9638-9645`.
    and `arm.bignum_triple_p384` both `STATEMENT_OK aconv=1 hyps=0 axioms=3` (65 s / 128 s, peak RSS ~2.1 GB).
    Same code, no per-curve change → generalises 4→6 limbs. **OFFICIAL: ARM p256+p384 OK, x86 p256_alt+p384_alt OK**
    (`xcii2-official-eval-triple.csv`, runs `eval-20261201_174009` / `_174754`, all under the 120 s budget) →
-   coverage **52/898** (4 tripling tasks). Remaining tripling: ARM/x86 p256k1+sm2 (held-out guard);
+   coverage **52/898** (4 tripling tasks). **Held-out generalisation (72c245c, xcii2-official-eval-heldout):**
+   same frozen mechanism on p256k1/sm2 → ARM triple p256k1/sm2 OK, x86 triple p256k1_alt/sm2_alt OK (8/15 tripling
+   total); x86 NON-alt p256k1/sm2 FAIL at the dual-carry CSAT boundary. Remaining tripling (7): ARM p521
+   + x86 p521/p521_alt (sparse), x86 non-alt p256/p256k1/p384/sm2 (dual-carry TELOS.032b);
    p521 arm/x86 (sparse, needs overflow-bit route); **x86 p256/p384 non-alt** (dual-carry ADCX/ADOX:
    one-pass slice is CSAT-SAT, needs staged `MASK_AND_VALUE_FROM_CARRY_LT` — TELOS.032b). Receipts:
    `research/receipts/telos032-triple-close.md`, `research/receipts/xcii2-official-eval-triple.md`.
@@ -9916,7 +9919,7 @@ coverage queue) — `TODO.md:9638-9645`.
   upstream `MASK_AND_VALUE_FROM_CARRY_LT` + `MOD_UNIQ_BALANCED_REAL` staged argument (or a dual-carry
   `D2`-style fold) as a reusable recogniser; then re-run the official evaluator. 2 tasks.
   Acceptance: both non-alt x86 tripling tasks official OK, no regression.
-- [ ] TELOS.032 (+ halving) — **HALVING opens a second family: ARM + x86 p256/p384/p521 official OK (coverage 52→58/898).**
+- [ ] TELOS.032 (+ halving) — **HALVING complete 10/10 (ARM+x86 p256/p384/p521/p256k1/sm2) official OK; tripling 8/15; coverage 52→66/898.** p256k1/sm2 closed via the disclosed held-out generalisation run (`xcii2-official-eval-heldout`, decision `telos032-heldout-scope`).
   `tools/bridge_half_ref.ml` carries the guarded halving reference `ref_half` (SHIFT-FIRST: a naive
   `word_ushr(word_add x pw) 1` is off by `2^(W-1)` for high p) and `HALF_REF_VAL_WORD`
   `val(ref_half (word p) x) = (inverse_mod p 2 * val x) MOD p` (val x < p). No `2^(W-1)<=p` assumption, so
