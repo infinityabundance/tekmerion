@@ -1000,7 +1000,16 @@ pub fn post_simulation_x86(
     if op == "neg" {
         text = text.replace("BRIDGE_NEG_REF_TAC", "BRIDGE_NEG_REF_ZERO_TAC");
     }
+    insert_neg_cf_rewrite(&text)
+}
+
+/// Insert the NEG-CF rewrite before the final bridge call, exactly as the x86
+/// close does for any routine that contains a `neg`.
+fn insert_neg_cf_rewrite(text: &str) -> String {
     let mut lines: Vec<String> = text.split('\n').map(str::to_string).collect();
+    if lines.is_empty() {
+        return text.to_string();
+    }
     let insert_at = lines.len() - 1;
     lines.insert(insert_at, format!("{NEG_CF_REWRITE} THEN"));
     lines.join("\n")
@@ -3278,6 +3287,40 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();
+    // x86 doubling is classified by shape, but no close proves it yet: both the
+    // reference add close and the direct add-split close return a SAT model on
+    // the emitted x86 state, and the residue plan falls back. So a recognised
+    // x86 doubling shape is refused here, after printing its class, rather than
+    // emitting an answer that cannot be proved. See
+    // research/receipts/xcii1-x86-doubling.md.
+    if matches!(spec.conclusion, Conclusion::NatMul2 { .. }) {
+        let shape = shape::classify_x86(&steps);
+        println!("{}", shape.route_record());
+        if shape.class == shape::Class::Unknown {
+            println!(
+                "ROUTE_REASON reason=no-route-registered-for-{}",
+                shape.class.token()
+            );
+            if !shape.reason.is_empty() {
+                println!("ROUTE_REASON detail={}", shape.reason);
+            }
+        } else {
+            println!("ROUTE_REASON reason=x86-doubling-close-not-established");
+        }
+        return Err(EmitError::Other(format!(
+            "REFUSED by structure: x86 doubling class={} correction={} selector={} operands={} limbs={} is recognised but no close proves it yet (direct and reference add closes give a SAT model; residue plan falls back)",
+            shape.class.token(),
+            shape.correction,
+            shape.selector,
+            shape.operands,
+            shape.limbs
+        )));
+    }
+    if op == "double" {
+        return Err(EmitError::Other(format!(
+            "not a doubling postcondition for {task:?}"
+        )));
+    }
     let tactic = [
         format!("{} THEN", preamble(&spec)),
         format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),

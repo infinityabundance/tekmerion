@@ -9573,6 +9573,16 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   doubling-specific, so add/sub/neg keep their emitters). Receipt: `research/receipts/xcii1-hardening.md`,
   protocol §4.9. **Open:** human-double task-only cost (matched_session.sh needs a doubling op),
   complete official-evaluator rerun (36 regression + 6 new), x86 doubling.
+
+  **x86 doubling (2026-12-01): classifier built, close blocked — 42/898 unchanged.** `classify_x86`
+  recognises all six x86 doubles (D1 p25519, D2 p256/p384/sm2, D3 p256k1, D4 p521) with no curve
+  constants; `emit_x86` then refuses them fail-closed (`ROUTE_REASON
+  reason=x86-doubling-close-not-established`). Three closes fail on x86 p25519: `BRIDGE_ADD_REF_TAC`
+  and `BRIDGE_ADD_TAC` return a SAT model (exit 10), and the residue close falls back with
+  `linear_ineqs: no contradiction`. Diagnosis: the ARM closes are state-shaped and the x86
+  self-addressed doubling carry chain is not constrained. **0 of 6 x86 accepted; no claim.** Receipt:
+  `research/receipts/xcii1-x86-doubling.md`. Next: fix the x86 accumulate/carry model for the
+  self-add doubling chain, then retry under a fresh seal.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).

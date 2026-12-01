@@ -1,0 +1,12 @@
+{
+  "decision": "Development disclosure for the x86 doubling mechanism (shape classes known from decoded objects); see research/receipts/xcii1-x86-doubling.md",
+  "spent": {
+    "x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT": "x86 doubling shape inspected (decoded objects only); development run",
+    "x86.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT": "x86 doubling shape inspected (decoded objects only); development run",
+    "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT": "x86 doubling shape inspected (decoded objects only); development run",
+    "x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT": "x86 doubling shape inspected (decoded objects only); development run",
+    "x86.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT": "x86 doubling shape inspected (decoded objects only); development run",
+    "x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT": "x86 doubling shape inspected (decoded objects only); development run"
+  },
+  "note": "XCII.1 x86 doubling development scope"
+}

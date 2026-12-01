@@ -423,6 +423,237 @@ pub fn classify(steps: &[Step]) -> Shape {
     }
 }
 
+// --- x86 (Intel-syntax) doubling recognition --------------------------------
+//
+// The disassembler runs `objdump -M intel`, so operands are lower-cased and in
+// destination-first order. A self-addressed doubling step is `add r,r` or
+// `adc r,r` (dest == src). No curve constant appears here: the correction is
+// recognised by its instruction form, not its value.
+
+fn is_x86_register(op: &str) -> bool {
+    let o = op.trim();
+    if o.is_empty() || o.contains('[') || o.contains(' ') {
+        return false;
+    }
+    matches!(
+        o,
+        "rax"
+            | "rbx"
+            | "rcx"
+            | "rdx"
+            | "rsi"
+            | "rdi"
+            | "rbp"
+            | "rsp"
+            | "eax"
+            | "ebx"
+            | "ecx"
+            | "edx"
+            | "esi"
+            | "edi"
+            | "ebp"
+            | "esp"
+            | "ax"
+            | "bx"
+            | "cx"
+            | "dx"
+            | "si"
+            | "di"
+            | "bp"
+            | "sp"
+            | "al"
+            | "bl"
+            | "cl"
+            | "dl"
+            | "ah"
+            | "bh"
+            | "ch"
+            | "dh"
+            | "r8"
+            | "r9"
+            | "r10"
+            | "r11"
+            | "r12"
+            | "r13"
+            | "r14"
+            | "r15"
+            | "r8d"
+            | "r9d"
+            | "r10d"
+            | "r11d"
+            | "r12d"
+            | "r13d"
+            | "r14d"
+            | "r15d"
+            | "r8w"
+            | "r9w"
+            | "r10w"
+            | "r11w"
+            | "r12w"
+            | "r13w"
+            | "r14w"
+            | "r15w"
+            | "r8b"
+            | "r9b"
+            | "r10b"
+            | "r11b"
+            | "r12b"
+            | "r13b"
+            | "r14b"
+            | "r15b"
+    )
+}
+
+fn x86_immediate(op: &str) -> Option<u64> {
+    let o = op.trim();
+    if let Some(hex) = o.strip_prefix("0x") {
+        return u64::from_str_radix(hex, 16).ok();
+    }
+    o.parse::<u64>().ok()
+}
+
+fn is_add_carry_x86(m: &str) -> bool {
+    matches!(m, "add" | "adc")
+}
+
+fn is_sub_carry_x86(m: &str) -> bool {
+    matches!(m, "sub" | "sbb")
+}
+
+/// A self-addressed x86 add/adc (Intel `dest, src`, so dest == src).
+fn x86_self_add(step: &Step) -> bool {
+    is_add_carry_x86(&step.mnemonic)
+        && step.operands.len() >= 2
+        && is_x86_register(&step.operands[0])
+        && is_x86_register(&step.operands[1])
+        && step.operands[0] == step.operands[1]
+}
+
+fn x86_is_selector(step: &Step) -> bool {
+    step.mnemonic.starts_with("cmov")
+}
+
+fn x86_shift_one(step: &Step) -> bool {
+    matches!(
+        step.mnemonic.as_str(),
+        "shl" | "sal" | "shld" | "shrd" | "shr" | "sar" | "rol" | "ror"
+    ) && step.operands.last().and_then(|o| x86_immediate(o)) == Some(1)
+}
+
+/// Result words stored through the first-argument pointer `[rdi]`.
+fn x86_result_words(steps: &[Step]) -> usize {
+    steps
+        .iter()
+        .filter(|s| {
+            s.mnemonic == "mov"
+                && s.operands.len() >= 2
+                && s.operands[0].contains("[rdi")
+                && is_x86_register(&s.operands[1])
+        })
+        .count()
+}
+
+/// Classify a decoded x86 slice as an additive doubling shape. Every recognised
+/// class routes to the same reference add close (a semantic word equality), so
+/// the class token records the form but does not choose a different close.
+pub fn classify_x86(steps: &[Step]) -> Shape {
+    let chain: Vec<&Step> = steps.iter().filter(|s| x86_self_add(s)).collect();
+    let limbs = {
+        let n = x86_result_words(steps);
+        if n > 0 {
+            n
+        } else {
+            chain.len()
+        }
+    };
+    let subtracts = steps.iter().any(|s| is_sub_carry_x86(&s.mnemonic));
+    let adds_immediate = steps.iter().any(|s| {
+        is_add_carry_x86(&s.mnemonic)
+            && s.operands
+                .iter()
+                .skip(1)
+                .any(|o| x86_immediate(o).is_some())
+    });
+    let and_immediate = steps.iter().any(|s| {
+        s.mnemonic == "and"
+            && s.operands
+                .iter()
+                .skip(1)
+                .any(|o| x86_immediate(o).is_some())
+    });
+    let bit_reset = steps.iter().any(|s| s.mnemonic == "btr");
+    let has_selector = steps.iter().any(|s| x86_is_selector(s));
+    let shift_one = steps.iter().any(|s| x86_shift_one(s));
+
+    let selector = if has_selector { "cmov" } else { "none" };
+
+    if chain.len() >= 2 {
+        if subtracts {
+            return Shape {
+                class: Class::D2,
+                correction: "subtract-modulus",
+                selector,
+                operands: "equal",
+                limbs,
+                reason: "",
+            };
+        }
+        if adds_immediate || bit_reset {
+            return Shape {
+                class: Class::D1,
+                correction: "add-constant-top-bit",
+                selector,
+                operands: "equal",
+                limbs,
+                reason: "",
+            };
+        }
+        if and_immediate {
+            return Shape {
+                class: Class::D4,
+                correction: "carry-in-threshold-mask",
+                selector: "none",
+                operands: "equal",
+                limbs,
+                reason: "",
+            };
+        }
+    }
+    if shift_one {
+        return Shape {
+            class: Class::D3,
+            correction: "single-constant",
+            selector,
+            operands: "same-shifted",
+            limbs,
+            reason: "",
+        };
+    }
+    Shape {
+        class: Class::Unknown,
+        correction: "none",
+        selector: "none",
+        operands: "none",
+        limbs,
+        reason: "no x86 self-addressed doubling chain and no shift doubling",
+    }
+}
+
+/// The x86 route for a recognised doubling class. x86 uses the direct
+/// add-split close (`BRIDGE_ADD_TAC`): it asserts the written value equals the
+/// digit sum in the no-correction branch and the sum minus the modulus in the
+/// correction branch, which is exactly `2n mod p` here.
+pub fn x86_route(class: Class) -> Option<Route> {
+    match class {
+        Class::D1 | Class::D2 | Class::D3 | Class::D4 => Some(Route {
+            class: class.token(),
+            entry: "BRIDGE_ADD_TAC",
+            goal_op: "add",
+        }),
+        Class::Unknown => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -580,5 +811,105 @@ mod tests {
         assert_eq!(ROUTE_TABLE[2].entry, "BRIDGE_ADD_REF_TAC");
         assert_eq!(ROUTE_TABLE[3].class, "D4");
         assert_eq!(ROUTE_TABLE[3].entry, "BRIDGE_ADD_REF_TAC");
+    }
+
+    fn x86_steps(rows: &[(&str, &str)]) -> Vec<Step> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, (mnemonic, operands))| Step {
+                index: i + 1,
+                mnemonic: (*mnemonic).to_string(),
+                operands: operands
+                    .split(',')
+                    .map(|o| o.trim().to_string())
+                    .filter(|o| !o.is_empty())
+                    .collect(),
+                raw: String::new(),
+                address: 0,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn x86_self_add_with_bit_reset_and_cmov_is_d1() {
+        let s = x86_steps(&[
+            ("add", "r8, r8"),
+            ("adc", "r9, r9"),
+            ("adc", "r10, r10"),
+            ("adc", "r11, r11"),
+            ("add", "rax, r8"),
+            ("btr", "rdx, 0x3f"),
+            ("cmovb", "r8, rax"),
+            ("mov", "qword ptr [rdi], r8"),
+            ("mov", "qword ptr [rdi+0x8], r9"),
+            ("mov", "qword ptr [rdi+0x10], r10"),
+            ("mov", "qword ptr [rdi+0x18], r11"),
+        ]);
+        let shape = classify_x86(&s);
+        assert_eq!(shape.class, Class::D1);
+        assert_eq!(shape.limbs, 4);
+        assert_eq!(
+            x86_route(shape.class).map(|r| r.entry),
+            Some("BRIDGE_ADD_TAC")
+        );
+    }
+
+    #[test]
+    fn x86_self_add_with_sub_is_d2() {
+        let s = x86_steps(&[
+            ("add", "rdx, rdx"),
+            ("adc", "rcx, rcx"),
+            ("adc", "r8, r8"),
+            ("adc", "r9, r9"),
+            ("sub", "rdx, 0xffffffffffffffff"),
+            ("sbb", "rcx, r10"),
+            ("mov", "qword ptr [rdi], rdx"),
+            ("mov", "qword ptr [rdi+0x8], rcx"),
+            ("mov", "qword ptr [rdi+0x10], r8"),
+            ("mov", "qword ptr [rdi+0x18], r9"),
+        ]);
+        let shape = classify_x86(&s);
+        assert_eq!(shape.class, Class::D2);
+        assert_eq!(shape.limbs, 4);
+    }
+
+    #[test]
+    fn x86_shift_doubling_is_d3() {
+        let s = x86_steps(&[
+            ("shld", "r10, r9, 0x1"),
+            ("shld", "r9, r8, 0x1"),
+            ("shld", "r8, rcx, 0x1"),
+            ("shl", "rcx, 1"),
+            ("cmp", "rsi, rcx"),
+            ("adc", "rax, 0x0"),
+            ("cmove", "rsi, rdx"),
+            ("mov", "qword ptr [rdi], rcx"),
+        ]);
+        let shape = classify_x86(&s);
+        assert_eq!(shape.class, Class::D3);
+    }
+
+    #[test]
+    fn x86_self_add_with_and_mask_is_d4() {
+        let s = x86_steps(&[
+            ("adc", "rax, rax"),
+            ("adc", "rax, rax"),
+            ("and", "rcx, 0x1ff"),
+            ("mov", "qword ptr [rdi], rax"),
+        ]);
+        let shape = classify_x86(&s);
+        assert_eq!(shape.class, Class::D4);
+    }
+
+    #[test]
+    fn x86_without_doubling_is_unknown() {
+        let s = x86_steps(&[
+            ("add", "r8, r9"),
+            ("adc", "r10, r11"),
+            ("mov", "qword ptr [rdi], r8"),
+        ]);
+        let shape = classify_x86(&s);
+        assert_eq!(shape.class, Class::Unknown);
+        assert!(x86_route(shape.class).is_none());
     }
 }
