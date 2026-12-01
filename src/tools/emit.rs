@@ -187,6 +187,11 @@ pub enum Conclusion {
         operand: String,
         modulus: String,
     },
+    /// `(inverse_mod p 2 * x) MOD p`: halving. The left factor is the modular
+    /// inverse of 2, not a numeral, so it cannot be a `NatMulN`. The reference
+    /// route (`BRIDGE_HALF_REF_TAC`) carries the inverse; only the operand and
+    /// the modulus are needed to emit the close.
+    NatModInverse { operand: String, modulus: String },
 }
 
 impl Conclusion {
@@ -195,7 +200,8 @@ impl Conclusion {
             Conclusion::NatMod { modulus, .. }
             | Conclusion::NatModSelf { modulus, .. }
             | Conclusion::IntRem { modulus, .. }
-            | Conclusion::NatMulN { modulus, .. } => modulus,
+            | Conclusion::NatMulN { modulus, .. }
+            | Conclusion::NatModInverse { modulus, .. } => modulus,
         }
     }
 
@@ -205,6 +211,7 @@ impl Conclusion {
             Conclusion::NatModSelf { .. } => "nat_mod_self",
             Conclusion::IntRem { .. } => "int_rem",
             Conclusion::NatMulN { .. } => "nat_muln",
+            Conclusion::NatModInverse { .. } => "nat_mod_inverse",
         }
     }
 }
@@ -682,6 +689,24 @@ fn parse_nat_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusion> 
 }
 
 fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
+    // Halving: `(inverse_mod <p> <k> * <x>) MOD <p>`. The left factor is an
+    // application, not a numeral, so the `*` branch below cannot classify it;
+    // name the operand after the single `*` and keep the modulus.
+    if inner.trim_start().starts_with("inverse_mod ") {
+        if let Some((_, tail)) = inner.split_once('*') {
+            let operand = tail.trim();
+            if !operand.is_empty()
+                && operand
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            {
+                return Some(Conclusion::NatModInverse {
+                    operand: operand.to_string(),
+                    modulus,
+                });
+            }
+        }
+    }
     let s = inner.as_bytes();
     let mut c = Cursor::at(s, 0);
     let first = c.word()?;
@@ -914,6 +939,8 @@ fn ref_entry(task: Option<&str>, enabled: bool, op: &str) -> &'static str {
         // Tripling has its own unguarded reference route (it normalises the
         // input first); it is never on the gated algebraic close.
         ("triple", _) => "BRIDGE_TRIPLE_REF_TAC",
+        // Halving has its own guarded reference route (inverse of 2).
+        ("half", _) => "BRIDGE_HALF_REF_TAC",
         _ => "BRIDGE_ADD_REF_TAC",
     }
 }
@@ -958,6 +985,15 @@ fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String 
         // BRIDGE_TRIPLE_REF_TAC normalises the input itself.
         "triple" => format!(
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+             RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+             CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+             ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
+             {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+        ),
+        // Halving is GUARDED (`n < p ==>'), so keep the `STRIP_TAC' that turns
+        // the guard into the `B < p' hypothesis the reference close consumes.
+        "half" => format!(
+            "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
              RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
              CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
              ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
@@ -2713,7 +2749,7 @@ fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
     let (op, tail) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple" | "half") {
         return None;
     }
     let (family, after) = tail.split_once('.')?;
@@ -2826,6 +2862,18 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
         // Listed after bridge.ml in ANSWER_SOURCES, so ref_add/ADD_REF_VAL are
         // already in scope when this file is inlined.
         &["tools/bridge_triple_ref.ml"]
+    } else if tactic.contains("BRIDGE_HALF_REF_TAC") {
+        // The halving reference route (ref_half/HALF_REF_VAL_WORD). bridge_half.ml
+        // defines HALF_RESIDUE/HALF_SUM_EVEN and is inlined first; the order is
+        // the dependency order, both after bridge.ml.  bridge_half_compat.ml
+        // must come first: base.ml's `for_hollight.ml' re-binds ODD_DOUBLE to
+        // the opposite statement, and bridge_half.ml was proved against the
+        // standard one.
+        &[
+            "tools/bridge_half_compat.ml",
+            "tools/bridge_half.ml",
+            "tools/bridge_half_ref.ml",
+        ]
     } else {
         &[]
     }
@@ -3822,15 +3870,15 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
 
 fn op_of(task: &str) -> std::result::Result<String, String> {
     let at = find_from(task.as_bytes(), b"bignum_", 0)
-        .ok_or_else(|| format!("not a bignum add/sub/neg/double/triple task: {task:?}"))?;
+        .ok_or_else(|| format!("not a bignum add/sub/neg/double/triple/half task: {task:?}"))?;
     let rest = &task[at + "bignum_".len()..];
-    for op in ["add", "sub", "neg", "double", "triple"] {
+    for op in ["add", "sub", "neg", "double", "triple", "half"] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
         }
     }
     Err(format!(
-        "not a bignum add/sub/neg/double/triple task: {task:?}"
+        "not a bignum add/sub/neg/double/triple/half task: {task:?}"
     ))
 }
 
