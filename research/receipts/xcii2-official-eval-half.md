@@ -37,5 +37,28 @@ canonical ledger now records **55/898**, the union of
 `xcii1-official-eval-48.csv` (48), `xcii2-official-eval-triple.csv` (4) and
 `xcii2-official-eval-half.csv` (3). Prior receipts are preserved unchanged.
 
-Remaining ARM halving: p256k1, sm2 (held-out guard). x86 halving (5 tasks) is
-wired but not yet built/evaluated.
+## x86 (`eval-20261201_203408`, tracked 120 s budget, `num_cores=1`)
+
+The same `BRIDGE_HALF_REF_TAC` route via `emit_x86` also closes all three x86
+halving tasks:
+
+```
+Problem,Verdict
+x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT,OK
+x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT,OK
+x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT,OK
+--, SUMMARY, OK,3
+judge: ... OK    PROFILE ... 3.332 / 5.903 / 6.978 OK
+```
+(`p256`/`p384` are `neg=true`; `p521` `neg=false`. Errolog sizes all 0.)
+
+## Effect on coverage
+
+Adds six official `OK` tasks over the prior ledger (48 + 4 tripling = 52): 3 ARM
++ 3 x86 halving. The canonical ledger now records **58/898**, the union of
+`xcii1-official-eval-48.csv` (48), `xcii2-official-eval-triple.csv` (4) and
+`xcii2-official-eval-half.csv` (6). Prior receipts unchanged.
+
+Remaining halving: p256k1, sm2 (held-out guard) on both arches. Tripling
+remaining: p521 (sparse), x86 non-alt p256/p384 (dual-carry, TELOS.032b),
+p256k1/sm2 (held-out).

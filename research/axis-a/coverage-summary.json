@@ -1,19 +1,19 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + research/receipts/xcii2-official-eval-triple.csv (4) + research/receipts/xcii2-official-eval-half.csv (3) (frozen official runs)",
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + research/receipts/xcii2-official-eval-triple.csv (4) + research/receipts/xcii2-official-eval-half.csv (6) (frozen official runs)",
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 55,
-  "unsupported": 843,
+  "official_accepted": 58,
+  "unsupported": 840,
   "by_arch": {
     "arm": {
       "accepted": 29,
       "unsupported": 434
     },
     "x86": {
-      "accepted": 26,
-      "unsupported": 409
+      "accepted": 29,
+      "unsupported": 406
     }
   }
 }

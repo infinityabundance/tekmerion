@@ -9916,7 +9916,7 @@ coverage queue) — `TODO.md:9638-9645`.
   upstream `MASK_AND_VALUE_FROM_CARRY_LT` + `MOD_UNIQ_BALANCED_REAL` staged argument (or a dual-carry
   `D2`-style fold) as a reusable recogniser; then re-run the official evaluator. 2 tasks.
   Acceptance: both non-alt x86 tripling tasks official OK, no regression.
-- [ ] TELOS.032 (+ halving) — **HALVING opens a second family: ARM p256/p384/p521 official OK (coverage 52→55/898).**
+- [ ] TELOS.032 (+ halving) — **HALVING opens a second family: ARM + x86 p256/p384/p521 official OK (coverage 52→58/898).**
   `tools/bridge_half_ref.ml` carries the guarded halving reference `ref_half` (SHIFT-FIRST: a naive
   `word_ushr(word_add x pw) 1` is off by `2^(W-1)` for high p) and `HALF_REF_VAL_WORD`
   `val(ref_half (word p) x) = (inverse_mod p 2 * val x) MOD p` (val x < p). No `2^(W-1)<=p` assumption, so
