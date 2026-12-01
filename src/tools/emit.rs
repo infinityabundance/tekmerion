@@ -179,8 +179,14 @@ pub enum Conclusion {
         subtrahend: String,
         modulus: String,
     },
-    /// `(2 * x) MOD p`: a doubled operand, not a two-operand sum.
-    NatMul2 { operand: String, modulus: String },
+    /// `(k * x) MOD p`: a small-multiple of one operand (k >= 1). k = 2 is the
+    /// doubled operand, k = 3 tripling, and so on; the representation does not
+    /// grow a variant per coefficient.
+    NatMulN {
+        k: u64,
+        operand: String,
+        modulus: String,
+    },
 }
 
 impl Conclusion {
@@ -189,7 +195,7 @@ impl Conclusion {
             Conclusion::NatMod { modulus, .. }
             | Conclusion::NatModSelf { modulus, .. }
             | Conclusion::IntRem { modulus, .. }
-            | Conclusion::NatMul2 { modulus, .. } => modulus,
+            | Conclusion::NatMulN { modulus, .. } => modulus,
         }
     }
 
@@ -198,7 +204,7 @@ impl Conclusion {
             Conclusion::NatMod { .. } => "nat_mod",
             Conclusion::NatModSelf { .. } => "nat_mod_self",
             Conclusion::IntRem { .. } => "int_rem",
-            Conclusion::NatMul2 { .. } => "nat_mul2",
+            Conclusion::NatMulN { .. } => "nat_muln",
         }
     }
 }
@@ -656,10 +662,16 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
     if c.eat(b'*').is_some() {
         c.skip_ws();
         let second = c.word()?;
-        if c.i != s.len() || first != "2" {
+        if c.i != s.len() {
             return None;
         }
-        return Some(Conclusion::NatMul2 {
+        // `<k> * x` for a positive coefficient k (2 = double, 3 = triple, ...).
+        let k: u64 = first.parse().ok()?;
+        if k == 0 {
+            return None;
+        }
+        return Some(Conclusion::NatMulN {
+            k,
             operand: second,
             modulus,
         });
@@ -2939,7 +2951,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             route,
             &format!("s{last}"),
             &modulus,
-            matches!(spec.conclusion, Conclusion::NatMul2 { .. }),
+            matches!(spec.conclusion, Conclusion::NatMulN { k: 2, .. }),
         );
         [
             format!("{} THEN", preamble(&spec)),
@@ -3294,7 +3306,7 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
     let spec = parse_spec(&query)?;
-    let is_doubling = matches!(spec.conclusion, Conclusion::NatMul2 { .. });
+    let is_doubling = matches!(spec.conclusion, Conclusion::NatMulN { .. });
     let accumulate = if is_doubling {
         accumulate_set_doubling_x86(&steps)
     } else {
@@ -3877,13 +3889,27 @@ mod backend_tests {
         let parsed = classify_nat_inner("2 * n", "p_25519".to_string()).unwrap();
         assert_eq!(
             parsed,
-            Conclusion::NatMul2 {
+            Conclusion::NatMulN {
+                k: 2,
                 operand: "n".to_string(),
                 modulus: "p_25519".to_string(),
             }
         );
         assert_eq!(parsed.modulus(), "p_25519");
-        assert_eq!(parsed.kind(), "nat_mul2");
+        assert_eq!(parsed.kind(), "nat_muln");
+    }
+
+    #[test]
+    fn a_tripled_postcondition_is_recognised() {
+        let parsed = classify_nat_inner("3 * n", "p_256".to_string()).unwrap();
+        assert_eq!(
+            parsed,
+            Conclusion::NatMulN {
+                k: 3,
+                operand: "n".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
     }
 
     #[test]

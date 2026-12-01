@@ -163,6 +163,37 @@ doubling variant). That is a regression-preserving transitional split; unifying 
 table with separate proof-planning rules is recorded as follow-up, not changed here because the
 accepted add/sub/neg accumulate sets depend on it.
 
+---
+
+## Correction (append) — `x86.bignum_add_p521` IS accepted
+
+An earlier sentence in this receipt said `x86.bignum_add_p521` was absent from the 36. **That is
+wrong.** `research/receipts/r6-x86-verdicts.csv:3` and `r6-x86.md:125` record
+`x86.bignum_add_p521.BIGNUM_ADD_P521_CORRECT,OK` (judge `eval-20261124_000503/…`), and
+`r6-x86-replay.log:2` shows it replayed `closed=1 hyps=0 … unchanged=true`.
+
+So x86 p521 arithmetic was already solvable. The earlier `x86.bignum_double_p521` failure
+(`CSAT … exit 10`) was the `bt`-accumulate omission documented above — the first `adc` dropped from the
+accumulate set — **not** a 521-bit representation gap. The corrected conclusion: the carry-flag writer
+fix was the complete missing obligation, and the "representation-level gap" wording two paragraphs up
+is retracted.
+
+## Verification of all five earlier x86 acceptances against the `bt` change (append)
+
+The earlier no-regression claim checked only Curve25519. Re-emitting the other four after the
+`bt`/`btr`/`btc`/`bts` change gives byte-identical answers — none of them contains `bt*`, so their
+accumulate sets are unchanged:
+
+| task | accumulate before = after |
+|---|---|
+| `x86.bignum_double_p256` | `[3,5,7,9,10,11,13,14,16,17,20,22,24,26]` |
+| `x86.bignum_double_p256k1` | `[15,16,17,20,22,24,26]` |
+| `x86.bignum_double_p384` | `[3,5,7,9,11,13,14,16,18,19,20,21,22,23,26,27,29,34,36,38,40]` |
+| `x86.bignum_double_sm2` | `[3,5,7,9,10,11,13,14,16,17,20,22,24,26]` |
+
+(The emitted answer is deterministic given the accumulate set and route, so identical accumulate
+⇒ identical answer ⇒ the recorded `STATEMENT_OK` still holds.)
+
 ### Scope
 
 x86 doubling is a **development** run (classes known from the decoded objects; see the spent manifest
