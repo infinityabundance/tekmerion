@@ -9856,7 +9856,12 @@ coverage queue) — `TODO.md:9638-9645`.
   **PROGRESS (2026-12-01).** Machine inventory of all 1,536 boxes (see TELOS.003 progress) replaces the
   recompute-from-prose approach; `[~]`/`[!]`/composite items are now visible. **Still open:** the
   disposition pass (VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED /
-  NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED) with per-item evidence. (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
+  NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED) with per-item evidence.
+  **PROGRESS 2 (2026-12-01).** Adjudicated the 14 flagged contradictions: 8 honestly PARTIAL, 4
+  STANDING_NOTE, 1 SUPERSEDED, 1 VERIFIED_COMPLETE (a dated fix) — none a dishonest completion, but
+  the ticked-but-partial items must not be read as done. Receipt
+  `research/receipts/telos035-contradiction-adjudication.md`. Remaining: the 79 PARTIAL + 96 BLOCKED
+  items still AWAITING_REVIEW. (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
 - [ ] TELOS.036 — Replace heuristic closure with an obligation calculus: registry fields above (per-criterion), relationships REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES; no cyclic justification; closure only when every criterion+dependency+evidence+identity+decisive-command+no-defeater+still-applies; consider Lean formalisation of closure/invalidation; adversarial controls.
 - [ ] TELOS.037 — Evidence-derived dashboard + blocker inventory
   **PROGRESS (2026-12-01).** `research/blockers.json` (validated against registry: unknown id,
