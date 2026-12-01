@@ -9515,3 +9515,41 @@ its output is accepted; no majority voting; an unexplained rejection blocks the 
   distinct states (VALIDATED / LOGICALLY_REJECTED / STATEMENT_MISMATCH / AXIOM_POLICY_VIOLATION /
   FORMAT_UNSUPPORTED / TRANSLATION_UNVERIFIED / RESOURCE_EXHAUSTED / ENVIRONMENT_FAILURE / NOT_RUN)
   and a trust-dependency graph so shared exporters are not counted as independent evidence.
+
+## XCII. PRIMARY MISSION: TEKMERION 898 (2026-12-01)
+
+Objective: 898/898 functional-correctness proofs on the pinned s2n-bignum-bench v1.1 corpus
+(ARM 463, x86 435), through generalisable, mathematically justified construction — not 898 bespoke
+scripts. Baseline: **36 accepted (4.009%), 862 remaining**. Every round reports accepted/898, new
+acceptances, regressions, remaining, mechanisms introduced, coverage per mechanism, generation and
+checking cost, independent-validation status, assumptions. Integrity: never change the denominator,
+weaken statements, add axioms, retrieve hidden proofs, or bypass the evaluator; disclose exposure to
+human proofs; keep cumulative in-sample coverage separate from frozen held-out and independent
+replication; keep benchmark acceptance separate from Tekmerion's own assurance.
+
+### XCII.1 — Dispatch by structure, not by name (P0, first coverage work)
+Confirmed by RV.54: the compiler refuses `arm.bignum_double_p25519` at `op_of`/`arm_family`/
+`parse_task` because dispatch keys on the operation name. Doubling is the additive carry chain with
+equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `CSEL`s on carry).
+
+- [ ] **XCII.1a (P0). Preregister the classifier experiment before building it.** Fix the held-out
+  set by *shape class*, not one routine: p25519 doubling plus the doubling routines on the other
+  curves actually present at the pin. Record that double's assembly and proof skeleton have now been
+  seen (disclosure, not disqualification). Decision rule fixed in advance: success = the unchanged
+  folded additive close accepts each held-out routine with `STATEMENT_OK … aconv=1 hyps=0 axioms=3`
+  and no per-routine special-casing; failure is reported with the missing structural class named.
+- [ ] **XCII.1b (P0). Build the classifier generically.** A shape classifier over decoded dataflow:
+  carry/borrow chains, operand sources, correction chain, selector feeding the `CSEL`s. Route by
+  shape class; unknown shapes are refused **by structure with the class printed**, never by name.
+  No routine names or curve constants in the classifier. The lever contract must check that no route
+  keys on a name. Keep the existing per-operation emitters as optimisations behind the classifier.
+- [ ] **XCII.1c (P0). Freeze and run the whole preregistered set**, reporting accept/refuse per task
+  and the class that matched or was missing.
+- [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
+  these are the two next-largest addressable families.
+- [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
+
+### XCII.4 — Polykrisis order correction
+POLY.2 (CakeLPR + lrat-trim on the two real DIMACS/LRAT pairs, with the ten negative controls) runs
+**first**: both tools are installed and the payloads exist. CakeLPR is not yet provisioned; `lrat-trim`
+is, so start with it and record CakeLPR as `ENVIRONMENT_FAILURE` until installed.
