@@ -9785,7 +9785,13 @@ coverage queue) — `TODO.md:9638-9645`.
   **Advances but does not close:** TELOS.004/.005 (state model, evidence-driven closure); TELOS.008
   remaining: digest-bound wrong-revision/dependency-digest detection, partial-as-complete,
   future-tense-as-execution, unrelated-same-id.
-- [ ] TELOS.003 — Inventory the ENTIRE programme: all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
+- [ ] TELOS.003 — Inventory the ENTIRE programme:
+  **PROGRESS (2026-12-01).** `todo_inventory` recognises all marker kinds (`[ ]`,`[x]`,`[~]`,`[!]`),
+  stable ids (explicit token else `ANON-sha256(text)`), and emits `research/historical-inventory.json`:
+  **1536 boxes — OPEN 859, TICKED 502, PARTIAL 79, BLOCKED 96, 14 contradictions**; never emits
+  `SATISFIED`. The 79 `[~]` + 96 `[!]` were invisible to the `- [ ]`-only classifier. **Still open:**
+  assign justified final dispositions with evidence and adjudicate the 14 contradictions. Receipt
+  `research/receipts/telos003-historical-inventory.md`. all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
 - [ ] TELOS.004 — Explicit state model: dispositions + execution states + assurance dimensions (kept separate; no cross-inference). Directly addresses LXXXVIII.1.
 - [ ] TELOS.005 — Evidence-driven closure: no keyword (done/fixed/accepted/result/update) confers authority; todo_triage stays a discovery aid only; distinguish evidence existence from adequacy.
 - [ ] TELOS.006 — Reconcile duplicates without deleting requirements:
@@ -9841,7 +9847,11 @@ coverage queue) — `TODO.md:9638-9645`.
 - [ ] TELOS.034 — Breach the benchmark through generalisation + proof economy: after 898, independent programmes for remaining categories, unseen FC tasks, independent arithmetic libraries, new arches, direct certificate checking, closed deps, memory/ABI, constant-time, executable assurance. Expand matched expert comparison across linear/mul/sqr/reduction/Montgomery/loop/composed/vectorised. Report strict + task-only counts, sizes, prep/check cost, peak mem, support cost, distributions + hard tail.
 
 ## TELOS-VI — Complete the historical backlog; make completion permanent
-- [ ] TELOS.035 — Audit the ENTIRE historical programme (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
+- [ ] TELOS.035 — Audit the ENTIRE historical programme
+  **PROGRESS (2026-12-01).** Machine inventory of all 1,536 boxes (see TELOS.003 progress) replaces the
+  recompute-from-prose approach; `[~]`/`[!]`/composite items are now visible. **Still open:** the
+  disposition pass (VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED /
+  NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED) with per-item evidence. (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
 - [ ] TELOS.036 — Replace heuristic closure with an obligation calculus: registry fields above (per-criterion), relationships REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES; no cyclic justification; closure only when every criterion+dependency+evidence+identity+decisive-command+no-defeater+still-applies; consider Lean formalisation of closure/invalidation; adversarial controls.
 - [ ] TELOS.037 — Evidence-derived dashboard + blocker inventory
   **PROGRESS (2026-12-01).** `research/blockers.json` (validated against registry: unknown id,
