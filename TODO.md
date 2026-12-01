@@ -9552,6 +9552,12 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   byte-reproducible (`c1585fa8…`). D2 (p256, p384, sm2), D3 (p256k1) and D4 (p521) are refused by
   structure and each need a bridge plan. Receipt: `research/receipts/xcii1-double-accepted.md`,
   protocol §4.6.
+
+  **D2 result (seal `50b724c`, tag `freeze-xcii1-d2`): 40/898.** `double_p256`, `double_p384` and
+  `double_sm2` accepted by class D2 through the unchanged `BRIDGE_ADD_REF_TAC` (SAT/reference add
+  entry) with `MULT_2`; `STATEMENT_OK aconv=1 hyps=0 axioms=3` on all three, cap peaks ≈ 2.0–2.1 GB.
+  `double_p256k1` (D3) and `double_p521` (D4) remain unrouted. Receipt:
+  `research/receipts/xcii1-d2-doubling-accepted.md`, protocol §4.7.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).

@@ -1425,3 +1425,43 @@ New tag `freeze-xcii1-d2` at the closure commit; manifest
 `research/protocols/structure-dispatch-d2-sealed-manifest.json`; closure
 `research/protocols/structure-dispatch-d2-freeze-closure.json`. The frozen D1 tag
 `freeze-xcii1-structure` and its results are untouched.
+
+### 4.7.6 Result (appended 2026-12-01, seal C2 = `50b724c`, tag `freeze-xcii1-d2`)
+
+**3 of 3 D2 tasks accepted. Corpus 37 → 40 of 898.**
+
+Every D2 task routed to the unchanged `BRIDGE_ADD_REF_TAC` (the generic reference add entry, SAT
+residue) with the doubled goal normalised by `REWRITE_TAC[MULT_2]`. No task needed a per-routine
+change. The sealed phase-A emission is byte-reproducible (p256 re-run matched `fab0dade…`).
+
+| task | class | phase A (sealed) | proof run | `STATEMENT_OK` |
+|---|---|---|---|---|
+| `arm.bignum_double_p256` | D2 subtract-modulus, 4 limbs | emitted 382,247 B (`fab0dade…`) | accepted, cap peak ≈ 2.04 GB | **yes** |
+| `arm.bignum_double_p384` | D2 subtract-modulus, 6 limbs | emitted 382,258 B (`d844c8d5…`) | accepted, cap peak ≈ 2.08 GB | **yes** |
+| `arm.bignum_double_sm2` | D2 subtract-modulus, 4 limbs | emitted 382,244 B (`c9f70d29…`) | accepted, cap peak ≈ 2.14 GB | **yes** |
+
+Verbatim acceptance lines (one per `.correct`):
+
+```
+STATEMENT_OK task=arm.bignum_double_p256 aconv=1 hyps=0 axioms=3
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_p256
+STATEMENT_OK task=arm.bignum_double_p384 aconv=1 hyps=0 axioms=3
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_p384
+STATEMENT_OK task=arm.bignum_double_sm2 aconv=1 hyps=0 axioms=3
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_sm2
+```
+
+Each proved statement is the task's own `(2 * n) MOD p_<curve>` conclusion; each `.correct` has zero
+`STATEMENT_FAIL` lines. `.correct` digests: p256 `3f354929…` (801,731 B), p384 `ce6c52e4…`
+(804,714 B), sm2 `9c246fb3…` (801,707 B).
+
+**Note on the close marker.** D2 closes through the SAT/reference route, so `TEKMERION_RESIDUE_CLOSE`
+does **not** appear (that marker belongs to the D1 algebraic residue close). The §4.2 residue gate does
+not apply here; the §4.7.4 decision rule asks only for `STATEMENT_OK` + `STATEMENT_CHECK_COMPLETE`,
+which are present.
+
+**Scope.** This is the D2 development run disclosed in §4.7.1: the D2 class was known from the §9.2
+classifier (decoded objects only), so this is coverage evidence for the D2 mechanism, not a fresh
+held-out generalisation test. Together with §4.6, four of the six preregistered doubling routines are
+now accepted (p25519 D1, p256/p384/sm2 D2); `double_p256k1` (D3) and `double_p521` (D4) remain
+unrouted.
