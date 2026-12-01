@@ -9246,3 +9246,36 @@ So production CNF correspondence is now **demonstrated at the byte level**, not 
 the assignment-extension lift and the constant-folding short-cuts (`a == b`, `a == b.neg`) that the
 Rust `and`/`xor` apply are not yet modelled by completeness lemmas, so `Ale01b`'s theorems cannot be
 transported without a folding-aware correspondence. That is RV.49.
+
+## LXXXV. Review round 2026-12-01 (third) — finish the encoder's semantics, then compose
+
+Confirmed in the tree: `ProdEnc.initialSt = { next := 1, vars := [] }` (one-based), while
+`Tnps.Bridge.tLit (.pos v) = (v+1)` assumes zero-based input — passing `ProdEnc.enc` through
+`Bridge.tCnf` would shift every variable by one. Also confirmed: `Ale04.bitblastB` still compares
+only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptance path.
+
+- [ ] **RV.49 (P0). Universal semantics for `ProdEnc.enc`.** Use `ExtBelow next τ' τ := ∀ v, v < next →
+  τ' v = τ v` as the fundamental extension relation. Prove per transition: the counter never
+  decreases; the output refers only to allocated variables; the emitted clauses are satisfied by an
+  extension; the interning map is unchanged. Folding branches need no extension; allocating branches
+  assign only the fresh variable. Freshness must be a *theorem*, not an assumption: an aliased output
+  must admit no extension. Define `AgreesWithState` (agreement relative to the final interning map,
+  not `Ale01b.agrees`, which hard-codes the parity scheme) and state `enc_complete` / `enc_valid`
+  against the actual final state and emitted clauses.
+- [ ] **RV.50 (P0). One-based production CNF bridge.** A dedicated translation from `ProdEnc`'s
+  one-based literals to the abstract `CNF`, with: positivity of identifiers; every emitted variable
+  `< numVars`; assignment-level satisfiability preservation both ways; canonical DIMACS preservation.
+  Prefer a type-level distinction between zero-based and one-based literals so this class of error
+  cannot recur. Prove `ProdEnc.enc` translated equals the abstract encoding up to the documented
+  numbering — or state the exact relation that holds.
+- [ ] **RV.51 (P0). Enforce full CNF equality in `checkStr`.** `bitblastB` must compare
+  `{ numVars, clauses }` of the attached blob with the expected production encoding, not only the
+  clause list, and use the RV.50 bridge. Record that changing the variable count does not affect
+  satisfiability but does affect correspondence.
+- [ ] **RV.52 (P0). Lean acceptance of correctly rehashed malicious bytes.** The corruption controls
+  so far exercised either the Rust path or perturbed decoded steps. Feed a certificate whose LRAT is
+  wrong with **recomputed digests** through the Lean `checkStr`, and prove the refusal is at the
+  logical layer.
+- [ ] **RV.53 (P0). Freeze Milestone I in CI.** The two fixtures become immutable anchors: every
+  command that establishes the chain runs in CI and fails closed; the contracts (RV.28) and the six
+  negative-control layers (RV.44) are enforced there.
