@@ -9254,7 +9254,7 @@ Confirmed in the tree: `ProdEnc.initialSt = { next := 1, vars := [] }` (one-base
 `Bridge.tCnf` would shift every variable by one. Also confirmed: `Ale04.bitblastB` still compares
 only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptance path.
 
-- [~] **RV.49 (P0). Universal semantics for `ProdEnc.enc`.** Use `ExtBelow next τ' τ := ∀ v, v < next →
+- [x] **RV.49 (P0). Universal semantics for `ProdEnc.enc`.** Use `ExtBelow next τ' τ := ∀ v, v < next →
   τ' v = τ v` as the fundamental extension relation. Prove per transition: the counter never
   decreases; the output refers only to allocated variables; the emitted clauses are satisfied by an
   extension; the interning map is unchanged. Folding branches need no extension; allocating branches
@@ -9430,3 +9430,13 @@ AgreesWithState ∧ BitsEval`. `bitsL_const_extend` too. Byte equality unchanged
 membership, and turning `addBitsL_num` into `L = (va+vb) % 2^n` then per-literal `BitsEval`), then
 `boolLitL_extend`/`assertNeg` (whose `eq` case needs the `andFold`→`decide` bridge), then
 `enc_complete`/`enc_valid`.
+
+### LXXXIX.2 — RV.49 complete (2026-12-01): the exact encoder is proved
+
+`ProdEnc.enc_complete` and `ProdEnc.enc_valid` are proved for the production-shaped encoder, and the
+whole development is **choice-free**: both headline theorems have axioms `[propext, Quot.sound]`
+(independently checked with `#print axioms`), as do `bitsL_extend`, `boolLitL_extend` (including the
+`andFold`→`decide` bridge), `assertNeg_sat`. The closure covers all eight constructors, with the
+adder/eq-chain arithmetic reused from `G1` and the `addBitsL_num` bridge into `L = (va+vb) % 2^n`.
+Byte equality unchanged: 121/370 and 1018/3117. Boundary: the Rust binary is still not proved to emit
+these clauses (ALE.09); byte agreement is `#eval` evidence, not refinement.

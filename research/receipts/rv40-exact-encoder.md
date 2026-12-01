@@ -1051,3 +1051,151 @@ proof.
 ```
 
 (Oleans deleted; none remain.)
+
+## 17. RV.49 (completion) — `bitsL_extend`, `boolLitL_extend`, and RV.40 closed
+
+This section records the final RV.49 round.  **All five items are proved**: the
+`bitsL` induction with a bits-bound conjunct (item 1), the `add`/`sub` arithmetic
+(item 2), `bitsL_extend` for `add`/`sub` (item 3), `boolLitL_extend` +
+`assertNeg` (item 4), and the two headline theorems `enc_complete`/`enc_valid`
+(item 5).  Every new lemma and both headline theorems are **choice-free**
+(`[propext, Quot.sound]`; no `Classical.choice`, no `sorryAx`).
+
+### 17.1 Item 1 — plumbing (`bval`↔`BitsEval`, `zip`)
+
+```lean
+ProdEnc.bitsA_getElem? / bitsB_getElem?      -- bitsA τ ps i = ((ps[i]?).map …).getD false
+ProdEnc.bitsA_zip / bitsB_zip                -- bitsA τ (l1.zip l2) i = ((l1[i]?).map (pval τ)).getD false
+ProdEnc.bitsA_zip_map                        -- bitsA ignores the second component of the pairs
+ProdEnc.zip_getElem?_fst / _snd ; mem_zip_fst / mem_zip_snd
+ProdEnc.BitsEval_ext                         -- BitsEval under a compatible ExtBelow
+ProdEnc.bitsA_bval_len (h1 : BitsEval τ l1 n va) (h2 : l2.length = n) :
+    bval (bitsA τ (l1.zip l2)) n = va % 2 ^ n
+ProdEnc.bitsB_bval_len (h2 : BitsEval τ l2 n vb) (h1 : l1.length = n) :
+    bval (bitsB τ (l1.zip l2)) n = vb % 2 ^ n
+ProdEnc.bitsB_bval_neg (h2 : BitsEval τ l2 n vb) (h1 : l1.length = n) :
+    bval (bitsB τ (l1.zip (l2.map PLit.neg))) n = 2 ^ n - 1 - vb % 2 ^ n
+```
+
+### 17.2 Item 2 — the `add`/`sub` per-literal value
+
+For `add` the ripple's sum bits satisfy, at `(addBitsL ps pc_false s).2.1[i]?`,
+`pval τ l = sumb (bitsA τ ps) (bitsB τ ps) false i = ((bval A + bval B) % 2^n).testBit i`
+(via `addBitsL_val`, `sumb_bit`; `bval A = va`, `bval B = vb`, then `← Nat.add_mod`).
+For `sub` the carry-in is `true` and the second operands are negated;
+`sumb (bitsA) (bitsB) true i = ((bval A + bval B + 1) % 2^n).testBit i`
+(via `testBit_bval`, `bval_sumb`, `bitsB_bval_neg`, `bval_comp`), and
+`va + (2^n - 1 - vb) + 1 = va + 2^n - vb`.
+
+### 17.3 Items 3–4 — the extended `bitsL` and `boolLitL`
+
+```lean
+ProdEnc.bitsL_extend (t) (n ρ v s τ) :
+    HasTy t (.bitvec n) → evalWord ρ t = some v → WFState s → AgreesWithState s τ ρ →
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL t s).1 τ' ∧ WFState (bitsL t s).2.2
+      ∧ StateExtends s (bitsL t s).2.2 ∧ AgreesWithState (bitsL t s).2.2 τ' ρ
+      ∧ BitsEval τ' (bitsL t s).2.1 n v
+      ∧ (∀ l ∈ (bitsL t s).2.1, VarsBelow (bitsL t s).2.2.next l)
+      ∧ (∀ C ∈ (bitsL t s).1, ∀ l ∈ C, l.var < (bitsL t s).2.2.next)
+
+ProdEnc.boolLitL_extend (t) (ρ b s τ) :
+    HasTy t .bool → evalBool ρ t = some b → WFState s → AgreesWithState s τ ρ →
+    ∃ τ', ExtBelow s.next τ' τ ∧ Sat (boolLitL t s).1 τ' ∧ WFState (boolLitL t s).2.2
+      ∧ StateExtends s (boolLitL t s).2.2 ∧ AgreesWithState (boolLitL t s).2.2 τ' ρ
+      ∧ pval τ' (boolLitL t s).2.1 = b
+
+ProdEnc.assertNeg_sat (h : pval τ top = false) : Sat (assertNeg top) τ
+```
+
+The `eq` case of `boolLitL_extend` uses the `andFold`→`decide` bridge:
+
+```lean
+ProdEnc.boolBeq (a b : Bool) : (a == b) = decide (a = b)
+ProdEnc.andFold_all (τ) : andFold τ ps b = (b && ps.all (fun p => pval τ p.1 == pval τ p.2))
+ProdEnc.all_decide (l P) : (l.all (fun x => decide (P x))) = decide (∀ x ∈ l, P x)
+ProdEnc.zip_all_pval_iff (h1 h2) :
+    (∀ p ∈ l1.zip l2, pval τ p.1 = pval τ p.2) ↔ (∀ k < n, va.testBit k = vb.testBit k)
+ProdEnc.testBits_eq_iff (ha hb) : (∀ k < n, va.testBit k = vb.testBit k) ↔ va = vb
+ProdEnc.andFold_zip_decide (h1 h2 ha hb) :
+    andFold τ (l1.zip l2) true = decide (va = vb)
+```
+
+### 17.4 Item 5 — the headline theorems (RV.40 closed)
+
+```lean
+ProdEnc.Valid (t : Term) : Prop := ∀ ρ : Nat → Nat, evalBool ρ t = some true
+
+ProdEnc.enc_complete (t) (ρ) (hty : HasTy t .bool) (h : evalBool ρ t = some false) :
+    ∃ τ, AgreesWithState (boolLitL t initialSt).2.2 τ ρ ∧ Sat (enc t).clauses τ
+ProdEnc.enc_valid (t) (hty : HasTy t .bool)
+    (hunsat : ¬ ∃ τ, Sat (enc t).clauses τ) : Valid t
+```
+
+`enc_complete` is exactly **countermodel preservation** (`evalBool ρ t = some
+false → ∃ τ, Sat`), and `enc_valid` is the acceptance direction `Unsat → Valid`.
+`enc t`'s final state is `(boolLitL t initialSt).2.2` — the state `enc` itself
+would project via `enc_numVars`; no equality is assumed.
+
+### 17.5 Verbatim outputs
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+Build chain (all rc=0):
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`#check` of the headline theorems:
+
+```
+ProdEnc.enc_complete : ∀ (t : G1.Term) (ρ : Nat → Nat), G1.HasTy t G1.Ty.bool →
+  G1.evalBool ρ t = some false →
+  ∃ τ, AgreesWithState (boolLitL t initialSt).snd.snd τ ρ ∧ G1.Sat (enc t).clauses τ
+ProdEnc.enc_valid : ∀ (t : G1.Term), G1.HasTy t G1.Ty.bool →
+  (¬∃ τ, G1.Sat (enc t).clauses τ) → Valid t
+```
+
+`#print axioms` — **no `Classical.choice`** anywhere; both headline theorems
+choice-free:
+
+```
+'ProdEnc.enc_complete'   depends on axioms: [propext, Quot.sound]
+'ProdEnc.enc_valid'      depends on axioms: [propext, Quot.sound]
+'ProdEnc.bitsL_extend'   depends on axioms: [propext, Quot.sound]
+'ProdEnc.boolLitL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.assertNeg_sat'  depends on axioms: [propext]
+```
+
+Byte equality (`enc` unchanged):
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+`sorry` scan on `ProdEnc.lean`: only the header comment lines declaring that no
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` is used.  No such tactic in any
+proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+ M research/receipts/rv40-exact-encoder.md
+```
+
+(Oleans deleted; none remain.)
+
+### 17.6 Boundary — what this does NOT establish
+
+- **The Rust binary is not proved to emit these clauses.**  This proves the
+  *model* `ProdEnc.enc` is sound (countermodel-preserving / `Unsat → Valid`);
+  that `src/native/bitblast.rs` produces exactly this clause list is ALE.09.
+  Byte agreement with the two fixtures is by `#eval`, empirical evidence, not a
+  refinement proof.
+- **No byte-level identity theorem** — only the `#eval` comparison.
+- RV.50 (one-based bridge) and RV.51 (enforcement) are untouched.

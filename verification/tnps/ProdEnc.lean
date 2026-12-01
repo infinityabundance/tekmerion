@@ -47,21 +47,30 @@
   preservation for every **non-interning** transition (`andL`/`xorL`/`orL`/
   `xnorL`/`majL`, `addBitsL`, `eqBitsL`) via `wfState_mono`.
 
-  The `bitsL` **variable-interning miss** is now closed: the explicit witness
-  `missAssign` (no `Classical.choice` in its own construction), the interval
-  lemmas (`allocBits_len`/`_get`/`_mem_bounds`/`_nodup`), the key-uniqueness
+  The `bitsL` **variable-interning miss** is closed: the explicit witness
+  `missAssign` (no `Classical.choice`), the interval lemmas
+  (`allocBits_len`/`_get`/`_mem_bounds`/`_nodup`), the key-uniqueness
   bridge `lookupVar_finds`/`vars_flatMap_lt`, and the miss-preservation lemmas
-  `stateExtends_missSt`/`wfState_missSt`/`agreesWithState_missSt`, assembled into
-  `bitsL_var_extend` (hit+miss) with the new `BitsEval` value predicate.  The
-  `const` case `bitsL_const_extend` is also proved.
+  `stateExtends_missSt`/`wfState_missSt`/`agreesWithState_missSt`.
 
-  The remaining boundary is the `bitsL` `add`/`sub` cases (the bval/testBit
-  arithmetic through the operand `zip`, deriving the sum value
-  `(va + vb) % 2^n` from `addBitsL_num`), then `boolLitL` (whose `eq` case needs
-  the `andFold`→`decide` bridge), `assertNeg`, and hence `enc_complete`/
-  `enc_valid`.  Those are **NOT proved here**; RV.40 is therefore **not closed**
-  (semantics missing), even though the model reproduces both fixtures byte for
-  byte.  See `research/receipts/rv40-exact-encoder.md` §16.
+  The **completion proof is now closed**: the full `bitsL_extend` — with a
+  bits-bound conjunct threaded through the induction — covers `var`/`const`/
+  `add`/`sub`, reusing `addBitsL_transitionOK`/`_val`/`_num` and
+  `eqBitsL_transitionOK`/`_extend`; the `add`/`sub` arithmetic goes through
+  `bitsA_bval_len`/`bitsB_bval_len`/`bitsB_bval_neg` (the `bval`↔`BitsEval`
+  `zip` bridges) and `sumb_bit`/`bval_sumb`; `BoolLitL_extend` covers
+  `tru`/`fls`/`not`/`eq` (the `eq` case via the `andFold_zip_decide` bridge:
+  `andFold`→`decide`), and `assertNeg_sat` closes the final assertion.  The two
+  headline theorems
+  `enc_complete : HasTy t .bool → evalBool ρ t = some false → ∃ τ,
+     AgreesWithState (boolLitL t initialSt).2.2 τ ρ ∧ Sat (enc t).clauses τ`
+  (countermodel preservation) and `enc_valid : HasTy t .bool →
+     (¬ ∃ τ, Sat (enc t).clauses τ) → Valid t` are **proved**, both choice-free
+  (`[propext, Quot.sound]`).  The model reproduces both fixtures byte for byte.
+  See `research/receipts/rv40-exact-encoder.md` §17.
+
+  (The Rust binary is still not proved to emit these clauses — that is ALE.09;
+  byte agreement is empirical evidence, not a refinement proof.)
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -1705,6 +1714,521 @@ theorem bitsL_const_extend (n v0 : Nat) (ρ : Nat → Nat) (s : St) (τ : Assign
     rw [List.getElem?_range hi, Option.some.injEq] at hb
     rw [← hbl, ← hb]
     simp only [pval_pc, testBit_mod v0 n i hi]
+
+theorem bitsA_getElem? (τ : Assignment) : ∀ (ps : List (PLit × PLit)) (i : Nat),
+    bitsA τ ps i = ((ps[i]?).map (fun p => pval τ p.1)).getD false
+  | [], i => by simp [bitsA]
+  | p :: rest, 0 => by simp [bitsA]
+  | p :: rest, i + 1 => by
+      simp only [bitsA, List.getElem?_cons_succ]
+      exact bitsA_getElem? τ rest i
+
+theorem bitsB_getElem? (τ : Assignment) : ∀ (ps : List (PLit × PLit)) (i : Nat),
+    bitsB τ ps i = ((ps[i]?).map (fun p => pval τ p.2)).getD false
+  | [], i => by simp [bitsB]
+  | p :: rest, 0 => by simp [bitsB]
+  | p :: rest, i + 1 => by
+      simp only [bitsB, List.getElem?_cons_succ]
+      exact bitsB_getElem? τ rest i
+
+theorem bitsA_zip (τ : Assignment) : ∀ (l1 l2 : List PLit) (i : Nat), i < l2.length →
+    bitsA τ (l1.zip l2) i = ((l1[i]?).map (pval τ)).getD false
+  | [], l2, i, hi => by simp [bitsA]
+  | a :: as, [], i, hi => by simp at hi
+  | a :: as, b :: bs, 0, hi => by simp [bitsA]
+  | a :: as, b :: bs, i + 1, hi => by
+      simp only [bitsA, List.zip_cons_cons, List.getElem?_cons_succ]
+      exact bitsA_zip τ as bs i (by simpa using hi)
+
+theorem bitsB_zip (τ : Assignment) : ∀ (l1 l2 : List PLit) (i : Nat), i < l1.length →
+    bitsB τ (l1.zip l2) i = ((l2[i]?).map (pval τ)).getD false
+  | [], l2, i, hi => by simp at hi
+  | a :: as, [], i, hi => by simp [bitsB]
+  | a :: as, b :: bs, 0, hi => by simp [bitsB]
+  | a :: as, b :: bs, i + 1, hi => by
+      simp only [bitsB, List.zip_cons_cons, List.getElem?_cons_succ]
+      exact bitsB_zip τ as bs i (by simpa using hi)
+
+theorem BitsEval_ext {τ' τ : Assignment} {bs : List PLit} {n v k : Nat}
+    (h : BitsEval τ bs n v) (hb : ∀ l ∈ bs, VarsBelow k l) (e : ExtBelow k τ' τ) :
+    BitsEval τ' bs n v :=
+  ⟨h.1, fun i hi l hl => by
+    rw [pval_ext e l (hb l ((List.mem_iff_getElem?).mpr ⟨i, hl⟩))]
+    exact h.2 i hi l hl⟩
+
+theorem bitsA_bval {τ : Assignment} {l1 l2 : List PLit} {n va vb : Nat}
+    (h1 : BitsEval τ l1 n va) (h2 : BitsEval τ l2 n vb) :
+    bval (bitsA τ (l1.zip l2)) n = va % 2 ^ n := by
+  apply bval_testBits n va
+  intro i hi
+  have hi1 : i < l1.length := by rw [h1.1]; exact hi
+  have hi2 : i < l2.length := by rw [h2.1]; exact hi
+  rw [bitsA_zip τ l1 l2 i hi2, List.getElem?_eq_getElem hi1, Option.map_some, Option.getD_some]
+  exact h1.2 i hi _ (List.getElem?_eq_getElem hi1)
+
+theorem bitsB_bval {τ : Assignment} {l1 l2 : List PLit} {n va vb : Nat}
+    (h1 : BitsEval τ l1 n va) (h2 : BitsEval τ l2 n vb) :
+    bval (bitsB τ (l1.zip l2)) n = vb % 2 ^ n := by
+  apply bval_testBits n vb
+  intro i hi
+  have hi1 : i < l1.length := by rw [h1.1]; exact hi
+  have hi2 : i < l2.length := by rw [h2.1]; exact hi
+  rw [bitsB_zip τ l1 l2 i hi1, List.getElem?_eq_getElem hi2, Option.map_some, Option.getD_some]
+  exact h2.2 i hi _ (List.getElem?_eq_getElem hi2)
+
+theorem bitsL_var_bits_bound (n x : Nat) (s : St) (hwf : WFState s) :
+    ∀ l ∈ (bitsL (G1.Term.var n x) s).2.1, VarsBelow (bitsL (G1.Term.var n x) s).2.2.next l := by
+  cases hlk : lookupVar x n s.vars with
+  | none =>
+      rw [bitsL_var_miss n x s hlk]
+      intro l hl
+      rw [List.mem_map] at hl
+      obtain ⟨b, hb, rfl⟩ := hl
+      show b.var < s.next + n
+      exact (allocBits_mem_bounds s n b hb).2
+  | some bits =>
+      rw [bitsL_var_hit n x s bits hlk]
+      intro l hl
+      rw [List.mem_map] at hl
+      obtain ⟨b, hb, rfl⟩ := hl
+      exact (hwf.2.2.1 x n bits hlk b hb).2
+
+theorem bitsL_var_clause_support (n x : Nat) (s : St) :
+    ∀ C ∈ (bitsL (G1.Term.var n x) s).1, ∀ l ∈ C, l.var < (bitsL (G1.Term.var n x) s).2.2.next := by
+  cases hlk : lookupVar x n s.vars with
+  | none => rw [bitsL_var_miss n x s hlk]; intro C hC; simp at hC
+  | some bits => rw [bitsL_var_hit n x s bits hlk]; intro C hC; simp at hC
+
+theorem bitsL_const_bits_bound (n v0 : Nat) (s : St) :
+    ∀ l ∈ (bitsL (G1.Term.const n v0) s).2.1, VarsBelow (bitsL (G1.Term.const n v0) s).2.2.next l := by
+  intro l hl
+  simp only [bitsL] at hl
+  rw [List.mem_map] at hl
+  obtain ⟨b, hb, rfl⟩ := hl
+  exact trivial
+
+theorem bitsL_const_clause_support (n v0 : Nat) (s : St) :
+    ∀ C ∈ (bitsL (G1.Term.const n v0) s).1, ∀ l ∈ C, l.var < (bitsL (G1.Term.const n v0) s).2.2.next := by
+  intro C hC; simp [bitsL] at hC
+
+theorem zip_getElem?_fst {l1 : List PLit} {l2 : List PLit} :
+    ∀ {i : Nat} {p : PLit × PLit}, (l1.zip l2)[i]? = some p → l1[i]? = some p.1
+  | 0, p, h => by
+      cases l1 with
+      | nil => simp at h
+      | cons a as => cases l2 with
+        | nil => simp at h
+        | cons b bs => simp only [List.zip_cons_cons, List.getElem?_cons_zero, Option.some.injEq] at h ⊢; cases h; rfl
+  | i + 1, p, h => by
+      cases l1 with
+      | nil => simp at h
+      | cons a as => cases l2 with
+        | nil => simp at h
+        | cons b bs =>
+            simp only [List.zip_cons_cons, List.getElem?_cons_succ] at h ⊢
+            exact zip_getElem?_fst h
+
+theorem zip_getElem?_snd {l1 : List PLit} {l2 : List PLit} :
+    ∀ {i : Nat} {p : PLit × PLit}, (l1.zip l2)[i]? = some p → l2[i]? = some p.2
+  | 0, p, h => by
+      cases l1 with
+      | nil => simp at h
+      | cons a as => cases l2 with
+        | nil => simp at h
+        | cons b bs => simp only [List.zip_cons_cons, List.getElem?_cons_zero, Option.some.injEq] at h ⊢; cases h; rfl
+  | i + 1, p, h => by
+      cases l1 with
+      | nil => simp at h
+      | cons a as => cases l2 with
+        | nil => simp at h
+        | cons b bs =>
+            simp only [List.zip_cons_cons, List.getElem?_cons_succ] at h ⊢
+            exact zip_getElem?_snd h
+
+theorem mem_zip_fst {l1 l2 : List PLit} {p : PLit × PLit} (h : p ∈ l1.zip l2) :
+    p.1 ∈ l1 := by
+  rw [List.mem_iff_getElem?] at h ⊢
+  obtain ⟨i, hi⟩ := h
+  exact ⟨i, zip_getElem?_fst hi⟩
+
+theorem mem_zip_snd {l1 l2 : List PLit} {p : PLit × PLit} (h : p ∈ l1.zip l2) :
+    p.2 ∈ l2 := by
+  rw [List.mem_iff_getElem?] at h ⊢
+  obtain ⟨i, hi⟩ := h
+  exact ⟨i, zip_getElem?_snd hi⟩
+
+theorem bitsA_bval_len {τ : Assignment} {l1 l2 : List PLit} {n va : Nat}
+    (h1 : BitsEval τ l1 n va) (h2 : l2.length = n) :
+    bval (bitsA τ (l1.zip l2)) n = va % 2 ^ n := by
+  apply bval_testBits n va
+  intro i hi
+  have hi1 : i < l1.length := by rw [h1.1]; exact hi
+  have hi2 : i < l2.length := by rw [h2]; exact hi
+  rw [bitsA_zip τ l1 l2 i hi2, List.getElem?_eq_getElem hi1, Option.map_some, Option.getD_some]
+  exact h1.2 i hi _ (List.getElem?_eq_getElem hi1)
+
+theorem bitsB_bval_len {τ : Assignment} {l1 l2 : List PLit} {n vb : Nat}
+    (h2 : BitsEval τ l2 n vb) (h1 : l1.length = n) :
+    bval (bitsB τ (l1.zip l2)) n = vb % 2 ^ n := by
+  apply bval_testBits n vb
+  intro i hi
+  have hi2 : i < l2.length := by rw [h2.1]; exact hi
+  have hi1 : i < l1.length := by rw [h1]; exact hi
+  rw [bitsB_zip τ l1 l2 i hi1, List.getElem?_eq_getElem hi2, Option.map_some, Option.getD_some]
+  exact h2.2 i hi _ (List.getElem?_eq_getElem hi2)
+
+theorem bitsB_bval_neg {τ : Assignment} {l1 l2 : List PLit} {n vb : Nat}
+    (h2 : BitsEval τ l2 n vb) (h1 : l1.length = n) :
+    bval (bitsB τ (l1.zip (l2.map PLit.neg))) n = 2 ^ n - 1 - vb % 2 ^ n := by
+  have hfun : ∀ i, i < n → bitsB τ (l1.zip (l2.map PLit.neg)) i = !(vb.testBit i) := by
+    intro i hi
+    have hi2 : i < l2.length := by rw [h2.1]; exact hi
+    have hi1 : i < l1.length := by rw [h1]; exact hi
+    rw [bitsB_zip τ l1 (l2.map PLit.neg) i hi1]
+    simp only [List.getElem?_map, List.getElem?_eq_getElem hi2, Option.map_some, Option.getD_some, pval_neg]
+    rw [h2.2 i hi l2[i] (List.getElem?_eq_getElem hi2)]
+  rw [bval_ext _ (fun i => !(vb.testBit i)) n hfun]
+  rw [bval_comp, bval_testBit]
+
+theorem agreesWithState_of_vars_eq {s s' : St} (hv : s'.vars = s.vars) {τ : Assignment} {ρ : Nat → Nat}
+    (h : AgreesWithState s τ ρ) : AgreesWithState s' τ ρ := by
+  intro x w bits hlk; rw [hv] at hlk; exact h x w bits hlk
+
+theorem bitsA_zip_map (τ : Assignment) (l1 l2 : List PLit) (g : PLit → PLit) (i : Nat) :
+    bitsA τ (l1.zip (l2.map g)) i = bitsA τ (l1.zip l2) i := by
+  by_cases hi : i < l2.length
+  · rw [bitsA_zip τ l1 (l2.map g) i (by rw [List.length_map]; exact hi), bitsA_zip τ l1 l2 i hi]
+  · rw [bitsA_getElem?, bitsA_getElem?]
+    have h1 : (l1.zip (l2.map g))[i]? = none := by
+      apply List.getElem?_eq_none
+      rw [List.length_zip, List.length_map]; omega
+    have h2 : (l1.zip l2)[i]? = none := by
+      apply List.getElem?_eq_none
+      rw [List.length_zip]; omega
+    rw [h1, h2]
+
+set_option maxHeartbeats 800000 in
+theorem bitsL_extend (t : Term) :
+    ∀ (n : Nat) (ρ : Nat → Nat) (v : Nat) (s : St) (τ : Assignment),
+      HasTy t (.bitvec n) → evalWord ρ t = some v → WFState s → AgreesWithState s τ ρ →
+      ∃ τ', ExtBelow s.next τ' τ ∧ Sat (bitsL t s).1 τ'
+        ∧ WFState (bitsL t s).2.2 ∧ StateExtends s (bitsL t s).2.2
+        ∧ AgreesWithState (bitsL t s).2.2 τ' ρ
+        ∧ BitsEval τ' (bitsL t s).2.1 n v
+        ∧ (∀ l ∈ (bitsL t s).2.1, VarsBelow (bitsL t s).2.2.next l)
+        ∧ (∀ C ∈ (bitsL t s).1, ∀ l ∈ C, l.var < (bitsL t s).2.2.next) := by
+  induction t with
+  | tru => intro n ρ v s τ hty; cases hty
+  | fls => intro n ρ v s τ hty; cases hty
+  | not t ih => intro n ρ v s τ hty; cases hty
+  | eq n0 a b iha ihb => intro n ρ v s τ hty; cases hty
+  | var n0 x =>
+      intro n ρ v s τ hty hv hwf hρ
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      subst hv
+      obtain ⟨τ', he, hs, hw, hse, hag, hbe⟩ := bitsL_var_extend n0 x ρ s τ hwf hρ
+      exact ⟨τ', he, hs, hw, hse, hag, hbe, bitsL_var_bits_bound n0 x s hwf, bitsL_var_clause_support n0 x s⟩
+  | const n0 v0 =>
+      intro n ρ v s τ hty hv hwf hρ
+      cases hty
+      simp only [evalWord, Option.some.injEq] at hv
+      subst hv
+      obtain ⟨τ', he, hs, hw, hse, hag, hbe⟩ := bitsL_const_extend n0 v0 ρ s τ hwf hρ
+      exact ⟨τ', he, hs, hw, hse, hag, hbe, bitsL_const_bits_bound n0 v0 s, bitsL_const_clause_support n0 v0 s⟩
+  | add n0 a b iha ihb =>
+      intro n ρ v s τ hty hv hwf hρ
+      cases hty with
+      | add ha hbty =>
+        obtain ⟨va, hva⟩ := G1.evalWord_some (ρ := ρ) a ha
+        obtain ⟨vb, hvb⟩ := G1.evalWord_some (ρ := ρ) b hbty
+        simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+        obtain ⟨τ1, he1, hs1, hw1, hse1, hag1, hbe1, hbb1, hcs1⟩ := iha n0 ρ va s τ ha hva hwf hρ
+        obtain ⟨τ2, he2, hs2, hw2, hse2, hag2, hbe2, hbb2, hcs2⟩ :=
+          ihb n0 ρ vb (bitsL a s).2.2 τ1 hbty hvb hw1 hag1
+        have hge1 : s.next ≤ (bitsL a s).2.2.next := hse1.1
+        have hge2 : (bitsL a s).2.2.next ≤ (bitsL b (bitsL a s).2.2).2.2.next := hse2.1
+        have hpsb : ∀ p ∈ (bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1,
+            VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.1
+            ∧ VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.2 := by
+          intro p hp
+          exact ⟨VarsBelow_mono hge2 (hbb1 p.1 (mem_zip_fst hp)), hbb2 p.2 (mem_zip_snd hp)⟩
+        have hTO := addBitsL_transitionOK ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+          (PLit.pc false) (bitsL b (bitsL a s).2.2).2.2 hpsb trivial
+        obtain ⟨τ3, he3, hs3⟩ := hTO.2.2 τ2
+        obtain ⟨hob, _⟩ := addBitsL_bounds ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+          (PLit.pc false) (bitsL b (bitsL a s).2.2).2.2 hpsb trivial
+        have hge3 : (bitsL b (bitsL a s).2.2).2.2.next
+            ≤ (addBitsL ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+                (PLit.pc false) (bitsL b (bitsL a s).2.2).2.2).2.2.2.next := hTO.1
+        have he31 : ExtBelow (bitsL a s).2.2.next τ3 τ1 :=
+          extBelow_trans he2 (extBelow_mono hge2 he3)
+        have hefin : ExtBelow s.next τ3 τ := extBelow_trans he1 (extBelow_mono hge1 he31)
+        have hbe1' : BitsEval τ3 (bitsL a s).2.1 n0 va := BitsEval_ext hbe1 hbb1 he31
+        have hbe2' : BitsEval τ3 (bitsL b (bitsL a s).2.2).2.1 n0 vb := BitsEval_ext hbe2 hbb2 he3
+        have hbA := bitsA_bval_len hbe1' hbe2'.1
+        have hbB := bitsB_bval_len hbe2' hbe1'.1
+        simp only [bitsL]
+        refine ⟨τ3, hefin, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [G1.sat_append, G1.sat_append]
+          exact ⟨⟨(sat_ext_below he31 hcs1).mp hs1, (sat_ext_below he3 hcs2).mp hs2⟩, hs3⟩
+        · exact wfState_addBitsL _ (PLit.pc false) _ hw2
+        · exact stateExtends_trans hse1 (stateExtends_trans hse2 (stateExtends_addBitsL _ _ _))
+        · exact agreesWithState_of_vars_eq (addBitsL_vars _ _ _) (agreesWithState_ext hw2 he3 hag2)
+        · refine ⟨?_, ?_⟩
+          · rw [addBitsL_len, List.length_zip, hbe1'.1, hbe2'.1, Nat.min_self]
+          · intro i hi l hl
+            have hsum := (addBitsL_val ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+              (PLit.pc false) (bitsL b (bitsL a s).2.2).2.2 τ3 hs3).1
+            rw [hsum i l hl]
+            simp only [pval_pc]
+            rw [G1.sumb_bit n0 _ _ i hi, hbA, hbB, ← Nat.add_mod, hv]
+        · exact hob
+        · intro C hC l hl
+          rcases List.mem_append.mp hC with hC | hC
+          · rcases List.mem_append.mp hC with hC | hC
+            · exact Nat.lt_of_lt_of_le (hcs1 C hC l hl) (Nat.le_trans hge2 hge3)
+            · exact Nat.lt_of_lt_of_le (hcs2 C hC l hl) hge3
+          · exact hTO.2.1 C hC l hl
+  | sub n0 a b iha ihb =>
+      intro n ρ v s τ hty hv hwf hρ
+      cases hty with
+      | sub ha hbty =>
+        obtain ⟨va, hva⟩ := G1.evalWord_some (ρ := ρ) a ha
+        obtain ⟨vb, hvb⟩ := G1.evalWord_some (ρ := ρ) b hbty
+        simp only [evalWord, hva, hvb, Option.some.injEq] at hv
+        have ha_lt := G1.evalWord_lt a ha va hva
+        have hb_lt := G1.evalWord_lt b hbty vb hvb
+        obtain ⟨τ1, he1, hs1, hw1, hse1, hag1, hbe1, hbb1, hcs1⟩ := iha n0 ρ va s τ ha hva hwf hρ
+        obtain ⟨τ2, he2, hs2, hw2, hse2, hag2, hbe2, hbb2, hcs2⟩ :=
+          ihb n0 ρ vb (bitsL a s).2.2 τ1 hbty hvb hw1 hag1
+        have hge1 : s.next ≤ (bitsL a s).2.2.next := hse1.1
+        have hge2 : (bitsL a s).2.2.next ≤ (bitsL b (bitsL a s).2.2).2.2.next := hse2.1
+        have hpsb : ∀ p ∈ (bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg),
+            VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.1
+            ∧ VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.2 := by
+          intro p hp
+          refine ⟨VarsBelow_mono hge2 (hbb1 p.1 (mem_zip_fst hp)), ?_⟩
+          obtain ⟨b2, hb2, hb2eq⟩ := List.mem_map.mp (mem_zip_snd hp)
+          rw [← hb2eq]; exact VarsBelow_neg (hbb2 b2 hb2)
+        have hTO := addBitsL_transitionOK ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))
+          (PLit.pc true) (bitsL b (bitsL a s).2.2).2.2 hpsb trivial
+        obtain ⟨τ3, he3, hs3⟩ := hTO.2.2 τ2
+        obtain ⟨hob, _⟩ := addBitsL_bounds ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))
+          (PLit.pc true) (bitsL b (bitsL a s).2.2).2.2 hpsb trivial
+        have hge3 : (bitsL b (bitsL a s).2.2).2.2.next
+            ≤ (addBitsL ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))
+                (PLit.pc true) (bitsL b (bitsL a s).2.2).2.2).2.2.2.next := hTO.1
+        have he31 : ExtBelow (bitsL a s).2.2.next τ3 τ1 :=
+          extBelow_trans he2 (extBelow_mono hge2 he3)
+        have hefin : ExtBelow s.next τ3 τ := extBelow_trans he1 (extBelow_mono hge1 he31)
+        have hbe1' : BitsEval τ3 (bitsL a s).2.1 n0 va := BitsEval_ext hbe1 hbb1 he31
+        have hbe2' : BitsEval τ3 (bitsL b (bitsL a s).2.2).2.1 n0 vb := BitsEval_ext hbe2 hbb2 he3
+        have hbA : bval (bitsA τ3 ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))) n0 = va % 2 ^ n0 := by
+          rw [show bitsA τ3 ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))
+                = bitsA τ3 ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+              from funext (fun i => bitsA_zip_map τ3 (bitsL a s).2.1 (bitsL b (bitsL a s).2.2).2.1 PLit.neg i)]
+          exact bitsA_bval_len hbe1' hbe2'.1
+        have hbB := bitsB_bval_neg hbe2' hbe1'.1
+        simp only [bitsL]
+        refine ⟨τ3, hefin, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [G1.sat_append, G1.sat_append]
+          exact ⟨⟨(sat_ext_below he31 hcs1).mp hs1, (sat_ext_below he3 hcs2).mp hs2⟩, hs3⟩
+        · exact wfState_addBitsL _ (PLit.pc true) _ hw2
+        · exact stateExtends_trans hse1 (stateExtends_trans hse2 (stateExtends_addBitsL _ _ _))
+        · exact agreesWithState_of_vars_eq (addBitsL_vars _ _ _) (agreesWithState_ext hw2 he3 hag2)
+        · refine ⟨?_, ?_⟩
+          · rw [addBitsL_len, List.length_zip, hbe1'.1, List.length_map, hbe2'.1, Nat.min_self]
+          · intro i hi l hl
+            have hsum := (addBitsL_val ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg))
+              (PLit.pc true) (bitsL b (bitsL a s).2.2).2.2 τ3 hs3).1
+            rw [hsum i l hl]
+            simp only [pval_pc]
+            rw [← testBit_bval (sumb (bitsA τ3 ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg)))
+                  (bitsB τ3 ((bitsL a s).2.1.zip ((bitsL b (bitsL a s).2.2).2.1.map PLit.neg)))
+                  true) hi, bval_sumb]
+            simp only [show b2n (true : Bool) = 1 from rfl]
+            rw [hbA, hbB, Nat.mod_eq_of_lt ha_lt, Nat.mod_eq_of_lt hb_lt,
+              show va + (2 ^ n0 - 1 - vb) + 1 = va + 2 ^ n0 - vb by omega, hv]
+        · exact hob
+        · intro C hC l hl
+          rcases List.mem_append.mp hC with hC | hC
+          · rcases List.mem_append.mp hC with hC | hC
+            · exact Nat.lt_of_lt_of_le (hcs1 C hC l hl) (Nat.le_trans hge2 hge3)
+            · exact Nat.lt_of_lt_of_le (hcs2 C hC l hl) hge3
+          · exact hTO.2.1 C hC l hl
+
+theorem boolBeq (a b : Bool) : (a == b) = decide (a = b) := by cases a <;> cases b <;> rfl
+
+theorem andFold_all (τ : Assignment) : ∀ (ps : List (PLit × PLit)) (b : Bool),
+    andFold τ ps b = (b && ps.all (fun p => pval τ p.1 == pval τ p.2))
+  | [], b => by simp [andFold]
+  | p :: rest, b => by
+      simp only [andFold]
+      rw [andFold_all τ rest (b && (pval τ p.1 == pval τ p.2)), List.all_cons, Bool.and_assoc]
+
+theorem all_decide {α : Type} (l : List α) (P : α → Prop) [DecidablePred P] :
+    (l.all (fun x => decide (P x))) = decide (∀ x ∈ l, P x) := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+      rw [List.all_cons, ih, ← Bool.decide_and, decide_eq_decide]
+      constructor
+      · rintro ⟨ha, ht⟩ x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact ha
+        · exact ht x hx
+      · intro h
+        exact ⟨h a List.mem_cons_self, fun x hx => h x (List.mem_cons_of_mem a hx)⟩
+
+theorem zip_all_pval_iff {τ : Assignment} {l1 l2 : List PLit} {n va vb : Nat}
+    (h1 : BitsEval τ l1 n va) (h2 : BitsEval τ l2 n vb) :
+    ((∀ p ∈ l1.zip l2, pval τ p.1 = pval τ p.2) ↔ (∀ k, k < n → va.testBit k = vb.testBit k)) := by
+  constructor
+  · intro h k hk
+    have hi1 : k < l1.length := by rw [h1.1]; exact hk
+    have hi2 : k < l2.length := by rw [h2.1]; exact hk
+    have hlen : k < (l1.zip l2).length := by rw [List.length_zip, h1.1, h2.1, Nat.min_self]; exact hk
+    have hmem : (l1[k], l2[k]) ∈ l1.zip l2 := by
+      rw [List.mem_iff_getElem?]
+      exact ⟨k, by rw [List.getElem?_eq_getElem hlen, List.getElem_zip]⟩
+    have hh := h (l1[k], l2[k]) hmem
+    rw [h1.2 k hk _ (List.getElem?_eq_getElem hi1), h2.2 k hk _ (List.getElem?_eq_getElem hi2)] at hh
+    exact hh
+  · intro h p hp
+    rw [List.mem_iff_getElem?] at hp
+    obtain ⟨i, hi⟩ := hp
+    have hik : i < n := by
+      have hh := (List.getElem?_eq_some_iff.mp hi).1
+      rwa [List.length_zip, h1.1, h2.1, Nat.min_self] at hh
+    exact (h1.2 i hik p.1 (zip_getElem?_fst hi)).trans (h i hik)
+      |>.trans (h2.2 i hik p.2 (zip_getElem?_snd hi)).symm
+
+theorem testBits_eq_iff {va vb n : Nat} (ha : va < 2 ^ n) (hb : vb < 2 ^ n) :
+    ((∀ k, k < n → va.testBit k = vb.testBit k) ↔ va = vb) := by
+  constructor
+  · intro h
+    apply Nat.eq_of_testBit_eq
+    intro k
+    by_cases hk : k < n
+    · exact h k hk
+    · have hle : 2 ^ n ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le ha hle),
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hb hle)]
+  · intro h; subst h; intro k _; rfl
+
+theorem andFold_zip_decide {τ : Assignment} {l1 l2 : List PLit} {n va vb : Nat}
+    (h1 : BitsEval τ l1 n va) (h2 : BitsEval τ l2 n vb) (ha : va < 2 ^ n) (hb : vb < 2 ^ n) :
+    andFold τ (l1.zip l2) true = decide (va = vb) := by
+  rw [andFold_all, Bool.true_and]
+  rw [show (l1.zip l2).all (fun p => pval τ p.1 == pval τ p.2)
+        = (l1.zip l2).all (fun p => decide (pval τ p.1 = pval τ p.2))
+      from List.all_congr rfl (fun p => boolBeq _ _)]
+  rw [all_decide, decide_eq_decide]
+  exact (zip_all_pval_iff h1 h2).trans (testBits_eq_iff ha hb)
+
+theorem assertNeg_sat {top : PLit} {τ : Assignment} (h : pval τ top = false) : Sat (assertNeg top) τ := by
+  cases top with
+  | pc bo =>
+      cases bo with
+      | false => simp [assertNeg, Sat, PLit.neg, pval]
+      | true => simp [pval] at h
+  | pv m =>
+      simp only [pval_pv] at h
+      simp only [assertNeg, PLit.neg_pv]
+      show CSat [m.not] τ ∧ Sat [] τ
+      refine ⟨Or.inl ?_, trivial⟩
+      rw [Lit.eval_not, h]; rfl
+
+theorem boolLitL_extend (t : Term) :
+    ∀ (ρ : Nat → Nat) (b : Bool) (s : St) (τ : Assignment),
+      HasTy t .bool → evalBool ρ t = some b → WFState s → AgreesWithState s τ ρ →
+      ∃ τ', ExtBelow s.next τ' τ ∧ Sat (boolLitL t s).1 τ'
+        ∧ WFState (boolLitL t s).2.2 ∧ StateExtends s (boolLitL t s).2.2
+        ∧ AgreesWithState (boolLitL t s).2.2 τ' ρ
+        ∧ pval τ' (boolLitL t s).2.1 = b := by
+  induction t with
+  | tru =>
+      intro ρ b s τ hty hb hwf hρ
+      cases hty
+      simp only [evalBool, Option.some.injEq] at hb
+      subst hb
+      exact ⟨τ, extBelow_refl _ _, by simp [boolLitL, Sat], hwf, stateExtends_refl s, hρ, by simp [boolLitL, pval]⟩
+  | fls =>
+      intro ρ b s τ hty hb hwf hρ
+      cases hty
+      simp only [evalBool, Option.some.injEq] at hb
+      subst hb
+      exact ⟨τ, extBelow_refl _ _, by simp [boolLitL, Sat], hwf, stateExtends_refl s, hρ, by simp [boolLitL, pval]⟩
+  | not t ih =>
+      intro ρ b s τ hty hb hwf hρ
+      cases hty with
+      | not hbty =>
+        obtain ⟨b', hb', hbeq⟩ := option_not_some hb
+        obtain ⟨τ', he, hs, hw, hse, hag, hv⟩ := ih ρ b' s τ hbty hb' hwf hρ
+        simp only [boolLitL]
+        exact ⟨τ', he, hs, hw, hse, hag, by rw [pval_neg, hv]; exact hbeq.symm⟩
+  | eq n0 a b iha ihb =>
+      intro ρ b0 s τ hty hb hwf hρ
+      cases hty with
+      | eq ha hbty =>
+        obtain ⟨va, vb, hva, hvb, hbeq⟩ := G1.evalBool_eq_some hb
+        have ha_lt : va < 2 ^ n0 := G1.evalWord_lt a ha va hva
+        have hb_lt : vb < 2 ^ n0 := G1.evalWord_lt b hbty vb hvb
+        obtain ⟨τ1, he1, hs1, hw1, hse1, hag1, hbe1, hbb1, hcs1⟩ := bitsL_extend a n0 ρ va s τ ha hva hwf hρ
+        obtain ⟨τ2, he2, hs2, hw2, hse2, hag2, hbe2, hbb2, hcs2⟩ :=
+          bitsL_extend b n0 ρ vb (bitsL a s).2.2 τ1 hbty hvb hw1 hag1
+        have hge1 : s.next ≤ (bitsL a s).2.2.next := hse1.1
+        have hge2 : (bitsL a s).2.2.next ≤ (bitsL b (bitsL a s).2.2).2.2.next := hse2.1
+        have hpsb : ∀ p ∈ (bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1,
+            VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.1
+            ∧ VarsBelow (bitsL b (bitsL a s).2.2).2.2.next p.2 := by
+          intro p hp
+          exact ⟨VarsBelow_mono hge2 (hbb1 p.1 (mem_zip_fst hp)), hbb2 p.2 (mem_zip_snd hp)⟩
+        obtain ⟨τ3, he3, hs3, hval3⟩ := eqBitsL_extend ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1)
+          (PLit.pc true) (bitsL b (bitsL a s).2.2).2.2 τ2 hpsb trivial
+        have he31 : ExtBelow (bitsL a s).2.2.next τ3 τ1 := extBelow_trans he2 (extBelow_mono hge2 he3)
+        have hefin : ExtBelow s.next τ3 τ := extBelow_trans he1 (extBelow_mono hge1 he31)
+        have hbe1' : BitsEval τ3 (bitsL a s).2.1 n0 va := BitsEval_ext hbe1 hbb1 he31
+        have hbe2' : BitsEval τ3 (bitsL b (bitsL a s).2.2).2.1 n0 vb := BitsEval_ext hbe2 hbb2 he3
+        have hdec : andFold τ3 ((bitsL a s).2.1.zip (bitsL b (bitsL a s).2.2).2.1) true = decide (va = vb) :=
+          andFold_zip_decide hbe1' hbe2' ha_lt hb_lt
+        simp only [boolLitL]
+        refine ⟨τ3, hefin, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [G1.sat_append, G1.sat_append]
+          exact ⟨⟨(sat_ext_below he31 hcs1).mp hs1, (sat_ext_below he3 hcs2).mp hs2⟩, hs3⟩
+        · exact wfState_eqBitsL _ (PLit.pc true) _ hw2
+        · exact stateExtends_trans hse1 (stateExtends_trans hse2 (stateExtends_eqBitsL _ _ _))
+        · exact agreesWithState_of_vars_eq (eqBitsL_vars _ _ _) (agreesWithState_ext hw2 he3 hag2)
+        · rw [hval3]
+          simp only [pval_pc]
+          rw [hdec, ← hbeq]
+  | add n0 a b iha ihb => intro ρ b0 s τ hty; cases hty
+  | sub n0 a b iha ihb => intro ρ b0 s τ hty; cases hty
+  | var n0 x => intro ρ b0 s τ hty; cases hty
+  | const n0 v0 => intro ρ b0 s τ hty; cases hty
+
+def Valid (t : Term) : Prop := ∀ ρ : Nat → Nat, evalBool ρ t = some true
+
+theorem enc_complete (t : Term) (ρ : Nat → Nat) (hty : HasTy t .bool)
+    (h : evalBool ρ t = some false) :
+    ∃ τ, AgreesWithState (boolLitL t initialSt).2.2 τ ρ ∧ Sat (enc t).clauses τ := by
+  obtain ⟨τ', he, hs, hw, hse, hag, hv⟩ :=
+    boolLitL_extend t ρ false initialSt (fun _ => false) hty h wfState_initial (agreesWithState_init _ ρ)
+  refine ⟨τ', hag, ?_⟩
+  show Sat ((boolLitL t initialSt).1 ++ assertNeg (boolLitL t initialSt).2.1) τ'
+  rw [G1.sat_append]
+  exact ⟨hs, assertNeg_sat hv⟩
+
+theorem enc_valid (t : Term) (hty : HasTy t .bool)
+    (hunsat : ¬ ∃ τ, Sat (enc t).clauses τ) : Valid t := by
+  intro ρ
+  obtain ⟨b, hb⟩ := G1.evalBool_some (ρ := ρ) t hty
+  cases b with
+  | true => exact hb
+  | false =>
+      obtain ⟨τ, _, hsat⟩ := enc_complete t ρ hty hb
+      exact absurd ⟨τ, hsat⟩ hunsat
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
