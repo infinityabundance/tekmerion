@@ -540,3 +540,27 @@ fn the_corpus_paths_exist_where_the_importer_expects_them() {
         assert!(root.join(path).is_file(), "{path} is missing");
     }
 }
+
+// ---------------------------------------------------------------------------
+// TELOS.001 regression: a historical fact must not be anchored to a live document
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_solver_split_is_sourced_from_the_historical_receipt() {
+    let (_, report) = import_once();
+    let axis_a = outcome(&report, "exp/axis-a/official-36");
+    let solver_split = axis_a
+        .observations
+        .iter()
+        .find(|observation| observation.id == observation_id("obs/axis-a/solver-split"))
+        .expect("the solver split is imported");
+    assert_eq!(solver_split.status, ImportStatus::ReportedByReceipt);
+    // The live README now says "1 of 48"; the only source that still carries the
+    // historical "0 of 36" sentence is the 36-task receipt, so a present
+    // "0 of 36" detail proves the fact was read from the historical record.
+    assert!(
+        solver_split.detail.contains("0 of 36"),
+        "the 36-task solver split must be read from the historical receipt; detail was {:?}",
+        solver_split.detail
+    );
+}

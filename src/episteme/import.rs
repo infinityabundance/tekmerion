@@ -345,11 +345,20 @@ fn evidence_digest(relative: &str, anchor: &str, value: u64) -> ArtifactDigest {
     ArtifactDigest::of_bytes(format!("{relative}#{anchor}={value}").as_bytes())
 }
 
-/// The unique line of `relative` that contains `anchor`.
+/// The unique line of `relative` that contains `anchor`. Refuses ambiguity:
+/// if several lines contain the anchor, the evidence is ambiguous and must not
+/// be silently resolved to the first match.
 fn anchor_line<'a>(text: &'a str, relative: &str, anchor: &str) -> Result<&'a str, String> {
-    text.lines()
-        .find(|line| line.contains(anchor))
-        .ok_or_else(|| format!("anchor not found in {relative}: {anchor:?}"))
+    let mut matches = text.lines().filter(|line| line.contains(anchor));
+    let first = matches
+        .next()
+        .ok_or_else(|| format!("anchor not found in {relative}: {anchor:?}"))?;
+    if matches.next().is_some() {
+        return Err(format!(
+            "anchor is ambiguous in {relative} (more than one line contains it): {anchor:?}"
+        ));
+    }
+    Ok(first)
 }
 
 fn line_states(line: &str, relative: &str, anchor: &str, expected: u64) -> Result<(), String> {
@@ -1488,11 +1497,16 @@ fn plan_axis_a(root: &Path, available: &Available) -> Result<ExperimentRecord, S
         official_run(),
         format!("derivation:{R_AXIS_A}#pass-at-1"),
     )?;
+    // The solver split is a property of the *historical* 36-task run, so it is
+    // read from the historical receipt that records it (xliii-axis-a.md §8.2),
+    // NOT from the live README. The README tracks the current coverage and
+    // legitimately drifted (36 -> 48), which used to break this import; a
+    // historical fact must not be anchored to a document that moves.
     let solver_free = receipt_text(
         root,
         oid("obs/axis-a/solver-split")?,
-        "README.md",
-        "**Solver split:** 0 of 36 are solver-free",
+        R_AXIS_A,
+        "Solver split: 0 of 36 are solver-free",
         official_run(),
     )?;
 
@@ -1725,4 +1739,59 @@ pub fn import_historical(
     }
 
     Ok(report)
+}
+
+#[cfg(test)]
+mod anchor_controls {
+    //! TELOS.001 / TELOS.028 regression controls for the receipt-ingestion
+    //! primitives: evidence identity is the *content sentence*, not the Markdown
+    //! heading around it; a missing anchor and a conflicting number must refuse.
+    //! These are the failure modes that let a live document's drift masquerade as
+    //! a missing historical measurement.
+    use super::*;
+
+    const ANCHOR: &str = "Solver split: 0 of 36 are solver-free";
+
+    #[test]
+    fn a_harmless_heading_change_does_not_destroy_identity() {
+        // Same sentence, three different heading decorations/levels.
+        for text in [
+            "### 8.2 Solver split: 0 of 36 are solver-free",
+            "# Solver split: 0 of 36 are solver-free",
+            "Solver split: 0 of 36 are solver-free",
+        ] {
+            let line =
+                anchor_line(text, "r.md", ANCHOR).expect("anchor is found regardless of heading");
+            assert!(line.contains("0 of 36"));
+        }
+    }
+
+    #[test]
+    fn an_ambiguous_anchor_is_refused_not_resolved_to_the_first_match() {
+        let text = "Solver split: 0 of 36 are solver-free\nSolver split: 0 of 36 are solver-free\n";
+        let err = anchor_line(text, "r.md", ANCHOR).unwrap_err();
+        assert!(err.contains("ambiguous"), "got {err:?}");
+    }
+
+    #[test]
+    fn a_missing_anchor_is_refused_not_guessed() {
+        let err = anchor_line("nothing relevant here\n", "r.md", ANCHOR).unwrap_err();
+        assert!(err.contains("anchor not found"), "got {err:?}");
+    }
+
+    #[test]
+    fn a_conflicting_number_is_refused() {
+        // The live README drifted to "1 of 48"; it must not satisfy the historical
+        // "0 of 36" measurement. line_states demands the expected number be present.
+        let line = "**Solver split:** 1 of 48 (ARM Curve25519 doubling) is solver-free";
+        assert!(line_states(line, "README.md", "Solver split", 0).is_err());
+        // And the correct historical line is accepted.
+        assert!(line_states(
+            "Solver split: 0 of 36 are solver-free",
+            "r.md",
+            "Solver split",
+            0
+        )
+        .is_ok());
+    }
 }

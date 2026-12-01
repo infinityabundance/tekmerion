@@ -9754,7 +9754,7 @@ coverage queue) — `TODO.md:9638-9645`.
 # This prose section is the human index; it is NOT authority for closure.
 
 ## TELOS-I — Phase Zero: restore green baseline
-- [ ] TELOS.001 — Episteme P0 repair. Reproduce the 3 failing tests in
+- [x] TELOS.001 — Episteme P0 repair. Reproduce the 3 failing tests in
   tests/episteme_import.rs; fix the RECEIPT/IMPORT drift at its real cause (not by
   changing expected counts). Preserve exp/axis-a/official-36, obs/axis-a/pass-at-1,
   reported-vs-verified distinction, negative ordering, determinism, idempotence,
@@ -9763,6 +9763,14 @@ coverage queue) — `TODO.md:9638-9645`.
   destroy identity; missing/ambiguous/conflicting evidence refuses; provenance
   retained; idempotent; 36-result not overwritten by later 48-result. Gate: green
   before Phase One.
+
+  **RESULT (2026-12-01).** Root cause: `plan_axis_a` read the historical `0 of 36` solver split
+  from the live `README.md` (now `1 of 48`), so the historical fact broke when coverage moved
+  36→48. Fixed by reading it from `xliii-axis-a.md` §8.2; `anchor_line` now refuses ambiguous
+  anchors. Controls: heading-invariance, missing/ambiguous/conflicting refusal, receipt-sourced
+  provenance. `cargo test --all-targets` green (0 failed), `clippy -D warnings`/`fmt` clean.
+  Receipt `research/receipts/telos001-episteme-repair.md`. TELOS.028 (SHA-256 vectors→assertions)
+  remains open, tracked separately.
 
 ## TELOS-II — Obligation compiler
 - [ ] TELOS.002 — Canonical obligation registry (research/obligations.json + `tekmerion obligations`), stable IDs, all fields above; extend Episteme/lifecycle, don't fork a new truth system.
