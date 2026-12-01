@@ -59,6 +59,46 @@ fn is_sha256_hex(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+/// Unfinished-work markers that must never appear in a `SATISFIED` closure's
+/// justification (TELOS.008 / TELOS.005). A closure that says it is pending,
+/// partial, or promised for later has not closed.
+pub const UNFINISHED_MARKERS: &[&str] = &[
+    "will ",
+    "next ",
+    "pending",
+    "not yet",
+    "not done",
+    "todo",
+    "to do",
+    "partial",
+    "partly",
+    "incomplete",
+    "remaining",
+    "still open",
+    "should be",
+];
+
+/// The first unfinished-work marker in `justification`, matched case-insensitively.
+fn unfinished_marker(justification: &str) -> Option<&'static str> {
+    let lower = justification.to_lowercase();
+    for marker in UNFINISHED_MARKERS {
+        if lower.contains(*marker) {
+            return Some(*marker);
+        }
+    }
+    None
+}
+
+/// The gate violation for an unfinished closure justification, if any.
+///
+/// A `SATISFIED` obligation whose own closure prose admits unfinished work has
+/// not closed (TELOS.008 / TELOS.005). Load-time validation refuses such a
+/// registry outright; the assurance gate repeats the check as an independent
+/// composition so it never silently trusts a pre-validated registry.
+pub fn unfinished_justification(id: &str, justification: &str) -> Option<String> {
+    unfinished_marker(justification).map(|_| format!("unfinished closure justification: {id}"))
+}
+
 /// One piece of evidence cited by an obligation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
@@ -424,10 +464,44 @@ impl Registry {
             if obligation.state != "SATISFIED" {
                 continue;
             }
-            if obligation.closure.is_none() {
+            let closure = match &obligation.closure {
+                Some(closure) => closure,
+                None => {
+                    return Err(format!(
+                        "obligation {:?}: SATISFIED requires a closure record (TELOS.008 rule 5)",
+                        obligation.id
+                    ))
+                }
+            };
+
+            // Rule 5c: a SATISFIED closure must record a decision, a revision and
+            // a justification. An empty field is not a closure (TELOS.008 closure).
+            if closure.decision.is_empty() {
                 return Err(format!(
-                    "obligation {:?}: SATISFIED requires a closure record (TELOS.008 rule 5)",
+                    "obligation {:?}: SATISFIED closure requires a non-empty decision (TELOS.008 closure)",
                     obligation.id
+                ));
+            }
+            if closure.revision.is_empty() {
+                return Err(format!(
+                    "obligation {:?}: SATISFIED closure requires a non-empty revision (TELOS.008 closure)",
+                    obligation.id
+                ));
+            }
+            if closure.justification.is_empty() {
+                return Err(format!(
+                    "obligation {:?}: SATISFIED closure requires a non-empty justification (TELOS.008 closure)",
+                    obligation.id
+                ));
+            }
+
+            // Rule 5d: closure prose must not betray unfinished work. A closure
+            // that is pending, partial, or promised for later is not closure
+            // (TELOS.008 unfinished-closure, TELOS.005).
+            if let Some(marker) = unfinished_marker(&closure.justification) {
+                return Err(format!(
+                    "obligation {:?}: closure justification contains unfinished-work marker {:?} (TELOS.008 unfinished-closure)",
+                    obligation.id, marker
                 ));
             }
             if obligation.evidence.is_empty() {
@@ -698,7 +772,9 @@ pub const AWAITING_REVIEW: &str = "AWAITING_REVIEW";
 /// 1. stale evidence for any `SATISFIED` obligation, via [`verify_evidence`];
 /// 2. an `OPEN` blocker whose named obligation is `SATISFIED`, even when the
 ///    blockers have not been bound to the registry by [`Blockers::validate`];
-/// 3. triage-ledger hygiene when `dispositions_json` is `Some`: the `items`
+/// 3. a `SATISFIED` closure whose justification admits unfinished work, via
+///    [`unfinished_justification`];
+/// 4. triage-ledger hygiene when `dispositions_json` is `Some`: the `items`
 ///    array must be non-empty, every item must stay `AWAITING_REVIEW`, and no
 ///    item may assert a completion word. A `None` ledger is not a violation, so
 ///    the gate is usable without one.
@@ -733,7 +809,21 @@ pub fn assurance_gate(
         }
     }
 
-    // 3. Triage ledger: pending decisions stay pending until a reviewer decides.
+    // 3. Closure prose: a SATISFIED justification must not admit unfinished work.
+    for obligation in registry.obligations() {
+        if obligation.state != "SATISFIED" {
+            continue;
+        }
+        if let Some(closure) = &obligation.closure {
+            if let Some(violation) =
+                unfinished_justification(&obligation.id, &closure.justification)
+            {
+                violations.push(violation);
+            }
+        }
+    }
+
+    // 4. Triage ledger: pending decisions stay pending until a reviewer decides.
     if let Some(bytes) = dispositions_json {
         match triage_violations(bytes) {
             Ok(mut found) => violations.append(&mut found),

@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    assurance_gate, verify_evidence, Blockers, Closure, Critical, Evidence, EvidenceStatus,
-    Obligation, Registry, Satisfied,
+    assurance_gate, unfinished_justification, verify_evidence, Blockers, Closure, Critical,
+    Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
 };
 use tekmerion::tools::sha256;
 
@@ -734,6 +734,95 @@ fn gate_fails_on_disposition_completion_word() {
         clean.violations
     );
     std::fs::remove_dir_all(&dir).ok();
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.008 / TELOS.005: a SATISFIED closure must not betray unfinished work
+// ---------------------------------------------------------------------------
+
+#[test]
+fn satisfied_closure_without_revision_is_refused() {
+    let mut obligation = satisfied("TELOS.T1");
+    let mut closure = obligation.closure.take().expect("closure present");
+    closure.revision = String::new();
+    obligation.closure = Some(closure);
+
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("a SATISFIED closure without a revision must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("revision"), "{error}");
+    assert!(error.contains("TELOS.008 closure"), "{error}");
+}
+
+#[test]
+fn satisfied_closure_future_tense_is_refused() {
+    let mut obligation = satisfied("TELOS.T1");
+    let mut closure = obligation.closure.take().expect("closure present");
+    closure.justification = "will be completed next".to_string();
+    obligation.closure = Some(closure);
+
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("a future-tense closure must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("unfinished-closure"), "{error}");
+    assert!(error.contains("will "), "{error}");
+}
+
+#[test]
+fn satisfied_closure_partial_word_is_refused() {
+    let mut obligation = satisfied("TELOS.T1");
+    let mut closure = obligation.closure.take().expect("closure present");
+    closure.justification = "partial: gates remain".to_string();
+    obligation.closure = Some(closure);
+
+    let error = Registry::from_obligations(vec![obligation])
+        .expect_err("a partial closure must be refused");
+    assert!(error.contains("TELOS.T1"), "{error}");
+    assert!(error.contains("unfinished-closure"), "{error}");
+    assert!(error.contains("partial"), "{error}");
+}
+
+#[test]
+fn satisfied_closure_with_clean_justification_is_accepted() {
+    let dir = temp_dir("clean-closure");
+    let bytes = b"closed work evidence";
+    std::fs::write(dir.join("evidence.bin"), bytes).expect("write evidence");
+    let digest = sha256::hex(bytes);
+
+    let mut obligation = bound_satisfied("TELOS.T1", "evidence.bin", &digest);
+    let mut closure = obligation.closure.take().expect("closure present");
+    closure.justification = "all gates verified and hashed".to_string();
+    obligation.closure = Some(closure);
+
+    let registry = Registry::from_obligations(vec![obligation]).expect("a clean closure is valid");
+    assert_eq!(registry.get("TELOS.T1").unwrap().state, "SATISFIED");
+    let report = verify_evidence(&registry, &dir);
+    assert!(report.ok, "stale ids: {:?}", report.stale_ids);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn gate_also_flags_unfinished_justification() {
+    // `Registry` exposes no constructor that admits a SATISFIED closure whose
+    // justification carries an unfinished-work marker: `from_obligations`,
+    // `from_bytes` and `load` all run the new load-time rule, and the `Registry`
+    // fields are private. The gate composes the check through its public helper,
+    // so the helper is exercised directly here. The `--check` CLI path that
+    // calls `assurance_gate` is compiled and run by the acceptance commands.
+    let id = "TELOS.T1";
+    assert_eq!(
+        unfinished_justification(id, "will be completed next"),
+        Some("unfinished closure justification: TELOS.T1".to_string())
+    );
+    assert_eq!(
+        unfinished_justification(id, "partial: gates remain"),
+        Some("unfinished closure justification: TELOS.T1".to_string())
+    );
+    assert_eq!(
+        unfinished_justification(id, "NOT YET verified"),
+        Some("unfinished closure justification: TELOS.T1".to_string())
+    );
+    assert_eq!(unfinished_justification(id, "verified and hashed"), None);
 }
 
 #[test]

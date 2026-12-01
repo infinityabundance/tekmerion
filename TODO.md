@@ -9812,7 +9812,13 @@ coverage queue) — `TODO.md:9638-9645`.
   missing/mismatched bytes or no bound OK evidence (`VERIFY_OK`/`VERIFY_STALE n`). Covers
   wrong-revision/wrong-artefact detection and change-sensitivity. **Still open:** partial-as-complete,
   future-tense-as-execution, unrelated-same-id, and dependency-digest propagation across the graph.
-  Receipt `research/receipts/telos008-evidence-binding.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
+  Receipt `research/receipts/telos008-evidence-binding.md`.
+  **PROGRESS 2 (2026-12-01).** A `SATISFIED` closure now requires non-empty decision/revision/
+  justification and must not contain unfinished-work markers (will/next/pending/not yet/partial/
+  incomplete/remaining/todo/…); the gate composes the same check independently. Closes
+  “partial-as-complete” and “future-tense-as-execution” for the closure field. 35 obligations tests;
+  `CHECK_OK`. **Still open:** wrong-theorem binding beyond per-file digests, dependency-digest
+  propagation, unrelated-same-id. Receipt `research/receipts/telos008-unfinished-closure.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
 
 ## TELOS-III — Foundational assurance and executable correctness
 - [ ] TELOS.008b — Enforce the authoritative checking architecture (Lean = authoritative native verdict; Rust = untrusted fast pre-filter) as a SYSTEM PROPERTY: standalone checker executable, structured verdicts, exact input/statement/executable/toolchain identity, bounded resources, evidence-store integration, no authority from Rust acceptance alone. Reject forged output, substituted executables, mismatched statements, stale verdicts, truncation, abnormal exit, timeouts. Distinguish compiled-proved-Lean-function from machine-code-verified impl. Acceptance: no end-to-end bypass; every bypass is P0.
