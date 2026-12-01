@@ -618,6 +618,290 @@ theorem enc_bounds_pos (t : G1.Term) (hty : G1.HasTy t .bool) :
   · exact hc C hC l hl
   · exact assertNeg_pos (ProdEnc.boolLitL t ProdEnc.initialSt).2.1 hr C hC l hl
 
+/-! ### The upper half: clause support (`l.var < next`) for `boolLitL`
+
+  The missing piece for `enc_bounds`'s `≤ numVars` half: a structural
+  clause-support induction showing every literal emitted by `boolLitL`/`bitsL`
+  is below the resulting counter `next`.  This reuses the already-proved support
+  machinery (`*_mentions` via `addBitsL_transitionOK`/`eqBitsL_transitionOK`,
+  `addBitsL_bounds`/`eqBitsL_bounds`) rather than the eval-threaded
+  `bitsL_extend`. -/
+
+/-- Every internally-stored word bit is below the counter. -/
+def VarsBelowSt (s : ProdEnc.St) : Prop :=
+  ∀ (x w : Nat) (bits : List G1.Lit), ProdEnc.lookupVar x w s.vars = some bits →
+    ∀ l ∈ bits, l.var < s.next
+
+def BelowState (s : ProdEnc.St) : Prop := 1 ≤ s.next ∧ VarsBelowSt s
+
+theorem varsBelowSt_of_vars_eq {s s' : ProdEnc.St} (hv : s'.vars = s.vars)
+    (hn : s.next ≤ s'.next) (h : VarsBelowSt s) : VarsBelowSt s' := by
+  intro x w bits hlk
+  rw [hv] at hlk
+  exact fun l hl => Nat.lt_of_lt_of_le (h x w bits hlk l hl) hn
+
+theorem belowState_initial : BelowState ProdEnc.initialSt := by
+  refine ⟨by decide, ?_⟩
+  intro x w bits h
+  simp [ProdEnc.initialSt, ProdEnc.lookupVar] at h
+
+theorem belowState_andL (a b : ProdEnc.PLit) (s : ProdEnc.St) (hs : BelowState s) :
+    BelowState (ProdEnc.andL a b s).2.2 :=
+  ⟨Nat.le_trans hs.1 (ProdEnc.andL_next_ge a b s),
+   varsBelowSt_of_vars_eq (ProdEnc.andL_vars a b s) (ProdEnc.andL_next_ge a b s) hs.2⟩
+
+theorem belowState_xorL (a b : ProdEnc.PLit) (s : ProdEnc.St) (hs : BelowState s) :
+    BelowState (ProdEnc.xorL a b s).2.2 :=
+  ⟨Nat.le_trans hs.1 (ProdEnc.xorL_next_ge a b s),
+   varsBelowSt_of_vars_eq (ProdEnc.xorL_vars a b s) (ProdEnc.xorL_next_ge a b s) hs.2⟩
+
+theorem belowState_orL (a b : ProdEnc.PLit) (s : ProdEnc.St) (hs : BelowState s) :
+    BelowState (ProdEnc.orL a b s).2.2 :=
+  ⟨Nat.le_trans hs.1 (ProdEnc.orL_next_ge a b s),
+   varsBelowSt_of_vars_eq (ProdEnc.orL_vars a b s) (ProdEnc.orL_next_ge a b s) hs.2⟩
+
+theorem belowState_xnorL (a b : ProdEnc.PLit) (s : ProdEnc.St) (hs : BelowState s) :
+    BelowState (ProdEnc.xnorL a b s).2.2 :=
+  ⟨Nat.le_trans hs.1 (ProdEnc.xnorL_next_ge a b s),
+   varsBelowSt_of_vars_eq (ProdEnc.xnorL_vars a b s) (ProdEnc.xnorL_next_ge a b s) hs.2⟩
+
+theorem belowState_majL (a b c : ProdEnc.PLit) (s : ProdEnc.St) (hs : BelowState s) :
+    BelowState (ProdEnc.majL a b c s).2.2 :=
+  ⟨Nat.le_trans hs.1 (ProdEnc.majL_next_ge a b c s),
+   varsBelowSt_of_vars_eq (ProdEnc.majL_vars a b c s) (ProdEnc.majL_next_ge a b c s) hs.2⟩
+
+theorem belowState_addBitsL : ∀ (ps : List (ProdEnc.PLit × ProdEnc.PLit)) (carry : ProdEnc.PLit)
+    (s : ProdEnc.St), BelowState s → BelowState (ProdEnc.addBitsL ps carry s).2.2.2
+  | [], carry, s, hs => hs
+  | (x, y) :: rest, carry, s, hs => by
+      have h1 := belowState_xorL x y s hs
+      have h2 := belowState_xorL (ProdEnc.xorL x y s).2.1 carry (ProdEnc.xorL x y s).2.2 h1
+      have h3 := belowState_majL x y carry
+        (ProdEnc.xorL (ProdEnc.xorL x y s).2.1 carry (ProdEnc.xorL x y s).2.2).2.2 h2
+      exact belowState_addBitsL rest
+        (ProdEnc.majL x y carry
+          (ProdEnc.xorL (ProdEnc.xorL x y s).2.1 carry (ProdEnc.xorL x y s).2.2).2.2).2.1
+        (ProdEnc.majL x y carry
+          (ProdEnc.xorL (ProdEnc.xorL x y s).2.1 carry (ProdEnc.xorL x y s).2.2).2.2).2.2 h3
+
+theorem belowState_eqBitsL : ∀ (ps : List (ProdEnc.PLit × ProdEnc.PLit)) (acc : ProdEnc.PLit)
+    (s : ProdEnc.St), BelowState s → BelowState (ProdEnc.eqBitsL ps acc s).2.2
+  | [], acc, s, hs => hs
+  | (x, y) :: rest, acc, s, hs => by
+      have h1 := belowState_xnorL x y s hs
+      have h2 := belowState_andL acc (ProdEnc.xnorL x y s).2.1 (ProdEnc.xnorL x y s).2.2 h1
+      exact belowState_eqBitsL rest
+        (ProdEnc.andL acc (ProdEnc.xnorL x y s).2.1 (ProdEnc.xnorL x y s).2.2).2.1
+        (ProdEnc.andL acc (ProdEnc.xnorL x y s).2.1 (ProdEnc.xnorL x y s).2.2).2.2 h2
+
+theorem bitsL_next_ge (t : G1.Term) : ∀ (s : ProdEnc.St), s.next ≤ (ProdEnc.bitsL t s).2.2.next := by
+  induction t with
+  | tru => intro s; simp [ProdEnc.bitsL]
+  | fls => intro s; simp [ProdEnc.bitsL]
+  | not t ih => intro s; simp [ProdEnc.bitsL]
+  | eq n a b iha ihb => intro s; simp [ProdEnc.bitsL]
+  | var n x =>
+      intro s
+      cases hlk : ProdEnc.lookupVar x n s.vars with
+      | some bits => rw [ProdEnc.bitsL_var_hit n x s bits hlk]; exact Nat.le_refl _
+      | none => rw [ProdEnc.bitsL_var_miss n x s hlk]; simp only [ProdEnc.missSt]; omega
+  | const n v0 => intro s; simp [ProdEnc.bitsL]
+  | add n a b iha ihb =>
+      intro s
+      simp only [ProdEnc.bitsL]
+      exact Nat.le_trans (iha s) (Nat.le_trans (ihb _) (ProdEnc.addBitsL_next_ge _ _ _))
+  | sub n a b iha ihb =>
+      intro s
+      simp only [ProdEnc.bitsL]
+      exact Nat.le_trans (iha s) (Nat.le_trans (ihb _) (ProdEnc.addBitsL_next_ge _ _ _))
+
+theorem bitsL_below (t : G1.Term) :
+    ∀ (s : ProdEnc.St), BelowState s →
+      (∀ C ∈ (ProdEnc.bitsL t s).1, ∀ l ∈ C, l.var < (ProdEnc.bitsL t s).2.2.next)
+      ∧ (∀ l ∈ (ProdEnc.bitsL t s).2.1, ProdEnc.VarsBelow (ProdEnc.bitsL t s).2.2.next l)
+      ∧ BelowState (ProdEnc.bitsL t s).2.2 := by
+  induction t with
+  | tru => intro s hs; simp only [ProdEnc.bitsL]; exact ⟨fun C hC => by simp at hC, fun l hl => by simp at hl, hs⟩
+  | fls => intro s hs; simp only [ProdEnc.bitsL]; exact ⟨fun C hC => by simp at hC, fun l hl => by simp at hl, hs⟩
+  | not t ih => intro s hs; simp only [ProdEnc.bitsL]; exact ⟨fun C hC => by simp at hC, fun l hl => by simp at hl, hs⟩
+  | eq n a b iha ihb => intro s hs; simp only [ProdEnc.bitsL]; exact ⟨fun C hC => by simp at hC, fun l hl => by simp at hl, hs⟩
+  | var n x =>
+      intro s hs
+      obtain ⟨hn, hv⟩ := hs
+      cases hlk : ProdEnc.lookupVar x n s.vars with
+      | some bits =>
+          rw [ProdEnc.bitsL_var_hit n x s bits hlk]
+          refine ⟨fun C hC => by simp at hC, ?_, ⟨hn, hv⟩⟩
+          intro l hl
+          rw [List.mem_map] at hl
+          obtain ⟨b, hb, rfl⟩ := hl
+          exact hv x n bits hlk b hb
+      | none =>
+          rw [ProdEnc.bitsL_var_miss n x s hlk]
+          refine ⟨fun C hC => by simp at hC, ?_, ?_⟩
+          · intro l hl
+            rw [List.mem_map] at hl
+            obtain ⟨b, hb, rfl⟩ := hl
+            exact (ProdEnc.allocBits_mem_bounds s n b hb).2
+          · refine ⟨?_, ?_⟩
+            · show 1 ≤ (ProdEnc.missSt s x n).next
+              simp only [ProdEnc.missSt]; omega
+            · intro x' w' bits hlk' l hl
+              simp only [ProdEnc.missSt, ProdEnc.lookupVar] at hlk'
+              split at hlk'
+              · simp only [Option.some.injEq] at hlk'
+                rw [← hlk'] at hl
+                simpa [ProdEnc.missSt] using (ProdEnc.allocBits_mem_bounds s n l hl).2
+              · exact Nat.lt_of_lt_of_le (hv x' w' bits hlk' l hl) (by simp only [ProdEnc.missSt]; omega)
+  | const n v0 =>
+      intro s hs
+      simp only [ProdEnc.bitsL]
+      refine ⟨fun C hC => by simp at hC, ?_, hs⟩
+      intro l hl
+      rw [List.mem_map] at hl
+      obtain ⟨i, _, rfl⟩ := hl
+      exact trivial
+  | add n a b iha ihb =>
+      intro s hs
+      simp only [ProdEnc.bitsL]
+      obtain ⟨hc1, hb1, hp1⟩ := iha s hs
+      obtain ⟨hc2, hb2, hp2⟩ := ihb (ProdEnc.bitsL a s).2.2 hp1
+      have hge2 : (ProdEnc.bitsL a s).2.2.next ≤ (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next :=
+        bitsL_next_ge b (ProdEnc.bitsL a s).2.2
+      have hpsb : ∀ p ∈ (ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1,
+          ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.1
+          ∧ ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.2 :=
+        fun p hp => ⟨ProdEnc.VarsBelow_mono hge2 (hb1 p.1 (ProdEnc.mem_zip_fst hp)),
+                     hb2 p.2 (ProdEnc.mem_zip_snd hp)⟩
+      have hTO := ProdEnc.addBitsL_transitionOK
+        ((ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1)
+        (ProdEnc.PLit.pc false) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      obtain ⟨hob, _⟩ := ProdEnc.addBitsL_bounds
+        ((ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1)
+        (ProdEnc.PLit.pc false) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      refine ⟨?_, hob, belowState_addBitsL _ _ _ hp2⟩
+      intro C hC l hl
+      rcases List.mem_append.mp hC with hC | hC
+      · rcases List.mem_append.mp hC with hC | hC
+        · exact Nat.lt_of_lt_of_le (hc1 C hC l hl) (Nat.le_trans hge2 hTO.1)
+        · exact Nat.lt_of_lt_of_le (hc2 C hC l hl) hTO.1
+      · exact hTO.2.1 C hC l hl
+  | sub n a b iha ihb =>
+      intro s hs
+      simp only [ProdEnc.bitsL]
+      obtain ⟨hc1, hb1, hp1⟩ := iha s hs
+      obtain ⟨hc2, hb2, hp2⟩ := ihb (ProdEnc.bitsL a s).2.2 hp1
+      have hge2 : (ProdEnc.bitsL a s).2.2.next ≤ (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next :=
+        bitsL_next_ge b (ProdEnc.bitsL a s).2.2
+      have hpsb : ∀ p ∈ (ProdEnc.bitsL a s).2.1.zip ((ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1.map ProdEnc.PLit.neg),
+          ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.1
+          ∧ ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.2 :=
+        fun p hp => ⟨ProdEnc.VarsBelow_mono hge2 (hb1 p.1 (ProdEnc.mem_zip_fst hp)),
+          (by obtain ⟨b2, hb2', hb2eq⟩ := List.mem_map.mp (ProdEnc.mem_zip_snd hp)
+              rw [← hb2eq]; exact ProdEnc.VarsBelow_neg (hb2 b2 hb2'))⟩
+      have hTO := ProdEnc.addBitsL_transitionOK
+        ((ProdEnc.bitsL a s).2.1.zip ((ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1.map ProdEnc.PLit.neg))
+        (ProdEnc.PLit.pc true) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      obtain ⟨hob, _⟩ := ProdEnc.addBitsL_bounds
+        ((ProdEnc.bitsL a s).2.1.zip ((ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1.map ProdEnc.PLit.neg))
+        (ProdEnc.PLit.pc true) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      refine ⟨?_, hob, belowState_addBitsL _ _ _ hp2⟩
+      intro C hC l hl
+      rcases List.mem_append.mp hC with hC | hC
+      · rcases List.mem_append.mp hC with hC | hC
+        · exact Nat.lt_of_lt_of_le (hc1 C hC l hl) (Nat.le_trans hge2 hTO.1)
+        · exact Nat.lt_of_lt_of_le (hc2 C hC l hl) hTO.1
+      · exact hTO.2.1 C hC l hl
+
+theorem boolLitL_below (t : G1.Term) :
+    ∀ (s : ProdEnc.St), BelowState s →
+      (∀ C ∈ (ProdEnc.boolLitL t s).1, ∀ l ∈ C, l.var < (ProdEnc.boolLitL t s).2.2.next)
+      ∧ ProdEnc.VarsBelow (ProdEnc.boolLitL t s).2.2.next (ProdEnc.boolLitL t s).2.1
+      ∧ BelowState (ProdEnc.boolLitL t s).2.2 := by
+  induction t with
+  | tru => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+  | fls => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+  | not t ih =>
+      intro s hs
+      obtain ⟨hc, hr, hp⟩ := ih s hs
+      simp only [ProdEnc.boolLitL]
+      exact ⟨hc, ProdEnc.VarsBelow_neg hr, hp⟩
+  | eq n a b iha ihb =>
+      intro s hs
+      simp only [ProdEnc.boolLitL]
+      obtain ⟨hc1, hb1, hp1⟩ := bitsL_below a s hs
+      obtain ⟨hc2, hb2, hp2⟩ := bitsL_below b (ProdEnc.bitsL a s).2.2 hp1
+      have hge2 : (ProdEnc.bitsL a s).2.2.next ≤ (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next :=
+        bitsL_next_ge b (ProdEnc.bitsL a s).2.2
+      have hpsb : ∀ p ∈ (ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1,
+          ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.1
+          ∧ ProdEnc.VarsBelow (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2.next p.2 :=
+        fun p hp => ⟨ProdEnc.VarsBelow_mono hge2 (hb1 p.1 (ProdEnc.mem_zip_fst hp)),
+                     hb2 p.2 (ProdEnc.mem_zip_snd hp)⟩
+      have hTO := ProdEnc.eqBitsL_transitionOK
+        ((ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1)
+        (ProdEnc.PLit.pc true) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      have hres := ProdEnc.eqBitsL_bounds
+        ((ProdEnc.bitsL a s).2.1.zip (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.1)
+        (ProdEnc.PLit.pc true) (ProdEnc.bitsL b (ProdEnc.bitsL a s).2.2).2.2 hpsb trivial
+      refine ⟨?_, hres, belowState_eqBitsL _ _ _ hp2⟩
+      intro C hC l hl
+      rcases List.mem_append.mp hC with hC | hC
+      · rcases List.mem_append.mp hC with hC | hC
+        · exact Nat.lt_of_lt_of_le (hc1 C hC l hl) (Nat.le_trans hge2 hTO.1)
+        · exact Nat.lt_of_lt_of_le (hc2 C hC l hl) hTO.1
+      · exact hTO.2.1 C hC l hl
+  | var n x => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+  | const n v0 => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+  | add n a b iha ihb => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+  | sub n a b iha ihb => intro s hs; simp only [ProdEnc.boolLitL]; exact ⟨fun C hC => by simp at hC, trivial, hs⟩
+
+theorem assertNeg_below (top : ProdEnc.PLit) (k : Nat) (h : ProdEnc.VarsBelow k top) :
+    ∀ C ∈ ProdEnc.assertNeg top, ∀ l ∈ C, l.var < k := by
+  unfold ProdEnc.assertNeg
+  cases top with
+  | pc b => cases b with
+    | false =>
+        show ∀ C ∈ ([] : G1.Cnf), ∀ l ∈ C, l.var < k
+        intro C hC; simp at hC
+    | true =>
+        show ∀ C ∈ ([[]] : G1.Cnf), ∀ l ∈ C, l.var < k
+        intro C hC l hl
+        rcases List.mem_cons.mp hC with rfl | hC
+        · simp at hl
+        · simp at hC
+  | pv l =>
+      show ∀ C ∈ ([[l.not]] : G1.Cnf), ∀ l' ∈ C, l'.var < k
+      intro C hC l' hl'
+      rcases List.mem_cons.mp hC with rfl | hC
+      · rcases List.mem_cons.mp hl' with rfl | hl'
+        · simpa [G1.Lit.var_not] using (show l.var < k from h)
+        · simp at hl'
+      · simp at hC
+
+/-- **`enc_bounds` (upper half): `l.var ≤ numVars`.** -/
+theorem enc_bounds_le (t : G1.Term) (hty : G1.HasTy t .bool) :
+    ∀ C ∈ (ProdEnc.enc t).clauses, ∀ l ∈ C, l.var ≤ (ProdEnc.enc t).numVars := by
+  have hs : BelowState ProdEnc.initialSt := belowState_initial
+  obtain ⟨hc, hr, hp⟩ := boolLitL_below t ProdEnc.initialSt hs
+  have hnext1 : 1 ≤ (ProdEnc.boolLitL t ProdEnc.initialSt).2.2.next := hp.1
+  intro C hC l hl
+  rw [ProdEnc.enc_numVars t]
+  change C ∈ (ProdEnc.boolLitL t ProdEnc.initialSt).1
+      ++ ProdEnc.assertNeg (ProdEnc.boolLitL t ProdEnc.initialSt).2.1 at hC
+  have hlt : l.var < (ProdEnc.boolLitL t ProdEnc.initialSt).2.2.next := by
+    rcases List.mem_append.mp hC with hC | hC
+    · exact hc C hC l hl
+    · exact assertNeg_below _ _ hr C hC l hl
+  omega
+
+/-- **`enc_bounds`.**  Every variable mentioned by `enc t`'s clauses satisfies
+    `1 ≤ v ≤ numVars`.  The `1 ≤ v` half is `enc_bounds_pos`; the `≤ numVars`
+    half is `enc_bounds_le`. -/
+theorem enc_bounds (t : G1.Term) (hty : G1.HasTy t .bool) :
+    ∀ C ∈ (ProdEnc.enc t).clauses, ∀ l ∈ C, 1 ≤ l.var ∧ l.var ≤ (ProdEnc.enc t).numVars :=
+  fun C hC l hl => ⟨enc_bounds_pos t hty C hC l hl, enc_bounds_le t hty C hC l hl⟩
+
 /-- **The acceptance direction (`prod_accept`).**  If the one-based translation
     of the production encoding is unsatisfiable, the term is valid.  This is
     the implication a refuting checker needs — *not* the reverse — and it is
@@ -638,9 +922,13 @@ theorem prod_accept (t : G1.Term) (hty : G1.HasTy t .bool)
 
 #check @ProdBridge.cnfToTnps_sat
 #check @ProdBridge.enc_bounds_pos
+#check @ProdBridge.enc_bounds_le
+#check @ProdBridge.enc_bounds
 #check @ProdBridge.prod_accept
 #print axioms ProdBridge.cnfToTnps_sat
 #print axioms ProdBridge.enc_bounds_pos
+#print axioms ProdBridge.enc_bounds_le
+#print axioms ProdBridge.enc_bounds
 #print axioms ProdBridge.prod_accept
 
 end ProdBridge

@@ -8,6 +8,7 @@ column is a universal score.
 - **Date:** 2026-11-30
 - **Companions:** `06-TNPS-CHARTER.md` (authority → requirement), `01-PRIOR-ART.md` (citations),
   `05-FRONTIER-FACTS.md`, `04-NOVELTY-REGISTER.md`.
+- **Trusted path (decision):** if the chain stays green, the authoritative verdict for a certificate is the compiled Lean checker's, not the Rust checker's; a certificate counts only when Lean accepts it — see `decision-lean-checker-as-trusted-path.md`.
 
 ## How to read
 
