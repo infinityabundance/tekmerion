@@ -2568,7 +2568,7 @@
       "state": "SATISFIED",
       "supersedes": null,
       "title": "Episteme P0 repair",
-      "verification_command": ""
+      "verification_command": "cargo test --offline --test episteme_import"
     },
     {
       "acceptance": "research/obligations.json plus a tekmerion obligations command with stable IDs and every registry field; extend Episteme/lifecycle rather than forking a new truth system.",
@@ -2625,7 +2625,7 @@
       "state": "SATISFIED",
       "supersedes": null,
       "title": "Canonical obligation registry",
-      "verification_command": ""
+      "verification_command": "cargo test --offline --test obligations"
     },
     {
       "acceptance": "Inventory every open/partial/blocked/active marker, nested criterion, narrative commitment, proof gap, research promise, negative follow-up, blocker, assumption/defeater ledger, issuance gate, known test failure and benchmark ID; audit all ticked boxes for evidence integrity.",

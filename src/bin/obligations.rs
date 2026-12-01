@@ -29,8 +29,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    assurance_gate, import_inventory, verify_evidence, Blockers, Dashboard, EvidenceStatus,
-    Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
+    assurance_gate, import_inventory, run_acceptance, verify_evidence, Blockers, Dashboard,
+    EvidenceStatus, Registry, Summary, VerifyReport, BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
@@ -39,7 +39,7 @@ const DEFAULT_BLOCKERS: &str = "research/blockers.json";
 const DEFAULT_DISPOSITIONS: &str = "research/dispositions.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]] [--check [--blockers <path>] [--dispositions <path>] [--root <dir>]] [--import-inventory <path> [--out <path>]] [--accept <id> [--accept-timeout <secs>]]"
 }
 
 fn main() -> ExitCode {
@@ -54,6 +54,8 @@ fn main() -> ExitCode {
     let mut dispositions_path = DEFAULT_DISPOSITIONS.to_string();
     let mut import_inventory_path: Option<String> = None;
     let mut out_path: Option<String> = None;
+    let mut accept_id: Option<String> = None;
+    let mut accept_timeout: u64 = 300;
 
     let mut position = 0;
     while position < arguments.len() {
@@ -123,6 +125,29 @@ fn main() -> ExitCode {
                     }
                 }
             }
+            "--accept" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(id) => accept_id = Some(id.clone()),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            "--accept-timeout" => {
+                position += 1;
+                match arguments
+                    .get(position)
+                    .and_then(|value| value.parse::<u64>().ok())
+                {
+                    Some(secs) => accept_timeout = secs,
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "-h" | "--help" => {
                 println!("{}", usage());
                 return ExitCode::SUCCESS;
@@ -144,6 +169,18 @@ fn main() -> ExitCode {
             }
             other if other.starts_with("--out=") => {
                 out_path = Some(other["--out=".len()..].to_string());
+            }
+            other if other.starts_with("--accept=") => {
+                accept_id = Some(other["--accept=".len()..].to_string());
+            }
+            other if other.starts_with("--accept-timeout=") => {
+                match other["--accept-timeout=".len()..].parse::<u64>() {
+                    Ok(secs) => accept_timeout = secs,
+                    Err(_) => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
             }
             other => {
                 eprintln!("obligations: unknown argument {other:?}");
@@ -179,6 +216,10 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    if let Some(id) = accept_id.as_deref() {
+        return run_acceptance_cli(&registry, id, accept_timeout);
+    }
 
     if verify {
         return print_verify(&verify_evidence(&registry, Path::new(&root)));
@@ -240,6 +281,37 @@ fn run_check(
             eprintln!("CHECK_FAIL {violation}");
         }
         ExitCode::FAILURE
+    }
+}
+
+fn run_acceptance_cli(registry: &Registry, id: &str, timeout_secs: u64) -> ExitCode {
+    let obligation = match registry.get(id) {
+        Some(obligation) => obligation,
+        None => {
+            eprintln!("ACCEPT_UNKNOWN {id}");
+            return ExitCode::from(2);
+        }
+    };
+
+    println!("ACCEPT_RUN {id} :: {}", obligation.verification_command);
+    match run_acceptance(obligation, timeout_secs) {
+        Ok(report) => {
+            if report.timed_out {
+                eprintln!("ACCEPT_TIMEOUT {id}");
+                ExitCode::FAILURE
+            } else if report.ok {
+                println!("ACCEPT_OK {id} rc=0 sha256={}", report.output_sha256);
+                ExitCode::SUCCESS
+            } else {
+                let rc = report.exit_code.unwrap_or(-1);
+                eprintln!("ACCEPT_FAIL {id} rc={rc} sha256={}", report.output_sha256);
+                ExitCode::FAILURE
+            }
+        }
+        Err(reason) => {
+            eprintln!("ACCEPT_ERROR {reason}");
+            ExitCode::FAILURE
+        }
     }
 }
 

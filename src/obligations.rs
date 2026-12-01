@@ -14,6 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use crate::tools::json::{parse, Json};
 use crate::tools::sha256;
@@ -1066,6 +1067,79 @@ pub fn verify_evidence(registry: &Registry, root: &Path) -> VerifyReport {
         stale_ids,
         ok,
     }
+}
+
+/// The result of running an obligation's recorded decisive command (TELOS.008
+/// acceptance).
+///
+/// The report is evidence that a command *ran*, not an admission: it records the
+/// actual exit status and the content hash of the captured output so that a
+/// `SATISFIED` label can be backed by an execution rather than a declaration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AcceptanceReport {
+    pub id: String,
+    pub command: String,
+    pub exit_code: Option<i32>,
+    pub timed_out: bool,
+    pub output_sha256: String,
+    pub ok: bool,
+}
+
+/// Run `obligation.verification_command` under the system `timeout` binary.
+///
+/// The command runs as `timeout <timeout_secs> sh -c "<command>"`. Both stdout
+/// and stderr are captured **concatenated** — stdout bytes first, then stderr
+/// bytes — so the reported `output_sha256` covers the complete output even
+/// though the two streams are not interleaved. GNU `timeout` exits `124` on
+/// timeout, which is reported as `timed_out`; `ok` is true only for a clean,
+/// non-timed-out exit status of `0`.
+///
+/// This never mutates the registry and does not require the obligation to be
+/// `SATISFIED`: it is a check, not an admission.
+pub fn run_acceptance(
+    obligation: &Obligation,
+    timeout_secs: u64,
+) -> Result<AcceptanceReport, String> {
+    if obligation.verification_command.trim().is_empty() {
+        return Err(format!(
+            "obligation {}: no verification_command (TELOS.008 acceptance)",
+            obligation.id
+        ));
+    }
+
+    let output = Command::new("timeout")
+        .arg(timeout_secs.to_string())
+        .arg("sh")
+        .arg("-c")
+        .arg(&obligation.verification_command)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|error| {
+            format!(
+                "obligation {}: cannot run verification_command: {error}",
+                obligation.id
+            )
+        })?;
+
+    let exit_code = output.status.code();
+    let timed_out = exit_code == Some(124);
+
+    let mut captured = output.stdout;
+    captured.extend_from_slice(&output.stderr);
+    let output_sha256 = sha256::hex(&captured);
+
+    let ok = !timed_out && exit_code == Some(0);
+
+    Ok(AcceptanceReport {
+        id: obligation.id.clone(),
+        command: obligation.verification_command.clone(),
+        exit_code,
+        timed_out,
+        output_sha256,
+        ok,
+    })
 }
 
 /// The outcome of the single executable assurance gate (TELOS.037/.038).

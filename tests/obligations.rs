@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    assurance_gate, import_inventory, unfinished_justification, verify_evidence, Blockers, Closure,
-    Critical, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
+    assurance_gate, import_inventory, run_acceptance, unfinished_justification, verify_evidence,
+    Blockers, Closure, Critical, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
 };
 use tekmerion::tools::json::encode;
 use tekmerion::tools::sha256;
@@ -1104,4 +1104,73 @@ fn merged_seed_has_the_full_backlog() {
         .collect();
     assert_eq!(satisfied, vec!["TELOS.001", "TELOS.002"]);
     assert_eq!(summary.actionable.len(), 230);
+}
+
+// ---------------------------------------------------------------------------
+// Acceptance runner (TELOS.008 / TELOS.036)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn acceptance_runs_true_and_is_ok() {
+    let mut obligation = base("TELOS.T1", "OPEN");
+    obligation.verification_command = "true".to_string();
+
+    let report = run_acceptance(&obligation, 30).expect("true runs");
+    assert!(report.ok, "a clean exit must be ok");
+    assert_eq!(report.exit_code, Some(0));
+    assert!(!report.timed_out);
+    assert_eq!(report.id, "TELOS.T1");
+    assert_eq!(report.output_sha256.len(), 64);
+    assert!(
+        report
+            .output_sha256
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
+        "sha256 must be 64 lowercase hex characters: {}",
+        report.output_sha256
+    );
+}
+
+#[test]
+fn acceptance_reports_nonzero_exit() {
+    let mut obligation = base("TELOS.T1", "OPEN");
+    obligation.verification_command = "false".to_string();
+
+    let report = run_acceptance(&obligation, 30).expect("false runs");
+    assert!(!report.ok, "a non-zero exit must not be ok");
+    assert_eq!(report.exit_code, Some(1));
+    assert!(!report.timed_out);
+}
+
+#[test]
+fn acceptance_times_out() {
+    let mut obligation = base("TELOS.T1", "OPEN");
+    obligation.verification_command = "sleep 5".to_string();
+
+    let report = run_acceptance(&obligation, 1).expect("sleep runs");
+    assert!(report.timed_out, "a timeout must be reported");
+    assert!(!report.ok, "a timeout must not be ok");
+    assert_eq!(report.exit_code, Some(124));
+}
+
+#[test]
+fn acceptance_refuses_empty_command() {
+    let obligation = base("TELOS.T1", "OPEN");
+
+    let error = run_acceptance(&obligation, 30).expect_err("an empty command is refused");
+    assert!(error.contains("no verification_command"), "{error}");
+}
+
+#[test]
+fn seed_satisfied_obligations_have_verification_commands() {
+    let path = repository_root().join("research/obligations.json");
+    let registry = Registry::load(&path).expect("the seed registry validates");
+
+    for id in ["TELOS.001", "TELOS.002"] {
+        let obligation = registry.get(id).expect("seed registry has the obligation");
+        assert!(
+            !obligation.verification_command.trim().is_empty(),
+            "{id} must record a non-empty verification_command"
+        );
+    }
 }
