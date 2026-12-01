@@ -198,7 +198,7 @@ fn parse_task(task: &str) -> Result<(String, String, String, Family), String> {
         .strip_prefix("bignum_")
         .ok_or("task base does not start bignum_")?;
     let (op, fam) = body.split_once('_').ok_or("bignum base has no operation")?;
-    if !matches!(op, "add" | "sub" | "neg" | "double") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
         return Err(format!("not an add/sub/neg/double task: {op:?}"));
     }
     let f = family(fam).ok_or_else(|| format!("unknown family {fam:?}"))?;

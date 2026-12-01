@@ -400,7 +400,15 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
     let no = parse_nonoverlapping(q)
         .ok_or_else(|| "cannot find nonoverlapping shape in query".to_string())?;
 
-    let guard_text = find_guard(q).ok_or_else(|| "cannot find postcondition guard".to_string())?;
+    let guard_text = match find_guard(q) {
+        Some(g) => g,
+        // An unguarded small-multiple postcondition (`(k * x) MOD p' for every
+        // `x', i.e. tripling) has no `x < p ==>' premise.  Only a small
+        // multiple reaches here without a guard; every add/sub/neg/double has
+        // one and takes the `Some' branch unchanged.
+        None if small_multiple_k(q).is_some() => String::new(),
+        None => return Err("cannot find postcondition guard".to_string()),
+    };
     let guard: Vec<String> = guard_text
         .split("/\\")
         .map(str::trim)
@@ -903,6 +911,9 @@ fn ref_entry(task: Option<&str>, enabled: bool, op: &str) -> &'static str {
         ("add", false) => "BRIDGE_ADD_REF_TAC",
         ("sub", false) => "BRIDGE_SUB_REF_TAC",
         ("neg", false) => "BRIDGE_NEG_REF_TAC",
+        // Tripling has its own unguarded reference route (it normalises the
+        // input first); it is never on the gated algebraic close.
+        ("triple", _) => "BRIDGE_TRIPLE_REF_TAC",
         _ => "BRIDGE_ADD_REF_TAC",
     }
 }
@@ -939,6 +950,16 @@ fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String 
         "neg" => format!(
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
              CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+             ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
+             {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+        ),
+        // Tripling is UNGUARDED (no `n < p ==>'), so there is no `STRIP_TAC'
+        // and no `MULT_2' rewrite: the spec side stays `(3 * B) MOD p' and
+        // BRIDGE_TRIPLE_REF_TAC normalises the input itself.
+        "triple" => format!(
+            "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+             RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+             CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
              ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
              {entry} (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
         ),
@@ -2800,6 +2821,11 @@ pub struct ArmInfo {
 pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
     if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
         &["tools/bridge_seeded.ml"]
+    } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC") {
+        // The tripling reference route (ref_norm/ref_triple/TRIPLE_REF_VAL_*).
+        // Listed after bridge.ml in ANSWER_SOURCES, so ref_add/ADD_REF_VAL are
+        // already in scope when this file is inlined.
+        &["tools/bridge_triple_ref.ml"]
     } else {
         &[]
     }
@@ -2938,9 +2964,10 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let exec_name = exec_name(&theorem);
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, BEFORE `parse_spec` (a tripling has no `x < p` premise, so
-    // `find_guard` would otherwise fail with a misleading message).
+    // `find_guard` would otherwise fail with a misleading message).  A tripling
+    // (op == "triple", k == 3) has its own reference route.
     if let Some(k) = small_multiple_k(&query) {
-        if k != 2 {
+        if k != 2 && !(op == "triple" && k == 3) {
             println!("ROUTE_REASON reason=no-close-for-k k={k}");
             return Err(EmitError::Other(format!(
                 "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
@@ -2949,12 +2976,14 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     }
     let spec = parse_spec(&query)?;
     // Defence in depth: the parsed conclusion must also be k = 2 if it is a
-    // small multiple.
+    // small multiple (k = 3 for a tripling).
     if let Err(k) = doubling_flag(&spec.conclusion) {
-        println!("ROUTE_REASON reason=no-close-for-k k={k}");
-        return Err(EmitError::Other(format!(
-            "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
-        )));
+        if !(op == "triple" && k == 3) {
+            println!("ROUTE_REASON reason=no-close-for-k k={k}");
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
+            )));
+        }
     }
 
     let family = arm_family(task)
@@ -3370,9 +3399,10 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, before object lookup, disassembly or `parse_spec` (a
     // tripling has no `x < p` premise, so `find_guard` would otherwise fail with
-    // a misleading message rather than naming the real gap).
+    // a misleading message rather than naming the real gap).  A tripling
+    // (op == "triple", k == 3) is admitted structurally.
     if let Some(k) = small_multiple_k(&query) {
-        if k != 2 {
+        if k != 2 && !(op == "triple" && k == 3) {
             println!("ROUTE_REASON reason=no-close-for-k k={k}");
             return Err(EmitError::Other(format!(
                 "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
@@ -3394,6 +3424,9 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // the doubling classifier with a `MULT_2` rewrite it does not justify.
     let is_doubling = match doubling_flag(&spec.conclusion) {
         Ok(b) => b,
+        // A tripling (k = 3) is not doubling; it would take the reference
+        // route, but no x86 triple route is registered in this task.
+        Err(k) if op == "triple" && k == 3 => false,
         Err(k) => {
             println!("ROUTE_REASON reason=no-close-for-k k={k}");
             return Err(EmitError::Other(format!(
