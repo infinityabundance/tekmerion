@@ -9157,7 +9157,7 @@ This is CNF-refutation checking only: it does not claim the CNF encodes the sour
   existing definitions as the specification. Acceptance: `#eval` parses both fixtures **through
   `G2.parseCert`** without overflow, and the whole `checkStr` path reaches its encoder refusal rather
   than crashing.
-- [ ] **RV.44 (P0, with RV.41). Negative-control taxonomy, one layer each.** Permanent tests that
+- [x] **RV.44 (P0, with RV.41). Negative-control taxonomy, one layer each.** Permanent tests that
   each corruption is caught by its intended layer: wrong declared digest → identity; correctly
   rehashed invalid LRAT → logical checking; correctly rehashed unrelated CNF → encoding
   correspondence; wrong annotation → conformance; wrong theorem root → statement binding;
@@ -9272,11 +9272,11 @@ only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptanc
   `{ numVars, clauses }` of the attached blob with the expected production encoding, not only the
   clause list, and use the RV.50 bridge. Record that changing the variable count does not affect
   satisfiability but does affect correspondence.
-- [ ] **RV.52 (P0). Lean acceptance of correctly rehashed malicious bytes.** The corruption controls
+- [x] **RV.52 (P0). Lean acceptance of correctly rehashed malicious bytes.** The corruption controls
   so far exercised either the Rust path or perturbed decoded steps. Feed a certificate whose LRAT is
   wrong with **recomputed digests** through the Lean `checkStr`, and prove the refusal is at the
   logical layer.
-- [ ] **RV.53 (P0). Freeze Milestone I in CI.** The two fixtures become immutable anchors: every
+- [x] **RV.53 (P0). Freeze Milestone I in CI.** The two fixtures become immutable anchors: every
   command that establishes the chain runs in CI and fails closed; the contracts (RV.28) and the six
   negative-control layers (RV.44) are enforced there.
 
@@ -9452,3 +9452,16 @@ the encoder under the theorem is the one that reproduced the fixture bytes.
 Named gaps, unchanged: the `≤ numVars` upper half of `enc_bounds` (only `1 ≤ v` proved; soundness
 needs positivity only); `checkStr_sound` still lists `Classical.choice` (from the parsing path, not the
 encoder); Rust refinement (ALE.09); byte agreement is `#eval`, not a refinement theorem.
+
+### LXXXIX.4 — RV.44/RV.52/RV.53 done (2026-12-01): the chain is frozen and every layer refuses its own corruption
+
+`tests/checker_layers.rs` (7 tests) mutates the committed fixtures through the public API, recomputes
+every implied digest, and asserts the **intended** stage — a wrong-layer refusal fails the test:
+identity→`digests`; logical→`lrat_accept` with `digests` ok; encoding→`encoding` with grammar/accept
+`NotAttempted`; conformance→grammar with the annotation reason; statement-binding→`root`;
+parser-integrity→`parse` (truncation and invalid UTF-8, exactly one outcome per stage).
+`tests/freeze_milestone1.sh` (run by the orchestrator, `RESULT PASS`) builds the ten Lean modules in
+topological order, checks axiom and proof hygiene, runs the Rust targets, and requires `checkStr` to
+accept both fixtures; wired into `.github/workflows/ci.yml` as a `freeze` job. Harness defects
+RV.33–RV.36 fixed (single parse outcome; labelled combined timing; per-step attribution; "accepted
+only through line n"). Receipt `rv44-rv53-negative-layers-and-ci.md`.

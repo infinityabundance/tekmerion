@@ -202,3 +202,36 @@ jobs:
 
       - name: Scaffold self-test (offline, SELFTEST_SKIP_HEAVY=1)
         run: SELFTEST_SKIP_HEAVY=1 bash tools/selftest.sh
+
+  # RV.53: the milestone-1 freeze. The Lean chain (Lean 4.29.1 core only, no
+  # mathlib, no lake) is rebuilt from source in a temporary directory, so no
+  # olean is committed. This is the only job that needs a Lean toolchain; it is
+  # provisioned here with elan, and the rest of the workflow is unchanged.
+  freeze:
+    name: Milestone-1 freeze (Lean chain + checker layers, offline)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.98.0
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          rustup default 1.98.0
+          rustc --version
+          cargo --version
+
+      - name: Install pinned Lean 4.29.1 (elan)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.29.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean" --version | head -1
+
+      - name: Prime crate cache
+        run: cargo fetch --locked
+
+      - name: Milestone-1 freeze
+        run: tests/freeze_milestone1.sh

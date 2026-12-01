@@ -14,14 +14,20 @@
 //! 4. [`Stage::Cnf`] — [`Cnf::parse_dimacs`] on the CNF blob;
 //! 5. [`Stage::Encoding`] — the step's conclusion re-bit-blasted in-process and
 //!    compared byte for byte with the decoded CNF;
-//! 6. [`Stage::LratGrammar`] — [`crate::native::lrat::check`], classified as a
-//!    grammatical or a logical refusal, plus the annotated-deletion count;
+//! 6. [`Stage::LratGrammar`] — [`crate::native::lrat::check`], whose single pass
+//!    parses **and** replays. Its time is therefore labelled `parse+replay`, not
+//!    grammar-only (RV.34), and when a logical refusal stops the pass, grammar is
+//!    reported as accepted only *through the point of refusal* (RV.36);
 //! 7. [`Stage::LratAccept`] — the logical verdict;
-//! 8. [`Stage::Root`] — the theorem step exists and returns its own conclusion;
+//! 8. [`Stage::Root`] — the theorem step exists, is one of the checked bitblast
+//!    steps (statement binding), and returns its own conclusion;
 //! 9. [`Stage::Result`] — the proposition and its digest.
 //!
-//! A stage after a refusal is [`Outcome::NotAttempted`]; its detail names the
-//! stage that stopped the pipeline.
+//! Stages 4–7 are attributed to every bitblast step id independently
+//! ([`StageResult::step_id`], RV.35), not only to one located step. A stage after
+//! a refusal is [`Outcome::NotAttempted`]; its detail names the stage that
+//! stopped the pipeline. Each stage has exactly one outcome per step, so invalid
+//! UTF-8 is a single `parse` refusal and is never also skipped (RV.33).
 //!
 //! ## The one re-attribution, stated explicitly
 //!
@@ -103,6 +109,26 @@ impl Stage {
             Stage::Result => "result",
         }
     }
+
+    /// What the recorded elapsed time actually measures (RV.34).
+    ///
+    /// [`Stage::LratGrammar`] runs the single-pass [`lrat::check`], which parses
+    /// and replays in one walk: its time is **parse+replay**, not grammar alone.
+    /// Every other stage times one operation and is labelled `wall`.
+    pub fn measurement(self) -> &'static str {
+        match self {
+            Stage::LratGrammar => "parse+replay",
+            _ => "wall",
+        }
+    }
+
+    /// Stages whose result is attributed to one bitblast step (RV.35).
+    pub fn is_per_step(self) -> bool {
+        matches!(
+            self,
+            Stage::Cnf | Stage::Encoding | Stage::LratGrammar | Stage::LratAccept
+        )
+    }
 }
 
 /// The independent outcome of one stage.
@@ -144,6 +170,11 @@ impl Outcome {
 #[derive(Clone, Debug)]
 pub struct StageResult {
     pub stage: Stage,
+    /// The bitblast step this result is attributed to (RV.35), for the
+    /// per-step stages [`Stage::Cnf`], [`Stage::Encoding`],
+    /// [`Stage::LratGrammar`] and [`Stage::LratAccept`]. `None` for the
+    /// certificate-wide stages.
+    pub step_id: Option<u32>,
     pub outcome: Outcome,
     pub detail: String,
     pub elapsed: Duration,
@@ -306,59 +337,81 @@ pub fn diagnose(path: &Path) -> Report {
         }
     }
 
-    // The text is needed by the parse and digest stages. Invalid UTF-8 is a
-    // parse refusal; it is recorded below only if reading succeeded.
-    let mut text: Option<&str> = None;
-    let parse_start = Instant::now();
-    if blocked.is_none() {
-        if let Some(raw) = bytes.as_deref() {
-            match std::str::from_utf8(raw) {
-                Ok(source) => text = Some(source),
-                Err(error) => {
-                    let detail = format!("certificate is not UTF-8: {error}");
-                    record(
-                        &mut stages,
-                        Stage::Parse,
-                        Outcome::Refused(detail.clone()),
-                        detail,
-                        parse_start,
-                    );
-                    blocked = Some(Stage::Parse);
-                }
-            }
-        }
-    }
-
     // ---- 2. parse ---------------------------------------------------------
+    // Invalid UTF-8 is a parse refusal and is recorded exactly once here. It
+    // must not also be skipped as if an earlier stage had blocked, which is the
+    // double-`parse` defect RV.33.
+    let mut text: Option<&str> = None;
     let mut parsed: Option<Certificate> = None;
     if let Some(prior) = blocked {
         skip(&mut stages, Stage::Parse, prior);
     } else {
-        let source = text.expect("read and UTF-8 decoding succeeded");
+        let raw = bytes.as_deref().expect("the read stage accepted");
         let start = Instant::now();
-        match Certificate::parse(source) {
-            Ok(certificate) => {
-                let detail = format!(
-                    "theorem step {}, {} step(s), {} blob(s)",
-                    certificate.theorem_id(),
-                    certificate.steps().len(),
-                    certificate.blobs().len()
+        match std::str::from_utf8(raw) {
+            Err(error) => {
+                let detail = format!("certificate is not UTF-8: {error}");
+                record(
+                    &mut stages,
+                    Stage::Parse,
+                    Outcome::Refused(detail.clone()),
+                    detail,
+                    start,
                 );
-                record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
-                parsed = Some(certificate);
+                blocked = Some(Stage::Parse);
             }
-            Err(error) if is_identity_refusal(&error) => match normalize_blob_identity(source) {
-                Some(repaired) => match Certificate::parse(&repaired) {
-                    Ok(_) => {
+            Ok(source) => {
+                text = Some(source);
+                match Certificate::parse(source) {
+                    Ok(certificate) => {
                         let detail = format!(
-                            "container grammar accepted; blob identity is judged at the \
-                                 digests stage ({error})"
+                            "theorem step {}, {} step(s), {} blob(s)",
+                            certificate.theorem_id(),
+                            certificate.steps().len(),
+                            certificate.blobs().len()
                         );
                         record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                        parsed = Some(certificate);
                     }
-                    Err(structural) => {
-                        let detail =
-                            format!("malformed after blob identity is repaired: {structural}");
+                    Err(error) if is_identity_refusal(&error) => {
+                        match normalize_blob_identity(source) {
+                            Some(repaired) => match Certificate::parse(&repaired) {
+                                Ok(_) => {
+                                    let detail = format!(
+                                        "container grammar accepted; blob identity is judged at \
+                                         the digests stage ({error})"
+                                    );
+                                    record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                                }
+                                Err(structural) => {
+                                    let detail = format!(
+                                        "malformed after blob identity is repaired: {structural}"
+                                    );
+                                    record(
+                                        &mut stages,
+                                        Stage::Parse,
+                                        Outcome::Refused(detail.clone()),
+                                        detail,
+                                        start,
+                                    );
+                                    blocked = Some(Stage::Parse);
+                                }
+                            },
+                            None => {
+                                let detail = format!("{error}");
+                                record(
+                                    &mut stages,
+                                    Stage::Parse,
+                                    Outcome::Refused(detail.clone()),
+                                    detail,
+                                    start,
+                                );
+                                blocked = Some(Stage::Parse);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        let detail = format!("{error}");
                         record(
                             &mut stages,
                             Stage::Parse,
@@ -368,29 +421,7 @@ pub fn diagnose(path: &Path) -> Report {
                         );
                         blocked = Some(Stage::Parse);
                     }
-                },
-                None => {
-                    let detail = format!("{error}");
-                    record(
-                        &mut stages,
-                        Stage::Parse,
-                        Outcome::Refused(detail.clone()),
-                        detail,
-                        start,
-                    );
-                    blocked = Some(Stage::Parse);
                 }
-            },
-            Err(error) => {
-                let detail = format!("{error}");
-                record(
-                    &mut stages,
-                    Stage::Parse,
-                    Outcome::Refused(detail.clone()),
-                    detail,
-                    start,
-                );
-                blocked = Some(Stage::Parse);
             }
         }
     }
@@ -426,199 +457,273 @@ pub fn diagnose(path: &Path) -> Report {
         }
     }
 
-    // ---- 4. cnf -----------------------------------------------------------
-    let mut decoded_cnf: Option<Cnf> = None;
+    // ---- 4-7. per bitblast step: CNF, encoding, LRAT grammar, LRAT accept --
+    //
+    // Each per-step stage is attributed to the bitblast step id it actually
+    // checked (RV.35). Digests are certificate-wide and stay unattributed.
+    let mut bitblast_ids: Vec<u32> = Vec::new();
     if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Cnf, prior);
-    } else if let Some(certificate) = parsed.as_ref() {
-        let start = Instant::now();
-        let located = locate_bitblast(certificate).and_then(|(_, cnf_digest, _)| {
-            let blob = certificate
-                .blob(cnf_digest, BlobKind::Cnf)
-                .map_err(|error| error.to_string())?;
-            Cnf::parse_dimacs(blob.bytes()).map_err(|error| error.to_string())
-        });
-        match located {
-            Ok(cnf) => {
-                let detail = format!(
-                    "num_vars={} clause_count={}",
-                    cnf.num_vars(),
-                    cnf.clauses().len()
-                );
-                record(&mut stages, Stage::Cnf, Outcome::Ok, detail, start);
-                decoded_cnf = Some(cnf);
-            }
-            Err(detail) => {
-                record(
-                    &mut stages,
-                    Stage::Cnf,
-                    Outcome::Refused(detail.clone()),
-                    detail,
-                    start,
-                );
-                blocked = Some(Stage::Cnf);
-            }
+        for stage in [
+            Stage::Cnf,
+            Stage::Encoding,
+            Stage::LratGrammar,
+            Stage::LratAccept,
+        ] {
+            skip(&mut stages, stage, prior);
         }
     } else {
-        let detail = "no parsed certificate is available for the CNF stage".to_string();
-        record(
-            &mut stages,
-            Stage::Cnf,
-            Outcome::Refused(detail.clone()),
-            detail,
-            Instant::now(),
-        );
-        blocked = Some(Stage::Cnf);
-    }
+        let certificate = parsed.as_ref().expect("the parse stage accepted");
+        let bitblast_steps: Vec<(u32, Digest, Digest)> = certificate
+            .steps()
+            .iter()
+            .filter_map(|step| match step.rule() {
+                Rule::Bitblast { cnf, lrat } => Some((step.id(), *cnf, *lrat)),
+                _ => None,
+            })
+            .collect();
+        bitblast_ids = bitblast_steps.iter().map(|(id, _, _)| *id).collect();
 
-    // ---- 5. encoding ------------------------------------------------------
-    let mut expected_cnf: Option<Cnf> = None;
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Encoding, prior);
-    } else {
-        let certificate = parsed.as_ref().expect("the CNF stage ran");
-        let attached = decoded_cnf.as_ref().expect("the CNF stage accepted");
-        let start = Instant::now();
-        let reencoded = locate_bitblast(certificate).and_then(|(step, _, _)| {
-            bitblast(step.conclusion()).map_err(|error| error.to_string())
-        });
-        match reencoded {
-            Err(detail) => {
-                record(
-                    &mut stages,
-                    Stage::Encoding,
-                    Outcome::Refused(detail.clone()),
-                    detail,
-                    start,
-                );
-                blocked = Some(Stage::Encoding);
+        if bitblast_steps.is_empty() {
+            let detail = "the certificate has no bitblast step".to_string();
+            record(
+                &mut stages,
+                Stage::Cnf,
+                Outcome::Refused(detail.clone()),
+                detail,
+                Instant::now(),
+            );
+            blocked = Some(Stage::Cnf);
+            for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
+                skip(&mut stages, stage, Stage::Cnf);
             }
-            Ok(expected) => match compare_cnf(attached, &expected) {
-                None => {
-                    let detail = format!(
-                        "re-encoded canonical DIMACS matches the blob byte for byte \
-                         ({} variables, {} clauses)",
-                        expected.num_vars(),
-                        expected.clauses().len()
-                    );
-                    record(&mut stages, Stage::Encoding, Outcome::Ok, detail, start);
-                    expected_cnf = Some(expected);
+        } else {
+            for (step_id, cnf_digest, lrat_digest) in &bitblast_steps {
+                let step_id = *step_id;
+                if let Some(prior) = blocked {
+                    for stage in [
+                        Stage::Cnf,
+                        Stage::Encoding,
+                        Stage::LratGrammar,
+                        Stage::LratAccept,
+                    ] {
+                        skip_step(&mut stages, stage, step_id, prior);
+                    }
+                    continue;
                 }
-                Some(detail) => {
-                    record(
+
+                // ---- 4. cnf (step-scoped) ----------------------------------
+                let start = Instant::now();
+                let decoded = certificate
+                    .blob(*cnf_digest, BlobKind::Cnf)
+                    .map_err(|error| error.to_string())
+                    .and_then(|blob| {
+                        Cnf::parse_dimacs(blob.bytes()).map_err(|error| error.to_string())
+                    });
+                let attached = match decoded {
+                    Ok(cnf) => {
+                        let detail = format!(
+                            "step {step_id}: num_vars={} clause_count={}",
+                            cnf.num_vars(),
+                            cnf.clauses().len()
+                        );
+                        record_step(&mut stages, Stage::Cnf, step_id, Outcome::Ok, detail, start);
+                        cnf
+                    }
+                    Err(detail) => {
+                        let detail = format!("step {step_id}: {detail}");
+                        record_step(
+                            &mut stages,
+                            Stage::Cnf,
+                            step_id,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::Cnf);
+                        for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
+                            skip_step(&mut stages, stage, step_id, Stage::Cnf);
+                        }
+                        continue;
+                    }
+                };
+
+                // ---- 5. encoding (step-scoped) ------------------------------
+                let start = Instant::now();
+                let step = certificate.step(step_id).expect("the bitblast step exists");
+                let expected = match bitblast(step.conclusion()) {
+                    Ok(expected) => expected,
+                    Err(error) => {
+                        let detail = format!("step {step_id}: re-encode failed: {error}");
+                        record_step(
+                            &mut stages,
+                            Stage::Encoding,
+                            step_id,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::Encoding);
+                        for stage in [Stage::LratGrammar, Stage::LratAccept] {
+                            skip_step(&mut stages, stage, step_id, Stage::Encoding);
+                        }
+                        continue;
+                    }
+                };
+                if let Some(detail) = compare_cnf(&attached, &expected) {
+                    let detail = format!("step {step_id}: {detail}");
+                    record_step(
                         &mut stages,
                         Stage::Encoding,
+                        step_id,
                         Outcome::Refused(detail.clone()),
                         detail,
                         start,
                     );
                     blocked = Some(Stage::Encoding);
+                    for stage in [Stage::LratGrammar, Stage::LratAccept] {
+                        skip_step(&mut stages, stage, step_id, Stage::Encoding);
+                    }
+                    continue;
                 }
-            },
-        }
-    }
-
-    // ---- 6. lrat grammar --------------------------------------------------
-    let mut lrat_verdict: Option<Result<lrat::LratStats, LratError>> = None;
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::LratGrammar, prior);
-    } else {
-        let certificate = parsed.as_ref().expect("the encoding stage ran");
-        let expected = expected_cnf.as_ref().expect("the encoding stage accepted");
-        let start = Instant::now();
-        let payload = locate_bitblast(certificate).and_then(|(_, _, lrat_digest)| {
-            certificate
-                .blob(lrat_digest, BlobKind::Lrat)
-                .map_err(|error| error.to_string())
-        });
-        match payload {
-            Err(detail) => {
-                record(
+                let detail = format!(
+                    "step {step_id}: re-encoded canonical DIMACS matches the blob byte for \
+                     byte ({} variables, {} clauses)",
+                    expected.num_vars(),
+                    expected.clauses().len()
+                );
+                record_step(
                     &mut stages,
-                    Stage::LratGrammar,
-                    Outcome::Refused(detail.clone()),
+                    Stage::Encoding,
+                    step_id,
+                    Outcome::Ok,
                     detail,
                     start,
                 );
-                blocked = Some(Stage::LratGrammar);
-            }
-            Ok(blob) => match std::str::from_utf8(blob.bytes()) {
-                Err(error) => {
-                    let detail = format!("LRAT payload is not UTF-8: {error}");
-                    record(
-                        &mut stages,
-                        Stage::LratGrammar,
-                        Outcome::Refused(detail.clone()),
-                        detail,
-                        start,
-                    );
-                    blocked = Some(Stage::LratGrammar);
-                }
-                Ok(payload) => {
-                    let annotated = count_annotated_deletions(payload);
-                    annotated_deletions = Some(annotated);
-                    let verdict = lrat::check(expected, payload);
-                    match &verdict {
-                        Ok(stats) => {
-                            let detail = format!(
-                                "grammar accepted; {annotated} annotated deletion record(s); \
-                                 {} addition(s)",
-                                stats.additions
-                            );
-                            record(&mut stages, Stage::LratGrammar, Outcome::Ok, detail, start);
-                        }
-                        Err(error) if is_logical_lrat_refusal(error) => {
-                            let detail = format!(
-                                "grammar accepted; {annotated} annotated deletion record(s); \
-                                 refusal is logical: {error}"
-                            );
-                            record(&mut stages, Stage::LratGrammar, Outcome::Ok, detail, start);
-                        }
+
+                // ---- 6. lrat grammar + replay (one combined pass, RV.34) ----
+                let start = Instant::now();
+                let payload: &str = match certificate.blob(*lrat_digest, BlobKind::Lrat) {
+                    Ok(blob) => match std::str::from_utf8(blob.bytes()) {
+                        Ok(payload) => payload,
                         Err(error) => {
-                            let detail = format!(
-                                "grammatical refusal: {error}; {annotated} annotated deletion \
-                                 record(s)"
-                            );
-                            record(
+                            let detail =
+                                format!("step {step_id}: LRAT payload is not UTF-8: {error}");
+                            record_step(
                                 &mut stages,
                                 Stage::LratGrammar,
+                                step_id,
                                 Outcome::Refused(detail.clone()),
                                 detail,
                                 start,
                             );
                             blocked = Some(Stage::LratGrammar);
+                            skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                            continue;
                         }
+                    },
+                    Err(error) => {
+                        let detail = format!("step {step_id}: {error}");
+                        record_step(
+                            &mut stages,
+                            Stage::LratGrammar,
+                            step_id,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::LratGrammar);
+                        skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                        continue;
                     }
-                    lrat_verdict = Some(verdict);
+                };
+                let annotated = count_annotated_deletions(payload);
+                annotated_deletions = Some(annotated);
+                let verdict = lrat::check(&expected, payload);
+                match &verdict {
+                    Ok(stats) => {
+                        let detail = format!(
+                            "step {step_id}: parse+replay accepted to EOF (combined \
+                             measurement); {annotated} annotated deletion record(s); {} \
+                             addition(s)",
+                            stats.additions
+                        );
+                        record_step(
+                            &mut stages,
+                            Stage::LratGrammar,
+                            step_id,
+                            Outcome::Ok,
+                            detail,
+                            start,
+                        );
+                    }
+                    Err(error) if is_logical_lrat_refusal(error) => {
+                        // A logical failure stops the single pass. Grammar is
+                        // accepted only *through* that line (RV.36).
+                        let line = lrat_refusal_line(error).unwrap_or(0);
+                        let detail = format!(
+                            "step {step_id}: parse+replay accepted only through line {line} \
+                             (combined measurement; a logical refusal stops the scan: {error}); \
+                             {annotated} annotated deletion record(s)"
+                        );
+                        record_step(
+                            &mut stages,
+                            Stage::LratGrammar,
+                            step_id,
+                            Outcome::Ok,
+                            detail,
+                            start,
+                        );
+                    }
+                    Err(error) => {
+                        let detail = format!(
+                            "step {step_id}: grammatical refusal: {error}; {annotated} \
+                             annotated deletion record(s)"
+                        );
+                        record_step(
+                            &mut stages,
+                            Stage::LratGrammar,
+                            step_id,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::LratGrammar);
+                        skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                        continue;
+                    }
                 }
-            },
-        }
-    }
 
-    // ---- 7. lrat accept ---------------------------------------------------
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::LratAccept, prior);
-    } else {
-        let start = Instant::now();
-        match lrat_verdict.as_ref().expect("the grammar stage ran") {
-            Ok(stats) => {
-                let detail = format!(
-                    "RUP refutation accepted: {} addition(s), {} deletion(s), {} hint(s), \
-                     max clause id {}",
-                    stats.additions, stats.deletions, stats.hints, stats.max_clause_id
-                );
-                record(&mut stages, Stage::LratAccept, Outcome::Ok, detail, start);
-            }
-            Err(error) => {
-                let detail = format!("logical refusal: {error}");
-                record(
-                    &mut stages,
-                    Stage::LratAccept,
-                    Outcome::Refused(detail.clone()),
-                    detail,
-                    start,
-                );
-                blocked = Some(Stage::LratAccept);
+                // ---- 7. lrat accept (step-scoped) --------------------------–
+                let start = Instant::now();
+                match &verdict {
+                    Ok(stats) => {
+                        let detail = format!(
+                            "step {step_id}: RUP refutation accepted: {} addition(s), {} \
+                             deletion(s), {} hint(s), max clause id {}",
+                            stats.additions, stats.deletions, stats.hints, stats.max_clause_id
+                        );
+                        record_step(
+                            &mut stages,
+                            Stage::LratAccept,
+                            step_id,
+                            Outcome::Ok,
+                            detail,
+                            start,
+                        );
+                    }
+                    Err(error) => {
+                        let detail = format!("logical refusal: step {step_id}: {error}");
+                        record_step(
+                            &mut stages,
+                            Stage::LratAccept,
+                            step_id,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::LratAccept);
+                    }
+                }
             }
         }
     }
@@ -644,12 +749,34 @@ pub fn diagnose(path: &Path) -> Report {
             }
             Ok(result) => match certificate.step(certificate.theorem_id()) {
                 Some(step) if step.conclusion() == result.proposition() => {
-                    let detail = format!(
-                        "theorem step {} returns its own conclusion",
-                        certificate.theorem_id()
-                    );
-                    record(&mut stages, Stage::Root, Outcome::Ok, detail, start);
-                    theorem = Some(result);
+                    // Statement binding (RV.44): the root must be a step whose
+                    // proof the encoding/LRAT stages actually checked. A
+                    // `theorem` id naming a different, otherwise valid step is
+                    // refused here rather than silently retargeting the claim.
+                    if !bitblast_ids.contains(&certificate.theorem_id()) {
+                        let detail = format!(
+                            "theorem step {} is not a bitblast step whose proof was checked \
+                             (bitblast steps: {:?})",
+                            certificate.theorem_id(),
+                            bitblast_ids
+                        );
+                        record(
+                            &mut stages,
+                            Stage::Root,
+                            Outcome::Refused(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        blocked = Some(Stage::Root);
+                    } else {
+                        let detail = format!(
+                            "theorem step {} is the checked bitblast step and returns its own \
+                             conclusion",
+                            certificate.theorem_id()
+                        );
+                        record(&mut stages, Stage::Root, Outcome::Ok, detail, start);
+                        theorem = Some(result);
+                    }
                 }
                 _ => {
                     let detail = format!(
@@ -698,7 +825,9 @@ pub fn diagnose(path: &Path) -> Report {
         }
     }
 
-    debug_assert_eq!(stages.len(), Stage::ALL.len());
+    debug_assert!(Stage::ALL
+        .iter()
+        .all(|stage| stages.iter().any(|result| result.stage == *stage)));
     debug_assert!(blocked.is_some() || stages.iter().all(|s| s.outcome.is_ok()));
 
     Report {
@@ -720,21 +849,65 @@ fn record(
     detail: impl Into<String>,
     start: Instant,
 ) {
+    push(stages, stage, None, outcome, detail, start.elapsed());
+}
+
+/// Record a per-step result attributed to `step_id` (RV.35).
+fn record_step(
+    stages: &mut Vec<StageResult>,
+    stage: Stage,
+    step_id: u32,
+    outcome: Outcome,
+    detail: impl Into<String>,
+    start: Instant,
+) {
+    push(
+        stages,
+        stage,
+        Some(step_id),
+        outcome,
+        detail,
+        start.elapsed(),
+    );
+}
+
+fn push(
+    stages: &mut Vec<StageResult>,
+    stage: Stage,
+    step_id: Option<u32>,
+    outcome: Outcome,
+    detail: impl Into<String>,
+    elapsed: Duration,
+) {
     stages.push(StageResult {
         stage,
+        step_id,
         outcome,
         detail: detail.into(),
-        elapsed: start.elapsed(),
+        elapsed,
     });
 }
 
 fn skip(stages: &mut Vec<StageResult>, stage: Stage, prior: Stage) {
-    stages.push(StageResult {
+    push(
+        stages,
         stage,
-        outcome: Outcome::NotAttempted,
-        detail: format!("not attempted: {} refused", prior.name()),
-        elapsed: Duration::ZERO,
-    });
+        None,
+        Outcome::NotAttempted,
+        format!("not attempted: {} refused", prior.name()),
+        Duration::ZERO,
+    );
+}
+
+fn skip_step(stages: &mut Vec<StageResult>, stage: Stage, step_id: u32, prior: Stage) {
+    push(
+        stages,
+        stage,
+        Some(step_id),
+        Outcome::NotAttempted,
+        format!("step {step_id}: not attempted: {} refused", prior.name()),
+        Duration::ZERO,
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -878,6 +1051,15 @@ fn compare_cnf(attached: &Cnf, expected: &Cnf) -> Option<String> {
 /// a grammatical (or trusted-base) refusal.
 fn is_logical_lrat_refusal(error: &LratError) -> bool {
     matches!(error, LratError::BadHint { .. } | LratError::NotRup { .. })
+}
+
+/// The line at which a logical LRAT refusal occurred. The single LRAT pass stops
+/// there, so grammar is only known to hold *through* this line (RV.36).
+fn lrat_refusal_line(error: &LratError) -> Option<usize> {
+    match error {
+        LratError::BadHint { line, .. } | LratError::NotRup { line } => Some(*line),
+        _ => None,
+    }
 }
 
 /// Count `<id> d <ids> 0` annotated-deletion records in an LRAT payload.

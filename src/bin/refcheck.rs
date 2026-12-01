@@ -3,6 +3,11 @@
 //! Prints the stage-by-stage diagnostic table for one native certificate and
 //! exits 0 only when the certificate is accepted end to end.
 //!
+//! The table carries a `step` column, so the CNF/encoding/LRAT stages are
+//! attributed to the bitblast step id they checked (RV.35), and a `measure`
+//! column that labels `lrat_grammar` as `parse+replay` rather than grammar-only
+//! (RV.34).
+//!
 //! `--rehash` runs the malicious-evidence control: the LRAT payload is changed in
 //! a syntactically valid but logically wrong way, every affected digest is
 //! recomputed (blob digest and the step's declared digest), and the diagnosis is
@@ -127,13 +132,18 @@ fn temp_path() -> PathBuf {
 }
 
 fn table(report: &Report) -> String {
-    let header = ["stage", "outcome", "detail", "ms"];
-    let rows: Vec<[String; 4]> = report
+    let header = ["stage", "step", "measure", "outcome", "detail", "ms"];
+    let rows: Vec<Vec<String>> = report
         .stages
         .iter()
         .map(|stage| {
-            [
+            vec![
                 stage.stage.name().to_string(),
+                stage
+                    .step_id
+                    .map(|id| id.to_string())
+                    .unwrap_or_else(|| "-".to_string()),
+                stage.stage.measurement().to_string(),
                 stage.outcome.label().to_string(),
                 stage.detail.clone(),
                 format!("{:.3}", stage.millis()),
@@ -141,7 +151,8 @@ fn table(report: &Report) -> String {
         })
         .collect();
 
-    let mut widths = [0usize; 4];
+    let columns = header.len();
+    let mut widths = vec![0usize; columns];
     for (index, cell) in header.iter().enumerate() {
         widths[index] = cell.chars().count();
     }
@@ -151,9 +162,10 @@ fn table(report: &Report) -> String {
         }
     }
 
+    let header_cells: Vec<String> = header.iter().map(|cell| cell.to_string()).collect();
+    let rule: Vec<String> = widths.iter().map(|width| "-".repeat(*width)).collect();
     let mut out = String::new();
-    out.push_str(&row(&header.map(|cell| cell.to_string()), &widths));
-    let rule = widths.map(|width| "-".repeat(width));
+    out.push_str(&row(&header_cells, &widths));
     out.push_str(&row(&rule, &widths));
     for cells in &rows {
         out.push_str(&row(cells, &widths));
@@ -161,14 +173,16 @@ fn table(report: &Report) -> String {
     out
 }
 
-fn row(cells: &[String; 4], widths: &[usize; 4]) -> String {
-    format!(
-        "{} | {} | {} | {}\n",
-        pad(&cells[0], widths[0]),
-        pad(&cells[1], widths[1]),
-        pad(&cells[2], widths[2]),
-        pad(&cells[3], widths[3])
-    )
+fn row(cells: &[String], widths: &[usize]) -> String {
+    let mut out = String::new();
+    for (index, cell) in cells.iter().enumerate() {
+        if index > 0 {
+            out.push_str(" | ");
+        }
+        out.push_str(&pad(cell, widths[index]));
+    }
+    out.push('\n');
+    out
 }
 
 fn pad(cell: &str, width: usize) -> String {
