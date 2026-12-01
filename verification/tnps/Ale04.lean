@@ -73,6 +73,8 @@
 import Tnps
 import G2More
 import Ale02
+import ProdEnc
+import ProdBridge
 
 namespace Ale04
 
@@ -343,6 +345,22 @@ def MStep.premises (s : MStep) : List Nat := s.rule.premises
 
 def conclOf (s : MStep) : Term := toTnps s.concl.val.val
 
+/-- The conclusion translated into the concrete encoder's term type (`Bridge.tT`
+    is zero-based on the abstract `Term`; it feeds `ProdEnc.enc`). -/
+def conclG1 (s : MStep) : G1.Term := Bridge.tT (conclOf s)
+
+/-- The **production** encoding of a conclusion, in the abstract logic's one-based
+    `Int` CNF (`ProdBridge.cnfToTnps ∘ ProdEnc.enc`).  This is what a `bitblast`
+    step's CNF blob must equal — not `Cert.blast`. -/
+def encCnf (c : Term) : CNF := ProdBridge.cnfToTnps (ProdEnc.enc (Bridge.tT c)).clauses
+
+/-- The production encoder's reported variable count (`numVars = next - 1`). -/
+def encNumVars (c : Term) : Nat := (ProdEnc.enc (Bridge.tT c)).numVars
+
+/-- The production encoding of `tru` is the single empty clause (its negation
+    `¬true` is unsatisfiable). -/
+theorem encCnf_tru : encCnf Term.tru = ([[]] : CNF) := rfl
+
 /-- Look a premise up **by step id** (as `src/native/cert.rs` does), returning
     the conclusion of the step whose `id = p`, or `none` if no step of `ss` has
     that id.  (The old positional `ss[p]?` was wrong: ids are only guaranteed
@@ -383,7 +401,8 @@ def ShapeOK (ss : List MStep) (s : MStep) : Prop :=
           | true => Term.eq n (Term.mkBin op n a t) (Term.mkBin op n b t)
           | false => Term.eq n (Term.mkBin op n t a) (Term.mkBin op n t b))
   | .bitblast cnf lrat fuel =>
-      cnf = Cert.blast (conclOf s) ∧
+      cnf = encCnf (conclOf s) ∧
+      fuel = encNumVars (conclOf s) ∧
       ∃ L, Ale02.HAccepted fuel lrat (initLive cnf) L ∧
         ([] : Clause) ∈ L.cnf
 
@@ -489,11 +508,15 @@ theorem mchecked_sound :
                         cases op <;>
                           simp [Term.mkBin, eval, hv ρ]
         | bitblast cnf lrat fuel =>
-            obtain ⟨hcnf, L, hacc, hempty⟩ := hshape
+            obtain ⟨hcnf, hfuel, L, hacc, hempty⟩ := hshape
             have hun : Unsat cnf :=
               Ale02.hint_checker_sound (initLive_cnf cnf) hacc hempty
             rw [hcnf] at hun
-            exact Cert.blast_sound_derived _ hty hun
+            have hval : ProdEnc.Valid (Bridge.tT (toTnps concl.val.val)) :=
+              ProdBridge.prod_accept (Bridge.tT (toTnps concl.val.val))
+                (Bridge.hasTy_tT hty) hun
+            intro ρ
+            exact (Bridge.eval_bool_bridge hty ρ true).mpr (hval ρ)
 
 /-! ## 4. Bound theorem: the returned proposition is the named one -/
 
@@ -554,6 +577,8 @@ theorem bitblast_rule_sound (P : Term) (hty : HasType P .bool)
 def truStep (id : Nat) (r : MRule) : MStep :=
   { id := id, rule := r, concl := G2More.conclTru, hty := HasType.tru }
 
+theorem conclOf_truStep (i : Nat) (r : MRule) : conclOf (truStep i r) = Term.tru := rfl
+
 /-- Inversion for a single-step checked list. -/
 theorem mchecked_inv {ss : List MStep} (h : MChecked ss) :
     ss = [] ∨ ∃ (pre : List MStep) (s : MStep),
@@ -585,22 +610,23 @@ theorem hostile_dangling : ¬ MChecked [truStep 1 (.sym 5)] := by
     hpre 5 (by simp [MStep.premises, MRule.premises, truStep])
   simp at hmem
 
-/-- **Hostile 2: CNF blob does not match `blast`.**  A `bitblast` step whose CNF
-    is empty cannot be accepted, since `blast P` is never empty. -/
+/-- **Hostile 2: CNF blob does not match the production encoder.**  A `bitblast`
+    step whose CNF is empty cannot be accepted, since the production encoding of
+    `tru` is the single empty clause. -/
 theorem hostile_cnf {P : Term} :
     ¬ ModelAccepts [truStep 1 (.bitblast [] [] 0)] 1 P := by
   intro h
   obtain ⟨_, hshape⟩ := mchecked_single_inv h.1
   simp only [ShapeOK, truStep] at hshape
-  have hcnf : ([] : CNF) = Cert.blast (conclOf (truStep 1 (.bitblast [] [] 0))) :=
-    hshape.1
-  exact blast_ne_nil _ hcnf.symm
+  have hcnf : ([] : CNF) = encCnf (conclOf (truStep 1 (.bitblast [] [] 0))) := hshape.1
+  rw [conclOf_truStep, encCnf_tru] at hcnf
+  simp at hcnf
 
 /-- A `bitblast` step whose LRAT **deletes clause id `0`**, which is never a
     live id under the one-based initial numbering (RV.2). -/
 def perturbStep : MStep :=
   truStep 1
-    (.bitblast (Cert.blast Term.tru) [Ale02.HStep.del 0] 0)
+    (.bitblast (encCnf Term.tru) [Ale02.HStep.del 0] 0)
 
 /-- **Hostile 3: perturbed LRAT (RV.2 negative control).**  A deletion naming
     clause id `0` is refused, because `0` is never live: it contradicts the
@@ -611,10 +637,8 @@ theorem hostile_lrat {P : Term} :
   intro h
   obtain ⟨_, hshape⟩ := mchecked_single_inv h.1
   simp only [ShapeOK, perturbStep, truStep] at hshape
-  obtain ⟨hcnf, L, hacc, hempty⟩ := hshape
-  have hlive : ∃ C, ((0 : Nat), C) ∈ initLive (Cert.blast Term.tru) :=
-    Ale02.haccepted_del_live hacc
-  obtain ⟨C, hC⟩ := hlive
+  obtain ⟨hcnf, hfuel, L, hacc, hempty⟩ := hshape
+  obtain ⟨C, hC⟩ := Ale02.haccepted_del_live hacc
   have hge := initLive_id_ge hC
   omega
 
@@ -1601,29 +1625,29 @@ theorem hasEmptyB_iff (L : Lrat.Live) :
     exact decide_eq_true rfl
 
 def bitblastB (concl : Term) (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) : Bool :=
-  decide (cnf = Cert.blast concl) &&
+  decide (cnf = encCnf concl) && decide (fuel = encNumVars concl) &&
     (match runHA fuel lrat (initLive cnf) with
      | some L => hasEmptyB L
      | none => false)
 
 theorem bitblastB_iff (concl : Term) (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) :
     bitblastB concl cnf lrat fuel = true ↔
-      (cnf = Cert.blast concl ∧
+      (cnf = encCnf concl ∧ fuel = encNumVars concl ∧
         ∃ L, Ale02.HAccepted fuel lrat (initLive cnf) L ∧ ([] : Clause) ∈ L.cnf) := by
   unfold bitblastB
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   constructor
-  · rintro ⟨hc, hm⟩
-    refine ⟨hc, ?_⟩
+  · rintro ⟨⟨hc, hf⟩, hm⟩
+    refine ⟨hc, hf, ?_⟩
     cases hr : runHA fuel lrat (initLive cnf) with
     | none => rw [hr] at hm; simp at hm
     | some L =>
         rw [hr] at hm
         exact ⟨L, (runHA_some_iff fuel lrat (initLive cnf) L).mp hr, (hasEmptyB_iff L).mp hm⟩
-  · rintro ⟨hc, L, hacc, hempty⟩
+  · rintro ⟨hc, hf, L, hacc, hempty⟩
     have hr : runHA fuel lrat (initLive cnf) = some L :=
       (runHA_some_iff fuel lrat (initLive cnf) L).mpr hacc
-    refine ⟨hc, ?_⟩
+    refine ⟨⟨hc, hf⟩, ?_⟩
     rw [hr]
     exact (hasEmptyB_iff L).mpr hempty
 
@@ -1989,3 +2013,20 @@ end Ale04
 #check @Ale04.noAfterEmpty_del_map
 #check @Ale04.conform_erase_noAfterEmpty
 #print axioms Ale04.conform_erase_noAfterEmpty
+
+/-! ## RV.51: the production encoder on the acceptance path — fixture transcript -/
+
+def fixtureReport (path : String) : IO Unit := do
+  let content ← IO.FS.readFile path
+  let s : G2.Str := content.toList
+  match G2More.parseCert s with
+  | none => IO.println s!"{path}: parseCert = none"
+  | some cert =>
+      match Ale04.checkStr s with
+      | some P =>
+          IO.println s!"{path}: checkStr = SOME {repr P} (steps {cert.val.steps.length}, blobs {cert.val.blobs.length})"
+      | none =>
+          IO.println s!"{path}: checkStr = none (parsed: steps {cert.val.steps.length}, blobs {cert.val.blobs.length})"
+
+#eval fixtureReport "../../tests/fixtures/native/add_comm_8.cert"
+#eval fixtureReport "../../tests/fixtures/native/sub_add_64.cert"

@@ -9440,3 +9440,15 @@ whole development is **choice-free**: both headline theorems have axioms `[prope
 adder/eq-chain arithmetic reused from `G1` and the `addBitsL_num` bridge into `L = (va+vb) % 2^n`.
 Byte equality unchanged: 121/370 and 1018/3117. Boundary: the Rust binary is still not proved to emit
 these clauses (ALE.09); byte agreement is `#eval` evidence, not refinement.
+
+### LXXXIX.3 — RV.41 reached (2026-12-01): the verified Lean checker accepts both production certificates
+
+Execution, re-run by the orchestrator: `checkStr` returns `some` for both fixtures —
+`stage=checkedB ACCEPT theorem=0`; total 116 ms (27 KB) and 1 882 ms (232 KB).
+`ProdBridge.prod_accept` (choice-free, `[propext, Quot.sound]`) is the acceptance theorem now used by
+`mchecked_sound`/`checkStr_sound`; `ShapeOK` compares `{ numVars, clauses }` against `ProdEnc.enc`, so
+the encoder under the theorem is the one that reproduced the fixture bytes.
+
+Named gaps, unchanged: the `≤ numVars` upper half of `enc_bounds` (only `1 ≤ v` proved; soundness
+needs positivity only); `checkStr_sound` still lists `Classical.choice` (from the parsing path, not the
+encoder); Rust refinement (ALE.09); byte agreement is `#eval`, not a refinement theorem.
