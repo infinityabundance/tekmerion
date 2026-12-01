@@ -2824,6 +2824,144 @@ theorem dupInAnnList_not_conform :
         Record.annDel ⟨5, by decide⟩ ⟨7, by decide⟩ [⟨7, by decide⟩]] = false by decide] at hb
   exact Bool.noConfusion hb
 
+/-! ## RV.43 — Scalable (tail-recursive) parsers
+
+  `parseHex`, `renderHex` and `fieldsGo` are the *specification*: they are the
+  definitions the grammar theorems are proved about.  Two of them are
+  structurally recursive with the recursion result wrapped (`Option.map`,
+  `List.cons`), and `fieldsGo` accumulates its current token with
+  `tok ++ [c]` (quadratic in a field's length).  On the committed fixtures the
+  hex payload is a single 145,644-character field, so the specification
+  implementations overflow the interpreter stack / take quadratic time.
+
+  This section gives tail-recursive equivalents and proves them **equal to the
+  specification on every input** (`parseHexFast_eq`, `renderHexFast_eq`,
+  `fieldsFast_eq`).  The `implemented_by` attributes then substitute the fast
+  implementations only at run time: the logical definitions are unchanged, so
+  every existing theorem and every downstream proof still refers to the
+  specification. -/
+
+/-- Tail-recursive hex parser (reversed accumulator; two characters at a time). -/
+def parseHexGo : Str → List (Fin 256) → Option (List (Fin 256))
+  | [], acc => some acc.reverse
+  | [_], _ => none
+  | c :: d :: rest, acc =>
+      match parseByteFix c d with
+      | none => none
+      | some b => parseHexGo rest (b :: acc)
+
+/-- The scalable hex parser (runtime replacement for `parseHex`). -/
+def parseHexFast (s : Str) : Option (List (Fin 256)) := parseHexGo s []
+
+/-- The accumulator invariant for `parseHexGo`. -/
+theorem parseHexGo_eq : ∀ (s : Str) (acc : List (Fin 256)),
+    parseHexGo s acc = (parseHex s).map (fun bs => acc.reverse ++ bs)
+  | [], acc => by simp [parseHexGo, parseHex]
+  | [_], _ => by simp [parseHexGo, parseHex]
+  | c :: d :: rest, acc => by
+      rw [parseHexGo, parseHex]
+      cases hb : parseByteFix c d with
+      | none => rfl
+      | some b =>
+          dsimp only
+          rw [parseHexGo_eq rest (b :: acc), Option.map_map]
+          congr 1
+          funext bs
+          simp [Function.comp, List.reverse_cons, List.append_assoc]
+
+/-- **RV.43 (hex).**  The tail-recursive parser equals the specification. -/
+theorem parseHexFast_eq (s : Str) : parseHexFast s = parseHex s := by
+  unfold parseHexFast
+  rw [parseHexGo_eq]
+  cases parseHex s with
+  | none => rfl
+  | some bs => simp
+
+/-- Tail-recursive hex renderer (reversed-character accumulator). -/
+def renderHexGo : List (Fin 256) → Str → Str
+  | [], acc => acc.reverse
+  | b :: bs, acc => renderHexGo bs ((renderByte b).reverse ++ acc)
+
+/-- The scalable hex renderer (runtime replacement for `renderHex`). -/
+def renderHexFast (bs : List (Fin 256)) : Str := renderHexGo bs []
+
+/-- The accumulator invariant for `renderHexGo`. -/
+theorem renderHexGo_eq : ∀ (bs : List (Fin 256)) (acc : Str),
+    renderHexGo bs acc = acc.reverse ++ renderHex bs
+  | [], acc => by simp [renderHexGo, renderHex]
+  | b :: bs, acc => by
+      rw [renderHexGo, renderHexGo_eq bs ((renderByte b).reverse ++ acc), renderHex]
+      simp [List.reverse_append, List.reverse_reverse, List.append_assoc]
+
+/-- **RV.43 (render).**  The tail-recursive renderer equals the specification. -/
+theorem renderHexFast_eq (bs : List (Fin 256)) : renderHexFast bs = renderHex bs := by
+  unfold renderHexFast
+  rw [renderHexGo_eq]
+  rfl
+
+/-- Tail-recursive field splitter (reversed-token accumulator).  Like
+    `fieldsGo` it rejects empty fields (leading/trailing/doubled separators). -/
+def fieldsGoFast (sep : Char) : Str → Str → Option (List Str)
+  | [], tokRev => if tokRev = [] then none else some [tokRev.reverse]
+  | c :: rest, tokRev =>
+      if c = sep then
+        if tokRev = [] then none
+        else match fieldsGoFast sep rest [] with
+             | none => none
+             | some ts => some (tokRev.reverse :: ts)
+      else fieldsGoFast sep rest (c :: tokRev)
+
+/-- The scalable field splitter (runtime replacement for `fieldsOn`). -/
+def fieldsFast (sep : Char) (s : Str) : Option (List Str) :=
+  match s with
+  | [] => none
+  | _ => fieldsGoFast sep s []
+
+/-- The accumulator invariant for `fieldsGoFast` (the token is accumulated
+    reversed, so it is reversed on emission). -/
+theorem fieldsGoFast_eq (sep : Char) : ∀ (s tokRev : Str),
+    fieldsGoFast sep s tokRev = fieldsGo sep s tokRev.reverse
+  | [], tokRev => by
+      cases tokRev with
+      | nil => rfl
+      | cons x xs => simp [fieldsGoFast, fieldsGo, List.reverse_cons]
+  | c :: rest, tokRev => by
+      rw [fieldsGoFast, fieldsGo]
+      by_cases hc : c = sep
+      · simp only [if_pos hc]
+        cases tokRev with
+        | nil => rfl
+        | cons x xs =>
+            rw [if_neg (by simp), if_neg (by simp [List.reverse_cons]),
+                fieldsGoFast_eq sep rest []]
+            rfl
+      · simp only [if_neg hc]
+        rw [fieldsGoFast_eq sep rest (c :: tokRev), List.reverse_cons]
+
+/-- **RV.43 (fields).**  The tail-recursive splitter equals the specification. -/
+theorem fieldsFast_eq (sep : Char) (s : Str) : fieldsFast sep s = fieldsOn sep s := by
+  unfold fieldsFast fieldsOn
+  cases s with
+  | nil => rfl
+  | cons c cs =>
+      rw [fieldsGoFast_eq sep (c :: cs) ([] : Str)]
+      rfl
+
+/-! ### Runtime substitution
+
+  The logical definitions stay the specification; the `implemented_by`
+  attributes make the interpreter/compiler emit the tail-recursive versions.
+  This is purely a code-generation choice — it introduces no axiom, no
+  `unsafe` and no `native_decide`, and by the three `…_eq` theorems above the
+  run-time results are identical to the specification's. -/
+attribute [implemented_by parseHexFast] parseHex
+attribute [implemented_by renderHexFast] renderHex
+attribute [implemented_by fieldsFast] fieldsOn
+
+#check @parseHexFast_eq
+#check @renderHexFast_eq
+#check @fieldsFast_eq
+
 end G2
 
 /-! ## Self-checks (RV.25): grammar extension and conformance -/

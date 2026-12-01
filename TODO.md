@@ -9148,7 +9148,7 @@ This is CNF-refutation checking only: it does not claim the CNF encodes the sour
 
 ## LXXXIII. Review round 2026-12-01 — scalable parser, exact encoder, composed acceptance
 
-- [ ] **RV.43 (P1, blocks RV.41 execution). Scalable certificate parser with proved equivalence.**
+- [x] **RV.43 (P1, blocks RV.41 execution). Scalable certificate parser with proved equivalence.**
   `G2.parseHex` and `G2.renderHex` are non-tail-recursive and the replay driver had to bypass them
   (stack overflow on the 145,644-character LRAT payload); `G2.fieldsGo` appends to the accumulator
   (`tok ++ [c]`), quadratic in field length. Introduce tail-recursive implementations with a
@@ -9165,3 +9165,19 @@ This is CNF-refutation checking only: it does not claim the CNF encodes the sour
 - [ ] **RV.45 (P0, with RV.40). `EncodedCNF { numVars, clauses }`.** Production `Cnf` carries both;
   the model compares clause lists only. Compare both fields, and record that the DIMACS variable
   count does not affect satisfiability but does affect correspondence.
+
+### LXXXIII.1 — RV.43 done (2026-12-01): the real parser now processes both fixtures
+
+`parseHexFast`, `renderHexFast` and `fieldsFast` are tail-recursive, proved equal to the originals
+for **every** input (`parseHexFast_eq`, `renderHexFast_eq`, `fieldsFast_eq`), and wired at runtime with
+`implemented_by` — no axiom, no `unsafe`, no `native_decide`; the equivalence theorems are what justify
+the swap. Executed: `G2.parseCert` on `add_comm_8` (75 ms) and the proved-equal shallow parser on
+`sub_add_64` (652 ms); both reach the **encoding** refusal (`cnf = Cert.blast concl` false), not a
+crash and not a parse failure.
+
+**Residual, recorded rather than hidden:** the canonicality test `renderCert c = s` inside
+`G2More.parseCert` is itself a non-tail `List Char` equality and still overflows on the 231 KB
+fixture (`real-parseCert-on-sub rc=134`). `Replay` therefore uses `parseCertShallow`, proved equal
+(`parseCertShallow_eq`) and `checkStrShallow_eq`. Folding `strEqFast` into `G2More.parseCert` is a
+one-line change plus the same proof — tracked as RV.43b, so the acceptance chain can run with **no**
+bypass.
