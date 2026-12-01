@@ -2691,6 +2691,69 @@ theorem conformFromB_iff : ∀ (rs : List Record) (st : CSt),
 theorem conformB_iff (rs : List Record) : conformB rs = true ↔ Conform rs :=
   conformFromB_iff rs _
 
+/-! ### 8b. Clause-count-relative conformance (RV.38) -/
+
+/-- `ConformFor initial rs`: conformance starting with `maxId := initial`.
+    The initial boundary is the number of CNF clauses (`lrat.rs:145` seeds
+    `max_id = cnf.clauses().len()`), so the first addition must have `id > initial`. -/
+def ConformFor (initial : Nat) (rs : List Record) : Prop :=
+  conformFrom { maxId := initial, lastAdded := none, deleted := [] } rs
+
+/-- Executable clause-count-relative conformance. -/
+def conformForB (initial : Nat) (rs : List Record) : Bool :=
+  conformFromB { maxId := initial, lastAdded := none, deleted := [] } rs
+
+theorem conformForB_iff (initial : Nat) (rs : List Record) :
+    conformForB initial rs = true ↔ ConformFor initial rs :=
+  conformFromB_iff rs _
+
+/-- The zero-based `Conform`/`conformB` are the special case `initial = 0`. -/
+theorem conformForB_zero (rs : List Record) : conformForB 0 rs = conformB rs := rfl
+
+theorem ConformFor_zero (rs : List Record) : ConformFor 0 rs = Conform rs := rfl
+
+/-- The id carried by an addition record (if any). -/
+def addId? : Record → Option Nat
+  | .add id _ _ => some id.val
+  | _ => none
+
+/-- **Every added id is above the initial boundary.**  If conformance starts at
+    `maxId := st.maxId`, every addition id in the sequence strictly exceeds
+    `st.maxId` (the state only moves forward). -/
+theorem conformFrom_add_ids_gt : ∀ (rs : List Record) (st : CSt),
+    conformFrom st rs → ∀ r ∈ rs, ∀ id, addId? r = some id → st.maxId < id := by
+  intro rs
+  induction rs with
+  | nil => intro st _ r hr; simp at hr
+  | cons r0 rs ih =>
+      intro st h r hr id hid
+      cases r0 with
+      | add id0 lits0 hints0 =>
+          obtain ⟨hgt, _, _, hrest⟩ := h
+          rcases List.mem_cons.mp hr with rfl | hr'
+          · simp only [addId?, Option.some.injEq] at hid
+            rw [← hid]; exact hgt
+          · have h1 : id0.val < id := ih _ hrest r hr' id hid
+            omega
+      | del first rest =>
+          obtain ⟨_, hrest⟩ := h
+          rcases List.mem_cons.mp hr with rfl | hr'
+          · simp [addId?] at hid
+          · exact ih _ hrest r hr' id hid
+      | annDel ann first rest =>
+          obtain ⟨_, _, hrest⟩ := h
+          rcases List.mem_cons.mp hr with rfl | hr'
+          · simp [addId?] at hid
+          · exact ih _ hrest r hr' id hid
+
+/-- **`initial_ids_below`.**  For a sequence conforming from the clause count
+    `initial`, every added id is `> initial`; hence an id allocated after the CNF
+    cannot collide with an initial clause id `1..initial`. -/
+theorem initial_ids_below (initial : Nat) (rs : List Record) (h : ConformFor initial rs) :
+    ∀ r ∈ rs, ∀ id, addId? r = some id → initial < id := by
+  intro r hr id hid
+  exact conformFrom_add_ids_gt rs { maxId := initial, lastAdded := none, deleted := [] } h r hr id hid
+
 /-! ## 9. Refusal and negative controls (RV.25) -/
 
 /-- A fixed literal (positive 1) for the controls. -/

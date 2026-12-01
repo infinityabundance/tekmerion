@@ -246,3 +246,228 @@ stated write set. No change was made to `Ale02`, `Tnps`, `G1`, or any Rust file.
   `d 0`.
 - **Rust refinement (ALE.09).** `src/native/lrat.rs` is not proved to implement
   this parser/conformance predicate.
+
+## 9. RV.38 + RV.39 addendum — conformance before erasure, and the replay transcript
+
+This section is the requested append. It is numbered **9** because **§8 above
+already held this file's "what this does NOT establish" list**; §8 stands for the
+RV.25 grammar work, and §9 revises it only where RV.38/RV.39 change the boundary
+(in particular the "`maxId` starts at 0" bullet in §8 is now superseded by the
+CNF-relative boundary below).
+
+### 9.1 The defect
+
+Before this change `Ale04`'s `decLratBlob` was
+
+```lean
+def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) :=
+  (G2.parseFile (bytesToStr b.bytes)).map fileToHSteps
+```
+
+i.e. it **erased annotations immediately** (`fileToHSteps` drops the annotation
+of every `annDel`) and never consulted the history predicate. An LRAT payload
+whose annotated-deletion annotation named the wrong clause therefore still
+reached the logical checker as a legal deletion sequence — the RV.25 annotation
+rule (§2 above) was proved but **not enforced** on the decode path. This is the
+RV.38 defect.
+
+### 9.2 The enforcement change (`Ale04.lean`)
+
+```lean
+def decLratFile (b : G2More.RBlob) : Option G2.File :=
+  G2.parseFile (bytesToStr b.bytes)
+
+def decLratBlobFor (initial : Nat) (b : G2More.RBlob) : Option (List Ale02.HStep) :=
+  match decLratFile b with
+  | none   => none
+  | some f => if G2.conformForB initial f.records then some (fileToHSteps f) else none
+
+/-- Kept for compatibility; equivalent to `decLratBlobFor 0`. -/
+def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) := decLratBlobFor 0 b
+```
+
+`buildStep`'s `.bitblast` branch now threads the CNF's clause count and only
+accepts an LRAT that is conforming **for that CNF**:
+
+```lean
+| .bitblast dc dl =>
+    match findBlob cert.blobs .cnf dc, findBlob cert.blobs .lrat dl with
+    | some cb, some lb =>
+        match decCnfBlob cb with
+        | some (cnf, nv) =>
+            match decLratBlobFor cnf.length lb with
+            | some lrat => some { id := s.id, rule := .bitblast (Bridge.tCnf cnf) lrat nv,
+                                  concl := s.concl, hty := tyProp_hasType s.concl }
+            | none => none
+        | none => none
+    | _, _ => none
+```
+
+So a non-conforming LRAT (annotation mismatch, id reuse after deletion,
+duplicate addition id, record after the empty clause) now yields
+`decLratBlobFor … = none` and `buildStep … = none`; it is invisible only after
+the conformance gate has passed.
+
+### 9.3 The initial boundary (`G2.lean`)
+
+`lrat.rs:145` seeds `max_id` with `cnf.clauses().len()`. The zero-based
+`Conform`/`conformB` were kept (they are used in the RV.25 grammar tests) and a
+CNF-relative family was added:
+
+```lean
+def ConformFor (initial : Nat) (rs : List Record) : Prop :=
+  conformFrom { maxId := initial, lastAdded := none, deleted := [] } rs
+def conformForB (initial : Nat) (rs : List Record) : Bool :=
+  conformFromB { maxId := initial, lastAdded := none, deleted := [] } rs
+theorem conformForB_iff (initial) (rs) :
+    conformForB initial rs = true ↔ ConformFor initial rs
+theorem conformForB_zero (rs) : conformForB 0 rs = conformB rs   -- rfl
+theorem ConformFor_zero (rs) : ConformFor 0 rs = Conform rs     -- rfl
+```
+
+The boundary is therefore the **decoded CNF's clause count** (`cnf.length`),
+not `0`. `initial_ids_below` proves every id added by a conforming sequence is
+strictly above the initial boundary, so an id allocated after the CNF can never
+collide with an initial clause id:
+
+```lean
+theorem initial_ids_below (initial : Nat) (rs : List Record) (h : ConformFor initial rs) :
+    ∀ r ∈ rs, ∀ id, addId? r = some id → initial < id
+```
+
+`ConformFor 0` coincides with the old `Conform` (`rfl`), so nothing in §1–§7
+changes meaning.
+
+### 9.4 The theorems
+
+```lean
+theorem decode_conform {initial : Nat} {b : G2More.RBlob} {steps : List Ale02.HStep}
+    (h : decLratBlobFor initial b = some steps) :
+    ∃ f, decLratFile b = some f ∧ G2.conformForB initial f.records = true ∧ steps = fileToHSteps f
+
+theorem buildStep_bitblast_none_of_lrat_none
+    (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest)
+    (hrule : s.rule = G2More.Rule.bitblast dc dl)
+    {cb lb : G2More.RBlob}
+    (hcb : findBlob cert.blobs .cnf dc = some cb) (hlb : findBlob cert.blobs .lrat dl = some lb)
+    {cnf : G1.Cnf} {nv : Nat}
+    (hcnf : decCnfBlob cb = some (cnf, nv))
+    (hlrat : decLratBlobFor cnf.length lb = none) : buildStep cert s = none
+
+theorem annMismatch_conformForB_false (initial : Nat) :
+    G2.conformForB initial annMismatchRecords = false
+
+theorem annMismatch_refused (initial : Nat) (b : G2More.RBlob)
+    (hb : bytesToStr b.bytes = G2.renderFile annMismatchFile) :
+    decLratBlobFor initial b = none
+
+theorem annMismatch_step_refused
+    (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest)
+    (hrule : s.rule = G2More.Rule.bitblast dc dl)
+    {cb lb : G2More.RBlob}
+    (hcb : findBlob cert.blobs .cnf dc = some cb) (hlb : findBlob cert.blobs .lrat dl = some lb)
+    {cnf : G1.Cnf} {nv : Nat}
+    (hcnf : decCnfBlob cb = some (cnf, nv))
+    (hbytes : bytesToStr lb.bytes = G2.renderFile annMismatchFile) : buildStep cert s = none
+```
+
+`annMismatchRecords` is the smallest witness: an addition with id `5`, then an
+annotated deletion whose annotation is `6` instead of the most recent add id
+`5` — grammatical, but non-conforming.
+
+### 9.5 RV.39 — replay of the committed refutations
+
+New file `verification/tnps/Replay.lean` (imports `Ale04`). It reads each
+fixture, extracts the `blob cnf`/`blob lrat` payloads, decodes the CNF
+(`decCnfBlob`), decodes the LRAT **with conformance for that CNF**
+(`decLratBlobFor cnf.length`), then runs the logical checker directly:
+
+```lean
+def runAccepts (nv : Nat) (steps : List Ale02.HStep) (F : CNF) : Bool :=
+  match Ale04.runHA nv steps (Ale04.initLive F) with
+  | some L => Ale04.hasEmptyB L
+  | none   => false
+```
+
+Verbatim `#eval` output:
+
+```
+../../tests/fixtures/native/add_comm_8.cert: clauses=370 additions=183 annDel=25 conformance=true lrat_replay_accepts=true
+../../tests/fixtures/native/add_comm_8.cert: PERTURBED(first hint -> 1) lrat_replay_accepts=false
+../../tests/fixtures/native/sub_add_64.cert: clauses=3117 additions=1055 annDel=196 conformance=true lrat_replay_accepts=true
+../../tests/fixtures/native/sub_add_64.cert: PERTURBED(first hint -> 1) lrat_replay_accepts=false
+```
+
+This establishes **CNF-refutation checking only**. It makes **no** claim that the
+CNF encodes the source proposition — that is the encoder milestone (RV.24 exact
+encoder / RV.20 whole-certificate acceptance). The annotation counts (25 and 196)
+match §4 above.
+
+Implementation note: `Replay` does **not** use `G2More.parseCertLoose` for blob
+extraction, because its `G2.parseHex` is structurally recursive and overflows the
+interpreter stack on the 43 kB / 73 kB hex payloads. It splits the file on
+newlines and decodes hex with the tail-recursive `Sha256.bytesOfHex` (RV.21). It
+also does not re-verify SHA-256 digests (that is RV.21's subject); blobs are
+matched by line kind, not digest.
+
+### 9.6 Verbatim outputs
+
+Toolchain:
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Build chain (`LEAN_PATH=.` on all and `-o <F>.olean`), all exit 0:
+```
+Sha256=0  G1=0  Tnps=0  G2=0  G2More=0  Ale02=0  Ale04=0  Replay=0
+```
+(Build order matters: `G2More` imports `Sha256`; `Ale04`/`Replay` build last.
+The `G2` build emits two `unused variable 'hints'` linter warnings from the
+pre-existing annotated-deletion parser and `G2More` emits pre-existing
+`unusedSimpArgs` warnings; none are new and none are errors.)
+
+`#print axioms` (from the `Replay` build):
+```
+'Ale04.decode_conform' depends on axioms: [propext, Quot.sound]
+'Ale04.annMismatch_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.annMismatch_step_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2.initial_ids_below' depends on axioms: [propext, Quot.sound]
+```
+
+`sorry` scan (`grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide'`):
+- `Replay.lean`: no matches.
+- `Ale04.lean`: lines 69–70 only (header comment "no `sorry` … no `native_decide`").
+- `G2.lean`: lines 70–71 only (same header comment).
+
+No `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` occurs in any proof.
+
+`git status --short` (after deleting `*.olean`/`*.ilean`):
+```
+ M verification/tnps/Ale04.lean
+ M verification/tnps/G2.lean
+?? verification/tnps/Replay.lean
+```
+
+### 9.7 Boundary (supersedes the corresponding bullets of §8)
+
+- **Conformance is now enforced on the decode path** (RV.38 closed): a
+  non-conforming LRAT is refused by `decLratBlobFor`, hence by `buildStep`,
+  before annotation erasure. `decode_conform` is the general guarantee;
+  `annMismatch_step_refused` is the concrete annotation-mismatch instance.
+- **The initial boundary is the CNF clause count** (`cnf.length`), matching
+  `lrat.rs:145`; this supersedes §8's "`maxId` starts at 0" note. The zero-based
+  predicate survives only as the `initial = 0` special case.
+- **RV.39 proves CNF-refutation acceptance, not proposition validity.** The
+  fixture CNFs are the Rust emitter's output; whether they equal `Cert.blast` of
+  the source term is **not** shown. RV.24 (exact encoder) and RV.20
+  (whole-certificate `checkStr` acceptance) remain open.
+- **The perturbation is targeted.** Changing the first addition's first hint to
+  clause `1` is a canonical, in-range, non-unit antecedent that is correctly
+  refused; this is not a proof that *every* perturbed antecedent is refused (the
+  general soundness is `Ale02.hints_sound`, already proved).
+- **SHA-256 is not re-verified in `Replay`.** Blobs are located by line kind;
+  digest identity is RV.21's separate result. Hashing remains uninterpreted in
+  the soundness proofs.
+- **Rust refinement (ALE.09)** is still not established: `src/native/lrat.rs`
+  and `src/native/bitblast.rs` are not proved to implement these parsers or
+  encoders.

@@ -9103,7 +9103,7 @@ live-target deletion) stay with `Ale02`/`checkCnf`, by design.
 
 ## LXXXII. Review round 2026-11-30 (seventh) — put the proved predicates on the acceptance path
 
-- [ ] **RV.38 (P0). Enforce CNF-relative conformance before erasure.** `Ale04.decLratBlob` parses
+- [x] **RV.38 (P0). Enforce CNF-relative conformance before erasure.** `Ale04.decLratBlob` parses
   records and immediately erases annotations; `conformB` is never called on the acceptance path, so
   an annotation mismatch can be erased before the logical checker sees it. Change decoding to
   `conformForB (initialClauseCount) records` **before** erasing, with the initial boundary taken
@@ -9111,7 +9111,7 @@ live-target deletion) stay with `Ale02`/`checkCnf`, by design.
   0. Prove: successful decode ⇒ conformance of the original record sequence, and an annotation
   mismatch is refused by `checkStr`. Keep the documented conservative refusals (empty deletion list,
   `d 0`) until production correspondence is established.
-- [ ] **RV.39 (P0). Execute the real refutations through the Lean logical checker.** No encoder
+- [x] **RV.39 (P0). Execute the real refutations through the Lean logical checker.** No encoder
   needed: decode the fixture CNF and LRAT, then
   `match runHA nv steps (initLive (Bridge.tCnf cnf)) with | some live => hasEmptyB live | none => false`
   and print the verdict for both fixtures, plus the rehashed control (which must be refused). This
@@ -9123,3 +9123,25 @@ live-target deletion) stay with `Ale02`/`checkCnf`, by design.
   Rust is checked independently.
 - [ ] **RV.41 (P0). Compose and run both original certificates**; then RV.42: CI enforcement of the
   contracts and the executable transcripts.
+
+### LXXXII.1 — RV.38/RV.39 done (2026-11-30): the predicate is enforced and the model replays real evidence
+
+- **RV.38.** `decLratBlobFor initial` checks `G2.conformForB initial` **before** erasing annotations,
+  and `buildStep`'s `bitblast` branch passes the decoded CNF's clause count (`cnf.length`, matching
+  `lrat.rs:145`'s `max_id = cnf.clauses().len()`). Proved: `decode_conform` (success ⇒ conformance of
+  the original records and `steps = fileToHSteps f`), `annMismatch_conformForB_false`,
+  `annMismatch_refused`, `annMismatch_step_refused`, `initial_ids_below`. The zero-based
+  `decLratBlob` remains only as a compatibility alias with a doc note.
+- **RV.39.** `verification/tnps/Replay.lean` reads the committed certificates, decodes the CNF and
+  the LRAT **with conformance for that CNF**, and runs the verified checker `runHA … (initLive F)` /
+  `hasEmptyB`. Executed output:
+
+```
+add_comm_8.cert: clauses=370  additions=183  annDel=25  conformance=true  lrat_replay_accepts=true
+add_comm_8.cert: PERTURBED(first hint -> 1)                             lrat_replay_accepts=false
+sub_add_64.cert: clauses=3117 additions=1055 annDel=196 conformance=true  lrat_replay_accepts=true
+sub_add_64.cert: PERTURBED(first hint -> 1)                             lrat_replay_accepts=false
+```
+
+This is CNF-refutation checking only: it does not claim the CNF encodes the source proposition.
+**Remaining:** RV.40 (exact encoder), RV.41 (whole-certificate acceptance), RV.42 (CI).

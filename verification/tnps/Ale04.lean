@@ -908,9 +908,22 @@ theorem conform_erase_noAfterEmpty (rs : List G2.Record) (h : G2.Conform rs) :
     Ale02.NoAfterEmpty (rs.flatMap recordToHSteps) :=
   conformFrom_erase_noAfterEmpty rs _ h
 
-/-- Decode an LRAT blob payload (bytes → text → `G2.File` → `HStep`s). -/
-def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) :=
-  (G2.parseFile (bytesToStr b.bytes)).map fileToHSteps
+/-- Parse an LRAT blob payload into the `G2.File` (records preserved, so
+    conformance can be checked **before** annotation erasure). -/
+def decLratFile (b : G2More.RBlob) : Option G2.File :=
+  G2.parseFile (bytesToStr b.bytes)
+
+/-- Decode an LRAT blob **with conformance** (RV.38): the parsed record sequence
+    must conform relative to `initial` (the CNF clause count) before it is erased
+    to `List Ale02.HStep`. -/
+def decLratBlobFor (initial : Nat) (b : G2More.RBlob) : Option (List Ale02.HStep) :=
+  match decLratFile b with
+  | none => none
+  | some f => if G2.conformForB initial f.records then some (fileToHSteps f) else none
+
+/-- Zero-boundary decode (kept for compatibility; `buildStep` uses the CNF clause
+    count via `decLratBlobFor`). -/
+def decLratBlob (b : G2More.RBlob) : Option (List Ale02.HStep) := decLratBlobFor 0 b
 
 /-- Decode a DIMACS blob payload into a `G1.Cnf` together with its declared
     variable count (used as the `HAccepted` range bound). -/
@@ -938,11 +951,14 @@ def buildStep (cert : G2More.RCert) (s : G2More.RStep) : Option MStep :=
   | .bitblast dc dl =>
       match findBlob cert.blobs .cnf dc, findBlob cert.blobs .lrat dl with
       | some cb, some lb =>
-          match decCnfBlob cb, decLratBlob lb with
-          | some (cnf, nv), some lrat =>
-              some { id := s.id, rule := .bitblast (Bridge.tCnf cnf) lrat nv,
-                     concl := s.concl, hty := tyProp_hasType s.concl }
-          | _, _ => none
+          match decCnfBlob cb with
+          | some (cnf, nv) =>
+              match decLratBlobFor cnf.length lb with
+              | some lrat =>
+                  some { id := s.id, rule := .bitblast (Bridge.tCnf cnf) lrat nv,
+                         concl := s.concl, hty := tyProp_hasType s.concl }
+              | none => none
+          | none => none
       | _, _ => none
 
 def buildSteps (cert : G2More.RCert) : List G2More.RStep → Option (List MStep)
@@ -951,6 +967,85 @@ def buildSteps (cert : G2More.RCert) : List G2More.RStep → Option (List MStep)
       match buildStep cert s, buildSteps cert ss with
       | some a, some b => some (a :: b)
       | _, _ => none
+
+/-- **Successful LRAT decoding implies conformance (RV.38).**  `decLratBlobFor`
+    returns `some` only after the parsed record sequence passed conformance for
+    the given initial boundary, and the returned steps are its erasure. -/
+theorem decode_conform {initial : Nat} {b : G2More.RBlob} {steps : List Ale02.HStep}
+    (h : decLratBlobFor initial b = some steps) :
+    ∃ f : G2.File, decLratFile b = some f ∧
+      G2.conformForB initial f.records = true ∧ steps = fileToHSteps f := by
+  unfold decLratBlobFor at h
+  cases hf : decLratFile b with
+  | none => rw [hf] at h; simp at h
+  | some f =>
+      rw [hf] at h
+      change (if G2.conformForB initial f.records then some (fileToHSteps f) else none) = some steps at h
+      by_cases hc : G2.conformForB initial f.records
+      · rw [if_pos hc] at h
+        exact ⟨f, rfl, hc, (Option.some.inj h).symm⟩
+      · rw [if_neg hc] at h; simp at h
+
+/-- **`buildStep` refuses a nonconforming LRAT.**  If the CNF decodes and the
+    LRAT blob is refused by the conformance-checked decoder for that CNF's clause
+    count, the `bitblast` step builds to `none`. -/
+theorem buildStep_bitblast_none_of_lrat_none
+    (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest)
+    (hrule : s.rule = G2More.Rule.bitblast dc dl)
+    {cb lb : G2More.RBlob}
+    (hcb : findBlob cert.blobs G2More.BlobKind.cnf dc = some cb)
+    (hlb : findBlob cert.blobs G2More.BlobKind.lrat dl = some lb)
+    {cnf : G1.Cnf} {nv : Nat}
+    (hcnf : decCnfBlob cb = some (cnf, nv))
+    (hlrat : decLratBlobFor cnf.length lb = none) :
+    buildStep cert s = none := by
+  unfold buildStep
+  rw [hrule]
+  simp only [hcb, hlb, hcnf, hlrat]
+
+/-! ### RV.38: annotation mismatch is refused -/
+
+/-- The annotation-mismatch record sequence (annotation `6` does not follow the
+    most recent addition `5`), from `G2`'s RV.25 control. -/
+def annMismatchRecords : List G2.Record :=
+  [G2.Record.add ⟨5, by decide⟩ [G2.cLit] [],
+   G2.Record.annDel ⟨6, by decide⟩ ⟨1, by decide⟩ []]
+
+def annMismatchFile : G2.File :=
+  ⟨annMismatchRecords, by simp [annMismatchRecords]⟩
+
+/-- The mismatch sequence fails conformance for every initial boundary. -/
+theorem annMismatch_conformForB_false (initial : Nat) :
+    G2.conformForB initial annMismatchRecords = false := by
+  unfold annMismatchRecords
+  by_cases h5 : initial < 5
+  · simp [G2.conformForB, G2.conformFromB, G2.cLit, h5]
+  · simp [G2.conformForB, G2.conformFromB, G2.cLit, h5]
+
+/-- **Any blob whose text is the annotation-mismatch file is refused** by the
+    conformance-checked decoder, for every initial boundary. -/
+theorem annMismatch_refused (initial : Nat) (b : G2More.RBlob)
+    (hb : bytesToStr b.bytes = G2.renderFile annMismatchFile) :
+    decLratBlobFor initial b = none := by
+  unfold decLratBlobFor decLratFile
+  rw [hb, G2.parseFile_renderFile]
+  simp only [annMismatchFile, annMismatch_conformForB_false, Bool.false_eq_true, if_false]
+
+/-- **A `bitblast` step referencing the annotation-mismatch LRAT is refused by
+    `buildStep`** (for any CNF blob that decodes).  This is the defect of RV.38
+    fixed: the mismatch is now visible because conformance is checked before
+    erasure. -/
+theorem annMismatch_step_refused
+    (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest)
+    (hrule : s.rule = G2More.Rule.bitblast dc dl)
+    {cb lb : G2More.RBlob}
+    (hcb : findBlob cert.blobs G2More.BlobKind.cnf dc = some cb)
+    (hlb : findBlob cert.blobs G2More.BlobKind.lrat dl = some lb)
+    {cnf : G1.Cnf} {nv : Nat} (hcnf : decCnfBlob cb = some (cnf, nv))
+    (hbytes : bytesToStr lb.bytes = G2.renderFile annMismatchFile) :
+    buildStep cert s = none :=
+  buildStep_bitblast_none_of_lrat_none cert s dc dl hrule hcb hlb hcnf
+    (annMismatch_refused cnf.length lb hbytes)
 
 /-! ## 13. Layer B (RV.3): the string-level checker and its soundness -/
 
