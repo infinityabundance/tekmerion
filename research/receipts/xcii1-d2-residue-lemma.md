@@ -110,3 +110,27 @@ doubling). **The recogniser therefore needs exactly:** a `--(&2 pow 64)*&(bitval
 matcher folding to `Z + p = S + (if S < p then E else 0)` (reusing `CARRY_CHAIN_SUB_STEP/BASE` and the
 `bridge_sub_*` fold, which already exist for `BRIDGE_SUB_RESIDUE`), plus matching the `CSEL` selector to
 `c8 \/ ~(S < p)`, then `D2_RESIDUE_FOLD`. That is the remaining engineering; it is not yet written.
+
+### Correction from the full goal dump (measured)
+
+The complete goal from the same run is
+
+```
+((n_0 + 2^64 n_1 + 2^128 n_2 + 2^192 n_3) + (same)) MOD p
+  = val(if carry_s14 then sum_s3 else sum_s8)
+  + 2^64  * val(if carry_s14 then sum_s4 else sum_s10)
+  + 2^128 * val(if carry_s14 then sum_s5 else sum_s11)
+  + 2^192 * val(if carry_s14 then sum_s6 else sum_s13)
+```
+
+So the selector is **`carry_s14`, the subtract-chain borrow**, applied per limb — *not* the clean
+`c8 \/ ~(S < p)` my lemma states. The doubling carry-out is folded away before the subtract by an extra
+ripple (`&2 pow 64 * &(bitval carry_s8) + &(val sum_s8) = &(val sum_s3) + &1`, the `s7/s8` step), so at
+selection time there is no live `c8`; the machine has already produced a carry-corrected 256-bit operand
+and then does a plain borrow-select. Consequence: `D2_RESIDUE_FOLD` is a **true and reusable** wrap lemma,
+but the p256/p384/sm2 routines need the recogniser to model 
+(i) the `s7/s8` carry-absorption and (ii) a plain borrow-select (`carry_s14`), which is a *different*
+combinator than the lemma's `c8 \/ ~(S<p)` selector. This is exactly the kind of machine-specific
+choreography that has to be matched against the actual accumulator equations, confirmed by a closing
+build — it is not inferable safely by inspection alone, which is why it is recorded here rather than coded
+blind.
