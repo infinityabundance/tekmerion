@@ -62,3 +62,38 @@ lemmas — larger than the doubling D2 wrap and not mechanically derivable from 
 This is recorded so the next tripling attempt starts from the real accumulator (folds `s4..s12` for the
 witness, then matches the p256 `q·p` subtraction for the selector/residue) rather than the `(m+n)` shape
 the additive residue plan assumes. No tripling task is counted; coverage stays 48/898.
+
+## Reuse design for the machine-word close (derived 2026-12-01)
+
+`BRIDGE_ADD_REF_TAC` cannot be reused as-is: it `dest_binop (+)`s the multiplicand, and the tripling
+multiplicand is `3·n`. The cheap fix is a *reference function* over `ref_add` (which already handles a
+value that overflows the word, via its `word_ult s x` overflow check):
+
+```
+ref_triple (pw:W word) (x:W word) = ref_add pw (ref_add pw x x) x
+
+TRIPLE_REF_VAL:
+  !pw x. 0 < val pw /\ val x < val pw
+    ==> val(ref_triple pw x) = (3 * val x) MOD val pw
+```
+
+`TRIPLE_REF_VAL` follows by composing `ADD_REF_VAL` twice:
+`val(ref_add pw x x) = (2·val x) MOD pw`, then `val(ref_add pw (·) x) = (((2·val x) MOD pw) + val x) MOD pw`,
+and `(a MOD p + b) MOD p = (a + b) MOD p` (`ADD_MOD`) collapses it to `(3·val x) MOD pw`. Every intermediate
+is `< pw`, so the whole computation stays inside a 256-bit word even though `3·val x` exceeds it — no wider
+word is needed.
+
+Then `BRIDGE_TRIPLE_REF_TAC` mirrors `BRIDGE_ADD_REF_TAC`: rewrite `(3·val x) MOD p` to
+`val(ref_triple (word p) xw)` with `SYM TRIPLE_REF_VAL_WORD`, unfold `ref_triple` (`ref_add … ref_add`) and
+`LET_*`, and hand the resulting word equation to the CSAT finish (`BRIDGE_FINISH_KEEP_TAC`), which is what
+closed the D2 doubles. This is provable and checked by the kernel; it is not yet written because the word
+library and `ref_add` are only present in a real proof build (not the pure-`num` fast harness), so it must
+be driven through full HOL builds.
+
+## Fast-harness limitation (measured)
+
+`VAL_WORD_ADD` / `ref_add` are **not** in `hol_lib` (the compiled core): a probe
+`prove(\`val(word_add x y) = (val x + val y) MOD 2 EXP 64\`, ...)` fails `Unbound value VAL_WORD_ADD`. The
+pure-`num` certificates (`TRIPLE_SHORT_RED`, `SMALL_MULTIPLE_RESIDUE`, `D2_RESIDUE_FOLD`) check because they
+use only `MOD`/`DIV` core lemmas. The word-level tripling close therefore requires full builds, which is
+why it is a multi-build session rather than a fast-harness lemma.
