@@ -1,0 +1,12 @@
+{
+  "decision": "Development disclosure for the ARM doubling mechanism (shape classes known from decoded objects); see research/receipts/xcii1-double-accepted.md, xcii1-d2-doubling-accepted.md and xcii1-d3d4-doubling-accepted.md",
+  "spent": {
+    "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT": "ARM doubling shape inspected (decoded objects only); D1 development run",
+    "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT": "ARM doubling shape inspected (decoded objects only); D2 development run",
+    "arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT": "ARM doubling shape inspected (decoded objects only); D3 development run",
+    "arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT": "ARM doubling shape inspected (decoded objects only); D2 development run",
+    "arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT": "ARM doubling shape inspected (decoded objects only); D4 development run",
+    "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT": "ARM doubling shape inspected (decoded objects only); D2 development run"
+  },
+  "note": "XCII.1 ARM doubling development scope (official-evaluator rerun)"
+}

@@ -9572,7 +9572,10 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   The emitter still gates the classifier on `op == "double"` (recorded as transitional: the chain is
   doubling-specific, so add/sub/neg keep their emitters). Receipt: `research/receipts/xcii1-hardening.md`,
   protocol §4.9. **Open:** human-double task-only cost (matched_session.sh needs a doubling op),
-  complete official-evaluator rerun (36 regression + 6 new), x86 doubling.
+  x86 doubling. **Official-evaluator rerun: DONE (2026-12-01).** All 36 original + 12 doubling answers
+  re-generated from the current tree and evaluated by the official `s2n-bignum-bench` in one frozen run:
+  `OK,48` (48/48). See `research/receipts/xcii1-official-eval-48.md` and `xcii1-official-eval-doubles.md`
+  (the isolated 12-task re-execution, `OK,12`).
 
   **x86 doubling (2026-12-01): classifier built, close blocked — 42/898 unchanged.** `classify_x86`
   recognises all six x86 doubles (D1 p25519, D2 p256/p384/sm2, D3 p256k1, D4 p521) with no curve
