@@ -10007,3 +10007,53 @@ formal guarantee → empirical hypothesis → comparator → controls → failur
 reproducible evidence. Populated in research/telos-research-register.md. No decoration:
 an entry must change an implementation decision or be marked REJECTED with reason.)
 
+# ============================================================================
+# OPERATION NOESIS (intake 2026-12-01) — proof-carrying mathematical knowledge
+# ============================================================================
+
+## NOESIS.0 — State at intake (recomputed here, not assumed)
+
+- HEAD = origin/staging = `e92d7a3`; working tree clean at intake. Ledger recomputed
+  from `research/axis-a/coverage.csv`: **accepted 72, official_failure 1, unsupported
+  825** (total 898). Tripling 14/15; halving 10/10.
+- **Correction of record.** The intake handoff asserted "no network access" and
+  therefore that NOESIS.002 / .006 / .017 were externally blocked. That is false for
+  `github.com` on this host: `git --no-pager ls-remote
+  https://github.com/anthropics/formal-math refs/heads/main` returned
+  `487d55985d80f85f6b749248c513ec43eae38336`, the named reference revision. The lattice
+  primary-source audit is therefore UNBLOCKED and was executed first (NOESIS.002).
+- Resource facts at intake: 75 GB RAM available (>= 3 x the 12 G cap), 192 GB disk free.
+
+## NOESIS.002 — DONE (receipt `research/receipts/noesis002-lattice-audit.md`)
+
+- Artefact pinned by exact revision (LICENSE Apache-2.0; Lean `v4.34.1`) into the
+  git-ignored `.bench/noesis002/formal-math` (126 MB; no Lean build, text inspection only).
+- Four intake claims checked against `lattices/PaperDefs/P01/Cases.lean` and
+  **CONFIRMED**: key-recovery `n >= 2^29` (:513); message-recovery `n >= 2^30` (:525);
+  `n.isPowerOfTwo` conjoined in every family theorem; `13n <= q <= 2^n` with `q.Prime`;
+  ML-DSA family `n >= 2^30`, `32736n <= q <= 2^n` (:542).
+- Ten discrepancies recorded against the intake prose, incl.: thresholds are
+  formalisation-only (`docs/departures.md:17` says the paper leaves them unnamed);
+  conclusions are "all but a fraction" at success probability 2/3; time is
+  `2^(c * log2(n)^2)` with existential `c`, not literally `O()`; the "quantum word RAM"
+  is a classical register machine driving a qubit bank; deployed `n = 256` is not an
+  instance of any family theorem.
+- Machine-readable table: `research/noesis/lattice-claims.json` (6 claims, 10 discrepancies).
+- Trust boundary: statements are quoted from source; they were NOT elaborated or
+  kernel-checked here. Tekmerion pins Lean 4.29.1 (`research/toolchains.lock.json`),
+  the artefact requires 4.34.1; the version gap is recorded, not bridged.
+
+## NOESIS.009/.010 — NEXT (applicability calculus vertical slice; dispatched)
+
+- Extend `src/episteme/applicability.rs` (string premises today) with a *checked*
+  `Applicable(theorem, subject)` judgment over an exact `u128` fragment. A caller
+  boolean or an unproved hypothesis must never confer applicability; inability to
+  prove is `Unresolved`, never `Inapplicable`.
+- First case study uses the verbatim P01 antecedents: deployed ML-KEM (n=256) must be
+  a **checked negative** (degree violated); a synthetic `n = 2^29` instance must stay
+  `Unresolved` unless every represented hypothesis is discharged (numeric subset alone
+  does not make the theorem applicable).
+- `Prime` supported only by an explicit exhaustive-trial-division certificate within a
+  stated bound; `2^n` bounds must be compared by a checked rule, never numerically
+  expanded.
+

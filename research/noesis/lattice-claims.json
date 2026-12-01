@@ -1,0 +1,177 @@
+{
+  "source": {
+    "repo": "anthropics/formal-math",
+    "revision": "487d55985d80f85f6b749248c513ec43eae38336",
+    "license": "Apache-2.0",
+    "lean_toolchain": "leanprover/lean4:v4.34.1"
+  },
+  "claims": [
+    {
+      "id": "noesis002-mlkem-key-recovery",
+      "informal_statement": "One quantum program, told the degree n and the rank (which determines the parameter set), finds the ML-KEM-like secret key for all key-generation coins but a fraction 2^(-n/2^17), in time 2^(O(log^2 n)), for all three ML-KEM parameter sets, all powers of two n >= 2^29, and all primes q with 13n <= q <= 2^n.",
+      "formal_file": "lattices/PaperDefs/P01/Cases.lean",
+      "formal_line": 511,
+      "formal_statement": "def KeyRecoveryInFamiliesTheorem : Prop :=\n  ∃ program : QuantumProgram, ∃ c : ℕ, ∀ p ∈ parameterSets,\n    ∀ n ≥ 2 ^ 29, n.isPowerOfTwo → ∀ q ∈ Set.Icc (13 * n) (2 ^ n), q.Prime →\n      program.SolvesAllInstancesButFraction (keyRecovery p n q) (told := [n, p.rank]) (time := 2 ^ (c * n.log2 ^ 2))\n        (fraction := 2 ^ (-(n : ℝ) / 2 ^ 17))",
+      "hypotheses": [
+        "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
+        "n ≥ 2^29",
+        "n.isPowerOfTwo",
+        "q ∈ Set.Icc (13 * n) (2 ^ n), i.e. 13n ≤ q ≤ 2^n",
+        "q.Prime"
+      ],
+      "conclusion": "A single program solves keyRecovery p n q on all instances except a fraction 2^(-n/2^17) of key-generation coin strings, within time 2^(c * log2(n)^2), with success probability 2/3 per instance.",
+      "computational_model": "Quantum word RAM of CryptoDefs: a classical 64-bit-word register machine controlling a Knill-QRAM qubit bank, six gates, no quantum-addressed memory, no data stack; QuantumProgram = Prog (Adjoin Empty) Empty with a coin oracle via Arity.withCoin; time is the number of machine steps.",
+      "asserts": "existence",
+      "departures": [
+        "docs/departures.md:17 — thresholds (n ≥ 2^29 or 2^30) are formalisation-introduced; the paper leaves them unnamed.",
+        "docs/departures.md:17 — Cases forms use success probability 2/3.",
+        "docs/departures.md:6 — PaperDefs states existence; the explicit program is only in proof/QLStatement/ and proof/QL/Named/.",
+        "docs/departures.md:5 — time counts machine steps, not the paper's bit operations/gates.",
+        "docs/departures.md:40 — quantum programs with oracles and expected time are defined on the machine only."
+      ],
+      "provenance_sha256": "d0cf96b68484ba68d7cf947e7cb15d2b48d863ba7855ed7133b0d56327c7f71b",
+      "confidence": "quoted",
+      "notes": "The theorem is existence of a program and constant with an asymptotic step bound; it is not a closed-number runtime. Explicit named program: proof/QL/Named/MinimalKEM.lean:18 keyFinder := keyFinderData.1.long.withCoin; 'executes the printed algorithm' is ExecutesKeyText at proof/QLStatement/P01/Witnesses.lean:50. The general/detailed family statement in PaperDetails/P01/ModulePrograms.lean:164,207,214,221 uses a >= 30 (n >= 2^30), not 2^29; the 2^29 threshold is specific to this short KEM key-recovery statement. Does not apply to deployed n=256."
+    },
+    {
+      "id": "noesis002-mlkem-message-recovery",
+      "informal_statement": "One quantum program, told the degree n and the rank, finds every ML-KEM-like message for all key-generation and encryption coins but a fraction 2^(-n/2^19), in time 2^(O(log^2 n)), for all three ML-KEM parameter sets, all powers of two n >= 2^30, all primes q with 13n <= q <= 2^n, and all uBits <= n that compress u no more than the standard does.",
+      "formal_file": "lattices/PaperDefs/P01/Cases.lean",
+      "formal_line": 523,
+      "formal_statement": "def MessageRecoveryInFamiliesTheorem : Prop :=\n  ∃ program : QuantumProgram, ∃ c : ℕ, ∀ p ∈ parameterSets,\n    ∀ n ≥ 2 ^ 30, n.isPowerOfTwo → ∀ q ∈ Set.Icc (13 * n) (2 ^ n), q.Prime →\n      ∀ uBits ≤ n, 2 ^ p.du * q ≤ 3329 * 2 ^ uBits → ∀ message,\n        program.SolvesAllInstancesButFraction (messageRecovery p n q uBits message) (told := [n, p.rank])\n          (time := 2 ^ (c * n.log2 ^ 2)) (fraction := 2 ^ (-(n : ℝ) / 2 ^ 19))",
+      "hypotheses": [
+        "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
+        "n ≥ 2^30",
+        "n.isPowerOfTwo",
+        "q ∈ Set.Icc (13 * n) (2 ^ n), i.e. 13n ≤ q ≤ 2^n",
+        "q.Prime",
+        "uBits ≤ n",
+        "2 ^ p.du * q ≤ 3329 * 2 ^ uBits (i.e. q / 2^uBits ≤ 3329 / 2^du)",
+        "∀ message"
+      ],
+      "conclusion": "A single program recovers message from (public key, uBits, ciphertext) on all instances except a fraction 2^(-n/2^19), within time 2^(c * log2(n)^2).",
+      "computational_model": "Quantum word RAM of CryptoDefs: classical 64-bit-word register machine controlling a Knill-QRAM qubit bank, six gates, no quantum-addressed memory; QuantumProgram = Prog (Adjoin Empty) Empty with a coin oracle; time = machine steps.",
+      "asserts": "existence",
+      "departures": [
+        "docs/departures.md:17 — thresholds formalisation-introduced; paper leaves them unnamed.",
+        "docs/departures.md:17 — success probability 2/3 and 'all but a fraction'.",
+        "docs/departures.md:6 — existence in PaperDefs; explicit program in proof/QL/Named/MinimalKEMMessage.lean.",
+        "docs/departures.md:5 — machine steps, not bit operations/gates.",
+        "docs/departures.md:40 — quantum programs with oracles / expected time only defined on the machine."
+      ],
+      "provenance_sha256": "d0cf96b68484ba68d7cf947e7cb15d2b48d863ba7855ed7133b0d56327c7f71b",
+      "confidence": "quoted",
+      "notes": "Adds two hypotheses absent from key recovery: uBits <= n and 2^p.du * q <= 3329 * 2^uBits, plus ∀ message. Explicit program: proof/QL/Named/MinimalKEMMessage.lean; ExecutesMessageText at proof/QLStatement/P01/Witnesses.lean:56. Does not apply to deployed n=256."
+    },
+    {
+      "id": "noesis002-mldsa-key-recovery",
+      "informal_statement": "One quantum program, told the degree n and the number of rows (which determines the parameter set), finds the ML-DSA-like secret s1 for all key-generation coins but a fraction 2^(-n/2^15), in time 2^(O(log^2 n)), for all three ML-DSA parameter sets, all powers of two n >= 2^30, and all primes q with 32736n <= q <= 2^n.",
+      "formal_file": "lattices/PaperDefs/P01/Cases.lean",
+      "formal_line": 540,
+      "formal_statement": "def KeyRecoveryInFamiliesTheorem : Prop :=\n  ∃ program : QuantumProgram, ∃ c : ℕ, ∀ p ∈ parameterSets,\n    ∀ n ≥ 2 ^ 30, n.isPowerOfTwo → ∀ q ∈ Set.Icc (32736 * n) (2 ^ n), q.Prime →\n      program.SolvesAllInstancesButFraction (keyRecovery p n q) (told := [n, p.rows]) (time := 2 ^ (c * n.log2 ^ 2))\n        (fraction := 2 ^ (-(n : ℝ) / 2 ^ 15))",
+      "hypotheses": [
+        "p ∈ parameterSets = [⟨4,4,2⟩, ⟨6,5,4⟩, ⟨8,7,2⟩] (rows, columns, η)",
+        "n ≥ 2^30",
+        "n.isPowerOfTwo",
+        "q ∈ Set.Icc (32736 * n) (2 ^ n), i.e. 32736n ≤ q ≤ 2^n",
+        "q.Prime"
+      ],
+      "conclusion": "A single program recovers s1 from the public key (q, A, t1) on all instances except a fraction 2^(-n/2^15), within time 2^(c * log2(n)^2).",
+      "computational_model": "Quantum word RAM of CryptoDefs: classical 64-bit-word register machine controlling a Knill-QRAM qubit bank, six gates, no quantum-addressed memory; QuantumProgram = Prog (Adjoin Empty) Empty with a coin oracle; time = machine steps.",
+      "asserts": "existence",
+      "departures": [
+        "docs/departures.md:17 — thresholds formalisation-introduced; paper leaves them unnamed.",
+        "docs/departures.md:17 — success probability 2/3 and 'all but a fraction'.",
+        "docs/departures.md:6 — existence in PaperDefs; explicit program in proof/QL/Named/MinimalDSA.lean.",
+        "docs/departures.md:5 — machine steps, not bit operations/gates.",
+        "docs/departures.md:40 — quantum programs with oracles / expected time only defined on the machine."
+      ],
+      "provenance_sha256": "d0cf96b68484ba68d7cf947e7cb15d2b48d863ba7855ed7133b0d56327c7f71b",
+      "confidence": "quoted",
+      "notes": "ML-DSA uses modulus lower bound 32736n (vs 13n for ML-KEM) and fraction 2^(-n/2^15). ParameterSet fields are (rows, columns, η). The output is s1; s2 - t0 follows. The printed second-moment condition is derived from q ≥ 32736n (docstring at Cases.lean:532-533). Does not apply to deployed n=256 / q=8380417."
+    },
+    {
+      "id": "noesis002-family-member",
+      "informal_statement": "Membership in a printed parameter family: n = 2^a with a >= 8 (n >= 256), a prime modulus q with ratio*2^a <= q, and a rounding χ whose range and second moment are within the family's bounds.",
+      "formal_file": "lattices/PaperDetails/P01/Families.lean",
+      "formal_line": 40,
+      "formal_statement": "structure Family.Member (F : Family) (a : ℕ) {q : ℕ} (χ : ZMod q → ℤ) : Prop where\n  degree : 8 ≤ a\n  prime : q.Prime\n  ratio : F.ratio * 2 ^ a ≤ q\n  range : ∀ y, F.lo ≤ χ y ∧ χ y ≤ F.hi\n  moment : ∑ y ∈ Finset.range q, χ y ^ 2 ≤ 1.005 * F.moment * q",
+      "hypotheses": [
+        "a is the degree exponent: n = 2^a",
+        "8 ≤ a, i.e. n ≥ 256",
+        "q.Prime",
+        "F.ratio * 2^a ≤ q (F.ratio = 13 for ML-KEM, 32736 for ML-DSA)",
+        "χ within [F.lo, F.hi]",
+        "second moment of χ ≤ 1.005 * F.moment * q"
+      ],
+      "conclusion": "The standard's parameter set belongs to its family at degree n = 2^a and modulus q.",
+      "computational_model": "Not applicable (pure predicate on parameters; no program/time).",
+      "asserts": "existence",
+      "departures": [
+        "This predicate has no upper bound q ≤ 2^n; the upper bound appears separately as q.log2 ≤ x.n in SolvesFamily (PaperDetails/P01/ModulePrograms.lean:214).",
+        "a >= 8 here, whereas the short Cases theorems require n >= 2^29 or 2^30."
+      ],
+      "provenance_sha256": "daa258dae5b2ac6d7f2c762c8f93eaf26c6fcd4a5c322b5bc441cae5c950d1d2",
+      "confidence": "quoted",
+      "notes": "This is a structure (predicate), not a theorem; 'asserts' is not a good fit. It is the printed family membership used by Statement_parameterFamilies. families = [kemKey 2 3, kemKey 3 2, kemKey 4 2, kemCipher ..., dsaKey 4 4 2, dsaKey 6 5 4, dsaKey 8 7 2] at Families.lean:62-64."
+    },
+    {
+      "id": "noesis002-solves-family",
+      "informal_statement": "For every member of a family (a >= 30, n = 2^a), a program P of Theorem C identifies the (s, e' + χ(v)) solution in its short list, except with probability 2^(-c n), under the family's small-ratio and modulus conditions.",
+      "formal_file": "lattices/PaperDetails/P01/ModulePrograms.lean",
+      "formal_line": 206,
+      "formal_statement": "def SolvesFamily : Prop :=\n  F.d ≤ F.m ∧ ∃ (γ₀ η ωsq : ℚ) (σs σe B₀ : ℝ), ∃ c > (0 : ℝ), ∀ (a q : ℕ) (χ : ZMod q → ℤ), F.Member a χ →\n    let x : Numbers := ⟨a, F.d, F.m, q, γ₀, η, ωsq⟩\n    x.Valid ∧ B₀ * σs ≤ √(q / x.n) ∧\n    x.meanWidth σs σe * √(x.k * x.n) ≤ (if F.ratio = 13 then 0.86 else 0.95) * (q : ℝ) ^ ((x.m : ℝ) / x.k) ∧\n    (30 ≤ a → x.Admits σs σe B₀) ∧\n    ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] A s e' v,\n      DrawnInFamily F x μ A s e' v → x.DrawnRounded μ σs σe B₀ A s e' χ ∧\n        (30 ≤ a → q.log2 ≤ x.n → ∀ P V C radius, IsProgramOfTheoremC P V C radius →\n          notIdentified P C F x μ A s e' v χ ≤ 2 ^ (-c * x.n))",
+      "hypotheses": [
+        "F.Member a χ",
+        "30 ≤ a, i.e. n = 2^a ≥ 2^30 (for the Admitted/identification parts)",
+        "q.log2 ≤ x.n, i.e. log2 q ≤ n (for the identification bound)",
+        "P is a program of Theorem C (IsProgramOfTheoremC P V C radius)",
+        "DrawnInFamily F x μ A s e' v"
+      ],
+      "conclusion": "The family's solution is identified in the list output by every Theorem-C program, except with probability 2^(-c n).",
+      "computational_model": "Statements about programs Prog Empty Empty with the CryptoDefs machine; time/cost via IsProgramOfTheoremC and the C parameter.",
+      "asserts": "existence",
+      "departures": [
+        "PaperDetails/P01/ModulePrograms.lean:164 states explicitly: «All sufficiently large n» is n ≥ 2^30.",
+        "docs/departures.md:6 — these are existence statements; explicit programs are in proof/QLStatement/.",
+        "docs/departures.md:40 — oracle/expected-time notions live only on the machine."
+      ],
+      "provenance_sha256": "5ee1db8d0a0cd78e51a62e67f96a8568dd42d120ef7834b7ece858a2f5148166",
+      "confidence": "quoted",
+      "notes": "The docstring at :202-205 says log q ≤ n is the formal form of the print's q ≤ n^O(1), and 2^(-c n) is the formal form of 'with high probability'. This is the general family statement; the short Cases KEM key-recovery theorem is a specialised n >= 2^29 form with a named program."
+    },
+    {
+      "id": "noesis002-statement-parameter-families",
+      "informal_statement": "Every printed family is solved, and any program satisfying Theorem C identifies the family's solution: the formal counterpart of the paper's Section 9.6 / 12.5 and Table 12.1 claim.",
+      "formal_file": "lattices/PaperDetails/P01/PartTwo.lean",
+      "formal_line": 332,
+      "formal_statement": "def Statement_parameterFamilies : Prop :=\n  ∀ F ∈ KEM.families, SolvesFamily F ∧ ∀ P V C radius, IsProgramOfTheoremC P V C radius → IdentifiesInFamily P C F",
+      "hypotheses": [
+        "F ∈ KEM.families (3 KEM key families, 3 KEM ciphertext families, 3 DSA key families)",
+        "P is a program of Theorem C with verifier V, constant C and radius"
+      ],
+      "conclusion": "Each family is solved, and every Theorem-C program identifies the family's solution in its list.",
+      "computational_model": "Statements about programs Prog Empty Empty on the CryptoDefs machine (via IsProgramOfTheoremC).",
+      "asserts": "existence",
+      "departures": [
+        "docs/departures.md:6 — existence in PaperDefs; explicit programs in proof/QLStatement/.",
+        "docs/departures.md:17 — the short Cases forms choose thresholds the paper leaves unnamed."
+      ],
+      "provenance_sha256": "92ab83d651efb527a0f65a6854aaa302e270232832af3c21809591ecc7dfc9b8",
+      "confidence": "quoted",
+      "notes": "Cases.lean:504 calls this 'the printed form' of the family statements, but it is a different proposition shape from KeyRecoveryInFamiliesTheorem / MessageRecoveryInFamiliesTheorem (it quantifies over KEM.families and asserts SolvesFamily / IdentifiesInFamily). See discrepancy D3."
+    }
+  ],
+  "discrepancies_vs_intake": [
+    "D1 — The intake treats n >= 2^29 / n >= 2^30 as the schemes' degree restrictions. They are formalisation-chosen thresholds; docs/departures.md:17 says the paper 'leaves [them] unnamed'. The same artefact uses 2^30 for the general family statements (PaperDetails/P01/ModulePrograms.lean:164) and 2^29 only for the short KEM key-recovery statement (PaperDefs/P01/Cases.lean:513).",
+    "D2 — Every family theorem conjoins n.isPowerOfTwo; the degree is not merely bounded below. A non-power-of-two n >= 2^29 is outside the theorem.",
+    "D3 — Cases.lean:504 says 'The printed form is Statement_parameterFamilies', but Statement_parameterFamilies (PaperDetails/P01/PartTwo.lean:332) is a different proposition shape from KeyRecoveryInFamiliesTheorem.",
+    "D4 — Family.Member (PaperDetails/P01/Families.lean:40-45) has no upper bound q <= 2^n; the upper bound is a separate conjunct q.log2 <= x.n in SolvesFamily (ModulePrograms.lean:214). The short Cases statements instead use the explicit interval Set.Icc (lower) (2 ^ n).",
+    "D5 — Message recovery adds hypotheses absent from key recovery: uBits <= n, 2^p.du * q <= 3329 * 2^uBits, and ∀ message (Cases.lean:526).",
+    "D6 — 'Quantum word RAM' (README.md:20) is a label; the formal machine is a classical 64-bit-word register machine controlling a Knill-QRAM qubit bank with no quantum-addressed memory and no data stack (CryptoDefs/Foundations.lean:16-19).",
+    "D7 — Conclusions are 'all but a fraction' (SolvesAllInstancesButFraction) with success probability 2/3 and fractions 2^(-n/2^17), 2^(-n/2^19), 2^(-n/2^15), not zero-error all-instance claims (departures.md:17).",
+    "D8 — The theorems quantify over asymptotically large powers of two n at fixed rank; they do not apply to deployed ML-KEM (n=256, q=3329) or ML-DSA (n=256, q=8380417). CIRG and Peikert confirm the asymptotic speedup is in n at fixed rank, whereas the standards fix n=256 and vary rank.",
+    "D9 — No O() appears in the statement; time is the concrete expression 2 ^ (c * n.log2 ^ 2) with existentially quantified c. 'Quasi-polynomial' is the informal reading.",
+    "D10 — The intake states 75 GB RAM free; observed was free 90 GB, available 97 GB. Disk matched (192G available). Environmental drift, recorded for reproducibility."
+  ]
+}
