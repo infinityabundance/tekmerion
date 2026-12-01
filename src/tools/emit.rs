@@ -563,6 +563,50 @@ fn find_guard(q: &str) -> Option<String> {
     None
 }
 
+/// The coefficient `k` of a small-multiple postcondition `(k * x) MOD p`, read
+/// directly from the query. Unlike `find_guard`, this needs no `x < p` premise,
+/// so it recognises a tripling (which has no such bound) before `parse_spec`
+/// reaches `find_guard` and fails. Structural: it inspects only the postcondition
+/// term, no op name or curve constant.
+fn small_multiple_k(q: &str) -> Option<u64> {
+    let b = q.as_bytes();
+    let mut i = 0;
+    while let Some(rel) = q[i..].find(") MOD") {
+        let close = i + rel;
+        // Match the '(' that opens this group.
+        let mut depth = 0i32;
+        let mut j = close;
+        loop {
+            match b.get(j) {
+                Some(b')') => depth += 1,
+                Some(b'(') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                Some(_) => {}
+                None => return None,
+            }
+            if j == 0 {
+                return None;
+            }
+            j -= 1;
+        }
+        let inner = q[j + 1..close].trim();
+        if let Some((lhs, rhs)) = inner.split_once('*') {
+            if let Ok(k) = lhs.trim().parse::<u64>() {
+                let r = rhs.trim();
+                if !r.is_empty() && r.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
+                    return Some(k);
+                }
+            }
+        }
+        i = close + 1;
+    }
+    None
+}
+
 fn parse_conclusion(q: &str, result_ptr: &str) -> std::result::Result<Conclusion, String> {
     if let Some(concl) = find_nat(q, result_ptr) {
         return Ok(concl);
@@ -2648,7 +2692,7 @@ fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
     let (op, tail) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
         return None;
     }
     let (family, after) = tail.split_once('.')?;
@@ -2892,6 +2936,26 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // Refuse any small-multiple coefficient other than k = 2 by structure, with a
+    // declared reason, BEFORE `parse_spec` (a tripling has no `x < p` premise, so
+    // `find_guard` would otherwise fail with a misleading message).
+    if let Some(k) = small_multiple_k(&query) {
+        if k != 2 {
+            println!("ROUTE_REASON reason=no-close-for-k k={k}");
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
+            )));
+        }
+    }
+    let spec = parse_spec(&query)?;
+    // Defence in depth: the parsed conclusion must also be k = 2 if it is a
+    // small multiple.
+    if let Err(k) = doubling_flag(&spec.conclusion) {
+        println!("ROUTE_REASON reason=no-close-for-k k={k}");
+        return Err(EmitError::Other(format!(
+            "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
+        )));
+    }
 
     let family = arm_family(task)
         .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?;
@@ -2899,7 +2963,6 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     policy.check_object(&obj, Some(&s2n(repo)))?;
 
     let steps = disasm::disassemble(&obj, None, None)?;
-    let spec = parse_spec(&query)?;
     let accumulate = derive::derive_accumulate(&steps);
     let last = steps
         .len()
@@ -3304,6 +3367,18 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // Refuse any small-multiple coefficient other than k = 2 by structure, with a
+    // declared reason, before object lookup, disassembly or `parse_spec` (a
+    // tripling has no `x < p` premise, so `find_guard` would otherwise fail with
+    // a misleading message rather than naming the real gap).
+    if let Some(k) = small_multiple_k(&query) {
+        if k != 2 {
+            println!("ROUTE_REASON reason=no-close-for-k k={k}");
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
+            )));
+        }
+    }
 
     let family = x86_family(op, task)
         .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?;
@@ -3320,9 +3395,10 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let is_doubling = match doubling_flag(&spec.conclusion) {
         Ok(b) => b,
         Err(k) => {
+            println!("ROUTE_REASON reason=no-close-for-k k={k}");
             return Err(EmitError::Other(format!(
-                "REFUSED: small-multiple coefficient k={k} for {task:?} has no proof mechanism yet (only doubling k=2 is supported)"
-            )))
+                "REFUSED by structure: small-multiple coefficient k={k} for {task:?} has no close registered (only doubling k=2 is supported)"
+            )));
         }
     };
     let accumulate = accumulate_set(&steps);
@@ -3713,14 +3789,16 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
 
 fn op_of(task: &str) -> std::result::Result<String, String> {
     let at = find_from(task.as_bytes(), b"bignum_", 0)
-        .ok_or_else(|| format!("not a bignum add/sub/neg/double task: {task:?}"))?;
+        .ok_or_else(|| format!("not a bignum add/sub/neg/double/triple task: {task:?}"))?;
     let rest = &task[at + "bignum_".len()..];
-    for op in ["add", "sub", "neg", "double"] {
+    for op in ["add", "sub", "neg", "double", "triple"] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
         }
     }
-    Err(format!("not a bignum add/sub/neg/double task: {task:?}"))
+    Err(format!(
+        "not a bignum add/sub/neg/double/triple task: {task:?}"
+    ))
 }
 
 /// ARM emitter CLI. Returns the process exit status.
@@ -3923,6 +4001,38 @@ mod backend_tests {
                 operand: "n".to_string(),
                 modulus: "p_256".to_string(),
             }
+        );
+    }
+
+    #[test]
+    fn the_small_multiple_coefficient_is_read_structurally() {
+        // A tripling has no `x < p` premise, so find_guard would fail; the
+        // coefficient is read directly from the postcondition term instead.
+        assert_eq!(
+            small_multiple_k("`!z x n pc. ... = (3 * n) MOD p_256)"),
+            Some(3)
+        );
+        assert_eq!(
+            small_multiple_k("(n < p_256 ==> bignum_from_memory (z,4) s = (2 * n) MOD p_256)"),
+            Some(2)
+        );
+        // A sum postcondition is not a small multiple.
+        assert_eq!(small_multiple_k("= (m + n) MOD p_25519)"), None);
+    }
+
+    #[test]
+    fn tripling_is_admitted_by_the_grammar_but_has_no_close() {
+        let task = "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT";
+        assert_eq!(op_of(task).unwrap(), "triple");
+        assert_eq!(arm_family(task).as_deref(), Some("p256"));
+        // k = 3 is refused by structure, not mis-routed to doubling.
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMulN {
+                k: 3,
+                operand: "n".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            Err(3)
         );
     }
 

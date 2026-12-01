@@ -199,7 +199,7 @@ pub fn parse_task_id(task: &str) -> Option<TaskId> {
     let (base, theorem) = rest.split_once('.')?;
     let body = base.strip_prefix("bignum_")?;
     let (op, family) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
         return None;
     }
     if family.is_empty()
@@ -229,7 +229,7 @@ fn parse_bignum_file(name: &str, ext: &str) -> Option<(String, String)> {
     let stem = name.strip_suffix(ext)?;
     let body = stem.strip_prefix("bignum_")?;
     let (op, family) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
         return None;
     }
     if family.is_empty()
