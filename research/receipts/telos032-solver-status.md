@@ -36,6 +36,30 @@ Fatal error: exception Failure("CSAT: cadical did not report UNSAT, exit 127")
 With the real solver absent the proof **fails**. Therefore tripling (and, by the
 same `BRIDGE_FINISH_KEEP_TAC`, halving) are **solver-assisted**.
 
+### Halving (second control, same method)
+
+Running the built ARM p256 halving proof with `cadical` shadowed by the exit-127
+shim fails identically:
+
+```
+ANSWER_EXCEPTION: Failure("CSAT: cadical did not report UNSAT, exit 127")
+Failed after (user) CPU time of 1.481935
+(exit 2)
+```
+
+So **all `ref_*` routes (tripling and halving) are solver-assisted**; the earlier
+prose did not claim otherwise, and now both controls are recorded.
+
+### Per-task labelling (coverage ledger)
+
+The reviewer's requirement — *every `ref_*` acceptance carries solver-free or
+solver-assisted* — is now enforced structurally. `research/axis-a/coverage.csv`
+has a sixth `solver` column: **70 accepted = 1 solver-free + 69 solver-assisted**;
+every non-accepted row is blank; the single solver-free route is
+`arm.bignum_double_p25519` (D1 algebraic residue, `xcii1-doubling-cost-ledger`).
+The test `every_accepted_task_carries_a_solver_label` refuses any unlabelled
+acceptance or any second solver-free row.
+
 ## Consequences for the labels and the README
 
 - `telos032-triple-close.md` / `telos032-half-close.md`: the route is a *reference

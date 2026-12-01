@@ -5381,12 +5381,31 @@ mod tests {
             ("arm", "double", "p25519")
         );
         assert_eq!(family.modulus_name, "p_25519");
+        // Negative control: multiplication has no dropin route yet. Assert the
+        // refusal names the rejected operation, not the human-readable grammar
+        // list (which grows as operations are added), so the test is not coupled
+        // to diagnostic prose.
+        let err = parse_task("arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT")
+            .err()
+            .expect("multiplication is not an admitted dropin-grammar operation");
         assert!(
-            parse_task("arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT")
-                .err()
-                .unwrap()
-                .contains("not an add/sub/neg/double task")
+            err.contains("mul"),
+            "the refusal names the rejected op: {err}"
         );
+    }
+
+    #[test]
+    fn triple_and_half_are_admitted_by_the_dropin_grammar() {
+        for (task, op) in [
+            (
+                "arm.bignum_triple_p25519.BIGNUM_TRIPLE_P25519_CORRECT",
+                "triple",
+            ),
+            ("arm.bignum_half_p25519.BIGNUM_HALF_P25519_CORRECT", "half"),
+        ] {
+            let (_, parsed_op, _, _) = parse_task(task).unwrap_or_else(|e| panic!("{task}: {e}"));
+            assert_eq!(parsed_op, op, "admitted as {op}");
+        }
     }
 
     #[test]

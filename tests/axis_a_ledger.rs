@@ -155,3 +155,43 @@ fn verdicts_supersede_failures_and_use_declared_statuses() {
         assert!(allowed.contains(r[4].as_str()), "unknown status {:?}", r[4]);
     }
 }
+
+#[test]
+fn every_accepted_task_carries_a_solver_label() {
+    // The reviewer's ask: no ref_* acceptance may be unlabelled. Every accepted
+    // row has a `solver` column value; every non-accepted row has none; and the
+    // one documented solver-free route is the ARM Curve25519 doubling D1 close.
+    let rows = csv_rows("research/axis-a/coverage.csv");
+    assert_eq!(rows[0].len(), 6, "coverage.csv carries a solver column");
+    assert_eq!(rows[0][5], "solver");
+    let mut free: BTreeSet<String> = BTreeSet::new();
+    let mut assisted = 0usize;
+    for r in &rows[1..] {
+        let accepted = r[4] == "official_accepted";
+        match r[5].as_str() {
+            "solver-free" => {
+                assert!(accepted, "solver-free row {} must be accepted", r[0]);
+                free.insert(r[0].clone());
+            }
+            "solver-assisted" => {
+                assert!(accepted, "solver-assisted row {} must be accepted", r[0]);
+                assisted += 1;
+            }
+            "" => assert!(!accepted, "accepted row {} has no solver label", r[0]),
+            other => panic!("unknown solver label {other:?} on {}", r[0]),
+        }
+    }
+    assert_eq!(
+        free,
+        ["arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT"]
+            .into_iter()
+            .map(String::from)
+            .collect::<BTreeSet<_>>(),
+        "the only solver-free route is the ARM Curve25519 doubling (D1 algebraic residue)"
+    );
+    assert_eq!(
+        free.len() + assisted,
+        70,
+        "all 70 accepted rows are labelled"
+    );
+}
