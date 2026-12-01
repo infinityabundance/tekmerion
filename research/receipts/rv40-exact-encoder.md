@@ -446,3 +446,104 @@ Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
 ```
 
 (Oleans deleted; none remain.)
+
+## 13. RV.49 (continued) — state-threading invariants and `majL_extend`
+
+This section records the continuation of RV.49. Item 1 (the three
+state-threading invariants + `Sat` support) and item 2 (`majL_extend`) are fully
+mechanised. Item 3 (`addBitsL_extend` and the rest of the lift) is the boundary;
+the stop rule was applied there.
+
+### 13.1 Item 1 — state-threading invariants (verbatim signatures)
+
+```lean
+ProdEnc.sat_ext_below : ∀ {F : Cnf} {k : Nat} {τ' τ : Assignment},
+  ExtBelow k τ' τ → (∀ C ∈ F, ∀ l ∈ C, l.var < k) → (Sat F τ ↔ Sat F τ')
+ProdEnc.andL_next_ge : ∀ (a b : PLit) (s : St), s.next ≤ (andL a b s).2.2.next
+ProdEnc.andL_res_bound : ∀ (a b : PLit) (s : St), VarsBelow s.next a → VarsBelow s.next b →
+  VarsBelow (andL a b s).2.2.next (andL a b s).2.1
+ProdEnc.andL_mentions : ∀ (a b : PLit) (s : St), VarsBelow s.next a → VarsBelow s.next b →
+  ∀ C ∈ (andL a b s).1, ∀ l ∈ C, l.var < (andL a b s).2.2.next
+```
+
+and the same for `xorL`, plus the derived `orL`/`xnorL` versions
+(`orL_next_ge`, `orL_res_bound`, `orL_mentions`, `xnorL_*`).  Supporting lemmas:
+`csat_ext` (clause satisfaction is invariant under `ExtBelow` when every literal
+is below the bound), `andC_vars_below`, `xorC_vars_below` (the emitted gate
+clauses only mention variables below the new counter).  `#print axioms` are
+`[propext]` for all of these.
+
+### 13.2 Item 2 — `majL_extend` (verbatim `#check`)
+
+```lean
+ProdEnc.majL_extend : ∀ (a b c : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ProdEnc.VarsBelow s.next c →
+        ∃ τ',
+          ProdEnc.ExtBelow s.next τ' τ ∧
+            G1.Sat (ProdEnc.majL a b c s).fst τ' ∧
+              ProdEnc.pval τ' (ProdEnc.majL a b c s).snd.fst =
+                G1.majb (ProdEnc.pval τ' a) (ProdEnc.pval τ' b) (ProdEnc.pval τ' c)
+```
+
+Proof: chain `andL_extend`, `xorL_extend`, `andL_extend`, `orL_extend` over the
+advancing state, using `VarsBelow_mono` + the `_next_ge` invariants to keep input
+bounds valid and `_res_bound` to feed each gate's output into the next gate.  The
+four `ExtBelow` facts are chained (`extBelow_trans` + `extBelow_mono`); each
+stage's clauses are lifted to the final `τ₄` by `sat_ext_below` + `_mentions`;
+the value chain `(a∧b) || (c ∧ (a⊕b)) = majb a b c` closes with `pval_ext` and
+`hv1..hv4`.  `#print axioms`: `[propext, Quot.sound]` (no `Classical.choice`, no
+`sorryAx`).
+
+```
+'ProdEnc.majL_extend' depends on axioms: [propext, Quot.sound]
+```
+
+### 13.3 `enc` unchanged; byte equality preserved
+
+`enc` was not edited.  Re-run of the `#eval` byte comparison:
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+### 13.4 Boundary — the exact remaining gap
+
+- **Item 3 (`addBitsL_extend`) is the wall.** The ripple fold reuses `majL_extend`
+  per bit, but proving it requires the **word-value arithmetic** — that the sum
+  bits `bval(sumBits) + carryOut·2^n = a + b + carryIn` — which must be
+  re-derived for the interning state (`bval`, `bitsOf`, a `fullAdder` identity,
+  `bits_val`) rather than importing `Ale01b`'s parity-based `agrees`/`vbit`
+  lemmas (the task forbids that reuse). That arithmetic development (comparable
+  to `Ale01b`'s `addBits_sound`/`bits_val`) did not fit this session.
+- Consequently `eqBitsL_extend` (XNOR-and fold), `bitsL_extend`
+  (var/const/add/sub with interning), `boolLitL_extend`, `assertNeg`, and hence
+  **`enc_complete` and `enc_valid` are NOT proved.** Item 1 and item 2 are
+  complete; item 3 is where the stop rule was applied.
+- **RV.40 remains not closed** (byte agreement necessary but not sufficient);
+  RV.50/RV.51 (one-based bridge, enforcement) and ALE.09 (Rust refinement) are
+  untouched.
+
+### 13.5 Verbatim builds / scan
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+```
+Sha256 rc=0  G1 rc=0  Tnps rc=0  G2 rc=0  G2More rc=0
+Ale02 rc=0   Ale04 rc=0  Replay rc=0  ProdEnc rc=0
+```
+
+`sorry` scan on `ProdEnc.lean`: only header comment lines (37–38). No
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` in any proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+```
+
+(Oleans deleted; none remain.)

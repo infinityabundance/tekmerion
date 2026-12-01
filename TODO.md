@@ -9303,3 +9303,13 @@ recorded as the route taken. Byte equality unchanged. **Remaining:** the three s
 invariants (`_next_ge` monotonicity, result-below-next, value stability across chained `ExtBelow`)
 to unlock `majL_extend`, then `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then
 `enc_complete`/`enc_valid`.
+
+### LXXXV.3 — RV.49 further (2026-12-01): all five gates and the threading invariants
+
+Proved: `sat_ext_below`/`csat_ext` (satisfaction depends only on variables below the extension
+bound), `_next_ge`, `_res_bound`, `_mentions` for all four binary gates, and `majL_extend` by chaining
+`and → xor → and → or` with `VarsBelow_mono`/`pval_ext`. Byte equality unchanged.
+**Remaining wall:** `addBitsL_extend` needs the word-value identity
+`bval(sum) + carryOut·2^n = a + b + carryIn` re-derived against the interning state (the parity-based
+`Ale01b` lemmas are not importable by design), then `eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then
+`enc_complete`/`enc_valid`.

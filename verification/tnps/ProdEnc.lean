@@ -26,13 +26,16 @@
   `AgreesWithState` (+ `agreesWithState_init`), and the freshness-control theorem
   `andC_alias_no_extend`; and the **gate completeness** extensions
   `andL_extend`, `xorL_extend`, `orL_extend`, `xnorL_extend` (each with all the
-  Rust folding branches `a = b`, `a = ¬b`, constant operands).  The remaining
-  boundary is: `majL_extend` (the composed `or(and,and)` gate — needs the
-  state-threading invariants `andL_next_ge`/result-var-below-next that are not yet
-  mechanised), and the lift through `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL` to
-  `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is therefore
-  **not closed** (semantics missing), even though the model reproduces both
-  fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md` §12.
+  Rust folding branches `a = b`, `a = ¬b`, constant operands); the
+  **state-threading invariants** `*_next_ge`, `*_res_bound`, `*_mentions` and the
+  `Sat`-support lemma `sat_ext_below` (`csat_ext`, `andC_vars_below`,
+  `xorC_vars_below`); and the composed gate `majL_extend` (`majority`).  The
+  remaining boundary is the lift through `addBitsL` (ripple-carry arithmetic),
+  `eqBitsL` (XNOR-and), `bitsL` (interning/`add`/`sub`), `boolLitL`, `assertNeg`
+  to `enc_complete`/`enc_valid`.  Those are **NOT proved here**; RV.40 is
+  therefore **not closed** (semantics missing), even though the model reproduces
+  both fixtures byte for byte.  See `research/receipts/rv40-exact-encoder.md`
+  §13.
 
   Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
   `native_decide`.
@@ -506,6 +509,271 @@ theorem xnorL_extend (a b : PLit) (s : St) (τ : Assignment)
     rw [pval_neg, hval]
     cases h1 : pval τ' a <;> cases h2 : pval τ' b <;> simp_all [Bool.xor]⟩
 
+
+theorem csat_ext {k : Nat} {τ' τ : Assignment} (h : ExtBelow k τ' τ) :
+    ∀ (C : Clause), (∀ l ∈ C, l.var < k) → (CSat C τ ↔ CSat C τ') := by
+  intro C
+  induction C with
+  | nil => intro _; simp [CSat]
+  | cons l C ih =>
+      intro hC
+      have hl : l.var < k := hC l (by simp)
+      have hC' : ∀ l' ∈ C, l'.var < k := fun l' hl' => hC l' (by simp [hl'])
+      have this := ih hC'
+      simp only [CSat]
+      constructor
+      · rintro (h1 | h2)
+        · exact Or.inl (by rw [lit_eval_ext h l hl]; exact h1)
+        · exact Or.inr (this.mp h2)
+      · rintro (h1 | h2)
+        · exact Or.inl (by rw [← lit_eval_ext h l hl]; exact h1)
+        · exact Or.inr (this.mpr h2)
+
+theorem sat_ext_below {F : Cnf} {k : Nat} {τ' τ : Assignment} (h : ExtBelow k τ' τ)
+    (hb : ∀ C ∈ F, ∀ l ∈ C, l.var < k) : Sat F τ ↔ Sat F τ' := by
+  induction F with
+  | nil => simp [Sat]
+  | cons C F ih =>
+      simp only [Sat]
+      rw [csat_ext h C (hb C (by simp))]
+      rw [ih (fun C' hC' => hb C' (by simp [hC']))]
+
+theorem andC_vars_below {k v : Nat} {x y : Lit} (hx : x.var < k) (hy : y.var < k) (hv : v < k) :
+    ∀ C ∈ andC x y v, ∀ l ∈ C, l.var < k := by
+  intro C hC l hl
+  simp only [andC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl <;>
+    (simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+     rcases hl with rfl | rfl | rfl <;>
+       (first | simpa using hx | simpa using hy | simpa using hv
+              | simpa [Lit.var_not] using hx | simpa [Lit.var_not] using hy))
+
+theorem xorC_vars_below {k v : Nat} {x y : Lit} (hx : x.var < k) (hy : y.var < k) (hv : v < k) :
+    ∀ C ∈ xorC x y v, ∀ l ∈ C, l.var < k := by
+  intro C hC l hl
+  simp only [xorC, List.mem_cons, List.not_mem_nil, or_false] at hC
+  rcases hC with rfl | rfl | rfl | rfl <;>
+    (simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+     rcases hl with rfl | rfl | rfl <;>
+       (first | simpa using hx | simpa using hy | simpa using hv
+              | simpa [Lit.var_not] using hx | simpa [Lit.var_not] using hy))
+
+theorem andL_next_ge (a b : PLit) (s : St) : s.next ≤ (andL a b s).2.2.next := by
+  unfold andL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; exact Nat.le_refl _
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; exact Nat.le_refl _
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b <;> exact Nat.le_refl _
+        | true => cases b with
+          | pc bb => cases bb <;> exact Nat.le_refl _
+          | pv y => exact Nat.le_refl _
+      | pv x => cases b with
+        | pc bb => cases bb <;> exact Nat.le_refl _
+        | pv y => exact Nat.le_succ s.next
+
+theorem xorL_next_ge (a b : PLit) (s : St) : s.next ≤ (xorL a b s).2.2.next := by
+  unfold xorL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; exact Nat.le_refl _
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; exact Nat.le_refl _
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b <;> exact Nat.le_refl _
+        | true => cases b with
+          | pc bb => cases bb <;> exact Nat.le_refl _
+          | pv y => exact Nat.le_refl _
+      | pv x => cases b with
+        | pc bb => cases bb <;> exact Nat.le_refl _
+        | pv y => exact Nat.le_succ s.next
+
+theorem andL_res_bound (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    VarsBelow (andL a b s).2.2.next (andL a b s).2.1 := by
+  unfold andL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; subst h1; exact ha
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; exact trivial
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b <;> exact trivial
+        | true => cases b with
+          | pc bb => cases bb <;> exact trivial
+          | pv y => exact hb
+      | pv x => cases b with
+        | pc bb => cases bb with
+          | false => exact trivial
+          | true => exact ha
+        | pv y => exact Nat.lt_succ_self s.next
+
+theorem xorL_res_bound (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    VarsBelow (xorL a b s).2.2.next (xorL a b s).2.1 := by
+  unfold xorL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; exact trivial
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; exact trivial
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b with
+          | pc bb => cases bb <;> exact trivial
+          | pv y => exact hb
+        | true => cases b with
+          | pc bb => cases bb <;> exact trivial
+          | pv y => exact VarsBelow_neg hb
+      | pv x => cases b with
+        | pc bb => cases bb with
+          | false => exact ha
+          | true => exact VarsBelow_neg ha
+        | pv y => exact Nat.lt_succ_self s.next
+
+theorem andL_mentions (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∀ C ∈ (andL a b s).1, ∀ l ∈ C, l.var < (andL a b s).2.2.next := by
+  unfold andL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; intro C hC; simp at hC
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; intro C hC; simp at hC
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b <;> (intro C hC; simp at hC)
+        | true => cases b with
+          | pc bb => cases bb <;> (intro C hC; simp at hC)
+          | pv y => intro C hC; simp at hC
+      | pv x => cases b with
+        | pc bb => cases bb <;> (intro C hC; simp at hC)
+        | pv y =>
+            have hx0 : x.var < s.next := ha
+            have hy0 : y.var < s.next := hb
+            intro C hC l hl
+            exact andC_vars_below (k := s.next + 1) (v := s.next)
+              (Nat.lt_trans hx0 (Nat.lt_succ_self _)) (Nat.lt_trans hy0 (Nat.lt_succ_self _))
+              (Nat.lt_succ_self _) C hC l hl
+
+theorem xorL_mentions (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∀ C ∈ (xorL a b s).1, ∀ l ∈ C, l.var < (xorL a b s).2.2.next := by
+  unfold xorL
+  by_cases h1 : a = b
+  · rw [if_pos h1]; intro C hC; simp at hC
+  · rw [if_neg h1]
+    by_cases h2 : a = b.neg
+    · rw [if_pos h2]; intro C hC; simp at hC
+    · rw [if_neg h2]
+      cases a with
+      | pc ba => cases ba with
+        | false => cases b <;> (intro C hC; simp at hC)
+        | true => cases b with
+          | pc bb => cases bb <;> (intro C hC; simp at hC)
+          | pv y => intro C hC; simp at hC
+      | pv x => cases b with
+        | pc bb => cases bb <;> (intro C hC; simp at hC)
+        | pv y =>
+            have hx0 : x.var < s.next := ha
+            have hy0 : y.var < s.next := hb
+            intro C hC l hl
+            exact xorC_vars_below (k := s.next + 1) (v := s.next)
+              (Nat.lt_trans hx0 (Nat.lt_succ_self _)) (Nat.lt_trans hy0 (Nat.lt_succ_self _))
+              (Nat.lt_succ_self _) C hC l hl
+
+theorem orL_next_ge (a b : PLit) (s : St) : s.next ≤ (orL a b s).2.2.next := by
+  unfold orL; exact andL_next_ge a.neg b.neg s
+theorem xnorL_next_ge (a b : PLit) (s : St) : s.next ≤ (xnorL a b s).2.2.next := by
+  unfold xnorL; exact xorL_next_ge a b s
+theorem orL_res_bound (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    VarsBelow (orL a b s).2.2.next (orL a b s).2.1 := by
+  unfold orL
+  exact VarsBelow_neg (andL_res_bound a.neg b.neg s (VarsBelow_neg ha) (VarsBelow_neg hb))
+theorem xnorL_res_bound (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    VarsBelow (xnorL a b s).2.2.next (xnorL a b s).2.1 := by
+  unfold xnorL; exact VarsBelow_neg (xorL_res_bound a b s ha hb)
+theorem orL_mentions (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∀ C ∈ (orL a b s).1, ∀ l ∈ C, l.var < (orL a b s).2.2.next := by
+  unfold orL; exact andL_mentions a.neg b.neg s (VarsBelow_neg ha) (VarsBelow_neg hb)
+theorem xnorL_mentions (a b : PLit) (s : St) (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) :
+    ∀ C ∈ (xnorL a b s).1, ∀ l ∈ C, l.var < (xnorL a b s).2.2.next := by
+  unfold xnorL; exact xorL_mentions a b s ha hb
+
+
+theorem majL_extend (a b c : PLit) (s : St) (τ : Assignment)
+    (ha : VarsBelow s.next a) (hb : VarsBelow s.next b) (hc : VarsBelow s.next c) :
+    ∃ τ' : Assignment, ExtBelow s.next τ' τ ∧ Sat (majL a b c s).1 τ'
+      ∧ pval τ' (majL a b c s).2.1 = G1.majb (pval τ' a) (pval τ' b) (pval τ' c) := by
+  unfold majL
+  -- stage facts
+  obtain ⟨τ1, he1, hs1, hv1⟩ := andL_extend a b s τ ha hb
+  have h01 : s.next ≤ (andL a b s).2.2.next := andL_next_ge a b s
+  obtain ⟨τ2, he2, hs2, hv2⟩ :=
+    xorL_extend a b (andL a b s).2.2 τ1 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb)
+  have h12 : (andL a b s).2.2.next ≤ (xorL a b (andL a b s).2.2).2.2.next :=
+    xorL_next_ge a b (andL a b s).2.2
+  have hab1 : VarsBelow (andL a b s).2.2.next (andL a b s).2.1 := andL_res_bound a b s ha hb
+  have haxb2 : VarsBelow (xorL a b (andL a b s).2.2).2.2.next (xorL a b (andL a b s).2.2).2.1 :=
+    xorL_res_bound a b (andL a b s).2.2 (VarsBelow_mono h01 ha) (VarsBelow_mono h01 hb)
+  obtain ⟨τ3, he3, hs3, hv3⟩ :=
+    andL_extend c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2 τ2
+      (VarsBelow_mono (Nat.le_trans h01 h12) hc) haxb2
+  have h23 : (xorL a b (andL a b s).2.2).2.2.next
+      ≤ (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next :=
+    andL_next_ge c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2
+  have hab3 : VarsBelow (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next
+      (andL a b s).2.1 :=
+    VarsBelow_mono (Nat.le_trans h12 h23) hab1
+  have hcab3 : VarsBelow (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2.next
+      (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1 :=
+    andL_res_bound c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2
+      (VarsBelow_mono (Nat.le_trans h01 h12) hc) haxb2
+  obtain ⟨τ4, he4, hs4, hv4⟩ :=
+    orL_extend (andL a b s).2.1
+      (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+      (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.2 τ3 hab3 hcab3
+  -- ExtBelow chains
+  have e14 : ExtBelow (andL a b s).2.2.next τ4 τ1 :=
+    extBelow_trans he2 (extBelow_trans (extBelow_mono h12 he3) (extBelow_mono (Nat.le_trans h12 h23) he4))
+  have e24 : ExtBelow (xorL a b (andL a b s).2.2).2.2.next τ4 τ2 :=
+    extBelow_trans he3 (extBelow_mono h23 he4)
+  refine ⟨τ4, extBelow_trans he1 (extBelow_mono h01 e14), ?_, ?_⟩
+  · -- Sat of concatenated clause lists
+    have s1' : Sat (andL a b s).1 τ4 :=
+      (sat_ext_below e14 (andL_mentions a b s ha hb)).mp hs1
+    have s2' : Sat (xorL a b (andL a b s).2.2).1 τ4 :=
+      (sat_ext_below e24 (xorL_mentions a b (andL a b s).2.2 (VarsBelow_mono h01 ha)
+        (VarsBelow_mono h01 hb))).mp hs2
+    have s3' : Sat (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).1 τ4 :=
+      (sat_ext_below he4 (andL_mentions c (xorL a b (andL a b s).2.2).2.1
+        (xorL a b (andL a b s).2.2).2.2 (VarsBelow_mono (Nat.le_trans h01 h12) hc) haxb2)).mp hs3
+    rw [G1.sat_append, G1.sat_append, G1.sat_append]
+    exact ⟨⟨⟨s1', s2'⟩, s3'⟩, hs4⟩
+  · -- value
+    have vab : pval τ4 (andL a b s).2.1 = (pval τ4 a && pval τ4 b) := by
+      rw [pval_ext e14 (andL a b s).2.1 hab1, hv1,
+          ← pval_ext e14 a (VarsBelow_mono h01 ha), ← pval_ext e14 b (VarsBelow_mono h01 hb)]
+    have vaxb : pval τ4 (xorL a b (andL a b s).2.2).2.1
+        = Bool.xor (pval τ4 a) (pval τ4 b) := by
+      rw [pval_ext e24 (xorL a b (andL a b s).2.2).2.1 haxb2, hv2,
+          ← pval_ext e24 a (VarsBelow_mono (Nat.le_trans h01 h12) ha),
+          ← pval_ext e24 b (VarsBelow_mono (Nat.le_trans h01 h12) hb)]
+    have vcab : pval τ4 (andL c (xorL a b (andL a b s).2.2).2.1 (xorL a b (andL a b s).2.2).2.2).2.1
+        = (pval τ4 c && Bool.xor (pval τ4 a) (pval τ4 b)) := by
+      rw [pval_ext he4 _ hcab3, hv3,
+          ← pval_ext he4 (xorL a b (andL a b s).2.2).2.1 (VarsBelow_mono h23 haxb2), vaxb,
+          ← pval_ext he4 c (VarsBelow_mono (Nat.le_trans h01 (Nat.le_trans h12 h23)) hc)]
+    rw [hv4, vab, vcab]
+    simp only [G1.majb]
+
+
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
@@ -624,3 +892,15 @@ end ProdEnc
 #print axioms ProdEnc.xorL_extend
 #print axioms ProdEnc.orL_extend
 #print axioms ProdEnc.xnorL_extend
+
+#check @ProdEnc.sat_ext_below
+#check @ProdEnc.andL_next_ge
+#check @ProdEnc.andL_res_bound
+#check @ProdEnc.andL_mentions
+#check @ProdEnc.majL_extend
+#print axioms ProdEnc.andL_next_ge
+#print axioms ProdEnc.andL_res_bound
+#print axioms ProdEnc.andL_mentions
+#print axioms ProdEnc.xorL_next_ge
+#print axioms ProdEnc.majL_extend
+#print axioms ProdEnc.sat_ext_below
