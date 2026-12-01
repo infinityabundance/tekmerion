@@ -144,9 +144,13 @@ fn assert_degree_violation(
 fn a_deployed_mlkem_is_inapplicable_on_the_degree() {
     let subj = subject(&[("n", 256), ("q", 3329)]);
 
-    // Full antecedent (numeric + family/scheme opaques).
+    // Full antecedent (numeric + correspondence obligations).
     assert_degree_violation(
-        check(&p01::mlkem_key_recovery_full(), &subj, &Witnesses::none()),
+        check(
+            &p01::mlkem_key_recovery_full().antecedent(),
+            &subj,
+            &Witnesses::none(),
+        ),
         "2^29",
         "256",
         "536870912",
@@ -176,7 +180,11 @@ fn b_deployed_mldsa_is_inapplicable_on_the_degree() {
     let subj = subject(&[("n", 256), ("q", 8_380_417)]);
 
     assert_degree_violation(
-        check(&p01::mldsa_key_recovery_full(), &subj, &Witnesses::none()),
+        check(
+            &p01::mldsa_key_recovery_full().antecedent(),
+            &subj,
+            &Witnesses::none(),
+        ),
         "2^30",
         "256",
         "1073741824",
@@ -226,17 +234,35 @@ fn c_synthetic_n_2_29_is_applicable_numerically_but_not_as_the_theorem() {
         other => panic!("numeric antecedent should be Applicable, got {other:?}"),
     }
 
-    match check(&p01::mlkem_key_recovery_full(), &subj, &witnesses) {
-        Verdict::Unresolved { pending, discharged } => {
+    match check(
+        &p01::mlkem_key_recovery_full().antecedent(),
+        &subj,
+        &witnesses,
+    ) {
+        Verdict::Unresolved {
+            pending,
+            discharged,
+        } => {
             assert_eq!(discharged.len(), 5, "the numeric subset is discharged");
-            assert_eq!(pending.len(), 2, "exactly the two opaque hypotheses");
+            assert_eq!(
+                pending.len(),
+                p01::mlkem_key_recovery_full().correspondence().len(),
+                "exactly the correspondence obligations"
+            );
             assert!(pending.iter().all(|check| check.kind == HypKind::Opaque));
             assert!(pending
                 .iter()
                 .any(|check| check.statement.contains("parameterSets")));
+            // The conclusion is not a premise: it must not appear in the pending list.
+            assert!(
+                pending
+                    .iter()
+                    .all(|check| !check.statement.contains("SolvesAllInstancesButFraction")),
+                "pending = {pending:?}"
+            );
             assert!(pending
                 .iter()
-                .any(|check| check.statement.contains("SolvesAllInstancesButFraction")));
+                .any(|check| check.statement.contains("keyRecovery")));
         }
         other => panic!("full antecedent should be Unresolved, got {other:?}"),
     }
@@ -313,62 +339,81 @@ fn d_boundaries_are_inclusive_for_the_lower_bound_and_the_degree() {
 }
 
 // ---------------------------------------------------------------------------
-// E. 2^n is not expanded
+// E. 2^n is decided exactly on u128 operands
 // ---------------------------------------------------------------------------
 
 #[test]
-fn e_pow2_le_is_discharged_only_by_a_verified_witness() {
-    let n = 1u128 << 29;
-    let q = 6_979_321_901u128;
-    assert!(q > (1u128 << 32), "q does not fit below 2^32");
-
+fn e_pow2_le_is_decided_exactly_for_u128_operands() {
     let hypothesis = single(Hypothesis::pow2_le(
         Expr::var("q"),
         Expr::var("n"),
         p01::source_at(513),
     ));
+
+    // 256 ≤ 2^8 discharges without a witness (the previous witness-only rule
+    // could not discharge it).
+    match check(
+        &hypothesis,
+        &subject(&[("q", 256), ("n", 8)]),
+        &Witnesses::none(),
+    ) {
+        Verdict::Applicable { discharged } => {
+            assert_eq!(discharged.len(), 1);
+            assert!(discharged[0].detail.contains("exact"));
+            assert!(discharged[0].detail.contains("256"));
+        }
+        other => panic!("256 ≤ 2^8 should discharge, got {other:?}"),
+    }
+
+    // 257 ≤ 2^8 is a checked violation, not pending. The witness is not needed
+    // and cannot override the exact refutation because a counter-witness decides.
+    for witnesses in [
+        Witnesses::none(),
+        Witnesses::none().with(0, Witness::Pow2Bound { m: 8 }),
+    ] {
+        match check(&hypothesis, &subject(&[("q", 257), ("n", 8)]), &witnesses) {
+            Verdict::Inapplicable { violated, .. } => {
+                assert_eq!(violated.len(), 1);
+                assert_eq!(violated[0].kind, HypKind::Pow2Le);
+                assert!(violated[0].detail.contains("257"));
+                assert!(violated[0].detail.contains("256"));
+                assert!(violated[0].detail.contains('>'));
+            }
+            other => panic!("257 ≤ 2^8 must be Inapplicable, got {other:?}"),
+        }
+    }
+
+    // For n ≥ 128, every u128 q satisfies q ≤ 2^n (u128::MAX included).
+    for exp in [128u128, 129, 200, u128::MAX] {
+        match check(
+            &hypothesis,
+            &subject(&[("q", u128::MAX), ("n", exp)]),
+            &Witnesses::none(),
+        ) {
+            Verdict::Applicable { discharged } => assert_eq!(discharged.len(), 1),
+            other => panic!("u128::MAX ≤ 2^({exp}) should discharge, got {other:?}"),
+        }
+    }
+
+    // The witness is now corroboration, not the decision procedure: the exact
+    // rule discharges q ≤ 2^n on the synthetic case regardless of the witness.
+    let n = 1u128 << 29;
+    let q = 6_979_321_901u128;
+    assert!(q > (1u128 << 32), "q does not fit below 2^32");
     let subj = subject(&[("q", q), ("n", n)]);
-
-    // m = 33 proves q < 2^33 and 33 ≤ n.
-    match check(
-        &hypothesis,
-        &subj,
-        &Witnesses::none().with(0, Witness::Pow2Bound { m: 33 }),
-    ) {
-        Verdict::Applicable { discharged } => assert_eq!(discharged.len(), 1),
-        other => panic!("m = 33 should discharge q ≤ 2^n, got {other:?}"),
-    }
-
-    // m = 32 is too small: pending, never "violated".
-    match check(
-        &hypothesis,
-        &subj,
-        &Witnesses::none().with(0, Witness::Pow2Bound { m: 32 }),
-    ) {
-        Verdict::Unresolved {
-            pending,
-            discharged,
-        } => {
-            assert_eq!(pending.len(), 1);
-            assert!(discharged.is_empty());
-            assert_eq!(pending[0].kind, HypKind::Pow2Le);
-            assert!(
-                pending[0].detail.contains("not < 2^32"),
-                "detail = {:?}",
-                pending[0].detail
-            );
+    let witness_cases = [
+        Witnesses::none(),
+        Witnesses::none().with(0, Witness::Pow2Bound { m: 33 }),
+        Witnesses::none().with(0, Witness::Pow2Bound { m: 0 }),
+    ];
+    for witnesses in witness_cases {
+        match check(&hypothesis, &subj, &witnesses) {
+            Verdict::Applicable { discharged } => {
+                assert_eq!(discharged.len(), 1);
+                assert!(discharged[0].detail.contains("exact"));
+            }
+            other => panic!("the exact rule should decide q ≤ 2^n, got {other:?}"),
         }
-        other => panic!("m = 32 must stay pending, got {other:?}"),
-    }
-
-    // No witness at all: pending, and the exponent is not expanded.
-    match check(&hypothesis, &subj, &Witnesses::none()) {
-        Verdict::Unresolved { pending, .. } => {
-            assert_eq!(pending.len(), 1);
-            assert_eq!(pending[0].kind, HypKind::Pow2Le);
-            assert!(pending[0].detail.contains("deliberately not evaluated"));
-        }
-        other => panic!("no witness must stay pending, got {other:?}"),
     }
 }
 
@@ -461,11 +506,10 @@ fn g1_flipping_the_degree_removes_the_deployed_violation() {
             assert!(discharged
                 .iter()
                 .any(|check| check.kind == HypKind::Le && check.statement.contains("2^29")));
-            // Only the witness-needing numeric hypotheses remain pending.
-            assert_eq!(pending.len(), 2);
-            assert!(pending
-                .iter()
-                .all(|check| check.kind == HypKind::Pow2Le || check.kind == HypKind::Prime));
+            // q ≤ 2^n is discharged exactly on this subject (n = 256 ≥ 128), so
+            // only the witness-needing primality hypothesis remains pending.
+            assert_eq!(pending.len(), 1);
+            assert_eq!(pending[0].kind, HypKind::Prime);
         }
         other => panic!("flipped degree should be Unresolved, got {other:?}"),
     }
@@ -814,11 +858,14 @@ fn i_differential_oracle_agrees_on_supported_hypotheses() {
     }
     assert_eq!(prime_checks, 65);
 
-    // Pow2Le soundness: Applicable implies q ≤ 2^exp. Incompleteness (a too-weak
-    // witness staying pending) is allowed; a violated Pow2Le is not.
+    // Pow2Le is now an exact decision procedure on u128 operands: the verdict
+    // must agree with `q ≤ 2^exp` for every q and exp in the domain, and the
+    // witness (m) must not change it. This is sound and complete at both
+    // boundaries.
     let mut pow2_checks = 0usize;
     for q in 0u128..=64 {
         for exp in 0u128..=7 {
+            let expected = q <= (1u128 << exp);
             for m in 0u32..=7 {
                 let subj = subject(&[("q", q), ("e", exp)]);
                 let verdict = check(
@@ -830,21 +877,105 @@ fn i_differential_oracle_agrees_on_supported_hypotheses() {
                     &subj,
                     &Witnesses::none().with(0, Witness::Pow2Bound { m }),
                 );
-                match verdict {
-                    Verdict::Applicable { .. } => {
-                        assert!(
-                            q <= (1u128 << exp),
-                            "unsound Pow2Le: q={q} exp={exp} m={m}"
-                        );
+                match (expected, verdict) {
+                    (true, Verdict::Applicable { discharged }) => {
+                        assert_eq!(discharged.len(), 1);
                     }
-                    Verdict::Unresolved { .. } => {}
-                    other => panic!("Pow2Le must never be violated: {other:?}"),
+                    (false, Verdict::Inapplicable { violated, .. }) => {
+                        assert_eq!(violated.len(), 1);
+                        assert_eq!(violated[0].kind, HypKind::Pow2Le);
+                    }
+                    (expected, other) => panic!(
+                        "Pow2Le exact decision disagreed: q={q} exp={exp} m={m} \
+                         expected {expected}, got {other:?}"
+                    ),
                 }
                 pow2_checks += 1;
             }
         }
     }
     assert_eq!(pow2_checks, 65 * 8 * 8);
+}
+
+// ---------------------------------------------------------------------------
+// L. Theorem structure: the conclusion is not a hypothesis
+// ---------------------------------------------------------------------------
+
+#[test]
+fn l_theorem_separates_hypotheses_from_the_conclusion() {
+    let theorem = p01::mlkem_key_recovery_full();
+    let conclusion = &theorem.conclusion().statement;
+    assert!(
+        conclusion.contains("SolvesAllInstancesButFraction"),
+        "conclusion = {conclusion:?}"
+    );
+
+    // The conclusion appears in NO logical hypothesis and in no checkable
+    // antecedent hypothesis (including the correspondence projection).
+    assert!(
+        theorem
+            .hypotheses()
+            .iter()
+            .all(|h| !h.kind.render().contains("SolvesAllInstancesButFraction")),
+        "the conclusion must not be a logical hypothesis"
+    );
+    let antecedent = theorem.antecedent();
+    assert!(
+        antecedent
+            .hypotheses()
+            .iter()
+            .all(|h| !h.kind.render().contains("SolvesAllInstancesButFraction")),
+        "the conclusion must not be in the checkable antecedent"
+    );
+
+    // The variables and validation requirements are recorded separately.
+    for name in ["program", "c", "p", "n", "q"] {
+        assert!(
+            theorem.variables().iter().any(|v| v.name == name),
+            "missing quantified variable {name}"
+        );
+    }
+    assert!(!theorem.validation().is_empty(), "validation must be open");
+    assert!(theorem
+        .correspondence()
+        .iter()
+        .any(|c| c.statement.contains("parameterSets")));
+
+    // On the synthetic subject the pending list is ONLY the correspondence
+    // obligations; the five numeric hypotheses discharge.
+    let n = 1u128 << 29;
+    let q = smallest_prime_at_least(13 * n);
+    let subj = subject(&[("n", n), ("q", q)]);
+    let witnesses = Witnesses::none().with(
+        4,
+        Witness::PrimeTrialDivision {
+            bound: isqrt_oracle(q) as u64,
+        },
+    );
+    match check(&antecedent, &subj, &witnesses) {
+        Verdict::Unresolved {
+            pending,
+            discharged,
+        } => {
+            assert_eq!(discharged.len(), 5, "the numeric hypotheses");
+            assert_eq!(pending.len(), theorem.correspondence().len());
+            assert_eq!(pending.len(), 2);
+            assert!(pending.iter().all(|check| check.kind == HypKind::Opaque));
+            assert!(pending
+                .iter()
+                .any(|check| check.statement.contains("parameterSets")));
+            assert!(pending
+                .iter()
+                .any(|check| check.statement.contains("keyRecovery")));
+            assert!(
+                pending
+                    .iter()
+                    .all(|check| !check.statement.contains("SolvesAllInstancesButFraction")),
+                "pending = {pending:?}"
+            );
+        }
+        other => panic!("full theorem should be Unresolved, got {other:?}"),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -899,7 +1030,11 @@ fn report_verdict_table() {
         (
             "ML-KEM deployed (n=256, q=3329)",
             "Full",
-            check(&p01::mlkem_key_recovery_full(), &mlkem, &Witnesses::none()),
+            check(
+                &p01::mlkem_key_recovery_full().antecedent(),
+                &mlkem,
+                &Witnesses::none(),
+            ),
         ),
         (
             "ML-KEM deployed (n=256, q=3329)",
@@ -913,7 +1048,11 @@ fn report_verdict_table() {
         (
             "ML-DSA deployed (n=256, q=8380417)",
             "Full",
-            check(&p01::mldsa_key_recovery_full(), &mldsa, &Witnesses::none()),
+            check(
+                &p01::mldsa_key_recovery_full().antecedent(),
+                &mldsa,
+                &Witnesses::none(),
+            ),
         ),
         (
             "ML-DSA deployed (n=256, q=8380417)",
@@ -927,7 +1066,11 @@ fn report_verdict_table() {
         (
             "synthetic (n=2^29, q=smallest prime >= 13n)",
             "Full",
-            check(&p01::mlkem_key_recovery_full(), &synthetic, &witnesses),
+            check(
+                &p01::mlkem_key_recovery_full().antecedent(),
+                &synthetic,
+                &witnesses,
+            ),
         ),
         (
             "synthetic (n=2^29, q=smallest prime >= 13n)",
@@ -960,7 +1103,7 @@ fn report_verdict_table() {
 fn j_verdicts_and_mechanisms_round_trip_through_json() {
     // An Inapplicable verdict.
     let verdict = check(
-        &p01::mlkem_key_recovery_full(),
+        &p01::mlkem_key_recovery_full().antecedent(),
         &subject(&[("n", 256), ("q", 3329)]),
         &Witnesses::none(),
     );
@@ -991,8 +1134,8 @@ fn j_verdicts_and_mechanisms_round_trip_through_json() {
     assert_eq!(applicable, decoded);
 
     // A Mechanism produced by `to_mechanism`.
-    let mechanism =
-        to_mechanism(&p01::mlkem_key_recovery_full()).expect("non-empty antecedent converts");
+    let mechanism = to_mechanism(&p01::mlkem_key_recovery_full().antecedent())
+        .expect("non-empty antecedent converts");
     assert!(mechanism
         .applicability
         .limitations

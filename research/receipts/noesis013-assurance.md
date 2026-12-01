@@ -1,62 +1,67 @@
 # NOESIS.013/.014/.015 — continuing assurance over the applicability judgment
 
-Status: **implemented and checked**. This receipt records the admission ledger that
-makes a checked applicability judgment *continue*: evidence typing (NOESIS.014),
-source-retirement and locality (NOESIS.013), and append-only revalidation with
-history preservation (NOESIS.015). It records the exact commands run, their real
-output, the case-study states, the evidence-category matrix, the cycle and
-fail-closed controls, and the trust boundary.
+Status: **implemented and checked**, revision R2 (defect repair). This receipt
+records the admission ledger that makes a checked applicability judgment
+*continue*: evidence typing (NOESIS.014), source retirement, locality, effective
+admission, explicit reauthorisation, and append-only revalidation with history
+preservation (NOESIS.013/.015). It records the exact commands run, their real
+output, the case-study states, the capability model, the retirement graph, the
+snapshot identity, and the trust boundary.
 
-It does **not** establish any cryptographic security conclusion, it does not put
-Episteme on the native verdict path, and it does not claim that a source change
-makes a logical theorem false.
+It does **not** establish any cryptographic security conclusion, does not put
+Episteme on the native verdict path, and does not claim durable or tamper-evident
+storage. It does not replay an external theorem.
 
-Repository: `/mnt/1tb_kingston/Tekmerion`, branch `staging`, base HEAD `e65217d`.
+Repository: `/mnt/1tb_kingston/Tekmerion`, branch `staging`, base HEAD `3f4156f`.
 No Lean/HOL build, no evaluator run, no network fetch. `--offline` succeeded; no
 online retry was needed. The only crate dependency remains `sha2`; no dependency
 was added or changed.
+
+R2 supersedes the earlier 8-test count and the category-as-authority rule. The
+changes and the updated test expectations are recorded in §6–§10.
 
 ---
 
 ## 1. Environment
 
-`free -g` captured immediately before the final test runs:
+`free -g` captured immediately before the final runs:
 
 ```
-               total        used        free      shared  buff/cache   available
-Mem:             125          33          80           0           8          92
-Swap:            125          48          76
+total        used        free      shared  buff/cache   available
+Mem:             125          34          84           0           6          90
+Swap:            125          48          77
 ```
 
-Available memory (92 GB) is far above the 12 G cap, so the runs proceeded.
+Available memory (90 GB) is far above the 12 G cap, so the runs proceeded.
 
 ---
 
 ## 2. Files written
 
 ```
-7432e2200878cb47d964f00bb25e1035a62ab5a2f42f30419d15e717aed47df9  src/episteme/assurance_closure.rs
-287ebca555ba9f437fc8f348c83c8507ea5403e0e599ca30e65f6cc9e616f901  src/episteme/mod.rs
-2fa3c8aa9ba558c7c2a2a25acef0f33662a00f1ea1bcf1e3d24c3d4a5ff9142c  tests/assurance_closure.rs
+42cb3f790632916c4d02c8358d3db00da20586f3164e9734d5b22ded48189f55  src/episteme/assurance_closure.rs
+60d4528a062db327e6869e555d457e302c1d2b08a810f6cc71fb5baca2cc09ae  src/episteme/mod.rs
+dcfed6080744310fa20a2e1471898c8a0a279f15123ba023f50cb09acb4ebc0a  tests/assurance_closure.rs
 ```
 
 `git status --porcelain` after the work:
 
 ```
+ M src/episteme/applicability_calculus.rs
+ M src/episteme/assurance_closure.rs
  M src/episteme/mod.rs
-?? src/episteme/assurance_closure.rs
-?? tests/assurance_closure.rs
+ M tests/applicability_calculus.rs
+ M tests/assurance_closure.rs
 ```
 
-No other tracked file changed. `src/episteme/mod.rs` received only
-`pub mod assurance_closure;` and the re-exports; `applicability_calculus.rs`,
-`src/native/**`, `src/tools/**`, `Cargo.toml`, `Cargo.lock` and every existing
-test were untouched.
+The three files above are this task's assurance artefacts; the two
+applicability files are recorded in the companion receipt
+`noesis009-applicability.md`. No other tracked file changed.
 
 ### Reachability from the native verdict path
 
 ```
-$ grep -rn "episteme\|assurance_closure" src/native/
+$ grep -rn "episteme" src/native/
 rc=1
 ```
 
@@ -73,56 +78,69 @@ verdict path.
 ```
 $ tools/cap.sh 12G -- cargo build --offline
    Compiling tekmerion v0.3.3 (/mnt/1tb_kingston/Tekmerion)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.32s
-cap.sh: group=1090673 rc=0 sampled_group_peak_rss_kb=2745696 max_process_vmhwm_kb=1335352
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.44s
+cap.sh: group=1163782 rc=0 sampled_group_peak_rss_kb=3993004 max_process_vmhwm_kb=510396
 ```
 
-### 3.2 The new test target
+### 3.2 Clippy (library and tests, warnings denied)
+
+```
+$ tools/cap.sh 12G -- cargo clippy --offline --lib --tests -- -D warnings
+    Checking tekmerion v0.3.3 (/mnt/1tb_kingston/Tekmerion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.27s
+cap.sh: group=1163366 rc=0 sampled_group_peak_rss_kb=709208 max_process_vmhwm_kb=629388
+```
+
+### 3.3 The assurance-closure test target (13 tests)
 
 ```
 $ tools/cap.sh 12G -- cargo test --offline --test assurance_closure
-   Compiling tekmerion v0.3.3 (/mnt/1tb_kingston/Tekmerion)
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.57s
-     Running tests/assurance_closure.rs (target/debug/deps/assurance_closure-8c87780c80280d9a)
-
-running 8 tests
+running 13 tests
 test a_deployed_mlkem_is_recorded_inadmissible_with_the_violated_degree ... ok
+test k_only_an_applicable_verdict_can_mint_a_capability ... ok
 test f_missing_witness_or_opaque_hypothesis_is_unresolved ... ok
+test l_effective_state_propagates_retirement_and_reauthorisation ... ok
+test m_snapshot_digest_binds_the_antecedent_ast ... ok
 test g_issuances_and_reports_round_trip_through_json ... ok
 test c_retiring_the_degree_source_marks_exactly_the_citing_claims_stale ... ok
 test e_cyclic_and_self_support_are_refused ... ok
-test d_revalidation_after_retirement_appends_and_preserves_history ... ok
-test b_synthetic_is_admissible_only_with_derivational_evidence ... ok
+test j_a_capability_is_bound_to_its_statement_and_subject ... ok
+test d_revalidation_after_retirement_requires_reauthorisation ... ok
+test i_a_declared_category_confers_no_admission ... ok
+test b_synthetic_is_admissible_only_with_a_validated_capability ... ok
 test h_mutation_controls ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-cap.sh: group=1096750 rc=0 sampled_group_peak_rss_kb=246720 max_process_vmhwm_kb=235380
+cap.sh: group=1166924 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
 ```
 
-### 3.3 Existing applicability-calculus target (unchanged by this task)
+### 3.4 The applicability-calculus target (16 tests)
 
 ```
 $ tools/cap.sh 12G -- cargo test --offline --test applicability_calculus
-running 15 tests
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-cap.sh: group=1095447 rc=0 sampled_group_peak_rss_kb=427644 max_process_vmhwm_kb=294500
+running 16 tests
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+cap.sh: group=1166875 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
 ```
 
-### 3.4 Library unit tests
+### 3.5 Library unit tests
 
 ```
 $ tools/cap.sh 12G -- cargo test --offline --lib
-test result: ok. 202 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
-cap.sh: group=1096188 rc=0 sampled_group_peak_rss_kb=40932 max_process_vmhwm_kb=25040
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+cap.sh: group=1166379 rc=0 sampled_group_peak_rss_kb=737928 max_process_vmhwm_kb=712756
 ```
 
-### 3.5 Existing Episteme integration target
+The earlier receipt recorded 202 library unit tests at an older base; the current
+base has 207. This task added no library unit tests.
+
+### 3.6 Existing Episteme integration target
 
 ```
 $ tools/cap.sh 12G -- cargo test --offline --test episteme
 test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-cap.sh: group=1096447 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+cap.sh: group=1166972 rc=0 sampled_group_peak_rss_kb=296468 max_process_vmhwm_kb=286388
 ```
 
 ---
@@ -132,22 +150,67 @@ cap.sh: group=1096447 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
 `src/episteme/assurance_closure.rs` — an append-only admission ledger over the
 verdicts produced by [`check`](../src/episteme/applicability_calculus.rs).
 
-* `EvidenceCategory` (NOESIS.014) with `may_support_applicable()` true only for
-  `FoundationalDerivation` and `ConditionalTheorem`.
-* `EvidenceItem { category, reference }`.
-* `SourceSnapshot { label, sources, digest }` — the sorted `file:line` set the
-  antecedent cited, with a SHA-256 content address over `{label, sources}`.
-  Consistent with `check`, the module reads no files, so the snapshot is *which
-  sources*, not a hash of their bytes.
-* `Issuance { claim_id, seq, state, verdict, evidence, source_snapshot,
-  supersedes, note }` — immutable; `history(claim_id)` returns every issuance.
-* `AdmissionState` = `Admissible | Stale | Inadmissible | Unresolved`.
-* `Claim { id, antecedent, subject, witnesses, evidence }` — carries **no**
-  verdict.
-* `AdmissionLedger::{issue, revalidate, retire_source, add_dependency, history,
-  current, current_state, supports_of, dependencies_of, is_well_founded,
-  claim_ids}`.
-* `AdmissionError` and `RevalidationReport`, both JSON round-tripped.
+### 4.1 Admission authority is a capability (defect 2)
+
+* `ValidatedDerivation` — an opaque capability. Its fields are **private**, and
+  there is no public constructor, no `Default`, and no `from_json`. The only
+  minting path is `validate_derivation(antecedent, subject, witnesses)`, which
+  runs `check` itself and refuses anything other than `Applicable`.
+* The capability is bound to:
+  * the **statement identity** (the antecedent label),
+  * the **subject identity** (SHA-256 of the canonical subject encoding),
+  * the **antecedent identity** (SHA-256 of the canonical antecedent AST),
+  * the **exact verdict** (SHA-256 of its canonical encoding),
+  * the **checker identity/version** (`CHECKER_IDENTITY`).
+* `EvidenceCategory` / `EvidenceItem` are **classification labels only**. The
+  ledger records them but never consults them for admission.
+  `EvidenceCategory::is_derivational_classification` is reporting metadata.
+* `Issuance` stores a `DerivationRecord` (data, not a capability) so the binding
+  is inspectable after the fact. `Issuance::from_json` reconstructs the historical
+  record only; it cannot mint a `ValidatedDerivation`. Re-admission requires
+  calling `issue`/`revalidate`, which re-run `check`.
+
+### 4.2 Local state versus effective admission (defect 3)
+
+* `RecordedLocalState` is the state on the last issuance.
+  `recorded_local_state(claim_id)` returns it and is explicitly non-authoritative.
+  The old `current_state` accessor was removed.
+* `EffectiveAdmissionState` is recomputed by `effective_state(claim_id)` over the
+  whole support closure and over retired sources. A claim is effectively
+  admissible only when its local record is `Admissible`, every transitive
+  dependency is effectively admissible, and no source in its snapshot is retired
+  without a recorded reauthorisation. The join is
+  `Inadmissible > Stale > Unresolved > Admissible`.
+* `retire_source` records the retired source identity in the ledger and appends a
+  `Stale` issuance to every claim whose current snapshot cites it.
+* `revalidate` (and `issue`) refuse an antecedent that cites a retired source
+  unless `reauthorise_source` has recorded an explicit, logged reauthorisation.
+  A caller cannot restore `Admissible` by resubmitting the same retired source.
+* A fresh retirement clears any earlier reauthorisation of that source.
+
+### 4.3 Snapshot identity is a storage identity (defect 4)
+
+* `SourceSnapshot { label, sources, canonical, digest }`. `canonical` is the
+  canonical JSON encoding of the **antecedent AST** (hypotheses and their
+  structure, including constants), the **subject** and the **witnesses**;
+  `u128` values are encoded as decimal strings so they are never rounded through
+  `f64`. `digest` is SHA-256 of `canonical`.
+* `SourceSnapshot::from_json` recomputes the digest and the source set from
+  `canonical` and refuses a mismatch. A supplied digest is never trusted.
+* This is a *storage identity*, not a semantic-equivalence proof. A writer that
+  rewrites both `canonical` and `digest` produces a different, self-consistent
+  record; there is no durable or tamper-evident storage.
+
+### 4.4 Surface
+
+* `Claim { id, antecedent, subject, witnesses, evidence, derivation }`;
+  `Claim::with_derivation`.
+* `AdmissionLedger::{issue, revalidate, retire_source, reauthorise_source,
+  add_dependency, history, current, recorded_local_state, effective_state,
+  supports_of, dependencies_of, is_well_founded, claim_ids, retired_sources,
+  is_source_retired, reauthorisations}`.
+* `AdmissionError`, `RevalidationReport`, `Reauthorisation`, `DerivationRecord`,
+  all round-tripped where they are data.
 
 `issue` and `revalidate` call `check` themselves. A caller cannot pass a
 precomputed verdict. Re-issuing or revalidating appends a new `Issuance` with a
@@ -162,13 +225,13 @@ Real P01 antecedents from `applicability_calculus::p01` (deployed ML-KEM
 `n = 2^29, q = 6_979_321_901`). Retirement is
 `retire_source(p01::source_at(513))`; the ML-DSA claim cites line 542.
 
-| claim id | antecedent (subject) | initial state | after `retire_source(:513)` | after revalidation |
+| claim id | antecedent (subject) | initial local state | after `retire_source(:513)` | effective after retirement |
 |---|---|---|---|---|
-| `mlkem-deployed` | P01 ML-KEM numeric `(256, 3329)` | `Inadmissible` (checked violation: `n ≥ 2^29`) | `Stale` | — |
-| `synthetic-num` | P01 ML-KEM numeric `(2^29, 6_979_321_901)` | `Admissible` (`FoundationalDerivation`) | `Stale` | `Admissible` (threshold lowered to `2^20`, new `seq`, supersedes the stale issuance) |
-| `mldsa-deployed` | P01 ML-DSA numeric `(256, 8_380_417)` | `Inadmissible` (checked violation: `n ≥ 2^30`) | `Inadmissible` (**unaffected**: cites `:542`) | — |
+| `mlkem-deployed` | P01 ML-KEM numeric `(256, 3329)` | `Inadmissible` (checked violation: `n ≥ 2^29`) | `Stale` | `Stale` |
+| `synthetic-num` | P01 ML-KEM numeric `(2^29, 6_979_321_901)` | `Admissible` (capability) | `Stale` | `Stale` |
+| `mldsa-deployed` | P01 ML-DSA numeric `(256, 8_380_417)` | `Inadmissible` (checked violation: `n ≥ 2^30`) | `Inadmissible` (**unaffected**: cites `:542`) | `Inadmissible` |
 | `synthetic-missing-prime-witness` | P01 ML-KEM numeric | `Unresolved` (`Prime` pending) | — | — |
-| `synthetic-with-opaque` | P01 ML-KEM full | `Unresolved` (2 opaque pending) | — | — |
+| `synthetic-with-correspondence` | P01 ML-KEM full (projected antecedent) | `Unresolved` (2 correspondence obligations pending) | — | — |
 
 The retirement report from test C, verbatim:
 
@@ -179,37 +242,76 @@ report.unaffected= ["mldsa-deployed"]
 report.logical_theorem_unchanged = true
 ```
 
-Retirement appends a `Stale` issuance; the checked verdict is retained (test C
-asserts the ML-KEM issuance is still `Inapplicable`), so a source change is not
-reported as a refutation. In test D the original `Admissible` issuance is
-re-encoded after retirement and revalidation and compared byte-for-byte
-(`encode(&history[0].to_json()) == initial_bytes`).
+Retirement appends a `Stale` issuance; the checked verdict is retained, so a
+source change is not reported as a refutation. In test D the original
+`Admissible` issuance is re-encoded after retirement and revalidation and
+compared byte-for-byte (`encode(&history[0].to_json()) == initial_bytes`).
+
+`revalidate` with the same retired source is refused; after
+`reauthorise_source(:513, "reviewer approved …")` the revalidation with the same
+source succeeds and is logged. Test D asserts the refusal, the log entry, and the
+successful revalidation.
 
 ---
 
-## 6. Evidence-category matrix outcome (NOESIS.014)
+## 6. Evidence categories are classification, not authority (NOESIS.014)
 
-| category | may support `Applicable`? | exercised |
-|---|:---:|---|
-| `FoundationalDerivation` | yes | test B: `synthetic-num` → `Admissible` |
-| `ConditionalTheorem` | yes | test B: `synthetic-conditional` → `Admissible` |
-| `Conjecture` | no | test B matrix assertion |
-| `ComputationalExperiment` | no | test B: `synthetic-experiment` → `Inadmissible` |
-| `StatisticalEvidence` | no | test B matrix assertion |
-| `CryptanalyticResult` | no | test B matrix assertion |
-| `ConcreteSecurityEstimate` | no | test B matrix assertion |
-| `ExpertAssessment` | no | test B: re-issued `synthetic-num` → `Inadmissible` |
-| `NormativeStandard` | no | test B matrix assertion |
-| `OperationalPolicy` | no | test B matrix assertion |
+| category | derivational classification? | admits a claim? |
+|---|:---:|:---:|
+| `FoundationalDerivation` | yes (label) | **no** — only a capability admits |
+| `ConditionalTheorem` | yes (label) | **no** |
+| `Conjecture` | no | no |
+| `ComputationalExperiment` | no | no |
+| `StatisticalEvidence` | no | no |
+| `CryptanalyticResult` | no | no |
+| `ConcreteSecurityEstimate` | no | no |
+| `ExpertAssessment` | no | no |
+| `NormativeStandard` | no | no |
+| `OperationalPolicy` | no | no |
 
-`ConditionalTheorem` is permitted only because the antecedent being checked *is*
-the theorem's assumption list and `check` discharges it. The category is a
-**typing gate**, not a verification of the cited derivation: the ledger verifies
-the numeric antecedent and trusts the citation to name what the category claims.
+Negative controls (defect 2):
+
+* `i_a_declared_category_confers_no_admission` — (a) a hand-built
+  `EvidenceItem::foundational` with no capability is `Unresolved`, even though
+  the verdict is `Applicable`; (d) a JSON blob
+  `{"category":"foundational_derivation", …}` decodes as a record and is still
+  `Unresolved`. A claim with a capability and no category is `Admissible`.
+* `j_a_capability_is_bound_to_its_statement_and_subject` — (b) a capability
+  minted for theorem X cannot admit a claim for theorem Y; (c) a capability for
+  subject `n = 1` cannot admit subject `n = 2`; a mutated antecedent with the same
+  label but a different constant is also refused. All three verdicts are
+  `Applicable`, so the refusal is the binding, not a check failure.
+* `k_only_an_applicable_verdict_can_mint_a_capability` — (e)
+  `validate_derivation` returns `AdmissionError::NotApplicable { verdict:
+  "Inapplicable" }` for the deployed ML-KEM profile and
+  `NotApplicable { verdict: "Unresolved" }` for a missing witness.
 
 ---
 
-## 7. Cycle and fail-closed controls
+## 7. Effective admission over an A → B → C support graph (defect 3)
+
+`l_effective_state_propagates_retirement_and_reauthorisation` constructs four
+claims, each with a distinct source line, and adds `A supports B`, `B supports C`:
+
+1. all four are `Admissible` locally and effectively;
+2. `retire_source(:100)` (A's source) marks only A `Stale`
+   (`affected = ["A"]`, `unaffected = ["B", "C", "D"]`);
+3. B and C still **record** `Admissible` locally, but
+   `effective_state(B) = effective_state(C) = Stale`; D is unaffected and
+   remains `Admissible`;
+4. `revalidate("A", …)` with the same retired source is refused with
+   `RetiredSource`;
+5. `reauthorise_source(:100, …)` logs one reauthorisation;
+6. `revalidate("A", …)` with the same source then succeeds, and A, B, C, D are
+   all effectively `Admissible` again.
+
+This is the review's A→B→C reproduction. The local-only accessor is
+`recorded_local_state`; no consumer can see a local success and mistake it for
+effective admission.
+
+---
+
+## 8. Cycle and fail-closed controls
 
 Well-foundedness (test E):
 
@@ -220,85 +322,108 @@ add_dependency("a", "a")        -> Err(SelfDependency("a"))
 add_dependency("a", "missing")  -> Err(UnknownClaim("missing"))
 ```
 
-Refused edges leave both claims `Admissible`. `is_well_founded("b")` is true; a
-claim is well founded only if it and its whole support closure are `Admissible`.
+Refused edges leave both claims `Admissible`. `is_well_founded` is true exactly
+when `effective_state` is `Admissible`.
 
 Fail-closed (test F):
 
 | scenario | verdict | state |
 |---|---|---|
 | `Prime` witness removed | `Unresolved` (`Prime` pending) | `Unresolved` |
-| `Opaque` hypothesis present (`mlkem_key_recovery_full`) | `Unresolved` (exactly the opaque hypotheses pending) | `Unresolved` |
-
-A claim is `Admissible` only when the verdict is `Applicable`, the evidence list
-is non-empty, every evidence reference is non-empty, and at least one item has a
-permitted category. An `Applicable` verdict with no evidence records
-`Unresolved`; with only non-permitted evidence it records `Inadmissible`.
+| correspondence obligations present (`mlkem_key_recovery_full`) | `Unresolved` (the correspondence obligations pending; the conclusion is absent) | `Unresolved` |
 
 Mutation controls (test H):
 
-* retracting evidence on re-issue: `Admissible` → `Unresolved`, earlier issuance
-  preserved;
+* retracting the capability on re-issue: `Admissible` → `Unresolved`, earlier
+  issuance preserved;
 * retiring an unrelated source (`:999`): `affected = []`, every state unchanged;
 * raising the degree threshold to `2^40` and revalidating: `check` re-runs and
   returns `Inapplicable`, so the state becomes `Inadmissible` — the ledger cannot
-  copy the old `Applicable` verdict.
+  copy the old `Applicable` verdict, and no capability can be minted for the
+  refuted antecedent.
 
 ---
 
-## 8. Properties, and the test that enforces each
+## 9. Snapshot identity (defect 4)
+
+`m_snapshot_digest_binds_the_antecedent_ast` asserts:
+
+* changing `n ≥ 2^29` to `n ≥ 2^28` changes the canonical encoding **and** the
+  digest (the old label+`file:line` digest did not);
+* a valid snapshot round-trips;
+* tampering with the stored `digest` is refused by `SourceSnapshot::from_json`
+  (`SchemaError::BadDigest`);
+* changing the subject or the witnesses also changes the digest.
+
+The digest is documented as **storage identity**, not semantic equivalence, and
+the module claims no durability or tamper-evidence.
+
+---
+
+## 10. Properties, and the test that enforces each
 
 | property | enforced by |
 |---|---|
-| Evidence typing / permitted support | test B (`may_support_applicable`, ExpertAssessment and ComputationalExperiment refused) |
-| Locality of source change | test C (`mlkem-deployed`, `synthetic-num` stale; `mldsa-deployed` untouched) |
-| Historical preservation (byte-for-byte) | test D (`history[0]` re-encoded equal; three issuances kept) |
-| Non-refutation on retirement | test C (stale issuance still holds `Inapplicable`) |
-| Well-foundedness / no cycles | test E (`DependencyCycle`, `SelfDependency`, `UnknownClaim`) |
-| Fail-closed | test F (missing `Prime` witness; `Opaque` present) |
-| JSON round-trip | test G (`Issuance` Admissible + Inadmissible, `RevalidationReport`) |
-| No upgrade through a change | test H (i) retraction → `Unresolved`; (iii) raised threshold re-checked → `Inadmissible` |
+| Capability, not category, admits | test B (`synthetic-*`), test I (forged category, JSON category) |
+| Capability binding | test J (statement, subject, mutated constant) |
+| Inapplicable/Unresolved cannot mint | test K |
+| Local vs effective admission | test L (A→B→C), test C |
+| Retirement is durable and blocks reuse | test D (refusal), test L |
+| Explicit reauthorisation is logged | test D, test L |
+| Locality of source change | test C |
+| Historical preservation (byte-for-byte) | test D |
+| Well-foundedness / no cycles | test E |
+| Fail-closed | test F |
+| Snapshot AST identity | test M |
+| JSON round-trip | test G |
 
 ---
 
-## 9. What this does and does not establish
+## 11. What this does and does not establish
 
 **Does establish, within the represented numeric fragment:**
 
 * An `Admissible` state means every numeric hypothesis of the antecedent was
-  discharged by an exact checked computation, and at least one evidence item of a
-  category permitted to support `Applicable` was cited. This is scoped to the
-  represented numeric fragment only.
-* Retiring a source marks exactly the claims whose current source snapshot cites
-  it as `Stale`, and leaves every other claim untouched (asserted on specific
-  claim ids and states).
-* Earlier issuances are never overwritten; revalidation appends and preserves the
-  full history byte-for-byte.
-* Cyclic support and self-support are refused, so support is well founded.
-* An `Unresolved` verdict, a missing `Pow2Le`/`Prime` witness, or a present
-  `Opaque` hypothesis is never `Admissible`.
+  discharged by an exact checked computation and a `ValidatedDerivation`
+  capability binding the statement, subject, exact verdict and checker was
+  supplied. This is scoped to the represented numeric fragment only.
+* A classification label alone never admits; a capability that does not bind to
+  this statement/subject/verdict is `Inadmissible`.
+* `effective_state` recomputes over the whole support closure and retired
+  sources, so a transitive stale dependency is visible.
+* Retiring a source records its identity; revalidation citing it is refused
+  until an explicit, logged reauthorisation. Resubmitting the same retired
+  source does not restore `Admissible`.
+* Earlier issuances are never overwritten; revalidation appends and preserves
+  the full history byte-for-byte.
+* The snapshot digest binds the antecedent AST, subject and witnesses; `from_json`
+  recomputes it and refuses a mismatch.
 
 **Does not establish:**
 
 * **No cryptographic security conclusion.** Nothing here shows that ML-KEM,
-  ML-DSA or any scheme is secure, or that a bound holds for an unrepresented
-  premise (family membership, `∀ message`, distributions, computational models).
+  ML-DSA or any scheme is secure, or that a bound holds for a correspondence
+  obligation.
+* **No durable or tamper-evident storage.** The ledger is in memory. The snapshot
+  digest detects a corrupted stored digest but is not anchored externally; a
+  writer able to rewrite the canonical encoding and digest produces a different
+  self-consistent record.
+* **No external theorem replay.** The ledger checks the numeric antecedent; it
+  does not open the cited derivation or replay a Lean/HOL development. The
+  validation requirement remains open.
+* **No Lean semantics.** The `q ≤ 2^n` decision procedure and the rest of the
+  fragment are Rust computations; a Lean soundness theorem for the fragment is a
+  separate, still-open obligation.
 * **A source change does not make the theorem false.** Retirement invalidates
-  *admission/applicability* for claims that cited the changed source; it appends a
-  `Stale` issuance and retains the last checked verdict. The logical theorem is
-  untouched, and the report says so (`logical_theorem_unchanged = true`).
-* **The evidence category is not verified.** The ledger checks the numeric
-  antecedent; it does not open the cited derivation. The citation remains a named
-  trust edge, exactly as `check` trusts the source `file:line` it was given.
-* **The snapshot is not a file-content hash.** It records which `file:line`
-  references the antecedent cited plus a content address over that set and the
-  label. The module reads no files.
+  *admission/applicability*; it appends a `Stale` issuance and retains the last
+  checked verdict. The logical theorem is untouched, and the report says so
+  (`logical_theorem_unchanged = true`).
 
 ---
 
-## 10. Obstructed or narrowed items
+## 12. Obstructed or narrowed items
 
-None. Every requested property was implemented and tested without weakening a
-rule. In particular: a caller still cannot supply a verdict, an `Unresolved`
-verdict cannot become `Admissible`, retirement never upgrades a state, and cycle
-edges are refused rather than recorded.
+None. Every requested defect repair was implemented and tested without weakening
+a rule: a caller still cannot supply a verdict or a capability, an
+`Unresolved`/`Inapplicable` verdict cannot become `Admissible`, retirement never
+upgrades a state, and cycle edges are refused rather than recorded.

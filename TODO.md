@@ -10127,7 +10127,50 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   `assertions_on_constants`. Renamed to `plus/minus/times`; assertions now use bindings.
   `cargo clippy --offline --lib --tests -- -D warnings` is clean (rc 0).
 
-## Review intake 2026-12-01 (post-`6bdef3d`) — the queue
+## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
+
+- **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,
+  `conclusion`, `correspondence` and `validation`. The P01 "Full" constructors no
+  longer list `program.SolvesAllInstancesButFraction …` as a premise: it is the
+  conclusion. On the synthetic subject the pending list is exactly the two
+  correspondence obligations; deployed ML-KEM/ML-DSA remain `Inapplicable` on degree.
+  Test `l_theorem_separates_hypotheses_from_the_conclusion`.
+- **Caller-declared authority removed.** `ValidatedDerivation` has private fields, no
+  `Default`, no deserialisation path; only `validate_derivation` mints it, by running
+  `check` itself and refusing anything but `Applicable`. It binds statement + antecedent
+  + subject + verdict + checker identity, and `classify_state` admits only via a bound
+  token — a category label with no token yields `Unresolved`.
+- **Effective vs recorded state.** `effective_state` recomputes the support closure;
+  `recorded_local_state` is explicitly non-authoritative. Retired source identities are
+  persisted; `retire_source` clears any prior reauthorisation; `revalidate`/`issue`
+  refuse a retired source until a separate, logged `reauthorise_source`.
+- **Snapshot identity is mathematical.** The digest is over the canonical encoding of
+  the antecedent AST + subject + witnesses, and `from_json` recomputes and rejects a
+  mismatch (also cross-checking label/sources).
+- **`q ≤ 2^n` is now complete and exact** for u128 (`le_pow2`, no big integer); the
+  `Pow2Bound` witness is demoted to corroboration. `256 ≤ 2^8` discharges; `257 ≤ 2^8`
+  is a checked violation.
+- Tests: 16 applicability, 13 assurance, 207 lib, 32 episteme; clippy `-D warnings` clean.
+- Still open (stated in the receipts): no Lean soundness theorem for the fragment, no
+  durable/tamper-evident storage, no external theorem replay, native path untouched.
+
+## NEXT — NOESIS aimed at Tekmerion's own corpus (agreed direction)
+
+Apply the calculus to the *accepted* theorems rather than to an external paper:
+1. Extract each accepted theorem's preconditions (range bounds such as `m < p`, `n < p`,
+   `nonoverlapping`, alignment, argument registers) with file:line provenance.
+2. Check them against call sites. `/mnt/1tb_kingston/openssl-rs` exists locally (also
+   `/home/one/Desktop/openssl-rs`); the s2n-bignum corpus itself also has internal call
+   sites (curve routines calling field ops).
+3. Classify each call site as established / assumed / violated, and encode the evidence
+   as capabilities where a check exists; never as a label.
+4. Bind into the ledger so a change at a call site re-opens exactly the theorems it
+   touches.
+
+Also still queued: `tools/lab_doctor.sh` network probe + the "blocked by environment"
+rule; `lattice-claims.json` object-kind split; solver-free official answers; route
+planner; x86 p521 countermodel; `bignum_sqr_4_8_alt` end to end; CI mutation cancel.
+
 
 P0 (integrity, cheap, do before more breadth):
 1. README: state what solver-assisted *means* next to the count — CaDiCaL only searches;

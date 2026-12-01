@@ -42,21 +42,36 @@
 //! overflow, underflow, division or missing binding turns the affected
 //! hypothesis into `Pending`, never into a wrong answer and never into a panic.
 //!
-//! Two hypotheses are deliberately *not* expanded:
+//! Two hypotheses are handled specially:
 //!
-//! * [`HypothesisKind::Pow2Le`] (e.g. `q ≤ 2^n`) is discharged only by a
-//!   [`Witness::Pow2Bound`] `m` proving `q < 2^m` **and** `m ≤ n`. `2^n` itself
-//!   is never evaluated; for `n` near `2^29` it does not fit in `u128`.
+//! * [`HypothesisKind::Pow2Le`] (e.g. `q ≤ 2^n`) is decided **exactly** on
+//!   `u128` operands by [`le_pow2`]: for an exponent `n < 128`, `q ≤ 2^n` is a
+//!   single shifted comparison; for `n ≥ 128`, every `u128` `q` satisfies it
+//!   because `q < 2^128 ≤ 2^n`. No enormous integer is ever constructed. A
+//!   [`Witness::Pow2Bound`] is retained only as optional corroborating detail
+//!   and never decides the verdict.
 //! * [`HypothesisKind::Prime`] is discharged only by a
 //!   [`Witness::PrimeTrialDivision`] whose `bound == isqrt(q)` and which proves
 //!   no `d` in `2..=bound` divides `q`, for `q ≤ 2^40`.
 //!
 //! [`HypothesisKind::Opaque`] *always* stays pending. This is the anti-vacuity
-//! rule: family membership, `∀ message`, distributional and computational-model
-//! premises are not represented by the fragment, so a theorem carrying one can
-//! never be `Applicable`. An `Applicable` verdict is therefore always scoped to
-//! the numeric fragment, and nothing in this module establishes a cryptographic
-//! security conclusion.
+//! rule: anything the fragment does not represent stays pending, so a premise
+//! carrying one can never be `Applicable`. An `Applicable` verdict is therefore
+//! always scoped to the numeric fragment, and nothing in this module establishes
+//! a cryptographic security conclusion.
+//!
+//! # Theorems versus antecedents
+//!
+//! [`Theorem`] keeps apart the four things the source theorem states separately:
+//! the logical [`hypotheses`](Theorem::hypotheses) the checker discharges, the
+//! [`variables`](Theorem::variables) it quantifies, the
+//! [`conclusion`](Theorem::conclusion) that follows (and is **never** a premise),
+//! and the [`correspondence`](Theorem::correspondence) obligations that tie a
+//! numeric subject to the source's objects. It also records
+//! [`validation`](Theorem::validation) requirements (that the source theorem was
+//! itself checked). [`Theorem::antecedent`] projects only the logical hypotheses
+//! and the correspondence obligations into the checkable [`Antecedent`]; the
+//! conclusion is excluded.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -131,6 +146,43 @@ impl Expr {
             Expr::Sub(lhs, rhs) => format!("({} - {})", lhs.render(), rhs.render()),
             Expr::Mul(lhs, rhs) => format!("{} * {}", lhs.render(), rhs.render()),
             Expr::Pow2(exponent) => format!("2^{}", exponent.render()),
+        }
+    }
+
+    /// The canonical JSON encoding of the expression.
+    ///
+    /// This is the *structure*, not a rendering: a changed literal changes the
+    /// encoding. `u128` values are encoded as decimal strings so that no value
+    /// is rounded through a floating-point representation.
+    fn canonical_json(&self) -> Json {
+        match self {
+            Expr::Const(value) => json_object(vec![
+                ("tag", Json::Str("const".to_string())),
+                ("value", Json::Str(value.to_string())),
+            ]),
+            Expr::Var(name) => json_object(vec![
+                ("tag", Json::Str("var".to_string())),
+                ("name", Json::Str(name.clone())),
+            ]),
+            Expr::Add(lhs, rhs) => json_object(vec![
+                ("tag", Json::Str("add".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            Expr::Sub(lhs, rhs) => json_object(vec![
+                ("tag", Json::Str("sub".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            Expr::Mul(lhs, rhs) => json_object(vec![
+                ("tag", Json::Str("mul".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            Expr::Pow2(exponent) => json_object(vec![
+                ("tag", Json::Str("pow2".to_string())),
+                ("exp", exponent.canonical_json()),
+            ]),
         }
     }
 
@@ -216,6 +268,31 @@ impl Subject {
     /// Read a binding.
     pub fn get(&self, name: &str) -> Option<u128> {
         self.bindings.get(name).copied()
+    }
+
+    /// The canonical JSON encoding of the bindings, sorted by name.
+    ///
+    /// Values are decimal strings so a `u128` is never rounded through `f64`.
+    pub fn canonical_json(&self) -> Json {
+        json_object(vec![(
+            "bindings",
+            Json::Arr(
+                self.bindings
+                    .iter()
+                    .map(|(name, value)| {
+                        Json::Arr(vec![
+                            Json::Str(name.clone()),
+                            Json::Str(value.to_string()),
+                        ])
+                    })
+                    .collect(),
+            ),
+        )])
+    }
+
+    /// The canonical encoding of the bindings as compact JSON.
+    pub fn canonical_encoding(&self) -> String {
+        crate::tools::json::encode(&self.canonical_json())
     }
 }
 
@@ -404,6 +481,52 @@ impl HypothesisKind {
             HypothesisKind::Opaque { quoted } => format!("opaque: {quoted}"),
         }
     }
+
+    /// The canonical JSON encoding of the hypothesis *structure*.
+    ///
+    /// Two hypotheses with the same tag but different constants encode
+    /// differently; the source location is carried by [`Hypothesis`].
+    fn canonical_json(&self) -> Json {
+        match self {
+            HypothesisKind::Ge { lhs, rhs } => json_object(vec![
+                ("tag", Json::Str("ge".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            HypothesisKind::Le { lhs, rhs } => json_object(vec![
+                ("tag", Json::Str("le".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            HypothesisKind::Eq { lhs, rhs } => json_object(vec![
+                ("tag", Json::Str("eq".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            HypothesisKind::Ne { lhs, rhs } => json_object(vec![
+                ("tag", Json::Str("ne".to_string())),
+                ("lhs", lhs.canonical_json()),
+                ("rhs", rhs.canonical_json()),
+            ]),
+            HypothesisKind::IsPowerOfTwo { expr } => json_object(vec![
+                ("tag", Json::Str("is_power_of_two".to_string())),
+                ("expr", expr.canonical_json()),
+            ]),
+            HypothesisKind::Pow2Le { small, exp } => json_object(vec![
+                ("tag", Json::Str("pow2_le".to_string())),
+                ("small", small.canonical_json()),
+                ("exp", exp.canonical_json()),
+            ]),
+            HypothesisKind::Prime { expr } => json_object(vec![
+                ("tag", Json::Str("prime".to_string())),
+                ("expr", expr.canonical_json()),
+            ]),
+            HypothesisKind::Opaque { quoted } => json_object(vec![
+                ("tag", Json::Str("opaque".to_string())),
+                ("quoted", Json::Str(quoted.clone())),
+            ]),
+        }
+    }
 }
 
 /// A hypothesis together with the source line it was quoted from.
@@ -465,6 +588,14 @@ impl Hypothesis {
             source,
         )
     }
+
+    /// The canonical JSON encoding of the hypothesis and its source.
+    fn canonical_json(&self) -> Json {
+        json_object(vec![
+            ("kind", self.kind.canonical_json()),
+            ("source", Json::Str(self.source.to_string())),
+        ])
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -510,6 +641,283 @@ impl Antecedent {
     pub fn into_hypotheses(self) -> Vec<Hypothesis> {
         self.hypotheses
     }
+
+    /// The canonical JSON encoding of the antecedent AST: the label and the
+    /// ordered hypotheses, each with its kind structure and source.
+    ///
+    /// The encoding is part of the storage identity of an admission: two
+    /// antecedents that differ in a constant (for example `n ≥ 2^29` versus
+    /// `n ≥ 2^8`) encode differently, so a snapshot digest over this encoding
+    /// changes with the constant.
+    pub fn canonical_json(&self) -> Json {
+        json_object(vec![
+            ("label", Json::Str(self.label.clone())),
+            (
+                "hypotheses",
+                Json::Arr(
+                    self.hypotheses
+                        .iter()
+                        .map(Hypothesis::canonical_json)
+                        .collect(),
+                ),
+            ),
+        ])
+    }
+
+    /// The canonical encoding of the antecedent as compact JSON.
+    pub fn canonical_encoding(&self) -> String {
+        crate::tools::json::encode(&self.canonical_json())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Theorems: hypotheses, variables, conclusion, correspondence, validation
+// ---------------------------------------------------------------------------
+
+/// A quantified variable (or existential witness) of a theorem.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuantifiedVariable {
+    /// The variable name, e.g. `n` or `program`.
+    pub name: String,
+    /// Whether the theorem existentially or universally quantifies it.
+    pub quantifier: Quantifier,
+    /// An optional domain restriction, e.g. `parameterSets`.
+    pub domain: Option<String>,
+}
+
+impl QuantifiedVariable {
+    /// An existentially quantified witness (`∃ program`).
+    pub fn existential(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            quantifier: Quantifier::Existential,
+            domain: None,
+        }
+    }
+
+    /// A universally quantified variable (`∀ n`).
+    pub fn universal(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            quantifier: Quantifier::Universal,
+            domain: None,
+        }
+    }
+
+    /// Restrict the variable to a named domain (builder style).
+    pub fn with_domain(mut self, domain: impl Into<String>) -> Self {
+        self.domain = Some(domain.into());
+        self
+    }
+}
+
+/// How a theorem quantifies a [`QuantifiedVariable`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Quantifier {
+    /// `∃` — an existential witness.
+    Existential,
+    /// `∀` — a universally quantified variable.
+    Universal,
+}
+
+/// What kind of correspondence a [`CorrespondenceObligation`] records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CorrespondenceKind {
+    /// The subject lies in the theorem's parameter family (`p ∈ parameterSets`).
+    FamilyMembership,
+    /// The theorem's operations denote the intended scheme semantics.
+    SchemeSemantics,
+    /// The program/computational model matches the source's model.
+    ComputationalModel,
+    /// Some other correspondence obligation.
+    Other,
+}
+
+impl CorrespondenceKind {
+    /// The stable wire spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CorrespondenceKind::FamilyMembership => "family_membership",
+            CorrespondenceKind::SchemeSemantics => "scheme_semantics",
+            CorrespondenceKind::ComputationalModel => "computational_model",
+            CorrespondenceKind::Other => "other",
+        }
+    }
+}
+
+/// An obligation connecting a numeric subject to the source's objects.
+///
+/// A correspondence obligation is **not** a logical hypothesis the numeric
+/// checker can discharge, and it is **not** the theorem's conclusion. It is a
+/// separate thing that a non-numeric argument must establish. The checker reports
+/// it as pending; it never treats it as a premise it has proved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CorrespondenceObligation {
+    /// What kind of correspondence this is.
+    pub kind: CorrespondenceKind,
+    /// The obligation, e.g. `p ∈ parameterSets = [...]`.
+    pub statement: String,
+    /// Where the obligation comes from.
+    pub source: SourceRef,
+}
+
+impl CorrespondenceObligation {
+    /// Build a correspondence obligation.
+    pub fn new(
+        kind: CorrespondenceKind,
+        statement: impl Into<String>,
+        source: SourceRef,
+    ) -> Self {
+        Self {
+            kind,
+            statement: statement.into(),
+            source,
+        }
+    }
+}
+
+/// The conclusion of a theorem: what *follows* from the hypotheses.
+///
+/// The conclusion is never part of any checkable antecedent and never a premise.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Conclusion {
+    /// The conclusion, e.g. `program.SolvesAllInstancesButFraction …`.
+    pub statement: String,
+    /// Where it comes from.
+    pub source: SourceRef,
+}
+
+impl Conclusion {
+    /// Build a conclusion.
+    pub fn new(statement: impl Into<String>, source: SourceRef) -> Self {
+        Self {
+            statement: statement.into(),
+            source,
+        }
+    }
+}
+
+/// A requirement that the source theorem was itself checked.
+///
+/// These requirements are always recorded as **open** here: this module does not
+/// replay a Lean/HOL development, so it cannot discharge them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidationRequirement {
+    /// What would have to be validated.
+    pub statement: String,
+}
+
+impl ValidationRequirement {
+    /// Build a validation requirement.
+    pub fn new(statement: impl Into<String>) -> Self {
+        Self {
+            statement: statement.into(),
+        }
+    }
+}
+
+/// A theorem, with its hypotheses, quantified variables, conclusion,
+/// correspondence obligations and validation requirements kept distinct.
+///
+/// This is the structured representation. [`Theorem::antecedent`] projects the
+/// logical hypotheses and the correspondence obligations into an [`Antecedent`]
+/// for [`check`], which sees neither the conclusion nor the validation
+/// requirements.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Theorem {
+    label: String,
+    hypotheses: Vec<Hypothesis>,
+    variables: Vec<QuantifiedVariable>,
+    conclusion: Conclusion,
+    correspondence: Vec<CorrespondenceObligation>,
+    validation: Vec<ValidationRequirement>,
+}
+
+impl Theorem {
+    /// Build a theorem. An empty hypothesis list is refused, matching
+    /// [`Antecedent`]: there is no vacuously applicable theorem here.
+    pub fn new(
+        label: impl Into<String>,
+        hypotheses: Vec<Hypothesis>,
+        variables: Vec<QuantifiedVariable>,
+        conclusion: Conclusion,
+        correspondence: Vec<CorrespondenceObligation>,
+        validation: Vec<ValidationRequirement>,
+    ) -> Result<Self, SchemaError> {
+        let label = label.into();
+        if label.trim().is_empty() {
+            return Err(SchemaError::EmptyField("theorem label"));
+        }
+        if hypotheses.is_empty() {
+            return Err(SchemaError::EmptyPremises);
+        }
+        if conclusion.statement.trim().is_empty() {
+            return Err(SchemaError::EmptyField("theorem conclusion"));
+        }
+        Ok(Self {
+            label,
+            hypotheses,
+            variables,
+            conclusion,
+            correspondence,
+            validation,
+        })
+    }
+
+    /// The theorem label, e.g. `"P01.MLKEMLike.KeyRecovery.Full"`.
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// The logical hypotheses the checker may discharge.
+    pub fn hypotheses(&self) -> &[Hypothesis] {
+        &self.hypotheses
+    }
+
+    /// The quantified variables and existential witnesses.
+    pub fn variables(&self) -> &[QuantifiedVariable] {
+        &self.variables
+    }
+
+    /// The conclusion. It is never a hypothesis.
+    pub fn conclusion(&self) -> &Conclusion {
+        &self.conclusion
+    }
+
+    /// The correspondence obligations.
+    pub fn correspondence(&self) -> &[CorrespondenceObligation] {
+        &self.correspondence
+    }
+
+    /// The validation requirements (always open here).
+    pub fn validation(&self) -> &[ValidationRequirement] {
+        &self.validation
+    }
+
+    /// Project the checkable antecedent: the logical hypotheses plus the
+    /// correspondence obligations, the latter as pending `Opaque` items.
+    ///
+    /// The conclusion and the validation requirements are deliberately excluded:
+    /// a conclusion is not a premise, and a validation requirement is not
+    /// something the numeric checker can discharge.
+    pub fn antecedent(&self) -> Antecedent {
+        let mut hypotheses = self.hypotheses.clone();
+        for obligation in &self.correspondence {
+            hypotheses.push(Hypothesis::opaque(
+                obligation.statement.clone(),
+                obligation.source.clone(),
+            ));
+        }
+        Antecedent::new(self.label.clone(), hypotheses)
+            .expect("a theorem has at least one hypothesis by construction")
+    }
+
+    /// Run [`check`] on this theorem's projected antecedent.
+    ///
+    /// The conclusion is never supplied to the checker.
+    pub fn check(&self, subject: &Subject, witnesses: &Witnesses) -> Verdict {
+        check(&self.antecedent(), subject, witnesses)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -535,6 +943,22 @@ pub enum Witness {
     },
 }
 
+impl Witness {
+    /// The canonical JSON encoding of the witness.
+    fn canonical_json(&self) -> Json {
+        match self {
+            Witness::Pow2Bound { m } => json_object(vec![
+                ("tag", Json::Str("pow2_bound".to_string())),
+                ("m", Json::Str(m.to_string())),
+            ]),
+            Witness::PrimeTrialDivision { bound } => json_object(vec![
+                ("tag", Json::Str("prime_trial_division".to_string())),
+                ("bound", Json::Str(bound.to_string())),
+            ]),
+        }
+    }
+}
+
 /// Witnesses keyed by the index of the hypothesis they target.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Witnesses {
@@ -555,6 +979,24 @@ impl Witnesses {
 
     fn get(&self, index: usize) -> Option<&Witness> {
         self.by_index.get(&index)
+    }
+
+    /// The canonical JSON encoding of the witnesses, sorted by target index.
+    pub fn canonical_json(&self) -> Json {
+        json_object(vec![(
+            "by_index",
+            Json::Arr(
+                self.by_index
+                    .iter()
+                    .map(|(index, witness)| {
+                        json_object(vec![
+                            ("index", Json::Str(index.to_string())),
+                            ("witness", witness.canonical_json()),
+                        ])
+                    })
+                    .collect(),
+            ),
+        )])
     }
 }
 
@@ -909,13 +1351,28 @@ fn compare(lhs: &Expr, rhs: &Expr, subject: &Subject, op: CmpOp) -> HypOutcome {
     }
 }
 
-/// `small ≤ 2^exp`, discharged only by a verified [`Witness::Pow2Bound`].
+/// The exact decision procedure for `q ≤ 2^n` on `u128` operands.
 ///
-/// The power `2^exp` is **never** evaluated: `exp` is an exponent (for example
-/// `n = 2^29`), and `2^exp` does not fit in `u128`. The witness proves the much
-/// stronger `small < 2^m` with `m ≤ exp`, which implies `small ≤ 2^exp` by
-/// monotonicity of the power. A failed or absent witness is *pending*, never a
-/// violation: refusing to expand the power is not a refutation.
+/// For `n ≥ 128`, every `u128` `q` satisfies `q ≤ 2^n`, because
+/// `q < 2^128 ≤ 2^n`. For `n < 128`, the single shift `1u128 << n` is exact.
+/// No enormous integer is ever constructed and both boundaries are exact.
+pub fn le_pow2(q: u128, n: u128) -> bool {
+    if n >= 128 {
+        true
+    } else {
+        q <= (1u128 << (n as u32))
+    }
+}
+
+/// `small ≤ 2^exp`, decided exactly by [`le_pow2`] on `u128` operands.
+///
+/// The exponent `exp` is an exponent value (for example `n = 2^29`), not the
+/// integer `2^exp`; it is never expanded. A [`Witness::Pow2Bound`] is not
+/// required: the exact procedure is complete for every pair of `u128` operands,
+/// including `256 ≤ 2^8` (true) and `257 ≤ 2^8` (a checked violation). A witness,
+/// when present, is reported as corroboration or as an ignored weaker proposal;
+/// it never decides the verdict. Only an evaluation failure (missing binding or
+/// overflow) leaves the hypothesis pending.
 fn check_pow2_le(
     small: &Expr,
     exp: &Expr,
@@ -942,43 +1399,39 @@ fn check_pow2_le(
             ))
         }
     };
-    let m = match witness {
-        Some(Witness::Pow2Bound { m }) => *m,
-        Some(_) => {
-            return HypOutcome::Pending(
-                "a Pow2Bound witness is required for a ≤ 2^exponent hypothesis".to_string(),
-            )
-        }
-        None => {
-            return HypOutcome::Pending(format!(
-                "no Pow2Bound witness supplied; 2^{} is deliberately not evaluated",
-                exp.render()
-            ))
-        }
-    };
-    if m > 127 {
-        return HypOutcome::Pending(format!(
-            "witness m = {m} exceeds 127, so 2^m does not fit in u128"
-        ));
-    }
-    let bound = 1u128 << m;
-    if small_value >= bound {
-        return HypOutcome::Pending(format!(
-            "witness m = {m}: {} = {small_value} is not < 2^{m} = {bound}",
-            small.render()
-        ));
-    }
-    if u128::from(m) > exp_value {
-        return HypOutcome::Pending(format!(
-            "witness m = {m} exceeds the exponent {} = {exp_value}",
+    let holds = le_pow2(small_value, exp_value);
+    let exact = if exp_value >= 128 {
+        format!(
+            "exact: {} = {small_value} ≤ 2^{} (every u128 is < 2^128)",
+            small.render(),
             exp.render()
-        ));
+        )
+    } else {
+        let bound = 1u128 << (exp_value as u32);
+        format!(
+            "exact: {} = {small_value} {} 2^{} = {bound}",
+            small.render(),
+            if holds { "≤" } else { ">" },
+            exp.render()
+        )
+    };
+    let detail = match witness {
+        Some(Witness::Pow2Bound { m }) => format!(
+            "{exact}; Pow2Bound witness m = {m} {}",
+            if holds {
+                "corroborates (not needed)"
+            } else {
+                "cannot override a checked violation"
+            }
+        ),
+        Some(_) => format!("{exact}; the supplied witness does not apply to ≤ 2^exponent"),
+        None => exact,
+    };
+    if holds {
+        HypOutcome::Discharged(detail)
+    } else {
+        HypOutcome::Violated(detail)
     }
-    HypOutcome::Discharged(format!(
-        "witness m = {m}: {} = {small_value} < 2^{m} = {bound} and {m} ≤ {} = {exp_value}",
-        small.render(),
-        exp.render()
-    ))
 }
 
 /// `expr` is prime, discharged only by a verified [`Witness::PrimeTrialDivision`].
@@ -1097,11 +1550,15 @@ pub fn to_mechanism(antecedent: &Antecedent) -> Result<Mechanism, SchemaError> {
 /// `487d55985d80f85f6b749248c513ec43eae38336`.
 ///
 /// The fragment can represent the **numeric** hypotheses. Family membership
-/// (`p ∈ parameterSets`), the scheme-semantics conclusion and `∀ message` are
-/// recorded as [`HypothesisKind::Opaque`] and can never be discharged.
+/// (`p ∈ parameterSets`), scheme semantics and the computational model are
+/// [`CorrespondenceObligation`]s, not premises the checker can discharge; the
+/// scheme-semantics statement (`SolvesAllInstancesButFraction …`) is the
+/// [`Conclusion`] and is never a hypothesis. Each full theorem keeps these
+/// distinct (see [`Theorem`]).
 pub mod p01 {
     use super::{
-        Antecedent, Expr, Hypothesis, SourceRef,
+        Antecedent, Conclusion, CorrespondenceKind, CorrespondenceObligation, Expr, Hypothesis,
+        QuantifiedVariable, SourceRef, Theorem, ValidationRequirement,
     };
 
     /// The source file for every P01 antecedent.
@@ -1122,6 +1579,14 @@ pub mod p01 {
 
     fn pow2_const(exponent: u128) -> Expr {
         Expr::pow2(Expr::konst(exponent))
+    }
+
+    /// The always-open requirement that the source theorem was itself checked.
+    fn validation(source_theorem: &str) -> ValidationRequirement {
+        ValidationRequirement::new(format!(
+            "the source theorem {source_theorem} was checked in Lean at revision \
+             487d55985d80f85f6b749248c513ec43eae38336; this module does not replay it"
+        ))
     }
 
     /// The five numeric hypotheses of the ML-KEM-like key-recovery family with
@@ -1148,21 +1613,42 @@ pub mod p01 {
         .expect("a five-hypothesis antecedent is non-empty")
     }
 
-    /// `P01.MLKEMLike.KeyRecovery.Full`: the numeric hypotheses plus the opaque
-    /// family-membership and scheme-semantics premises.
-    pub fn mlkem_key_recovery_full() -> Antecedent {
-        let mut hypotheses = mlkem_key_recovery_numeric_at(29);
-        hypotheses.push(Hypothesis::opaque(
-            "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
-            source_at(512),
-        ));
-        hypotheses.push(Hypothesis::opaque(
-            "program.SolvesAllInstancesButFraction (keyRecovery p n q) \
-             (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^17))",
-            source_at(514),
-        ));
-        Antecedent::new("P01.MLKEMLike.KeyRecovery.Full", hypotheses)
-            .expect("a seven-hypothesis antecedent is non-empty")
+    /// `P01.MLKEMLike.KeyRecovery.Full`: the structured theorem. The numeric
+    /// hypotheses are logical premises; `p ∈ parameterSets` and the scheme/
+    /// computational-model correspondence are separate obligations; the
+    /// `SolvesAllInstancesButFraction …` statement is the conclusion.
+    pub fn mlkem_key_recovery_full() -> Theorem {
+        Theorem::new(
+            "P01.MLKEMLike.KeyRecovery.Full",
+            mlkem_key_recovery_numeric_at(29),
+            vec![
+                QuantifiedVariable::existential("program"),
+                QuantifiedVariable::existential("c"),
+                QuantifiedVariable::universal("p").with_domain("parameterSets"),
+                QuantifiedVariable::universal("n"),
+                QuantifiedVariable::universal("q"),
+            ],
+            Conclusion::new(
+                "program.SolvesAllInstancesButFraction (keyRecovery p n q) \
+                 (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^17))",
+                source_at(514),
+            ),
+            vec![
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::FamilyMembership,
+                    "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
+                    source_at(512),
+                ),
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::SchemeSemantics,
+                    "keyRecovery p n q denotes the ML-KEM key-recovery problem on the source's \
+                     quantum word-RAM model",
+                    source_at(514),
+                ),
+            ],
+            vec![validation("KeyRecoveryInFamiliesTheorem")],
+        )
+        .expect("a five-hypothesis theorem is non-empty")
     }
 
     /// `P01.MLKEMLike.MessageRecovery.Numeric`: the numeric hypotheses of the
@@ -1187,21 +1673,44 @@ pub mod p01 {
             .expect("a seven-hypothesis antecedent is non-empty")
     }
 
-    /// `P01.MLKEMLike.MessageRecovery.Full`: numeric plus the opaque
-    /// family-membership and `∀ message` premises.
-    pub fn mlkem_message_recovery_full() -> Antecedent {
-        let mut hypotheses = mlkem_message_recovery_numeric().into_hypotheses();
-        hypotheses.push(Hypothesis::opaque(
-            "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
-            source_at(524),
-        ));
-        hypotheses.push(Hypothesis::opaque(
-            "∀ message; program.SolvesAllInstancesButFraction (messageRecovery p n q uBits message) \
-             (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^19))",
-            source_at(526),
-        ));
-        Antecedent::new("P01.MLKEMLike.MessageRecovery.Full", hypotheses)
-            .expect("a nine-hypothesis antecedent is non-empty")
+    /// `P01.MLKEMLike.MessageRecovery.Full`: the structured theorem. `∀ message`
+    /// is a quantified variable of the conclusion, not a premise; the
+    /// `SolvesAllInstancesButFraction …` statement is the conclusion.
+    pub fn mlkem_message_recovery_full() -> Theorem {
+        Theorem::new(
+            "P01.MLKEMLike.MessageRecovery.Full",
+            mlkem_message_recovery_numeric().into_hypotheses(),
+            vec![
+                QuantifiedVariable::existential("program"),
+                QuantifiedVariable::existential("c"),
+                QuantifiedVariable::universal("p").with_domain("parameterSets"),
+                QuantifiedVariable::universal("n"),
+                QuantifiedVariable::universal("q"),
+                QuantifiedVariable::universal("uBits"),
+                QuantifiedVariable::universal("du").with_domain("p.du"),
+                QuantifiedVariable::universal("message"),
+            ],
+            Conclusion::new(
+                "program.SolvesAllInstancesButFraction (messageRecovery p n q uBits message) \
+                 (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^19))",
+                source_at(526),
+            ),
+            vec![
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::FamilyMembership,
+                    "p ∈ parameterSets = [⟨2,3,2,10,4⟩, ⟨3,2,2,10,4⟩, ⟨4,2,2,11,5⟩]",
+                    source_at(524),
+                ),
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::SchemeSemantics,
+                    "messageRecovery p n q uBits message denotes the ML-KEM message-recovery \
+                     problem on the source's quantum word-RAM model",
+                    source_at(526),
+                ),
+            ],
+            vec![validation("MessageRecoveryInFamiliesTheorem")],
+        )
+        .expect("a seven-hypothesis theorem is non-empty")
     }
 
     /// The five numeric hypotheses of the ML-DSA-like key-recovery family
@@ -1221,19 +1730,40 @@ pub mod p01 {
             .expect("a five-hypothesis antecedent is non-empty")
     }
 
-    /// `P01.MLDSALike.KeyRecovery.Full`: numeric plus the opaque premises.
-    pub fn mldsa_key_recovery_full() -> Antecedent {
-        let mut hypotheses = mldsa_key_recovery_numeric().into_hypotheses();
-        hypotheses.push(Hypothesis::opaque(
-            "p ∈ parameterSets = [⟨4,4,2⟩, ⟨6,5,4⟩, ⟨8,7,2⟩]",
-            source_at(541),
-        ));
-        hypotheses.push(Hypothesis::opaque(
-            "program.SolvesAllInstancesButFraction (keyRecovery p n q) \
-             (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^15))",
-            source_at(543),
-        ));
-        Antecedent::new("P01.MLDSALike.KeyRecovery.Full", hypotheses)
-            .expect("a seven-hypothesis antecedent is non-empty")
+    /// `P01.MLDSALike.KeyRecovery.Full`: the structured theorem. Family
+    /// membership and scheme/computational-model correspondence are obligations;
+    /// the `SolvesAllInstancesButFraction …` statement is the conclusion.
+    pub fn mldsa_key_recovery_full() -> Theorem {
+        Theorem::new(
+            "P01.MLDSALike.KeyRecovery.Full",
+            mldsa_key_recovery_numeric().into_hypotheses(),
+            vec![
+                QuantifiedVariable::existential("program"),
+                QuantifiedVariable::existential("c"),
+                QuantifiedVariable::universal("p").with_domain("parameterSets"),
+                QuantifiedVariable::universal("n"),
+                QuantifiedVariable::universal("q"),
+            ],
+            Conclusion::new(
+                "program.SolvesAllInstancesButFraction (keyRecovery p n q) \
+                 (time := 2 ^ (c * log2(n)^2)) (fraction := 2 ^ (-(n : ℝ) / 2^15))",
+                source_at(543),
+            ),
+            vec![
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::FamilyMembership,
+                    "p ∈ parameterSets = [⟨4,4,2⟩, ⟨6,5,4⟩, ⟨8,7,2⟩]",
+                    source_at(541),
+                ),
+                CorrespondenceObligation::new(
+                    CorrespondenceKind::SchemeSemantics,
+                    "keyRecovery p n q denotes the ML-DSA key-recovery problem on the source's \
+                     quantum word-RAM model",
+                    source_at(543),
+                ),
+            ],
+            vec![validation("KeyRecoveryInFamiliesTheorem")],
+        )
+        .expect("a five-hypothesis theorem is non-empty")
     }
 }

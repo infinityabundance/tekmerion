@@ -40,12 +40,14 @@ pub use applicability::{Applicability, Mechanism};
 // `episteme::applicability_calculus::Hypothesis` and as
 // `episteme::ApplicabilityHypothesis`.
 pub use applicability_calculus::{
-    Antecedent, Check, Expr, Subject, Verdict, Violation,
+    le_pow2, Antecedent, Check, Conclusion, CorrespondenceKind, CorrespondenceObligation, Expr,
+    QuantifiedVariable, Quantifier, Subject, Theorem, ValidationRequirement, Verdict, Violation,
 };
 pub use applicability_calculus::Hypothesis as ApplicabilityHypothesis;
 pub use assurance_closure::{
-    AdmissionError, AdmissionLedger, AdmissionState, Claim, EvidenceCategory, EvidenceItem,
-    Issuance, RevalidationReport, SourceSnapshot,
+    validate_derivation, AdmissionError, AdmissionLedger, Claim, DerivationRecord,
+    EffectiveAdmissionState, EvidenceCategory, EvidenceItem, Issuance, Reauthorisation,
+    RecordedLocalState, RevalidationReport, SourceSnapshot, ValidatedDerivation,
 };
 pub use chronology::{Chronology, PreRegistration};
 pub use evidence::{
