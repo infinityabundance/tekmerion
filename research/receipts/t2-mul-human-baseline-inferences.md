@@ -162,10 +162,18 @@ add/sub/neg rows:
 | `arm.bignum_sqr_4_8` | 60 965 562 | **8 360 396** | 27 |
 | `arm.bignum_mul_4_8` | 64 155 419 | **11 550 253** | 27 |
 
-Do **not** read the whole-file column as a proof size: 14 976 842 of it (the
-`STAMP_INF_BEFORE` mark) is the inlined HOL Light bootstrap, common to every task
-in this instrument, and `STAMP_INF_BODY_BEFORE` is 67 582 008 for both tasks for
-the same reason.
+Do **not** read the whole-file column as a proof size. `STAMP_INFERENCES` is
+already a delta (`STAMP_INF_AFTER - STAMP_INF_BEFORE`), so the initial counter
+value `14 976 842` is **not** included in it. The inlined HOL Light bootstrap is
+the difference between the two deltas:
+
+```
+60 965 562 (whole-file) - 8 360 396 (proof body) = 52 605 166  bootstrap
+67 582 008 (STAMP_INF_BODY_BEFORE) - 14 976 842 (STAMP_INF_BEFORE) = 52 605 166
+```
+
+Read `STAMP_INF_BODY` as the comparable proof size; the whole-file column is that
+figure plus the shared bootstrap.
 
 ## 6. Scope and limits
 

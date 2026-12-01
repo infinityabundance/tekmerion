@@ -4,7 +4,7 @@
 - **Branch:** `staging`, base commit `6bdef3d`
 - **Result:** the task is now **recognised end to end** (task-id grammar,
   `parse_spec`, object lookup, generic ARM simulation), and the emitter
-  **refuses by structure** at the arithmetic close. The column-sum engine in
+  **refuses (operation-gated)** at the arithmetic close. The column-sum engine in
   `tools/bridge_mul.ml` cannot close this object for two precise reasons (§5).
   No official verdict was produced, because `emit` produces no answer to submit;
   §7 states exactly where the official workflow stops. Nothing under
@@ -63,7 +63,7 @@ fastmul size class `4_8` is accepted as a family:
 | `src/tools/emit.rs::op_of` | `sqr`, `mul` |
 | `src/tools/emit.rs::arm_family` | `sqr`, `mul`; family charset gains `_` (for `4_8`) |
 | `src/tools/emit.rs::parse_spec` | new `Conclusion::NatSquare{operand}` / `NatProduct{left,right}`; empty guard accepted for them; the result occurrence `(z,8) s = a …` is **not** collected as an input ref |
-| `src/tools/emit.rs::build_arm` | recognises `sqr`/`mul`, decodes the object, then **refuses by structure** with the two named gaps |
+| `src/tools/emit.rs::build_arm` | recognises `sqr`/`mul`, decodes the object, then **refuses (operation-gated)** with the two named gaps |
 
 Route selection is keyed on `op == "sqr" | "mul"` and refuses. No
 guarded-tripling-style "nonempty guard means canonical" heuristic was added, and
@@ -168,9 +168,13 @@ an **unsigned sum of nonnegative products**. `bignum_sqr_4_8` forms
 `|l − h|²` and **subtracts** it in the final 11-step block, where the
 subtraction is a truncated `SUBS/SBCS/SBCS/SBCS` chain with a `CSETM` borrow mask
 and `ADCS/ADC` borrow propagation. The engine has no `−`, no signed limb, no
-borrow, and `MOD_CANCEL_COPRIME` (the only cancellation lemma) cancels a
-coprime coefficient modulo a prime `p` — it cannot cancel a `2^256` truncation,
-and there is no `p` in this spec.
+borrow, and `MOD_CANCEL_COPRIME` (the only cancellation lemma) requires `0 < p` and
+`coprime(c,p)` — **coprimality, not primality** — together with `a < p` and
+`b < p` (`tools/bridge_mul.ml:192`). Its scope is therefore broader than a prime
+modulus: it can cancel modulo a composite (for example `2^k`, when the
+coefficient is odd and the range hypotheses hold). It still cannot cancel a
+`2^256` truncation here: the truncation is not a congruence modulo a declared
+`p`, and this spec declares no `p` at all.
 
 **Answer to the brief's question — can the middle term be expressed with signed
 partial products in the current engine?** **No.** The engine's column sum is a
@@ -279,3 +283,20 @@ warning from the files changed here.
 `lsl #33` modulus law, and a signed/borrow treatment of the subtracted Karatsuba
 middle term. The requested task is Karatsuba; the schoolbook sibling
 `bignum_sqr_4_8_alt` is the object the existing engine is shaped for.
+
+## 9. Corrections (2026-12-01, review round)
+
+- **The refusal is operation-gated, not structural.** The decision is
+  `matches!(op, "sqr" | "mul")` at `src/tools/emit.rs:3186`. The per-object
+  diagnosis here (32×32 `umull`, signed middle term) was obtained by inspecting the
+  assembly; the emitter did not derive it. A genuine structural recogniser — one
+  that reads the recovered instruction relations and decides which obligations are
+  unsupported for that particular object — is still open. It is also the
+  prerequisite for distinguishing schoolbook from Karatsuba automatically, which is
+  exactly what would let `sqr_4_8_alt` be attempted rather than refused.
+- **The diagnostic simulation uses the accumulation set from the human proof.** It
+  shows the machine semantics reach the final proof state; it does not show that
+  Tekmerion derives the accumulation boundaries itself. That derivation remains
+  open and must not be claimed from this experiment.
+- **§5 corrected:** `MOD_CANCEL_COPRIME` requires `0 < p` and `coprime(c,p)` plus
+  `a < p`, `b < p` — coprimality, not primality.
