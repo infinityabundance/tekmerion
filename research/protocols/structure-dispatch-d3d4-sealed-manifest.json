@@ -1,0 +1,10 @@
+{
+  "freeze_commit": "996358497b8926f19e5694aef06792df52e34d34",
+  "sealed_ids": [
+    "arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
+    "arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT"
+  ],
+  "freeze_tag": "freeze-xcii1-d3d4",
+  "freeze_closure": "research/protocols/structure-dispatch-d3d4-freeze-closure.json",
+  "note": "XCII.1 D3/D4 development seal (§4.8). Routes the shift (D3) and threshold/mask (D4) classes to the unchanged BRIDGE_ADD_REF_TAC; no routine name or curve constant. Prior seals untouched."
+}
