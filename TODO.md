@@ -9390,3 +9390,28 @@ no `Classical.choice`. Byte equality unchanged (121/370, 1018/3117).
 `Classical.choice`), then `const`/`add`/`sub` through `bitsL_extend`, then `boolLitL_extend`,
 `assertNeg`, and finally `enc_complete`/`enc_valid`. Only then is RV.49 closed and RV.50/RV.51/RV.41
 can start.
+
+## LXXXIX. 2026-12-01 — finish RV.49, then measure generalisation
+
+- [ ] **RV.49 (next). Lookup-miss witness, then term composition.** Use the direct `missAssign`
+  witness (`if s.next ≤ v ∧ v < s.next + w then (ρ x).testBit (v - s.next) else τ v`) — no
+  `Classical.choice`, no allocation theory. Prove: variables below the old counter unchanged; each
+  new variable gets its source bit; the new interval is disjoint from all interned variables; the
+  inserted key cannot duplicate (lookup failed); the vector has exactly the declared width. Then
+  `bitsL_extend` for `const`/`add`/`sub`, `boolLitL_extend`, `assertNeg`, and finally
+  `enc_complete`/`enc_valid`. Do **not** re-prove the adder or eq-chain mathematics; reuse
+  `addBitsL_transitionOK`/`eqBitsL_transitionOK` and their value theorems.
+- [ ] **RV.50 wording (P0, when reached).** The production bound is `1 ≤ v ≤ numVars`, not `v < numVars`.
+- [ ] **RV.54 (P1). Preregister one *unseen* arithmetic family** before running it: pick a family not
+  used during development (e.g. a different modulus/size in an existing ISA family, or a routine
+  whose shape is not in the shipped six), freeze the compiler and configuration, publish the
+  preregistration commit, then run. A negative result is reported as such; no denominator changes.
+  This is the generalisation experiment, and it outranks another negation optimisation.
+- [ ] **RV.55 (P1). Harden the solver-independence evidence**: append-only sentinel file written by
+  the shim on invocation (so stderr capture is not the only evidence), preserve shim-run artefacts
+  under a distinct directory before running the control, and state plainly that `PATH` shadowing
+  does not exclude invocation by absolute path. A process-execution trace or an environment without
+  the binary would settle it; record which of the three was achieved.
+- [ ] **RV.56 (P1). Dependency-closure comparison.** The same three regimes with symmetric charging:
+  task-only, cold complete closure, amortised checked support. The human and generated proofs must
+  be charged by the same rule.
