@@ -1399,6 +1399,82 @@ fn seed_satisfied_evidence_is_fully_bound() {
 // formats its violations as `CHECK_FAIL missing <input>: <path>`.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// P1: the seed registry declares a real TELOS dependency graph.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn seed_registry_is_acyclic_and_loads() {
+    let path = repository_root().join("research/obligations.json");
+    Registry::load(&path).expect("the seed registry loads and its dependency graph is acyclic");
+}
+
+#[test]
+fn declared_dependency_edges_are_present() {
+    let registry = Registry::load(&repository_root().join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let deps = |id: &str| {
+        registry
+            .get(id)
+            .unwrap_or_else(|| panic!("{id} is present"))
+            .dependencies
+            .clone()
+    };
+
+    assert_eq!(deps("TELOS.033"), dependencies(&["TELOS.019", "TELOS.032"]));
+    assert_eq!(deps("TELOS.032"), dependencies(&["TELOS.019"]));
+    assert!(
+        deps("TELOS.017").contains(&"TELOS.014".to_string()),
+        "TELOS.017 depends on TELOS.014"
+    );
+}
+
+#[test]
+fn dashboard_critical_path_is_non_trivial() {
+    let root = repository_root();
+    let registry = Registry::load(&root.join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let blockers =
+        Blockers::load(&root.join("research/blockers.json")).expect("the seed blockers parse");
+    blockers
+        .validate(&registry)
+        .expect("the seed blockers bind to the registry");
+
+    let dashboard = registry.dashboard(&blockers);
+    let dependents = |id: &str| {
+        dashboard
+            .critical
+            .iter()
+            .find(|entry| entry.id == id)
+            .unwrap_or_else(|| panic!("{id} is ranked as a critical prerequisite"))
+            .dependents
+    };
+
+    assert!(
+        dependents("TELOS.019") >= 3,
+        "TELOS.019 must have at least 3 transitive dependents, found {}",
+        dependents("TELOS.019")
+    );
+    assert!(
+        dependents("TELOS.033") >= 2,
+        "TELOS.033 must have at least 2 transitive dependents, found {}",
+        dependents("TELOS.033")
+    );
+}
+
+#[test]
+fn blocked_by_reflects_open_prerequisites() {
+    let registry = Registry::load(&repository_root().join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let summary = registry.summary();
+    let blocked: &Vec<String> = summary
+        .blocked_by
+        .get("TELOS.033")
+        .expect("TELOS.033 is open and tracked as blocked");
+
+    assert_eq!(blocked, &dependencies(&["TELOS.019", "TELOS.032"]));
+}
+
 #[test]
 fn strict_check_requires_blockers_and_dispositions() {
     let missing = strict_gate_inputs(None, None);
