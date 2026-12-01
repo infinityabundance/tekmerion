@@ -1,0 +1,19 @@
+{
+  "corpus": "s2n-bignum-bench v1.1 functional_correctness",
+  "source": "research/receipts/xcii1-official-eval-48.csv (one frozen official run)",
+  "total": 898,
+  "arm": 463,
+  "x86": 435,
+  "official_accepted": 48,
+  "unsupported": 850,
+  "by_arch": {
+    "arm": {
+      "accepted": 24,
+      "unsupported": 439
+    },
+    "x86": {
+      "accepted": 24,
+      "unsupported": 411
+    }
+  }
+}
