@@ -8,12 +8,17 @@
 #   axioms() = the three standard axioms (eta, select, infinity)
 #
 # Subcommands (one task at a time; every proof build is capped and -j1):
-#   ensure    <add|sub|neg>        extract once, if no valid cache exists
-#   extract   <add|sub|neg>        force extraction (builds the human `_CORRECT`)
-#   inject    <add|sub|neg>        append the in-session check to the generated proof
+#   ensure    <op>                 extract once, if no valid cache exists
+#   extract   <op>                 force extraction (builds the human `_CORRECT`)
+#   inject    <op>                 append the in-session check to the generated proof
 #   verdict   <op|tag> <log>       validate the STATEMENT_* verdict in a run log
-#   validate  <add|sub|neg> [file] validate a cache without building anything
-#   provenance <add|sub|neg>       print the cache provenance fields
+#   validate  <op> [file]          validate a cache without building anything
+#   provenance <op>                print the cache provenance fields
+#
+# `<op>` is any lowercase token naming a `bignum_<op>_<family>` routine; it is not
+# a fixed list. A token that names no real routine fails at the provenance/structure
+# checks (missing upstream proof or object, or a task/theorem/source mismatch in the
+# cache), so admitting a new operation needs no edit here.
 #
 # XXIX.A1/A2: a cache is accepted only if it has exactly one REPARSE 1, one
 # copy of every mandatory field, a well-formed term payload and length, and
@@ -386,14 +391,15 @@ verdict () {
   [ -n "$spec" ] && [ -n "$file" ] || usage
   local vop=""
   case "$spec" in
-    add|sub|neg|double) vop=$spec ;;
-    *)
+    ''|*[!a-z0-9]*)
       case "$spec" in
         *add*) vop=add ;;
         *sub*) vop=sub ;;
         *neg*) vop=neg ;;
+        *double*) vop=double ;;
         *) usage ;;
       esac ;;
+    *) vop=$spec ;;
   esac
   local vtask="$ARCH.bignum_${vop}_${FAM}"
   local out="$file.statement"
@@ -454,7 +460,8 @@ cmd=${1:-}
 case "$cmd" in
   ensure|extract|inject|validate|provenance)
     op=${2:-}
-    case "$op" in add|sub|neg|double) ;; *) usage ;; esac
+    case "$op" in ''|*[!a-z0-9]*) usage ;; esac
+    case "$op" in [a-z]*) ;; *) usage ;; esac
     set_op "$op" ;;
   verdict) ;;
   *) usage ;;

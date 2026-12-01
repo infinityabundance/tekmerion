@@ -4,19 +4,25 @@
 # FAIL if any route decision can depend on the routine's name or curve:
 #   * a task id, family token, or curve constant appears in the classifier source;
 #   * the emitter binary contains a held-out task id (dispatch would be keyed on it);
-#   * a held-out task's emit log has no ROUTE line (the class was not printed).
+#   * a registered task has no recorded outcome (missing log, or no ROUTE/REFUSED line).
+#
+# Completeness: every task line in --tasks must have a `.phase.emit.log` that records
+# either `ROUTE …` or `REFUSED by structure …`. A missing log is a FAILURE, not a skip,
+# so the contract certifies the whole registered set, not a subset. `--require-count N`
+# additionally pins the number of registered tasks.`
 #
 # Output: exactly one of ROUTE_CONTRACT_OK / ROUTE_CONTRACT_PARTIAL / ROUTE_CONTRACT_FAIL
 # Exit:   0 for OK/PARTIAL, 1 for FAIL, 2 for a usage error.
 set -u
 
-TASKS=""; LOGS=""; SHAPE=""; BINARY=""
+TASKS=""; LOGS=""; SHAPE=""; BINARY=""; REQUIRE_COUNT=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --tasks) TASKS=${2:-}; shift 2 ;;
         --logs) LOGS=${2:-}; shift 2 ;;
         --shape-src) SHAPE=${2:-}; shift 2 ;;
         --binary) BINARY=${2:-}; shift 2 ;;
+        --require-count) REQUIRE_COUNT=${2:-}; shift 2 ;;
         *) echo "structure_routing_contract: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -63,20 +69,31 @@ while read -r tid dir base tag; do
     fi
 done < "$TASKS"
 
-# 3. Every task that emitted must have printed its class.
+# 3. Every registered task must have a recorded outcome. A missing log is a
+#    failure: the contract certifies completeness, so it cannot pass on a subset.
 while read -r tid dir base tag; do
     [ -n "$tid" ] || continue
     log="$LOGS/${tag}.phase.emit.log"
-    [ -r "$log" ] || continue
+    if [ ! -r "$log" ]; then
+        echo "NO_ROUTE_RECORD task=$tid log=$log (missing)" >&2
+        fail=1
+        continue
+    fi
     if grep -q '^ROUTE ' "$log"; then
         routed=$((routed + 1))
     elif grep -q '^REFUSED by structure' "$log"; then
         :  # refused after classification is acceptable: the class was printed
     else
-        echo "NO_ROUTE_RECORD task=$tid log=$log" >&2
+        echo "NO_ROUTE_RECORD task=$tid log=$log (no ROUTE/REFUSED line)" >&2
         fail=1
     fi
 done < "$TASKS"
+
+# 3b. Optional explicit task count (a registered set was fixed in advance).
+if [ -n "$REQUIRE_COUNT" ] && [ "$total" -ne "$REQUIRE_COUNT" ]; then
+    echo "TASK_COUNT_MISMATCH tasks=$total required=$REQUIRE_COUNT" >&2
+    fail=1
+fi
 
 if [ "$fail" -eq 1 ]; then
     echo "ROUTE_CONTRACT_FAIL"

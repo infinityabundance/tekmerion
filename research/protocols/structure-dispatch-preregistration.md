@@ -1540,3 +1540,23 @@ p256k1 (D3), p521 (D4). The same generic reference add close served three struct
 doubling forms, which is the concrete evidence that routing is by shape and not by name. The next
 carry-chain families are `bignum/triple` (15 routines) and `bignum/half` (10 routines); they are not
 part of this experiment and were not run.
+
+---
+
+## 4.9 Hardening after review (appended 2026-12-01)
+
+Receipt: `research/receipts/xcii1-hardening.md`. Three changes, no source change to the close:
+
+1. **D1 proof re-executed** on the current tree: fresh `.correct` `f5a6c2e2…`, `STATEMENT_OK …
+   aconv=1 hyps=0 axioms=3`, residue close fired, cap peak ≈ 2.11 GB. The prior recorded run
+   (`b148f4d6…`) differed only in timing lines.
+2. **Route contract tightened**: a missing per-task log is now a failure, and `--require-count N`
+   pins the registered count. Demonstrated `ROUTE_CONTRACT_OK` on six logs and
+   `ROUTE_CONTRACT_FAIL` with one removed.
+3. **`stmt_check.sh` op token is generic**: the `add|sub|neg|double` whitelists are removed; an
+   invalid token fails at the provenance/structure checks. `validate double` (p256) is valid and
+   `validate bogus` is rejected (`cache-missing`).
+
+The emitter still invokes the classifier only for `op == "double"`; this boundary is recorded in
+§4.9 of the receipt as transitional (the classifier's chain is doubling-specific), not hidden. The
+human-double cost measurement and a complete official-evaluator rerun remain open.

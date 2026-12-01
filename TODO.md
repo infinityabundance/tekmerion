@@ -9565,6 +9565,14 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   structurally different doubling forms (D2 subtract-modulus, D3 shift/extract, D4 threshold/mask)
   all close through one generic route — dispatch is by shape, not name. Receipt:
   `research/receipts/xcii1-d3d4-doubling-accepted.md`, protocol §4.8.
+
+  **Hardening (2026-12-01).** D1 proof re-executed from the current tree (`f5a6c2e2…`,
+  `STATEMENT_OK`); `structure_routing_contract.sh` now fails on a missing log and supports
+  `--require-count`; `stmt_check.sh` op token is generic (the `add|sub|neg|double` whitelist is gone).
+  The emitter still gates the classifier on `op == "double"` (recorded as transitional: the chain is
+  doubling-specific, so add/sub/neg keep their emitters). Receipt: `research/receipts/xcii1-hardening.md`,
+  protocol §4.9. **Open:** human-double task-only cost (matched_session.sh needs a doubling op),
+  complete official-evaluator rerun (36 regression + 6 new), x86 doubling.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
