@@ -9643,6 +9643,20 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   `TRIPLE_RESIDUE_FOLD` dispatch analogous to `bridge_add_residue_plan`. Then re-prove all
   15 tripling tasks under it and re-run the official evaluator. No tripling task is
   counted until its build closes; coverage stays 48/898.
+
+  **Update (2026-12-01): noncanonical certificates, ledger, README.**
+  - `tools/bridge_triple.ml` now also proves `SMALL_MULTIPLE_RESIDUE_NOCANON`
+    (`r<p \/ k*x=q*p+r ==> (k*x) MOD p = r`, no `x<p`) and
+    `SMALL_MULTIPLE_QUOTIENT_BOUND` (`x<E ==> q <= (k*(E-1)) DIV p`), both 0-hyp,
+    verified verbatim — the review's P0 "generalise to noncanonical inputs". Commit
+    `e9a21f8`. The tripling theorem has no `x<p`, so `ref_triple = ref_add∘ref_add`
+    (which needs `val x < p`) does NOT cover it; the close must fold the measured
+    accumulator to `3n = q*p + r, r<p` and apply `SMALL_MULTIPLE_RESIDUE_NOCANON`.
+  - `research/axis-a/coverage.csv` (+ `coverage-summary.json`, `coverage-by-family.csv`,
+    `REPORT.md`): the 898-row ledger, derived from `problems.json` + the official
+    verdict CSV; 48 accepted / 850 unsupported, per-arch and per-op totals generated
+    from the ledger (no hand arithmetic). Commit `6dfc4f5`.
+  - README updated 36→48/898 (`4934f94`).
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
 
 ### XCII.4 — Polykrisis order correction
