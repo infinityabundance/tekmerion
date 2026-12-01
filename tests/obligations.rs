@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tekmerion::obligations::{
-    verify_evidence, Closure, Evidence, EvidenceStatus, Obligation, Registry, Satisfied,
+    verify_evidence, Blockers, Closure, Critical, Evidence, EvidenceStatus, Obligation, Registry,
+    Satisfied,
 };
 use tekmerion::tools::sha256;
 
@@ -420,4 +421,210 @@ fn seed_registry_verifies_ok() {
     let report = verify_evidence(&registry, &root);
     assert!(report.ok, "stale ids: {:?}", report.stale_ids);
     assert!(report.stale_ids.is_empty());
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.006: duplication is not dependency; equivalence does not close
+// ---------------------------------------------------------------------------
+
+#[test]
+fn equivalence_does_not_confer_closure() {
+    let mut subject = base("TELOS.A", "OPEN");
+    subject.equivalent_obligations = dependencies(&["TELOS.B"]);
+    let equivalent = satisfied("TELOS.B");
+
+    let registry = Registry::from_obligations(vec![subject, equivalent])
+        .expect("an equivalence to a satisfied id is a valid ledger");
+    let summary = registry.summary();
+
+    assert_eq!(registry.get("TELOS.A").unwrap().state, "OPEN");
+    assert!(summary.actionable.contains(&"TELOS.A".to_string()));
+    assert!(!summary.actionable.contains(&"TELOS.B".to_string()));
+    assert_eq!(summary.blocked_by.get("TELOS.A"), Some(&Vec::new()));
+    assert_eq!(
+        summary.satisfied,
+        vec![Satisfied {
+            id: "TELOS.B".to_string(),
+            has_evidence: true,
+        }]
+    );
+    assert_eq!(summary.counts.get("OPEN"), Some(&1));
+    assert_eq!(summary.counts.get("SATISFIED"), Some(&1));
+}
+
+#[test]
+fn a_dependency_cannot_also_be_an_equivalent() {
+    let mut obligation = base("TELOS.A", "OPEN");
+    obligation.dependencies = dependencies(&["TELOS.B"]);
+    obligation.equivalent_obligations = dependencies(&["TELOS.B"]);
+    let dependency = base("TELOS.B", "OPEN");
+
+    let error = Registry::from_obligations(vec![obligation, dependency])
+        .expect_err("an id in both sets must be refused");
+    assert!(error.contains("TELOS.006"), "{error}");
+    assert!(error.contains("TELOS.B"), "{error}");
+
+    let mut historical = base("TELOS.D", "OPEN");
+    historical.equivalent_obligations = dependencies(&["XCII.2"]);
+    Registry::from_obligations(vec![historical])
+        .expect("a historical equivalent id may be absent from the registry");
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.037: blocker records
+// ---------------------------------------------------------------------------
+
+fn blocker_record(obligation: &str, status: &str, last_revalidated: &str) -> String {
+    format!(
+        "{{\"obligation\":\"{obligation}\",\"acceptance\":\"acceptance\",\"root_cause\":\"cause\",\"failing_command\":\"cmd\",\"exit_status\":null,\"environment\":\"env\",\"dependency\":\"dep\",\"resolution\":\"resolution\",\"verification_command\":\"verify\",\"required_evidence\":\"evidence\",\"workstream\":\"workstream\",\"last_revalidated\":\"{last_revalidated}\",\"status\":\"{status}\"}}"
+    )
+}
+
+fn blockers_from_records(records: &[String]) -> Blockers {
+    let body = format!("{{\"blockers\":[{}]}}", records.join(","));
+    Blockers::from_bytes(body.as_bytes()).expect("blocker records parse")
+}
+
+fn empty_blockers() -> Blockers {
+    Blockers::from_bytes(b"{\"blockers\":[]}").expect("an empty blocker list parses")
+}
+
+#[test]
+fn blocker_on_unknown_obligation_is_refused() {
+    let registry = Registry::from_obligations(vec![base("TELOS.A", "OPEN")])
+        .expect("a single open obligation is valid");
+    let blockers = blockers_from_records(&[blocker_record("TELOS.MISSING", "OPEN", "2026-12-01")]);
+
+    let error = blockers
+        .validate(&registry)
+        .expect_err("a blocker on an unknown obligation must be refused");
+    assert!(error.contains("TELOS.MISSING"), "{error}");
+    assert!(error.contains("TELOS.037"), "{error}");
+}
+
+#[test]
+fn open_blocker_on_satisfied_obligation_is_refused() {
+    let registry = Registry::from_obligations(vec![satisfied("TELOS.A")])
+        .expect("a satisfied obligation is valid");
+    let blockers = blockers_from_records(&[blocker_record("TELOS.A", "OPEN", "2026-12-01")]);
+
+    let error = blockers
+        .validate(&registry)
+        .expect_err("an open blocker on a satisfied obligation is contradictory");
+    assert!(error.contains("TELOS.A"), "{error}");
+    assert!(error.contains("SATISFIED"), "{error}");
+    assert!(error.contains("stale"), "{error}");
+}
+
+#[test]
+fn blocker_status_outside_enum_is_refused() {
+    let registry = Registry::from_obligations(vec![base("TELOS.A", "OPEN")])
+        .expect("a single open obligation is valid");
+
+    let invalid_status = blockers_from_records(&[blocker_record("TELOS.A", "WEIRD", "2026-12-01")]);
+    let error = invalid_status
+        .validate(&registry)
+        .expect_err("an unknown status must be refused");
+    assert!(error.contains("WEIRD"), "{error}");
+    assert!(error.contains("TELOS.037"), "{error}");
+
+    let malformed_date = blockers_from_records(&[blocker_record("TELOS.A", "OPEN", "not-a-date")]);
+    let error = malformed_date
+        .validate(&registry)
+        .expect_err("a malformed last_revalidated must be refused");
+    assert!(error.contains("last_revalidated"), "{error}");
+}
+
+// ---------------------------------------------------------------------------
+// TELOS.037: derived dashboard
+// ---------------------------------------------------------------------------
+
+#[test]
+fn dashboard_critical_counts_transitive_dependents() {
+    let mut middle = base("TELOS.B", "OPEN");
+    middle.dependencies = dependencies(&["TELOS.A"]);
+    let mut leaf = base("TELOS.C", "OPEN");
+    leaf.dependencies = dependencies(&["TELOS.B"]);
+
+    let registry = Registry::from_obligations(vec![base("TELOS.A", "OPEN"), middle, leaf])
+        .expect("a linear chain is a valid ledger");
+    let dashboard = registry.dashboard(&empty_blockers());
+
+    assert_eq!(
+        dashboard.critical,
+        vec![
+            Critical {
+                id: "TELOS.A".to_string(),
+                dependents: 2,
+            },
+            Critical {
+                id: "TELOS.B".to_string(),
+                dependents: 1,
+            },
+            Critical {
+                id: "TELOS.C".to_string(),
+                dependents: 0,
+            },
+        ]
+    );
+    assert_eq!(dashboard.actionable.len(), 3);
+    assert_eq!(dashboard.blockers.get("OPEN"), Some(&0));
+}
+
+#[test]
+fn dashboard_changes_when_a_state_changes() {
+    let mut dependent = base("TELOS.A", "OPEN");
+    dependent.dependencies = dependencies(&["TELOS.B"]);
+
+    let open_registry =
+        Registry::from_obligations(vec![dependent.clone(), base("TELOS.B", "OPEN")])
+            .expect("an open dependency is valid");
+    let closed_registry = Registry::from_obligations(vec![dependent, satisfied("TELOS.B")])
+        .expect("a satisfied dependency is valid");
+
+    let blockers = empty_blockers();
+    let before = open_registry.dashboard(&blockers);
+    let after = closed_registry.dashboard(&blockers);
+
+    assert_ne!(before, after);
+    assert!(before
+        .critical
+        .iter()
+        .any(|entry| entry.id == "TELOS.B" && entry.dependents == 1));
+    assert!(!after.critical.iter().any(|entry| entry.id == "TELOS.B"));
+    assert_eq!(before.counts.get("OPEN"), Some(&2));
+    assert_eq!(after.counts.get("OPEN"), Some(&1));
+    assert_eq!(after.counts.get("SATISFIED"), Some(&1));
+}
+
+#[test]
+fn seed_blockers_validate_against_registry() {
+    let root = repository_root();
+    let registry = Registry::load(&root.join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let blockers =
+        Blockers::load(&root.join("research/blockers.json")).expect("the seed blockers parse");
+    blockers
+        .validate(&registry)
+        .expect("the seed blockers validate against the registry");
+
+    assert!(blockers.list.len() >= 3);
+    for id in ["TELOS.015", "TELOS.032", "TELOS.033"] {
+        let entry = blockers
+            .list
+            .iter()
+            .find(|blocker| blocker.obligation == id)
+            .unwrap_or_else(|| panic!("the seed blockers are missing {id}"));
+        assert_eq!(entry.status, "OPEN");
+        assert_eq!(entry.last_revalidated, "2026-12-01");
+    }
+    assert_eq!(blockers.counts().get("OPEN"), Some(&3));
+
+    for pair in blockers.list.windows(2) {
+        let order = pair[0]
+            .obligation
+            .cmp(&pair[1].obligation)
+            .then_with(|| pair[0].failing_command.cmp(&pair[1].failing_command));
+        assert!(order.is_le(), "blockers must be deterministically ordered");
+    }
 }

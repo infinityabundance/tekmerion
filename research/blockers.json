@@ -1,0 +1,49 @@
+{
+  "blockers": [
+    {
+      "obligation": "TELOS.015",
+      "acceptance": "Treat registration as distinct from admission, prove dependency existence, acyclicity and closure preservation, and preserve conservative revocation across semantic, subject and attestation dependencies.",
+      "root_cause": "the obligation registry is still standalone; folding it into Episteme/lifecycle is pending",
+      "failing_command": "rg -n 'Episteme|lifecycle' src/obligations.rs",
+      "exit_status": null,
+      "environment": "Linux x86_64; Rust edition 2021; cargo --offline; no network",
+      "dependency": "crate::episteme",
+      "resolution": "Bind the registry to the Episteme lifecycle: import obligations as admitted objects, carry semantic/subject/attestation edges, and prove that revocation propagates conservatively.",
+      "verification_command": "cargo test --offline --test obligations",
+      "required_evidence": "research/receipts/telos015-episteme-binding.md",
+      "workstream": "Obligation calculus",
+      "last_revalidated": "2026-12-01",
+      "status": "OPEN"
+    },
+    {
+      "obligation": "TELOS.032",
+      "acceptance": "Build a general small-multiple residue mechanism using TRIPLE_SHORT_RED / SMALL_MULTIPLE_QUOTIENT_BOUND / SMALL_MULTIPLE_RESIDUE_NOCANON where the hypotheses hold without adding a canonical n<p precondition; p256 first.",
+      "root_cause": "word-level tripling close needs the full s2n-bignum word environment (val/ref_add/inverse_mod); the fast num harness lacks it",
+      "failing_command": "tools/cap.sh 12G -- make -j1 HOLDIR=$HOLDIR XCII.2_triple_p256.correct",
+      "exit_status": null,
+      "environment": "Linux x86_64; HOL Light + s2n-bignum word environment; 12G cap; -j1",
+      "dependency": "XCII.2",
+      "resolution": "Port the tripling proof from the fast num harness into the full s2n-bignum word environment so val/ref_add/inverse_mod are available, then replay p256 and the remaining tasks.",
+      "verification_command": "tools/cap.sh 12G -- make -j1 HOLDIR=$HOLDIR XCII.2_triple_p256.correct",
+      "required_evidence": "research/receipts/xcii2-triple-p256-accumulator.md",
+      "workstream": "Axis A",
+      "last_revalidated": "2026-12-01",
+      "status": "OPEN"
+    },
+    {
+      "obligation": "TELOS.033",
+      "acceptance": "Discharge linear/conditional, nonlinear, modular, inductive, compositional and vectorised/bit-level obligations under the absolute gate of ARM 463/463, x86 435/435, total 898/898 with zero missing, unsupported, official failures and regressions.",
+      "root_cause": "remaining arithmetic mechanisms (multiplication/reduction/Montgomery/loops) not yet built",
+      "failing_command": "tools/cap.sh 12G -- make -j1 HOLDIR=$HOLDIR XCII.3.correct",
+      "exit_status": null,
+      "environment": "Linux x86_64; HOL Light + s2n-bignum word environment; 12G cap; -j1; one frozen compiler",
+      "dependency": "XCII.3",
+      "resolution": "Build the remaining arithmetic mechanisms (multiplication, reduction, Montgomery, loop invariants) and compose them into the 898-programme gate.",
+      "verification_command": "tools/cap.sh 12G -- make -j1 HOLDIR=$HOLDIR XCII.3.correct",
+      "required_evidence": "research/receipts/xcii3-898-programme.md",
+      "workstream": "Axis A",
+      "last_revalidated": "2026-12-01",
+      "status": "OPEN"
+    }
+  ]
+}

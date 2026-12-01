@@ -1,6 +1,7 @@
 //! `obligations` — validate and summarise the evidence-driven obligation ledger.
 //!
-//! usage: `obligations [--registry <path>] [--json] [--verify [--root <dir>]]`
+//! usage: `obligations [--registry <path>] [--json] [--verify [--root <dir>]]
+//!        [--dashboard [--blockers <path>]]`
 //!
 //! The default registry is `research/obligations.json`. A registry that fails
 //! validation prints `REGISTRY_INVALID <reason>` to stderr and exits non-zero.
@@ -11,20 +12,27 @@
 //! With `--verify`, every digest-bound evidence entry is re-hashed against the
 //! file under `--root` (default `.`). The command prints `VERIFY_OK` and exits 0
 //! when no `SATISFIED` obligation is stale, else `VERIFY_STALE <n>` to stderr.
+//!
+//! With `--dashboard`, the command derives `STATE`, `ACTIONABLE`, `CRITICAL` and
+//! `BLOCKERS` lines from the registry and `research/blockers.json` (override with
+//! `--blockers <path>`). An absent blockers file is treated as empty and noted as
+//! `BLOCKERS_ABSENT`. `--json` emits the dashboard as canonical JSON.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
 use tekmerion::obligations::{
-    verify_evidence, EvidenceStatus, Registry, Summary, VerifyReport, STATES,
+    verify_evidence, Blockers, Dashboard, EvidenceStatus, Registry, Summary, VerifyReport,
+    BLOCKER_STATUSES, STATES,
 };
 use tekmerion::tools::json::{encode, Json};
 
 const DEFAULT_REGISTRY: &str = "research/obligations.json";
+const DEFAULT_BLOCKERS: &str = "research/blockers.json";
 
 fn usage() -> &'static str {
-    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]]"
+    "usage: obligations [--registry <path>] [--json] [--verify [--root <dir>]] [--dashboard [--blockers <path>]]"
 }
 
 fn main() -> ExitCode {
@@ -32,7 +40,9 @@ fn main() -> ExitCode {
     let mut registry_path = DEFAULT_REGISTRY.to_string();
     let mut as_json = false;
     let mut verify = false;
+    let mut dashboard = false;
     let mut root = ".".to_string();
+    let mut blockers_path = DEFAULT_BLOCKERS.to_string();
 
     let mut position = 0;
     while position < arguments.len() {
@@ -40,6 +50,17 @@ fn main() -> ExitCode {
         match argument {
             "--json" => as_json = true,
             "--verify" => verify = true,
+            "--dashboard" => dashboard = true,
+            "--blockers" => {
+                position += 1;
+                match arguments.get(position) {
+                    Some(path) => blockers_path = path.clone(),
+                    None => {
+                        eprintln!("{}", usage());
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "--registry" => {
                 position += 1;
                 match arguments.get(position) {
@@ -67,6 +88,9 @@ fn main() -> ExitCode {
             other if other.starts_with("--registry=") => {
                 registry_path = other["--registry=".len()..].to_string();
             }
+            other if other.starts_with("--blockers=") => {
+                blockers_path = other["--blockers=".len()..].to_string();
+            }
             other if other.starts_with("--root=") => {
                 root = other["--root=".len()..].to_string();
             }
@@ -89,6 +113,10 @@ fn main() -> ExitCode {
 
     if verify {
         return print_verify(&verify_evidence(&registry, Path::new(&root)));
+    }
+
+    if dashboard {
+        return print_dashboard(&registry, Path::new(&blockers_path), as_json);
     }
 
     let summary = registry.summary();
@@ -142,6 +170,97 @@ fn print_human(len: usize, summary: &Summary) {
     for record in &summary.satisfied {
         println!("  {} evidence={}", record.id, record.has_evidence);
     }
+}
+
+fn print_dashboard(registry: &Registry, blockers_path: &Path, as_json: bool) -> ExitCode {
+    let (blockers, absent) = if blockers_path.exists() {
+        match Blockers::load(blockers_path) {
+            Ok(blockers) => (blockers, false),
+            Err(reason) => {
+                eprintln!("BLOCKERS_INVALID {reason}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        (Blockers { list: Vec::new() }, true)
+    };
+
+    if let Err(reason) = blockers.validate(registry) {
+        eprintln!("BLOCKERS_INVALID {reason}");
+        return ExitCode::FAILURE;
+    }
+
+    let dashboard = registry.dashboard(&blockers);
+
+    if as_json {
+        if absent {
+            eprintln!("BLOCKERS_ABSENT");
+        }
+        println!("{}", encode(&dashboard_json(&dashboard)));
+        return ExitCode::SUCCESS;
+    }
+
+    if absent {
+        println!("BLOCKERS_ABSENT");
+    }
+    println!("DASHBOARD");
+    for state in STATES {
+        let count = dashboard.counts.get(*state).copied().unwrap_or(0);
+        println!("STATE {state} {count}");
+    }
+    println!("ACTIONABLE {}", dashboard.actionable.len());
+    for critical in &dashboard.critical {
+        println!("CRITICAL {} {}", critical.id, critical.dependents);
+    }
+    for status in BLOCKER_STATUSES {
+        let count = dashboard.blockers.get(*status).copied().unwrap_or(0);
+        println!("BLOCKERS {status} {count}");
+    }
+    ExitCode::SUCCESS
+}
+
+fn dashboard_json(dashboard: &Dashboard) -> Json {
+    let counts = Json::Obj(
+        dashboard
+            .counts
+            .iter()
+            .map(|(state, count)| (state.clone(), Json::Num(*count as f64)))
+            .collect(),
+    );
+    let actionable = Json::Arr(
+        dashboard
+            .actionable
+            .iter()
+            .cloned()
+            .map(Json::Str)
+            .collect(),
+    );
+    let critical = Json::Arr(
+        dashboard
+            .critical
+            .iter()
+            .map(|entry| {
+                let mut members = BTreeMap::new();
+                members.insert("id".to_string(), Json::Str(entry.id.clone()));
+                members.insert("dependents".to_string(), Json::Num(entry.dependents as f64));
+                Json::Obj(members)
+            })
+            .collect(),
+    );
+    let blockers = Json::Obj(
+        dashboard
+            .blockers
+            .iter()
+            .map(|(status, count)| (status.clone(), Json::Num(*count as f64)))
+            .collect(),
+    );
+
+    let mut root = BTreeMap::new();
+    root.insert("counts".to_string(), counts);
+    root.insert("actionable".to_string(), actionable);
+    root.insert("critical".to_string(), critical);
+    root.insert("blockers".to_string(), blockers);
+    Json::Obj(root)
 }
 
 fn summary_json(summary: &Summary) -> Json {

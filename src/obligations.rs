@@ -12,7 +12,7 @@
 //! on every call; it is never stored, so a change to a dependency's state is
 //! reflected immediately.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::tools::json::{parse, Json};
@@ -156,6 +156,133 @@ pub struct VerifyReport {
     pub ok: bool,
 }
 
+/// The allowed blocker statuses (TELOS.037).
+pub const BLOCKER_STATUSES: &[&str] = &["OPEN", "RESOLVED", "STALE"];
+
+/// One recorded blocker: a named obstacle, its cause, and how it will be cleared.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Blocker {
+    pub obligation: String,
+    pub acceptance: String,
+    pub root_cause: String,
+    pub failing_command: String,
+    pub exit_status: Option<i64>,
+    pub environment: String,
+    pub dependency: String,
+    pub resolution: String,
+    pub verification_command: String,
+    pub required_evidence: String,
+    pub workstream: String,
+    pub last_revalidated: String,
+    pub status: String,
+}
+
+/// A parsed, deterministically ordered collection of blocker records.
+///
+/// Parsing is registry-independent; [`Blockers::validate`] binds the records to
+/// a registry and refuses contradictions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Blockers {
+    pub list: Vec<Blocker>,
+}
+
+/// A non-closed obligation and how many other obligations depend on it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Critical {
+    pub id: String,
+    pub dependents: usize,
+}
+
+/// The derived dashboard view (TELOS.037). Rebuilt from current states on every
+/// call; never cached. Does not replace [`Summary`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dashboard {
+    /// Count per disposition, mirroring [`Summary::counts`].
+    pub counts: BTreeMap<String, usize>,
+    /// Actionable ids, mirroring [`Summary::actionable`].
+    pub actionable: Vec<String>,
+    /// Non-closed obligations ranked by transitive dependents.
+    pub critical: Vec<Critical>,
+    /// Blocker counts per status.
+    pub blockers: BTreeMap<String, usize>,
+}
+
+impl Blockers {
+    /// Parse and deterministically order blockers from bytes.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Blockers, String> {
+        let json = parse(bytes).map_err(|error| format!("blockers are not valid JSON: {error}"))?;
+        let object = json
+            .as_obj()
+            .ok_or_else(|| "blockers root must be a JSON object".to_string())?;
+        let array = object
+            .get("blockers")
+            .ok_or_else(|| "blockers is missing the \"blockers\" member".to_string())?
+            .as_array()
+            .ok_or_else(|| "\"blockers\" must be a JSON array".to_string())?;
+
+        let mut list = Vec::with_capacity(array.len());
+        for (index, value) in array.iter().enumerate() {
+            list.push(blocker_from_json(value, index)?);
+        }
+        list.sort_by(|left, right| {
+            left.obligation
+                .cmp(&right.obligation)
+                .then_with(|| left.failing_command.cmp(&right.failing_command))
+        });
+        Ok(Blockers { list })
+    }
+
+    /// Load and parse blockers from a file.
+    pub fn load(path: &Path) -> Result<Blockers, String> {
+        let bytes = std::fs::read(path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+        Blockers::from_bytes(&bytes)
+    }
+
+    /// Bind the blockers to a registry and refuse contradictions.
+    pub fn validate(&self, registry: &Registry) -> Result<(), String> {
+        for blocker in &self.list {
+            if !BLOCKER_STATUSES.contains(&blocker.status.as_str()) {
+                return Err(format!(
+                    "blocker {:?}: unknown status {:?}; expected one of {BLOCKER_STATUSES:?} (TELOS.037)",
+                    blocker.obligation, blocker.status
+                ));
+            }
+            if !is_iso_date(&blocker.last_revalidated) {
+                return Err(format!(
+                    "blocker {:?}: last_revalidated {:?} is not a YYYY-MM-DD date (TELOS.037)",
+                    blocker.obligation, blocker.last_revalidated
+                ));
+            }
+            let obligation = registry.get(&blocker.obligation).ok_or_else(|| {
+                format!(
+                    "blocker {:?}: obligation is not in the registry (TELOS.037)",
+                    blocker.obligation
+                )
+            })?;
+            if blocker.status == "OPEN" && obligation.state == "SATISFIED" {
+                return Err(format!(
+                    "blocker {:?}: OPEN blocker refers to a SATISFIED obligation, a stale blocker (TELOS.037)",
+                    blocker.obligation
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Count blockers per status. Every allowed status is present, zero included.
+    pub fn counts(&self) -> BTreeMap<String, usize> {
+        let mut counts: BTreeMap<String, usize> = BLOCKER_STATUSES
+            .iter()
+            .map(|status| ((*status).to_string(), 0usize))
+            .collect();
+        for blocker in &self.list {
+            *counts.entry(blocker.status.clone()).or_insert(0) += 1;
+        }
+        counts
+    }
+}
+
 impl Registry {
     /// Load and validate a registry from bytes.
     pub fn from_bytes(bytes: &[u8]) -> Result<Registry, String> {
@@ -249,6 +376,21 @@ impl Registry {
                     return Err(format!(
                         "obligation {:?}: dependency {:?} is not in the registry (TELOS.008 rule 2)",
                         obligation.id, dependency
+                    ));
+                }
+            }
+        }
+
+        // TELOS.006: duplication is not dependency. The same id must not be both
+        // a dependency and an equivalent obligation of one obligation.
+        // `equivalent_obligations` may still name historical ids that are absent
+        // from the registry; only an overlap with `dependencies` is refused.
+        for obligation in &obligations {
+            for equivalent in &obligation.equivalent_obligations {
+                if obligation.dependencies.contains(equivalent) {
+                    return Err(format!(
+                        "obligation {:?}: id {:?} is listed as both a dependency and an equivalent obligation; duplication does not confer dependency (TELOS.006)",
+                        obligation.id, equivalent
                     ));
                 }
             }
@@ -406,6 +548,67 @@ impl Registry {
             actionable,
             blocked_by,
             satisfied,
+        }
+    }
+
+    /// Compute the derived dashboard. Rebuilt from current states on every call.
+    ///
+    /// `counts` and `actionable` mirror [`Registry::summary`]. `critical` ranks
+    /// every non-closed obligation by how many other obligations reach it
+    /// transitively through `dependencies` (reverse reachability). `blockers`
+    /// mirrors [`Blockers::counts`]. Equivalence never contributes: only
+    /// `dependencies` edges are followed.
+    pub fn dashboard(&self, blockers: &Blockers) -> Dashboard {
+        let summary = self.summary();
+
+        // Dependency -> direct dependents. The registry is validated acyclic,
+        // so the reverse walk below terminates.
+        let mut dependents_of: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for obligation in &self.obligations {
+            for dependency in &obligation.dependencies {
+                dependents_of
+                    .entry(dependency.as_str())
+                    .or_default()
+                    .push(obligation.id.as_str());
+            }
+        }
+
+        let mut critical = Vec::new();
+        for obligation in &self.obligations {
+            if is_closed_state(&obligation.state) {
+                continue;
+            }
+            let mut seen: BTreeSet<&str> = BTreeSet::new();
+            let mut stack: Vec<&str> = dependents_of
+                .get(obligation.id.as_str())
+                .cloned()
+                .unwrap_or_default();
+            while let Some(current) = stack.pop() {
+                if !seen.insert(current) {
+                    continue;
+                }
+                if let Some(next) = dependents_of.get(current) {
+                    stack.extend(next.iter().copied());
+                }
+            }
+            seen.remove(obligation.id.as_str());
+            critical.push(Critical {
+                id: obligation.id.clone(),
+                dependents: seen.len(),
+            });
+        }
+        critical.sort_by(|left, right| {
+            right
+                .dependents
+                .cmp(&left.dependents)
+                .then_with(|| left.id.cmp(&right.id))
+        });
+
+        Dashboard {
+            counts: summary.counts,
+            actionable: summary.actionable,
+            critical,
+            blockers: blockers.counts(),
         }
     }
 }
@@ -675,4 +878,86 @@ fn field_closure(
             "obligation {id:?}: field {key:?} must be an object or null (TELOS.002 schema)"
         )),
     }
+}
+
+fn blocker_from_json(value: &Json, index: usize) -> Result<Blocker, String> {
+    let object = value
+        .as_obj()
+        .ok_or_else(|| format!("blockers[{index}] must be a JSON object"))?;
+    let obligation = match object.get("obligation") {
+        Some(Json::Str(id)) if !id.is_empty() => id.clone(),
+        Some(Json::Str(_)) => return Err(format!("blockers[{index}] has an empty \"obligation\"")),
+        Some(_) => {
+            return Err(format!(
+                "blockers[{index}] field \"obligation\" must be a string"
+            ))
+        }
+        None => return Err(format!("blockers[{index}] is missing field \"obligation\"")),
+    };
+
+    Ok(Blocker {
+        obligation: obligation.clone(),
+        acceptance: blocker_str(object, "acceptance", &obligation)?,
+        root_cause: blocker_str(object, "root_cause", &obligation)?,
+        failing_command: blocker_str(object, "failing_command", &obligation)?,
+        exit_status: blocker_exit_status(object, &obligation)?,
+        environment: blocker_str(object, "environment", &obligation)?,
+        dependency: blocker_str(object, "dependency", &obligation)?,
+        resolution: blocker_str(object, "resolution", &obligation)?,
+        verification_command: blocker_str(object, "verification_command", &obligation)?,
+        required_evidence: blocker_str(object, "required_evidence", &obligation)?,
+        workstream: blocker_str(object, "workstream", &obligation)?,
+        last_revalidated: blocker_str(object, "last_revalidated", &obligation)?,
+        status: blocker_str(object, "status", &obligation)?,
+    })
+}
+
+fn blocker_str(
+    object: &BTreeMap<String, Json>,
+    key: &str,
+    obligation: &str,
+) -> Result<String, String> {
+    match object.get(key) {
+        Some(Json::Str(value)) => Ok(value.clone()),
+        Some(_) => Err(format!(
+            "blocker {obligation:?}: field {key:?} must be a string (TELOS.037 schema)"
+        )),
+        None => Err(format!(
+            "blocker {obligation:?}: missing field {key:?} (TELOS.037 schema)"
+        )),
+    }
+}
+
+fn blocker_exit_status(
+    object: &BTreeMap<String, Json>,
+    obligation: &str,
+) -> Result<Option<i64>, String> {
+    match object.get("exit_status") {
+        None | Some(Json::Null) => Ok(None),
+        Some(Json::Num(number)) if number.is_finite() && number.fract() == 0.0 => {
+            Ok(Some(*number as i64))
+        }
+        Some(_) => Err(format!(
+            "blocker {obligation:?}: field \"exit_status\" must be an integer or null (TELOS.037 schema)"
+        )),
+    }
+}
+
+/// Whether `value` is a `YYYY-MM-DD`-shaped 10-character date with a sane
+/// month and day. This checks shape and range, not calendar validity.
+fn is_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    let digits = bytes
+        .iter()
+        .enumerate()
+        .all(|(position, byte)| position == 4 || position == 7 || byte.is_ascii_digit());
+    if !digits {
+        return false;
+    }
+    let month = u32::from(bytes[5] - b'0') * 10 + u32::from(bytes[6] - b'0');
+    let day = u32::from(bytes[8] - b'0') * 10 + u32::from(bytes[9] - b'0');
+    (1..=12).contains(&month) && (1..=31).contains(&day)
 }
