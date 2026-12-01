@@ -10024,7 +10024,11 @@ an entry must change an implementation decision or be marked REJECTED with reaso
   primary-source audit is therefore UNBLOCKED and was executed first (NOESIS.002).
 - Resource facts at intake: 75 GB RAM available (>= 3 x the 12 G cap), 192 GB disk free.
 
-## NOESIS.002 — DONE (receipt `research/receipts/noesis002-lattice-audit.md`)
+## NOESIS.002 — PARTIAL: selected-claim textual audit (receipt `research/receipts/noesis002-lattice-audit.md`)
+
+The full NOESIS.002 acceptance (all four papers, the relevant derivation chains, and
+source-to-claim correspondence for the whole artefact) is **OPEN**. What is done is the
+textual audit of the selected claims used by the applicability case study.
 
 - Artefact pinned by exact revision (LICENSE Apache-2.0; Lean `v4.34.1`) into the
   git-ignored `.bench/noesis002/formal-math` (126 MB; no Lean build, text inspection only).
