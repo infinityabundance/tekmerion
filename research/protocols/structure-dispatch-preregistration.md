@@ -1222,3 +1222,33 @@ while §4.1 requires a `src/tools/dropin.rs` grammar change in this task. A
 binary built from the required source change cannot have the frozen digest; the
 rebuilt binary is `aad4b5b3…`. The run therefore also fails the §4.4 digest gate
 unless the seal is regenerated from the XCII.1b source.
+
+## 4.5 Phase B result (run 2026-12-01, seal C2 = 1df8fd6, tag pushed)
+
+Phase A completed for all six at the sealed commit. Results:
+
+| task | class | phase A |
+|---|---|---|
+| double_p25519 | D1 add-constant/top-bit, per-limb CSEL, operands equal, 4 limbs | **emitted** 382,255 B; assembles to 388,419 B with `BRIDGE_ADD_REF_ALG_TAC` (6 occurrences) |
+| double_p256 | D2 subtract-modulus | refused by structure |
+| double_p256k1 | D3 single-constant/single-CSEL | refused by structure |
+| double_p384 | D2, 6 limbs | refused by structure |
+| double_p521 | D4 carry-in threshold + mask | refused by structure |
+| double_sm2 | D2 | refused by structure |
+
+`tests/ix89/structure_routing_contract.sh` → `ROUTE_CONTRACT_OK` (no task id, family token,
+curve constant, or `=>`-dispatched operation name in `src/tools/shape.rs`; no held-out id in the
+binary; every task printed its class).
+
+**Phase B stopped before any proof build.** `stmt_check.sh` does not implement the generic
+`ensure-task`/`inject-task` interface that §4.1 required of C1. Concretely:
+
+- `tests/ix89/stmt_check.sh:457` rejects any op outside `add|sub|neg` for
+  `ensure|extract|inject|validate|provenance`, so `stmt_check.sh ensure double` exits 90 (usage).
+- `tests/ix89/stmt_check.sh` computes `driver="$human/arm/proofs/ix89_stmt_extract_${op}.ml"`, and
+  only `ix89_stmt_extract_{add,sub,neg}.ml` exist; there is no `double` extraction driver.
+- `verdict`'s spec mapping (line 389) likewise has no `double`.
+
+So no `STATEMENT_OK` exists for doubling, **0 of 6 accepted**, 36/898 unchanged. This is a blocked
+build, not a partial acceptance. The next required artefacts are: a generic extraction driver (or a
+`double` driver built the same way as `add`), the whitelist change at 457, and the verdict mapping.
