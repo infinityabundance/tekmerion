@@ -9573,3 +9573,9 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
 POLY.2 (CakeLPR + lrat-trim on the two real DIMACS/LRAT pairs, with the ten negative controls) runs
 **first**: both tools are installed and the payloads exist. CakeLPR is not yet provisioned; `lrat-trim`
 is, so start with it and record CakeLPR as `ENVIRONMENT_FAILURE` until installed.
+
+  **POLY.2 result (2026-12-01): lrat-trim DONE; CakeLPR ENVIRONMENT_FAILURE.** Both real native
+  certificates (add_comm_8: 121 vars/370 clauses; sub_add_64: 1018/3117) are independently
+  `s VERIFIED` by external `lrat-trim`; ten adversarial mutations (no-empty, truncation, bad hint,
+  wrong literal, reused id, header mismatch) are all refused. Acceptance signal is the literal
+  `s VERIFIED` line, not the exit code. Receipt: `research/receipts/poly2-lrat-trim-federation.md`.
