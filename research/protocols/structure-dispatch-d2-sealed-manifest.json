@@ -1,0 +1,11 @@
+{
+  "freeze_commit": "50b724c034deb5bde66d782d6645d07740c7aea4",
+  "sealed_ids": [
+    "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
+    "arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
+    "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT"
+  ],
+  "freeze_tag": "freeze-xcii1-d2",
+  "freeze_closure": "research/protocols/structure-dispatch-d2-freeze-closure.json",
+  "note": "XCII.1 D2 development seal (§4.7). Routes the subtract-modulus class to the unchanged BRIDGE_ADD_REF_TAC; no routine name or curve constant. D1 tag freeze-xcii1-structure and its result are untouched."
+}
