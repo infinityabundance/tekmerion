@@ -9773,7 +9773,18 @@ coverage queue) — `TODO.md:9638-9645`.
   remains open, tracked separately.
 
 ## TELOS-II — Obligation compiler
-- [ ] TELOS.002 — Canonical obligation registry (research/obligations.json + `tekmerion obligations`), stable IDs, all fields above; extend Episteme/lifecycle, don't fork a new truth system.
+- [x] TELOS.002 — Canonical obligation registry (research/obligations.json + `tekmerion obligations`), stable IDs, all fields above; extend Episteme/lifecycle, don't fork a new truth system.
+  **RESULT (2026-12-01).** `src/obligations.rs` (types + strict loader + TELOS.008 validator +
+  derived summary), `src/bin/obligations.rs` (CLI; `REGISTRY_INVALID`+non-zero on failure),
+  `tests/obligations.rs` (11 adversarial controls incl. keyword immunity + change-sensitivity),
+  `research/obligations.json` (TELOS.001–042 seed, 43 entries). Enforces: dup id, unknown/
+  cyclic dependency, cyclic supersession, SATISFIED-without-closure/evidence/closed-deps,
+  closure-without-evidence, bad enum values; deterministic id-sorted. `state` is explicit — prose
+  keywords cannot satisfy (control passes). Registry: TELOS.001+TELOS.002 SATISFIED, 41 OPEN.
+  `cargo test --all-targets` green, clippy/fmt clean. Receipt `research/receipts/telos002-obligation-registry.md`.
+  **Advances but does not close:** TELOS.004/.005 (state model, evidence-driven closure); TELOS.008
+  remaining: digest-bound wrong-revision/dependency-digest detection, partial-as-complete,
+  future-tense-as-execution, unrelated-same-id.
 - [ ] TELOS.003 — Inventory the ENTIRE programme: all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
 - [ ] TELOS.004 — Explicit state model: dispositions + execution states + assurance dimensions (kept separate; no cross-inference). Directly addresses LXXXVIII.1.
 - [ ] TELOS.005 — Evidence-driven closure: no keyword (done/fixed/accepted/result/update) confers authority; todo_triage stays a discovery aid only; distinguish evidence existence from adequacy.
