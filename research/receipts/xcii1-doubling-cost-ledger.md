@@ -45,3 +45,34 @@ curves. That is the next proof-economy lever; it is not implemented here.
   `Running time:` per file.
 - Unified the x86 semantics tables (see `research/receipts/xcii1-hardening.md` follow-up): one
   canonical `x86_semantics`, no `x86_doubling_semantics` drift.
+
+## Why the D2 algebraic close is not a small composition (measured 2026-12-01)
+
+The folded residue close `ADD_RESIDUE_FOLD` (`tools/bridge.ml:6136`) carries the premise
+`2 * p <= E` (checked in `bridge_add_residue_plan`, `bridge.ml:6334`). Against the actual limb base
+`E = 2^(64*limbs)`:
+
+| curve | limbs | E | p < E | 2p <= E |
+|---|---|---|---|---|
+| p25519 | 4 | 2^256 | yes | **yes** |
+| p521 | 9 | 2^576 | yes | **yes** |
+| p256 | 4 | 2^256 | yes | **no** |
+| p384 | 6 | 2^384 | yes | **no** |
+| p256k1 | 4 | 2^256 | yes | **no** |
+| sm2 | 4 | 2^256 | yes | **no** |
+
+For p256/p384/p256k1/sm2 the sum `M + N` (with `M, N < p`) can exceed `E`, so the chain's top
+carry `c8` is live and the correction is a **two-sided** subtract: the written value is `S - p` (mod E)
+selected when `c8` or `!borrow`, else `S`. `ADD_RESIDUE_FOLD` assumes `c8 = 0` throughout (it derives
+`~c8` from `M + N < E`, exactly the `2*p <= E` case) and its correction is an *add-constant* telescope,
+not a subtract-with-borrow one. So a D2 algebraic close needs **(i)** a new kernel lemma in which
+`c8` may be `1`, the correction is `Z = (S - p) MOD E`, and the selector is `c8 \/ ~borrow`; and
+**(ii)** a recogniser for the subtract-modulus chain and its borrow flag (`bridge_sub_borrow_condition`
+exists for the sub task and is the reuse target). This is a new mechanism, not a route tweak — the CSAT
+route (`BRIDGE_ADD_REF_TAC`) accepts these today because it carries the wrap constraint that the residue
+close's premise rules out. p521 (D4) has `2p <= E` but is refused on *shape* (threshold/mask), a separate
+obstruction.
+
+This bounds the economy work: the D2 close is worth ~47M–121M → ~1M strict inferences on 6 tasks, but
+its cost is a new wrap-handling lemma, not a small composition. Recorded here so the next attempt starts
+from the right premise rather than the `2*p <= E` one.
