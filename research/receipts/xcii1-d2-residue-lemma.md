@@ -79,3 +79,34 @@ answer that uses it will inline `bridge_d2.ml` and move only that answer.
   from ~47M–121M to ~1M strict inferences.
 - **Unchanged numbers:** coverage stays **48/898** and 11/12 doubles stay solver-assisted. This receipt
   claims a proven lemma, not a closed route.
+
+## Diagnostic: the exact shape a D2 recogniser must match (measured 2026-12-01)
+
+Forcing `BRIDGE_ADD_REF_ALG_TAC` on `arm.bignum_double_p256` and dumping the post-simulation
+hypotheses (temporary instrumentation, since reverted) gives the sum chain and the correction chain.
+The **sum** limbs are self-adds in the `PAT_ADD0` shape, e.g.
+
+```
+&2 pow 64 * &(bitval carry_s3) + &(val sum_s3) = &(val n_0) + &(val n_0)
+&2 pow 64 * &(bitval carry_s4) + &(val sum_s4) = ...
+&2 pow 64 * &(bitval carry_s5) + &(val sum_s5) = ...
+&2 pow 64 * &(bitval carry_s6) + &(val sum_s6) = ...
+```
+
+so `bridge_add_match_sum` folds them to `M = N = <input>` with carry-out `c8`. The **correction** limbs
+are a subtract-with-borrow chain (negated limb base), not an add-constant:
+
+```
+--(&2 pow 64) * &(bitval carry_s10) + &(val sum_s10) = ...
+--(&2 pow 64) * &(bitval carry_s11) + &(val sum_s11) = ...
+--(&2 pow 64) * &(bitval carry_s13) + &(val sum_s13) = ...
+--(&2 pow 64) * &(bitval carry_s14) + &(val sum_s14) = ...
+```
+
+`bridge_add_residue_plan` fails (its diagnostics fire) because `bridge_add_match_const` looks for an
+add-constant telescope and there is none; it returns `None` and the dispatch falls back to the aggregate
+close, which then fails `linear_ineqs: no contradiction` (the same fallback failure recorded for x86
+doubling). **The recogniser therefore needs exactly:** a `--(&2 pow 64)*&(bitval ...)` subtract-chain
+matcher folding to `Z + p = S + (if S < p then E else 0)` (reusing `CARRY_CHAIN_SUB_STEP/BASE` and the
+`bridge_sub_*` fold, which already exist for `BRIDGE_SUB_RESIDUE`), plus matching the `CSEL` selector to
+`c8 \/ ~(S < p)`, then `D2_RESIDUE_FOLD`. That is the remaining engineering; it is not yet written.
