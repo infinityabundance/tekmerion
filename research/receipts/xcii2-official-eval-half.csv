@@ -1,0 +1,4 @@
+Problem,Verdict
+arm.bignum_half_p256.BIGNUM_HALF_P256_CORRECT,OK
+arm.bignum_half_p384.BIGNUM_HALF_P384_CORRECT,OK
+arm.bignum_half_p521.BIGNUM_HALF_P521_CORRECT,OK

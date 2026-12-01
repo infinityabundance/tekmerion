@@ -9916,6 +9916,16 @@ coverage queue) — `TODO.md:9638-9645`.
   upstream `MASK_AND_VALUE_FROM_CARRY_LT` + `MOD_UNIQ_BALANCED_REAL` staged argument (or a dual-carry
   `D2`-style fold) as a reusable recogniser; then re-run the official evaluator. 2 tasks.
   Acceptance: both non-alt x86 tripling tasks official OK, no regression.
+- [ ] TELOS.032 (+ halving) — **HALVING opens a second family: ARM p256/p384/p521 official OK (coverage 52→55/898).**
+  `tools/bridge_half_ref.ml` carries the guarded halving reference `ref_half` (SHIFT-FIRST: a naive
+  `word_ushr(word_add x pw) 1` is off by `2^(W-1)` for high p) and `HALF_REF_VAL_WORD`
+  `val(ref_half (word p) x) = (inverse_mod p 2 * val x) MOD p` (val x < p). No `2^(W-1)<=p` assumption, so
+  **sparse p521 closes** (unlike tripling). Real defect found: `for_hollight.ml` rebinds `ODD_DOUBLE`
+  (opposite statement), breaking `bridge_half.ml`'s `EVEN_NOT_SUC2`; `tools/bridge_half_compat.ml` re-proves
+  the standard `ODD_DOUBLE` before inlining. Local `STATEMENT_OK hyps=0` for all three; official `OK,3`
+  (`xcii2-official-eval-half.csv`, `eval-20261201_191139`, 2.7/5.0/6.6 s). Remaining: ARM p256k1/sm2
+  (held-out), x86 halving (5 tasks, wired not built). Receipts: `telos032-half-close.md`,
+  `xcii2-official-eval-half.md`.
 - [ ] TELOS.033 — Close XCII.3 + entire 898 programme (Operation 898 binding): linear/conditional, nonlinear (mul/sqr/karatsuba/madd/dual carry), modular (quotient, pseudo-Mersenne, sparse, Barrett, Montgomery mul/sqr, almost-Montgomery, conversions), inductive (arbitrary-length, nested loops, memory invariants, recurrence, termination, divsteps, inversion, exponentiation), compositional (contracts, subroutines, ABI, EC field/group, relational variants), vectorised/bit-level (ML-KEM, ML-DSA, NTT, SIMD, AES, SHA3, word, memory/representation). Absolute gate: ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0, regressions 0; one frozen compiler, one unmodified-evaluator run; no name dispatch/copied bodies/axioms/denominator manipulation/weakened specs.
 - [ ] TELOS.034 — Breach the benchmark through generalisation + proof economy: after 898, independent programmes for remaining categories, unseen FC tasks, independent arithmetic libraries, new arches, direct certificate checking, closed deps, memory/ABI, constant-time, executable assurance. Expand matched expert comparison across linear/mul/sqr/reduction/Montgomery/loop/composed/vectorised. Report strict + task-only counts, sizes, prep/check cost, peak mem, support cost, distributions + hard tail.
 

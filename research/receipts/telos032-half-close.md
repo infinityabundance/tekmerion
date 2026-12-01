@@ -85,4 +85,8 @@ cargo clippy --all-targets -D warnings clean; cargo fmt --check clean
 - **p256k1, sm2:** held-out guard (`DEFAULT_HELD_OUT`), refused by the emitter.
 - **x86 halving:** wired in the grammar/`post_text_entry`/`ref_entry` but not
   built or evaluated here.
-- **Official acceptance:** the authority for the 898 count; run next (targets 55/898).
+- **Official acceptance:** all three passed the s2n-bignum-bench evaluator
+  (`eval-20261201_191139`, tracked 120 s budget): `OK`, PROFILE 2.710 s / 4.962 s
+  / 6.564 s; `half-results.csv` `OK,3`; judge files `OK`; errlogs empty. A
+  confirmation run `eval-20261201_191442` gave the same. Receipt
+  `research/receipts/xcii2-official-eval-half.{csv,md}`. Coverage 52 -> **55/898**.
