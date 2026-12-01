@@ -255,6 +255,11 @@ pub fn x86_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
     }
     // ADCX adds with carry, like ADC (d = d + s + CF); ADOX drives OF, not CF.
     m.insert("adcx", always_link(writes_carry(reads_carry(acc2))));
+    // ADOX is the second carry chain: d = d + s + OF. It reads/writes OF (not
+    // CF), so it is modelled as a flag reader that is *always* accumulated — the
+    // dual-carry (ADCX/ADOX) routines need both chains' relations in the slice,
+    // and the single-flag model must not silently drop the OF chain.
+    m.insert("adox", always_link(writes_carry(reads_flags(acc2))));
     m
 }
 

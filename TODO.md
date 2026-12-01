@@ -9912,14 +9912,8 @@ coverage queue) — `TODO.md:9638-9645`.
    p521 arm/x86 (sparse, needs overflow-bit route); **x86 p256/p384 non-alt** (dual-carry ADCX/ADOX:
    one-pass slice is CSAT-SAT, needs staged `MASK_AND_VALUE_FROM_CARRY_LT` — TELOS.032b). Receipts:
    `research/receipts/telos032-triple-close.md`, `research/receipts/xcii2-official-eval-triple.md`.
-- [ ] TELOS.032b — stage the non-alt x86 tripling close. The `_alt` x86 routines (MUL2/ADD/ADC) close
-  with the generic `X86_ACCSTEPS_TAC → BRIDGE_TRIPLE_REF_TAC` slice; the non-alt p256/p384 use an
-  ADCX/ADOX dual carry chain whose single-pass accumulator facts do not entail the slice goal (measured:
-  `CSAT: cadical did not report UNSAT, exit 10`, 38.8 s / 28.0 s, `eval-20261201_174754`). Mirror the
-  upstream `MASK_AND_VALUE_FROM_CARRY_LT` + `MOD_UNIQ_BALANCED_REAL` staged argument (or a dual-carry
-  `D2`-style fold) as a reusable recogniser; then re-run the official evaluator. 2 tasks.
-  Acceptance: both non-alt x86 tripling tasks official OK, no regression.
-- [ ] TELOS.032 (+ halving) — **HALVING complete 10/10 (ARM+x86 p256/p384/p521/p256k1/sm2) official OK; tripling 8/15; coverage 52→66/898.** p256k1/sm2 closed via the disclosed held-out generalisation run (`xcii2-official-eval-heldout`, decision `telos032-heldout-scope`).
+- [ ] TELOS.032b — **RESOLVED (1-symptom fix).** The ADCX/ADOX dual-carry boundary was a missing semantics entry, not a new proof: `derive::x86_semantics` had `adcx` but no `adox`, so every ADOX step fell through to `NO_SEMANTICS` (`form=None`) and was skipped by `derive_accumulate`; the OF-chain facts were absent and the SAT slice was unentailed (`CSAT exit 10`). Adding `adox = always_link(writes_carry(reads_flags(acc2)))` puts the ADOX steps into the accumulate list (p256 non-alt grew by steps 5,9,13,17,20), and all four x86 non-alt triples now pass the official evaluator: p256 75.2 s, p384 86.9 s, p256k1 72.7 s, sm2 47.5 s (`xcii2-official-eval-dualc`). Reusable for every x86 ADCX/ADOX routine (mul/sqr/montgomery). Tools: `derive.rs`; regression `tools_derive` 26/26, answers byte-identical.
+- [ ] TELOS.032 (+ halving) — **HALVING complete 10/10; TRIPLING 12/15; coverage 70/898.** x86 non-alt triples closed by the dual-carry (ADCX/ADOX) fix (`xcii2-official-eval-dualc`, `telos032`); p256k1/sm2 via the disclosed held-out generalisation run (`xcii2-official-eval-heldout`, decision `telos032-heldout-scope`). Remaining tripling (3): ARM/x86 p521 + x86 p521_alt, all the sparse-Mersenne case.
   `tools/bridge_half_ref.ml` carries the guarded halving reference `ref_half` (SHIFT-FIRST: a naive
   `word_ushr(word_add x pw) 1` is off by `2^(W-1)` for high p) and `HALF_REF_VAL_WORD`
   `val(ref_half (word p) x) = (inverse_mod p 2 * val x) MOD p` (val x < p). No `2^(W-1)<=p` assumption, so

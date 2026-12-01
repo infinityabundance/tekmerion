@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 66, "exactly 66 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 70, "exactly 70 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt:
     // xcii1 (48 add/sub/neg/double) + xcii2 (2 ARM tripling).
@@ -53,6 +53,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii2-official-eval-triple.csv",
         "research/receipts/xcii2-official-eval-half.csv",
         "research/receipts/xcii2-official-eval-heldout.csv",
+        "research/receipts/xcii2-official-eval-dualc.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -62,8 +63,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        66,
-        "the verdict CSVs have 66 OK rows in total"
+        70,
+        "the verdict CSVs have 70 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -82,8 +83,8 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 66.0;
-    let failed = 4.0;
+    let accepted = 70.0;
+    let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("official_failure"), failed, "summary official_failure");
@@ -96,37 +97,49 @@ fn machine_readable_summary_agrees() {
 }
 
 #[test]
-fn official_failures_are_recorded_and_not_counted_as_accepted() {
+fn verdicts_supersede_failures_and_use_declared_statuses() {
     let rows = csv_rows("research/axis-a/coverage.csv");
+    let status = |id: &str| rows[1..].iter().find(|r| r[0] == id).map(|r| r[4].clone());
+    let mut ok_any: BTreeSet<String> = BTreeSet::new();
+    let mut fail_rows: BTreeSet<String> = BTreeSet::new();
+    for receipt in [
+        "research/receipts/xcii2-official-eval-triple.csv",
+        "research/receipts/xcii2-official-eval-heldout.csv",
+        "research/receipts/xcii2-official-eval-dualc.csv",
+    ] {
+        for r in csv_rows(receipt) {
+            if r.len() == 2 {
+                match r[1].as_str() {
+                    "OK" => {
+                        ok_any.insert(r[0].clone());
+                    }
+                    "FAIL" => {
+                        fail_rows.insert(r[0].clone());
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    // Every FAIL verdict must be superseded by a later OK (and so accepted) or
+    // recorded as official_failure — never silently left 'unsupported'.
+    for id in &fail_rows {
+        let s = status(id).unwrap_or_default();
+        assert!(
+            s == "official_accepted" || s == "official_failure",
+            "FAIL verdict for {id} is recorded as {s:?}; must be accepted (superseded) or official_failure"
+        );
+    }
+    // ledger official_failure == FAIL verdicts with no OK anywhere.
+    let fail_only: BTreeSet<String> = fail_rows.difference(&ok_any).cloned().collect();
     let ledger_fail: BTreeSet<String> = rows[1..]
         .iter()
         .filter(|r| r[4] == "official_failure")
         .map(|r| r[0].clone())
         .collect();
-    let mut csv_fail: BTreeSet<String> = BTreeSet::new();
-    for receipt in [
-        "research/receipts/xcii2-official-eval-triple.csv",
-        "research/receipts/xcii2-official-eval-heldout.csv",
-    ] {
-        for r in csv_rows(receipt) {
-            if r.len() == 2 && r[1] == "FAIL" {
-                csv_fail.insert(r[0].clone());
-            }
-        }
-    }
     assert_eq!(
-        ledger_fail, csv_fail,
-        "ledger official_failure set must equal the FAIL verdict rows"
-    );
-    assert_eq!(ledger_fail.len(), 4, "four attempted-and-rejected tasks");
-    let ledger_ok: BTreeSet<String> = rows[1..]
-        .iter()
-        .filter(|r| r[4] == "official_accepted")
-        .map(|r| r[0].clone())
-        .collect();
-    assert!(
-        ledger_fail.is_disjoint(&ledger_ok),
-        "a task cannot be both accepted and failed"
+        ledger_fail, fail_only,
+        "ledger official_failure must equal FAIL-without-OK verdicts"
     );
     let allowed: BTreeSet<&str> = [
         "unsupported",

@@ -1,12 +1,19 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + research/receipts/xcii2-official-eval-triple.csv (4 OK / 2 FAIL) + research/receipts/xcii2-official-eval-half.csv (6) + research/receipts/xcii2-official-eval-heldout.csv (8 OK / 2 FAIL) (frozen official runs)",
-  "status_vocabulary": ["unsupported", "generated", "official_failure", "official_timeout", "official_accepted", "stale"],
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv (4 OK/2 FAIL historical) + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv (8 OK/2 FAIL historical) + xcii2-official-eval-dualc.csv (4 OK, supersede the 4 non-alt x86 triples) (frozen official runs)",
+  "status_vocabulary": [
+    "unsupported",
+    "generated",
+    "official_failure",
+    "official_timeout",
+    "official_accepted",
+    "stale"
+  ],
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 66,
-  "official_failure": 4,
+  "official_accepted": 70,
+  "official_failure": 0,
   "unsupported": 828,
   "by_arch": {
     "arm": {
@@ -15,8 +22,8 @@
       "unsupported": 430
     },
     "x86": {
-      "accepted": 33,
-      "official_failure": 4,
+      "accepted": 37,
+      "official_failure": 0,
       "unsupported": 398
     }
   }
