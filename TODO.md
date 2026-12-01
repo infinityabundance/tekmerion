@@ -9199,14 +9199,14 @@ one place — the encoder comparison — which is the remaining RV.40 work.
 
 ## LXXXIV. Review round 2026-12-01 (second) — proof-enforced optimisation, then the encoder
 
-- [ ] **RV.46 (P0). Replace `implemented_by` with `@[csimp]`.** The runtime substitution must be
+- [x] **RV.46 (P0). Replace `implemented_by` with `@[csimp]`.** The runtime substitution must be
   *enforced* by an equality theorem, not merely accompanied by one: register
   `@[csimp] theorem parseHex_compiler_eq : @parseHex = @parseHexFast` (and `renderHex`, `fieldsOn`)
   from the all-input equivalences, and delete the `implemented_by` attributes. If `csimp` cannot be
   used for a definition, invoke the fast function directly and transport the proofs; report which
   route each of the three took. Acceptance: builds exit 0, and removing the equality theorem would
   break the build (state how that was checked).
-- [ ] **RV.47 (P2). Fully tail-recursive field splitting.** `fieldsGoFast` is tail-recursive inside a
+- [x] **RV.47 (P2). Fully tail-recursive field splitting.** `fieldsGoFast` is tail-recursive inside a
   field but still recurses once per field (`some (tokRev.reverse :: ts)`). Add a second reversed
   accumulator for completed fields and prove equality again. Recorded as scalability, not a blocker.
 - [ ] **RV.48 (P1, with RV.40). Differential corpus for encoder representation choices.** Rust-side
@@ -9214,3 +9214,14 @@ one place — the encoder comparison — which is the remaining RV.40 work.
   same name at two widths; widths 1, 63 and 64; nested add/sub; repeated subexpressions; `true` and
   `false` propositions. Compare the whole DIMACS (variable count, literal order, clause order), not
   just satisfiability.
+
+### LXXXIV.1 — RV.46/RV.47 done (2026-12-01): the optimisation is now proof-gated
+
+`implemented_by` is gone; `@[csimp] parseHex_compiler_eq`, `renderHex_compiler_eq`,
+`fieldsOn_compiler_eq` require the all-input equality theorems, so removing a proof breaks the
+build. Enforcement was checked in a scratch copy (commenting out `parseHex_compiler_eq` fails with
+`unknown constant`; a standalone test shows the large `#eval` then overflows, `rc=134`) and the
+scratch copy was discarded. `fieldsGoFastAux` adds a second reversed accumulator, so field splitting
+is tail-recursive in both dimensions, with `fieldsFast_eq` unchanged in name and statement.
+Fixture parsing unchanged (72 ms / 617 ms). Note for the build order: `Sha256` must be compiled
+before `G2More` (a manual omissel produced the only "FAIL" seen in this round).

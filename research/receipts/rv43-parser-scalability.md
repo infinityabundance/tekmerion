@@ -400,3 +400,147 @@ verified parser).
   reason.
 - **Rust refinement (ALE.09)** is still not established: `src/native/*.rs` is not
   proved to implement these parsers.
+
+## RV.46/RV.47 — `@[csimp]`-enforced substitution and a fully tail-recursive field splitter
+
+### RV.46 — the proof is now a prerequisite for the optimisation
+
+The three `implemented_by` attributes (RV.43) were **deleted** and replaced by
+`@[csimp]` theorems. `implemented_by` substitutes a fast implementation at run
+time without requiring any theorem; `@[csimp]` will only substitute when it can
+find an equality theorem `f = fast`. The optimisation is now a *consequence* of
+the proof.
+
+All three took the `@[csimp]` route — none needed the fallback:
+
+```lean
+@[csimp] theorem parseHex_compiler_eq : @parseHex = @parseHexFast := by
+  funext s; exact (parseHexFast_eq s).symm
+
+@[csimp] theorem renderHex_compiler_eq : @renderHex = @renderHexFast := by
+  funext bs; exact (renderHexFast_eq bs).symm
+
+@[csimp] theorem fieldsOn_compiler_eq : @fieldsOn = @fieldsFast := by
+  funext sep s; exact (fieldsFast_eq sep s).symm
+```
+
+`@[csimp]` accepted all three with the shape `@spec = @fast` (an equality between
+function constants). The logical definitions are unchanged, so every existing
+grammar theorem and every downstream proof still refers to the specification;
+only generated code calls the fast versions. The `@[csimp]` attribute is stored
+in `G2`'s environment, so the substitution propagates into `G2More`/`Ale04`/
+`Replay` — the fixture parse timings below confirm it is still active.
+
+### Enforcement check (scratch copy under `/tmp`, not committed)
+
+A copy of `G2.lean` was made, the `parseHex_compiler_eq` equality theorem was
+commented out, and a dangling `attribute [csimp] parseHex_compiler_eq` was left
+behind to stand in for the "csimp looks the theorem up" step. Building it fails;
+verbatim compiler error:
+
+```
+/tmp/G2_broken.lean:2980:18: error(lean.unknownIdentifier): Unknown constant `parseHex_compiler_eq`
+```
+
+i.e. csimp cannot find its theorem. (A second `unknown identifier` follows from
+the trailing `#check @parseHex_compiler_eq` in the same copy.) The scratch copy
+was discarded; `G2.lean` itself was never in a broken state.
+
+A minimal standalone experiment additionally shows the optimisation is
+load-bearing: a non-tail `slow` with a `fast` equivalent evaluates a large
+argument instantly **with** `@[csimp]`, and with the `@[csimp]` theorem removed
+the same `#eval` aborts with a stack overflow (`rc=134`). So removing the
+equality theorem does not merely skip an optimisation on this code path — it
+reintroduces the stack overflow the theorem is there to prevent.
+
+### RV.47 — fully tail-recursive field splitting
+
+The previous `fieldsGoFast` recursed across fields in a non-tail position
+(`some (tokRev.reverse :: ts)` consumed the recursive result). It is replaced by
+`fieldsGoFastAux` with a **second** reversed accumulator for completed fields, so
+both recursive calls are in tail position:
+
+```lean
+def fieldsGoFastAux (sep : Char) : Str → Str → List Str → Option (List Str)
+  | [], tokRev, accRev => if tokRev = [] then none else some ((tokRev.reverse :: accRev).reverse)
+  | c :: rest, tokRev, accRev =>
+      if c = sep then
+        if tokRev = [] then none
+        else fieldsGoFastAux sep rest [] (tokRev.reverse :: accRev)
+      else fieldsGoFastAux sep rest (c :: tokRev) accRev
+```
+
+with the invariant
+
+```lean
+theorem fieldsGoFastAux_eq (sep : Char) : ∀ (s tokRev : Str) (accRev : List Str),
+    fieldsGoFastAux sep s tokRev accRev
+      = (fieldsGo sep s tokRev.reverse).map (fun ts => accRev.reverse ++ ts)
+```
+
+`fieldsGoFast`, `fieldsFast`, `fieldsGoFast_eq` and `fieldsFast_eq` keep their
+**names and statements unchanged**; `fieldsGoFast` is now
+`fieldsGoFastAux sep s tokRev []` and `fieldsGoFast_eq` is a corollary of the aux
+invariant. `fieldsFast_eq (sep) (s) : fieldsFast sep s = fieldsOn sep s` is
+proved exactly as before.
+
+### Verbatim outputs
+
+Toolchain:
+
+```
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+```
+
+Builds in dependency order (`LEAN_PATH=.`, `-o <M>.olean`):
+
+```
+Sha256 rc=0
+G1 rc=0
+Tnps rc=0
+G2 rc=0
+G2More rc=0
+Ale02 rc=0
+Ale04 rc=0
+Replay rc=0
+```
+
+`#check` / `#print axioms`:
+
+```
+parseHex_compiler_eq : parseHex = parseHexFast
+renderHex_compiler_eq : renderHex = renderHexFast
+fieldsOn_compiler_eq : fieldsOn = fieldsFast
+fieldsFast_eq : ∀ (sep : Char) (s : Str), fieldsFast sep s = fieldsOn sep s
+'G2.parseHex_compiler_eq' depends on axioms: [propext, Quot.sound]
+'G2.renderHex_compiler_eq' depends on axioms: [propext, Quot.sound]
+'G2.fieldsOn_compiler_eq' depends on axioms: [propext, Quot.sound]
+'G2.fieldsFast_eq' depends on axioms: [propext, Quot.sound]
+'G2.fieldsGoFastAux_eq' depends on axioms: [propext, Quot.sound]
+```
+
+Only Lean core axioms; no `sorryAx`.
+
+Fixture transcript (real `G2More.parseCert` + `Ale04.checkStr`, unchanged
+behaviour, no regression — parse timings comparable to RV.43b):
+
+```
+../../tests/fixtures/native/add_comm_8.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=72
+../../tests/fixtures/native/add_comm_8.cert: stage=checkedB REFUSED; bitblast steps=1 (cnf = Cert.blast concl) per step=[false] -> encoding stage (RV.40)
+../../tests/fixtures/native/add_comm_8.cert: checkStr_isSome=false total_ms=82
+../../tests/fixtures/native/sub_add_64.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=609
+../../tests/fixtures/native/sub_add_64.cert: stage=checkedB REFUSED; bitblast steps=1 (cnf = Cert.blast concl) per step=[false] -> encoding stage (RV.40)
+../../tests/fixtures/native/sub_add_64.cert: checkStr_isSome=false total_ms=698
+```
+
+`sorry` scan (`grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b|native_decide' G2.lean`):
+only lines 70–71 (file header) and 2976 (a doc comment "No axiom, no `unsafe`,
+no `native_decide`") — comments only.
+
+### Boundary
+
+- No `implemented_by` remains; the three substitutions are `@[csimp]`-enforced
+  and backed by all-input equality theorems.
+- RV.40 (exact encoder) and RV.41 (whole-certificate acceptance) remain open: the
+  fixtures refuse at the `Cert.blast` encoding check, as before.
+- ALE.09 (Rust refinement) remains open.

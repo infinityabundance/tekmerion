@@ -2836,8 +2836,9 @@ theorem dupInAnnList_not_conform :
 
   This section gives tail-recursive equivalents and proves them **equal to the
   specification on every input** (`parseHexFast_eq`, `renderHexFast_eq`,
-  `fieldsFast_eq`).  The `implemented_by` attributes then substitute the fast
-  implementations only at run time: the logical definitions are unchanged, so
+  `fieldsFast_eq`).  The `@[csimp]` theorems at the end of the section then make
+  the compiler emit the fast implementations (RV.46 — the proof is a
+  prerequisite for the optimisation); the logical definitions are unchanged, so
   every existing theorem and every downstream proof still refers to the
   specification. -/
 
@@ -2899,17 +2900,47 @@ theorem renderHexFast_eq (bs : List (Fin 256)) : renderHexFast bs = renderHex bs
   rw [renderHexGo_eq]
   rfl
 
-/-- Tail-recursive field splitter (reversed-token accumulator).  Like
-    `fieldsGo` it rejects empty fields (leading/trailing/doubled separators). -/
-def fieldsGoFast (sep : Char) : Str → Str → Option (List Str)
-  | [], tokRev => if tokRev = [] then none else some [tokRev.reverse]
-  | c :: rest, tokRev =>
+/-- Fully tail-recursive field splitter: `tokRev` accumulates the current token
+    reversed and `accRev` accumulates the already-completed fields reversed, so
+    **both** recursive calls are in tail position (the earlier version's
+    separator branch consumed the recursive result).  Like `fieldsGo` it rejects
+    empty fields (leading/trailing/doubled separators). -/
+def fieldsGoFastAux (sep : Char) : Str → Str → List Str → Option (List Str)
+  | [], tokRev, accRev => if tokRev = [] then none else some ((tokRev.reverse :: accRev).reverse)
+  | c :: rest, tokRev, accRev =>
       if c = sep then
         if tokRev = [] then none
-        else match fieldsGoFast sep rest [] with
-             | none => none
-             | some ts => some (tokRev.reverse :: ts)
-      else fieldsGoFast sep rest (c :: tokRev)
+        else fieldsGoFastAux sep rest [] (tokRev.reverse :: accRev)
+      else fieldsGoFastAux sep rest (c :: tokRev) accRev
+
+/-- The accumulator invariant for `fieldsGoFastAux`: the token is reversed on
+    emission and the completed-field accumulator is prepended to the remaining
+    fields. -/
+theorem fieldsGoFastAux_eq (sep : Char) : ∀ (s tokRev : Str) (accRev : List Str),
+    fieldsGoFastAux sep s tokRev accRev
+      = (fieldsGo sep s tokRev.reverse).map (fun ts => accRev.reverse ++ ts)
+  | [], tokRev, accRev => by
+      cases tokRev with
+      | nil => rfl
+      | cons x xs => simp [fieldsGoFastAux, fieldsGo, List.reverse_cons]
+  | c :: rest, tokRev, accRev => by
+      rw [fieldsGoFastAux, fieldsGo]
+      by_cases hc : c = sep
+      · simp only [if_pos hc]
+        cases tokRev with
+        | nil => rfl
+        | cons x xs =>
+            rw [if_neg (List.cons_ne_nil x xs)]
+            rw [if_neg (by intro h; rw [List.reverse_eq_nil_iff] at h; exact List.cons_ne_nil x xs h)]
+            rw [fieldsGoFastAux_eq sep rest [] ((x :: xs).reverse :: accRev)]
+            cases hfs : fieldsGo sep rest [] <;> simp_all [List.reverse_cons, List.append_assoc]
+      · simp only [if_neg hc]
+        rw [fieldsGoFastAux_eq sep rest (c :: tokRev) accRev, List.reverse_cons]
+
+/-- The two-accumulator splitter specialised to an empty completed-field
+    accumulator (unchanged name and statement). -/
+def fieldsGoFast (sep : Char) (s tokRev : Str) : Option (List Str) :=
+  fieldsGoFastAux sep s tokRev []
 
 /-- The scalable field splitter (runtime replacement for `fieldsOn`). -/
 def fieldsFast (sep : Char) (s : Str) : Option (List Str) :=
@@ -2917,26 +2948,13 @@ def fieldsFast (sep : Char) (s : Str) : Option (List Str) :=
   | [] => none
   | _ => fieldsGoFast sep s []
 
-/-- The accumulator invariant for `fieldsGoFast` (the token is accumulated
-    reversed, so it is reversed on emission). -/
-theorem fieldsGoFast_eq (sep : Char) : ∀ (s tokRev : Str),
-    fieldsGoFast sep s tokRev = fieldsGo sep s tokRev.reverse
-  | [], tokRev => by
-      cases tokRev with
-      | nil => rfl
-      | cons x xs => simp [fieldsGoFast, fieldsGo, List.reverse_cons]
-  | c :: rest, tokRev => by
-      rw [fieldsGoFast, fieldsGo]
-      by_cases hc : c = sep
-      · simp only [if_pos hc]
-        cases tokRev with
-        | nil => rfl
-        | cons x xs =>
-            rw [if_neg (by simp), if_neg (by simp [List.reverse_cons]),
-                fieldsGoFast_eq sep rest []]
-            rfl
-      · simp only [if_neg hc]
-        rw [fieldsGoFast_eq sep rest (c :: tokRev), List.reverse_cons]
+/-- The accumulator invariant for `fieldsGoFast` (identical statement to before;
+    now a corollary of `fieldsGoFastAux_eq` with an empty field accumulator). -/
+theorem fieldsGoFast_eq (sep : Char) (s tokRev : Str) :
+    fieldsGoFast sep s tokRev = fieldsGo sep s tokRev.reverse := by
+  unfold fieldsGoFast
+  rw [fieldsGoFastAux_eq]
+  cases fieldsGo sep s tokRev.reverse <;> simp
 
 /-- **RV.43 (fields).**  The tail-recursive splitter equals the specification. -/
 theorem fieldsFast_eq (sep : Char) (s : Str) : fieldsFast sep s = fieldsOn sep s := by
@@ -2947,16 +2965,28 @@ theorem fieldsFast_eq (sep : Char) (s : Str) : fieldsFast sep s = fieldsOn sep s
       rw [fieldsGoFast_eq sep (c :: cs) ([] : Str)]
       rfl
 
-/-! ### Runtime substitution
+/-! ### Runtime substitution via `@[csimp]` (RV.46)
 
-  The logical definitions stay the specification; the `implemented_by`
-  attributes make the interpreter/compiler emit the tail-recursive versions.
-  This is purely a code-generation choice — it introduces no axiom, no
-  `unsafe` and no `native_decide`, and by the three `…_eq` theorems above the
-  run-time results are identical to the specification's. -/
-attribute [implemented_by parseHexFast] parseHex
-attribute [implemented_by renderHexFast] renderHex
-attribute [implemented_by fieldsFast] fieldsOn
+  `@[csimp]` requires an **equality theorem** `f = fast` before the compiler
+  substitutes `fast` for `f`, so the optimisation is a consequence of the proof
+  rather than an unchecked annotation.  This replaces the former
+  `implemented_by` attributes (which needed no theorem).  The logical
+  definitions are unchanged, so every existing theorem and downstream proof
+  still refers to the specification; only generated code calls the fast
+  versions.  No axiom, no `unsafe`, no `native_decide` is introduced. -/
+
+@[csimp] theorem parseHex_compiler_eq : @parseHex = @parseHexFast := by
+  funext s; exact (parseHexFast_eq s).symm
+
+@[csimp] theorem renderHex_compiler_eq : @renderHex = @renderHexFast := by
+  funext bs; exact (renderHexFast_eq bs).symm
+
+@[csimp] theorem fieldsOn_compiler_eq : @fieldsOn = @fieldsFast := by
+  funext sep s; exact (fieldsFast_eq sep s).symm
+
+#check @parseHex_compiler_eq
+#check @renderHex_compiler_eq
+#check @fieldsOn_compiler_eq
 
 #check @parseHexFast_eq
 #check @renderHexFast_eq
