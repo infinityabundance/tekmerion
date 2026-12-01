@@ -161,8 +161,10 @@ fn a_deployed_mlkem_is_inapplicable_on_the_degree() {
     );
 
     // The refusal is correctly attributed to the degree: 13·256 = 3328 ≤ 3329.
-    assert_eq!(13u128 * 256, 3328);
-    assert!(3328 <= 3329);
+    let lower_bound = 13u128 * 256;
+    let modulus = 3329u128;
+    assert_eq!(lower_bound, 3328);
+    assert!(lower_bound <= modulus);
 }
 
 // ---------------------------------------------------------------------------
@@ -187,8 +189,10 @@ fn b_deployed_mldsa_is_inapplicable_on_the_degree() {
     );
 
     // 32736·256 = 8380416 ≤ 8380417, so the lower bound is not the reason.
-    assert_eq!(32_736u128 * 256, 8_380_416);
-    assert!(8_380_416 <= 8_380_417);
+    let lower_bound = 32_736u128 * 256;
+    let modulus = 8_380_417u128;
+    assert_eq!(lower_bound, 8_380_416);
+    assert!(lower_bound <= modulus);
 }
 
 // ---------------------------------------------------------------------------
@@ -248,7 +252,7 @@ fn d_boundaries_are_inclusive_for_the_lower_bound_and_the_degree() {
     let lower = 13 * n;
 
     let lower_bound = single(Hypothesis::le(
-        Expr::mul(Expr::konst(13), Expr::var("n")),
+        Expr::times(Expr::konst(13), Expr::var("n")),
         Expr::var("q"),
         p01::source_at(513),
     ));
@@ -394,7 +398,7 @@ fn f_overflow_and_underflow_are_pending_not_wrapped() {
 
     // 13 * n overflows for n near u128::MAX: pending, no wrap.
     let product = single(Hypothesis::ge(
-        Expr::mul(Expr::konst(13), Expr::var("n")),
+        Expr::times(Expr::konst(13), Expr::var("n")),
         Expr::konst(0),
         synthetic(1),
     ));
@@ -412,7 +416,7 @@ fn f_overflow_and_underflow_are_pending_not_wrapped() {
 
     // Subtraction below zero is an underflow, not a wrap.
     let difference = single(Hypothesis::le(
-        Expr::sub(Expr::konst(0), Expr::konst(1)),
+        Expr::minus(Expr::konst(0), Expr::konst(1)),
         Expr::konst(0),
         synthetic(2),
     ));
@@ -490,7 +494,7 @@ fn g2_power_of_two_hypothesis_changes_the_verdict() {
             Hypothesis::ge(Expr::var("n"), Expr::pow2(Expr::konst(29)), src.clone()),
             Hypothesis::is_power_of_two(Expr::var("n"), src.clone()),
             Hypothesis::le(
-                Expr::mul(Expr::konst(13), Expr::var("n")),
+                Expr::times(Expr::konst(13), Expr::var("n")),
                 Expr::var("q"),
                 src.clone(),
             ),
@@ -523,7 +527,7 @@ fn g2_power_of_two_hypothesis_changes_the_verdict() {
         vec![
             Hypothesis::ge(Expr::var("n"), Expr::pow2(Expr::konst(29)), src.clone()),
             Hypothesis::le(
-                Expr::mul(Expr::konst(13), Expr::var("n")),
+                Expr::times(Expr::konst(13), Expr::var("n")),
                 Expr::var("q"),
                 src.clone(),
             ),
@@ -558,7 +562,7 @@ fn g3_swapping_13n_for_32736n_makes_the_kem_profile_fail() {
             Hypothesis::ge(Expr::var("n"), Expr::pow2(Expr::konst(29)), src_kem.clone()),
             Hypothesis::is_power_of_two(Expr::var("n"), src_kem.clone()),
             Hypothesis::le(
-                Expr::mul(Expr::konst(32_736), Expr::var("n")),
+                Expr::times(Expr::konst(32_736), Expr::var("n")),
                 Expr::var("q"),
                 src_dsa,
             ),

@@ -10098,13 +10098,60 @@ Lean 4.29.1; the artefact requires 4.34.1 and Mathlib at `d13f23b7…`, neither 
 and provisioning them plus building Mathlib is outside the host budget. The kernel
 replay step is therefore recorded as UNFINISHED, not mocked.
 
-## NEXT — fork for the operator
+## T2 — first nonlinear object: measured baseline + precise obstruction (DONE, negative)
 
-- (a) Finish NOESIS.017's derivation step with a *genuinely external* result that is
-  checkable on this host (e.g. an LRAT/CNF certificate through the existing verified
-  parser + `csat_trim`), or provision Lean 4.34.1 + Mathlib and attempt one P01
-  statement (large download, long build, must be capped and disclosed).
-- (b) Coverage: shape-aware accumulator for the `adcx`-doubling + `subq $512`/
-  `sbbq` fold, to close `x86.bignum_triple_p521` (-> 73/898), then the first mul close.
-- (c) CI mutation-job cancellation remains unresolved (cannot reproduce locally).
+- **Human baseline in primitive inferences** (the instrument add/sub/neg used), reproduction
+  run by the orchestrator, identical to the subagent's: `bignum_sqr_4_8`
+  `STAMP_INFERENCES 60965562`, `STAMP_INF_BODY 8360396`, 27.0 s; `bignum_mul_4_8`
+  64155419 / 11550253. Receipt `research/receipts/t2-mul-human-baseline-inferences.md`.
+  The multiplication slice is now on the same footing as the earlier arithmetic results.
+- **`arm.bignum_sqr_4_8` does not close**, and the reason is structural, not a tactic miss:
+  the object is Karatsuba, and its middle term is a *difference* `|l-h|^2` carried through
+  `SBCS/CSETM`; `LIMB_POLY_EXPAND` is an unsigned additive convolution and
+  `MOD_CANCEL_COPRIME` cancels mod a prime, not a `2^256` truncation. It also computes
+  diagonal squares with three 32x32 `umull` + `lsl #33`, for which `MUL_PARTIAL_LIFT`
+  (the 64x64 `mul`/`umulh` split) is the wrong lift. Missing: a 32x32 lift analogue of
+  `VAL_WORD_MADDL_0`, the `DIVMOD_33_31` shift law, and a borrow/sign case split.
+  `emit` now recognises the task and **refuses by structure**
+  (`ROUTE_REASON reason=no-column-close-for-sqr`), so no official verdict is claimed.
+  Receipt `research/receipts/xcii3-sqr48-obstruction.md`. Note: `bignum_sqr_4_8_alt`
+  is the schoolbook, engine-shaped sibling and is the better next target.
+- **Route selection is not the `!guard.is_empty()` heuristic**: `sqr`/`mul` are keyed on
+  the op and refused when no column close exists.
+- **Clippy defect fixed** (introduced by NOESIS.009): `Expr::add/sub/mul` tripped
+  `clippy::should_implement_trait` under `-D warnings`, and two test assertions were
+  `assertions_on_constants`. Renamed to `plus/minus/times`; assertions now use bindings.
+  `cargo clippy --offline --lib --tests -- -D warnings` is clean (rc 0).
+
+## Review intake 2026-12-01 (post-`6bdef3d`) — the queue
+
+P0 (integrity, cheap, do before more breadth):
+1. README: state what solver-assisted *means* next to the count — CaDiCaL only searches;
+   its LRAT refutation is replayed by the HOL Light kernel, so a wrong solver cannot
+   produce a false theorem; the real costs are inference size and time headroom.
+2. `tools/lab_doctor.sh`: add a network-reachability probe, and a rule that no item may
+   be recorded "blocked by environment" unless the doctor's failing probe is in the same
+   receipt (this has now bitten three times: cadical, pipe timing, network).
+3. `research/noesis/lattice-claims.json`: hypotheses are prose, not propositions; split
+   object kinds (Definition / Proposition / Theorem / Witness / Correspondence /
+   Applicability judgment) and fix `Family.Member` labelled `asserts:"existence"`.
+4. TODO: NOESIS.002 is a *selected-claim textual audit*, not the full four-paper
+   correspondence audit; keep the wider obligation open.
+5. Make the official answers use the solver-free closes for p25519 add/sub/neg so the
+   reported solver-free count reflects capability, not route choice.
+
+P1 (substance):
+6. Proof-driven route planner in `emit`: select the mechanism from entailed facts
+   (canonical input, below-twice-modulus, Mersenne identity, quotient+range witness,
+   coprimality), not from a nonempty guard.
+7. Extract and validate the x86 non-alt p521 CSAT **countermodel** instead of attributing
+   the failure to a reference-function "shape mismatch".
+8. Rank the algebraic closes by *fragility* (headroom) and convert the most fragile first.
+9. `bignum_sqr_4_8_alt` end to end (schoolbook, engine-shaped) before returning to
+   Karatsuba; then the 32x32 lift + signed-middle-term lemmas.
+10. Scope NOESIS: either as Polykrisis Lean federation (Nanoda + Lean4Lean over the
+    pinned 4.34.1 artefact — a real external corpus) or park it. No third option.
+11. Lean soundness theorem for the numerical applicability fragment; Rust tests alone do
+    not establish the formal guarantee.
+12. CI: the mutation job still cancels during guard reachability.
 

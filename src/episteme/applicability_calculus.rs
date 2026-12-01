@@ -103,17 +103,17 @@ impl Expr {
     }
 
     /// `lhs + rhs`.
-    pub fn add(lhs: Expr, rhs: Expr) -> Self {
+    pub fn plus(lhs: Expr, rhs: Expr) -> Self {
         Expr::Add(Box::new(lhs), Box::new(rhs))
     }
 
     /// `lhs - rhs`.
-    pub fn sub(lhs: Expr, rhs: Expr) -> Self {
+    pub fn minus(lhs: Expr, rhs: Expr) -> Self {
         Expr::Sub(Box::new(lhs), Box::new(rhs))
     }
 
     /// `lhs * rhs`.
-    pub fn mul(lhs: Expr, rhs: Expr) -> Self {
+    pub fn times(lhs: Expr, rhs: Expr) -> Self {
         Expr::Mul(Box::new(lhs), Box::new(rhs))
     }
 
@@ -1133,7 +1133,7 @@ pub mod p01 {
         vec![
             Hypothesis::ge(n(), pow2_const(threshold), source.clone()),
             Hypothesis::is_power_of_two(n(), source.clone()),
-            Hypothesis::le(Expr::mul(Expr::konst(13), n()), q(), source.clone()),
+            Hypothesis::le(Expr::times(Expr::konst(13), n()), q(), source.clone()),
             Hypothesis::pow2_le(q(), n(), source.clone()),
             Hypothesis::prime(q(), source),
         ]
@@ -1173,13 +1173,13 @@ pub mod p01 {
         let hypotheses = vec![
             Hypothesis::ge(n(), pow2_const(30), core.clone()),
             Hypothesis::is_power_of_two(n(), core.clone()),
-            Hypothesis::le(Expr::mul(Expr::konst(13), n()), q(), core.clone()),
+            Hypothesis::le(Expr::times(Expr::konst(13), n()), q(), core.clone()),
             Hypothesis::pow2_le(q(), n(), core.clone()),
             Hypothesis::prime(q(), core),
             Hypothesis::le(Expr::var("uBits"), n(), extra.clone()),
             Hypothesis::le(
-                Expr::mul(Expr::pow2(Expr::var("du")), q()),
-                Expr::mul(Expr::konst(3329), Expr::pow2(Expr::var("uBits"))),
+                Expr::times(Expr::pow2(Expr::var("du")), q()),
+                Expr::times(Expr::konst(3329), Expr::pow2(Expr::var("uBits"))),
                 extra,
             ),
         ];
@@ -1213,7 +1213,7 @@ pub mod p01 {
         let hypotheses = vec![
             Hypothesis::ge(n(), pow2_const(30), source.clone()),
             Hypothesis::is_power_of_two(n(), source.clone()),
-            Hypothesis::le(Expr::mul(Expr::konst(32736), n()), q(), source.clone()),
+            Hypothesis::le(Expr::times(Expr::konst(32736), n()), q(), source.clone()),
             Hypothesis::pow2_le(q(), n(), source.clone()),
             Hypothesis::prime(q(), source),
         ];

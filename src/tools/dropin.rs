@@ -184,6 +184,15 @@ fn family(name: &str) -> Option<Family> {
             modulus: "115792089210356248756420345214020892766250353991924191454421193933289684991999",
             modulus_name: "p_sm2",
         },
+        // Multiplication/squaring objects live under `fastmul` and have no
+        // field modulus: the postcondition is `z = x*y` / `z = x EXP 2`.
+        // Only the size class that names a real directory here is registered;
+        // the value fields stay empty and `assemble` refuses these ops.
+        "4_8" => Family {
+            dir: "fastmul",
+            modulus: "",
+            modulus_name: "",
+        },
         _ => return None,
     })
 }
@@ -198,9 +207,12 @@ fn parse_task(task: &str) -> Result<(String, String, String, Family), String> {
         .strip_prefix("bignum_")
         .ok_or("task base does not start bignum_")?;
     let (op, fam) = body.split_once('_').ok_or("bignum base has no operation")?;
-    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple" | "half") {
+    if !matches!(
+        op,
+        "add" | "sub" | "neg" | "double" | "triple" | "half" | "sqr" | "mul"
+    ) {
         return Err(format!(
-            "not an add/sub/neg/double/triple/half task: {op:?}"
+            "not an add/sub/neg/double/triple/half/sqr/mul task: {op:?}"
         ));
     }
     let f = family(fam).ok_or_else(|| format!("unknown family {fam:?}"))?;
@@ -440,6 +452,14 @@ fn assemble_core(
     stamp: bool,
 ) -> Result<Assembled, String> {
     let (arch, op, fam, f) = parse_task(task)?;
+    // `assemble` builds a modular-contract proof body (`let p_<fam> = ...`).
+    // Multiplication/squaring specs have no modulus and take the emitter route,
+    // not this one; refuse rather than emit an empty definition.
+    if matches!(op.as_str(), "sqr" | "mul") {
+        return Err(format!(
+            "assemble: op {op:?} has no modular contract; use `emit --mode answer` for {task:?}"
+        ));
+    }
     let base = format!("bignum_{op}_{fam}");
     let theorem = format!(
         "BIGNUM_{}_{}_CORRECT",
@@ -5381,17 +5401,36 @@ mod tests {
             ("arm", "double", "p25519")
         );
         assert_eq!(family.modulus_name, "p_25519");
-        // Negative control: multiplication has no dropin route yet. Assert the
-        // refusal names the rejected operation, not the human-readable grammar
-        // list (which grows as operations are added), so the test is not coupled
-        // to diagnostic prose.
-        let err = parse_task("arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT")
+        // Negative control: an operation outside the grammar has no dropin
+        // route yet. Assert the refusal names the rejected operation, not the
+        // human-readable grammar list (which grows as operations are added), so
+        // the test is not coupled to diagnostic prose.  (`mul` used to be this
+        // control; it is admitted now, with the fastmul size family below.)
+        let err = parse_task("arm.bignum_div_p25519.BIGNUM_DIV_P25519_CORRECT")
             .err()
-            .expect("multiplication is not an admitted dropin-grammar operation");
+            .expect("division is not an admitted dropin-grammar operation");
         assert!(
-            err.contains("mul"),
+            err.contains("div"),
             "the refusal names the rejected op: {err}"
         );
+    }
+
+    #[test]
+    fn the_multiplication_slice_is_admitted_by_the_dropin_grammar() {
+        for (task, op) in [
+            ("arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT", "sqr"),
+            ("arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT", "mul"),
+        ] {
+            let (arch, got_op, fam, family) = parse_task(task).unwrap();
+            assert_eq!(
+                (arch.as_str(), got_op.as_str(), fam.as_str()),
+                ("arm", op, "4_8")
+            );
+            // The size class resolves to the fastmul directory and carries no
+            // field modulus.
+            assert_eq!(family.dir, "fastmul");
+            assert_eq!(family.modulus, "");
+        }
     }
 
     #[test]

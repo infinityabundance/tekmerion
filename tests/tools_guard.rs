@@ -1173,3 +1173,25 @@ fn freeze_closure_tag_must_match_the_freeze_tag() {
         "freeze closure names tag",
     );
 }
+
+#[test]
+fn the_multiplication_slice_ops_are_admitted_by_the_sealed_grammar() {
+    // `sqr`/`mul` task ids are real corpus ids (`fastmul` objects); the sealed
+    // grammar must recognise them so they are not silently unlisted.
+    for task in [
+        "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+        "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+        "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
+    ] {
+        let id = guard::parse_task_id(task).expect(task);
+        assert_eq!(id.arch, "arm");
+    }
+    // And the file-name grammar accepts the size-class family `4_8`.
+    assert_eq!(
+        guard::task_id_for_object(std::path::Path::new(
+            "/x/.bench/s2n-bignum/arm/fastmul/bignum_sqr_4_8.o"
+        ))
+        .as_deref(),
+        Some("arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT")
+    );
+}

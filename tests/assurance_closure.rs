@@ -100,7 +100,7 @@ fn mlkem_numeric_with_threshold(threshold: u128) -> Antecedent {
             ),
             Hypothesis::is_power_of_two(Expr::var("n"), source.clone()),
             Hypothesis::le(
-                Expr::mul(Expr::konst(13), Expr::var("n")),
+                Expr::times(Expr::konst(13), Expr::var("n")),
                 Expr::var("q"),
                 source.clone(),
             ),

@@ -192,6 +192,12 @@ pub enum Conclusion {
     /// route (`BRIDGE_HALF_REF_TAC`) carries the inverse; only the operand and
     /// the modulus are needed to emit the close.
     NatModInverse { operand: String, modulus: String },
+    /// `z = x EXP 2` (no modulus). This is the multiplication slice's squaring
+    /// postcondition; it has no field modulus, so `modulus()` is empty.
+    NatSquare { operand: String },
+    /// `z = x * y` (no modulus). The multiplication slice's product
+    /// postcondition; two input operands, no field modulus.
+    NatProduct { left: String, right: String },
 }
 
 impl Conclusion {
@@ -202,6 +208,8 @@ impl Conclusion {
             | Conclusion::IntRem { modulus, .. }
             | Conclusion::NatMulN { modulus, .. }
             | Conclusion::NatModInverse { modulus, .. } => modulus,
+            // The multiplication slice has no field modulus.
+            Conclusion::NatSquare { .. } | Conclusion::NatProduct { .. } => "",
         }
     }
 
@@ -212,6 +220,8 @@ impl Conclusion {
             Conclusion::IntRem { .. } => "int_rem",
             Conclusion::NatMulN { .. } => "nat_muln",
             Conclusion::NatModInverse { .. } => "nat_mod_inverse",
+            Conclusion::NatSquare { .. } => "nat_square",
+            Conclusion::NatProduct { .. } => "nat_product",
         }
     }
 }
@@ -406,6 +416,12 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
 
     let no = parse_nonoverlapping(q)
         .ok_or_else(|| "cannot find nonoverlapping shape in query".to_string())?;
+    // For a modulus-free postcondition (`z = a EXP 2` / `z = a * b`) the result
+    // occurrence `bignum_from_memory (z,N) s = a ...` parses as a ref too.  The
+    // result is not an input: dropping it keeps `preamble` from digitising it.
+    refs.retain(|r| r.pointer != no.result_ptr);
+
+    let conclusion = parse_conclusion(q, &no.result_ptr)?;
 
     let guard_text = match find_guard(q) {
         Some(g) => g,
@@ -413,7 +429,15 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
         // `x', i.e. tripling) has no `x < p ==>' premise.  Only a small
         // multiple reaches here without a guard; every add/sub/neg/double has
         // one and takes the `Some' branch unchanged.
-        None if small_multiple_k(q).is_some() => String::new(),
+        // Multiplication/squaring likewise has no modular guard.
+        None if small_multiple_k(q).is_some()
+            || matches!(
+                &conclusion,
+                Conclusion::NatSquare { .. } | Conclusion::NatProduct { .. }
+            ) =>
+        {
+            String::new()
+        }
         None => return Err("cannot find postcondition guard".to_string()),
     };
     let guard: Vec<String> = guard_text
@@ -422,8 +446,6 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
         .filter(|p| !p.is_empty())
         .map(|p| p.to_string())
         .collect();
-
-    let conclusion = parse_conclusion(q, &no.result_ptr)?;
 
     let mut var_types: BTreeMap<String, String> = BTreeMap::new();
     let mut pointers: Vec<&str> = refs.iter().map(|r| r.pointer.as_str()).collect();
@@ -623,6 +645,9 @@ fn small_multiple_k(q: &str) -> Option<u64> {
 }
 
 fn parse_conclusion(q: &str, result_ptr: &str) -> std::result::Result<Conclusion, String> {
+    if let Some(concl) = find_square_product(q, result_ptr) {
+        return Ok(concl);
+    }
     if let Some(concl) = find_nat(q, result_ptr) {
         return Ok(concl);
     }
@@ -630,6 +655,69 @@ fn parse_conclusion(q: &str, result_ptr: &str) -> std::result::Result<Conclusion
         return Ok(concl);
     }
     Err("unrecognised postcondition equality shape".to_string())
+}
+
+/// `bignum_from_memory (z,N) s = <x> EXP 2` or `= <x> * <y>`: the
+/// multiplication slice's modulus-free postconditions. Detected before the
+/// modular shapes because there is no `MOD` to key on.
+fn find_square_product(q: &str, result_ptr: &str) -> Option<Conclusion> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"bignum_from_memory", search) {
+        if let Some(concl) = parse_square_product_at(s, at, result_ptr) {
+            return Some(concl);
+        }
+        search = at + 1;
+    }
+    None
+}
+
+fn parse_square_product_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusion> {
+    let mut c = Cursor::at(s, start + "bignum_from_memory".len());
+    parse_anchor_tail(&mut c, result_ptr)?;
+    c.skip_ws();
+    c.eat(b'=')?;
+    c.skip_ws();
+    // `x EXP 2`
+    {
+        let mut p = Cursor::at(s, c.i);
+        if let Some(operand) = p.word_alpha() {
+            p.skip_ws();
+            if p.eat_lit("EXP").is_some() {
+                p.skip_ws();
+                if p.digits().as_deref() == Some("2") {
+                    p.skip_ws();
+                    if at_rhs_end(s, &p) {
+                        return Some(Conclusion::NatSquare { operand });
+                    }
+                }
+            }
+        }
+    }
+    // `x * y`
+    {
+        let mut p = Cursor::at(s, c.i);
+        if let Some(left) = p.word_alpha() {
+            p.skip_ws();
+            if p.eat(b'*').is_some() {
+                p.skip_ws();
+                if let Some(right) = p.word_alpha() {
+                    p.skip_ws();
+                    if at_rhs_end(s, &p) {
+                        return Some(Conclusion::NatProduct { left, right });
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The postcondition term is followed by `)` (the ensures' postcondition
+/// closes) or by end of input; anything else means we parsed a prefix of a
+/// larger expression and must not claim it.
+fn at_rhs_end(s: &[u8], p: &Cursor<'_>) -> bool {
+    matches!(s.get(p.i), None | Some(b')'))
 }
 
 fn parse_anchor_tail(c: &mut Cursor<'_>, result_ptr: &str) -> Option<()> {
@@ -2766,16 +2854,20 @@ fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
     let (op, tail) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple" | "half") {
+    if !matches!(
+        op,
+        "add" | "sub" | "neg" | "double" | "triple" | "half" | "sqr" | "mul"
+    ) {
         return None;
     }
     let (family, after) = tail.split_once('.')?;
     if after.contains('.') || family.is_empty() {
         return None;
     }
+    // Size classes such as `4_8` (fastmul) carry an underscore.
     if !family
         .bytes()
-        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
     {
         return None;
     }
@@ -3086,6 +3178,27 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The multiplication slice is recognised end to end up to the arithmetic
+    // close, which the current column-sum engine cannot supply.  Refuse by
+    // structure, naming the two measured gaps, rather than emit a tactic that
+    // cannot finish.  See research/receipts/xcii3-sqr48-obstruction.md for the
+    // exact stuck goal and the missing lemmas.
+    if matches!(op, "sqr" | "mul") {
+        println!(
+            "ROUTE_REASON reason=no-column-close-for-{op} \
+             missing=32x32-umull-lift,signed-karatsuba-middle-term"
+        );
+        return Err(EmitError::Other(format!(
+            "REFUSED by structure: {task:?} ({op}) is recognised (spec parsed, object decoded, \
+             generic simulation applies) but no column-sum close exists for it. \
+             MUL_PARTIAL_LIFT is the 64x64 mul/umulh split; this object computes its \
+             partial products via 32x32 umull with a lsl #33 accumulate, so the missing \
+             lifts are a 32x32 analogue of VAL_WORD_MADDL_0 and the DIVMOD_33_31 shift \
+             law.  Its Karatsuba middle term is a difference carried through a \
+             borrow/sign chain (SBCS/CSETM; mul additionally tracks a sign register), \
+             which the unsigned additive convolution (LIMB_POLY_EXPAND) cannot express."
+        )));
+    }
     let tactic = if let Some(classified) = classified {
         let route = match classified.route() {
             Some(route) => route,
@@ -3914,16 +4027,19 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
 }
 
 fn op_of(task: &str) -> std::result::Result<String, String> {
-    let at = find_from(task.as_bytes(), b"bignum_", 0)
-        .ok_or_else(|| format!("not a bignum add/sub/neg/double/triple/half task: {task:?}"))?;
+    let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
+        format!("not a bignum add/sub/neg/double/triple/half/sqr/mul task: {task:?}")
+    })?;
     let rest = &task[at + "bignum_".len()..];
-    for op in ["add", "sub", "neg", "double", "triple", "half"] {
+    for op in [
+        "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+    ] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
         }
     }
     Err(format!(
-        "not a bignum add/sub/neg/double/triple/half task: {task:?}"
+        "not a bignum add/sub/neg/double/triple/half/sqr/mul task: {task:?}"
     ))
 }
 
@@ -4218,5 +4334,109 @@ mod backend_tests {
         assert!(post.contains("REWRITE_TAC[MULT_2]"));
         let plain = route_post_text(route, "s9", "p_25519", false);
         assert!(!plain.contains("MULT_2"));
+    }
+}
+
+#[cfg(test)]
+mod mul_slice_grammar_tests {
+    use super::*;
+
+    // The real query shape for `arm.bignum_sqr_4_8` (problems.json), trimmed of
+    // the MAYCHANGE list. The parser only reads the quantifier, the refs, the
+    // nonoverlapping clause and the postcondition equality.
+    const SQR_QUERY: &str = "`!z x a pc.
+        nonoverlapping (word pc,0x17c) (z,8 * 8)
+        ==> ensures arm
+             (\\s. aligned_bytes_loaded s (word pc) bignum_sqr_4_8_mc /\\
+                  read PC s = word pc /\\
+                  C_ARGUMENTS [z; x] s /\\
+                  bignum_from_memory (x,4) s = a)
+             (\\s. read PC s = word (pc + 0x178) /\\
+                  bignum_from_memory (z,8) s = a EXP 2)
+             (MAYCHANGE [PC] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`";
+
+    const MUL_QUERY: &str = "`!z x y a b pc.
+        nonoverlapping (word pc,0x3f8) (z,8 * 8)
+        ==> ensures arm
+             (\\s. aligned_bytes_loaded s (word pc) bignum_mul_4_8_mc /\\
+                  read PC s = word pc /\\
+                  C_ARGUMENTS [z; x; y] s /\\
+                  bignum_from_memory (x,4) s = a /\\
+                  bignum_from_memory (y,4) s = b)
+             (\\s. read PC s = word (pc + 0x3f4) /\\
+                  bignum_from_memory (z,8) s = a * b)
+             (MAYCHANGE [PC] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`";
+
+    #[test]
+    fn sqr_and_mul_are_admitted_by_the_task_id_grammar() {
+        let sqr = "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
+        assert_eq!(op_of(sqr).unwrap(), "sqr");
+        assert_eq!(arm_family(sqr).as_deref(), Some("4_8"));
+        let mul = "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT";
+        assert_eq!(op_of(mul).unwrap(), "mul");
+        assert_eq!(arm_family(mul).as_deref(), Some("4_8"));
+        // The x86 grammar shares `op_of`; its family spelling allows `_`.
+        let x = "x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
+        assert_eq!(op_of(x).unwrap(), "sqr");
+        assert_eq!(x86_family("sqr", x).as_deref(), Some("4_8"));
+    }
+
+    #[test]
+    fn a_squaring_postcondition_is_recognised() {
+        let spec = parse_spec(SQR_QUERY).expect("square spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatSquare {
+                operand: "a".to_string()
+            }
+        );
+        assert!(spec.guard.is_empty());
+        assert_eq!(spec.conclusion.modulus(), "");
+        assert_eq!(spec.conclusion.kind(), "nat_square");
+        // Exactly the input `x`; the result occurrence `(z,8) s = a ...` is not
+        // an input.
+        assert_eq!(spec.inputs.len(), 1);
+        assert_eq!(spec.inputs[0].pointer, "x");
+        assert_eq!(spec.inputs[0].value, "a");
+        assert_eq!(spec.inputs[0].digits, 4);
+        assert_eq!(spec.digits, 8);
+        assert_eq!(spec.bits, 512);
+    }
+
+    #[test]
+    fn a_product_postcondition_is_recognised() {
+        let spec = parse_spec(MUL_QUERY).expect("product spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatProduct {
+                left: "a".to_string(),
+                right: "b".to_string(),
+            }
+        );
+        assert!(spec.guard.is_empty());
+        assert_eq!(spec.conclusion.modulus(), "");
+        let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(ptrs, vec!["x", "y"]);
+        assert_eq!(spec.digits, 8);
+    }
+
+    #[test]
+    fn a_modular_postcondition_is_still_not_a_multiplication() {
+        // Guard: the new shapes must not shadow the modular parser.
+        let spec = parse_spec(
+            "`!z x y m n pc.
+                nonoverlapping (word pc,0x60) (z,8 * 4)
+                ==> ensures arm
+                     (\\s. read PC s = word pc /\
+                          C_ARGUMENTS [z; x; y] s /\
+                          bignum_from_memory (x,4) s = m /\
+                          bignum_from_memory (y,4) s = n)
+                     (\\s. read PC s = word (pc + 0x5c) /\
+                          (m < p_256 ==>
+                           bignum_from_memory (z,4) s = (m + n) MOD p_256))
+                     (MAYCHANGE [PC])`",
+        )
+        .expect("modular spec");
+        assert_eq!(spec.conclusion.kind(), "nat_mod");
     }
 }
