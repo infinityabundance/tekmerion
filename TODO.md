@@ -9677,3 +9677,26 @@ is, so start with it and record CakeLPR as `ENVIRONMENT_FAILURE` until installed
   end-to-end proof to machine code, so this is a *verified* checker accepting, not just a second
   unverified one. Acceptance signal is the literal `s VERIFIED UNSAT` (rc=0 in all cases). Receipt:
   `research/receipts/poly2-cakelpr-federation.md`.
+
+### XCII.5 — TODO open-item audit (2026-12-01)
+
+Tool: `src/bin/todo_triage.rs` (Rust); test `tests/todo_triage.rs`; receipt
+`research/receipts/todo-open-report.md`. Nothing below ticks or rewrites an existing box.
+
+Whole file, verbatim tool output:
+
+```
+TODO_TRIAGE input=TODO.md since=0 total_boxes=1318 ticked=500 unticked=818 superseded=11 live=753 no_id=54
+```
+
+Current programme only (`--since 8400`): `total_boxes=97 ticked=34 unticked=63
+superseded=7 live=56 no_id=0`. Hand audit of those 56: 14 were already closed by a
+later line or receipt and 2 boxes the heuristic closed are still open (`RV.16`, `RV.28`),
+so **44 boxes at or above line 8400 are genuinely open or standing notes (42 actionable)**.
+
+Receipt-backed stale boxes include `POLY.2` (done in `poly2-cakelpr-federation.md`), `XC.1`
+and `XC.3` (done in `rv50-51-bridge-and-enforcement.md`), `RV.41` (`TODO.md:9444`), and
+`RV.50`/`RV.51` (receipt `rv50-51`).
+
+Single next actionable item: **`XCII.2` tripling close** (15 tasks, the top of the live
+coverage queue) — `TODO.md:9638-9645`.
