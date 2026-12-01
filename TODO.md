@@ -9339,3 +9339,38 @@ reusing `G1.ripple_step_aux`) and `addBitsL_num`
 **Remaining:** `addBitsL_extend` (chaining `xorL_extend`/`majL_extend` per bit across the changing
 state and carry literal), the `WFState` structural interning invariant, then
 `eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, `enc_complete`, `enc_valid`.
+
+## LXXXVI. 2026-12-01 — published claims closed by measurement
+
+- [x] **LXXXVI.1. Addition is cheaper; the README was stale.** Measured at `21947f4`:
+  `MATCHED_TASK 740901`, `MATCHED_STRICT 2314256`, `LEVER_REPORT_OK`,
+  `TEKMERION_RESIDUE_CLOSE fired=1 kind=add limbs=4 radix_bits=256`, and the shipped fixture still
+  contains `ADD_RESIDUE_FOLD`. The README cell said 1,844,583 (the pre-folded figure). Corrected to
+  **740,901**, with the equal-engine comparator named (0.4698× human-on-Tek; subtraction 0.6894×;
+  negation still 1.2242× and stated as such). Receipt `lxxxvi`.
+- [x] **LXXXVI.2. P-521 "without a SAT solver" survives, its justification did not.** With `cadical`
+  replaced on `PATH` by an exit-127 shim (verified first on `PATH`), the P-521 route completes at the
+  same `STAMP_INFERENCES 3745339`; the shim's message appears **0** times in the console/make/proof
+  artefacts and no exit 127 occurs. CaDiCaL 3.1.0 is installed (binary dated 2026-11-17, before the
+  `lxxii` receipt that presumed its absence), so that premise is superseded rather than repeated.
+  README qualified to the shim control.
+- [x] **LXXXVI.3. Tooling detail.** `tools/cap.sh --timeout N 12G -- …` is the accepted order;
+  `cap.sh 12G --timeout N -- …` exits 2. Recorded so no future run mistakes this for a test failure.
+
+## LXXXVII. Strategic decision to evaluate: the Lean checker as the trusted path
+
+- [ ] **LXXXVII.1 (decision, P1 after RV.41).** If RV.40/RV.41 make the Lean encoder reproduce the
+  exact CNF and `checkStr` accepts the fixtures, consider cake_lpr's pattern: the *executed* checker
+  is the proved one (trust base = Lean kernel + Lean compiler, stated explicitly), the Rust checker
+  becomes an untrusted fast pre-filter, and a certificate counts only if the Lean checker accepts it.
+  This does not replace ALE.09 as a speed project; it removes it from the trust critical path.
+  Requires: a compiled Lean executable, a pinned toolchain digest, and a stated compiler-trust
+  assumption. Record the decision and its scope in `research/07-ASSURANCE-FRONTIER.md`.
+
+## LXXXVIII. Status vocabulary (review observation)
+
+- [ ] **LXXXVIII.1.** `[~]` currently mixes "partially proved", "in progress this round" and
+  "partially implemented, blocked on another item". Split the vocabulary: `[~]` = partial artefact
+  exists and the acceptance criterion is unmet; use a separate marker (e.g. `[-]`) only when work is
+  genuinely active in the current round. The management metric is closed executable chains, not
+  completed TODO counts.

@@ -32,7 +32,7 @@ The results below are repository-recorded experiments, not independently reprodu
 | --- | ---: | --- |
 | Functional-correctness synthesis | **36 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; in-sample |
 | ARM Curve25519 subtraction | **0.6894×** the expert's task cost | Both proofs on Tekmerion's simulation engine |
-| ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route; solver-free replacement |
+| ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route (421,975,664 → 3,745,339; receipts `lxxii`, `lxxxvi`); no external SAT solver is invoked — re-proved with CaDiCaL replaced by an exit-127 shim (`lxxxvi`) |
 | Abstract certificate soundness | **Proved in Lean 4** | Modelled word-logic fragment, not the Rust executable |
 
 ### Arithmetic structure compilation
@@ -45,19 +45,19 @@ For ARM Curve25519, the measured task-only primitive HOL Light inference counts 
 
 | Routine | Human reference | Human on Tekmerion's engine | Generated on Tekmerion's engine |
 | --- | ---: | ---: | ---: |
-| Addition | 1,848,494 | 1,576,920 | 1,844,583 |
+| Addition | 1,848,494 | 1,576,920 | **740,901** |
 | Subtraction | 1,283,174 | 991,532 | **683,597** |
 | Negation | 721,473 | 562,053 | 688,058 |
 
-Subtraction is the strongest controlled result: the generated proof is cheaper even when the human proof uses the same simulation engine. Addition and negation are not yet cheaper on that equal-engine comparison.
+On the equal-engine comparison — task-only inferences for each proof body, with the human proof replayed on Tekmerion's simulation engine — addition and subtraction are both cheaper than the human proof: addition **740,901** vs 1,576,920 (**0.4698×**) and subtraction **683,597** vs 991,532 (**0.6894×**). Addition is now the cheapest by ratio; negation is still more expensive at 688,058 vs 562,053 (**1.2242×**). These are task-only counts: the add strict total including support is 2,314,256 and is not comparable to a task-only human figure. Human cells are from receipts `xxxiv` (addition, negation) and `xxxviii` (subtraction); the generated cells are from `lix` (addition), `xl` (subtraction) and `xxxiv` (negation), and were re-measured at the current HEAD in `lxxxvi`.
 
 The subtraction borrow characterisation itself requires 4,050 inferences, versus 241,546 for the reference `DECARRY` setup. Supporting lemmas are charged separately. The four-lemma provenance charge reported in the release is not a bound on the entire transitive support closure.
 
-The P-521 seeded arithmetic route reduces the strict count for ARM addition from 421,975,664 to 3,745,339, without a SAT solver. Route-specific support assembly subsequently removed the additional support-library cost imposed on the three measured Curve25519 routes.
+The P-521 seeded arithmetic route reduces the strict count for ARM addition from 421,975,664 to 3,745,339 with no external SAT solver invoked: the route completes at the same strict count when `cadical` is replaced on `PATH` by a shim that exits 127, and the shim is never called (receipt `lxxxvi`). CaDiCaL 3.1.0 is installed on this host, so the earlier "solver absent" basis in receipt `lxxii` §3 is superseded. Route-specific support assembly subsequently removed the additional support-library cost imposed on the three measured Curve25519 routes.
 
 These are inference counts, not wall-clock speedups. The routines were used during development; generalisation to sealed, unseen families remains an open experiment.
 
-**Evidence:** [controlled engine comparison](research/receipts/xxxiv-2x2.md) · [borrow certificate](research/receipts/xl-borrow-certificate-shipped.md) · [support closure](research/receipts/xlvii-lemma-closure.md) · [solver-free assembly accounting](research/receipts/lii-solver-free-assembly.md) · [P-521 result](research/receipts/lxxii-p521-shipped.md) · [route-specific assembly](research/receipts/lxxiii-route-specific-support.md).
+**Evidence:** [controlled engine comparison](research/receipts/xxxiv-2x2.md) · [borrow certificate](research/receipts/xl-borrow-certificate-shipped.md) · [support closure](research/receipts/xlvii-lemma-closure.md) · [solver-free assembly accounting](research/receipts/lii-solver-free-assembly.md) · [P-521 result](research/receipts/lxxii-p521-shipped.md) · [route-specific assembly](research/receipts/lxxiii-route-specific-support.md) · [README claim re-measurement](research/receipts/lxxxvi-readme-add-and-solver-claims.md).
 
 ### Machine-code proof synthesis
 
