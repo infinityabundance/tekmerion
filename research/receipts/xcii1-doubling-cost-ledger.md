@@ -76,3 +76,10 @@ obstruction.
 This bounds the economy work: the D2 close is worth ~47M–121M → ~1M strict inferences on 6 tasks, but
 its cost is a new wrap-handling lemma, not a small composition. Recorded here so the next attempt starts
 from the right premise rather than the `2*p <= E` one.
+
+**Update (2026-12-01): the wrap lemma is proven.** `D2_RESIDUE_FOLD`, kernel-checked with 0 hypotheses,
+now exists in `tools/bridge_d2.ml` (kept separate from `bridge.ml` per the LXXIII precedent, so no
+recorded digest moves). Verified verbatim by `tools/bridge_d2_check.ml` (`D2_RESIDUE_FOLD hyps=0`). The
+remaining work is the **recogniser** that folds the subtract-with-borrow telescope and applies this lemma
+in place of `ADD_RESIDUE_FOLD` when `2*p > E`, then re-proving the 6 tasks under it. Until then the
+ledger above stands unchanged. Receipt: `research/receipts/xcii1-d2-residue-lemma.md`.
