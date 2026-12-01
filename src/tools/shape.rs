@@ -79,13 +79,21 @@ pub struct Route {
     pub goal_op: &'static str,
 }
 
-/// The registered routes. Only the D1 shape is routed by this build. The
-/// entries contain no routine basename and no field constant.
-pub const ROUTE_TABLE: &[Route] = &[Route {
-    class: "D1",
-    entry: "BRIDGE_ADD_REF_ALG_TAC",
-    goal_op: "add",
-}];
+/// The registered routes. D1 (additive constant/top-bit correction) and D2
+/// (subtract-modulus correction) are routed; D3 and D4 are classified but not
+/// yet routed. The entries contain no routine basename and no field constant.
+pub const ROUTE_TABLE: &[Route] = &[
+    Route {
+        class: "D1",
+        entry: "BRIDGE_ADD_REF_ALG_TAC",
+        goal_op: "add",
+    },
+    Route {
+        class: "D2",
+        entry: "BRIDGE_ADD_REF_TAC",
+        goal_op: "add",
+    },
+];
 
 pub fn route_for(class: Class) -> Option<&'static Route> {
     ROUTE_TABLE.iter().find(|r| r.class == class.token())
@@ -474,7 +482,7 @@ mod tests {
         assert_eq!(shape.class, Class::D2);
         assert_eq!(shape.operands, "equal");
         assert_eq!(shape.limbs, 4);
-        assert!(shape.route().is_none());
+        assert_eq!(shape.route().map(|r| r.entry), Some("BRIDGE_ADD_REF_TAC"));
     }
 
     #[test]
@@ -550,9 +558,11 @@ mod tests {
     }
 
     #[test]
-    fn the_route_table_has_only_the_additive_entry() {
-        assert_eq!(ROUTE_TABLE.len(), 1);
+    fn the_route_table_routes_only_the_recognised_classes() {
+        assert_eq!(ROUTE_TABLE.len(), 2);
         assert_eq!(ROUTE_TABLE[0].class, "D1");
         assert_eq!(ROUTE_TABLE[0].entry, "BRIDGE_ADD_REF_ALG_TAC");
+        assert_eq!(ROUTE_TABLE[1].class, "D2");
+        assert_eq!(ROUTE_TABLE[1].entry, "BRIDGE_ADD_REF_TAC");
     }
 }

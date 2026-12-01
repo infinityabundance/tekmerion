@@ -1374,3 +1374,54 @@ answer (`bignum_double_p25519.ml:8186-8231`), which validates the extracted cach
 requires `hyps=0` and the three standard axioms. It is not the `ensure`/`inject` path. The extraction
 that wrote the cache is `double.extract.log` (`STMT_EXTRACT task=arm.bignum_double_p25519
 reparse=1 axioms=3`), run under `cap.sh` with `rc=0 sampled_group_peak_rss_kb=162824`.
+
+---
+
+## 4.7 D2 mechanism — preregistration (appended 2026-12-01, before the run)
+
+This is a **separate mechanism** from §4.6, with its own seal. It is written before the D2 run and
+is not a rewrite of the frozen D1 text.
+
+### 4.7.1 Disclosure (why this is a development run, not a fresh unseen test)
+
+The D2 class (`subtract-modulus`, per-limb `CSEL`, operands equal) was already identified for
+`double_p256`, `double_p384` and `double_sm2` by the §9.2 classifier observation, which reads only
+decoded objects and no proof. Building the D2 route now therefore uses knowledge of the class. The
+result is reported as a **development** result for the D2 mechanism, not as a held-out generalisation
+test. A clean generalisation test needs a held-out family this round has not classified.
+
+### 4.7.2 Mechanism (generic; no routine name, no curve constant)
+
+The correction is the classic subtract-modulus form: the add carry chain produces `2x`, a
+`SUBS`/`SBCS` chain forms `2x - p`, and a per-limb `CSEL` on the borrow selects between them. That is
+the same shape as a generic modular add, so the route calls the **unchanged** reference close
+`BRIDGE_ADD_REF_TAC` (the SAT/reference add entry already used by the accepted `add_p256`/`add_sm2`
+tasks), with the doubled goal normalised by the same `REWRITE_TAC[MULT_2]` step as §4.6. The route
+table maps only the class token `D2` to an entry; nothing keys on a task id, family or curve
+constant. `tools/bridge.ml` is not changed.
+
+### 4.7.3 Held-out set `H2` (fixed now)
+
+| task | class | sibling evidence |
+|---|---|---|
+| `arm.bignum_double_p256` | D2 | `arm.bignum_add_p256` accepted (`r4-verdicts.csv`) |
+| `arm.bignum_double_sm2` | D2 | `arm.bignum_add_sm2` accepted (`r4-verdicts.csv`) |
+| `arm.bignum_double_p384` | D2 | `arm.bignum_add_p384` **failed** (`r4-verdicts.csv`) — included to measure, not assumed |
+
+`double_p384` is expected to be the hardest because its sibling add already failed the generic
+close. It is included so the result is a measurement, not a selection.
+
+### 4.7.4 Decision rule (fixed before the run)
+
+Per task, success = the proof run prints `STATEMENT_OK task=<id> aconv=1 hyps=0 axioms=3` and
+`STATEMENT_CHECK_COMPLETE`, with the expected statement extracted from the task's own `_CORRECT`
+theorem, and no per-routine special-casing. `RESOURCE_EXHAUSTED` (cap fired), a structural refusal,
+or a format/assemble failure is reported as such, never collapsed into success. Coverage is counted
+only for tasks that pass the rule.
+
+### 4.7.5 Seal
+
+New tag `freeze-xcii1-d2` at the closure commit; manifest
+`research/protocols/structure-dispatch-d2-sealed-manifest.json`; closure
+`research/protocols/structure-dispatch-d2-freeze-closure.json`. The frozen D1 tag
+`freeze-xcii1-structure` and its results are untouched.
