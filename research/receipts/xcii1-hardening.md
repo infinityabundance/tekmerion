@@ -99,3 +99,21 @@ pre-existing per-operation emitter.
   priority (coverage before economy).
 - Complete official-evaluator rerun (36 regression + 6 new).
 - x86 doubling.
+
+## 7. Semantics unification (append 2026-12-01)
+
+`x86_semantics` is now the single canonical table. `adc r,r` = 2r + CF is **not** carry
+materialisation (only `sbb r,r` = −CF is); `adcx` likewise; `bt`/`btr`/`btc`/`bts` are CF writers.
+`x86_doubling_semantics` and `accumulate_set_doubling_x86` are removed; `build_x86` uses one table
+for every postcondition. The wrong "ADC r,r copies CF" comment is corrected to "ADC r,r is r + r + CF".
+
+Regression (old table vs unified, emitted accumulate sets, `cargo test` 192 pass):
+
+- 8 of the 9 accepted x86 add/sub/neg are byte-identical: add_p25519, add_p256k1, sub_p25519,
+  sub_p256k1, sub_sm2, neg_p25519, neg_p256k1, neg_sm2.
+- `add_sm2` changes: old `[3,5,7,9,11,13,…]` → new `[3,5,7,9,10,11,13,…]`. The `adc r,r` at step 10
+  was wrongly excluded as carry materialisation; it is a true 2r+CF relation. With the corrected
+table `add_sm2` re-closes — `val BIGNUM_ADD_SM2_CORRECT` (build rc=0).
+- All six x86 doubles: accumulate identical, so the six doubling proofs are unchanged.
+
+So the merge is byte-identical except for the one genuine semantic correction, which was re-proved.

@@ -3252,17 +3252,6 @@ pub fn accumulate_set(steps: &[derive::Step]) -> Vec<usize> {
         .collect()
 }
 
-/// Accumulate set for an x86 *doubling* postcondition: `adc r,r` is a doubling
-/// step, not a carry materialisation, so it is kept (see
-/// [`derive::x86_doubling_semantics`]).
-fn accumulate_set_doubling_x86(steps: &[derive::Step]) -> Vec<usize> {
-    let derived = derive::derive_accumulate_with(steps, &derive::x86_doubling_semantics());
-    derived
-        .into_iter()
-        .filter(|&n| steps.get(n - 1).map(|s| s.mnemonic.as_str()) != Some("neg"))
-        .collect()
-}
-
 /// Index of the last instruction that writes memory, with a consistency check.
 ///
 /// The postcondition's target address must be the address of the instruction
@@ -3307,11 +3296,7 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let steps = disasm::enter_at(full_steps, entry)?;
     let spec = parse_spec(&query)?;
     let is_doubling = matches!(spec.conclusion, Conclusion::NatMulN { .. });
-    let accumulate = if is_doubling {
-        accumulate_set_doubling_x86(&steps)
-    } else {
-        accumulate_set(&steps)
-    };
+    let accumulate = accumulate_set(&steps);
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();

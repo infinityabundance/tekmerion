@@ -318,12 +318,28 @@ fn x86_sub_flag_is_borrow_and_arm_is_no_borrow() {
 }
 
 #[test]
-fn x86_self_carry_materialisation_is_excluded() {
-    // `ADC r,r` / `SBB r,r` copy the flag; they sum no two digits.
+fn x86_adc_self_add_is_a_doubling_step_not_materialisation() {
+    // Canonical semantics: `ADC r,r` is `2r + CF`, a real doubling step, so it is
+    // kept in the accumulate set. Only `SBB r,r` (`-CF`) materialises the flag.
     assert_eq!(
         x86(&[
             ("add", "rax rbx"),   // 1: carry-out consumed by 2
-            ("adc", "rdx rdx"),   // 2: materialisation -> excluded
+            ("adc", "rdx rdx"),   // 2: 2*rdx + CF -> kept
+            ("sbb", "rcx rdx"),   // 3: reads the carry, writes a digit
+            ("mov", "[rdi] rcx"), // 4
+        ]),
+        vec![1, 2, 3]
+    );
+}
+
+#[test]
+fn x86_sbb_self_sub_is_carry_materialisation() {
+    // `SBB r,r` is `-CF`: it copies the flag and sums no two digits, so it is
+    // excluded from the accumulate set.
+    assert_eq!(
+        x86(&[
+            ("add", "rax rbx"),   // 1: carry-out consumed by 2
+            ("sbb", "rdx rdx"),   // 2: materialisation -> excluded
             ("sbb", "rcx rdx"),   // 3: reads the carry, writes a digit
             ("mov", "[rdi] rcx"), // 4
         ]),

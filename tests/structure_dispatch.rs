@@ -62,7 +62,7 @@ fn the_doubling_postcondition_is_parsed_by_the_emitter() {
             .expect("query");
         let spec = emit::parse_spec(query).expect("parse");
         assert!(
-            matches!(spec.conclusion, emit::Conclusion::NatMul2 { .. }),
+            matches!(spec.conclusion, emit::Conclusion::NatMulN { k: 2, .. }),
             "{task}"
         );
         assert_eq!(spec.conclusion.modulus(), modulus, "{task}");

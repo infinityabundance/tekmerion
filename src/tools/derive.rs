@@ -214,6 +214,12 @@ pub fn x86_cf_meaning() -> BTreeMap<&'static str, &'static str> {
 }
 
 /// x86-64 add/sub semantics, in Intel operand order (destination first).
+///
+/// This is the single canonical table. The instruction semantics do not depend on
+/// the theorem being proved: `adc r,r` is `r + r + CF` (a doubling step) and is
+/// **not** carry materialisation; only `sbb r,r` (`r - r - CF = -CF`) materialises
+/// the flag. `bt`/`btr`/`btc`/`bts` set CF to the selected bit, so they are CF
+/// writers (the carry consumer that follows them must be accumulated).
 pub fn x86_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
     let acc2 = with_sources(with_dest(sem(Form::Add), 0), &[0, 1]);
     let sbb2 = with_sources(with_dest(sem(Form::Sub), 0), &[0, 1]);
@@ -222,14 +228,11 @@ pub fn x86_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
     let mut m = BTreeMap::new();
     // d = d + s
     m.insert("add", always_link(writes_carry(acc2)));
-    // d = d + s + CF; ADC r,r copies CF into r
-    m.insert(
-        "adc",
-        always_link(writes_carry(reads_carry(self_materialising(acc2)))),
-    );
+    // d = d + s + CF. `adc r,r` is 2r + CF, not a copy of CF.
+    m.insert("adc", always_link(writes_carry(reads_carry(acc2))));
     // d = d - s
     m.insert("sub", always_link(writes_carry(sbb2)));
-    // d = d - s - CF; SBB r,r copies -CF into r
+    // d = d - s - CF. `sbb r,r` is -CF: this is the carry-materialisation idiom.
     m.insert(
         "sbb",
         always_link(writes_carry(reads_carry(self_materialising(sbb2)))),
@@ -242,37 +245,16 @@ pub fn x86_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
     for name in ["stc", "clc", "cmc"] {
         m.insert(name, writes_carry(NO_SEMANTICS));
     }
+    // Bit-test forms: CF := selected bit (BTR/BTC/BTS then mutate the bit).
+    for name in ["bt", "btr", "btc", "bts"] {
+        m.insert(name, writes_carry(NO_SEMANTICS));
+    }
     // Logical forms clear CF (and OF), so they kill an earlier carry-out.
     for name in ["and", "or", "xor", "test"] {
         m.insert(name, writes_carry(NO_SEMANTICS));
     }
-    // ADCX reads and writes CF only; ADOX drives OF, not CF, and is absent.
-    m.insert(
-        "adcx",
-        always_link(writes_carry(reads_carry(self_materialising(acc2)))),
-    );
-    m
-}
-
-/// x86-64 add/sub semantics for a *doubling* postcondition.
-///
-/// Identical to [`x86_semantics`] except that `adc` is **not** treated as a
-/// self carry-materialisation. `adc r,r` is `r + r + CF` (a doubling step), not
-/// `CF` copied into `r`; the materialisation idiom is `sbb r,r` (`-CF`). The
-/// default table excludes `adc r,r` from the accumulate set, which leaves a
-/// self-addressed doubling chain's carries unconstrained. This variant keeps it.
-pub fn x86_doubling_semantics() -> BTreeMap<&'static str, InstructionSemantics> {
-    let mut m = x86_semantics();
-    let acc2 = with_sources(with_dest(sem(Form::Add), 0), &[0, 1]);
-    m.insert("adc", always_link(writes_carry(reads_carry(acc2))));
-    // BT/BTR/BTC/BTS set CF to the selected bit (BTR clears it, BTC complements
-    // it, BTS sets it, after copying the original). They are CF writers, so the
-    // carry consumer that follows them is accumulated, but they write no digit of
-    // their own. Without this, the first ADC of a chain primed by `bt` is dropped
-    // from the accumulate set and its carry-in is left free.
-    for name in ["bt", "btr", "btc", "bts"] {
-        m.insert(name, writes_carry(NO_SEMANTICS));
-    }
+    // ADCX adds with carry, like ADC (d = d + s + CF); ADOX drives OF, not CF.
+    m.insert("adcx", always_link(writes_carry(reads_carry(acc2))));
     m
 }
 
