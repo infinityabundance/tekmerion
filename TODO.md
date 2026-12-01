@@ -9616,6 +9616,33 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   **small-multiple close** is required. `bignum_triple` is 15 tasks (5 ARM + 10 x86) and `bignum_half`
   is 10; both are new closes (tripling: `3x`; halving: parity-conditioned `(n + p)/2`). This is the
   next mechanism after doubling, not a tweak, and it needs its own preregistration/seal.
+
+  **Progress (2026-12-01): grammar + refusal + two kernel-checked certificates.**
+  - `triple` is now admitted to the task grammar (`op_of`/`arm_family`/
+    `guard::parse_task_id`/`parse_bignum_file`), and both `build_arm` and `build_x86`
+    refuse any small-multiple `k != 2` **by structure** with a declared reason, before
+    `parse_spec` (a tripling has no `x < p` premise, so `find_guard` would otherwise
+    fail misleadingly). Live: `arm.bignum_triple_p256` / `x86.bignum_triple_p384` print
+    `ROUTE_REASON reason=no-close-for-k k=3`; doubles emit byte-identically. Commit
+    `f0659af`; gate (test --all-targets 76 suites, clippy -D warnings, fmt) clean.
+  - `tools/bridge_triple.ml`, kernel-checked, 0 hypotheses each, verified verbatim by
+    `tools/bridge_triple_check.ml`:
+    - `TRIPLE_SHORT_RED  |- !p E n. 0<p /\ p<=E /\ 3E<=4p /\ n<3E
+         ==> (let q = n DIV E + 1 in q<=3 /\ q*p<=n+p /\ n<q*p+p)` — the per-width
+      short-reduction bound, parametric over dense primes (p256/p384/p256k1/sm2);
+      p521 is sparse and uses the overflow-bit route (statement in the receipt).
+    - `SMALL_MULTIPLE_RESIDUE |- !p k x q r. 0<p /\ 0<k /\ x<p /\ k*x=q*p+r /\ r<p
+         ==> q<k /\ (k*x) MOD p = r` — the single generic residue identity for any `k`.
+    Commits `6005125`, `5d3b37e`; receipt `research/receipts/xcii1-triple-shortred-lemma.md`.
+
+  **Exact next executable step (to close tripling):** inspect the real ARM
+  `BIGNUM_TRIPLE_P256_EXEC` accumulator (admit is done; force the structural path and
+  dump the post-simulation goal/hypotheses as done for D2 in `ff6f226`), fold the fused
+  `lsl`/`adds` 3n telescope to a `SMALL_MULTIPLE_RESIDUE` witness `3n = q*p + r` with the
+  `TRIPLE_SHORT_RED` bounds, match the `subs`/`sbcs` subtract-mask correction, and build a
+  `TRIPLE_RESIDUE_FOLD` dispatch analogous to `bridge_add_residue_plan`. Then re-prove all
+  15 tripling tasks under it and re-run the official evaluator. No tripling task is
+  counted until its build closes; coverage stays 48/898.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
 
 ### XCII.4 — Polykrisis order correction
