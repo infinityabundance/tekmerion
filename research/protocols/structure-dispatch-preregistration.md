@@ -1465,3 +1465,43 @@ classifier (decoded objects only), so this is coverage evidence for the D2 mecha
 held-out generalisation test. Together with §4.6, four of the six preregistered doubling routines are
 now accepted (p25519 D1, p256/p384/sm2 D2); `double_p256k1` (D3) and `double_p521` (D4) remain
 unrouted.
+
+---
+
+## 4.8 D3/D4 mechanism — preregistration (appended 2026-12-01, before the run)
+
+Separate mechanism and seal. Written before the D3/D4 run.
+
+### 4.8.1 Disclosure
+
+D3 (`single-constant`, single `CSEL`, `same-shifted`; `double_p256k1`) and D4
+(`carry-in-threshold-mask`, no selector; `double_p521`) were identified by the §9.2 classifier
+observation (decoded objects only, no proof). This is a **development** run for those classes, not a
+fresh held-out test.
+
+### 4.8.2 Mechanism
+
+Both classes route to the **unchanged** `BRIDGE_ADD_REF_TAC` with the doubled goal normalised by
+`REWRITE_TAC[MULT_2]`. The reference close proves the semantic word equality
+`val (ref_add (word p) xw yw) = val w`; it does not depend on how the routine forms the double. That
+is why one generic route can serve a shift/extract form (D3) and a carry-in-threshold/mask form (D4).
+No routine name or curve constant selects the route; `tools/bridge.ml` unchanged.
+
+### 4.8.3 Held-out set `H3` (fixed now)
+
+| task | class | expected statement |
+|---|---|---|
+| `arm.bignum_double_p256k1` | D3 | `(2 * n) MOD p_256k1` (4 limbs) |
+| `arm.bignum_double_p521` | D4 | `(2 * n) MOD p_521` (9 limbs) |
+
+### 4.8.4 Decision rule
+
+Same as §4.7.4: per task success = `STATEMENT_OK task=<id> aconv=1 hyps=0 axioms=3` and
+`STATEMENT_CHECK_COMPLETE`, with the task's own expected statement. A cap firing is
+`RESOURCE_EXHAUSTED` (the D4 576-bit SAT instance is the likelier to fire), never success.
+
+### 4.8.5 Seal
+
+Tag `freeze-xcii1-d3d4`; manifest `research/protocols/structure-dispatch-d3d4-sealed-manifest.json`;
+closure `research/protocols/structure-dispatch-d3d4-freeze-closure.json`. Prior tags and results are
+untouched.

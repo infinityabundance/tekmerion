@@ -79,9 +79,11 @@ pub struct Route {
     pub goal_op: &'static str,
 }
 
-/// The registered routes. D1 (additive constant/top-bit correction) and D2
-/// (subtract-modulus correction) are routed; D3 and D4 are classified but not
-/// yet routed. The entries contain no routine basename and no field constant.
+/// The registered routes. Every recognised class routes to a generic additive
+/// close: D1 uses the folded algebraic residue close; D2, D3 and D4 use the
+/// reference add close (a semantic word equality, so it is independent of how
+/// the routine forms the double). The entries contain no routine basename and
+/// no field constant.
 pub const ROUTE_TABLE: &[Route] = &[
     Route {
         class: "D1",
@@ -90,6 +92,16 @@ pub const ROUTE_TABLE: &[Route] = &[
     },
     Route {
         class: "D2",
+        entry: "BRIDGE_ADD_REF_TAC",
+        goal_op: "add",
+    },
+    Route {
+        class: "D3",
+        entry: "BRIDGE_ADD_REF_TAC",
+        goal_op: "add",
+    },
+    Route {
+        class: "D4",
         entry: "BRIDGE_ADD_REF_TAC",
         goal_op: "add",
     },
@@ -512,7 +524,7 @@ mod tests {
         assert_eq!(shape.class, Class::D3);
         assert_eq!(shape.operands, "same-shifted");
         assert_eq!(shape.limbs, 4);
-        assert!(shape.route().is_none());
+        assert_eq!(shape.route().map(|r| r.entry), Some("BRIDGE_ADD_REF_TAC"));
     }
 
     #[test]
@@ -540,7 +552,7 @@ mod tests {
         assert_eq!(shape.class, Class::D4);
         assert_eq!(shape.operands, "equal");
         assert_eq!(shape.limbs, 9);
-        assert!(shape.route().is_none());
+        assert_eq!(shape.route().map(|r| r.entry), Some("BRIDGE_ADD_REF_TAC"));
     }
 
     #[test]
@@ -559,10 +571,14 @@ mod tests {
 
     #[test]
     fn the_route_table_routes_only_the_recognised_classes() {
-        assert_eq!(ROUTE_TABLE.len(), 2);
+        assert_eq!(ROUTE_TABLE.len(), 4);
         assert_eq!(ROUTE_TABLE[0].class, "D1");
         assert_eq!(ROUTE_TABLE[0].entry, "BRIDGE_ADD_REF_ALG_TAC");
         assert_eq!(ROUTE_TABLE[1].class, "D2");
         assert_eq!(ROUTE_TABLE[1].entry, "BRIDGE_ADD_REF_TAC");
+        assert_eq!(ROUTE_TABLE[2].class, "D3");
+        assert_eq!(ROUTE_TABLE[2].entry, "BRIDGE_ADD_REF_TAC");
+        assert_eq!(ROUTE_TABLE[3].class, "D4");
+        assert_eq!(ROUTE_TABLE[3].entry, "BRIDGE_ADD_REF_TAC");
     }
 }
