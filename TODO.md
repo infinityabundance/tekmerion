@@ -9628,3 +9628,11 @@ is, so start with it and record CakeLPR as `ENVIRONMENT_FAILURE` until installed
   `s VERIFIED` by external `lrat-trim`; ten adversarial mutations (no-empty, truncation, bad hint,
   wrong literal, reused id, header mismatch) are all refused. Acceptance signal is the literal
   `s VERIFIED` line, not the exit code. Receipt: `research/receipts/poly2-lrat-trim-federation.md`.
+
+  **POLY.2 update (2026-12-01): CakeLPR provisioned and DONE — verified checker accepts.** Cloned
+  `tanyongkiam/cake_lpr` @ `033aad53`, checksums OK, `make` assembled the x64 CakeML binary
+  (`dd487e55…`). Both real certificates print `s VERIFIED UNSAT`; all ten mutations are refused
+  (empty-not-derived, bad hint, wrong literal, reused id, header mismatch). CakeLPR has a CakeML
+  end-to-end proof to machine code, so this is a *verified* checker accepting, not just a second
+  unverified one. Acceptance signal is the literal `s VERIFIED UNSAT` (rc=0 in all cases). Receipt:
+  `research/receipts/poly2-cakelpr-federation.md`.

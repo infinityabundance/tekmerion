@@ -67,3 +67,8 @@ is why the acceptance criterion is the literal `s VERIFIED` line rather than the
 - The ten logical controls that Tekmerion's own parser/replay must also refuse live in
   `tests/checker_layers.rs`; this receipt exercises the *external* checker on the same real payloads.
 - CakeLPR remains `ENVIRONMENT_FAILURE` until provisioned; it is recorded as not-run, never as success.
+
+## Follow-up (append 2026-12-01)
+
+CakeLPR is now provisioned and accepts both real certificates (`s VERIFIED UNSAT`) and refuses all ten
+mutations: see `research/receipts/poly2-cakelpr-federation.md`. The `ENVIRONMENT_FAILURE` above is resolved.
