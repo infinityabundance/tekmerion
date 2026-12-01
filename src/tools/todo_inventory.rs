@@ -50,8 +50,14 @@ pub struct BoxItem {
     pub marker: String,
     /// `OPEN`, `TICKED`, `PARTIAL` or `BLOCKED`.
     pub kind: String,
-    /// The text after `]`, trimmed.
+    /// The text after `]`, trimmed (first physical line only; identity-stable).
     pub text: String,
+    /// The **full semantic block**: `text` followed by every continuation line
+    /// (indented sub-bullets, wrapped prose, nested requirements and amendments)
+    /// up to the next line indented at or above the box. This preserves the
+    /// complete original specification so a criterion cannot be silently
+    /// truncated to its first line (TELOS.040 requirement preservation).
+    pub detail: String,
     /// Candidate disposition; never `SATISFIED`.
     pub disposition: String,
     /// True when a ticked box carries a word that contradicts the tick.
@@ -157,6 +163,11 @@ fn parse_box(line: &str) -> Option<(char, String)> {
     Some((marker, trimmed[5..].trim().to_string()))
 }
 
+/// Count leading spaces/tabs (indentation depth) of a physical line.
+fn leading_ws(line: &str) -> usize {
+    line.chars().take_while(|c| *c == ' ' || *c == '\t').count()
+}
+
 /// Build the inventory of `text`. Deterministic for a given input.
 pub fn inventory(text: &str) -> Inventory {
     let mut items: Vec<BoxItem> = Vec::new();
@@ -165,8 +176,9 @@ pub fn inventory(text: &str) -> Inventory {
         counts.insert(kind.to_string(), 0);
     }
     let mut anonymous_seen: BTreeMap<String, usize> = BTreeMap::new();
+    let lines: Vec<&str> = text.lines().collect();
 
-    for (index, raw) in text.lines().enumerate() {
+    for (index, &raw) in lines.iter().enumerate() {
         let Some((marker, body)) = parse_box(raw) else {
             continue;
         };
@@ -177,6 +189,31 @@ pub fn inventory(text: &str) -> Inventory {
             '!' => "BLOCKED",
             _ => continue,
         };
+
+        // The complete semantic block: the box body plus every following line
+        // indented strictly deeper than the box (nested requirement / wrapped
+        // continuation / sub-bullet). A line at the box's own indentation or
+        // shallower ends the block, so sibling boxes are not absorbed.
+        let indent = leading_ws(raw);
+        let mut detail = body.clone();
+        let mut last = index;
+        let mut j = index + 1;
+        while j < lines.len() {
+            if lines[j].trim().is_empty() {
+                j += 1;
+                continue;
+            }
+            if leading_ws(lines[j]) > indent {
+                last = j;
+                j += 1;
+            } else {
+                break;
+            }
+        }
+        for line in &lines[index + 1..=last] {
+            detail.push('\n');
+            detail.push_str(line.trim_end());
+        }
 
         let id = match first_identifier(&body) {
             Some(id) => id,
@@ -205,6 +242,7 @@ pub fn inventory(text: &str) -> Inventory {
             marker: marker.to_string(),
             kind: kind.to_string(),
             text: body,
+            detail,
             disposition: disposition.to_string(),
             contradiction,
         });
@@ -392,6 +430,7 @@ pub fn to_json(inventory: &Inventory) -> Json {
             object.insert("marker".to_string(), Json::Str(item.marker.clone()));
             object.insert("kind".to_string(), Json::Str(item.kind.clone()));
             object.insert("text".to_string(), Json::Str(item.text.clone()));
+            object.insert("detail".to_string(), Json::Str(item.detail.clone()));
             object.insert(
                 "disposition".to_string(),
                 Json::Str(item.disposition.clone()),

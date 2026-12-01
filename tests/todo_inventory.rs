@@ -259,3 +259,52 @@ fn triage_is_deterministic_and_line_ordered() {
         "triage must be ordered by line"
     );
 }
+
+#[test]
+fn detail_captures_the_full_continuation_block() {
+    // A box's true requirement is not its first physical line: nested
+    // requirements, wrapped prose and amendments follow on indented lines. The
+    // inventory must keep them in `detail` while `text` stays the first line.
+    let text = "\
+- [~] **X.1. Do the thing.** first line
+  continuation one: a nested requirement
+  - [ ] a nested sub-box that is also its own item
+  continuation two: Acceptance: conditions.
+
+- [ ] Y.2 a sibling box
+";
+    let inventory = inventory(text);
+    let x1 = inventory
+        .items
+        .iter()
+        .find(|item| item.id == "X.1")
+        .expect("X.1 is present");
+    assert_eq!(
+        x1.text, "**X.1. Do the thing.** first line",
+        "text is the first line only"
+    );
+    assert!(x1.detail.starts_with(&x1.text), "detail extends text");
+    assert!(
+        x1.detail.contains("continuation one"),
+        "detail keeps continuations"
+    );
+    assert!(
+        x1.detail.contains("Acceptance: conditions."),
+        "detail reaches the end of the block"
+    );
+    assert!(
+        x1.detail.contains("a nested sub-box"),
+        "detail keeps nested sub-boxes"
+    );
+    assert!(
+        !x1.detail.contains("a sibling box"),
+        "a sibling at the same indent is not absorbed"
+    );
+    assert!(
+        inventory.items.iter().any(|item| item.id != "X.1"
+            && item
+                .text
+                .contains("a nested sub-box that is also its own item")),
+        "the nested sub-box is also its own item"
+    );
+}

@@ -56,6 +56,13 @@ fn is_sha256_hex(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+/// Collapse whitespace runs to a single space, so the acceptance digest is
+/// insensitive to line-wrapping and indentation drift (the criterion content,
+/// not its layout, is what is bound).
+fn normalise(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Whether `value` is an immutable evidence identity (TELOS.008
 /// immutable-revision): a 40-character lowercase hexadecimal git commit SHA, or
 /// a 64-character lowercase hexadecimal content digest. Mutable refs such as
@@ -136,6 +143,10 @@ pub struct Obligation {
     pub title: String,
     pub origin: String,
     pub acceptance: String,
+    /// SHA-256 of the whitespace-normalised acceptance criterion. Binds the
+    /// stored requirement to its exact content so a silent edit is detectable
+    /// (TELOS.040 requirement preservation).
+    pub acceptance_digest: Option<String>,
     pub state: String,
     pub execution: String,
     pub assurance: Vec<String>,
@@ -438,6 +449,14 @@ impl Registry {
                     return Err(format!(
                         "obligation {:?}: unknown assurance dimension {:?} (TELOS.008 rule 7)",
                         obligation.id, dimension
+                    ));
+                }
+            }
+            if let Some(digest) = &obligation.acceptance_digest {
+                if !is_sha256_hex(digest) {
+                    return Err(format!(
+                        "obligation {:?}: acceptance_digest must be 64 lowercase hex characters (TELOS.040)",
+                        obligation.id
                     ));
                 }
             }
@@ -798,6 +817,11 @@ pub struct ImportReport {
     pub registry: Registry,
     /// How many obligations this import added. Zero on a repeated run.
     pub added: usize,
+    /// How many already-present `AWAITING_REVIEW` obligations were *refined* in
+    /// place: the same stable id, and the new capture is a strict extension of
+    /// the stored criterion (a richer capture of the same occurrence). A changed
+    /// criterion that is not an extension is refused, not merged.
+    pub updated: usize,
 }
 
 /// Why an inventory item is being imported, or `None` when it is not selected.
@@ -865,6 +889,17 @@ pub fn import_candidates(inventory_bytes: &[u8]) -> Result<Vec<Obligation>, Stri
             return Err(format!("items[{index}] has an empty \"id\""));
         }
         let text = object.get("text").and_then(Json::as_str).unwrap_or("");
+        // Prefer the full semantic block (`detail`); fall back to the first line
+        // for an inventory that predates the detail capture. The acceptance
+        // criterion is the COMPLETE original specification, bound by
+        // `acceptance_digest` (TELOS.040 requirement preservation).
+        let acceptance = object
+            .get("detail")
+            .and_then(Json::as_str)
+            .filter(|detail| !detail.is_empty())
+            .unwrap_or(text)
+            .to_string();
+        let acceptance_digest = Some(sha256::hex(normalise(&acceptance).as_bytes()));
         let line = object
             .get("line")
             .and_then(json_u64)
@@ -878,7 +913,8 @@ pub fn import_candidates(inventory_bytes: &[u8]) -> Result<Vec<Obligation>, Stri
             id: id.to_string(),
             title: title_from_text(text),
             origin: format!("TODO.md#L{line}"),
-            acceptance: text.to_string(),
+            acceptance,
+            acceptance_digest,
             state: AWAITING_REVIEW.to_string(),
             execution: "QUEUED".to_string(),
             assurance: Vec::new(),
@@ -912,10 +948,35 @@ pub fn import_inventory(
     let candidates = import_candidates(inventory_bytes)?;
     let mut merged: Vec<Obligation> = registry.obligations().to_vec();
     let mut added = 0usize;
+    let mut updated = 0usize;
 
     for candidate in candidates {
         match registry.get(&candidate.id) {
-            Some(existing) if existing.state == AWAITING_REVIEW => continue,
+            Some(existing) if existing.state == AWAITING_REVIEW => {
+                // Same stable id, still awaiting review. Distinguish three cases
+                // (TELOS.040 identity semantics):
+                //  - identical re-import      -> no-op;
+                //  - richer capture of it     -> refine in place (updated);
+                //  - genuinely changed spec   -> explicit revision conflict.
+                let identical = existing.acceptance == candidate.acceptance
+                    && existing.acceptance_digest == candidate.acceptance_digest;
+                if identical {
+                    continue;
+                }
+                if candidate.acceptance.starts_with(&existing.acceptance) {
+                    if let Some(slot) = merged.iter_mut().find(|o| o.id == candidate.id) {
+                        *slot = candidate;
+                    }
+                    updated += 1;
+                } else {
+                    return Err(format!(
+                        "obligation {:?}: conflicting acceptance criterion; the new capture \
+                         is not an extension of the stored one, so it is refused rather than \
+                         overwritten (TELOS.040 revision conflict)",
+                        candidate.id
+                    ));
+                }
+            }
             Some(existing) => {
                 return Err(format!(
                     "duplicate obligation id {:?}: already in registry as {} (TELOS.008 rule 1)",
@@ -931,7 +992,11 @@ pub fn import_inventory(
 
     let registry = Registry::from_obligations(merged)
         .map_err(|reason| format!("merged registry is invalid: {reason}"))?;
-    Ok(ImportReport { registry, added })
+    Ok(ImportReport {
+        registry,
+        added,
+        updated,
+    })
 }
 
 fn string_array_json(values: &[String]) -> Json {
@@ -973,6 +1038,13 @@ fn obligation_to_json(obligation: &Obligation) -> Json {
     object.insert(
         "acceptance".to_string(),
         Json::Str(obligation.acceptance.clone()),
+    );
+    object.insert(
+        "acceptance_digest".to_string(),
+        match &obligation.acceptance_digest {
+            Some(digest) => Json::Str(digest.clone()),
+            None => Json::Null,
+        },
     );
     object.insert("state".to_string(), Json::Str(obligation.state.clone()));
     object.insert(
@@ -1478,6 +1550,7 @@ fn obligation_from_json(value: &Json, index: usize) -> Result<Obligation, String
         title: field_str(object, "title", &id)?,
         origin: field_str(object, "origin", &id)?,
         acceptance: field_str(object, "acceptance", &id)?,
+        acceptance_digest: field_optional_string(object, "acceptance_digest", &id)?,
         state: field_str(object, "state", &id)?,
         execution: field_str(object, "execution", &id)?,
         assurance: field_string_array(object, "assurance", &id)?,

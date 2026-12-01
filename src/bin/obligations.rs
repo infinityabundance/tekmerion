@@ -441,17 +441,43 @@ fn run_import(registry_path: &Path, inventory_path: &Path, out_path: &Path) -> E
     {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Err(error) = std::fs::write(out_path, rendered.as_bytes()) {
+    if let Err(error) = write_atomic(out_path, rendered.as_bytes()) {
         eprintln!("IMPORT_FAIL cannot write {}: {error}", out_path.display());
         return ExitCode::FAILURE;
     }
 
     println!(
-        "IMPORT_OK added={} total={}",
+        "IMPORT_OK added={} updated={} total={}",
         report.added,
+        report.updated,
         report.registry.len()
     );
     ExitCode::SUCCESS
+}
+
+/// Transactionally replace `path` with `bytes`: write a sibling temp file, then
+/// `rename` it into place. A crash mid-write leaves the temp file, never a
+/// truncated canonical ledger (TELOS.040 atomic replacement).
+fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    let dir = path.parent().filter(|p| !p.as_os_str().is_empty());
+    let tmp = match dir {
+        Some(dir) => dir.join(format!(
+            ".{}.tmp.{}",
+            path.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("ledger"),
+            std::process::id()
+        )),
+        None => std::path::PathBuf::from(format!(
+            ".{}.tmp.{}",
+            path.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("ledger"),
+            std::process::id()
+        )),
+    };
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(&tmp, path)
 }
 
 /// Render the registry as stable, human-readable JSON.

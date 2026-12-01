@@ -21,6 +21,7 @@ fn base(id: &str, state: &str) -> Obligation {
         title: format!("obligation {id}"),
         origin: "tests/obligations.rs".to_string(),
         acceptance: "test acceptance criterion".to_string(),
+        acceptance_digest: None,
         state: state.to_string(),
         execution: if state == "SATISFIED" {
             "INACTIVE".to_string()
@@ -1496,5 +1497,84 @@ fn strict_check_requires_blockers_and_dispositions() {
     assert!(
         present.is_empty(),
         "present inputs must yield no violation: {present:?}"
+    );
+}
+
+#[test]
+fn import_uses_the_full_criterion_not_the_first_line() {
+    let inventory = br#"{"items":[
+      {"id":"F.1","line":7,"marker":"~","kind":"PARTIAL",
+       "text":"**F.1. title.** Model",
+       "detail":"**F.1. title.** Model\n  the full spec: clauses, polarity, order\n  Acceptance: machine-checked correspondence; validator soundness.",
+       "disposition":"PARTIAL","contradiction":false}]}"#;
+    let empty = Registry::from_obligations(Vec::new()).expect("empty registry");
+    let report = import_inventory(&empty, inventory).expect("import");
+    let obligation = report.registry.get("F.1").expect("F.1 imported");
+    assert!(
+        obligation.acceptance.contains("Acceptance:"),
+        "the full criterion (not just the first line) is imported: {:?}",
+        obligation.acceptance
+    );
+    assert!(obligation.acceptance.contains("validator soundness"));
+    assert!(obligation.acceptance.starts_with("**F.1. title.** Model"));
+    let digest = obligation
+        .acceptance_digest
+        .as_deref()
+        .expect("the criterion is content-bound");
+    assert_eq!(digest.len(), 64);
+}
+
+#[test]
+fn import_refines_a_richer_capture_in_place() {
+    let mut existing = base("R.1", "AWAITING_REVIEW");
+    existing.acceptance = "**R.1. title.** first".to_string();
+    let registry = Registry::from_obligations(vec![existing]).expect("valid registry");
+    let inventory = br#"{"items":[
+      {"id":"R.1","line":9,"marker":"~","kind":"PARTIAL",
+       "text":"**R.1. title.** first",
+       "detail":"**R.1. title.** first\n  more detail, Acceptance: X.",
+       "disposition":"PARTIAL","contradiction":false}]}"#;
+    let report = import_inventory(&registry, inventory).expect("richer capture refines in place");
+    assert_eq!(report.added, 0, "no new obligation");
+    assert_eq!(
+        report.updated, 1,
+        "the richer capture refines the stored one"
+    );
+    let obligation = report.registry.get("R.1").expect("R.1 present");
+    assert!(obligation.acceptance.contains("Acceptance: X."));
+    assert!(obligation.acceptance_digest.is_some());
+}
+
+#[test]
+fn import_refuses_a_conflicting_criterion() {
+    let mut existing = base("C.1", "AWAITING_REVIEW");
+    existing.acceptance = "original unrelated criterion".to_string();
+    let registry = Registry::from_obligations(vec![existing]).expect("valid registry");
+    let inventory = br#"{"items":[
+      {"id":"C.1","line":9,"marker":"~","kind":"PARTIAL",
+       "text":"a completely different requirement",
+       "detail":"a completely different requirement",
+       "disposition":"PARTIAL","contradiction":false}]}"#;
+    let error = import_inventory(&registry, inventory)
+        .expect_err("a changed criterion that is not an extension is refused");
+    assert!(error.contains("C.1"), "the refusal names the id: {error}");
+}
+
+#[test]
+fn seed_registry_criteria_are_not_truncated() {
+    let registry = Registry::load(&repository_root().join("research/obligations.json"))
+        .expect("the seed registry validates");
+    let ale = registry.get("ALE.01").expect("ALE.01 is present");
+    assert!(
+        ale.acceptance.len() > 200,
+        "ALE.01 criterion is the full block, not a truncated first line (len={})",
+        ale.acceptance.len()
+    );
+    assert!(ale.acceptance.contains("numbering bijection"));
+    assert!(ale.acceptance.contains("Acceptance:"));
+    assert_eq!(ale.state, "AWAITING_REVIEW");
+    assert!(
+        ale.acceptance_digest.as_deref().map(str::len) == Some(64),
+        "the imported criterion is content-bound by a 64-hex digest"
     );
 }

@@ -1,7 +1,8 @@
 {
   "obligations": [
     {
-      "acceptance": "**ALE.01. Prove the production encoder's representation correspondence.** Model",
+      "acceptance": "**ALE.01. Prove the production encoder's representation correspondence.** Model\n  `src/native/bitblast.rs` as it is (gate decomposition, constant pinning, auxiliary numbering,\n  clause order, `top.neg()`), and prove the model refines `G1.blast`'s semantics clause-for-clause:\n  `Sat (rustModel t) σ ↔ Sat (G1.blast t) σ'` under an explicit numbering bijection. Then a\n  verified encoding *validator* that accepts an externally supplied CNF only when it is the\n  canonical encoding of the negated proposition. Acceptance: machine-checked model correspondence\n  plus validator soundness; explicitly state that the Rust binary is still not proved to produce\n  those clauses (that is ALE.09).\n  **Partial 2026-11-30** (`verification/tnps/Ale01.lean`, imports `G1`, pinned Lean exit 0,\n  axioms `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`): the invariance core a\n  correspondence proof needs is proved — injective renaming (`sat_rename`, both directions and the\n  inverse form), `List.Perm` clause permutation, duplicate clauses, freshness-guarded pinning\n  (`sat_pin_true`/`sat_pin_false`), unused-auxiliary invariance (`satis_unused_aux`), and an\n  instance `rustStyle_equiv : (∃τ, Sat (rustStyle t) τ) ↔ (∃τ, Sat (blast t) τ)` for the declared\n  fragment `RS` (tru/fls/not/eq over var/const/add). Receipt `ale01-encoder-correspondence.md`.\n  **Remaining:** the exact emitter (clause order, the `or` inside `majority`, constant folding,\n  `top.neg()` polarity as emitted) is modelled only up to permutation and a fresh pin, and\n  `blastAdd`/`blastSub` are not connected to `rustStyle`; the Rust binary producing these clauses\n  is ALE.09. The encoding validator is not yet written.",
+      "acceptance_digest": "84d5b99387a4092d81b0e612b8601cf23576d79a5d0910c214b223d85c1c1e3e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -22,7 +23,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**ALE.04. Compose native word-checker soundness.** From decoded bytes to",
+      "acceptance": "**ALE.04. Compose native word-checker soundness.** From decoded bytes to\n  `Check(cert) = Ok(theorem) → Valid(theorem.proposition)`: unique ids, acyclic order, premise\n  lookup, rule side conditions, exact CNF/LRAT blob association, root identity. Acceptance: a\n  source-level composition theorem in the model; structural equality vs digest identity stated\n  explicitly (hashes establish identity, not truth).\n  **Partial 2026-11-30 — the headline theorem, Layer A done.** `verification/tnps/Ale04.lean`\n  (pinned Lean exit 0, axioms core only, no `sorry`): a relational model checker over modelled\n  certificate steps, `bitblast` discharged through `Ale02.hint_checker_sound` and\n  `Cert.blast_sound_derived`, with\n  `modelCheck_sound : ModelAccepts ss i P → Valid P` (accepted ⇒ **valid**, not weakened) and\n  `modelCheck_bound : ModelAccepts ss i P → ∃ s, theoremStep ss i = some s ∧ P = conclOf s`\n  (the returned proposition is exactly the bound theorem step, not merely some valid theorem).\n  Three hostile inputs are proved refused (dangling premise, mismatched CNF, deleting an original\n  clause id) and a genuine accepted `refl` step witnesses non-vacuity. Receipt\n  `ale04-composition.md`. **Remaining (Layer B):** the string-level composition\n  `modelCheck : Str → Option Term` is a declared gap with its exact obstruction — the typing bridge\n  `WellTyped → HasType ∘ toTnps`, byte→`CNF` decoding, and uninterpreted SHA-256. No executable\n  statement (ALE.09).\n  **Update 2026-11-30: Layer B is now done** (see RV.3) — the theorem is over `G2.Str`, blob bytes\n  are decoded, and premises resolve by step id. Remaining for the item as a whole: a *computable*\n  checker (acceptance is a classical relation), SHA-256 is uninterpreted, and the Rust\n  implementation is not proved to implement the model (ALE.09).",
+      "acceptance_digest": "030213c4f2473383f0e014b4f6aaa25cde5e92bd99126c90dd29496c8a3ca024",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -43,7 +45,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**R2. Freeze and evaluate LOCO \u2014 dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "acceptance": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in\n  `research/receipts/r2-freeze-manifest.md`); held-out ARM result **4 accepted / 9**, `CHEATING` 0,\n  0 hypotheses, no axiom growth on each accepted proof. Accepted: `add_sm2`, `sub_sm2`, `neg_sm2`,\n  `neg_p256k1`. Failed: `add_p25519`, `add_p256k1`, `neg_p25519`, `sub_p25519`, `sub_p256k1`.\n  **Not a clean claim, for three reasons:** (1) a pre-guard repository grep exposed digitize lines\n  from seven held-out proof files, so the run is not fully blind (disclosed in\n  `r2-heldout-eval.md` §8); (2) the denominator is 9, not the published 898, so 4/9 is not\n  comparable to 5/898; (3) training generalisation is incomplete — P-384 `add` and the whole P-521\n  family fail or emit nothing. Training: P-256 3/3, P-384 `sub`/`neg` OK, P-384 `add` FAIL,\n  P-521 FAIL/FAIL/none.",
+      "acceptance_digest": "cddb13825d7e989422870d4688119063c0f09063c145dd00ba0098be48b69454",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -60,11 +63,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**R2. Freeze and evaluate LOCO \u2014 dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
+      "title": "**R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in",
       "verification_command": ""
     },
     {
-      "acceptance": "**N8.** Relational leakage by transformation: prove the transformer once; leaky control",
+      "acceptance": "**N8.** Relational leakage by transformation: prove the transformer once; leaky control\n  variant must be distinguished or the build fails. **BLOCKED:** no proved constant-time\n  transformer.",
+      "acceptance_digest": "73f635f799f21e0bb2ff55d7e7ddb9ca00a7de8b077312b110b530e68b6616d0",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -85,7 +89,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D2. ARM\u2194x86 sibling transfer.**",
+      "acceptance": "**D2. ARM↔x86 sibling transfer.**\n  Prove a routine on one architecture, then adapt the kernel-accepted proof to the other. The arithmetic\n  closing is often nearly identical.\n  *Acceptance:* measured transfer rate; every transferred proof re-checked by HOL Light on the target\n  architecture. **BLOCKED:** no proof-term transport mechanism exists and no model is available to drive\n  the adaptation. The endpoint and the rejection rule (a transfer that needs the target human proof text\n  is a rejection) are registered in `research/protocols/fc-pivot-preregistration.md` §3.",
+      "acceptance_digest": "7806827003013a24f3396f069991ec55812a9ddf894c67478fe4f44744360a60",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -102,11 +107,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**D2. ARM\u2194x86 sibling transfer.**",
+      "title": "**D2. ARM↔x86 sibling transfer.**",
       "verification_command": ""
     },
     {
-      "acceptance": "**W2. Witness enumerator** per operation family, **no model**. Implemented for `add`, `sub`,",
+      "acceptance": "**W2. Witness enumerator** per operation family, **no model**. Implemented for `add`, `sub`,\n  `neg`; the congruence term and flag meaning are derived from the postcondition and derived steps.\n  The tactic *skeleton* of the close is transcribed from the human proofs and labelled\n  `DEVELOPMENT_ONLY` in code, witness and receipt.",
+      "acceptance_digest": "d894bd2551071420ff79b48feb4db7a47197bd8928c476ecb72021e9538c3c8d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -127,7 +133,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully \u2014 `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (\u22484.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2\u20133 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.",
+      "acceptance": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.\n  Failure records are write-through, but surrounding successful transitions are still subject to\n  `TacticTrace`'s sampling and end-of-proof dump. An aborted proof can leave failures without the\n  transitions needed to reconstruct the trajectory.\n  *Acceptance:* one stream per attempt containing ordered success and failure events, attempt identity,\n  and a terminal outcome; no sampling on this stream.",
+      "acceptance_digest": "8f92bad869512aca96fe4d5e014569f9ecdb10ff4f04a89c552e1f56eb6fabdc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -148,7 +155,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**L5.** Recount the \"282 of 548 invariants use `lowdigits`/`highdigits`\" figure **on the FC",
+      "acceptance": "**L5.** Recount the \"282 of 548 invariants use `lowdigits`/`highdigits`\" figure **on the FC\n  set at the pin** before citing it (the current figure is whole-tree, HEAD, regex-based).\n  **Not done:** the current figure remains whole-tree/HEAD and must not be cited as FC-at-pin.",
+      "acceptance_digest": "40a3da70a8270c1901c9ef73cfe9d495278492596d0b801f0eff8cbaccd981a4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -169,7 +177,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O18.** The Stele: the root checker is a **one-page specification**, fully specified,",
+      "acceptance": "**O18.** The Stele: the root checker is a **one-page specification**, fully specified,\n  with ~50 hand-checkable Rosetta vectors plus invalid vectors with reasons. Translators into\n  Stele format are untrusted because the Stele checks their output. **Partial:** the one-page\n  specification is the five-rule core in `research/08-TNPS-SEMANTICS.md` §1–§6; the ~50 Rosetta\n  vectors and the invalid-vector set are not written.",
+      "acceptance_digest": "540aecad36050e77c9292d0f9b7936ee16b5cba6ad3ce63a55d28355f5ed1fe4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -190,7 +199,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**P4. Close an original functional-correctness theorem without its reference proof.**",
+      "acceptance": "**P4. Close an original functional-correctness theorem without its reference proof.**\n  **BLOCKED:** requires a proof generator that emits a kernel-accepted FC proof from the machine\n  code and specification alone. The Arithmetic Structure Compiler closes arithmetic subgoals\n  (`LXXII`), but the simulation/prefix construction for an unseen FC task is not implemented, and\n  the model-driven part is blocked on F4. P3 is the smallest honest instance of the required\n  mechanism.",
+      "acceptance_digest": "a15870b14686fefc96cda2b3ce5c868df8b8c76191634c9f28910b93d2f96434",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -211,7 +221,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal",
+      "acceptance": "**LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal\n  compute overlap). **Partial:** ARM is the developed side; no x86 structural route exists yet.",
+      "acceptance_digest": "a5c613ac78eb3fe098c945f7f5b7526711f1afe43d9d46a1b8f3f9734e0834b5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -232,7 +243,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge",
+      "acceptance": "**W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge\n  accepts for `add`/`sub`/`neg` on P-256 ARM. No external solver was needed in this version; the\n  Gröbner/cofactor path remains unexercised.",
+      "acceptance_digest": "c82c2c48e023cc06479031e1f75973b0fd2ab860ede97b06084f50424bc1a4ed",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -254,6 +266,7 @@
     },
     {
       "acceptance": "**Z+6** = Z + W6 scheduler. **BLOCKED:** needs W3 and W6.",
+      "acceptance_digest": "213ed9450cba042d62c48e933df24b2b9b7a14fa46760f6aad15cd8d47f483fd",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -274,7 +287,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,",
+      "acceptance": "**M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,\n  open side conditions; typed early-cutoff reason instead of timeout. **BLOCKED:** needs rollout\n  traces and a cut-off run (same blocker as D4).",
+      "acceptance_digest": "9f2cd953cf4e0911e2d40f1f7e06bbbe6cb9241d4f6dc8203d420d172f56811c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -295,7 +309,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;",
+      "acceptance": "**M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;\n  discharge twin ≡ shipped with `ensures2`; compose. Metric: FC solve with vs without twin.\n  **BLOCKED (F4).** Mechanism is EXISTING (s2n-bignum prescribes it); re-scoped to an agent-policy\n  A/B only. `research/receipts/m-n-c-r-triage.md`.",
+      "acceptance_digest": "fbe8c400b12cdd16d3ab114a3512eb9fac2f07034745d186ef9bdd85e0310381",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -316,7 +331,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.",
+      "acceptance": "**C3. One fully replayable failed trajectory, published.** Achieved in `.bench/G1/` (byte-identical replay, same `goal_before`, same sha256) but not yet packaged as a tracked, content-addressed artefact.\n  *Acceptance:* a real HOL Light run produces a failed attempt whose trajectory replays to the same\n  exception and goal state, archived and content-addressed. **Done:** the 30 terminal journals are\n  committed under `research/fixtures/c3/` with `manifest.json` (per-file sha256, `journal_count`), the\n  failing event as `FAIL_TAC.event.jsonl`, and `tests/c3_failure_fixture.rs` recomputing every digest so\n  the fixture cannot drift. The replay claim was re-verified in this session: **all 30 journals are\n  byte-identical to the replay after normalising `elapsed_cpu_s`** (timing, not reproducible), and the\n  `FAIL_TAC` event line is byte-identical *as-is* (`elapsed_cpu_s = 0` in both), with the same\n  exception `Failure(\"G1-terminal-failure\")` and the same `goal_before`. Note this narrows the earlier\n  receipt's \"byte-identical\" wording, which described the failing line, not the whole journal set. This\n  is a curated evidence fixture, not a benchmark output: it is content-addressed and small (2.3 MB), so\n  it is the documented exception to H3.",
+      "acceptance_digest": "e2ff986fa0e807944b5932850600ca8e1b034e51b18559336cde71c95283286b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -337,7 +353,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,",
+      "acceptance": "**D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,\n  Montgomery-friendly), with one close path per class. **BLOCKED:** the shipped certificates\n  distinguish shapes operationally, but there is no typed witness field.",
+      "acceptance_digest": "9375d2a8b241be86dee2483dbd326c65b26a08a1785b8f03e1c5bde5f4ce74e0",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -358,7 +375,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).",
+      "acceptance": "**L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).\n  **BLOCKED:** L-FIT is not implemented.",
+      "acceptance_digest": "2ea0b18056708f60c4c093ae7fea482dc8c34ea3ea2060ec1f3d7b072315484b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -379,7 +397,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**B0\u2013B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "acceptance": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,\n  B3 stateful agent, B4 +invariant generator, B5 +certificates, B6 +residual scheduling.\n  **BLOCKED (F4):** every stated arm that is not B2 needs a model; B2 alone is not the comparison\n  the item describes.",
+      "acceptance_digest": "e8117491debb08042abd5f974fb1c4cabea746f8a7d31f095ec5cb680b221f19",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -396,11 +415,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**B0\u2013B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
+      "title": "**B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,",
       "verification_command": ""
     },
     {
-      "acceptance": "**P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4",
+      "acceptance": "**P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4\n  require a model rollout; the budget, ordering and endpoint are preregistered in\n  `research/protocols/fc-pivot-preregistration.md`.",
+      "acceptance_digest": "21ffff3ec71e4ea115bebdcba55b223835d0465586dc31feb17484bb976688c9",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -421,7 +441,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no",
+      "acceptance": "**W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no\n  rustc→object→proof pipeline.",
+      "acceptance_digest": "1a5b9fb4fcfc3b0450015a45be3cf7fe4ced7df7aa2e00344a8f9a7513d93d89",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -442,7 +463,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the",
+      "acceptance": "**R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the\n  isolated checkout. This, not R2, is the number that may be called K1′.\n  **2026-11-23 result:** frozen at `8dc7a22` + working tree; training `OK,5 / FAIL,3`\n  (P-521 neg not emitted); held-out ARM **4/9 accepted** (`add_sm2`, `sub_sm2`,\n  `neg_sm2`, `neg_p256k1`), 0 CHEATING; x86 held-out (9 tasks) not evaluated\n  (ARM-only pipeline). The 4/9 is **not** comparable to the published 5/898 and\n  **not a clean K1′**: a pre-evaluation grep exposed held-out digitize-tactic\n  lines. Receipts: `research/receipts/r2-freeze-manifest.md`,\n  `r2-heldout-eval.md`, `r2-heldout-verdicts.csv`, `r2-heldout-failures.md`,\n  `r2-training-verdicts.csv`. A clean claim needs a re-run by a process that has\n  not seen held-out proof text. **Progress:** the structural isolation R5 requires is now built\n  (R3); R4 coverage is partial, and the clean run itself is still pending.",
+      "acceptance_digest": "e2c4935fafc502f208808091598c8349e12e9c97e9f4ee0f8e48654dc7a28c87",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -463,7 +485,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).",
+      "acceptance": "**W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).\n  **BLOCKED (F4):** no model credentials.",
+      "acceptance_digest": "16e98f75b18cf550d12ee5320ef017088ee4d85e8ba083a21ad34dad2c591a1d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -484,7 +507,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new",
+      "acceptance": "**M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new\n  ISA model; contamination-free held-out set by construction. **BLOCKED:** the rustc→object→proof\n  pipeline does not exist.",
+      "acceptance_digest": "1b4af45bec38de722bc0c32f4929a28d05836541d0170ef2d503019e387257ba",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -505,7 +529,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).",
+      "acceptance": "**LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).\n  **Partial:** the structural route is demonstrated on Curve25519 (`lxxii`) and P-521\n  (`lxxii-p521`); P-384/P-256/secp256k1/SM2 remain (the FB.05 backlog).",
+      "acceptance_digest": "d013bc3e652cb070fa3fc23f58b473052e09f6b964476e7a1e2b1ac0c5cd69db",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -526,7 +551,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O16.** Closed-world statements: every symbol resolved inside the archive; a closure",
+      "acceptance": "**O16.** Closed-world statements: every symbol resolved inside the archive; a closure\n  checker walks symbols to a definition or axiom and blocks on a dangling reference. **GAP:** no\n  closure checker; the native logic has no named symbols to close over.",
+      "acceptance_digest": "2c2d1edfcbcf62a3a3a40eba7e1a47380ae62a7d901639731bce1d534075e5dc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -547,7 +573,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base",
+      "acceptance": "**O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base\n  system that proves its eternal part, with a checked proof in that system. Target: the\n  certified-SAT closes stamped **propositional resolution**; the arithmetic bridge in a weak\n  arithmetic (PRA or QF arithmetic with induction); anything stronger reported explicitly.\n  Control: a lemma silently using choice must be caught. **GAP:** no stamp exists.",
+      "acceptance_digest": "fd1a359290c2285281fdc0c5c6d248db152ce7c3e5dc3201ffbb6d16f81cd3d5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -568,7 +595,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2\u00d7",
+      "acceptance": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×\n  replay at identical accepted theorems. **BLOCKED:** no GPU; and parallelism helps across\n  independent obligations, not within one derivation.",
+      "acceptance_digest": "76b838a19eb62f068f701422ebae244dc9b6dccd875c9c0b157af8ab90224d0a",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -585,11 +613,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2\u00d7",
+      "title": "**N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×",
       "verification_command": ""
     },
     {
-      "acceptance": "**F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model credentials exist, so no frontier arm has run. This stays `[!]` until an arm actually executes.",
+      "acceptance": "**F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model credentials exist, so no frontier arm has run. This stays `[!]` until an arm actually executes.\n  **REVALIDATED 2026-11-30 (Aporia A.1):** the blocker is narrower than \"no network\". The host\n  has working network (cargo publish of 0.3.3 succeeded, commit `e629b64`). The exact missing\n  artefact is an authorised model endpoint: an HTTPS base URL plus a key supplied by the owner, or\n  a local model with its weights and licence. `tools/lab_doctor.sh` records no model provider.\n  Continuation command is prepared once a provider is supplied; nothing else blocks the arm.",
+      "acceptance_digest": "05a20c0256391b454b56f577931e750e1bffb21ca2ca1de123a1977bc9cf8f55",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -610,7 +639,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-B.** External certified algebra into HOL Light object-code proofs: Gr\u00f6bner /",
+      "acceptance": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /\n  ideal-membership cofactors, in-kernel ring check, LRAT for bit-width side conditions.\n  **BLOCKED:** no certificate emitter, and LRAT cannot run without `cadical`.",
+      "acceptance_digest": "baab0cfc9a7c01a645e8d1e4b950233dcdf7c85369b1378183a8c51743fda7d8",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -627,11 +657,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**M-B.** External certified algebra into HOL Light object-code proofs: Gr\u00f6bner /",
+      "title": "**M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /",
       "verification_command": ""
     },
     {
       "acceptance": "**M vs A1** at equal budget: do witnesses beat scripts? **BLOCKED (F4).**",
+      "acceptance_digest": "768b42e29cc29a32cfe7c323d51078ecd4238b00b12372c5be5af6750fdebd46",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -652,7 +683,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the",
+      "acceptance": "**M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the\n  machine model before the kernel. Metric: kernel calls per accepted proof, false invariants\n  reaching the kernel. **BLOCKED:** no executable model wired before the kernel.",
+      "acceptance_digest": "c16b0c9a0f789c0f2758d1e0d56ef2d11dd5c5cd1d63aa2b0414620c6f56a09b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -673,7 +705,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;",
+      "acceptance": "**Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;\n  draft `bstep` engine (PR #505) as comparator. **BLOCKED:** part of the K1″ run, which needs W3/L-FIT.",
+      "acceptance_digest": "937cb27998a0ef87f09b6110d305024cb5bef498cb13c18161cf14b5db0e46f2",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -694,7 +727,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**L4.** Filter every candidate on the model, then check initiation, preservation and exit",
+      "acceptance": "**L4.** Filter every candidate on the model, then check initiation, preservation and exit\n  with `ENSURES_WHILE_UP_TAC`; loop body compiled by W1. **BLOCKED:** depends on L2/L3.",
+      "acceptance_digest": "f54da4d9182437bac7a1bed2f21adf99e79055e4d3af0478a6166a1749ef1507",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -715,7 +749,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable",
+      "acceptance": "**O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable\n  media for the core; a primer teaching the notation from counting upward, in several languages.\n  **BLOCKED:** needs external custodians; no primer.",
+      "acceptance_digest": "77ea56d0fe5d564c12469a6f0e7e3ebf7ad36fcbafe77154899226413317bc50",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -736,7 +771,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N1.** Proof-term residuals: partial proof term with typed holes is the state; residual",
+      "acceptance": "**N1.** Proof-term residuals: partial proof term with typed holes is the state; residual\n  is hole count, hole type complexity, unification failure pair. Compare against goal-size\n  pruning at equal budget. **BLOCKED:** HOL Light has no typed holes; needs an elaborator\n  (Lean/Coq/Agda). Register feasibility warning 1.\n  **REVALIDATED 2026-11-30:** Lean 4.29.1 and 4.36.0 and Rocq (`coqc`) are installed and\n  probed by `tools/lab_doctor.sh`. The elaborator prerequisite is met; the remaining work is to\n  implement the typed-hole encoding and the matched-budget comparison. Reclassified from\n  `[!]` to `[ ]`.\n  **Pilot instrument 2026-11-30.** `src/tools/holes.rs` + `src/bin/holes.rs` implement partial\n  derivations with `hole(goal, sort)` over **Tekmerion's own five-rule native calculus**,\n  deterministic budgeted search with two policies (`GoalSize`, `Residual = (holes,\n  hole_type_complexity)`), and verification of any complete derivation through the real\n  `native::check`. 84 measured rows over six goals, 13 tests. Findings, stated plainly: both\n  policies coincide on every reachable goal (the fixture identities close in 1 expansion, the\n  congruence/symmetry goals in 2, all accepted by the checker); they diverge only on the two\n  deliberately unprovable probes (`probe_frontier_8` at budget 16: `(7,35)` vs `(5,25)`); `holes`\n  is **not** monotone in budget (`trans` splits one hole into two) while completeness is; and a\n  complete derivation with a substituted premise is refused (`CnfMismatch`), so \"complete\" is not\n  \"proved\". Receipt `n1-residual-pilot.md`. **Remaining:** the model-driven matched-budget\n  experiment (Campaign B) — this pilot uses hand-written policies, not a learned residual.",
+      "acceptance_digest": "a73f9f720b5dfef7a6c3af82896833d08a7a689aea41562fa289b9aa1da92bc7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -757,7 +793,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no",
+      "acceptance": "**M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no\n  human proof text. Metric: conditional x86 solve rate vs unconditional, order ablated.\n  **BLOCKED:** no proof-term transport mechanism (same blocker as D2).",
+      "acceptance_digest": "7f4a01d0d9e86157d464574eae400211c0dd280924979e57a7e292e47c6b01a1",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -778,7 +815,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce\u2026`), exact commands,",
+      "acceptance": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,\n  inputs, raw output and assertions, small enough to commit; the large corpus stays out.\n  **Progress:** `research/fixtures/c3/manifest.json` carries the full sha256 of all 30 journals\n  and of the `FAIL_TAC` event, the normalisation command, and `tests/c3_failure_fixture.rs`\n  recomputes every digest. Missing: the exact runner command and the raw replay output. The\n  fixture records `.bench/G1` as the source run but not the command line, so it is not yet\n  rerunnable from the repository alone.",
+      "acceptance_digest": "c4cb078b6c340c8132421344b31d5fe6866a55283949732b9654148c42a33d98",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -795,11 +833,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce\u2026`), exact commands,",
+      "title": "**I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,",
       "verification_command": ""
     },
     {
-      "acceptance": "**R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty",
+      "acceptance": "**R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty\n  delta. **BLOCKED:** no candidate-spec generator or SemantEq distance implementation.",
+      "acceptance_digest": "942b408e45893f554cbd690d722ff19f417cc5aaa033e670f6bc580e346fda21",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -820,7 +859,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C1. Generic bridge lemma \u2014 now the measured blocker.** The residual post-simulation goal is",
+      "acceptance": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is\n  stated in `num`/`real` with `MOD`, `rem`, `bignum_of_wordlist` and `&` equations; pure SAT cannot\n  expand those atoms, so CaDiCaL returns SAT in 3–38 ms at every stage. C-SAT closes word-level\n  tautologies only. Implement one generic, modulus-agnostic lemma per linear operation shape that\n  relates the `num`/`MOD` specification to the word-level circuit statement, then let C-SAT close\n  the remainder. This is the next task, not a re-tuning of the template. **Partial/superseded:**\n  the structural residue routes (borrow, folded, seeded) now close linear operations without\n  C-SAT; the generic C-SAT bridge lemma is not the production path, and the C-SAT route cannot be\n  measured here (`cadical` absent).",
+      "acceptance_digest": "64db0cc1fac51e73531f65cf93144a334983e22c418ed64f7eb00a693fb6c24b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -837,11 +877,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C1. Generic bridge lemma \u2014 now the measured blocker.** The residual post-simulation goal is",
+      "title": "**C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is",
       "verification_command": ""
     },
     {
-      "acceptance": "**W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route",
+      "acceptance": "**W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route\n  (same blocker as D2/M-D).",
+      "acceptance_digest": "22967b6493d885683baffd61740d7a8161a50cbfe1b99217d47e52abc955988c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -862,7 +903,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D1. Step-level harness on HOL Light's goalstack.**",
+      "acceptance": "**D1. Step-level harness on HOL Light's goalstack.**\n  Built on the benchmark's checkpoint workflow. The model fills creative parts (invariants, bound lemmas,\n  case splits); a fixed skeleton drives symbolic simulation.\n  *Acceptance:* a separate arm with its own budget, reported as step-level (not Pass@1) and never merged\n  with the one-shot numbers. The abstract says \"future step-level proof construction workflows\"; nobody\n  has submitted one. **Status: BLOCKED on F4 (no model credentials).** Arm A4, its separate budget,\n  the step-level reporting unit and the never-merge rule are preregistered in\n  `research/protocols/fc-pivot-preregistration.md` §2; no run exists.",
+      "acceptance_digest": "8faf7d430dd7e715667db397cb7ed31d69dee6cfea4be3d7cce3fba60cf80294",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -883,7 +925,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to",
+      "acceptance": "**S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to\n  evaluate.",
+      "acceptance_digest": "9f0723c430393731f7b2976aaaf65a5931fcd45e7f1ab671aed515bd789698f4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -904,7 +947,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED",
+      "acceptance": "**W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED\n  (F4):** needs agent rollouts.",
+      "acceptance_digest": "bca043145df44db6e66b71c2cfffb230a1743dd14726d21c1a51853877f81885",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -925,7 +969,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that",
+      "acceptance": "**N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that\n  feeds N2; precision = intersected subgoals that unblock the original proof. **BLOCKED:** no Lean\n  backend.",
+      "acceptance_digest": "126af6afa6d25423d4724ed152dcfda158fc2381f37ae54a7640ee78d6a8d17d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -946,7 +991,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where",
+      "acceptance": "**D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where\n  bit-blasting is too slow: derive `input = output + p*q` from machine equations and prove\n  `0 <= output < p` separately. Untrusted algebra proposes; the kernel checks. **Partial:** the\n  shipped seeded route is structurally this shape, but the shared quotient-remainder interface\n  (FB.02) is not implemented.",
+      "acceptance_digest": "b58f29b4ff34224d029c5a932ebc6e07b88f0d353befeb4a976393bbd1ecc446",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -968,6 +1014,7 @@
     },
     {
       "acceptance": "**L3.** Frame each input's unread suffix by pointer advance. **BLOCKED:** depends on L2.",
+      "acceptance_digest": "a7d8431b49b17d2fef4987b9a0c24996e85ec8bbbd6b19fd6f5de3b78dde7550",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -988,7 +1035,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived",
+      "acceptance": "**Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived\n  quotient; B3 + independent range proof; B4 + counterexample branch refinement; A1 full\n  tactic-script agent at equal total budget. **BLOCKED (F4):** every arm needs a model or the K1″ run.",
+      "acceptance_digest": "b845fe3facabc7cfddb6e4593e3b0843bb907531b9fa5a26cb8e8a279b197a65",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1009,7 +1057,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first",
+      "acceptance": "**E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first\n  at equal budget is registered (`research/protocols/fc-pivot-preregistration.md` §9) but no arm can run\n  without a model.",
+      "acceptance_digest": "04d4af28503068e037e60c5280c2b45028035daeafc7fed36c07fff4efdda20c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1030,7 +1079,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O21.** Cryptographic expiry and renewal: \u22653 digests from unrelated families, renewal",
+      "acceptance": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal\n  before weakness (RFC 4998 ERS model); succinct arguments are convenience, never the root.\n  **GAP:** identity uses SHA-256 only; no multi-family renewal.",
+      "acceptance_digest": "884c189854f86bfb16a9ff03c91b5109e97dce78ed038787e7a60d7899d1ecdc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1047,11 +1097,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**O21.** Cryptographic expiry and renewal: \u22653 digests from unrelated families, renewal",
+      "title": "**O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal",
       "verification_command": ""
     },
     {
-      "acceptance": "**W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or",
+      "acceptance": "**W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or\n  digitization. This is control, not early abort. **BLOCKED:** the scheduler does not exist; the\n  per-step series is also not recorded for suppressed events (I9).",
+      "acceptance_digest": "02c20c3cbdaacdd4fc48325659ba9d85551198ebe1666874fff625ae645bb1cb",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1072,7 +1123,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters",
+      "acceptance": "**I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters\n  (term size, elapsed time, abbreviation count) and keep full goal journals only on failure or at\n  sampled steps. The M-E channel lives exactly where the journal currently explodes.\n  **Progress:** counts, per-name digests and written/suppressed totals exist for every event\n  (C9). Missing: per-event numeric counters for suppressed events (term nodes, elapsed) are not\n  recorded, and \"abbreviation count\" is not derivable from TacticTrace at all — it is a\n  State-Structure-Compiler quantity. This is a real instrument change, not a documentation gap.",
+      "acceptance_digest": "64c9e9fd5cc1a6206c9cd10fc823807854a632a3a4020f472081e2c3061b059a",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1093,7 +1145,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.",
+      "acceptance": "**R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.\n  **BLOCKED:** no Lean backend (same blocker as N6/N9).",
+      "acceptance_digest": "132133a662341810b1b939765ff9deae158d4c87c470a557c2f6bb51e52fe7ea",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1114,7 +1167,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D4. Put DSFB on the per-step simulation channel.**",
+      "acceptance": "**D4. Put DSFB on the per-step simulation channel.**\n  Per step: term size, carry-chain depth, open side conditions, subgoal count. This is a real time series,\n  unlike motif labels, and matches drift/slew.\n  *Acceptance:* an early-cutoff policy evaluated on saved compute at fixed kernel-accepted output.\n  **BLOCKED:** the channel and the typed-cutoff policy are registered\n  (`research/protocols/fc-pivot-preregistration.md` §5), but saved compute cannot be evaluated without a\n  proof run that can be cut off.",
+      "acceptance_digest": "0b97a4e73bce56f64c24f46467651406720abc3670829cc18ace3d2710e09900",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1135,7 +1189,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc\u2192object\u2192proof pipeline.",
+      "acceptance": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
+      "acceptance_digest": "ba2388dfa09b96db5954ae307fe893c7230cd6947635e708fe081b97455edeb5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1152,11 +1207,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc\u2192object\u2192proof pipeline.",
+      "title": "**S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.",
       "verification_command": ""
     },
     {
-      "acceptance": "**N4.** Dense residual reward `r_t = -\u0394GoalComplexity - \u03bb\u00b7KernelCalls +",
+      "acceptance": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +\n  μ·CertificateProgress`; sparse vs dense at equal budget. **BLOCKED (F4):** mechanism EXISTING,\n  so not a novelty claim; evaluation needs training rollouts.",
+      "acceptance_digest": "f2aac4c3f9971987c0875776d964e1230762d196df5ee0f477ac3abe4713e19d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1173,11 +1229,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**N4.** Dense residual reward `r_t = -\u0394GoalComplexity - \u03bb\u00b7KernelCalls +",
+      "title": "**N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +",
       "verification_command": ""
     },
     {
-      "acceptance": "**L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable",
+      "acceptance": "**L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable\n  model**, not on hardware. **BLOCKED:** no executable-model fitter.",
+      "acceptance_digest": "b950fc38db726f34d3625503b967710b8242654d20f46e194861d44a5b7d492e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1198,7 +1255,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;",
+      "acceptance": "**N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;\n  bind to the slice digest; mutation controls must fire. **BLOCKED:** no executed-instruction\n  slice digest and no semantic mutation control (the IX.69 slice is a hypothesis cone).",
+      "acceptance_digest": "109e9275a15627c20e0f8a6367f44e9a15378f212f1298054bd1137d888624dc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1219,7 +1277,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**K1\u2033.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "acceptance": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on\n  all **898 FC tasks** at pin `5e0fc782`, isolated, after a tagged freeze. Report OK/898,\n  `CHEATING` = 0, replay results, per-task close times, and results split between\n  development curves/classes and fresh held-out ones. Comparator: 5/898 (poster abstract).\n  **BLOCKED:** arm Z needs W3 and L-FIT, neither of which exists.",
+      "acceptance_digest": "ccf52f1ea3cb6a925d08088dd2511803c21056eac03a47024dabed1701f04d1d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1236,11 +1295,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**K1\u2033.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
+      "title": "**K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on",
       "verification_command": ""
     },
     {
-      "acceptance": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1\u2032). **Partial:** W1, W2 and W4 are",
+      "acceptance": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are\n  implemented; W3 (executable-model falsifier) is not, so Z cannot run as defined.",
+      "acceptance_digest": "09024cb716e29b10ad92993a8af2c1951bf4955a13fa7bcc56a190b8cd410cad",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1257,11 +1317,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1\u2032). **Partial:** W1, W2 and W4 are",
+      "title": "**Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are",
       "verification_command": ""
     },
     {
       "acceptance": "**L-x** leave-one-out over W1/W3/W4/W6. **BLOCKED:** W3 and W6 are missing.",
+      "acceptance_digest": "d7f434e7ef98a37617f9cb1946631eae14a17793ef67834473148bc6792596c7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1282,7 +1343,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform",
+      "acceptance": "**N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform\n  gap is the memorisation score. **BLOCKED (F4):** mechanism EXISTING; needs model solve rates.",
+      "acceptance_digest": "647674d5473b731e911b4340faab0a279080dc416a157ada988f47fbf0dbd8a0",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1303,7 +1365,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search",
+      "acceptance": "**N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search\n  transport rate, with the theorem statement guarded. **BLOCKED:** needs proof-term transport\n  (with D2/M-D).",
+      "acceptance_digest": "1e5839e97f84159475130fd917db7dc88957ef5ffc857b910c87f6b9eb6f04de",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1324,7 +1387,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**",
+      "acceptance": "**E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**\n  **BLOCKED on F4 (no model credentials).** The probe and the verbatim/obfuscated reporting rule are\n  registered in `research/protocols/fc-pivot-preregistration.md` §11.",
+      "acceptance_digest": "d8315f67255f98662afd611046b3a0a11e569a764c12012f05c1c48e514556f4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1345,7 +1409,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521",
+      "acceptance": "**R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521\n  `add` (adds 1 then conditionally subtracts 2^521 or 1), P-521 `sub` (521-bit mask-aware), and the\n  special-prime folds in `p25519` (`+19`) and `p256k1` (`+4294968273`). Develop only on training\n  curves. **Partial:** P-521 `add` now ships under the seeded structural route (`lxxii-p521`);\n  P-384 `add`, P-521 `sub` and the two special-prime folds remain.",
+      "acceptance_digest": "4ad1dfa93e8a789d15caa883129e2d4f9290d317e4a44baae6ef9920ae67047b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1366,7 +1431,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced",
+      "acceptance": "Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced\n  lemma bank; no retrieval of human proof text; development examples (`word_max`, `word_clz`,\n  `bignum_add`, `bignum_sub`, `bignum_copy`, `montmul_p256`) are **not** blind held-out.\n  **Partial:** freeze manifests exist (`r2/r3/r5/r6`, `ix53/ix54`) and human-proof retrieval is\n  refused by `guard::check_proof` (E1); the witness grammar has no separate digest yet.",
+      "acceptance_digest": "8a2a5c08e913d4853768cb964988bd88e13cae76589d7ff1310f6674209ddccf",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1387,7 +1453,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O19.** Cold-start drill: strangers given only the archive implement a checker from",
+      "acceptance": "**O19.** Cold-start drill: strangers given only the archive implement a checker from\n  scratch; every ambiguity is a defect that blocks the next release; record time-to-first-verdict\n  and every question asked. **BLOCKED:** needs people.",
+      "acceptance_digest": "69b21331f7f095d80c402eaa491bc2dcaf90bc78bfa100b93631f889f72ee9bc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1408,7 +1475,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton",
+      "acceptance": "**D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton\n  incrementally; measure which fragments can be selected mechanically from the witness and\n  residual goal rather than copied from example proofs. **Partial:** the P-521 shipped route is\n  structural; the P-256 close skeleton remains `DEVELOPMENT_ONLY`.",
+      "acceptance_digest": "0d4244434eded75dd6953be0884c7219d6adf8cde399001cc3d3704843efd68d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1429,7 +1497,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if",
+      "acceptance": "**N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if\n  calibration degrades. **BLOCKED (F4):** needs calibration and temporal-holdout rollouts. Only\n  `PLAUSIBLY_NOVEL` row; its exchangeability caveat is registered.",
+      "acceptance_digest": "71928140a261c7dd3e04509c5f467041bb619921cf1dbe3a2c366341f6fcb660",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1451,6 +1520,7 @@
     },
     {
       "acceptance": "**M** = Z + W5. **BLOCKED (F4).**",
+      "acceptance_digest": "f295b22ff769491461749a4d40c46350f2cd22c464913bb9cd1a0118fda2919e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1472,6 +1542,7 @@
     },
     {
       "acceptance": "**A1** = code agent writing full scripts (v2 floor). **BLOCKED (F4).**",
+      "acceptance_digest": "f6bedc9478811a465d885b3d866f2450764495a32daf86ae70f87d3f0def0153",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1492,7 +1563,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**D3. Smallest-first, one architecture before the other.**",
+      "acceptance": "**D3. Smallest-first, one architecture before the other.**\n  *Acceptance:* preregister the architecture order and the size ordering; report both. **REGISTERED:**\n  ARM first then x86; within an architecture smallest-first by machine-instruction count (ties by task\n  id). `research/protocols/fc-pivot-preregistration.md` §4. Per-arm results remain PENDING with the arms.",
+      "acceptance_digest": "222d81171a6aec3790cb1efefa7c1c07f467aba67dff300b2211041b745b65e8",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1513,7 +1585,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N6.** Dual-logic acceptance with a translation certificate; planted translation bugs",
+      "acceptance": "**N6.** Dual-logic acceptance with a translation certificate; planted translation bugs\n  (binder capture, definition shadowing, implicit-argument mismatch) must be caught. **BLOCKED:**\n  no HOL→Lean translation.",
+      "acceptance_digest": "6b2d78844d69c94e2a0a1eb0f32aa52a7a38f0d18878970d65a97177632a4b2e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1534,7 +1607,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**W3. Executable-model falsifier** gates every witness and invariant before the kernel.",
+      "acceptance": "**W3. Executable-model falsifier** gates every witness and invariant before the kernel.\n  **BLOCKED:** no executable model wired into the witness loop (same blocker as M-C).",
+      "acceptance_digest": "5f84ff3286f13daf38a3f503a355e74f7e8ea875b4bcc0fb579c2bba6207cce4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1555,7 +1629,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;",
+      "acceptance": "**O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;\n  each re-check appends an archived lineage entry. **BLOCKED:** decennial, needs people and time.",
+      "acceptance_digest": "61f5656477679a163f293f29873968789df6b11bbc5d80bcd56c02b573556a61",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1576,7 +1651,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**N10.** Proof difficulty as a specification-health metric; detect weakened postconditions",
+      "acceptance": "**N10.** Proof difficulty as a specification-health metric; detect weakened postconditions\n  (e.g. Montgomery `out < m` dropped) by proof-difficulty collapse plus mutation sensitivity.\n  **BLOCKED:** needs a difficulty metric invariant to irrelevant edits and proof re-runs for the\n  mutation leg.",
+      "acceptance_digest": "16bf6324351b461c4985defaad0cdc792da3236752fb1b8230e403c39cd36d51",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1597,7 +1673,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified",
+      "acceptance": "**I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified\n  copy; `trace/exptrace_failure.ml` has since been made standalone (C6). Re-run and re-issue the\n  receipt so the evidence matches the code in Git. **Progress:** P1 ran three proofs through\n  `tools/run_traces.sh`, which loads the committed `trace/exptrace_failure.ml`, and the failure\n  channel fired (e.g. `word_clz` recorded 48,201 `tactic_raised` and 3,663,557 `conv_raised`\n  events). A *terminal-failure* G1 re-run with the committed module has not been done, so the G1\n  receipt itself is not yet re-issued.",
+      "acceptance_digest": "020e205d8464c89d3e6ee3ff9572f74daf4e48c210537ab01bfb7115fa985a04",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1618,7 +1695,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic",
+      "acceptance": "**C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic\n  bridge lemmas, every one kernel-checked, original theorem unchanged. **Adopted:** smallest\n  kernel-checked instance is P3; machine-code instance is the residue-certificate programme.\n  `research/protocols/certcut-rfc.md`.",
+      "acceptance_digest": "10cf6c1e9fe859fccc743eeb993d5eec12826b83d1dc9a58655ed900620bfe9f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1639,7 +1717,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C.2.** Gates G0 (frozen comparator) \u2192 G1 (real end-to-end tracing) \u2192 G2 (first certified",
+      "acceptance": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified\n  cutpoint) → G3 (generalised lemma reused on a held-out family) → G4 (benchmark\n  confrontation) → G5 (production-relevant theorem). **G0 met** (freeze manifests), **G1 met**\n  (C3/P1), **G2 demonstrated on `num`** (P3), **G3 partial** (seeded reuse on P-521), **G4/G5\n  pending**. Gate table in `research/protocols/certcut-rfc.md`.",
+      "acceptance_digest": "253e76c49d9970f7faa3c3ec5d87e2c2c9021315dc6a87bb8098d697ab1bf7a2",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1656,11 +1735,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C.2.** Gates G0 (frozen comparator) \u2192 G1 (real end-to-end tracing) \u2192 G2 (first certified",
+      "title": "**C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified",
       "verification_command": ""
     },
     {
-      "acceptance": "**C.3.** Arms A0\u2013A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "acceptance": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,\n  kernel calls, hardware. **BLOCKED (F4):** arms defined in `02-EXPERIMENTS.md`; no model.",
+      "acceptance_digest": "0ea0747d850472eb9a82ec5079342e1a31b400fc0599dbfd8b89e6e169c009d4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1677,11 +1757,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**C.3.** Arms A0\u2013A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
+      "title": "**C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,",
       "verification_command": ""
     },
     {
-      "acceptance": "**C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add",
+      "acceptance": "**C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add\n  date), S3 (openssl-rs objects). **BLOCKED (F4):** defined; no arm evaluated on them.",
+      "acceptance_digest": "ca3ab967c8aeff6e9803f2bd545c6b94eda9996d7280327031249f9993b978dc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1702,7 +1783,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only",
+      "acceptance": "**C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only\n  from a verified response of the pinned HOL Light process. **Partial:** `Intervention` is\n  implemented (`src/episteme/intervention.rs`); `AttemptOutcome` is recorded as the attempt\n  stream's `outcome` string (proved/failed/timeout/unknown); `KernelAccepted` is a recorded\n  contract, deliberately not implemented until a consumer exists. `certcut-rfc.md` §C.5.",
+      "acceptance_digest": "2956d63ee311becd014b0a1c272c5e434862453202fd3322d84f99ae8ebc3a09",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1723,7 +1805,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the",
+      "acceptance": "**IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the\n  checker and proving that implication are separate tasks. **GAP:** the checker exists; the\n  implication is not proved.",
+      "acceptance_digest": "654b3e8da87acc352fed2b3d5714a80bb61d53acdd3fd65d18b579981ef7542d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1744,7 +1827,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).",
+      "acceptance": "**IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).\n  **Partial:** bit-blasting is closed by checked LRAT, but the transformation is not proved.",
+      "acceptance_digest": "11c7bcc17373cede7005105c0e74d8e5e336338a878b21f5461fd7dd5cbd7fd7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1765,7 +1849,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.16.** Formally established checker soundness; long-term target includes parser and",
+      "acceptance": "**IX.16.** Formally established checker soundness; long-term target includes parser and\n  executable-level refinement. **GAP:** 1/4 gaps discharged (G4 in Lean); G1-G3 open.\n  **REVALIDATED 2026-11-30:** **2/4** discharged for the model — G4 and G1 (`G1.lean`,\n  `xi-g2-blast-fragment.md`), G2 partial (`G2.lean`, LRAT grammar, `xi-g3-parser-lemmas.md`),\n  G3 open. The executable is still not verified; this is a status correction, not a completion.",
+      "acceptance_digest": "76b2e4477d1d98cdbb004da49893fab3ac772f68ad0b8a144cc834975e129a63",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1786,7 +1871,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.17.** Independent acceptance: a substantively independent implementation, not two runs of",
+      "acceptance": "**IX.17.** Independent acceptance: a substantively independent implementation, not two runs of\n  the same library. **Partial:** `src/native/reference.rs` is a test oracle, explicitly not a\n  second product.",
+      "acceptance_digest": "03880797fd60184c408295a8665ecde4d65fa9583b0d79ad04f3ac4318102f63",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1807,7 +1893,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.",
+      "acceptance": "**IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.\n  **Partial:** scalar only.",
+      "acceptance_digest": "ba028444ac3d69232e48b9276cb900c73065b5cb110ec059d84e9a1ee7f3c98b",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1828,7 +1915,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,",
+      "acceptance": "**IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,\n  overflow, resource exhaustion, device error, checker disagreement. **Partial:** the native error\n  enum and negative tests refuse malformed input; other channels are not implemented.",
+      "acceptance_digest": "f5686b44d3278f9e6a876fcce9e3b07c61e2971d05d64932a79114f2022405fb",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1849,7 +1937,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,",
+      "acceptance": "**IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,\n  mutation testing, negative-proof suites. **Partial:** `tests/native_semantics.rs` differential\n  tests and the Rust mutation harnesses exist; certificate-block/message faults are unexercised.",
+      "acceptance_digest": "b7d4368dc899b17e3a7b749749d0823cc071ca07c1181443d8e4fe2b0dd803f5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1870,7 +1959,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,",
+      "acceptance": "**IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,\n  dependency identities, offline reproduction. **Partial:** receipts and digests exist; the\n  binary-level provenance chain is not complete.",
+      "acceptance_digest": "c4745a58a2df0c987ebf6f65db488aa48829b08046032a5936c535c2b6c51c2f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1891,7 +1981,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,",
+      "acceptance": "**IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,\n  foundations. **IX.23.** Independent assurance governance for trusted-rule changes. **GAP:** no\n  single published assumption list; no governance process.\n  **REVALIDATED 2026-11-30:** the assumption list exists and is tested —\n  `research/assumptions.json` (classes, provenance, scope, invalidation) with\n  `tests/assumption_observatory.rs`; the defeater ledger exists (`research/defeater-ledger.json`,\n  `tests/defeater_ledger.rs`). IX.23 governance (independent reviewers) remains external.",
+      "acceptance_digest": "c22d24dce1174eb6e06835396a4c25580e6a150fcc7bb1fe2d8fdfa3da791b45",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1912,7 +2003,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree",
+      "acceptance": "**IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree\n  with it (equivalence tests, not assertions). **Partial:** `src/native/reference.rs` is a naive\n  differential oracle used by tests, not a mandatory reference path.",
+      "acceptance_digest": "5f3ff98fb6f2a06d00012972f706195d3b1e2f089b4d86e0e413526f42d62afd",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1933,7 +2025,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including",
+      "acceptance": "**IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including\n  OS-enabled register state**, and scalar-agreement tests. **GAP:** absent.",
+      "acceptance_digest": "a07ba3f5475e9ab9ea32adcedb7225501727fb6f9b2b78bada41ef2c6d67dd3d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1954,7 +2047,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent",
+      "acceptance": "**IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent\n  nodes, deterministic canonical IDs, immutable checked-theorem handles, checked joins; a worker\n  failure or disagreement leaves the proof unaccepted. **GAP:** absent.",
+      "acceptance_digest": "893b679936eac5dfa94e9542a022e7c5d648af35c3174dc6a215944701f64387",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1975,7 +2069,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every",
+      "acceptance": "**IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every\n  inference; (b) verified accelerated checking only after implementation and translation evidence.\n  GPU results are untrusted inputs. Report end-to-end accepted-proof throughput, never kernel-only\n  timings. **GAP:** absent.",
+      "acceptance_digest": "d49dc9a3d838effd3efc9894842a032e978d0c989c06b4f9d0e1388e16c0a5aa",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -1996,7 +2091,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,",
+      "acceptance": "**IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,\n  checker memory, execution results, distributed messages. Measure refuse/recover/improper-accept.\n  **Partial:** mutation harnesses cover Rust guards; certificate/message faults are unexercised.",
+      "acceptance_digest": "650b556959f870966e30ba89ce457c9a79260253154088a67c744bd0c5812f1c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2017,7 +2113,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance",
+      "acceptance": "**IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance\n  is an immutable observation record, never a native theorem. **GAP:** no translator; importers\n  exist (`holtrace_import`), not exporters.",
+      "acceptance_digest": "3cabd829b60fa9560821f5870e5330389f7cbe4836b70c0f30463134f0de1b5e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2038,7 +2135,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete",
+      "acceptance": "**IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete\n  approved dependency closure + independent recheck + provenance + applicable policy. Lower internal\n  states (`Candidate`, `Native checked`, `Rejected/unresolved`) never carry the same label.\n  **Partial:** sealed manifests and `sealed_court` exist; a single enforced label policy is not in\n  code.",
+      "acceptance_digest": "778bc6c803b14d196081607c01b7616fa63ae340af8a270dbe6b747a7a4486de",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2059,7 +2157,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.30.** Translation must preserve meaning: explicit mappings for types, constants,",
+      "acceptance": "**IX.30.** Translation must preserve meaning: explicit mappings for types, constants,\n  definitions, assumptions, rules; verified translator or target-side reconstruction. **GAP:** no\n  translator.",
+      "acceptance_digest": "a0cf64cfb7cda5345fd229dae4899b52a9025afadf98fb50f799e149b9486993",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2080,7 +2179,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal",
+      "acceptance": "**IX.32.** Dedukti and OpenTheory studied as interoperability precedents; no universal\n  interoperability is assumed. **Recorded:** charter §2/§6 (cited as precedents, no translator\n  assumed).",
+      "acceptance_digest": "08e725ac2305fc32362b65ee0f0d5a49a28f9e3de237fa174d171272a7dd0831",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2101,7 +2201,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,",
+      "acceptance": "**IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,\n  undeclared assumption, weakened spec, mutated bytes, wrong signedness/width, malformed certificate,\n  checker integer/memory error, scheduler inconsistency, GPU fault, tampered binary, compromised\n  build, valid proof of the wrong specification. **Partial:** malformed-certificate and 19 tamper\n  cases are tested (`ix42`); the full matrix is not a conformance suite.",
+      "acceptance_digest": "2326b4d27d6d06506ecc9c0a9f6ea3c698d08acc90f897f3ebde4c62e6e33fa3",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2122,7 +2223,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.34.** Machine-readable assurance cases linked to certificates, hazards and source",
+      "acceptance": "**IX.34.** Machine-readable assurance cases linked to certificates, hazards and source\n  artifacts; dependency change triggers impact analysis and revocation of affected claims.\n  **Partial:** `09-TQL1-OBJECTIVES.md` is a prose objective map; not machine-readable.",
+      "acceptance_digest": "210c614d88a169f00f7105e89fb736956f88351ef41a38bb0976b1edf686920f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2143,7 +2245,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the",
+      "acceptance": "**IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the\n  **exact checking program**, not a self-reported version. **GAP:** not implemented.",
+      "acceptance_digest": "4de060eb12fe56c5a23224c01cee14ec9bf0a31a221db0ec7e504bfe83841983",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2164,7 +2267,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.37.** Reproducible builds with independent rebuild comparison before critical releases.",
+      "acceptance": "**IX.37.** Reproducible builds with independent rebuild comparison before critical releases.\n  **Partial:** offline `cargo test`/clippy; no independent rebuild comparison.",
+      "acceptance_digest": "6af1fe5ce28db4b4219da83843afc6ddacf97ddda909e04b17d90448a3a268dc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2185,7 +2289,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate",
+      "acceptance": "**IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate\n  builds and tests offline; verification of a *shipped* artifact offline is not demonstrated.",
+      "acceptance_digest": "f3cc16fd9b91c1964825a2db9ae0e4922a1d65ed8049b425ac9560dcafecca47",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2206,7 +2311,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test",
+      "acceptance": "**IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test\n  vectors, migration requirements. Test: can an independent institution reconstruct the theorem,\n  dependencies, semantics and verdict decades later without the original implementation?\n  **GAP:** the grammar exists (`08-TNPS-SEMANTICS.md`); versioning, vectors and migration do not.",
+      "acceptance_digest": "b502756536f424a381d9af3fcd4dcd79b158066e32da2ffd0a2ad8a1801e9e56",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2227,7 +2333,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.43. Milestone B \u2014 specification, oracle, and the measured gap.** Delivered:",
+      "acceptance": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:\n  `research/08-TNPS-SEMANTICS.md` (EBNF for terms/CNF/LRAT/certificates, typing, `eval`, CNF and\n  RUP/LRAT relations, DAG well-formedness, acceptance relation, soundness theorem with a per-rule\n  argument, assumptions A1–A7, gaps G1–G4); an independent test-only oracle (`src/native/reference.rs`,\n  no hints, own parsers, 20-bit search budget); and `research/receipts/ix43-tcb.md`.\n  **Differential:** 10 generated certificates agreed; 19 mutations, 18 rejected by both and 1 benign\n  reordering accepted by both; 500 term round-trips; 2,000 fuzz inputs and 1,000 bit-flip mutations,\n  no panic. `cargo test --offline`: **79 passed**. Trusted base **2,681 lines** across six native\n  modules plus the `Digest`/`Canon` core; only dependency `sha2 0.10.9`; no call path from `check` to\n  the oracle.\n  **Still unproved, and stated as such: G1** bit-blaster equivalence to term semantics, **G2** parser\n  refinement, **G3** executable-level refinement, **G4** machine-checked RUP/LRAT lemmas.\n  **Metric: 0/4 gaps discharged.** Milestone B is explicitly incomplete; do not describe the checker\n  as verified.\n  **Progress (2026-11-23, staging, uncommitted):** spec `research/08-TNPS-SEMANTICS.md`,\n  test-only oracle `src/native/reference.rs`, differential/conformance suite `tests/native_semantics.rs`,\n  and TCB `research/receipts/ix43-tcb.md`. Still open: **0/4 gaps discharged** (bit-blast, parser\n  refinement, executable refinement, paper-only lemmas) and independent agreement at **3/64** widths.\n  Do not mark done; the metric is in the TCB.\n  **2026-11-24:** G4 discharged for the abstract logic (Lean 4, `verification/tnps/Tnps.lean`);\n  metric now **1/4 gaps, 3/64 widths**. G1–G3 remain open; the Rust checker is still not\n  verified. Parser spec added as §1.7; quantified gap table added as `ix43-tcb.md` §9.",
+      "acceptance_digest": "d335be352d19a058d1064723442af2257b0905a5fa40f534635a84fef8673d60",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2244,11 +2351,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.43. Milestone B \u2014 specification, oracle, and the measured gap.** Delivered:",
+      "title": "**IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.44. Milestone C \u2014 accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "acceptance": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,\n  AVX2, AVX-512, CUDA; equivalence, fault injection, deterministic verdicts at every step; no relaxed\n  rule and no new unverified dependency. **GAP:** not started.",
+      "acceptance_digest": "8613bcebca5d1267962236dbbcc7df42bcd360b1a828c7fb66f62bc6d8b5ed9e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2265,11 +2373,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.44. Milestone C \u2014 accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
+      "title": "**IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.45. Milestone D \u2014 evaluated standard.** Native binary-level verification on ARM and x86;",
+      "acceptance": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;\n  checked HOL Light/OpenTheory export; adversarial suites; assurance manifests; independently\n  replayable public benchmarks; external implementations able to verify TNPS artifacts.\n  **GAP:** not reached.",
+      "acceptance_digest": "505b3eaad923f2cabee6d521268c588b748c28cca2b1bbf8a4244f23c45cf30c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2286,11 +2395,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.45. Milestone D \u2014 evaluated standard.** Native binary-level verification on ARM and x86;",
+      "title": "**IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no",
+      "acceptance": "**IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no\n  HOL Light, the same artifact then independently accepted by HOL Light, neither route using\n  transcribed intermediate steps, and a mutation rejected by the appropriate checker. **GAP:** no\n  native P-384 artifact exists (the native core is word-formula level).",
+      "acceptance_digest": "6ce306a2bfd1f4346247209d5003fda81ed02a30a7165cbd16e3bf25301d9724",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2311,7 +2421,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark",
+      "acceptance": "**IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark\n  acceptances, not dependency-closed results. TNPS's top grade must not inherit that ambiguity.\n  **Recorded as a gap:** benchmark `OK` and full-dependency replay are separate results (D8/IX.12).",
+      "acceptance_digest": "ad30d764f96e26763158765fd50762235e3fb3b2621248c463afe67b5266c170",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2332,7 +2443,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a",
+      "acceptance": "**IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a\n  comparison lemma and a mask rewrite (`DEVELOPMENT_ONLY`). Automating those is a prerequisite for a\n  native, non-transcribed result. *Partially addressed in D9/V8.19: the carry telescope, the\n  comparison flag and the mask are now derived by `BRIDGE_CARRY_CONSERVE_TAC` /\n  `BRIDGE_CMP_FLAG_TAC` / `BRIDGE_MASK_SELECT_TAC`; what remains transcribed is the simulation\n  grouping and the expansion/bitval idiom (`research/receipts/d9-derived-flags.md` §6).*",
+      "acceptance_digest": "6f946a1c45b9a23dd784b82f7be1b7a79f369e41e1fbbb352c017d32e8d9bca7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2353,7 +2465,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it",
+      "acceptance": "**IX.49.** The Rust engine is an evidence/lifecycle layer, not yet a proof kernel. Treating it\n  as one is a real construction task, not a rename. **Adopted:** recorded in `06-TNPS-CHARTER.md`\n  §8 and in `src/tools/mod.rs` (the Rust tools are \"Not on the native verdict path\").",
+      "acceptance_digest": "b923a8cfc648b5b8187f966a806aaef16ace94c68c6192cbc12ffb9d77606d3e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2374,7 +2487,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.51. Freeze, tag, then run \u2014 protocol defect found before any number.** *(Superseded by IX.52/IX.53: two-mode guard adopted; `freeze-x86-sealed-v1` remains as the record of the defect.)* Freeze commit",
+      "acceptance": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX.53: two-mode guard adopted; `freeze-x86-sealed-v1` remains as the record of the defect.)* Freeze commit\n  `651519c`, tag `freeze-x86-sealed-v1` (pushed, `git describe --exact-match` confirms). Manifest\n  hashes re-verified 10/10 before and after. The run produced **no answers at all**: the frozen\n  emitter refuses any task whose *name or object path* contains a held-out marker, so all nine\n  sealed IDs were rejected in ~0.035 s (`refused: task '…p25519…' carries held-out marker '25519'`).\n  The judge therefore saw zero answers; the CSV has no rows. **This is not a 0/9 solve rate — it is\n  zero evaluated.** The guard conflates two different things: forbidding *development* from reading\n  held-out proof text, and forbidding *evaluation* of held-out objects. Isolation was partial for the\n  honest reason that the emitter hardcodes `.bench/problems.json` and `.bench/s2n-bignum`.",
+      "acceptance_digest": "b2f69d2a966debc33e606208b580a5c6fc48420259b5d9f4cfe6bc4ee3ea09c8",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2391,11 +2505,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**IX.51. Freeze, tag, then run \u2014 protocol defect found before any number.** *(Superseded by IX.52/IX",
+      "title": "**IX.51. Freeze, tag, then run — protocol defect found before any number.** *(Superseded by IX.52/IX",
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,",
+      "acceptance": "**IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,\n  faults — exactly which program behaviour a proof establishes. **GAP:** not written; the native\n  core checks bit-blasted word propositions, not an instruction semantics.",
+      "acceptance_digest": "215a4ef4ce0f8b243b1b33a5d3e6a57e551f84b30775edfc498a9f1b67c0424f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2416,7 +2531,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.",
+      "acceptance": "**IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.\n  Canonical encoding, hash domains, no duplicate-field ambiguity, no implicit coercion, no\n  executable payload, no hidden ambient state. **Partial:** `src/native/cert.rs` implements the\n  canonical certificate with digests and refuses malformed fields; not a separate contract yet.",
+      "acceptance_digest": "a48d6bc20676737825be0b702354a985f82ca20b946341f200bb141b3433aedf",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2437,7 +2553,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,",
+      "acceptance": "**IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,\n  independent results, policy version, complete assumption list. **Partial:** `ix53`/`ix54` sealed\n  manifests exist; the field contract is not yet normative.",
+      "acceptance_digest": "42df8dac679d68668c7f92cca107a1cb3a8ce3e5134fa0b428bef48f29b0d0a2",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2458,7 +2575,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**L.0.2. Timing supersession.** `tools/cap.sh` held the caller's pipe open until `--timeout`",
+      "acceptance": "**L.0.2. Timing supersession.** `tools/cap.sh` held the caller's pipe open until `--timeout`\n  (8.025 s vs 0.025 s for a no-op; fixed 2026-11-29). Any wall-clock inferred from a **piped**\n  invocation is superseded pending remeasurement; the original receipts stay. Proof-inference counts\n  are kernel-reported and unaffected. Re-timed figures must state the method (mtimes or the kernel's\n  own `Running time`, never a piped `date`).",
+      "acceptance_digest": "e8f7d16bfb112163aa14f26491483adc42598b637145bda726c2e606fbe61c2f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2479,7 +2597,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model",
+      "acceptance": "**RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model\n  `src/native/bitblast.rs` as it is (clause emission order, the `or` inside `majority`, constant\n  pinning, auxiliary numbering, `top.neg()`); renaming/permutation of `G1.blast` is **not** this\n  proof. Acceptance: an independent `rustBlast` model with its own `sound`/`complete` theorems and\n  an explicit mapping to `G1.blast`'s semantics; the Rust binary correspondence still named as open.\n  **Partial 2026-11-30.** `verification/tnps/Ale01b.lean` (imports `G1` **only** for shared\n  syntax/semantics; verified no use of `G1.blast`/`encB`/`encW`/`addGates`/`av`): `ELit`\n  (`Var|Const`) with constant folding, gate clause sets `andCl`/`xorCl` transcribed from the Rust\n  source, `eXnor`/`eOr`/`eMaj`, ripple-carry `addBits`, `a+¬b+1` subtraction, `eqFold`, and the\n  parity-separated numbering `vbit x i = 2*(x*64+i)` / `gvar m = 2*m+1`. Proved: numbering\n  injectivity and namespace disjointness; `sat_andCl`, `sat_xorCl`, `eAnd_sound`, `eXor_sound`,\n  `eXnor_sound`; the Boolean fragment `rustBlastNeg_sound_bool` / `_complete_bool`; polarity\n  controls `rustBlastNeg_tru = [[]]`, `rustBlastNeg_fls = []`, `_tru_unsat`, `_fls_sat`.\n  **Polarity correction:** `bitblast` asserts `top.neg()`, so a satisfying assignment makes `P`\n  **false**; the proved statement is `Sat → evalBool P = some false` (plus the `Unsat ↔ valid`\n  reading), not the inverted `= some true` in the earlier brief. Axioms core only, no `sorry`.\n  **Remaining:** full-fragment **completeness** (`rustBlastNeg_complete` for `eq`/`add`/`sub`); the\n  missing step is a witness-merge lemma (two disjoint increasing gate ranges, freshness, and\n  \"`Sat` depends only on mentioned variables\"), with the failing goal state recorded. The\n  soundness direction — the one acceptance needs — is now proved for **all eight constructors**:\n  `rustBlastNeg_sound : HasTy t .bool → agrees τ ρ → Sat (rustBlastNeg t) τ → evalBool ρ t =\n  some false`, via the new `eqFoldAux_prefix` (the previously blocked `Sat` splitting), `eqFold_sound`,\n  `bitsOf_determine`, `addBits_sound` and `bval_neg`. Receipt `rv4-independent-encoder.md` §7.\n  **CORRECTION 2026-11-30 (review): the direction claim above was wrong.**\n  `Sat ∧ agrees → P false` is **not** the implication acceptance needs; a deliberately broken\n  encoder that always emits `[[]]` satisfies it while proving everything. Acceptance must\n  establish `Unsat (rustBlastNeg P) → Valid P`, whose contrapositive needs **countermodel\n  preservation** (`evalBool ρ P = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ`). Only\n  `rustBlastNeg_complete_bool` exists today. A second defect: `vbit x i = 2*(x*64+i)` collides\n  (`vbit 0 64 = vbit 1 0 = 128`) while `agrees` is unrestricted in `i`, so no completeness proof\n  can hold for every valuation; `G1.HasTy` does not enforce the production `1..=64` bound. Both\n  must be fixed before RV.4 can close. See RV.12/RV.13.",
+      "acceptance_digest": "45225a4631510fddbfc0d75010ca62c4b4a00307be761506a9bcc50901fb3c0f",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2500,7 +2619,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by",
+      "acceptance": "**RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by\n  `(name, width)`, freshness, gate semantics, assignment extension, canonical emission). It must\n  satisfy the same semantic contract as `rustBlastNeg`, not emit the same CNF; byte agreement with\n  Rust is checked independently.",
+      "acceptance_digest": "031372edc9a6b0e655383bfdf5cb1101980983f8149bc49de820fd1334ba88d5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2521,7 +2641,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**SUB.1. Early borrow characterisation** \u2014 **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "acceptance": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**\n  Split the simulation at step 8, prove `carry_s8 ⇔ m < n`, `SUBST_ALL_TAC`, bridge unchanged:\n  **4,138,534 → 3,970,612 (−167,922, −6.36 %)**; task-only **2,474,015 (1.928× human)**. The close\n  bucket falls 557,626 (six heavy closes 799,679 → 254,251) but the characterisation costs 258,897 and\n  flattening +90,216; the structural path is unchanged, so the SUB.0 lower bound is not realised.\n  This confirms the path must be **replaced**, not bypassed.",
+      "acceptance_digest": "2699faca17e2172b86c1d5a832e1d25d9d67faae948dedf472912d0647b715af",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -2538,11 +2659,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**SUB.1. Early borrow characterisation** \u2014 **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
+      "title": "**SUB.1. Early borrow characterisation** — **probe done, partial (`xxxvi-sub1-early-borrow.md`).**",
       "verification_command": ""
     },
     {
       "acceptance": "Reproduce the 3 failing tests in tests/episteme_import.rs; fix the RECEIPT/IMPORT drift at its real cause (not by changing expected counts); preserve reported-vs-verified distinction, negative ordering, determinism, idempotence and exact derivations; green before Phase One.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": {
         "decision": "evidence-satisfied",
@@ -2561,11 +2683,11 @@
           "revision": "690705f972411dd5c8e50970744f2cb85872c60a"
         },
         {
+          "detail": "cargo test --offline --test episteme_import",
+          "digest": "d74cc88913cb9d82acbe365e0e8aa335b293154979c8fb2c93bda823db80b8fc",
           "kind": "acceptance-receipt",
           "path": "research/receipts/acceptance/telos001.accept.json",
-          "detail": "cargo test --offline --test episteme_import",
-          "revision": "e7d11b2c88b6e076baca17b170926357261c6280",
-          "digest": "d74cc88913cb9d82acbe365e0e8aa335b293154979c8fb2c93bda823db80b8fc"
+          "revision": "e7d11b2c88b6e076baca17b170926357261c6280"
         }
       ],
       "execution": "INACTIVE",
@@ -2579,6 +2701,7 @@
     },
     {
       "acceptance": "research/obligations.json plus a tekmerion obligations command with stable IDs and every registry field; extend Episteme/lifecycle rather than forking a new truth system.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": {
         "decision": "evidence-satisfied",
@@ -2597,11 +2720,11 @@
           "revision": "172f98bf80b2df44233a62597db34bbe7b09dc1e"
         },
         {
+          "detail": "cargo test --offline --test obligations",
+          "digest": "51474362f408e512843e8c12cf8f2ab3cafdabf0afd071af1ca068b46f1bdf44",
           "kind": "acceptance-receipt",
           "path": "research/receipts/acceptance/telos002.accept.json",
-          "detail": "cargo test --offline --test obligations",
-          "revision": "e7d11b2c88b6e076baca17b170926357261c6280",
-          "digest": "51474362f408e512843e8c12cf8f2ab3cafdabf0afd071af1ca068b46f1bdf44"
+          "revision": "e7d11b2c88b6e076baca17b170926357261c6280"
         }
       ],
       "execution": "INACTIVE",
@@ -2615,6 +2738,7 @@
     },
     {
       "acceptance": "Inventory every open/partial/blocked/active marker, nested criterion, narrative commitment, proof gap, research promise, negative follow-up, blocker, assumption/defeater ledger, issuance gate, known test failure and benchmark ID; audit all ticked boxes for evidence integrity.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2634,6 +2758,7 @@
     },
     {
       "acceptance": "Keep dispositions, execution states and assurance dimensions separate, with no cross-inference; directly addresses LXXXVIII.1.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2653,6 +2778,7 @@
     },
     {
       "acceptance": "No keyword (done/fixed/accepted/result/update) confers closure authority; todo_triage remains a discovery aid only; evidence existence is distinguished from adequacy.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2672,6 +2798,7 @@
     },
     {
       "acceptance": "Reconcile ALE.S5/ALE.09, ALE.S6/ALE.10, ALE.15/APO.7/RV.11, APO.6/RV.7/RV.18, RV.6/RV.17, XC.4/RV.55 and APO.5/RV.9/POLY.3 while preserving each identity and distinct acceptance predicates.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2691,6 +2818,7 @@
     },
     {
       "acceptance": "Re-examine the original criteria of ALE.S1, ALE.S3, ALE.S4, RV.8, RV.20, RV.24, RV.26, RV.29, RV.31, RV.32, RV.41, RV.49, RV.50, RV.51, LXXXVII.1, XC.1, XC.3 and POLY.2 and rerun their decisive commands; preserve RV.16/RV.28 as permanent false-closure regression controls.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2710,6 +2838,7 @@
     },
     {
       "acceptance": "Refuse duplicate IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution and unrelated same-ID references.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2729,6 +2858,7 @@
     },
     {
       "acceptance": "Enforce Lean as the authoritative native verdict and Rust as an untrusted fast pre-filter as a system property: standalone checker, structured verdicts, exact identity, bounded resources, evidence-store integration and no authority from Rust acceptance alone; every end-to-end bypass is P0.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2749,6 +2879,7 @@
     },
     {
       "acceptance": "Provide CountermodelPreserving, UnsatValid, parameterised AcceptsImpliesValid, BindsStatement, NonVacuous, representation well-formedness, parser acceptance soundness and dependency-closure validity, each with a demonstrated failure mode.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2768,6 +2899,7 @@
     },
     {
       "acceptance": "Discharge the exact-representation, const folding, var allocation, aux freshness, shared subexpr, gate decomposition, add/sub, negation polarity, literal numbering, complete literal bound, clause ordering, DIMACS header, canonical parsing, root resolution and structural blob equality obligations; separate semantic from byte correspondence.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2787,6 +2919,7 @@
     },
     {
       "acceptance": "Exercise widths 1..64 including 1/63/64 and the listed algebraic, malformed and boundary cases; compare Rust and Lean canonical DIMACS fully and both checkers on valid and digest-recomputed corrupt inputs; agreement is empirical, not a refinement theorem.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2806,6 +2939,7 @@
     },
     {
       "acceptance": "Reuse Candle / HOL4 verified metatheory / CakeML / OpenTheory with a pinned and provisioned source; record logic, primitive rules, admissible axioms, definitions, typedefs, import semantics, correspondence, executable guarantees, unresolved diffs and licensing; show actual reuse via one real translated Tekmerion proof with checked statement correspondence.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2823,6 +2957,7 @@
     },
     {
       "acceptance": "Provide an independent binding model, alpha-equivalence correctness with refl/sym/trans, shadowing and free-variable preservation, capture-avoiding simultaneous substitution, identity and composition, type preservation, instantiation interaction and renaming, with the ndiff invariant at every entry and return.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2842,6 +2977,7 @@
     },
     {
       "acceptance": "Verify REFL, TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM, constant/type definitions, TypeDefAbs, TypeDefRep, IMPORT and any others found; every admitted rule is sound or excluded from authority.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2861,6 +2997,7 @@
     },
     {
       "acceptance": "Treat registration as distinct from admission, distinguish the authorities, and prove dependency existence, acyclicity, closure preservation, authority propagation, identity binding, conservative revocation, re-admission, missing/stale detection and history preservation across semantic, subject and attestation dependencies.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2880,6 +3017,7 @@
     },
     {
       "acceptance": "Apply a pinned portfolio (Kani / Aeneas / Verus / RefinedRust / RustCompCert / translation validation) to real components with real transcripts and precise outcomes; if Rust stays outside the authority boundary, say so and keep the obligation open.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2899,6 +3037,7 @@
     },
     {
       "acceptance": "Establish the chain from exact bytes through decode, well-formedness, sound acceptance, exact statement binding, executable correspondence and verdict via routes A, B or C; the final theorem names executable identity, input representation, output interpretation, acceptance semantics, machine/runtime/memory/environment assumptions and logical foundations.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2920,6 +3059,7 @@
     },
     {
       "acceptance": "For every optimisation (arenas, interning, compact ids, sharing, hash-consing, verified hyp sets, substitution memoisation, DAG liveness, streaming, bounded decoding, cache-awareness, dependency reclamation, common-subproof sharing) measure a real problem and give reference semantics, implementation, refinement argument, positive and adversarial tests and reproducible measurement; never use hash equality for mathematical equality without justification.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2939,6 +3079,7 @@
     },
     {
       "acceptance": "Provide certificate families for linear arithmetic, sparse polynomial identities, weighted limb equations, carry/borrow chains, quotient/remainder, modular residues, interval bounds, linear inequalities and bounded state transitions such that a true check implies the context entails the proposition; integrate them into real proof construction.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2958,6 +3099,7 @@
     },
     {
       "acceptance": "Have Nanoda and Lean4Lean validate the acceptance-critical closure with exact statements, definitions, universes, dependencies and axiom policy; no illicit admissions; distinguish kernel-check from exporter-verified and executable-sound.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2979,6 +3121,7 @@
     },
     {
       "acceptance": "Reproduce the existing receipt, extend it to the TELOS.011 corpus, compare Rust/Lean/CakeLPR/lrat-trim only within common semantics, classify invalid/unsupported/resource/parser/logical/environment failures and never use majority voting; a refutation is not the theorem that the CNF represents the proposition.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -2998,6 +3141,7 @@
     },
     {
       "acceptance": "Start with the smallest genuine complete derivation, then the four Polykrisis objects, across Candle, OpenTheory, HOLTrace, Metamath(Zero), Dedukti and Lambdapi; record translation/check cost, memory, size, cold/amortised closure, trusted base, unsupported features and negatives; a shared printed name is not interoperability.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3022,6 +3166,7 @@
     },
     {
       "acceptance": "Independently re-derive countermodel preservation, RUP soundness, deletion-model preservation, refutation soundness, acceptance-implies-validity and statement binding via HOL4, Rocq and Metamath routes, with independent formulations, correspondence and a distinction between re-derivation and replay.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3041,6 +3186,7 @@
     },
     {
       "acceptance": "Exercise the listed forged, substituted, stale, malformed, corrupt, cyclic, unauthorised, overflowing, truncated and resource-exhausting attacks; classify KILLED/SURVIVED/EQUIVALENT/UNRESOLVED/ENV_FAILURE without silently removing denominators.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3061,6 +3207,7 @@
     },
     {
       "acceptance": "Create research/frontier-validation.json with artefact, proposition, foundation, translation, checker, executable digest, toolchain, dependencies, axioms, verdict, resources, reproduction, evidence digest, limits and trust dependencies; schema-check it and auto-invalidate on change; shared exporters are not independent validations.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3081,6 +3228,7 @@
     },
     {
       "acceptance": "Produce a self-contained package with revision, pins, toolchains, build, scripts, statements, axiom audits, certificates, expected verdicts, controls, environment, resources and limits; distinguish internal rerun, same-environment subagent and external party, and do not fabricate independence.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3100,6 +3248,7 @@
     },
     {
       "acceptance": "Provide platform detection, pinned dependencies with digests, error propagation, semantic probes, fail-closed behaviour on missing core tools, installed/executable/validated distinctions, resolved compiler identities and lock/manifest/environment/registry consistency; test failed download, bad digest, failed install, missing tool and unsupported platform.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3119,6 +3268,7 @@
     },
     {
       "acceptance": "Convert SHA-256 test vectors to assertions, separate implementation from driver, cover standard vectors, cross-check with an independent utility, and treat functional correspondence to the specification as a separate obligation; do not make collision resistance a premise when structural equality removes the need.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3140,6 +3290,7 @@
     },
     {
       "acceptance": "Use a genuinely unavailable solver, a complete process trace or an isolated environment with allowed executables; record programme identities, process tree, environment, trace, digests, results, strict counts and resources; run a known solver-assisted positive control and distinguish no external process, no SAT solver, no SAT reasoning and purely algebraic.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3159,6 +3310,7 @@
     },
     {
       "acceptance": "Report the three symmetric regimes (task-only, cold complete closure, amortised checked support) with identical statements, subjects, engines and dependencies; report total cost alongside local savings and preserve historical measurements even if the conclusion changes.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3178,6 +3330,7 @@
     },
     {
       "acceptance": "Build policies that respond to real residual obligations, compare honestly against baseline, preregister unseen families, use independent-party-controlled evaluation, freeze compiler/dependencies/IDs/exposure/budgets/protocol and keep spent holdouts spent.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3197,6 +3350,7 @@
     },
     {
       "acceptance": "Resume from research/receipts/xcii2-triple-p256-accumulator.md and build a general small-multiple residue mechanism using TRIPLE_SHORT_RED / SMALL_MULTIPLE_QUOTIENT_BOUND / SMALL_MULTIPLE_RESIDUE_NOCANON where the hypotheses hold without adding a canonical n<p precondition; p256 first, then all 15 tasks with 15/15 official and no regression.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3218,6 +3372,7 @@
     },
     {
       "acceptance": "Discharge linear/conditional, nonlinear, modular, inductive, compositional and vectorised/bit-level obligations under the absolute gate of ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0 and regressions 0 under one frozen compiler and one unmodified-evaluator run.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3241,6 +3396,7 @@
     },
     {
       "acceptance": "After 898, run independent programmes for remaining categories, unseen FC tasks, new architectures, direct certificate checking, closed dependencies, memory/ABI, constant-time and executable assurance; expand matched expert comparison and report strict and task-only counts, sizes, prep/check cost, peak memory, support cost and distributions.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3260,6 +3416,7 @@
     },
     {
       "acceptance": "Recompute 1318/500/818/753/54/11 from frozen source, inventory beyond open boxes, reconcile ALE.01/ALE.04 and all partial items, assign the listed dispositions, require demonstrable achievement for alternative satisfaction, and drive the final actionable backlog to zero while keeping notes visible.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3279,6 +3436,7 @@
     },
     {
       "acceptance": "Provide per-criterion registry fields, REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES relationships, no cyclic justification, closure only when every criterion, dependency, evidence, identity, decisive command and no-defeater condition holds and the obligation still applies, with adversarial controls.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3298,6 +3456,7 @@
     },
     {
       "acceptance": "Provide research/blockers.json, the canonical registry and dashboard with regeneration commands, reusing Episteme/lifecycle; distinguish assurance dimensions and operational states and record blockers with root cause, failing command, exit status, environment, dependency, resolution, verification command, evidence, workstream and last revalidation; every number is derived and removing a dependency changes status.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3324,6 +3483,7 @@
     },
     {
       "acceptance": "Close G01 Identity through G15 Continuing validity against research/issuance-gates.json; no weighted score and no gate compensates another, with assurance-case structure (claims/arguments/evidence/defeaters) and N/A requiring declared conditions and justification.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3345,6 +3505,7 @@
     },
     {
       "acceptance": "Build durable evidence capsules (theorem, subject artefact, proof, definitions, closure, checker, toolchains, foundations, procedure, expected result, assumptions), study in-toto/SLSA and reproducible builds, state that signed provenance is not mathematical correctness, test preservation in a clean environment and prove invalidation on semantic/subject/attestation change, evidence loss and environment/checker change without discarding superseded history.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3365,6 +3526,7 @@
     },
     {
       "acceptance": "Crosswalk Aletheia, Aporia, Polykrisis, Axis A, Episteme, TNPS, ASC, native checker, HOL replay, lifecycle, issuance, preservation, reviews and earlier TODOs; recover objective and criteria, find evidence and gaps, revalidate, connect duplicates, resolve dependencies, implement, test and receipt; for every external criticism record the concern, whether it is still valid, the resolving evidence and the claim revision.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3385,6 +3547,7 @@
     },
     {
       "acceptance": "Address the intersection of proof-producing arithmetic structure recovery, verified computational certificates, executable checker soundness, independent foundational validation, dependency-sensitive assurance, evidence-derived closure, efficient reconstruction and generalisation to unseen machine code, reporting each dimension separately with prior art, limitation, new mechanism, formal guarantee, empirical hypothesis, comparator, controls, failure criterion, evidence and limits.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3405,6 +3568,7 @@
     },
     {
       "acceptance": "The release gate holds: historical inventory reconciled, no unclassified/open/partial/blocked/stale/regressed items, 898/898 functional coverage, formal proof, authoritative checker path, executable correspondence and independent validation established, applicable issuance gates satisfied, no unexplained critical soundness mutants or validator disagreements, reproduction package verified and independent reproduction recorded; no completion report if any criterion is unmet.",
+      "acceptance_digest": null,
       "assurance": [],
       "closure": null,
       "defeaters": [],
@@ -3425,7 +3589,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation",
+      "acceptance": "**V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation\n  families on untouched curves, and the openssl-rs objects. **Defined;** `openssl-rs` is blocked\n  (no rustc→object→proof pipeline).",
+      "acceptance_digest": "c89d3287543ad194eef268db4ed20797525bd9724b82ad163cdf0f34763290bf",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3446,7 +3611,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run",
+      "acceptance": "**V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run\n  each split **once**, in an isolated filesystem containing only ELF objects and\n  `problems.json`. Hashes recorded after the fact are not a freeze. **Partial:** freeze tags exist\n  (`freeze-rust-closure-v5/v6`, `freeze-x86-sealed-v1…v4`) and isolation is now built (R3); a\n  tagged single run in an objects-only filesystem is still pending.",
+      "acceptance_digest": "4ab6cc619cf21cf1c39a7dc2a67bb845be4fa47f18d6e76802b97f532b9f9776",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3467,7 +3633,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency",
+      "acceptance": "**V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency\n  replay. **BLOCKED:** depends on V7.12.",
+      "acceptance_digest": "a24515c78d68eb049cfa2a5cf1ef749361fad926702c58028549ac3648a33ec5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3488,7 +3655,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and",
+      "acceptance": "**V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and\n  a hand-written simulation prefix. Acceptable to validate the bridge; the production path must be\n  driven by the witness and the machine-code analysis. **Partial:** the production path is now\n  `tools/bridge.ml` / `tools/bridge_seeded.ml` (curve-constant check: 0 hits); `csat_bridge.ml`\n  remains the reference route and cannot be de-hardcoded/measured here because `cadical` is absent.\n  `research/receipts/v7-v8-measurement-honesty.md` §V7.5.",
+      "acceptance_digest": "850c489a01f9f7e7ebbfc7b4b863b069aa15bbd025a2b9a2d2289586f49cb38e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3509,7 +3677,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the",
+      "acceptance": "**V7.7. SATISFIABLE on a partially abstracted formula is not a counterexample.** It means the\n  encoding is insufficient. After the bridge, a SAT result *is* a real counterexample on the\n  bit-level problem, which makes the same machinery the cheapest falsifier for a wrong reference\n  function or wrong preconditions. **Recorded:** `v7-v8-measurement-honesty.md` §V7.7.",
+      "acceptance_digest": "b1fe1ee0e2ad2ad93bf0bf5dfe92470391f03c7a331a60395cb21fcff1715efb",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3530,7 +3699,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test",
+      "acceptance": "**V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test\n  --offline` 318 passed / 0 failed and `cargo clippy --all-targets -- -D warnings` clean for the\n  2026-11-30 commits. **Remote CI for those commits not yet inspected.**",
+      "acceptance_digest": "813442b34ba4107c1f489234546a43e4434268d7cc0cee11183d9f01175852f7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3551,7 +3721,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit",
+      "acceptance": "**V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit\n  127, not a proof failure, when the binary is absent. Pin or document it, and make the failure\n  message say so. **Partial:** the dependency is documented\n  (`v7-v8-measurement-honesty.md`). A message improvement in `tools/csat_lib.ml` was written and\n  then **reverted** because that file is inlined into every answer and the change moved all 30\n  fixtures; it awaits a change that is already re-recording the answers. The binary is still absent,\n  so nothing is exercised by a run.",
+      "acceptance_digest": "27ef3f8f6a3e45e6b09105f4069ebd63b349f4464103306b3634b86d21867a3c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3572,7 +3743,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /",
+      "acceptance": "**X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /\n  carry / memory IR that lowers ARM, x86-64, RISC-V and (later) LLVM ops into a common semantic form\n  only where the behaviours are genuinely equivalent. Bit-exact; no unjustified mathematical\n  abstraction. Reads the same object bytes the bench reads.\n  *Acceptance:* one IR program lowers to byte-identical machine semantics for a routine already\n  proved on two ISAs (start with `bignum_neg_p384`, the cheapest), and the lowering is checked, not\n  asserted. **BLOCKED:** no IR exists.",
+      "acceptance_digest": "4c4639545039ada25e6546b689f5404a5e39ae917b3aedae4ca3643f63196df7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3593,7 +3765,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and",
+      "acceptance": "**X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and\n  sources; a dependency change revokes affected claims. State plainly (IX.35) that a proof cannot\n  establish that the specification reflects mission requirements. **BLOCKED:** prose objective map\n  only; not machine-readable.",
+      "acceptance_digest": "0dbd227731f57e5444b5d87efac869d983eea7ede0ed86a018561ff661f3699e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3614,7 +3787,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,",
+      "acceptance": "**X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,\n  binary digest, feature set, policy, semantics, cert root, independent results); reproducible\n  rebuild comparison before critical releases; offline verification; decade-scale preservability\n  (IX.36–IX.39). **GAP:** digests/receipts only; no signed binary provenance.",
+      "acceptance_digest": "cafab39f7a837d1bb1915e52fbe78b3598f13d4e7ba1c6322063e019f2dc9384",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3635,7 +3809,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.12. [NEW] Fault model published, never \"immune\".** Logical soundness and execution",
+      "acceptance": "**X.12. [NEW] Fault model published, never \"immune\".** Logical soundness and execution\n  integrity are separate claims; the fault-injection campaign (IX.28) measures refuse/recover/\n  improper-accept and publishes residual risk. **GAP:** no published fault model.\n  **REVALIDATED 2026-11-30:** the fault model is published — `research/14-fault-model.md` and\n  `research/fault-model.json` (11 entries, seven classes, residual risk stated), validated by\n  `tests/fault_model.rs`. The remaining gap is that fault-relative soundness is a design\n  argument, not a theorem (XI.F.2 `[~]`).",
+      "acceptance_digest": "24ee8d20e064586baec92eeee3d2ef88400aeb66195a1965594141a2254e05c3",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3656,7 +3831,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.13.** Portable scalar reference checker (IX.24) \u2014 mandatory; every other path agrees with it.",
+      "acceptance": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.\n  **GAP:** `reference.rs` is a test oracle, not a mandatory path.",
+      "acceptance_digest": "ad5aa54e6c17331ecedbfd8c6a43358a3aecc46d691c868ededbc5d093bd4854",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3673,11 +3849,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.13.** Portable scalar reference checker (IX.24) \u2014 mandatory; every other path agrees with it.",
+      "title": "**X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.",
       "verification_command": ""
     },
     {
-      "acceptance": "**X.14.** Portable SIMD \u2192 AVX2 \u2192 AVX-512 with OS-enabled register-state detection (IX.25).",
+      "acceptance": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).\n  **GAP:** absent.",
+      "acceptance_digest": "539b273137d0787070dc4c2ac9149cc63d61037018d364abfdae05ab3a13b7ad",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3694,11 +3871,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.14.** Portable SIMD \u2192 AVX2 \u2192 AVX-512 with OS-enabled register-state detection (IX.25).",
+      "title": "**X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).",
       "verification_command": ""
     },
     {
-      "acceptance": "**X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on",
+      "acceptance": "**X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on\n  disagreement (IX.26). **GAP:** absent.",
+      "acceptance_digest": "a95b1e2dc2354b79b7048ce991fca358573086771956860daf26f28ca9ced90e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3719,7 +3897,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only",
+      "acceptance": "**X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only\n  after implementation + translation evidence; report end-to-end accepted-proof throughput, never\n  kernel-only timings (IX.27). **GAP:** absent.",
+      "acceptance_digest": "121cf0ec1b16dd0574ed6791e656b28c67ab9365dacf02ba3722d5594961573c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3740,7 +3919,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or",
+      "acceptance": "**X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or\n  device must never change theorem truth. **Partial:** one scalar backend; determinism is not tested\n  across backends because there is only one.",
+      "acceptance_digest": "32994122005b95284255fd5297b700b72578db7d791938d82b3d7dc5c2b596e1",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3761,7 +3941,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification",
+      "acceptance": "**X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification\n  compatibility, (ii) proof compatibility — HOL Light *reconstructs and checks* the proof, (iii)\n  theory interoperability via OpenTheory where practical. Each level has its own conformance test.\n  **GAP:** not written.",
+      "acceptance_digest": "a76f55ade0955da6cabcb251f182e9a1974275d5131168a9003dd5e19ef65ad1",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3782,7 +3963,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is",
+      "acceptance": "**X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is\n  an immutable observation record, never a native theorem (IX.29–IX.32). Unsupported semantics means\n  refusal, never silent weakening. **Partial:** importers exist; no exporter.",
+      "acceptance_digest": "63c8e13119782f7271acb33d314fbdf3ea437a9564acf084e7f89a6a2a5f0a32",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3803,7 +3985,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes",
+      "acceptance": "**X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes\n  one backend: machine-state equations, intermediate arithmetic facts, step sets, flag meanings and\n  close choices leave OCaml tactic fragments and enter the IR.\n  *Acceptance:* a P-384 add proof is generated from the typed record with no tactic string produced\n  outside the backend. **BLOCKED:** depends on X.1.",
+      "acceptance_digest": "e2462573850654f13306fb4c5969d0c95fce8837e9cf4de8be05a0b22dad83f1",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3824,7 +4007,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.23. Candidate space to investigate (minimum):**",
+      "acceptance": "**X.23. Candidate space to investigate (minimum):**\n  - **Carry-conservation as a first-class SAT certificate** rather than a tactic fold, so the\n    arithmetic close is one checked object across ISAs and limb counts.\n  - **Inverted reference route:** instead of proving `machine = ref`, synthesise the *weakest*\n    reference function that the machine state implies, then prove `ref = spec` in a small prover —\n    inverting which side owns the hard arithmetic.\n  - **Equality-saturation over the carry chain** with SAT closing only the residual disequalities\n    (e-graph rewrites are untrusted; the SAT refutation is checked).\n  - **Portfolio with a cost model learned from measured judge times**, used only to order attempts\n    (never to accept).\n  - **Specification-relative mutation testing**: mutate the *specification* and require the checker\n    to reject the old proof, closing the \"valid proof of the wrong spec\" gap (IX.33).\n  - **Certificate compression with checked replay** (content-addressed dedup of identical inference\n    subgraphs) with determinism and equivalence tests.\n  - **Invariant synthesis from the postcondition + live machine state** for loops (Wall 2 / L-FIT),\n    with the synthesised invariant kernel-checked. **GAP:** `research/09-NOVEL-COMBINATIONS.md` not written.",
+      "acceptance_digest": "1f4b904e00ea40d0a748d6c7d92ae300b400a66da8b90f0f3697b50785612681",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3845,7 +4029,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.24. [NEW] Literature sweep with receipts.** Primary sources only; every \"nobody has",
+      "acceptance": "**X.24. [NEW] Literature sweep with receipts.** Primary sources only; every \"nobody has\n  combined X and Y\" claim must name the search terms used and the closest hit. Negative novelty\n  claims are the easiest to get wrong. **Partial:** `g2-prior-art-search.md`,\n  `n-mechanism-search-log.md`, `xxv-search-log.md` record queries and limits; arXiv-only.",
+      "acceptance_digest": "b0ab671928e5856f57180568c822887a460065e264622c2cd4425134848e0320",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3866,7 +4051,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two",
+      "acceptance": "**X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two\n  runs of the same library. The differential oracle is a start; it is not independent acceptance for\n  sealed results until it is used on the sealed artifact. **GAP:** the oracle has not been used on\n  the nine sealed x86 tasks.",
+      "acceptance_digest": "67fe18c827bec82eb6aad91c3c7a154e17a54823e7db910723b6fd49d0e2ef85",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3887,7 +4073,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR",
+      "acceptance": "**X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR\n  — symbolic execution, equality saturation, SAT-backed refinement, quotient-witness synthesis,\n  inductive-invariant synthesis, algebraic decomposition — with a planner that chooses by obligation\n  shape, not by routine name.\n  *Acceptance:* at least two mechanisms compose on one obligation with the planner's choice logged,\n  and removing either mechanism loses the proof. **BLOCKED:** depends on X.1.",
+      "acceptance_digest": "fa08e7e5b93e53071e7695f808f7bc2e4e911ba2a2663acc3f039e787e46d300",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3908,7 +4095,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping",
+      "acceptance": "**X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping\n  (`1--13 / 14--22 / [23;24] / 25--38`), the bignum expansion pass, the post-`REAL_BITVAL_NOT`\n  rewrites, and the mask tactic's recognition of the CSETM two-bit shape without decoding the\n  instruction. Derive each from the state equations, or record precisely why it cannot be derived yet.\n  *Acceptance:* the judged P-384 answer contains none of these as hand-written input; judge still\n  `OK`; replay `hyps=0`, axioms unchanged; the removed lines are a receipt. **Partial:** the carry\n  telescope, comparison flag and mask are now derived (D9/V8.19); what remains is the simulation\n  grouping and the expansion/bitval idiom.",
+      "acceptance_digest": "5bf57b8abb017995d2af6027bf470f8660778ac9e76022843bfa8d93676a7d89",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3929,7 +4117,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect",
+      "acceptance": "**X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect\n  arithmetic certificate must not certify a mistranslated instruction.\n  *Acceptance:* a mutated decoder/encoder is rejected by the checker at the semantics boundary.\n  **BLOCKED:** the native checker is word-formula level (IX.7/IX.14).",
+      "acceptance_digest": "36db6be42a6b91a6bbdd7ec640c34664238d26e609d94cb45d7e8a6ce906fb2e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3950,7 +4139,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**X.6. [NEW] Study Aeneas (Rust\u2192prover separation) and Alive2 (semantic comparison) as",
+      "acceptance": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as\n  precedents; record what is borrowed and what is not.** No claim of novelty where they already do it.\n  **Partial:** they are named in `01-PRIOR-ART.md` as precedents; a borrow/not-borrow record is not\n  written.",
+      "acceptance_digest": "29ff7721786a5fde20f4e9b038723af579ac9a03b8b70f1ecce34fdd4577237c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3967,11 +4157,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.6. [NEW] Study Aeneas (Rust\u2192prover separation) and Alive2 (semantic comparison) as",
+      "title": "**X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as",
       "verification_command": ""
     },
     {
-      "acceptance": "**X.9. [NEW] The thirteen laws (IX.11\u2013IX.23) become executable conformance tests,** not prose.",
+      "acceptance": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.\n  Each law gets at least one negative test that fails closed. **Partial:** malformed-certificate and\n  tamper tests exist (`ix42`, `tests/native.rs`); most laws are prose in the charter.",
+      "acceptance_digest": "4944199ed73d901c4b8dff3c50ad5390ff431517cc0d693d72cfca5a6a5cfaeb",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -3988,11 +4179,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**X.9. [NEW] The thirteen laws (IX.11\u2013IX.23) become executable conformance tests,** not prose.",
+      "title": "**X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.",
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime",
+      "acceptance": "**XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime\n  appears in Annex A with an Ordeal clause at least as strong; every clause has a planted defect\n  its check must catch, run on every build. A control that stops firing fails the build.\n  **Partial:** `research/annex-a-ordeal-map.md` maps every named authority to O1–O14 and records,\n  per row, whether a firing control exists. Several rows have no control; the superset-plus-control\n  requirement is not met.",
+      "acceptance_digest": "d03700e93dc1c42e937a6e5eb7a375b81ce1ea52e1e28d2656ec2cb76b7d93a3",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4013,7 +4205,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem",
+      "acceptance": "**XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem\n  `Cert(T)` whose hypotheses are exactly the residual trust assumptions: judges sound (H1),\n  translations meaning-preserving (H2), hardware faithful (H3), statement transcribed correctly\n  (H4), stored certificate is the checked one (H5). Nothing trusted that is not a named\n  hypothesis. Precedent: Milawa; gap: per-result, whole-pipeline. **GAP:** no certified `T` and no\n  `Cert(T)`; `research/11-areopagus.md`.",
+      "acceptance_digest": "15f966292aec97b297c6e478784462f5e455b772844e8f381b4defa5c38ebedc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4034,7 +4227,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.10.** Recompute the \u00a7XI.C.2 risk bound at every lineage re-check; archive its",
+      "acceptance": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its\n  history so confidence changes only by evidence. **GAP:** depends on C.2 and O20.",
+      "acceptance_digest": "6824a3c160b741990efe04207a7358d3e8920ed4ff1b0d767386d4ac8f373563",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4051,11 +4245,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.C.10.** Recompute the \u00a7XI.C.2 risk bound at every lineage re-check; archive its",
+      "title": "**XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its",
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,",
+      "acceptance": "**XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,\n  enabling the Littlewood–Rushby bound for a possibly-perfect channel: `P(false accepted) ≤\n  P(rich judge false-accepts) × P(Stele imperfect)`, without assuming independence. Publish the\n  evidence for each factor and the epistemic uncertainty; never a bare number. **GAP:** factors\n  unmeasured; `11-areopagus.md`.",
+      "acceptance_digest": "91fd6691754046782cbb4343422be25aac51ef1c78a50b3bd228d704bb875fec",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4076,7 +4271,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record",
+      "acceptance": "**XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record\n  which others still catch it) and publish a pairwise diversity matrix. Judges whose failures\n  correlate are merged in the risk calculation, not counted twice. Record strategy classes:\n  different logics (strongest), different execution technologies, different architectures.\n  **Partial:** native checker vs `reference` oracle agree on 10 certificates and reject the same 18\n  of 19 mutations (one benign reordering accepted by both), `ix43-tcb.md`; no full pairwise matrix.",
+      "acceptance_digest": "240652304404fb75527910bf3f6a09c02f13f2ffbaad66c5ad533370c826e0a6",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4097,7 +4293,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open",
+      "acceptance": "**XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open\n  PDK, fabricated at two foundries, imaged against the netlist, air-gapped, one-way media,\n  signed verdicts; plus dissimilar commodity execution with bit-identical transcripts; TMR for\n  radiation environments. **GAP:** hardware fabrication; `11-areopagus.md`.",
+      "acceptance_digest": "8a48db3c20c19099c6a5216e5ae9c96b9ecba2faf725548a93547990172c8120",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4118,7 +4315,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records",
+      "acceptance": "**XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records\n  with worked examples, and a paid red cell (technically, managerially, financially independent)\n  that hunts for a program satisfying the statement but violating the intent. **BLOCKED:** needs\n  people; `11-areopagus.md`.",
+      "acceptance_digest": "edf61da4db809fc51895e921fc4ebe16ea5cdef916875923072e0416b15980a9",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4139,7 +4337,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof",
+      "acceptance": "**XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof\n  systems (root cause, versions, defeating input, regression vectors); confidential near-miss\n  reporting (the `BRIDGE_CSAT_TAC` bug is founding entry); standing bounties sized to make\n  breaking the court worth more than silence. **GAP:** an institution, not a repository.",
+      "acceptance_digest": "5c4d959c7e5feee6e2e33d3fbd239bc153fac8574ad8975d502e56fceefeeed9",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4160,7 +4359,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every",
+      "acceptance": "**XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every\n  judge must reject; one miss halts all certification. Plus a flight recorder: every verdict\n  deterministic and replayable forever. **Partial:** the native 19-case tamper suite is a standing\n  known-bad set; there is no continuous stream and no halt-all-certification policy.",
+      "acceptance_digest": "e3e421391fd3d340094cf680cf9b41cdedc30163c356f9cb8ea6a562861edc07",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4181,7 +4381,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians",
+      "acceptance": "**XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians\n  with independently held keys, plus a mutation control proving the suite would notice removal.\n  **BLOCKED:** needs people and key custody.",
+      "acceptance_digest": "7d42dc04fa933a18045dc4d62e9bcd3aaebe2cfff6710b3ad6d9555fdea5612e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4202,7 +4403,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and",
+      "acceptance": "**XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and\n  conformance standard: (01) Eternal nucleus, (02) Proof calculus, (03) Semantic verification,\n  (04) Accelerated computation, (05) Verified execution, (06) Adversarial verification,\n  (07) Assurance authority, (08) Continuity. **Partial:** `research/12-eight-layers.md` states each\n  layer's purpose, trust boundary, existing artefact and conformance standard, and names which\n  standards are met (none fully) and which are gaps.",
+      "acceptance_digest": "2eec441495cdd9a3f7244148f1e33f7339cafcab9fc5f0c2876c6c8b374b85ab",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4223,7 +4425,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability",
+      "acceptance": "**XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability\n  relation — not a Rust/HOL/VM implementation. Investigate LF/Dedukti-style frameworks vs the\n  Metamath-style single-rule approach before freezing. Constraints: unambiguous syntax, explicit\n  capture-avoiding binding, exact arithmetic (no implicit overflow), precise equality and checked\n  conversion, conservative definitions or declared axioms, machine-checked soundness per rule,\n  decidable checking for the supported language, complete dependencies, extensions cannot add\n  trusted inference silently, interpretation independent of language/hardware/runtime.\n  **Partial:** `08-TNPS-SEMANTICS.md` v0.1 is the candidate language (fixed-width words, no\n  implicit overflow, five rules, decidable acceptance); the framework choice is not frozen and the\n  metatheory is unproved.",
+      "acceptance_digest": "a0a4f20bfc1acd0c954da0651a45a17c890a7fc5d3d97b188311dbd8f53e75a5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4244,7 +4447,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.D.4.** `check(foundation, judgment, certificate, budget) \u2192 Result` specified as",
+      "acceptance": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as\n  executable mathematics; `Check(F,J,C,R)=Accepted ⇒ F ⊢ J`; separate metatheorem from\n  derivability to validity. **Partial:** `native::check(cert) -> Result<Theorem, Error>` is the\n  executable core; it has no explicit `foundation` or `budget` parameters and the implication is\n  unproved (G1–G3).",
+      "acceptance_digest": "14118cf535f314d032cfe220e5adbcd1e95b079b799edde2cca1a5d488e8af82",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4261,11 +4465,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.D.4.** `check(foundation, judgment, certificate, budget) \u2192 Result` specified as",
+      "title": "**XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as",
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,",
+      "acceptance": "**XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,\n  polynomial identity, GPU) carries its spec, implementation, correctness certificate, resource\n  contract, permitted capabilities and dependencies; `Run_M(x,c)=Accept ⇒ Valid_M(x)`, plus a\n  proof of how the module's judgment is interpreted by TNPS-0. **The justification must not be\n  circular.** **GAP:** no proof-carrying modules.",
+      "acceptance_digest": "17bfe1af77fc2e9180c94d4dd4c3d4b951fd84b705f1b6825d91359108025f7e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4286,7 +4491,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,",
+      "acceptance": "**XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,\n  alignment, translation, concurrency, interference, initialisation, termination, timing,\n  observation model; for physical systems add numerics, units, tolerances, uncertainty, validity\n  domain. **Partial:** `research/13-semantic-constitution.md` covers the native word logic and the\n  s2n-bignum ARM subject row by row; x86 and physical subjects are gaps.",
+      "acceptance_digest": "ed87cc2d362d7eb88abf01f5104c8a0185d0163072cba94d5cfc480eabaf23cc",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4307,7 +4513,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee",
+      "acceptance": "**XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee\n  (proved), which break it (checked counterexample), which are unresolved. Report applicability\n  rather than a broad \"correct\". **GAP:** no sensitivity certificates.",
+      "acceptance_digest": "8ea39e292da34dd11b2e91b27c24cf42faa39ef9cfa8e27b54020f0dc4b534eb",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4328,7 +4535,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary",
+      "acceptance": "**XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary\n  (with checked countermodel) / unresolved; search for smaller sufficient sets; preserve\n  unresolved outcomes. Never claim full minimisation. **GAP:** no counterfactual classification.",
+      "acceptance_digest": "64b4a32767743e7001194bc11d6dc6bb518c2d167e2fb0f697dfef989d1b4a87",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4349,7 +4557,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec",
+      "acceptance": "**XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec\n  implementability, over-unconstrained outputs, termination, hazard coverage. A valid vacuous\n  theorem is still a valid theorem; a *safety claim* built on it is refused. **GAP:** no\n  anti-vacuity engine.",
+      "acceptance_digest": "c4b1b83a3f7e2366137acfca1ad1c2eb63b864fb0c028124ac8d472de2244171",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4370,7 +4579,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.1.** \u22653 substantially different checkers (minimal reference, formally verified,",
+      "acceptance": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,\n  high-performance Rust, independent research checkers). Acceptance requires **all** mandatory\n  checkers to accept the same judgment; any refusal/crash/budget-exhaustion/different semantics\n  stops issuance. Majority voting is rejected as the authority. **BLOCKED (2 of 3):** the tree has\n  `native/reference.rs` (minimal oracle) and `native/check.rs` (performance), but they share the\n  same canonical bit-blaster, so they are not independent; `verification/tnps/Tnps.lean` is an\n  abstract model, not a third executable checker, and G1–G3 are open. A third, independent\n  executable checker cannot be produced in this environment.",
+      "acceptance_digest": "959f642a9c55535a022b531aae09baffdd1c0272935bc2c61e3f414868393cbf",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4387,11 +4597,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XI.F.1.** \u22653 substantially different checkers (minimal reference, formally verified,",
+      "title": "**XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,",
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking",
+      "acceptance": "**XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking\n  either yields a correct judgment or refuses issuance. Publish the fault model and residual risk;\n  never claim immunity. **Partial:** `research/fault-model.json` (11 entries across seven classes)\n  and `research/14-fault-model.md` publish the model, detection, containment and residual risk for\n  allocation failure, panics, malformed input, SHA-256 identity, compiler/runtime, and the\n  unmodelled transient/permanent hardware, I/O and concurrency faults. `tests/fault_model.rs`\n  validates the registry and requires an unmodelled transient entry. The property itself remains a\n  design argument, not a proved theorem.",
+      "acceptance_digest": "fc82fc762cac753ea5013a6faf5fd63c150635123a5b27fb6704b343ac49033d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4412,7 +4623,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation",
+      "acceptance": "**XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation\n  graph; publish identified failure paths and minimal cut sets (shared parser, shared bit-blaster,\n  same compiler, same machine model, wrong theorem, issuance ignoring failure). Make assurance\n  independence machine-analysable and partially formally verifiable. **Partial:**\n  `research/trust-graph.json` (15 nodes, 31 edges) and `trust_cutset` (deterministic minimal-vertex-\n  cut analyser, fail-closed above the candidate cap) publish the model and cuts; the checker is\n  machine-analysable. The graph is a **model**, not measured independence; `reference.rs` shares the\n  signed bit-blast function, which the graph's notes record. Formally verifying the model is not\n  done. `tests/trust_cutset.rs` (9 tests).",
+      "acceptance_digest": "9577c973f48dd660694ae44aa99839285939302d7531cd3c97e3ddf70a573995",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4433,7 +4645,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.",
+      "acceptance": "**XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.\n  **BLOCKED:** requires fabricated hardware and an open PDK; not available.",
+      "acceptance_digest": "7341103ed42d1e71ae10f1e155516c413c65265e20da269e958b413faf7d7d53",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4454,7 +4667,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked",
+      "acceptance": "**XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked\n  with its exact dependencies and no unverified block entered the final derivation; optimality is\n  not required. **BLOCKED:** there is no parallel checking path (the checker is scalar).",
+      "acceptance_digest": "2e48ffcdbc78391e3f5f227ee9139656c7770f75c6e176601f367d9769d948db",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4475,7 +4689,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for",
+      "acceptance": "**XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for\n  `Term`, `Certificate` and `Cnf::parse_dimacs` (each re-renders and compares; new test\n  `dimacs_acceptance_is_exactly_the_canonical_rendering`). Remaining: (P1) for the LRAT reader,\n  (P2)/(P3) grammar lemmas, and (P4) totality. Discharge (P1)–(P4) of `research/08-TNPS-SEMANTICS.md`\n  §1.7, ideally by construction (typed parse target) plus a grammar/injectivity proof.\n  **Partial 2026-11-30** (`verification/tnps/G2.lean`, 2,462 lines, 177 theorems, Lean core,\n  exit 0 on the pinned 4.29.1 toolchain, no `sorry`): the **whole grammatical/canonical LRAT\n  reader** is now proved sound/complete/injective/total — `parseDec`/`parseHex`/`Pos`/`Lit`,\n  the field layer (`fieldsOn`), records (`id lits 0 hints 0`, `d ids 0`) and the `record+` + final\n  `NL` file rule: `parseFile_sound` (P1), `parseFile_renderFile` (P2), `renderFile_inj` (P3),\n  `parseFile_total` (P4, derived from P1+P2+determinism), plus determinism and grammatical\n  rejection lemmas (leading/trailing/double `SP`, empty line, missing final `NL`, uppercase/odd\n  hex, leading-zero integers, tokens after a terminator). Receipt\n  `research/receipts/xi-g3-parser-lemmas.md`. **Remaining:** the same P1–P4 theorems for the\n  `Term`, `Certificate` and DIMACS grammars (Rust P1 is tested, not proved), the semantic checks\n  of §1.4 (id freshness/order, hint validity, literal ranges, no-records-after-empty-clause),\n  numeric upper bounds, and the refinement to `src/native/lrat.rs` (that is G3).",
+      "acceptance_digest": "9aa97a181e61716e1722fe01f000325fbf85b9132b322b98fb7742c82a451374",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4496,7 +4711,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF",
+      "acceptance": "**XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF\n  **from the HOL statement itself**, not read the file CaDiCaL was given; then check a sealed\n  task's certificate natively and in HOL Light. State plainly that the bit-blaster is trusted\n  code until XI.G.2 lands.\n  **Partial 2026-11-30, unblocked by the real laboratory.** `tests/native_crosscheck.sh` extracts\n  the CNF and LRAT blobs from the committed certificates `add_comm_8` and `sub_add_64` and\n  verifies the *same bytes* with three routes: the Tekmerion native checker, `cadical -q`\n  (rc 20), and `lrat-trim` (`s VERIFIED`). All agree; the negative control (one antecedent\n  changed to a syntactically valid wrong clause id) is refused by **both** `lrat-trim` and the\n  native checker (`Lrat(BadHint { detail: \"is not unit\" })`). Receipt\n  `research/receipts/xi-g5-independent-crosscheck.md`. **Remaining:** the CNF is still the\n  certificate's own claim — re-deriving it from the HOL statement, and a sealed s2n-bignum task\n  checked natively and in HOL Light, are not done. `lrat-trim` is independent but unverified.",
+      "acceptance_digest": "465571e4314b7c814d4019349912adc6afeae691c74ca725b9dc19cb52e1d409",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4517,7 +4733,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XII.F1.1 (gate implemented; grammar target open).** `src/tools/script_gate.rs` parses with",
+      "acceptance": "**XII.F1.1 (gate implemented; grammar target open).** `src/tools/script_gate.rs` parses with\n  the real OCaml front end through `hol.sh -pp` and refuses `Obj`/`Marshal`/`Unix`/`Sys.command`,\n  `external`, and any binding or parameter named after a kernel/judge primitive; `--profile\n  strict` also refuses `Sys`, `ref`, `:=` and file I/O. **Measurement: 0/26 answers pass even\n  the denylist** (`Unix` 52, `Sys.command` 78, `ref` 260, `:=` 182; zero `Obj`/`Marshal`/\n  `external`/rebinding). The emitted proof runs the solver as a subprocess at check time, so F1\n  needs the architectural change below, not a syntax tweak. Receipt `ix-f1-script-gate.md`.",
+      "acceptance_digest": "e8b287f4dcabaf149f9c7d99cade4cad24a40e2f9297efff41d432406dd27e6a",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4538,7 +4755,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XII.F1.4.** Gate is implemented and tested; it is **not yet wired into the emitter**",
+      "acceptance": "**XII.F1.4.** Gate is implemented and tested; it is **not yet wired into the emitter**\n  (that would refuse every current answer). Wire it after XII.F1.1b, then require it.",
+      "acceptance_digest": "3db1f912b9c253c4511c2cb4027b1339f9c43e601ab6a845df5090370181b840",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4559,7 +4777,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XII.F6.3 (partial).** Dual extraction: `problems.json` vs pinned upstream `.ml`",
+      "acceptance": "**XII.F6.3 (partial).** Dual extraction: `problems.json` vs pinned upstream `.ml`\n  goal quotation, term-for-term. Implemented 2026-11-24 (`challenge verify --upstream`),\n  **27/27 PASS**; decision record `ix-o1-upstream-audit.md`. Corpus-wide extension is\n  XI.L.12.",
+      "acceptance_digest": "d85ae179ee0e9f09b8b48cdd49382cb5817244d4c32b14d8bdc4ce7ee052fa7e",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4580,7 +4799,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XII.F7.2 (partial).** All nine x86 sealed tasks built upstream with `check_axioms`",
+      "acceptance": "**XII.F7.2 (partial).** All nine x86 sealed tasks built upstream with `check_axioms`\n  passing (IX.54, `ix54-upstream-dropin.md`).",
+      "acceptance_digest": "59298b6fe836472849b31bd9d51c0ab762d3a2598043d25204324468e57a2bb0",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4601,7 +4821,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIII.E3.** Matched human baseline, but **compare the goals first**: upstream's",
+      "acceptance": "**XIII.E3.** Matched human baseline, but **compare the goals first**: upstream's\n  human files prove `BIGNUM_*_SUBROUTINE_CORRECT`, our drop-in files prove\n  `BIGNUM_*_CORRECT`. Partial data in `research/receipts/wip/ix58-checktime.partial.json`\n  — **25** tasks, not 26 (18 ARM + 7 x86; missing x86 `secp256k1/neg` and `sm2/neg`;\n  verified with `grep -c '\"dir\"'` = 25). It is **not a receipt**; no ratio may be\n  published until the statements are compared. See `XIV.B` for the deterministic\n  replacement metric. — **Decided 2026-11-24 (IX.60):** all 27 conclusions differ and\n  are incomparable (extra return-address pre/postconditions and a broader ABI frame on\n  the human side). There is no matched baseline and no ratio; the pair of inference\n  counts is published side by side in `research/receipts/ix60-matched-inference.md`.",
+      "acceptance_digest": "c7145d91286d524b92cb34793f9f008adc952ac771421610791bea146585454c",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4622,7 +4843,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIII.E5.** Emit proofs that do not search: separate successful derivations from",
+      "acceptance": "**XIII.E5.** Emit proofs that do not search: separate successful derivations from\n  discarded search in the inference count, and drive the discarded part down.\n  — **Partial (IX.65):** a phase switch now separates certified replay from the\n  bridge's own work, and the certified replay from solver search (cadical's search\n  is outside the kernel and produces no primitive inferences). Discarded search\n  *inside* a successful HOL block is still mixed into that block; not separated and\n  not driven down. `research/receipts/ix65-same-obligation-and-phases.md` §3.",
+      "acceptance_digest": "00177006845a0bec1a72565d559c18caec3b2b61c64beb968c1cab7aa7872b15",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4643,7 +4865,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIV.B2.** Publish per-task human vs generated primitive-inference counts and the",
+      "acceptance": "**XIV.B2.** Publish per-task human vs generated primitive-inference counts and the\n  total ratio. **Counts published, ratio refused** — `ix60-matched-inference.md` reports\n  `n = 0 matched pairs` because the 27 obligations differ (`XIV.G1`). Human bodies total\n  176,369,762; generated 3,697,462,655. Deterministic, machine-independent, and it needs no\n  wall-clock comparison to be publishable. It still requires `XIII.E3`'s goal comparison\n  before it is called a comparison of *the same obligation*. — **Done (IX.60):** per-task\n  counts and side totals are published. **No ratio is published**: `XIII.E3` decided the\n  obligations differ (incomparable), so a quotient would not be a proof-cost ratio.",
+      "acceptance_digest": "667d833b864f8df0ddfa8d36b559d6a12a28014e0677c62127552c5c9690b801",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4664,7 +4887,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIV.B3.** Separate **successful derivation** inferences from **discarded search**",
+      "acceptance": "**XIV.B3.** Separate **successful derivation** inferences from **discarded search**\n  inferences (two counters, or a phase switch), so \"derivation size\" and \"search cost\"\n  are distinct numbers. Today one counter mixes them (`XIII.E5`). — **Partial (IX.65):**\n  a phase switch exists (`csat_mark`, `--mode phase`) and separates certified replay\n  (30.35% of the six mandatory proofs) from the bridge's own work (67.85%) and from\n  simulation (0.77%); it also confirms cadical's search contributes zero primitive\n  inferences. It does **not** separate discarded search inside a successful HOL\n  block, so \"search cost\" is still not a number. `arm/neg_p25519` now reads\n  31,832,876 bridge/SAT of 33,981,360 with 2,510,071 replay:\n  `research/receipts/ix65-same-obligation-and-phases.md`.",
+      "acceptance_digest": "864ba5a01bbca137cfb1bf0d94ff19cc7a889b54d88d80bb347332190f345432",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4685,7 +4909,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIX.0.3.** A partial proof-object export is preserved at branch `wip/xxiii-b-proof-objects`",
+      "acceptance": "**XIX.0.3.** A partial proof-object export is preserved at branch `wip/xxiii-b-proof-objects`\n  (scaffolding only: no export run, no tests). Not cited anywhere.",
+      "acceptance_digest": "45995b27b30309ba88cbed44f043ad33b0d7122cdbf84c449932c8a941548f51",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4706,7 +4931,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIX.A4.** State what remains unproved: this is tested interval arithmetic, not a verified",
+      "acceptance": "**XIX.A4.** State what remains unproved: this is tested interval arithmetic, not a verified\n  one. A soundness theorem belongs with the native `LIA` module (`XVII.B3`), not here. Recorded in\n  the IX.81 receipt and in the block's comment.",
+      "acceptance_digest": "da4ed8f05de69c7ef6bd657ef427753afbfc2c8bb879b3f9a44ee6b948b270f4",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4727,7 +4953,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XIX.C4.** Extend to `sub`, `neg`, the x86 add and two wider curves (IX.83).",
+      "acceptance": "**XIX.C4.** Extend to `sub`, `neg`, the x86 add and two wider curves (IX.83).\n  **Closed (opt-in, `TEKMERION_ALG_CLOSE=<task id>`).**\n  `arm.bignum_sub_p25519` **9,029,510** primitive inferences, 34 s, 24 oracle branches, 0 SAT\n  closes (111,501,987 sliced for the family; human `_CORRECT` not obtainable by the typed\n  machinery). `arm.bignum_neg_p25519` **5,683,733**, 27 s, 10 branches, 0 SAT closes (default\n  33,888,658). `arm.bignum_add_p25519` re-measured at **5,745,767** (IX.82: 5,233,638; the\n  difference is the shared close-set and fact-premise changes, not a different aggregate).\n  **Not closed:** `x86.bignum_add_p25519` — the aggregate builder finds the x86 chains and the\n  first branches close, but the correction-plus-`bit 63` branch drives `INT_ARITH` past the 12 GB\n  cap (recorded as `capped`, not retried); its entry point exists but it is not in the closing\n  list. `arm.bignum_add_p256` — **no aggregate is emitted** (`aggregates=0`): its accumulator\n  equations do not present the disjoint `(outgoing B, incoming 1)` carry paths the detector\n  requires, so the residual is unchanged and the close fails. `arm.bignum_add_p384` not attempted\n  (budget). Controls C1 (weaker: answers differ only in the entry-point line), C2\n  `{ETA_AX, SELECT_AX, INFINITY_AX}`, C3 (aggregate removed: `sub` fails), C4 (`cadical` shim:\n  zero invocations, marker absent), C5 (no cheating), C6 (default tactic byte-identical; the\n  counts move by a constant **+21,789** because the new shared definitions are inlined into every\n  answer). Receipt: `ix83-generality.md`.",
+      "acceptance_digest": "7ee782850f1072da18878e47b9b23edb862a0cadb03c7060971b23d7b87a4af5",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4748,7 +4975,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B\u00b7c_{i+1}` at",
+      "acceptance": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at\n  radix `B = 2^k`; composed by induction over the limb list to\n  `Σ_{i<n} B^i(a_i+b_i) = Σ_{i<n} B^i s_i + B^n c_n − c_0`. Proved **once**, parametric in radix\n  and limb count. Intermediate carries cancel exactly; that cancellation is the point.\n  *IX.78: the elimination is implemented and per-theorem (`bridge_gauss_jordan`); it produces the\n  corrected chain's aggregate but destroys the raw one when a `2^256`-coefficient carry is a\n  pivot. Composing the raw aggregate as a projection is the remaining step.*",
+      "acceptance_digest": "5125b6f4df956a102cee00e34af10cc2551d6f1400604af82ebd5a14f161cd0d",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4765,11 +4993,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B\u00b7c_{i+1}` at",
+      "title": "**XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at",
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries \u2014 including the",
+      "acceptance": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the\n  integrality `c_i ∈ {0,1}` that `INT_ARITH` cannot infer, which is exactly what made IX.70\n  overflow.\n  *IX.78: the exact rational interval relaxation (`bridge_carry_value`) decides the top carry's\n  integrality per theorem and the fact is emitted and proved (`&(bitval carry_s8) = &0`); the\n  other six carries are correctly reported undetermined. A `BOUNDER`-style engine that emits the\n  bounds rather than re-deriving each by `INT_ARITH` is still missing.*",
+      "acceptance_digest": "20e14b2910870c58844d87f85bd0b794b6ab7344372694e8dd95062a60d42c08",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4786,11 +5015,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries \u2014 including the",
+      "title": "**XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the",
       "verification_command": ""
     },
     {
-      "acceptance": "**XVI.F4. Reconstruction.** Recover the premises of (F1)\u2013(F3) automatically from the",
+      "acceptance": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the\n  simulator's accumulator relationships, for ARM and x86, without per-curve or per-width lemmas.\n  *IX.78: the linearisation, elimination target and interval facts are read from each theorem's\n  own terms; no curve, width or limb count is named. Not yet run on x86 or on sub/neg.*",
+      "acceptance_digest": "e1e44a39801cf40400fa825bceb14f96f7a214e08f1f561c6820900b783abf25",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4807,11 +5037,12 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XVI.F4. Reconstruction.** Recover the premises of (F1)\u2013(F3) automatically from the",
+      "title": "**XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the",
       "verification_command": ""
     },
     {
-      "acceptance": "**XVII.0.3.** A partial carry-range attempt is preserved at branch",
+      "acceptance": "**XVII.0.3.** A partial carry-range attempt is preserved at branch\n  `wip/xvi-f2-carry-range` (tests red, library text changed, fixtures not re-recorded). It is not\n  cited anywhere. Staging stays green.",
+      "acceptance_digest": "e7070b43a621fcb42621eaedd80c8acf632637017a9980255e5c23f5a8bc39e7",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4832,7 +5063,8 @@
       "verification_command": ""
     },
     {
-      "acceptance": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. \u2014 **Partially:** the A/B",
+      "acceptance": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B\n  harness is a dedicated `.ml`; the embedded tactic restructure is still open.",
+      "acceptance_digest": "94ef13e3c78847904c1a836e345b44903fca8d6a12e33d749126be419725dc40",
       "assurance": [],
       "closure": null,
       "defeaters": [
@@ -4849,7 +5081,7 @@
       ],
       "state": "AWAITING_REVIEW",
       "supersedes": null,
-      "title": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. \u2014 **Partially:** the A/B",
+      "title": "**XXXI.B4.** Move the tactic to a dedicated `.ml` / singleton validator. — **Partially:** the A/B",
       "verification_command": ""
     }
   ]
