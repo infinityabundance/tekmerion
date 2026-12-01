@@ -9657,6 +9657,35 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
     verdict CSV; 48 accepted / 850 unsupported, per-arch and per-op totals generated
     from the ledger (no hand arithmetic). Commit `6dfc4f5`.
   - README updated 36→48/898 (`4934f94`).
+**Halving arithmetic core (2026-12-01): kernel-checked, coverage unchanged (48/898).**
+`tools/bridge_half.ml` proves, all with 0 hypotheses and verified verbatim by
+`tools/bridge_half_check.ml` under `cap.sh` (peak 59 MB):
+`HALF_RESIDUE` — `|- !p n. 0<p /\ ODD p /\ n<p ==> (n + (if ODD n then p else 0)) DIV 2
+= (n * ((p + 1) DIV 2)) MOD p` — plus `MOD_CANCEL_2` (2 is invertible modulo any **odd**
+p: equal doubled residues give equal values), `MOD_TWICE`, `EVEN_NOT_SUC2`, `HALF_SUM_EVEN`.
+This is the number-theoretic core for the 10 `bignum_half` tasks across all five odd primes
+(p256, p384, p256k1, sm2, p521), with no per-curve constants. The word-level add-`p&1`/shift
+telescope and the `inverse_mod p 2 = (p+1) DIV 2` connection need the full s2n-bignum word
+environment (`val`/`ref_*`/`inverse_mod`), which the fast `num` harness lacks (measured), so this
+is a full-build session like tripling; **no half task is counted**. Receipt
+`research/receipts/xcii2-half-residue-certificate.md`.
+
+**Provenance reconciled (2026-12-01).** The coverage report cited `bd5037f`; the eval receipt
+cited `0f8f680`. `git diff 0f8f680 bd5037f -- src/ tools/` is empty, so the 48 answers are
+emitted byte-identically — a documentation difference, not a defect. `research/axis-a/REPORT.md`
+now names both; receipt `research/receipts/xcii5-provenance-reconciliation.md`.
+
+**Stale record corrected.** The XCII.1 note's “unify `x86_doubling_semantics` — follow-up (not
+done)” is stale: the unification landed in `0f8f680` (`derive::x86_semantics` is canonical; no
+`x86_doubling_semantics` remains).
+
+**Standing blocker (pre-existing, not caused by this cycle): `tests/episteme_import.rs` 3
+failures.** `src/episteme/import.rs::plan_axis_a` reads the *historical* solver split
+(“0 of 36”) from the live `README.md`, which now says “1 of 48”; the anchor is not found, so
+`exp/axis-a/official-36` is unresolved and 3 tests fail. Reproduced on clean HEAD (work stashed).
+Proposed fix (not done here — out of this cycle's scope): read the solver split from
+`research/receipts/xliii-axis-a.md` §8.2 (“Solver split: 0 of 36 are solver-free”), not `README.md`.
+
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
 
 ### XCII.4 — Polykrisis order correction

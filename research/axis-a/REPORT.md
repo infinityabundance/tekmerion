@@ -1,8 +1,11 @@
 # Axis A — 898-task coverage ledger
 
 - **Corpus:** s2n-bignum-bench v1.1, `functional_correctness` only. **898 tasks** (ARM 463, x86 435).
-- **Source of verdicts:** `research/receipts/xcii1-official-eval-48.csv` — one frozen official evaluator run
-  (commit `bd5037f`, `SUMMARY OK,48`).
+- **Source of verdicts:** `research/receipts/xcii1-official-eval-48.csv` — one frozen official evaluator
+  run (`SUMMARY OK,48`). The answers were generated from the compiler tree at `0f8f680` (the generation
+  commit named in the receipt); the run and its receipt were committed as `bd5037f`. `git diff 0f8f680
+  bd5037f -- src/ tools/` is empty, so the two commits emit byte-identically and there is no ambiguity in
+  which compiler produced the 48 answers. Reconciled 2026-12-01 (see `research/receipts/xcii5-provenance-reconciliation.md`).
 - **Generated:** from `.bench/s2n-bignum-bench/problems.json` + the verdict CSV. Totals are derived from the
   ledger, never hand-typed.
 
