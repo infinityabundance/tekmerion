@@ -9903,9 +9903,11 @@ coverage queue) — `TODO.md:9638-9645`.
    (ref_norm, ref_triple, REF_NORM_VAL, TRIPLE_REF_VAL[_WORD], BRIDGE_TRIPLE_REF_TAC), all `hyps=0`; wired via
    `emit` k=3 + `route_support_sources`. Capped `-j1` builds, re-run by the orchestrator: `arm.bignum_triple_p256`
    and `arm.bignum_triple_p384` both `STATEMENT_OK aconv=1 hyps=0 axioms=3` (65 s / 128 s, peak RSS ~2.1 GB).
-   Same code, no per-curve change → generalises 4→6 limbs. Remaining: **official evaluator run** (coverage still
-   48/898 until then); p256k1/sm2 held-out (guard); p521 sparse (hypothesis false, needs overflow-bit route);
-   x86 not wired. Receipt: `research/receipts/telos032-triple-close.md`.
+   Same code, no per-curve change → generalises 4→6 limbs. **OFFICIAL: both OK** (`xcii2-official-eval-triple.csv`,
+   run `eval-20261201_174009`, 41 s / 104 s under the 120 s budget) → coverage **50/898**. Remaining:
+   p256k1/sm2 held-out (guard); p521 sparse (hypothesis false, needs overflow-bit route);
+   x86 not wired. Receipts: `research/receipts/telos032-triple-close.md`,
+   `research/receipts/xcii2-official-eval-triple.md`.
 - [ ] TELOS.033 — Close XCII.3 + entire 898 programme (Operation 898 binding): linear/conditional, nonlinear (mul/sqr/karatsuba/madd/dual carry), modular (quotient, pseudo-Mersenne, sparse, Barrett, Montgomery mul/sqr, almost-Montgomery, conversions), inductive (arbitrary-length, nested loops, memory invariants, recurrence, termination, divsteps, inversion, exponentiation), compositional (contracts, subroutines, ABI, EC field/group, relational variants), vectorised/bit-level (ML-KEM, ML-DSA, NTT, SIMD, AES, SHA3, word, memory/representation). Absolute gate: ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0, regressions 0; one frozen compiler, one unmodified-evaluator run; no name dispatch/copied bodies/axioms/denominator manipulation/weakened specs.
 - [ ] TELOS.034 — Breach the benchmark through generalisation + proof economy: after 898, independent programmes for remaining categories, unseen FC tasks, independent arithmetic libraries, new arches, direct certificate checking, closed deps, memory/ABI, constant-time, executable assurance. Expand matched expert comparison across linear/mul/sqr/reduction/Montgomery/loop/composed/vectorised. Report strict + task-only counts, sizes, prep/check cost, peak mem, support cost, distributions + hard tail.
 

@@ -126,7 +126,9 @@ cargo build --offline                         -> ok
 
 ## 6. Coverage statement
 
-Official benchmark coverage is **unchanged at 48/898** in this receipt. The two
-tasks above now carry a real, independently reproduced `make`/`STATEMENT_OK`
-machine-code correctness proof; their *official* evaluator run (which is the
-authority for the 898 count) is the next step and is not claimed here.
+Official benchmark coverage is now **50/898**, up from 48/898. The two tasks
+above carry a real, independently reproduced `make`/`STATEMENT_OK` machine-code
+correctness proof **and** passed the s2n-bignum-bench official evaluator
+(`OK`, 41 s / 104 s, under the tracked 120 s budget): see
+`research/receipts/xcii2-official-eval-triple.{csv,md}` and the canonical ledger
+`research/axis-a/coverage.csv` (union of the `xcii1` 48 and `xcii2` 2 receipts).

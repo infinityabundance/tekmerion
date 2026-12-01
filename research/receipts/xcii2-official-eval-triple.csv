@@ -1,0 +1,3 @@
+Problem,Verdict
+arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT,OK
+arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT,OK

@@ -36,24 +36,36 @@ fn ledger_has_all_898_functional_correctness_tasks() {
 }
 
 #[test]
-fn accepted_count_is_48_and_matches_the_verdict_csv() {
+fn accepted_count_matches_the_verdict_csvs() {
     let rows = csv_rows("research/axis-a/coverage.csv");
     let ledger_ok: BTreeSet<String> = rows[1..]
         .iter()
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 48, "exactly 48 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 50, "exactly 50 official_accepted rows");
 
-    let csv_ok: BTreeSet<String> = csv_rows("research/receipts/xcii1-official-eval-48.csv")
-        .into_iter()
-        .filter(|r| r.len() == 2 && r[1] == "OK")
-        .map(|r| r[0].clone())
-        .collect();
-    assert_eq!(csv_ok.len(), 48, "the verdict CSV has 48 OK rows");
+    // The accepted set is the union of every frozen official-eval receipt:
+    // xcii1 (48 add/sub/neg/double) + xcii2 (2 ARM tripling).
+    let mut csv_ok: BTreeSet<String> = BTreeSet::new();
+    for receipt in [
+        "research/receipts/xcii1-official-eval-48.csv",
+        "research/receipts/xcii2-official-eval-triple.csv",
+    ] {
+        for r in csv_rows(receipt) {
+            if r.len() == 2 && r[1] == "OK" {
+                csv_ok.insert(r[0].clone());
+            }
+        }
+    }
+    assert_eq!(
+        csv_ok.len(),
+        50,
+        "the verdict CSVs have 50 OK rows in total"
+    );
     assert_eq!(
         ledger_ok, csv_ok,
-        "ledger accepted set must equal the official verdict set"
+        "ledger accepted set must equal the union of the official verdict sets"
     );
 }
 
@@ -68,7 +80,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 48.0;
+    let accepted = 50.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("unsupported"), total - accepted, "summary unsupported");
