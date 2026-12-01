@@ -2743,7 +2743,7 @@ fn x86_family(op: &str, task: &str) -> Option<String> {
     }
     if !family
         .bytes()
-        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
     {
         return None;
     }

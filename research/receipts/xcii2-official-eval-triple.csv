@@ -1,3 +1,5 @@
 Problem,Verdict
 arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT,OK
 arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT,OK
+x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT,OK
+x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT,OK

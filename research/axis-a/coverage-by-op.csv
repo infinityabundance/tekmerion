@@ -18,7 +18,7 @@ montinv,18,0,18
 sm2,16,0,16
 sub,15,12,3
 add,15,12,3
-triple,15,2,13
+triple,15,4,11
 optneg,14,0,14
 demont,14,0,14
 tomont,13,0,13
