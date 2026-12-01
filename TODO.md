@@ -9729,3 +9729,133 @@ and `XC.3` (done in `rv50-51-bridge-and-enforcement.md`), `RV.41` (`TODO.md:9444
 
 Single next actionable item: **`XCII.2` tripling close** (15 tasks, the top of the live
 coverage queue) — `TODO.md:9638-9645`.
+
+# ============================================================================
+# PART TELOS — OPERATION TELOS (intake 2026-12-01, after `eec2221`)
+# ============================================================================
+#
+# Supreme mandate: complete Tekmerion. Every genuine outstanding obligation
+# discharged; 898/898 non-negotiable; foundational integrity non-negotiable.
+# Closure must be EVIDENCE-DERIVED, never asserted. Negative results are
+# preserved next to positive ones. No false closure, ever.
+#
+# Ledger conventions (TELOS.002): every obligation has a stable ID independent
+# of line number, an origin, the ORIGINAL acceptance criterion (preserved
+# verbatim), dependencies, equivalent_obligations, closure_state (OPEN/PARTIAL/
+# BLOCKED/SATISFIED/STALE/REGRESSED/DUPLICATE/SUPERSEDED/STANDING_NOTE/
+# REJECTED_PROPOSAL/AWAITING_INDEPENDENT_REPRODUCTION), separate execution state
+# (QUEUED/ACTIVE/INACTIVE), separate assurance dimensions (Specified /
+# Abstractly proved / Reference impl verified / Production source refined /
+# Executable verified / Independently reproduced), current + required evidence,
+# affected claims, open defeaters, verified revision, reproduction command,
+# closure_decision + justification, residual assumptions.
+#
+# Machine-readable registry target: research/obligations.json (TELOS.002).
+# This prose section is the human index; it is NOT authority for closure.
+
+## TELOS-I — Phase Zero: restore green baseline
+- [ ] TELOS.001 — Episteme P0 repair. Reproduce the 3 failing tests in
+  tests/episteme_import.rs; fix the RECEIPT/IMPORT drift at its real cause (not by
+  changing expected counts). Preserve exp/axis-a/official-36, obs/axis-a/pass-at-1,
+  reported-vs-verified distinction, negative ordering, determinism, idempotence,
+  exact derivations. Migrate prose-heading dependence to structured/versioned,
+  content-addressed records where sensible. Add tests: heading change does not
+  destroy identity; missing/ambiguous/conflicting evidence refuses; provenance
+  retained; idempotent; 36-result not overwritten by later 48-result. Gate: green
+  before Phase One.
+
+## TELOS-II — Obligation compiler
+- [ ] TELOS.002 — Canonical obligation registry (research/obligations.json + `tekmerion obligations`), stable IDs, all fields above; extend Episteme/lifecycle, don't fork a new truth system.
+- [ ] TELOS.003 — Inventory the ENTIRE programme: all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
+- [ ] TELOS.004 — Explicit state model: dispositions + execution states + assurance dimensions (kept separate; no cross-inference). Directly addresses LXXXVIII.1.
+- [ ] TELOS.005 — Evidence-driven closure: no keyword (done/fixed/accepted/result/update) confers authority; todo_triage stays a discovery aid only; distinguish evidence existence from adequacy.
+- [ ] TELOS.006 — Reconcile duplicates without deleting requirements: ALE.S5/ALE.09, ALE.S6/ALE.10, ALE.15/APO.7/RV.11, APO.6/RV.7/RV.18, RV.6/RV.17, XC.4/RV.55, APO.5/RV.9/POLY.3. Preserve each identity; distinct acceptance predicates where they differ.
+- [ ] TELOS.007 — Eliminate stale-box ambiguity: ALE.S1, ALE.S3, ALE.S4, RV.8, RV.20, RV.24, RV.26, RV.29, RV.31, RV.32, RV.41, RV.49, RV.50, RV.51, LXXXVII.1, XC.1, XC.3, POLY.2. Re-examine original criteria; rerun decisive commands. Preserve RV.16/RV.28 as permanent false-closure regression controls.
+- [ ] TELOS.008 — Adversarial registry robustness: refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
+
+## TELOS-III — Foundational assurance and executable correctness
+- [ ] TELOS.008b — Enforce the authoritative checking architecture (Lean = authoritative native verdict; Rust = untrusted fast pre-filter) as a SYSTEM PROPERTY: standalone checker executable, structured verdicts, exact input/statement/executable/toolchain identity, bounded resources, evidence-store integration, no authority from Rust acceptance alone. Reject forged output, substituted executables, mismatched statements, stale verdicts, truncation, abnormal exit, timeouts. Distinguish compiled-proved-Lean-function from machine-code-verified impl. Acceptance: no end-to-end bypass; every bypass is P0.
+- [ ] TELOS.009 — Independent mathematical contracts (RV.28 cluster): CountermodelPreserving, UnsatValid, parameterised AcceptsImpliesValid, BindsStatement, NonVacuous, representation well-formedness, parser acceptance soundness, dependency-closure validity. check bytes = some P → Valid P AND P is exactly the root's proposition. Strengthen countermodel preservation to produce an actual satisfying assignment. Each contract must have a demonstrated failure mode.
+- [ ] TELOS.010 — Residual production encoder obligations (ALE.01, ALE.04, RV.28, RV.48): exact representation, const folding, var allocation, aux freshness, shared subexprs, gate decomposition, add/sub, negation polarity, literal numbering, COMPLETE literal bound 1<=var<=numVars (not just positivity), clause ordering, DIMACS header, canonical parsing, root resolution, structural blob equality. Separate semantic vs byte correspondence.
+- [ ] TELOS.011 — Representation corpus + independent checker agreement (RV.48, XC.2): widths 1..64 incl 1/63/64, reflexivity, add-comm, identities, sub, double-neg, nested, repeated subexprs, equal-length names, same name diff width, true/false, malformed, unsupported width, boundaries. Compare Rust vs Lean canonical DIMACS fully; both checkers on valid+invalid incl digest-recomputed corruptions. Agreement is empirical, not a refinement theorem.
+- [ ] TELOS.012 — Mature HOL foundation (ALE.05): REUSE Candle / HOL4 verified metatheory / CakeML / OpenTheory (don't rebuild). Pin + provision source (not just a binary). Decision record: logic, primitive rules, admissible axioms, def/typedef, import semantics, correspondence, executable guarantees, unresolved diffs, licensing. Must show actual reuse via one real translated Tekmerion proof + checked statement-correspondence. "Reading the literature / installing Candle / `--help`" is NOT completion.
+- [ ] TELOS.013 — Binding/alpha/substitution (ALE.06): independent binding model (de Bruijn or justified), relation to executable's named repr; alpha-equiv correctness + refl/sym/trans, shadowing, free-var preservation, capture avoidance, simultaneous substitution, identity, composition, type preservation, instantiation interaction, renaming, `ndiff` invariant at every entry/return. Expand differential oracle controls. Study Autosubst.
+- [ ] TELOS.014 — Verify every HOL inference/extension rule (ALE.07): REFL, TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM, const/type defs, TypeDefAbs, TypeDefRep, IMPORT (+ any others found). Definitions/typedefs need freshness, admissibility, typing, consistency, single-witness. Machine-readable rule matrix; every admitted rule sound or excluded from authority.
+- [ ] TELOS.015 — Imports, dependency closure, revocation (ALE.08): "registration is not admission"; authorities (replayed / verified checker / declared trusted foundation / untrusted proposal) distinct; prove dependency existence, acyclicity, closure preservation, authority propagation, identity binding, conservative revocation, re-admission, missing/stale detection, history preservation; semantic vs subject vs attestation deps. Extend lifecycle engine.
+- [ ] TELOS.016 — Prove actual Rust components correct (ALE.09, ALE.S5, APO.6, RV.6, RV.7, RV.17, RV.18): portfolio (Kani / Aeneas / Verus / RefinedRust / RustCompCert / translation validation) on REAL components (numeric parsing, narrowing/overflow, one gate encoder, literal repr, binder compare, premise lookup, RUP processing). Pinned versions, real transcripts, precise outcomes. Bounded model checking != unrestricted proof. If Rust stays outside the authority boundary, say so and keep the obligation open.
+
+## TELOS-IV — Executable assurance and independent validation
+- [ ] TELOS.017 — Executable-level soundness (ALE.10, ALE.S6): chain exact bytes → decode → well-formed → sound acceptance → exact statement binding → executable correspondence → verdict. Routes A (verified foundational checker), B (verified compilation), C (verified binary translation validation). Final theorem names executable identity, input repr, output interp, acceptance semantics, machine/runtime/memory/env assumptions, logical foundations. Source-level refinement != machine-code theorem.
+- [ ] TELOS.018 — Verified performance architecture (ALE.11): arenas, interning, compact ids, sharing, hash-consing, verified hyp sets, subst memoisation, DAG liveness, streaming, bounded decoding, cache-aware, dependency reclamation, common-subproof sharing. Each optimisation: measured problem, reference semantics, impl, refinement arg, positive + adversarial tests, reproducible measurement. Never hash-equality for mathematical equality without justification. Measure cold/warm, peak mem, latency, throughput.
+- [ ] TELOS.019 — Non-expanding computational certificates (ALE.12): families for linear arith, sparse polynomial identities, weighted limb eqs, carry/borrow chains, quotient/remainder, modular residues, interval bounds, linear ineqs, bounded state transitions. check(context,cert,prop)=true ⇒ context entails prop. Integrate into REAL proof construction; a never-exercised rule is not done. Study certifying algorithms, CryptoLine, CakeLPR, CakePB, VeriPB.
+- [ ] TELOS.020 — Independent Lean kernel federation (POLY.1): Nanoda + Lean4Lean validate the acceptance-critical closure (Cert.theorem1, ProdEnc.enc_complete, ProdEnc.enc_valid, ProdBridge.prod_accept, Ale02.hint_checker_sound, Ale04.checkStr_sound, Ale04.checkStr_bound, every new critical theorem). Exact statements/defs/universes/deps/axiom policy; no illicit admissions; distinguish kernel-check vs exporter-verified vs executable-sound. `.olean`/exit-status is insufficient.
+- [ ] TELOS.021 — Preserve & extend SAT certificate federation (POLY.2): reproduce existing receipt; extend to TELOS.011 corpus; compare Rust/Lean/CakeLPR/lrat-trim only within common semantics; classify invalid/unsupported/resource/parser/logical/env failures; no majority voting; a refutation ≠ the CNF represents the proposition (own theorem).
+- [ ] TELOS.022 — HOL proof interoperability + matched comparison (POLY.3, APO.5, RV.9, ALE.14): Candle, OpenTheory, HOLTrace, Metamath(Zero), Dedukti, Lambdapi. Start with smallest genuine complete derivation, then the four Polykrisis objects. Record translation/check cost, memory, size, cold/amortised closure, trusted base, unsupported, negatives. Same printed name ≠ interoperability.
+- [ ] TELOS.023 — Cross-foundational re-derivation (POLY.4): independently re-derive countermodel preservation, RUP soundness, deletion model preservation, refutation soundness, acceptance-implies-validity, statement binding (HOL4, Rocq, Metamath routes). Independent formulations; correspondence; distinguish re-derivation vs replay.
+- [ ] TELOS.024 — Adversarial validation of every validator (POLY.5, ALE.13): wrong theorem+valid evidence, changed defs same names, stale exports, forged success text, executable/toolchain substitution, missing/cyclic deps, unauthorised axioms, polarity/width/overflow, invalid hints, unjustified empty clause, false roots, capture substitutions, illegal defs, incompatible typedef halves, forged stores, corrupt objects, malformed serialisation, timeouts, resource exhaustion. Classify KILLED/SURVIVED/EQUIVALENT/UNRESOLVED/ENV_FAILURE; no silent denominator removal.
+- [ ] TELOS.025 — Unified frontier validation records (POLY.6): research/frontier-validation.json with artefact/proposition/foundation/translation/checker/executable-digest/toolchain/deps/axioms/verdict/resources/repro/evidence-digest/limits/trust-deps; verdict states as specified; shared exporters/translators are NOT independent validations; schema-checked, auto-invalidated on change.
+- [ ] TELOS.026 — Independent external reproduction (ALE.S7): self-contained package (revision, pins, toolchains, build, scripts, statements, axiom audits, certificates, expected verdicts, controls, env, resources, limits, raw measurements). Minimal path first. Internal re-run / same-env subagent / external party are distinct; do not fabricate independence.
+
+## TELOS-V — Research integrity, coverage, proof economy
+- [ ] TELOS.027 — Genuinely reproducible laboratory (RV.5, RV.6, RV.16, RV.17, APO.4): platform detection, pinned deps + digests, error propagation, semantic probes, fail-closed on missing core tools, installed vs executable vs validated, resolved compiler identities, empty-missing inventory, lock/manifest/env/registry consistency. Guard the `if ! "$@"; then rc=$?` defect from regressing. Test failed download/bad digest/failed install/missing tool/unsupported platform. Don't claim an OS not exercised.
+- [ ] TELOS.028 — Evidence integrity + SHA-256 enforcement (RV.30) + the Episteme P0 (see TELOS.001): convert SHA-256 test vectors to assertions; separate impl from driver; standard vectors (empty/short/multi-block/padding/long); cross-check with independent utility; functional correspondence to spec as a separate obligation; don't make collision resistance a premise when structural equality removes the need.
+- [ ] TELOS.029 — Airtight solver-independence experiments (XC.4, RV.55): PATH shadowing alone is insufficient; use genuinely-unavailable solver / complete process trace / isolated env with allowed exes; append-only sentinel for shim controls; separate dirs per arm; record programme identities, process tree, env, trace, digests, results, strict counts, resources; run a known solver-assisted positive control. Distinguish (1) no external process (2) no SAT solver (3) no SAT reasoning (4) purely algebraic.
+- [ ] TELOS.030 — Complete dependency-closure accounting (RV.56, ALE.14): three symmetric regimes (task-only, cold complete closure, amortised checked support); identical statements/subjects/engines/deps; symmetric support; declared caching; full attribution; report total cost alongside local savings; DAG-aware accounting; preserve historical measurements even if conclusion changes.
+- [ ] TELOS.031 — Residual-driven construction + unseen-family generalisation (RV.10, RV.54): policies responding to real residual obligations; compare vs baseline honestly (report coincidence); preregister unseen families (moduli, widths, limb counts, schedules, arches, new compositions); independent-party-controlled evaluation; freeze compiler/deps/IDs/exposure/budgets/protocol; spent holdouts stay spent; study CEGIS/ICE/abstract-interp/proof-planning.
+- [ ] TELOS.032 — Close XCII.2: tripling: resume from research/receipts/xcii2-triple-p256-accumulator.md. Recover s4–s12 shift-add telescope (3n=low+E*h, E=2^256, 0<=h<=2), s15–s23 correction (q=h+1<=3), p256 sparse modulus 2^256-2^224+2^192+2^96-1, masked adjustment. Spec has NO n<p, so canonical ref_add composition is insufficient — don't add a stronger precondition. Build TRIPLE_RESIDUE_FOLD (or cleaner general small-multiple residue) using TRIPLE_SHORT_RED / SMALL_MULTIPLE_QUOTIENT_BOUND / SMALL_MULTIPLE_RESIDUE_NOCANON where hypotheses hold. p256 vertical slice first, then all 15; per-task generate/check-statement/local-check/official/record-solver/cost/corruption. Preserve 48. Acceptance: 15/15 official + no regression.
+- [ ] TELOS.033 — Close XCII.3 + entire 898 programme (Operation 898 binding): linear/conditional, nonlinear (mul/sqr/karatsuba/madd/dual carry), modular (quotient, pseudo-Mersenne, sparse, Barrett, Montgomery mul/sqr, almost-Montgomery, conversions), inductive (arbitrary-length, nested loops, memory invariants, recurrence, termination, divsteps, inversion, exponentiation), compositional (contracts, subroutines, ABI, EC field/group, relational variants), vectorised/bit-level (ML-KEM, ML-DSA, NTT, SIMD, AES, SHA3, word, memory/representation). Absolute gate: ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0, regressions 0; one frozen compiler, one unmodified-evaluator run; no name dispatch/copied bodies/axioms/denominator manipulation/weakened specs.
+- [ ] TELOS.034 — Breach the benchmark through generalisation + proof economy: after 898, independent programmes for remaining categories, unseen FC tasks, independent arithmetic libraries, new arches, direct certificate checking, closed deps, memory/ABI, constant-time, executable assurance. Expand matched expert comparison across linear/mul/sqr/reduction/Montgomery/loop/composed/vectorised. Report strict + task-only counts, sizes, prep/check cost, peak mem, support cost, distributions + hard tail.
+
+## TELOS-VI — Complete the historical backlog; make completion permanent
+- [ ] TELOS.035 — Audit the ENTIRE historical programme (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
+- [ ] TELOS.036 — Replace heuristic closure with an obligation calculus: registry fields above (per-criterion), relationships REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES; no cyclic justification; closure only when every criterion+dependency+evidence+identity+decisive-command+no-defeater+still-applies; consider Lean formalisation of closure/invalidation; adversarial controls.
+- [ ] TELOS.037 — Evidence-derived dashboard + blocker inventory (ALE.15, APO.1, APO.7, RV.11, LXXXVIII.1): research/blockers.json, canonical registry, dashboard, regeneration commands; reuse Episteme/lifecycle; distinguish assurance dimensions + operational states; blocker records with root cause, failing command, exit status, env, dependency, resolution, verification command, evidence, workstream, last revalidation; revalidate env blockers; every number derived; removing a dependency changes status (tested).
+- [ ] TELOS.038 — Close all fifteen issuance gates (research/issuance-gates.json normative): G01 Identity, G02 Grammar, G03 Logic, G04 Foundations, G05 Semantics, G06 Adequacy, G07 Implementation, G08 Independence, G09 Fault integrity, G10 Adversarial scrutiny, G11 Resource integrity, G12 Provenance, G13 Preservation, G14 Assurance, G15 Continuing validity. No weighted score; no gate compensates another; G07 != abstract soundness; G08 != shared unverified translation; G13 != a commit; G14 != self-authored doc; G15 != hashing without closure. Assurance-case structure (claims/arguments/evidence/defeaters); N/A needs declared conditions + justification.
+- [ ] TELOS.039 — Preservation, provenance, continuing validity: durable evidence capsules (theorem, subject artefact, proof, defs, closure, checker, toolchains, foundations, procedure, expected result, assumptions); study in-toto/SLSA/reproducible builds; signed provenance != mathematical correctness; preservation tests in clean env; prove executable guarantees for semantic/subject/attestation invalidation, evidence loss, env/checker change; don't discard superseded history.
+- [ ] TELOS.040 — Reconcile every historical programme: crosswalk all programmes (Aletheia, Aporia, Polykrisis, Axis A, Episteme, TNPS, ASC, native checker, HOL replay, lifecycle, issuance, preservation, reviews, earlier TODOs). For each: recover objective + criteria, find evidence, find gaps, revalidate, connect duplicates, resolve deps, implement, test, receipt. For every external criticism: original concern, still valid?, resolving evidence, executed?, claim revision. Fix defects, don't reword.
+- [ ] TELOS.041 — Breach the assurance frontier: intersection of proof-producing arithmetic structure recovery, verified computational certificates, executable checker soundness, independent foundational validation, dependency-sensitive assurance, evidence-derived closure, efficient reconstruction, generalisation to unseen machine code. For each contribution: prior art, limitation, new mechanism, formal guarantee, empirical hypothesis, comparator, controls, failure criterion, evidence, limits. Report dimensions separately; no single frontier ranking. Architectural taste: small trusted checkers, large untrusted producers, typed evidence, deterministic defaults, honest failure.
+- [ ] TELOS.042 — Final completion theorem (the release gate):
+  ```
+  Historical inventory reconciliation: COMPLETE
+  Unclassified historical obligations: 0
+  Open actionable obligations: 0
+  Partial obligations: 0
+  Blocked mandatory obligations: 0
+  Stale mandatory closures: 0
+  Unresolved critical regressions: 0
+  Functional-correctness coverage: 898 / 898
+  Required formal proof obligations: ESTABLISHED
+  Required authoritative checker path: ENFORCED
+  Required executable correspondence: ESTABLISHED
+  Required independent validation: ESTABLISHED
+  Applicable issuance gates: SATISFIED
+  Unexplained critical soundness mutants: 0
+  Unexplained validator disagreements: 0
+  Unresolved mandatory external dependencies: 0
+  Reproduction package: VERIFIED
+  Independent reproduction: RECORDED
+  ```
+  No completion report if any criterion unmet; no manufacture by deleting/re-wording/threshold-lowering/denominator-changing/marking blocked-as-done/plan-for-impl/install-for-validate/benchmark-for-assurance.
+
+## TELOS-VII — Immediate execution order (dependency-aware; revise only with measured evidence)
+1. TELOS.001 / TELOS.028 — repair + independently verify the Episteme P0 regression.  [IN PROGRESS]
+2. TELOS.002 — canonical obligation registry.
+3. TELOS.003/.006/.007/.035 — reconcile the current + historical programme against original criteria; audit `[~]`/partial/blocked.
+4. TELOS.008b — enforce the authoritative Lean checker path.
+5. TELOS.032 — close the tripling mechanism (15 tasks).
+6. TELOS.009/.010/.011 — independent contracts + representation corpus.
+7. TELOS.016 — real Rust verification spikes.
+8. TELOS.012 — reused HOL foundation.
+9. TELOS.017 — executable-level assurance.
+10. TELOS.020–.025 — Polykrisis federation + interoperability.
+11. TELOS.033 — remaining arithmetic mechanisms to 898/898.
+12. TELOS.036–.040 — obligation calculus, dashboard, issuance gates, preservation, crosswalk.
+13. TELOS.026 — independent reproduction.
+14. TELOS.031/.034/.041 — generalisation + comparative frontier.
+
+## TELOS-VIII — Research register: un-combined / inverted-combined mechanism hypotheses
+(Deep literature sweep; each entry: prior art → limitation → new/inverted mechanism →
+formal guarantee → empirical hypothesis → comparator → controls → failure criterion →
+reproducible evidence. Populated in research/telos-research-register.md. No decoration:
+an entry must change an implementation decision or be marked REJECTED with reason.)
+
