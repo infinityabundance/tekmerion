@@ -83,8 +83,62 @@ fn machine_readable_summary_agrees() {
 
     let total = 898.0;
     let accepted = 66.0;
+    let failed = 4.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
-    assert_eq!(num("unsupported"), total - accepted, "summary unsupported");
+    assert_eq!(num("official_failure"), failed, "summary official_failure");
+    assert_eq!(
+        num("unsupported"),
+        total - accepted - failed,
+        "summary unsupported"
+    );
     assert_eq!(num("arm") + num("x86"), total, "arch totals sum to 898");
+}
+
+#[test]
+fn official_failures_are_recorded_and_not_counted_as_accepted() {
+    let rows = csv_rows("research/axis-a/coverage.csv");
+    let ledger_fail: BTreeSet<String> = rows[1..]
+        .iter()
+        .filter(|r| r[4] == "official_failure")
+        .map(|r| r[0].clone())
+        .collect();
+    let mut csv_fail: BTreeSet<String> = BTreeSet::new();
+    for receipt in [
+        "research/receipts/xcii2-official-eval-triple.csv",
+        "research/receipts/xcii2-official-eval-heldout.csv",
+    ] {
+        for r in csv_rows(receipt) {
+            if r.len() == 2 && r[1] == "FAIL" {
+                csv_fail.insert(r[0].clone());
+            }
+        }
+    }
+    assert_eq!(
+        ledger_fail, csv_fail,
+        "ledger official_failure set must equal the FAIL verdict rows"
+    );
+    assert_eq!(ledger_fail.len(), 4, "four attempted-and-rejected tasks");
+    let ledger_ok: BTreeSet<String> = rows[1..]
+        .iter()
+        .filter(|r| r[4] == "official_accepted")
+        .map(|r| r[0].clone())
+        .collect();
+    assert!(
+        ledger_fail.is_disjoint(&ledger_ok),
+        "a task cannot be both accepted and failed"
+    );
+    let allowed: BTreeSet<&str> = [
+        "unsupported",
+        "generated",
+        "official_failure",
+        "official_timeout",
+        "official_accepted",
+        "stale",
+    ]
+    .into_iter()
+    .collect();
+    for r in &rows[1..] {
+        assert!(allowed.contains(r[4].as_str()), "unknown status {:?}", r[4]);
+    }
 }

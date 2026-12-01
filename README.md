@@ -69,7 +69,7 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 66 answers across 
 | x86 | 33 | 435 |
 | **Total** | **66** | **898** |
 
-That is 7.35% corpus coverage under the reported Pass@1 accounting; the remaining 832 tasks are unsupported. **Solver split:** 1 of 66 (ARM Curve25519 doubling, the algebraic residue route) is solver-free; the other 65 are solver-assisted (SAT/reference closes), including the 18 tripling/halving tasks added in `xcii2`, whose closes end in `BRIDGE_FINISH_KEEP_TAC` (see [`xcii1-doubling-cost-ledger`](research/receipts/xcii1-doubling-cost-ledger.md)).
+That is 7.35% corpus coverage under the reported Pass@1 accounting; 4 further tasks were **attempted and officially rejected** (the x86 non-alt `triple` p256/p384/p256k1/sm2, the ADCX/ADOX dual-carry boundary) and are recorded as `official_failure`, not `unsupported`, so **828** are unsupported. Failure verdicts are preserved in the [triple](research/receipts/xcii2-official-eval-triple.csv) and [held-out](research/receipts/xcii2-official-eval-heldout.csv) CSVs. **Solver split:** 1 of 66 (ARM Curve25519 doubling, the algebraic residue route) is solver-free; the other 65 are solver-assisted (SAT/reference closes, confirmed by an exit-127 shim on p256 tripling), including the 18 tripling/halving tasks added in `xcii2`, whose closes end in `BRIDGE_FINISH_KEEP_TAC` (see [`xcii1-doubling-cost-ledger`](research/receipts/xcii1-doubling-cost-ledger.md)).
 
 The tactics were developed with reference to the upstream proofs, although the emitted answers do not contain their proof text. This is a supported-surface evaluation, not blind generalisation, and benchmark acceptance does not establish a closed dependency-free native theorem.
 
