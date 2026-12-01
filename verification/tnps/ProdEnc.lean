@@ -20,11 +20,14 @@
 
   The **empirical** half (byte agreement with the committed fixtures) is an
   `#eval` driver at the bottom; it is not a theorem and does not substitute for
-  one.  The proven structural facts (`enc_det`, `enc_numVars`) and the gate-level
-  soundness directions (`andL_sat`, `xorL_sat`) are stated below.  The semantic
-  theorems `enc_complete` and `enc_valid` are **NOT proved here**: the assignment
-  extension (completeness) machinery and the full countermodel-preservation /
-  validity theorems are a declared boundary — see
+  one.  The proven facts are: the structural `enc_det`, `enc_numVars`; the
+  gate-level soundness directions `andL_sat`, `xorL_sat`; and (RV.49) the
+  completion-proof **invariant foundation** — `ExtBelow` (with refl/mono/trans/
+  override), `pval_ext`, `AgreesWithState` (+ `agreesWithState_init`), and the
+  freshness-control theorem `andC_alias_no_extend`.  The semantic theorems
+  `enc_complete` and `enc_valid` are **NOT proved here**: the per-gate extension
+  (gate *completeness*) across the folding case analysis, and the lift through
+  `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`, remain a declared boundary — see
   `research/receipts/rv40-exact-encoder.md`.  RV.40 is therefore **not closed**
   (semantics missing), even though the model reproduces both fixtures byte for
   byte.
@@ -291,6 +294,91 @@ theorem xorL_sat (a b : PLit) (s : St) (τ : Assignment)
         | pc bb => cases bb <;> simp_all [pval, Bool.xor]
         | pv y => exact (sat_xorC x y s.next τ).mp h
 
+/-! ## 6c. Invariant foundation (RV.49)
+
+  The completion (countermodel-preservation) proof threads a single assignment
+  that assigns every variable `< next` and satisfies everything emitted so far.
+  The two predicates below are its contract:
+  * `ExtBelow k τ' τ` — the extended assignment agrees with the old one on every
+    variable `< k` (so old values are preserved when a fresh gate is added);
+  * `AgreesWithState s τ ρ` — relative to the **final interned map**, the CNF
+    assignment `τ` carries the `i`-th bit of `ρ x` on each interned word bit.
+
+  These are proved below, together with `pval_ext` (values are preserved under
+  `ExtBelow`) and `agreesWithState_init`.  The gate-level *completeness* (the
+  per-gate extension producing a satisfying assignment) and the lift through
+  `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL` to `enc_complete`/`enc_valid` are the
+  declared boundary — see the receipt; they are **not** proved here. -/
+
+/-- `ExtBelow k τ' τ`: `τ'` agrees with `τ` on every variable `< k`. -/
+def ExtBelow (k : Nat) (τ' τ : Assignment) : Prop := ∀ v, v < k → τ' v = τ v
+
+theorem extBelow_refl (k : Nat) (τ : Assignment) : ExtBelow k τ τ := fun _ _ => rfl
+
+theorem extBelow_mono {k k' : Nat} (h : k' ≤ k) {τ' τ : Assignment}
+    (e : ExtBelow k τ' τ) : ExtBelow k' τ' τ :=
+  fun v hv => e v (Nat.lt_of_lt_of_le hv h)
+
+theorem extBelow_trans {k : Nat} {τ₁ τ₂ τ₃ : Assignment}
+    (h1 : ExtBelow k τ₂ τ₁) (h2 : ExtBelow k τ₃ τ₂) : ExtBelow k τ₃ τ₁ :=
+  fun v hv => (h2 v hv).trans (h1 v hv)
+
+/-- Overriding the variable `k` itself preserves agreement below `k`. -/
+theorem extBelow_override {k : Nat} (τ : Assignment) (b : Bool) :
+    ExtBelow k (override τ k b) τ :=
+  fun v hv => override_ne τ k b (by omega)
+
+/-- A literal below `k` evaluates the same under an `ExtBelow k` extension. -/
+theorem lit_eval_ext {k : Nat} {τ' τ : Assignment} (h : ExtBelow k τ' τ)
+    (l : Lit) (hl : l.var < k) : l.eval τ' = l.eval τ := by
+  cases l with
+  | pos v => simp only [Lit.eval_pos]; exact h v hl
+  | neg v => simp only [Lit.eval_neg]; rw [h v hl]
+
+/-- A Rust literal whose variables are all `< k`. -/
+def VarsBelow (k : Nat) : PLit → Prop
+  | .pv l => l.var < k
+  | .pc _ => True
+
+/-- The value of a below-`k` literal is preserved under an `ExtBelow k`
+    extension. -/
+theorem pval_ext {k : Nat} {τ' τ : Assignment} (h : ExtBelow k τ' τ)
+    (l : PLit) (hl : VarsBelow k l) : pval τ' l = pval τ l := by
+  cases l with
+  | pc b => rfl
+  | pv l => exact lit_eval_ext h l hl
+
+/-- Agreement of a CNF assignment with the term valuation, **relative to the
+    state's interning map**: each interned word bit carries the corresponding
+    bit of `ρ x`. -/
+def AgreesWithState (s : St) (τ : Assignment) (ρ : Nat → Nat) : Prop :=
+  ∀ (x w : Nat) (bits : List Lit), lookupVar x w s.vars = some bits →
+    ∀ (i : Nat) (l : Lit), bits[i]? = some l → l.eval τ = (ρ x).testBit i
+
+/-- The initial (empty) interning map vacuously agrees with any `ρ`. -/
+theorem agreesWithState_init (τ : Assignment) (ρ : Nat → Nat) :
+    AgreesWithState initialSt τ ρ := by
+  intro x w bits h
+  simp [initialSt, lookupVar] at h
+
+/-- **Freshness is load-bearing.**  If the `and` gate's output aliased one of
+    its inputs (`v`), then for some valuation no extension preserving the old
+    variables (`ExtBelow (v+1)`) can satisfy the gate.  Concretely, with
+    `w < v`, `τ v = true`, `τ w = false`, `andC (pos v) (pos w) v` has no
+    `ExtBelow (v+1)`-extension — the gate equation would force `true = false`.
+    This is why the encoder's `next` counter must be strictly above every
+    variable it has emitted. -/
+theorem andC_alias_no_extend (v w : Nat) (τ : Assignment)
+    (hwv : w < v) (hv : τ v = true) (hw : τ w = false) :
+    ¬ ∃ τ' : Assignment, ExtBelow (v + 1) τ' τ ∧ Sat (andC (Lit.pos v) (Lit.pos w) v) τ' := by
+  rintro ⟨τ', hext, hsat⟩
+  have hv' : τ' v = true := by rw [hext v (by omega)]; exact hv
+  have hw' : τ' w = false := by rw [hext w (by omega)]; exact hw
+  have heq := (sat_andC (Lit.pos v) (Lit.pos w) v τ').mp hsat
+  simp only [Lit.eval_pos] at heq
+  rw [hv', hw'] at heq
+  simp at heq
+
 end ProdEnc
 
 /-! ## 7. Empirical half — byte agreement with the committed fixtures
@@ -391,3 +479,12 @@ end ProdEnc
 #print axioms ProdEnc.enc_numVars
 #print axioms ProdEnc.andL_sat
 #print axioms ProdEnc.xorL_sat
+
+#check @ProdEnc.extBelow_override
+#check @ProdEnc.pval_ext
+#check @ProdEnc.agreesWithState_init
+#check @ProdEnc.andC_alias_no_extend
+#print axioms ProdEnc.extBelow_override
+#print axioms ProdEnc.pval_ext
+#print axioms ProdEnc.agreesWithState_init
+#print axioms ProdEnc.andC_alias_no_extend

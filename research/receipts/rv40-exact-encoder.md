@@ -181,3 +181,137 @@ no `unsafe`, no `native_decide`"). No `sorry`/`admit`/`axiom`/`unsafe`/
 ```
 
 (Oleans deleted; none remain.)
+
+## 11. RV.49 — invariant foundation for the completion proof
+
+This section records the RV.49 progress on `enc_complete`/`enc_valid`. The
+**foundation** of the completion proof is now fully mechanised; the per-gate
+*completeness* extension and the lift through `addBitsL`/`eqBitsL`/`bitsL`/
+`boolLitL` to `enc_complete`/`enc_valid` remain the declared boundary (§11.4).
+
+### 11.1 The invariant (as the review specified)
+
+```lean
+/-- `ExtBelow k τ' τ`: `τ'` agrees with `τ` on every variable `< k`. -/
+def ExtBelow (k : Nat) (τ' τ : Assignment) : Prop := ∀ v, v < k → τ' v = τ v
+
+/-- Agreement of a CNF assignment with the term valuation, **relative to the
+    state's interning map**. -/
+def AgreesWithState (s : St) (τ : Assignment) (ρ : Nat → Nat) : Prop :=
+  ∀ (x w : Nat) (bits : List Lit), lookupVar x w s.vars = some bits →
+    ∀ (i : Nat) (l : Lit), bits[i]? = some l → l.eval τ = (ρ x).testBit i
+```
+
+`AgreesWithState` is **not** `Ale01b.agrees`: it is phrased against the actual
+interned map `lookupVar x w s.vars`, not the fixed parity allocation
+`vbit x i = 2*(x*64+i)`. (The review forbade reusing `Ale01b.agrees`.)
+
+### 11.2 The extension lemmas (verbatim `#check`)
+
+```lean
+ProdEnc.extBelow_refl  : ∀ (k) (τ), ExtBelow k τ τ
+ProdEnc.extBelow_mono  : ∀ {k k'} (h : k' ≤ k) {τ' τ}, ExtBelow k τ' τ → ExtBelow k' τ' τ
+ProdEnc.extBelow_trans : ∀ {k} {τ₁ τ₂ τ₃}, ExtBelow k τ₂ τ₁ → ExtBelow k τ₃ τ₂ → ExtBelow k τ₃ τ₁
+@ProdEnc.extBelow_override : ∀ {k : Nat} (τ : G1.Assignment) (b : Bool),
+  ProdEnc.ExtBelow k (G1.override τ k b) τ
+
+ProdEnc.lit_eval_ext : ∀ {k} {τ' τ}, ExtBelow k τ' τ → ∀ (l : Lit), l.var < k → l.eval τ' = l.eval τ
+
+ProdEnc.pval_ext : ∀ {k} {τ' τ}, ExtBelow k τ' τ →
+  ∀ (l : ProdEnc.PLit), ProdEnc.VarsBelow k l → ProdEnc.pval τ' l = ProdEnc.pval τ l
+
+ProdEnc.agreesWithState_init : ∀ (τ : G1.Assignment) (ρ : Nat → Nat),
+  ProdEnc.AgreesWithState ProdEnc.initialSt τ ρ
+```
+
+These are the "transition admits an extension without disturbing the old
+variables" and "the initial state satisfies the agreement" obligations of the
+method (items 1 and 4): `extBelow_override` is exactly "setting the fresh
+variable `k` (`override τ k b`) preserves agreement below `k`", which is the
+single-gate extension step; `pval_ext` carries literal values across it; and
+`agreesWithState_init` is the empty-map base case (vacuously true for any `ρ`).
+
+`#print axioms`:
+
+```
+'ProdEnc.extBelow_override' depends on axioms: [propext, Quot.sound]
+'ProdEnc.pval_ext' does not depend on any axioms
+'ProdEnc.agreesWithState_init' depends on axioms: [propext]
+```
+
+Only Lean core axioms.
+
+### 11.3 The freshness theorem (item 3)
+
+Freshness is proved load-bearing, not assumed:
+
+```lean
+ProdEnc.andC_alias_no_extend : ∀ (v w : Nat) (τ : G1.Assignment),
+  w < v → τ v = true → τ w = false →
+    ¬ ∃ τ', ProdEnc.ExtBelow (v + 1) τ' τ ∧ G1.Sat (G1.andC (G1.Lit.pos v) (G1.Lit.pos w) v) τ'
+```
+
+i.e. if the `and` gate's output aliased an input variable `v` (`w < v` another
+input), then for the valuation `τ v = true`, `τ w = false` **no** extension
+agrees below `v + 1` and satisfies `andC (pos v) (pos w) v` — the gate equation
+would force `true = false`. This is precisely why the encoder's `next` must be
+strictly above every emitted variable; the injectivity of the allocation is
+load-bearing.
+
+`'ProdEnc.andC_alias_no_extend' depends on axioms: [propext, Quot.sound]`.
+
+### 11.4 Boundary (what is still open)
+
+- **`enc_complete` / `enc_valid` are still NOT proved.** The invariant
+  foundation (§11.1–§11.3) is complete, but the **per-gate completeness
+  extension** `andL_extend`/`xorL_extend` — constructing the `override`
+  witness and discharging the `a == b`, `a == b.neg`, and constant-operand
+  folding branches — is not closed, and the lift through `addBitsL`
+  (ripple-carry arithmetic), `eqBitsL` (XNOR-and chain), `bitsL`
+  (interning/`add`/`sub`), `boolLitL`, and `assertNeg` is not closed. The
+  obstruction is the combinatorial folding case analysis on `PLit` pairs
+  (`pv`/`pc` × `pv`/`pc`, plus the `x = y` / `x = y.neg` refinements) and the
+  word-level arithmetic (`bval`/`bitsOf` equalities) — the same class of work
+  `Ale01b` performs, but re-derived against the interning state and the
+  folding-aware `and`/`xor` (which `Ale01b` does not model: its `eAnd`/`eXor`
+  lack the `a == b` / `a == b.neg` short-circuits).
+- **RV.40 remains not closed** for this reason (byte agreement is necessary but
+  not sufficient).
+- **RV.50 (one-based bridge) and RV.51 (enforcement) are open**, untouched here.
+- **ALE.09 (Rust refinement)** is untouched: the Rust binary is still not proved
+  to emit these clauses.
+- **Byte equality unchanged** after RV.49 (the `enc` definition was not edited):
+
+```
+add_comm_8.cert:  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+sub_add_64.cert:  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true;  clauses: EQUAL (all clauses agree)
+```
+
+### 11.5 Verbatim builds / scan
+
+Toolchain: `Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)`
+
+```
+Sha256 rc=0
+G1 rc=0
+Tnps rc=0
+G2 rc=0
+G2More rc=0
+Ale02 rc=0
+Ale04 rc=0
+Replay rc=0
+ProdEnc rc=0
+```
+
+`sorry` scan on `ProdEnc.lean`: only header comment lines (35–36). No
+`sorry`/`admit`/`axiom`/`unsafe`/`native_decide` in any proof.
+
+`git status --short`:
+
+```
+ M verification/tnps/ProdEnc.lean
+```
+
+(Oleans deleted; none remain.)

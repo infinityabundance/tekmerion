@@ -9254,7 +9254,7 @@ Confirmed in the tree: `ProdEnc.initialSt = { next := 1, vars := [] }` (one-base
 `Bridge.tCnf` would shift every variable by one. Also confirmed: `Ale04.bitblastB` still compares
 only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptance path.
 
-- [ ] **RV.49 (P0). Universal semantics for `ProdEnc.enc`.** Use `ExtBelow next τ' τ := ∀ v, v < next →
+- [~] **RV.49 (P0). Universal semantics for `ProdEnc.enc`.** Use `ExtBelow next τ' τ := ∀ v, v < next →
   τ' v = τ v` as the fundamental extension relation. Prove per transition: the counter never
   decreases; the output refers only to allocated variables; the emitted clauses are satisfied by an
   extension; the interning map is unchanged. Folding branches need no extension; allocating branches
@@ -9279,3 +9279,17 @@ only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptanc
 - [ ] **RV.53 (P0). Freeze Milestone I in CI.** The two fixtures become immutable anchors: every
   command that establishes the chain runs in CI and fails closed; the contracts (RV.28) and the six
   negative-control layers (RV.44) are enforced there.
+
+### LXXXV.1 — RV.49 partial (2026-12-01): invariant foundation and freshness proved
+
+Proved in `ProdEnc.lean` §6c: `ExtBelow` with `extBelow_refl`/`_mono`/`_trans`/`_override`,
+`lit_eval_ext`, `VarsBelow`, `pval_ext` (no axioms), `AgreesWithState` phrased against the interned
+map with `agreesWithState_init`, and the **freshness-is-load-bearing** theorem
+`andC_alias_no_extend`: if an `and` output aliased an input, no `ExtBelow` extension satisfies the
+gate clauses. Byte equality is unchanged (the `enc` definition was not touched): both fixtures still
+equal, 121/370 and 1018/3117.
+
+**Still open:** per-gate *completeness* (`andL_extend`/`xorL_extend`, including the `x = y` and
+`x = y.neg` folding branches that Rust short-circuits and `Ale01b` does not model), then the lift
+through `addBitsL`/`eqBitsL`/`bitsL`/`boolLitL`/`assertNeg`, then `enc_complete`/`enc_valid`.
+Neither theorem is stated under a weaker name; they are absent.
