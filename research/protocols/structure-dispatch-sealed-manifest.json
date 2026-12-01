@@ -1,0 +1,14 @@
+{
+  "freeze_commit": "1df8fd6bd05d2e53faab66f03ebdbbcc88df39ab",
+  "sealed_ids": [
+    "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
+    "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
+    "arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
+    "arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
+    "arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT",
+    "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT"
+  ],
+  "freeze_tag": "freeze-xcii1-structure",
+  "freeze_closure": "research/protocols/structure-dispatch-freeze-closure.json",
+  "note": "XCII.1a/RV.54 held-out doubling set, preregistered at ae50fb97; the classifier contains no routine name or curve constant, and the route table maps only shape classes."
+}
