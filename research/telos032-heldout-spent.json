@@ -1,0 +1,15 @@
+{
+  "decision": "TELOS.032 held-out scope decision (research/receipts/telos032-heldout-scope.md): the tripling (ref_triple via ref_norm) and halving (shift-first ref_half) mechanisms are family-agnostic, contain no per-prime code, and were proved and officially accepted on p256/p384/p521 BEFORE this run; they are now applied unchanged to the held-out p256k1/sm2 tasks as the generalisation test of that frozen mechanism, exactly as the original 48 were obtained. A pass is disclosed generalisation evidence; a failure is a reported held-out negative; no per-family tuning is performed.",
+  "spent": {
+    "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism (proved on p256/p384/p521 first).",
+    "arm.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism.",
+    "arm.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_half mechanism.",
+    "arm.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_half mechanism.",
+    "x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism (x86).",
+    "x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism (x86 alt).",
+    "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism (x86).",
+    "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_triple mechanism (x86 alt).",
+    "x86.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_half mechanism (x86).",
+    "x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT": "Held-out generalisation test of the frozen family-agnostic ref_half mechanism (x86)."
+  }
+}

@@ -199,14 +199,14 @@ pub fn parse_task_id(task: &str) -> Option<TaskId> {
     let (base, theorem) = rest.split_once('.')?;
     let body = base.strip_prefix("bignum_")?;
     let (op, family) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple" | "half") {
         return None;
     }
     if family.is_empty()
         || family.len() > 32
         || !family
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
     {
         return None;
     }
@@ -229,13 +229,13 @@ fn parse_bignum_file(name: &str, ext: &str) -> Option<(String, String)> {
     let stem = name.strip_suffix(ext)?;
     let body = stem.strip_prefix("bignum_")?;
     let (op, family) = body.split_once('_')?;
-    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple") {
+    if !matches!(op, "add" | "sub" | "neg" | "double" | "triple" | "half") {
         return None;
     }
     if family.is_empty()
         || !family
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
     {
         return None;
     }
