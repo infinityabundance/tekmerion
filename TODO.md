@@ -9465,3 +9465,53 @@ topological order, checks axiom and proof hygiene, runs the Rust targets, and re
 accept both fixtures; wired into `.github/workflows/ci.yml` as a `freeze` job. Harness defects
 RV.33–RV.36 fixed (single parse outcome; labelled combined timing; per-step attribution; "accepted
 only through line n"). Receipt `rv44-rv53-negative-layers-and-ci.md`.
+
+## XC. 2026-12-01 — exactness of the record, then independent validation
+
+- [ ] **XC.1 (P0). Resolve the `Classical.choice` provenance contradiction.** Two receipts disagree
+  about where it enters the acceptance path. Run `#print axioms` on every lemma along
+  `checkStr_sound`'s dependency chain and record the *first* lemma that introduces it; correct the
+  receipt that is wrong, by append. Choice is harmless for soundness; the record must be exact.
+- [ ] **XC.2 (P0, corrected scope). Corpus agreement is not possible as stated.** The 36 official
+  answers are HOL Light proof scripts; they are not native certificates. Only two native certificates
+  exist (`add_comm_8`, `sub_add_64`). Record that plainly; then build the corpus by *generating*
+  native certificates for the same propositions with `examples/native_fixtures` + `cadical`, as many
+  as the fixture generator covers, and run Lean `checkStr` against Rust `native::check` on every one.
+  Agreement matrix, disagreements attributed to Rust or model.
+- [ ] **XC.3 (P1). Type-separate one-based and zero-based literals.** `litToTnps` (one-based) and
+  `Bridge.tLit` (zero-based) share a carrier; wrap each in its own structure so mixing cannot
+  compile. Same discipline as the injective name encoding.
+- [ ] **XC.4 (P0). Airtight solver control.** The shim was first on PATH but `/usr/bin/cadical`
+  remained reachable by absolute path, and the p25519 runs removed the solver's directory instead.
+  Redo the P-521 control the stronger way (directory removed from PATH, or an `execve` log), so the
+  claim is "no cadical process started", not "the shim was not called".
+
+## XCI. Operation Polykrisis — independent and cross-foundational validation
+
+Principle: Tekmerion must not be the sole authority on Tekmerion's correctness. Independent checking
+must exercise real artefacts; installation is not validation; a translation is not trusted because
+its output is accepted; no majority voting; an unexplained rejection blocks the claim.
+
+- [ ] **POLY.1 (Wave 1, P0). Lean kernel federation.** Export the transitive closure of the
+  acceptance-critical declarations (`Cert.theorem1`, `ProdEnc.enc_complete`/`enc_valid`,
+  `ProdBridge.prod_accept`, `Ale02.hint_checker_sound`, `Ale04.checkStr_sound`/`_bound`) and check
+  them with **Nanoda** (installed) and **Lean4Lean**; then Con-Leche/Con-Ron if compatible with the
+  pinned toolchain. Validate statements, definitions, closure, axiom allow-list, absence of
+  `sorryAx`, and failure-closed behaviour. Do not accept an `.olean` as evidence.
+- [ ] **POLY.2 (Wave 2, P0). SAT-certificate federation.** CakeLPR (to be provisioned) and
+  `lrat-trim` against the exact extracted DIMACS/LRAT of both fixtures, plus the ten negative
+  controls already in `tests/checker_layers.rs`, with byte digests before and after extraction.
+  Distinguish format incompatibility from logical rejection; do not claim LRAT checking establishes
+  proposition-to-CNF correctness.
+- [ ] **POLY.3 (Wave 3, P1). Candle/OpenTheory HOL proof-object interoperability** on a complete
+  derivation, then the four arithmetic proof objects with symmetric dependency accounting.
+- [ ] **POLY.4 (Wave 5, P1). Cross-foundational re-derivation** (HOL4/Rocq/Metamath) of countermodel
+  preservation, RUP soundness and acceptance-implies-validity; label re-derivation as such, never as
+  proof replay.
+- [ ] **POLY.5 (P1). Adversarial validation of the validators** — wrong-theorem pairing, changed
+  definitions preserving names, stale exports, forged success text, toolchain substitution; every
+  integration must fail closed.
+- [ ] **POLY.6 (P1). Unified validation records** `research/frontier-validation.json` with the
+  distinct states (VALIDATED / LOGICALLY_REJECTED / STATEMENT_MISMATCH / AXIOM_POLICY_VIOLATION /
+  FORMAT_UNSUPPORTED / TRANSLATION_UNVERIFIED / RESOURCE_EXHAUSTED / ENVIRONMENT_FAILURE / NOT_RUN)
+  and a trust-dependency graph so shared exporters are not counted as independent evidence.
