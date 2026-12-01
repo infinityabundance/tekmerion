@@ -1505,3 +1505,38 @@ Same as §4.7.4: per task success = `STATEMENT_OK task=<id> aconv=1 hyps=0 axiom
 Tag `freeze-xcii1-d3d4`; manifest `research/protocols/structure-dispatch-d3d4-sealed-manifest.json`;
 closure `research/protocols/structure-dispatch-d3d4-freeze-closure.json`. Prior tags and results are
 untouched.
+
+### 4.8.6 Result (appended 2026-12-01, seal C2 = `9963584`, tag `freeze-xcii1-d3d4`)
+
+**2 of 2 D3/D4 tasks accepted. Corpus 40 → 42 of 898. All six doubling routines now close.**
+
+| task | class | phase A (sealed) | proof run | `STATEMENT_OK` |
+|---|---|---|---|---|
+| `arm.bignum_double_p256k1` | D3 single-constant/single-CSEL, 4 limbs | emitted 382,254 B (`73aa1926…`) | accepted, cap peak ≈ 2.05 GB | **yes** |
+| `arm.bignum_double_p521` | D4 carry-in-threshold-mask, 9 limbs | emitted 382,250 B (`371148f2…`) | accepted, cap peak ≈ 2.00 GB | **yes** |
+
+Verbatim acceptance lines:
+
+```
+STATEMENT_OK task=arm.bignum_double_p256k1 aconv=1 hyps=0 axioms=3
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_p256k1
+STATEMENT_OK task=arm.bignum_double_p521 aconv=1 hyps=0 axioms=3
+STATEMENT_CHECK_COMPLETE task=arm.bignum_double_p521
+```
+
+Proved conclusions:
+
+```
+==> bignum_from_memory (z,4) s = (2 * n) MOD p_256k1))
+==> bignum_from_memory (z,9) s = (2 * n) MOD p_521))
+```
+
+`.correct` digests: p256k1 `f0cd51fb…` (801,586 B), p521 `50c3ab69…` (800,440 B); 0 `STATEMENT_FAIL`
+in each. D4's 576-bit SAT instance did **not** exhaust the cap (peak ≈ 2.00 GB).
+
+**Scope and what is now closed.** This is the D3/D4 development run disclosed in §4.8.1. With §4.6
+and §4.7, **all six preregistered doubling routines are accepted**: p25519 (D1), p256/p384/sm2 (D2),
+p256k1 (D3), p521 (D4). The same generic reference add close served three structurally different
+doubling forms, which is the concrete evidence that routing is by shape and not by name. The next
+carry-chain families are `bignum/triple` (15 routines) and `bignum/half` (10 routines); they are not
+part of this experiment and were not run.

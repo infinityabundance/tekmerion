@@ -9558,6 +9558,13 @@ equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `C
   entry) with `MULT_2`; `STATEMENT_OK aconv=1 hyps=0 axioms=3` on all three, cap peaks ≈ 2.0–2.1 GB.
   `double_p256k1` (D3) and `double_p521` (D4) remain unrouted. Receipt:
   `research/receipts/xcii1-d2-doubling-accepted.md`, protocol §4.7.
+
+  **D3/D4 result (seal `9963584`, tag `freeze-xcii1-d3d4`): 42/898, all six doubling routines closed.**
+  `double_p256k1` (D3) and `double_p521` (D4) accepted through the same unchanged
+  `BRIDGE_ADD_REF_TAC`; `STATEMENT_OK aconv=1 hyps=0 axioms=3` on both, no cap fired. Three
+  structurally different doubling forms (D2 subtract-modulus, D3 shift/extract, D4 threshold/mask)
+  all close through one generic route — dispatch is by shape, not name. Receipt:
+  `research/receipts/xcii1-d3d4-doubling-accepted.md`, protocol §4.8.
 - [ ] **XCII.2.** Then extend: conditional/selection variants and representation (byte-order) classes;
   these are the two next-largest addressable families.
 - [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
