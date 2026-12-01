@@ -3279,6 +3279,25 @@ pub fn last_store(steps: &[derive::Step], end: i64) -> std::result::Result<usize
     Ok(last)
 }
 
+/// The doubling decision for a parsed postcondition.
+///
+/// `Ok(true)` — a doubled operand (`NatMulN { k: 2, .. }`); `Ok(false)` — any
+/// other conclusion; `Err(k)` — a small-multiple coefficient with no wired proof
+/// mechanism yet. Keeping this separate from `build_x86` lets the predicate be
+/// tested without a disassembly fixture.
+fn doubling_flag(conclusion: &Conclusion) -> std::result::Result<bool, u64> {
+    match conclusion {
+        Conclusion::NatMulN { k, .. } => {
+            if *k == 2 {
+                Ok(true)
+            } else {
+                Err(*k)
+            }
+        }
+        _ => Ok(false),
+    }
+}
+
 pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<X86Info> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -3295,7 +3314,17 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
     let spec = parse_spec(&query)?;
-    let is_doubling = matches!(spec.conclusion, Conclusion::NatMulN { .. });
+    // Only a doubled operand (k = 2) has a wired proof mechanism. Any other
+    // small-multiple coefficient must refuse explicitly rather than fall into
+    // the doubling classifier with a `MULT_2` rewrite it does not justify.
+    let is_doubling = match doubling_flag(&spec.conclusion) {
+        Ok(b) => b,
+        Err(k) => {
+            return Err(EmitError::Other(format!(
+                "REFUSED: small-multiple coefficient k={k} for {task:?} has no proof mechanism yet (only doubling k=2 is supported)"
+            )))
+        }
+    };
     let accumulate = accumulate_set(&steps);
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
@@ -3894,6 +3923,46 @@ mod backend_tests {
                 operand: "n".to_string(),
                 modulus: "p_256".to_string(),
             }
+        );
+    }
+
+    #[test]
+    fn only_the_doubled_coefficient_takes_the_doubling_path() {
+        // k = 2 is the only coefficient with a wired proof mechanism.
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMulN {
+                k: 2,
+                operand: "n".to_string(),
+                modulus: "p_25519".to_string(),
+            }),
+            Ok(true)
+        );
+        // A non-small-multiple conclusion is not doubling.
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMod {
+                left: "m".to_string(),
+                right: "n".to_string(),
+                sum: "s".to_string(),
+                modulus: "p_25519".to_string(),
+            }),
+            Ok(false)
+        );
+        // Higher small multiples must refuse, not silently use MULT_2.
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMulN {
+                k: 3,
+                operand: "n".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            Err(3)
+        );
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMulN {
+                k: 4,
+                operand: "n".to_string(),
+                modulus: "p_384".to_string(),
+            }),
+            Err(4)
         );
     }
 

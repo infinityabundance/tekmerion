@@ -582,8 +582,8 @@ pub fn classify_x86(steps: &[Step]) -> Shape {
                 .any(|o| x86_immediate(o).is_some())
     });
     let bit_reset = steps.iter().any(|s| s.mnemonic == "btr");
-    let has_selector = steps.iter().any(|s| x86_is_selector(s));
-    let shift_one = steps.iter().any(|s| x86_shift_one(s));
+    let has_selector = steps.iter().any(x86_is_selector);
+    let shift_one = steps.iter().any(x86_shift_one);
 
     let selector = if has_selector { "cmov" } else { "none" };
 
