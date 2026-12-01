@@ -69,3 +69,30 @@ unchanged; the delta is this file.
 Remaining tripling (11/15): ARM p256k1/sm2 (held-out guard), ARM p521 + x86 p521
 + x86 p521_alt (sparse modulus), x86 p256/p384 non-alt (dual-carry close,
 TELOS.032b), x86 p256k1/p256k1_alt/sm2/sm2_alt (held-out).
+
+## Time headroom (against the tracked 120 s per-problem budget)
+
+Headroom = (120 − PROFILE) / 120. A task under ~25% headroom is flagged
+**fragile** (a slower grading host could push it over budget and drop it from the
+count). The decisive ARM run used the *tracked* 120 s timeout (not the 900 s local
+safety copy from the first run); PROFILE below is the recorded bench_run time.
+
+| Task | PROFILE (s) | headroom | flag |
+|---|---:|---:|---|
+| arm.bignum_triple_p384 | 104.553 | 12.9% | **FRAGILE** |
+| x86.bignum_triple_p384_alt | 78.220 | 34.8% | ok |
+| x86.bignum_triple_p256_alt | 68.410 | 43.0% | ok |
+| arm.bignum_triple_p256 | 41.059 | 65.8% | ok |
+| x86.bignum_triple_p384 (dualc) | 86.922 | 27.6% | ok |
+| x86.bignum_triple_p256 (dualc) | 75.201 | 37.3% | ok |
+| x86.bignum_triple_p256k1 (dualc) | 72.685 | 39.4% | ok |
+| x86.bignum_triple_sm2 (dualc) | 47.514 | 60.4% | ok |
+| arm.bignum_triple_p256k1 (heldout) | 67.288 | 43.9% | ok |
+| arm.bignum_triple_sm2 (heldout) | 58.619 | 51.2% | ok |
+| x86.bignum_triple_p256k1_alt (heldout) | 69.294 | 42.3% | ok |
+| x86.bignum_triple_sm2_alt (heldout) | 41.468 | 65.4% | ok |
+
+**One fragile task: `arm.bignum_triple_p384` (12.9% headroom).** It is the first
+candidate for the cheaper algebraic (D2-residue / non-SAT) close once the residue
+certificates generalise; halving on the same curve is 4.96 s (95.9% headroom),
+showing the cost is the SAT slice, not the curve.
