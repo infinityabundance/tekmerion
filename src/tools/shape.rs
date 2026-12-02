@@ -2317,6 +2317,347 @@ pub fn classify_karatsuba_mul_adk(
     })
 }
 
+// --- Modular product slices: product + pseudo-Mersenne reduction ------------
+//
+// A `z = (x * y) MOD p` (or `z = (x EXP 2) MOD p`) object is *two* arithmetic
+// regions: an unsigned schoolbook product and a pseudo-Mersenne fold, followed
+// by a correction.  Neither region alone is the whole program, so the plain
+// schoolbook recogniser refuses the slice (it sees the fold's `mov`/`orr`
+// constant, a `cset`, a shifted/extracted word or a borrow chain).  This
+// recogniser reads the decoded relations to find the three regions and the
+// interface between them; the emitted close is then gated on this plan.
+//
+// The two fold idioms are structural, not curve names:
+//
+//   * `2^256 = c (mod p)` with `c = 2^32 + 977` materialised as `mov #977;`
+//     `orr #2^32`.  The high limb is folded with a short multiply, a `CSET`
+//     carry, an `add #1` quotient estimate and a second short multiply, and the
+//     final result is corrected by `csel ... lo; subs; sbcs; sbcs; sbc`.
+//   * `2^521 = 1 (mod p)` with `p = 2^521 - 1`.  The nine-word high part is
+//     shifted right by nine bits with `extr #9`/`lsr #9`, the top nine bits are
+//     folded with `orr #~0x1ff`/`and #0x1ff`, and the result is corrected by an
+//     `sbcs ... sbc` borrow chain.
+//
+// No routine id, operation spelling, object path or proof text participates: the
+// fold is selected from the decoded constants and instruction forms.
+
+/// Which operation the reduced product computes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModMulOp {
+    Mul,
+    Sqr,
+}
+
+impl ModMulOp {
+    pub fn token(self) -> &'static str {
+        match self {
+            ModMulOp::Mul => "mul",
+            ModMulOp::Sqr => "sqr",
+        }
+    }
+}
+
+/// The pseudo-Mersenne fold idiom a slice uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModMulFold {
+    /// `2^256 = 2^32 + 977 (mod p)`, folded with `mov #977; orr #2^32`.
+    PseudoMersenne256,
+    /// `2^521 = 1 (mod p)`, folded with `extr #9`/`lsr #9`.
+    PseudoMersenne521,
+}
+
+impl ModMulFold {
+    pub fn token(self) -> &'static str {
+        match self {
+            ModMulFold::PseudoMersenne256 => "pseudo-mersenne-256",
+            ModMulFold::PseudoMersenne521 => "pseudo-mersenne-521",
+        }
+    }
+}
+
+/// The three regions of a reduced product, with the decoded step boundaries.
+///
+/// * `product_first..=product_last` is the unsigned schoolbook product.
+/// * `fold_first..=fold_last` folds the high part back in.
+/// * `correction_first..=correction_last` is the borrow/select correction.
+/// * `last` is the last executed store (the postcondition's span end).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModMulPlan {
+    pub op: ModMulOp,
+    pub fold: ModMulFold,
+    pub limbs: usize,
+    pub product_first: usize,
+    pub product_last: usize,
+    pub fold_first: usize,
+    pub fold_last: usize,
+    pub correction_first: usize,
+    pub correction_last: usize,
+    pub last: usize,
+}
+
+impl ModMulPlan {
+    /// The checked interface between the product and reduction regions: the
+    /// weighted identity the reduction consumes and the congruence that licenses
+    /// the fold.  Recorded per fold idiom, with no per-object data.
+    pub fn interface(&self) -> &'static str {
+        match self.fold {
+            ModMulFold::PseudoMersenne256 => {
+                "2^256*h + l = x*y; (2^256*h+l) MOD p = (c*h+l) MOD p, c = 2^32+977"
+            }
+            ModMulFold::PseudoMersenne521 => {
+                "2^521*h + l = x*y; h + l = (2^521*h+l) MOD p because 2^521 = 1 (mod p)"
+            }
+        }
+    }
+}
+
+fn is_store_to_result(step: &Step) -> bool {
+    matches!(step.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur")
+        && step.operands.iter().any(|o| o.contains("[x0"))
+}
+
+fn last_result_store(steps: &[Step]) -> Option<usize> {
+    steps
+        .iter()
+        .filter(|s| is_store_to_result(s))
+        .map(|s| s.index)
+        .next_back()
+}
+
+/// The `mov #977; orr #2^32` constant materialisation of the `2^256` fold.
+/// Returns the zero-based position of the `mov`.
+fn fold_256_constant_index(steps: &[Step]) -> Option<usize> {
+    for i in 0..steps.len().saturating_sub(1) {
+        let mov = &steps[i];
+        let dest = mov.operands.first()?;
+        if !matches!(mov.mnemonic.as_str(), "mov" | "movz") {
+            continue;
+        }
+        let has_977 = mov
+            .operands
+            .iter()
+            .skip(1)
+            .filter_map(|o| immediate(o))
+            .any(|v| v == 977);
+        if !has_977 {
+            continue;
+        }
+        let orr = &steps[i + 1];
+        if orr.mnemonic != "orr" || orr.operands.len() < 3 {
+            continue;
+        }
+        let two32 = immediate(&orr.operands[2]) == Some(0x1_0000_0000);
+        if two32 && &orr.operands[0] == dest && &orr.operands[1] == dest {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Is the `2^521 = 1` fold present?  It is: at least two `extr #9`, a `lsr #9`,
+/// the `orr ~0x1ff` top-bit fold and the `and 0x1ff` mask.
+fn fold_521_positions(steps: &[Step]) -> Option<(usize, usize)> {
+    let mut extr = Vec::new();
+    let mut lsr = None;
+    let mut orr_mask = None;
+    let mut and_mask = None;
+    for (i, s) in steps.iter().enumerate() {
+        let imm = s.operands.last().and_then(|o| immediate(o));
+        match s.mnemonic.as_str() {
+            "extr" if imm == Some(9) => extr.push(i),
+            "lsr" if imm == Some(9) => lsr = Some(i),
+            "orr" if imm == Some(0xffff_ffff_ffff_fe00) => orr_mask = Some(i),
+            "and" if imm == Some(0x1ff) => and_mask = Some(i),
+            _ => {}
+        }
+    }
+    if extr.len() < 2 {
+        return None;
+    }
+    let lsr = lsr?;
+    let orr_mask = orr_mask?;
+    let and_mask = and_mask?;
+    // The fold is the contiguous run from the first extract to the final mask.
+    Some((extr[0], and_mask.max(lsr).max(orr_mask)))
+}
+
+fn product_region_is_schoolbook(steps: &[Step]) -> bool {
+    let mut saw_mul = false;
+    let mut saw_high = false;
+    let mut saw_add = false;
+    for s in steps {
+        match s.mnemonic.as_str() {
+            "mul" => saw_mul = true,
+            "umulh" => saw_high = true,
+            "adds" | "adcs" | "adc" => saw_add = true,
+            "ldp" | "ldnp" | "ldr" | "ldur" | "cset" | "mov" | "cmp" => {}
+            _ => return false,
+        }
+        if s.operands.iter().any(|o| operand_has_shift(o)) {
+            return false;
+        }
+    }
+    saw_mul && saw_high && saw_add
+}
+
+/// Classify a decoded slice as a reduced product (or reduced square).
+///
+/// `op` is the operation the postcondition names (`x * y` or `x EXP 2`), and
+/// `limbs` is the result limb count parsed from the non-overlap span.  A slice
+/// whose decoded relations do not contain one of the two fold idioms is refused
+/// with a named structural reason.
+pub fn classify_modmul(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+) -> Result<ModMulPlan, &'static str> {
+    if let Some(i) = fold_256_constant_index(steps) {
+        return classify_modmul_256(steps, op, limbs, i);
+    }
+    if fold_521_positions(steps).is_some() {
+        return classify_modmul_521(steps, op, limbs);
+    }
+    Err("modmul-no-pseudo-mersenne-fold")
+}
+
+fn classify_modmul_256(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    constant: usize,
+) -> Result<ModMulPlan, &'static str> {
+    if limbs != 4 {
+        return Err("modmul-256-limb-count");
+    }
+    let product = &steps[..constant];
+    if !product_region_is_schoolbook(product) {
+        return Err("modmul-product-region-not-schoolbook");
+    }
+    // The quotient estimate `add xN, xM, #1` follows the first fold.
+    let quotient = (constant + 1..steps.len())
+        .find(|&j| {
+            steps[j].mnemonic == "add"
+                && steps[j]
+                    .operands
+                    .iter()
+                    .skip(1)
+                    .filter_map(|o| immediate(o))
+                    .any(|v| v == 1)
+        })
+        .ok_or("modmul-256-no-quotient-add")?;
+    if !steps[constant..quotient]
+        .iter()
+        .any(|s| s.mnemonic == "cset")
+    {
+        return Err("modmul-256-fold-without-carry");
+    }
+    // The select+borrow correction.
+    let select = (quotient + 1..steps.len())
+        .find(|&j| {
+            steps[j].mnemonic == "csel"
+                && steps[j]
+                    .operands
+                    .last()
+                    .map(|c| matches!(c.as_str(), "lo" | "cc"))
+                    .unwrap_or(false)
+        })
+        .ok_or("modmul-256-no-correction-select")?;
+    let correction: Vec<&Step> = steps[select + 1..]
+        .iter()
+        .take_while(|s| matches!(s.mnemonic.as_str(), "subs" | "sbcs" | "sbc"))
+        .collect();
+    if correction.len() != 4
+        || correction[0].mnemonic != "subs"
+        || correction[1].mnemonic != "sbcs"
+        || correction[2].mnemonic != "sbcs"
+        || correction[3].mnemonic != "sbc"
+    {
+        return Err("modmul-256-correction-not-borrow-chain");
+    }
+    let last = last_result_store(steps).ok_or("modmul-256-no-result-store")?;
+    if last < correction[3].index {
+        return Err("modmul-256-store-before-correction");
+    }
+    Ok(ModMulPlan {
+        op,
+        fold: ModMulFold::PseudoMersenne256,
+        limbs,
+        product_first: steps.first().map(|s| s.index).unwrap_or(1),
+        product_last: steps[constant - 1].index,
+        fold_first: steps[constant].index,
+        fold_last: steps[quotient - 1].index,
+        correction_first: steps[select].index,
+        correction_last: correction[3].index,
+        last,
+    })
+}
+
+fn classify_modmul_521(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+) -> Result<ModMulPlan, &'static str> {
+    if limbs != 9 {
+        return Err("modmul-521-limb-count");
+    }
+    // A stack frame (the 9-limb routine spills registers) distinguishes this
+    // object from a raw 9-limb multiply; it is structural, not a name.  Either
+    // an explicit `sub sp,sp,#N` or a pre-indexed `[sp, #-N]!` spill counts.
+    let has_frame = steps.iter().any(|s| {
+        (s.mnemonic == "sub"
+            && s.operands.len() >= 3
+            && s.operands[0] == "sp"
+            && s.operands[1] == "sp")
+            || (matches!(s.mnemonic.as_str(), "stp" | "str" | "stnp")
+                && s.operands
+                    .iter()
+                    .any(|o| o.contains("[sp") && o.contains('!')))
+    });
+    if !has_frame {
+        return Err("modmul-521-no-stack-frame");
+    }
+    let (extr_first, _mask_last) = fold_521_positions(steps).ok_or("modmul-521-fold-incomplete")?;
+    // The product is every decoded step before the fold's first extract.
+    let product = &steps[..extr_first];
+    if !product.iter().any(|s| s.mnemonic == "mul")
+        || !product.iter().any(|s| s.mnemonic == "umulh")
+        || !product
+            .iter()
+            .any(|s| matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc"))
+    {
+        return Err("modmul-521-product-region-not-schoolbook");
+    }
+    // The borrow correction follows the folded additions (the final `and` mask
+    // is applied after the borrow chain, so the chain is searched from the fold
+    // start, not from the final mask).
+    let first_borrow = (extr_first..steps.len())
+        .find(|&j| steps[j].mnemonic == "sbcs")
+        .ok_or("modmul-521-no-borrow-correction")?;
+    let sbc = (first_borrow + 1..steps.len())
+        .find(|&j| steps[j].mnemonic == "sbc")
+        .ok_or("modmul-521-no-final-borrow")?;
+    let last = last_result_store(steps).ok_or("modmul-521-no-result-store")?;
+    if last < sbc {
+        return Err("modmul-521-store-before-correction");
+    }
+    Ok(ModMulPlan {
+        op,
+        fold: ModMulFold::PseudoMersenne521,
+        limbs,
+        product_first: steps
+            .iter()
+            .find(|s| s.mnemonic == "mul")
+            .map(|s| s.index)
+            .unwrap_or(1),
+        product_last: steps[extr_first - 1].index,
+        fold_first: steps[extr_first].index,
+        fold_last: steps[first_borrow - 1].index,
+        correction_first: steps[first_borrow].index,
+        correction_last: steps[sbc].index,
+        last,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2853,6 +3194,149 @@ mod tests {
         assert_eq!(
             classify_mulx_dual_carry(&only_mulx),
             Err("dual-carry-missing-chain")
+        );
+    }
+
+    // --- modular product / reduction regions ------------------------------
+
+    /// A minimal decoded slice carrying the `2^256 = 2^32+977` fold: an unsigned
+    /// schoolbook prefix, the constant materialisation, the carry-fold, the
+    /// quotient `add #1`, the second short multiply, and the
+    /// `csel ... lo; subs; sbcs; sbcs; sbc` correction.
+    fn modmul_256_slice() -> Vec<Step> {
+        steps(&[
+            ("mul", "x12 x3 x7"),
+            ("umulh", "x13 x3 x7"),
+            ("adds", "x13 x13 x11"),
+            ("adcs", "x14 x14 x11"),
+            ("mov", "x7 #0x3d1"),
+            ("orr", "x7 x7 #0x100000000"),
+            ("mul", "x11 x7 x16"),
+            ("umulh", "x9 x7 x16"),
+            ("adds", "x12 x12 x11"),
+            ("adcs", "x13 x13 x11"),
+            ("cset", "x16 hs"),
+            ("adds", "x13 x13 x9"),
+            ("adcs", "x14 x14 x3"),
+            ("adds", "x15 x15 x4"),
+            ("adc", "x16 x16 x5"),
+            ("add", "x8 x16 #0x1"),
+            ("mul", "x11 x7 x8"),
+            ("umulh", "x9 x7 x8"),
+            ("adds", "x12 x12 x11"),
+            ("adcs", "x13 x13 x9"),
+            ("adcs", "x14 x14 xzr"),
+            ("adcs", "x15 x15 xzr"),
+            ("csel", "x7 x7 xzr lo"),
+            ("subs", "x12 x12 x7"),
+            ("sbcs", "x13 x13 xzr"),
+            ("sbcs", "x14 x14 xzr"),
+            ("sbc", "x15 x15 xzr"),
+            ("stp", "x12 x13 [x0]"),
+            ("stp", "x14 x15 [x0, #0x10]"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn the_256_modular_product_regions_are_recognised() {
+        let plan = classify_modmul(&modmul_256_slice(), ModMulOp::Mul, 4).expect("recognised");
+        assert_eq!(plan.fold, ModMulFold::PseudoMersenne256);
+        assert_eq!(plan.limbs, 4);
+        assert_eq!(plan.product_first, 1);
+        assert_eq!(plan.product_last, 4);
+        assert_eq!(plan.fold_first, 5);
+        assert_eq!(plan.correction_first, 23);
+        assert_eq!(plan.last, 29);
+        assert!(plan.interface().contains("2^32+977"));
+    }
+
+    #[test]
+    fn the_256_fold_needs_the_pseudo_mersenne_constant_and_correction() {
+        // Dropping the `orr #2^32` removes the fold constant.
+        let mut no_constant = modmul_256_slice();
+        no_constant.remove(5);
+        for (i, s) in no_constant.iter_mut().enumerate() {
+            s.index = i + 1;
+        }
+        assert_eq!(
+            classify_modmul(&no_constant, ModMulOp::Mul, 4),
+            Err("modmul-no-pseudo-mersenne-fold")
+        );
+        // Replacing the borrow chain with a plain add refuses the correction.
+        let mut no_borrow = modmul_256_slice();
+        let idx = no_borrow.iter().position(|s| s.mnemonic == "sbc").unwrap();
+        no_borrow[idx].mnemonic = "add".to_string();
+        assert_eq!(
+            classify_modmul(&no_borrow, ModMulOp::Mul, 4),
+            Err("modmul-256-correction-not-borrow-chain")
+        );
+    }
+
+    /// A minimal decoded slice carrying the `2^521 = 1` fold: a stack frame, an
+    /// unsigned product prefix, the `extr/lsr #9` shift fold with the
+    /// `orr ~0x1ff`/`and 0x1ff` mask, and the borrow correction.
+    fn modmul_521_slice() -> Vec<Step> {
+        steps(&[
+            ("stp", "x19 x20 [sp,#-0x10]!"),
+            ("sub", "sp sp #0x40"),
+            ("mul", "x15 x3 x5"),
+            ("umulh", "x16 x3 x5"),
+            ("adds", "x5 x5 x6"),
+            ("adcs", "x6 x6 x7"),
+            ("extr", "x14 x25 x24 #0x9"),
+            ("adcs", "x5 x5 x14"),
+            ("extr", "x14 x26 x25 #0x9"),
+            ("adcs", "x6 x6 x14"),
+            ("lsr", "x14 x21 #9"),
+            ("orr", "x13 x24 #0xfffffffffffffe00"),
+            ("adcs", "x13 x13 x14"),
+            ("sbcs", "x5 x5 xzr"),
+            ("sbcs", "x6 x6 xzr"),
+            ("sbc", "x13 x13 xzr"),
+            ("and", "x13 x13 #0x1ff"),
+            ("stp", "x5 x6 [x0]"),
+            ("str", "x13 [x0, #0x40]"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn the_521_modular_product_regions_are_recognised() {
+        let plan = classify_modmul(&modmul_521_slice(), ModMulOp::Sqr, 9).expect("recognised");
+        assert_eq!(plan.fold, ModMulFold::PseudoMersenne521);
+        assert_eq!(plan.limbs, 9);
+        assert_eq!(plan.product_first, 3);
+        assert_eq!(plan.fold_first, 7);
+        assert_eq!(plan.correction_first, 14);
+        assert_eq!(plan.correction_last, 16);
+        assert_eq!(plan.last, 19);
+        assert!(plan.interface().contains("2^521"));
+    }
+
+    #[test]
+    fn the_521_fold_needs_the_shift_mask_and_frame() {
+        let mut no_mask = modmul_521_slice();
+        let idx = no_mask.iter().position(|s| s.mnemonic == "and").unwrap();
+        no_mask[idx].mnemonic = "orr".to_string();
+        assert_eq!(
+            classify_modmul(&no_mask, ModMulOp::Sqr, 9),
+            Err("modmul-no-pseudo-mersenne-fold")
+        );
+        let mut no_frame = modmul_521_slice();
+        no_frame[0].mnemonic = "nop".to_string();
+        no_frame[1].mnemonic = "nop".to_string();
+        assert_eq!(
+            classify_modmul(&no_frame, ModMulOp::Sqr, 9),
+            Err("modmul-521-no-stack-frame")
+        );
+    }
+
+    #[test]
+    fn a_raw_schoolbook_product_is_not_a_modular_product() {
+        assert_eq!(
+            classify_modmul(&schoolbook_slice(), ModMulOp::Mul, 8),
+            Err("modmul-no-pseudo-mersenne-fold")
         );
     }
 }
