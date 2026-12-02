@@ -388,3 +388,18 @@ they remain `unsupported`. Only the two `AMONTMUL` tasks (p256, p384) are accept
 from this round. The non-`alt` Montgomery route must be disabled in the emitter or
 gated so it cannot emit a proof whose only support is a setup `CHEAT_TAC` theorem;
 that is the next task, and until it lands the route is treated as a soundness hazard.
+
+### Disposition: the route is disabled in the emitter
+
+The non-`alt` route is now refused at selection time. `mont_tactic` in
+`src/tools/emit.rs` returns `Err(MONT_NONALT_REFUSAL)`, reason token
+**`montgomery-core-theorem-cheated`**, for every recognised
+`MontIdiom::KaratsubaProduct` plan (4/6/9 limbs, `mul`/`sqr`); `build_arm` turns
+that into a `REFUSED by structure` error and writes no close. The helper that
+formatted the `ARM_SUB_LIST_OF_MC_TAC … _CORE_CORRECT …` text
+(`mont_karatsuba_close`) is removed, so no code path can produce it again.
+Recognition is unchanged (`classify_mont` still returns the Karatsuba plan and
+the structure flip tests still hold); only emission is refused. The two
+`AMONTMUL` word-carry plans and all six `_alt` / fold-rotate plans still emit.
+Unit tests: `the_non_alt_montgomery_routes_are_refused_as_cheated_cores` and
+`the_accepted_montgomery_routes_still_emit`.

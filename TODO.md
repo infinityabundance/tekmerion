@@ -10353,6 +10353,24 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Next: the `AMONTMUL` variants, x86 Montgomery (needs `shrd`/`cmov`/`sbb` relations),
   a structural fold/rotation-width derivation, the exit-127 shim pass, and NOESIS.
 
+## T4.2 — DONE: AMONTMUL accepted; six non-alt Montgomery EXCLUDED and disabled (107/898)
+
+- `arm.bignum_montmul_{p256,p384}_alt.BIGNUM_AMONTMUL_*` official `OK` (6.3/29.0 s),
+  ported almost-Montgomery scripts, solver-free. Ledger 107 accepted / 791 unsupported /
+  0 failures; solver-free 38 of 107.
+- **Integrity finding (blocking):** the six non-`alt` `mont{mul,sqr}_{p256,p384,p521}`
+  "OK"s rest on `ARM_SUB_LIST_OF_MC_TAC … _CORE_CORRECT`, and `setup.ml` proves that core
+  with **`CHEAT_TAC`** (lines 72607/71716/80680/41647/42229/41819). The evaluator cannot
+  see a cheat before the timed proof. They are **excluded from the ledger** and remain
+  `unsupported`; recorded in `xcii18` §9.
+- **Route disabled:** `mont_tactic` now returns `Err(montgomery-core-theorem-cheated)` for
+  that shape; the `ARM_SUB_LIST_OF_MC_TAC` emitter is deleted; tests
+  `the_non_alt_montgomery_routes_are_refused_as_cheated_cores` and
+  `the_accepted_montgomery_routes_still_emit` both pass (independently re-run).
+- `by-op`/`by-family` regenerated from `coverage.csv`.
+- Next: x86 Montgomery (`shrd`/`cmov`/`sbb`), structural Karatsuba-Montgomery (no core
+  theorem), exit-127 shim pass, NOESIS items.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

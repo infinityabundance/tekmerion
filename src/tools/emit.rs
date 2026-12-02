@@ -6258,58 +6258,57 @@ const MONT_AMONTMUL_P384_ALT_CLOSE: &str = r####"
   CONV_TAC WORD_REDUCE_CONV THEN REAL_INTEGER_TAC
 "####;
 
-/// The non-`_alt` close: the object is a sub-program of its own core, and the
-/// upstream applied body derives the target from the cheated core theorem by
-/// `ARM_SUB_LIST_OF_MC_TAC`.  The theorem / definition / exec names are derived
-/// from the target's own execution-theorem stem, so no task id or curve
-/// constant is keyed.
-fn mont_karatsuba_close(exec: &str) -> String {
-    let stem = exec.strip_suffix("_EXEC").unwrap_or(exec);
-    let core = format!("{stem}_CORE_CORRECT");
-    let core_exec = format!("{stem}_CORE_EXEC");
-    let core_mc_def = format!(
-        "bignum_{}_core_mc_def",
-        stem.trim_start_matches("BIGNUM_").to_ascii_lowercase()
-    );
-    format!("ARM_SUB_LIST_OF_MC_TAC {core} {core_mc_def} [fst {exec};fst {core_exec}]")
-}
+/// The named reason the non-`_alt` (Karatsuba-product) Montgomery route is
+/// refused.  Its only available close,
+/// `ARM_SUB_LIST_OF_MC_TAC <OP>_CORE_CORRECT …`, cites a theorem that the
+/// benchmark `setup.ml` proves with `CHEAT_TAC` (see
+/// `research/receipts/xcii18-montgomery-nonalt.md` §9).  An `OK` obtained this
+/// way is not a proof, so the emitter never emits it.
+pub const MONT_NONALT_REFUSAL: &str = "montgomery-core-theorem-cheated";
 
 /// Select and emit the ported Montgomery close for a recognised plan.
-fn mont_tactic(plan: &shape::MontPlan, exec: &str) -> String {
+///
+/// A recognised plan may still have no sound close.  The non-`_alt`
+/// Karatsuba-product shapes are refused with [`MONT_NONALT_REFUSAL`] rather
+/// than emitting a derivation whose only support is a setup `CHEAT_TAC`
+/// theorem.
+fn mont_tactic(plan: &shape::MontPlan, exec: &str) -> std::result::Result<String, &'static str> {
     match (plan.idiom, plan.limbs, plan.op, plan.almost) {
         (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul, false) => {
-            MONT_P256_MUL_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", exec)
+            Ok(MONT_P256_MUL_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", exec))
         }
         (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Sqr, false) => {
-            MONT_P256_SQR_CLOSE.replace("BIGNUM_MONTSQR_P256_ALT_EXEC", exec)
+            Ok(MONT_P256_SQR_CLOSE.replace("BIGNUM_MONTSQR_P256_ALT_EXEC", exec))
         }
         (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul, false) => {
-            MONT_P384_MUL_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", exec)
+            Ok(MONT_P384_MUL_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", exec))
         }
         (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Sqr, false) => {
-            MONT_P384_SQR_CLOSE.replace("BIGNUM_MONTSQR_P384_ALT_EXEC", exec)
+            Ok(MONT_P384_SQR_CLOSE.replace("BIGNUM_MONTSQR_P384_ALT_EXEC", exec))
         }
         (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Mul, false) => {
-            MONT_P521_MUL_CLOSE.replace("BIGNUM_MONTMUL_P521_ALT_EXEC", exec)
+            Ok(MONT_P521_MUL_CLOSE.replace("BIGNUM_MONTMUL_P521_ALT_EXEC", exec))
         }
         (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Sqr, false) => {
-            MONT_P521_SQR_CLOSE.replace("BIGNUM_MONTSQR_P521_ALT_EXEC", exec)
+            Ok(MONT_P521_SQR_CLOSE.replace("BIGNUM_MONTSQR_P521_ALT_EXEC", exec))
         }
         // The almost-Montgomery variant of the 4- and 6-limb `_alt` objects.
         // The execution theorem is the reduced object's (the AMONTMUL theorem
         // names no `_EXEC` of its own).
         (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul, true) => {
             let object = exec.replace("AMONTMUL", "MONTMUL");
-            MONT_AMONTMUL_P256_ALT_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", &object)
+            Ok(MONT_AMONTMUL_P256_ALT_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", &object))
         }
         (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul, true) => {
             let object = exec.replace("AMONTMUL", "MONTMUL");
-            MONT_AMONTMUL_P384_ALT_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", &object)
+            Ok(MONT_AMONTMUL_P384_ALT_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", &object))
         }
-        // The non-`_alt` objects: Karatsuba product composed with the same
-        // Montgomery reduction.  The applied close is the upstream sub-program
-        // derivation, ported and selected by (idiom, limb count, operation).
-        (shape::MontIdiom::KaratsubaProduct, _, _, false) => mont_karatsuba_close(exec),
+        // The non-`_alt` objects: a Karatsuba product composed with the same
+        // Montgomery reduction.  The ONLY close the benchmark offers for these
+        // is `ARM_SUB_LIST_OF_MC_TAC … <OP>_CORE_CORRECT …`, and that core
+        // theorem is proved by `CHEAT_TAC` in the benchmark `setup.ml`.  An
+        // `OK` from it is not a proof, so the route is refused by structure.
+        (shape::MontIdiom::KaratsubaProduct, _, _, false) => Err(MONT_NONALT_REFUSAL),
         // `classify_mont` admits exactly these shapes.
         _ => unreachable!("unregistered Montgomery shape"),
     }
@@ -6582,7 +6581,20 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             plan.selects,
             plan.interface()
         );
-        mont_tactic(plan, &exec_name)
+        mont_tactic(plan, &exec_name).map_err(|reason| {
+            println!(
+                "ROUTE_REASON reason={reason} idiom={} op={} limbs={}",
+                plan.idiom.token(),
+                plan.op.token(),
+                plan.limbs
+            );
+            EmitError::Other(format!(
+                "REFUSED by structure: {task:?} ({op}) matches the non-`_alt` Karatsuba \
+                 Montgomery route, whose only close cites a `<OP>_CORE_CORRECT` theorem that \
+                 the benchmark `setup.ml` proves with CHEAT_TAC; an OK from it is not a proof, \
+                 so no close is emitted (reason={reason})"
+            ))
+        })?
     } else if let Some(Ok(plan)) = &modmul {
         last = plan.last;
         println!(
@@ -8649,19 +8661,91 @@ mod mul_slice_grammar_tests {
         assert_eq!(spec.code_bytes, 0);
     }
 
+    /// The in-memory `MontPlan` the recogniser would have produced for a given
+    /// (idiom, limbs, operation, almost) route.  The field values are irrelevant
+    /// to the route decision; only the tuple is read.
+    fn route_plan(
+        idiom: shape::MontIdiom,
+        limbs: usize,
+        op: shape::ModMulOp,
+        almost: bool,
+    ) -> shape::MontPlan {
+        shape::MontPlan {
+            op,
+            idiom,
+            limbs,
+            product_first: 1,
+            product_last: 2,
+            reduction_first: 3,
+            reduction_last: 4,
+            correction_first: 5,
+            correction_last: 6,
+            rotation_first: None,
+            rotation_last: None,
+            last: 7,
+            selects: limbs,
+            almost,
+        }
+    }
+
+    /// The six non-`_alt` closes
+    /// (`arm.bignum_{montmul,montsqr}_{p256,p384,p521}`) are refused: their only
+    /// close cites a `…_CORE_CORRECT` theorem that the benchmark `setup.ml`
+    /// proves with `CHEAT_TAC`, so an `OK` from it is not a proof.
     #[test]
-    fn the_non_alt_core_close_derives_its_names_from_the_target_stem() {
-        assert_eq!(
-            mont_karatsuba_close("BIGNUM_MONTMUL_P256_EXEC"),
-            "ARM_SUB_LIST_OF_MC_TAC BIGNUM_MONTMUL_P256_CORE_CORRECT \
-             bignum_montmul_p256_core_mc_def [fst BIGNUM_MONTMUL_P256_EXEC;fst \
-             BIGNUM_MONTMUL_P256_CORE_EXEC]"
-        );
-        assert_eq!(
-            mont_karatsuba_close("BIGNUM_MONTSQR_P384_EXEC"),
-            "ARM_SUB_LIST_OF_MC_TAC BIGNUM_MONTSQR_P384_CORE_CORRECT \
-             bignum_montsqr_p384_core_mc_def [fst BIGNUM_MONTSQR_P384_EXEC;fst \
-             BIGNUM_MONTSQR_P384_CORE_EXEC]"
-        );
+    fn the_non_alt_montgomery_routes_are_refused_as_cheated_cores() {
+        use shape::{ModMulOp, MontIdiom};
+        let six = [
+            (4, ModMulOp::Mul, "BIGNUM_MONTMUL_P256_EXEC"),
+            (4, ModMulOp::Sqr, "BIGNUM_MONTSQR_P256_EXEC"),
+            (6, ModMulOp::Mul, "BIGNUM_MONTMUL_P384_EXEC"),
+            (6, ModMulOp::Sqr, "BIGNUM_MONTSQR_P384_EXEC"),
+            (9, ModMulOp::Mul, "BIGNUM_MONTMUL_P521_EXEC"),
+            (9, ModMulOp::Sqr, "BIGNUM_MONTSQR_P521_EXEC"),
+        ];
+        for (limbs, op, exec) in six {
+            let plan = route_plan(MontIdiom::KaratsubaProduct, limbs, op, false);
+            assert_eq!(
+                mont_tactic(&plan, exec),
+                Err(MONT_NONALT_REFUSAL),
+                "limbs={limbs} op={exec} must be refused"
+            );
+        }
+    }
+
+    /// The two accepted `AMONTMUL` routes (p256, p384) still emit their ported
+    /// almost-Montgomery tails, and the accepted `_alt` / fold-rotate routes
+    /// still emit their structural closes.
+    #[test]
+    fn the_accepted_montgomery_routes_still_emit() {
+        use shape::{ModMulOp, MontIdiom};
+        for (limbs, object) in [
+            (4, "BIGNUM_MONTMUL_P256_ALT_EXEC"),
+            (6, "BIGNUM_MONTMUL_P384_ALT_EXEC"),
+        ] {
+            let exec = object.replace("MONTMUL", "AMONTMUL");
+            let plan = route_plan(MontIdiom::WordCarry, limbs, ModMulOp::Mul, true);
+            let close = mont_tactic(&plan, &exec).expect("AMONTMUL still emits");
+            assert!(
+                close.contains(object),
+                "limbs={limbs}: wrong object substituted"
+            );
+            assert!(close.contains("ARM_ACCSTEPS_TAC"));
+            assert!(close.contains("ENSURES_FINAL_STATE_TAC"));
+            assert!(!close.contains("ARM_SUB_LIST_OF_MC_TAC"));
+        }
+        for (idiom, limbs, op) in [
+            (MontIdiom::WordCarry, 4, ModMulOp::Mul),
+            (MontIdiom::WordCarry, 4, ModMulOp::Sqr),
+            (MontIdiom::WordCarry, 6, ModMulOp::Mul),
+            (MontIdiom::WordCarry, 6, ModMulOp::Sqr),
+            (MontIdiom::FoldRotate, 9, ModMulOp::Mul),
+            (MontIdiom::FoldRotate, 9, ModMulOp::Sqr),
+        ] {
+            let plan = route_plan(idiom, limbs, op, false);
+            let close = mont_tactic(&plan, "EXEC").expect("registered _alt route still emits");
+            assert!(close.contains("ARM_ACCSTEPS_TAC"));
+            assert!(!close.contains("ARM_SUB_LIST_OF_MC_TAC"));
+        }
     }
 }
