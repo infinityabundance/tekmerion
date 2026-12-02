@@ -55,9 +55,9 @@ modoptneg,2,0,2
 modsub,2,0,2
 montifier,2,0,2
 montinv,18,0,18
-montmul,49,8,41
+montmul,49,13,36
 montredc,2,0,2
-montsqr,49,6,43
+montsqr,49,9,40
 mul,32,13,19
 muladd10,2,0,2
 mux16,2,0,2
