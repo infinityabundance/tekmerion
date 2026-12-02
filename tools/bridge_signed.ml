@@ -179,6 +179,27 @@ let BRIDGE_SIGN_REGISTER = prove
   REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) THEN
   CONV_TAC WORD_REDUCE_CONV);;
 
+(* The product of two sign-magnitude differences.  This is the composition of
+ * BRIDGE_SIGN_MAGNITUDE_DIFF over both factors: the machine multiplies the two
+ * magnitude words the `eor/subs/sbc` conversion leaves, and the sign of the
+ * product is the `bitval` of the two borrow predicates.  It is the upstream
+ * `lemma2` of the ADK/square 6_12 proofs, re-proved here (0 hypotheses) so the
+ * single-simulation close does not depend on the benchmark setup's copy. *)
+let BRIDGE_SIGN_MAGNITUDE_PRODUCT = prove
+ (`!(x0:int64) (x1:int64) (y0:int64) (y1:int64).
+        &(val(if val x1 <= val x0 then word_sub x0 x1
+              else word_neg (word_sub x0 x1))) *
+        &(val(if val y0 <= val y1 then word_sub y1 y0
+              else word_neg (word_sub y1 y0))):real =
+        --(&1) pow bitval(val y0 <= val y1 <=> val x0 < val x1) *
+        (&(val x0) - &(val x1)) * (&(val y1) - &(val y0))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM NOT_LE; WORD_NEG_SUB] THEN
+  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) THEN
+  REPEAT(FIRST_X_ASSUM(ASSUME_TAC o MATCH_MP (ARITH_RULE
+   `~(m:num <= n) ==> n <= m /\ ~(m <= n)`))) THEN
+  ASM_SIMP_TAC[VAL_WORD_SUB_CASES; GSYM REAL_OF_NUM_SUB] THEN
+  REAL_ARITH_TAC);;
+
 (* The weighted identity with the signed middle term:                        *)
 (*   (x0 + p*x1)(y0 + p*y1) = x0y0 + p^2 x1y1                                 *)
 (*     + p*(x0y0 + x1y1 + (-1)^sgn * |x1-x0| * |y0-y1|).                      *)

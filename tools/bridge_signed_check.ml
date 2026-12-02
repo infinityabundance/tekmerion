@@ -19,5 +19,6 @@ Printf.printf "BRIDGE_KARATSUBA_RECOMBINE hyps=%d\n%!" (List.length (hyp BRIDGE_
 Printf.printf "BRIDGE_KARATSUBA_RECOMBINE_POW2 hyps=%d\n%!" (List.length (hyp BRIDGE_KARATSUBA_RECOMBINE_POW2));;
 Printf.printf "BRIDGE_SIGN_MAGNITUDE_DIFF hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_MAGNITUDE_DIFF));;
 Printf.printf "BRIDGE_SIGN_REGISTER hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_REGISTER));;
+Printf.printf "BRIDGE_SIGN_MAGNITUDE_PRODUCT hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_MAGNITUDE_PRODUCT));;
 Printf.printf "BRIDGE_KARATSUBA_PRODUCT hyps=%d\n%!" (List.length (hyp BRIDGE_KARATSUBA_PRODUCT));;
 Printf.printf "BRIDGE_SIGNED_CHECKS_DONE\n%!";;

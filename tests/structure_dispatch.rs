@@ -751,6 +751,16 @@ const KARATSUBA_SQR_4_8_ACCUMULATE: &[usize] = &[
     85, 86, 87, 88, 89, 90,
 ];
 
+/// The 3-limb-half ADK square's derived accumulate set: every `mul`/`adds`/
+/// `adcs`/`adc` whose destination is not `xzr`.  This equals the upstream
+/// `bignum_sqr_6_12` hand list, but here it is read off the decoded slice.
+const KARATSUBA_SQR_6_12_ACCUMULATE: &[usize] = &[
+    4, 5, 6, 7, 9, 10, 12, 14, 16, 20, 21, 22, 23, 24, 25, 27, 29, 31, 33, 35, 36, 37, 38, 40,
+    41, 43, 45, 47, 51, 52, 53, 54, 55, 56, 58, 60, 62, 64, 66, 67, 68, 72, 73, 74, 75, 76,
+    77, 78, 79, 80, 81, 82, 88, 94, 95, 96, 97, 98, 104, 110, 111, 112, 113, 119, 125, 126,
+    127, 128, 129, 130, 131, 132, 133, 134, 136, 139, 142, 145, 148, 151, 154, 157, 160,
+];
+
 #[test]
 fn the_karatsuba_square_recogniser_reads_the_decoded_blocks() {
     let steps = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
@@ -908,6 +918,146 @@ fn the_karatsuba_product_recogniser_refuses_other_recursions() {
     // The square sibling must not be admitted by the product recogniser either.
     let sqr = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
     assert!(shape::classify_karatsuba_mul(&sqr, 4, 94).is_err());
+}
+
+// --- Karatsuba 3-limb-half ADK square (direct halves + signed cross) ------
+
+#[test]
+fn the_karatsuba_adk_square_recogniser_reads_the_decoded_blocks() {
+    let steps = fixture_steps("arm", "fastmul", "bignum_sqr_6_12");
+    let plan = shape::classify_karatsuba_sqr_adk(&steps, 6, 161)
+        .unwrap_or_else(|e| panic!("sqr_6_12 must be recognised, got {e}"));
+    assert_eq!(plan.limbs, 6);
+    assert_eq!(plan.half, 3);
+    assert_eq!((plan.lo_limb, plan.hi_limb), (0, 3));
+    assert_eq!(plan.lo_sq.input, ["x2", "x3", "x4"]);
+    assert_eq!(plan.hi_sq.input, ["x5", "x6", "x7"]);
+    assert_eq!(plan.cross_first, 66);
+    assert_eq!(plan.cross_out, ["x8", "x9", "x10", "x11", "x12", "x13"]);
+    assert_eq!(plan.last, 161);
+    // The accumulate set is derived from the slice: every `mul`/`adds`/`adcs`/
+    // `adc` whose destination is not `xzr`.  It equals the upstream hand list.
+    assert_eq!(
+        plan.accumulate,
+        vec![
+            4, 5, 6, 7, 9, 10, 12, 14, 16, 20, 21, 22, 23, 24, 25, 27, 29, 31, 33, 35, 36,
+            37, 38, 40, 41, 43, 45, 47, 51, 52, 53, 54, 55, 56, 58, 60, 62, 64, 66, 67, 68,
+            72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 88, 94, 95, 96, 97, 98, 104, 110,
+            111, 112, 113, 119, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 136, 139,
+            142, 145, 148, 151, 154, 157, 160,
+        ]
+    );
+}
+
+#[test]
+fn the_karatsuba_adk_square_recogniser_flips_on_one_relation() {
+    // The cross term must multiply `low[i]` by `high[i]`; changing one operand
+    // of the first cross `mul` breaks that decoded relation.
+    let mut broken = fixture_steps("arm", "fastmul", "bignum_sqr_6_12");
+    let cross = &mut broken[65]; // step 66: `mul x8, x2, x5`
+    assert_eq!(cross.mnemonic, "mul");
+    cross.operands[1] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_sqr_adk(&broken, 6, 161),
+        Err("karatsuba-adk-square-cross-operand")
+    );
+
+    // A correction that compares registers outside the halves is refused too.
+    let mut wrong = fixture_steps("arm", "fastmul", "bignum_sqr_6_12");
+    let corr = &mut wrong[82]; // step 83: `subs x17, x2, x3`
+    assert_eq!(corr.mnemonic, "subs");
+    corr.operands[2] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_sqr_adk(&wrong, 6, 161),
+        Err("karatsuba-adk-square-correction-low")
+    );
+}
+
+#[test]
+fn the_karatsuba_adk_square_recogniser_refuses_other_recursions() {
+    let mul = fixture_steps("arm", "fastmul", "bignum_mul_6_12");
+    assert!(shape::classify_karatsuba_sqr_adk(&mul, 6, 269).is_err());
+
+    let sqr48 = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
+    assert!(shape::classify_karatsuba_sqr_adk(&sqr48, 4, 94).is_err());
+
+    let sqr816 = fixture_steps("arm", "fastmul", "bignum_sqr_8_16");
+    assert!(shape::classify_karatsuba_sqr_adk(&sqr816, 8, 368).is_err());
+}
+
+// --- Karatsuba 3-limb-half ADK product (`mul3` + `muldiffnadd`) -----------
+
+#[test]
+fn the_karatsuba_adk_product_recogniser_reads_the_decoded_blocks() {
+    let steps = fixture_steps("arm", "fastmul", "bignum_mul_6_12");
+    let plan = shape::classify_karatsuba_mul_adk(&steps, 6, 269)
+        .unwrap_or_else(|e| panic!("mul_6_12 must be recognised, got {e}"));
+    assert_eq!(plan.limbs, 6);
+    assert_eq!(plan.half, 3);
+    assert_eq!((plan.lo_limb, plan.hi_limb), (0, 3));
+    assert_eq!(plan.lo, ["x3", "x4", "x5"]);
+    assert_eq!(plan.other, ["x6", "x7", "x8"]);
+    assert_eq!(plan.lo_first, 6);
+    assert_eq!(plan.hi_first, 75);
+    assert_eq!(plan.mid_first, 175);
+    assert_eq!(plan.last, 269);
+}
+
+#[test]
+fn the_karatsuba_adk_product_recogniser_flips_on_one_relation() {
+    // The upper ADK block must multiply the same register file as the lower
+    // one; changing one operand makes it a different (wrong) product.
+    let mut broken = fixture_steps("arm", "fastmul", "bignum_mul_6_12");
+    let hi = &mut broken[74]; // step 75: `mul x20, x3, x6`
+    assert_eq!(hi.mnemonic, "mul");
+    hi.operands[2] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_mul_adk(&broken, 6, 269),
+        Err("karatsuba-adk-mul-half-registers")
+    );
+}
+
+#[test]
+fn the_karatsuba_adk_product_recogniser_refuses_other_recursions() {
+    let sqr = fixture_steps("arm", "fastmul", "bignum_sqr_6_12");
+    assert!(shape::classify_karatsuba_mul_adk(&sqr, 6, 161).is_err());
+
+    let mul48 = fixture_steps("arm", "fastmul", "bignum_mul_4_8");
+    assert!(shape::classify_karatsuba_mul_adk(&mul48, 4, 136).is_err());
+
+    let mul816 = fixture_steps("arm", "fastmul", "bignum_mul_8_16");
+    assert!(shape::classify_karatsuba_mul_adk(&mul816, 8, 499).is_err());
+}
+
+#[test]
+fn the_karatsuba_adk_siblings_take_their_closes() {
+    let bench = hermetic_bench("adk-routes");
+    let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
+        .expect("develop policy");
+
+    let sqr = "arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT";
+    let info = emit::build_arm("sqr", sqr, &policy, bench.path())
+        .unwrap_or_else(|e| panic!("{sqr}: {e}"));
+    assert!(info.tactic.contains("BIGNUM_DIGITIZE_TAC"), "{}", info.tactic);
+    assert!(info.tactic.contains("BRIDGE_SIGN_REGISTER"), "{}", info.tactic);
+    assert!(
+        info.tactic.contains("BRIDGE_SIGN_MAGNITUDE_PRODUCT"),
+        "{}",
+        info.tactic
+    );
+    assert_eq!(info.accumulate, KARATSUBA_SQR_6_12_ACCUMULATE);
+    assert!(
+        emit::route_support_sources(&info.tactic).contains(&"tools/bridge_signed.ml"),
+        "the signed close must inline its certificate"
+    );
+
+    // The product sibling is the ported upstream staged proof, gated by the ADK
+    // product recogniser.
+    let mul = "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT";
+    let info = emit::build_arm("mul", mul, &policy, bench.path())
+        .unwrap_or_else(|e| panic!("{mul}: {e}"));
+    assert!(info.tactic.contains("ADK_36_TAC"), "{}", info.tactic);
+    assert!(info.tactic.contains("BIGNUM_MUL_6_12_EXEC"), "{}", info.tactic);
 }
 
 /// The real fastmul family, keyed by

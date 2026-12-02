@@ -1729,6 +1729,385 @@ pub fn classify_karatsuba_mul(
     })
 }
 
+// --- Karatsuba 3-limb-half ADK square (direct halves + ADK cross) --------
+//
+// The 6_12 square is not the 2x2 `sqr2` recursion: each half is 3 limbs, each
+// half is squared directly with 64x64 `mul`/`umulh`, and the doubled cross term
+// is a 3x3 ADK product whose off-diagonal terms are signed `muldiffn`
+// corrections.  The recogniser reads only decoded relations.  It derives
+// `half = limbs/2`, finds the two direct half-square blocks and the ADK cross
+// block, checks that the cross products are `(low[i], high[i])` and that each
+// signed correction compares two limbs of each half, and derives the
+// accumulate set from the slice (every `mul`/`adds`/`adcs`/`adc` whose
+// destination is not `xzr`, which is exactly the carry-chain set the object
+// executes).  Any other relation returns a named `Err`.
+
+const SQR3_PATTERN: [&str; 31] = [
+    "mul", "mul", "mul", "mul", "str", "mul", "mul", "umulh", "adds", "umulh", "adcs",
+    "umulh", "adcs", "umulh", "umulh", "umulh", "adds", "adcs", "adcs", "adcs", "adc",
+    "adds", "str", "adcs", "str", "adcs", "str", "adcs", "str", "adc", "str",
+];
+const ADK3_BASE_PATTERN: [&str; 17] = [
+    "mul", "mul", "mul", "umulh", "umulh", "umulh", "adds", "adcs", "adc", "adds",
+    "adcs", "adcs", "adc", "adds", "adcs", "adcs", "adc",
+];
+const MULDIFFN_PATTERN: [&str; 10] = [
+    "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "eor", "eor",
+];
+
+/// One direct 3-limb square block: the three input limbs and the six squared
+/// limb registers (`c0..c5`) with their last writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqrBlock3 {
+    pub first: usize,
+    pub input: [String; 3],
+    pub out: [String; 6],
+    pub out_step: [usize; 6],
+}
+
+/// A recognised 3-limb-half ADK square slice and the data its close needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KaratsubaSqrAdk {
+    pub limbs: usize,
+    pub half: usize,
+    pub lo_sq: SqrBlock3,
+    pub hi_sq: SqrBlock3,
+    pub cross_first: usize,
+    pub cross_out: [String; 6],
+    pub lo_limb: usize,
+    pub hi_limb: usize,
+    pub last: usize,
+    pub accumulate: Vec<usize>,
+}
+
+fn sqr3_block(steps: &[Step], start: usize) -> Result<SqrBlock3, &'static str> {
+    let mut distinct: Vec<String> = Vec::new();
+    for at in [start, start + 1] {
+        let ops = &steps[at].operands;
+        if ops.len() < 3 {
+            return Err("karatsuba-adk-square-block-shape");
+        }
+        for reg in [&ops[1], &ops[2]] {
+            if !distinct.contains(reg) {
+                distinct.push(reg.clone());
+            }
+        }
+    }
+    if distinct.len() != 3 {
+        return Err("karatsuba-adk-square-input-count");
+    }
+    let input = [
+        distinct[0].clone(),
+        distinct[1].clone(),
+        distinct[2].clone(),
+    ];
+    // The six squared limbs are the destinations of the two diagonal `mul`s,
+    // the two diagonal `umulh`s and the two shifted diagonal products.
+    let dests = [3usize, 13, 5, 14, 6, 15];
+    let mut out: [String; 6] = Default::default();
+    let mut out_step = [0usize; 6];
+    for k in 0..6 {
+        let reg = steps[start + dests[k]]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-adk-square-block-no-destination")?;
+        out_step[k] = last_write(steps, start, SQR3_PATTERN.len(), &reg)
+            .ok_or("karatsuba-adk-square-block-missing-limb-write")?;
+        out[k] = reg;
+    }
+    for i in 0..6 {
+        for j in (i + 1)..6 {
+            if out[i] == out[j] {
+                return Err("karatsuba-adk-square-repeated-limb-register");
+            }
+        }
+    }
+    Ok(SqrBlock3 {
+        first: steps[start].index,
+        input,
+        out,
+        out_step,
+    })
+}
+
+/// Limb offset of the last `LDP`/`LDR` before `before` that writes `reg`.
+fn load_limb_before(steps: &[Step], before: usize, reg: &str) -> Option<usize> {
+    let offset = |mem: &str| -> Option<usize> {
+        let text = match mem.split_once('#') {
+            Some((_, rest)) => rest.trim_end_matches(']').trim(),
+            None => "0",
+        };
+        let byte = match text.strip_prefix("0x") {
+            Some(h) => i64::from_str_radix(h, 16).ok()?,
+            None => text.parse::<i64>().ok()?,
+        };
+        if byte < 0 || byte % 8 != 0 {
+            return None;
+        }
+        usize::try_from(byte / 8).ok()
+    };
+    for s in steps[..before.min(steps.len())].iter().rev() {
+        match s.mnemonic.as_str() {
+            "ldp" if s.operands.len() >= 3 => {
+                let base = offset(s.operands.last()?)?;
+                if s.operands[0] == reg {
+                    return Some(base);
+                }
+                if s.operands[1] == reg {
+                    return Some(base + 1);
+                }
+            }
+            "ldr" if s.operands.len() >= 2 && s.operands[0] == reg => {
+                return offset(s.operands.last()?);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The accumulate set the object's carry chains need: every arithmetic step
+/// whose result is folded into a carry chain.  `mul` supplies the low product,
+/// and `adds/adcs/adc` the chained sums; a step whose destination is `xzr`
+/// only sets flags (the decoded `cmn`) and carries no value, so it is not an
+/// accumulator.  Derived from the decoded slice, never a per-object list.
+fn adk_accumulate(steps: &[Step], last: usize) -> Vec<usize> {
+    let mut out: Vec<usize> = steps
+        .iter()
+        .filter(|s| s.index <= last)
+        .filter(|s| matches!(s.mnemonic.as_str(), "mul" | "adds" | "adcs" | "adc"))
+        .filter(|s| s.operands.first().map(|d| d != "xzr").unwrap_or(false))
+        .map(|s| s.index)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// Recognise the 3-limb-half ADK square (two direct half-squares, one doubled
+/// 3x3 signed cross) executed through `last`.
+pub fn classify_karatsuba_sqr_adk(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<KaratsubaSqrAdk, &'static str> {
+    if limbs < 6 || limbs % 2 != 0 {
+        return Err("karatsuba-adk-square-limb-count");
+    }
+    let half = limbs / 2;
+    // The direct 3-limb square block is fixed-width, so the decoded shape fixes
+    // `half = 3`; a different half is a different macro and is refused.
+    if half != 3 {
+        return Err("karatsuba-adk-square-half-not-three");
+    }
+
+    let blocks = find_all_matches(steps, &SQR3_PATTERN);
+    if blocks.len() != 2 {
+        return Err("karatsuba-adk-square-block-count");
+    }
+    let lo_sq = sqr3_block(steps, blocks[0])?;
+    let hi_sq = sqr3_block(steps, blocks[1])?;
+
+    let cross_first = blocks[1] + SQR3_PATTERN.len();
+    if !matches_at(steps, cross_first, &ADK3_BASE_PATTERN) {
+        return Err("karatsuba-adk-square-cross");
+    }
+    // The base's three low products must be `(low[i], high[i])`: this ties the
+    // cross term to the two halves the squares used.
+    for i in 0..half {
+        let ops = &steps[cross_first + i].operands;
+        if ops.len() < 3 || ops[1] != lo_sq.input[i] || ops[2] != hi_sq.input[i] {
+            return Err("karatsuba-adk-square-cross-operand");
+        }
+    }
+    // The off-diagonal corrections: each signed `muldiffn` compares two low
+    // limbs and two high limbs.
+    let after_base = cross_first + ADK3_BASE_PATTERN.len();
+    let corrections: Vec<usize> = find_all_matches(&steps[after_base..], &MULDIFFN_PATTERN)
+        .into_iter()
+        .map(|p| p + after_base)
+        .collect();
+    if corrections.len() != half {
+        return Err("karatsuba-adk-square-correction-count");
+    }
+    for &c in &corrections {
+        let low = &steps[c].operands;
+        let high = &steps[c + 3].operands;
+        if low.len() < 3 || high.len() < 3 {
+            return Err("karatsuba-adk-square-correction-shape");
+        }
+        if !lo_sq.input.contains(&low[1]) || !lo_sq.input.contains(&low[2]) {
+            return Err("karatsuba-adk-square-correction-low");
+        }
+        if !hi_sq.input.contains(&high[1]) || !hi_sq.input.contains(&high[2]) {
+            return Err("karatsuba-adk-square-correction-high");
+        }
+    }
+
+    // The six cross output words are the base's accumulated destinations.
+    let mut cross_out: [String; 6] = Default::default();
+    for (k, at) in [0usize, 9, 10, 11, 12, 16].iter().enumerate() {
+        cross_out[k] = steps[cross_first + at]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-adk-square-cross-destination")?;
+    }
+
+    let lo_limb = load_limb_before(steps, blocks[0], &lo_sq.input[0])
+        .ok_or("karatsuba-adk-square-low-half-not-loaded")?;
+    let hi_limb = load_limb_before(steps, blocks[1], &hi_sq.input[0])
+        .ok_or("karatsuba-adk-square-high-half-not-loaded")?;
+    if lo_limb != 0 || hi_limb != half {
+        return Err("karatsuba-adk-square-not-low-high-half-split");
+    }
+
+    if last == 0 || last > steps.len() {
+        return Err("karatsuba-adk-square-last-step-out-of-range");
+    }
+    let accumulate = adk_accumulate(steps, last);
+    if accumulate.is_empty() {
+        return Err("karatsuba-adk-square-empty-accumulate");
+    }
+
+    Ok(KaratsubaSqrAdk {
+        limbs,
+        half,
+        lo_sq,
+        hi_sq,
+        cross_first: steps[cross_first].index,
+        cross_out,
+        lo_limb,
+        hi_limb,
+        last,
+        accumulate,
+    })
+}
+
+// --- Karatsuba 3-limb-half ADK product (`mul3` + `muldiffnadd`) -----------
+//
+// `mul_6_12` is a different product recursion from the 2x2 `muldiffn` of
+// `mul_4_8`: each 3-limb half is multiplied by the ADK `mul3` macro (three
+// `mul`, three `umulh`, then three `muldiffnadd` signed corrections), the upper
+// half accumulates into the lower product, and the magnitude product of the
+// sign-magnitude differences is folded in with a sign register.  The recogniser
+// reads the decoded block relations and refuses anything else; the close itself
+// is the upstream staged proof ported verbatim (see the emitter), so this gate
+// is what keeps the port from drifting onto another object.
+
+const ADK_MUL_BASE_PATTERN: [&str; 17] = ADK3_BASE_PATTERN;
+const MULDIFFNADD_CORE: [&str; 12] = [
+    "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "cmn", "eor",
+    "adcs", "eor",
+];
+
+/// A recognised 3-limb-half ADK product slice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KaratsubaMulAdk {
+    pub limbs: usize,
+    pub half: usize,
+    pub lo_first: usize,
+    pub hi_first: usize,
+    pub mid_first: usize,
+    pub lo: [String; 3],
+    pub other: [String; 3],
+    pub lo_limb: usize,
+    pub hi_limb: usize,
+    pub last: usize,
+    pub accumulate: Vec<usize>,
+}
+
+fn adk_mul_inputs(steps: &[Step], start: usize) -> Result<([String; 3], [String; 3]), &'static str> {
+    let mut a: Vec<String> = Vec::new();
+    let mut b: Vec<String> = Vec::new();
+    for at in [start, start + 1, start + 2] {
+        let ops = &steps[at].operands;
+        if ops.len() < 3 {
+            return Err("karatsuba-adk-mul-block-shape");
+        }
+        a.push(ops[1].clone());
+        b.push(ops[2].clone());
+    }
+    Ok((
+        [a[0].clone(), a[1].clone(), a[2].clone()],
+        [b[0].clone(), b[1].clone(), b[2].clone()],
+    ))
+}
+
+/// Recognise the 3-limb-half ADK product executed through `last`.
+pub fn classify_karatsuba_mul_adk(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<KaratsubaMulAdk, &'static str> {
+    if limbs < 6 || limbs % 2 != 0 {
+        return Err("karatsuba-adk-mul-limb-count");
+    }
+    let half = limbs / 2;
+    if half != 3 {
+        return Err("karatsuba-adk-mul-half-not-three");
+    }
+
+    let blocks = find_all_matches(steps, &ADK_MUL_BASE_PATTERN);
+    if blocks.len() != 3 {
+        return Err("karatsuba-adk-mul-block-count");
+    }
+    let (lo, other) = adk_mul_inputs(steps, blocks[0])?;
+    let (hi_lo, hi_other) = adk_mul_inputs(steps, blocks[1])?;
+    let (mid_lo, mid_other) = adk_mul_inputs(steps, blocks[2])?;
+
+    // The two ADK blocks multiply the low and high halves; both reload the same
+    // register file at different offsets, so the loads disambiguate them.
+    let lo_limb = load_limb_before(steps, blocks[0], &lo[0])
+        .ok_or("karatsuba-adk-mul-low-half-not-loaded")?;
+    let hi_limb = load_limb_before(steps, blocks[1], &hi_lo[0])
+        .ok_or("karatsuba-adk-mul-high-half-not-loaded")?;
+    if lo_limb != 0 || hi_limb != half {
+        return Err("karatsuba-adk-mul-not-low-high-half-split");
+    }
+    if hi_lo != lo || hi_other != other {
+        return Err("karatsuba-adk-mul-half-registers");
+    }
+
+    // A sign-magnitude difference must sit between the upper product and the
+    // magnitude product, and the magnitude product must reuse its words.
+    let csets = steps[blocks[1]..blocks[2]]
+        .iter()
+        .filter(|s| s.mnemonic == "csetm")
+        .count();
+    if csets < 2 {
+        return Err("karatsuba-adk-mul-no-sign-difference");
+    }
+    if mid_lo != lo || mid_other != other {
+        return Err("karatsuba-adk-mul-middle-registers");
+    }
+
+    // Nine signed corrections: three per ADK block.
+    let corrections = find_all_matches(steps, &MULDIFFNADD_CORE).len();
+    if corrections != 3 * half {
+        return Err("karatsuba-adk-mul-correction-count");
+    }
+
+    if last == 0 || last > steps.len() {
+        return Err("karatsuba-adk-mul-last-step-out-of-range");
+    }
+
+    Ok(KaratsubaMulAdk {
+        limbs,
+        half,
+        lo_first: steps[blocks[0]].index,
+        hi_first: steps[blocks[1]].index,
+        mid_first: steps[blocks[2]].index,
+        lo,
+        other,
+        lo_limb,
+        hi_limb,
+        last,
+        accumulate: adk_accumulate(steps, last),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

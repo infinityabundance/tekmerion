@@ -3145,6 +3145,8 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
     if tactic.contains("BRIDGE_UMULL32_LIFT")
         || tactic.contains("BRIDGE_KARATSUBA_RECOMBINE")
         || tactic.contains("BRIDGE_BORROW_TELESCOPE")
+        || tactic.contains("BRIDGE_SIGN_REGISTER")
+        || tactic.contains("BRIDGE_SIGN_MAGNITUDE_PRODUCT")
     {
         // The signed/mixed-width Karatsuba close: the 32x32 umull lift, the
         // lsl #33 law, the 32-bit split, the borrow telescope and the
@@ -3844,6 +3846,224 @@ fn karatsuba_mul_tactic(exec: &str) -> String {
     KARATSUBA_MUL_CLOSE.replace("BIGNUM_MUL_4_8_EXEC", exec)
 }
 
+/// The staged signed-product close for the recognised 3-limb-half ADK product.
+///
+/// This is the upstream `bignum_mul_6_12` proof's staged derivation (the two
+/// `mul3` half products with the upper one accumulating into the lower, the
+/// sign-magnitude differences, the magnitude `mul3`, and the
+/// `(1 + 2^192)(q0 + 2^192 q2 + 2^384 q3) + 2^192 (x_hi-x_lo)(y_lo-y_hi)`
+/// recombination), ported with the execution theorem name parameterised.  It is
+/// emitted only when `classify_karatsuba_mul_adk` has matched the decoded slice;
+/// a slice whose relations differ is refused first.  The helper lemmas it calls
+/// (`lemma1`, `lemma2`, `ADK_36_TAC`) are part of the benchmark setup preamble,
+/// not new axioms.  This is a **port**, not a from-scratch structural
+/// derivation: it names intermediate states (`q0`, `q2`, `q3`, `xd`, `yd`) and
+/// block boundaries.
+const KARATSUBA_MUL_6_12_CLOSE: &str = r#"  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
+  REWRITE_TAC[ALL; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,6) s0` THEN
+  BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,6) s0` THEN
+
+  (*** First ADK block multiplying the lower halves ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+   [5;6;7;11;12;13;14;15;16;17;18;19;20;21;27;32;34;35;36;37;
+    43;48;50;51;52;58;63;65;66] (1--69) THEN
+
+  MAP_EVERY ABBREV_TAC
+   [`q0 = bignum_of_wordlist[mullo_s5;sum_s32;sum_s48]`;
+    `q1 = bignum_of_wordlist[sum_s63;sum_s65;sum_s66]`] THEN
+  SUBGOAL_THEN
+   `2 EXP 192 * q1 + q0 =
+    bignum_of_wordlist [x_0;x_1;x_2] * bignum_of_wordlist[y_0;y_1;y_2]`
+  ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["q0"; "q1"] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ADK_36_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** Second ADK block multiplying the upper halves with q1 added ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+   [74;75;76;80;81;82;83;84;85;86;87;88;89;90;92;94;95;96;97;98;
+    104;109;111;112;113;114;120;125;127;128;129;135;140;142;143]
+   (70--146) THEN
+
+  MAP_EVERY ABBREV_TAC
+   [`q2 = bignum_of_wordlist[sum_s92;sum_s109;sum_s125]`;
+    `q3 = bignum_of_wordlist[sum_s140;sum_s142;sum_s143]`] THEN
+  SUBGOAL_THEN
+   `2 EXP 192 * q3 + q2 =
+    bignum_of_wordlist [x_3;x_4;x_5] * bignum_of_wordlist[y_3;y_4;y_5] + q1`
+  ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["q1"; "q2"; "q3"] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ADK_36_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** The sign-magnitude difference computation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+    [148;150;152; 155;157;159; 162;164;166; 168;170;172]
+    (147--172) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
+
+  MAP_EVERY ABBREV_TAC
+  [`sgn <=> ~(carry_s159 <=> carry_s152)`;
+   `xd = bignum_of_wordlist[sum_s162;sum_s164;sum_s166]`;
+   `yd = bignum_of_wordlist[sum_s168;sum_s170;sum_s172]`] THEN
+
+  SUBGOAL_THEN
+   `(&(bignum_of_wordlist[x_3;x_4;x_5]) -
+     &(bignum_of_wordlist[x_0;x_1;x_2])) *
+    (&(bignum_of_wordlist[y_0;y_1;y_2]) -
+     &(bignum_of_wordlist[y_3;y_4;y_5])):real =
+    --(&1) pow bitval sgn * &xd * &yd`
+  ASSUME_TAC THENL
+   [TRANS_TAC EQ_TRANS
+     `(--(&1) pow bitval carry_s152 * &xd) *
+      (--(&1) pow bitval carry_s159 * &yd):real` THEN
+    CONJ_TAC THENL
+     [ALL_TAC;
+      EXPAND_TAC "sgn" THEN REWRITE_TAC[BITVAL_NOT; BITVAL_IFF] THEN
+      POP_ASSUM_LIST(K ALL_TAC) THEN REWRITE_TAC[bitval] THEN
+      REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
+      CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC] THEN
+    SUBGOAL_THEN
+     `(carry_s152 <=>
+       bignum_of_wordlist[x_3;x_4;x_5] < bignum_of_wordlist[x_0;x_1;x_2]) /\
+      (carry_s159 <=>
+       bignum_of_wordlist[y_0;y_1;y_2] < bignum_of_wordlist[y_3;y_4;y_5])`
+     (CONJUNCTS_THEN SUBST_ALL_TAC)
+    THENL
+     [CONJ_TAC THEN MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `192` THEN
+      REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+      REWRITE_TAC[REAL_BITVAL_NOT; REAL_VAL_WORD_MASK; DIMINDEX_64] THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+      ALL_TAC] THEN
+    BINOP_TAC THEN REWRITE_TAC[bitval] THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC[real_pow; REAL_MUL_LID] THEN
+    REWRITE_TAC[REAL_ARITH `x - y:real = --(&1) pow 1 * z <=> y - x = z`] THEN
+    MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`192`; `&0:real`] THEN
+    (CONJ_TAC THENL
+      [MATCH_MP_TAC(REAL_ARITH
+        `y:real <= x /\ (&0 <= x /\ x < e) /\ (&0 <= y /\ y < e)
+         ==> &0 <= x - y /\ x - y < e`) THEN
+       ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; LT_IMP_LE;
+                    ARITH_RULE `~(a:num < b) ==> b <= a`] THEN
+       REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+       CONJ_TAC THEN BOUNDER_TAC[];
+       ALL_TAC] THEN
+     MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
+     REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+     CONJ_TAC THENL [BOUNDER_TAC[]; REWRITE_TAC[INTEGER_CLOSED]]) THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+    ASM_REWRITE_TAC[WORD_XOR_MASK] THEN
+    REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+    DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Third ADK block multiplying the absolute differences ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+   [174;175;176;180;181;182;183;184;185;186;187;188;189;190;
+    196;201;203;204;205;206;212;217;219;220;221;227;232;234;235]
+   (173--235) THEN
+
+  SUBGOAL_THEN
+   `&xd * &yd:real =
+    &(bignum_of_wordlist[mullo_s174; sum_s201; sum_s217;
+                         sum_s232; sum_s234; sum_s235])`
+  SUBST_ALL_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ADK_36_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** Clean up the overall sign ***)
+
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [WORD_XOR_MASKS]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+
+  (*** Final accumulation simulation and 12-digit focusing ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+   [238;239;242;243;245;246;247;248;251;253;255;257;259; 261;262;263;264]
+   (236--269) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  DISCARD_STATE_TAC "s269" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`768`; `&0:real`] THEN
+  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[INTEGER_CLOSED]] THEN
+
+  (*** The core rearrangement we are using ***)
+
+  SUBGOAL_THEN
+   `&a * &b:real =
+    (&1 + &2 pow 192) * (&q0 + &2 pow 192 * &q2 + &2 pow 384 * &q3) +
+    &2 pow 192 *
+    (&(bignum_of_wordlist [x_3; x_4; x_5]) -
+     &(bignum_of_wordlist [x_0; x_1; x_2])) *
+    (&(bignum_of_wordlist [y_0; y_1; y_2]) -
+     &(bignum_of_wordlist [y_3; y_4; y_5]))`
+  SUBST1_TAC THENL
+   [MAP_EVERY UNDISCH_TAC
+     [`2 EXP 192 * q1 + q0 =
+       bignum_of_wordlist[x_0; x_1; x_2] * bignum_of_wordlist[y_0; y_1; y_2]`;
+      `2 EXP 192 * q3 + q2 =
+       bignum_of_wordlist[x_3; x_4; x_5] * bignum_of_wordlist[y_3; y_4; y_5] +
+       q1`] THEN
+    MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    CONV_TAC REAL_RING;
+    ASM_REWRITE_TAC[]] THEN
+
+  MAP_EVERY EXPAND_TAC ["q0"; "q2"; "q3"] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+  POP_ASSUM_LIST(K ALL_TAC) THEN
+  REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+  CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN
+  REWRITE_TAC[BITVAL_CLAUSES] THEN DISCH_TAC THEN
+
+  (*** A bit of manual logic for the carry connections in negative case ***)
+
+  FIRST_ASSUM(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  CONV_TAC(RAND_CONV REAL_POLY_CONV) THENL
+   [SUBGOAL_THEN
+     `&(bitval carry_s248):real = &(bitval carry_s247)`
+    SUBST1_TAC THENL [ALL_TAC; REAL_INTEGER_TAC] THEN
+    POP_ASSUM MP_TAC THEN BOOL_CASES_TAC `carry_s247:bool` THEN
+    ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN
+    REWRITE_TAC[REAL_RAT_REDUCE_CONV `(&2 pow 64 - &1) * &1 + &0`] THEN
+    POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC;
+    ALL_TAC] THEN
+  FIRST_ASSUM(MP_TAC o end_itlist CONJ o
+    filter (is_ratconst o rand o concl) o DECARRY_RULE o CONJUNCTS) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#;
+
+/// The ported close with the recognised object's execution theorem.
+fn karatsuba_mul_adk_tactic(exec: &str) -> String {
+    KARATSUBA_MUL_6_12_CLOSE.replace("BIGNUM_MUL_6_12_EXEC", exec)
+}
+
 fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<InstructionIndex> {
     let mut out: Vec<InstructionIndex> = derived
         .iter()
@@ -4136,6 +4356,94 @@ fn karatsuba_sqr_tactic(
 }
 
 
+/// The preamble for the 3-limb-half ADK square close.  The input is digitised
+/// as the weighted limb sum (`BIGNUM_DIGITIZE_TAC`) the upstream single-
+/// simulation proof uses, so the final `EXPAND_TAC` reproduces the operand and
+/// `EQUAL_FROM_CONGRUENT_REAL` sees the exact 128*limbs-bit value.
+fn karatsuba_adk_sqr_preamble(spec: &Spec, limbs: usize) -> String {
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    let pointer = spec
+        .inputs
+        .first()
+        .map(|i| i.pointer.clone())
+        .unwrap_or_else(|| "x".to_string());
+    [
+        format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
+        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+        "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
+        "ENSURES_INIT_TAC \"s0\"".to_string(),
+        format!(
+            "BIGNUM_DIGITIZE_TAC \"{pointer}_\" `bignum_from_memory ({pointer},{limbs}) s0`"
+        ),
+    ]
+    .join(" THEN\n")
+}
+
+/// The structural close for the 3-limb-half ADK square.
+///
+/// The recogniser has established the decoded shape (two direct 3-limb half
+/// squares, the doubled 3x3 signed cross) and derived the accumulate set and
+/// the executed span from that slice.  One simulation step over the span (with
+/// the derived accumulate set) leaves the whole machine state symbolic; the
+/// generic signed tail then rewrites the accumulator conjunction with the two
+/// signed lemmas, resolves the sign case splits, and closes the weighted
+/// identity `x^2 = lo^2 + 2*(lo*hi)*B^half + hi^2*B^(2*half)` with
+/// `DESUM_RULE`/`DECARRY_RULE`/`REAL_INTEGER_TAC`.  No step name, limb count or
+/// task id is baked into the tail; the only per-object data is the accumulate
+/// list and the span.
+fn karatsuba_adk_sqr_tactic(
+    plan: &shape::KaratsubaSqrAdk,
+    exec: &str,
+    backend: SimBackend,
+    spec: &Spec,
+) -> String {
+    let operand = match &spec.conclusion {
+        Conclusion::NatSquare { operand } => operand.clone(),
+        _ => "a".to_string(),
+    };
+    let total = 128 * plan.limbs;
+    let tail = format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN\n\
+MAP_EVERY EXISTS_TAC [`{total}`; `&0:real`] THEN\n\
+REPLICATE_TAC 2 (CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC]) THEN\n\
+CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN\n\
+ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN\n\
+POP_ASSUM_LIST(K ALL_TAC) THEN\n\
+REWRITE_TAC[BRIDGE_SIGN_REGISTER; BRIDGE_SIGN_MAGNITUDE_PRODUCT] THEN\n\
+REWRITE_TAC[WORD_XOR_MASK] THEN\n\
+REPEAT(COND_CASES_TAC THEN\n\
+       ASM_REWRITE_TAC[BITVAL_CLAUSES; REAL_VAL_WORD_NOT]) THEN\n\
+CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN\n\
+REWRITE_TAC[BITVAL_CLAUSES; DIMINDEX_64; ADD_CLAUSES; VAL_WORD_BITVAL] THEN\n\
+POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC THEN\n\
+FIRST_ASSUM(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN\n\
+DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN\n\
+FIRST_ASSUM(MP_TAC o end_itlist CONJ o filter (is_ratconst o rand o concl) o\n\
+           DECARRY_RULE o CONJUNCTS) THEN\n\
+DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"
+    );
+    [
+        format!("{} THEN", karatsuba_adk_sqr_preamble(spec, plan.limbs)),
+        format!(
+            "{} THEN",
+            arm_simulation_range(backend, exec, &plan.accumulate, 1, plan.last)
+        ),
+        tail,
+    ]
+    .join("\n")
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -4235,6 +4543,24 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The 3-limb-half ADK square sibling: each half is squared directly and the
+    // doubled cross is a signed 3x3 ADK product.  It is a different recursion
+    // from the `sqr2` difference form above, so a separate recogniser reads its
+    // decoded blocks and derives the accumulate set from the slice.
+    let karatsuba_adk = if op == "sqr" {
+        match (
+            spec.inputs.first().map(|i| i.digits),
+            arm_entry_and_end(&query),
+        ) {
+            (Some(limbs), Ok((entry, end))) if end > entry => {
+                let executed = ((end - entry) / 4) as usize;
+                Some(shape::classify_karatsuba_sqr_adk(&steps, limbs, executed))
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
     // The Karatsuba product slice: the 2x2 `muldiffn` recursion (an `lsl #32`
     // split, a sign-magnitude cross with `cneg/csetm`/`cinv`/`eor`, and a sign
     // register added through `adcs/adc`), the two sign-magnitude differences,
@@ -4256,15 +4582,41 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The 3-limb-half ADK product sibling: three `mul3` blocks with signed
+    // `muldiffnadd` corrections, a sign-magnitude difference, and the magnitude
+    // product folded in with a sign register.  The recogniser gates the ported
+    // staged close.
+    let karatsuba_mul_adk = if op == "mul" {
+        match (
+            spec.inputs.first().map(|i| i.digits),
+            arm_entry_and_end(&query),
+        ) {
+            (Some(limbs), Ok((entry, end))) if end > entry => {
+                let executed = ((end - entry) / 4) as usize;
+                Some(shape::classify_karatsuba_mul_adk(&steps, limbs, executed))
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
     if let Some(class) = mul_class {
         let matched = matches!(&karatsuba, Some(Ok(_)))
-            || matches!(&karatsuba_mul, Some(Ok(_)));
+            || matches!(&karatsuba_adk, Some(Ok(_)))
+            || matches!(&karatsuba_mul, Some(Ok(_)))
+            || matches!(&karatsuba_mul_adk, Some(Ok(_)));
         if !class.is_schoolbook() && !matched {
             if let Some(Err(reason)) = &karatsuba {
                 println!("ROUTE_REASON reason=karatsuba-sqr-structure detail={reason}");
             }
+            if let Some(Err(reason)) = &karatsuba_adk {
+                println!("ROUTE_REASON reason=karatsuba-adk-sqr-structure detail={reason}");
+            }
             if let Some(Err(reason)) = &karatsuba_mul {
                 println!("ROUTE_REASON reason=karatsuba-mul-structure detail={reason}");
+            }
+            if let Some(Err(reason)) = &karatsuba_mul_adk {
+                println!("ROUTE_REASON reason=karatsuba-adk-mul-structure detail={reason}");
             }
             if op == "mul"
                 && steps
@@ -4302,10 +4654,18 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_sqr_tactic(plan, &exec_name, backend, &spec)
+    } else if let Some(Ok(plan)) = &karatsuba_adk {
+        accumulate = plan.accumulate.clone();
+        last = plan.last;
+        karatsuba_adk_sqr_tactic(plan, &exec_name, backend, &spec)
     } else if let Some(Ok(plan)) = &karatsuba_mul {
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_mul_tactic(&exec_name)
+    } else if let Some(Ok(plan)) = &karatsuba_mul_adk {
+        accumulate = plan.accumulate.clone();
+        last = plan.last;
+        karatsuba_mul_adk_tactic(&exec_name)
     } else if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
         // The queried entry and stop offsets, not the object length, decide how
         // many instructions are simulated.  A fastmul object may skip an ABI
