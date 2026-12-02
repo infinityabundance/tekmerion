@@ -10371,6 +10371,23 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Next: x86 Montgomery (`shrd`/`cmov`/`sbb`), structural Karatsuba-Montgomery (no core
   theorem), exit-127 shim pass, NOESIS items.
 
+## T5.1 — DONE: per-theorem axiom-mask audit (xcii21)
+
+- Built an exact per-theorem axiom tracker (`.bench` kernel, interned axiom-id set, 106-line
+  `fusion.ml` diff; the shipped 62-bit v2 caps out on this session). Controls: zero-taint,
+  propagation, independence, union, false-statement unprovability. All **121** accepted
+  answers audited (newest OK variant each; 196 other variants disclosed as not run).
+- **Result: 0/121 foundationally closed** under `mask ⊆ {ETA_AX, SELECT_AX, INFINITY_AX}`.
+  Every final theorem touches 99–157 of the benchmark's setup-prefix axioms (2,442–6,564
+  `CHEAT_TAC` lines per file). **121/121 have no target-specific cheat**: no mask mentions a
+  `…_CORRECT`/`…_CORE_CORRECT`/`…_SUBROUTINE_CORRECT` axiom, and no answer introduced one.
+- The instrument detects the loophole: the six excluded ARM non-`alt` Montgomery answers each
+  carry exactly their `…_CORE_CORRECT` cheat axiom.
+- **Coverage is now reported on three axes**, never collapsed: (1) benchmark acceptance
+  (121/898); (2) no target-specific transplantation (121/121); (3) foundational closure
+  (0/121; trust base = the benchmark's declared environment). Maintainer note drafted in
+  xcii21 §7 (not sent).
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,
