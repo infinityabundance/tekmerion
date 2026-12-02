@@ -1,0 +1,23 @@
+# source: .bench/s2n-bignum/arm/secp256k1/bignum_half_p256k1.o
+# object_sha256: ec7d71018e1f64c43609096c616fc99fca375b1beb6c47e8b19a9c9291fef219
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 18
+1	ldp	220c40a9	x2	x3	[x1]
+2	ldp	241441a9	x4	x5	[x1, #0x10]
+3	mov	267a80d2	x6	#0x3d1
+4	orr	c60060b2	x6	x6	#0x100000000
+5	tst	5f0040f2	x2	#0x1
+6	csel	c6109f9a	x6	x6	xzr	ne
+7	subs	420006eb	x2	x2	x6
+8	sbcs	63001ffa	x3	x3	xzr
+9	extr	6204c293	x2	x3	x2	#0x1
+10	sbcs	84001ffa	x4	x4	xzr
+11	extr	8304c393	x3	x4	x3	#0x1
+12	sbcs	a5001ffa	x5	x5	xzr
+13	extr	a404c493	x4	x5	x4	#0x1
+14	sbc	c6001fda	x6	x6	xzr
+15	extr	c504c593	x5	x6	x5	#0x1
+16	stp	020c00a9	x2	x3	[x0]
+17	stp	041401a9	x4	x5	[x0, #0x10]
+18	ret	c0035fd6

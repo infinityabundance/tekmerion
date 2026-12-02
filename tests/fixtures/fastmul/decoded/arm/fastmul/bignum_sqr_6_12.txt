@@ -1,0 +1,167 @@
+# source: .bench/s2n-bignum/arm/fastmul/bignum_sqr_6_12.o
+# object_sha256: 33a331c97072a881481e14ea713aa0998465126c6adf71739b99faa39a236f68
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 162
+1	ldp	220c40a9	x2	x3	[x1]
+2	ldp	241441a9	x4	x5	[x1, #0x10]
+3	ldp	261c42a9	x6	x7	[x1, #0x20]
+4	mul	4e7c039b	x14	x2	x3
+5	mul	4f7c049b	x15	x2	x4
+6	mul	707c049b	x16	x3	x4
+7	mul	487c029b	x8	x2	x2
+8	str	080000f9	x8	[x0]
+9	mul	6a7c039b	x10	x3	x3
+10	mul	8c7c049b	x12	x4	x4
+11	umulh	517cc39b	x17	x2	x3
+12	adds	ef0111ab	x15	x15	x17
+13	umulh	517cc49b	x17	x2	x4
+14	adcs	100211ba	x16	x16	x17
+15	umulh	717cc49b	x17	x3	x4
+16	adcs	31021fba	x17	x17	xzr
+17	umulh	497cc29b	x9	x2	x2
+18	umulh	6b7cc39b	x11	x3	x3
+19	umulh	8d7cc49b	x13	x4	x4
+20	adds	ce010eab	x14	x14	x14
+21	adcs	ef010fba	x15	x15	x15
+22	adcs	100210ba	x16	x16	x16
+23	adcs	310211ba	x17	x17	x17
+24	adc	ad011f9a	x13	x13	xzr
+25	adds	29010eab	x9	x9	x14
+26	str	090400f9	x9	[x0, #0x8]
+27	adcs	4a010fba	x10	x10	x15
+28	str	0a0800f9	x10	[x0, #0x10]
+29	adcs	6b0110ba	x11	x11	x16
+30	str	0b0c00f9	x11	[x0, #0x18]
+31	adcs	8c0111ba	x12	x12	x17
+32	str	0c1000f9	x12	[x0, #0x20]
+33	adc	ad011f9a	x13	x13	xzr
+34	str	0d1400f9	x13	[x0, #0x28]
+35	mul	ae7c069b	x14	x5	x6
+36	mul	af7c079b	x15	x5	x7
+37	mul	d07c079b	x16	x6	x7
+38	mul	a87c059b	x8	x5	x5
+39	str	081800f9	x8	[x0, #0x30]
+40	mul	ca7c069b	x10	x6	x6
+41	mul	ec7c079b	x12	x7	x7
+42	umulh	b17cc69b	x17	x5	x6
+43	adds	ef0111ab	x15	x15	x17
+44	umulh	b17cc79b	x17	x5	x7
+45	adcs	100211ba	x16	x16	x17
+46	umulh	d17cc79b	x17	x6	x7
+47	adcs	31021fba	x17	x17	xzr
+48	umulh	a97cc59b	x9	x5	x5
+49	umulh	cb7cc69b	x11	x6	x6
+50	umulh	ed7cc79b	x13	x7	x7
+51	adds	ce010eab	x14	x14	x14
+52	adcs	ef010fba	x15	x15	x15
+53	adcs	100210ba	x16	x16	x16
+54	adcs	310211ba	x17	x17	x17
+55	adc	ad011f9a	x13	x13	xzr
+56	adds	29010eab	x9	x9	x14
+57	str	091c00f9	x9	[x0, #0x38]
+58	adcs	4a010fba	x10	x10	x15
+59	str	0a2000f9	x10	[x0, #0x40]
+60	adcs	6b0110ba	x11	x11	x16
+61	str	0b2400f9	x11	[x0, #0x48]
+62	adcs	8c0111ba	x12	x12	x17
+63	str	0c2800f9	x12	[x0, #0x50]
+64	adc	ad011f9a	x13	x13	xzr
+65	str	0d2c00f9	x13	[x0, #0x58]
+66	mul	487c059b	x8	x2	x5
+67	mul	6e7c069b	x14	x3	x6
+68	mul	8f7c079b	x15	x4	x7
+69	umulh	507cc59b	x16	x2	x5
+70	umulh	717cc69b	x17	x3	x6
+71	umulh	8d7cc79b	x13	x4	x7
+72	adds	10020eab	x16	x16	x14
+73	adcs	31020fba	x17	x17	x15
+74	adc	ad011f9a	x13	x13	xzr
+75	adds	090208ab	x9	x16	x8
+76	adcs	2a0210ba	x10	x17	x16
+77	adcs	ab0111ba	x11	x13	x17
+78	adc	ac011f9a	x12	x13	xzr
+79	adds	4a0108ab	x10	x10	x8
+80	adcs	6b0110ba	x11	x11	x16
+81	adcs	8c0111ba	x12	x12	x17
+82	adc	ad011f9a	x13	x13	xzr
+83	subs	510003eb	x17	x2	x3
+84	cneg	312691da	x17	x17	lo
+85	csetm	ee239fda	x14	lo
+86	subs	cf0005eb	x15	x6	x5
+87	cneg	ef258fda	x15	x15	lo
+88	mul	307e0f9b	x16	x17	x15
+89	umulh	2f7ecf9b	x15	x17	x15
+90	cinv	ce218eda	x14	x14	lo
+91	eor	10020eca	x16	x16	x14
+92	eor	ef010eca	x15	x15	x14
+93	cmn	df0500b1	x14	#0x1
+94	adcs	290110ba	x9	x9	x16
+95	adcs	4a010fba	x10	x10	x15
+96	adcs	6b010eba	x11	x11	x14
+97	adcs	8c010eba	x12	x12	x14
+98	adc	ad010e9a	x13	x13	x14
+99	subs	510004eb	x17	x2	x4
+100	cneg	312691da	x17	x17	lo
+101	csetm	ee239fda	x14	lo
+102	subs	ef0005eb	x15	x7	x5
+103	cneg	ef258fda	x15	x15	lo
+104	mul	307e0f9b	x16	x17	x15
+105	umulh	2f7ecf9b	x15	x17	x15
+106	cinv	ce218eda	x14	x14	lo
+107	eor	10020eca	x16	x16	x14
+108	eor	ef010eca	x15	x15	x14
+109	cmn	df0500b1	x14	#0x1
+110	adcs	4a0110ba	x10	x10	x16
+111	adcs	6b010fba	x11	x11	x15
+112	adcs	8c010eba	x12	x12	x14
+113	adc	ad010e9a	x13	x13	x14
+114	subs	710004eb	x17	x3	x4
+115	cneg	312691da	x17	x17	lo
+116	csetm	ee239fda	x14	lo
+117	subs	ef0006eb	x15	x7	x6
+118	cneg	ef258fda	x15	x15	lo
+119	mul	307e0f9b	x16	x17	x15
+120	umulh	2f7ecf9b	x15	x17	x15
+121	cinv	ce218eda	x14	x14	lo
+122	eor	10020eca	x16	x16	x14
+123	eor	ef010eca	x15	x15	x14
+124	cmn	df0500b1	x14	#0x1
+125	adcs	6b0110ba	x11	x11	x16
+126	adcs	8c010fba	x12	x12	x15
+127	adc	ad010e9a	x13	x13	x14
+128	adds	080108ab	x8	x8	x8
+129	adcs	290109ba	x9	x9	x9
+130	adcs	4a010aba	x10	x10	x10
+131	adcs	6b010bba	x11	x11	x11
+132	adcs	8c010cba	x12	x12	x12
+133	adcs	ad010dba	x13	x13	x13
+134	adc	f1031f9a	x17	xzr	xzr
+135	ldr	020c40f9	x2	[x0, #0x18]
+136	adds	420008ab	x2	x2	x8
+137	str	020c00f9	x2	[x0, #0x18]
+138	ldr	021040f9	x2	[x0, #0x20]
+139	adcs	420009ba	x2	x2	x9
+140	str	021000f9	x2	[x0, #0x20]
+141	ldr	021440f9	x2	[x0, #0x28]
+142	adcs	42000aba	x2	x2	x10
+143	str	021400f9	x2	[x0, #0x28]
+144	ldr	021840f9	x2	[x0, #0x30]
+145	adcs	42000bba	x2	x2	x11
+146	str	021800f9	x2	[x0, #0x30]
+147	ldr	021c40f9	x2	[x0, #0x38]
+148	adcs	42000cba	x2	x2	x12
+149	str	021c00f9	x2	[x0, #0x38]
+150	ldr	022040f9	x2	[x0, #0x40]
+151	adcs	42000dba	x2	x2	x13
+152	str	022000f9	x2	[x0, #0x40]
+153	ldr	022440f9	x2	[x0, #0x48]
+154	adcs	420011ba	x2	x2	x17
+155	str	022400f9	x2	[x0, #0x48]
+156	ldr	022840f9	x2	[x0, #0x50]
+157	adcs	42001fba	x2	x2	xzr
+158	str	022800f9	x2	[x0, #0x50]
+159	ldr	022c40f9	x2	[x0, #0x58]
+160	adc	42001f9a	x2	x2	xzr
+161	str	022c00f9	x2	[x0, #0x58]
+162	ret	c0035fd6

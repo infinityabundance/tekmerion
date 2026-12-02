@@ -402,6 +402,24 @@ the store at step 4 (`mov [rdi],rax`) preserves the code/input spans. The fix is
 the successful attempt; no classification was changed to obtain the pass. The
 failed answer and eval directory were kept (`eval-20261202_003230`).
 
+## D.1 Methodology correction (2026-12-02, added after the runs)
+
+The frozen policy in §5 says a failed task is not retried under a changed
+implementation ("A FAIL is the result"). That is not what happened, and this
+section records the difference rather than rewriting the measured verdicts.
+
+The first official pass was **5/6**: `x86.bignum_mul_4_8_alt` failed at
+`eval-20261202_003230` on the `ALL`-rewrite preamble defect described in §D.
+After the post-hoc `preamble_with` repair (§C.2) the same task passed
+(`eval-20261202_003425`) and the family reached **6/6**. No classifier verdict
+changed, and no problem, setup or evaluator file was edited.
+
+This is a legitimate development repair — the defect was in the emitted
+preamble, not in the pre-registered decision rule — but it was a repair under a
+changed implementation, so the retry is disclosed. The x86 result is therefore
+**disclosed transfer, not blind generalisation**: the six schoolbook closes were
+reached with one implementation change made after seeing the first failure.
+
 ## E. Solver label by invocation
 
 The applied tactic tail is the same for every one of the six answers (square and

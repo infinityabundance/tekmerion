@@ -1,0 +1,142 @@
+# source: .bench/s2n-bignum/arm/fastmul/bignum_mul_4_8.o
+# object_sha256: 5e1f34822f1a3c2f0176e2c29389bbf69eb035400298f4d074fc07afcd2d7466
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 137
+1	ldp	231040a9	x3	x4	[x1]
+2	ldp	451840a9	x5	x6	[x2]
+3	umull	677ca59b	x7	w3	w5
+4	lsr	71fc60d3	x17	x3	#32
+5	umull	2f7ea59b	x15	w17	w5
+6	lsr	b0fc60d3	x16	x5	#32
+7	umull	087eb19b	x8	w16	w17
+8	umull	707cb09b	x16	w3	w16
+9	adds	e7800fab	x7	x7	x15	lsl #32
+10	lsr	effd60d3	x15	x15	#32
+11	adc	08010f9a	x8	x8	x15
+12	adds	e78010ab	x7	x7	x16	lsl #32
+13	lsr	10fe60d3	x16	x16	#32
+14	adc	0801109a	x8	x8	x16
+15	mul	897c069b	x9	x4	x6
+16	umulh	8a7cc69b	x10	x4	x6
+17	subs	840003eb	x4	x4	x3
+18	cneg	842484da	x4	x4	lo
+19	csetm	f0239fda	x16	lo
+20	adds	290108ab	x9	x9	x8
+21	adc	4a011f9a	x10	x10	xzr
+22	subs	a30006eb	x3	x5	x6
+23	cneg	632483da	x3	x3	lo
+24	cinv	102290da	x16	x16	lo
+25	mul	8f7c039b	x15	x4	x3
+26	umulh	837cc39b	x3	x4	x3
+27	adds	e80009ab	x8	x7	x9
+28	adcs	29010aba	x9	x9	x10
+29	adc	4a011f9a	x10	x10	xzr
+30	cmn	1f0600b1	x16	#0x1
+31	eor	ef0110ca	x15	x15	x16
+32	adcs	e80108ba	x8	x15	x8
+33	eor	630010ca	x3	x3	x16
+34	adcs	690009ba	x9	x3	x9
+35	adc	4a01109a	x10	x10	x16
+36	ldp	231041a9	x3	x4	[x1, #0x10]
+37	ldp	451841a9	x5	x6	[x2, #0x10]
+38	umull	6b7ca59b	x11	w3	w5
+39	lsr	71fc60d3	x17	x3	#32
+40	umull	2f7ea59b	x15	w17	w5
+41	lsr	b0fc60d3	x16	x5	#32
+42	umull	0c7eb19b	x12	w16	w17
+43	umull	707cb09b	x16	w3	w16
+44	adds	6b810fab	x11	x11	x15	lsl #32
+45	lsr	effd60d3	x15	x15	#32
+46	adc	8c010f9a	x12	x12	x15
+47	adds	6b8110ab	x11	x11	x16	lsl #32
+48	lsr	10fe60d3	x16	x16	#32
+49	adc	8c01109a	x12	x12	x16
+50	mul	8d7c069b	x13	x4	x6
+51	umulh	8e7cc69b	x14	x4	x6
+52	subs	840003eb	x4	x4	x3
+53	cneg	842484da	x4	x4	lo
+54	csetm	f0239fda	x16	lo
+55	adds	ad010cab	x13	x13	x12
+56	adc	ce011f9a	x14	x14	xzr
+57	subs	a30006eb	x3	x5	x6
+58	cneg	632483da	x3	x3	lo
+59	cinv	102290da	x16	x16	lo
+60	mul	8f7c039b	x15	x4	x3
+61	umulh	837cc39b	x3	x4	x3
+62	adds	6c010dab	x12	x11	x13
+63	adcs	ad010eba	x13	x13	x14
+64	adc	ce011f9a	x14	x14	xzr
+65	cmn	1f0600b1	x16	#0x1
+66	eor	ef0110ca	x15	x15	x16
+67	adcs	ec010cba	x12	x15	x12
+68	eor	630010ca	x3	x3	x16
+69	adcs	6d000dba	x13	x3	x13
+70	adc	ce01109a	x14	x14	x16
+71	ldp	231041a9	x3	x4	[x1, #0x10]
+72	ldp	2f4040a9	x15	x16	[x1]
+73	subs	63000feb	x3	x3	x15
+74	sbcs	840010fa	x4	x4	x16
+75	csetm	f0239fda	x16	lo
+76	ldp	4f4440a9	x15	x17	[x2]
+77	subs	e50105eb	x5	x15	x5
+78	sbcs	260206fa	x6	x17	x6
+79	csetm	f1239fda	x17	lo
+80	eor	630010ca	x3	x3	x16
+81	subs	630010eb	x3	x3	x16
+82	eor	840010ca	x4	x4	x16
+83	sbc	840010da	x4	x4	x16
+84	eor	a50011ca	x5	x5	x17
+85	subs	a50011eb	x5	x5	x17
+86	eor	c60011ca	x6	x6	x17
+87	sbc	c60011da	x6	x6	x17
+88	eor	300210ca	x16	x17	x16
+89	adds	6b0109ab	x11	x11	x9
+90	adcs	8c010aba	x12	x12	x10
+91	adcs	ad011fba	x13	x13	xzr
+92	adc	ce011f9a	x14	x14	xzr
+93	mul	627c059b	x2	x3	x5
+94	umulh	717cc59b	x17	x3	x5
+95	mul	8f7c069b	x15	x4	x6
+96	umulh	817cc69b	x1	x4	x6
+97	subs	840003eb	x4	x4	x3
+98	cneg	842484da	x4	x4	lo
+99	csetm	e9239fda	x9	lo
+100	adds	ef0111ab	x15	x15	x17
+101	adc	21001f9a	x1	x1	xzr
+102	subs	a60006eb	x6	x5	x6
+103	cneg	c62486da	x6	x6	lo
+104	cinv	292189da	x9	x9	lo
+105	mul	857c069b	x5	x4	x6
+106	umulh	867cc69b	x6	x4	x6
+107	adds	51000fab	x17	x2	x15
+108	adcs	ef0101ba	x15	x15	x1
+109	adc	21001f9a	x1	x1	xzr
+110	cmn	3f0500b1	x9	#0x1
+111	eor	a50009ca	x5	x5	x9
+112	adcs	b10011ba	x17	x5	x17
+113	eor	c60009ca	x6	x6	x9
+114	adcs	cf000fba	x15	x6	x15
+115	adc	2100099a	x1	x1	x9
+116	adds	690107ab	x9	x11	x7
+117	adcs	8a0108ba	x10	x12	x8
+118	adcs	ab010bba	x11	x13	x11
+119	adcs	cc010cba	x12	x14	x12
+120	adcs	ad011fba	x13	x13	xzr
+121	adc	ce011f9a	x14	x14	xzr
+122	cmn	1f0600b1	x16	#0x1
+123	eor	420010ca	x2	x2	x16
+124	adcs	490009ba	x9	x2	x9
+125	eor	310210ca	x17	x17	x16
+126	adcs	2a020aba	x10	x17	x10
+127	eor	ef0110ca	x15	x15	x16
+128	adcs	eb010bba	x11	x15	x11
+129	eor	210010ca	x1	x1	x16
+130	adcs	2c000cba	x12	x1	x12
+131	adcs	ad0110ba	x13	x13	x16
+132	adc	ce01109a	x14	x14	x16
+133	stp	072000a9	x7	x8	[x0]
+134	stp	092801a9	x9	x10	[x0, #0x10]
+135	stp	0b3002a9	x11	x12	[x0, #0x20]
+136	stp	0d3803a9	x13	x14	[x0, #0x30]
+137	ret	c0035fd6

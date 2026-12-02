@@ -1,0 +1,62 @@
+# source: .bench/s2n-bignum/x86/fastmul/bignum_sqr_4_8.o
+# object_sha256: abab6723c4b1458697573d70feae81c70461da2d3f377d51d170a501b256cbeb
+# arch: x86
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 57
+1	push	55	rbp
+2	push	4154	r12
+3	push	4155	r13
+4	mov	488b16	rdx	qword ptr [rsi]
+5	mulx	c462bbf64e08	r9	r8	qword ptr [rsi+0x8]
+6	mulx	c462abf65e18	r11	r10	qword ptr [rsi+0x18]
+7	mov	488b5610	rdx	qword ptr [rsi+0x10]
+8	mulx	c4629bf66e18	r13	r12	qword ptr [rsi+0x18]
+9	xor	31ed	ebp	ebp
+10	mulx	c4e2fbf60e	rcx	rax	qword ptr [rsi]
+11	adcx	664c0f38f6c8	r9	rax
+12	adox	f34c0f38f6d1	r10	rcx
+13	mulx	c4e2fbf64e08	rcx	rax	qword ptr [rsi+0x8]
+14	adcx	664c0f38f6d0	r10	rax
+15	adox	f34c0f38f6d9	r11	rcx
+16	mov	488b5618	rdx	qword ptr [rsi+0x18]
+17	mulx	c4e2fbf64e08	rcx	rax	qword ptr [rsi+0x8]
+18	adcx	664c0f38f6d8	r11	rax
+19	adox	f34c0f38f6e1	r12	rcx
+20	adcx	664c0f38f6e5	r12	rbp
+21	adox	f34c0f38f6ed	r13	rbp
+22	adcx	664c0f38f6ed	r13	rbp
+23	xor	31ed	ebp	ebp
+24	mov	488b16	rdx	qword ptr [rsi]
+25	mulx	c4e2fbf6d2	rdx	rax	rdx
+26	mov	488907	qword ptr [rdi]	rax
+27	adcx	664d0f38f6c0	r8	r8
+28	adox	f34c0f38f6c2	r8	rdx
+29	mov	488b5608	rdx	qword ptr [rsi+0x8]
+30	mov	4c894708	qword ptr [rdi+0x8]	r8
+31	mulx	c4e2fbf6d2	rdx	rax	rdx
+32	adcx	664d0f38f6c9	r9	r9
+33	adox	f34c0f38f6c8	r9	rax
+34	adcx	664d0f38f6d2	r10	r10
+35	adox	f34c0f38f6d2	r10	rdx
+36	mov	488b5610	rdx	qword ptr [rsi+0x10]
+37	mov	4c894f10	qword ptr [rdi+0x10]	r9
+38	mulx	c4e2fbf6d2	rdx	rax	rdx
+39	adcx	664d0f38f6db	r11	r11
+40	adox	f34c0f38f6d8	r11	rax
+41	adcx	664d0f38f6e4	r12	r12
+42	adox	f34c0f38f6e2	r12	rdx
+43	mov	488b5618	rdx	qword ptr [rsi+0x18]
+44	mov	4c895718	qword ptr [rdi+0x18]	r10
+45	mulx	c4e2fbf6d2	rdx	rax	rdx
+46	mov	4c895f20	qword ptr [rdi+0x20]	r11
+47	adcx	664d0f38f6ed	r13	r13
+48	mov	4c896728	qword ptr [rdi+0x28]	r12
+49	adox	f34c0f38f6e8	r13	rax
+50	mov	4c896f30	qword ptr [rdi+0x30]	r13
+51	adcx	66480f38f6d5	rdx	rbp
+52	adox	f3480f38f6d5	rdx	rbp
+53	mov	48895738	qword ptr [rdi+0x38]	rdx
+54	pop	415d	r13
+55	pop	415c	r12
+56	pop	5d	rbp
+57	ret	c3

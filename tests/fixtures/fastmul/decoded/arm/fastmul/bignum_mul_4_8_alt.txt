@@ -1,0 +1,77 @@
+# source: .bench/s2n-bignum/arm/fastmul/bignum_mul_4_8_alt.o
+# object_sha256: f6bfdeee6a2f6ae59d76d0d54f6c19bc8006a6c5f71343d0f304baf60ca2c1bb
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 72
+1	ldp	231040a9	x3	x4	[x1]
+2	ldp	472040a9	x7	x8	[x2]
+3	mul	6c7c079b	x12	x3	x7
+4	umulh	6d7cc79b	x13	x3	x7
+5	mul	6b7c089b	x11	x3	x8
+6	umulh	6e7cc89b	x14	x3	x8
+7	adds	ad010bab	x13	x13	x11
+8	ldp	492841a9	x9	x10	[x2, #0x10]
+9	mul	6b7c099b	x11	x3	x9
+10	umulh	6f7cc99b	x15	x3	x9
+11	adcs	ce010bba	x14	x14	x11
+12	mul	6b7c0a9b	x11	x3	x10
+13	umulh	707cca9b	x16	x3	x10
+14	adcs	ef010bba	x15	x15	x11
+15	adc	10021f9a	x16	x16	xzr
+16	ldp	251841a9	x5	x6	[x1, #0x10]
+17	mul	8b7c079b	x11	x4	x7
+18	adds	ad010bab	x13	x13	x11
+19	mul	8b7c089b	x11	x4	x8
+20	adcs	ce010bba	x14	x14	x11
+21	mul	8b7c099b	x11	x4	x9
+22	adcs	ef010bba	x15	x15	x11
+23	mul	8b7c0a9b	x11	x4	x10
+24	adcs	10020bba	x16	x16	x11
+25	umulh	837cca9b	x3	x4	x10
+26	adc	63001f9a	x3	x3	xzr
+27	umulh	8b7cc79b	x11	x4	x7
+28	adds	ce010bab	x14	x14	x11
+29	umulh	8b7cc89b	x11	x4	x8
+30	adcs	ef010bba	x15	x15	x11
+31	umulh	8b7cc99b	x11	x4	x9
+32	adcs	10020bba	x16	x16	x11
+33	adc	63001f9a	x3	x3	xzr
+34	mul	ab7c079b	x11	x5	x7
+35	adds	ce010bab	x14	x14	x11
+36	mul	ab7c089b	x11	x5	x8
+37	adcs	ef010bba	x15	x15	x11
+38	mul	ab7c099b	x11	x5	x9
+39	adcs	10020bba	x16	x16	x11
+40	mul	ab7c0a9b	x11	x5	x10
+41	adcs	63000bba	x3	x3	x11
+42	umulh	a47cca9b	x4	x5	x10
+43	adc	84001f9a	x4	x4	xzr
+44	umulh	ab7cc79b	x11	x5	x7
+45	adds	ef010bab	x15	x15	x11
+46	umulh	ab7cc89b	x11	x5	x8
+47	adcs	10020bba	x16	x16	x11
+48	umulh	ab7cc99b	x11	x5	x9
+49	adcs	63000bba	x3	x3	x11
+50	adc	84001f9a	x4	x4	xzr
+51	mul	cb7c079b	x11	x6	x7
+52	adds	ef010bab	x15	x15	x11
+53	mul	cb7c089b	x11	x6	x8
+54	adcs	10020bba	x16	x16	x11
+55	mul	cb7c099b	x11	x6	x9
+56	adcs	63000bba	x3	x3	x11
+57	mul	cb7c0a9b	x11	x6	x10
+58	adcs	84000bba	x4	x4	x11
+59	umulh	c57cca9b	x5	x6	x10
+60	adc	a5001f9a	x5	x5	xzr
+61	umulh	cb7cc79b	x11	x6	x7
+62	adds	10020bab	x16	x16	x11
+63	umulh	cb7cc89b	x11	x6	x8
+64	adcs	63000bba	x3	x3	x11
+65	umulh	cb7cc99b	x11	x6	x9
+66	adcs	84000bba	x4	x4	x11
+67	adc	a5001f9a	x5	x5	xzr
+68	stp	0c3400a9	x12	x13	[x0]
+69	stp	0e3c01a9	x14	x15	[x0, #0x10]
+70	stp	100c02a9	x16	x3	[x0, #0x20]
+71	stp	041403a9	x4	x5	[x0, #0x30]
+72	ret	c0035fd6

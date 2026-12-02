@@ -10252,6 +10252,26 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   used the ARM-only `emit` binary instead of `emit_x86`; the claim is unchanged and is
   documentation-only.
 
+## P0 CI — DONE: hermetic structure fixtures (clean-checkout `cargo test` green)
+
+- Root cause: `tests/structure_dispatch.rs` read `.bench/s2n-bignum/**`, so six tests failed in CI
+  with `no fastmul objects present` and the mutation jobs inherited it.
+- Fix: committed **decoded-slice fixtures** under `tests/fixtures/fastmul/decoded/` (36 slices)
+  with a `manifest.json` pinning `decoded_sha256`, `object_sha256` (provenance), step count and
+  reconstructed-text hash. The hermetic loader verifies the hash and **panics** on absence or
+  mismatch (no skip). The emit tests reconstruct a minimal `.text` at runtime; no object file is
+  committed. Verified: `TEKMERION_BENCH_ROOT=/tmp/empty-bench cargo test --test structure_dispatch`
+  18 passed; full `cargo test --offline` zero FAILED lines.
+- `TEKMERION_REAL_OBJECTS=1` is the opt-in cross-check: it reads the live `.bench` object, verifies
+  the manifest's `object_sha256`, re-decodes and compares step-for-step. Inert when unset; CI does
+  not set it.
+- Standing rule-7 debt (pre-existing, not expanded): the repo already commits 29 `.o` fixtures
+  (`tests/fixtures/aarch64_add.o`, `x86_add.o`, and 27 under `tests/fixtures/bench/`). Removing
+  them requires a disassembler/emit-test redesign; recorded rather than silently added to.
+- `xcii7` receipt gained a methodology correction: first official x86 pass was **5/6** (the
+  `mul_4_8_alt` `ALL`-rewrite failure), 6/6 after a post-hoc preamble repair; the transfer is
+  therefore **disclosed, not blind generalisation**.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

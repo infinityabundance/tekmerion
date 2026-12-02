@@ -1,0 +1,146 @@
+# source: .bench/s2n-bignum/x86/fastmul/bignum_mul_6_12.o
+# object_sha256: 7fa06ca0f7c7d00ad27fbf2c9a5e2df8e9efa11e389991081104ab730830dc04
+# arch: x86
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 141
+1	push	55	rbp
+2	push	53	rbx
+3	push	4154	r12
+4	push	4155	r13
+5	mov	4889d1	rcx	rdx
+6	xor	31ed	ebp	ebp
+7	mov	488b11	rdx	qword ptr [rcx]
+8	mulx	c462bbf60e	r9	r8	qword ptr [rsi]
+9	mov	4c8907	qword ptr [rdi]	r8
+10	mulx	c462e3f65608	r10	rbx	qword ptr [rsi+0x8]
+11	adcx	664c0f38f6cb	r9	rbx
+12	mulx	c462e3f65e10	r11	rbx	qword ptr [rsi+0x10]
+13	adcx	664c0f38f6d3	r10	rbx
+14	mulx	c462e3f66618	r12	rbx	qword ptr [rsi+0x18]
+15	adcx	664c0f38f6db	r11	rbx
+16	mulx	c462e3f66e20	r13	rbx	qword ptr [rsi+0x20]
+17	adcx	664c0f38f6e3	r12	rbx
+18	mulx	c462e3f64628	r8	rbx	qword ptr [rsi+0x28]
+19	adcx	664c0f38f6eb	r13	rbx
+20	adcx	664c0f38f6c5	r8	rbp
+21	mov	488b5108	rdx	qword ptr [rcx+0x8]
+22	xor	31ed	ebp	ebp
+23	mulx	c4e2fbf61e	rbx	rax	qword ptr [rsi]
+24	adcx	664c0f38f6c8	r9	rax
+25	adox	f34c0f38f6d3	r10	rbx
+26	mov	4c894f08	qword ptr [rdi+0x8]	r9
+27	mulx	c4e2fbf65e08	rbx	rax	qword ptr [rsi+0x8]
+28	adcx	664c0f38f6d0	r10	rax
+29	adox	f34c0f38f6db	r11	rbx
+30	mulx	c4e2fbf65e10	rbx	rax	qword ptr [rsi+0x10]
+31	adcx	664c0f38f6d8	r11	rax
+32	adox	f34c0f38f6e3	r12	rbx
+33	mulx	c4e2fbf65e18	rbx	rax	qword ptr [rsi+0x18]
+34	adcx	664c0f38f6e0	r12	rax
+35	adox	f34c0f38f6eb	r13	rbx
+36	mulx	c4e2fbf65e20	rbx	rax	qword ptr [rsi+0x20]
+37	adcx	664c0f38f6e8	r13	rax
+38	adox	f34c0f38f6c3	r8	rbx
+39	mulx	c462fbf64e28	r9	rax	qword ptr [rsi+0x28]
+40	adcx	664c0f38f6c0	r8	rax
+41	adox	f34c0f38f6cd	r9	rbp
+42	adcx	664c0f38f6cd	r9	rbp
+43	mov	488b5110	rdx	qword ptr [rcx+0x10]
+44	xor	31ed	ebp	ebp
+45	mulx	c4e2fbf61e	rbx	rax	qword ptr [rsi]
+46	adcx	664c0f38f6d0	r10	rax
+47	adox	f34c0f38f6db	r11	rbx
+48	mov	4c895710	qword ptr [rdi+0x10]	r10
+49	mulx	c4e2fbf65e08	rbx	rax	qword ptr [rsi+0x8]
+50	adcx	664c0f38f6d8	r11	rax
+51	adox	f34c0f38f6e3	r12	rbx
+52	mulx	c4e2fbf65e10	rbx	rax	qword ptr [rsi+0x10]
+53	adcx	664c0f38f6e0	r12	rax
+54	adox	f34c0f38f6eb	r13	rbx
+55	mulx	c4e2fbf65e18	rbx	rax	qword ptr [rsi+0x18]
+56	adcx	664c0f38f6e8	r13	rax
+57	adox	f34c0f38f6c3	r8	rbx
+58	mulx	c4e2fbf65e20	rbx	rax	qword ptr [rsi+0x20]
+59	adcx	664c0f38f6c0	r8	rax
+60	adox	f34c0f38f6cb	r9	rbx
+61	mulx	c462fbf65628	r10	rax	qword ptr [rsi+0x28]
+62	adcx	664c0f38f6c8	r9	rax
+63	adox	f34c0f38f6d5	r10	rbp
+64	adcx	664c0f38f6d5	r10	rbp
+65	mov	488b5118	rdx	qword ptr [rcx+0x18]
+66	xor	31ed	ebp	ebp
+67	mulx	c4e2fbf61e	rbx	rax	qword ptr [rsi]
+68	adcx	664c0f38f6d8	r11	rax
+69	adox	f34c0f38f6e3	r12	rbx
+70	mov	4c895f18	qword ptr [rdi+0x18]	r11
+71	mulx	c4e2fbf65e08	rbx	rax	qword ptr [rsi+0x8]
+72	adcx	664c0f38f6e0	r12	rax
+73	adox	f34c0f38f6eb	r13	rbx
+74	mulx	c4e2fbf65e10	rbx	rax	qword ptr [rsi+0x10]
+75	adcx	664c0f38f6e8	r13	rax
+76	adox	f34c0f38f6c3	r8	rbx
+77	mulx	c4e2fbf65e18	rbx	rax	qword ptr [rsi+0x18]
+78	adcx	664c0f38f6c0	r8	rax
+79	adox	f34c0f38f6cb	r9	rbx
+80	mulx	c4e2fbf65e20	rbx	rax	qword ptr [rsi+0x20]
+81	adcx	664c0f38f6c8	r9	rax
+82	adox	f34c0f38f6d3	r10	rbx
+83	mulx	c462fbf65e28	r11	rax	qword ptr [rsi+0x28]
+84	adcx	664c0f38f6d0	r10	rax
+85	adox	f34c0f38f6dd	r11	rbp
+86	adcx	664c0f38f6dd	r11	rbp
+87	mov	488b5120	rdx	qword ptr [rcx+0x20]
+88	xor	31ed	ebp	ebp
+89	mulx	c4e2fbf61e	rbx	rax	qword ptr [rsi]
+90	adcx	664c0f38f6e0	r12	rax
+91	adox	f34c0f38f6eb	r13	rbx
+92	mov	4c896720	qword ptr [rdi+0x20]	r12
+93	mulx	c4e2fbf65e08	rbx	rax	qword ptr [rsi+0x8]
+94	adcx	664c0f38f6e8	r13	rax
+95	adox	f34c0f38f6c3	r8	rbx
+96	mulx	c4e2fbf65e10	rbx	rax	qword ptr [rsi+0x10]
+97	adcx	664c0f38f6c0	r8	rax
+98	adox	f34c0f38f6cb	r9	rbx
+99	mulx	c4e2fbf65e18	rbx	rax	qword ptr [rsi+0x18]
+100	adcx	664c0f38f6c8	r9	rax
+101	adox	f34c0f38f6d3	r10	rbx
+102	mulx	c4e2fbf65e20	rbx	rax	qword ptr [rsi+0x20]
+103	adcx	664c0f38f6d0	r10	rax
+104	adox	f34c0f38f6db	r11	rbx
+105	mulx	c462fbf66628	r12	rax	qword ptr [rsi+0x28]
+106	adcx	664c0f38f6d8	r11	rax
+107	adox	f34c0f38f6e5	r12	rbp
+108	adcx	664c0f38f6e5	r12	rbp
+109	mov	488b5128	rdx	qword ptr [rcx+0x28]
+110	xor	31ed	ebp	ebp
+111	mulx	c4e2fbf61e	rbx	rax	qword ptr [rsi]
+112	adcx	664c0f38f6e8	r13	rax
+113	adox	f34c0f38f6c3	r8	rbx
+114	mov	4c896f28	qword ptr [rdi+0x28]	r13
+115	mulx	c4e2fbf65e08	rbx	rax	qword ptr [rsi+0x8]
+116	adcx	664c0f38f6c0	r8	rax
+117	adox	f34c0f38f6cb	r9	rbx
+118	mulx	c4e2fbf65e10	rbx	rax	qword ptr [rsi+0x10]
+119	adcx	664c0f38f6c8	r9	rax
+120	adox	f34c0f38f6d3	r10	rbx
+121	mulx	c4e2fbf65e18	rbx	rax	qword ptr [rsi+0x18]
+122	adcx	664c0f38f6d0	r10	rax
+123	adox	f34c0f38f6db	r11	rbx
+124	mulx	c4e2fbf65e20	rbx	rax	qword ptr [rsi+0x20]
+125	adcx	664c0f38f6d8	r11	rax
+126	adox	f34c0f38f6e3	r12	rbx
+127	mulx	c462fbf66e28	r13	rax	qword ptr [rsi+0x28]
+128	adcx	664c0f38f6e0	r12	rax
+129	adox	f34c0f38f6ed	r13	rbp
+130	adcx	664c0f38f6ed	r13	rbp
+131	mov	4c894730	qword ptr [rdi+0x30]	r8
+132	mov	4c894f38	qword ptr [rdi+0x38]	r9
+133	mov	4c895740	qword ptr [rdi+0x40]	r10
+134	mov	4c895f48	qword ptr [rdi+0x48]	r11
+135	mov	4c896750	qword ptr [rdi+0x50]	r12
+136	mov	4c896f58	qword ptr [rdi+0x58]	r13
+137	pop	415d	r13
+138	pop	415c	r12
+139	pop	5b	rbx
+140	pop	5d	rbp
+141	ret	c3

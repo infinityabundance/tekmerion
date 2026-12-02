@@ -1,0 +1,23 @@
+# source: .bench/s2n-bignum/arm/curve25519/bignum_double_p25519.o
+# object_sha256: 9d22638d1362a79880f5c324faaa854930c50721255568b35253fc5b40984910
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 18
+1	ldp	220c40a9	x2	x3	[x1]
+2	adds	420002ab	x2	x2	x2
+3	adcs	630003ba	x3	x3	x3
+4	ldp	241441a9	x4	x5	[x1, #0x10]
+5	adcs	840004ba	x4	x4	x4
+6	adc	a500059a	x5	x5	x5
+7	mov	0900f0d2	x9	#-0x8000000000000000
+8	adds	464c00b1	x6	x2	#0x13
+9	adcs	67001fba	x7	x3	xzr
+10	adcs	88001fba	x8	x4	xzr
+11	adcs	a90009ba	x9	x5	x9
+12	csel	4230869a	x2	x2	x6	lo
+13	csel	6330879a	x3	x3	x7	lo
+14	csel	8430889a	x4	x4	x8	lo
+15	csel	a530899a	x5	x5	x9	lo
+16	stp	020c00a9	x2	x3	[x0]
+17	stp	041401a9	x4	x5	[x0, #0x10]
+18	ret	c0035fd6

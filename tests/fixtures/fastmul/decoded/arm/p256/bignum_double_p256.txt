@@ -1,0 +1,26 @@
+# source: .bench/s2n-bignum/arm/p256/bignum_double_p256.o
+# object_sha256: be34c18cc0265172b444b961b829808e49bc7ac4aa36d0dfa8d18928a5743b10
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 21
+1	ldp	220c40a9	x2	x3	[x1]
+2	ldp	241441a9	x4	x5	[x1, #0x10]
+3	adds	420002ab	x2	x2	x2
+4	adcs	630003ba	x3	x3	x3
+5	adcs	840004ba	x4	x4	x4
+6	adcs	a50005ba	x5	x5	x5
+7	adc	e6031f9a	x6	xzr	xzr
+8	adds	470400b1	x7	x2	#0x1
+9	mov	e87f40b2	x8	#0xffffffff
+10	sbcs	680008fa	x8	x3	x8
+11	sbcs	89001ffa	x9	x4	xzr
+12	mov	ea8360b2	x10	#-0xffffffff
+13	sbcs	aa000afa	x10	x5	x10
+14	sbcs	c6001ffa	x6	x6	xzr
+15	csel	4230879a	x2	x2	x7	lo
+16	csel	6330889a	x3	x3	x8	lo
+17	csel	8430899a	x4	x4	x9	lo
+18	csel	a5308a9a	x5	x5	x10	lo
+19	stp	020c00a9	x2	x3	[x0]
+20	stp	041401a9	x4	x5	[x0, #0x10]
+21	ret	c0035fd6

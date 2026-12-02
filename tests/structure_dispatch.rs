@@ -1,46 +1,477 @@
 //! Structure-dispatch tests: the classifier, its route table, and the
 //! no-name/no-constant contract.
 //!
-//! The real-object cases read the decoded instruction stream only. They use no
-//! proof file, no corpus entry and no environment switch.
+//! The real-object cases read committed decoded fixtures under
+//! `tests/fixtures/fastmul/` (the decoded instruction slice and its encodings,
+//! the source object's SHA-256 as provenance, and a manifest). They need
+//! neither `.bench` nor a committed object file, so a clean checkout runs the
+//! same assertions in CI.
+//!
+//! `TEKMERION_REAL_OBJECTS=1` additionally cross-checks each fixture against
+//! the live object under `.bench` (or `TEKMERION_BENCH_ROOT`). Unset, that one
+//! test is a no-op; it never weakens the hermetic assertions above.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use sha2::{Digest, Sha256};
 
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::disasm;
 use tekmerion::tools::emit;
 use tekmerion::tools::emit::shape::{self, Class, MulClass, Shape};
 use tekmerion::tools::guard::{self, GuardPolicy, Mode};
-use tekmerion::tools::json;
+use tekmerion::tools::json::{self, Json};
+
+const FIXTURE_ROOT: &str = "tests/fixtures/fastmul";
+const MANIFEST: &str = "tests/fixtures/fastmul/manifest.json";
+const REAL_OBJECTS_ENV: &str = "TEKMERION_REAL_OBJECTS";
+const BENCH_ROOT_ENV: &str = "TEKMERION_BENCH_ROOT";
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn bench_object(dir: &str, base: &str) -> PathBuf {
-    repo()
-        .join(".bench/s2n-bignum/arm")
-        .join(dir)
-        .join(format!("{base}.o"))
+fn fixture_root() -> PathBuf {
+    repo().join(FIXTURE_ROOT)
 }
 
-fn classify_path(path: &Path) -> Option<Shape> {
-    if !path.is_file() {
-        return None;
+/// The live benchmark tree. Only the opt-in cross-check reads it; every
+/// hermetic test reads the committed fixtures instead.
+fn bench_root() -> PathBuf {
+    match std::env::var_os(BENCH_ROOT_ENV) {
+        Some(value) if !value.is_empty() => PathBuf::from(value),
+        _ => repo().join(".bench"),
     }
-    let steps = disasm::disassemble(path, None, None).expect("disassemble");
-    Some(shape::classify(&steps))
 }
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn verify_pinned(bytes: &[u8], expected: &str, what: &str) {
+    let got = sha256_hex(bytes);
+    assert!(
+        got == expected,
+        "fixture integrity failure: {what} has SHA-256 {got}, the manifest pins {expected}"
+    );
+}
+
+// --- committed fixture manifest -----------------------------------------
+
+#[derive(Debug, Clone)]
+struct Fixture {
+    arch: String,
+    dir: String,
+    base: String,
+    source: String,
+    object_sha256: String,
+    decoded: String,
+    decoded_sha256: String,
+    steps: usize,
+    text_sha256: String,
+    text_bytes: usize,
+}
+
+#[derive(Debug, Clone)]
+struct Corpus {
+    path: String,
+    sha256: String,
+    tasks: usize,
+}
+
+#[derive(Debug, Clone)]
+struct Manifest {
+    fixtures: Vec<Fixture>,
+    corpus: Corpus,
+}
+
+fn string_field<'a>(object: &'a Json, key: &str, what: &str) -> &'a str {
+    object
+        .get(key)
+        .and_then(Json::as_str)
+        .unwrap_or_else(|| panic!("{MANIFEST}: {what} has no string field {key:?}"))
+}
+
+fn count_field(object: &Json, key: &str, what: &str) -> usize {
+    match object.get(key) {
+        Some(Json::Num(value)) if *value >= 0.0 && value.fract() == 0.0 => *value as usize,
+        _ => panic!("{MANIFEST}: {what} has no non-negative integer field {key:?}"),
+    }
+}
+
+fn load_manifest() -> Manifest {
+    let path = repo().join(MANIFEST);
+    let bytes = fs::read(&path).unwrap_or_else(|e| {
+        panic!(
+            "missing mandatory fixture manifest {}: {e}; the structure tests are \
+             provisioned by committed fixtures, not by .bench",
+            path.display()
+        )
+    });
+    let document = json::parse(&bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let entries = document
+        .get("fixtures")
+        .and_then(Json::as_array)
+        .unwrap_or_else(|| panic!("{}: no `fixtures` array", path.display()));
+    let mut fixtures = Vec::with_capacity(entries.len());
+    for entry in entries {
+        fixtures.push(Fixture {
+            arch: string_field(entry, "arch", "a fixture").to_string(),
+            dir: string_field(entry, "dir", "a fixture").to_string(),
+            base: string_field(entry, "base", "a fixture").to_string(),
+            source: string_field(entry, "source", "a fixture").to_string(),
+            object_sha256: string_field(entry, "object_sha256", "a fixture").to_string(),
+            decoded: string_field(entry, "decoded", "a fixture").to_string(),
+            decoded_sha256: string_field(entry, "decoded_sha256", "a fixture").to_string(),
+            steps: count_field(entry, "steps", "a fixture"),
+            text_sha256: string_field(entry, "text_sha256", "a fixture").to_string(),
+            text_bytes: count_field(entry, "text_bytes", "a fixture"),
+        });
+    }
+    let corpus_object = document
+        .get("corpus")
+        .unwrap_or_else(|| panic!("{}: no `corpus` object", path.display()));
+    let corpus = Corpus {
+        path: string_field(corpus_object, "path", "corpus").to_string(),
+        sha256: string_field(corpus_object, "sha256", "corpus").to_string(),
+        tasks: count_field(corpus_object, "tasks", "corpus"),
+    };
+    Manifest { fixtures, corpus }
+}
+
+fn fixture_entry<'a>(manifest: &'a Manifest, arch: &str, dir: &str, base: &str) -> &'a Fixture {
+    manifest
+        .fixtures
+        .iter()
+        .find(|f| f.arch == arch && f.dir == dir && f.base == base)
+        .unwrap_or_else(|| {
+            panic!("{MANIFEST} does not pin {arch}/{dir}/{base}.o; regenerate the fixtures")
+        })
+}
+
+/// One decoded fixture: the instruction slice the classifier reads, plus the
+/// encoded bytes used to reconstruct a temporary object for the emit tests.
+/// No object file is committed.
+struct Decoded {
+    steps: Vec<Step>,
+    encodings: Vec<Vec<u8>>,
+}
+
+fn decode_hex(text: &str, what: &str) -> Vec<u8> {
+    assert!(
+        !text.is_empty() && text.len() % 2 == 0,
+        "{what}: not a byte encoding: {text:?}"
+    );
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    let mut offset = 0;
+    while offset < bytes.len() {
+        let pair = std::str::from_utf8(&bytes[offset..offset + 2]).expect("ASCII encoding");
+        out.push(u8::from_str_radix(pair, 16).unwrap_or_else(|_| {
+            panic!("{what}: not a byte encoding: {text:?}")
+        }));
+        offset += 2;
+    }
+    out
+}
+
+/// Parse a decoded fixture:
+/// `index<TAB>mnemonic<TAB>encoding<TAB>operand...` per line, with `#` header
+/// lines ignored. `encoding` is the instruction's bytes in memory order as
+/// lowercase hex; tabs cannot occur inside an operand.
+fn decode_fixture(text: &str, what: &str) -> Decoded {
+    let mut steps = Vec::new();
+    let mut encodings = Vec::new();
+    for (offset, line) in text.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line_number = offset + 1;
+        let mut parts = line.split('\t');
+        let index_text = parts.next().unwrap_or_default();
+        let index: usize = index_text
+            .parse()
+            .unwrap_or_else(|_| panic!("{what}:{line_number}: bad step index {index_text:?}"));
+        let mnemonic = parts
+            .next()
+            .unwrap_or_else(|| panic!("{what}:{line_number}: missing mnemonic"))
+            .to_string();
+        assert!(!mnemonic.is_empty(), "{what}:{line_number}: empty mnemonic");
+        let encoding_text = parts
+            .next()
+            .unwrap_or_else(|| panic!("{what}:{line_number}: missing encoding"));
+        let encoding = decode_hex(encoding_text, &format!("{what}:{line_number}"));
+        let operands: Vec<String> = parts.map(str::to_string).collect();
+        steps.push(Step {
+            index,
+            mnemonic,
+            operands,
+            raw: String::new(),
+            address: 0,
+        });
+        encodings.push(encoding);
+    }
+    assert!(!steps.is_empty(), "{what}: decoded slice is empty");
+    Decoded { steps, encodings }
+}
+
+/// The `.text` the fixture reconstructs. For x86 the trimmed four-byte
+/// `ENDBR64` prefix is restored, because the production decoder strips it.
+fn synthetic_text(arch: &str, encodings: &[Vec<u8>]) -> Vec<u8> {
+    let mut text = Vec::new();
+    if arch == "x86" {
+        text.extend_from_slice(disasm::x86_endbr64());
+    }
+    for encoding in encodings {
+        text.extend_from_slice(encoding);
+    }
+    text
+}
+
+fn put_u16(out: &mut [u8], offset: usize, value: u16) {
+    out[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+}
+
+fn put_u32(out: &mut [u8], offset: usize, value: u32) {
+    out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+}
+
+fn put_u64(out: &mut [u8], offset: usize, value: u64) {
+    out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+}
+
+/// A minimal ELF64 relocatable object carrying one `.text` section. This is a
+/// test-time transport for the committed decoded bytes, not a committed
+/// artefact: `objdump` and `elf_arch` see a normal object with the same
+/// instruction stream as the pinned source.
+fn build_elf64(machine: u16, text: &[u8]) -> Vec<u8> {
+    const SHSTRTAB: &[u8] = b"\0.text\0.shstrtab\0";
+    let text_offset = 64usize;
+    let strtab_offset = text_offset + text.len();
+    let section_offset = (strtab_offset + SHSTRTAB.len() + 7) & !7;
+    let mut out = vec![0u8; section_offset + 3 * 64];
+
+    out[0..4].copy_from_slice(b"\x7fELF");
+    out[4] = 2; // ELFCLASS64
+    out[5] = 1; // ELFDATA2LSB
+    out[6] = 1; // EV_CURRENT
+    put_u16(&mut out, 16, 1); // ET_REL
+    put_u16(&mut out, 18, machine);
+    put_u32(&mut out, 20, 1); // EV_CURRENT
+    put_u64(&mut out, 40, section_offset as u64);
+    put_u16(&mut out, 52, 64); // e_ehsize
+    put_u16(&mut out, 58, 64); // e_shentsize
+    put_u16(&mut out, 60, 3); // e_shnum
+    put_u16(&mut out, 62, 2); // e_shstrndx
+
+    out[text_offset..text_offset + text.len()].copy_from_slice(text);
+    out[strtab_offset..strtab_offset + SHSTRTAB.len()].copy_from_slice(SHSTRTAB);
+
+    // Section 0 (null) is already zeroed.
+    let text_header = section_offset + 64;
+    put_u32(&mut out, text_header, 1); // sh_name = ".text"
+    put_u32(&mut out, text_header + 4, 1); // SHT_PROGBITS
+    put_u64(&mut out, text_header + 8, 0x6); // ALLOC | EXECINSTR
+    put_u64(&mut out, text_header + 24, text_offset as u64);
+    put_u64(&mut out, text_header + 32, text.len() as u64);
+    put_u64(&mut out, text_header + 48, 4); // sh_addralign
+
+    let strtab_header = section_offset + 128;
+    put_u32(&mut out, strtab_header, 7); // sh_name = ".shstrtab"
+    put_u32(&mut out, strtab_header + 4, 3); // SHT_STRTAB
+    put_u64(&mut out, strtab_header + 24, strtab_offset as u64);
+    put_u64(&mut out, strtab_header + 32, SHSTRTAB.len() as u64);
+    put_u64(&mut out, strtab_header + 48, 1); // sh_addralign
+
+    out
+}
+
+fn synthetic_object(arch: &str, decoded: &Decoded) -> Vec<u8> {
+    let machine = match arch {
+        "arm" => 0xb7,
+        "x86" => 0x3e,
+        other => panic!("{MANIFEST}: unknown arch {other:?}"),
+    };
+    build_elf64(machine, &synthetic_text(arch, &decoded.encodings))
+}
+
+/// The decoded instruction slice the classifier consumes, checked against the
+/// manifest hash, the recorded step count, and the reconstructed-text hash.
+fn pinned_decoded(entry: &Fixture) -> Decoded {
+    let path = fixture_root().join(&entry.decoded);
+    let bytes = fs::read(&path)
+        .unwrap_or_else(|e| panic!("missing decoded fixture {}: {e}", path.display()));
+    verify_pinned(&bytes, &entry.decoded_sha256, &path.display().to_string());
+    let text = std::str::from_utf8(&bytes)
+        .unwrap_or_else(|e| panic!("{}: decoded fixture is not UTF-8: {e}", path.display()));
+    let decoded = decode_fixture(text, &path.display().to_string());
+    assert_eq!(
+        decoded.steps.len(),
+        entry.steps,
+        "{}: decoded step count disagrees with the manifest",
+        path.display()
+    );
+    for (position, encoding) in decoded.encodings.iter().enumerate() {
+        match entry.arch.as_str() {
+            "arm" => assert_eq!(
+                encoding.len(),
+                4,
+                "{}: step {} is not one AArch64 word",
+                path.display(),
+                position + 1
+            ),
+            "x86" => assert!(
+                (1..=15).contains(&encoding.len()),
+                "{}: step {} has an impossible x86 encoding length",
+                path.display(),
+                position + 1
+            ),
+            other => panic!("{MANIFEST}: unknown arch {other:?}"),
+        }
+    }
+    let reconstructed = synthetic_text(&entry.arch, &decoded.encodings);
+    assert_eq!(
+        reconstructed.len(),
+        entry.text_bytes,
+        "{}: reconstructed text length disagrees with the manifest",
+        path.display()
+    );
+    verify_pinned(
+        &reconstructed,
+        &entry.text_sha256,
+        &format!("reconstructed text for {}", path.display()),
+    );
+    decoded
+}
+
+/// The decoded instruction slice for one pinned fixture. A missing file or a
+/// hash mismatch is a failure, never a skip.
+fn fixture_steps(arch: &str, dir: &str, base: &str) -> Vec<Step> {
+    let manifest = load_manifest();
+    let entry = fixture_entry(&manifest, arch, dir, base);
+    pinned_decoded(entry).steps
+}
+
+// --- hermetic repository root for the emit tests -------------------------
+
+static SEQ: AtomicUsize = AtomicUsize::new(0);
+
+struct Tmp(PathBuf);
+
+impl Tmp {
+    fn new(tag: &str) -> Tmp {
+        let n = SEQ.fetch_add(1, Ordering::SeqCst);
+        let path = std::env::temp_dir().join(format!(
+            "tek-structure-{}-{}-{}",
+            std::process::id(),
+            tag,
+            n
+        ));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        Tmp(path)
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Tmp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Materialise the decoded fixtures into a temporary `.bench`: a minimal ELF
+/// object reconstructed from each committed instruction slice, plus the corpus
+/// excerpt. `emit::build_arm` / `build_x86` therefore read only committed text
+/// fixtures; no object file is committed or copied.
+fn hermetic_bench(tag: &str) -> Tmp {
+    let manifest = load_manifest();
+    let tmp = Tmp::new(tag);
+    let s2n = tmp.path().join(".bench/s2n-bignum");
+    for entry in &manifest.fixtures {
+        let decoded = pinned_decoded(entry);
+        let object = synthetic_object(&entry.arch, &decoded);
+        let destination = s2n
+            .join(&entry.arch)
+            .join(&entry.dir)
+            .join(format!("{}.o", entry.base));
+        fs::create_dir_all(destination.parent().expect("object parent")).unwrap();
+        fs::write(&destination, object).unwrap();
+    }
+    let corpus_path = fixture_root().join(&manifest.corpus.path);
+    let bytes = fs::read(&corpus_path)
+        .unwrap_or_else(|e| panic!("missing corpus fixture {}: {e}", corpus_path.display()));
+    verify_pinned(&bytes, &manifest.corpus.sha256, &corpus_path.display().to_string());
+    fs::write(tmp.path().join(".bench/problems.json"), bytes).unwrap();
+    tmp
+}
+
+// --- the pinned object set ----------------------------------------------
+
+/// ARM doubling objects the classifier is tested on:
+/// `(dir, base, expected class, limbs)`.
+const DOUBLING_ROWS: &[(&str, &str, Class, usize)] = &[
+    ("curve25519", "bignum_double_p25519", Class::D1, 4),
+    ("p256", "bignum_double_p256", Class::D2, 4),
+    ("secp256k1", "bignum_double_p256k1", Class::D3, 4),
+    ("p384", "bignum_double_p384", Class::D2, 6),
+    ("p521", "bignum_double_p521", Class::D4, 9),
+    ("sm2", "bignum_double_sm2", Class::D2, 4),
+];
+
+/// Adjacent ARM shapes that must stay `Unknown`.
+const ADJACENT_ROWS: &[(&str, &str)] = &[
+    ("generic", "bignum_moddouble"),
+    ("p256", "bignum_triple_p256"),
+    ("secp256k1", "bignum_triple_p256k1"),
+    ("p521", "bignum_triple_p521"),
+    ("p256", "bignum_half_p256"),
+    ("secp256k1", "bignum_half_p256k1"),
+];
+
+const FAST_MUL_BASES: &[&str] = &[
+    "bignum_sqr_4_8_alt",
+    "bignum_mul_4_8_alt",
+    "bignum_sqr_6_12_alt",
+    "bignum_mul_6_12_alt",
+    "bignum_sqr_8_16_alt",
+    "bignum_mul_8_16_alt",
+    "bignum_sqr_4_8",
+    "bignum_mul_4_8",
+    "bignum_sqr_6_12",
+    "bignum_mul_6_12",
+    "bignum_sqr_8_16",
+    "bignum_mul_8_16",
+];
 
 #[test]
 fn the_doubling_postcondition_is_parsed_by_the_emitter() {
-    let path = repo().join(".bench/problems.json");
-    if !path.is_file() {
-        eprintln!("skip: {} is absent", path.display());
-        return;
-    }
-    let corpus = json::parse(&fs::read(&path).unwrap()).unwrap();
+    let manifest = load_manifest();
+    let path = fixture_root().join(&manifest.corpus.path);
+    let bytes = fs::read(&path)
+        .unwrap_or_else(|e| panic!("missing corpus fixture {}: {e}", path.display()));
+    verify_pinned(&bytes, &manifest.corpus.sha256, &path.display().to_string());
+    let corpus = json::parse(&bytes).expect("parse corpus fixture");
+    let entries = corpus
+        .as_obj()
+        .expect("corpus fixture is an object")
+        .len();
+    assert_eq!(
+        entries, manifest.corpus.tasks,
+        "corpus fixture task count disagrees with the manifest"
+    );
     let rows = [
         (
             "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
@@ -60,7 +491,7 @@ fn the_doubling_postcondition_is_parsed_by_the_emitter() {
             .get(task)
             .and_then(|entry| entry.get("query"))
             .and_then(|query| query.as_str())
-            .expect("query");
+            .unwrap_or_else(|| panic!("corpus fixture has no query for {task}"));
         let spec = emit::parse_spec(query).expect("parse");
         assert!(
             matches!(spec.conclusion, emit::Conclusion::NatMulN { k: 2, .. }),
@@ -77,24 +508,9 @@ fn the_classifier_takes_only_the_decoded_slice() {
 
 #[test]
 fn held_out_doubling_objects_classify_by_shape() {
-    let rows = [
-        ("curve25519", "bignum_double_p25519", Class::D1, 4),
-        ("p256", "bignum_double_p256", Class::D2, 4),
-        ("secp256k1", "bignum_double_p256k1", Class::D3, 4),
-        ("p384", "bignum_double_p384", Class::D2, 6),
-        ("p521", "bignum_double_p521", Class::D4, 9),
-        ("sm2", "bignum_double_sm2", Class::D2, 4),
-    ];
-    let mut seen = 0;
-    for (dir, base, expected, limbs) in rows {
-        let path = bench_object(dir, base);
-        let shape = match classify_path(&path) {
-            Some(shape) => shape,
-            None => {
-                eprintln!("skip: {} is absent", path.display());
-                continue;
-            }
-        };
+    for &(dir, base, expected, limbs) in DOUBLING_ROWS {
+        let steps = fixture_steps("arm", dir, base);
+        let shape = shape::classify(&steps);
         println!(
             "CLASSIFIED {}/{}.o class={} correction={} selector={} operands={} limbs={} reason={}",
             dir,
@@ -108,29 +524,14 @@ fn held_out_doubling_objects_classify_by_shape() {
         );
         assert_eq!(shape.class, expected, "{dir}/{base}");
         assert_eq!(shape.limbs, limbs, "{dir}/{base}");
-        seen += 1;
-    }
-    if seen == 0 {
-        eprintln!("skip: no benchmark objects present");
     }
 }
 
 #[test]
 fn adjacent_shapes_are_not_forced_into_a_d_class() {
-    let rows = [
-        ("generic", "bignum_moddouble"),
-        ("p256", "bignum_triple_p256"),
-        ("secp256k1", "bignum_triple_p256k1"),
-        ("p521", "bignum_triple_p521"),
-        ("p256", "bignum_half_p256"),
-        ("secp256k1", "bignum_half_p256k1"),
-    ];
-    for (dir, base) in rows {
-        let path = bench_object(dir, base);
-        let shape = match classify_path(&path) {
-            Some(shape) => shape,
-            None => continue,
-        };
+    for &(dir, base) in ADJACENT_ROWS {
+        let steps = fixture_steps("arm", dir, base);
+        let shape = shape::classify(&steps);
         println!(
             "ADJACENT {}/{}.o class={} reason={}",
             dir,
@@ -276,65 +677,47 @@ fn the_folded_additive_close_does_not_require_distinct_operands() {
 
 // --- multiplication slice: schoolbook vs Karatsuba -----------------------
 
-fn steps_of(dir: &str, base: &str) -> Option<Vec<Step>> {
-    let path = bench_object(dir, base);
-    if !path.is_file() {
-        return None;
-    }
-    Some(disasm::disassemble(&path, None, None).expect("disassemble"))
-}
-
 #[test]
 fn schoolbook_square_is_recognised_by_its_decoded_relations() {
-    let alt = match steps_of("fastmul", "bignum_sqr_4_8_alt") {
-        Some(s) => s,
-        None => {
-            eprintln!("skip: bignum_sqr_4_8_alt.o absent");
-            return;
-        }
-    };
+    let alt = fixture_steps("arm", "fastmul", "bignum_sqr_4_8_alt");
     assert_eq!(shape::classify_mul(&alt), MulClass::Schoolbook);
 
     // The sibling Karatsuba object is refused for the relations it has, each
     // of which is outside the unsigned column-sum engine.
-    if let Some(kar) = steps_of("fastmul", "bignum_sqr_4_8") {
-        let class = shape::classify_mul(&kar);
-        assert!(!class.is_schoolbook(), "Karatsuba must not be schoolbook");
-        assert!(
-            matches!(
-                class,
-                MulClass::Other("widen-multiply")
-                    | MulClass::Other("borrow-chain")
-                    | MulClass::Other("shifted-accumulate")
-                    | MulClass::Other("sign-or-select-correction")
-                    | MulClass::Other("sign-extraction")
-            ),
-            "expected a named structural reason, got {class:?}"
-        );
-    }
+    let kar = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
+    let class = shape::classify_mul(&kar);
+    assert!(!class.is_schoolbook(), "Karatsuba must not be schoolbook");
+    assert!(
+        matches!(
+            class,
+            MulClass::Other("widen-multiply")
+                | MulClass::Other("borrow-chain")
+                | MulClass::Other("shifted-accumulate")
+                | MulClass::Other("sign-or-select-correction")
+                | MulClass::Other("sign-extraction")
+        ),
+        "expected a named structural reason, got {class:?}"
+    );
 }
 
 #[test]
 fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
     // The decision is on the decoded object, so a Develop policy (no held-out
-    // manifest) is enough to reach `build_arm`.
-    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+    // manifest) is enough to reach `build_arm`. The objects and corpus come
+    // from the committed fixtures materialised into a temporary `.bench`.
+    let bench = hermetic_bench("routes");
+    let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
         .expect("develop policy");
     let alt = "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT";
-    let info = match emit::build_arm("sqr", alt, &policy, &repo()) {
-        Ok(info) => info,
-        Err(e) => {
-            eprintln!("skip: corpus or object absent ({e})");
-            return;
-        }
-    };
+    let info = emit::build_arm("sqr", alt, &policy, bench.path())
+        .unwrap_or_else(|e| panic!("{alt}: {e}"));
     assert!(info.tactic.contains("TEKMERION_ARM_ACCSTEPS_TAC"), "{}", info.tactic);
     assert!(info.tactic.contains("REAL_ARITH_TAC"), "{}", info.tactic);
     assert!(info.tactic.contains("EXPAND_TAC \"a\""), "{}", info.tactic);
     assert!(info.accumulate.contains(&2) && info.accumulate.contains(&3));
 
     let kar = "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
-    let err = match emit::build_arm("sqr", kar, &policy, &repo()) {
+    let err = match emit::build_arm("sqr", kar, &policy, bench.path()) {
         Ok(_) => panic!("Karatsuba must be refused"),
         Err(e) => e,
     };
@@ -344,7 +727,7 @@ fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
     );
 }
 
-/// The real `.o` files of the fastmul family, keyed by
+/// The real fastmul family, keyed by
 /// `(base, op, digits, executed_steps)`.  `digits` is the number of limbs in
 /// each input (the result is twice that); `executed_steps` is the queried
 /// `(end - entry) / 4` span, which differs from the instruction count when a
@@ -371,33 +754,23 @@ const KARATSUBA_SIBLINGS: &[&str] = &[
 
 #[test]
 fn every_schoolbook_alt_object_is_classified_by_its_relations() {
-    let mut seen = 0;
-    for (base, _, _, _) in SCHOOLBOOK_ALT {
-        let Some(steps) = steps_of("fastmul", base) else {
-            continue;
-        };
+    for &(base, _, _, _) in SCHOOLBOOK_ALT {
+        let steps = fixture_steps("arm", "fastmul", base);
         assert_eq!(shape::classify_mul(&steps), MulClass::Schoolbook, "{base}");
-        seen += 1;
     }
-    assert!(seen > 0, "no fastmul objects present");
 }
 
 #[test]
 fn every_karatsuba_sibling_is_refused_on_its_relations() {
-    let mut seen = 0;
-    for base in KARATSUBA_SIBLINGS {
-        let Some(steps) = steps_of("fastmul", base) else {
-            continue;
-        };
+    for &base in KARATSUBA_SIBLINGS {
+        let steps = fixture_steps("arm", "fastmul", base);
         let class = shape::classify_mul(&steps);
         assert!(!class.is_schoolbook(), "{base} must not be schoolbook");
         assert!(
             matches!(class, MulClass::Other(reason) if reason != "no-partial-product"),
             "{base}: expected a named structural reason, got {class:?}"
         );
-        seen += 1;
     }
-    assert!(seen > 0, "no fastmul objects present");
 }
 
 /// A coarse structural well-formedness check standing in for the evaluator's
@@ -436,15 +809,12 @@ fn assert_balanced(text: &str) {
 fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
     // The decision is on the decoded object, so a Develop policy (no held-out
     // manifest) is enough to reach `build_arm`.
-    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+    let bench = hermetic_bench("arm-column-sum");
+    let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
         .expect("develop policy");
-    let mut built = 0;
-    for (base, op, _digits, executed) in SCHOOLBOOK_ALT {
-        if !bench_object("fastmul", base).is_file() {
-            continue;
-        }
+    for &(base, op, _digits, executed) in SCHOOLBOOK_ALT {
         let task = format!("arm.{base}.{}_CORRECT", base.to_uppercase());
-        let info = emit::build_arm(op, &task, &policy, &repo())
+        let info = emit::build_arm(op, &task, &policy, bench.path())
             .unwrap_or_else(|e| panic!("{task}: {e}"));
         let t = &info.tactic;
         assert!(t.contains("ACCSTEPS_TAC"), "{base}: {t}");
@@ -452,13 +822,13 @@ fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
             t.contains(&format!("(1--{executed})")),
             "{base}: expected the queried {executed}-step span: {t}"
         );
-        assert!(info.last == *executed, "{base}: last={} executed={executed}", info.last);
+        assert!(info.last == executed, "{base}: last={} executed={executed}", info.last);
         assert!(t.contains("ACCUMULATOR_POP_ASSUM_LIST"), "{base}: {t}");
         assert!(t.contains("DECARRY_RULE"), "{base}: {t}");
         assert!(t.ends_with("REAL_ARITH_TAC"), "{base}: does not close with REAL_ARITH_TAC");
         // A square substitutes one operand; a product substitutes both.  The
         // shape of the tail follows the parsed conclusion, not the task id.
-        if *op == "sqr" {
+        if op == "sqr" {
             assert!(t.contains("EXPAND_TAC \"a\""), "{base}: {t}");
             assert!(!t.contains("MAP_EVERY EXPAND_TAC"), "{base}: {t}");
         } else {
@@ -468,27 +838,10 @@ fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
             );
         }
         assert_balanced(t);
-        built += 1;
     }
-    assert!(built > 0, "no fastmul objects present");
 }
 
 // --- x86 multiplication slice -------------------------------------------
-
-fn x86_bench_object(dir: &str, base: &str) -> PathBuf {
-    repo()
-        .join(".bench/s2n-bignum/x86")
-        .join(dir)
-        .join(format!("{base}.o"))
-}
-
-fn x86_steps_of(dir: &str, base: &str) -> Option<Vec<Step>> {
-    let path = x86_bench_object(dir, base);
-    if !path.is_file() {
-        return None;
-    }
-    Some(disasm::disassemble(&path, None, Some("x86")).expect("disassemble x86"))
-}
 
 /// `(base, op)` for the six x86 schoolbook `_alt` objects.  The op is used only
 /// to build the task id in the test; the classifier reads instructions.
@@ -512,50 +865,37 @@ const X86_KARATSUBA_SIBLINGS: &[&str] = &[
 
 #[test]
 fn every_x86_schoolbook_alt_object_is_classified_by_its_relations() {
-    let mut seen = 0;
-    for (base, _) in X86_SCHOOLBOOK_ALT {
-        let Some(steps) = x86_steps_of("fastmul", base) else {
-            continue;
-        };
+    for &(base, _) in X86_SCHOOLBOOK_ALT {
+        let steps = fixture_steps("x86", "fastmul", base);
         assert_eq!(
             shape::classify_mul_x86(&steps),
             MulClass::Schoolbook,
             "{base}"
         );
-        seen += 1;
     }
-    assert!(seen > 0, "no x86 fastmul objects present");
 }
 
 #[test]
 fn every_x86_karatsuba_sibling_is_refused_on_its_relations() {
-    let mut seen = 0;
-    for base in X86_KARATSUBA_SIBLINGS {
-        let Some(steps) = x86_steps_of("fastmul", base) else {
-            continue;
-        };
+    for &base in X86_KARATSUBA_SIBLINGS {
+        let steps = fixture_steps("x86", "fastmul", base);
         let class = shape::classify_mul_x86(&steps);
         assert!(!class.is_schoolbook(), "{base} must not be schoolbook");
         assert!(
             matches!(class, MulClass::Other(reason) if reason != "no-partial-product"),
             "{base}: expected a named structural reason, got {class:?}"
         );
-        seen += 1;
     }
-    assert!(seen > 0, "no x86 fastmul objects present");
 }
 
 #[test]
 fn every_x86_schoolbook_alt_size_emits_the_x86_column_sum_answer() {
-    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+    let bench = hermetic_bench("x86-column-sum");
+    let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
         .expect("develop policy");
-    let mut built = 0;
-    for (base, op) in X86_SCHOOLBOOK_ALT {
-        if !x86_bench_object("fastmul", base).is_file() {
-            continue;
-        }
+    for &(base, op) in X86_SCHOOLBOOK_ALT {
         let task = format!("x86.{base}.{}_CORRECT", base.to_uppercase());
-        let info = emit::build_x86(op, &task, &policy, &repo())
+        let info = emit::build_x86(op, &task, &policy, bench.path())
             .unwrap_or_else(|e| panic!("{task}: {e}"));
         let t = &info.tactic;
         assert!(t.contains("X86_ACCSTEPS_TAC"), "{base}: {t}");
@@ -572,7 +912,7 @@ fn every_x86_schoolbook_alt_size_emits_the_x86_column_sum_answer() {
             info.accumulate,
             info.last
         );
-        if *op == "sqr" {
+        if op == "sqr" {
             assert!(t.contains("EXPAND_TAC \"a\""), "{base}: {t}");
             assert!(!t.contains("MAP_EVERY EXPAND_TAC"), "{base}: {t}");
         } else {
@@ -582,9 +922,7 @@ fn every_x86_schoolbook_alt_size_emits_the_x86_column_sum_answer() {
             );
         }
         assert_balanced(t);
-        built += 1;
     }
-    assert!(built > 0, "no x86 fastmul objects present");
 }
 
 #[test]
@@ -610,4 +948,501 @@ fn the_column_sum_mechanism_names_no_task_id() {
             "the column-sum mechanism must not name {needle:?}"
         );
     }
+}
+
+// --- opt-in cross-check against the live bench ---------------------------
+
+/// With `TEKMERION_REAL_OBJECTS=1`, prove the committed fixtures still agree
+/// with the live objects under `.bench` (or `TEKMERION_BENCH_ROOT`). Unset, the
+/// test does nothing; it never replaces or weakens the hermetic assertions.
+#[test]
+fn pinned_fixtures_agree_with_live_bench_objects() {
+    let opt_in = std::env::var(REAL_OBJECTS_ENV).ok().as_deref() == Some("1");
+    if !opt_in {
+        return;
+    }
+    let manifest = load_manifest();
+    let bench = bench_root();
+    let mut checked = 0;
+    for entry in &manifest.fixtures {
+        let relative = entry
+            .source
+            .strip_prefix(".bench/")
+            .unwrap_or(&entry.source);
+        let live = bench.join(relative);
+        let bytes = fs::read(&live).unwrap_or_else(|e| {
+            panic!(
+                "{REAL_OBJECTS_ENV}=1 but the live object {} is unreadable: {e}",
+                live.display()
+            )
+        });
+        verify_pinned(
+            &bytes,
+            &entry.object_sha256,
+            &format!("live object {}", live.display()),
+        );
+        let arch = if entry.arch == "x86" { Some("x86") } else { None };
+        let live_steps = disasm::disassemble(&live, None, arch)
+            .unwrap_or_else(|e| panic!("{}: {e}", live.display()));
+        let pinned = pinned_decoded(entry);
+        assert_eq!(
+            live_steps.len(),
+            pinned.steps.len(),
+            "{}: live step count",
+            live.display()
+        );
+        for (live_step, pinned_step) in live_steps.iter().zip(&pinned.steps) {
+            assert_eq!(
+                (
+                    live_step.index,
+                    live_step.mnemonic.as_str(),
+                    live_step.operands.as_slice()
+                ),
+                (
+                    pinned_step.index,
+                    pinned_step.mnemonic.as_str(),
+                    pinned_step.operands.as_slice()
+                ),
+                "{}: decoded slice disagrees at step {}",
+                live.display(),
+                live_step.index
+            );
+        }
+        checked += 1;
+    }
+    assert!(checked > 0, "the manifest pins no fixtures");
+
+    let live_corpus_path = bench.join("problems.json");
+    let live_corpus = json::parse(
+        &fs::read(&live_corpus_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", live_corpus_path.display())),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", live_corpus_path.display()));
+    let pinned_corpus_path = fixture_root().join(&manifest.corpus.path);
+    let pinned_corpus = json::parse(
+        &fs::read(&pinned_corpus_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", pinned_corpus_path.display())),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", pinned_corpus_path.display()));
+    for (task, pinned_entry) in pinned_corpus.as_obj().expect("pinned corpus object") {
+        let live_entry = live_corpus
+            .get(task)
+            .unwrap_or_else(|| panic!("{}: live corpus has no {task}", live_corpus_path.display()));
+        assert_eq!(
+            pinned_entry.get("query").and_then(Json::as_str),
+            live_entry.get("query").and_then(Json::as_str),
+            "{task}: query disagrees with the live corpus"
+        );
+        let theorem = |entry: &Json| {
+            entry
+                .get("json")
+                .and_then(|j| j.get("theorem_name"))
+                .and_then(Json::as_str)
+                .map(str::to_string)
+        };
+        assert_eq!(
+            theorem(pinned_entry),
+            theorem(live_entry),
+            "{task}: theorem_name disagrees with the live corpus"
+        );
+    }
+    eprintln!(
+        "cross-check: {checked} objects and {} corpus entries agree with {}",
+        pinned_corpus.as_obj().map_or(0, BTreeMap::len),
+        bench.display()
+    );
+}
+
+// --- fixture recording (explicit, not part of the default suite) ---------
+
+fn hex_lower(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn read_u16(bytes: &[u8], offset: usize) -> u16 {
+    u16::from_le_bytes([bytes[offset], bytes[offset + 1]])
+}
+
+fn read_u32(bytes: &[u8], offset: usize) -> u32 {
+    u32::from_le_bytes([
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+    ])
+}
+
+fn read_u64(bytes: &[u8], offset: usize) -> u64 {
+    let mut eight = [0u8; 8];
+    eight.copy_from_slice(&bytes[offset..offset + 8]);
+    u64::from_le_bytes(eight)
+}
+
+/// The `.text` bytes of a live ELF object and the section's virtual address.
+fn text_section(path: &Path) -> (Vec<u8>, i64) {
+    let bytes = fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    assert!(
+        bytes.len() >= 64 && &bytes[..4] == b"\x7fELF" && bytes[4] == 2 && bytes[5] == 1,
+        "{}: not a 64-bit little-endian ELF object",
+        path.display()
+    );
+    let section_offset = read_u64(&bytes, 0x28) as usize;
+    let entry_size = read_u16(&bytes, 0x3a) as usize;
+    let count = read_u16(&bytes, 0x3c) as usize;
+    let names_index = read_u16(&bytes, 0x3e) as usize;
+    assert!(
+        entry_size >= 64 && section_offset + count * entry_size <= bytes.len(),
+        "{}: malformed section table",
+        path.display()
+    );
+    let section = |index: usize| {
+        let base = section_offset + index * entry_size;
+        (
+            read_u32(&bytes, base) as usize,
+            read_u64(&bytes, base + 16) as i64,
+            read_u64(&bytes, base + 24) as usize,
+            read_u64(&bytes, base + 32) as usize,
+        )
+    };
+    let (_, _, names_offset, names_size) = section(names_index);
+    let names = &bytes[names_offset..names_offset + names_size];
+    for index in 0..count {
+        let (name, address, offset, size) = section(index);
+        let tail = &names[name..];
+        let end = tail.iter().position(|&b| b == 0).unwrap_or(tail.len());
+        if &tail[..end] == b".text" {
+            return (bytes[offset..offset + size].to_vec(), address);
+        }
+    }
+    panic!("{}: no .text section", path.display());
+}
+
+/// `(address, byte length, mnemonic)` for every decoded instruction line in a
+/// raw `objdump -d` stream. The bytes themselves are read from the ELF `.text`
+/// section, so the recorded encoding is in memory order regardless of how the
+/// disassembler renders an AArch64 word.
+fn raw_instructions(tool: &str, arch: &str, object: &Path) -> Vec<(i64, usize, String)> {
+    let mut command = Command::new(tool);
+    command.arg("-d");
+    if arch == "x86" {
+        command.arg("-M").arg("intel");
+    }
+    command.arg(object);
+    let output = command
+        .output()
+        .unwrap_or_else(|e| panic!("cannot run {tool}: {e}"));
+    assert!(
+        output.status.success(),
+        "{tool} failed on {}: {}",
+        object.display(),
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let mut hex_len = 0;
+        for byte in trimmed.bytes() {
+            if byte.is_ascii_hexdigit() {
+                hex_len += 1;
+            } else {
+                break;
+            }
+        }
+        if hex_len == 0 {
+            continue;
+        }
+        let Some(rest) = trimmed[hex_len..].strip_prefix(':') else {
+            continue;
+        };
+        if !rest.starts_with(|c: char| c.is_whitespace()) {
+            continue;
+        }
+        let address = i64::from_str_radix(&trimmed[..hex_len], 16).expect("instruction address");
+        let tokens: Vec<&str> = rest.split_whitespace().collect();
+        let mut byte_len = 0usize;
+        let mut consumed = 0usize;
+        while consumed < tokens.len() {
+            let token = tokens[consumed];
+            let is_hex = token.bytes().all(|b| b.is_ascii_hexdigit());
+            let width = if arch == "arm" && token.len() == 8 && is_hex {
+                4
+            } else if token.len() == 2 && is_hex {
+                1
+            } else {
+                break;
+            };
+            byte_len += width;
+            consumed += 1;
+            if arch == "arm" && byte_len >= 4 {
+                break;
+            }
+        }
+        assert!(
+            consumed < tokens.len() && byte_len > 0,
+            "{tool}: cannot read an encoding and mnemonic from {line:?}"
+        );
+        out.push((address, byte_len, tokens[consumed].to_lowercase()));
+    }
+    out
+}
+
+fn fixture_json(entry: &Fixture, disassembler: &str) -> Json {
+    let mut members = BTreeMap::new();
+    members.insert("arch".to_string(), Json::Str(entry.arch.clone()));
+    members.insert("dir".to_string(), Json::Str(entry.dir.clone()));
+    members.insert("base".to_string(), Json::Str(entry.base.clone()));
+    members.insert("source".to_string(), Json::Str(entry.source.clone()));
+    members.insert(
+        "object_sha256".to_string(),
+        Json::Str(entry.object_sha256.clone()),
+    );
+    members.insert("decoded".to_string(), Json::Str(entry.decoded.clone()));
+    members.insert(
+        "decoded_sha256".to_string(),
+        Json::Str(entry.decoded_sha256.clone()),
+    );
+    members.insert("steps".to_string(), Json::Num(entry.steps as f64));
+    members.insert(
+        "text_sha256".to_string(),
+        Json::Str(entry.text_sha256.clone()),
+    );
+    members.insert("text_bytes".to_string(), Json::Num(entry.text_bytes as f64));
+    members.insert(
+        "disassembler".to_string(),
+        Json::Str(disassembler.to_string()),
+    );
+    Json::Obj(members)
+}
+
+/// Re-record `tests/fixtures/fastmul/` from the pinned objects. This is a
+/// deliberate act, never part of `cargo test` by default:
+///
+/// ```text
+/// cargo test --offline --test structure_dispatch -- --ignored record_fixtures
+/// ```
+#[test]
+#[ignore = "records tests/fixtures/fastmul from .bench; run explicitly with --ignored"]
+fn record_fixtures_from_the_pinned_bench() {
+    let bench = bench_root();
+    let identity = |arch: &str| {
+        disasm::disassembler_identity(arch).expect("disassembler identity")
+    };
+    let arm_identity = identity("arm");
+    let x86_identity = identity("x86");
+    let describe = |identity: &disasm::DisassemblerIdentity| {
+        format!(
+            "{} {} sha256={}",
+            identity.name, identity.version, identity.sha256
+        )
+    };
+    let arm_tool = describe(&arm_identity);
+    let x86_tool = describe(&x86_identity);
+
+    let mut pinned: Vec<(&str, &str, &str)> = Vec::new();
+    for &(dir, base, _, _) in DOUBLING_ROWS {
+        pinned.push(("arm", dir, base));
+    }
+    for &(dir, base) in ADJACENT_ROWS {
+        pinned.push(("arm", dir, base));
+    }
+    for &base in FAST_MUL_BASES {
+        pinned.push(("arm", "fastmul", base));
+        pinned.push(("x86", "fastmul", base));
+    }
+
+    let mut entries: Vec<(Fixture, String)> = Vec::new();
+    for (arch, dir, base) in pinned {
+        let live = bench
+            .join("s2n-bignum")
+            .join(arch)
+            .join(dir)
+            .join(format!("{base}.o"));
+        let bytes = fs::read(&live)
+            .unwrap_or_else(|e| panic!("cannot record {}: {e}", live.display()));
+        let arch_argument = if arch == "x86" { Some("x86") } else { None };
+        let steps = disasm::disassemble(&live, None, arch_argument)
+            .unwrap_or_else(|e| panic!("{}: {e}", live.display()));
+
+        let tool = if arch == "x86" {
+            &x86_identity.path
+        } else {
+            &arm_identity.path
+        };
+        let raw = raw_instructions(tool, arch, &live);
+        let raw_for_steps = if arch == "x86" {
+            assert_eq!(
+                raw.len(),
+                steps.len() + 1,
+                "{}: raw/trimmed step count",
+                live.display()
+            );
+            assert_eq!(raw[0].2, "endbr64", "{}: first x86 step", live.display());
+            &raw[1..]
+        } else {
+            assert_eq!(
+                raw.len(),
+                steps.len(),
+                "{}: raw/decoded step count",
+                live.display()
+            );
+            &raw[..]
+        };
+        let (text_bytes, text_address) = text_section(&live);
+        let mut encodings: Vec<Vec<u8>> = Vec::with_capacity(steps.len());
+        for (step, (address, length, mnemonic)) in steps.iter().zip(raw_for_steps) {
+            assert_eq!(
+                &step.mnemonic,
+                mnemonic,
+                "{}: mnemonic disagreement at step {}",
+                live.display(),
+                step.index
+            );
+            let start = usize::try_from(*address - text_address)
+                .unwrap_or_else(|_| panic!("{}: negative .text offset", live.display()));
+            assert!(
+                start + *length <= text_bytes.len(),
+                "{}: encoding past the end of .text",
+                live.display()
+            );
+            encodings.push(text_bytes[start..start + *length].to_vec());
+        }
+
+        let mut text = String::new();
+        text.push_str(&format!(
+            "# source: .bench/s2n-bignum/{arch}/{dir}/{base}.o\n"
+        ));
+        text.push_str(&format!("# object_sha256: {}\n", sha256_hex(&bytes)));
+        text.push_str(&format!("# arch: {arch}\n"));
+        text.push_str("# encoding: instruction bytes in memory order, lowercase hex\n");
+        text.push_str(&format!("# steps: {}\n", steps.len()));
+        for (step, encoding) in steps.iter().zip(&encodings) {
+            text.push_str(&format!(
+                "{}\t{}\t{}",
+                step.index,
+                step.mnemonic,
+                hex_lower(encoding)
+            ));
+            for operand in &step.operands {
+                text.push('\t');
+                text.push_str(operand);
+            }
+            text.push('\n');
+        }
+        let decoded_relative = format!("decoded/{arch}/{dir}/{base}.txt");
+        let decoded_path = fixture_root().join(&decoded_relative);
+        fs::create_dir_all(decoded_path.parent().expect("decoded parent")).unwrap();
+        fs::write(&decoded_path, &text).unwrap();
+
+        let reconstructed = synthetic_text(arch, &encodings);
+        entries.push((
+            Fixture {
+                arch: arch.to_string(),
+                dir: dir.to_string(),
+                base: base.to_string(),
+                source: format!(".bench/s2n-bignum/{arch}/{dir}/{base}.o"),
+                object_sha256: sha256_hex(&bytes),
+                decoded: decoded_relative,
+                decoded_sha256: sha256_hex(text.as_bytes()),
+                steps: steps.len(),
+                text_sha256: sha256_hex(&reconstructed),
+                text_bytes: reconstructed.len(),
+            },
+            if arch == "x86" {
+                x86_tool.clone()
+            } else {
+                arm_tool.clone()
+            },
+        ));
+    }
+    entries.sort_by(|a, b| {
+        (&a.0.arch, &a.0.dir, &a.0.base).cmp(&(&b.0.arch, &b.0.dir, &b.0.base))
+    });
+
+    // The corpus excerpt: only the tasks the structure tests consume, with the
+    // host-specific `filename` and `inlined_locations` fields dropped.
+    let live_corpus_path = bench.join("problems.json");
+    let live_corpus_bytes = fs::read(&live_corpus_path)
+        .unwrap_or_else(|e| panic!("cannot record {}: {e}", live_corpus_path.display()));
+    let live_corpus = json::parse(&live_corpus_bytes).expect("live corpus");
+    let mut tasks: Vec<String> = Vec::new();
+    for &(_, base, _, _) in DOUBLING_ROWS {
+        tasks.push(format!("arm.{base}.{}_CORRECT", base.to_uppercase()));
+    }
+    for &base in FAST_MUL_BASES {
+        tasks.push(format!("arm.{base}.{}_CORRECT", base.to_uppercase()));
+        tasks.push(format!("x86.{base}.{}_CORRECT", base.to_uppercase()));
+    }
+    tasks.sort();
+    tasks.dedup();
+
+    let mut excerpt = String::from("{\n");
+    for (position, task) in tasks.iter().enumerate() {
+        let source = live_corpus
+            .get(task)
+            .unwrap_or_else(|| panic!("{} has no {task}", live_corpus_path.display()));
+        let mut kept = BTreeMap::new();
+        if let Some(category) = source.get("category") {
+            kept.insert("category".to_string(), category.clone());
+        }
+        if let Some(theorem) = source.get("json").and_then(|j| j.get("theorem_name")) {
+            let mut inner = BTreeMap::new();
+            inner.insert("theorem_name".to_string(), theorem.clone());
+            kept.insert("json".to_string(), Json::Obj(inner));
+        }
+        kept.insert(
+            "query".to_string(),
+            source
+                .get("query")
+                .cloned()
+                .unwrap_or_else(|| panic!("{task}: no query")),
+        );
+        if position > 0 {
+            excerpt.push_str(",\n");
+        }
+        excerpt.push_str(&json::encode(&Json::Str(task.clone())));
+        excerpt.push_str(": ");
+        excerpt.push_str(&json::encode(&Json::Obj(kept)));
+    }
+    excerpt.push_str("\n}\n");
+    let corpus_relative = "problems.json";
+    let corpus_path = fixture_root().join(corpus_relative);
+    fs::write(&corpus_path, &excerpt).unwrap();
+
+    let mut manifest = String::from("{\n  \"version\": 1,\n  \"fixtures\": [\n");
+    for (position, (entry, tool)) in entries.iter().enumerate() {
+        if position > 0 {
+            manifest.push_str(",\n");
+        }
+        manifest.push_str("    ");
+        manifest.push_str(&json::encode(&fixture_json(entry, tool)));
+    }
+    manifest.push_str("\n  ],\n  \"corpus\": ");
+    let mut corpus = BTreeMap::new();
+    corpus.insert("path".to_string(), Json::Str(corpus_relative.to_string()));
+    corpus.insert("sha256".to_string(), Json::Str(sha256_hex(excerpt.as_bytes())));
+    corpus.insert(
+        "source".to_string(),
+        Json::Str(".bench/problems.json".to_string()),
+    );
+    corpus.insert(
+        "source_sha256".to_string(),
+        Json::Str(sha256_hex(&live_corpus_bytes)),
+    );
+    corpus.insert("tasks".to_string(), Json::Num(tasks.len() as f64));
+    manifest.push_str(&json::encode(&Json::Obj(corpus)));
+    manifest.push_str("\n}\n");
+    let manifest_path = repo().join(MANIFEST);
+    fs::write(&manifest_path, &manifest).unwrap();
+
+    eprintln!(
+        "recorded {} fixtures and {} corpus entries under {}",
+        entries.len(),
+        tasks.len(),
+        fixture_root().display()
+    );
 }

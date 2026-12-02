@@ -1,0 +1,505 @@
+# source: .bench/s2n-bignum/arm/fastmul/bignum_mul_8_16.o
+# object_sha256: e74224a4b2188e41a8143e54075aa051bf1bddd0df9b96efc19e92e52cf46ca4
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 500
+1	stp	f353bfa9	x19	x20	[sp, #-0x10]!
+2	stp	f55bbfa9	x21	x22	[sp, #-0x10]!
+3	stp	f763bfa9	x23	x24	[sp, #-0x10]!
+4	ldp	231040a9	x3	x4	[x1]
+5	ldr	2000c03d	q0	[x1]
+6	ldp	472040a9	x7	x8	[x2]
+7	ldr	4100c03d	q1	[x2]
+8	ldp	251841a9	x5	x6	[x1, #0x10]
+9	ldr	2204c03d	q2	[x1, #0x10]
+10	ldp	492841a9	x9	x10	[x2, #0x10]
+11	ldr	4304c03d	q3	[x2, #0x10]
+12	uzp1	2418804e	v4.4s	v1.4s	v0.4s
+13	rev64	2108a04e	v1.4s	v1.4s
+14	uzp1	0518804e	v5.4s	v0.4s	v0.4s
+15	mul	209ca04e	v0.4s	v1.4s	v0.4s
+16	uaddlp	0028a06e	v0.2d	v0.4s
+17	shl	0054604f	v0.2d	v0.2d	#0x20
+18	umlal	a080a42e	v0.2d	v5.2s	v4.2s
+19	mov	0b3c084e	x11	v0.d[0]
+20	mov	0f3c184e	x15	v0.d[1]
+21	uzp1	6018824e	v0.4s	v3.4s	v2.4s
+22	rev64	6108a04e	v1.4s	v3.4s
+23	uzp1	4318824e	v3.4s	v2.4s	v2.4s
+24	mul	219ca24e	v1.4s	v1.4s	v2.4s
+25	uaddlp	2128a06e	v1.2d	v1.4s
+26	shl	2154604f	v1.2d	v1.2d	#0x20
+27	umlal	6180a02e	v1.2d	v3.2s	v0.2s
+28	mov	303c084e	x16	v1.d[0]
+29	mov	313c184e	x17	v1.d[1]
+30	ldr	2008c03d	q0	[x1, #0x20]
+31	ldr	4108c03d	q1	[x2, #0x20]
+32	ldr	220cc03d	q2	[x1, #0x30]
+33	ldr	430cc03d	q3	[x2, #0x30]
+34	umulh	737cc79b	x19	x3	x7
+35	adds	ef0113ab	x15	x15	x19
+36	umulh	937cc89b	x19	x4	x8
+37	adcs	100213ba	x16	x16	x19
+38	umulh	b37cc99b	x19	x5	x9
+39	adcs	310213ba	x17	x17	x19
+40	umulh	d37cca9b	x19	x6	x10
+41	uzp1	2418804e	v4.4s	v1.4s	v0.4s
+42	rev64	2108a04e	v1.4s	v1.4s
+43	uzp1	0518804e	v5.4s	v0.4s	v0.4s
+44	mul	209ca04e	v0.4s	v1.4s	v0.4s
+45	uaddlp	0028a06e	v0.2d	v0.4s
+46	shl	0054604f	v0.2d	v0.2d	#0x20
+47	umlal	a080a42e	v0.2d	v5.2s	v4.2s
+48	adc	73021f9a	x19	x19	xzr
+49	adds	ec010bab	x12	x15	x11
+50	adcs	0f020fba	x15	x16	x15
+51	adcs	300210ba	x16	x17	x16
+52	adcs	710211ba	x17	x19	x17
+53	adc	f303139a	x19	xzr	x19
+54	adds	ed010bab	x13	x15	x11
+55	adcs	0e020cba	x14	x16	x12
+56	adcs	2f020fba	x15	x17	x15
+57	adcs	700210ba	x16	x19	x16
+58	adcs	f10311ba	x17	xzr	x17
+59	adc	f303139a	x19	xzr	x19
+60	subs	b80006eb	x24	x5	x6
+61	cneg	182798da	x24	x24	lo
+62	csetm	f4239fda	x20	lo
+63	subs	550109eb	x21	x10	x9
+64	cneg	b52695da	x21	x21	lo
+65	mul	167f159b	x22	x24	x21
+66	umulh	157fd59b	x21	x24	x21
+67	cinv	942294da	x20	x20	lo
+68	cmn	9f0600b1	x20	#0x1
+69	eor	d60214ca	x22	x22	x20
+70	adcs	100216ba	x16	x16	x22
+71	eor	b50214ca	x21	x21	x20
+72	adcs	310215ba	x17	x17	x21
+73	adc	7302149a	x19	x19	x20
+74	subs	780004eb	x24	x3	x4
+75	cneg	182798da	x24	x24	lo
+76	csetm	f4239fda	x20	lo
+77	subs	150107eb	x21	x8	x7
+78	cneg	b52695da	x21	x21	lo
+79	mul	167f159b	x22	x24	x21
+80	umulh	157fd59b	x21	x24	x21
+81	cinv	942294da	x20	x20	lo
+82	cmn	9f0600b1	x20	#0x1
+83	eor	d60214ca	x22	x22	x20
+84	adcs	8c0116ba	x12	x12	x22
+85	eor	b50214ca	x21	x21	x20
+86	adcs	ad0115ba	x13	x13	x21
+87	adcs	ce0114ba	x14	x14	x20
+88	adcs	ef0114ba	x15	x15	x20
+89	adcs	100214ba	x16	x16	x20
+90	adcs	310214ba	x17	x17	x20
+91	adc	7302149a	x19	x19	x20
+92	subs	980006eb	x24	x4	x6
+93	cneg	182798da	x24	x24	lo
+94	csetm	f4239fda	x20	lo
+95	subs	550108eb	x21	x10	x8
+96	cneg	b52695da	x21	x21	lo
+97	mul	167f159b	x22	x24	x21
+98	umulh	157fd59b	x21	x24	x21
+99	cinv	942294da	x20	x20	lo
+100	cmn	9f0600b1	x20	#0x1
+101	eor	d60214ca	x22	x22	x20
+102	adcs	ef0116ba	x15	x15	x22
+103	eor	b50214ca	x21	x21	x20
+104	adcs	100215ba	x16	x16	x21
+105	adcs	310214ba	x17	x17	x20
+106	adc	7302149a	x19	x19	x20
+107	subs	780005eb	x24	x3	x5
+108	cneg	182798da	x24	x24	lo
+109	csetm	f4239fda	x20	lo
+110	subs	350107eb	x21	x9	x7
+111	cneg	b52695da	x21	x21	lo
+112	mul	167f159b	x22	x24	x21
+113	umulh	157fd59b	x21	x24	x21
+114	cinv	942294da	x20	x20	lo
+115	cmn	9f0600b1	x20	#0x1
+116	eor	d60214ca	x22	x22	x20
+117	adcs	ad0116ba	x13	x13	x22
+118	eor	b50214ca	x21	x21	x20
+119	adcs	ce0115ba	x14	x14	x21
+120	adcs	ef0114ba	x15	x15	x20
+121	adcs	100214ba	x16	x16	x20
+122	adcs	310214ba	x17	x17	x20
+123	adc	7302149a	x19	x19	x20
+124	subs	780006eb	x24	x3	x6
+125	cneg	182798da	x24	x24	lo
+126	csetm	f4239fda	x20	lo
+127	subs	550107eb	x21	x10	x7
+128	cneg	b52695da	x21	x21	lo
+129	mul	167f159b	x22	x24	x21
+130	umulh	157fd59b	x21	x24	x21
+131	cinv	942294da	x20	x20	lo
+132	cmn	9f0600b1	x20	#0x1
+133	eor	d60214ca	x22	x22	x20
+134	adcs	ce0116ba	x14	x14	x22
+135	eor	b50214ca	x21	x21	x20
+136	adcs	ef0115ba	x15	x15	x21
+137	adcs	100214ba	x16	x16	x20
+138	adcs	310214ba	x17	x17	x20
+139	adc	7302149a	x19	x19	x20
+140	subs	980005eb	x24	x4	x5
+141	cneg	182798da	x24	x24	lo
+142	csetm	f4239fda	x20	lo
+143	subs	350108eb	x21	x9	x8
+144	cneg	b52695da	x21	x21	lo
+145	mul	167f159b	x22	x24	x21
+146	umulh	157fd59b	x21	x24	x21
+147	cinv	942294da	x20	x20	lo
+148	cmn	9f0600b1	x20	#0x1
+149	eor	d60214ca	x22	x22	x20
+150	adcs	ce0116ba	x14	x14	x22
+151	eor	b50214ca	x21	x21	x20
+152	adcs	ef0115ba	x15	x15	x21
+153	adcs	100214ba	x16	x16	x20
+154	adcs	310214ba	x17	x17	x20
+155	adc	7302149a	x19	x19	x20
+156	ldp	231042a9	x3	x4	[x1, #0x20]
+157	stp	0b3000a9	x11	x12	[x0]
+158	ldp	472042a9	x7	x8	[x2, #0x20]
+159	stp	0d3801a9	x13	x14	[x0, #0x10]
+160	ldp	251843a9	x5	x6	[x1, #0x30]
+161	stp	0f4002a9	x15	x16	[x0, #0x20]
+162	ldp	492843a9	x9	x10	[x2, #0x30]
+163	stp	114c03a9	x17	x19	[x0, #0x30]
+164	mov	0b3c084e	x11	v0.d[0]
+165	mov	0f3c184e	x15	v0.d[1]
+166	uzp1	6018824e	v0.4s	v3.4s	v2.4s
+167	rev64	6108a04e	v1.4s	v3.4s
+168	uzp1	4318824e	v3.4s	v2.4s	v2.4s
+169	mul	219ca24e	v1.4s	v1.4s	v2.4s
+170	uaddlp	2128a06e	v1.2d	v1.4s
+171	shl	2154604f	v1.2d	v1.2d	#0x20
+172	umlal	6180a02e	v1.2d	v3.2s	v0.2s
+173	mov	303c084e	x16	v1.d[0]
+174	mov	313c184e	x17	v1.d[1]
+175	umulh	737cc79b	x19	x3	x7
+176	adds	ef0113ab	x15	x15	x19
+177	umulh	937cc89b	x19	x4	x8
+178	adcs	100213ba	x16	x16	x19
+179	umulh	b37cc99b	x19	x5	x9
+180	adcs	310213ba	x17	x17	x19
+181	umulh	d37cca9b	x19	x6	x10
+182	adc	73021f9a	x19	x19	xzr
+183	adds	ec010bab	x12	x15	x11
+184	adcs	0f020fba	x15	x16	x15
+185	adcs	300210ba	x16	x17	x16
+186	adcs	710211ba	x17	x19	x17
+187	adc	f303139a	x19	xzr	x19
+188	adds	ed010bab	x13	x15	x11
+189	adcs	0e020cba	x14	x16	x12
+190	adcs	2f020fba	x15	x17	x15
+191	adcs	700210ba	x16	x19	x16
+192	adcs	f10311ba	x17	xzr	x17
+193	adc	f303139a	x19	xzr	x19
+194	ldp	165442a9	x22	x21	[x0, #0x20]
+195	adds	6b0116ab	x11	x11	x22
+196	adcs	8c0115ba	x12	x12	x21
+197	ldp	165443a9	x22	x21	[x0, #0x30]
+198	adcs	ad0116ba	x13	x13	x22
+199	adcs	ce0115ba	x14	x14	x21
+200	adcs	ef011fba	x15	x15	xzr
+201	adcs	10021fba	x16	x16	xzr
+202	adcs	31021fba	x17	x17	xzr
+203	adc	73021f9a	x19	x19	xzr
+204	subs	b80006eb	x24	x5	x6
+205	cneg	182798da	x24	x24	lo
+206	csetm	f4239fda	x20	lo
+207	subs	550109eb	x21	x10	x9
+208	cneg	b52695da	x21	x21	lo
+209	mul	167f159b	x22	x24	x21
+210	umulh	157fd59b	x21	x24	x21
+211	cinv	942294da	x20	x20	lo
+212	cmn	9f0600b1	x20	#0x1
+213	eor	d60214ca	x22	x22	x20
+214	adcs	100216ba	x16	x16	x22
+215	eor	b50214ca	x21	x21	x20
+216	adcs	310215ba	x17	x17	x21
+217	adc	7302149a	x19	x19	x20
+218	subs	780004eb	x24	x3	x4
+219	cneg	182798da	x24	x24	lo
+220	csetm	f4239fda	x20	lo
+221	subs	150107eb	x21	x8	x7
+222	cneg	b52695da	x21	x21	lo
+223	mul	167f159b	x22	x24	x21
+224	umulh	157fd59b	x21	x24	x21
+225	cinv	942294da	x20	x20	lo
+226	cmn	9f0600b1	x20	#0x1
+227	eor	d60214ca	x22	x22	x20
+228	adcs	8c0116ba	x12	x12	x22
+229	eor	b50214ca	x21	x21	x20
+230	adcs	ad0115ba	x13	x13	x21
+231	adcs	ce0114ba	x14	x14	x20
+232	adcs	ef0114ba	x15	x15	x20
+233	adcs	100214ba	x16	x16	x20
+234	adcs	310214ba	x17	x17	x20
+235	adc	7302149a	x19	x19	x20
+236	subs	980006eb	x24	x4	x6
+237	cneg	182798da	x24	x24	lo
+238	csetm	f4239fda	x20	lo
+239	subs	550108eb	x21	x10	x8
+240	cneg	b52695da	x21	x21	lo
+241	mul	167f159b	x22	x24	x21
+242	umulh	157fd59b	x21	x24	x21
+243	cinv	942294da	x20	x20	lo
+244	cmn	9f0600b1	x20	#0x1
+245	eor	d60214ca	x22	x22	x20
+246	adcs	ef0116ba	x15	x15	x22
+247	eor	b50214ca	x21	x21	x20
+248	adcs	100215ba	x16	x16	x21
+249	adcs	310214ba	x17	x17	x20
+250	adc	7302149a	x19	x19	x20
+251	subs	780005eb	x24	x3	x5
+252	cneg	182798da	x24	x24	lo
+253	csetm	f4239fda	x20	lo
+254	subs	350107eb	x21	x9	x7
+255	cneg	b52695da	x21	x21	lo
+256	mul	167f159b	x22	x24	x21
+257	umulh	157fd59b	x21	x24	x21
+258	cinv	942294da	x20	x20	lo
+259	cmn	9f0600b1	x20	#0x1
+260	eor	d60214ca	x22	x22	x20
+261	adcs	ad0116ba	x13	x13	x22
+262	eor	b50214ca	x21	x21	x20
+263	adcs	ce0115ba	x14	x14	x21
+264	adcs	ef0114ba	x15	x15	x20
+265	adcs	100214ba	x16	x16	x20
+266	adcs	310214ba	x17	x17	x20
+267	adc	7302149a	x19	x19	x20
+268	subs	780006eb	x24	x3	x6
+269	cneg	182798da	x24	x24	lo
+270	csetm	f4239fda	x20	lo
+271	subs	550107eb	x21	x10	x7
+272	cneg	b52695da	x21	x21	lo
+273	mul	167f159b	x22	x24	x21
+274	umulh	157fd59b	x21	x24	x21
+275	cinv	942294da	x20	x20	lo
+276	cmn	9f0600b1	x20	#0x1
+277	eor	d60214ca	x22	x22	x20
+278	adcs	ce0116ba	x14	x14	x22
+279	eor	b50214ca	x21	x21	x20
+280	adcs	ef0115ba	x15	x15	x21
+281	adcs	100214ba	x16	x16	x20
+282	adcs	310214ba	x17	x17	x20
+283	adc	7302149a	x19	x19	x20
+284	subs	980005eb	x24	x4	x5
+285	cneg	182798da	x24	x24	lo
+286	csetm	f4239fda	x20	lo
+287	subs	350108eb	x21	x9	x8
+288	cneg	b52695da	x21	x21	lo
+289	mul	167f159b	x22	x24	x21
+290	umulh	157fd59b	x21	x24	x21
+291	cinv	942294da	x20	x20	lo
+292	cmn	9f0600b1	x20	#0x1
+293	eor	d60214ca	x22	x22	x20
+294	adcs	ce0116ba	x14	x14	x22
+295	eor	b50214ca	x21	x21	x20
+296	adcs	ef0115ba	x15	x15	x21
+297	adcs	100214ba	x16	x16	x20
+298	adcs	310214ba	x17	x17	x20
+299	adc	7302149a	x19	x19	x20
+300	ldp	365440a9	x22	x21	[x1]
+301	subs	630016eb	x3	x3	x22
+302	sbcs	840015fa	x4	x4	x21
+303	ldp	365441a9	x22	x21	[x1, #0x10]
+304	sbcs	a50016fa	x5	x5	x22
+305	sbcs	c60015fa	x6	x6	x21
+306	csetm	f8239fda	x24	lo
+307	stp	0b3004a9	x11	x12	[x0, #0x40]
+308	ldp	565440a9	x22	x21	[x2]
+309	subs	c70207eb	x7	x22	x7
+310	sbcs	a80208fa	x8	x21	x8
+311	ldp	565441a9	x22	x21	[x2, #0x10]
+312	sbcs	c90209fa	x9	x22	x9
+313	sbcs	aa020afa	x10	x21	x10
+314	csetm	e1239fda	x1	lo
+315	stp	0d3805a9	x13	x14	[x0, #0x50]
+316	eor	630018ca	x3	x3	x24
+317	subs	630018eb	x3	x3	x24
+318	eor	840018ca	x4	x4	x24
+319	sbcs	840018fa	x4	x4	x24
+320	eor	a50018ca	x5	x5	x24
+321	sbcs	a50018fa	x5	x5	x24
+322	eor	c60018ca	x6	x6	x24
+323	sbc	c60018da	x6	x6	x24
+324	stp	0f4006a9	x15	x16	[x0, #0x60]
+325	eor	e70001ca	x7	x7	x1
+326	subs	e70001eb	x7	x7	x1
+327	eor	080101ca	x8	x8	x1
+328	sbcs	080101fa	x8	x8	x1
+329	eor	290101ca	x9	x9	x1
+330	sbcs	290101fa	x9	x9	x1
+331	eor	4a0101ca	x10	x10	x1
+332	sbc	4a0101da	x10	x10	x1
+333	stp	114c07a9	x17	x19	[x0, #0x70]
+334	eor	210018ca	x1	x1	x24
+335	mul	6b7c079b	x11	x3	x7
+336	mul	8f7c089b	x15	x4	x8
+337	mul	b07c099b	x16	x5	x9
+338	mul	d17c0a9b	x17	x6	x10
+339	umulh	737cc79b	x19	x3	x7
+340	adds	ef0113ab	x15	x15	x19
+341	umulh	937cc89b	x19	x4	x8
+342	adcs	100213ba	x16	x16	x19
+343	umulh	b37cc99b	x19	x5	x9
+344	adcs	310213ba	x17	x17	x19
+345	umulh	d37cca9b	x19	x6	x10
+346	adc	73021f9a	x19	x19	xzr
+347	adds	ec010bab	x12	x15	x11
+348	adcs	0f020fba	x15	x16	x15
+349	adcs	300210ba	x16	x17	x16
+350	adcs	710211ba	x17	x19	x17
+351	adc	f303139a	x19	xzr	x19
+352	adds	ed010bab	x13	x15	x11
+353	adcs	0e020cba	x14	x16	x12
+354	adcs	2f020fba	x15	x17	x15
+355	adcs	700210ba	x16	x19	x16
+356	adcs	f10311ba	x17	xzr	x17
+357	adc	f303139a	x19	xzr	x19
+358	subs	b80006eb	x24	x5	x6
+359	cneg	182798da	x24	x24	lo
+360	csetm	f4239fda	x20	lo
+361	subs	550109eb	x21	x10	x9
+362	cneg	b52695da	x21	x21	lo
+363	mul	167f159b	x22	x24	x21
+364	umulh	157fd59b	x21	x24	x21
+365	cinv	942294da	x20	x20	lo
+366	cmn	9f0600b1	x20	#0x1
+367	eor	d60214ca	x22	x22	x20
+368	adcs	100216ba	x16	x16	x22
+369	eor	b50214ca	x21	x21	x20
+370	adcs	310215ba	x17	x17	x21
+371	adc	7302149a	x19	x19	x20
+372	subs	780004eb	x24	x3	x4
+373	cneg	182798da	x24	x24	lo
+374	csetm	f4239fda	x20	lo
+375	subs	150107eb	x21	x8	x7
+376	cneg	b52695da	x21	x21	lo
+377	mul	167f159b	x22	x24	x21
+378	umulh	157fd59b	x21	x24	x21
+379	cinv	942294da	x20	x20	lo
+380	cmn	9f0600b1	x20	#0x1
+381	eor	d60214ca	x22	x22	x20
+382	adcs	8c0116ba	x12	x12	x22
+383	eor	b50214ca	x21	x21	x20
+384	adcs	ad0115ba	x13	x13	x21
+385	adcs	ce0114ba	x14	x14	x20
+386	adcs	ef0114ba	x15	x15	x20
+387	adcs	100214ba	x16	x16	x20
+388	adcs	310214ba	x17	x17	x20
+389	adc	7302149a	x19	x19	x20
+390	subs	980006eb	x24	x4	x6
+391	cneg	182798da	x24	x24	lo
+392	csetm	f4239fda	x20	lo
+393	subs	550108eb	x21	x10	x8
+394	cneg	b52695da	x21	x21	lo
+395	mul	167f159b	x22	x24	x21
+396	umulh	157fd59b	x21	x24	x21
+397	cinv	942294da	x20	x20	lo
+398	cmn	9f0600b1	x20	#0x1
+399	eor	d60214ca	x22	x22	x20
+400	adcs	ef0116ba	x15	x15	x22
+401	eor	b50214ca	x21	x21	x20
+402	adcs	100215ba	x16	x16	x21
+403	adcs	310214ba	x17	x17	x20
+404	adc	7302149a	x19	x19	x20
+405	subs	780005eb	x24	x3	x5
+406	cneg	182798da	x24	x24	lo
+407	csetm	f4239fda	x20	lo
+408	subs	350107eb	x21	x9	x7
+409	cneg	b52695da	x21	x21	lo
+410	mul	167f159b	x22	x24	x21
+411	umulh	157fd59b	x21	x24	x21
+412	cinv	942294da	x20	x20	lo
+413	cmn	9f0600b1	x20	#0x1
+414	eor	d60214ca	x22	x22	x20
+415	adcs	ad0116ba	x13	x13	x22
+416	eor	b50214ca	x21	x21	x20
+417	adcs	ce0115ba	x14	x14	x21
+418	adcs	ef0114ba	x15	x15	x20
+419	adcs	100214ba	x16	x16	x20
+420	adcs	310214ba	x17	x17	x20
+421	adc	7302149a	x19	x19	x20
+422	subs	780006eb	x24	x3	x6
+423	cneg	182798da	x24	x24	lo
+424	csetm	f4239fda	x20	lo
+425	subs	550107eb	x21	x10	x7
+426	cneg	b52695da	x21	x21	lo
+427	mul	167f159b	x22	x24	x21
+428	umulh	157fd59b	x21	x24	x21
+429	cinv	942294da	x20	x20	lo
+430	cmn	9f0600b1	x20	#0x1
+431	eor	d60214ca	x22	x22	x20
+432	adcs	ce0116ba	x14	x14	x22
+433	eor	b50214ca	x21	x21	x20
+434	adcs	ef0115ba	x15	x15	x21
+435	adcs	100214ba	x16	x16	x20
+436	adcs	310214ba	x17	x17	x20
+437	adc	7302149a	x19	x19	x20
+438	subs	980005eb	x24	x4	x5
+439	cneg	182798da	x24	x24	lo
+440	csetm	f4239fda	x20	lo
+441	subs	350108eb	x21	x9	x8
+442	cneg	b52695da	x21	x21	lo
+443	mul	167f159b	x22	x24	x21
+444	umulh	157fd59b	x21	x24	x21
+445	cinv	942294da	x20	x20	lo
+446	cmn	9f0600b1	x20	#0x1
+447	eor	d60214ca	x22	x22	x20
+448	adcs	ce0116ba	x14	x14	x22
+449	eor	b50214ca	x21	x21	x20
+450	adcs	ef0115ba	x15	x15	x21
+451	adcs	100214ba	x16	x16	x20
+452	adcs	310214ba	x17	x17	x20
+453	adc	7302149a	x19	x19	x20
+454	ldp	031040a9	x3	x4	[x0]
+455	ldp	072044a9	x7	x8	[x0, #0x40]
+456	adds	630007ab	x3	x3	x7
+457	adcs	840008ba	x4	x4	x8
+458	ldp	051841a9	x5	x6	[x0, #0x10]
+459	ldp	092845a9	x9	x10	[x0, #0x50]
+460	adcs	a50009ba	x5	x5	x9
+461	adcs	c6000aba	x6	x6	x10
+462	ldp	145446a9	x20	x21	[x0, #0x60]
+463	adcs	e70014ba	x7	x7	x20
+464	adcs	080115ba	x8	x8	x21
+465	ldp	165c47a9	x22	x23	[x0, #0x70]
+466	adcs	290116ba	x9	x9	x22
+467	adcs	4a0117ba	x10	x10	x23
+468	adcs	38001fba	x24	x1	xzr
+469	adc	22001f9a	x2	x1	xzr
+470	cmn	3f0400b1	x1	#0x1
+471	eor	6b0101ca	x11	x11	x1
+472	adcs	630103ba	x3	x11	x3
+473	eor	8c0101ca	x12	x12	x1
+474	adcs	840104ba	x4	x12	x4
+475	eor	ad0101ca	x13	x13	x1
+476	adcs	a50105ba	x5	x13	x5
+477	eor	ce0101ca	x14	x14	x1
+478	adcs	c60106ba	x6	x14	x6
+479	eor	ef0101ca	x15	x15	x1
+480	adcs	e70107ba	x7	x15	x7
+481	eor	100201ca	x16	x16	x1
+482	adcs	080208ba	x8	x16	x8
+483	eor	310201ca	x17	x17	x1
+484	adcs	290209ba	x9	x17	x9
+485	eor	730201ca	x19	x19	x1
+486	adcs	6a020aba	x10	x19	x10
+487	adcs	940218ba	x20	x20	x24
+488	adcs	b50202ba	x21	x21	x2
+489	adcs	d60202ba	x22	x22	x2
+490	adc	f702029a	x23	x23	x2
+491	stp	031002a9	x3	x4	[x0, #0x20]
+492	stp	051803a9	x5	x6	[x0, #0x30]
+493	stp	072004a9	x7	x8	[x0, #0x40]
+494	stp	092805a9	x9	x10	[x0, #0x50]
+495	stp	145406a9	x20	x21	[x0, #0x60]
+496	stp	165c07a9	x22	x23	[x0, #0x70]
+497	ldp	f763c1a8	x23	x24	[sp]	#0x10
+498	ldp	f55bc1a8	x21	x22	[sp]	#0x10
+499	ldp	f353c1a8	x19	x20	[sp]	#0x10
+500	ret	c0035fd6

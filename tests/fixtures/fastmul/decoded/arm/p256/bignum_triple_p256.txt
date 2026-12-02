@@ -1,0 +1,38 @@
+# source: .bench/s2n-bignum/arm/p256/bignum_triple_p256.o
+# object_sha256: ce5f73fa5eacf23a4e57124794cce58d89a43cf662d046bfa879712f6276e118
+# arch: arm
+# encoding: instruction bytes in memory order, lowercase hex
+# steps: 33
+1	ldp	231040a9	x3	x4	[x1]
+2	ldp	251841a9	x5	x6	[x1, #0x10]
+3	lsl	62f87fd3	x2	x3	#1
+4	adds	420003ab	x2	x2	x3
+5	extr	83fcc393	x3	x4	x3	#0x3f
+6	adcs	630004ba	x3	x3	x4
+7	extr	a4fcc493	x4	x5	x4	#0x3f
+8	adcs	840005ba	x4	x4	x5
+9	extr	c5fcc593	x5	x6	x5	#0x3f
+10	adcs	a50006ba	x5	x5	x6
+11	lsr	c6fc7fd3	x6	x6	#63
+12	adc	c6001f9a	x6	x6	xzr
+13	add	c7040091	x7	x6	#0x1
+14	lsl	e97c60d3	x9	x7	#32
+15	adds	a50009ab	x5	x5	x9
+16	adc	c6001f9a	x6	x6	xzr
+17	neg	e80307cb	x8	x7
+18	sub	290500d1	x9	x9	#0x1
+19	subs	420008eb	x2	x2	x8
+20	sbcs	630009fa	x3	x3	x9
+21	sbcs	84001ffa	x4	x4	xzr
+22	sbcs	a50007fa	x5	x5	x7
+23	sbc	c70007da	x7	x6	x7
+24	adds	420007ab	x2	x2	x7
+25	mov	e87f40b2	x8	#0xffffffff
+26	and	0801078a	x8	x8	x7
+27	adcs	630008ba	x3	x3	x8
+28	adcs	84001fba	x4	x4	xzr
+29	neg	e90308cb	x9	x8
+30	adc	a500099a	x5	x5	x9
+31	stp	020c00a9	x2	x3	[x0]
+32	stp	041401a9	x4	x5	[x0, #0x10]
+33	ret	c0035fd6
