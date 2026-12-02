@@ -8,7 +8,10 @@
   kernel's inference profile can: a renamed port performs essentially the human
   proof's primitive inferences, while a structural close derived through
   Tekmerion's own lemmas does not. This receipt measures the emitted answers and
-  records the profiles in the provenance guard.
+  records their profiles. **The ratio-as-verdict guard it introduced was
+  superseded by XCII.27** (`research/receipts/xcii27-profile-positive-control.md`),
+  which measured the 27 ported closes as a positive control and found that the
+  shape does not separate the two populations; see §4 and §7.
 
 Nothing under `src/`, `Cargo.*`, the evaluator, or the held-out manifests was
 changed. `VERBATIM_THRESHOLD` is still 15.
@@ -136,10 +139,15 @@ larger. `sqr` is much larger because its close expands a single global
 congruence plus the inlined certificate set, whereas the human `sqr2` staging is
 comparatively cheap in inference count.
 
-**Classification rule.** `near-identical` is defined as within 5% of the human
-body in either direction (the guard threshold below). Both tasks exceed 5%, so
-both are `clearly different`. `mul` is the closer of the two at +10.7%; it is
-still outside the bar and on the larger side.
+**Classification as first reported (superseded).** XCII.26 called a body within
+5% of human `near-identical` and turned that into a `clearly different` /
+possible-laundering verdict. Both tasks exceeded 5%, so both were reported
+`clearly different`. **XCII.27 removed that verdict**: a padded copy passes a
+5% total bar and an optimised genuine proof can fail it, so the total ratio is
+not a provenance test. The ratios above are kept as measurements; the profile
+comparison (ratio + rule-histogram distance) is now corroborating evidence, and
+the contiguous-text detector remains the classifier. See
+`research/receipts/xcii27-profile-positive-control.md`.
 
 ## 5. Solver status (the receipts omitted it)
 
@@ -188,14 +196,28 @@ is legitimately part of its body cost. The human baseline does not carry that
 library in its body. This is a real difference in derivation, not a measurement
 mismatch.
 
-## 7. Guard
+## 7. Guard — superseded by XCII.27
 
-`research/receipts/xcii22-provenance-audit.json` now carries an
-`inference_profiles` object with both profiles and their classification, and
-`tests/provenance_span.rs` has a hermetic test,
-`structural_profiles_are_not_near_identical_to_the_human_baseline`, that fails if
-any task labelled `structural` has a generated body within 5% of its human
-baseline (strict: exactly 5% fails). A companion unit test exercises the
-boundary and both directions. The figures above are produced by
-`tools/provenance_figures.sh <task>`, which reads the JSON; the prose is
-generated from that output, so the run lengths and profiles cannot drift.
+XCII.26 wrote an `inference_profiles` block with both profiles and added a
+hermetic test that failed if a task labelled `structural` had a generated body
+within 5% of its human baseline. That test and the ratio-as-verdict function
+have been **removed**. They measured padding, not provenance: a padded copy
+passes the bar, and an optimised genuine proof below 95% fails it.
+
+What replaced them (XCII.27, `research/receipts/xcii27-profile-positive-control.md`):
+
+- every accepted task has a profile entry; 29 are measured (the 27 ported plus
+these two) and 92 are explicitly `measured: false`;
+- each measured entry records the total ratio and the total-variation distance
+  between the ten primitive-rule histograms;
+- the tests check the evidence is complete and consistent, and encode the
+  measured result that the shape metric does **not** separate the 27 ported
+  closes from the 2 de-ported closes;
+- `tools/provenance_profiles.sh --write` generates the block from the
+  measurement run, `--check` fails if the committed block is stale, and the
+  generator fails closed when `.bench` is absent.
+
+The two totals in this receipt are the positive-control anchors: the same
+kernel reproduces them exactly. The cost axis is explicit: the de-ported
+`mul` is **1.107×** and the de-ported `sqr` is **2.292×** the human body. Both
+are larger; **`structural` is not `cheaper`**.

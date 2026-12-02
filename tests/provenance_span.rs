@@ -29,6 +29,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use tekmerion::tools::guard;
 use tekmerion::tools::json::{self, Json};
@@ -508,110 +509,383 @@ fn detector_clears_a_synthetic_structural_body() {
     );
 }
 
-// --- inference-profile guard (XCII.26) --------------------------------------
+// --- inference-profile evidence (XCII.26 -> XCII.27) ------------------------
+//
+// XCII.26 turned a 5%-of-human total-inference bar into a `structural`
+// laundering verdict.  That is methodologically wrong: a padded copy passes the
+// bar and an optimised genuine proof fails it.  XCII.27 measured the 27 ported
+// closes and the 2 de-ported closes and replaced the verdict with a recorded
+// profile comparison: total ratio plus the distance between the primitive-rule
+// histograms.  The contiguous-text detector remains the only classifier.  The
+// tests below check the evidence is complete and consistent, and they encode the
+// measured result that the shape metric does NOT separate the two populations.
 
-/// A generated proof body within this percentage of its human baseline is not
-/// evidence of an independent derivation: a renamed port performs essentially
-/// the human proof's primitive inferences.  This is the second detector, on the
-/// kernel's inference profile rather than on contiguous text.
-pub const NEAR_IDENTICAL_PCT: i64 = 5;
+/// The tolerance recorded in the audit for calling a profile
+/// "near-identical by shape": total variation of 0.05 between the normalised
+/// primitive-rule histograms.  This is evidence, not a verdict.
+pub const SHAPE_TOLERANCE: f64 = 0.05;
 
-/// True when `generated` is more than [`NEAR_IDENTICAL_PCT`] away from `human`
-/// (in either direction).  Integer arithmetic, so the boundary is exact.
-pub fn profile_is_clearly_different(human: i64, generated: i64) -> bool {
-    assert!(human > 0, "human baseline must be positive");
-    (generated - human).abs() * 100 > human * NEAR_IDENTICAL_PCT
+/// The ten primitive inference rules counted by the measurement kernel.
+pub const PRIMITIVE_RULES: [&str; 10] = [
+    "REFL",
+    "TRANS",
+    "MK_COMB",
+    "ABS",
+    "BETA",
+    "ASSUME",
+    "EQ_MP",
+    "DEDUCT_ANTISYM_RULE",
+    "INST_TYPE",
+    "INST",
+];
+
+/// Total variation distance between two normalised histograms: `0.5 * L1`.
+pub fn total_variation(a: &[f64], b: &[f64]) -> f64 {
+    assert_eq!(a.len(), b.len(), "histograms must have equal length");
+    assert!(!a.is_empty(), "empty histogram");
+    0.5 * a
+        .iter()
+        .zip(b.iter())
+        .map(|(x, y)| (x - y).abs())
+        .sum::<f64>()
 }
 
-#[test]
-fn inference_profile_guard_flags_near_identical_and_clears_independent() {
-    // Within the bar in both directions would be flagged as possible laundering.
-    assert!(!profile_is_clearly_different(1_000_000, 1_020_000));
-    assert!(!profile_is_clearly_different(1_000_000, 980_000));
-    // Exactly 5% is still "near identical"; the threshold is strict.
-    assert!(!profile_is_clearly_different(1_000_000, 1_050_000));
-    // Just past the bar is clearly different, in both directions.
-    assert!(profile_is_clearly_different(1_000_000, 1_050_001));
-    assert!(profile_is_clearly_different(1_000_000, 949_999));
-}
-
-/// Hermetic: reads only committed numbers.  A task labelled `structural` whose
-/// generated proof-body profile is within 5% of its human baseline fails the
-/// guard, because the contiguous-text detector cannot see a renamed port but the
-/// kernel's inference count can.
-#[test]
-fn structural_profiles_are_not_near_identical_to_the_human_baseline() {
-    let audit_text =
+fn profile_audit() -> Json {
+    let text =
         fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
             .expect("xcii22 audit json");
-    let audit = json::parse(audit_text.as_bytes()).expect("audit parses");
+    json::parse(text.as_bytes()).expect("audit parses")
+}
+
+fn profile_num(entry: &Json, key: &str) -> f64 {
+    match entry.get(key) {
+        Some(Json::Num(n)) => *n,
+        _ => panic!("missing numeric {key}"),
+    }
+}
+
+fn profile_bool(entry: &Json, key: &str) -> bool {
+    match entry.get(key) {
+        Some(Json::Bool(b)) => *b,
+        _ => panic!("missing boolean {key}"),
+    }
+}
+
+fn profile_str<'a>(entry: &'a Json, key: &str) -> &'a str {
+    entry
+        .get(key)
+        .and_then(Json::as_str)
+        .unwrap_or_else(|| panic!("missing string {key}"))
+}
+
+fn rule_value(entry: &Json, key: &str, rule: &str) -> f64 {
+    match entry
+        .get(key)
+        .and_then(Json::as_obj)
+        .and_then(|m| m.get(rule))
+    {
+        Some(Json::Num(n)) => *n,
+        _ => panic!("missing {key}.{rule}"),
+    }
+}
+
+fn primitive_counts(entry: &Json, key: &str) -> (f64, Vec<f64>) {
+    let mut total = 0.0;
+    let counts = PRIMITIVE_RULES
+        .iter()
+        .map(|rule| {
+            let n = rule_value(entry, key, rule);
+            total += n;
+            n
+        })
+        .collect();
+    (total, counts)
+}
+
+fn proportions(entry: &Json, key: &str) -> Vec<f64> {
+    PRIMITIVE_RULES
+        .iter()
+        .map(|rule| rule_value(entry, key, rule))
+        .collect()
+}
+
+fn profile_entry<'a>(entries: &'a [Json], task: &str) -> &'a Json {
+    entries
+        .iter()
+        .find(|entry| entry.get("task").and_then(Json::as_str) == Some(task))
+        .unwrap_or_else(|| panic!("{task}: no profile entry"))
+}
+
+/// Hermetic: every accepted task has a profile entry; only the 29 measured tasks
+/// carry numbers, and every number is internally consistent with the rule
+/// counts.  The classification is always the text detector's label.
+#[test]
+fn profile_comparison_is_recorded_for_every_accepted_task() {
+    let audit = profile_audit();
     let profiles = audit
         .get("inference_profiles")
-        .and_then(|p| p.get("tasks"))
-        .and_then(Json::as_array)
-        .expect("inference_profiles.tasks");
-    let audited: BTreeMap<String, String> = audit
+        .expect("inference_profiles block");
+    assert_eq!(profile_str(profiles, "schema"), "xcii27-inference-profile/v2");
+    assert_eq!(
+        profile_str(profiles, "classification_source"),
+        "contiguous-text detector (VERBATIM_THRESHOLD=15, tests/provenance_span.rs)"
+    );
+    assert!(profile_str(profiles, "profile_role").contains("corroborating"));
+    let separation = profiles.get("separation").expect("separation");
+    assert!(
+        !profile_bool(separation, "shipped_discriminator"),
+        "a shape discriminator was shipped; the measured sample does not support one"
+    );
+
+    let audited: BTreeMap<&str, &str> = audit
         .get("tasks")
         .and_then(Json::as_array)
         .expect("audit tasks")
         .iter()
-        .map(|entry| {
-            (
-                entry
-                    .get("task")
-                    .and_then(Json::as_str)
-                    .expect("task")
-                    .to_string(),
-                entry
-                    .get("provenance")
-                    .and_then(Json::as_str)
-                    .expect("provenance")
-                    .to_string(),
-            )
-        })
+        .map(|entry| (profile_str(entry, "task"), profile_str(entry, "provenance")))
         .collect();
+    let entries = profiles
+        .get("tasks")
+        .and_then(Json::as_array)
+        .expect("inference_profiles.tasks");
+    let unmeasured = profiles
+        .get("unmeasured")
+        .and_then(Json::as_array)
+        .expect("inference_profiles.unmeasured");
+    assert_eq!(entries.len(), 29, "29 measured profiles");
+    assert_eq!(unmeasured.len(), audited.len() - 29, "92 unmeasured tasks");
 
-    let mut seen = BTreeSet::new();
-    for entry in profiles {
-        let task = entry
-            .get("task")
-            .and_then(Json::as_str)
-            .expect("profile task");
-        let provenance = entry
-            .get("provenance")
-            .and_then(Json::as_str)
-            .expect("profile provenance");
-        let human = match entry.get("human_body") {
-            Some(Json::Num(n)) => *n as i64,
-            _ => panic!("{task}: missing human_body"),
-        };
-        let generated = match entry.get("generated_body") {
-            Some(Json::Num(n)) => *n as i64,
-            _ => panic!("{task}: missing generated_body"),
-        };
+    let mut covered = BTreeSet::new();
+    let (mut measured, mut ported, mut structural) = (0usize, 0usize, 0usize);
+    for entry in entries {
+        let task = profile_str(entry, "task");
+        assert!(covered.insert(task), "{task}: duplicate profile entry");
+        let provenance = *audited
+            .get(task)
+            .unwrap_or_else(|| panic!("{task}: profile for a task not in the audit"));
+        assert_eq!(profile_str(entry, "provenance"), provenance);
         assert_eq!(
-            audited.get(task).map(String::as_str),
-            Some(provenance),
-            "{task}: inference profile provenance disagrees with the audit task entry"
+            profile_str(entry, "classification"),
+            provenance,
+            "{task}: the profile must not relabel the text detector's classification"
         );
-        if provenance == "structural" {
+        assert_eq!(
+            profile_str(entry, "classification_source"),
+            "contiguous-text-detector"
+        );
+        assert!(profile_bool(entry, "measured"), "{task}: entry in tasks must be measured");
+        measured += 1;
+        match provenance {
+            "ported" => ported += 1,
+            "structural" => structural += 1,
+            other => panic!("{task}: unexpected provenance {other}"),
+        }
+        let human_body = profile_num(entry, "human_body");
+        let generated_body = profile_num(entry, "generated_body");
+        assert!(human_body > 0.0 && generated_body > 0.0);
+        let ratio = profile_num(entry, "total_ratio");
+        assert!(
+            (ratio - generated_body / human_body).abs() < 1e-8,
+            "{task}: total_ratio is not generated_body / human_body"
+        );
+        let (human_prims, human_counts) = primitive_counts(entry, "human_rules");
+        let (generated_prims, generated_counts) = primitive_counts(entry, "generated_rules");
+        assert_eq!(
+            human_prims + rule_value(entry, "human_rules", "NEW_BASIC_DEFINITION"),
+            human_body,
+            "{task}: human rule counts do not sum to the stamped body total"
+        );
+        assert_eq!(
+            generated_prims + rule_value(entry, "generated_rules", "NEW_BASIC_DEFINITION"),
+            generated_body,
+            "{task}: generated rule counts do not sum to the stamped body total"
+        );
+        let human_proportions = proportions(entry, "human_proportions");
+        let generated_proportions = proportions(entry, "generated_proportions");
+        for (at, rule) in PRIMITIVE_RULES.iter().enumerate() {
+            let expected = human_counts[at] / human_prims;
             assert!(
-                profile_is_clearly_different(human, generated),
-                "{task}: labelled structural but its generated proof body ({generated}) \
-                 is within {NEAR_IDENTICAL_PCT}% of the human baseline ({human}); possible laundering"
+                (human_proportions[at] - expected).abs() < 1e-6,
+                "{task}: human proportion for {rule} disagrees with its count"
+            );
+            let expected = generated_counts[at] / generated_prims;
+            assert!(
+                (generated_proportions[at] - expected).abs() < 1e-6,
+                "{task}: generated proportion for {rule} disagrees with its count"
             );
         }
-        seen.insert(task.to_string());
-    }
-    for required in [
-        "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
-        "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
-    ] {
+        let recomputed = total_variation(&human_proportions, &generated_proportions);
+        let stored = profile_num(entry, "histogram_distance");
         assert!(
-            seen.contains(required),
-            "{required}: missing inference profile in xcii22-provenance-audit.json"
+            (recomputed - stored).abs() < 1e-7,
+            "{task}: stored histogram_distance {stored} != recomputed {recomputed}"
+        );
+        assert_eq!(
+            profile_bool(entry, "shape_near_identical"),
+            stored <= profile_num(entry, "near_identical_tolerance"),
+            "{task}: shape_near_identical disagrees with the recorded tolerance"
         );
     }
+
+    for entry in unmeasured {
+        let task = profile_str(entry, "task");
+        assert!(covered.insert(task), "{task}: duplicate or measured task in unmeasured");
+        let provenance = *audited
+            .get(task)
+            .unwrap_or_else(|| panic!("{task}: unmeasured entry not in the audit"));
+        assert_eq!(profile_str(entry, "provenance"), provenance);
+        assert_eq!(profile_str(entry, "classification"), provenance);
+        assert_eq!(
+            profile_str(entry, "classification_source"),
+            "contiguous-text-detector"
+        );
+        assert!(!profile_bool(entry, "measured"));
+        assert!(
+            entry.get("total_ratio").is_none(),
+            "{task}: unmeasured task carries a ratio"
+        );
+        assert!(
+            entry.get("histogram_distance").is_none(),
+            "{task}: unmeasured task carries a shape distance"
+        );
+    }
+    assert_eq!(
+        covered.len(),
+        audited.len(),
+        "measured + unmeasured must cover every accepted task exactly once"
+    );
+
+    assert_eq!(measured, 29, "29 tasks measured in XCII.27");
+    assert_eq!(ported, 27, "all 27 ported tasks measured");
+    assert_eq!(structural, 2, "the 2 de-ported tasks measured");
+    let coverage = profiles.get("coverage").expect("coverage");
+    assert_eq!(profile_num(coverage, "accepted") as usize, audited.len());
+    assert_eq!(profile_num(coverage, "measured") as usize, measured);
+    assert_eq!(profile_num(coverage, "ported_measured") as usize, ported);
+    assert_eq!(profile_num(coverage, "structural_measured") as usize, structural);
+    assert_eq!(
+        profile_num(coverage, "not_measured") as usize,
+        unmeasured.len()
+    );
+}
+
+/// The measured result, made test-enforced: at the recorded tolerance all 27
+/// ported closes are `near-identical`, but so is the de-ported `mul_4_8`; and
+/// the largest ported distance exceeds the smallest de-ported distance.  The
+/// shape metric therefore cannot carry a provenance verdict on this sample.
+///
+/// If a future measurement does separate the populations, this test fails on
+/// purpose: the finding in the receipt and the shipped guard must then be
+/// changed deliberately, not by widening a threshold.
+#[test]
+fn shape_metric_cannot_separate_ported_from_structural() {
+    let audit = profile_audit();
+    let profiles = audit
+        .get("inference_profiles")
+        .expect("inference_profiles block");
+    let entries = profiles
+        .get("tasks")
+        .and_then(Json::as_array)
+        .expect("inference_profiles.tasks");
+    let tolerance = profile_num(profiles, "near_identical_tolerance");
+    assert_eq!(tolerance, SHAPE_TOLERANCE);
+
+    let mut ported = Vec::new();
+    let mut structural = Vec::new();
+    for entry in entries {
+        if !profile_bool(entry, "measured") {
+            continue;
+        }
+        let distance = profile_num(entry, "histogram_distance");
+        match profile_str(entry, "provenance") {
+            "ported" => ported.push(distance),
+            "structural" => structural.push(distance),
+            _ => {}
+        }
+    }
+    assert_eq!(ported.len(), 27);
+    assert_eq!(structural.len(), 2);
+    assert!(
+        ported.iter().all(|d| *d <= tolerance),
+        "not all 27 ported closes are near-identical at {tolerance}"
+    );
+
+    let mul = profile_num(
+        profile_entry(entries, "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"),
+        "histogram_distance",
+    );
+    let sqr = profile_num(
+        profile_entry(entries, "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT"),
+        "histogram_distance",
+    );
+    assert!(
+        mul <= tolerance,
+        "the de-ported mul_4_8 is expected to remain inside the shape tolerance;
+         that overlap is the finding"
+    );
+    assert!(sqr > tolerance, "the de-ported sqr_4_8 is outside the tolerance");
+
+    let ported_max = ported.iter().copied().fold(0.0_f64, f64::max);
+    let structural_min = structural.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(
+        structural_min < ported_max,
+        "the sample now separates ported from structural (structural_min {structural_min}
+         >= ported_max {ported_max}); update the receipt and the guard deliberately"
+    );
+
+    let separation = profiles.get("separation").expect("separation");
+    let tv = separation
+        .get("histogram_distance")
+        .expect("separation.histogram_distance");
+    assert!(!profile_bool(tv, "separates"));
+    let ratio = separation
+        .get("total_ratio")
+        .expect("separation.total_ratio");
+    assert!(!profile_bool(ratio, "separates"));
+    assert!(!profile_bool(separation, "shipped_discriminator"));
+}
+
+/// Unit check of the metric itself.
+#[test]
+fn total_variation_is_bounded_and_zero_on_identical_histograms() {
+    assert!(total_variation(&[0.5, 0.5], &[0.5, 0.5]) < 1e-12);
+    assert!((total_variation(&[1.0, 0.0], &[0.0, 1.0]) - 1.0).abs() < 1e-12);
+}
+
+/// If the git-ignored measurement file is present, the committed block must
+/// equal a fresh generation from it (the generator hashes the measurement file
+/// and serialises deterministically).  Without `.bench` the check cannot run;
+/// the hermetic test above still fails closed if the block is missing or
+/// structurally stale, and says so when this test skips.
+#[test]
+fn profile_block_matches_fresh_generation_when_measurements_are_present() {
+    let measurements = repo().join(".bench/xcii27/measurements.json");
+    if !measurements.exists() {
+        eprintln!(
+            "SKIP profile freshness: {} is absent (git-ignored). The committed
+             block is still checked for presence and internal consistency by
+             profile_comparison_is_recorded_for_every_accepted_task.",
+            measurements.display()
+        );
+        return;
+    }
+    let output = Command::new("sh")
+        .arg(repo().join("tools/provenance_profiles.sh"))
+        .arg("--check")
+        .current_dir(repo())
+        .output()
+        .expect("run tools/provenance_profiles.sh --check");
+    assert!(
+        output.status.success(),
+        "committed inference_profiles differs from a fresh generation:\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("OK:"),
+        "generator did not confirm freshness: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
 }
 
 // --- opt-in audit over the live corpus --------------------------------------
