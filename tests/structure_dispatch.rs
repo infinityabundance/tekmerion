@@ -701,7 +701,7 @@ fn schoolbook_square_is_recognised_by_its_decoded_relations() {
 }
 
 #[test]
-fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
+fn the_schoolbook_square_routes_and_the_karatsuba_square_takes_the_signed_close() {
     // The decision is on the decoded object, so a Develop policy (no held-out
     // manifest) is enough to reach `build_arm`. The objects and corpus come
     // from the committed fixtures materialised into a temporary `.bench`.
@@ -716,14 +716,96 @@ fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
     assert!(info.tactic.contains("EXPAND_TAC \"a\""), "{}", info.tactic);
     assert!(info.accumulate.contains(&2) && info.accumulate.contains(&3));
 
+    // The Karatsuba sibling is now closed by the signed/mixed-width route: its
+    // relations match the recogniser, so it must emit an answer rather than
+    // refuse.  The answer is the structure-derived block proof, not a schoolbook
+    // column sum.
     let kar = "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
-    let err = match emit::build_arm("sqr", kar, &policy, bench.path()) {
-        Ok(_) => panic!("Karatsuba must be refused"),
-        Err(e) => e,
-    };
+    let info = emit::build_arm("sqr", kar, &policy, bench.path())
+        .unwrap_or_else(|e| panic!("{kar}: {e}"));
+    assert!(info.tactic.contains("BIGNUM_LDIGITIZE_TAC"), "{}", info.tactic);
+    assert!(info.tactic.contains("BRIDGE_UMULL32_LIFT"), "{}", info.tactic);
+    assert!(info.tactic.contains("BRIDGE_WORD_SPLIT32"), "{}", info.tactic);
+    assert!(info.tactic.contains("carry_s48"), "{}", info.tactic);
     assert!(
-        err.to_string().contains("not schoolbook-shaped"),
-        "{err}"
+        info.tactic.contains("BIGNUM_OF_WORDLIST_SPLIT_RULE(2,2)"),
+        "{}",
+        info.tactic
+    );
+    assert!(
+        emit::route_support_sources(&info.tactic).contains(&"tools/bridge_signed.ml"),
+        "the signed close must inline its certificate"
+    );
+    assert_eq!(info.accumulate, KARATSUBA_SQR_4_8_ACCUMULATE);
+}
+
+// --- Karatsuba signed/mixed-width square recogniser ----------------------
+
+/// The accumulate set derived from the decoded block structure of the 4x8
+/// Karatsuba square (the union of the three `sqr2` carry chains, the borrow
+/// difference, the `H+L_hi` add and the `-M` combine).  This is the same set the
+/// upstream human proof lists by hand; here it comes from the blocks.
+const KARATSUBA_SQR_4_8_ACCUMULATE: &[usize] = &[
+    7, 9, 14, 16, 18, 19, 20, 21, 22, 23, 24, 29, 31, 36, 38, 40, 41, 42, 43, 44, 45, 46, 47,
+    48, 51, 53, 54, 55, 56, 57, 62, 64, 69, 71, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84,
+    85, 86, 87, 88, 89, 90,
+];
+
+#[test]
+fn the_karatsuba_square_recogniser_reads_the_decoded_blocks() {
+    let steps = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
+    let plan = shape::classify_karatsuba_sqr(&steps, 4, 94)
+        .unwrap_or_else(|e| panic!("sqr_4_8 must be recognised, got {e}"));
+    assert_eq!(plan.limbs, 4);
+    assert_eq!(plan.half, 2);
+    assert_eq!((plan.lo_limb, plan.hi_limb), (0, 2));
+    assert_eq!(plan.lo_sq.in_lo, "x2");
+    assert_eq!(plan.lo_sq.in_hi, "x3");
+    assert_eq!(plan.hi_sq.in_lo, "x4");
+    assert_eq!(plan.hi_sq.in_hi, "x5");
+    assert_eq!(plan.lo_sq.out_step, [7, 22, 23, 24]);
+    assert_eq!(plan.hi_sq.out_step, [29, 44, 45, 46]);
+    assert_eq!(plan.diff.out_step, [51, 53]);
+    assert_eq!(plan.diff.borrow_step, 48);
+    assert_eq!(plan.aug.out_step, [54, 55, 56, 57]);
+    assert_eq!(plan.mid_sq.out_step, [62, 77, 78, 79]);
+    assert_eq!((plan.final_first, plan.final_last), (80, 90));
+    assert_eq!(plan.last, 94);
+    assert_eq!(plan.accumulate, KARATSUBA_SQR_4_8_ACCUMULATE);
+}
+
+#[test]
+fn the_karatsuba_recogniser_refuses_objects_whose_relations_differ() {
+    // The schoolbook sibling has no `sqr2` blocks at all.
+    let alt = fixture_steps("arm", "fastmul", "bignum_sqr_4_8_alt");
+    assert!(shape::classify_karatsuba_sqr(&alt, 4, 49).is_err());
+
+    // The product sibling uses `lsl #32`/sign-magnitude, not the square pattern.
+    let mul = fixture_steps("arm", "fastmul", "bignum_mul_4_8");
+    assert!(shape::classify_karatsuba_sqr(&mul, 4, 136).is_err());
+
+    // The larger recursive Karatsuba squares do not have the three-block
+    // 2-way shape; they must be refused, not reproved.
+    for (base, limbs, executed) in [
+        ("bignum_sqr_6_12", 6, 161),
+        ("bignum_sqr_8_16", 8, 368),
+    ] {
+        let steps = fixture_steps("arm", "fastmul", base);
+        assert!(
+            shape::classify_karatsuba_sqr(&steps, limbs, executed).is_err(),
+            "{base} must not match the 2-way square recogniser"
+        );
+    }
+
+    // A single wrong relation in an otherwise matching slice is caught: the
+    // `H + L_hi` addend must be the top two limbs of L.
+    let mut broken = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
+    let aug = &mut broken[53]; // step 54: `adds x10, x10, x8`
+    assert_eq!(aug.mnemonic, "adds");
+    aug.operands[2] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_sqr(&broken, 4, 94),
+        Err("karatsuba-augment-addend")
     );
 }
 
@@ -764,6 +846,10 @@ fn every_schoolbook_alt_object_is_classified_by_its_relations() {
 
 #[test]
 fn every_karatsuba_sibling_is_refused_on_its_relations() {
+    // This is the *schoolbook column-sum* classifier only: none of the six
+    // Karatsuba siblings has the 64x64 mul/umulh + unsigned adds/adcs shape.
+    // `sqr_4_8` is admitted separately by `classify_karatsuba_sqr` (see the
+    // recogniser tests above); the signed route never widens this classifier.
     for &base in KARATSUBA_SIBLINGS {
         let steps = fixture_steps("arm", "fastmul", base);
         let class = shape::classify_mul(&steps);

@@ -3117,7 +3117,16 @@ pub struct ArmInfo {
 /// path will emit an entry point whose support was never inlined — the exact
 /// discrepancy `cert_producer_source` had (LXXIII §4).
 pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
-    if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
+    if tactic.contains("BRIDGE_UMULL32_LIFT")
+        || tactic.contains("BRIDGE_KARATSUBA_RECOMBINE")
+        || tactic.contains("BRIDGE_BORROW_TELESCOPE")
+    {
+        // The signed/mixed-width Karatsuba close: the 32x32 umull lift, the
+        // lsl #33 law, the 32-bit split, the borrow telescope and the
+        // Karatsuba recombination.  All proved with 0 hypotheses in the same
+        // word environment the answer loads.
+        &["tools/bridge_signed.ml"]
+    } else if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
         &["tools/bridge_seeded.ml"]
     } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_TAC")
@@ -3596,6 +3605,243 @@ fn column_sum_post_text(operands: &[String]) -> String {
     lines.join(" THEN\n")
 }
 
+/// The preamble for the Karatsuba square route.  Unlike [`preamble`], the
+/// input is digitised as a `bignum_of_wordlist` (`BIGNUM_LDIGITIZE_TAC`), so
+/// the final recombination can split it with
+/// `BIGNUM_OF_WORDLIST_SPLIT_RULE`; the schoolbook tail instead wants the
+/// weighted sum of `BIGNUM_DIGITIZE_TAC`.  The digit prefix is the input
+/// pointer (`x_0`, `x_1`, ...), matching the memory words the assembly loads.
+fn karatsuba_preamble(spec: &Spec) -> String {
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    let input = spec
+        .inputs
+        .first()
+        .ok_or_else(|| "karatsuba square without an input reference".to_string());
+    let input = match input {
+        Ok(i) => i,
+        Err(_) => return String::new(),
+    };
+    [
+        format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
+        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+        "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
+        "ENSURES_INIT_TAC \"s0\"".to_string(),
+        format!(
+            "BIGNUM_LDIGITIZE_TAC \"{}_\" `bignum_from_memory ({},{}) s0`",
+            input.pointer, input.pointer, input.digits
+        ),
+    ]
+    .join(" THEN\n")
+}
+
+fn karatsuba_prefix(spec: &Spec) -> String {
+    spec.inputs
+        .first()
+        .map(|i| format!("{}_", i.pointer))
+        .unwrap_or_else(|| "x_".to_string())
+}
+
+/// The signed/mixed-width close for a recognised Karatsuba square.
+///
+/// After one global simulation step (the accumulate set is the *union* of the
+/// block carry chains, which is a property of the decoded blocks, not a
+/// per-task list) the goal is closed by the five block identities the slice
+/// computes and the Karatsuba recombination:
+///
+///   L = square(x_lo), H = square(x_hi),
+///   |x_lo - x_hi| = the borrow-chain words,
+///   H' = H + L_hi, M = square(|x_lo - x_hi|),
+///   (2^64 + 1)(H'::L) - M = (L + 2^128 H)^2.
+///
+/// Every step name (`sum_sN`, `carry_sN`) and every wordlist is read off the
+/// plan the recogniser produced; nothing is keyed on the task id, the
+/// disassembly, or the operation spelling.
+fn karatsuba_sqr_tactic(
+    plan: &shape::KaratsubaSqr,
+    exec: &str,
+    backend: SimBackend,
+    spec: &Spec,
+) -> String {
+    let prefix = karatsuba_prefix(spec);
+    let mem = |i: usize| format!("{prefix}{i}");
+    let sums = |steps: &[usize]| {
+        steps
+            .iter()
+            .map(|s| format!("sum_s{s}"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+
+    // A 4-limb square: `bignum_of_wordlist[pair] EXP 2 = bignum_of_wordlist[out]`.
+    let square_subgoal = |lhs: (String, String), out: &[usize; 4]| {
+        let a = lhs.0;
+        let b = lhs.1;
+        let o0 = format!("sum_s{}", out[0]);
+        let o1 = format!("sum_s{}", out[1]);
+        let o2 = format!("sum_s{}", out[2]);
+        let o3 = format!("sum_s{}", out[3]);
+        format!(
+            "SUBGOAL_THEN
+ `bignum_of_wordlist[{a}; {b}] EXP 2 =
+  bignum_of_wordlist[{o0}; {o1}; {o2}; {o3}]`
+ ASSUME_TAC THENL
+ [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC BRIDGE_WORD_SPLIT32)
+   [`{a}:int64`; `{b}:int64`] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
+  RULE_ASSUM_TAC(CONV_RULE NUM_REDUCE_CONV) THEN
+  ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_ARITH_TAC;
+  ALL_TAC] THEN"
+        )
+    };
+
+    let lo_pair = (mem(plan.lo_limb), mem(plan.lo_limb + 1));
+    let hi_pair = (mem(plan.hi_limb), mem(plan.hi_limb + 1));
+
+    let lo_sq = square_subgoal(lo_pair.clone(), &plan.lo_sq.out_step);
+    let hi_sq = square_subgoal(hi_pair.clone(), &plan.hi_sq.out_step);
+
+    let bits = 64 * plan.half;
+    let mlo = lo_pair.0.clone();
+    let mhi = lo_pair.1.clone();
+    let nlo = hi_pair.0.clone();
+    let nhi = hi_pair.1.clone();
+    let d0 = format!("sum_s{}", plan.diff.out_step[0]);
+    let d1 = format!("sum_s{}", plan.diff.out_step[1]);
+    let borrow = plan.diff.borrow_step;
+    let diff = format!(
+        "SUBGOAL_THEN
+ `abs(&(bignum_of_wordlist[{mlo}; {mhi}]) -
+      &(bignum_of_wordlist[{nlo}; {nhi}])):real =
+  &(bignum_of_wordlist[{d0}; {d1}])`
+ ASSUME_TAC THENL
+ [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN
+  REPLICATE_TAC 2
+   (CONJ_TAC THENL
+     [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+      BOUNDER_TAC[];
+      ALL_TAC]) THEN
+  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
+  REWRITE_TAC[real_abs; REAL_SUB_LE; REAL_OF_NUM_LE] THEN
+  SUBGOAL_THEN
+   `bignum_of_wordlist [{nlo}; {nhi}] <= bignum_of_wordlist [{mlo}; {mhi}] <=>
+    ~carry_s{borrow}`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[GSYM NOT_LT] THEN AP_TERM_TAC THEN
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN
+    EXISTS_TAC `{bits}` THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    REWRITE_TAC[COND_SWAP] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+    REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN
+    ASM_REWRITE_TAC[BITVAL_CLAUSES; REAL_VAL_WORD_NOT] THEN
+    REWRITE_TAC[BITVAL_CLAUSES; DIMINDEX_64; VAL_WORD_BITVAL] THEN
+    DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC];
+  ALL_TAC] THEN"
+    );
+
+    let h = sums(&plan.hi_sq.out_step);
+    let g = sums(&plan.aug.out_step);
+    let l2 = format!("sum_s{}", plan.lo_sq.out_step[2]);
+    let l3 = format!("sum_s{}", plan.lo_sq.out_step[3]);
+    let width = 64 * plan.limbs;
+    let aug = format!(
+        "SUBGOAL_THEN
+ `&(bignum_of_wordlist[{h}]):real =
+  &(bignum_of_wordlist[{g}]) -
+  &(bignum_of_wordlist[{l2}; {l3}])`
+ ASSUME_TAC THENL
+ [REWRITE_TAC[REAL_EQ_SUB_LADD] THEN
+  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC
+   (LAND_CONV o LAND_CONV o RAND_CONV) [SYM th]) THEN
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`{width}`; `&0:real`] THEN
+  REPLICATE_TAC 2
+   (CONJ_TAC THENL
+     [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+      BOUNDER_TAC[];
+      ALL_TAC]) THEN
+  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+  ALL_TAC] THEN"
+    );
+
+    let mid_pair = (
+        format!("sum_s{}", plan.diff.out_step[0]),
+        format!("sum_s{}", plan.diff.out_step[1]),
+    );
+    let mid_sq = square_subgoal(mid_pair, &plan.mid_sq.out_step);
+
+    let b = 64 * plan.half;
+    let b2 = 2 * b;
+    let final_tail = format!(
+        "RULE_ASSUM_TAC(REWRITE_RULE
+  [COND_SWAP; WORD_UNMASK_64; REAL_BITVAL_NOT; DIMINDEX_64;
+   GSYM WORD_NOT_MASK; REAL_VAL_WORD_NOT; REAL_VAL_WORD_MASK]) THEN
+ ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+ CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+ DISCARD_STATE_TAC \"s{last}\" THEN EXPAND_TAC \"a\" THEN
+ REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+ MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+ MAP_EVERY EXISTS_TAC [`{total}`; `&0:real`] THEN
+ REPLICATE_TAC 2
+  (CONJ_TAC THENL
+    [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+     BOUNDER_TAC[];
+     ALL_TAC]) THEN
+ CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
+ REWRITE_TAC[BIGNUM_OF_WORDLIST_SPLIT_RULE({half},{half})] THEN
+ REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; REAL_ARITH
+  `(l + &2 pow {b} * h) pow 2 =
+   &2 pow {b2} * h pow 2 + l pow 2 +
+   &2 pow {b} * (h pow 2 + l pow 2 - (l - h) pow 2)`] THEN
+ ONCE_REWRITE_TAC[GSYM REAL_POW2_ABS] THEN ASM_REWRITE_TAC[] THEN
+ ASM_REWRITE_TAC[REAL_ABS_NUM; REAL_OF_NUM_CLAUSES] THEN
+ REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+ ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+ DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC",
+        last = plan.last,
+        total = 128 * plan.limbs,
+        half = plan.half,
+    );
+
+    [
+        format!("{} THEN", karatsuba_preamble(spec)),
+        format!(
+            "{} THEN",
+            arm_simulation_range(backend, exec, &plan.accumulate, 1, plan.last)
+        ),
+        "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_UMULL32_LIFT; BRIDGE_SHL33_MOD; \
+         VAL_WORD_USHR; VAL_WORD_SHL; DIMINDEX_64]) THEN"
+            .to_string(),
+        lo_sq,
+        hi_sq,
+        "RULE_ASSUM_TAC(REWRITE_RULE[COND_SWAP; WORD_UNMASK_64]) THEN".to_string(),
+        diff,
+        aug,
+        mid_sq,
+        final_tail,
+    ]
+    .join("\n")
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -3674,8 +3920,42 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The Karatsuba square slice: recognised from the decoded block structure
+    // only (three `sqr2` expansions, a borrow-carried difference, the `H+L_hi`
+    // add, and the `(2^64+1)(H'::L) - M` combine).  Its close is the
+    // signed/mixed-width route whose mathematical core is
+    // `tools/bridge_signed.ml`.  A slice that does not match keeps the
+    // schoolbook gate and the refusal below, so no accepted answer changes and
+    // no unmatched object is admitted.
+    let karatsuba = if op == "sqr" {
+        match (
+            spec.inputs.first().map(|i| i.digits),
+            arm_entry_and_end(&query),
+        ) {
+            (Some(limbs), Ok((entry, end))) if end > entry => {
+                let executed = ((end - entry) / 4) as usize;
+                Some(shape::classify_karatsuba_sqr(&steps, limbs, executed))
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
     if let Some(class) = mul_class {
-        if !class.is_schoolbook() {
+        if !class.is_schoolbook() && !matches!(&karatsuba, Some(Ok(_))) {
+            if let Some(Err(reason)) = &karatsuba {
+                println!("ROUTE_REASON reason=karatsuba-sqr-structure detail={reason}");
+            }
+            if op == "mul"
+                && steps
+                    .iter()
+                    .any(|s| matches!(s.mnemonic.as_str(), "cneg" | "cinv"))
+            {
+                println!(
+                    "ROUTE_REASON reason=signed-magnitude-karatsuba \
+                     detail=cneg-cinv-sign-register-combine"
+                );
+            }
             println!(
                 "ROUTE_REASON reason=not-schoolbook-for-{op} class={}",
                 class.token()
@@ -3698,7 +3978,11 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // finishes the column sum.  The operands are read from the parsed
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
-    let tactic = if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
+    let tactic = if let Some(Ok(plan)) = &karatsuba {
+        accumulate = plan.accumulate.clone();
+        last = plan.last;
+        karatsuba_sqr_tactic(plan, &exec_name, backend, &spec)
+    } else if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
         // The queried entry and stop offsets, not the object length, decide how
         // many instructions are simulated.  A fastmul object may skip an ABI
         // prologue at entry (`entry > 0`) and stop before an epilogue

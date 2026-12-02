@@ -902,6 +902,374 @@ pub fn classify_mul_x86(steps: &[Step]) -> MulClass {
     MulClass::Schoolbook
 }
 
+// --- Karatsuba signed mixed-width square slice -----------------------------
+//
+// The `fastmul` Karatsuba squares are outside the schoolbook column-sum route
+// for two structural reasons (research/receipts/xcii3-sqr48-obstruction.md):
+// their diagonals are three 32x32 `umull`s with `lsl #33` accumulates, and
+// their middle term is a *subtracted* squared difference carried through a
+// borrow chain.  This recogniser reads those relations from the decoded
+// instructions and returns the block decomposition the signed close needs:
+//
+//   L  = square of the low  half  (two limbs)
+//   H  = square of the high half  (two limbs)
+//   D  = |L_in - H_in|            (borrow chain: SUBS/SBCS/CSETM/EOR/...)
+//   H' = H + (top two limbs of L)
+//   M  = square of D
+//   combine = (2^64 + 1)*(H'::L) - M  stored as 2n limbs
+//
+// A sqr2 block is a fixed 22-instruction expansion of the upstream `sqr2`
+// macro; the pattern is the *form* (three 32x32 `umull`s, one 64x64
+// `mul`/`umulh` cross product, two `lsl #33` accumulates, and the doubling
+// chain), never a name, limb count or routine identifier.  Anything that does not match
+// is refused with the reason it failed, so the route cannot drift onto an
+// object it does not describe.
+
+const SQR2_PATTERN: [&str; 22] = [
+    "umull", "lsr", "umull", "umull", "adds", "lsr", "adc", "umull", "lsr", "umull", "umull",
+    "mul", "umulh", "adds", "lsr", "adc", "adds", "adcs", "adc", "adds", "adcs", "adc",
+];
+const DIFF_PATTERN: [&str; 7] = ["subs", "sbcs", "csetm", "eor", "subs", "eor", "sbc"];
+const AUG_PATTERN: [&str; 4] = ["adds", "adcs", "adcs", "adc"];
+
+/// One 2x2 squaring block: the 22-instruction `sqr2` expansion, with its input
+/// register pair, its four limb registers and the last write of each.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqrBlock {
+    pub first: usize,
+    pub in_lo: String,
+    pub in_hi: String,
+    pub out: [String; 4],
+    pub out_step: [usize; 4],
+}
+
+/// The borrow-carried absolute difference of the two half inputs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiffBlock {
+    pub first: usize,
+    pub minuend: [String; 2],
+    pub subtrahend: [String; 2],
+    pub out: [String; 2],
+    pub out_step: [usize; 2],
+    /// The `SBCS` whose carry is the borrow flag the `CSETM` masks with.
+    pub borrow_step: usize,
+}
+
+/// The `H' = H + L_hi` four-limb add.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AugBlock {
+    pub first: usize,
+    pub out: [String; 4],
+    pub out_step: [usize; 4],
+    pub addend: [String; 2],
+}
+
+/// A recognised Karatsuba square slice and the data its close needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KaratsubaSqr {
+    pub limbs: usize,
+    pub half: usize,
+    pub lo_sq: SqrBlock,
+    pub hi_sq: SqrBlock,
+    pub diff: DiffBlock,
+    pub aug: AugBlock,
+    pub mid_sq: SqrBlock,
+    pub final_first: usize,
+    pub final_last: usize,
+    pub last: usize,
+    pub accumulate: Vec<usize>,
+    pub lo_limb: usize,
+    pub hi_limb: usize,
+}
+
+fn matches_at(steps: &[Step], start: usize, pattern: &[&str]) -> bool {
+    start + pattern.len() <= steps.len()
+        && steps[start..start + pattern.len()]
+            .iter()
+            .zip(pattern)
+            .all(|(s, p)| s.mnemonic == *p)
+}
+
+/// Last instruction in the block that writes `reg` as its first operand.
+fn last_write(steps: &[Step], start: usize, len: usize, reg: &str) -> Option<usize> {
+    steps[start..start + len]
+        .iter()
+        .filter(|s| s.operands.first().map(|o| o == reg).unwrap_or(false))
+        .map(|s| s.index)
+        .next_back()
+}
+
+fn sqr_block(steps: &[Step], start: usize) -> Result<SqrBlock, &'static str> {
+    let dest = |at: usize| -> Result<String, &'static str> {
+        steps[at]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("sqr-block-no-destination")
+    };
+    // The three 32x32 `umull` destination limbs, in limb order.
+    let out = [
+        dest(start)?,
+        dest(start + 2)?,
+        dest(start + 7)?,
+        dest(start + 9)?,
+    ];
+    if out[0] == out[1]
+        || out[0] == out[2]
+        || out[0] == out[3]
+        || out[1] == out[2]
+        || out[1] == out[3]
+        || out[2] == out[3]
+    {
+        return Err("sqr-block-repeated-limb-register");
+    }
+    // The 64x64 cross product `mul t1, a0, a1` names the two input limbs.
+    let cross = &steps[start + 11].operands;
+    if cross.len() < 3 {
+        return Err("sqr-block-cross-shape");
+    }
+    let in_lo = cross[1].clone();
+    let in_hi = cross[2].clone();
+    if in_lo == in_hi {
+        return Err("sqr-block-degenerate-input");
+    }
+    let mut out_step = [0usize; 4];
+    for k in 0..4 {
+        out_step[k] =
+            last_write(steps, start, 22, &out[k]).ok_or("sqr-block-missing-limb-write")?;
+    }
+    Ok(SqrBlock {
+        first: steps[start].index,
+        in_lo,
+        in_hi,
+        out,
+        out_step,
+    })
+}
+
+fn diff_block(steps: &[Step], start: usize) -> Result<DiffBlock, &'static str> {
+    let subs = &steps[start].operands;
+    let sbcs = &steps[start + 1].operands;
+    if subs.len() < 3 || sbcs.len() < 3 {
+        return Err("diff-block-shape");
+    }
+    let minuend = [subs[0].clone(), sbcs[0].clone()];
+    let subtrahend = [subs[2].clone(), sbcs[2].clone()];
+    let out = [minuend[0].clone(), minuend[1].clone()];
+    let out_step = [
+        last_write(steps, start, 7, &out[0]).ok_or("diff-block-missing-low-write")?,
+        last_write(steps, start, 7, &out[1]).ok_or("diff-block-missing-high-write")?,
+    ];
+    Ok(DiffBlock {
+        first: steps[start].index,
+        minuend,
+        subtrahend,
+        out,
+        out_step,
+        borrow_step: steps[start + 1].index,
+    })
+}
+
+fn aug_block(steps: &[Step], start: usize) -> Result<AugBlock, &'static str> {
+    let mut out = [String::new(), String::new(), String::new(), String::new()];
+    let mut out_step = [0usize; 4];
+    for k in 0..4 {
+        let op = steps[start + k]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("augment-block-no-destination")?;
+        out[k] = op;
+        out_step[k] = steps[start + k].index;
+    }
+    let low = &steps[start].operands;
+    let high = &steps[start + 1].operands;
+    if low.len() < 3 || high.len() < 3 {
+        return Err("augment-block-shape");
+    }
+    Ok(AugBlock {
+        first: steps[start].index,
+        out,
+        out_step,
+        addend: [low[2].clone(), high[2].clone()],
+    })
+}
+
+/// Offset of an `LDP` that loads exactly `(lo, hi)`; `None` if none does.
+fn ldp_limb(steps: &[Step], lo: &str, hi: &str) -> Option<usize> {
+    for s in steps {
+        if s.mnemonic != "ldp" || s.operands.len() < 2 {
+            continue;
+        }
+        if s.operands[0] == lo && s.operands[1] == hi {
+            let mem = s.operands.last()?;
+            let offset = match mem.split_once('#') {
+                Some((_, rest)) => {
+                    let text = rest.trim_end_matches(']').trim();
+                    if let Some(h) = text.strip_prefix("0x") {
+                        i64::from_str_radix(h, 16).ok()?
+                    } else {
+                        text.parse::<i64>().ok()?
+                    }
+                }
+                None => 0,
+            };
+            if offset < 0 || offset % 8 != 0 {
+                return None;
+            }
+            return usize::try_from(offset / 8).ok();
+        }
+    }
+    None
+}
+
+/// Recognise a 2-way Karatsuba square of `limbs` limbs executed through
+/// instruction `last`.  `limbs` is the decoded input limb count; `last` is the
+/// last executed step (the query's entry/end span, not the object length).
+///
+/// This is deliberately narrow: exactly three `sqr2` blocks, one borrow-carried
+/// difference, one `H + L_hi` add, and a combine block.  Larger recursive
+/// Karatsuba objects do not have this shape and are refused, not reproved.
+pub fn classify_karatsuba_sqr(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<KaratsubaSqr, &'static str> {
+    if limbs < 4 || limbs % 2 != 0 {
+        return Err("karatsuba-limb-count-not-even-or-too-small");
+    }
+    let half = limbs / 2;
+
+    let mut blocks: Vec<usize> = Vec::new();
+    let mut i = 0usize;
+    while i + SQR2_PATTERN.len() <= steps.len() {
+        if matches_at(steps, i, &SQR2_PATTERN) {
+            blocks.push(i);
+            i += SQR2_PATTERN.len();
+        } else {
+            i += 1;
+        }
+    }
+    if blocks.len() != 3 {
+        return Err("karatsuba-square-block-count");
+    }
+
+    let lo_sq = sqr_block(steps, blocks[0])?;
+    let hi_sq = sqr_block(steps, blocks[1])?;
+
+    let diff_start = blocks[1] + SQR2_PATTERN.len();
+    if !matches_at(steps, diff_start, &DIFF_PATTERN) {
+        return Err("karatsuba-no-difference-block");
+    }
+    let diff = diff_block(steps, diff_start)?;
+
+    let aug_start = diff_start + DIFF_PATTERN.len();
+    if !matches_at(steps, aug_start, &AUG_PATTERN) {
+        return Err("karatsuba-no-augment-block");
+    }
+    let aug = aug_block(steps, aug_start)?;
+
+    if aug_start + AUG_PATTERN.len() != blocks[2] {
+        return Err("karatsuba-middle-not-after-augment");
+    }
+    let mid_sq = sqr_block(steps, blocks[2])?;
+
+    if diff.minuend != [lo_sq.in_lo.clone(), lo_sq.in_hi.clone()] {
+        return Err("karatsuba-difference-minuend");
+    }
+    if diff.subtrahend != [hi_sq.in_lo.clone(), hi_sq.in_hi.clone()] {
+        return Err("karatsuba-difference-subtrahend");
+    }
+    if mid_sq.in_lo != diff.out[0] || mid_sq.in_hi != diff.out[1] {
+        return Err("karatsuba-middle-input");
+    }
+    if aug.out != hi_sq.out {
+        return Err("karatsuba-augment-destination");
+    }
+    if aug.addend != [lo_sq.out[2].clone(), lo_sq.out[3].clone()] {
+        return Err("karatsuba-augment-addend");
+    }
+
+    let lo_limb =
+        ldp_limb(steps, &lo_sq.in_lo, &lo_sq.in_hi).ok_or("karatsuba-low-half-not-loaded")?;
+    let hi_limb =
+        ldp_limb(steps, &hi_sq.in_lo, &hi_sq.in_hi).ok_or("karatsuba-high-half-not-loaded")?;
+    if lo_limb != 0 || hi_limb != half {
+        return Err("karatsuba-not-low-high-half-split");
+    }
+
+    let final_first = blocks[2] + SQR2_PATTERN.len();
+    let store_at = steps[final_first..]
+        .iter()
+        .position(|s| matches!(s.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur"))
+        .map(|j| final_first + j)
+        .ok_or("karatsuba-no-store")?;
+    if store_at == final_first {
+        return Err("karatsuba-empty-combine");
+    }
+    let final_last0 = store_at - 1;
+
+    let mut accumulate: Vec<usize> = Vec::new();
+    for b in &blocks {
+        for s in &steps[*b..*b + SQR2_PATTERN.len()] {
+            if matches!(s.mnemonic.as_str(), "mul" | "adds" | "adcs" | "adc") {
+                accumulate.push(s.index);
+            }
+        }
+    }
+    for s in &steps[diff_start..diff_start + DIFF_PATTERN.len()] {
+        if matches!(s.mnemonic.as_str(), "subs" | "sbcs" | "sbc") {
+            accumulate.push(s.index);
+        }
+    }
+    for s in &steps[aug_start..aug_start + AUG_PATTERN.len()] {
+        if matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc") {
+            accumulate.push(s.index);
+        }
+    }
+    let mut saw_sub = false;
+    let mut saw_carry = false;
+    for s in &steps[final_first..=final_last0] {
+        match s.mnemonic.as_str() {
+            "adds" | "adcs" | "adc" => {
+                accumulate.push(s.index);
+                saw_carry = true;
+            }
+            "subs" | "sbcs" | "sbc" => {
+                accumulate.push(s.index);
+                saw_sub = true;
+            }
+            "csetm" => accumulate.push(s.index),
+            _ => {}
+        }
+    }
+    if !(saw_sub && saw_carry) {
+        return Err("karatsuba-combine-shape");
+    }
+    accumulate.sort_unstable();
+    accumulate.dedup();
+
+    if last == 0 || last > steps.len() {
+        return Err("karatsuba-last-step-out-of-range");
+    }
+
+    Ok(KaratsubaSqr {
+        limbs,
+        half,
+        lo_sq,
+        hi_sq,
+        diff,
+        aug,
+        mid_sq,
+        final_first: steps[final_first].index,
+        final_last: steps[final_last0].index,
+        last,
+        accumulate,
+        lo_limb,
+        hi_limb,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
