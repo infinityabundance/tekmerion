@@ -517,6 +517,12 @@ fn parse_nonoverlapping(q: &str) -> Option<NonOverlapping> {
         if let Some(parsed) = parse_nonoverlapping_at(&mut c) {
             return Some(parsed);
         }
+        // The x86 fastmul points state the same information in the `ALL ...`
+        // list form: `ALL (nonoverlapping (z,8 * 8)) [(word pc,0x13c); (x,8 * 4)]`.
+        let mut c = Cursor::at(s, at + "nonoverlapping".len());
+        if let Some(parsed) = parse_nonoverlapping_list_at(&mut c) {
+            return Some(parsed);
+        }
         search = at + 1;
     }
     None
@@ -550,6 +556,55 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.eat(b'*')?;
     c.skip_ws();
     let digits = c.digits()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    Some(NonOverlapping {
+        code_bytes: usize::from_str_radix(&code, 16).ok()?,
+        result_ptr,
+        limb_factor: limb_factor.parse().ok()?,
+        digits: digits.parse().ok()?,
+    })
+}
+
+/// `(nonoverlapping (result,L * D)) [(word pc,0xNN); ...]` — the x86 fastmul
+/// presentation.  The first item of the span list is the code span
+/// `(word pc,0xNN)`; the remaining spans are the inputs and are parsed as
+/// `bignum_from_memory` references elsewhere, so they are not needed here.
+fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    // Form A also begins with `(word pc,...`; leave it to that parser.
+    if c.s[c.i..].starts_with(b"word") {
+        return None;
+    }
+    let result_ptr = c.word()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let limb_factor = c.digits()?;
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    let digits = c.digits()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'[')?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.eat_lit("word")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.eat_lit("pc")?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    c.eat_lit("0x")?;
+    let code = c.hex_digits()?;
     c.skip_ws();
     c.eat(b')')?;
     Some(NonOverlapping {
@@ -914,6 +969,18 @@ fn parse_int_rem_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusi
 
 /// The `MAP_EVERY X_GEN_TAC ... BIGNUM_DIGITIZE_TAC` block shared by both arches.
 pub fn preamble(spec: &Spec) -> String {
+    preamble_with(spec, &[])
+}
+
+/// [`preamble`] with extra theorems in the first `REWRITE_TAC`.
+///
+/// The x86 fastmul points state their non-overlap premise in the list form
+/// `ALL (nonoverlapping (z,8 * 8)) [(word pc,...); ...]`, so their close must
+/// unfold `ALL` into the conjunction of `nonoverlapping` facts the step tactic
+/// consumes (the upstream x86 proofs do `REWRITE_TAC[C_ARGUMENTS; ALL; ...]`).
+/// The empty-extra call is byte-identical to the shared preamble, so no existing
+/// answer changes.
+fn preamble_with(spec: &Spec, extra_rewrites: &[&str]) -> String {
     let types: Vec<String> = spec
         .variables
         .iter()
@@ -923,9 +990,13 @@ pub fn preamble(spec: &Spec) -> String {
         })
         .collect();
     let bytes_per = spec.bits / spec.digits.max(1) / 8;
+    let mut rewrites = vec!["C_ARGUMENTS", "C_RETURN"];
+    rewrites.extend_from_slice(extra_rewrites);
+    rewrites.push("SOME_FLAGS");
+    rewrites.push("NONOVERLAPPING_CLAUSES");
     let mut lines = vec![
         format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
-        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+        format!("REWRITE_TAC[{}]", rewrites.join("; ")),
         "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
         "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\"".to_string(),
     ];
@@ -3708,6 +3779,31 @@ pub fn accumulate_set(steps: &[derive::Step]) -> Vec<usize> {
         .collect()
 }
 
+/// The accumulator set for an x86 schoolbook column-sum close.
+///
+/// [`derive_accumulate_with`](derive::derive_accumulate_with) over the x86
+/// semantics yields the `add`/`adc` carry chain but treats `mul` as opaque, and
+/// `DECARRY_RULE` can only relate a step that carries an accumulator relation.
+/// Every 64x64 `mul` (its `MUL2` implicit `rdx:rax` result) and every `add`/`adc`
+/// therefore joins the set, clipped to the simulated `1--last` span.  This is the
+/// structural form of the upstream `X86_ACCSTEPS_TAC ... (1--N) (1--N)` call in
+/// the human fastmul proofs; no task id, limb count or radix participates.
+pub fn x86_schoolbook_accumulate(
+    steps: &[derive::Step],
+    derived: &[usize],
+    last: usize,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = derived.iter().copied().filter(|&n| n <= last).collect();
+    for step in steps {
+        if step.index <= last && matches!(step.mnemonic.as_str(), "mul" | "add" | "adc") {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// Index of the last instruction that writes memory, with a consistency check.
 ///
 /// The postcondition's target address must be the address of the instruction
@@ -3798,11 +3894,57 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             )));
         }
     };
-    let accumulate = accumulate_set(&steps);
+    let mul_class = if matches!(op, "sqr" | "mul") {
+        Some(shape::classify_mul_x86(&steps))
+    } else {
+        None
+    };
+    if let Some(class) = mul_class.filter(|c| !c.is_schoolbook()) {
+        println!(
+            "ROUTE_REASON reason=not-schoolbook-for-{op} class={}",
+            class.token()
+        );
+        return Err(EmitError::Other(format!(
+            "REFUSED by structure: {task:?} ({op}) is not x86-schoolbook-shaped (class={}). \
+             The x86 column-sum route needs legacy 64x64 unsigned `mul` partial products \
+             (both rdx:rax halves consumed) accumulated by add/adc, with `xor r,r` only as \
+             a zeroing idiom, and no mulx/imul, no sbb/sub borrow chain, no adcx/adox dual \
+             carry, no shift/shld/shrd accumulate, and no cmov/setcc/cqo/movsx sign \
+             correction.",
+            class.token()
+        )));
+    }
+    let mut accumulate = accumulate_set(&steps);
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();
-    let tactic = if is_doubling {
+    let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
+    let tactic = if is_x86_schoolbook {
+        // The x86 column-sum tail is the upstream human tail for these objects
+        // (`.bench/s2n-bignum/x86/proofs/bignum_{mul,sqr}_{4_8,6_12,8_16}_alt.ml`):
+        // simulate with `X86_ACCSTEPS_TAC` over the queried span, then expand the
+        // parsed operands and hand the accumulator relations to `DECARRY_RULE`
+        // and `REAL_ARITH_TAC`.  `mul`/`add`/`adc` are all in the accumulate set
+        // because a 64x64 `mul` only reaches `DECARRY_RULE` if its MUL2 step is
+        // accumulated.  The operand list follows the parsed conclusion, so the
+        // tail is limb-count and operation agnostic.
+        let operands = match &spec.conclusion {
+            Conclusion::NatSquare { operand } => vec![operand.clone()],
+            Conclusion::NatProduct { left, right } => vec![left.clone(), right.clone()],
+            _ => {
+                return Err(EmitError::Other(format!(
+                    "x86 schoolbook slice without a square/product conclusion: {task:?}"
+                )))
+            }
+        };
+        accumulate = x86_schoolbook_accumulate(&steps, &accumulate, last);
+        [
+            format!("{} THEN", preamble_with(&spec, &["ALL"])),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            column_sum_post_text(&operands),
+        ]
+        .join("\n")
+    } else if is_doubling {
         let shape = shape::classify_x86(&steps);
         println!("{}", shape.route_record());
         let route = match shape::x86_route(shape.class) {

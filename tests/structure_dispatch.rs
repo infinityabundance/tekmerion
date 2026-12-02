@@ -473,6 +473,120 @@ fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
     assert!(built > 0, "no fastmul objects present");
 }
 
+// --- x86 multiplication slice -------------------------------------------
+
+fn x86_bench_object(dir: &str, base: &str) -> PathBuf {
+    repo()
+        .join(".bench/s2n-bignum/x86")
+        .join(dir)
+        .join(format!("{base}.o"))
+}
+
+fn x86_steps_of(dir: &str, base: &str) -> Option<Vec<Step>> {
+    let path = x86_bench_object(dir, base);
+    if !path.is_file() {
+        return None;
+    }
+    Some(disasm::disassemble(&path, None, Some("x86")).expect("disassemble x86"))
+}
+
+/// `(base, op)` for the six x86 schoolbook `_alt` objects.  The op is used only
+/// to build the task id in the test; the classifier reads instructions.
+const X86_SCHOOLBOOK_ALT: &[(&str, &str)] = &[
+    ("bignum_mul_4_8_alt", "mul"),
+    ("bignum_sqr_4_8_alt", "sqr"),
+    ("bignum_mul_6_12_alt", "mul"),
+    ("bignum_sqr_6_12_alt", "sqr"),
+    ("bignum_mul_8_16_alt", "mul"),
+    ("bignum_sqr_8_16_alt", "sqr"),
+];
+
+const X86_KARATSUBA_SIBLINGS: &[&str] = &[
+    "bignum_sqr_4_8",
+    "bignum_mul_4_8",
+    "bignum_sqr_6_12",
+    "bignum_mul_6_12",
+    "bignum_sqr_8_16",
+    "bignum_mul_8_16",
+];
+
+#[test]
+fn every_x86_schoolbook_alt_object_is_classified_by_its_relations() {
+    let mut seen = 0;
+    for (base, _) in X86_SCHOOLBOOK_ALT {
+        let Some(steps) = x86_steps_of("fastmul", base) else {
+            continue;
+        };
+        assert_eq!(
+            shape::classify_mul_x86(&steps),
+            MulClass::Schoolbook,
+            "{base}"
+        );
+        seen += 1;
+    }
+    assert!(seen > 0, "no x86 fastmul objects present");
+}
+
+#[test]
+fn every_x86_karatsuba_sibling_is_refused_on_its_relations() {
+    let mut seen = 0;
+    for base in X86_KARATSUBA_SIBLINGS {
+        let Some(steps) = x86_steps_of("fastmul", base) else {
+            continue;
+        };
+        let class = shape::classify_mul_x86(&steps);
+        assert!(!class.is_schoolbook(), "{base} must not be schoolbook");
+        assert!(
+            matches!(class, MulClass::Other(reason) if reason != "no-partial-product"),
+            "{base}: expected a named structural reason, got {class:?}"
+        );
+        seen += 1;
+    }
+    assert!(seen > 0, "no x86 fastmul objects present");
+}
+
+#[test]
+fn every_x86_schoolbook_alt_size_emits_the_x86_column_sum_answer() {
+    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+        .expect("develop policy");
+    let mut built = 0;
+    for (base, op) in X86_SCHOOLBOOK_ALT {
+        if !x86_bench_object("fastmul", base).is_file() {
+            continue;
+        }
+        let task = format!("x86.{base}.{}_CORRECT", base.to_uppercase());
+        let info = emit::build_x86(op, &task, &policy, &repo())
+            .unwrap_or_else(|e| panic!("{task}: {e}"));
+        let t = &info.tactic;
+        assert!(t.contains("X86_ACCSTEPS_TAC"), "{base}: {t}");
+        assert!(t.contains("ACCUMULATOR_POP_ASSUM_LIST"), "{base}: {t}");
+        assert!(t.contains("DECARRY_RULE"), "{base}: {t}");
+        assert!(
+            t.ends_with("REAL_ARITH_TAC"),
+            "{base}: does not close with REAL_ARITH_TAC"
+        );
+        assert!(!info.accumulate.is_empty(), "{base}: empty accumulate set");
+        assert!(
+            info.accumulate.iter().all(|&n| n >= 1 && n <= info.last),
+            "{base}: accumulate {:?} outside 1--{}",
+            info.accumulate,
+            info.last
+        );
+        if *op == "sqr" {
+            assert!(t.contains("EXPAND_TAC \"a\""), "{base}: {t}");
+            assert!(!t.contains("MAP_EVERY EXPAND_TAC"), "{base}: {t}");
+        } else {
+            assert!(
+                t.contains("MAP_EVERY EXPAND_TAC [\"a\"; \"b\"]"),
+                "{base}: {t}"
+            );
+        }
+        assert_balanced(t);
+        built += 1;
+    }
+    assert!(built > 0, "no x86 fastmul objects present");
+}
+
 #[test]
 fn the_column_sum_mechanism_names_no_task_id() {
     let src = fs::read_to_string(repo().join("src/tools/emit.rs")).expect("read emit.rs");

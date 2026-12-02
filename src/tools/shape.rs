@@ -739,6 +739,169 @@ pub fn classify_mul(steps: &[Step]) -> MulClass {
     MulClass::Schoolbook
 }
 
+// --- x86 multiplication slice: schoolbook eligibility ------------------------
+//
+// The x86 schoolbook objects use the legacy unsigned `mul`, whose implicit
+// result is the 64x64 pair `rdx:rax` (high:low).  Both halves must be consumed;
+// accumulation is the single `adc`/`add` chain.  Two x86 idioms have no ARM
+// analogue and are admitted by their *form*, not by a mnemonic in an ARM list:
+//
+//   * `xor r,r` is the architectural zeroing idiom (the result does not depend
+//     on the old value), used here to zero a carry accumulator.  ARM `eor`
+//     means sign extraction in the Karatsuba objects, so the ARM rule refuses
+//     it; the x86 rule admits only the self-xor form and refuses `xor r,s`.
+//   * `mov` is x86's only move/load/store instruction.  The ARM allow-list uses
+//     `ldp`/`stp`; refusing `mov` would refuse every x86 object before any
+//     relation is read.
+//
+// Everything else that a widening, borrow/sign, dual-carry or shifted
+// accumulate needs is refused with a named structural reason.  No routine name,
+// operation spelling, limb count or field constant participates.
+
+fn is_x86_register_64(op: &str) -> bool {
+    matches!(
+        op.trim(),
+        "rax"
+            | "rbx"
+            | "rcx"
+            | "rdx"
+            | "rsi"
+            | "rdi"
+            | "rbp"
+            | "rsp"
+            | "r8"
+            | "r9"
+            | "r10"
+            | "r11"
+            | "r12"
+            | "r13"
+            | "r14"
+            | "r15"
+    )
+}
+
+/// `cmovcc` / `setcc`: mnemonics are spelled out (`cmove`, `setne`, ...).
+fn is_cmov_or_setcc(m: &str) -> bool {
+    m.starts_with("cmov") || (m.starts_with("set") && m.len() > 3)
+}
+
+/// The legacy `mul` operand is a single 64-bit source: `qword ptr [...]` or a
+/// 64-bit GPR.  A 32/16/8-bit source is a narrower widening multiply, not the
+/// 64x64 lift.
+fn x86_mul_is_64x64(step: &Step) -> bool {
+    match step.operands.as_slice() {
+        [only] => {
+            let o = only.trim();
+            if o.contains('[') {
+                o.contains("qword ptr")
+            } else {
+                is_x86_register_64(o)
+            }
+        }
+        _ => false,
+    }
+}
+
+/// `xor r,r` is register zeroing; `xor r,s` (r != s) is a logical operation.
+fn x86_is_zeroing_xor(step: &Step) -> bool {
+    step.operands.len() == 2
+        && is_x86_register(&step.operands[0])
+        && step.operands[0] == step.operands[1]
+}
+
+/// Does `step` read `reg` as an input?  Intel operand order puts the destination
+/// first; for `mov`/`movabs`/`lea`/`pop` the first operand is write-only, while
+/// for add/adc the destination is also read.  Memory operands and immediates are
+/// not register reads.
+fn x86_reads_register(step: &Step, reg: &str) -> bool {
+    let write_only_dest = matches!(step.mnemonic.as_str(), "mov" | "movabs" | "lea" | "pop");
+    step.operands.iter().enumerate().any(|(i, op)| {
+        op.trim() == reg && !(i == 0 && write_only_dest)
+    })
+}
+
+/// Every `mul` must have both halves read before the next `mul`: `rax` (low)
+/// and `rdx` (high).  This is what makes the step a 64x64 partial product whose
+/// two halves both reach the column sum, rather than a truncated multiply.
+fn x86_mul_halves_consumed(steps: &[Step]) -> bool {
+    for (i, step) in steps.iter().enumerate() {
+        if step.mnemonic != "mul" {
+            continue;
+        }
+        let end = steps[i + 1..]
+            .iter()
+            .position(|s| s.mnemonic == "mul")
+            .map(|j| i + 1 + j)
+            .unwrap_or(steps.len());
+        let window = &steps[i + 1..end];
+        let low = window.iter().any(|s| x86_reads_register(s, "rax"));
+        let high = window.iter().any(|s| x86_reads_register(s, "rdx"));
+        if !(low && high) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Classify a decoded x86 slice as schoolbook-shaped, using only its
+/// instructions.  See the module comment above the rule for the two idioms that
+/// differ from the ARM relation set.
+pub fn classify_mul_x86(steps: &[Step]) -> MulClass {
+    let mut saw_partial = false;
+    let mut saw_accumulate = false;
+    for step in steps {
+        let m = step.mnemonic.as_str();
+        match m {
+            "mul" => {
+                if !x86_mul_is_64x64(step) {
+                    return MulClass::Other("widen-multiply");
+                }
+                saw_partial = true;
+            }
+            // Widening, signed or two-operand fused partial products: not the
+            // legacy 64x64 unsigned lift.
+            "mulx" | "imul" => return MulClass::Other("widen-multiply"),
+            // Borrow-carried difference (Karatsuba middle term).
+            "sbb" | "sub" => return MulClass::Other("borrow-chain"),
+            // A second carry chain (ADCX/ADOX) is not the single adc column sum.
+            "adcx" | "adox" => return MulClass::Other("dual-carry"),
+            // Shift/rotate accumulate constructs a diagonal outside the lift.
+            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl"
+            | "rcr" => return MulClass::Other("shifted-accumulate"),
+            // Sign or conditional correction.
+            "cqo" | "cdq" | "cwd" | "cbw" | "movsx" | "movsxd" | "movzx" | "neg" => {
+                return MulClass::Other("sign-or-select-correction")
+            }
+            // Sign extraction / masking.
+            "and" | "or" | "not" => return MulClass::Other("sign-extraction"),
+            // Permitted accumulation.
+            "add" | "adc" => saw_accumulate = true,
+            // Permitted move/load/store and return.
+            "mov" | "ret" | "nop" | "endbr64" => {}
+            // x86 zeroing idiom only; a real logical xor is not schoolbook.
+            "xor" => {
+                if !x86_is_zeroing_xor(step) {
+                    return MulClass::Other("xor-not-zeroing");
+                }
+            }
+            _ if is_cmov_or_setcc(m) => {
+                return MulClass::Other("sign-or-select-correction")
+            }
+            _ => return MulClass::Other("non-schoolbook-instruction"),
+        }
+    }
+    if !saw_partial {
+        return MulClass::Other("no-partial-product");
+    }
+    if !saw_accumulate {
+        return MulClass::Other("no-accumulation");
+    }
+    if !x86_mul_halves_consumed(steps) {
+        return MulClass::Other("partial-product-half-unused");
+    }
+    MulClass::Schoolbook
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1058,5 +1221,132 @@ mod tests {
             ("adcs", "x10 x10 x10"),
         ]);
         assert_eq!(classify_mul(&only_adds), MulClass::Other("no-partial-product"));
+    }
+
+    // --- x86 multiplication slice -----------------------------------------
+
+    /// Build x86 steps from `(mnemonic, operand list)`. Operands are given
+    /// already split, because a memory operand like `qword ptr [rcx]` contains
+    /// spaces that [`steps`] would incorrectly split.
+    fn x86_mul_steps(rows: &[(&str, &[&str])]) -> Vec<Step> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, (mnemonic, operands))| Step {
+                index: i + 1,
+                mnemonic: (*mnemonic).to_string(),
+                operands: operands.iter().map(|o| (*o).to_string()).collect(),
+                raw: String::new(),
+                address: 0,
+            })
+            .collect()
+    }
+
+    fn x86_schoolbook_slice() -> Vec<Step> {
+        x86_mul_steps(&[
+            ("mov", &["rcx", "rdx"]),
+            ("mov", &["rax", "qword ptr [rsi]"]),
+            ("mul", &["qword ptr [rcx]"]),
+            ("mov", &["qword ptr [rdi]", "rax"]),
+            ("mov", &["r8", "rdx"]),
+            ("xor", &["r9", "r9"]),
+            ("xor", &["r10", "r10"]),
+            ("mov", &["rax", "qword ptr [rsi]"]),
+            ("mul", &["qword ptr [rcx+0x8]"]),
+            ("add", &["r8", "rax"]),
+            ("adc", &["r9", "rdx"]),
+            ("adc", &["r10", "r10"]),
+            ("mov", &["qword ptr [rdi+0x8]", "r8"]),
+            ("ret", &[]),
+        ])
+    }
+
+    #[test]
+    fn x86_schoolbook_slice_is_classified_schoolbook() {
+        assert_eq!(classify_mul_x86(&x86_schoolbook_slice()), MulClass::Schoolbook);
+    }
+
+    #[test]
+    fn one_flipped_x86_relation_flips_the_schoolbook_verdict() {
+        // Each case starts from the same x86 schoolbook slice and changes exactly
+        // one decoded relation; the verdict must flip on the relation alone.
+
+        // (a) the legacy unsigned `mul` is replaced by a two-operand widening
+        // form.
+        let mut widen = x86_schoolbook_slice();
+        widen[2].mnemonic = "mulx".to_string();
+        assert_eq!(classify_mul_x86(&widen), MulClass::Other("widen-multiply"));
+
+        // (a2) `imul` is signed, not the unsigned lift.
+        let mut signed = x86_schoolbook_slice();
+        signed[2].mnemonic = "imul".to_string();
+        assert_eq!(classify_mul_x86(&signed), MulClass::Other("widen-multiply"));
+
+        // (a3) a 32-bit memory source is not a 64x64 multiply.
+        let mut narrow = x86_schoolbook_slice();
+        narrow[2].operands = vec!["dword ptr [rcx]".into()];
+        assert_eq!(classify_mul_x86(&narrow), MulClass::Other("widen-multiply"));
+
+        // (b) a subtract-with-borrow step is inserted.
+        let mut borrow = x86_schoolbook_slice();
+        borrow.insert(5, Step::new(6, "sbb", vec!["r9".into(), "r10".into()]));
+        assert_eq!(classify_mul_x86(&borrow), MulClass::Other("borrow-chain"));
+
+        // (b2) a second carry chain (ADCX/ADOX) is not the single adc sum.
+        let mut dual = x86_schoolbook_slice();
+        dual.insert(9, Step::new(10, "adcx", vec!["r10".into(), "r9".into()]));
+        assert_eq!(classify_mul_x86(&dual), MulClass::Other("dual-carry"));
+
+        // (c) a shifted double-word step constructs a diagonal.
+        let mut shifted = x86_schoolbook_slice();
+        shifted.insert(9, Step::new(10, "shld", vec!["r10".into(), "r9".into(), "0x1".into()]));
+        assert_eq!(
+            classify_mul_x86(&shifted),
+            MulClass::Other("shifted-accumulate")
+        );
+
+        // (d) a real logical xor (different operands) is not the zeroing idiom.
+        let mut logical = x86_schoolbook_slice();
+        logical[5].operands = vec!["r9".into(), "r10".into()];
+        assert_eq!(classify_mul_x86(&logical), MulClass::Other("xor-not-zeroing"));
+
+        // (d2) a conditional move is a sign/select correction.
+        let mut select = x86_schoolbook_slice();
+        select.insert(9, Step::new(10, "cmovne", vec!["r10".into(), "r9".into()]));
+        assert_eq!(
+            classify_mul_x86(&select),
+            MulClass::Other("sign-or-select-correction")
+        );
+
+        // (e) a slice with no accumulation at all.
+        let only_partial: Vec<Step> = x86_schoolbook_slice()
+            .into_iter()
+            .filter(|s| !matches!(s.mnemonic.as_str(), "add" | "adc"))
+            .collect();
+        assert_eq!(
+            classify_mul_x86(&only_partial),
+            MulClass::Other("no-accumulation")
+        );
+
+        // (f) the high half of the product is never read.
+        let mut unused_high = x86_schoolbook_slice();
+        unused_high[4].operands = vec!["r8".into(), "rax".into()];
+        unused_high[10].operands = vec!["r9".into(), "r9".into()];
+        assert_eq!(
+            classify_mul_x86(&unused_high),
+            MulClass::Other("partial-product-half-unused")
+        );
+
+        // (g) a shift accumulate is not schoolbook even with a valid `mul`.
+        let doubling = x86_mul_steps(&[
+            ("shl", &["rax", "0x1"]),
+            ("mul", &["qword ptr [rsi]"]),
+            ("add", &["r8", "rax"]),
+            ("adc", &["r9", "rdx"]),
+        ]);
+        assert_eq!(classify_mul_x86(&doubling), MulClass::Other("shifted-accumulate"));
+
+        // (h) a slice with no `mul` at all.
+        let only_add = x86_mul_steps(&[("add", &["r8", "rax"]), ("adc", &["r9", "rdx"])]);
+        assert_eq!(classify_mul_x86(&only_add), MulClass::Other("no-partial-product"));
     }
 }
