@@ -10272,6 +10272,25 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   `mul_4_8_alt` `ALL`-rewrite failure), 6/6 after a post-hoc preamble repair; the transfer is
   therefore **disclosed, not blind generalisation**.
 
+## T2.7 — DONE: entry-aware liveness; fallback deleted
+
+- Four coordinate types now separate object offset, decoded index, execution step and
+  proof-state label (`ObjectOffset`, `InstructionIndex`, `ExecutionStep`, `sN`); the only
+  conversion is `ExecutionStep::instruction(entry_index)`, so an index/step mix-up is a
+  compile error. The emitted span is `(entry/4+1 -- entry/4+executed)`.
+- The `entry_steps > 0 => Upstream` fallback is **deleted**; all six ARM schoolbook
+  proofs use `TEKMERION_ARM_ACCSTEPS_TAC` with liveness on, and the non-zero-entry spans
+  are `(2--100)`, `(2--156)`, `(5--170)`, `(4--274)` (verified independently,
+  `eval-20261202_042907`, 7/7 including an `arm.bignum_triple_p521` regression).
+  `research/receipts/xcii11-official-eval-liveness.csv`.
+- `mul_8_16_alt` 48.9 s -> 27.5 s; `sqr_8_16_alt` 18.9 s -> 13.0 s; 6_12 pair 14.3/7.4 ->
+  8.8/5.2. Entry-zero answers byte-identical (`sqr_4_8_alt` `cc9ce3ae…`).
+- Test that would have caught the old bug: `a_non_zero_entry_labels_steps_by_decoded_position`
+  (synthetic entry-16 slice must plan `[5;6;7] (5--7)`); `structure_dispatch` also asserts
+  the real entry-4/entry-16 spans.
+- Note for the record: the liveness OCaml itself was not edited; the consumed coordinate
+  was aligned to it. Full suite 829 passed / 0 failed / 2 ignored.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,
