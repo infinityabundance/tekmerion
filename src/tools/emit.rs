@@ -3291,7 +3291,243 @@ fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> St
     )
 }
 
-/// The accumulator set for a schoolbook column-sum close.
+// ---------------------------------------------------------------------------
+// Instruction coordinates (TCII.6)
+//
+// Four coordinates are involved and are deliberately distinct types:
+//
+//   * `ObjectOffset`      -- a byte offset in the trimmed machine code;
+//   * `InstructionIndex`  -- a 1-based position in the decoded instruction
+//                            sequence (`decode_ths`), which is also the
+//                            number `N` the emitted liveness filter reads out
+//                            of a state label `sN`;
+//   * `ExecutionStep`     -- the 1-based ordinal of an executed instruction,
+//                            `s1` being the first instruction after entry;
+//   * the proof-state identity itself -- the opaque HOL term named `sN`.  A
+//                            state's *name* carries an `InstructionIndex`, not
+//                            an `ExecutionStep`.
+//
+// `TEKMERION_LIVENESS` computes last-use and flag epochs over decoded
+// positions, so a simulated state label must be an `InstructionIndex`.  Making
+// the entry shift an explicit conversion (`ExecutionStep::instruction`) keeps
+// an index/step mix-up from silently dropping live facts.
+// ---------------------------------------------------------------------------
+
+/// A byte offset into the trimmed machine-code constant: `0` is the first
+/// instruction word.  The queried `read PC s = word (pc + k)` supplies it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ObjectOffset(u64);
+
+/// A 1-based position in the decoded instruction sequence.
+///
+/// The object's `decode_ths` array and the emitted `TEKMERION_LIVENESS`
+/// analysis are numbered this way, and `TEKMERION_ARM_STEP_TAC` reads a state
+/// label's number as this position.  A state label is therefore always an
+/// `InstructionIndex`, never an `ExecutionStep`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct InstructionIndex(usize);
+
+/// A 1-based count of instructions executed from the queried entry: step 1 is
+/// the first executed instruction.  It converts to a decoded position only
+/// through an entry, so the `entry/4` shift cannot be forgotten.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ExecutionStep(usize);
+
+impl ObjectOffset {
+    /// A non-negative byte offset; a negative one is a malformed query.
+    pub fn from_bytes(bytes: i64) -> Result<Self> {
+        match u64::try_from(bytes) {
+            Ok(bytes) => Ok(Self(bytes)),
+            Err(_) => other(format!("negative object offset {bytes}")),
+        }
+    }
+
+    pub fn bytes(self) -> u64 {
+        self.0
+    }
+
+    /// The decoded position of the instruction starting at this offset.
+    ///
+    /// Total for every aligned offset; `None` off a 4-byte boundary, where no
+    /// ARM instruction can start.
+    pub fn instruction(self) -> Option<InstructionIndex> {
+        if self.0 % 4 != 0 {
+            return None;
+        }
+        usize::try_from(self.0 / 4)
+            .ok()
+            .and_then(|word| word.checked_add(1))
+            .map(InstructionIndex)
+    }
+}
+
+impl InstructionIndex {
+    /// A decoded position from a 1-based ordinal.  `0` is not a position.
+    pub fn from_one_based(index: usize) -> Option<Self> {
+        (index > 0).then_some(Self(index))
+    }
+
+    /// The number `N` in the state label `sN`.
+    pub fn label(self) -> usize {
+        self.0
+    }
+
+    /// The execution step of this instruction for an execution beginning at
+    /// `entry`; `None` for an instruction before the entry (not executed).
+    pub fn step_from(self, entry: InstructionIndex) -> Option<ExecutionStep> {
+        self.0
+            .checked_sub(entry.0)
+            .and_then(|before| before.checked_add(1))
+            .map(ExecutionStep)
+    }
+}
+
+impl ExecutionStep {
+    /// The first instruction executed from the entry.
+    pub const fn first() -> Self {
+        Self(1)
+    }
+
+    /// The decoded position this step executes, for an execution beginning at
+    /// `entry`: `entry + (step - 1)`.
+    pub fn instruction(self, entry: InstructionIndex) -> Option<InstructionIndex> {
+        entry
+            .0
+            .checked_add(self.0.checked_sub(1)?)
+            .map(InstructionIndex)
+    }
+}
+
+/// The decoded instruction span a schoolbook slice executes.
+///
+/// Built from the queried object byte offsets; the result is in decoded
+/// positions, the coordinate `TEKMERION_LIVENESS` consumes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SchoolbookSpan {
+    entry: InstructionIndex,
+    executed: ExecutionStep,
+}
+
+impl SchoolbookSpan {
+    /// The span `[entry, end)` over `instructions` decoded words.
+    pub fn new(entry: ObjectOffset, end: ObjectOffset, instructions: usize) -> Result<Self> {
+        let entry_index = entry.instruction().ok_or_else(|| {
+            EmitError::Other(format!(
+                "schoolbook slice entry {} is not a 4-byte instruction boundary",
+                entry.bytes()
+            ))
+        })?;
+        if end < entry {
+            return other(format!(
+                "schoolbook slice end {} precedes entry {}",
+                end.bytes(),
+                entry.bytes()
+            ));
+        }
+        let span_bytes = end.bytes() - entry.bytes();
+        if span_bytes == 0 || span_bytes % 4 != 0 {
+            return other(format!(
+                "schoolbook slice span entry={} end={} is not a positive multiple of 4",
+                entry.bytes(),
+                end.bytes()
+            ));
+        }
+        let executed = usize::try_from(span_bytes / 4)
+            .ok()
+            .filter(|count| *count > 0)
+            .map(ExecutionStep)
+            .ok_or_else(|| {
+                EmitError::Other(format!(
+                    "schoolbook slice span entry={} end={} has no executed instructions",
+                    entry.bytes(),
+                    end.bytes()
+                ))
+            })?;
+        let span = Self {
+            entry: entry_index,
+            executed,
+        };
+        let last = span.last().ok_or_else(|| {
+            EmitError::Other(format!(
+                "schoolbook slice span entry={} end={} overflows the instruction index",
+                entry.bytes(),
+                end.bytes()
+            ))
+        })?;
+        if last.0 > instructions {
+            return other(format!(
+                "schoolbook slice PC span entry={} end={} ({} executed steps from decoded \
+                 position {}) does not fit {instructions} instructions",
+                entry.bytes(),
+                end.bytes(),
+                executed.0,
+                entry_index.0
+            ));
+        }
+        Ok(span)
+    }
+
+    /// The decoded position of the first executed instruction.
+    pub fn first(self) -> InstructionIndex {
+        self.entry
+    }
+
+    /// The decoded position of the last executed instruction.
+    pub fn last(self) -> Option<InstructionIndex> {
+        self.executed.instruction(self.entry)
+    }
+
+    /// Is `index` one of the executed instructions?
+    pub fn contains(self, index: InstructionIndex) -> bool {
+        match self.last() {
+            Some(last) => self.entry <= index && index <= last,
+            None => false,
+        }
+    }
+}
+
+/// The emitted simulation plan for a schoolbook slice: the accumulate set and
+/// the first/last state labels, all in decoded instruction positions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SchoolbookPlan {
+    pub accumulate: Vec<usize>,
+    pub first: usize,
+    pub last: usize,
+}
+
+/// Plan a schoolbook slice from the decoded object, the derived accumulate set
+/// and the queried byte span.
+///
+/// The accumulate indices and the emitted state labels are both decoded
+/// instruction positions: that is the coordinate `TEKMERION_LIVENESS` computes
+/// in.  The old code instead named the executed instructions `1..executed` and
+/// remapped the accumulate set by `entry/4`, so for a non-zero entry the
+/// filter looked up the prologue's decoded positions and dropped live flag
+/// facts of the carry chain.
+fn schoolbook_plan(
+    steps: &[derive::Step],
+    derived: &[usize],
+    entry: ObjectOffset,
+    end: ObjectOffset,
+) -> Result<SchoolbookPlan> {
+    let span = SchoolbookSpan::new(entry, end, steps.len())?;
+    let last = span
+        .last()
+        .ok_or_else(|| EmitError::Other("schoolbook span has no last instruction".to_string()))?;
+    let accumulate = schoolbook_accumulate(steps, derived)
+        .into_iter()
+        .filter(|index| span.contains(*index))
+        .map(InstructionIndex::label)
+        .collect();
+    Ok(SchoolbookPlan {
+        accumulate,
+        first: span.first().label(),
+        last: last.label(),
+    })
+}
+
+/// The accumulator set for a schoolbook column-sum close, in decoded
+/// instruction positions.
 ///
 /// Every arithmetic step must carry an accumulator relation or `DECARRY_RULE`
 /// cannot relate its result to its inputs.  A **square** computes each
@@ -3306,14 +3542,19 @@ fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> St
 /// adcs/adc index}`.  On the measured square this is exactly the arithmetic
 /// steps the object executes, so the emitted square answer is unchanged; on a
 /// product or a larger size the union cannot omit an ordering or a carry step.
-fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<usize> {
-    let mut out: Vec<usize> = derived.to_vec();
+fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<InstructionIndex> {
+    let mut out: Vec<InstructionIndex> = derived
+        .iter()
+        .filter_map(|&index| InstructionIndex::from_one_based(index))
+        .collect();
     for step in steps {
         if matches!(
             step.mnemonic.as_str(),
             "mul" | "umulh" | "adds" | "adcs" | "adc"
         ) {
-            out.push(step.index);
+            if let Some(index) = InstructionIndex::from_one_based(step.index) {
+                out.push(index);
+            }
         }
     }
     out.sort_unstable();
@@ -3461,27 +3702,25 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         // The queried entry and stop offsets, not the object length, decide how
         // many instructions are simulated.  A fastmul object may skip an ABI
         // prologue at entry (`entry > 0`) and stop before an epilogue
-        // (`end < 4*(N-1)`), so the executed step count is `(end-entry)/4` and
-        // decoded instruction `i` maps to step `i - entry/4`.
+        // (`end < 4*(N-1)`), so the executed step count is `(end-entry)/4`.
+        //
+        // The simulated state labels are decoded instruction positions, not
+        // execution ordinals.  `TEKMERION_LIVENESS` computes last-use and flag
+        // epochs over the decoded sequence, so `sN` must be the position `N` of
+        // the instruction being executed; naming the first executed instruction
+        // `s1` while the liveness analysis calls it `s{entry/4+1}` made the
+        // filter consult the prologue's flag epochs and drop live carry facts.
         let (entry, end) = arm_entry_and_end(&query)?;
-        if entry < 0
-            || end < entry
-            || entry % 4 != 0
-            || (end - entry) % 4 != 0
-        {
-            return Err(EmitError::Other(format!(
-                "schoolbook slice has a malformed PC span entry={entry} end={end}: {task:?}"
-            )));
-        }
-        let entry_steps = (entry / 4) as usize;
-        let executed = ((end - entry) / 4) as usize;
-        if executed == 0 || entry_steps + executed > steps.len() {
-            return Err(EmitError::Other(format!(
-                "schoolbook PC span entry={entry} end={end} ({executed} executed steps from \
-                 decoded index {entry_steps}) does not fit {} instructions: {task:?}",
-                steps.len()
-            )));
-        }
+        let plan = schoolbook_plan(
+            &steps,
+            &accumulate,
+            ObjectOffset::from_bytes(entry)?,
+            ObjectOffset::from_bytes(end)?,
+        )
+        .map_err(|e| match e {
+            EmitError::Other(msg) => EmitError::Other(format!("{msg}: {task:?}")),
+            e => e,
+        })?;
         let operands = match &spec.conclusion {
             Conclusion::NatSquare { operand } => vec![operand.clone()],
             Conclusion::NatProduct { left, right } => vec![left.clone(), right.clone()],
@@ -3491,34 +3730,14 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 )))
             }
         };
-        // Remap decoded indices to step numbers and clip to the executed span.
-        let acc: Vec<usize> = schoolbook_accumulate(&steps, &accumulate)
-            .into_iter()
-            .filter_map(|i| {
-                let k = i as i64 - entry_steps as i64;
-                (k >= 1 && k <= executed as i64).then_some(k as usize)
-            })
-            .collect();
-        accumulate = acc.clone();
-        last = executed;
-        // The Tekmerion-owned step tactic filters state-update facts by
-        // liveness indexed on decoded instruction position.  A non-zero queried
-        // entry shifts the simulation step numbers relative to that index, so
-        // the filter drops facts that are still live; measured on the 6x12
-        // square it leaves the upper output words as raw memory reads and
-        // `REAL_ARITH` reports `linear_ineqs: no contradiction`, while the same
-        // answer closes under `TEKMERION_LIVENESS=0` and under the upstream
-        // simulation.  A non-zero entry therefore takes the upstream, unfiltered
-        // `ARM_ACCSTEPS_TAC`; an entry at the object start keeps the default
-        // backend, so the already-measured entry-zero answer is unchanged.
-        let simulation = if entry_steps > 0 {
-            SimBackend::Upstream
-        } else {
-            backend
-        };
+        accumulate = plan.accumulate.clone();
+        last = plan.last;
         [
             format!("{} THEN", preamble(&spec)),
-            format!("{} THEN", arm_simulation(simulation, &exec_name, &acc, last)),
+            format!(
+                "{} THEN",
+                arm_simulation_range(backend, &exec_name, &accumulate, plan.first, plan.last)
+            ),
             column_sum_post_text(&operands),
         ]
         .join("\n")
@@ -4635,6 +4854,109 @@ mod backend_tests {
             arm_simulation(SimBackend::Upstream, "EXEC", &[], 7),
             "ARM_STEPS_TAC EXEC (1--7)"
         );
+    }
+
+    #[test]
+    fn a_non_zero_entry_labels_steps_by_decoded_position() {
+        // Synthetic decoded slice: four prologue words, three executed
+        // instructions, then one word past the queried stop.  `TEKMERION_LIVENESS`
+        // numbers these 1..8; executing from byte 16 must label them 5..7, not
+        // 1..3, or the filter consults the prologue's flag epochs.
+        let steps = vec![
+            dstep(1, "stp", &["x19", "x20"]),
+            dstep(2, "mul", &["x9", "x2", "x3"]),
+            dstep(3, "ldp", &["x4", "x5"]),
+            dstep(4, "ldp", &["x6", "x7"]),
+            dstep(5, "mul", &["x10", "x2", "x4"]),
+            dstep(6, "adcs", &["x11", "x11", "x8"]),
+            dstep(7, "adc", &["x12", "x12", "x8"]),
+            dstep(8, "ret", &[]),
+        ];
+        let entry = ObjectOffset::from_bytes(16).expect("aligned entry");
+        let end = ObjectOffset::from_bytes(28).expect("aligned end");
+        let plan = schoolbook_plan(&steps, &[], entry, end).expect("plan");
+        assert_eq!(plan.first, 5);
+        assert_eq!(plan.last, 7);
+        assert_eq!(plan.accumulate, vec![5, 6, 7]);
+        assert_eq!(
+            arm_simulation_range(
+                SimBackend::Tekmerion,
+                "EXEC",
+                &plan.accumulate,
+                plan.first,
+                plan.last
+            ),
+            "TEKMERION_ARM_ACCSTEPS_TAC EXEC [5;6;7] (5--7)"
+        );
+        // The old execution-ordinal labelling would have emitted this:
+        // `[1;2;3] (1--3)`, i.e. positions 1..3 of the decoded object.
+        let entry_index = entry.instruction().expect("entry position");
+        assert_ne!(
+            ExecutionStep::first()
+                .instruction(entry_index)
+                .expect("first executed position")
+                .label(),
+            1
+        );
+    }
+
+    #[test]
+    fn an_entry_at_the_object_start_keeps_the_ordinal_labels() {
+        // Control: with entry 0 the decoded position and the execution ordinal
+        // coincide, so the emitted answer is byte-identical to the old one.
+        let steps = vec![
+            dstep(1, "stp", &["x19", "x20"]),
+            dstep(2, "mul", &["x9", "x2", "x3"]),
+            dstep(3, "ldp", &["x4", "x5"]),
+            dstep(4, "mul", &["x10", "x2", "x4"]),
+            dstep(5, "adcs", &["x11", "x11", "x8"]),
+            dstep(6, "ret", &[]),
+        ];
+        let entry = ObjectOffset::from_bytes(0).expect("entry");
+        let end = ObjectOffset::from_bytes(20).expect("end");
+        let plan = schoolbook_plan(&steps, &[], entry, end).expect("plan");
+        assert_eq!(plan.first, 1);
+        assert_eq!(plan.last, 5);
+        assert_eq!(plan.accumulate, vec![2, 4, 5]);
+    }
+
+    #[test]
+    fn the_coordinate_conversions_round_trip_through_an_entry() {
+        let entry = ObjectOffset::from_bytes(16).unwrap().instruction().unwrap();
+        let first = ExecutionStep::first().instruction(entry).unwrap();
+        assert_eq!(first.label(), 5);
+        assert_eq!(first.step_from(entry), Some(ExecutionStep::first()));
+        // A prologue instruction is not an execution step.
+        let prologue = InstructionIndex::from_one_based(4).unwrap();
+        assert_eq!(prologue.step_from(entry), None);
+        // Off a 4-byte boundary no ARM instruction starts.
+        assert_eq!(ObjectOffset::from_bytes(18).unwrap().instruction(), None);
+        assert!(ObjectOffset::from_bytes(-4).is_err());
+    }
+
+    #[test]
+    fn a_malformed_schoolbook_span_is_refused() {
+        // Unaligned entry.
+        assert!(SchoolbookSpan::new(
+            ObjectOffset::from_bytes(2).unwrap(),
+            ObjectOffset::from_bytes(8).unwrap(),
+            4
+        )
+        .is_err());
+        // End before entry.
+        assert!(SchoolbookSpan::new(
+            ObjectOffset::from_bytes(8).unwrap(),
+            ObjectOffset::from_bytes(4).unwrap(),
+            4
+        )
+        .is_err());
+        // Span past the decoded object.
+        assert!(SchoolbookSpan::new(
+            ObjectOffset::from_bytes(0).unwrap(),
+            ObjectOffset::from_bytes(20).unwrap(),
+            4
+        )
+        .is_err());
     }
 
     #[test]

@@ -728,17 +728,19 @@ fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
 }
 
 /// The real fastmul family, keyed by
-/// `(base, op, digits, executed_steps)`.  `digits` is the number of limbs in
-/// each input (the result is twice that); `executed_steps` is the queried
-/// `(end - entry) / 4` span, which differs from the instruction count when a
-/// prologue is skipped or an epilogue is excluded.
-const SCHOOLBOOK_ALT: &[(&str, &str, usize, usize)] = &[
-    ("bignum_sqr_4_8_alt", "sqr", 4, 49),
-    ("bignum_mul_4_8_alt", "mul", 4, 71),
-    ("bignum_sqr_6_12_alt", "sqr", 6, 99),
-    ("bignum_mul_6_12_alt", "mul", 6, 155),
-    ("bignum_sqr_8_16_alt", "sqr", 8, 166),
-    ("bignum_mul_8_16_alt", "mul", 8, 271),
+/// `(base, op, digits, entry_steps, executed_steps)`.  `digits` is the number
+/// of limbs in each input (the result is twice that); `entry_steps` is the
+/// prologue decoded at `entry/4` and `executed_steps` is the queried
+/// `(end - entry) / 4` span.  The simulated state labels are decoded positions
+/// (the coordinate `TEKMERION_LIVENESS` consumes), so the emitted range is
+/// `(entry_steps + 1 -- entry_steps + executed_steps)`.
+const SCHOOLBOOK_ALT: &[(&str, &str, usize, usize, usize)] = &[
+    ("bignum_sqr_4_8_alt", "sqr", 4, 0, 49),
+    ("bignum_mul_4_8_alt", "mul", 4, 0, 71),
+    ("bignum_sqr_6_12_alt", "sqr", 6, 1, 99),
+    ("bignum_mul_6_12_alt", "mul", 6, 1, 155),
+    ("bignum_sqr_8_16_alt", "sqr", 8, 4, 166),
+    ("bignum_mul_8_16_alt", "mul", 8, 3, 271),
 ];
 
 /// The non-`alt` siblings are Karatsuba / recursive; none may classify as
@@ -754,7 +756,7 @@ const KARATSUBA_SIBLINGS: &[&str] = &[
 
 #[test]
 fn every_schoolbook_alt_object_is_classified_by_its_relations() {
-    for &(base, _, _, _) in SCHOOLBOOK_ALT {
+    for &(base, _, _, _, _) in SCHOOLBOOK_ALT {
         let steps = fixture_steps("arm", "fastmul", base);
         assert_eq!(shape::classify_mul(&steps), MulClass::Schoolbook, "{base}");
     }
@@ -812,17 +814,30 @@ fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
     let bench = hermetic_bench("arm-column-sum");
     let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
         .expect("develop policy");
-    for &(base, op, _digits, executed) in SCHOOLBOOK_ALT {
+    for &(base, op, _digits, entry_steps, executed) in SCHOOLBOOK_ALT {
         let task = format!("arm.{base}.{}_CORRECT", base.to_uppercase());
         let info = emit::build_arm(op, &task, &policy, bench.path())
             .unwrap_or_else(|e| panic!("{task}: {e}"));
         let t = &info.tactic;
         assert!(t.contains("ACCSTEPS_TAC"), "{base}: {t}");
+        // The state labels are decoded instruction positions, the coordinate
+        // the emitted liveness filter consumes.  A non-zero entry therefore
+        // starts the range after the prologue; naming the first executed
+        // instruction `s1` made the filter read the wrong flag epochs and drop
+        // live carry facts.
+        let first = entry_steps + 1;
+        let stop = entry_steps + executed;
         assert!(
-            t.contains(&format!("(1--{executed})")),
-            "{base}: expected the queried {executed}-step span: {t}"
+            t.contains(&format!("({first}--{stop})")),
+            "{base}: expected the decoded-position span ({first}--{stop}): {t}"
         );
-        assert!(info.last == executed, "{base}: last={} executed={executed}", info.last);
+        if entry_steps > 0 {
+            assert!(
+                !t.contains(&format!("(1--{executed})")),
+                "{base}: the old execution-ordinal span (1--{executed}) must be gone: {t}"
+            );
+        }
+        assert!(info.last == stop, "{base}: last={} expected={stop}", info.last);
         assert!(t.contains("ACCUMULATOR_POP_ASSUM_LIST"), "{base}: {t}");
         assert!(t.contains("DECARRY_RULE"), "{base}: {t}");
         assert!(t.ends_with("REAL_ARITH_TAC"), "{base}: does not close with REAL_ARITH_TAC");
