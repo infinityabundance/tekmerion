@@ -902,6 +902,215 @@ pub fn classify_mul_x86(steps: &[Step]) -> MulClass {
     MulClass::Schoolbook
 }
 
+// --- x86 MULX + dual-carry slice -------------------------------------------
+//
+// The x86 non-`alt` fastmul objects are not schoolbook in the legacy-`mul`
+// sense: their 64x64 partial products are `mulx` (implicit `rdx` multiplicand,
+// explicit high:low destination pair) and their columns are accumulated by the
+// *two* independent carry chains `adcx` (CF) and `adox` (OF).  That is a
+// structure of its own, so it gets its own recogniser rather than widening the
+// schoolbook rule (whose refusal of `mulx`/`adcx`/`adox` is load-bearing).
+//
+// The recogniser reads only decoded relations:
+//
+//   * every `mulx` is a 3-operand 64x64 widening product: the first two
+//     operands are distinct 64-bit GPRs (high, low) and the source is a 64-bit
+//     GPR or a `qword ptr` memory operand;
+//   * both halves of every `mulx` are consumed before that register is
+//     overwritten (so a truncated or rewired product is refused);
+//   * every `adcx`/`adox` is a 2-operand 64-bit GPR add, and a decoded carry
+//     relation of each kind feeds from a `mulx` half (both chains are really
+//     present, not merely named);
+//   * `xor r,r` zeroing and `mov` are admitted exactly as in the schoolbook
+//     rule; every other arithmetic form is refused with the same named reason.
+//
+// No routine name, limb count, step number or operation spelling participates.
+
+/// One recognised `mulx` widening product.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MulxStep {
+    /// Zero-based position of the `mulx` in the decoded slice (the slice is
+    /// already renumbered from the entry, so this is the step's local index).
+    pub position: usize,
+    /// First destination operand (the high half).
+    pub hi: String,
+    /// Second destination operand (the low half).
+    pub lo: String,
+    /// The multiplicand source (a 64-bit GPR or a `qword ptr` operand).
+    pub src: String,
+}
+
+/// The decoded `mulx` + dual-carry (`adcx`/`adox`) structure of a slice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MulxDualCarry {
+    pub mulx: Vec<MulxStep>,
+    /// Step numbers of the CF chain.
+    pub adcx: Vec<usize>,
+    /// Step numbers of the OF chain.
+    pub adox: Vec<usize>,
+}
+
+/// A 64-bit GPR or a 64-bit memory source.
+fn x86_operand_is_64(op: &str) -> bool {
+    let o = op.trim();
+    if o.contains('[') {
+        o.contains("qword ptr")
+    } else {
+        is_x86_register_64(o)
+    }
+}
+
+/// The destination operand of an x86 step that writes a register. A memory
+/// destination (`mov qword ptr [rdi], r8`) is not a register write.  `mulx` is
+/// the one form with two write-only destinations (high, low).
+fn x86_writes_register(step: &Step, reg: &str) -> bool {
+    let is_reg = |op: &str| {
+        let o = op.trim();
+        !o.contains('[') && o == reg
+    };
+    match step.mnemonic.as_str() {
+        "mulx" => step.operands.iter().take(2).any(|op| is_reg(op)),
+        _ => step.operands.first().map(|op| is_reg(op)).unwrap_or(false),
+    }
+}
+
+/// Does `step` read `reg` as an input?  Intel operand order puts the
+/// destination first; `mov`/`movabs`/`lea`/`pop` write it without reading it.
+/// Both `mulx` destinations are write-only, so only its source is a read.
+fn x86_step_reads_register(step: &Step, reg: &str) -> bool {
+    let is_reg = |op: &str| op.trim() == reg;
+    match step.mnemonic.as_str() {
+        "mulx" => step.operands.get(2).map(|op| is_reg(op)).unwrap_or(false),
+        "mov" | "movabs" | "lea" | "pop" => step
+            .operands
+            .iter()
+            .skip(1)
+            .any(|op| is_reg(op)),
+        _ => step.operands.iter().any(|op| is_reg(op)),
+    }
+}
+
+/// Both halves of a `mulx` must reach a later instruction before the register
+/// is redefined; otherwise the product is truncated and the column sum is not
+/// of the decoded relation.
+fn x86_mulx_half_consumed(steps: &[Step], from: usize, reg: &str) -> bool {
+    for step in &steps[from + 1..] {
+        if x86_step_reads_register(step, reg) {
+            return true;
+        }
+        if x86_writes_register(step, reg) {
+            return false;
+        }
+    }
+    false
+}
+
+/// Classify a decoded x86 slice as a `mulx` + dual-carry slice.
+///
+/// `Ok` carries the recognised products and carry-chain steps; a slice with
+/// different relations returns the first named structural reason.
+pub fn classify_mulx_dual_carry(steps: &[Step]) -> Result<MulxDualCarry, &'static str> {
+    let mut mulx: Vec<MulxStep> = Vec::new();
+    let mut adcx: Vec<usize> = Vec::new();
+    let mut adox: Vec<usize> = Vec::new();
+    for (position, step) in steps.iter().enumerate() {
+        let m = step.mnemonic.as_str();
+        match m {
+            "mulx" => {
+                if step.operands.len() != 3 {
+                    return Err("mulx-operand-count");
+                }
+                let hi = step.operands[0].trim().to_string();
+                let lo = step.operands[1].trim().to_string();
+                if !is_x86_register_64(&hi) || !is_x86_register_64(&lo) {
+                    return Err("mulx-destination-not-64");
+                }
+                if hi == lo {
+                    return Err("mulx-destinations-not-distinct");
+                }
+                if !x86_operand_is_64(&step.operands[2]) {
+                    return Err("widen-multiply");
+                }
+                mulx.push(MulxStep {
+                    position,
+                    hi,
+                    lo,
+                    src: step.operands[2].trim().to_string(),
+                });
+            }
+            "adcx" | "adox" => {
+                if step.operands.len() != 2
+                    || !is_x86_register_64(step.operands[0].trim())
+                    || !is_x86_register_64(step.operands[1].trim())
+                {
+                    return Err("dual-carry-operand-form");
+                }
+                if m == "adcx" {
+                    adcx.push(step.index);
+                } else {
+                    adox.push(step.index);
+                }
+            }
+            // A legacy `mul` is the schoolbook engine's product, not this one.
+            "mul" | "imul" => return Err("widen-multiply"),
+            "sbb" | "sub" => return Err("borrow-chain"),
+            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl"
+            | "rcr" => return Err("shifted-accumulate"),
+            "cqo" | "cdq" | "cwd" | "cbw" | "movsx" | "movsxd" | "movzx" | "neg" => {
+                return Err("sign-or-select-correction")
+            }
+            "and" | "or" | "not" => return Err("sign-extraction"),
+            // Permitted accumulation/move/load/store and routine furniture.
+            "add" | "adc" | "mov" | "ret" | "nop" | "endbr64" | "push" | "pop" => {}
+            "xor" => {
+                if !x86_is_zeroing_xor(step) {
+                    return Err("xor-not-zeroing");
+                }
+            }
+            _ if is_cmov_or_setcc(m) => return Err("sign-or-select-correction"),
+            _ => return Err("non-schoolbook-instruction"),
+        }
+    }
+    if mulx.is_empty() {
+        return Err("no-partial-product");
+    }
+    if adcx.is_empty() || adox.is_empty() {
+        return Err("dual-carry-missing-chain");
+    }
+    // Both halves of every product must reach a consumer before redefinition.
+    for product in &mulx {
+        if !x86_mulx_half_consumed(steps, product.position, &product.hi)
+            || !x86_mulx_half_consumed(steps, product.position, &product.lo)
+        {
+            return Err("mulx-half-unused");
+        }
+    }
+    // Each decoded carry chain must actually consume a `mulx` half: the two
+    // chains are then genuinely the pair the structure requires, not two names.
+    let mut cf_feeds_product = false;
+    let mut of_feeds_product = false;
+    for step in steps {
+        let (chain, source) = match step.mnemonic.as_str() {
+            "adcx" => (&mut cf_feeds_product, step.operands.get(1)),
+            "adox" => (&mut of_feeds_product, step.operands.get(1)),
+            _ => continue,
+        };
+        if let Some(src) = source {
+            let src = src.trim();
+            if mulx.iter().any(|p| p.hi == src || p.lo == src) {
+                *chain = true;
+            }
+        }
+    }
+    if !cf_feeds_product {
+        return Err("dual-carry-source-not-product");
+    }
+    if !of_feeds_product {
+        return Err("dual-carry-source-not-product");
+    }
+    Ok(MulxDualCarry { mulx, adcx, adox })
+}
+
 // --- Karatsuba signed mixed-width square slice -----------------------------
 //
 // The `fastmul` Karatsuba squares are outside the schoolbook column-sum route
@@ -2554,5 +2763,96 @@ mod tests {
         // (h) a slice with no `mul` at all.
         let only_add = x86_mul_steps(&[("add", &["r8", "rax"]), ("adc", &["r9", "rdx"])]);
         assert_eq!(classify_mul_x86(&only_add), MulClass::Other("no-partial-product"));
+    }
+
+    // --- x86 MULX + dual-carry slice --------------------------------------
+
+    /// One `mulx` whose low half feeds the CF chain and whose high half feeds
+    /// the OF chain: the minimal decoded structure the recogniser requires.
+    fn x86_mulx_slice() -> Vec<Step> {
+        x86_mul_steps(&[
+            ("mov", &["rcx", "rdx"]),
+            ("mulx", &["r9", "r8", "qword ptr [rsi]"]),
+            ("adcx", &["r9", "r8"]),
+            ("adox", &["r10", "r9"]),
+            ("mov", &["qword ptr [rdi]", "r9"]),
+            ("ret", &[]),
+        ])
+    }
+
+    #[test]
+    fn x86_mulx_dual_carry_slice_is_recognised() {
+        let plan = classify_mulx_dual_carry(&x86_mulx_slice()).expect("mulx slice");
+        assert_eq!(plan.mulx.len(), 1);
+        assert_eq!(plan.mulx[0].hi, "r9");
+        assert_eq!(plan.mulx[0].lo, "r8");
+        assert_eq!(plan.mulx[0].src, "qword ptr [rsi]");
+        assert_eq!(plan.mulx[0].position, 1);
+        assert_eq!(plan.adcx, vec![3]);
+        assert_eq!(plan.adox, vec![4]);
+    }
+
+    #[test]
+    fn one_flipped_mulx_relation_refuses_the_slice() {
+        // Both carry chains are required; swapping the mnemonic removes one.
+        let mut no_adox = x86_mulx_slice();
+        no_adox[3].mnemonic = "adcx".to_string();
+        assert_eq!(
+            classify_mulx_dual_carry(&no_adox),
+            Err("dual-carry-missing-chain")
+        );
+        let mut no_adcx = x86_mulx_slice();
+        no_adcx[2].mnemonic = "adox".to_string();
+        assert_eq!(
+            classify_mulx_dual_carry(&no_adcx),
+            Err("dual-carry-missing-chain")
+        );
+
+        // The CF source must be a `mulx` half, not just any register.
+        let mut broken_source = x86_mulx_slice();
+        broken_source[2].operands = vec!["r9".into(), "rbp".into()];
+        assert_eq!(
+            classify_mulx_dual_carry(&broken_source),
+            Err("mulx-half-unused")
+        );
+
+        // A rewired low half is not a relation of the decoded product.
+        let mut rewired = x86_mulx_slice();
+        rewired[1].operands = vec!["r9".into(), "r9".into(), "qword ptr [rsi]".into()];
+        assert_eq!(
+            classify_mulx_dual_carry(&rewired),
+            Err("mulx-destinations-not-distinct")
+        );
+
+        // A 32-bit multiplicand is a narrowing multiply, not the 64x64 lift.
+        let mut narrow = x86_mulx_slice();
+        narrow[1].operands = vec!["r9".into(), "r8".into(), "dword ptr [rsi]".into()];
+        assert_eq!(classify_mulx_dual_carry(&narrow), Err("widen-multiply"));
+
+        // The borrow-carried correction is outside this structure.
+        let mut borrow = x86_mulx_slice();
+        borrow.insert(3, Step::new(4, "sbb", vec!["r9".into(), "r10".into()]));
+        assert_eq!(classify_mulx_dual_carry(&borrow), Err("borrow-chain"));
+
+        // The legacy `mul` product belongs to the schoolbook engine.
+        let mut legacy = x86_mulx_slice();
+        legacy[1].mnemonic = "mul".to_string();
+        assert_eq!(classify_mulx_dual_carry(&legacy), Err("widen-multiply"));
+    }
+
+    #[test]
+    fn the_mulx_recogniser_refuses_schoolbook_and_other_shapes() {
+        assert_eq!(
+            classify_mulx_dual_carry(&x86_schoolbook_slice()),
+            Err("widen-multiply")
+        );
+        let only_mulx = x86_mul_steps(&[(
+            "mulx",
+            &["r9", "r8", "qword ptr [rsi]"],
+        )]);
+        assert_eq!(
+            classify_mulx_dual_carry(&only_mulx),
+            Err("dual-carry-missing-chain")
+        );
     }
 }

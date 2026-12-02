@@ -1240,6 +1240,69 @@ fn every_x86_karatsuba_sibling_is_refused_on_its_relations() {
     }
 }
 
+/// The six non-`alt` x86 objects are a single `mulx` + dual-carry structure:
+/// the schoolbook rule refuses them, while the dedicated recogniser reads the
+/// products and both carry chains from the same decoded slice.
+#[test]
+fn every_x86_non_alt_object_is_a_recognised_mulx_dual_carry_slice() {
+    for &base in X86_KARATSUBA_SIBLINGS {
+        let steps = fixture_steps("x86", "fastmul", base);
+        let plan = shape::classify_mulx_dual_carry(&steps)
+            .unwrap_or_else(|e| panic!("{base}: refused with {e}"));
+        assert!(!plan.mulx.is_empty(), "{base}: no mulx product");
+        assert!(!plan.adcx.is_empty(), "{base}: no adcx chain");
+        assert!(!plan.adox.is_empty(), "{base}: no adox chain");
+    }
+}
+
+/// One flipped relation on a pinned object must refuse the slice.
+#[test]
+fn one_flipped_mulx_relation_refuses_a_real_object() {
+    let steps = fixture_steps("x86", "fastmul", "bignum_mul_4_8");
+    assert!(shape::classify_mulx_dual_carry(&steps).is_ok());
+    let mut flipped = steps.clone();
+    let adcx = flipped
+        .iter()
+        .position(|s| s.mnemonic == "adcx")
+        .expect("the fixture has an adcx");
+    flipped[adcx].operands[1] = "rbp".to_string();
+    let verdict = shape::classify_mulx_dual_carry(&flipped);
+    assert!(
+        matches!(verdict, Err("mulx-half-unused") | Err("dual-carry-source-not-product")),
+        "expected a named refusal, got {verdict:?}"
+    );
+}
+
+#[test]
+fn every_x86_non_alt_size_emits_the_full_span_column_sum_answer() {
+    let bench = hermetic_bench("x86-mulx-column-sum");
+    let policy = GuardPolicy::new(Mode::Develop, None, bench.path(), &guard::default_held_out())
+        .expect("develop policy");
+    let roles: &[(&str, &str)] = &[
+        ("bignum_mul_4_8", "mul"),
+        ("bignum_sqr_4_8", "sqr"),
+        ("bignum_mul_6_12", "mul"),
+        ("bignum_sqr_6_12", "sqr"),
+        ("bignum_mul_8_16", "mul"),
+        ("bignum_sqr_8_16", "sqr"),
+    ];
+    for &(base, op) in roles {
+        let task = format!("x86.{base}.{}_CORRECT", base.to_uppercase());
+        let info = emit::build_x86(op, &task, &policy, bench.path())
+            .unwrap_or_else(|e| panic!("{task}: {e}"));
+        let t = &info.tactic;
+        assert!(t.contains("X86_ACCSTEPS_TAC"), "{base}: {t}");
+        assert!(t.contains("ACCUMULATOR_POP_ASSUM_LIST"), "{base}: {t}");
+        assert!(t.contains("DECARRY_RULE"), "{base}: {t}");
+        assert!(t.ends_with("REAL_ARITH_TAC"), "{base}: {t}");
+        // The `mulx` route accumulates the whole decoded span: every carry
+        // relation (both chains) and every product is in the set.
+        let span: Vec<usize> = (1..=info.last).collect();
+        assert_eq!(info.accumulate, span, "{base}: not the full decoded span");
+        assert_balanced(t);
+    }
+}
+
 #[test]
 fn every_x86_schoolbook_alt_size_emits_the_x86_column_sum_answer() {
     let bench = hermetic_bench("x86-column-sum");

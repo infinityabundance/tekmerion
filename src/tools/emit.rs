@@ -5289,35 +5289,62 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The x86 non-`alt` fastmul objects are `mulx` + dual-carry slices, which
+    // the schoolbook rule refuses by construction.  The separate recogniser
+    // reads the relations it needs; a slice it does not describe is still
+    // refused with the schoolbook rule's named reason below.
+    let mulx_plan = if matches!(op, "sqr" | "mul") {
+        Some(shape::classify_mulx_dual_carry(&steps))
+    } else {
+        None
+    };
     if let Some(class) = mul_class.filter(|c| !c.is_schoolbook()) {
-        println!(
-            "ROUTE_REASON reason=not-schoolbook-for-{op} class={}",
-            class.token()
-        );
-        return Err(EmitError::Other(format!(
-            "REFUSED by structure: {task:?} ({op}) is not x86-schoolbook-shaped (class={}). \
-             The x86 column-sum route needs legacy 64x64 unsigned `mul` partial products \
-             (both rdx:rax halves consumed) accumulated by add/adc, with `xor r,r` only as \
-             a zeroing idiom, and no mulx/imul, no sbb/sub borrow chain, no adcx/adox dual \
-             carry, no shift/shld/shrd accumulate, and no cmov/setcc/cqo/movsx sign \
-             correction.",
-            class.token()
-        )));
+        match &mulx_plan {
+            Some(Ok(_)) => {
+                println!("ROUTE_REASON reason=mulx-dual-carry route=column-sum");
+            }
+            other => {
+                println!(
+                    "ROUTE_REASON reason=not-schoolbook-for-{op} class={}",
+                    class.token()
+                );
+                if let Some(Err(reason)) = other {
+                    println!("ROUTE_REASON reason=not-mulx-dual-carry detail={reason}");
+                }
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} ({op}) is neither x86-schoolbook-shaped \
+                     (class={}) nor a recognised `mulx`+dual-carry slice{}. The x86 column-sum \
+                     route needs either legacy 64x64 unsigned `mul` partial products (both rdx:rax \
+                     halves consumed) accumulated by add/adc, or `mulx` products whose two halves \
+                     both reach the CF (`adcx`) and OF (`adox`) chains; `xor r,r` is admitted only \
+                     as a zeroing idiom, and no sbb/sub borrow chain, no shift/shld/shrd \
+                     accumulate, and no cmov/setcc/cqo/movsx sign correction is.",
+                    class.token(),
+                    match other {
+                        Some(Err(reason)) => format!(" (mulx recogniser: {reason})"),
+                        _ => String::new(),
+                    }
+                )));
+            }
+        }
     }
     let mut accumulate = accumulate_set(&steps);
     let last = last_store(&steps, end)?;
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();
     let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
-    let tactic = if is_x86_schoolbook {
+    let is_x86_mulx = !is_x86_schoolbook && matches!(&mulx_plan, Some(Ok(_)));
+    let tactic = if is_x86_schoolbook || is_x86_mulx {
         // The x86 column-sum tail is the upstream human tail for these objects
-        // (`.bench/s2n-bignum/x86/proofs/bignum_{mul,sqr}_{4_8,6_12,8_16}_alt.ml`):
-        // simulate with `X86_ACCSTEPS_TAC` over the queried span, then expand the
-        // parsed operands and hand the accumulator relations to `DECARRY_RULE`
-        // and `REAL_ARITH_TAC`.  `mul`/`add`/`adc` are all in the accumulate set
-        // because a 64x64 `mul` only reaches `DECARRY_RULE` if its MUL2 step is
-        // accumulated.  The operand list follows the parsed conclusion, so the
-        // tail is limb-count and operation agnostic.
+        // (`.bench/s2n-bignum/x86/proofs/bignum_{mul,sqr}_{4_8,6_12,8_16}.ml`
+        // and their `_alt` siblings): simulate with `X86_ACCSTEPS_TAC` over the
+        // queried span, then expand the parsed operands and hand the accumulator
+        // relations to `DECARRY_RULE` and `REAL_ARITH_TAC`.  A legacy 64x64
+        // `mul`/`mulx` only reaches `DECARRY_RULE` if its step is accumulated;
+        // the schoolbook rule adds `mul`/`add`/`adc`, the `mulx` rule adds the
+        // whole decoded span (the `adcx`/`adox` chains interleave with `mov`s).
+        // The operand list follows the parsed conclusion, so the tail is
+        // limb-count and operation agnostic.
         let operands = match &spec.conclusion {
             Conclusion::NatSquare { operand } => vec![operand.clone()],
             Conclusion::NatProduct { left, right } => vec![left.clone(), right.clone()],
@@ -5327,7 +5354,15 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 )))
             }
         };
-        accumulate = x86_schoolbook_accumulate(&steps, &accumulate, last);
+        accumulate = if is_x86_mulx {
+            // The decoded span itself: a `mulx` product reaches `DECARRY_RULE`
+            // only through its accumulated step, and the dual-carry chains are
+            // interleaved with plain `mov`s, so every step in `1--last` joins
+            // the set (the same span the upstream fastmul proof accumulates).
+            (1..=last).collect()
+        } else {
+            x86_schoolbook_accumulate(&steps, &accumulate, last)
+        };
         [
             format!("{} THEN", preamble_with(&spec, &["ALL"])),
             format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
