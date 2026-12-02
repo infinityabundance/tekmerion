@@ -10388,6 +10388,23 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   (0/121; trust base = the benchmark's declared environment). Maintainer note drafted in
   xcii21 §7 (not sent).
 
+## T5.2 — DONE: ported-vs-structural is machine-checked (xcii22)
+
+- A contiguous verbatim-span detector (15 significant lines vs the routine's own upstream
+  proof, whitespace-normalised, preamble excluded; fixtures + opt-in live cross-check) runs
+  over all 121 accepted answers: **92 structural, 29 ported, 0 mixed, 0 unknown**. The gap
+  is wide (largest structural run 10, smallest ported 28), so the classification is not
+  borderline. `research/axis-a/coverage.csv` now has a `provenance` column; `axis_a_ledger`
+  pins the counts and task-for-task equality with `xcii22-provenance-audit.json`.
+- **New finding, reported not suppressed:** `arm.bignum_sqr_4_8` (earlier labelled
+  structural) has a 28-line upstream span and is **ported**. The 29 ported tasks are listed
+  in the receipt; only the 92 structural ones may be cited as autonomous automation.
+- Detector limits stated: contiguous-line based (paraphrase/renaming evades it), and the
+  verdicts themselves are the frozen official runs, not re-evaluated here.
+- Combined with T5.1, coverage has three axes: benchmark acceptance 121/898; no
+  target-specific transplant 121/121; foundational closure 0/121 (benchmark shared-library
+  trust base). Never collapse them.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

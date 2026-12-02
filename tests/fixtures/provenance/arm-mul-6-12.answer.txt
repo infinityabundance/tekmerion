@@ -1,0 +1,69 @@
+(fun g ->
+(fun g ->
+(MAP_EVERY X_GEN_TAC
+[`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
+REWRITE_TAC[ALL; NONOVERLAPPING_CLAUSES] THEN
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+ENSURES_INIT_TAC "s0" THEN
+BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,6) s0` THEN
+BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,6) s0` THEN
+ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+[5;6;7;11;12;13;14;15;16;17;18;19;20;21;27;32;34;35;36;37;
+43;48;50;51;52;58;63;65;66] (1--69) THEN
+MAP_EVERY ABBREV_TAC
+[`q0 = bignum_of_wordlist[mullo_s5;sum_s32;sum_s48]`;
+`q1 = bignum_of_wordlist[sum_s63;sum_s65;sum_s66]`] THEN
+SUBGOAL_THEN
+`2 EXP 192 * q1 + q0 =
+bignum_of_wordlist [x_0;x_1;x_2] * bignum_of_wordlist[y_0;y_1;y_2]`
+ASSUME_TAC THENL
+[MAP_EVERY EXPAND_TAC ["q0"; "q1"] THEN
+REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+ADK_36_TAC;
+ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+[74;75;76;80;81;82;83;84;85;86;87;88;89;90;92;94;95;96;97;98;
+104;109;111;112;113;114;120;125;127;128;129;135;140;142;143]
+(70--146) THEN
+MAP_EVERY ABBREV_TAC
+[`q2 = bignum_of_wordlist[sum_s92;sum_s109;sum_s125]`;
+`q3 = bignum_of_wordlist[sum_s140;sum_s142;sum_s143]`] THEN
+SUBGOAL_THEN
+`2 EXP 192 * q3 + q2 =
+bignum_of_wordlist [x_3;x_4;x_5] * bignum_of_wordlist[y_3;y_4;y_5] + q1`
+ASSUME_TAC THENL
+[MAP_EVERY EXPAND_TAC ["q1"; "q2"; "q3"] THEN
+REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+ADK_36_TAC;
+ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+ARM_ACCSTEPS_TAC BIGNUM_MUL_6_12_EXEC
+[148;150;152; 155;157;159; 162;164;166; 168;170;172]
+(147--172) THEN
+RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
+MAP_EVERY ABBREV_TAC
+[`sgn <=> ~(carry_s159 <=> carry_s152)`;
+`xd = bignum_of_wordlist[sum_s162;sum_s164;sum_s166]`;
+`yd = bignum_of_wordlist[sum_s168;sum_s170;sum_s172]`] THEN
+SUBGOAL_THEN
+`(&(bignum_of_wordlist[x_3;x_4;x_5]) -
+&(bignum_of_wordlist[x_0;x_1;x_2])) *
+(&(bignum_of_wordlist[y_0;y_1;y_2]) -
+&(bignum_of_wordlist[y_3;y_4;y_5])):real =
+--(&1) pow bitval sgn * &xd * &yd`
+ASSUME_TAC THENL
+[TRANS_TAC EQ_TRANS
+`(--(&1) pow bitval carry_s152 * &xd) *
+(--(&1) pow bitval carry_s159 * &yd):real` THEN
+CONJ_TAC THENL
+[ALL_TAC;
+EXPAND_TAC "sgn" THEN REWRITE_TAC[BITVAL_NOT; BITVAL_IFF] THEN
+POP_ASSUM_LIST(K ALL_TAC) THEN REWRITE_TAC[bitval] THEN
+REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
+CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC] THEN
+SUBGOAL_THEN
+`(carry_s152 <=>
+bignum_of_wordlist[x_3;x_4;x_5] < bignum_of_wordlist[x_0;x_1;x_2]) /\
+(carry_s159 <=>

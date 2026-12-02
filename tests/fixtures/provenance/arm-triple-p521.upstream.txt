@@ -1,0 +1,80 @@
+needs "arm/proofs/base.ml";;
+let bignum_triple_p521_mc = define_assert_from_elf "bignum_triple_p521_mc" "arm/p521/bignum_triple_p521.o"
+0xf940202c; (* arm_LDR X12 X1 (Immediate_Offset (word 64)) *)
+0xd3492183; (* arm_LSL X3 X12 (rvalue (word 55)) *)
+0xeb1f03ff; (* arm_CMP XZR XZR *)
+0xa9401424; (* arm_LDP X4 X5 X1 (Immediate_Offset (iword (&0))) *)
+0x93c3fc83; (* arm_EXTR X3 X4 X3 (rvalue (word 63)) *)
+0x93c4fca2; (* arm_EXTR X2 X5 X4 (rvalue (word 63)) *)
+0xba030084; (* arm_ADCS X4 X4 X3 *)
+0xa9411c26; (* arm_LDP X6 X7 X1 (Immediate_Offset (iword (&16))) *)
+0x93c5fcc3; (* arm_EXTR X3 X6 X5 (rvalue (word 63)) *)
+0xba0200a5; (* arm_ADCS X5 X5 X2 *)
+0x93c6fce2; (* arm_EXTR X2 X7 X6 (rvalue (word 63)) *)
+0xba0300c6; (* arm_ADCS X6 X6 X3 *)
+0xa9422428; (* arm_LDP X8 X9 X1 (Immediate_Offset (iword (&32))) *)
+0x93c7fd03; (* arm_EXTR X3 X8 X7 (rvalue (word 63)) *)
+0xba0200e7; (* arm_ADCS X7 X7 X2 *)
+0x93c8fd22; (* arm_EXTR X2 X9 X8 (rvalue (word 63)) *)
+0xba030108; (* arm_ADCS X8 X8 X3 *)
+0xa9432c2a; (* arm_LDP X10 X11 X1 (Immediate_Offset (iword (&48))) *)
+0x93c9fd43; (* arm_EXTR X3 X10 X9 (rvalue (word 63)) *)
+0xba020129; (* arm_ADCS X9 X9 X2 *)
+0x93cafd62; (* arm_EXTR X2 X11 X10 (rvalue (word 63)) *)
+0xba03014a; (* arm_ADCS X10 X10 X3 *)
+0x93cbfd83; (* arm_EXTR X3 X12 X11 (rvalue (word 63)) *)
+0xba02016b; (* arm_ADCS X11 X11 X2 *)
+0x92402063; (* arm_AND X3 X3 (rvalue (word 511)) *)
+0xba03018c; (* arm_ADCS X12 X12 X3 *)
+0xf1080183; (* arm_SUBS X3 X12 (rvalue (word 512)) *)
+0xda9f33e3; (* arm_CSETM X3 Condition_CS *)
+0xfa1f0084; (* arm_SBCS X4 X4 XZR *)
+0x92770063; (* arm_AND X3 X3 (rvalue (word 512)) *)
+0xfa1f00a5; (* arm_SBCS X5 X5 XZR *)
+0xfa1f00c6; (* arm_SBCS X6 X6 XZR *)
+0xfa1f00e7; (* arm_SBCS X7 X7 XZR *)
+0xfa1f0108; (* arm_SBCS X8 X8 XZR *)
+0xfa1f0129; (* arm_SBCS X9 X9 XZR *)
+0xfa1f014a; (* arm_SBCS X10 X10 XZR *)
+0xfa1f016b; (* arm_SBCS X11 X11 XZR *)
+0xda03018c; (* arm_SBC X12 X12 X3 *)
+0xa9001404; (* arm_STP X4 X5 X0 (Immediate_Offset (iword (&0))) *)
+0xa9011c06; (* arm_STP X6 X7 X0 (Immediate_Offset (iword (&16))) *)
+0xa9022408; (* arm_STP X8 X9 X0 (Immediate_Offset (iword (&32))) *)
+0xa9032c0a; (* arm_STP X10 X11 X0 (Immediate_Offset (iword (&48))) *)
+0xf900200c; (* arm_STR X12 X0 (Immediate_Offset (word 64)) *)
+0xd65f03c0 (* arm_RET X30 *)
+let BIGNUM_TRIPLE_P521_EXEC = ARM_MK_EXEC_RULE bignum_triple_p521_mc;;
+let p_521 = new_definition `p_521 = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151`;;
+let P_521 = prove
+(`p_521 = 2 EXP 521 - 1`,
+REWRITE_TAC[p_521] THEN CONV_TAC NUM_REDUCE_CONV);;
+let P_521_AS_WORDLIST = prove
+(`p_521 =
+bignum_of_wordlist
+[word_not(word 0);word_not(word 0);word_not(word 0);word_not(word 0);
+word_not(word 0);word_not(word 0);word_not(word 0);word_not(word 0);
+word(0x1FF)]`,
+REWRITE_TAC[p_521; bignum_of_wordlist] THEN
+CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV);;
+let BIGNUM_FROM_MEMORY_EQ_P521 = prove
+(`bignum_of_wordlist[n0;n1;n2;n3;n4;n5;n6;n7;n8] = p_521 <=>
+(!i. i < 64
+==> bit i n0 /\ bit i n1 /\ bit i n2 /\ bit i n3 /\
+bit i n4 /\ bit i n5 /\ bit i n6 /\ bit i n7) /\
+(!i. i < 9 ==> bit i n8) /\ (!i. i < 64 ==> 9 <= i ==> ~bit i n8)`,
+REWRITE_TAC[P_521_AS_WORDLIST; BIGNUM_OF_WORDLIST_EQ] THEN
+REWRITE_TAC[WORD_EQ_BITS_ALT; DIMINDEX_64] THEN
+CONV_TAC(ONCE_DEPTH_CONV EXPAND_CASES_CONV) THEN
+CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV THEN
+CONV_TAC CONJ_ACI_RULE);;
+let BIGNUM_FROM_MEMORY_LE_P521 = prove
+(`bignum_of_wordlist[n0;n1;n2;n3;n4;n5;n6;n7;n8] <= p_521 <=>
+!i. i < 64 ==> 9 <= i ==> ~bit i n8`,
+SIMP_TAC[P_521; ARITH_RULE `p_521 = 2 EXP 521 - 1 ==>
+(n <= p_521 <=> n DIV 2 EXP (8 * 64) < 2 EXP 9)`] THEN
+REWRITE_TAC[TOP_DEPTH_CONV num_CONV `8`; MULT_CLAUSES; EXP_ADD] THEN
+REWRITE_TAC[GSYM DIV_DIV; BIGNUM_OF_WORDLIST_DIV; EXP; DIV_1] THEN
+REWRITE_TAC[BIGNUM_OF_WORDLIST_SING; GSYM UPPER_BITS_ZERO] THEN
+MP_TAC(ISPEC `n8:int64` BIT_TRIVIAL) THEN REWRITE_TAC[DIMINDEX_64] THEN
+MESON_TAC[NOT_LE]);;

@@ -5,7 +5,7 @@
 //! the `OK` set of the official verdict CSV it is derived from. This test makes
 //! those invariants fail loudly if the ledger is hand-edited out of agreement.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
@@ -177,8 +177,9 @@ fn every_accepted_task_carries_a_solver_label() {
     // row has a `solver` column value; every non-accepted row has none; and the
     // one documented solver-free route is the ARM Curve25519 doubling D1 close.
     let rows = csv_rows("research/axis-a/coverage.csv");
-    assert_eq!(rows[0].len(), 6, "coverage.csv carries a solver column");
+    assert_eq!(rows[0].len(), 7, "coverage.csv carries a provenance column");
     assert_eq!(rows[0][5], "solver");
+    assert_eq!(rows[0][6], "provenance");
     let mut free: BTreeSet<String> = BTreeSet::new();
     let mut assisted = 0usize;
     for r in &rows[1..] {
@@ -264,5 +265,81 @@ fn every_accepted_task_carries_a_solver_label() {
         free.len() + assisted,
         121,
         "all 121 accepted rows are labelled"
+    );
+}
+
+#[test]
+fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
+    // The 7th column is filled from
+    // `research/receipts/xcii22-provenance-audit.{md,json}` (XCII.22): the
+    // verbatim-span detector in `tests/provenance_span.rs` classifies every
+    // accepted answer as `structural` (no long verbatim span with the upstream
+    // proof) or `ported` (a long verbatim span with the upstream proof of the
+    // same routine). `mixed` is reserved for a different routine being a
+    // strictly longer match than the task's own upstream proof while that proof
+    // is also long; no accepted answer met that condition.
+    let rows = csv_rows("research/axis-a/coverage.csv");
+    assert_eq!(rows[0].len(), 7, "coverage.csv must have 7 columns");
+    assert_eq!(rows[0][6], "provenance");
+
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ledger: BTreeMap<&str, &str> = BTreeMap::new();
+    for r in &rows[1..] {
+        let accepted = r[4] == "official_accepted";
+        let provenance = r[6].as_str();
+        if accepted {
+            assert!(
+                matches!(provenance, "structural" | "ported" | "mixed"),
+                "accepted row {} has provenance {provenance:?}",
+                r[0]
+            );
+            *counts.entry(provenance.to_string()).or_insert(0) += 1;
+            ledger.insert(r[0].as_str(), provenance);
+        } else {
+            assert_eq!(
+                provenance, "",
+                "non-accepted row {} must have an empty provenance",
+                r[0]
+            );
+        }
+    }
+
+    // Exact counts produced by the XCII.22 sweep (121 accepted answers emitted
+    // with the current tree). 92 answers share no run of >=15 significant lines
+    // with the upstream proof; 29 do and are ports. No answer mixes its own
+    // upstream proof with a different routine's.
+    assert_eq!(counts.get("structural"), Some(&92), "structural count");
+    assert_eq!(counts.get("ported"), Some(&29), "ported count");
+    assert_eq!(counts.get("mixed"), None, "no mixed answer was recorded");
+    assert_eq!(counts.values().sum::<usize>(), 121, "all accepted rows counted");
+
+    // The ledger's provenance column and the machine-readable audit must agree
+    // task for task: the column is not hand-maintained.
+    let audit_text = fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
+        .expect("xcii22 audit json");
+    let audit = tekmerion::tools::json::parse(audit_text.as_bytes()).expect("audit parses");
+    let tasks = audit
+        .get("tasks")
+        .and_then(tekmerion::tools::json::Json::as_array)
+        .expect("audit tasks array");
+    let mut audited: BTreeMap<String, String> = BTreeMap::new();
+    for entry in tasks {
+        let task = entry
+            .get("task")
+            .and_then(tekmerion::tools::json::Json::as_str)
+            .expect("audit task id");
+        let provenance = entry
+            .get("provenance")
+            .and_then(tekmerion::tools::json::Json::as_str)
+            .expect("audit provenance");
+        audited.insert(task.to_string(), provenance.to_string());
+    }
+    let ledger_owned: BTreeMap<String, String> = ledger
+        .iter()
+        .map(|(task, provenance)| (task.to_string(), provenance.to_string()))
+        .collect();
+    assert_eq!(
+        ledger_owned, audited,
+        "ledger provenance must equal the XCII.22 audit"
     );
 }
