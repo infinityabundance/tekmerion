@@ -1,0 +1,9 @@
+Problem,Verdict
+arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT,OK
+arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT,OK
+arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT,OK
+arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT,OK
+arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT,OK
+--,
+SUMMARY,
+OK,5

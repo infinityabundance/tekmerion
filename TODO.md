@@ -10153,6 +10153,31 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   evaluated; Karatsuba needs the 32x32 `umull` lift, the `lsl #33` law and a signed
   borrowed middle term.
 
+## T2.2 — DONE: the ARM schoolbook family (78/898, 6 solver-free)
+
+- `arm.bignum_{mul,sqr}_{4_8,6_12,8_16}_alt` all officially `OK`, **independently
+  re-run** by a separate verification subagent in a fresh work dir
+  (`eval-20261202_001417`, 5/5, 2.6-49.0 s each), unmodified problem/setup/evaluator.
+  Frozen as `research/receipts/xcii5-official-eval-armschoolbook.csv`; prose receipt
+  `research/receipts/xcii5-armschoolbook-family.md`.
+- **Correction of record:** these closes are **solver-free**. The applied tactic ends in
+  `DECARRY_RULE … REAL_ARITH_TAC` and *invokes* none of `CSAT_TAC/CSAT_PROVE/
+  CSAT_REFUTE/BRIDGE_FINISH_KEEP_TAC`; those names occur only in the inlined preamble.
+  My earlier `sqr_4_8_alt` label of "solver-assisted" was wrong for that reason and is
+  relabelled. `ACCUMULATEX_ARITH_TAC` is `ARITH_RULE`/`REAL_ARITH` rewriting
+  (`common/interval.ml:814`), and the sole `BITBLAST_TAC` in `arm.ml` is an unrelated
+  `adrp` lemma. Solver-free count: 7 of 78 (six schoolbook + double_p25519).
+- Mechanism: schoolbook product route (off-diagonal `a_i b_j + a_j b_i` twice, diagonal
+  once) over `derive_accumulate ∪ {mul,umulh,adds,adcs,adc}`, on the entry-relative
+  simulation span. `sqr_6_12_alt` failed three times first (liveness filter indexed
+  decoded positions while step numbers are shifted by `entry/4`); entry>0 now takes the
+  unfiltered step set. Those FAIL verdicts are preserved in the receipt.
+- Ledger derived: accepted 78, unsupported 819, ARM 40; `sqr,32,3,29`, `mul,32,3,29`;
+  `{4_8,6_12,8_16}_alt,4,2,2`; `axis_a_ledger` 5/5 with the new receipt in the union and
+  the 7-task solver-free set.
+- Still open: the Karatsuba siblings (36×... `widen-multiply`/`borrow-chain`), x86 `_alt`
+  (needs its own relation classifier), and the 32x32 `umull` lift + signed middle term.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

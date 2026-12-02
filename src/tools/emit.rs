@@ -3119,15 +3119,28 @@ fn sub_borrow_characterisation(flag: &str, m: &str, n: &str, width: usize) -> St
     )
 }
 
-/// A schoolbook slice must accumulate its partial-product steps as well as the
-/// add/sub carry chain.  [`derive::derive_accumulate`] derives the add/sub
-/// chain from dataflow but treats `mul`/`umulh` as opaque; the 64x64 lift that
-/// `DECARRY_RULE` consumes only exists when the product step is marked
-/// accumulating.  Returns the sorted union.
+/// The accumulator set for a schoolbook column-sum close.
+///
+/// Every arithmetic step must carry an accumulator relation or `DECARRY_RULE`
+/// cannot relate its result to its inputs.  A **square** computes each
+/// off-diagonal product `a_i*a_j` once, doubles that whole window with
+/// `adds`/`adcs` self-adds, and adds the diagonal squares `a_i*a_i` last.  A
+/// **product** `(Σ a_i B^i)(Σ b_j B^j)` instead needs both ordered products
+/// `a_i*b_j` *and* `a_j*b_i` off the diagonal plus `a_i*b_i` on it; the machine
+/// emits the two orderings as two distinct `mul`/`umulh` instructions and never
+/// doubles, so every one of them is load-bearing.  [`derive::derive_accumulate`]
+/// already yields the `adds`/`adcs`/`adc` chain but treats `mul`/`umulh` as
+/// opaque, so the set is `derive_accumulate(steps) ∪ {every mul/umulh/adds/
+/// adcs/adc index}`.  On the measured square this is exactly the arithmetic
+/// steps the object executes, so the emitted square answer is unchanged; on a
+/// product or a larger size the union cannot omit an ordering or a carry step.
 fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<usize> {
     let mut out: Vec<usize> = derived.to_vec();
     for step in steps {
-        if matches!(step.mnemonic.as_str(), "mul" | "umulh") {
+        if matches!(
+            step.mnemonic.as_str(),
+            "mul" | "umulh" | "adds" | "adcs" | "adc"
+        ) {
             out.push(step.index);
         }
     }
@@ -3136,22 +3149,38 @@ fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<usize
     out
 }
 
-/// The close for a schoolbook square.  After the generic simulation the goal is
-/// `bignum_from_memory (z,N) s = a EXP 2`; expand both sides, read the output
-/// wordlist back into the simulated registers, substitute the operand's
-/// weighted limb sum, then let the accumulator `DECARRY_RULE` and
-/// `REAL_ARITH_TAC` finish the column sum.  This is the upstream human tail
-/// (`arm/proofs/bignum_sqr_4_8_alt.ml`), limb-count agnostic: no limb count,
-/// radix or task name is baked in beyond the operand variable it substitutes.
-fn sqr_post_text(operand: &str) -> String {
-    format!(
-        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
-         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
-         RULE_ASSUM_TAC(REWRITE_RULE[GSYM WORD_BITVAL; COND_SWAP]) THEN\n\
-         EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN\n\
-         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
-         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_ARITH_TAC"
-    )
+/// The unsigned column-sum close for a schoolbook slice, square or product.
+///
+/// After the generic simulation the goal is `bignum_from_memory (z,N) s =
+/// a EXP 2` (one operand) or `= a * b` (two operands); expand both sides, read
+/// the output wordlist back into the simulated registers, substitute each
+/// operand's weighted limb sum, then let the accumulator `DECARRY_RULE` and
+/// `REAL_ARITH_TAC` finish the column sum.  This is the upstream human tail for
+/// these objects, limb-count agnostic: the operand list comes from the parsed
+/// conclusion, and no limb count, radix or task name is baked in.  A square expands one operand with `EXPAND_TAC`; a product
+/// expands both with `MAP_EVERY EXPAND_TAC`.  The carry-conditional rewrite is
+/// emitted for both: either slice may materialise a carry with `cset`, and the
+/// rewrite is a no-op when no `bitval` assumption is present.
+fn column_sum_post_text(operands: &[String]) -> String {
+    let quoted = operands
+        .iter()
+        .map(|o| format!("\"{o}\""))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let expand = if operands.len() == 1 {
+        format!("EXPAND_TAC {quoted}")
+    } else {
+        format!("MAP_EVERY EXPAND_TAC [{quoted}]")
+    };
+    let lines = [
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]".to_string(),
+        "CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[]".to_string(),
+        "RULE_ASSUM_TAC(REWRITE_RULE[GSYM WORD_BITVAL; COND_SWAP])".to_string(),
+        format!("{expand} THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES]"),
+        "ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE)".to_string(),
+        "DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_ARITH_TAC".to_string(),
+    ];
+    lines.join(" THEN\n")
 }
 
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
@@ -3191,7 +3220,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
 
     let steps = disasm::disassemble(&obj, None, None)?;
     let mut accumulate = derive::derive_accumulate(&steps);
-    let last = steps
+    let mut last = steps
         .len()
         .checked_sub(1)
         .ok_or_else(|| EmitError::Other(format!("no instructions in {}", obj.display())))?;
@@ -3244,40 +3273,77 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 class.token()
             )));
         }
-        // A schoolbook *product* is the same column sum, but only the square
-        // close is measured; refuse it by structure rather than emit an
-        // unproven answer.
-        if op != "sqr" {
-            println!("ROUTE_REASON reason=no-product-close-for-{op} class=Schoolbook");
+    }
+    // A schoolbook slice takes the unsigned column-sum route for both
+    // operations: the partial products are accumulated as well as the add/sub
+    // chain (the 64x64 mul/umulh lift only reaches DECARRY if the product step
+    // is in the accumulator set), then the upstream DECARRY + REAL_ARITH tail
+    // finishes the column sum.  The operands are read from the parsed
+    // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
+    // operation agnostic; a square expands one operand, a product both.
+    let tactic = if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
+        // The queried entry and stop offsets, not the object length, decide how
+        // many instructions are simulated.  A fastmul object may skip an ABI
+        // prologue at entry (`entry > 0`) and stop before an epilogue
+        // (`end < 4*(N-1)`), so the executed step count is `(end-entry)/4` and
+        // decoded instruction `i` maps to step `i - entry/4`.
+        let (entry, end) = arm_entry_and_end(&query)?;
+        if entry < 0
+            || end < entry
+            || entry % 4 != 0
+            || (end - entry) % 4 != 0
+        {
             return Err(EmitError::Other(format!(
-                "REFUSED by structure: {task:?} ({op}) is schoolbook-shaped (class=Schoolbook) \
-                 but only the square column-sum close is wired; the product close is not \
-                 measured."
+                "schoolbook slice has a malformed PC span entry={entry} end={end}: {task:?}"
             )));
         }
-    }
-    // A schoolbook square takes the unsigned column-sum route: the partial
-    // products are accumulated as well as the add/sub chain (the 64x64
-    // mul/umulh lift only reaches DECARRY if the product step is in the
-    // accumulator set), then the upstream DECARRY + REAL_ARITH tail finishes
-    // the column sum.  The tail is limb-count agnostic.
-    let tactic = if matches!(op, "sqr")
-        && matches!(mul_class, Some(shape::MulClass::Schoolbook))
-    {
-        let acc = schoolbook_accumulate(&steps, &accumulate);
-        accumulate = acc.clone();
-        let operand = match &spec.conclusion {
-            Conclusion::NatSquare { operand } => operand.clone(),
+        let entry_steps = (entry / 4) as usize;
+        let executed = ((end - entry) / 4) as usize;
+        if executed == 0 || entry_steps + executed > steps.len() {
+            return Err(EmitError::Other(format!(
+                "schoolbook PC span entry={entry} end={end} ({executed} executed steps from \
+                 decoded index {entry_steps}) does not fit {} instructions: {task:?}",
+                steps.len()
+            )));
+        }
+        let operands = match &spec.conclusion {
+            Conclusion::NatSquare { operand } => vec![operand.clone()],
+            Conclusion::NatProduct { left, right } => vec![left.clone(), right.clone()],
             _ => {
                 return Err(EmitError::Other(format!(
-                    "schoolbook sqr without a NatSquare conclusion: {task:?}"
+                    "schoolbook slice without a square/product conclusion: {task:?}"
                 )))
             }
         };
+        // Remap decoded indices to step numbers and clip to the executed span.
+        let acc: Vec<usize> = schoolbook_accumulate(&steps, &accumulate)
+            .into_iter()
+            .filter_map(|i| {
+                let k = i as i64 - entry_steps as i64;
+                (k >= 1 && k <= executed as i64).then_some(k as usize)
+            })
+            .collect();
+        accumulate = acc.clone();
+        last = executed;
+        // The Tekmerion-owned step tactic filters state-update facts by
+        // liveness indexed on decoded instruction position.  A non-zero queried
+        // entry shifts the simulation step numbers relative to that index, so
+        // the filter drops facts that are still live; measured on the 6x12
+        // square it leaves the upper output words as raw memory reads and
+        // `REAL_ARITH` reports `linear_ineqs: no contradiction`, while the same
+        // answer closes under `TEKMERION_LIVENESS=0` and under the upstream
+        // simulation.  A non-zero entry therefore takes the upstream, unfiltered
+        // `ARM_ACCSTEPS_TAC`; an entry at the object start keeps the default
+        // backend, so the already-measured entry-zero answer is unchanged.
+        let simulation = if entry_steps > 0 {
+            SimBackend::Upstream
+        } else {
+            backend
+        };
         [
             format!("{} THEN", preamble(&spec)),
-            format!("{} THEN", arm_simulation(backend, &exec_name, &acc, last)),
-            sqr_post_text(&operand),
+            format!("{} THEN", arm_simulation(simulation, &exec_name, &acc, last)),
+            column_sum_post_text(&operands),
         ]
         .join("\n")
     } else if let Some(classified) = classified {
@@ -3545,11 +3611,20 @@ pub struct X86Info {
 }
 
 fn find_rip(text: &str) -> Vec<i64> {
+    find_register_pc(text, "RIP")
+}
+
+/// The ARM `read PC s = word (pc + k)` occurrences, in query order.
+fn find_arm_pc(text: &str) -> Vec<i64> {
+    find_register_pc(text, "PC")
+}
+
+fn find_register_pc(text: &str, reg: &str) -> Vec<i64> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
     let mut search = 0;
     while let Some(at) = find_from(bytes, b"read", search) {
-        if let Some((value, end)) = parse_rip_at(bytes, at) {
+        if let Some((value, end)) = parse_pc_at(bytes, at, reg) {
             out.push(value);
             search = end;
         } else {
@@ -3559,13 +3634,13 @@ fn find_rip(text: &str) -> Vec<i64> {
     out
 }
 
-fn parse_rip_at(s: &[u8], start: usize) -> Option<(i64, usize)> {
-    // read\s+RIP\s+s\s*=\s*word\s*\(?\s*pc\s*(?:\+\s*(0x[0-9a-fA-F]+))?\s*\)?
+fn parse_pc_at(s: &[u8], start: usize, reg: &str) -> Option<(i64, usize)> {
+    // read\s+<reg>\s+s\s*=\s*word\s*\(?\s*pc\s*(?:\+\s*(0x[0-9a-fA-F]+))?\s*\)?
     let mut c = Cursor::at(s, start + "read".len());
     if c.ws_span() == 0 {
         return None;
     }
-    c.eat_lit("RIP")?;
+    c.eat_lit(reg)?;
     if c.ws_span() == 0 {
         return None;
     }
@@ -3602,6 +3677,22 @@ pub fn entry_and_end(query: &str) -> std::result::Result<(i64, i64), String> {
     if found.len() != 2 {
         return Err(format!(
             "expected exactly two `read RIP s = word (pc + k)` clauses, found {}",
+            found.len()
+        ));
+    }
+    Ok((found[0], found[1]))
+}
+
+/// The ARM precondition entry and postcondition target, as byte offsets from
+/// `pc`.  A routine whose first instruction is an ABI prologue (`stp`/`pacibsp`)
+/// or whose queried postcondition stops before an epilogue enters at a non-zero
+/// offset and stops before the object's last instruction; the executed count is
+/// `(end - entry) / 4`, not the object's instruction count.
+pub fn arm_entry_and_end(query: &str) -> std::result::Result<(i64, i64), String> {
+    let found = find_arm_pc(query);
+    if found.len() != 2 {
+        return Err(format!(
+            "expected exactly two `read PC s = word (pc + k)` clauses, found {}",
             found.len()
         ));
     }

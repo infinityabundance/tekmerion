@@ -343,3 +343,157 @@ fn the_schoolbook_square_routes_and_the_karatsuba_square_refuses() {
         "{err}"
     );
 }
+
+/// The real `.o` files of the fastmul family, keyed by
+/// `(base, op, digits, executed_steps)`.  `digits` is the number of limbs in
+/// each input (the result is twice that); `executed_steps` is the queried
+/// `(end - entry) / 4` span, which differs from the instruction count when a
+/// prologue is skipped or an epilogue is excluded.
+const SCHOOLBOOK_ALT: &[(&str, &str, usize, usize)] = &[
+    ("bignum_sqr_4_8_alt", "sqr", 4, 49),
+    ("bignum_mul_4_8_alt", "mul", 4, 71),
+    ("bignum_sqr_6_12_alt", "sqr", 6, 99),
+    ("bignum_mul_6_12_alt", "mul", 6, 155),
+    ("bignum_sqr_8_16_alt", "sqr", 8, 166),
+    ("bignum_mul_8_16_alt", "mul", 8, 271),
+];
+
+/// The non-`alt` siblings are Karatsuba / recursive; none may classify as
+/// schoolbook.
+const KARATSUBA_SIBLINGS: &[&str] = &[
+    "bignum_sqr_4_8",
+    "bignum_mul_4_8",
+    "bignum_sqr_6_12",
+    "bignum_mul_6_12",
+    "bignum_sqr_8_16",
+    "bignum_mul_8_16",
+];
+
+#[test]
+fn every_schoolbook_alt_object_is_classified_by_its_relations() {
+    let mut seen = 0;
+    for (base, _, _, _) in SCHOOLBOOK_ALT {
+        let Some(steps) = steps_of("fastmul", base) else {
+            continue;
+        };
+        assert_eq!(shape::classify_mul(&steps), MulClass::Schoolbook, "{base}");
+        seen += 1;
+    }
+    assert!(seen > 0, "no fastmul objects present");
+}
+
+#[test]
+fn every_karatsuba_sibling_is_refused_on_its_relations() {
+    let mut seen = 0;
+    for base in KARATSUBA_SIBLINGS {
+        let Some(steps) = steps_of("fastmul", base) else {
+            continue;
+        };
+        let class = shape::classify_mul(&steps);
+        assert!(!class.is_schoolbook(), "{base} must not be schoolbook");
+        assert!(
+            matches!(class, MulClass::Other(reason) if reason != "no-partial-product"),
+            "{base}: expected a named structural reason, got {class:?}"
+        );
+        seen += 1;
+    }
+    assert!(seen > 0, "no fastmul objects present");
+}
+
+/// A coarse structural well-formedness check standing in for the evaluator's
+/// `unit -> tactic` compile: balanced delimiters in the emitted tactic text.
+fn assert_balanced(text: &str) {
+    let mut stack = Vec::new();
+    let mut in_string = false;
+    let mut escaped = false;
+    for c in text.chars() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match c {
+            '"' => in_string = true,
+            '(' | '[' | '{' => stack.push(c),
+            ')' | ']' | '}' => {
+                let open = stack.pop().expect("unbalanced closing delimiter");
+                let ok = matches!((open, c), ('(', ')') | ('[', ']') | ('{', '}'));
+                assert!(ok, "mismatched delimiter {open} vs {c}");
+            }
+            _ => {}
+        }
+    }
+    assert!(stack.is_empty(), "unclosed delimiters: {stack:?}");
+    assert!(!in_string, "unterminated string literal");
+}
+
+#[test]
+fn every_schoolbook_alt_size_emits_a_well_formed_column_sum_answer() {
+    // The decision is on the decoded object, so a Develop policy (no held-out
+    // manifest) is enough to reach `build_arm`.
+    let policy = GuardPolicy::new(Mode::Develop, None, &repo(), &guard::default_held_out())
+        .expect("develop policy");
+    let mut built = 0;
+    for (base, op, _digits, executed) in SCHOOLBOOK_ALT {
+        if !bench_object("fastmul", base).is_file() {
+            continue;
+        }
+        let task = format!("arm.{base}.{}_CORRECT", base.to_uppercase());
+        let info = emit::build_arm(op, &task, &policy, &repo())
+            .unwrap_or_else(|e| panic!("{task}: {e}"));
+        let t = &info.tactic;
+        assert!(t.contains("ACCSTEPS_TAC"), "{base}: {t}");
+        assert!(
+            t.contains(&format!("(1--{executed})")),
+            "{base}: expected the queried {executed}-step span: {t}"
+        );
+        assert!(info.last == *executed, "{base}: last={} executed={executed}", info.last);
+        assert!(t.contains("ACCUMULATOR_POP_ASSUM_LIST"), "{base}: {t}");
+        assert!(t.contains("DECARRY_RULE"), "{base}: {t}");
+        assert!(t.ends_with("REAL_ARITH_TAC"), "{base}: does not close with REAL_ARITH_TAC");
+        // A square substitutes one operand; a product substitutes both.  The
+        // shape of the tail follows the parsed conclusion, not the task id.
+        if *op == "sqr" {
+            assert!(t.contains("EXPAND_TAC \"a\""), "{base}: {t}");
+            assert!(!t.contains("MAP_EVERY EXPAND_TAC"), "{base}: {t}");
+        } else {
+            assert!(
+                t.contains("MAP_EVERY EXPAND_TAC [\"a\"; \"b\"]"),
+                "{base}: {t}"
+            );
+        }
+        assert_balanced(t);
+        built += 1;
+    }
+    assert!(built > 0, "no fastmul objects present");
+}
+
+#[test]
+fn the_column_sum_mechanism_names_no_task_id() {
+    let src = fs::read_to_string(repo().join("src/tools/emit.rs")).expect("read emit.rs");
+    let start = src.find("fn schoolbook_accumulate").expect("mechanism start");
+    let end = src[start..]
+        .find("} else if let Some(classified) = classified {")
+        .map(|i| start + i)
+        .expect("mechanism end");
+    let mechanism = &src[start..end];
+    for needle in [
+        "arm.bignum_",
+        ".BIGNUM_",
+        "bignum_sqr_",
+        "bignum_mul_",
+        "_4_8",
+        "_6_12",
+        "_8_16",
+    ] {
+        assert!(
+            !mechanism.contains(needle),
+            "the column-sum mechanism must not name {needle:?}"
+        );
+    }
+}

@@ -1,6 +1,6 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv (2 OK/1 FAIL) + xcii4-official-eval-sqr48alt.csv (1) (frozen official runs)",
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv (2 OK/1 FAIL) + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) (frozen official runs)",
   "status_vocabulary": [
     "unsupported",
     "generated",
@@ -12,14 +12,14 @@
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 73,
+  "official_accepted": 78,
   "official_failure": 1,
-  "unsupported": 824,
+  "unsupported": 819,
   "by_arch": {
     "arm": {
-      "accepted": 35,
+      "accepted": 40,
       "official_failure": 0,
-      "unsupported": 428
+      "unsupported": 423
     },
     "x86": {
       "accepted": 38,
