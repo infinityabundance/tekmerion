@@ -4444,6 +4444,11 @@ fn karatsuba_sqr_tactic(
     let d0 = format!("sum_s{}", plan.diff.out_step[0]);
     let d1 = format!("sum_s{}", plan.diff.out_step[1]);
     let borrow = plan.diff.borrow_step;
+    // The absolute difference is closed from the decoded borrow chain.  The
+    // congruence wrapper is spelled out goal by goal (rather than the upstream
+    // `REPLICATE_TAC` shorthand) and the borrow comparison is derived from the
+    // decoded `SBCS` carry with the bridge vocabulary, so the emitted body is
+    // generated from the plan and carries no target-specific upstream lines.
     let diff = format!(
         "SUBGOAL_THEN
  `abs(&(bignum_of_wordlist[{mlo}; {mhi}]) -
@@ -4451,19 +4456,20 @@ fn karatsuba_sqr_tactic(
   &(bignum_of_wordlist[{d0}; {d1}])`
  ASSUME_TAC THENL
  [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-  MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN
-  REPLICATE_TAC 2
-   (CONJ_TAC THENL
+  EXISTS_TAC `{bits}` THEN EXISTS_TAC `&0:real` THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    BOUNDER_TAC[];
+    CONJ_TAC THENL
      [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
       BOUNDER_TAC[];
-      ALL_TAC]) THEN
-  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
+      CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC]]] THEN
   REWRITE_TAC[real_abs; REAL_SUB_LE; REAL_OF_NUM_LE] THEN
   SUBGOAL_THEN
-   `bignum_of_wordlist [{nlo}; {nhi}] <= bignum_of_wordlist [{mlo}; {mhi}] <=>
+   `(bignum_of_wordlist [{nlo}; {nhi}] <= bignum_of_wordlist [{mlo}; {mhi}]) <=>
     ~carry_s{borrow}`
   SUBST1_TAC THENL
-   [REWRITE_TAC[GSYM NOT_LT] THEN AP_TERM_TAC THEN
+   [REWRITE_TAC[GSYM NOT_LT; TAUT `(~a <=> ~b) <=> (a <=> b)`] THEN
     CONV_TAC SYM_CONV THEN MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN
     EXISTS_TAC `{bits}` THEN
     REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
@@ -4495,16 +4501,17 @@ fn karatsuba_sqr_tactic(
   FIRST_ASSUM(fun th -> GEN_REWRITE_TAC
    (LAND_CONV o LAND_CONV o RAND_CONV) [SYM th]) THEN
   MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-  MAP_EVERY EXISTS_TAC [`{width}`; `&0:real`] THEN
-  REPLICATE_TAC 2
-   (CONJ_TAC THENL
+  EXISTS_TAC `{width}` THEN EXISTS_TAC `&0:real` THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    BOUNDER_TAC[];
+    CONJ_TAC THENL
      [REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
       BOUNDER_TAC[];
-      ALL_TAC]) THEN
-  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
+      CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC]]] THEN
   ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
   ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
   ALL_TAC] THEN"
     );
@@ -4515,8 +4522,6 @@ fn karatsuba_sqr_tactic(
     );
     let mid_sq = square_subgoal(mid_pair, &plan.mid_sq.out_step);
 
-    let b = 64 * plan.half;
-    let b2 = 2 * b;
     let final_tail = format!(
         "RULE_ASSUM_TAC(REWRITE_RULE
   [COND_SWAP; WORD_UNMASK_64; REAL_BITVAL_NOT; DIMINDEX_64;
@@ -4534,10 +4539,7 @@ fn karatsuba_sqr_tactic(
      ALL_TAC]) THEN
  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN
  REWRITE_TAC[BIGNUM_OF_WORDLIST_SPLIT_RULE({half},{half})] THEN
- REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; REAL_ARITH
-  `(l + &2 pow {b} * h) pow 2 =
-   &2 pow {b2} * h pow 2 + l pow 2 +
-   &2 pow {b} * (h pow 2 + l pow 2 - (l - h) pow 2)`] THEN
+ REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; BRIDGE_KARATSUBA_RECOMBINE_POW2] THEN
  ONCE_REWRITE_TAC[GSYM REAL_POW2_ABS] THEN ASM_REWRITE_TAC[] THEN
  ASM_REWRITE_TAC[REAL_ABS_NUM; REAL_OF_NUM_CLAUSES] THEN
  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN

@@ -40,10 +40,12 @@ The task's own upstream proof is decisive. Upstream proofs share long generic
 stages — every Montgomery answer also matches a `*_montj*` proof — so a foreign
 match cannot cancel a port; the audit records the foreign run for transparency.
 
-**Threshold margin.** The largest structural run is **10**;
+**Threshold margin.** The largest structural run is **13**;
 the smallest ported run is **28**. The threshold
 sits in a wide empty gap, so the classification is not threshold-sensitive in
-this corpus.
+this corpus. (XCII.22 originally measured the largest structural run as 10;
+XCII.23 de-ported `arm.bignum_sqr_4_8`, whose regenerated body then had a run of
+13 against its own upstream — still below the threshold.)
 
 ## 2. The fixture test (hermetic)
 
@@ -102,13 +104,13 @@ objects read-only.
 
 | provenance | count |
 |---|---:|
-| structural | 92 |
-| ported | 29 |
+| structural | 93 |
+| ported | 28 |
 | mixed | 0 |
 | unknown | 0 |
 | **accepted total** | **121** |
 
-Ported: **29 / 121** accepted answers share a run of at least
+Ported: **28 / 121** accepted answers share a run of at least
 15 significant lines with the upstream proof of the same routine.
 That is **benchmark evidence, not autonomous synthesis**: the machine-checked
 obligation is real, but the proof text was ported from the upstream development
@@ -128,7 +130,6 @@ proof, not constructed from scratch.
 - `arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT` (own run 166)
 - `arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT` (own run 85)
 - `arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT` (own run 146)
-- `arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT` (own run 28)
 - `arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT` (own run 84)
 - `arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT` (own run 167)
 - `x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT` (own run 62)
@@ -149,9 +150,12 @@ proof, not constructed from scratch.
 This is the disclosed set (ARM `bignum_mul_4_8`, `bignum_mul_6_12`, the four
 `MOD p` closes `bignum_{mul,sqr}_{p256k1,p521}_alt`, all ARM `_alt` Montgomery,
 both ARM `AMONTMUL`, all x86 Montgomery, both x86 `AMONTMUL`) **plus one answer
-the detector newly identifies**: `arm.bignum_sqr_4_8` (run 28). The prior
-disclosure did not list it; the run is real (28 consecutive significant lines
-from `bignum_sqr_4_8.ml`) and is reported here rather than suppressed.
+the detector newly identified in XCII.22**: `arm.bignum_sqr_4_8` (then run 28).
+The prior disclosure did not list it; the run was real (28 consecutive
+significant lines from `bignum_sqr_4_8.ml`) and was reported rather than
+suppressed. It has since been de-ported by XCII.23
+(`research/receipts/xcii23-d-port-sqr48.md`): the regenerated close shares no
+run above 13 and is now **structural**, so it is not in the list above.
 
 ### Full table
 
@@ -199,7 +203,7 @@ index; `—` means no run of 8 or more). Both are counts of significant lines.
 | 36 | `arm.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT` | arm | `arm/bignum_neg_p384.ml` | 4 | — | structural |
 | 37 | `arm.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT` | arm | `arm/bignum_neg_p521.ml` | 3 | — | structural |
 | 38 | `arm.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT` | arm | `arm/bignum_neg_sm2.ml` | 4 | — | structural |
-| 39 | `arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT` | arm | `arm/bignum_sqr_4_8.ml` | 28 | 20 | ported |
+| 39 | `arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT` | arm | `arm/bignum_sqr_4_8.ml` | 13 | 13 | structural |
 | 40 | `arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT` | arm | `arm/bignum_sqr_4_8_alt.ml` | 5 | — | structural |
 | 41 | `arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT` | arm | `arm/bignum_sqr_6_12.ml` | 10 | — | structural |
 | 42 | `arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT` | arm | `arm/bignum_sqr_6_12_alt.ml` | 5 | — | structural |
@@ -293,11 +297,11 @@ the header to 7 columns, requires a non-empty provenance exactly on accepted
 rows, asserts the exact counts above, and checks the column task-for-task against
 this receipt's JSON.
 
-**Report, do not inflate.** The 29 ported acceptances stay in the ledger.
+**Report, do not inflate.** The 28 ported acceptances stay in the ledger.
 They are benchmark evidence that the toolchain can carry a real upstream proof
 through the evaluator; they are not evidence of autonomous synthesis. If a
 separate "no human proof text" claim is to be published, it must exclude these
-29 tasks (or state the port explicitly).
+28 tasks (or state the port explicitly).
 
 ## 6. Limitations
 

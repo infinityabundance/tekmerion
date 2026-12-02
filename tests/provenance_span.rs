@@ -16,7 +16,7 @@
 //!    single upstream proof.
 //!
 //! A run of at least [`VERBATIM_THRESHOLD`] lines is a verbatim span. For the
-//! 121 accepted tasks the largest structural run is 10 and the smallest ported
+//! 121 accepted tasks the largest structural run is 13 and the smallest ported
 //! run is 28, so the threshold sits in a wide empty gap; the margin is recorded
 //! in the audit.
 //!
@@ -723,8 +723,8 @@ fn real_objects_audit_matches_the_ledger() {
         "could not emit: {}",
         failures.join("; ")
     );
-    assert_eq!(counts.get("structural"), Some(&92), "structural count");
-    assert_eq!(counts.get("ported"), Some(&29), "ported count");
+    assert_eq!(counts.get("structural"), Some(&93), "structural count");
+    assert_eq!(counts.get("ported"), Some(&28), "ported count");
     assert_eq!(counts.get("mixed"), None, "no mixed answer was found");
     assert_eq!(counts.get("unknown"), None, "no task was undecided");
 
