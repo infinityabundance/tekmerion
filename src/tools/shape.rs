@@ -2686,6 +2686,13 @@ pub enum MontIdiom {
     WordCarry,
     /// 521-bit fold followed by a 55-bit Montgomery rotation.
     FoldRotate,
+    /// A Karatsuba (sign-magnitude plus vectorised partial products) product
+    /// composed with a per-word Montgomery reduction and a mask-select or
+    /// fold correction.  This is the non-`_alt` object set; its product
+    /// region is recognised by composing the existing Karatsuba recognisers
+    /// where they apply, and otherwise by the decoded sign-magnitude and
+    /// vector-partial-product relations.
+    KaratsubaProduct,
 }
 
 impl MontIdiom {
@@ -2693,6 +2700,7 @@ impl MontIdiom {
         match self {
             MontIdiom::WordCarry => "montgomery-word-carry",
             MontIdiom::FoldRotate => "montgomery-fold-rotate",
+            MontIdiom::KaratsubaProduct => "montgomery-karatsuba",
         }
     }
 }
@@ -2714,12 +2722,22 @@ pub struct MontPlan {
     pub last: usize,
     /// Number of per-limb selects in the correction region (equal to `limbs`).
     pub selects: usize,
+    /// The postcondition is the almost-Montgomery congruence
+    /// `z == inverse_mod p R * x * y (mod p)` rather than the reduced
+    /// equality `z = ... MOD p`.  The decoded regions are identical; only the
+    /// final arithmetic tail differs.
+    pub almost: bool,
 }
 
 impl MontPlan {
     /// The checked interface between the regions.  This is the relation the
     /// correction consumes and the congruence that licenses the final value.
     pub fn interface(&self) -> &'static str {
+        if self.almost {
+            return "t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); \
+                    2^L*t = x*y (mod p), t < 2^L + p; correction selects t or \
+                    t-p and the conclusion is the congruence";
+        }
         match self.idiom {
             MontIdiom::WordCarry => {
                 "t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); \
@@ -2728,6 +2746,11 @@ impl MontPlan {
             MontIdiom::FoldRotate => {
                 "2^521*h + l = x*y; (x*y) MOD p = (h+l) MOD p; \
                  z = rot55((h+l) MOD p) = 2^-576*x*y (mod p)"
+            }
+            MontIdiom::KaratsubaProduct => {
+                "Karatsuba product (sign-magnitude cross, vectorised partial \
+                 products) composed with a Montgomery reduction; correction \
+                 selects t or t-p (or folds the 2^521 high part)"
             }
         }
     }
@@ -2927,6 +2950,227 @@ fn rotation_55_positions(steps: &[Step]) -> Option<(usize, usize)> {
     Some((lsl9?.min(extr[0]), lsr?))
 }
 
+// --- Karatsuba-product Montgomery (the non-`_alt` objects) ----------------
+//
+// The non-`_alt` objects keep the same `product -> Montgomery reduction ->
+// correction` decomposition, but their product is Karatsuba rather than
+// schoolbook: a sign-magnitude cross (`cneg`/`csetm`/`cinv`/`eor`) plus
+// vectorised 32x32 partial products (`rev64`/`uzp1`/`uzp2`/`mul v`/`umlal`/
+// `umull`/`uaddlp`/`usra`), scheduled by SLOTHY.  The decoded slice is
+// therefore neither the narrow scalar Karatsuba macro the `mul` recognisers
+// name nor the schoolbook prefix the `_alt` recognisers name.
+//
+// The recogniser composes with the existing Karatsuba recognisers where they
+// apply (the narrow 2x2 and 3-limb-half ADK macros), and otherwise reads the
+// sign-magnitude and vector-partial-product relations directly.  It then
+// locates the correction region from the decoded tail: either the 521-bit
+// fold/rotate (`orr 0xfffffffffffffe00`, `and #0x1ff`, a 55-bit rotation) or a
+// word-level mask select (`csel` run of `limbs`, or an `and` mask after the
+// last product instruction).  No routine id, object path or curve constant
+// participates in the decision.
+
+/// Does the slice contain vectorised 32x32 partial products?
+fn has_vector_partial_product(steps: &[Step]) -> bool {
+    steps.iter().any(|s| match s.mnemonic.as_str() {
+        "rev64" | "uzp1" | "uzp2" | "uaddlp" | "usra" => true,
+        "mul" | "umlal" | "umull" => s
+            .operands
+            .first()
+            .map(|d| d.starts_with('v'))
+            .unwrap_or(false),
+        _ => false,
+    })
+}
+
+/// Does the slice contain a sign-magnitude cross `cneg`/`csetm`/`cinv`/`eor`?
+fn has_sign_magnitude_cross(steps: &[Step]) -> bool {
+    let cneg = steps.iter().any(|s| s.mnemonic == "cneg");
+    let mask = steps
+        .iter()
+        .any(|s| matches!(s.mnemonic.as_str(), "csetm" | "cinv"));
+    let eor = steps.iter().any(|s| s.mnemonic == "eor");
+    cneg && mask && eor
+}
+
+/// Is the slice a candidate for the Karatsuba-product Montgomery recogniser?
+///
+/// The composition is tried first: if one of the existing narrow Karatsuba
+/// recognisers accepts the slice, the product region is already established.
+/// Otherwise a decoded vector-partial-product or sign-magnitude relation is
+/// enough to select the recogniser, which then reports precisely which
+/// relation is missing if the shape is not complete.
+fn mont_karatsuba_candidate(steps: &[Step], op: ModMulOp, limbs: usize) -> bool {
+    let executed = steps.len();
+    let composed = match op {
+        ModMulOp::Mul => {
+            classify_karatsuba_mul(steps, limbs, executed).is_ok()
+                || classify_karatsuba_mul_adk(steps, limbs, executed).is_ok()
+        }
+        ModMulOp::Sqr => {
+            classify_karatsuba_sqr(steps, limbs, executed).is_ok()
+                || classify_karatsuba_sqr_adk(steps, limbs, executed).is_ok()
+        }
+    };
+    composed || has_vector_partial_product(steps) || has_sign_magnitude_cross(steps)
+}
+
+fn last_index_of(steps: &[Step], pred: impl FnMut(&Step) -> bool) -> Option<usize> {
+    steps.iter().rposition(pred)
+}
+
+fn is_product_op(mnemonic: &str) -> bool {
+    matches!(mnemonic, "mul" | "umulh" | "umlal" | "umull")
+}
+
+/// The 521-bit fold/rotate correction: `orr ~0x1ff`, `and #0x1ff`, and a
+/// 55-bit rotation after the product.  Returns `(first, last)` positions.
+fn karatsuba_fold_correction(steps: &[Step], after: usize, last: usize) -> Option<(usize, usize)> {
+    let hi = last.min(steps.len().saturating_sub(1));
+    let orr = (after + 1..=hi).find(|&i| {
+        steps[i].mnemonic == "orr"
+            && steps[i].operands.last().and_then(|o| immediate(o)) == Some(0xffff_ffff_ffff_fe00)
+    })?;
+    let mask = (orr..=hi).find(|&i| {
+        steps[i].mnemonic == "and"
+            && steps[i].operands.last().and_then(|o| immediate(o)) == Some(0x1ff)
+    })?;
+    let rot: Vec<usize> = (after + 1..=hi)
+        .filter(|&i| {
+            matches!(steps[i].mnemonic.as_str(), "extr" | "lsr")
+                && steps[i].operands.last().and_then(|o| immediate(o)) == Some(55)
+        })
+        .collect();
+    let first = rot
+        .first()
+        .copied()
+        .map(|r| r.min(orr))
+        .unwrap_or(orr)
+        .min(orr);
+    let last_rot = rot.last().copied().unwrap_or(mask);
+    Some((first, mask.max(last_rot)))
+}
+
+/// A word-level Montgomery correction after the product: either a `csel` run
+/// of exactly `limbs` selects, or an `and` mask select.  Returns
+/// `(first, last, selects)` positions.
+fn karatsuba_word_correction(
+    steps: &[Step],
+    limbs: usize,
+    last_prod: usize,
+    last: usize,
+) -> Option<(usize, usize, usize)> {
+    let hi = last.min(steps.len().saturating_sub(1));
+    // A `csel` run at the tail.
+    if let Some(select_last) = (last_prod + 1..hi)
+        .rev()
+        .find(|&i| steps[i].mnemonic == "csel")
+    {
+        let select_first = (last_prod + 1..=select_last)
+            .rev()
+            .take_while(|&i| steps[i].mnemonic == "csel")
+            .last()?;
+        let selects = steps[select_first..=select_last]
+            .iter()
+            .filter(|s| s.mnemonic == "csel")
+            .count();
+        if selects == limbs {
+            return Some((select_first, select_last, selects));
+        }
+    }
+    // A mask select: an `and` after the product, with the correction region
+    // beginning at the mask/constant materialisation before it.
+    let mask = (last_prod + 1..hi)
+        .rev()
+        .find(|&i| steps[i].mnemonic == "and")?;
+    let first = (last_prod + 1..=mask).find(|&i| {
+        let s = &steps[i];
+        match s.mnemonic.as_str() {
+            "csetm" | "neg" | "csel" => true,
+            "mov" | "movz" => s
+                .operands
+                .iter()
+                .skip(1)
+                .filter_map(|o| immediate(o))
+                .any(|v| MONT_CONSTANTS.contains(&v)),
+            _ => false,
+        }
+    })?;
+    let correction_last = (first..hi)
+        .rev()
+        .find(|&i| matches!(steps[i].mnemonic.as_str(), "and" | "csel" | "adc"))?;
+    let selects = steps[first..=correction_last]
+        .iter()
+        .filter(|s| s.mnemonic == "csel")
+        .count();
+    Some((first, correction_last, selects))
+}
+
+fn classify_mont_karatsuba(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+    almost: bool,
+) -> Result<MontPlan, &'static str> {
+    if almost {
+        // The almost-Montgomery statements that are registered are the word-carry
+        // `_alt` objects; a Karatsuba almost-variant has no emitted tail yet.
+        return Err("montgomery-karatsuba-almost-unregistered");
+    }
+    if !matches!(limbs, 4 | 6 | 9) {
+        return Err("montgomery-karatsuba-limb-count");
+    }
+    if !has_sign_magnitude_cross(steps) {
+        return Err("montgomery-karatsuba-no-sign-magnitude");
+    }
+    if !has_vector_partial_product(steps) {
+        return Err("montgomery-karatsuba-no-vector-product");
+    }
+    let last_prod = last_index_of(steps, |s| is_product_op(&s.mnemonic))
+        .ok_or("montgomery-karatsuba-no-product")?;
+    let last_pos = steps
+        .iter()
+        .rposition(is_store_to_result)
+        .ok_or("montgomery-no-result-store")?;
+    if last_prod >= last_pos {
+        return Err("montgomery-karatsuba-product-after-store");
+    }
+    // The product region ends at the last sign-magnitude difference (`cneg`);
+    // a later `csetm`/`cinv` belongs to the correction's mask select.
+    let sign_last = last_index_of(steps, |s| s.mnemonic == "cneg")
+        .ok_or("montgomery-karatsuba-no-sign-magnitude")?;
+    let product_last = steps[sign_last].index;
+    let (corr_first, corr_last, selects) =
+        if let Some((f, l)) = karatsuba_fold_correction(steps, last_prod, last_pos) {
+            if limbs != 9 {
+                return Err("montgomery-karatsuba-fold-limb-count");
+            }
+            (f, l, 0)
+        } else {
+            karatsuba_word_correction(steps, limbs, last_prod, last_pos)
+                .ok_or("montgomery-karatsuba-no-correction")?
+        };
+    if corr_first <= last_prod {
+        return Err("montgomery-karatsuba-correction-before-product");
+    }
+    Ok(MontPlan {
+        op,
+        idiom: MontIdiom::KaratsubaProduct,
+        limbs,
+        product_first: steps[0].index,
+        product_last,
+        reduction_first: steps[(sign_last + 1).min(steps.len() - 1)].index,
+        reduction_last: steps[corr_first.saturating_sub(1)].index,
+        correction_first: steps[corr_first].index,
+        correction_last: steps[corr_last].index,
+        rotation_first: None,
+        rotation_last: None,
+        last,
+        selects,
+        almost,
+    })
+}
+
 /// Classify a decoded slice as a Montgomery product/square.
 ///
 /// `op` is the operation the postcondition names; `limbs` is the result limb
@@ -2938,16 +3182,35 @@ pub fn classify_montmul(
     op: ModMulOp,
     limbs: usize,
 ) -> Result<MontPlan, &'static str> {
+    classify_mont(steps, op, limbs, false)
+}
+
+/// As [`classify_montmul`], with the postcondition variant supplied by the
+/// caller.  `almost` is true for the almost-Montgomery congruence (the
+/// `AMONTMUL` statements); the decoded regions and the route decision are the
+/// same in both variants, only the emitted arithmetic tail differs.
+pub fn classify_mont(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    almost: bool,
+) -> Result<MontPlan, &'static str> {
     if steps.is_empty() {
         return Err("montgomery-empty-slice");
     }
     let last = last_result_store(steps).ok_or("montgomery-no-result-store")?;
+    // The non-`_alt` set: a Karatsuba product (composition with the
+    // existing Karatsuba recognisers where they apply, or the decoded
+    // sign-magnitude + vectorised partial-product relations).
+    if mont_karatsuba_candidate(steps, op, limbs) {
+        return classify_mont_karatsuba(steps, op, limbs, last, almost);
+    }
     // The 521-bit rotation idiom: a fold plus a 55-bit rotation.
     if let Some((_extr_first, _mask_last)) = fold_521_positions(steps) {
-        return classify_mont_rotate(steps, op, limbs, last);
+        return classify_mont_rotate(steps, op, limbs, last, almost);
     }
     // The per-word carry idiom.
-    classify_mont_word(steps, op, limbs, last)
+    classify_mont_word(steps, op, limbs, last, almost)
 }
 
 fn classify_mont_rotate(
@@ -2955,6 +3218,7 @@ fn classify_mont_rotate(
     op: ModMulOp,
     limbs: usize,
     last: usize,
+    almost: bool,
 ) -> Result<MontPlan, &'static str> {
     if limbs != 9 {
         return Err("montgomery-rotate-limb-count");
@@ -3004,6 +3268,7 @@ fn classify_mont_rotate(
         rotation_last: Some(steps[rot_last].index),
         last,
         selects: 0,
+        almost,
     })
 }
 
@@ -3012,6 +3277,7 @@ fn classify_mont_word(
     op: ModMulOp,
     limbs: usize,
     last: usize,
+    almost: bool,
 ) -> Result<MontPlan, &'static str> {
     if !matches!(limbs, 4 | 6) {
         return Err("montgomery-word-limb-count");
@@ -3040,6 +3306,7 @@ fn classify_mont_word(
         rotation_last: None,
         last,
         selects,
+        almost,
     })
 }
 
@@ -3837,5 +4104,119 @@ mod tests {
         assert!(is_lsl_32("lsl #32"));
         assert!(!is_lsl_32("lsl #31"));
         assert!(!is_lsl_32("x12"));
+    }
+
+    // -- Karatsuba-product Montgomery (non-`_alt`) -------------------------
+
+    /// A minimal decoded slice carrying the non-`_alt` relations: vectorised
+    /// partial products, a sign-magnitude cross, a per-word carry chain and a
+    /// mask-select correction.
+    fn mont_karatsuba_slice() -> Vec<Step> {
+        steps(&[
+            ("rev64", "v16.4s v20.4s"),
+            ("uzp1", "v28.4s v20.4s v0.4s"),
+            ("mul", "v16.4s v16.4s v0.4s"),
+            ("umlal", "v17.2d v21.2s v28.2s"),
+            ("cneg", "x13 x4 lo"),
+            ("csetm", "x3 lo"),
+            ("cinv", "x9 x3 lo"),
+            ("eor", "x7 x14 x17"),
+            ("mul", "x10 x13 x9"),
+            ("umulh", "x11 x13 x9"),
+            ("adds", "x12 x12 x10"),
+            ("adcs", "x13 x13 x11"),
+            ("adc", "x14 xzr xzr"),
+            ("mov", "x9 #0xffffffff"),
+            ("sbcs", "x12 x12 x9"),
+            ("sbcs", "x13 x13 xzr"),
+            ("and", "x14 x14 x13"),
+            ("adc", "x15 x15 xzr"),
+            ("stp", "x12 x13 [x0]"),
+            ("stp", "x14 x15 [x0, #0x10]"),
+        ])
+    }
+
+    #[test]
+    fn montgomery_karatsuba_product_is_recognised() {
+        let plan =
+            classify_montmul(&mont_karatsuba_slice(), ModMulOp::Mul, 4).expect("karatsuba plan");
+        assert_eq!(plan.idiom, MontIdiom::KaratsubaProduct);
+        assert!(!plan.almost);
+        assert_eq!(plan.selects, 0);
+        assert!(plan.product_last >= plan.product_first);
+        assert!(plan.correction_first > plan.reduction_first);
+        assert!(plan.interface().contains("Karatsuba"));
+    }
+
+    #[test]
+    fn montgomery_karatsuba_vector_flip_is_refused() {
+        let mut s = mont_karatsuba_slice();
+        s[0].mnemonic = "add".to_string();
+        s[0].operands = vec!["x1".into(), "x2".into(), "x3".into()];
+        s[1].mnemonic = "add".to_string();
+        s[1].operands = vec!["x4".into(), "x5".into(), "x6".into()];
+        s[2].operands = vec!["x16".into(), "x16".into(), "x0".into()];
+        s[3].mnemonic = "adds".to_string();
+        s[3].operands = vec!["x7".into(), "x8".into(), "x9".into()];
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-karatsuba-no-vector-product")
+        );
+    }
+
+    #[test]
+    fn montgomery_karatsuba_sign_flip_is_refused() {
+        let mut s = mont_karatsuba_slice();
+        s[4].mnemonic = "add".to_string();
+        s[5].mnemonic = "add".to_string();
+        s[6].mnemonic = "add".to_string();
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-karatsuba-no-sign-magnitude")
+        );
+    }
+
+    #[test]
+    fn montgomery_karatsuba_correction_flip_is_refused() {
+        let mut s = mont_karatsuba_slice();
+        s[16].mnemonic = "add".to_string();
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-karatsuba-no-correction")
+        );
+    }
+
+    #[test]
+    fn the_almost_montgomery_variant_is_recorded() {
+        let plan = classify_mont(&mont_word_slice(), ModMulOp::Mul, 4, true)
+            .expect("almost montgomery plan");
+        assert_eq!(plan.idiom, MontIdiom::WordCarry);
+        assert!(plan.almost);
+        // The default entry point keeps the reduced-equality variant.
+        let reduced = classify_montmul(&mont_word_slice(), ModMulOp::Mul, 4).expect("plan");
+        assert!(!reduced.almost);
+        // The Karatsuba almost-variant is not registered.
+        assert_eq!(
+            classify_mont(&mont_karatsuba_slice(), ModMulOp::Mul, 4, true),
+            Err("montgomery-karatsuba-almost-unregistered")
+        );
+    }
+
+    #[test]
+    fn the_alt_shapes_keep_their_classification() {
+        // The `_alt` word-carry and fold-rotate slices contain none of the
+        // Karatsuba relations, so the added recogniser cannot capture them.
+        assert_eq!(
+            classify_montmul(&mont_word_slice(), ModMulOp::Mul, 4)
+                .expect("word plan")
+                .idiom,
+            MontIdiom::WordCarry
+        );
+        assert_eq!(
+            classify_montmul(&mont_rotate_slice(), ModMulOp::Sqr, 9)
+                .expect("rotate plan")
+                .idiom,
+            MontIdiom::FoldRotate
+        );
     }
 }

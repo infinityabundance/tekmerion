@@ -1529,6 +1529,70 @@ fn the_montgomery_recogniser_flips_on_a_real_object() {
     );
 }
 
+/// The Karatsuba-product Montgomery recogniser on live non-`_alt` objects: the
+/// 4-limb product is recognised (not the word-carry or fold-rotate idioms),
+/// removing every `cneg` removes the sign-magnitude relation, and removing the
+/// tail `and` removes the mask correction.  The 9-limb object must classify as
+/// Karatsuba rather than FoldRotate: it carries the same fold markers but a
+/// Karatsuba product.  Opt-in via `TEKMERION_REAL_OBJECTS=1`; reads `.bench`,
+/// commits no object file.
+#[test]
+#[ignore]
+fn the_karatsuba_montgomery_recogniser_flips_on_a_real_object() {
+    if std::env::var(REAL_OBJECTS_ENV).ok().as_deref() != Some("1") {
+        return;
+    }
+    let obj = bench_root().join("s2n-bignum/arm/p256/bignum_montmul_p256.o");
+    let steps =
+        disasm::disassemble(&obj, None, None).unwrap_or_else(|e| panic!("{}: {e}", obj.display()));
+    let plan = shape::classify_montmul(&steps, shape::ModMulOp::Mul, 4)
+        .expect("live Karatsuba Montgomery object is recognised");
+    assert_eq!(plan.idiom, shape::MontIdiom::KaratsubaProduct);
+    assert!(plan.product_last <= plan.reduction_first);
+    assert!(plan.reduction_first <= plan.reduction_last);
+    assert!(plan.reduction_last < plan.correction_first);
+    assert!(plan.correction_first <= plan.correction_last);
+
+    // (1) Remove every sign-magnitude difference.  The vector partial products
+    // remain, so the slice reaches the Karatsuba recogniser and is refused for
+    // the missing relation.
+    let mut no_sign = steps.clone();
+    let mut flipped = 0;
+    for step in &mut no_sign {
+        if step.mnemonic == "cneg" {
+            step.mnemonic = "add".to_string();
+            flipped += 1;
+        }
+    }
+    assert!(flipped > 0, "the object has a sign-magnitude difference");
+    assert_eq!(
+        shape::classify_montmul(&no_sign, shape::ModMulOp::Mul, 4),
+        Err("montgomery-karatsuba-no-sign-magnitude")
+    );
+
+    // (2) Remove the tail mask.  The correction no longer selects `t` or
+    // `t - p`, so the recogniser refuses.
+    let mut no_mask = steps.clone();
+    for step in &mut no_mask {
+        if step.mnemonic == "and" {
+            step.mnemonic = "add".to_string();
+        }
+    }
+    assert_eq!(
+        shape::classify_montmul(&no_mask, shape::ModMulOp::Mul, 4),
+        Err("montgomery-karatsuba-no-correction")
+    );
+
+    // (3) The 9-limb non-`_alt` object folds the high part like the `_alt`
+    // object but its product is Karatsuba; the Karatsuba recogniser must win.
+    let obj521 = bench_root().join("s2n-bignum/arm/p521/bignum_montmul_p521.o");
+    let steps521 = disasm::disassemble(&obj521, None, None)
+        .unwrap_or_else(|e| panic!("{}: {e}", obj521.display()));
+    let plan521 = shape::classify_montmul(&steps521, shape::ModMulOp::Mul, 9)
+        .expect("live 9-limb Karatsuba Montgomery object is recognised");
+    assert_eq!(plan521.idiom, shape::MontIdiom::KaratsubaProduct);
+}
+
 // --- fixture recording (explicit, not part of the default suite) ---------
 
 fn hex_lower(bytes: &[u8]) -> String {

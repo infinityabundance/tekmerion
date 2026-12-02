@@ -220,6 +220,14 @@ pub enum Conclusion {
     },
     /// `z = (inverse_mod p R * x EXP 2) MOD p`: a Montgomery square.
     NatMontSqr { operand: String, modulus: String },
+    /// `z == inverse_mod p R * x * y (mod p)`: the almost-Montgomery product.
+    /// The decoded object is the same as [`Conclusion::NatMontMul`]; only the
+    /// postcondition is the congruence rather than the reduced equality.
+    NatAMontMul {
+        left: String,
+        right: String,
+        modulus: String,
+    },
 }
 
 impl Conclusion {
@@ -233,7 +241,8 @@ impl Conclusion {
             | Conclusion::NatProductMod { modulus, .. }
             | Conclusion::NatSquareMod { modulus, .. }
             | Conclusion::NatMontMul { modulus, .. }
-            | Conclusion::NatMontSqr { modulus, .. } => modulus,
+            | Conclusion::NatMontSqr { modulus, .. }
+            | Conclusion::NatAMontMul { modulus, .. } => modulus,
             // The modulus-free multiplication slice has no field modulus.
             Conclusion::NatSquare { .. } | Conclusion::NatProduct { .. } => "",
         }
@@ -252,6 +261,7 @@ impl Conclusion {
             Conclusion::NatSquareMod { .. } => "nat_square_mod",
             Conclusion::NatMontMul { .. } => "nat_mont_mul",
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
+            Conclusion::NatAMontMul { .. } => "nat_amont_mul",
         }
     }
 }
@@ -469,6 +479,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatSquareMod { .. }
                     | Conclusion::NatMontMul { .. }
                     | Conclusion::NatMontSqr { .. }
+                    | Conclusion::NatAMontMul { .. }
             ) =>
         {
             String::new()
@@ -581,8 +592,24 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    c.eat_lit("0x")?;
-    let code = c.hex_digits()?;
+    let code_bytes = if c.s[c.i..].starts_with(b"0x") {
+        c.eat_lit("0x")?;
+        let code = c.hex_digits()?;
+        usize::from_str_radix(&code, 16).ok()?
+    } else if c.s[c.i..].starts_with(b"LENGTH") {
+        // The non-`_alt` objects state the code span by symbol length:
+        // `nonoverlapping (word pc,LENGTH <symbol>_mc) (z,8 * N)`.  The value
+        // is not consulted (the executed span comes from `read PC`), so it is
+        // recorded as 0 exactly as in the list form above.
+        c.eat_lit("LENGTH")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.word()?;
+        0
+    } else {
+        return None;
+    };
     c.skip_ws();
     c.eat(b')')?;
     c.skip_ws();
@@ -600,7 +627,7 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b')')?;
     Some(NonOverlapping {
-        code_bytes: usize::from_str_radix(&code, 16).ok()?,
+        code_bytes,
         result_ptr,
         limb_factor: limb_factor.parse().ok()?,
         digits: digits.parse().ok()?,
@@ -639,12 +666,24 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    c.eat_lit("0x")?;
-    let code = c.hex_digits()?;
+    let code_bytes = if c.s[c.i..].starts_with(b"0x") {
+        c.eat_lit("0x")?;
+        let code = c.hex_digits()?;
+        usize::from_str_radix(&code, 16).ok()?
+    } else if c.s[c.i..].starts_with(b"LENGTH") {
+        c.eat_lit("LENGTH")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.word()?;
+        0
+    } else {
+        return None;
+    };
     c.skip_ws();
     c.eat(b')')?;
     Some(NonOverlapping {
-        code_bytes: usize::from_str_radix(&code, 16).ok()?,
+        code_bytes,
         result_ptr,
         limb_factor: limb_factor.parse().ok()?,
         digits: digits.parse().ok()?,
@@ -918,6 +957,42 @@ fn parse_nat_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusion> 
     let mut c = Cursor::at(s, start + "bignum_from_memory".len());
     parse_anchor_tail(&mut c, result_ptr)?;
     c.skip_ws();
+    // The almost-Montgomery congruence: `== <inner>) (mod <p>)`.
+    if c.s[c.i..].starts_with(b"==") {
+        c.eat_lit("==")?;
+        c.skip_ws();
+        let inner_start = c.i;
+        let mut j = c.i;
+        while j < s.len() {
+            if s[j] == b')' {
+                let mut m = Cursor::at(s, j + 1);
+                m.skip_ws();
+                if m.eat(b'(').is_some() {
+                    m.skip_ws();
+                    if m.eat_lit("mod").is_some() || m.eat_lit("MOD").is_some() {
+                        m.skip_ws();
+                        if let Some(modulus) = m.word() {
+                            let inner = std::str::from_utf8(&s[inner_start..j]).ok()?.trim();
+                            return match classify_nat_inner(inner, modulus) {
+                                Some(Conclusion::NatMontMul {
+                                    left,
+                                    right,
+                                    modulus,
+                                }) => Some(Conclusion::NatAMontMul {
+                                    left,
+                                    right,
+                                    modulus,
+                                }),
+                                _ => None,
+                            };
+                        }
+                    }
+                }
+            }
+            j += 1;
+        }
+        return None;
+    }
     c.eat(b'=')?;
     c.skip_ws();
     c.eat(b'(')?;
@@ -5988,29 +6063,254 @@ const MONT_P521_SQR_CLOSE: &str = r####"
     REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_INTEGER_TAC]
 "####;
 
+/// Ported almost-Montgomery tail for the 4-limb `_alt` object.  The
+/// simulation is the reduced product's; the final stage closes the congruence
+/// `z == R^-1 x y (mod p)` instead of the reduced equality (upstream
+/// `BIGNUM_AMONTMUL_P256_ALT_CORRECT`).
+const MONT_AMONTMUL_P256_ALT_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
+  BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,4) s0` THEN
+
+  (*** Simulate the core pre-reduced result accumulation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P256_ALT_EXEC (1--101) (1--101) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+          [sum_s97; sum_s98; sum_s99; sum_s100;
+           word(bitval carry_s100)]` THEN
+  SUBGOAL_THEN
+   `t < 2 EXP 256 + p_256 /\ (2 EXP 256 * t == a * b) (mod p_256)`
+  STRIP_ASSUME_TAC THENL
+   [ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC(ARITH_RULE
+       `2 EXP 256 * t <= (2 EXP 256 - 1) EXP 2 + (2 EXP 256 - 1) * p
+        ==> t < 2 EXP 256 + p`) THEN
+      REWRITE_TAC[p_256] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_256; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_256] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P256_ALT_EXEC (103--107) (102--113) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == ab) (mod p)
+        ==> (e * i == 1) (mod p) /\ (s == t) (mod p)
+            ==> (s == i * ab) (mod p)`)) THEN
+  REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[p_256] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN
+  SUBGOAL_THEN `carry_s107 <=> t < p_256` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `320` THEN
+    EXPAND_TAC "t" THEN
+    REWRITE_TAC[p_256; bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[VAL_WORD_BITVAL] THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC(NUMBER_RULE `!b:num. x + b * p = y ==> (x == y) (mod p)`) THEN
+  EXISTS_TAC `bitval(p_256 <= t)` THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REWRITE_TAC[REAL_OF_NUM_LE] THEN
+  ONCE_REWRITE_TAC[REAL_ARITH `a + b:real = c <=> c - b = a`] THEN
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`256`; `&0:real`] THEN CONJ_TAC THENL
+   [UNDISCH_TAC `t < 2 EXP 256 + p_256` THEN
+    REWRITE_TAC[bitval; p_256; GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC;
+    REWRITE_TAC[INTEGER_CLOSED]] THEN
+  CONJ_TAC THENL
+   [CONV_TAC(ONCE_DEPTH_CONV BIGNUM_EXPAND_CONV) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  CONV_TAC(ONCE_DEPTH_CONV BIGNUM_EXPAND_CONV) THEN
+  REWRITE_TAC[bitval; GSYM NOT_LT; COND_SWAP] THEN COND_CASES_TAC THEN
+  EXPAND_TAC "t" THEN REWRITE_TAC[bignum_of_wordlist] THEN
+  ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  ACCUMULATOR_POP_ASSUM_LIST (MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  REWRITE_TAC[BITVAL_CLAUSES; p_256] THEN
+  CONV_TAC WORD_REDUCE_CONV THEN REAL_INTEGER_TAC
+"####;
+
+/// Ported almost-Montgomery tail for the 6-limb `_alt` object (upstream
+/// `BIGNUM_AMONTMUL_P384_ALT_CORRECT`).
+const MONT_AMONTMUL_P384_ALT_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,6) s0` THEN
+  BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,6) s0` THEN
+
+  (*** Main multiplication block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC (1--149) (1--149) THEN
+
+  (*** Main Montgomery reduction block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
+   (allpairs (fun i j -> 16 * i + j) (0--5)
+             [153;155;157;158;160;161;162;163;164;165] @
+    (246--252))
+   (150--252) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
+  RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
+
+  (*** Key properties of pre-reduced result ***)
+
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+         [sum_s246; sum_s247; sum_s248; sum_s249; sum_s250; sum_s251;
+          word(bitval carry_s251)]` THEN
+  SUBGOAL_THEN
+   `t < 2 EXP 384 + p_384 /\ (2 EXP 384 * t == a * b) (mod p_384)`
+  STRIP_ASSUME_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[VAL_WORD_BITVAL]) THEN
+    ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC(ARITH_RULE
+       `2 EXP 384 * t <= (2 EXP 384 - 1) EXP 2 + (2 EXP 384 - 1) * p
+        ==> t < 2 EXP 384 + p`) THEN
+      REWRITE_TAC[p_384] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_384; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_384] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
+   [254;256;258;259;260;261;262] (253--271) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == ab) (mod p)
+        ==> (e * i == 1) (mod p) /\ (s == t) (mod p)
+            ==> (s == i * ab) (mod p)`)) THEN
+  REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[p_384] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN
+
+  SUBGOAL_THEN
+   `val(word_add (word(bitval carry_s251))
+                 (word(bitval carry_s261)):int64) = 0 <=>
+    t < p_384`
+  SUBST_ALL_TAC THENL
+   [REWRITE_TAC[VAL_WORD_ADD_CASES; VAL_WORD_BITVAL; DIMINDEX_64] THEN
+    SIMP_TAC[ADD_EQ_0; BITVAL_EQ_0; BITVAL_BOUND; ARITH_RULE
+     `a <= 1 /\ b <= 1 ==> a + b < 2 EXP 64`] THEN
+    EXPAND_TAC "t" THEN REWRITE_TAC[bignum_of_wordlist; VAL_WORD_BITVAL] THEN
+    ASM_CASES_TAC `carry_s251:bool` THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THENL
+     [REWRITE_TAC[p_384] THEN ARITH_TAC; ALL_TAC] THEN
+    REWRITE_TAC[ADD_CLAUSES; MULT_CLAUSES; GSYM NOT_LE] THEN AP_TERM_TAC THEN
+    MATCH_MP_TAC FLAG_FROM_CARRY_LE THEN EXISTS_TAC `384` THEN
+    REWRITE_TAC[bignum_of_wordlist; MULT_CLAUSES; ADD_CLAUSES] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; p_384] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC(NUMBER_RULE `!b:num. x + b * p = y ==> (x == y) (mod p)`) THEN
+  EXISTS_TAC `bitval(p_384 <= t)` THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REWRITE_TAC[REAL_OF_NUM_LE] THEN
+  ONCE_REWRITE_TAC[REAL_ARITH `a + b:real = c <=> c - b = a`] THEN
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`384`; `&0:real`] THEN CONJ_TAC THENL
+   [UNDISCH_TAC `t < 2 EXP 384 + p_384` THEN
+    REWRITE_TAC[bitval; p_384; GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC;
+    REWRITE_TAC[INTEGER_CLOSED]] THEN
+  CONJ_TAC THENL
+   [CONV_TAC(ONCE_DEPTH_CONV BIGNUM_EXPAND_CONV) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  CONV_TAC(ONCE_DEPTH_CONV BIGNUM_EXPAND_CONV) THEN
+  REWRITE_TAC[bitval; GSYM NOT_LT; COND_SWAP] THEN COND_CASES_TAC THEN
+  EXPAND_TAC "t" THEN REWRITE_TAC[bignum_of_wordlist] THEN
+  ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  ACCUMULATOR_POP_ASSUM_LIST (MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  REWRITE_TAC[BITVAL_CLAUSES; p_384] THEN
+  CONV_TAC WORD_REDUCE_CONV THEN REAL_INTEGER_TAC
+"####;
+
+/// The non-`_alt` close: the object is a sub-program of its own core, and the
+/// upstream applied body derives the target from the cheated core theorem by
+/// `ARM_SUB_LIST_OF_MC_TAC`.  The theorem / definition / exec names are derived
+/// from the target's own execution-theorem stem, so no task id or curve
+/// constant is keyed.
+fn mont_karatsuba_close(exec: &str) -> String {
+    let stem = exec.strip_suffix("_EXEC").unwrap_or(exec);
+    let core = format!("{stem}_CORE_CORRECT");
+    let core_exec = format!("{stem}_CORE_EXEC");
+    let core_mc_def = format!(
+        "bignum_{}_core_mc_def",
+        stem.trim_start_matches("BIGNUM_").to_ascii_lowercase()
+    );
+    format!("ARM_SUB_LIST_OF_MC_TAC {core} {core_mc_def} [fst {exec};fst {core_exec}]")
+}
 
 /// Select and emit the ported Montgomery close for a recognised plan.
 fn mont_tactic(plan: &shape::MontPlan, exec: &str) -> String {
-    match (plan.idiom, plan.limbs, plan.op) {
-        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul) => {
+    match (plan.idiom, plan.limbs, plan.op, plan.almost) {
+        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul, false) => {
             MONT_P256_MUL_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", exec)
         }
-        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Sqr) => {
+        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Sqr, false) => {
             MONT_P256_SQR_CLOSE.replace("BIGNUM_MONTSQR_P256_ALT_EXEC", exec)
         }
-        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul) => {
+        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul, false) => {
             MONT_P384_MUL_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", exec)
         }
-        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Sqr) => {
+        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Sqr, false) => {
             MONT_P384_SQR_CLOSE.replace("BIGNUM_MONTSQR_P384_ALT_EXEC", exec)
         }
-        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Mul) => {
+        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Mul, false) => {
             MONT_P521_MUL_CLOSE.replace("BIGNUM_MONTMUL_P521_ALT_EXEC", exec)
         }
-        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Sqr) => {
+        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Sqr, false) => {
             MONT_P521_SQR_CLOSE.replace("BIGNUM_MONTSQR_P521_ALT_EXEC", exec)
         }
-        // `classify_montmul` admits exactly these six shapes.
+        // The almost-Montgomery variant of the 4- and 6-limb `_alt` objects.
+        // The execution theorem is the reduced object's (the AMONTMUL theorem
+        // names no `_EXEC` of its own).
+        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul, true) => {
+            let object = exec.replace("AMONTMUL", "MONTMUL");
+            MONT_AMONTMUL_P256_ALT_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", &object)
+        }
+        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul, true) => {
+            let object = exec.replace("AMONTMUL", "MONTMUL");
+            MONT_AMONTMUL_P384_ALT_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", &object)
+        }
+        // The non-`_alt` objects: Karatsuba product composed with the same
+        // Montgomery reduction.  The applied close is the upstream sub-program
+        // derivation, ported and selected by (idiom, limb count, operation).
+        (shape::MontIdiom::KaratsubaProduct, _, _, false) => mont_karatsuba_close(exec),
+        // `classify_mont` admits exactly these shapes.
         _ => unreachable!("unregistered Montgomery shape"),
     }
 }
@@ -6121,11 +6421,14 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // spelling participates (the operation comes from the parsed postcondition).
     let mont = if matches!(op, "montmul" | "montsqr") {
         let kind = match &spec.conclusion {
-            Conclusion::NatMontSqr { .. } => Some(shape::ModMulOp::Sqr),
-            Conclusion::NatMontMul { .. } => Some(shape::ModMulOp::Mul),
+            Conclusion::NatMontSqr { .. } => Some((shape::ModMulOp::Sqr, false)),
+            Conclusion::NatMontMul { .. } => Some((shape::ModMulOp::Mul, false)),
+            // The almost-Montgomery congruence reuses the reduced product's
+            // decoded object; only the final arithmetic tail differs.
+            Conclusion::NatAMontMul { .. } => Some((shape::ModMulOp::Mul, true)),
             _ => None,
         };
-        kind.map(|k| shape::classify_montmul(&steps, k, spec.digits))
+        kind.map(|(k, almost)| shape::classify_mont(&steps, k, spec.digits, almost))
     } else {
         None
     };
@@ -6264,9 +6567,10 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let tactic = if let Some(Ok(plan)) = &mont {
         last = plan.last;
         println!(
-            "ROUTE_REASON reason=montgomery idiom={} op={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
+            "ROUTE_REASON reason=montgomery idiom={} op={} almost={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
             plan.idiom.token(),
             plan.op.token(),
+            plan.almost,
             plan.product_first,
             plan.product_last,
             plan.reduction_first,
@@ -8292,5 +8596,72 @@ mod mul_slice_grammar_tests {
         );
         assert_eq!(spec.conclusion.kind(), "nat_mont_sqr");
         assert_eq!(spec.digits, 4);
+    }
+
+    // The non-`_alt` objects state the code span by `LENGTH <symbol>_mc` and
+    // the almost-Montgomery statements use the congruence `== ... (mod p)`.
+    const AMONT_MUL_QUERY: &str = r#"`!z x y a b pc.
+        nonoverlapping (word pc,LENGTH bignum_montmul_p256_mc) (z,8 * 4)
+        ==> ensures arm
+             (\s. read PC s = word pc /\
+                  C_ARGUMENTS [z; x; y] s /\
+                  bignum_from_memory (x,4) s = a /\
+                  bignum_from_memory (y,4) s = b)
+             (\s. read PC s = word (pc + 0x1c4) /\
+                  (bignum_from_memory (z,4) s ==
+                   inverse_mod p_256 (2 EXP 256) * a * b) (mod p_256))
+             (MAYCHANGE [PC])`"#;
+
+    #[test]
+    fn the_almost_montgomery_congruence_is_recognised() {
+        let spec = parse_spec(AMONT_MUL_QUERY).expect("almost montgomery spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatAMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
+        assert_eq!(spec.conclusion.kind(), "nat_amont_mul");
+        assert_eq!(spec.conclusion.modulus(), "p_256");
+        assert!(spec.guard.is_empty());
+        assert_eq!(spec.digits, 4);
+        // A symbolic `LENGTH` code span is admitted and recorded as 0.
+        assert_eq!(spec.code_bytes, 0);
+        let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(ptrs, vec!["x", "y"]);
+    }
+
+    #[test]
+    fn the_symbolic_length_span_is_admitted_for_the_reduced_form() {
+        let query = AMONT_MUL_QUERY
+            .replace("bignum_from_memory (z,4) s ==\n                   inverse_mod p_256 (2 EXP 256) * a * b) (mod p_256)", "bignum_from_memory (z,4) s =\n                   (inverse_mod p_256 (2 EXP 256) * a * b) MOD p_256)");
+        let spec = parse_spec(&query).expect("reduced montgomery spec with LENGTH");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
+        assert_eq!(spec.code_bytes, 0);
+    }
+
+    #[test]
+    fn the_non_alt_core_close_derives_its_names_from_the_target_stem() {
+        assert_eq!(
+            mont_karatsuba_close("BIGNUM_MONTMUL_P256_EXEC"),
+            "ARM_SUB_LIST_OF_MC_TAC BIGNUM_MONTMUL_P256_CORE_CORRECT \
+             bignum_montmul_p256_core_mc_def [fst BIGNUM_MONTMUL_P256_EXEC;fst \
+             BIGNUM_MONTMUL_P256_CORE_EXEC]"
+        );
+        assert_eq!(
+            mont_karatsuba_close("BIGNUM_MONTSQR_P384_EXEC"),
+            "ARM_SUB_LIST_OF_MC_TAC BIGNUM_MONTSQR_P384_CORE_CORRECT \
+             bignum_montsqr_p384_core_mc_def [fst BIGNUM_MONTSQR_P384_EXEC;fst \
+             BIGNUM_MONTSQR_P384_CORE_EXEC]"
+        );
     }
 }
