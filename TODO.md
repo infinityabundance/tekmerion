@@ -10178,6 +10178,33 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Still open: the Karatsuba siblings (36×... `widen-multiply`/`borrow-chain`), x86 `_alt`
   (needs its own relation classifier), and the 32x32 `umull` lift + signed middle term.
 
+## T2.4 — DONE: x86 schoolbook family (84/898, 13 solver-free)
+
+- `x86.bignum_{mul,sqr}_{4_8,6_12,8_16}_alt` all officially `OK`, **independently
+  re-run** by a separate verification subagent in a fresh work dir
+  (`eval-20261202_005129`, 6/6, 3.3-54.1 s), unmodified problem/setup/evaluator.
+  Frozen as `research/receipts/xcii7-official-eval-x86-schoolbook.csv`; prose receipt
+  `research/receipts/xcii7-x86-schoolbook.md`.
+- **New mechanism:** `shape::classify_mul_x86` reads decoded relations only — legacy
+  64x64 `mul` with both halves consumed, `add`/`adc` accumulation, `xor r,r` as
+  zeroing, `mov` as move; refuses `mulx`/`imul`, `sbb`, `adcx`/`adox`, shifts,
+  `cmov*`/`set*`, `cqo`/`movsx`, non-self `xor`. Relation-flip unit test
+  `one_flipped_x86_relation_flips_the_schoolbook_verdict` lives in `src/tools/shape.rs`
+  (the ledger brief earlier pointed at the wrong file; the receipt was right).
+- **Solver-free: 13 of 84.** All twelve schoolbook closes invoke none of
+  `CSAT_*`/`BRIDGE_FINISH_KEEP_TAC`; the applied tail is `DECARRY_RULE …
+  REAL_ARITH_TAC`. Verified by an independent subagent, not by substring counting.
+- Two real defects found and fixed en route: the x86 queries state non-overlap as
+  `ALL … [list]` (preamble did not rewrite `ALL`, so the store was unprovable) and
+  `parse_spec` did not accept that list form. Both fixed narrowly; `tools_emit`
+  byte-identity tests still pass.
+- Held-out negative (`xcii6`): the remaining ARM `_alt` `mul`/`sqr` are `MOD p`
+  reductions, not schoolbook — 0/4, refused on `csel/sbc`, `extr/lsr` and ABI `sub sp`.
+- Ledger derived: accepted 84, unsupported 813, ARM 40 / x86 44; `sqr,32,6,26`,
+  `mul,32,6,26`; `{4_8,6_12,8_16}_alt,4,4,0`; guard `axis_a_ledger` 5/5.
+- Still open: Karatsuba (ARM and x86; x86 uses `mulx` + `adcx`/`adox`), Montgomery
+  `_alt`, and the solver-free official answers for p25519 add/sub/neg.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

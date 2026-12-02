@@ -43,11 +43,11 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 78, "exactly 78 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 84, "exactly 84 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt:
     // xcii1 (48 add/sub/neg/double) + xcii2 (tripling/halving/held-out/dual-carry/p521)
-    // + xcii4 (1 schoolbook squaring) + xcii5 (5 ARM schoolbook mul/sqr).
+    // + xcii4 (1 schoolbook squaring) + xcii5 (5 ARM schoolbook) + xcii7 (6 x86 schoolbook).
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
     for receipt in [
         "research/receipts/xcii1-official-eval-48.csv",
@@ -58,6 +58,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii2-official-eval-p521.csv",
         "research/receipts/xcii4-official-eval-sqr48alt.csv",
         "research/receipts/xcii5-official-eval-armschoolbook.csv",
+        "research/receipts/xcii7-official-eval-x86-schoolbook.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -67,8 +68,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        78,
-        "the verdict CSVs have 78 OK rows in total"
+        84,
+        "the verdict CSVs have 84 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -87,7 +88,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 78.0;
+    let accepted = 84.0;
     let failed = 1.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -196,16 +197,23 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
             "arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
             "arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
+            "x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
+            "x86.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
+            "x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
+            "x86.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
+            "x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
+            "x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
         .collect::<BTreeSet<_>>(),
-        "the solver-free routes are the ARM Curve25519 doubling (D1 algebraic residue) \
-         and the six ARM schoolbook mul/sqr closes (no CSAT/BRIDGE_FINISH invocation)"
+        "the solver-free routes are the ARM Curve25519 doubling (D1 algebraic residue), \
+         the six ARM schoolbook closes, and the six x86 schoolbook closes — none invokes \
+         CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,
-        78,
-        "all 78 accepted rows are labelled"
+        84,
+        "all 84 accepted rows are labelled"
     );
 }
