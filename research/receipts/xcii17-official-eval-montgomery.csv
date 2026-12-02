@@ -1,0 +1,7 @@
+Problem,Verdict
+arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT,OK
+arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT,OK
+arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT,OK
+arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT,OK
+arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT,OK
+arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT,OK

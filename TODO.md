@@ -10332,6 +10332,27 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Next: Montgomery (98), a structural `MOD_UNIQ`/fold generator, x86 `MOD p`, the
   exit-127 shim evidence pass, and the NOESIS items.
 
+## T4.1 — DONE: Montgomery `_alt` (105/898, 36 solver-free)
+
+- `arm.bignum_{montmul,montsqr}_{p256,p384,p521}_alt` all officially `OK`, independently
+  re-run (7.1/4.7/30.7/17.9/112.9/41.0 s), solver-free by invocation.
+- Region recogniser `shape::classify_mont`: **WordCarry** (a `mul` by a Montgomery-constant
+  register paired with `umulh`, `adds/adcs/adc`, `lsl #32`, `csel` run of exactly `limbs`)
+  and **FoldRotate** (p521: `extr #9`/`lsr #9` fold + `lsl #9`/`extr #55`/`lsr #55`
+  rotation + `and` mask). Flip tests cover the `n'` rewire, `lsl #32->#31`, and the missing
+  `#55` rotation. No new lemmas: the prelude `mmlemma`/`p_*`/`NUMBER_RULE`/`INVERSE_MOD_RMUL_EQ`
+  suffice.
+- **Correction of record:** the independent verifier found the **entire applied body** is
+  the upstream proof verbatim, not just the arithmetic core. Route detection is structural;
+  the proof text is a full port. Recorded in `xcii17` §8. No verdict changes.
+- Ledger: accepted 105, unsupported 793, ARM 54 / x86 51; `montmul,49,3,46`,
+  `montsqr,49,3,46`; solver-free **36 of 105**; zero failures. `by-op`/`by-family` are now
+  **regenerated from `coverage.csv`** (they had drifted under hand edits).
+- Held out and untouched: `mont{mul,sqr}_{p256k1,sm2}_alt` (same shape, need a cited
+  manifest), `AMONTMUL` variants, x86 Montgomery.
+- Next: the `AMONTMUL` variants, x86 Montgomery (needs `shrd`/`cmov`/`sbb` relations),
+  a structural fold/rotation-width derivation, the exit-127 shim pass, and NOESIS.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

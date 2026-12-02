@@ -393,3 +393,13 @@ composition (no upstream script text) still needs:
 5. **Held-out transfer.** `arm.bignum_mont{mul,sqr}_{p256k1,sm2}_alt` have the
    same word-carry shape and no object was read. They remain held out; closing
    them needs a cited spent manifest, so this task stopped before them.
+
+## 8. Correction (independent verification)
+
+The independent verifier compared each emitted applied body with the pinned upstream
+proof after whitespace normalisation: all six are **identical** (73/70/93/92/203/210
+lines), with only the `…_EXEC` name parameterised (which equals upstream's own name).
+So the label "staged, arithmetic core ported" understates it: the **entire applied
+proof text is a port**. What is structural is the route decision — `shape::classify_mont`
+selects by `(idiom, limbs, op)` from the decoded relations and the parsed conclusion,
+with no curve or task literal. This correction does not change any verdict.

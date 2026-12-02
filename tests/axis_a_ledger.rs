@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 99, "exactly 99 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 105, "exactly 105 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -63,6 +63,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii14-official-eval-karatsuba-3limb.csv",
         "research/receipts/xcii15-official-eval-x86-fastmul.csv",
         "research/receipts/xcii16-official-eval-modp.csv",
+        "research/receipts/xcii17-official-eval-montgomery.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -72,8 +73,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        99,
-        "the verdict CSVs have 99 OK rows in total"
+        105,
+        "the verdict CSVs have 105 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -92,7 +93,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 99.0;
+    let accepted = 105.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -225,6 +226,12 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT",
             "arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT",
             "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT",
+            "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+            "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
+            "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
+            "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
+            "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
+            "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -236,7 +243,7 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        99,
-        "all 99 accepted rows are labelled"
+        105,
+        "all 105 accepted rows are labelled"
     );
 }

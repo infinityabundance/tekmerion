@@ -1,6 +1,6 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) + xcii9-official-eval-p521-triple.csv (1, supersedes the p521 FAIL) + xcii12-official-eval-karatsuba.csv (1) + xcii13-official-eval-karatsuba-mul.csv (1) + xcii14-official-eval-karatsuba-3limb.csv (2) + xcii15-official-eval-x86-fastmul.csv (6) + xcii16-official-eval-modp.csv (4) (frozen official runs)",
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) + xcii9-official-eval-p521-triple.csv (1, supersedes the p521 FAIL) + xcii12-official-eval-karatsuba.csv (1) + xcii13-official-eval-karatsuba-mul.csv (1) + xcii14-official-eval-karatsuba-3limb.csv (2) + xcii15-official-eval-x86-fastmul.csv (6) + xcii16-official-eval-modp.csv (4) + xcii17-official-eval-montgomery.csv (6) (frozen official runs)",
   "status_vocabulary": [
     "unsupported",
     "generated",
@@ -12,14 +12,14 @@
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 99,
+  "official_accepted": 105,
   "official_failure": 0,
-  "unsupported": 799,
+  "unsupported": 793,
   "by_arch": {
     "arm": {
-      "accepted": 48,
+      "accepted": 54,
       "official_failure": 0,
-      "unsupported": 415
+      "unsupported": 409
     },
     "x86": {
       "accepted": 51,
