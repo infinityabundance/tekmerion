@@ -1523,6 +1523,14 @@ pub struct MulBlock {
     pub other_hi: String,
     pub out: [String; 4],
     pub out_step: [usize; 4],
+    /// For a `mul2x2` block, the two steps whose destinations are the low and
+    /// high words of the first 64x64 product (the three-`umull` assembly).
+    /// `[0, 0]` for a block that has no widened product (the middle product).
+    pub asm_step: [usize; 2],
+    /// The block's first output word is the low half of a `mul` step, so the
+    /// accumulator engine named it `mullo_sN` (not `sum_sN`).  True for the
+    /// 2x2 middle product, whose pattern begins with `mul`.
+    pub low_word_is_mul: bool,
 }
 
 /// A sign-magnitude difference: `[minuend] - [subtrahend]`, its borrow mask
@@ -1620,6 +1628,14 @@ fn mul2_block(
             String::new(),
         )
     };
+    let asm_step = if inputs_from_base {
+        // A `mul2x2` block assembles its first 64x64 product from three 32x32
+        // `umull`s: the accumulate `ADDS`/`ADC` pair at pattern positions 9 and
+        // 11 leaves the product's low and high words.
+        [steps[start + 9].index, steps[start + 11].index]
+    } else {
+        [0, 0]
+    };
     Ok(MulBlock {
         first: steps[start].index,
         in_lo,
@@ -1628,6 +1644,8 @@ fn mul2_block(
         other_hi,
         out,
         out_step,
+        asm_step,
+        low_word_is_mul: !inputs_from_base && out_at[0] == 0,
     })
 }
 

@@ -289,7 +289,7 @@
 "arm.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT","arm","montsqr","sm2_alt","unsupported","",""
 "arm.bignum_montsqr_sm2_alt.BIGNUM_AMONTSQR_SM2_ALT_CORRECT","arm","montsqr","sm2_alt","unsupported","",""
 "arm.bignum_mul.BIGNUM_MUL_CORRECT","arm","mul","","unsupported","",""
-"arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT","arm","mul","4_8","official_accepted","solver-free","ported"
+"arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT","arm","mul","4_8","official_accepted","solver-free","structural"
 "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT","arm","mul","4_8_alt","official_accepted","solver-free","structural"
 "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT","arm","mul","6_12","official_accepted","solver-free","ported"
 "arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT","arm","mul","6_12_alt","official_accepted","solver-free","structural"

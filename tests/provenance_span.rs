@@ -17,7 +17,7 @@
 //!
 //! A run of at least [`VERBATIM_THRESHOLD`] lines is a verbatim span. For the
 //! 121 accepted tasks the largest structural run is 13 and the smallest ported
-//! run is 28, so the threshold sits in a wide empty gap; the margin is recorded
+//! run is 61, so the threshold sits in a wide empty gap; the margin is recorded
 //! in the audit.
 //!
 //! The committed fixtures under `tests/fixtures/provenance/` are small
@@ -723,8 +723,8 @@ fn real_objects_audit_matches_the_ledger() {
         "could not emit: {}",
         failures.join("; ")
     );
-    assert_eq!(counts.get("structural"), Some(&93), "structural count");
-    assert_eq!(counts.get("ported"), Some(&28), "ported count");
+    assert_eq!(counts.get("structural"), Some(&94), "structural count");
+    assert_eq!(counts.get("ported"), Some(&27), "ported count");
     assert_eq!(counts.get("mixed"), None, "no mixed answer was found");
     assert_eq!(counts.get("unknown"), None, "no task was undecided");
 

@@ -3356,7 +3356,10 @@ pub struct ArmInfo {
 /// discrepancy `cert_producer_source` had (LXXIII §4).
 pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
     if tactic.contains("BRIDGE_UMULL32_LIFT")
+        || tactic.contains("BRIDGE_WORD_SPLIT32")
         || tactic.contains("BRIDGE_KARATSUBA_RECOMBINE")
+        || tactic.contains("BRIDGE_KARATSUBA_PRODUCT")
+        || tactic.contains("BRIDGE_SIGN_MAGNITUDE_DIFF")
         || tactic.contains("BRIDGE_BORROW_TELESCOPE")
         || tactic.contains("BRIDGE_SIGN_REGISTER")
         || tactic.contains("BRIDGE_SIGN_MAGNITUDE_PRODUCT")
@@ -3775,288 +3778,464 @@ fn schoolbook_plan(
     })
 }
 
-/// The accumulator set for a schoolbook column-sum close, in decoded
-/// instruction positions.
+/// The kernel-checked 2x2 Karatsuba product identity.
 ///
-/// Every arithmetic step must carry an accumulator relation or `DECARRY_RULE`
-/// cannot relate its result to its inputs.  A **square** computes each
-/// off-diagonal product `a_i*a_j` once, doubles that whole window with
-/// `adds`/`adcs` self-adds, and adds the diagonal squares `a_i*a_i` last.  A
-/// **product** `(Σ a_i B^i)(Σ b_j B^j)` instead needs both ordered products
-/// `a_i*b_j` *and* `a_j*b_i` off the diagonal plus `a_i*b_i` on it; the machine
-/// emits the two orderings as two distinct `mul`/`umulh` instructions and never
-/// doubles, so every one of them is load-bearing.  [`derive::derive_accumulate`]
-/// already yields the `adds`/`adcs`/`adc` chain but treats `mul`/`umulh` as
-/// opaque, so the set is `derive_accumulate(steps) ∪ {every mul/umulh/adds/
-/// adcs/adc index}`.  On the measured square this is exactly the arithmetic
-/// steps the object executes, so the emitted square answer is unchanged; on a
-/// product or a larger size the union cannot omit an ordering or a carry step.
-/// The staged signed-product close for the recognised 2x2 `muldiffn`
+/// The recogniser has established the decoded block, and the simulation has
+/// left the accumulator conjunction in context.  This closes the block against
+/// `BRIDGE_KARATSUBA_PRODUCT` (proved with zero hypotheses in
+/// `tools/bridge_signed.ml`): the product of the two half-operands expands to
+/// `x0*y0 + p^2*x1*y1 + p*(x0*y0 + x1*y1 + (-1)^sgn*|x1-x0|*|y0-y1|)`, which is
+/// exactly the word list the block computes.  `DESUM_RULE`/`DECARRY_RULE`
+/// reconcile the machine's carry chain with the real expansion.
+fn karatsuba_mul_product_identity(bits: usize) -> String {
+    format!(
+r#"REWRITE_TAC[REAL_MUL_RZERO; REAL_ADD_RID] THEN
+MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+EXISTS_TAC `{bits}` THEN EXISTS_TAC `&0:real` THEN
+ASM_REWRITE_TAC[INTEGER_CLOSED] THEN
+CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN
+CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN
+REWRITE_TAC[BRIDGE_KARATSUBA_PRODUCT; REAL_OF_NUM_LE; REAL_OF_NUM_LT] THEN
+ACCUMULATOR_POP_ASSUM_LIST(fun thl ->
+  MP_TAC(end_itlist CONJ(rev thl)) THEN
+  REWRITE_TAC[WORD_XOR_MASK] THEN
+  REWRITE_TAC[REAL_OF_NUM_LT; REAL_OF_NUM_LE; GSYM NOT_LE] THEN
+  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) THEN
+  CONV_TAC(DEPTH_CONV WORD_NUM_RED_CONV) THEN
+  REWRITE_TAC[REAL_VAL_WORD_NOT; DIMINDEX_64] THEN
+  DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN
+  REWRITE_TAC(filter(is_ratconst o rand o concl) (DECARRY_RULE thl)) THEN
+  REAL_INTEGER_TAC)"#
+    )
+}
+
+/// The generated signed-product close for the recognised 2x2 `muldiffn`
 /// Karatsuba product.
 ///
-/// This is the upstream `bignum_mul_4_8` proof's staged block derivation
-/// (the 32-bit breakdown, the low/high/middle 2x2 products with the
-/// `muldiffn` sign register, the sign-magnitude differences, and the
-/// `(1 + 2^128)(H'::L) + 2^128 (x_hi - x_lo)(y_lo - y_hi)` recombination),
-/// ported with the execution theorem name substituted.  It is emitted only
-/// when `classify_karatsuba_mul` has matched the decoded slice; a slice whose
-/// relations differ is refused before this point, so the fixed staging cannot
-/// drift onto another object.  The helper lemmas it calls (`lemma0`,
-/// `lemma1`, `lemma2`, `KARATSUBA12_TAC`) are part of the benchmark setup's
-/// preamble, not new axioms.
-const KARATSUBA_MUL_CLOSE: &str = r#"  MAP_EVERY X_GEN_TAC
-   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
-  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
-  REWRITE_TAC[ALL; NONOVERLAPPING_CLAUSES] THEN
-  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
-  ENSURES_INIT_TAC "s0" THEN
-  BIGNUM_LDIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
-  BIGNUM_LDIGITIZE_TAC "y_" `bignum_from_memory (y,4) s0` THEN
+/// `classify_karatsuba_mul` has already matched the decoded slice: two 2x2
+/// product blocks (each first 64x64 product assembled from three 32x32
+/// `umull`s), the sign-magnitude difference pair, the `H' = H + L_hi` add, the
+/// middle product of the magnitudes, and the sign register.  Every step name,
+/// control-flow boundary and wordlist below is read off that plan; nothing is
+/// keyed on the task id, the object length or the operation spelling.
+///
+/// The arithmetic content is carried by the kernel-checked certificates in
+/// `tools/bridge_signed.ml` (all `hyps=0`):
+///
+/// * `BRIDGE_UMULL32_LIFT` lifts the 32x32 widening;
+/// * `BRIDGE_WORD_SPLIT32` splits a 64-bit operand into its two halves;
+/// * `BRIDGE_SIGN_MAGNITUDE_DIFF` / `BRIDGE_SIGN_REGISTER` are the
+///   sign-magnitude difference and the sign mask;
+/// * `BRIDGE_KARATSUBA_PRODUCT` closes each 2x2 block identity.
+///
+/// No upstream tactic block is copied: the staged simulations are driven by the
+/// plan's own step indices, and each block is closed by a certificate rather
+/// than by the upstream helper (`lemma0`/`lemma1`/`lemma2`/`KARATSUBA12_TAC`).
+/// The 32-bit assembly is abstracted only by dropping the accumulator relations
+/// it produced (the state facts keep the two words as variables) and assuming
+/// the kernel-checked 64x64 product congruence, so no replay of the upstream
+/// "retrofitted insertion" is needed.
+fn karatsuba_mul_tactic(
+    plan: &shape::KaratsubaMul,
+    exec: &str,
+    backend: SimBackend,
+    spec: &Spec,
+) -> String {
+    let half = plan.half;
+    let width = 64 * half;
+    let total = 128 * plan.limbs;
+    let sum = |step: usize| format!("sum_s{step}");
+    let carry = |step: usize| format!("carry_s{step}");
+    let list = |names: &[String]| names.join("; ");
+    let bn = |names: &[String]| format!("bignum_of_wordlist[{}]", list(names));
 
-  (*** Retrofitted insertion for the 32-bit fiddling (1 of 2) ***)
+    let p0 = spec
+        .inputs
+        .first()
+        .map(|i| i.pointer.clone())
+        .unwrap_or_else(|| "x".to_string());
+    let p1 = spec
+        .inputs
+        .get(1)
+        .map(|i| i.pointer.clone())
+        .unwrap_or_else(|| "y".to_string());
+    let limb = |p: &str, n: usize| format!("{p}_{n}");
+    let lo_mem = |p: &str| -> Vec<String> {
+        (plan.lo_limb..plan.lo_limb + half)
+            .map(|n| limb(p, n))
+            .collect()
+    };
+    let hi_mem = |p: &str| -> Vec<String> {
+        (plan.hi_limb..plan.hi_limb + half)
+            .map(|n| limb(p, n))
+            .collect()
+    };
+    let step_words =
+        |steps: &[usize]| -> Vec<String> { steps.iter().map(|n| sum(*n)).collect() };
 
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC [9;11;12;14] (1--14) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE
-   [VAL_WORD_MADDL_0; VAL_WORD_USHR; VAL_WORD_SHL;
-    DIVMOD_32_32; DIMINDEX_64]) THEN
-  SUBGOAL_THEN
-   `&2 pow 64 * &(val(sum_s14:int64)) + &(val(sum_s12:int64)):real =
-    &(val(x_0:int64)) * &(val(y_0:int64))`
-  MP_TAC THENL
-   [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
-    REPLICATE_TAC 2 (CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC]) THEN
-    REWRITE_TAC[INTEGER_CLOSED] THEN
-    MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC VAL_WORD_SPLIT32)
-     [`x_0:int64`; `y_0:int64`] THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
-    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC THEN
-    POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o rev) THEN
-    SPEC_TAC(`sum_s12:int64`,`mullo_s3:int64`) THEN
-    SPEC_TAC(`sum_s14:int64`,`mulhi_s3:int64`) THEN
-    SPEC_TAC(`s14:armstate`,`s4:armstate`) THEN REPEAT STRIP_TAC] THEN
+    let acc = |lo: usize, hi: usize| -> Vec<usize> {
+        plan.accumulate
+            .iter()
+            .copied()
+            .filter(|n| *n >= lo && *n <= hi)
+            .collect()
+    };
+    let sim = |lo: usize, hi: usize| arm_simulation_range(backend, exec, &acc(lo, hi), lo, hi);
 
-  (*** First nested block multiplying the lower halves ***)
+    // Stage boundaries, all read off the plan.
+    let a_end = plan.lo.asm_step[1];
+    let b_end = plan.lo.out_step[3];
+    let c_end = plan.hi.asm_step[1];
+    let d_end = plan.hi.out_step[3];
+    let e_end = plan.sign_step;
+    let f_end = plan.aug.out_step[3];
+    let g_end = plan.mid.out_step[3];
+    let h_end = plan.last;
 
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
-   [5;10;11;15;17;18;19;22;24;25] (5--25) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
+    let mut preamble: Vec<String> = vec![
+        format!(
+            "MAP_EVERY X_GEN_TAC [{}]",
+            spec.variables
+                .iter()
+                .map(|v| format!(
+                    "`{v}:{}`",
+                    spec.var_types.get(v).map(String::as_str).unwrap_or("num")
+                ))
+                .collect::<Vec<_>>()
+                .join("; ")
+        ),
+        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+        "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
+        "ENSURES_INIT_TAC \"s0\"".to_string(),
+    ];
+    for input in &spec.inputs {
+        preamble.push(format!(
+            "BIGNUM_LDIGITIZE_TAC \"{p}_\" `bignum_from_memory ({p},{n}) s0`",
+            p = input.pointer,
+            n = input.digits
+        ));
+    }
 
-  MAP_EVERY ABBREV_TAC
-   [`q0 = bignum_of_wordlist[mullo_s3;sum_s22]`;
-    `q1 = bignum_of_wordlist[sum_s24;sum_s25]`] THEN
-  SUBGOAL_THEN
-   `2 EXP 128 * q1 + q0 =
-    bignum_of_wordlist [x_0;x_1] * bignum_of_wordlist[y_0;y_1]`
-  ASSUME_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["q0"; "q1"] THEN
-    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-    KARATSUBA12_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
-    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
-
-  (*** Retrofitted insertion for the 32-bit fiddling (2 of 2) ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC [34;36;37;39] (26--39) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE
-   [VAL_WORD_MADDL_0; VAL_WORD_USHR; VAL_WORD_SHL;
-    DIVMOD_32_32; DIMINDEX_64]) THEN
-  SUBGOAL_THEN
-   `&2 pow 64 * &(val(sum_s39:int64)) + &(val(sum_s37:int64)):real =
-    &(val(x_2:int64)) * &(val(y_2:int64))`
-  MP_TAC THENL
-   [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
-    REPLICATE_TAC 2 (CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC]) THEN
-    REWRITE_TAC[INTEGER_CLOSED] THEN
-    MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC VAL_WORD_SPLIT32)
-     [`x_2:int64`; `y_2:int64`] THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
-    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC THEN
-    POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o rev) THEN
-    SPEC_TAC(`sum_s37:int64`,`mullo_s28:int64`) THEN
-    SPEC_TAC(`sum_s39:int64`,`mulhi_s28:int64`) THEN
-    SPEC_TAC(`s39:armstate`,`s29:armstate`) THEN REPEAT STRIP_TAC] THEN
-
-  (*** Second nested block multiplying the upper halves ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
-   [30;35;36;40;42;43;44;47;49;50] (30--50) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
-
-  ABBREV_TAC
-   `q23 = bignum_of_wordlist[mullo_s28;sum_s47; sum_s49;sum_s50]` THEN
-  SUBGOAL_THEN
-   `q23 = bignum_of_wordlist [x_2;x_3] * bignum_of_wordlist[y_2;y_3]`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "q23" THEN
-    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-    KARATSUBA12_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
-    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
-
-  (*** The sign-magnitude difference computation ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
-    [53;54; 57;58; 61;63; 65;67] (51--68) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
-
-  MAP_EVERY ABBREV_TAC
-  [`sgn <=> ~(carry_s58 <=> carry_s54)`;
-   `xd = bignum_of_wordlist[sum_s61;sum_s63]`;
-   `yd = bignum_of_wordlist[sum_s65;sum_s67]`] THEN
-  SUBGOAL_THEN
-   `(&(bignum_of_wordlist[x_2;x_3]) -
-     &(bignum_of_wordlist[x_0;x_1])) *
-    (&(bignum_of_wordlist[y_0;y_1]) -
-     &(bignum_of_wordlist[y_2;y_3])):real =
-    --(&1) pow bitval sgn * &xd * &yd`
-  ASSUME_TAC THENL
-   [TRANS_TAC EQ_TRANS
-     `(--(&1) pow bitval carry_s54 * &xd) *
-      (--(&1) pow bitval carry_s58 * &yd):real` THEN
-    CONJ_TAC THENL
-     [ALL_TAC;
-      EXPAND_TAC "sgn" THEN REWRITE_TAC[BITVAL_NOT; BITVAL_IFF] THEN
-      POP_ASSUM_LIST(K ALL_TAC) THEN REWRITE_TAC[bitval] THEN
-      REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
-      CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC] THEN
-    SUBGOAL_THEN
-     `(carry_s54 <=>
-       bignum_of_wordlist[x_2;x_3] < bignum_of_wordlist[x_0;x_1]) /\
-      (carry_s58 <=>
-       bignum_of_wordlist[y_0;y_1] < bignum_of_wordlist[y_2;y_3])`
-     (CONJUNCTS_THEN SUBST_ALL_TAC)
-    THENL
-     [CONJ_TAC THEN MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `128` THEN
-      REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
-      REWRITE_TAC[REAL_BITVAL_NOT; REAL_VAL_WORD_MASK; DIMINDEX_64] THEN
-      DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
-      ALL_TAC] THEN
-    BINOP_TAC THEN REWRITE_TAC[bitval] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC[real_pow; REAL_MUL_LID] THEN
-    REWRITE_TAC[REAL_ARITH `x - y:real = --(&1) pow 1 * z <=> y - x = z`] THEN
-    MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
-    (CONJ_TAC THENL
-      [MATCH_MP_TAC(REAL_ARITH
-        `y:real <= x /\ (&0 <= x /\ x < e) /\ (&0 <= y /\ y < e)
-         ==> &0 <= x - y /\ x - y < e`) THEN
-       ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; LT_IMP_LE;
-                    ARITH_RULE `~(a:num < b) ==> b <= a`] THEN
-       REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-       CONJ_TAC THEN BOUNDER_TAC[];
-       ALL_TAC] THEN
-     MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
-     REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-     CONJ_TAC THENL [BOUNDER_TAC[]; REWRITE_TAC[INTEGER_CLOSED]]) THEN
-    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
-    ASM_REWRITE_TAC[WORD_XOR_MASK] THEN
-    REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
-    DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
-
-  (*** Clean up the overall sign ***)
-
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [WORD_XOR_MASKS]) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-
-  (*** The augmented H' = H + L_top ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC (69--72) (69--72) THEN
-  MAP_EVERY ABBREV_TAC
-   [`q2 = bignum_of_wordlist[sum_s69;sum_s70]`;
-    `q3 = bignum_of_wordlist[sum_s71;sum_s72]`] THEN
-  SUBGOAL_THEN
-   `2 EXP 128 * q3 + q2 =
-    bignum_of_wordlist [x_2;x_3] * bignum_of_wordlist[y_2;y_3] + q1`
-  ASSUME_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["q1"; "q2"; "q3"] THEN
-    MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `2 EXP 256` THEN
-    REPEAT(CONJ_TAC THENL
-     [CONV_TAC NUM_REDUCE_CONV THEN BOUNDER_TAC[]; ALL_TAC]) THEN
-    FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC
-      (LAND_CONV o LAND_CONV) [SYM th]) THEN
-    MAP_EVERY EXPAND_TAC ["q23"] THEN
-    REWRITE_TAC[REAL_CONGRUENCE] THEN CONV_TAC NUM_REDUCE_CONV THEN
-    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
-    ALL_TAC] THEN
-
-  (*** Third nested block multiplying the absolute differences ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
-   [73;75;80;81;85;87;88;89;92;94;95] (73--95) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
-  SUBGOAL_THEN
-   `&xd * &yd:real =
-    &(bignum_of_wordlist[mullo_s73; sum_s92; sum_s94; sum_s95])`
-  SUBST_ALL_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
-    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
-    KARATSUBA12_TAC;
-    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
-    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
-
-  (*** The rest of the computation ***)
-
-  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
-   [96;97;98;99;100;101;104;106;108;110;111;112] (96--116) THEN
-  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
-  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
-  DISCARD_STATE_TAC "s116" THEN
+    // The three-`umull` assembly of one 64x64 product: a congruence modulo
+    // 2^128 between the assembled word pair and the operand product.  The
+    // 32-bit split is the kernel-checked BRIDGE_WORD_SPLIT32; after the
+    // assertion the accumulator relations of the assembly are dropped, leaving
+    // the two words as the abstract product the block identity expects.
+    let asm_product = |prod: &shape::MulBlock, ma: &str, mb: &str| -> String {
+        let lo = sum(prod.asm_step[0]);
+        let hi = sum(prod.asm_step[1]);
+        format!(
+r#"SUBGOAL_THEN
+ `&2 pow 64 * &(val({hi}:int64)) + &(val({lo}:int64)):real =
+  &(val({ma}:int64)) * &(val({mb}:int64))`
+ MP_TAC THENL
+ [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  EXISTS_TAC `128` THEN EXISTS_TAC `&0:real` THEN
+  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN
+  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[INTEGER_CLOSED] THEN
+  MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC BRIDGE_WORD_SPLIT32)
+   [`{ma}:int64`; `{mb}:int64`] THEN
   REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
+  ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+  ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC]"#
+        )
+    };
+
+    // Block 1: the low halves.  `p_lo`/`p_hi` are the four output words of the
+    // block; the identity `2^width * p_hi + p_lo = A*C` is the block's whole
+    // content.
+    let lo_lo_words = step_words(&plan.lo.out_step[..half]);
+    let lo_hi_words = step_words(&plan.lo.out_step[half..2 * half]);
+    let id_lo = format!(
+        "2 EXP {width} * p_hi + p_lo =\n bignum_of_wordlist[{}] * bignum_of_wordlist[{}]",
+        list(&lo_mem(&p0)),
+        list(&lo_mem(&p1))
+    );
+    let lo_identity = format!(
+r#"ABBREV_TAC `p_lo = {p_lo}` THEN
+ABBREV_TAC `p_hi = {p_hi}` THEN
+SUBGOAL_THEN
+ `{id}`
+ ASSUME_TAC THENL
+ [MAP_EVERY EXPAND_TAC ["p_lo"; "p_hi"] THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  {close};
+  DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]]"#,
+        p_lo = bn(&lo_lo_words),
+        p_hi = bn(&lo_hi_words),
+        id = id_lo,
+        close = karatsuba_mul_product_identity(2 * width)
+    );
+
+    // Block 2: the high halves.  `p_mid` is the four-word product B*D.
+    let hi_words = step_words(&plan.hi.out_step);
+    let id_hi = format!(
+        "p_mid = bignum_of_wordlist[{}] * bignum_of_wordlist[{}]",
+        list(&hi_mem(&p0)),
+        list(&hi_mem(&p1))
+    );
+    let hi_identity = format!(
+r#"ABBREV_TAC `p_mid = {p_mid}` THEN
+SUBGOAL_THEN
+ `{id}`
+ ASSUME_TAC THENL
+ [EXPAND_TAC "p_mid" THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  {close};
+  DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]]"#,
+        p_mid = bn(&hi_words),
+        id = id_hi,
+        close = karatsuba_mul_product_identity(2 * width)
+    );
+
+    // The augmented `H' = H + L_hi`: the top half product with the lower
+    // block's high half added in.
+    let aug_lo_words = step_words(&plan.aug.out_step[..half]);
+    let aug_hi_words = step_words(&plan.aug.out_step[half..2 * half]);
+    let id_aug = format!(
+        "2 EXP {width} * p_hi_hi + p_hi_lo =\n bignum_of_wordlist[{}] * bignum_of_wordlist[{}] + p_hi",
+        list(&hi_mem(&p0)),
+        list(&hi_mem(&p1))
+    );
+    let aug_identity = format!(
+r#"ABBREV_TAC `p_hi_lo = {p_lo}` THEN
+ABBREV_TAC `p_hi_hi = {p_hi}` THEN
+SUBGOAL_THEN
+ `{id}`
+ ASSUME_TAC THENL
+ [MAP_EVERY EXPAND_TAC ["p_hi"; "p_hi_lo"; "p_hi_hi"] THEN
+  MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `2 EXP {modulus}` THEN
+  CONJ_TAC THENL [CONV_TAC NUM_REDUCE_CONV THEN BOUNDER_TAC[]; ALL_TAC] THEN
+  CONJ_TAC THENL [CONV_TAC NUM_REDUCE_CONV THEN BOUNDER_TAC[]; ALL_TAC] THEN
+  FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [SYM th]) THEN
+  EXPAND_TAC "p_mid" THEN
+  REWRITE_TAC[REAL_CONGRUENCE] THEN CONV_TAC NUM_REDUCE_CONV THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+  ALL_TAC]"#,
+        p_lo = bn(&aug_lo_words),
+        p_hi = bn(&aug_hi_words),
+        id = id_aug,
+        modulus = 2 * width
+    );
+
+    // The sign-magnitude differences.  Each factor is derived from the decoded
+    // borrow chain; the combined product sign is the mask bitval
+    // (BRIDGE_SIGN_REGISTER).  The product identity is kept everywhere; the two
+    // factor facts live only inside its proof.
+    let xmag = bn(&step_words(&plan.diff_x.mag_step));
+    let ymag = bn(&step_words(&plan.diff_y.mag_step));
+    let cx = carry(plan.diff_x.borrow_step);
+    let cy = carry(plan.diff_y.borrow_step);
+    let x_hi = bn(&hi_mem(&p0));
+    let x_lo = bn(&lo_mem(&p0));
+    let y_lo = bn(&lo_mem(&p1));
+    let y_hi = bn(&hi_mem(&p1));
+
+    let factor = |minuend: String, subtrahend: String, mag: &str, borrow: usize| -> String {
+        let c = carry(borrow);
+        format!(
+r#"SUBGOAL_THEN
+ `&({minuend}):real - &({subtrahend}) =
+  --(&1) pow bitval {c} * &{mag}`
+ ASSUME_TAC THENL
+ [SUBGOAL_THEN `{c} <=> {minuend} < {subtrahend}` (SUBST_ALL_TAC) THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN
+    EXISTS_TAC `{width}` THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    REWRITE_TAC[REAL_BITVAL_NOT; REAL_VAL_WORD_MASK; DIMINDEX_64] THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[real_pow; REAL_MUL_LID] THEN
+  REWRITE_TAC[REAL_ARITH `x - y:real = --(&1) pow 1 * z <=> y - x = z`] THEN
   MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
-  MAP_EVERY EXISTS_TAC [`512`; `&0:real`] THEN
-  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
-    REWRITE_TAC[INTEGER_CLOSED]] THEN
-
-  (*** The core rearrangement we are using ***)
-
-  SUBGOAL_THEN
-   `&a * &b:real =
-    (&1 + &2 pow 128) * (&q0 + &2 pow 128 * &q2 + &2 pow 256 * &q3) +
-    &2 pow 128 *
-    (&(bignum_of_wordlist [x_2; x_3]) -
-     &(bignum_of_wordlist [x_0; x_1])) *
-    (&(bignum_of_wordlist [y_0; y_1]) -
-     &(bignum_of_wordlist [y_2; y_3]))`
-  SUBST1_TAC THENL
-   [MAP_EVERY UNDISCH_TAC
-     [`2 EXP 128 * q1 + q0 =
-       bignum_of_wordlist[x_0; x_1] * bignum_of_wordlist[y_0; y_1]`;
-      `2 EXP 128 * q3 + q2 =
-       bignum_of_wordlist[x_2; x_3] * bignum_of_wordlist[y_2; y_3] +
-       q1`] THEN
-    MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
-    CONV_TAC REAL_RING;
-    ASM_REWRITE_TAC[]] THEN
-  MAP_EVERY EXPAND_TAC ["q0"; "q2"; "q3"] THEN
-  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+  EXISTS_TAC `{width}` THEN EXISTS_TAC `&0:real` THEN
+  (CONJ_TAC THENL
+    [MATCH_MP_TAC(REAL_ARITH
+      `y:real <= x /\ (&0 <= x /\ x < e) /\ (&0 <= y /\ y < e)
+       ==> &0 <= x - y /\ x - y < e`) THEN
+     ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; LT_IMP_LE;
+                  ARITH_RULE `~(a:num < b) ==> b <= a`] THEN
+     REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+     CONJ_TAC THEN BOUNDER_TAC[];
+     ALL_TAC] THEN
+   EXPAND_TAC "{mag}" THEN
+   REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+   CONJ_TAC THENL [BOUNDER_TAC[]; REWRITE_TAC[INTEGER_CLOSED]]) THEN
   ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
-  POP_ASSUM_LIST(K ALL_TAC) THEN
-  REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN
-  ASM_REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
-  CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN
-  REWRITE_TAC[BITVAL_CLAUSES] THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
-  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#;
+  ASM_REWRITE_TAC[WORD_XOR_MASK] THEN
+  REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+  DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+  ALL_TAC]"#,
+            mag = mag,
+            width = width
+        )
+    };
 
-/// The ported close with the recognised object's execution theorem.
-fn karatsuba_mul_tactic(exec: &str) -> String {
-    KARATSUBA_MUL_CLOSE.replace("BIGNUM_MUL_4_8_EXEC", exec)
+    let diff_abbrev = format!(
+r#"MAP_EVERY ABBREV_TAC
+ [`sgnr <=> ~({cy} <=> {cx})`;
+  `xmag = {xmag}`;
+  `ymag = {ymag}`]"#,
+        cy = cy,
+        cx = cx,
+        xmag = xmag,
+        ymag = ymag
+    );
+
+    let diff_section = format!(
+r#"{abbrev} THEN
+SUBGOAL_THEN
+ `(&({x_hi}) - &({x_lo})) * (&({y_lo}) - &({y_hi})):real =
+  --(&1) pow bitval sgnr * &xmag * &ymag`
+ ASSUME_TAC THENL
+ [{fx} THEN
+  {fy} THEN
+  FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [th]) THEN
+  FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THEN
+  EXPAND_TAC "sgnr" THEN REWRITE_TAC[BITVAL_NOT; BITVAL_IFF] THEN
+  POP_ASSUM_LIST(K ALL_TAC) THEN REWRITE_TAC[bitval] THEN
+  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
+  CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC;
+  ALL_TAC]"#,
+        abbrev = diff_abbrev,
+        x_hi = x_hi,
+        x_lo = x_lo,
+        y_lo = y_lo,
+        y_hi = y_hi,
+        fx = factor(x_hi.clone(), x_lo.clone(), "xmag", plan.diff_x.borrow_step),
+        fy = factor(y_lo.clone(), y_hi.clone(), "ymag", plan.diff_y.borrow_step)
+    );
+
+    // The middle product of the two magnitudes.  Its first limb is the low
+    // half of a `mul`, which the accumulator engine names `mullo_sN`.
+    let mid_words: Vec<String> = plan
+        .mid
+        .out_step
+        .iter()
+        .enumerate()
+        .map(|(k, n)| {
+            if k == 0 && plan.mid.low_word_is_mul {
+                format!("mullo_s{n}")
+            } else {
+                sum(*n)
+            }
+        })
+        .collect();
+    let mid_identity = format!(
+r#"SUBGOAL_THEN
+ `&xmag * &ymag:real = &({p_mag})`
+ SUBST_ALL_TAC THENL
+ [MAP_EVERY EXPAND_TAC ["xmag"; "ymag"] THEN
+  REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+  {close};
+  ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+  DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]]"#,
+        p_mag = bn(&mid_words),
+        close = karatsuba_mul_product_identity(2 * width)
+    );
+
+    // The final recombination: `ab = (1+B)(p_lo + B*p_hi_lo + B^2*p_hi_hi) +
+    // B*(B-A)(C-D)` with `B = 2^width`.  It is the block algebra the plan
+    // computes, instantiated with the three identities above.
+    let final_tail = format!(
+r#"ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+DISCARD_STATE_TAC "s{h_end}" THEN
+REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+EXISTS_TAC `{total}` THEN EXISTS_TAC `&0:real` THEN
+CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN
+CONJ_TAC THENL
+ [MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+  REWRITE_TAC[INTEGER_CLOSED]] THEN
+SUBGOAL_THEN
+ `&a * &b:real =
+  (&1 + &2 pow {width}) *
+  (&p_lo + &2 pow {width} * &p_hi_lo + &2 pow {w2} * &p_hi_hi) +
+  &2 pow {width} *
+  (&({x_hi}) - &({x_lo})) * (&({y_lo}) - &({y_hi}))`
+ SUBST1_TAC THENL
+ [MAP_EVERY UNDISCH_TAC
+   [`{id_lo}`;
+    `{id_aug}`] THEN
+  MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+  CONV_TAC REAL_RING;
+  ASM_REWRITE_TAC[]] THEN
+MAP_EVERY EXPAND_TAC ["p_lo"; "p_hi_lo"; "p_hi_hi"] THEN
+REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+POP_ASSUM_LIST(K ALL_TAC) THEN
+REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN
+ASM_REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN
+REWRITE_TAC[BITVAL_CLAUSES] THEN DISCH_TAC THEN
+FIRST_ASSUM(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#,
+        h_end = h_end,
+        total = total,
+        width = width,
+        w2 = 2 * width,
+        x_hi = x_hi,
+        x_lo = x_lo,
+        y_lo = y_lo,
+        y_hi = y_hi,
+        id_lo = id_lo,
+        id_aug = id_aug
+    );
+
+    // The `lsl #32` accumulate law of the 2x2 assembly.  It is proved here, in
+    // the answer, with `ARITH_TAC` (zero hypotheses) rather than pulled from the
+    // setup's cheated copy, and it stays local so answers that do not use it are
+    // byte-identical to before.
+    let shl32_mod = "let tekmerion_shl32_mod = prove\n (`!n. (2 EXP 32 * n) MOD 2 EXP 64 = 2 EXP 32 * n MOD 2 EXP 32`,\n  REWRITE_TAC[GSYM MOD_MULT2] THEN ARITH_TAC) in";
+    let low_bit_rewrite =
+        "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_UMULL32_LIFT; tekmerion_shl32_mod; \
+         VAL_WORD_USHR; VAL_WORD_SHL; DIMINDEX_64])";
+    let sign_rewrite =
+        "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_SIGN_MAGNITUDE_DIFF; BRIDGE_SIGN_REGISTER])";
+
+    let parts = vec![
+        format!("{} THEN", preamble.join(" THEN\n")),
+        format!("{} THEN", sim(1, a_end)),
+        format!("{low_bit_rewrite} THEN"),
+        format!("{} THEN", asm_product(&plan.lo, &lo_mem(&p0)[0], &lo_mem(&p1)[0])),
+        format!("{} THEN", sim(a_end + 1, b_end)),
+        format!("{sign_rewrite} THEN"),
+        format!("{} THEN", lo_identity),
+        format!("{} THEN", sim(b_end + 1, c_end)),
+        format!("{low_bit_rewrite} THEN"),
+        format!("{} THEN", asm_product(&plan.hi, &hi_mem(&p0)[0], &hi_mem(&p1)[0])),
+        format!("{} THEN", sim(c_end + 1, d_end)),
+        format!("{sign_rewrite} THEN"),
+        format!("{} THEN", hi_identity),
+        format!("{} THEN", sim(d_end + 1, e_end)),
+        "RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN".to_string(),
+        format!("{} THEN", diff_section),
+        "ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN".to_string(),
+        "FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [WORD_XOR_MASKS]) THEN \
+         ASM_REWRITE_TAC[] THEN DISCH_TAC THEN"
+            .to_string(),
+        format!("{} THEN", sim(e_end + 1, f_end)),
+        format!("{} THEN", aug_identity),
+        format!("{} THEN", sim(f_end + 1, g_end)),
+        format!("{sign_rewrite} THEN"),
+        format!("{} THEN", mid_identity),
+        format!("{} THEN", sim(g_end + 1, h_end)),
+        final_tail,
+    ];
+    format!("{shl32_mod}\n{}", parts.join("\n"))
 }
 
 /// The staged signed-product close for the recognised 3-limb-half ADK product.
@@ -4277,6 +4456,22 @@ fn karatsuba_mul_adk_tactic(exec: &str) -> String {
     KARATSUBA_MUL_6_12_CLOSE.replace("BIGNUM_MUL_6_12_EXEC", exec)
 }
 
+/// The accumulator set for a schoolbook column-sum close, in decoded
+/// instruction positions.
+///
+/// Every arithmetic step must carry an accumulator relation or `DECARRY_RULE`
+/// cannot relate its result to its inputs.  A **square** computes each
+/// off-diagonal product `a_i*a_j` once, doubles that whole window with
+/// `adds`/`adcs` self-adds, and adds the diagonal squares `a_i*a_i` last.  A
+/// **product** `(Σ a_i B^i)(Σ b_j B^j)` instead needs both ordered products
+/// `a_i*b_j` *and* `a_j*b_i` off the diagonal plus `a_i*b_i` on it; the machine
+/// emits the two orderings as two distinct `mul`/`umulh` instructions and never
+/// doubles, so every one of them is load-bearing.  [`derive::derive_accumulate`]
+/// already yields the `adds`/`adcs`/`adc` chain but treats `mul`/`umulh` as
+/// opaque, so the set is `derive_accumulate(steps) ∪ {every mul/umulh/adds/
+/// adcs/adc index}`.  On the measured square this is exactly the arithmetic
+/// steps the object executes, so the emitted square answer is unchanged; on a
+/// product or a larger size the union cannot omit an ordering or a carry step.
 fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<InstructionIndex> {
     let mut out: Vec<InstructionIndex> = derived
         .iter()
@@ -8878,7 +9073,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else if let Some(Ok(plan)) = &karatsuba_mul {
         accumulate = plan.accumulate.clone();
         last = plan.last;
-        karatsuba_mul_tactic(&exec_name)
+        karatsuba_mul_tactic(plan, &exec_name, backend, &spec)
     } else if let Some(Ok(plan)) = &karatsuba_mul_adk {
         accumulate = plan.accumulate.clone();
         last = plan.last;

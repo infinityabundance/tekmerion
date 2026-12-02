@@ -304,13 +304,14 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         }
     }
 
-    // Exact counts produced by the XCII.22 sweep (121 accepted answers emitted
-    // with the current tree). 93 answers share no run of >=15 significant lines
-    // with the upstream proof; 28 do and are ports. No answer mixes its own
-    // upstream proof with a different routine's. (`arm.bignum_sqr_4_8` moved
-    // from `ported` to `structural` after XCII.23 de-ported its 28-line span.)
-    assert_eq!(counts.get("structural"), Some(&93), "structural count");
-    assert_eq!(counts.get("ported"), Some(&28), "ported count");
+    // Exact counts produced by the provenance sweep (121 accepted answers
+    // emitted with the current tree). 94 answers share no run of >=15
+    // significant lines with the upstream proof; 27 do and are ports. No answer
+    // mixes its own upstream proof with a different routine's.
+    // (`arm.bignum_sqr_4_8` moved from `ported` to `structural` after XCII.23;
+    // `arm.bignum_mul_4_8` after XCII.24.)
+    assert_eq!(counts.get("structural"), Some(&94), "structural count");
+    assert_eq!(counts.get("ported"), Some(&27), "ported count");
     assert_eq!(counts.get("mixed"), None, "no mixed answer was recorded");
     assert_eq!(counts.values().sum::<usize>(), 121, "all accepted rows counted");
 
