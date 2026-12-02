@@ -55,7 +55,7 @@ modoptneg,2,0,2
 modsub,2,0,2
 montifier,2,0,2
 montinv,18,0,18
-montmul,49,3,46
+montmul,49,5,44
 montredc,2,0,2
 montsqr,49,3,46
 mul,32,13,19

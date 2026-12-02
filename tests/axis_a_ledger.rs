@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 105, "exactly 105 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 107, "exactly 107 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -64,6 +64,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii15-official-eval-x86-fastmul.csv",
         "research/receipts/xcii16-official-eval-modp.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
+        "research/receipts/xcii18-official-eval-amontmul.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -73,8 +74,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        105,
-        "the verdict CSVs have 105 OK rows in total"
+        107,
+        "the verdict CSVs have 107 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -93,7 +94,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 105.0;
+    let accepted = 107.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -232,6 +233,8 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
             "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
             "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
+            "arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT",
+            "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -243,7 +246,7 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        105,
-        "all 105 accepted rows are labelled"
+        107,
+        "all 107 accepted rows are labelled"
     );
 }

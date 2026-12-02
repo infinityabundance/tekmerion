@@ -30,7 +30,7 @@ The results below are repository-recorded experiments, not independently reprodu
 
 | Result | Measured outcome | Scope |
 | --- | ---: | --- |
-| Functional-correctness synthesis | **105 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; frozen runs (48 + 24 + 12 schoolbook + 1 tripling + 4 Karatsuba + 6 x86 `mulx` + 4 `MOD p` + 6 Montgomery); in-sample |
+| Functional-correctness synthesis | **107 / 898** tasks accepted | Official s2n-bignum-bench v1.1 evaluator; frozen runs (48 + 24 + 12 schoolbook + 1 tripling + 4 Karatsuba + 6 x86 `mulx` + 4 `MOD p` + 6 Montgomery `_alt` + 2 `AMONTMUL`); in-sample |
 | ARM Curve25519 subtraction | **0.6894×** the expert's task cost | Both proofs on Tekmerion's simulation engine |
 | ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route (421,975,664 → 3,745,339; receipts `lxxii`, `lxxxvi`); no external SAT solver is invoked — re-proved with CaDiCaL replaced by an exit-127 shim (`lxxxvi`) |
 | Abstract certificate soundness | **Proved in Lean 4** | Modelled word-logic fragment, not the Rust executable |
@@ -65,11 +65,11 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion emitted 86 answers across 
 
 | Architecture | Accepted | Functional-correctness tasks |
 | --- | ---: | ---: |
-| ARM | 54 | 463 |
+| ARM | 56 | 463 |
 | x86 | 51 | 435 |
-| **Total** | **105** | **898** |
+| **Total** | **107** | **898** |
 
-That is 11.69% corpus coverage under the reported Pass@1 accounting; **793** are unsupported (no supported route) and **none** is a recorded failure. Historical failure verdicts are preserved in the [p521 CSV](research/receipts/xcii2-official-eval-p521.csv) next to the [superseding run](research/receipts/xcii9-official-eval-p521-triple.csv). **Solver split:** 36 of 105 are solver-free — the ARM Curve25519 doubling, the ARM p25519 `add`/`sub`/`neg` algebraic closes, the twelve schoolbook `mul`/`sqr` closes, the four Karatsuba 4×8/6×12 closes, the six x86 `mulx`/dual-carry closes, the four `MOD p` compositional closes, and the six Montgomery `_alt` closes, whose applied tails invoke none of `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH_KEEP_TAC`. The other 69 are solver-assisted (SAT/reference closes ending in `BRIDGE_FINISH_KEEP_TAC`, confirmed by an exit-127 shim on p256 tripling and halving).
+That is 11.92% corpus coverage under the reported Pass@1 accounting; **791** are unsupported (no supported route) and **none** is a recorded failure. Historical failure verdicts are preserved in the [p521 CSV](research/receipts/xcii2-official-eval-p521.csv) next to the [superseding run](research/receipts/xcii9-official-eval-p521-triple.csv). **Solver split:** 38 of 107 are solver-free — the ARM Curve25519 doubling, the ARM p25519 `add`/`sub`/`neg` algebraic closes, the twelve schoolbook `mul`/`sqr` closes, the four Karatsuba 4×8/6×12 closes, the six x86 `mulx`/dual-carry closes, the four `MOD p` compositional closes, the six Montgomery `_alt` closes, and the two `AMONTMUL` variants, whose applied tails invoke none of `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH_KEEP_TAC`. The other 69 are solver-assisted (SAT/reference closes ending in `BRIDGE_FINISH_KEEP_TAC`, confirmed by an exit-127 shim on p256 tripling and halving). **Integrity exclusion:** the six non-`alt` Montgomery `OK`s are *not* in this count — their proof cites a `…_CORE_CORRECT` theorem that the benchmark setup proves with `CHEAT_TAC`; see [`xcii18`](research/receipts/xcii18-montgomery-nonalt.md) §9. That route is disabled.
 
 **What solver-assisted does and does not mean.** In an assisted close the solver (`cadical`) only *searches*; what it emits is an LRAT refutation that is replayed inside the HOL Light kernel (`LRAT_REFUTE_GEN`). A wrong or adversarial solver therefore cannot produce a false theorem — it can only fail to produce one. The real cost of the assisted route is not trust but *size and headroom*: these closes carry hundreds of millions of kernel-replayed inferences, and two tripling tasks sit at 11.0% (ARM p521) and 12.9% (ARM p384) of the evaluator's 120 s budget. Replacing the most fragile of them with algebraic closes is a performance and dependency argument, not a soundness one.
 

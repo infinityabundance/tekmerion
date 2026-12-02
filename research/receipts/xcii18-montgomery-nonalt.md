@@ -373,3 +373,18 @@ git-ignored.
    the same word-carry or Karatsuba shapes and no object was read. They remain
    held out; closing them needs a cited spent manifest, so this task stopped
    before them.
+
+## 9. INTEGRITY BLOCK: the six non-`alt` closes are not accepted
+
+The independent verifier established that the six non-`alt` `OK`s for
+`arm.bignum_{montmul,montsqr}_{p256,p384,p521}` are obtained by
+`ARM_SUB_LIST_OF_MC_TAC` against a `…_CORE_CORRECT` theorem that the benchmark
+`setup.ml` itself proves with **`CHEAT_TAC`** (setup lines 72607/71716/80680/41647/
+42229/41819). The evaluator's `axioms_before = axioms_after` check cannot see a
+cheat that happened before the timed proof, so it reports `OK`.
+
+These six are therefore **not** genuine proofs and are **excluded from the ledger**;
+they remain `unsupported`. Only the two `AMONTMUL` tasks (p256, p384) are accepted
+from this round. The non-`alt` Montgomery route must be disabled in the emitter or
+gated so it cannot emit a proof whose only support is a setup `CHEAT_TAC` theorem;
+that is the next task, and until it lands the route is treated as a soundness hazard.
