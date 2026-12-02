@@ -1,0 +1,7 @@
+Problem,Verdict
+arm.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT,OK
+x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT,OK
+x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT,OK
+--,
+SUMMARY,
+OK,3

@@ -884,7 +884,7 @@
 "x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT","x86","triple","p256k1_alt","official_accepted","solver-assisted"
 "x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT","x86","triple","p384","official_accepted","solver-assisted"
 "x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT","x86","triple","p384_alt","official_accepted","solver-assisted"
-"x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT","x86","triple","p521","official_failure",""
+"x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT","x86","triple","p521","official_accepted","solver-assisted"
 "x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT","x86","triple","p521_alt","official_accepted","solver-assisted"
 "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT","x86","triple","sm2","official_accepted","solver-assisted"
 "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT","x86","triple","sm2_alt","official_accepted","solver-assisted"

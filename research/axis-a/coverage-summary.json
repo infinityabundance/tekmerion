@@ -1,6 +1,6 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv (2 OK/1 FAIL) + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) (frozen official runs)",
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) + xcii9-official-eval-p521-triple.csv (1, supersedes the p521 FAIL) (frozen official runs)",
   "status_vocabulary": [
     "unsupported",
     "generated",
@@ -12,8 +12,8 @@
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 84,
-  "official_failure": 1,
+  "official_accepted": 85,
+  "official_failure": 0,
   "unsupported": 813,
   "by_arch": {
     "arm": {
@@ -22,8 +22,8 @@
       "unsupported": 423
     },
     "x86": {
-      "accepted": 44,
-      "official_failure": 1,
+      "accepted": 45,
+      "official_failure": 0,
       "unsupported": 390
     }
   }

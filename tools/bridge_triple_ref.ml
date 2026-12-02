@@ -308,3 +308,126 @@ let BRIDGE_TRIPLE_RAW_REF_TAC expand pth : tactic =
     let rth = SYM (REWRITE_RULE[thb] rth) in
     (ASM_REWRITE_TAC[rth; SYM thw; ref_add; LET_DEF; LET_END_DEF] THEN
      BRIDGE_FINISH_KEEP_TAC expand) (asl,w));;
+
+(* ------------------------------------------------------------------------- *)
+(* The rotation-seed route: the top limb's doubling overflow bit.             *)
+(*                                                                           *)
+(* `bignum_triple_p521' seeds the dual-carry run with                     *)
+(*                                                                           *)
+(*   mov m,[x+64]; shl m,54; add m,m; stc; ...; adox d0,m                    *)
+(*                                                                           *)
+(* The accumulated digit equation for the first ADOX step carries the        *)
+(* signed-overflow atom of the `shl;add' doubling as an *uninterpreted*       *)
+(* proposition: `ACCUMULATE_ARITH_TAC' keeps `bitval P' where                *)
+(*                                                                           *)
+(*   P = ival(word_shl n 54) + ival(word_shl n 54) =                          *)
+(*       ival(word_add (word_shl n 54) (word_shl n 54))                       *)
+(*                                                                           *)
+(* and drops the (2^64 <= A) <=> carry equivalences.  BITBLAST cannot         *)
+(* evaluate `ival', so the atom is free and the residue stays satisfiable.    *)
+(* The human proof fixes it with `overflowbit8lemma' (this is a port of the   *)
+(* s2n-bignum text, x86/proofs/bignum_triple_p521.ml), which is the rotation  *)
+(* bit under `val n < 2^9'.  We supply the same link here and rewrite the     *)
+(* overflow atom to `~(bit 8 n)' in every hypothesis; the bit-blaster then    *)
+(* sees `bitval(~(bit 8 n))', which it evaluates by case-splitting, and the   *)
+(* dual-carry seed is pinned to the machine's OF.  Rewriting to                *)
+(* `1 - bitval(bit 8 n)' instead is NOT equivalent for the close: the        *)
+(* blaster treats the bare `bitval(bit 8 n)' as an atom, leaving it free.     *)
+(* ------------------------------------------------------------------------- *)
+
+let BRIDGE_DOUBLE_SHIFT_OVERFLOW = prove
+ (`!n:int64.
+        val n < 2 EXP 9
+        ==> (~(ival(word_shl n 54) + ival(word_shl n 54) =
+               ival(word_add (word_shl n 54) (word_shl n 54))) <=>
+             bit 8 n)`,
+  GEN_TAC THEN GEN_REWRITE_TAC LAND_CONV [GSYM UPPER_BITS_ZERO] THEN
+  DISCH_THEN(MP_TAC o SPEC `9`) THEN REWRITE_TAC[LE_REFL] THEN DISCH_TAC THEN
+  REWRITE_TAC[IVAL_VAL; DIMINDEX_64] THEN CONV_TAC NUM_REDUCE_CONV THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_CLAUSES; INT_VAL_WORD_ADD_CASES] THEN
+  REWRITE_TAC[WORD_RULE `word_add x x = word_shl x 1`; WORD_SHL_COMPOSE] THEN
+  REWRITE_TAC[BIT_WORD_SHL; DIMINDEX_64] THEN CONV_TAC NUM_REDUCE_CONV THEN
+  REWRITE_TAC[INT_ARITH `x + x:int < &2 pow 64 <=> ~(&2 pow 63 <= x)`] THEN
+  MP_TAC(ISPEC `word_shl (n:int64) 54` MSB_INT_VAL) THEN
+  REWRITE_TAC[BIT_WORD_SHL; DIMINDEX_64] THEN CONV_TAC NUM_REDUCE_CONV THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  ASM_REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN INT_ARITH_TAC);;
+
+(* The selected route.  The emitter chooses it from the decoded slice (an     *)
+(* `adox' follows a `shl;add' self-doubling seed of the top limb); a slice    *)
+(* without that seed keeps `BRIDGE_TRIPLE_RAW_REF_TAC' unchanged.  The        *)
+(* tactic also requires the shift-54 atom to be present, so selecting it by   *)
+(* mistake fails loudly rather than assuming a fact that is not there.        *)
+
+let rec bridge_triple_seed_var tm =
+  match tm with
+  | Comb(Comb(Const("word_shl",_),v),s) when is_var v && s = `54` -> Some v
+  | Comb(a,b) ->
+      (match bridge_triple_seed_var a with
+       | Some x -> Some x
+       | None -> bridge_triple_seed_var b)
+  | Abs(_,b) -> bridge_triple_seed_var b
+  | _ -> None;;
+
+let rec bridge_triple_seed_addends t =
+  match t with
+  | Comb(Comb(Const("+",_),_),_) ->
+      bridge_triple_seed_addends (lhand t) @ [rand t]
+  | _ -> [t];;
+
+let BRIDGE_TRIPLE_RAW_REF_SEED_TAC expand pth : tactic =
+  ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
+  (fun (asl,w) ->
+    let (lhs,wv) = dest_eq w in
+    let (prod,p) = dest_binop `(MOD):num->num->num` lhs in
+    let (_,b) = dest_binop `(*):num->num->num` prod in
+    let (bw,thb) = BRIDGE_WORD_OF_DIGITS b in
+    let (ww,thw) = BRIDGE_WORD_OF_DIGITS wv in
+    let wt = bridge_finty (bridge_word_width (type_of bw)) in
+    let lem = SPECL [p; bw] (INST_TYPE [wt,`:W`] TRIPLE_RAW_VAL_WORD) in
+    let ants = conjuncts (lhand (concl lem)) in
+    if List.length ants <> 3 then
+      failwith "BRIDGE_TRIPLE_RAW_REF_SEED_TAC: unexpected antecedent shape";
+    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+    let s2 = prove(List.nth ants 1,
+      CONV_TAC(RAND_CONV(RAND_CONV DIMINDEX_CONV) THENC
+               RAND_CONV NUM_REDUCE_CONV THENC NUM_LT_CONV)) in
+    let lt tm = mk_comb(mk_comb(`(<):num->num->bool`, tm), p) in
+    let bound tm =
+      try snd(List.find (fun (_,th) -> aconv (concl th) (lt tm)) asl)
+      with Not_found ->
+        failwith "BRIDGE_TRIPLE_RAW_REF_SEED_TAC: missing `B < p' hypothesis" in
+    let hlt = REWRITE_RULE[GSYM thb] (bound b) in
+    let rth = MP lem (end_itlist CONJ [s1; s2; hlt]) in
+    let rth = SYM (REWRITE_RULE[thb] rth) in
+    let seed_finish (asl,w) =
+      let v =
+        match List.find_map (fun (_,th) ->
+                bridge_triple_seed_var (concl th)) asl with
+        | Some v -> v
+        | None -> failwith "BRIDGE_TRIPLE_RAW_REF_SEED_TAC: no word_shl 54 atom" in
+      let is_guard th =
+        try
+          let (l,r) = dest_binop `(<):num->num->bool` (concl th) in
+          is_numeral r && free_in v l
+        with _ -> false in
+      let guard = snd(List.find (fun (_,th) -> is_guard th) asl) in
+      let l = lhand (concl guard) in
+      let addend =
+        List.find (fun t -> free_in v t) (bridge_triple_seed_addends l) in
+      let bnd_tm = mk_comb(mk_comb(`(<):num->num->bool`,
+                       mk_comb(`val:int64->num`, v)), `2 EXP 9`) in
+      let s_tm = mk_comb(mk_comb(`(<=):num->num->bool`, addend), l) in
+      let bnd = MP (prove(mk_imp(concl guard, bnd_tm),
+                          DISCH_TAC THEN
+                          SUBGOAL_THEN s_tm MP_TAC THENL
+                           [ARITH_TAC; ASM_ARITH_TAC])) guard in
+      let eq = MP (SPEC v BRIDGE_DOUBLE_SHIFT_OVERFLOW) bnd in
+      let b8 = rand (concl eq) and p_tm = rand (lhand (concl eq)) in
+      let peq = EQ_MP (TAUT (mk_eq(mk_eq(mk_neg p_tm, b8),
+                                   mk_eq(p_tm, mk_neg b8)))) eq in
+      (RULE_ASSUM_TAC(REWRITE_RULE[peq]) THEN
+       BRIDGE_FINISH_KEEP_TAC expand) (asl,w) in
+    (ASM_REWRITE_TAC[rth; SYM thw; ref_add; LET_DEF; LET_END_DEF] THEN
+     seed_finish) (asl,w));;

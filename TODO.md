@@ -10205,6 +10205,30 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Still open: Karatsuba (ARM and x86; x86 uses `mulx` + `adcx`/`adox`), Montgomery
   `_alt`, and the solver-free official answers for p25519 add/sub/neg.
 
+## T2.5 — DONE: tripling 15/15, zero official failures (85/898)
+
+- `x86.bignum_triple_p521` now **OK** (73.7 s, 61% of the 120 s budget), reproduced by an
+  independent subagent (`eval-20261202_031828`); siblings re-verified: ARM p521 105.2 s,
+  x86 p521_alt 69.9 s. Frozen as `research/receipts/xcii9-official-eval-p521-triple.csv`;
+  receipts `xcii8` (countermodel) and `xcii9` (close).
+- **Diagnosis first, tactic second.** The CSAT countermodel showed the free atom is the
+  signed-overflow bit of the seed `shl #54; add m,m`, and that `E <=> bit 8 n8` makes
+  the same CNF UNSAT. The generic `bit 62 <=> bit 63` form did not reduce.
+- **Mechanism:** `BRIDGE_DOUBLE_SHIFT_OVERFLOW` (ported from the human
+  `overflowbit8lemma`, `hyps=0`, no new axioms) supplied by
+  `BRIDGE_TRIPLE_RAW_REF_SEED_TAC`, gated on recovered structure (`shl`+`add` seed and
+  an `adox`), with `a_slice_without_the_seed_keeps_the_plain_raw_route` proving the
+  gate. No task-id special case; the plain raw route is untouched.
+- Solver: **assisted** by invocation (`BRIDGE_FINISH_KEEP_TAC` -> `CSAT_TAC`), and the
+  verification subagent confirmed runtime `CSAT_TRIM`/cadical activity. No relabel.
+- Ledger: accepted 85, `official_failure` **0**, unsupported 813; ARM 40 / x86 45;
+  `triple,15,15,0`; `p521,52,12,40`; guard `axis_a_ledger` 5/5.
+- Remaining frontier: Karatsuba (ARM + x86 `mulx`/`adcx`/`adox`), Montgomery `_alt`,
+  the 32x32 `umull` lift + signed middle term, and the NOESIS items (rename
+  `ValidatedDerivation` to a checked-applicability capability, bind dependencies to
+  issuances, checker executable identity, solver-free official answers for p25519
+  add/sub/neg).
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

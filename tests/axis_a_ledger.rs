@@ -43,11 +43,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 84, "exactly 84 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 85, "exactly 85 official_accepted rows");
 
-    // The accepted set is the union of every frozen official-eval receipt:
-    // xcii1 (48 add/sub/neg/double) + xcii2 (tripling/halving/held-out/dual-carry/p521)
-    // + xcii4 (1 schoolbook squaring) + xcii5 (5 ARM schoolbook) + xcii7 (6 x86 schoolbook).
+    // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
     for receipt in [
         "research/receipts/xcii1-official-eval-48.csv",
@@ -59,6 +57,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii4-official-eval-sqr48alt.csv",
         "research/receipts/xcii5-official-eval-armschoolbook.csv",
         "research/receipts/xcii7-official-eval-x86-schoolbook.csv",
+        "research/receipts/xcii9-official-eval-p521-triple.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -68,8 +67,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        84,
-        "the verdict CSVs have 84 OK rows in total"
+        85,
+        "the verdict CSVs have 85 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -88,8 +87,8 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 84.0;
-    let failed = 1.0;
+    let accepted = 85.0;
+    let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("official_failure"), failed, "summary official_failure");
@@ -112,6 +111,7 @@ fn verdicts_supersede_failures_and_use_declared_statuses() {
         "research/receipts/xcii2-official-eval-heldout.csv",
         "research/receipts/xcii2-official-eval-dualc.csv",
         "research/receipts/xcii2-official-eval-p521.csv",
+        "research/receipts/xcii9-official-eval-p521-triple.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 {
@@ -213,7 +213,7 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        84,
-        "all 84 accepted rows are labelled"
+        85,
+        "all 85 accepted rows are labelled"
     );
 }

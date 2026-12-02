@@ -1182,6 +1182,85 @@ fn post_text_guarded_triple(state: &str, modulus: &str) -> String {
     )
 }
 
+/// The guarded tripling post for a slice whose dual-carry run is seeded by a
+/// top-limb `shl;add` doubling.  It is [`post_text_guarded_triple`] with the
+/// rotation-seed entry point: that tactic supplies the signed-overflow atom's
+/// link to `bit 8` of the top word, which `ACCUMULATE_ARITH_TAC` leaves free.
+fn post_text_guarded_triple_seed(state: &str, modulus: &str) -> String {
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+         CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
+         BRIDGE_TRIPLE_RAW_REF_SEED_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+    )
+}
+
+/// The gate for the two guarded-tripling posts.  `None` means "not a guarded
+/// tripling" and the caller keeps its unguarded post.  A detected rotation
+/// seed of 54 takes the seed route; every other slice (including a guarded
+/// tripling without the seed) keeps the plain raw route, so the rotation
+/// relation is never assumed where the slice does not contain its atom.
+fn guarded_triple_post(
+    op: &str,
+    guarded: bool,
+    seed: Option<u64>,
+    state: &str,
+    modulus: &str,
+) -> Option<String> {
+    if op != "triple" || !guarded {
+        return None;
+    }
+    Some(if seed == Some(54) {
+        post_text_guarded_triple_seed(state, modulus)
+    } else {
+        post_text_guarded_triple(state, modulus)
+    })
+}
+
+/// A bare x86 immediate operand (`0x36`, `54`).  Local to the emitter because
+/// it is the only structural fact the rotation-seed gate needs; the general
+/// operand helpers live in `shape`.
+fn x86_immediate_operand(op: &str) -> Option<u64> {
+    let o = op.trim();
+    if let Some(hex) = o.strip_prefix("0x") {
+        return u64::from_str_radix(hex, 16).ok();
+    }
+    o.parse::<u64>().ok()
+}
+
+/// Recover the rotation seed from the decoded slice: a left shift of a register
+/// by a constant immediately followed by a self-addressed `add` of the same
+/// register (the doubling whose signed overflow is the rotation bit), in a
+/// slice that also runs an `adox` dual-carry chain.  Returns the shift amount.
+///
+/// This is structure, not identity: no task id, object name or proof text is
+/// consulted.  A slice without the seed returns `None`, and the caller keeps
+/// `BRIDGE_TRIPLE_RAW_REF_TAC` unchanged.
+pub fn triple_rotation_seed(steps: &[derive::Step]) -> Option<u64> {
+    if !steps.iter().any(|s| s.mnemonic == "adox") {
+        return None;
+    }
+    for pair in steps.windows(2) {
+        let (shl, add) = (&pair[0], &pair[1]);
+        if !matches!(shl.mnemonic.as_str(), "shl" | "sal") || shl.operands.len() < 2 {
+            continue;
+        }
+        let Some(k) = x86_immediate_operand(&shl.operands[1]) else {
+            continue;
+        };
+        let reg = &shl.operands[0];
+        if add.mnemonic == "add"
+            && add.operands.len() >= 2
+            && &add.operands[0] == reg
+            && &add.operands[1] == reg
+        {
+            return Some(k);
+        }
+    }
+    None
+}
+
 /// `TEKMERION_SIM_BACKEND` selects the ARM simulation backend the emitted answer
 /// calls (XXXI.B3).  The default, `tekmerion`, calls the Tekmerion-owned
 /// `TEKMERION_ARM_ACCSTEPS_TAC`; `upstream` calls the shared s2n-bignum
@@ -3042,6 +3121,7 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
         &["tools/bridge_seeded.ml"]
     } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_TAC")
+        || tactic.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC")
     {
         // The tripling reference route (ref_norm/ref_triple/TRIPLE_REF_VAL_* and
         // the guarded raw route TRIPLE_RAW_VAL_WORD).  Both live in the same
@@ -3988,21 +4068,34 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         // turns the guard into the `val B < p` hypothesis the raw lemma
         // consumes.  An unguarded tripling (p256/p384) keeps the existing
         // `triple` arm of post_simulation_x86 byte for byte.
-        let post = if op == "triple" && !spec.guard.is_empty() {
-            let mut text = post_text_guarded_triple(&state, &modulus);
-            if uses_neg {
-                text = insert_neg_cf_rewrite(&text);
+        //
+        // The rotation-seed variant is selected from the recovered slice: a
+        // `shl;add' self-doubling seed feeding an `adox' chain leaves the
+        // signed-overflow atom free, so that route also installs the link to
+        // `bit 8' of the top limb.  Anything without that seed keeps the raw
+        // route unchanged.
+        let seed = triple_rotation_seed(&steps);
+        let post = match guarded_triple_post(
+            op,
+            !spec.guard.is_empty(),
+            seed,
+            &state,
+            &modulus,
+        ) {
+            Some(mut text) => {
+                if uses_neg {
+                    text = insert_neg_cf_rewrite(&text);
+                }
+                text
             }
-            text
-        } else {
-            post_simulation_x86(
+            None => post_simulation_x86(
                 Some(task),
                 algebraic_close_requested(task),
                 op,
                 &state,
                 &modulus,
                 uses_neg,
-            )
+            ),
         };
         [
             format!("{} THEN", preamble(&spec)),
@@ -4648,6 +4741,92 @@ mod backend_tests {
         assert!(post.contains("REWRITE_TAC[MULT_2]"));
         let plain = route_post_text(route, "s9", "p_25519", false);
         assert!(!plain.contains("MULT_2"));
+    }
+
+    fn dstep(i: usize, mnemonic: &str, operands: &[&str]) -> derive::Step {
+        derive::Step::new(
+            i,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    #[test]
+    fn the_rotation_seed_is_recovered_from_shl_add_then_adox() {
+        // The p521 tripling seed: `shl rbx,0x36; add rbx,rbx; stc; ...; adox`.
+        let steps = vec![
+            dstep(1, "shl", &["rbx", "0x36"]),
+            dstep(2, "add", &["rbx", "rbx"]),
+            dstep(3, "stc", &[]),
+            dstep(4, "adox", &["rax", "rbx"]),
+        ];
+        assert_eq!(triple_rotation_seed(&steps), Some(54));
+    }
+
+    #[test]
+    fn a_slice_without_the_seed_keeps_the_plain_raw_route() {
+        // An `adox` chain with no `shl;add` seed: no rotation relation.
+        let no_seed = vec![
+            dstep(1, "adcx", &["rbx", "rbx"]),
+            dstep(2, "adox", &["rax", "rbx"]),
+        ];
+        assert_eq!(triple_rotation_seed(&no_seed), None);
+        let post = guarded_triple_post(
+            "triple",
+            true,
+            triple_rotation_seed(&no_seed),
+            "s63",
+            "p_521",
+        )
+        .expect("guarded tripling post");
+        assert!(post.contains("BRIDGE_TRIPLE_RAW_REF_TAC"));
+        assert!(!post.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC"));
+
+        // A shift other than 54 is also not this seed: the plain route remains.
+        let other = vec![
+            dstep(1, "shl", &["rbx", "0x35"]),
+            dstep(2, "add", &["rbx", "rbx"]),
+            dstep(3, "adox", &["rax", "rbx"]),
+        ];
+        assert_eq!(triple_rotation_seed(&other), Some(53));
+        let post = guarded_triple_post(
+            "triple",
+            true,
+            triple_rotation_seed(&other),
+            "s9",
+            "p",
+        )
+        .expect("guarded tripling post");
+        assert!(!post.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC"));
+    }
+
+    #[test]
+    fn a_seeded_slice_selects_the_rotation_route() {
+        let seeded = vec![
+            dstep(1, "shl", &["rbx", "0x36"]),
+            dstep(2, "add", &["rbx", "rbx"]),
+            dstep(3, "adox", &["rax", "rbx"]),
+        ];
+        let post = guarded_triple_post(
+            "triple",
+            true,
+            triple_rotation_seed(&seeded),
+            "s9",
+            "p_521",
+        )
+        .expect("guarded tripling post");
+        assert!(post.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC"));
+    }
+
+    #[test]
+    fn the_shl_add_form_without_adox_is_not_a_seed() {
+        // The doubling must feed a dual carry (`adox`); a bare shift/double does
+        // not install the relation on its own.
+        let no_adox = vec![
+            dstep(1, "shl", &["rbx", "0x36"]),
+            dstep(2, "add", &["rbx", "rbx"]),
+        ];
+        assert_eq!(triple_rotation_seed(&no_adox), None);
     }
 }
 
