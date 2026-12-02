@@ -1,0 +1,7 @@
+Problem,Verdict
+arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT,OK
+arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT,OK
+arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT,OK
+--,
+SUMMARY,
+OK,3

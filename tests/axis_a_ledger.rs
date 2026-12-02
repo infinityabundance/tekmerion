@@ -191,6 +191,9 @@ fn every_accepted_task_carries_a_solver_label() {
         free,
         [
             "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
+            "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
+            "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+            "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
             "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
             "arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
             "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
@@ -207,9 +210,9 @@ fn every_accepted_task_carries_a_solver_label() {
         .into_iter()
         .map(String::from)
         .collect::<BTreeSet<_>>(),
-        "the solver-free routes are the ARM Curve25519 doubling (D1 algebraic residue), \
-         the six ARM schoolbook closes, and the six x86 schoolbook closes — none invokes \
-         CSAT/BRIDGE_FINISH in its applied tactic"
+        "the solver-free routes are the ARM Curve25519 doubling, the ARM p25519 \
+         add/sub/neg algebraic closes, the six ARM schoolbook closes, and the six x86 \
+         schoolbook closes — none invokes CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,

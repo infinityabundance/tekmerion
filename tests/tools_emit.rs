@@ -891,3 +891,34 @@ fn ix70_algebraic_close_is_opt_in_and_gated_to_measured_tasks() {
     let none = emit::post_text_for(None, true, "add", "s4", "p");
     assert!(none.contains("BRIDGE_ADD_REF_TAC "));
 }
+
+/// The official answer selects the solver-free close **by default** for the
+/// measured ARM family/operation set; `TEKMERION_ALG_CLOSE` remains the explicit
+/// per-task force. This pins the selection rule to the measured certificate list
+/// so the two cannot drift, and confirms the x86 and other-family rows keep the
+/// SAT route.
+#[test]
+fn solver_free_close_defaults_to_the_measured_family_and_operation() {
+    for task in emit::ALGEBRAIC_CLOSE_TASKS {
+        let parsed = guard::parse_task_id(task).expect("declared task id");
+        assert!(
+            emit::solver_free_close_default("arm", &parsed.family, &parsed.op),
+            "{task} must default to the solver-free close"
+        );
+    }
+    for (arch, family, op) in [
+        ("x86", "p25519", "add"),
+        ("x86", "p25519", "sub"),
+        ("x86", "p25519", "neg"),
+        ("arm", "p256", "add"),
+        ("arm", "p384", "sub"),
+        ("arm", "p521", "neg"),
+        ("arm", "p25519", "double"),
+        ("arm", "p25519", "triple"),
+    ] {
+        assert!(
+            !emit::solver_free_close_default(arch, family, op),
+            "{arch}/{family}/{op} must keep its existing route"
+        );
+    }
+}

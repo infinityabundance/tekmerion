@@ -10229,6 +10229,29 @@ replay step is therefore recorded as UNFINISHED, not mocked.
   issuances, checker executable identity, solver-free official answers for p25519
   add/sub/neg).
 
+## T2.6 — DONE: solver-free official answers for p25519 add/sub/neg (16 of 85)
+
+- `arm.bignum_{add,sub,neg}_p25519` now emit the algebraic route by default
+  (`solver_free_close_default("arm","p25519",op)`), and all three are officially `OK`:
+  0.54 s / 0.31 s / 0.49 s, **independently re-run** (`eval-20261202_033857`).
+  Frozen as `research/receipts/xcii10-official-eval-solver-free.csv`.
+- **Solver-free by construction, not by substring:** the generated eval sources contain
+  **zero** `CSAT`/`cadical`/`BRIDGE_FINISH_KEEP_TAC`; the applied tails are
+  `BRIDGE_{ADD_REF,SUB_RESIDUE,NEG_REF}_ALG_TAC` → `BRIDGE_FINISH_KEEP_ALG_TAC` →
+  `BRIDGE_ALGEBRA_TAC` → `BRIDGE_ORACLE_TAC` (Gauss–Jordan + Farkas). The inliner in
+  `--mode answer` errors if a reached phrase contains `CSAT`/`cadical`, so the assembly
+  cannot silently be assisted.
+- Selection is keyed on `(arch, family, op)` = the measured certificate set, **not**
+  structure: the available Rust recognisers cannot safely distinguish these shapes
+  (`sub_residue_shape` also accepts p256/p384/p256k1/sm2; the `D1` recogniser only sees
+  self-add doubling), and routing on them would emit unprovable answers. Two tests pin
+  the default set to `ALGEBRAIC_CLOSE_TASKS` in both directions.
+- Coverage unchanged (85); solver split now **16 free / 69 assisted**; only the three
+  p25519 ARM answer fixtures changed (add/sub/neg tactic tail).
+- Note: the receipt's §5 x86 statement was not re-exercised by the verifier because it
+  used the ARM-only `emit` binary instead of `emit_x86`; the claim is unchanged and is
+  documentation-only.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

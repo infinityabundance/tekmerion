@@ -3146,12 +3146,33 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
 }
 
 /// `TEKMERION_ALG_CLOSE=<task id>` opts the named task into the algebraic
-/// close (IX.70).  Unset, the SAT path is emitted, so the shipped tree proves
-/// exactly what it proved before.
+/// close (IX.70).  This is the explicit force used by the measurement scripts;
+/// the default route is additionally selected by
+/// [`solver_free_close_default`].
 fn algebraic_close_requested(task: &str) -> bool {
     std::env::var("TEKMERION_ALG_CLOSE")
         .map(|v| v == task)
         .unwrap_or(false)
+}
+
+/// Whether the solver-free algebraic close is the **default** route for an ARM
+/// task, chosen from the routine's recovered family and operation rather than
+/// from the full task id.
+///
+/// The certificate's availability is a property of the field and the operation,
+/// and the Rust structural recognisers are deliberately weaker than the OCaml
+/// certificate recogniser: `sub_residue_shape` derives the early-borrow split
+/// for p256/p384/p256k1/sm2 as well as p25519 (it does not reproduce the
+/// recogniser's top-digit-mask check; `research/receipts/xxxvii-direct-residue.md`
+/// §3 records those rejections), and `shape::classify`'s `D1` recognises only
+/// the self-addressed doubling chain, not the general two-operand add.  Routing
+/// on those approximations would emit answers the recogniser then rejects --
+/// an unprovable answer, which is worse than deferring to the SAT route.  The
+/// measured certificate set is therefore keyed by (architecture, family, op);
+/// [`ALGEBRAIC_CLOSE_TASKS`] is the same set, and a unit test keeps them in step
+/// so a measured route cannot silently drift out of the default selection.
+pub fn solver_free_close_default(arch: &str, family: &str, op: &str) -> bool {
+    arch == "arm" && family == "p25519" && matches!(op, "add" | "sub" | "neg")
 }
 
 /// The machine shape the direct-residue close can prove: a limb-by-limb
@@ -3377,7 +3398,11 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         .ok_or_else(|| EmitError::Other(format!("no instructions in {}", obj.display())))?;
     let modulus = spec.conclusion.modulus().to_string();
     let backend = simulation_backend()?;
-    let gated = algebraic_close_requested(task);
+    // The official answer takes the solver-free close by default for the
+    // measured ARM family/operation set (see `solver_free_close_default`); the
+    // environment variable remains the explicit per-task force.
+    let gated = algebraic_close_requested(task)
+        || solver_free_close_default("arm", &family, op);
     // The operation whitelist is the fast path for the shapes it already names.
     // A doubling operation takes the structural path: the decoded slice alone
     // decides the class, and only a registered class may emit an answer.
@@ -4730,6 +4755,38 @@ mod backend_tests {
         let entry = crate::tools::emit::shape::route_for(crate::tools::emit::shape::Class::D1)
             .map(|route| route.entry);
         assert_eq!(entry, Some("BRIDGE_ADD_REF_ALG_TAC"));
+    }
+
+    #[test]
+    fn the_default_solver_free_set_is_the_measured_family_and_operation_set() {
+        // The default selection is (arch, family, op), not a task id.  For every
+        // measured task the same tuple must select the solver-free close, and no
+        // other ARM p25519 operation may be pulled in.
+        for task in ALGEBRAIC_CLOSE_TASKS {
+            let op = op_of(task).unwrap();
+            let family = arm_family(task).unwrap();
+            assert!(
+                solver_free_close_default("arm", &family, &op),
+                "measured task {task} is not selected by its family/op"
+            );
+        }
+        assert_eq!(ALGEBRAIC_CLOSE_TASKS.len(), 3);
+        // x86 and the other ARM families are not selected by structure here.
+        for (arch, family, op) in [
+            ("x86", "p25519", "add"),
+            ("x86", "p25519", "sub"),
+            ("x86", "p25519", "neg"),
+            ("arm", "p256", "add"),
+            ("arm", "p384", "sub"),
+            ("arm", "p521", "neg"),
+            ("arm", "p25519", "double"),
+            ("arm", "p25519", "triple"),
+        ] {
+            assert!(
+                !solver_free_close_default(arch, family, op),
+                "{arch}/{family}/{op} must not default to the solver-free close"
+            );
+        }
     }
 
     #[test]
