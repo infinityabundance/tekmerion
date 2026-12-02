@@ -809,6 +809,107 @@ fn the_karatsuba_recogniser_refuses_objects_whose_relations_differ() {
     );
 }
 
+// --- Karatsuba signed product recogniser (muldiffn, sign register) -------
+
+#[test]
+fn the_karatsuba_product_recogniser_reads_the_decoded_blocks() {
+    let steps = fixture_steps("arm", "fastmul", "bignum_mul_4_8");
+    let plan = shape::classify_karatsuba_mul(&steps, 4, 136)
+        .unwrap_or_else(|e| panic!("mul_4_8 must be recognised, got {e}"));
+    assert_eq!(plan.limbs, 4);
+    assert_eq!(plan.half, 2);
+    assert_eq!((plan.lo_limb, plan.hi_limb), (0, 2));
+
+    // The `lsl #32` split names (x3,x4) x (x5,x6) for both halves; the high
+    // half is the same registers reloaded at offset 2 limbs.
+    assert_eq!(
+        (plan.lo.in_lo.as_str(), plan.lo.in_hi.as_str()),
+        ("x3", "x4")
+    );
+    assert_eq!(
+        (plan.lo.other_lo.as_str(), plan.lo.other_hi.as_str()),
+        ("x5", "x6")
+    );
+    assert_eq!(plan.lo.out, ["x7", "x8", "x9", "x10"]);
+    assert_eq!(plan.lo.out_step, [12, 32, 34, 35]);
+    assert_eq!(plan.hi.out, ["x11", "x12", "x13", "x14"]);
+    assert_eq!(plan.hi.out_step, [47, 67, 69, 70]);
+
+    // The sign-magnitude differences: x_hi - x_lo and y_lo - y_hi.
+    assert_eq!(plan.diff_x.minuend, ["x3", "x4"]);
+    assert_eq!(plan.diff_x.subtrahend, ["x15", "x16"]);
+    assert_eq!(plan.diff_x.mag, ["x3", "x4"]);
+    assert_eq!(plan.diff_x.borrow_step, 74);
+    assert_eq!(plan.diff_x.mask, "x16");
+    assert_eq!(plan.diff_y.minuend, ["x15", "x17"]);
+    assert_eq!(plan.diff_y.subtrahend, ["x5", "x6"]);
+    assert_eq!(plan.diff_y.mag, ["x5", "x6"]);
+    assert_eq!(plan.diff_y.borrow_step, 78);
+    assert_eq!(plan.diff_y.mask, "x17");
+    assert_eq!(plan.sign_step, 88);
+    assert_eq!(plan.sign_reg, "x16");
+
+    assert_eq!(plan.aug.out_step, [89, 90, 91, 92]);
+    assert_eq!(plan.aug.addend, ["x9", "x10"]);
+    assert_eq!(plan.mid.out, ["x2", "x17", "x15", "x1"]);
+    assert_eq!(plan.mid.out_step, [93, 112, 114, 115]);
+    assert_eq!((plan.final_first, plan.final_last), (116, 132));
+    assert_eq!(
+        plan.final_out,
+        ["x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14"]
+    );
+    assert_eq!(plan.final_out_step, [12, 32, 124, 126, 128, 130, 131, 132]);
+    assert_eq!(plan.last, 136);
+}
+
+#[test]
+fn the_karatsuba_product_recogniser_flips_on_one_relation() {
+    // A single mutated relation in an otherwise matching slice changes the
+    // verdict: the `H + L_hi` addend must be the top two limbs of L, and the
+    // middle product must consume the two magnitudes.
+    let mut broken = fixture_steps("arm", "fastmul", "bignum_mul_4_8");
+    let aug = &mut broken[88]; // step 89: `adds x11, x11, x9`
+    assert_eq!(aug.mnemonic, "adds");
+    aug.operands[2] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_mul(&broken, 4, 136),
+        Err("karatsuba-mul-augment-addend")
+    );
+
+    let mut wrong_mid = fixture_steps("arm", "fastmul", "bignum_mul_4_8");
+    let m = &mut wrong_mid[92]; // step 93: `mul x2, x3, x5`
+    assert_eq!(m.mnemonic, "mul");
+    m.operands[1] = "x99".to_string();
+    assert_eq!(
+        shape::classify_karatsuba_mul(&wrong_mid, 4, 136),
+        Err("karatsuba-mul-middle-low-input")
+    );
+}
+
+#[test]
+fn the_karatsuba_product_recogniser_refuses_other_recursions() {
+    // The schoolbook sibling has none of the `muldiffn` blocks.
+    let alt = fixture_steps("arm", "fastmul", "bignum_mul_4_8_alt");
+    assert!(shape::classify_karatsuba_mul(&alt, 4, 71).is_err());
+
+    // The 3-limb-half objects use the ADK 3x3 macro, and the 8_16 objects are
+    // SIMD; none has the 2x2 `muldiffn` product shape.
+    for (base, limbs, executed) in [
+        ("bignum_mul_6_12", 6, 271),
+        ("bignum_mul_8_16", 8, 499),
+    ] {
+        let steps = fixture_steps("arm", "fastmul", base);
+        assert!(
+            shape::classify_karatsuba_mul(&steps, limbs, executed).is_err(),
+            "{base} must not match the 2x2 product recogniser"
+        );
+    }
+
+    // The square sibling must not be admitted by the product recogniser either.
+    let sqr = fixture_steps("arm", "fastmul", "bignum_sqr_4_8");
+    assert!(shape::classify_karatsuba_mul(&sqr, 4, 94).is_err());
+}
+
 /// The real fastmul family, keyed by
 /// `(base, op, digits, entry_steps, executed_steps)`.  `digits` is the number
 /// of limbs in each input (the result is twice that); `entry_steps` is the

@@ -137,3 +137,60 @@ let BRIDGE_KARATSUBA_RECOMBINE_POW2 = REAL_RING
      (l + &2 pow k * h) pow 2 =
       (&2 pow k) pow 2 * h pow 2 + l pow 2 +
       &2 pow k * (h pow 2 + l pow 2 - (l - h) pow 2)`);;
+
+(* ------------------------------------------------------------------------- *)
+(* (4) The signed-product composition.                                       *)
+(*                                                                           *)
+(* The 2x2 `muldiffn` product turns a sign-magnitude difference into a       *)
+(* PRODUCT: each half is `subs/cneg/csetm` (magnitude plus borrow mask), the *)
+(* cross is `cinv/eor` and the sign register is added through `adcs/adc`, so *)
+(* the signed middle term is `(-1)^sgn * |x1-x0| * |y0-y1|`.  These three    *)
+(* lemmas are the arithmetic core.  They are the upstream `lemma0`/`lemma1`/ *)
+(* `lemma2` from `arm/proofs/bignum_mul_4_8.ml`, ported unchanged and proved *)
+(* here (0 hypotheses), so the composition does not rely on the benchmark    *)
+(* setup's cheated copies.                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+(* `(p,q) |-> (p + m, q + m) + (0,m)` with `m` the borrow mask: the magnitude
+ * of the sign-magnitude difference, i.e. the value the `eor/subs/sbc`
+ * conversion leaves. *)
+let BRIDGE_SIGN_MAGNITUDE_DIFF = prove
+ (`!x0 x1:int64.
+        &(val(if val x0 <= val x1 then word_sub x1 x0
+         else word_neg(word_sub x1 x0))):real = abs(&(val x1) - &(val x0))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  REWRITE_TAC[WORD_NEG_SUB; REAL_ARITH
+   `abs(x - y):real = if y <= x then x - y else y - x`] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[REAL_OF_NUM_CLAUSES; NOT_LE]) THEN
+  ASM_SIMP_TAC[VAL_WORD_SUB_CASES; LT_IMP_LE; REAL_OF_NUM_SUB]);;
+
+(* The sign register itself: `cinv` turns the x-borrow mask and the y-borrow
+ * mask into the product's sign mask, `word_neg(word(bitval ...))`, which is
+ * `0` or `2^64-1`. *)
+let BRIDGE_SIGN_REGISTER = prove
+ (`!(x0:num) x1 (y0:num) y1.
+       (if y0 <= y1
+        then if x1 <= x0 then word 0 else word 18446744073709551615
+        else word_not
+         (if x1 <= x0 then word 0 else word 18446744073709551615)):int64 =
+   word_neg(word(bitval(y0 <= y1 <=> x0 < x1)))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM NOT_LE] THEN
+  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) THEN
+  CONV_TAC WORD_REDUCE_CONV);;
+
+(* The weighted identity with the signed middle term:                        *)
+(*   (x0 + p*x1)(y0 + p*y1) = x0y0 + p^2 x1y1                                 *)
+(*     + p*(x0y0 + x1y1 + (-1)^sgn * |x1-x0| * |y0-y1|).                      *)
+(* This is the product form of the Karatsuba recombination (the square route  *)
+(* subtracts `(l-h)^2`; the product route adds the signed cross difference).  *)
+let BRIDGE_KARATSUBA_PRODUCT = prove
+ (`!p x0 x1 y0 y1:real.
+    (x0 + p * x1) * (y0 + p * y1) =
+    x0 * y0 + p pow 2 * x1 * y1 +
+    p * (x0 * y0 + x1 * y1 +
+         --(&1) pow bitval(y1 <= y0 <=> x1 < x0) *
+         abs(x1 - x0) * abs(y0 - y1))`,
+  REPEAT GEN_TAC THEN
+  MAP_EVERY ASM_CASES_TAC [`y1:real <= y0`; `x1:real < x0`] THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN ASM_REAL_ARITH_TAC);;

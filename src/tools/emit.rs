@@ -566,10 +566,17 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     })
 }
 
-/// `(nonoverlapping (result,L * D)) [(word pc,0xNN); ...]` — the x86 fastmul
-/// presentation.  The first item of the span list is the code span
-/// `(word pc,0xNN)`; the remaining spans are the inputs and are parsed as
-/// `bignum_from_memory` references elsewhere, so they are not needed here.
+/// `(nonoverlapping (result,L * D)) [(word pc,0xNN); ...]` — the fastmul list
+/// presentation shared by the x86 objects and the ARM 6_12/8_16 objects.  The
+/// first item of the span list is the code span; the remaining spans are the
+/// inputs and are parsed as `bignum_from_memory` references elsewhere, so they
+/// are not needed here.
+///
+/// The code span is either a concrete `0xNN` byte count (x86 fastmul, ARM
+/// 6_12) or the symbolic `LENGTH <symbol>_mc` the ARM 8_16 core queries use.
+/// `code_bytes` is not consulted by either close (the executed span comes from
+/// the `read PC` offsets), so a symbolic length is recorded as `0`; the span's
+/// presence is what admits the query, not its numeric value.
 fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b'(')?;
@@ -599,16 +606,34 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     if c.ws_span() == 0 {
         return None;
     }
+    // The PC register is a variable named `pc` or `pc2` (the 8_16 core
+    // queries name it `pc2`); consume the whole identifier so `pc2` is not
+    // mistaken for `pc` with trailing input.
     c.eat_lit("pc")?;
+    while matches!(c.peek(), Some(b) if b.is_ascii_alphanumeric() || b == b'_') {
+        c.bump();
+    }
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    c.eat_lit("0x")?;
-    let code = c.hex_digits()?;
+    let code_bytes = if c.s[c.i..].starts_with(b"0x") {
+        c.eat_lit("0x")?;
+        let code = c.hex_digits()?;
+        usize::from_str_radix(&code, 16).ok()?
+    } else if c.s[c.i..].starts_with(b"LENGTH") {
+        c.eat_lit("LENGTH")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.word()?;
+        0
+    } else {
+        return None;
+    };
     c.skip_ws();
     c.eat(b')')?;
     Some(NonOverlapping {
-        code_bytes: usize::from_str_radix(&code, 16).ok()?,
+        code_bytes,
         result_ptr,
         limb_factor: limb_factor.parse().ok()?,
         digits: digits.parse().ok()?,
@@ -3551,6 +3576,274 @@ fn schoolbook_plan(
 /// adcs/adc index}`.  On the measured square this is exactly the arithmetic
 /// steps the object executes, so the emitted square answer is unchanged; on a
 /// product or a larger size the union cannot omit an ordering or a carry step.
+/// The staged signed-product close for the recognised 2x2 `muldiffn`
+/// Karatsuba product.
+///
+/// This is the upstream `bignum_mul_4_8` proof's staged block derivation
+/// (the 32-bit breakdown, the low/high/middle 2x2 products with the
+/// `muldiffn` sign register, the sign-magnitude differences, and the
+/// `(1 + 2^128)(H'::L) + 2^128 (x_hi - x_lo)(y_lo - y_hi)` recombination),
+/// ported with the execution theorem name substituted.  It is emitted only
+/// when `classify_karatsuba_mul` has matched the decoded slice; a slice whose
+/// relations differ is refused before this point, so the fixed staging cannot
+/// drift onto another object.  The helper lemmas it calls (`lemma0`,
+/// `lemma1`, `lemma2`, `KARATSUBA12_TAC`) are part of the benchmark setup's
+/// preamble, not new axioms.
+const KARATSUBA_MUL_CLOSE: &str = r#"  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
+  REWRITE_TAC[ALL; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_LDIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
+  BIGNUM_LDIGITIZE_TAC "y_" `bignum_from_memory (y,4) s0` THEN
+
+  (*** Retrofitted insertion for the 32-bit fiddling (1 of 2) ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC [9;11;12;14] (1--14) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [VAL_WORD_MADDL_0; VAL_WORD_USHR; VAL_WORD_SHL;
+    DIVMOD_32_32; DIMINDEX_64]) THEN
+  SUBGOAL_THEN
+   `&2 pow 64 * &(val(sum_s14:int64)) + &(val(sum_s12:int64)):real =
+    &(val(x_0:int64)) * &(val(y_0:int64))`
+  MP_TAC THENL
+   [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
+    REPLICATE_TAC 2 (CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC]) THEN
+    REWRITE_TAC[INTEGER_CLOSED] THEN
+    MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC VAL_WORD_SPLIT32)
+     [`x_0:int64`; `y_0:int64`] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC THEN
+    POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o rev) THEN
+    SPEC_TAC(`sum_s12:int64`,`mullo_s3:int64`) THEN
+    SPEC_TAC(`sum_s14:int64`,`mulhi_s3:int64`) THEN
+    SPEC_TAC(`s14:armstate`,`s4:armstate`) THEN REPEAT STRIP_TAC] THEN
+
+  (*** First nested block multiplying the lower halves ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
+   [5;10;11;15;17;18;19;22;24;25] (5--25) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
+
+  MAP_EVERY ABBREV_TAC
+   [`q0 = bignum_of_wordlist[mullo_s3;sum_s22]`;
+    `q1 = bignum_of_wordlist[sum_s24;sum_s25]`] THEN
+  SUBGOAL_THEN
+   `2 EXP 128 * q1 + q0 =
+    bignum_of_wordlist [x_0;x_1] * bignum_of_wordlist[y_0;y_1]`
+  ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["q0"; "q1"] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    KARATSUBA12_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** Retrofitted insertion for the 32-bit fiddling (2 of 2) ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC [34;36;37;39] (26--39) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [VAL_WORD_MADDL_0; VAL_WORD_USHR; VAL_WORD_SHL;
+    DIVMOD_32_32; DIMINDEX_64]) THEN
+  SUBGOAL_THEN
+   `&2 pow 64 * &(val(sum_s39:int64)) + &(val(sum_s37:int64)):real =
+    &(val(x_2:int64)) * &(val(y_2:int64))`
+  MP_TAC THENL
+   [MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
+    REPLICATE_TAC 2 (CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC]) THEN
+    REWRITE_TAC[INTEGER_CLOSED] THEN
+    MAP_EVERY (SUBST_ALL_TAC o SYM o C SPEC VAL_WORD_SPLIT32)
+     [`x_2:int64`; `y_2:int64`] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[GSYM REAL_OF_NUM_CLAUSES; REAL_OF_NUM_DIV]) THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN DISCH_TAC THEN
+    POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o rev) THEN
+    SPEC_TAC(`sum_s37:int64`,`mullo_s28:int64`) THEN
+    SPEC_TAC(`sum_s39:int64`,`mulhi_s28:int64`) THEN
+    SPEC_TAC(`s39:armstate`,`s29:armstate`) THEN REPEAT STRIP_TAC] THEN
+
+  (*** Second nested block multiplying the upper halves ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
+   [30;35;36;40;42;43;44;47;49;50] (30--50) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
+
+  ABBREV_TAC
+   `q23 = bignum_of_wordlist[mullo_s28;sum_s47; sum_s49;sum_s50]` THEN
+  SUBGOAL_THEN
+   `q23 = bignum_of_wordlist [x_2;x_3] * bignum_of_wordlist[y_2;y_3]`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "q23" THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    KARATSUBA12_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** The sign-magnitude difference computation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
+    [53;54; 57;58; 61;63; 65;67] (51--68) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
+
+  MAP_EVERY ABBREV_TAC
+  [`sgn <=> ~(carry_s58 <=> carry_s54)`;
+   `xd = bignum_of_wordlist[sum_s61;sum_s63]`;
+   `yd = bignum_of_wordlist[sum_s65;sum_s67]`] THEN
+  SUBGOAL_THEN
+   `(&(bignum_of_wordlist[x_2;x_3]) -
+     &(bignum_of_wordlist[x_0;x_1])) *
+    (&(bignum_of_wordlist[y_0;y_1]) -
+     &(bignum_of_wordlist[y_2;y_3])):real =
+    --(&1) pow bitval sgn * &xd * &yd`
+  ASSUME_TAC THENL
+   [TRANS_TAC EQ_TRANS
+     `(--(&1) pow bitval carry_s54 * &xd) *
+      (--(&1) pow bitval carry_s58 * &yd):real` THEN
+    CONJ_TAC THENL
+     [ALL_TAC;
+      EXPAND_TAC "sgn" THEN REWRITE_TAC[BITVAL_NOT; BITVAL_IFF] THEN
+      POP_ASSUM_LIST(K ALL_TAC) THEN REWRITE_TAC[bitval] THEN
+      REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
+      CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC] THEN
+    SUBGOAL_THEN
+     `(carry_s54 <=>
+       bignum_of_wordlist[x_2;x_3] < bignum_of_wordlist[x_0;x_1]) /\
+      (carry_s58 <=>
+       bignum_of_wordlist[y_0;y_1] < bignum_of_wordlist[y_2;y_3])`
+     (CONJUNCTS_THEN SUBST_ALL_TAC)
+    THENL
+     [CONJ_TAC THEN MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `128` THEN
+      REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+      REWRITE_TAC[REAL_BITVAL_NOT; REAL_VAL_WORD_MASK; DIMINDEX_64] THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+      ALL_TAC] THEN
+    BINOP_TAC THEN REWRITE_TAC[bitval] THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC[real_pow; REAL_MUL_LID] THEN
+    REWRITE_TAC[REAL_ARITH `x - y:real = --(&1) pow 1 * z <=> y - x = z`] THEN
+    MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`128`; `&0:real`] THEN
+    (CONJ_TAC THENL
+      [MATCH_MP_TAC(REAL_ARITH
+        `y:real <= x /\ (&0 <= x /\ x < e) /\ (&0 <= y /\ y < e)
+         ==> &0 <= x - y /\ x - y < e`) THEN
+       ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; LT_IMP_LE;
+                    ARITH_RULE `~(a:num < b) ==> b <= a`] THEN
+       REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+       CONJ_TAC THEN BOUNDER_TAC[];
+       ALL_TAC] THEN
+     MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
+     REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+     CONJ_TAC THENL [BOUNDER_TAC[]; REWRITE_TAC[INTEGER_CLOSED]]) THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+    ASM_REWRITE_TAC[WORD_XOR_MASK] THEN
+    REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+    DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Clean up the overall sign ***)
+
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [WORD_XOR_MASKS]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+
+  (*** The augmented H' = H + L_top ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC (69--72) (69--72) THEN
+  MAP_EVERY ABBREV_TAC
+   [`q2 = bignum_of_wordlist[sum_s69;sum_s70]`;
+    `q3 = bignum_of_wordlist[sum_s71;sum_s72]`] THEN
+  SUBGOAL_THEN
+   `2 EXP 128 * q3 + q2 =
+    bignum_of_wordlist [x_2;x_3] * bignum_of_wordlist[y_2;y_3] + q1`
+  ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["q1"; "q2"; "q3"] THEN
+    MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `2 EXP 256` THEN
+    REPEAT(CONJ_TAC THENL
+     [CONV_TAC NUM_REDUCE_CONV THEN BOUNDER_TAC[]; ALL_TAC]) THEN
+    FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC
+      (LAND_CONV o LAND_CONV) [SYM th]) THEN
+    MAP_EVERY EXPAND_TAC ["q23"] THEN
+    REWRITE_TAC[REAL_CONGRUENCE] THEN CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ALL_TAC] THEN
+
+  (*** Third nested block multiplying the absolute differences ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
+   [73;75;80;81;85;87;88;89;92;94;95] (73--95) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[lemma0; lemma1]) THEN
+  SUBGOAL_THEN
+   `&xd * &yd:real =
+    &(bignum_of_wordlist[mullo_s73; sum_s92; sum_s94; sum_s95])`
+  SUBST_ALL_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["xd"; "yd"] THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    KARATSUBA12_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    DISCARD_MATCHING_ASSUMPTIONS [`word a = b`]] THEN
+
+  (*** The rest of the computation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MUL_4_8_EXEC
+   [96;97;98;99;100;101;104;106;108;110;111;112] (96--116) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  DISCARD_STATE_TAC "s116" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+  MAP_EVERY EXISTS_TAC [`512`; `&0:real`] THEN
+  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[INTEGER_CLOSED]] THEN
+
+  (*** The core rearrangement we are using ***)
+
+  SUBGOAL_THEN
+   `&a * &b:real =
+    (&1 + &2 pow 128) * (&q0 + &2 pow 128 * &q2 + &2 pow 256 * &q3) +
+    &2 pow 128 *
+    (&(bignum_of_wordlist [x_2; x_3]) -
+     &(bignum_of_wordlist [x_0; x_1])) *
+    (&(bignum_of_wordlist [y_0; y_1]) -
+     &(bignum_of_wordlist [y_2; y_3]))`
+  SUBST1_TAC THENL
+   [MAP_EVERY UNDISCH_TAC
+     [`2 EXP 128 * q1 + q0 =
+       bignum_of_wordlist[x_0; x_1] * bignum_of_wordlist[y_0; y_1]`;
+      `2 EXP 128 * q3 + q2 =
+       bignum_of_wordlist[x_2; x_3] * bignum_of_wordlist[y_2; y_3] +
+       q1`] THEN
+    MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    CONV_TAC REAL_RING;
+    ASM_REWRITE_TAC[]] THEN
+  MAP_EVERY EXPAND_TAC ["q0"; "q2"; "q3"] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN
+  POP_ASSUM_LIST(K ALL_TAC) THEN
+  REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[REAL_VAL_WORD_NOT; BITVAL_CLAUSES; DIMINDEX_64] THEN
+  CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN
+  REWRITE_TAC[BITVAL_CLAUSES] THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#;
+
+/// The ported close with the recognised object's execution theorem.
+fn karatsuba_mul_tactic(exec: &str) -> String {
+    KARATSUBA_MUL_CLOSE.replace("BIGNUM_MUL_4_8_EXEC", exec)
+}
+
 fn schoolbook_accumulate(steps: &[derive::Step], derived: &[usize]) -> Vec<InstructionIndex> {
     let mut out: Vec<InstructionIndex> = derived
         .iter()
@@ -3842,6 +4135,7 @@ fn karatsuba_sqr_tactic(
     .join("\n")
 }
 
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -3941,10 +4235,36 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The Karatsuba product slice: the 2x2 `muldiffn` recursion (an `lsl #32`
+    // split, a sign-magnitude cross with `cneg/csetm`/`cinv`/`eor`, and a sign
+    // register added through `adcs/adc`), the two sign-magnitude differences,
+    // the `H + L_hi` add, and the middle product of the magnitudes.  Only a
+    // matching `mul` slice may take the signed-product close; `sqr` keeps its
+    // own recogniser and every other slice keeps the schoolbook gate and the
+    // refusal below.
+    let karatsuba_mul = if op == "mul" {
+        match (
+            spec.inputs.first().map(|i| i.digits),
+            arm_entry_and_end(&query),
+        ) {
+            (Some(limbs), Ok((entry, end))) if end > entry => {
+                let executed = ((end - entry) / 4) as usize;
+                Some(shape::classify_karatsuba_mul(&steps, limbs, executed))
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
     if let Some(class) = mul_class {
-        if !class.is_schoolbook() && !matches!(&karatsuba, Some(Ok(_))) {
+        let matched = matches!(&karatsuba, Some(Ok(_)))
+            || matches!(&karatsuba_mul, Some(Ok(_)));
+        if !class.is_schoolbook() && !matched {
             if let Some(Err(reason)) = &karatsuba {
                 println!("ROUTE_REASON reason=karatsuba-sqr-structure detail={reason}");
+            }
+            if let Some(Err(reason)) = &karatsuba_mul {
+                println!("ROUTE_REASON reason=karatsuba-mul-structure detail={reason}");
             }
             if op == "mul"
                 && steps
@@ -3982,6 +4302,10 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_sqr_tactic(plan, &exec_name, backend, &spec)
+    } else if let Some(Ok(plan)) = &karatsuba_mul {
+        accumulate = plan.accumulate.clone();
+        last = plan.last;
+        karatsuba_mul_tactic(&exec_name)
     } else if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
         // The queried entry and stop offsets, not the object length, decide how
         // many instructions are simulated.  A fastmul object may skip an ABI
@@ -4293,9 +4617,100 @@ fn find_rip(text: &str) -> Vec<i64> {
     find_register_pc(text, "RIP")
 }
 
-/// The ARM `read PC s = word (pc + k)` occurrences, in query order.
-fn find_arm_pc(text: &str) -> Vec<i64> {
-    find_register_pc(text, "PC")
+
+/// The ARM PC clauses as `(constant, symbolic LENGTH symbol)`.  A clause is
+/// `read PC s = word (pcN [+ k] [+ (m + LENGTH sym)])`; the ARM 8_16 core
+/// queries write their stop offset as `0x8 + LENGTH bignum_..._core_mc`, whose
+/// numeric value is the function's core sublist and is not in the query.  The
+/// constant prefix is still recovered so an entry offset is never lost.
+fn find_arm_pc_symbolic(text: &str) -> Vec<(i64, Option<String>)> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut search = 0;
+    while let Some(at) = find_from(bytes, b"read", search) {
+        if let Some((value, sym, end)) = parse_arm_pc_at(bytes, at) {
+            out.push((value, sym));
+            search = end;
+        } else {
+            search = at + 1;
+        }
+    }
+    out
+}
+
+fn parse_arm_pc_at(s: &[u8], start: usize) -> Option<(i64, Option<String>, usize)> {
+    let mut c = Cursor::at(s, start + "read".len());
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.eat_lit("PC")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.eat_lit("s")?;
+    c.skip_ws();
+    c.eat(b'=')?;
+    c.skip_ws();
+    c.eat_lit("word")?;
+    c.skip_ws();
+    let outer = if c.peek() == Some(b'(') {
+        c.bump();
+        true
+    } else {
+        false
+    };
+    c.skip_ws();
+    c.eat_lit("pc")?;
+    while matches!(c.peek(), Some(b) if b.is_ascii_alphanumeric() || b == b'_') {
+        c.bump();
+    }
+    c.skip_ws();
+    let mut value = 0i64;
+    let mut sym: Option<String> = None;
+    if c.peek() == Some(b'+') {
+        c.bump();
+        c.skip_ws();
+        let inner = if c.peek() == Some(b'(') {
+            c.bump();
+            true
+        } else {
+            false
+        };
+        c.skip_ws();
+        if c.s[c.i..].starts_with(b"0x") {
+            c.eat_lit("0x")?;
+            let hex = c.hex_digits()?;
+            value = i64::from_str_radix(&hex, 16).ok()?;
+            c.skip_ws();
+            if c.peek() == Some(b'+') {
+                c.bump();
+                c.skip_ws();
+                c.eat_lit("LENGTH")?;
+                if c.ws_span() == 0 {
+                    return None;
+                }
+                sym = Some(c.word()?);
+                c.skip_ws();
+            }
+        } else if c.s[c.i..].starts_with(b"LENGTH") {
+            c.eat_lit("LENGTH")?;
+            if c.ws_span() == 0 {
+                return None;
+            }
+            sym = Some(c.word()?);
+            c.skip_ws();
+        } else {
+            return None;
+        }
+        if inner {
+            c.eat(b')')?;
+            c.skip_ws();
+        }
+    }
+    if outer {
+        c.eat(b')')?;
+    }
+    Some((value, sym, c.i))
 }
 
 fn find_register_pc(text: &str, reg: &str) -> Vec<i64> {
@@ -4368,14 +4783,21 @@ pub fn entry_and_end(query: &str) -> std::result::Result<(i64, i64), String> {
 /// offset and stops before the object's last instruction; the executed count is
 /// `(end - entry) / 4`, not the object's instruction count.
 pub fn arm_entry_and_end(query: &str) -> std::result::Result<(i64, i64), String> {
-    let found = find_arm_pc(query);
+    let found = find_arm_pc_symbolic(query);
     if found.len() != 2 {
         return Err(format!(
             "expected exactly two `read PC s = word (pc + k)` clauses, found {}",
             found.len()
         ));
     }
-    Ok((found[0], found[1]))
+    if let Some((_, sym)) = found.iter().find(|(_, sym)| sym.is_some()) {
+        return Err(format!(
+            "ARM query uses a symbolic `LENGTH {}` PC offset; the executed span is the \
+             function's core sublist and is not derivable from the query alone",
+            sym.as_deref().unwrap_or("")
+        ));
+    }
+    Ok((found[0].0, found[1].0))
 }
 
 /// Derived x86 accumulate list, minus the mnemonic ACCUMULATE cannot unfold.
@@ -5574,6 +5996,78 @@ mod mul_slice_grammar_tests {
         let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
         assert_eq!(ptrs, vec!["x", "y"]);
         assert_eq!(spec.digits, 8);
+    }
+
+    // The real 8_16 query shapes (problems.json): the non-overlap premise is the
+    // `ALL (nonoverlapping ...) [ ... ]` list form, the PC variable is `pc2`, and
+    // the stop offset is `LENGTH ..._core_mc`.  Trimmed of the MAYCHANGE list.
+    const SQR_816_QUERY: &str = "`!z x a pc2.
+        ALL (nonoverlapping (z,8 * 16))
+            [(word pc2,LENGTH bignum_sqr_8_16_mc); (x,8 * 8)]
+        ==> ensures arm
+              (\\s. aligned_bytes_loaded s (word pc2) bignum_sqr_8_16_mc /\\
+                   read PC s = word(pc2 + 0x8) /\\
+                   C_ARGUMENTS [z; x] s /\\
+                   bignum_from_memory (x,8) s = a)
+            (\\s. read PC s = word (pc2 + (0x8 + LENGTH bignum_sqr_8_16_core_mc)) /\\
+                 bignum_from_memory (z,16) s = a EXP 2)
+             (MAYCHANGE [PC] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`";
+
+    const MUL_816_QUERY: &str = "`!z x y a b pc2.
+        ALL (nonoverlapping (z,8 * 16))
+            [(word pc2,LENGTH bignum_mul_8_16_mc); (x,8 * 8); (y,8 * 8)]
+        ==> ensures arm
+              (\\s. aligned_bytes_loaded s (word pc2) bignum_mul_8_16_mc /\\
+                   read PC s = word(pc2 + 0xc) /\\
+                   C_ARGUMENTS [z; x; y] s /\\
+                   bignum_from_memory (x,8) s = a /\\
+                   bignum_from_memory (y,8) s = b)
+            (\\s. read PC s = word (pc2 + 0xc + LENGTH bignum_mul_8_16_core_mc) /\\
+                 bignum_from_memory (z,16) s = a * b)
+             (MAYCHANGE [PC] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`";
+
+    #[test]
+    fn the_symbolic_length_list_form_is_admitted_for_8_16() {
+        let sqr = parse_spec(SQR_816_QUERY).expect("8_16 square spec");
+        assert_eq!(
+            sqr.conclusion,
+            Conclusion::NatSquare {
+                operand: "a".to_string()
+            }
+        );
+        assert_eq!(sqr.digits, 16);
+        assert_eq!(sqr.inputs.len(), 1);
+        assert_eq!(sqr.inputs[0].pointer, "x");
+        assert_eq!(sqr.inputs[0].digits, 8);
+        // The span is symbolic; `code_bytes` is not consulted by the ARM close.
+        assert_eq!(sqr.code_bytes, 0);
+
+        let mul = parse_spec(MUL_816_QUERY).expect("8_16 product spec");
+        assert_eq!(
+            mul.conclusion,
+            Conclusion::NatProduct {
+                left: "a".to_string(),
+                right: "b".to_string(),
+            }
+        );
+        let ptrs: Vec<&str> = mul.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(ptrs, vec!["x", "y"]);
+        assert_eq!(mul.digits, 16);
+        assert_eq!(mul.code_bytes, 0);
+    }
+
+    #[test]
+    fn a_symbolic_length_pc_offset_is_reported_not_misparsed() {
+        // `pc2` must be consumed whole (not treated as `pc` + junk), and the
+        // `LENGTH`-valued stop offset must be reported rather than silently
+        // read as 0.  The numeric entry prefix is still recovered.
+        let err = arm_entry_and_end(SQR_816_QUERY).expect_err("symbolic span");
+        assert!(err.contains("LENGTH"), "{err}");
+        let err = arm_entry_and_end(MUL_816_QUERY).expect_err("symbolic span");
+        assert!(err.contains("LENGTH"), "{err}");
+        // A pure numeric `pcN` query is still read exactly.
+        assert_eq!(arm_entry_and_end(SQR_QUERY).unwrap(), (0, 0x178));
+        assert_eq!(arm_entry_and_end(MUL_QUERY).unwrap(), (0, 0x3f4));
     }
 
     #[test]

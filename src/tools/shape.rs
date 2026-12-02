@@ -1270,6 +1270,465 @@ pub fn classify_karatsuba_sqr(
     })
 }
 
+// --- Karatsuba signed product slice (2x2 `muldiffn`, sign register) -------
+//
+// The `fastmul` products are not schoolbook and not the `sqr2` square: each
+// half is a 2x2 Karatsuba whose low product is a 32-bit `umull` breakdown and
+// whose cross term is a sign-magnitude `muldiffn` (`subs/cneg/csetm`,
+// `cinv`, `eor`, and a sign register added through `adcs/adc`).  The outer 2x2
+// Karatsuba then forms two sign-magnitude differences and multiplies them,
+// folding the result in with a combined sign register.
+//
+// The recogniser reads only decoded relations.  A block is a fixed 33-mnemonic
+// `mul2x2` expansion (`lsl #32` split + `muldiffn` cross); the middle product
+// is the 23-mnemonic variant.  Half is `limbs / 2`, so nothing is keyed on the
+// routine name.  Anything that does not match is refused with the relation that
+// failed.
+
+const MUL2X2_PATTERN: [&str; 33] = [
+    "umull", "lsr", "umull", "lsr", "umull", "umull", "adds", "lsr", "adc", "adds", "lsr",
+    "adc", "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg", "cinv",
+    "mul", "umulh", "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs", "adc",
+];
+const MULMID_PATTERN: [&str; 23] = [
+    "mul", "umulh", "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg",
+    "cinv", "mul", "umulh", "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs",
+    "adc",
+];
+const SIGN_DIFF_PATTERN: [&str; 18] = [
+    "ldp", "ldp", "subs", "sbcs", "csetm", "ldp", "subs", "sbcs", "csetm", "eor", "subs",
+    "eor", "sbc", "eor", "subs", "eor", "sbc", "eor",
+];
+const FINAL_PATTERN: [&str; 17] = [
+    "adds", "adcs", "adcs", "adcs", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs",
+    "eor", "adcs", "eor", "adcs", "adcs", "adc",
+];
+
+/// One `mul2x2` block: the input limb pairs and the four product limbs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MulBlock {
+    pub first: usize,
+    pub in_lo: String,
+    pub in_hi: String,
+    pub other_lo: String,
+    pub other_hi: String,
+    pub out: [String; 4],
+    pub out_step: [usize; 4],
+}
+
+/// A sign-magnitude difference: `[minuend] - [subtrahend]`, its borrow mask
+/// and the magnitude words the `eor/subs/sbc` conversion leaves behind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignDiff {
+    pub first: usize,
+    pub minuend: [String; 2],
+    pub subtrahend: [String; 2],
+    pub mag: [String; 2],
+    pub mag_step: [usize; 2],
+    pub borrow_step: usize,
+    pub mask: String,
+}
+
+/// A recognised Karatsuba product slice and the data its close needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KaratsubaMul {
+    pub limbs: usize,
+    pub half: usize,
+    pub lo: MulBlock,
+    pub hi: MulBlock,
+    pub diff_x: SignDiff,
+    pub diff_y: SignDiff,
+    pub sign_step: usize,
+    pub sign_reg: String,
+    pub mid: MulBlock,
+    pub aug: AugBlock,
+    pub final_out: [String; 8],
+    pub final_out_step: [usize; 8],
+    pub final_first: usize,
+    pub final_last: usize,
+    pub last: usize,
+    pub accumulate: Vec<usize>,
+    pub lo_limb: usize,
+    pub hi_limb: usize,
+}
+
+fn find_all_matches(steps: &[Step], pattern: &[&str]) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i + pattern.len() <= steps.len() {
+        if matches_at(steps, i, pattern) {
+            out.push(i);
+            i += pattern.len();
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+fn mul2_block(
+    steps: &[Step],
+    start: usize,
+    len: usize,
+    out_at: [usize; 4],
+    inputs_from_base: bool,
+) -> Result<MulBlock, &'static str> {
+    let dest = |at: usize| -> Result<String, &'static str> {
+        steps[at]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-mul-block-no-destination")
+    };
+    let mut out = [String::new(), String::new(), String::new(), String::new()];
+    let mut out_step = [0usize; 4];
+    for k in 0..4 {
+        out[k] = dest(start + out_at[k])?;
+        out_step[k] = last_write(steps, start, len, &out[k])
+            .ok_or("karatsuba-mul-block-missing-limb-write")?;
+    }
+    let (in_lo, in_hi, other_lo, other_hi) = if inputs_from_base {
+        let in_lo = steps[start + 1]
+            .operands
+            .get(1)
+            .cloned()
+            .ok_or("karatsuba-mul-block-split-shape")?;
+        let other_lo = steps[start + 3]
+            .operands
+            .get(1)
+            .cloned()
+            .ok_or("karatsuba-mul-block-split-shape")?;
+        let cross = &steps[start + 12].operands;
+        if cross.len() < 3 {
+            return Err("karatsuba-mul-block-cross-shape");
+        }
+        (in_lo, cross[1].clone(), other_lo, cross[2].clone())
+    } else {
+        (
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+        )
+    };
+    Ok(MulBlock {
+        first: steps[start].index,
+        in_lo,
+        in_hi,
+        other_lo,
+        other_hi,
+        out,
+        out_step,
+    })
+}
+
+fn sign_diff_block(
+    steps: &[Step],
+    start: usize,
+) -> Result<(SignDiff, SignDiff, usize, String), &'static str> {
+    let pair = |at: usize| -> Result<([String; 2], [String; 2]), &'static str> {
+        let sub = &steps[at].operands;
+        if sub.len() < 3 {
+            return Err("karatsuba-mul-sign-diff-shape");
+        }
+        let sbcs = &steps[at + 1].operands;
+        if sbcs.len() < 3 {
+            return Err("karatsuba-mul-sign-diff-shape");
+        }
+        Ok((
+            [sub[1].clone(), sbcs[1].clone()],
+            [sub[2].clone(), sbcs[2].clone()],
+        ))
+    };
+    let (mx, sx) = pair(start + 2)?;
+    let mask_x = steps[start + 4]
+        .operands
+        .first()
+        .cloned()
+        .ok_or("karatsuba-mul-sign-diff-mask")?;
+    let (my, sy) = pair(start + 6)?;
+    let mask_y = steps[start + 8]
+        .operands
+        .first()
+        .cloned()
+        .ok_or("karatsuba-mul-sign-diff-mask")?;
+    // The conversion is `eor; subs; eor; sbc` per difference, with the mask as
+    // the final operand of each step; the magnitude words are the `subs`/`sbc`
+    // destinations.
+    for (at, mask) in [
+        (start + 9, &mask_x),
+        (start + 10, &mask_x),
+        (start + 11, &mask_x),
+        (start + 12, &mask_x),
+        (start + 13, &mask_y),
+        (start + 14, &mask_y),
+        (start + 15, &mask_y),
+        (start + 16, &mask_y),
+    ] {
+        if steps[at].operands.last() != Some(mask) {
+            return Err("karatsuba-mul-sign-diff-mask-use");
+        }
+    }
+    let mag_x = [
+        steps[start + 10]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-mul-magnitude")?,
+        steps[start + 12]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-mul-magnitude")?,
+    ];
+    let mag_y = [
+        steps[start + 14]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-mul-magnitude")?,
+        steps[start + 16]
+            .operands
+            .first()
+            .cloned()
+            .ok_or("karatsuba-mul-magnitude")?,
+    ];
+    let sign = &steps[start + 17].operands;
+    if sign.len() < 3 || !((sign[1] == mask_x && sign[2] == mask_y) || (sign[1] == mask_y && sign[2] == mask_x)) {
+        return Err("karatsuba-mul-combined-sign");
+    }
+    let mag_step = |at: usize| -> usize { steps[at].index };
+    let dx = SignDiff {
+        first: steps[start + 2].index,
+        minuend: mx,
+        subtrahend: sx,
+        mag: mag_x.clone(),
+        mag_step: [mag_step(start + 10), mag_step(start + 12)],
+        borrow_step: steps[start + 3].index,
+        mask: mask_x,
+    };
+    let dy = SignDiff {
+        first: steps[start + 6].index,
+        minuend: my,
+        subtrahend: sy,
+        mag: mag_y,
+        mag_step: [mag_step(start + 14), mag_step(start + 16)],
+        borrow_step: steps[start + 7].index,
+        mask: mask_y,
+    };
+    Ok((dx, dy, steps[start + 17].index, sign[0].clone()))
+}
+
+/// Offset of the last `LDP` before `before` that loads exactly `(lo, hi)`.
+/// Both halves of a product reload the same register pair, so the load that
+/// belongs to a block is the nearest one before it, not the first in the slice.
+fn ldp_limb_before(steps: &[Step], before: usize, lo: &str, hi: &str) -> Option<usize> {
+    steps[..before.min(steps.len())]
+        .iter()
+        .rev()
+        .find_map(|s| {
+            if s.mnemonic != "ldp" || s.operands.len() < 2 {
+                return None;
+            }
+            if s.operands[0] != lo || s.operands[1] != hi {
+                return None;
+            }
+            let mem = s.operands.last()?;
+            let offset = match mem.split_once('#') {
+                Some((_, rest)) => {
+                    let text = rest.trim_end_matches(']').trim();
+                    if let Some(h) = text.strip_prefix("0x") {
+                        i64::from_str_radix(h, 16).ok()?
+                    } else {
+                        text.parse::<i64>().ok()?
+                    }
+                }
+                None => 0,
+            };
+            if offset < 0 || offset % 8 != 0 {
+                return None;
+            }
+            usize::try_from(offset / 8).ok()
+        })
+}
+
+/// Recognise a 2-way Karatsuba product of `limbs` limbs executed through
+/// instruction `last`.
+///
+/// Deliberately narrow: exactly two `mul2x2` product blocks (the `lsl #32`
+/// split and the `muldiffn` sign-magnitude cross), one sign-magnitude
+/// difference pair, the `H + L_hi` add, one 2x2 middle product of the
+/// magnitudes, and the sign-register combine.  Larger or differently-recursed
+/// objects (the 3-limb-half ADK 3x3, the SIMD 8_16) are refused, not reproved.
+pub fn classify_karatsuba_mul(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<KaratsubaMul, &'static str> {
+    if limbs < 4 || limbs % 2 != 0 {
+        return Err("karatsuba-mul-limb-count-not-even-or-too-small");
+    }
+    let half = limbs / 2;
+
+    let blocks = find_all_matches(steps, &MUL2X2_PATTERN);
+    if blocks.len() != 2 {
+        return Err("karatsuba-product-block-count");
+    }
+    let lo = mul2_block(steps, blocks[0], MUL2X2_PATTERN.len(), [0, 4, 12, 13], true)?;
+    let hi = mul2_block(steps, blocks[1], MUL2X2_PATTERN.len(), [0, 4, 12, 13], true)?;
+
+    let diff_start = blocks[1] + MUL2X2_PATTERN.len();
+    if !matches_at(steps, diff_start, &SIGN_DIFF_PATTERN) {
+        return Err("karatsuba-product-no-sign-difference");
+    }
+    let (diff_x, diff_y, sign_step, sign_reg) = sign_diff_block(steps, diff_start)?;
+
+    let aug_start = diff_start + SIGN_DIFF_PATTERN.len();
+    if !matches_at(steps, aug_start, &AUG_PATTERN) {
+        return Err("karatsuba-product-no-augment");
+    }
+    let aug = aug_block(steps, aug_start)?;
+
+    let mid_start = aug_start + AUG_PATTERN.len();
+    if !matches_at(steps, mid_start, &MULMID_PATTERN) {
+        return Err("karatsuba-product-no-middle-product");
+    }
+    let mid = mul2_block(steps, mid_start, MULMID_PATTERN.len(), [0, 1, 2, 3], false)?;
+
+    // Relations that tie the blocks together.
+    if aug.out != hi.out {
+        return Err("karatsuba-mul-augment-destination");
+    }
+    if aug.addend != [lo.out[2].clone(), lo.out[3].clone()] {
+        return Err("karatsuba-mul-augment-addend");
+    }
+    if diff_x.minuend != [hi.in_lo.clone(), hi.in_hi.clone()] {
+        return Err("karatsuba-mul-minus-minuend");
+    }
+    if diff_y.subtrahend != [hi.other_lo.clone(), hi.other_hi.clone()] {
+        return Err("karatsuba-mul-sub-product-subtrahend");
+    }
+    // The middle block's low and high products must consume the two magnitudes.
+    let m0 = &steps[mid_start].operands;
+    let m2 = &steps[mid_start + 2].operands;
+    if m0.len() < 3 || m0[1] != diff_x.mag[0] || m0[2] != diff_y.mag[0] {
+        return Err("karatsuba-mul-middle-low-input");
+    }
+    if m2.len() < 3 || m2[1] != diff_x.mag[1] || m2[2] != diff_y.mag[1] {
+        return Err("karatsuba-mul-middle-high-input");
+    }
+
+    let lo_limb = ldp_limb_before(steps, blocks[0], &lo.in_lo, &lo.in_hi)
+        .ok_or("karatsuba-mul-low-half-not-loaded")?;
+    let hi_limb = ldp_limb_before(steps, blocks[1], &hi.in_lo, &hi.in_hi)
+        .ok_or("karatsuba-mul-high-half-not-loaded")?;
+    if lo_limb != 0 || hi_limb != half {
+        return Err("karatsuba-mul-not-low-high-half-split");
+    }
+    if ldp_limb(steps, &diff_x.subtrahend[0], &diff_x.subtrahend[1]) != Some(lo_limb)
+        || ldp_limb(steps, &diff_y.minuend[0], &diff_y.minuend[1]) != Some(lo_limb)
+    {
+        return Err("karatsuba-mul-difference-limb-offset");
+    }
+
+    let final_first = mid_start + MULMID_PATTERN.len();
+    if !matches_at(steps, final_first, &FINAL_PATTERN) {
+        return Err("karatsuba-product-final-combine");
+    }
+    let final_last0 = final_first + FINAL_PATTERN.len() - 1;
+    let store_at = steps[final_last0 + 1..]
+        .iter()
+        .position(|s| matches!(s.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur"))
+        .map(|j| final_last0 + 1 + j)
+        .ok_or("karatsuba-mul-no-store")?;
+    let mut final_out: [String; 8] = Default::default();
+    let mut final_out_step = [0usize; 8];
+    let mut stored = 0usize;
+    for s in &steps[store_at..] {
+        if !matches!(s.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur") {
+            continue;
+        }
+        for op in s.operands.iter().take(2) {
+            if stored < 8 && op.starts_with('x') {
+                final_out[stored] = op.clone();
+                stored += 1;
+            }
+        }
+        if stored >= 8 {
+            break;
+        }
+    }
+    if stored != 8 {
+        return Err("karatsuba-mul-store-width");
+    }
+    for k in 0..8 {
+        final_out_step[k] = steps[..=last.min(steps.len() - 1)]
+            .iter()
+            .rev()
+            .find(|s| {
+                !matches!(s.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur")
+                    && s.operands.first() == Some(&final_out[k])
+            })
+            .map(|s| s.index)
+            .ok_or("karatsuba-mul-final-limb-write")?;
+    }
+
+    let mut accumulate: Vec<usize> = Vec::new();
+    for (start, len) in [
+        (blocks[0], MUL2X2_PATTERN.len()),
+        (blocks[1], MUL2X2_PATTERN.len()),
+        (mid_start, MULMID_PATTERN.len()),
+    ] {
+        for s in &steps[start..start + len] {
+            if matches!(s.mnemonic.as_str(), "mul" | "adds" | "adcs" | "adc") {
+                accumulate.push(s.index);
+            }
+        }
+    }
+    for s in &steps[diff_start..diff_start + SIGN_DIFF_PATTERN.len()] {
+        if matches!(s.mnemonic.as_str(), "subs" | "sbcs" | "sbc") {
+            accumulate.push(s.index);
+        }
+    }
+    for s in &steps[aug_start..aug_start + AUG_PATTERN.len()] {
+        if matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc") {
+            accumulate.push(s.index);
+        }
+    }
+    for s in &steps[final_first..=final_last0] {
+        if matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc") {
+            accumulate.push(s.index);
+        }
+    }
+    accumulate.sort_unstable();
+    accumulate.dedup();
+
+    if last == 0 || last > steps.len() {
+        return Err("karatsuba-mul-last-step-out-of-range");
+    }
+
+    Ok(KaratsubaMul {
+        limbs,
+        half,
+        lo,
+        hi,
+        diff_x,
+        diff_y,
+        sign_step,
+        sign_reg,
+        mid,
+        aug,
+        final_out,
+        final_out_step,
+        final_first: steps[final_first].index,
+        final_last: steps[final_last0].index,
+        last,
+        accumulate,
+        lo_limb,
+        hi_limb,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
