@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 86, "exactly 86 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 87, "exactly 87 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -216,7 +216,7 @@ fn every_accepted_task_carries_a_solver_label() {
         .collect::<BTreeSet<_>>(),
         "the solver-free routes are the ARM Curve25519 doubling, the ARM p25519 \
          add/sub/neg algebraic closes, the six ARM schoolbook closes, the six x86 \
-         schoolbook closes, and the Karatsuba `arm.bignum_{sqr,mul}_4_8` signed closes — none \
+         schoolbook closes, and the Karatsuba `arm.bignum_{{sqr,mul}}_4_8` signed closes — none \
          invokes CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
