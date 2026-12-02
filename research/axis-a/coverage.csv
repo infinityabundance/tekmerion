@@ -411,7 +411,7 @@
 "arm.sm2_montjscalarmul.SM2_MONTJSCALARMUL_CORRECT","arm","sm2","montjscalarmul","unsupported",""
 "arm.sm2_montjscalarmul_alt.SM2_MONTJSCALARMUL_ALT_CORRECT","arm","sm2","montjscalarmul_alt","unsupported",""
 "arm.bignum_sqr.BIGNUM_SQR_CORRECT","arm","sqr","","unsupported",""
-"arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT","arm","sqr","4_8","unsupported",""
+"arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT","arm","sqr","4_8","official_accepted","solver-free"
 "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT","arm","sqr","4_8_alt","official_accepted","solver-free"
 "arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT","arm","sqr","6_12","unsupported",""
 "arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT","arm","sqr","6_12_alt","official_accepted","solver-free"
