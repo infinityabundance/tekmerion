@@ -325,3 +325,15 @@ held-out manifests, and every file under `.bench/s2n-bignum/` and
    same decoded word-carry shape and no object was read. They remain held out.
 4. **x86 `AMONTMUL`** statements are refused as
    `montgomery-x86-almost-unregistered`; no ported tail exists.
+
+## 8. Correction (independent verification)
+
+The independent verifier reproduced all six verdicts and the byte-identical answers,
+and confirmed **no** `CORE_CORRECT`/`SUB_LIST_OF_MC` reference. It also found that
+§6's negative control ("removing `mmlemma` makes p384 FAIL at 29.057 s") is **not**
+reproducible: renaming the local binding so `mmlemma` resolves to the setup's cheated
+copy still returns `OK` (40.055 s), because `CHEAT_TAC` is `mk_thm` and the evaluator's
+axiom check cannot see prefix axioms loaded before the timer. The substantive claim
+holds — the genuine `mmlemma` and `P521` helper proofs are inlined and byte-equal to
+upstream — but the verdict alone does not distinguish the two; only the inline/shadow
+evidence does. Recorded so the stronger reading is not claimed.
