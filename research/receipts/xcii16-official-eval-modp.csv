@@ -1,0 +1,5 @@
+Problem,Verdict
+arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT,OK
+arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT,OK
+arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT,OK
+arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT,OK

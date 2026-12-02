@@ -10310,6 +10310,28 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Next: compositional residue certificates for the `MOD p` family (p256k1/p521 mul/sqr,
   8 tasks), Montgomery (98), the exit-127 shim evidence pass, and the NOESIS items.
 
+## T3.5 — DONE: compositional `MOD p` (99/898, 30 solver-free)
+
+- Region recogniser (`product → fold → correction`) closes `arm.bignum_{mul,sqr}_{p256k1,p521}_alt`,
+  all officially `OK` and independently re-run (5.2/3.2/103.8/31.8 s). Interface identities
+  checked: `2^256 ≡ 2^32+977 (mod p_256k1)` (fold `c·h+l`, quotient `+1`, `csel` correction);
+  `2^521 ≡ 1 (mod p_521)` (`extr/lsr` fold, `h+l<2p`). No new lemmas needed
+  (`MOD_UNIQ_BALANCED_REAL`, `EQUAL_FROM_CONGRUENT_MOD_MOD`); solver-free by invocation.
+- **Close quality, stated:** region detection is structural; the **arithmetic core is a
+  port** of the upstream staged proof (step labels and `MOD_UNIQ` sub-goals). A fully
+  structural composition still needs a product-region `l/h` extractor, a fold-certificate
+  generator from the interface constant, and a generic `MOD_UNIQ` driver.
+- **Held-out discipline:** `p521` accepted first via production `emit`; the two `p256k1`
+  tasks are admitted only by a dedicated manifest citing
+  `research/receipts/xcii16-heldout-disclosure.md`, and the production CLI was re-run with
+  `--spent --spent-manifest research/protocols/xcii16-compositional-spent.json` (bytes
+  `49a845a4…`, `9d99b6e8…` match the evaluated answers). No guard bypass is used in the
+  accepted path.
+- Ledger: accepted 99, unsupported 799, ARM 48 / x86 51; `sqr,mul` 13/32;
+  `p256k1_alt` 3/11, `p521_alt` 3/10; solver-free 30 of 99; zero failures.
+- Next: Montgomery (98), a structural `MOD_UNIQ`/fold generator, x86 `MOD p`, the
+  exit-127 shim evidence pass, and the NOESIS items.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,
