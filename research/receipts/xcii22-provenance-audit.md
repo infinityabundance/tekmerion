@@ -310,7 +310,8 @@ separate "no human proof text" claim is to be published, it must exclude these
 - The detector measures **contiguous verbatim lines**. A paraphrase, a renamed
   identifier on every line, or a reordering defeats it; a long machine-generated
   generic close could in principle match spuriously (none did above the
-  threshold).
+  threshold). A *renamed port* is therefore invisible to this detector; the
+  inference-profile guard in §7 covers that case.
 - The `other run` column measures shared upstream structure, not an independent
   source; it is reported for transparency and does not drive classification when
   the task's own upstream proof is a long match.
@@ -321,3 +322,31 @@ separate "no human proof text" claim is to be published, it must exclude these
 - Nothing in this audit re-evaluates the HOL Light obligations. Acceptance is the
   official evaluator's, recorded in the frozen `xcii*-official-eval-*.csv`
   receipts.
+
+## 7. Inference-profile extension (XCII.26)
+
+The contiguous-text detector is blind to a renamed port. The kernel is not: a
+renamed port performs essentially the human proof's primitive inferences, while
+an independent structural close has a different profile. The two de-ported
+closes were measured with the same stamped kernel and the same `STAMP_INF_BODY`
+scope as the human baselines; full detail is in
+`research/receipts/xcii26-inference-profile.md`.
+
+The JSON now carries a top-level `inference_profiles` object:
+
+| task | human body | generated body | ratio | class | solver |
+|---|---:|---:|---:|---|---|
+| `arm.bignum_mul_4_8` | 11 550 253 | 12 786 347 | 1.107019 | clearly different | none |
+| `arm.bignum_sqr_4_8` | 8 360 396 | 19 158 169 | 2.291538 | clearly different | none |
+
+The hermetic test `structural_profiles_are_not_near_identical_to_the_human_baseline`
+(in `tests/provenance_span.rs`) fails if a task labelled `structural` has a
+profile within **5%** of its human baseline; a unit test exercises the boundary
+and both directions. The text threshold (`VERBATIM_THRESHOLD = 15`) is
+unchanged. The figures above are printed by
+`tools/provenance_figures.sh`, which reads this JSON.
+
+`inference_profiles` is hand-carried metadata: the detector's opt-in
+regeneration (`TEKMERION_AUDIT_JSON=…`) rewrites `tasks`/`counts` and does **not**
+know about it. If the JSON is regenerated, carry the object forward; the
+hermetic test fails closed (missing key) if it is dropped.

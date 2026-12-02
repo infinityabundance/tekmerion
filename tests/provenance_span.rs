@@ -508,6 +508,112 @@ fn detector_clears_a_synthetic_structural_body() {
     );
 }
 
+// --- inference-profile guard (XCII.26) --------------------------------------
+
+/// A generated proof body within this percentage of its human baseline is not
+/// evidence of an independent derivation: a renamed port performs essentially
+/// the human proof's primitive inferences.  This is the second detector, on the
+/// kernel's inference profile rather than on contiguous text.
+pub const NEAR_IDENTICAL_PCT: i64 = 5;
+
+/// True when `generated` is more than [`NEAR_IDENTICAL_PCT`] away from `human`
+/// (in either direction).  Integer arithmetic, so the boundary is exact.
+pub fn profile_is_clearly_different(human: i64, generated: i64) -> bool {
+    assert!(human > 0, "human baseline must be positive");
+    (generated - human).abs() * 100 > human * NEAR_IDENTICAL_PCT
+}
+
+#[test]
+fn inference_profile_guard_flags_near_identical_and_clears_independent() {
+    // Within the bar in both directions would be flagged as possible laundering.
+    assert!(!profile_is_clearly_different(1_000_000, 1_020_000));
+    assert!(!profile_is_clearly_different(1_000_000, 980_000));
+    // Exactly 5% is still "near identical"; the threshold is strict.
+    assert!(!profile_is_clearly_different(1_000_000, 1_050_000));
+    // Just past the bar is clearly different, in both directions.
+    assert!(profile_is_clearly_different(1_000_000, 1_050_001));
+    assert!(profile_is_clearly_different(1_000_000, 949_999));
+}
+
+/// Hermetic: reads only committed numbers.  A task labelled `structural` whose
+/// generated proof-body profile is within 5% of its human baseline fails the
+/// guard, because the contiguous-text detector cannot see a renamed port but the
+/// kernel's inference count can.
+#[test]
+fn structural_profiles_are_not_near_identical_to_the_human_baseline() {
+    let audit_text =
+        fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
+            .expect("xcii22 audit json");
+    let audit = json::parse(audit_text.as_bytes()).expect("audit parses");
+    let profiles = audit
+        .get("inference_profiles")
+        .and_then(|p| p.get("tasks"))
+        .and_then(Json::as_array)
+        .expect("inference_profiles.tasks");
+    let audited: BTreeMap<String, String> = audit
+        .get("tasks")
+        .and_then(Json::as_array)
+        .expect("audit tasks")
+        .iter()
+        .map(|entry| {
+            (
+                entry
+                    .get("task")
+                    .and_then(Json::as_str)
+                    .expect("task")
+                    .to_string(),
+                entry
+                    .get("provenance")
+                    .and_then(Json::as_str)
+                    .expect("provenance")
+                    .to_string(),
+            )
+        })
+        .collect();
+
+    let mut seen = BTreeSet::new();
+    for entry in profiles {
+        let task = entry
+            .get("task")
+            .and_then(Json::as_str)
+            .expect("profile task");
+        let provenance = entry
+            .get("provenance")
+            .and_then(Json::as_str)
+            .expect("profile provenance");
+        let human = match entry.get("human_body") {
+            Some(Json::Num(n)) => *n as i64,
+            _ => panic!("{task}: missing human_body"),
+        };
+        let generated = match entry.get("generated_body") {
+            Some(Json::Num(n)) => *n as i64,
+            _ => panic!("{task}: missing generated_body"),
+        };
+        assert_eq!(
+            audited.get(task).map(String::as_str),
+            Some(provenance),
+            "{task}: inference profile provenance disagrees with the audit task entry"
+        );
+        if provenance == "structural" {
+            assert!(
+                profile_is_clearly_different(human, generated),
+                "{task}: labelled structural but its generated proof body ({generated}) \
+                 is within {NEAR_IDENTICAL_PCT}% of the human baseline ({human}); possible laundering"
+            );
+        }
+        seen.insert(task.to_string());
+    }
+    for required in [
+        "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+        "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+    ] {
+        assert!(
+            seen.contains(required),
+            "{required}: missing inference profile in xcii22-provenance-audit.json"
+        );
+    }
+}
+
 // --- opt-in audit over the live corpus --------------------------------------
 
 fn csv_rows(rel: &str) -> Vec<Vec<String>> {

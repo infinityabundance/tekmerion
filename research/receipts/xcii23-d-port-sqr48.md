@@ -84,8 +84,12 @@ line for this task:
 provenance arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT ledger=structural decided=structural own_run=13 other_run=Some(13) own=arm/bignum_sqr_4_8.ml
 ```
 
-- **own run = 13**, **other run = 13**, both `< VERBATIM_THRESHOLD (15)` →
-  `structural` (not `mixed`: the foreign run is not strictly longer).
+- **own run = 13**, **other run = 13** (the audit names
+  `arm/bignum_invsqrt_p25519.ml`; the length is what matters), both
+  `< VERBATIM_THRESHOLD (15)` → `structural` (not `mixed`: the foreign run is
+  not strictly longer). These figures are the output of
+  `tools/provenance_figures.sh arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT`, which
+  reads `xcii22-provenance-audit.json`; they are not hand-copied.
 - The remaining 13-line run is the generic accumulator idiom
   (`CONV_TAC SYM_CONV … FLAG_FROM_CARRY_LT … WORD_XOR_MASK … DESUM_RULE …
   REAL_INTEGER_TAC`), no target-specific stage boundary. It is below the
@@ -145,3 +149,25 @@ shape used by `sqr_6_12`) will note this is still the block-staged route; a
 direct attempt to reuse the `sqr_6_12` signed tail on the 4×8 form fails
 (`Failure("tryfind")`) because that tail rewrites the sign-magnitude product
 lemmas, which the 4×8 difference square does not produce.
+
+## 8. Inference profile (XCII.26)
+
+The contiguous-text detector cannot see a renamed port; the kernel's inference
+profile can. Measured with the same stamped kernel and the same
+`STAMP_INF_BODY` scope as the human baseline (the upstream proof with only the
+`_CORRECT` tactic replaced by this answer; setup and `_SUBROUTINE_CORRECT`
+kept). Full detail in `research/receipts/xcii26-inference-profile.md`.
+
+| | human body | generated body | absolute Δ | ratio |
+|---|---:|---:|---:|---:|
+| `arm.bignum_sqr_4_8` | 8 360 396 | **19 158 169** | +10 797 773 | **2.291538** (+129.15%) |
+
+Classification: **clearly different** (far outside the 5% near-identical bar,
+and larger, not smaller). The generated close carries the inlined certificate
+library proofs and an explicit congruence rewrite of the whole square; the human
+proof uses the cheap `sqr2` block staging.
+
+**Solver status:** none. The applied tail contains no `CSAT_TAC`,
+`BRIDGE_CSAT_TAC`, `CSAT_PROVE`, `CSAT_REFUTE`, `LRAT`, `cadical`, `MESON_TAC`
+or `METIS`; it uses `ARITH_TAC`, `REAL_INTEGER_TAC`, `BOUNDER_TAC` and
+`TEKMERION_ARM_ACCSTEPS_TAC` (simulation).
