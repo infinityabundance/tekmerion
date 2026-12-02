@@ -1652,6 +1652,90 @@ fn the_x86_montgomery_recogniser_flips_on_real_objects() {
     );
 }
 
+/// The x86 non-`_alt` (`mulx` dual-carry) recogniser on the live objects: all
+/// six are recognised with the `MulxDualCarry` idiom and their result-store
+/// boundary, and the almost variant of the two `_alt` word-carry objects is
+/// recorded.  Breaking the OF chain (4-limb) or the 9-bit fold (9-limb) changes
+/// the verdict.  Opt-in via `TEKMERION_REAL_OBJECTS=1`; reads `.bench`,
+/// commits no object file.
+#[test]
+#[ignore]
+fn the_x86_mulx_montgomery_recogniser_flips_on_real_objects() {
+    if std::env::var(REAL_OBJECTS_ENV).ok().as_deref() != Some("1") {
+        return;
+    }
+    let cases = [
+        ("s2n-bignum/x86/p256/bignum_montmul_p256.o", 9i64, 4usize, shape::ModMulOp::Mul, 114usize),
+        ("s2n-bignum/x86/p256/bignum_montsqr_p256.o", 10, 4, shape::ModMulOp::Sqr, 100),
+        ("s2n-bignum/x86/p384/bignum_montmul_p384.o", 10, 6, shape::ModMulOp::Mul, 264),
+        ("s2n-bignum/x86/p384/bignum_montsqr_p384.o", 10, 6, shape::ModMulOp::Sqr, 230),
+        ("s2n-bignum/x86/p521/bignum_montmul_p521.o", 14, 9, shape::ModMulOp::Mul, 325),
+        ("s2n-bignum/x86/p521/bignum_montsqr_p521.o", 13, 9, shape::ModMulOp::Sqr, 243),
+    ];
+    let mut plans = Vec::new();
+    for (rel, entry, limbs, op, last) in cases {
+        let obj = bench_root().join(rel);
+        let steps = disasm::disassemble(&obj, None, Some("x86"))
+            .unwrap_or_else(|e| panic!("{}: {e}", obj.display()));
+        let steps = disasm::enter_at(steps, entry).unwrap_or_else(|e| panic!("{rel}: {e}"));
+        let plan = shape::classify_mont_x86(&steps, op, limbs, false)
+            .unwrap_or_else(|e| panic!("{rel}: refused ({e})"));
+        assert_eq!(plan.idiom, shape::MontIdiom::MulxDualCarry, "{rel}");
+        assert_eq!(plan.limbs, limbs, "{rel}");
+        assert_eq!(plan.last, last, "{rel}");
+        plans.push(steps);
+    }
+
+    // The 4-limb square keeps the OF chain; removing it drops the `mulx`
+    // product relation and the slice is refused.
+    let mut no_of = plans[1].clone();
+    let mut changed = 0;
+    for step in &mut no_of {
+        if step.mnemonic == "adox" {
+            step.mnemonic = "adc".to_string();
+            changed += 1;
+        }
+    }
+    assert!(changed > 0, "the object has an OF chain");
+    assert!(
+        shape::classify_mont_x86(&no_of, shape::ModMulOp::Sqr, 4, false).is_err(),
+        "removing the OF chain must change the verdict"
+    );
+
+    // The 9-limb square's 9-bit fold retargeted to 8 bits.
+    let mut no_fold = plans[5].clone();
+    let mut changed = 0;
+    for step in &mut no_fold {
+        if step.mnemonic == "shrd" && step.operands.last().map(|o| o == "0x9").unwrap_or(false)
+        {
+            *step.operands.last_mut().unwrap() = "0x8".to_string();
+            changed += 1;
+        }
+    }
+    assert!(changed > 0, "the object has a 9-bit fold");
+    assert_eq!(
+        shape::classify_mont_x86(&no_fold, shape::ModMulOp::Sqr, 9, false),
+        Err("montgomery-x86-rotate-no-9-shift"),
+        "removing the 9-bit fold must change the verdict"
+    );
+
+    // The almost-Montgomery statement shares the `_alt` object's slice.
+    for (rel, entry, limbs, last) in [
+        ("s2n-bignum/x86/p256/bignum_montmul_p256_alt.o", 9i64, 4usize, 167usize),
+        ("s2n-bignum/x86/p384/bignum_montmul_p384_alt.o", 10, 6, 362),
+    ] {
+        let obj = bench_root().join(rel);
+        let steps = disasm::disassemble(&obj, None, Some("x86"))
+            .unwrap_or_else(|e| panic!("{}: {e}", obj.display()));
+        let steps = disasm::enter_at(steps, entry).unwrap_or_else(|e| panic!("{rel}: {e}"));
+        let plan = shape::classify_mont_x86(&steps, shape::ModMulOp::Mul, limbs, true)
+            .unwrap_or_else(|e| panic!("{rel}: almost refused ({e})"));
+        assert!(plan.almost, "{rel}");
+        assert_eq!(plan.idiom, shape::MontIdiom::WordCarry, "{rel}");
+        assert_eq!(plan.last, last, "{rel}");
+    }
+}
+
 /// The Karatsuba-product Montgomery recogniser on live non-`_alt` objects: the
 /// 4-limb product is recognised (not the word-carry or fold-rotate idioms),
 /// removing every `cneg` removes the sign-magnitude relation, and removing the

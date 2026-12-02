@@ -2693,6 +2693,10 @@ pub enum MontIdiom {
     /// where they apply, and otherwise by the decoded sign-magnitude and
     /// vector-partial-product relations.
     KaratsubaProduct,
+    /// An x86 `mulx` product whose two halves are consumed by the CF (`adcx`)
+    /// and OF (`adox`) chains, composed with the same word-carry or fold
+    /// reduction.  This is the x86 non-`_alt` object set.
+    MulxDualCarry,
 }
 
 impl MontIdiom {
@@ -2701,6 +2705,7 @@ impl MontIdiom {
             MontIdiom::WordCarry => "montgomery-word-carry",
             MontIdiom::FoldRotate => "montgomery-fold-rotate",
             MontIdiom::KaratsubaProduct => "montgomery-karatsuba",
+            MontIdiom::MulxDualCarry => "montgomery-x86-mulx",
         }
     }
 }
@@ -2750,6 +2755,11 @@ impl MontPlan {
             MontIdiom::KaratsubaProduct => {
                 "Karatsuba product (sign-magnitude cross, vectorised partial \
                  products) composed with a Montgomery reduction; correction \
+                 selects t or t-p (or folds the 2^521 high part)"
+            }
+            MontIdiom::MulxDualCarry => {
+                "mulx product (both halves reach the CF adcx and OF adox \
+                 chains) composed with a Montgomery reduction; correction \
                  selects t or t-p (or folds the 2^521 high part)"
             }
         }
@@ -3317,6 +3327,21 @@ fn x86_constant_multiply(steps: &[Step], at: usize) -> bool {
     explicit || x86_defined_by_constant(steps, at, "rax")
 }
 
+/// A `mulx` whose constant factor is either the explicit multiplicand or the
+/// implicit `rdx` factor (`MULX` reads `rdx`).
+fn x86_mulx_constant_multiply(steps: &[Step], at: usize) -> bool {
+    let step = &steps[at];
+    if step.mnemonic != "mulx" {
+        return false;
+    }
+    let explicit = step
+        .operands
+        .last()
+        .map(|r| x86_defined_by_constant(steps, at, r))
+        .unwrap_or(false);
+    explicit || x86_defined_by_constant(steps, at, "rdx")
+}
+
 fn x86_correction_instruction(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
@@ -3343,21 +3368,31 @@ fn x86_mask_positions(steps: &[Step]) -> Vec<usize> {
         .collect()
 }
 
+/// Is the slice a `mulx` product whose two halves feed the dual carry chains?
+/// The pure fastmul slices are still refused by the class recogniser above;
+/// this predicate only asks whether the product engine is `mulx`.
+fn x86_mulx_product(steps: &[Step]) -> bool {
+    steps.iter().any(|s| s.mnemonic == "mulx")
+        && steps.iter().any(|s| s.mnemonic == "adcx")
+        && steps.iter().any(|s| s.mnemonic == "adox")
+}
+
 /// Classify an x86 Montgomery product or square.
 ///
 /// The two idioms are selected from decoded relations: the 9-limb field has a
 /// 9-bit `shrd` fold and a 55-bit `shrd` rotation; the 4- and 6-limb fields
-/// have a constant-factor `mul`, an interleaved `sbb`/`sub` borrow chain and
-/// exactly `limbs` `cmov` selects.  A slice that the x86 fastmul recogniser
-/// accepts (a `mulx` dual-carry product) is a different class and is refused
-/// here as unregistered.
+/// have a constant-factor multiply, a carry/borrow correction and exactly
+/// `limbs` `cmov` selects.  The product engine is also structural: a pure
+/// `mulx`+`adcx`/`adox` product is a different class and is refused as
+/// unregistered; a `mulx` product composed with the Montgomery reduction is
+/// the non-`_alt` object set ([`MontIdiom::MulxDualCarry`]).
 ///
 /// This recogniser gates a **full port** of the upstream staged close: the
 /// regions and the route decision are structural, but the emitted arithmetic
 /// body is the upstream proof text (see `emit::mont_x86_tactic`).
 ///
-/// `almost` is the almost-Montgomery congruence; the x86 `_alt` objects have
-/// such a statement, but no ported tail is registered for it.
+/// `almost` is the almost-Montgomery congruence.  It is registered for the
+/// legacy word-carry `_alt` objects only.
 pub fn classify_mont_x86(
     steps: &[Step],
     op: ModMulOp,
@@ -3370,14 +3405,20 @@ pub fn classify_mont_x86(
     if classify_mulx_dual_carry(steps).is_ok() {
         return Err("montgomery-x86-mulx-dual-carry-unregistered");
     }
+    let mulx = x86_mulx_product(steps);
     if almost {
-        return Err("montgomery-x86-almost-unregistered");
+        // Only the legacy word-carry `_alt` objects have an emitted almost tail.
+        if mulx || limbs == 9 {
+            return Err("montgomery-x86-almost-unregistered");
+        }
+        let last = x86_last_result_store(steps).ok_or("montgomery-x86-no-result-store")?;
+        return classify_mont_x86_word(steps, op, limbs, last, true, false);
     }
     let last = x86_last_result_store(steps).ok_or("montgomery-x86-no-result-store")?;
     if limbs == 9 {
-        classify_mont_x86_fold(steps, op, limbs, last)
+        classify_mont_x86_fold(steps, op, limbs, last, mulx)
     } else {
-        classify_mont_x86_word(steps, op, limbs, last)
+        classify_mont_x86_word(steps, op, limbs, last, false, mulx)
     }
 }
 
@@ -3386,14 +3427,17 @@ fn classify_mont_x86_word(
     op: ModMulOp,
     limbs: usize,
     last: usize,
+    almost: bool,
+    mulx: bool,
 ) -> Result<MontPlan, &'static str> {
     if !matches!(limbs, 4 | 6) {
         return Err("montgomery-x86-limb-count");
     }
     let last_pos = last.saturating_sub(1).min(steps.len() - 1);
+    let multiply = if mulx { "mulx" } else { "mul" };
     let last_mul = steps
         .iter()
-        .rposition(|s| s.mnemonic == "mul")
+        .rposition(|s| s.mnemonic == multiply)
         .ok_or("montgomery-x86-no-multiply")?;
     let select_last = (0..=last_pos)
         .rev()
@@ -3428,11 +3472,21 @@ fn classify_mont_x86_word(
         return Err("montgomery-x86-correction-tail");
     }
     let reduction_first = (0..=last_mul)
-        .find(|&i| x86_constant_multiply(steps, i))
+        .find(|&i| {
+            if mulx {
+                x86_mulx_constant_multiply(steps, i)
+            } else {
+                x86_constant_multiply(steps, i)
+            }
+        })
         .ok_or("montgomery-x86-no-nprime-multiply")?;
-    if !(reduction_first..correction_first)
-        .any(|i| matches!(steps[i].mnemonic.as_str(), "sbb" | "sub"))
-    {
+    let region = &steps[reduction_first..correction_first];
+    let carries = region
+        .iter()
+        .any(|s| matches!(s.mnemonic.as_str(), "sbb" | "sub"))
+        || (region.iter().any(|s| s.mnemonic == "adcx")
+            && region.iter().any(|s| s.mnemonic == "adox"));
+    if !carries {
         return Err("montgomery-x86-no-borrow-chain");
     }
     if reduction_first == 0 {
@@ -3440,7 +3494,11 @@ fn classify_mont_x86_word(
     }
     Ok(MontPlan {
         op,
-        idiom: MontIdiom::WordCarry,
+        idiom: if mulx {
+            MontIdiom::MulxDualCarry
+        } else {
+            MontIdiom::WordCarry
+        },
         limbs,
         product_first: steps[0].index,
         product_last: steps[reduction_first - 1].index,
@@ -3452,7 +3510,7 @@ fn classify_mont_x86_word(
         rotation_last: None,
         last,
         selects,
-        almost: false,
+        almost,
     })
 }
 
@@ -3461,6 +3519,7 @@ fn classify_mont_x86_fold(
     op: ModMulOp,
     limbs: usize,
     last: usize,
+    mulx: bool,
 ) -> Result<MontPlan, &'static str> {
     if limbs != 9 {
         return Err("montgomery-x86-rotate-limb-count");
@@ -3499,16 +3558,26 @@ fn classify_mont_x86_fold(
     }) {
         return Err("montgomery-x86-rotate-no-borrow-constant");
     }
-    let imul = steps
-        .iter()
-        .rposition(|s| s.mnemonic == "imul")
-        .ok_or("montgomery-x86-rotate-no-imul")?;
-    if steps.iter().filter(|s| s.mnemonic == "mul").count() < 8 {
-        return Err("montgomery-x86-rotate-product-not-schoolbook");
-    }
-    let product_last = match steps.get(imul + 1) {
-        Some(s) if matches!(s.mnemonic.as_str(), "add" | "adc") => imul + 1,
-        _ => imul,
+    let fold_mask = masks.first().copied().unwrap_or(steps.len());
+    let product_last = if mulx {
+        // A `mulx` product has no legacy `mul`/`imul` marker; the last
+        // multiply or dual-carry step before the fold is the product boundary.
+        (0..fold_mask)
+            .rev()
+            .find(|&i| matches!(steps[i].mnemonic.as_str(), "mulx" | "adcx" | "adox"))
+            .ok_or("montgomery-x86-rotate-product-not-schoolbook")?
+    } else {
+        let imul = steps
+            .iter()
+            .rposition(|s| s.mnemonic == "imul")
+            .ok_or("montgomery-x86-rotate-no-imul")?;
+        if steps.iter().filter(|s| s.mnemonic == "mul").count() < 8 {
+            return Err("montgomery-x86-rotate-product-not-schoolbook");
+        }
+        match steps.get(imul + 1) {
+            Some(s) if matches!(s.mnemonic.as_str(), "add" | "adc") => imul + 1,
+            _ => imul,
+        }
     };
     let fold_first = *masks
         .iter()
@@ -3532,7 +3601,11 @@ fn classify_mont_x86_fold(
         .ok_or("montgomery-x86-rotate-no-55-rotation")?;
     Ok(MontPlan {
         op,
-        idiom: MontIdiom::FoldRotate,
+        idiom: if mulx {
+            MontIdiom::MulxDualCarry
+        } else {
+            MontIdiom::FoldRotate
+        },
         limbs,
         product_first: steps[0].index,
         product_last: steps[product_last].index,
@@ -4595,6 +4668,42 @@ mod tests {
         assert!(plan.rotation_first.is_none());
     }
 
+    fn x86_mont_mulx_slice() -> Vec<Step> {
+        steps(&[
+            ("movabs", "rdx 0xffffffff00000001"),
+            ("mulx", "rax rbx rcx"),
+            ("adcx", "rax r9"),
+            ("adox", "rbx r10"),
+            ("adcx", "rbx r11"),
+            ("adox", "rax r12"),
+            ("mov", "ecx 0x1"),
+            ("add", "rcx r8"),
+            ("adc", "rcx r9"),
+            ("cmovb", "r8 rcx"),
+            ("cmovb", "r9 rcx"),
+            ("cmovb", "r10 rcx"),
+            ("cmovb", "r11 rcx"),
+            ("mov", "qword_ptr_[rdi] r8"),
+            ("mov", "qword_ptr_[rdi+0x8] r9"),
+        ])
+    }
+
+    #[test]
+    fn x86_montgomery_mulx_dual_carry_is_recognised() {
+        let plan = classify_mont_x86(&x86_mont_mulx_slice(), ModMulOp::Mul, 4, false)
+            .expect("x86 mulx mont plan");
+        assert_eq!(plan.idiom, MontIdiom::MulxDualCarry);
+        assert_eq!(plan.selects, 4);
+        assert_eq!(plan.last, 15);
+        // The same slice without the OF chain is not a `mulx` Montgomery plan.
+        let mut s = x86_mont_mulx_slice();
+        s.retain(|st| st.mnemonic != "adox");
+        for (i, st) in s.iter_mut().enumerate() {
+            st.index = i + 1;
+        }
+        assert!(classify_mont_x86(&s, ModMulOp::Mul, 4, false).is_err());
+    }
+
     #[test]
     fn x86_montgomery_nprime_flip_is_refused() {
         let mut s = x86_mont_word_slice();
@@ -4679,9 +4788,15 @@ mod tests {
     }
 
     #[test]
-    fn x86_almost_montgomery_is_refused() {
+    fn x86_almost_montgomery_is_recorded_and_fold_is_refused() {
+        let plan = classify_mont_x86(&x86_mont_word_slice(), ModMulOp::Mul, 4, true)
+            .expect("almost word-carry plan");
+        assert!(plan.almost);
+        assert_eq!(plan.idiom, MontIdiom::WordCarry);
+        assert!(plan.interface().contains("2^L + p"));
+        // There is no almost variant of the 9-limb fold object.
         assert_eq!(
-            classify_mont_x86(&x86_mont_word_slice(), ModMulOp::Mul, 4, true),
+            classify_mont_x86(&x86_mont_fold_slice(), ModMulOp::Mul, 9, true),
             Err("montgomery-x86-almost-unregistered")
         );
     }
