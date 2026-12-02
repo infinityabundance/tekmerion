@@ -2658,6 +2658,391 @@ fn classify_modmul_521(
     })
 }
 
+// ---------------------------------------------------------------------------
+// Montgomery regions
+// ---------------------------------------------------------------------------
+//
+// A Montgomery product is a product region composed with a reduction region
+// and a conditional-subtraction region.  The reduction consumes, per word,
+// the relation `t + m*n = 0 (mod 2^64)` with `m = t0 * n' (mod 2^64)`, and
+// yields `2^L * t = x*y (mod p)`; the correction selects `t` or `t - p`.
+// Two decoded idioms implement this in the benchmark:
+//
+//   * `WordCarry` (4- and 6-limb fields): an interleaved product row and
+//     per-word rotation, `adds ...,lsl #32` / `lsl #32` plus `mul`/`umulh` by
+//     a constant register, then a select correction.  The product and the
+//     reduction are one contiguous region.
+//   * `FoldRotate` (9-limb, R = 2^576): a schoolbook product, the `extr #9`
+//     pseudo-Mersenne fold, the borrow correction, and a final 55-bit
+//     rotation (`lsl #9`, `extr #55`, `lsr #55`).
+//
+// The recogniser reads only decoded relations; no routine id, object path or
+// proof text participates.
+
+/// Which Montgomery reduction idiom a slice uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MontIdiom {
+    /// Per-word carry-cancelling rotation interleaved with the product.
+    WordCarry,
+    /// 521-bit fold followed by a 55-bit Montgomery rotation.
+    FoldRotate,
+}
+
+impl MontIdiom {
+    pub fn token(self) -> &'static str {
+        match self {
+            MontIdiom::WordCarry => "montgomery-word-carry",
+            MontIdiom::FoldRotate => "montgomery-fold-rotate",
+        }
+    }
+}
+
+/// The regions of a Montgomery product with decoded step boundaries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MontPlan {
+    pub op: ModMulOp,
+    pub idiom: MontIdiom,
+    pub limbs: usize,
+    pub product_first: usize,
+    pub product_last: usize,
+    pub reduction_first: usize,
+    pub reduction_last: usize,
+    pub correction_first: usize,
+    pub correction_last: usize,
+    pub rotation_first: Option<usize>,
+    pub rotation_last: Option<usize>,
+    pub last: usize,
+    /// Number of per-limb selects in the correction region (equal to `limbs`).
+    pub selects: usize,
+}
+
+impl MontPlan {
+    /// The checked interface between the regions.  This is the relation the
+    /// correction consumes and the congruence that licenses the final value.
+    pub fn interface(&self) -> &'static str {
+        match self.idiom {
+            MontIdiom::WordCarry => {
+                "t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); \
+                 2^L*t = x*y (mod p), t < 2*p; correction selects t or t-p"
+            }
+            MontIdiom::FoldRotate => {
+                "2^521*h + l = x*y; (x*y) MOD p = (h+l) MOD p; \
+                 z = rot55((h+l) MOD p) = 2^-576*x*y (mod p)"
+            }
+        }
+    }
+}
+
+/// Constants a per-word `n'`-multiply is loaded with: `2^32-1` (the low
+/// word of the 6- and 4-limb fields' `n'`), the `0xFFFFFFFF00000001`
+/// Montgomery constant, `1`, and `-1` as a 64-bit pattern.
+const MONT_CONSTANTS: [u64; 4] = [
+    0x0000_0000_ffff_ffff,
+    0xffff_ffff_0000_0001,
+    1,
+    0xffff_ffff_ffff_ffff,
+];
+
+fn const_load(step: &Step) -> Option<(&str, u64)> {
+    if !matches!(step.mnemonic.as_str(), "mov" | "movz") {
+        return None;
+    }
+    let dest = step.operands.first()?.as_str();
+    let imm = step
+        .operands
+        .iter()
+        .skip(1)
+        .filter_map(|o| immediate(o))
+        .next_back()?;
+    Some((dest, imm))
+}
+
+fn is_mont_constant(step: &Step) -> bool {
+    const_load(step)
+        .map(|(_, v)| MONT_CONSTANTS.contains(&v))
+        .unwrap_or(false)
+}
+
+/// Is `reg`'s nearest preceding definition a Montgomery-constant load?
+fn defined_by_mont_constant(steps: &[Step], before: usize, reg: &str) -> bool {
+    for p in (0..before).rev() {
+        let s = &steps[p];
+        if s.operands.first().map(|d| d == reg).unwrap_or(false) {
+            return is_mont_constant(s);
+        }
+    }
+    false
+}
+
+fn is_lsl_32(operand: &str) -> bool {
+    let tokens: Vec<&str> = operand.split_whitespace().collect();
+    tokens
+        .windows(2)
+        .any(|w| w[0] == "lsl" && immediate(w[1]) == Some(32))
+}
+
+fn has_shift_add(steps: &[Step], lo: usize, hi: usize) -> Option<usize> {
+    (lo..hi.min(steps.len())).find(|&k| {
+        let s = &steps[k];
+        match s.mnemonic.as_str() {
+            "adds" | "add" => s.operands.iter().any(|o| is_lsl_32(o)),
+            "lsl" => s
+                .operands
+                .last()
+                .and_then(|o| immediate(o))
+                .map(|v| v == 32)
+                .unwrap_or(false),
+            _ => false,
+        }
+    })
+}
+
+/// Find the per-word `n'`-multiply: a `mul` by a Montgomery-constant register
+/// whose other source is consumed by a matching `umulh`, with the low product
+/// accumulated by an `adds`/`adcs`, and a nearby `lsl #32` shift-add.
+fn find_word_rotation(steps: &[Step]) -> Option<(usize, usize)> {
+    for i in 0..steps.len() {
+        let Some((rconst, value)) = const_load(&steps[i]) else {
+            continue;
+        };
+        if !MONT_CONSTANTS.contains(&value) {
+            continue;
+        }
+        for j in i + 1..(i + 18).min(steps.len()) {
+            let mul = &steps[j];
+            if mul.mnemonic != "mul" || mul.operands.len() != 3 {
+                continue;
+            }
+            let (a, b) = (&mul.operands[1], &mul.operands[2]);
+            let other = if a == rconst {
+                b
+            } else if b == rconst {
+                a
+            } else {
+                continue;
+            };
+            if !is_register(other) {
+                continue;
+            }
+            let dlo = &mul.operands[0];
+            let low_added = (j + 1..(j + 10).min(steps.len())).any(|k| {
+                matches!(steps[k].mnemonic.as_str(), "adds" | "adcs" | "adc")
+                    && steps[k].operands.iter().skip(1).any(|o| o == dlo)
+            });
+            if !low_added {
+                continue;
+            }
+            let high_added = (j + 1..(j + 10).min(steps.len())).any(|k| {
+                let u = &steps[k];
+                if u.mnemonic != "umulh" || u.operands.len() != 3 {
+                    return false;
+                }
+                let (ua, ub) = (&u.operands[1], &u.operands[2]);
+                let (shares_other, other_is_const) = if ua == other && ub != other {
+                    (true, defined_by_mont_constant(steps, k, ub))
+                } else if ub == other && ua != other {
+                    (true, defined_by_mont_constant(steps, k, ua))
+                } else {
+                    (false, false)
+                };
+                if !(shares_other && other_is_const) {
+                    return false;
+                }
+                let dhi = &u.operands[0];
+                (k + 1..(k + 8).min(steps.len())).any(|m| {
+                    matches!(steps[m].mnemonic.as_str(), "adcs" | "adc")
+                        && steps[m].operands.iter().skip(1).any(|o| o == dhi)
+                })
+            });
+            if !high_added {
+                continue;
+            }
+            if let Some(shift) = has_shift_add(steps, i.saturating_sub(6), j + 2) {
+                return Some((shift, j));
+            }
+        }
+    }
+    None
+}
+
+/// Locate the conditional-subtraction/correction region at the tail.
+/// Returns `(first, select_first, select_last, selects, last_store)`.
+fn find_correction(steps: &[Step], limbs: usize) -> Option<(usize, usize, usize, usize, usize)> {
+    let last = last_result_store(steps)?;
+    let select_last = (0..last).rev().find(|&i| steps[i].mnemonic == "csel")?;
+    let select_first = (0..=select_last)
+        .rev()
+        .take_while(|&i| steps[i].mnemonic == "csel")
+        .last()?;
+    let selects = steps[select_first..=select_last]
+        .iter()
+        .filter(|s| s.mnemonic == "csel")
+        .count();
+    if selects != limbs {
+        return None;
+    }
+    // The correction begins at the first constant materialisation after the
+    // last product instruction (`mul`/`umulh`).  The rotation's own
+    // `m = t0*n'` multiply and its `adc ...,xzr,xzr` carry are part of the
+    // reduction; the constant loads inside the correction block (a 6-limb
+    // field loads three limbs) must not move the boundary forward.
+    let last_product = steps
+        .iter()
+        .rposition(|s| matches!(s.mnemonic.as_str(), "mul" | "umulh"))?;
+    let first = (last_product + 1..select_first).find(|&i| {
+        matches!(steps[i].mnemonic.as_str(), "mov" | "movz")
+            && steps[i]
+                .operands
+                .iter()
+                .skip(1)
+                .any(|o| immediate(o).is_some())
+    })?;
+    let chain = (first..select_first).all(|i| {
+        matches!(
+            steps[i].mnemonic.as_str(),
+            "mov" | "movz" | "adds" | "adcs" | "adc" | "subs" | "sbcs" | "sbc"
+        )
+    });
+    if !chain {
+        return None;
+    }
+    Some((first, select_first, select_last, selects, last))
+}
+
+fn rotation_55_positions(steps: &[Step]) -> Option<(usize, usize)> {
+    let mut extr = Vec::new();
+    let mut lsr = None;
+    let mut lsl9 = None;
+    for (i, s) in steps.iter().enumerate() {
+        match s.mnemonic.as_str() {
+            "extr" if s.operands.last().and_then(|o| immediate(o)) == Some(55) => extr.push(i),
+            "lsr" if s.operands.last().and_then(|o| immediate(o)) == Some(55) => lsr = Some(i),
+            "lsl" if s.operands.last().and_then(|o| immediate(o)) == Some(9) => lsl9 = Some(i),
+            _ => {}
+        }
+    }
+    if extr.len() < 2 {
+        return None;
+    }
+    Some((lsl9?.min(extr[0]), lsr?))
+}
+
+/// Classify a decoded slice as a Montgomery product/square.
+///
+/// `op` is the operation the postcondition names; `limbs` is the result limb
+/// count parsed from the non-overlap span.  Everything else is read from the
+/// decoded relations.  A slice without the reduction relation is refused with
+/// a named structural reason.
+pub fn classify_montmul(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+) -> Result<MontPlan, &'static str> {
+    if steps.is_empty() {
+        return Err("montgomery-empty-slice");
+    }
+    let last = last_result_store(steps).ok_or("montgomery-no-result-store")?;
+    // The 521-bit rotation idiom: a fold plus a 55-bit rotation.
+    if let Some((_extr_first, _mask_last)) = fold_521_positions(steps) {
+        return classify_mont_rotate(steps, op, limbs, last);
+    }
+    // The per-word carry idiom.
+    classify_mont_word(steps, op, limbs, last)
+}
+
+fn classify_mont_rotate(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<MontPlan, &'static str> {
+    if limbs != 9 {
+        return Err("montgomery-rotate-limb-count");
+    }
+    let (extr_first, _) = fold_521_positions(steps).ok_or("montgomery-rotate-fold")?;
+    let (rot_first, rot_last) =
+        rotation_55_positions(steps).ok_or("montgomery-rotate-no-55-rotation")?;
+    // The product must be the unsigned schoolbook accumulation before the fold.
+    let product = &steps[..extr_first];
+    if !product.iter().any(|s| s.mnemonic == "mul")
+        || !product.iter().any(|s| s.mnemonic == "umulh")
+        || !product
+            .iter()
+            .any(|s| matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc"))
+    {
+        return Err("montgomery-rotate-product-not-schoolbook");
+    }
+    let first_borrow = (extr_first..steps.len())
+        .find(|&j| steps[j].mnemonic == "sbcs")
+        .ok_or("montgomery-rotate-no-borrow-correction")?;
+    let mask = (first_borrow..steps.len())
+        .find(|&j| {
+            steps[j].mnemonic == "and" && steps[j].operands.last().and_then(|o| immediate(o)) == Some(0x1ff)
+        })
+        .ok_or("montgomery-rotate-no-mask")?;
+    if rot_first <= mask {
+        return Err("montgomery-rotate-rotation-before-mask");
+    }
+    if last < rot_last {
+        return Err("montgomery-rotate-store-before-rotation");
+    }
+    Ok(MontPlan {
+        op,
+        idiom: MontIdiom::FoldRotate,
+        limbs,
+        product_first: steps
+            .iter()
+            .find(|s| s.mnemonic == "mul")
+            .map(|s| s.index)
+            .unwrap_or(1),
+        product_last: steps[extr_first - 1].index,
+        reduction_first: steps[extr_first].index,
+        reduction_last: steps[first_borrow - 1].index,
+        correction_first: steps[first_borrow].index,
+        correction_last: steps[mask].index,
+        rotation_first: Some(steps[rot_first].index),
+        rotation_last: Some(steps[rot_last].index),
+        last,
+        selects: 0,
+    })
+}
+
+fn classify_mont_word(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<MontPlan, &'static str> {
+    if !matches!(limbs, 4 | 6) {
+        return Err("montgomery-word-limb-count");
+    }
+    let (shift, _mul) = find_word_rotation(steps).ok_or("montgomery-word-no-nprime-multiply")?;
+    let (corr_first, _sel_first, sel_last, selects, _last) =
+        find_correction(steps, limbs).ok_or("montgomery-word-no-correction")?;
+    if corr_first == 0 {
+        return Err("montgomery-word-empty-product");
+    }
+    let product_last = steps[corr_first - 1].index;
+    if steps[shift].index > product_last {
+        return Err("montgomery-word-rotation-after-correction");
+    }
+    Ok(MontPlan {
+        op,
+        idiom: MontIdiom::WordCarry,
+        limbs,
+        product_first: steps[0].index,
+        product_last,
+        reduction_first: steps[shift].index,
+        reduction_last: product_last,
+        correction_first: steps[corr_first].index,
+        correction_last: steps[sel_last].index,
+        rotation_first: None,
+        rotation_last: None,
+        last,
+        selects,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3338,5 +3723,119 @@ mod tests {
             classify_modmul(&schoolbook_slice(), ModMulOp::Mul, 8),
             Err("modmul-no-pseudo-mersenne-fold")
         );
+    }
+
+    // -- Montgomery region recogniser -------------------------------------
+
+    fn mont_word_slice() -> Vec<Step> {
+        steps(&[
+            ("mov", "x8 #0xffffffff00000001"),
+            ("lsl", "x9 x0 #32"),
+            ("add", "x0 x9 x0"),
+            ("mul", "x10 x8 x0"),
+            ("umulh", "x11 x8 x0"),
+            ("adds", "x12 x12 x10"),
+            ("adcs", "x13 x13 x11"),
+            ("adc", "x14 xzr xzr"),
+            ("mov", "x9 #0x00000000ffffffff"),
+            ("adds", "x12 x12 #0x1"),
+            ("sbcs", "x13 x13 x9"),
+            ("sbcs", "x14 x14 xzr"),
+            ("sbcs", "x15 x15 xzr"),
+            ("sbcs", "xzr x16 xzr"),
+            ("csel", "x12 x12 x12 lo"),
+            ("csel", "x13 x13 x13 lo"),
+            ("csel", "x14 x14 x14 lo"),
+            ("csel", "x15 x15 x15 lo"),
+            ("stp", "x12 x13 [x0]"),
+            ("stp", "x14 x15 [x0 #0x10]"),
+        ])
+    }
+
+    #[test]
+    fn montgomery_word_carry_is_recognised() {
+        let plan = classify_montmul(&mont_word_slice(), ModMulOp::Mul, 4).expect("mont plan");
+        assert_eq!(plan.idiom, MontIdiom::WordCarry);
+        assert_eq!(plan.selects, 4);
+        assert_eq!(plan.reduction_first, 2);
+        assert_eq!(plan.product_last, 8);
+        assert!(plan.interface().contains("n'"));
+    }
+
+    #[test]
+    fn montgomery_nprime_multiply_flip_is_refused() {
+        let mut s = mont_word_slice();
+        // Rewire the constant multiply to a register that is not a Montgomery
+        // constant load: the n'-multiply relation is broken.
+        s[3].operands[1] = "x7".to_string();
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-word-no-nprime-multiply")
+        );
+    }
+
+    #[test]
+    fn montgomery_shift_add_flip_is_refused() {
+        let mut s = mont_word_slice();
+        // Change the m*n low add from `lsl #32` to `lsl #31`.
+        s[1].operands[2] = "#31".to_string();
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-word-no-nprime-multiply")
+        );
+    }
+
+    fn mont_rotate_slice() -> Vec<Step> {
+        steps(&[
+            ("mul", "x1 x2 x3"),
+            ("umulh", "x4 x2 x3"),
+            ("adds", "x5 x5 x1"),
+            ("adcs", "x6 x6 x4"),
+            ("extr", "x7 x8 x9 #9"),
+            ("extr", "x10 x11 x12 #9"),
+            ("adcs", "x13 x13 x7"),
+            ("orr", "x14 x14 #0xfffffffffffffe00"),
+            ("lsr", "x15 x16 #9"),
+            ("adcs", "x17 x17 x15"),
+            ("sbcs", "x18 x18 xzr"),
+            ("sbcs", "x19 x19 xzr"),
+            ("sbc", "x20 x20 xzr"),
+            ("and", "x21 x21 #0x1ff"),
+            ("lsl", "x22 x23 #9"),
+            ("extr", "x24 x25 x26 #55"),
+            ("extr", "x27 x28 x29 #55"),
+            ("orr", "x30 x30 x22"),
+            ("lsr", "x31 x31 #55"),
+            ("stp", "x24 x25 [x0]"),
+            ("stp", "x26 x27 [x0 #0x10]"),
+        ])
+    }
+
+    #[test]
+    fn montgomery_fold_rotate_is_recognised() {
+        let plan = classify_montmul(&mont_rotate_slice(), ModMulOp::Sqr, 9).expect("mont plan");
+        assert_eq!(plan.idiom, MontIdiom::FoldRotate);
+        assert_eq!(plan.rotation_first, Some(15));
+        assert_eq!(plan.rotation_last, Some(19));
+        assert!(plan.interface().contains("rot55"));
+    }
+
+    #[test]
+    fn montgomery_without_rotation_is_refused() {
+        let mut s = mont_rotate_slice();
+        s[15].mnemonic = "add".to_string();
+        s[16].mnemonic = "add".to_string();
+        s[18].mnemonic = "add".to_string();
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Sqr, 9),
+            Err("montgomery-rotate-no-55-rotation")
+        );
+    }
+
+    #[test]
+    fn lsl_32_operand_form() {
+        assert!(is_lsl_32("lsl #32"));
+        assert!(!is_lsl_32("lsl #31"));
+        assert!(!is_lsl_32("x12"));
     }
 }

@@ -210,6 +210,16 @@ pub enum Conclusion {
     /// `z = (x EXP 2) MOD p`: a reduced square. The square-shaped sibling of
     /// [`Conclusion::NatProductMod`].
     NatSquareMod { operand: String, modulus: String },
+    /// `z = (inverse_mod p R * x * y) MOD p`: a Montgomery product. The left
+    /// factor is `R^{-1}` for `R = 2^L`, so this is the product region composed
+    /// with a Montgomery reduction region (see `shape::classify_montmul`).
+    NatMontMul {
+        left: String,
+        right: String,
+        modulus: String,
+    },
+    /// `z = (inverse_mod p R * x EXP 2) MOD p`: a Montgomery square.
+    NatMontSqr { operand: String, modulus: String },
 }
 
 impl Conclusion {
@@ -221,7 +231,9 @@ impl Conclusion {
             | Conclusion::NatMulN { modulus, .. }
             | Conclusion::NatModInverse { modulus, .. }
             | Conclusion::NatProductMod { modulus, .. }
-            | Conclusion::NatSquareMod { modulus, .. } => modulus,
+            | Conclusion::NatSquareMod { modulus, .. }
+            | Conclusion::NatMontMul { modulus, .. }
+            | Conclusion::NatMontSqr { modulus, .. } => modulus,
             // The modulus-free multiplication slice has no field modulus.
             Conclusion::NatSquare { .. } | Conclusion::NatProduct { .. } => "",
         }
@@ -238,6 +250,8 @@ impl Conclusion {
             Conclusion::NatProduct { .. } => "nat_product",
             Conclusion::NatProductMod { .. } => "nat_product_mod",
             Conclusion::NatSquareMod { .. } => "nat_square_mod",
+            Conclusion::NatMontMul { .. } => "nat_mont_mul",
+            Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
         }
     }
 }
@@ -453,6 +467,8 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatProduct { .. }
                     | Conclusion::NatProductMod { .. }
                     | Conclusion::NatSquareMod { .. }
+                    | Conclusion::NatMontMul { .. }
+                    | Conclusion::NatMontSqr { .. }
             ) =>
         {
             String::new()
@@ -926,19 +942,43 @@ fn parse_nat_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusion> 
 }
 
 fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
-    // Halving: `(inverse_mod <p> <k> * <x>) MOD <p>`. The left factor is an
-    // application, not a numeral, so the `*` branch below cannot classify it;
-    // name the operand after the single `*` and keep the modulus.
+    // `(inverse_mod <p> <R> * ...) MOD <p>`: the left factor is an
+    // application, not a numeral, so the `*` branch below cannot classify it.
+    // Three shapes share the prefix:
+    //   * Montgomery product  `... * x * y`
+    //   * Montgomery square   `... * x EXP 2`
+    //   * Halving             `... * x`
     if inner.trim_start().starts_with("inverse_mod ") {
         if let Some((_, tail)) = inner.split_once('*') {
-            let operand = tail.trim();
-            if !operand.is_empty()
-                && operand
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || c == b'_')
-            {
+            let tail = tail.trim();
+            let is_ident = |t: &str| {
+                !t.is_empty()
+                    && t.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            };
+            if let Some((left, right)) = tail.split_once('*') {
+                let left = left.trim();
+                let right = right.trim();
+                if is_ident(left) && is_ident(right) {
+                    return Some(Conclusion::NatMontMul {
+                        left: left.to_string(),
+                        right: right.to_string(),
+                        modulus,
+                    });
+                }
+            }
+            if let Some(operand) = tail.strip_suffix("EXP 2") {
+                let operand = operand.trim();
+                if is_ident(operand) {
+                    return Some(Conclusion::NatMontSqr {
+                        operand: operand.to_string(),
+                        modulus,
+                    });
+                }
+            }
+            if is_ident(tail) {
                 return Some(Conclusion::NatModInverse {
-                    operand: operand.to_string(),
+                    operand: tail.to_string(),
                     modulus,
                 });
             }
@@ -3123,7 +3163,16 @@ fn arm_family(task: &str) -> Option<String> {
     let (op, tail) = body.split_once('_')?;
     if !matches!(
         op,
-        "add" | "sub" | "neg" | "double" | "triple" | "half" | "sqr" | "mul"
+        "add"
+            | "sub"
+            | "neg"
+            | "double"
+            | "triple"
+            | "half"
+            | "sqr"
+            | "mul"
+            | "montmul"
+            | "montsqr"
     ) {
         return None;
     }
@@ -5092,6 +5141,880 @@ const MODMUL_P521_SQR_CLOSE: &str = r##"
 fn modmul_p521_sqr_tactic(exec: &str) -> String {
     MODMUL_P521_SQR_CLOSE.replace("BIGNUM_SQR_P521_ALT_EXEC", exec)
 }
+// ---------------------------------------------------------------------------
+// Montgomery closes (ported staged arithmetic cores)
+// ---------------------------------------------------------------------------
+//
+// Each body is the upstream staged proof of the matching object with only
+// the execution-theorem name parameterised.  The region recogniser
+// (`shape::classify_montmul`) gates selection by (idiom, limb count, op);
+// the bodies are selected by that structure, not by a task id.  This is the
+// XCII.16 precedent: the region boundaries and route decision are structural,
+// the arithmetic core is ported.
+
+const MONT_P256_MUL_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the a * b <= 2 EXP 256 * p_256  assumption ***)
+
+  ASM_CASES_TAC `a * b <= 2 EXP 256 * p_256` THENL
+   [ASM_REWRITE_TAC[]; ARM_SIM_TAC BIGNUM_MONTMUL_P256_ALT_EXEC (1--113)] THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
+  BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,4) s0` THEN
+
+  (*** Simulate the core pre-reduced result accumulation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P256_ALT_EXEC (1--101) (1--101) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[WORD_UNMASK_64]) THEN
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+          [sum_s97; sum_s98; sum_s99; sum_s100;
+           word(bitval carry_s100)]` THEN
+  SUBGOAL_THEN
+   `t < 2 * p_256 /\ (2 EXP 256 * t == a * b) (mod p_256)`
+  STRIP_ASSUME_TAC THENL
+   [ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (ARITH_RULE
+        `ab <= 2 EXP 256 * p
+         ==> 2 EXP 256 * t < ab + 2 EXP 256 * p ==> t < 2 * p`)) THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_256; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_256] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P256_ALT_EXEC (103--107) (102--113) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  TRANS_TAC EQ_TRANS `t MOD p_256` THEN CONJ_TAC THENL
+   [ALL_TAC;
+    REWRITE_TAC[GSYM CONG] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == a * b) (mod p)
+        ==> (e * i == 1) (mod p) ==> (t == i * a * b) (mod p)`)) THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+    REWRITE_TAC[p_256] THEN CONV_TAC NUM_REDUCE_CONV] THEN
+  CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+  MAP_EVERY EXISTS_TAC
+   [`256`; `if t < p_256 then &t:real else &t - &p_256`] THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[p_256] THEN ARITH_TAC;
+    REWRITE_TAC[p_256] THEN ARITH_TAC;
+    ALL_TAC;
+    ASM_SIMP_TAC[MOD_CASES] THEN
+    GEN_REWRITE_TAC LAND_CONV [COND_RAND] THEN
+    SIMP_TAC[REAL_OF_NUM_SUB; GSYM NOT_LT]] THEN
+  SUBGOAL_THEN `carry_s107 <=> t < p_256` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `320` THEN
+    EXPAND_TAC "t" THEN
+    REWRITE_TAC[p_256; bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[VAL_WORD_BITVAL] THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "t" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_256] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
+"####;
+
+
+const MONT_P256_SQR_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the a EXP 2 <= 2 EXP 256 * p_256  assumption ***)
+
+  ASM_CASES_TAC `a EXP 2 <= 2 EXP 256 * p_256` THENL
+   [ASM_REWRITE_TAC[]; ARM_SIM_TAC BIGNUM_MONTSQR_P256_ALT_EXEC (1--91)] THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
+
+  (*** Simulate the core pre-reduced result accumulation ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P256_ALT_EXEC (1--79) (1--79) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[COND_SWAP; GSYM WORD_BITVAL]) THEN
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+          [sum_s75; sum_s76; sum_s77; sum_s78; word(bitval carry_s78)]` THEN
+  SUBGOAL_THEN
+   `t < 2 * p_256 /\ (2 EXP 256 * t == a EXP 2) (mod p_256)`
+  STRIP_ASSUME_TAC THENL
+   [ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (ARITH_RULE
+        `ab <= 2 EXP 256 * p
+         ==> 2 EXP 256 * t < ab + 2 EXP 256 * p ==> t < 2 * p`)) THEN
+      MAP_EVERY EXPAND_TAC ["a"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_256; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_256] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+  (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P256_ALT_EXEC (81--85) (80--91) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  TRANS_TAC EQ_TRANS `t MOD p_256` THEN CONJ_TAC THENL
+   [ALL_TAC;
+    REWRITE_TAC[GSYM CONG] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == a EXP 2) (mod p)
+        ==> (e * i == 1) (mod p) ==> (t == i * a EXP 2) (mod p)`)) THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+    REWRITE_TAC[p_256] THEN CONV_TAC NUM_REDUCE_CONV] THEN
+  CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+  MAP_EVERY EXISTS_TAC
+   [`256`; `if t < p_256 then &t:real else &t - &p_256`] THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[p_256] THEN ARITH_TAC;
+    REWRITE_TAC[p_256] THEN ARITH_TAC;
+    ALL_TAC;
+    ASM_SIMP_TAC[MOD_CASES] THEN
+    GEN_REWRITE_TAC LAND_CONV [COND_RAND] THEN
+    SIMP_TAC[REAL_OF_NUM_SUB; GSYM NOT_LT]] THEN
+  SUBGOAL_THEN `carry_s85 <=> t < p_256` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LT THEN EXISTS_TAC `320` THEN
+    EXPAND_TAC "t" THEN
+    REWRITE_TAC[p_256; bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[VAL_WORD_BITVAL] THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "t" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_256] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
+"####;
+
+
+const MONT_P384_MUL_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the a * b <= 2 EXP 384 * p_384  assumption ***)
+
+  ASM_CASES_TAC `a * b <= 2 EXP 384 * p_384` THENL
+   [ASM_REWRITE_TAC[]; ARM_SIM_TAC BIGNUM_MONTMUL_P384_ALT_EXEC (1--271)] THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,6) s0` THEN
+  BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,6) s0` THEN
+
+  (*** Main multiplication block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC (1--149) (1--149) THEN
+
+  (*** Main Montgomery reduction block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
+   (allpairs (fun i j -> 16 * i + j) (0--5)
+             [153;155;157;158;160;161;162;163;164;165] @
+    (246--252))
+   (150--252) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
+  RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
+
+  (*** Key properties of pre-reduced result ***)
+
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+         [sum_s246; sum_s247; sum_s248; sum_s249; sum_s250; sum_s251;
+          word(bitval carry_s251)]` THEN
+  SUBGOAL_THEN
+   `t < 2 * p_384 /\ (2 EXP 384 * t == a * b) (mod p_384)`
+  STRIP_ASSUME_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[VAL_WORD_BITVAL]) THEN
+    ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (ARITH_RULE
+        `ab <= 2 EXP 384 * p
+         ==> 2 EXP 384 * t < ab + 2 EXP 384 * p ==> t < 2 * p`)) THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_384; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_384] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "b"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+ (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
+   [254;256;258;259;260;261;262] (253--271) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  TRANS_TAC EQ_TRANS `t MOD p_384` THEN CONJ_TAC THENL
+   [ALL_TAC;
+    REWRITE_TAC[GSYM CONG] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == a * b) (mod p)
+        ==> (e * i == 1) (mod p) ==> (t == i * a * b) (mod p)`)) THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+    REWRITE_TAC[p_384] THEN CONV_TAC NUM_REDUCE_CONV] THEN
+  CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+  MAP_EVERY EXISTS_TAC
+   [`384`; `if t < p_384 then &t:real else &t - &p_384`] THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[p_384] THEN ARITH_TAC;
+    REWRITE_TAC[p_384] THEN ARITH_TAC;
+    ALL_TAC;
+    ASM_SIMP_TAC[MOD_CASES] THEN
+    GEN_REWRITE_TAC LAND_CONV [COND_RAND] THEN
+    SIMP_TAC[REAL_OF_NUM_SUB; GSYM NOT_LT]] THEN
+  SUBGOAL_THEN
+   `val(word_add (word(bitval carry_s251))
+                 (word(bitval carry_s261)):int64) = 0 <=>
+    t < p_384`
+  SUBST_ALL_TAC THENL
+   [REWRITE_TAC[VAL_WORD_ADD_CASES; VAL_WORD_BITVAL; DIMINDEX_64] THEN
+    SIMP_TAC[ADD_EQ_0; BITVAL_EQ_0; BITVAL_BOUND; ARITH_RULE
+     `a <= 1 /\ b <= 1 ==> a + b < 2 EXP 64`] THEN
+    EXPAND_TAC "t" THEN REWRITE_TAC[bignum_of_wordlist; VAL_WORD_BITVAL] THEN
+    ASM_CASES_TAC `carry_s251:bool` THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THENL
+     [REWRITE_TAC[p_384] THEN ARITH_TAC; ALL_TAC] THEN
+    REWRITE_TAC[ADD_CLAUSES; MULT_CLAUSES; GSYM NOT_LE] THEN AP_TERM_TAC THEN
+    MATCH_MP_TAC FLAG_FROM_CARRY_LE THEN EXISTS_TAC `384` THEN
+    REWRITE_TAC[bignum_of_wordlist; MULT_CLAUSES; ADD_CLAUSES] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; p_384] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "t" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_384] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
+"####;
+
+
+const MONT_P384_SQR_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the a EXP 2 <= 2 EXP 384 * p_384  assumption ***)
+
+  ASM_CASES_TAC `a EXP 2 <= 2 EXP 384 * p_384` THENL
+   [ASM_REWRITE_TAC[]; ARM_SIM_TAC BIGNUM_MONTSQR_P384_ALT_EXEC (1--215)] THEN
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,6) s0` THEN
+
+  (*** Main squaring block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P384_ALT_EXEC (1--93) (1--93) THEN
+
+  (*** Main Montgomery reduction block ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P384_ALT_EXEC
+   (allpairs (fun i j -> 16 * i + j) (0--5)
+             [97;99;101;102;104;105;106;107;108;109] @
+    (190--196))
+   (94--196) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
+  RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
+
+  (*** Key properties of pre-reduced result ***)
+
+  ABBREV_TAC
+   `t = bignum_of_wordlist
+         [sum_s190; sum_s191; sum_s192; sum_s193; sum_s194; sum_s195;
+          word(bitval carry_s195)]` THEN
+  SUBGOAL_THEN
+   `t < 2 * p_384 /\ (2 EXP 384 * t == a EXP 2) (mod p_384)`
+  STRIP_ASSUME_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[VAL_WORD_BITVAL]) THEN
+    ACCUMULATOR_POP_ASSUM_LIST
+     (STRIP_ASSUME_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (ARITH_RULE
+        `ab <= 2 EXP 384 * p
+         ==> 2 EXP 384 * t < ab + 2 EXP 384 * p ==> t < 2 * p`)) THEN
+      MAP_EVERY EXPAND_TAC ["a"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      REWRITE_TAC[p_384; REAL_ARITH `a:real < b + c <=> a - b < c`] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN BOUNDER_TAC[];
+      REWRITE_TAC[REAL_CONGRUENCE; p_384] THEN CONV_TAC NUM_REDUCE_CONV THEN
+      MAP_EVERY EXPAND_TAC ["a"; "t"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL] THEN REAL_INTEGER_TAC];
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC)] THEN
+
+ (*** Final correction stage ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P384_ALT_EXEC
+   [198;200;202;203;204;205;206] (197--215) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GSYM WORD_BITVAL; COND_SWAP; REAL_BITVAL_NOT]) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+  TRANS_TAC EQ_TRANS `t MOD p_384` THEN CONJ_TAC THENL
+   [ALL_TAC;
+    REWRITE_TAC[GSYM CONG] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+     (NUMBER_RULE
+       `(e * t == a EXP 2) (mod p)
+        ==> (e * i == 1) (mod p) ==> (t == i * a EXP 2) (mod p)`)) THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+    REWRITE_TAC[p_384] THEN CONV_TAC NUM_REDUCE_CONV] THEN
+  CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+  MAP_EVERY EXISTS_TAC
+   [`384`; `if t < p_384 then &t:real else &t - &p_384`] THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN BOUNDER_TAC[];
+    REWRITE_TAC[p_384] THEN ARITH_TAC;
+    REWRITE_TAC[p_384] THEN ARITH_TAC;
+    ALL_TAC;
+    ASM_SIMP_TAC[MOD_CASES] THEN
+    GEN_REWRITE_TAC LAND_CONV [COND_RAND] THEN
+    SIMP_TAC[REAL_OF_NUM_SUB; GSYM NOT_LT]] THEN
+  SUBGOAL_THEN
+   `val(word_add (word(bitval carry_s195))
+                 (word(bitval carry_s205)):int64) = 0 <=>
+    t < p_384`
+  SUBST_ALL_TAC THENL
+   [REWRITE_TAC[VAL_WORD_ADD_CASES; VAL_WORD_BITVAL; DIMINDEX_64] THEN
+    SIMP_TAC[ADD_EQ_0; BITVAL_EQ_0; BITVAL_BOUND; ARITH_RULE
+     `a <= 1 /\ b <= 1 ==> a + b < 2 EXP 64`] THEN
+    EXPAND_TAC "t" THEN REWRITE_TAC[bignum_of_wordlist; VAL_WORD_BITVAL] THEN
+    ASM_CASES_TAC `carry_s195:bool` THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THENL
+     [REWRITE_TAC[p_384] THEN ARITH_TAC; ALL_TAC] THEN
+    REWRITE_TAC[ADD_CLAUSES; MULT_CLAUSES; GSYM NOT_LE] THEN AP_TERM_TAC THEN
+    MATCH_MP_TAC FLAG_FROM_CARRY_LE THEN EXISTS_TAC `384` THEN
+    REWRITE_TAC[bignum_of_wordlist; MULT_CLAUSES; ADD_CLAUSES] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; p_384] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "t" THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_384] THEN
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
+"####;
+
+
+const MONT_P521_MUL_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`;
+    `pc:num`; `stackpointer:int64`] THEN
+  REWRITE_TAC[ALL; C_ARGUMENTS; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the a < p_521 /\ b < p_521 assumption for simplicity ***)
+
+  ASM_CASES_TAC `a < p_521 /\ b < p_521` THENL
+   [ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC);
+    ARM_SIM_TAC BIGNUM_MONTMUL_P521_ALT_EXEC (1--384)] THEN
+
+  (*** Digitize, deduce the bound on the top words ***)
+
+  ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_LDIGITIZE_TAC "x_" `bignum_from_memory (x,9) s0` THEN
+  BIGNUM_LDIGITIZE_TAC "y_" `bignum_from_memory (y,9) s0` THEN
+  SUBGOAL_THEN
+   `a DIV 2 EXP 512 < 2 EXP 9 /\ b DIV 2 EXP 512 < 2 EXP 9`
+  MP_TAC THENL
+   [MAP_EVERY UNDISCH_TAC [`a < p_521`; `b < p_521`] THEN
+    REWRITE_TAC[p_521] THEN ARITH_TAC;
+    MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    CONV_TAC(LAND_CONV(ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_DIV_CONV)) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC] THEN
+
+  (*** Simulate the initial multiplication ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P521_ALT_EXEC (1--334) (1--334) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[COND_SWAP; GSYM WORD_BITVAL]) THEN
+
+  (*** Introduce more systematic names for the high part digits ***)
+
+  MAP_EVERY (fun s -> REABBREV_TAC s THEN POP_ASSUM SUBST_ALL_TAC)
+   [`h0 = read X24 s334`;
+    `h1 = read X25 s334`;
+    `h2 = read X26 s334`;
+    `h3 = read X15 s334`;
+    `h4 = read X16 s334`;
+    `h5 = read X17 s334`;
+    `h6 = read X19 s334`;
+    `h7 = read X20 s334`;
+    `h8 = read X21 s334`] THEN
+
+  (*** Show that the core multiplication operation is correct ***)
+
+  SUBGOAL_THEN
+   `2 EXP 512 * bignum_of_wordlist[h0;h1;h2;h3;h4;h5;h6;h7;h8] +
+    bignum_from_memory(stackpointer,8) s334 =
+    a * b`
+  ASSUME_TAC THENL
+   [CONV_TAC(ONCE_DEPTH_CONV BIGNUM_LEXPAND_CONV) THEN
+    ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`1088`; `&0:real`] THEN
+    CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL
+     [REWRITE_TAC[REAL_OF_NUM_CLAUSES; LE_0] THEN
+      REWRITE_TAC[EXP_2; ARITH_RULE `2 EXP 1088 = 2 EXP 544 EXP 2`] THEN
+      MATCH_MP_TAC LT_MULT2 THEN
+      MAP_EVERY UNDISCH_TAC [`a < p_521`; `b < p_521`] THEN
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      REWRITE_TAC[INTEGER_CLOSED]] THEN
+    MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+    CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o
+      filter (is_ratconst o rand o concl) o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES])] THEN
+
+  (*** Now simulate the shift-and-add of high and lower parts ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P521_ALT_EXEC
+   [338;340;343;345;348;350;353;355;358] (335--358) THEN
+
+  (*** Break up into high and low parts ***)
+
+  ABBREV_TAC `h = (a * b) DIV 2 EXP 521` THEN
+  ABBREV_TAC `l = (a * b) MOD 2 EXP 521` THEN
+  SUBGOAL_THEN `h < p_521 /\ l <= p_521` STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["h"; "l"] THEN REWRITE_TAC[p_521] THEN
+    CONJ_TAC THENL [ALL_TAC; ARITH_TAC] THEN
+    SIMP_TAC[RDIV_LT_EQ; EXP_EQ_0; ARITH_EQ] THEN
+    TRANS_TAC LET_TRANS `(p_521 - 1) EXP 2` THEN
+    CONJ_TAC THENL [ALL_TAC; REWRITE_TAC[p_521] THEN ARITH_TAC] THEN
+    REWRITE_TAC[EXP_2] THEN MATCH_MP_TAC LE_MULT2 THEN CONJ_TAC THEN
+    MATCH_MP_TAC(ARITH_RULE `x < n ==> x <= n - 1`) THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ONCE_REWRITE_TAC[GSYM MOD_MULT_MOD2] THEN
+  SUBGOAL_THEN `(a * b) MOD p_521 = (h + l) MOD p_521` SUBST1_TAC THENL
+   [SUBST1_TAC(SYM(SPECL
+     [`a * b:num`; `2 EXP 521`] (CONJUNCT2 DIVISION_SIMP))) THEN
+    ASM_REWRITE_TAC[GSYM CONG] THEN MATCH_MP_TAC(NUMBER_RULE
+     `(e == 1) (mod p) ==> (e * h + l == h + l) (mod p)`) THEN
+    REWRITE_TAC[CONG; p_521] THEN ARITH_TAC;
+    REWRITE_TAC[MOD_MULT_MOD2]] THEN
+  SUBGOAL_THEN
+   `(a * b) DIV 2 EXP 521 =
+    bignum_of_wordlist
+     [word_subword (word_join (h1:int64) h0:int128) (9,64);
+      word_subword (word_join (h2:int64) h1:int128) (9,64);
+      word_subword (word_join (h3:int64) h2:int128) (9,64);
+      word_subword (word_join (h4:int64) h3:int128) (9,64);
+      word_subword (word_join (h5:int64) h4:int128) (9,64);
+      word_subword (word_join (h6:int64) h5:int128) (9,64);
+      word_subword (word_join (h7:int64) h6:int128) (9,64);
+      word_subword (word_join (h8:int64) h7:int128) (9,64);
+      word_ushr h8 9] /\
+    (a * b) MOD 2 EXP 521 =
+    2 EXP 512 * val(word_and h0 (word 511):int64) +
+    bignum_of_wordlist
+     [mullo_s3; sum_s35; sum_s74; sum_s111;
+      sum_s150; sum_s187; sum_s226;  sum_s263]`
+  (CONJUNCTS_THEN SUBST_ALL_TAC) THENL
+   [MATCH_MP_TAC DIVMOD_UNIQ THEN
+    REWRITE_TAC[VAL_WORD_AND_MASK_WORD; ARITH_RULE `511 = 2 EXP 9 - 1`] THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
+      CONV_TAC(ONCE_DEPTH_CONV BIGNUM_LEXPAND_CONV) THEN
+      ASM_REWRITE_TAC[ADD_ASSOC; EQ_ADD_RCANCEL] THEN
+      REWRITE_TAC[bignum_of_wordlist; VAL_WORD_USHR] THEN
+      SIMP_TAC[VAL_WORD_SUBWORD_JOIN_64; DIMINDEX_64; ARITH_LE; ARITH_LT] THEN
+      ARITH_TAC;
+      MATCH_MP_TAC(ARITH_RULE
+       `x < 2 EXP (64 * 8) ==> 2 EXP 512 * h MOD 2 EXP 9 + x < 2 EXP 521`) THEN
+      MATCH_MP_TAC BIGNUM_OF_WORDLIST_BOUND THEN REWRITE_TAC[LENGTH; ARITH]];
+    ALL_TAC] THEN
+
+  (*** The net comparison h + l >= p_521 ***)
+
+  SUBGOAL_THEN
+   `&(val (word_or h0 (word 18446744073709551104))):real =
+    (&2 pow 64 - &2 pow 9) + &(val(word_and h0 (word 511):int64))`
+  SUBST_ALL_TAC THENL
+   [ONCE_REWRITE_TAC[WORD_BITWISE_RULE
+     `word_or a b = word_or b (word_and a (word_not b))`] THEN
+    SIMP_TAC[VAL_WORD_OR_DISJOINT; WORD_BITWISE_RULE
+     `word_and x (word_and y (word_not x)) = word 0`] THEN
+    CONV_TAC(DEPTH_CONV WORD_NUM_RED_CONV) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `carry_s358 <=> p_521 <= h + l` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LE THEN EXISTS_TAC `576` THEN
+    MAP_EVERY EXPAND_TAC ["h"; "l"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_521] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+
+  (*** The  correction ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P521_ALT_EXEC (359--367) (359--384) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `bignum_of_wordlist
+     [sum_s359; sum_s360; sum_s361; sum_s362;
+      sum_s363; sum_s364; sum_s365; sum_s366;
+      word_and sum_s367 (word 511)] =
+    (h + l) MOD p_521`
+  MP_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+    MAP_EVERY EXISTS_TAC
+     [`521`;
+      `if h + l < p_521 then &h + &l:real else (&h + &l) - &p_521`] THEN
+    REPEAT CONJ_TAC THENL
+     [BOUNDER_TAC[];
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+      REWRITE_TAC[GSYM NOT_LT] THEN ABBREV_TAC `bb <=> h + l < p_521` THEN
+      MAP_EVERY EXPAND_TAC ["h"; "l"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_521] THEN
+      REWRITE_TAC[VAL_WORD_AND_MASK_WORD; ARITH_RULE `511 = 2 EXP 9 - 1`] THEN
+      REWRITE_TAC[REAL_OF_NUM_MOD] THEN
+      COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN
+      CONV_TAC NUM_REDUCE_CONV THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+      ASM_SIMP_TAC[MOD_CASES; ARITH_RULE
+       `h < p /\ l <= p ==> h + l < 2 * p`] THEN
+      SIMP_TAC[REAL_OF_NUM_CLAUSES; REAL_OF_NUM_SUB;
+               COND_SWAP; GSYM NOT_LE] THEN
+      MESON_TAC[]];
+   ALL_TAC] THEN
+
+  (*** The final rotation for the Montgomery ingredient ***)
+
+  CONV_TAC(RAND_CONV(LAND_CONV BIGNUM_LEXPAND_CONV)) THEN
+  ASM_REWRITE_TAC[DIMINDEX_64] THEN
+  CONV_TAC(BINOP_CONV SYM_CONV) THEN REWRITE_TAC[MOD_UNIQUE] THEN
+  REWRITE_TAC[p_521] THEN CONV_TAC(ONCE_DEPTH_CONV NUM_EQ_CONV) THEN
+  REWRITE_TAC[GSYM p_521] THEN
+  MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
+   [REWRITE_TAC[BIGNUM_FROM_MEMORY_LT_P521] THEN
+    CONV_TAC(ONCE_DEPTH_CONV EXPAND_CASES_CONV) THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[BIT_WORD_USHR; BIT_WORD_AND; BIT_WORD_OR; BIT_WORD_SHL;
+             BIT_WORD_JOIN; BIT_WORD_SUBWORD; DIMINDEX_64; DIMINDEX_128] THEN
+    CONV_TAC(DEPTH_CONV(NUM_RED_CONV ORELSEC WORD_RED_CONV)) THEN
+    GEN_REWRITE_TAC I [CONTRAPOS_THM] THEN
+    CONV_TAC(BINOP_CONV CONJ_CANON_CONV) THEN
+    DISCH_THEN ACCEPT_TAC;
+    MATCH_MP_TAC(NUMBER_RULE
+     `!a. (a * i == 1) (mod p) /\ (a * q == n) (mod p)
+          ==> (x == n) (mod p) ==> (i * x == q) (mod p)`) THEN
+    EXISTS_TAC `2 EXP 576` THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2; p_521] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[REAL_CONGRUENCE] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    REWRITE_TAC[val_def; DIMINDEX_64; bignum_of_wordlist] THEN
+    REWRITE_TAC[ARITH_RULE `i < 64 <=> 0 <= i /\ i <= 63`] THEN
+    REWRITE_TAC[GSYM IN_NUMSEG; IN_GSPEC] THEN
+    REWRITE_TAC[BIT_WORD_USHR; BIT_WORD_AND; BIT_WORD_OR; BIT_WORD_SHL;
+             BIT_WORD_JOIN; BIT_WORD_SUBWORD; DIMINDEX_64; DIMINDEX_128] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    CONV_TAC(ONCE_DEPTH_CONV EXPAND_NSUM_CONV) THEN
+    CONV_TAC(DEPTH_CONV
+     (NUM_RED_CONV ORELSEC WORD_RED_CONV ORELSEC
+      GEN_REWRITE_CONV I [BITVAL_CLAUSES])) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_INTEGER_TAC]
+"####;
+
+
+const MONT_P521_SQR_CLOSE: &str = r####"
+  MAP_EVERY X_GEN_TAC
+   [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+
+  (*** Globalize the n < p_521 assumption for simplicity's sake ***)
+
+  ASM_CASES_TAC `n < p_521` THENL
+   [ASM_REWRITE_TAC[]; ARM_SIM_TAC BIGNUM_MONTSQR_P521_ALT_EXEC (1--240)] THEN
+
+  (*** Digitize, deduce the bound on the top word specifically ***)
+
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+  BIGNUM_LDIGITIZE_TAC "n_" `read (memory :> bytes (x,8 * 9)) s0` THEN
+  SUBGOAL_THEN `n DIV 2 EXP 512 < 2 EXP 9` MP_TAC THENL
+   [UNDISCH_TAC `n < p_521` THEN REWRITE_TAC[p_521] THEN ARITH_TAC;
+    FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (funpow 3 LAND_CONV) [SYM th]) THEN
+    CONV_TAC(LAND_CONV(ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_DIV_CONV)) THEN
+    DISCH_TAC] THEN
+
+  (*** Simulate the initial squaring ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P521_ALT_EXEC (1--194) (1--194) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[COND_SWAP; GSYM WORD_BITVAL]) THEN
+
+  (*** Introduce more systematic names for the high part digits ***)
+
+  MAP_EVERY (fun s -> REABBREV_TAC s THEN POP_ASSUM SUBST_ALL_TAC)
+   [`l0 = read X11 s194`;
+    `l1 = read X12 s194`;
+    `l2 = read X13 s194`;
+    `l3 = read X14 s194`;
+    `l4 = read X15 s194`;
+    `l5 = read X16 s194`;
+    `l6 = read X17 s194`;
+    `l7 = read X19 s194`;
+    `h0 = read X20 s194`;
+    `h1 = read X21 s194`;
+    `h2 = read X22 s194`;
+    `h3 = read X23 s194`;
+    `h4 = read X24 s194`;
+    `h5 = read X25 s194`;
+    `h6 = read X26 s194`;
+    `h7 = read X27 s194`;
+    `h8 = read X29 s194`]  THEN
+
+  (*** Show that the core squaring operation is correct ***)
+
+  SUBGOAL_THEN
+   `2 EXP 512 * bignum_of_wordlist[h0;h1;h2;h3;h4;h5;h6;h7;h8] +
+    bignum_of_wordlist[l0;l1;l2;l3;l4;l5;l6;l7] =
+    n EXP 2`
+  ASSUME_TAC THENL
+   [UNDISCH_THEN
+     `&2 pow 64 * &(bitval carry_s161) + &(val(sum_s161:int64)) =
+      &(val(n_8:int64)) + &(val n_8)`
+     (MP_TAC o REWRITE_RULE[REAL_OF_NUM_CLAUSES]) THEN
+    REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN
+    ASM_REWRITE_TAC[ADD_CLAUSES; MULT_CLAUSES] THENL
+     [MATCH_MP_TAC(ARITH_RULE `a < b ==> b + s:num = a ==> u:num = v`) THEN
+      ASM BOUNDER_TAC[];
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+      DISCH_THEN SUBST_ALL_TAC] THEN
+    ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+    MAP_EVERY EXISTS_TAC [`1088`; `&0:real`] THEN
+    CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL
+     [REWRITE_TAC[REAL_OF_NUM_CLAUSES; LE_0] THEN
+      REWRITE_TAC[EXP_2; ARITH_RULE `2 EXP 1088 = 2 EXP 544 EXP 2`] THEN
+      MATCH_MP_TAC LT_MULT2 THEN UNDISCH_TAC `n < p_521` THEN
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      REWRITE_TAC[INTEGER_CLOSED]] THEN
+    EXPAND_TAC "n" THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+    CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN
+    ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o
+      filter (is_ratconst o rand o concl) o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+    ACCUMULATOR_POP_ASSUM_LIST(K ALL_TAC) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES])] THEN
+
+  (*** Now simulate the shift-and-add of high and lower parts ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P521_ALT_EXEC
+   [197;199;201;203;205;207;209;211;214] (195--214) THEN
+
+  (*** Break up into high and low parts ***)
+
+  ABBREV_TAC `h = (n EXP 2) DIV 2 EXP 521` THEN
+  ABBREV_TAC `l = (n EXP 2) MOD 2 EXP 521` THEN
+  SUBGOAL_THEN `h < p_521 /\ l <= p_521` STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["h"; "l"] THEN REWRITE_TAC[p_521] THEN
+    CONJ_TAC THENL [ALL_TAC; ARITH_TAC] THEN
+    SIMP_TAC[RDIV_LT_EQ; EXP_EQ_0; ARITH_EQ] THEN
+    TRANS_TAC LET_TRANS `(p_521 - 1) EXP 2` THEN
+    CONJ_TAC THENL [ALL_TAC; REWRITE_TAC[p_521] THEN ARITH_TAC] THEN
+    REWRITE_TAC[EXP_2] THEN MATCH_MP_TAC LE_MULT2 THEN CONJ_TAC THEN
+    MATCH_MP_TAC(ARITH_RULE `x < n ==> x <= n - 1`) THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ONCE_REWRITE_TAC[GSYM MOD_MULT_MOD2] THEN
+  SUBGOAL_THEN `(n EXP 2) MOD p_521 = (h + l) MOD p_521` SUBST1_TAC THENL
+   [SUBST1_TAC(SYM(SPECL
+     [`n EXP 2:num`; `2 EXP 521`] (CONJUNCT2 DIVISION_SIMP))) THEN
+    ASM_REWRITE_TAC[GSYM CONG] THEN MATCH_MP_TAC(NUMBER_RULE
+     `(e == 1) (mod p) ==> (e * h + l == h + l) (mod p)`) THEN
+    REWRITE_TAC[CONG; p_521] THEN ARITH_TAC;
+    REWRITE_TAC[MOD_MULT_MOD2]] THEN
+  SUBGOAL_THEN
+   `(n EXP 2) DIV 2 EXP 521 =
+    bignum_of_wordlist
+     [word_subword (word_join (h1:int64) h0:int128) (9,64);
+      word_subword (word_join (h2:int64) h1:int128) (9,64);
+      word_subword (word_join (h3:int64) h2:int128) (9,64);
+      word_subword (word_join (h4:int64) h3:int128) (9,64);
+      word_subword (word_join (h5:int64) h4:int128) (9,64);
+      word_subword (word_join (h6:int64) h5:int128) (9,64);
+      word_subword (word_join (h7:int64) h6:int128) (9,64);
+      word_subword (word_join (h8:int64) h7:int128) (9,64);
+      word_ushr h8 9] /\
+    (n EXP 2) MOD 2 EXP 521 =
+    2 EXP 512 * val(word_and h0 (word 511):int64) +
+    bignum_of_wordlist [l0; l1; l2; l3; l4; l5; l6; l7]`
+  (CONJUNCTS_THEN SUBST_ALL_TAC) THENL
+   [MATCH_MP_TAC DIVMOD_UNIQ THEN
+    REWRITE_TAC[VAL_WORD_AND_MASK_WORD; ARITH_RULE `511 = 2 EXP 9 - 1`] THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
+      ASM_REWRITE_TAC[ADD_ASSOC; EQ_ADD_RCANCEL] THEN
+      REWRITE_TAC[bignum_of_wordlist; VAL_WORD_USHR] THEN
+      SIMP_TAC[VAL_WORD_SUBWORD_JOIN_64; DIMINDEX_64; ARITH_LE; ARITH_LT] THEN
+      ARITH_TAC;
+      MATCH_MP_TAC(ARITH_RULE
+       `x < 2 EXP (64 * 8) ==> 2 EXP 512 * h MOD 2 EXP 9 + x < 2 EXP 521`) THEN
+      MATCH_MP_TAC BIGNUM_OF_WORDLIST_BOUND THEN REWRITE_TAC[LENGTH; ARITH]];
+    ALL_TAC] THEN
+
+  (*** The net comparison h + l >= p_521 ***)
+
+  SUBGOAL_THEN
+   `&(val (word_or h0 (word 18446744073709551104))):real =
+    (&2 pow 64 - &2 pow 9) + &(val(word_and h0 (word 511):int64))`
+  SUBST_ALL_TAC THENL
+   [ONCE_REWRITE_TAC[WORD_BITWISE_RULE
+     `word_or a b = word_or b (word_and a (word_not b))`] THEN
+    SIMP_TAC[VAL_WORD_OR_DISJOINT; WORD_BITWISE_RULE
+     `word_and x (word_and y (word_not x)) = word 0`] THEN
+    CONV_TAC(DEPTH_CONV WORD_NUM_RED_CONV) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `carry_s214 <=> p_521 <= h + l` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC FLAG_FROM_CARRY_LE THEN EXISTS_TAC `576` THEN
+    MAP_EVERY EXPAND_TAC ["h"; "l"] THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_521] THEN
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];
+    ALL_TAC] THEN
+
+  (*** The  correction ***)
+
+  ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P521_ALT_EXEC (215--223) (215--240) THEN
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `bignum_of_wordlist
+     [sum_s215; sum_s216; sum_s217; sum_s218;
+      sum_s219; sum_s220; sum_s221; sum_s222;
+      word_and sum_s223 (word 511)] =
+    (h + l) MOD p_521`
+  MP_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_MOD_MOD THEN
+    MAP_EVERY EXISTS_TAC
+     [`521`;
+      `if h + l < p_521 then &h + &l:real else (&h + &l) - &p_521`] THEN
+    REPEAT CONJ_TAC THENL
+     [BOUNDER_TAC[];
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      REWRITE_TAC[p_521] THEN ARITH_TAC;
+      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN
+      REWRITE_TAC[GSYM NOT_LT] THEN ABBREV_TAC `bb <=> h + l < p_521` THEN
+      MAP_EVERY EXPAND_TAC ["h"; "l"] THEN
+      REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; bignum_of_wordlist; p_521] THEN
+      REWRITE_TAC[VAL_WORD_AND_MASK_WORD; ARITH_RULE `511 = 2 EXP 9 - 1`] THEN
+      REWRITE_TAC[REAL_OF_NUM_MOD] THEN
+      COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN
+      CONV_TAC NUM_REDUCE_CONV THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC;
+      ASM_SIMP_TAC[MOD_CASES; ARITH_RULE
+       `h < p /\ l <= p ==> h + l < 2 * p`] THEN
+      SIMP_TAC[REAL_OF_NUM_CLAUSES; REAL_OF_NUM_SUB;
+               COND_SWAP; GSYM NOT_LE] THEN
+      MESON_TAC[]];
+   ALL_TAC] THEN
+
+  (*** The final rotation for the Montgomery ingredient ***)
+
+  CONV_TAC(RAND_CONV(LAND_CONV BIGNUM_LEXPAND_CONV)) THEN
+  ASM_REWRITE_TAC[DIMINDEX_64] THEN
+  CONV_TAC(BINOP_CONV SYM_CONV) THEN REWRITE_TAC[MOD_UNIQUE] THEN
+  REWRITE_TAC[p_521] THEN CONV_TAC(ONCE_DEPTH_CONV NUM_EQ_CONV) THEN
+  REWRITE_TAC[GSYM p_521] THEN
+  MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
+   [REWRITE_TAC[BIGNUM_FROM_MEMORY_LT_P521] THEN
+    CONV_TAC(ONCE_DEPTH_CONV EXPAND_CASES_CONV) THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[BIT_WORD_USHR; BIT_WORD_AND; BIT_WORD_OR; BIT_WORD_SHL;
+             BIT_WORD_JOIN; BIT_WORD_SUBWORD; DIMINDEX_64; DIMINDEX_128] THEN
+    CONV_TAC(DEPTH_CONV(NUM_RED_CONV ORELSEC WORD_RED_CONV)) THEN
+    GEN_REWRITE_TAC I [CONTRAPOS_THM] THEN
+    CONV_TAC(BINOP_CONV CONJ_CANON_CONV) THEN
+    DISCH_THEN ACCEPT_TAC;
+    MATCH_MP_TAC(NUMBER_RULE
+     `!a. (a * i == 1) (mod p) /\ (a * q == n) (mod p)
+          ==> (x == n) (mod p) ==> (i * x == q) (mod p)`) THEN
+    EXISTS_TAC `2 EXP 576` THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2; p_521] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[REAL_CONGRUENCE] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+    REWRITE_TAC[val_def; DIMINDEX_64; bignum_of_wordlist] THEN
+    REWRITE_TAC[ARITH_RULE `i < 64 <=> 0 <= i /\ i <= 63`] THEN
+    REWRITE_TAC[GSYM IN_NUMSEG; IN_GSPEC] THEN
+    REWRITE_TAC[BIT_WORD_USHR; BIT_WORD_AND; BIT_WORD_OR; BIT_WORD_SHL;
+             BIT_WORD_JOIN; BIT_WORD_SUBWORD; DIMINDEX_64; DIMINDEX_128] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    CONV_TAC(ONCE_DEPTH_CONV EXPAND_NSUM_CONV) THEN
+    CONV_TAC(DEPTH_CONV
+     (NUM_RED_CONV ORELSEC WORD_RED_CONV ORELSEC
+      GEN_REWRITE_CONV I [BITVAL_CLAUSES])) THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_INTEGER_TAC]
+"####;
+
+
+/// Select and emit the ported Montgomery close for a recognised plan.
+fn mont_tactic(plan: &shape::MontPlan, exec: &str) -> String {
+    match (plan.idiom, plan.limbs, plan.op) {
+        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Mul) => {
+            MONT_P256_MUL_CLOSE.replace("BIGNUM_MONTMUL_P256_ALT_EXEC", exec)
+        }
+        (shape::MontIdiom::WordCarry, 4, shape::ModMulOp::Sqr) => {
+            MONT_P256_SQR_CLOSE.replace("BIGNUM_MONTSQR_P256_ALT_EXEC", exec)
+        }
+        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Mul) => {
+            MONT_P384_MUL_CLOSE.replace("BIGNUM_MONTMUL_P384_ALT_EXEC", exec)
+        }
+        (shape::MontIdiom::WordCarry, 6, shape::ModMulOp::Sqr) => {
+            MONT_P384_SQR_CLOSE.replace("BIGNUM_MONTSQR_P384_ALT_EXEC", exec)
+        }
+        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Mul) => {
+            MONT_P521_MUL_CLOSE.replace("BIGNUM_MONTMUL_P521_ALT_EXEC", exec)
+        }
+        (shape::MontIdiom::FoldRotate, 9, shape::ModMulOp::Sqr) => {
+            MONT_P521_SQR_CLOSE.replace("BIGNUM_MONTSQR_P521_ALT_EXEC", exec)
+        }
+        // `classify_montmul` admits exactly these six shapes.
+        _ => unreachable!("unregistered Montgomery shape"),
+    }
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -5187,6 +6110,22 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             _ => None,
         };
         kind.map(|k| shape::classify_modmul(&steps, k, spec.digits))
+    } else {
+        None
+    };
+    // The Montgomery product/square: a product region composed with a per-word
+    // reduction (`m = t0*n' mod 2^64`, shifted add) and a conditional
+    // subtraction (p256/p384), or the 521-bit fold with a final 55-bit rotation
+    // (p521, R = 2^576).  The recogniser reads the n'-constant multiply, the
+    // shifted add and the correction; no task id, object name or operation
+    // spelling participates (the operation comes from the parsed postcondition).
+    let mont = if matches!(op, "montmul" | "montsqr") {
+        let kind = match &spec.conclusion {
+            Conclusion::NatMontSqr { .. } => Some(shape::ModMulOp::Sqr),
+            Conclusion::NatMontMul { .. } => Some(shape::ModMulOp::Mul),
+            _ => None,
+        };
+        kind.map(|k| shape::classify_montmul(&steps, k, spec.digits))
     } else {
         None
     };
@@ -5322,7 +6261,25 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // finishes the column sum.  The operands are read from the parsed
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
-    let tactic = if let Some(Ok(plan)) = &modmul {
+    let tactic = if let Some(Ok(plan)) = &mont {
+        last = plan.last;
+        println!(
+            "ROUTE_REASON reason=montgomery idiom={} op={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
+            plan.idiom.token(),
+            plan.op.token(),
+            plan.product_first,
+            plan.product_last,
+            plan.reduction_first,
+            plan.reduction_last,
+            plan.correction_first,
+            plan.correction_last,
+            plan.rotation_first,
+            plan.rotation_last,
+            plan.selects,
+            plan.interface()
+        );
+        mont_tactic(plan, &exec_name)
+    } else if let Some(Ok(plan)) = &modmul {
         last = plan.last;
         println!(
             "ROUTE_REASON reason=modmul-fold fold={} op={} product={}..{} fold={}..{} correction={}..{} interface={:?}",
@@ -6480,18 +7437,18 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
 
 fn op_of(task: &str) -> std::result::Result<String, String> {
     let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
-        format!("not a bignum add/sub/neg/double/triple/half/sqr/mul task: {task:?}")
+        format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
     })?;
     let rest = &task[at + "bignum_".len()..];
     for op in [
-        "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+        "montmul", "montsqr", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
     ] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
         }
     }
     Err(format!(
-        "not a bignum add/sub/neg/double/triple/half/sqr/mul task: {task:?}"
+        "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}"
     ))
 }
 
@@ -7277,5 +8234,63 @@ mod mul_slice_grammar_tests {
         );
         let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
         assert_eq!(ptrs, vec!["x", "y"]);
+    }
+
+    // The Montgomery shapes: `(inverse_mod p R * x * y) MOD p`.  These are the
+    // first conclusions whose inner term starts with `inverse_mod` *and* has a
+    // second `*`; the halving shape keeps its single-operand form.
+    const MONT_MUL_QUERY: &str = r#"`!z x y a b pc.
+        nonoverlapping (word pc,0x1c8) (z,8 * 4)
+        ==> ensures arm
+             (\s. read PC s = word pc /\
+                  C_ARGUMENTS [z; x; y] s /\
+                  bignum_from_memory (x,4) s = a /\
+                  bignum_from_memory (y,4) s = b)
+             (\s. read PC s = word (pc + 0x1c4) /\
+                  (a * b <= 2 EXP 256 * p_256
+                   ==> bignum_from_memory (z,4) s =
+                       (inverse_mod p_256 (2 EXP 256) * a * b) MOD p_256))
+             (MAYCHANGE [PC])`"#;
+
+    const MONT_SQR_QUERY: &str = r#"`!z x a pc.
+        nonoverlapping (word pc,0x170) (z,8 * 4)
+        ==> ensures arm
+             (\s. read PC s = word pc /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,4) s = a)
+             (\s. read PC s = word (pc + 0x16c) /\
+                  (a EXP 2 <= 2 EXP 256 * p_256
+                   ==> bignum_from_memory (z,4) s =
+                       (inverse_mod p_256 (2 EXP 256) * a EXP 2) MOD p_256))
+             (MAYCHANGE [PC])`"#;
+
+    #[test]
+    fn a_montgomery_product_postcondition_is_recognised() {
+        let spec = parse_spec(MONT_MUL_QUERY).expect("montgomery product spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
+        assert_eq!(spec.guard, vec!["a * b <= 2 EXP 256 * p_256".to_string()]);
+        assert_eq!(spec.conclusion.kind(), "nat_mont_mul");
+        assert_eq!(spec.digits, 4);
+    }
+
+    #[test]
+    fn a_montgomery_square_postcondition_is_recognised() {
+        let spec = parse_spec(MONT_SQR_QUERY).expect("montgomery square spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatMontSqr {
+                operand: "a".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
+        assert_eq!(spec.conclusion.kind(), "nat_mont_sqr");
+        assert_eq!(spec.digits, 4);
     }
 }

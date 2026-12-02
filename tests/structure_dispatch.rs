@@ -1468,6 +1468,67 @@ fn pinned_fixtures_agree_with_live_bench_objects() {
     );
 }
 
+/// The Montgomery recogniser's flip on a live object: the 4-limb word-carry
+/// object is accepted, changing the `n'`-constant (the constant multiply) is
+/// refused, and changing every shifted `m*n` add is refused.  Opt-in via
+/// `TEKMERION_REAL_OBJECTS=1`; reads `.bench`, commits no object file.
+#[test]
+#[ignore]
+fn the_montgomery_recogniser_flips_on_a_real_object() {
+    if std::env::var(REAL_OBJECTS_ENV).ok().as_deref() != Some("1") {
+        return;
+    }
+    let obj = bench_root().join("s2n-bignum/arm/p256/bignum_montmul_p256_alt.o");
+    let steps = disasm::disassemble(&obj, None, None)
+        .unwrap_or_else(|e| panic!("{}: {e}", obj.display()));
+    let plan = shape::classify_montmul(&steps, shape::ModMulOp::Mul, 4)
+        .expect("live Montgomery object is recognised");
+    assert_eq!(plan.idiom, shape::MontIdiom::WordCarry);
+    assert_eq!(plan.selects, 4);
+
+    // (1) Change the n'-constant load.  Every rotation multiplies by it, so the
+    // relation `m = t0*n'` is gone and the recogniser must refuse.
+    let mut no_constant = steps.clone();
+    // The assembler encodes `n' = 0xFFFFFFFF00000001` as `mov xN, #-0xffffffff`.
+    let constant = no_constant
+        .iter()
+        .position(|s| {
+            matches!(s.mnemonic.as_str(), "mov" | "movz")
+                && s.operands.iter().skip(1).any(|o| o == "#-0xffffffff")
+        })
+        .expect("the n' constant load is decoded");
+    let imm = no_constant[constant]
+        .operands
+        .iter()
+        .position(|o| o == "#-0xffffffff")
+        .unwrap();
+    no_constant[constant].operands[imm] = "#-0xfffffffd".to_string();
+    assert!(
+        shape::classify_montmul(&no_constant, shape::ModMulOp::Mul, 4).is_err(),
+        "changing the n' constant must change the verdict"
+    );
+
+    // (2) Change every `lsl #32` in the shifted `m*n` add.  No rotation has
+    // the carry-cancelling shift any more, so the recogniser must refuse.
+    let mut no_shift = steps.clone();
+    let mut changed = 0;
+    for step in &mut no_shift {
+        if step.mnemonic == "adds" {
+            for operand in &mut step.operands {
+                if operand.contains("lsl") && operand.contains("#32") {
+                    *operand = "lsl #31".to_string();
+                    changed += 1;
+                }
+            }
+        }
+    }
+    assert!(changed > 0, "the object has a shifted add");
+    assert!(
+        shape::classify_montmul(&no_shift, shape::ModMulOp::Mul, 4).is_err(),
+        "changing the shifted m*n add must change the verdict"
+    );
+}
+
 // --- fixture recording (explicit, not part of the default suite) ---------
 
 fn hex_lower(bytes: &[u8]) -> String {
