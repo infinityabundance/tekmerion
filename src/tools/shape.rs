@@ -3213,6 +3213,341 @@ pub fn classify_mont(
     classify_mont_word(steps, op, limbs, last, almost)
 }
 
+// --- x86 Montgomery (the `_alt` legacy-`mul` objects) ---------------------
+//
+// The x86 `_alt` objects implement the same `product -> Montgomery reduction
+// -> correction` decomposition as the ARM word-carry and fold-rotate objects,
+// but with x86 idioms: legacy `MUL2` partial products (`mul`), an `sbb`/`sub`
+// borrow chain in the reduction, `cmov` selects (4- and 6-limb fields), and a
+// 9/55-bit `shrd` fold/rotation pair for the 9-limb field.  The recogniser
+// reads only decoded relations; the operation comes from the parsed
+// postcondition rather than from a declared name or object path.
+
+/// The 64-bit register a decoded x86 operand names, folding the 32-bit alias
+/// (`eax`/`rax`, `r10d`/`r10`).  Memory operands and immediates are not
+/// registers.
+fn x86_canonical_register(operand: &str) -> Option<&'static str> {
+    if operand.contains('[') || operand.contains("ptr") || x86_immediate(operand).is_some() {
+        return None;
+    }
+    Some(match operand {
+        "rax" | "eax" | "ax" | "al" => "rax",
+        "rbx" | "ebx" | "bx" | "bl" => "rbx",
+        "rcx" | "ecx" | "cx" | "cl" => "rcx",
+        "rdx" | "edx" | "dx" | "dl" => "rdx",
+        "rsi" | "esi" | "si" | "sil" => "rsi",
+        "rdi" | "edi" | "di" | "dil" => "rdi",
+        "rbp" | "ebp" | "bp" | "bpl" => "rbp",
+        "rsp" | "esp" | "sp" | "spl" => "rsp",
+        "r8" | "r8d" | "r8w" | "r8b" => "r8",
+        "r9" | "r9d" | "r9w" | "r9b" => "r9",
+        "r10" | "r10d" | "r10w" | "r10b" => "r10",
+        "r11" | "r11d" | "r11w" | "r11b" => "r11",
+        "r12" | "r12d" | "r12w" | "r12b" => "r12",
+        "r13" | "r13d" | "r13w" | "r13b" => "r13",
+        "r14" | "r14d" | "r14w" | "r14b" => "r14",
+        "r15" | "r15d" | "r15w" | "r15b" => "r15",
+        _ => return None,
+    })
+}
+
+fn x86_store(step: &Step) -> bool {
+    step.mnemonic == "mov"
+        && step
+            .operands
+            .first()
+            .map(|o| o.contains('['))
+            .unwrap_or(false)
+}
+
+fn x86_last_result_store(steps: &[Step]) -> Option<usize> {
+    steps
+        .iter()
+        .filter(|s| x86_store(s))
+        .map(|s| s.index)
+        .next_back()
+}
+
+/// A zeroing idiom `xor r, r` (the `r10d, r10d` form included).
+fn x86_zeroing_xor(step: &Step) -> bool {
+    step.mnemonic == "xor"
+        && step.operands.len() == 2
+        && step.operands[0] == step.operands[1]
+}
+
+/// A `mov`/`movabs` immediate load, returned as its value.
+fn x86_constant_move(step: &Step) -> Option<u64> {
+    if !matches!(step.mnemonic.as_str(), "mov" | "movabs") {
+        return None;
+    }
+    step.operands.iter().skip(1).find_map(|o| x86_immediate(o))
+}
+
+/// Is `reg`'s nearest preceding definition a constant materialisation?
+fn x86_defined_by_constant(steps: &[Step], before: usize, reg: &str) -> bool {
+    let Some(canonical) = x86_canonical_register(reg) else {
+        return false;
+    };
+    for p in (0..before).rev() {
+        let s = &steps[p];
+        if s.operands
+            .first()
+            .and_then(|d| x86_canonical_register(d))
+            .map(|d| d == canonical)
+            .unwrap_or(false)
+        {
+            return x86_constant_move(s).is_some();
+        }
+    }
+    false
+}
+
+/// A legacy `mul` whose constant factor is either the explicit operand or the
+/// implicit `rax` factor (`MUL2` reads `rax`).
+fn x86_constant_multiply(steps: &[Step], at: usize) -> bool {
+    let step = &steps[at];
+    if step.mnemonic != "mul" {
+        return false;
+    }
+    let explicit = step
+        .operands
+        .first()
+        .map(|r| x86_defined_by_constant(steps, at, r))
+        .unwrap_or(false);
+    explicit || x86_defined_by_constant(steps, at, "rax")
+}
+
+fn x86_correction_instruction(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "mov" | "movabs" | "add" | "adc" | "sub" | "sbb" | "xor" | "dec" | "lea"
+            | "neg" | "not" | "and"
+    ) || mnemonic.starts_with("cmov")
+}
+
+fn x86_shift_positions(steps: &[Step], mnemonic: &str, amount: u64) -> Vec<usize> {
+    (0..steps.len())
+        .filter(|&i| {
+            steps[i].mnemonic == mnemonic
+                && steps[i].operands.last().and_then(|o| x86_immediate(o)) == Some(amount)
+        })
+        .collect()
+}
+
+fn x86_mask_positions(steps: &[Step]) -> Vec<usize> {
+    (0..steps.len())
+        .filter(|&i| {
+            steps[i].mnemonic == "and"
+                && steps[i].operands.last().and_then(|o| x86_immediate(o)) == Some(0x1ff)
+        })
+        .collect()
+}
+
+/// Classify an x86 Montgomery product or square.
+///
+/// The two idioms are selected from decoded relations: the 9-limb field has a
+/// 9-bit `shrd` fold and a 55-bit `shrd` rotation; the 4- and 6-limb fields
+/// have a constant-factor `mul`, an interleaved `sbb`/`sub` borrow chain and
+/// exactly `limbs` `cmov` selects.  A slice that the x86 fastmul recogniser
+/// accepts (a `mulx` dual-carry product) is a different class and is refused
+/// here as unregistered.
+///
+/// This recogniser gates a **full port** of the upstream staged close: the
+/// regions and the route decision are structural, but the emitted arithmetic
+/// body is the upstream proof text (see `emit::mont_x86_tactic`).
+///
+/// `almost` is the almost-Montgomery congruence; the x86 `_alt` objects have
+/// such a statement, but no ported tail is registered for it.
+pub fn classify_mont_x86(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    almost: bool,
+) -> Result<MontPlan, &'static str> {
+    if steps.is_empty() {
+        return Err("montgomery-x86-empty-slice");
+    }
+    if classify_mulx_dual_carry(steps).is_ok() {
+        return Err("montgomery-x86-mulx-dual-carry-unregistered");
+    }
+    if almost {
+        return Err("montgomery-x86-almost-unregistered");
+    }
+    let last = x86_last_result_store(steps).ok_or("montgomery-x86-no-result-store")?;
+    if limbs == 9 {
+        classify_mont_x86_fold(steps, op, limbs, last)
+    } else {
+        classify_mont_x86_word(steps, op, limbs, last)
+    }
+}
+
+fn classify_mont_x86_word(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<MontPlan, &'static str> {
+    if !matches!(limbs, 4 | 6) {
+        return Err("montgomery-x86-limb-count");
+    }
+    let last_pos = last.saturating_sub(1).min(steps.len() - 1);
+    let last_mul = steps
+        .iter()
+        .rposition(|s| s.mnemonic == "mul")
+        .ok_or("montgomery-x86-no-multiply")?;
+    let select_last = (0..=last_pos)
+        .rev()
+        .find(|&i| steps[i].mnemonic.starts_with("cmov"))
+        .ok_or("montgomery-x86-no-select")?;
+    let select_first = (0..=select_last)
+        .rev()
+        .take_while(|&i| steps[i].mnemonic.starts_with("cmov"))
+        .last()
+        .ok_or("montgomery-x86-no-select")?;
+    let selects = steps[select_first..=select_last]
+        .iter()
+        .filter(|s| s.mnemonic.starts_with("cmov"))
+        .count();
+    if selects != limbs {
+        return Err("montgomery-x86-select-count");
+    }
+    // The correction begins at the first after-product constant
+    // materialisation: a zeroing `xor` or a `mov` of a non-zero immediate.
+    // The reduction's own top-carry `mov r,0` is excluded by the non-zero
+    // requirement; the constant loads *inside* the correction are later.
+    let correction_first = (last_mul + 1..select_first)
+        .find(|&i| {
+            x86_zeroing_xor(&steps[i])
+                || x86_constant_move(&steps[i]).map(|v| v != 0).unwrap_or(false)
+        })
+        .ok_or("montgomery-x86-no-correction")?;
+    if !(correction_first..select_first).all(|i| x86_correction_instruction(&steps[i].mnemonic)) {
+        return Err("montgomery-x86-correction-not-word-carry");
+    }
+    if !(select_last + 1..=last_pos).all(|i| x86_store(&steps[i])) {
+        return Err("montgomery-x86-correction-tail");
+    }
+    let reduction_first = (0..=last_mul)
+        .find(|&i| x86_constant_multiply(steps, i))
+        .ok_or("montgomery-x86-no-nprime-multiply")?;
+    if !(reduction_first..correction_first)
+        .any(|i| matches!(steps[i].mnemonic.as_str(), "sbb" | "sub"))
+    {
+        return Err("montgomery-x86-no-borrow-chain");
+    }
+    if reduction_first == 0 {
+        return Err("montgomery-x86-empty-product");
+    }
+    Ok(MontPlan {
+        op,
+        idiom: MontIdiom::WordCarry,
+        limbs,
+        product_first: steps[0].index,
+        product_last: steps[reduction_first - 1].index,
+        reduction_first: steps[reduction_first].index,
+        reduction_last: steps[correction_first - 1].index,
+        correction_first: steps[correction_first].index,
+        correction_last: steps[select_last].index,
+        rotation_first: None,
+        rotation_last: None,
+        last,
+        selects,
+        almost: false,
+    })
+}
+
+fn classify_mont_x86_fold(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<MontPlan, &'static str> {
+    if limbs != 9 {
+        return Err("montgomery-x86-rotate-limb-count");
+    }
+    let shrd9 = x86_shift_positions(steps, "shrd", 9);
+    let shrd55 = x86_shift_positions(steps, "shrd", 0x37);
+    if shrd9.len() < 2
+        || !steps
+            .iter()
+            .any(|s| s.mnemonic == "shr" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9))
+    {
+        return Err("montgomery-x86-rotate-no-9-shift");
+    }
+    let shr55 = (0..steps.len())
+        .filter(|&i| {
+            steps[i].mnemonic == "shr"
+                && steps[i].operands.last().and_then(|o| x86_immediate(o)) == Some(0x37)
+        })
+        .collect::<Vec<_>>();
+    if shrd55.len() < 2
+        || shr55.is_empty()
+        || !steps
+            .iter()
+            .any(|s| s.mnemonic == "shl" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9))
+    {
+        return Err("montgomery-x86-rotate-no-55-rotation");
+    }
+    let masks = x86_mask_positions(steps);
+    if masks.len() < 2 {
+        return Err("montgomery-x86-rotate-no-mask");
+    }
+    if !steps.iter().any(|s| {
+        s.mnemonic == "adc" && s.operands.iter().skip(1).any(|o| {
+            x86_immediate(o) == Some(0xffff_ffff_ffff_fe00)
+        })
+    }) {
+        return Err("montgomery-x86-rotate-no-borrow-constant");
+    }
+    let imul = steps
+        .iter()
+        .rposition(|s| s.mnemonic == "imul")
+        .ok_or("montgomery-x86-rotate-no-imul")?;
+    if steps.iter().filter(|s| s.mnemonic == "mul").count() < 8 {
+        return Err("montgomery-x86-rotate-product-not-schoolbook");
+    }
+    let product_last = match steps.get(imul + 1) {
+        Some(s) if matches!(s.mnemonic.as_str(), "add" | "adc") => imul + 1,
+        _ => imul,
+    };
+    let fold_first = *masks
+        .iter()
+        .find(|&&m| m > product_last)
+        .ok_or("montgomery-x86-rotate-no-mask")?;
+    let last_pos = last.saturating_sub(1).min(steps.len() - 1);
+    let correction_first = (fold_first..=last_pos)
+        .find(|&i| steps[i].mnemonic == "stc")
+        .ok_or("montgomery-x86-rotate-no-carry-correction")?;
+    let correction_last = *masks
+        .iter()
+        .find(|&&m| m > correction_first)
+        .ok_or("montgomery-x86-rotate-no-mask")?;
+    let rotation_first = *shrd55
+        .iter()
+        .find(|&&r| r > correction_last)
+        .ok_or("montgomery-x86-rotate-no-55-rotation")?;
+    let rotation_last = *shr55
+        .iter()
+        .find(|&&r| r > rotation_first)
+        .ok_or("montgomery-x86-rotate-no-55-rotation")?;
+    Ok(MontPlan {
+        op,
+        idiom: MontIdiom::FoldRotate,
+        limbs,
+        product_first: steps[0].index,
+        product_last: steps[product_last].index,
+        reduction_first: steps[fold_first].index,
+        reduction_last: steps[correction_first - 1].index,
+        correction_first: steps[correction_first].index,
+        correction_last: steps[correction_last].index,
+        rotation_first: Some(steps[rotation_first].index),
+        rotation_last: Some(steps[rotation_last].index),
+        last,
+        selects: 0,
+        almost: false,
+    })
+}
+
 fn classify_mont_rotate(
     steps: &[Step],
     op: ModMulOp,
@@ -4217,6 +4552,137 @@ mod tests {
                 .expect("rotate plan")
                 .idiom,
             MontIdiom::FoldRotate
+        );
+    }
+
+    // -- x86 Montgomery region recogniser --------------------------------
+
+    fn x86_mont_word_slice() -> Vec<Step> {
+        steps(&[
+            ("movabs", "rax 0xffffffff00000001"),
+            ("mul", "rbx"),
+            ("add", "r8 rax"),
+            ("adc", "r9 rdx"),
+            ("sbb", "rcx rcx"),
+            ("sub", "rdx rcx"),
+            ("mov", "ecx 0x1"),
+            ("add", "rcx r8"),
+            ("adc", "rcx r9"),
+            ("mov", "r10d 0xfffffffe"),
+            ("adc", "r10 r9"),
+            ("adc", "rdx r8"),
+            ("cmovb", "r8 rcx"),
+            ("cmovb", "r9 rcx"),
+            ("cmovb", "r10 rcx"),
+            ("cmovb", "r11 rcx"),
+            ("mov", "qword_ptr_[rdi] r8"),
+            ("mov", "qword_ptr_[rdi+0x8] r9"),
+        ])
+    }
+
+    #[test]
+    fn x86_montgomery_word_carry_is_recognised() {
+        let plan = classify_mont_x86(&x86_mont_word_slice(), ModMulOp::Mul, 4, false)
+            .expect("x86 mont plan");
+        assert_eq!(plan.idiom, MontIdiom::WordCarry);
+        assert_eq!(plan.limbs, 4);
+        assert_eq!(plan.selects, 4);
+        assert_eq!(plan.product_last, 1);
+        assert_eq!(plan.reduction_first, 2);
+        assert_eq!(plan.correction_first, 7);
+        assert_eq!(plan.correction_last, 16);
+        assert_eq!(plan.last, 18);
+        assert!(plan.rotation_first.is_none());
+    }
+
+    #[test]
+    fn x86_montgomery_nprime_flip_is_refused() {
+        let mut s = x86_mont_word_slice();
+        s[0] = Step::new(1, "mov", vec!["rax".into(), "rbx".into()]);
+        assert_eq!(
+            classify_mont_x86(&s, ModMulOp::Mul, 4, false),
+            Err("montgomery-x86-no-nprime-multiply")
+        );
+    }
+
+    #[test]
+    fn x86_montgomery_select_count_flip_is_refused() {
+        let mut s = x86_mont_word_slice();
+        s[12].mnemonic = "mov".to_string();
+        assert_eq!(
+            classify_mont_x86(&s, ModMulOp::Mul, 4, false),
+            Err("montgomery-x86-select-count")
+        );
+    }
+
+    fn x86_mont_fold_slice() -> Vec<Step> {
+        let rows: Vec<(&str, &str)> = vec![
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("mul", "rax rbx"),
+            ("imul", "rax rbx"),
+            ("add", "rax r8"),
+            ("mov", "r8 rax"),
+            ("and", "rdx 0x1ff"),
+            ("shrd", "r8 r9 0x9"),
+            ("shrd", "r9 r10 0x9"),
+            ("shr", "rax 0x9"),
+            ("add", "rdx rax"),
+            ("stc", ""),
+            ("adc", "r8 0xfffffffffffffe00"),
+            ("sbb", "r8 0x0"),
+            ("and", "rdx 0x1ff"),
+            ("mov", "rax r8"),
+            ("shrd", "r8 r9 0x37"),
+            ("shl", "rax 0x9"),
+            ("shrd", "r9 r10 0x37"),
+            ("shr", "rdx 0x37"),
+            ("mov", "qword_ptr_[rdi] r8"),
+        ];
+        steps(&rows)
+    }
+
+    #[test]
+    fn x86_montgomery_fold_rotate_is_recognised() {
+        let plan = classify_mont_x86(&x86_mont_fold_slice(), ModMulOp::Mul, 9, false)
+            .expect("x86 fold plan");
+        assert_eq!(plan.idiom, MontIdiom::FoldRotate);
+        assert_eq!(plan.limbs, 9);
+        assert_eq!(plan.product_last, 10);
+        assert_eq!(plan.reduction_first, 12);
+        assert_eq!(plan.correction_first, 17);
+        assert_eq!(plan.correction_last, 20);
+        assert_eq!(plan.rotation_first, Some(22));
+        assert_eq!(plan.rotation_last, Some(25));
+        assert_eq!(plan.last, 26);
+    }
+
+    #[test]
+    fn x86_montgomery_fold_without_rotation_is_refused() {
+        let mut s = x86_mont_fold_slice();
+        for step in s.iter_mut() {
+            if step.mnemonic == "shrd"
+                && step.operands.last().and_then(|o| x86_immediate(o)) == Some(0x37)
+            {
+                *step.operands.last_mut().unwrap() = "0x36".to_string();
+            }
+        }
+        assert_eq!(
+            classify_mont_x86(&s, ModMulOp::Mul, 9, false),
+            Err("montgomery-x86-rotate-no-55-rotation")
+        );
+    }
+
+    #[test]
+    fn x86_almost_montgomery_is_refused() {
+        assert_eq!(
+            classify_mont_x86(&x86_mont_word_slice(), ModMulOp::Mul, 4, true),
+            Err("montgomery-x86-almost-unregistered")
         );
     }
 }

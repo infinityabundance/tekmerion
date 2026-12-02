@@ -1529,6 +1529,129 @@ fn the_montgomery_recogniser_flips_on_a_real_object() {
     );
 }
 
+/// The x86 `_alt` Montgomery recogniser on the live objects: all six are
+/// recognised with the expected idiom and result-store boundary; removing a
+/// `cmov` select (4-limb), the `sbb`/`sub` borrow chain (6-limb), or the 9-bit
+/// `shrd` fold (9-limb) changes the verdict.  Opt-in via
+/// `TEKMERION_REAL_OBJECTS=1`; reads `.bench`, commits no object file.
+#[test]
+#[ignore]
+fn the_x86_montgomery_recogniser_flips_on_real_objects() {
+    if std::env::var(REAL_OBJECTS_ENV).ok().as_deref() != Some("1") {
+        return;
+    }
+    let cases = [
+        (
+            "s2n-bignum/x86/p256/bignum_montmul_p256_alt.o",
+            9i64,
+            4usize,
+            shape::ModMulOp::Mul,
+            shape::MontIdiom::WordCarry,
+            167usize,
+        ),
+        (
+            "s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+            9,
+            4,
+            shape::ModMulOp::Sqr,
+            shape::MontIdiom::WordCarry,
+            137,
+        ),
+        (
+            "s2n-bignum/x86/p384/bignum_montmul_p384_alt.o",
+            10,
+            6,
+            shape::ModMulOp::Mul,
+            shape::MontIdiom::WordCarry,
+            362,
+        ),
+        (
+            "s2n-bignum/x86/p384/bignum_montsqr_p384_alt.o",
+            10,
+            6,
+            shape::ModMulOp::Sqr,
+            shape::MontIdiom::WordCarry,
+            284,
+        ),
+        (
+            "s2n-bignum/x86/p521/bignum_montmul_p521_alt.o",
+            12,
+            9,
+            shape::ModMulOp::Mul,
+            shape::MontIdiom::FoldRotate,
+            479,
+        ),
+        (
+            "s2n-bignum/x86/p521/bignum_montsqr_p521_alt.o",
+            13,
+            9,
+            shape::ModMulOp::Sqr,
+            shape::MontIdiom::FoldRotate,
+            365,
+        ),
+    ];
+    let mut plans = Vec::new();
+    for (rel, entry, limbs, op, idiom, last) in cases {
+        let obj = bench_root().join(rel);
+        let steps = disasm::disassemble(&obj, None, Some("x86"))
+            .unwrap_or_else(|e| panic!("{}: {e}", obj.display()));
+        let steps = disasm::enter_at(steps, entry)
+            .unwrap_or_else(|e| panic!("{rel}: {e}"));
+        let plan = shape::classify_mont_x86(&steps, op, limbs, false)
+            .unwrap_or_else(|e| panic!("{rel}: refused ({e})"));
+        assert_eq!(plan.idiom, idiom, "{rel}");
+        assert_eq!(plan.limbs, limbs, "{rel}");
+        assert_eq!(plan.last, last, "{rel}");
+        plans.push(steps);
+    }
+
+    // (1) 4-limb word-carry: a `cmov` select removed leaves `limbs - 1`.
+    let mut no_select = plans[0].clone();
+    let select = no_select
+        .iter()
+        .position(|s| s.mnemonic.starts_with("cmov"))
+        .expect("decoded select");
+    no_select[select].mnemonic = "mov".to_string();
+    assert_eq!(
+        shape::classify_mont_x86(&no_select, shape::ModMulOp::Mul, 4, false),
+        Err("montgomery-x86-select-count"),
+        "removing a select must change the verdict"
+    );
+
+    // (2) 6-limb word-carry: no `sbb`/`sub` borrow chain in the reduction.
+    let mut no_borrow = plans[2].clone();
+    let mut changed = 0;
+    for step in &mut no_borrow {
+        if matches!(step.mnemonic.as_str(), "sbb" | "sub") {
+            step.mnemonic = "add".to_string();
+            changed += 1;
+        }
+    }
+    assert!(changed > 0, "the object has a borrow chain");
+    assert_eq!(
+        shape::classify_mont_x86(&no_borrow, shape::ModMulOp::Mul, 6, false),
+        Err("montgomery-x86-no-borrow-chain"),
+        "removing the borrow chain must change the verdict"
+    );
+
+    // (3) 9-limb fold: the 9-bit `shrd` fold retargeted to 8 bits.
+    let mut no_fold = plans[4].clone();
+    let mut changed = 0;
+    for step in &mut no_fold {
+        if step.mnemonic == "shrd" && step.operands.last().map(|o| o == "0x9").unwrap_or(false)
+        {
+            *step.operands.last_mut().unwrap() = "0x8".to_string();
+            changed += 1;
+        }
+    }
+    assert!(changed > 0, "the object has a 9-bit fold");
+    assert_eq!(
+        shape::classify_mont_x86(&no_fold, shape::ModMulOp::Mul, 9, false),
+        Err("montgomery-x86-rotate-no-9-shift"),
+        "removing the 9-bit fold must change the verdict"
+    );
+}
+
 /// The Karatsuba-product Montgomery recogniser on live non-`_alt` objects: the
 /// 4-limb product is recognised (not the word-carry or fold-rotate idioms),
 /// removing every `cneg` removes the sign-magnitude relation, and removing the
