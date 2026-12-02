@@ -10291,6 +10291,25 @@ replay step is therefore recorded as UNFINISHED, not mocked.
 - Note for the record: the liveness OCaml itself was not edited; the consumed coordinate
   was aligned to it. Full suite 829 passed / 0 failed / 2 ignored.
 
+## T3.3/T3.4 — DONE: 3-limb Karatsuba and x86 mulx/dual-carry (89 -> 95/898)
+
+- **T3.3** (`xcii14`): `arm.bignum_sqr_6_12` closes **structurally** (3-limb ADK: two direct
+  half-squares + doubled 3×3 cross with three signed `muldiffn` corrections, derived
+  accumulate set); `arm.bignum_mul_6_12` closes via a **recogniser-gated port** of the
+  upstream staged proof (`ADK_36_TAC`). Independent re-run: `eval-20261202_064016`, 3/3 OK.
+- **T3.4** (`xcii15`): the six x86 non-alt fastmul tasks are **schoolbook with
+  `mulx` + `adcx`/`adox`**, not ARM Karatsuba. New `classify_mulx_dual_carry` (both `mulx`
+  halves consumed, both carry chains fed by product halves, `xor r,r` zeroing, `mov`)
+  closes all six **structurally** with full-span `X86_ACCSTEPS_TAC` + `DECARRY_RULE` +
+  `REAL_ARITH_TAC` — no staged text, no SAT. Independent re-run: `eval-20261202_070913…
+  071638`, 6/6 OK; 14 non-regression hashes unchanged.
+- Ledger: accepted 95, unsupported 803, ARM 44 / x86 51; `sqr,mul` 11/32 each;
+  `{4_8,6_12}` 4/4, `8_16` 2/10; solver-free **26 of 95**; zero official failures.
+- Guarantee levels, stated: `sqr_4_8`, `sqr_6_12`, and all six x86 fastmul are structural;
+  `mul_4_8`, `mul_6_12` are recogniser-gated **ports**. ARM `8_16` (SIMD) remains refused.
+- Next: compositional residue certificates for the `MOD p` family (p256k1/p521 mul/sqr,
+  8 tasks), Montgomery (98), the exit-127 shim evidence pass, and the NOESIS items.
+
 ## NOESIS hardening (post-`3f4156f`) — authority is earned, not declared
 
 - **Statement fidelity fixed.** `Theorem` now separates `hypotheses`, `variables`,

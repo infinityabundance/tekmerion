@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 89, "exactly 89 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 95, "exactly 95 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -61,6 +61,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii12-official-eval-karatsuba.csv",
         "research/receipts/xcii13-official-eval-karatsuba-mul.csv",
         "research/receipts/xcii14-official-eval-karatsuba-3limb.csv",
+        "research/receipts/xcii15-official-eval-x86-fastmul.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -70,8 +71,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        89,
-        "the verdict CSVs have 89 OK rows in total"
+        95,
+        "the verdict CSVs have 95 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -90,7 +91,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 89.0;
+    let accepted = 95.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -213,6 +214,12 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
             "x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
             "x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
+            "x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+            "x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+            "x86.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT",
+            "x86.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
+            "x86.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT",
+            "x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -224,7 +231,7 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        89,
-        "all 89 accepted rows are labelled"
+        95,
+        "all 95 accepted rows are labelled"
     );
 }
