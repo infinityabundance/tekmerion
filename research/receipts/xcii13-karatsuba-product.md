@@ -6,7 +6,11 @@
   unmodified official evaluator, original statement (`OK`, `PROFILE … 3.200 OK`).
   The 8_16 tasks now **reach routing**: the ARM list-form parse gap is fixed, and
   both are refused by their decoded structure (SIMD) rather than by a parse
-  error. `sqr_4_8` and the twelve schoolbook answers are byte-identical.
+  error. The twelve schoolbook answers are byte-identical; `sqr_4_8`'s **applied tail**
+  is byte-identical, though its answer *file* gained the shared signed-lemma preamble when
+  `bridge_signed.ml` grew in T3.2 (file `74ba82c6…` at `2ef3a23`, applied tail
+  `f09b9165…`; the `1a30c6c` file was `69bccf59…`), with the verdict unchanged (independently
+  re-verified).
 - **Provenance of the `mul_4_8` close — read this first.** The close emitted for
   the recognised 2×2 `muldiffn` product is the **upstream `bignum_mul_4_8`
   proof's staged block derivation, ported verbatim** with the execution theorem
@@ -176,7 +180,8 @@ PROFILE arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT 6.273 OK
 `emit --mode answer` against the current tree, SHA-256:
 
 ```
-sqr_4_8   69bccf597ae02775b869593e9b6fe07ef33665075939da421eae1b14e57c3c6c  (byte-identical to xcii12)
+sqr_4_8   74ba82c6…  file at 2ef3a23 (preceded by the shared signed preamble);
+          applied tail f09b9165… is identical to 1a30c6c, where the file was 69bccf59…
 arm.bignum_mul_4_8_alt  c7991b9abbb90b4cddd4ad408e66a99b4050508f08fc593cffe378b5cf23e649
 arm.bignum_sqr_4_8_alt  cc9ce3ae638885014de06250a341edfcddd3b802e61e66a0c3a9a5d870f584e9
 arm.bignum_mul_6_12_alt 9e60cac98d5c48abbaf01ae07a259bcf16e40d1506a92c318344b573833a0eac

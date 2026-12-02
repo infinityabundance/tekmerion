@@ -59,6 +59,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii7-official-eval-x86-schoolbook.csv",
         "research/receipts/xcii9-official-eval-p521-triple.csv",
         "research/receipts/xcii12-official-eval-karatsuba.csv",
+        "research/receipts/xcii13-official-eval-karatsuba-mul.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -68,8 +69,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        86,
-        "the verdict CSVs have 86 OK rows in total"
+        87,
+        "the verdict CSVs have 87 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -88,7 +89,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 86.0;
+    let accepted = 87.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -200,6 +201,7 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
             "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
             "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+            "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
             "arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
             "arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
             "x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
@@ -214,12 +216,12 @@ fn every_accepted_task_carries_a_solver_label() {
         .collect::<BTreeSet<_>>(),
         "the solver-free routes are the ARM Curve25519 doubling, the ARM p25519 \
          add/sub/neg algebraic closes, the six ARM schoolbook closes, the six x86 \
-         schoolbook closes, and the Karatsuba `arm.bignum_sqr_4_8` signed close — none \
+         schoolbook closes, and the Karatsuba `arm.bignum_{sqr,mul}_4_8` signed closes — none \
          invokes CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,
-        86,
-        "all 86 accepted rows are labelled"
+        87,
+        "all 87 accepted rows are labelled"
     );
 }
