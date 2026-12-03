@@ -45,6 +45,20 @@ def fail(msg):
     sys.exit(2)
 
 
+def index_unique(items, source):
+    """Map task id -> entry, refusing duplicate ids before they can silently
+    collapse into one another."""
+    out = {}
+    for item in items:
+        tid = item.get("task")
+        if not tid:
+            fail(f"{source}: entry without a task id")
+        if tid in out:
+            fail(f"{source}: duplicate task id {tid!r}")
+        out[tid] = item
+    return out
+
+
 if not os.path.exists(meas_path):
     fail(
         f"measurement file not found: {meas_path}\n"
@@ -56,10 +70,11 @@ meas_bytes = open(meas_path, "rb").read()
 measurements = json.loads(meas_bytes)
 audit = json.load(open(audit_path))
 
-by_task = {m["task"]: m for m in measurements}
+by_task = index_unique(measurements, "measurement file")
+audit_tasks = index_unique(audit["tasks"], "provenance audit")
 tasks = []
 unmeasured = []
-for t in audit["tasks"]:
+for t in audit_tasks.values():
     tid = t["task"]
     provenance = t["provenance"]
     m = by_task.get(tid)
@@ -75,6 +90,13 @@ for t in audit["tasks"]:
             }
         )
         continue
+    # The measured artefact must be the one the provenance audit names.  A
+    # measurement of a different answer identity cannot corroborate this task.
+    if m.get("answer_sha256") != t.get("answer_sha256"):
+        fail(
+            f"{tid}: measurement answer_sha256 {m.get('answer_sha256')} != "
+            f"provenance record {t.get('answer_sha256')}"
+        )
     entry = {
         "task": tid,
         "provenance": provenance,

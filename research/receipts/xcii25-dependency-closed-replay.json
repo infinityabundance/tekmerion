@@ -1,8 +1,8 @@
 {
  "receipt": "xcii25-dependency-closed-replay",
- "date": "2026-12-02",
+ "date": "2026-12-03",
  "repo_branch": "staging",
- "repo_head": "785cc18",
+ "repo_head": "7a41f2a",
  "question": "For each of the 121 accepted answers, is the final theorem closed down to {ETA_AX, SELECT_AX, INFINITY_AX} when the s2n-bignum library is loaded from its GENUINE proofs rather than the benchmark's CHEAT_TAC prefix?",
  "session": {
   "kernel": "HOL Light d30e823 + set-based axiom-stamp (stamp3)",
@@ -37,7 +37,23 @@
    "CHEAT_TAC_text_occurrences_including_comments": 117,
    "ml_files_path_occurrences": 0
   },
-  "answer_hashes_verified_against_xcii21": 121
+  "answer_hashes_verified_against_xcii21": 121,
+  "replay_method": "XCII.25 genuine dependency-closed replay: pinned upstream s2n-bignum at 5e0fc782, genuine inlined base.ml + consttime.ml + subroutine_signatures.ml prelude, no ml_files, no CHEAT_TAC; the accepted answer is inserted into its defining upstream file; stamped kernel hol-light-stamp3 reports the theorem's own axiom-id set.",
+  "reused_byte_identical": 101,
+  "rerun_current": 20,
+  "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md",
+  "rerun_answer_identity": "The 20 re-run rows insert the CURRENT audited artefact: sha256(answer text) equals the xcii22-provenance-audit answer_sha256. For 4 algebraic-route tasks (arm add/double/neg/sub p25519) the historical XCII.21 bytes were the solver-free variant; the re-run uses the audited inlined_answer byte string instead.",
+  "rerun_session": {
+   "kernel": ".bench/hol-light-stamp3",
+   "s2n_bignum_head": "5e0fc782",
+   "prelude_modules": [
+    "x25_prelude_arm.cmx",
+    "x25_prelude_x86.cmx",
+    "x25_defs.cmx"
+   ],
+   "cap": "tools/cap.sh 12G per chunk, sequential, one chunk at a time",
+   "scratch": "/tmp/xcii30 (created from .bench read-only inputs)"
+  }
  },
  "session_validation": {
   "source": ".bench/xcii25/work/base_control.out (separate run)",
@@ -52,7 +68,19 @@
   "library_lemma_BITVAL_CLAUSES_mask": "1,2",
   "injected_axiom_mask": "4",
   "injected_axiom_conj_mask": "4",
-  "registry_after_injection": 4
+  "registry_after_injection": 4,
+  "xcii30_rerun": {
+   "all_registry_sizes": [
+    3
+   ],
+   "all_axioms_counts": [
+    3
+   ],
+   "all_nhyps": [
+    0
+   ],
+   "note": "Every one of the 20 re-run sessions kept the axiom registry at 3 and reported 0 hypotheses."
+  }
  },
  "task_registry_invariant": {
   "all_registry_sizes": [
@@ -75,7 +103,15 @@
     2,
     3
    ]
-  ]
+  ],
+  "current_artefact_closure": {
+   "closed": 121,
+   "total": 121,
+   "basis": "101 rows reused because their answer bytes are unchanged and byte-identical to the current audit; 20 rows re-run under XCII.30 against the current audit identity.",
+   "reused_byte_identical": 101,
+   "rerun_current": 20
+  },
+  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows are re-run in XCII.30 with the same mask."
  },
  "wall_clock": {
   "pass2_chunk_wall_s": 4737,
@@ -197,7 +233,47 @@
    }
   ],
   "chunk_timeout_policy": "cap.sh --timeout (est + 625 s); 12G per process",
-  "max_sampled_group_peak_rss_kb": 1629796
+  "max_sampled_group_peak_rss_kb": 1629796,
+  "xcii30_rerun": {
+   "task_local_wall_s_sum": 861.01,
+   "task_local_wall_s_mean": 43.05,
+   "task_local_wall_s_max": 101.63,
+   "max_task": "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
+   "chunks": [
+    {
+     "name": "arm00",
+     "rc": 0,
+     "wall_s": 256,
+     "n_tasks": 3
+    },
+    {
+     "name": "arm01",
+     "rc": 0,
+     "wall_s": 96,
+     "n_tasks": 8
+    },
+    {
+     "name": "x8600",
+     "rc": 0,
+     "wall_s": 291,
+     "n_tasks": 3
+    },
+    {
+     "name": "x8601",
+     "rc": 0,
+     "wall_s": 309,
+     "n_tasks": 4
+    },
+    {
+     "name": "x8602",
+     "rc": 0,
+     "wall_s": 136,
+     "n_tasks": 2
+    }
+   ],
+   "chunk_wall_s_sum": 1088,
+   "note": "Observed RUN->DONE wall per chunk, measured 2026-12-03; one chunk at a time under tools/cap.sh 12G."
+  }
  },
  "reproduction": {
   "pass1": {
@@ -222,7 +298,19 @@
     ]
    ]
   },
-  "identical": true
+  "identical": true,
+  "xcii30_rerun": {
+   "closed": 20,
+   "total": 20,
+   "masks": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "identical_to_audit_identity": true
+  }
  },
  "benchmark_template_exceptions": [
   {
@@ -254,12 +342,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 0.66,
+   "wall_s_task_local": 0.8,
    "estimate_xcii21_prove_s": 0.532,
-   "chunk": "arm07",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_p25519.ml",
    "benchmark_template": "ml_files/arm/bignum_add_p25519.ml",
-   "answer_sha256": "990ef10090baf86c58b83f6a593719f23c1228d26b470761d268cfc03f51a9e1"
+   "answer_sha256": "6a111aeca4bd365d87da6e24ae904732f0ae1cb87f762ad0e64b77a3372f93f6",
+   "answer_sha256_previous": "990ef10090baf86c58b83f6a593719f23c1228d26b470761d268cfc03f51a9e1",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT",
@@ -281,7 +373,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_p256.ml",
    "benchmark_template": "ml_files/arm/bignum_add_p256.ml",
-   "answer_sha256": "c1f2a4bcf2aaebc371aa4ba0bcc09851a24b0499bd3bd0d1d545035bbd9c5305"
+   "answer_sha256": "c1f2a4bcf2aaebc371aa4ba0bcc09851a24b0499bd3bd0d1d545035bbd9c5305",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT",
@@ -303,7 +397,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_add_p256k1.ml",
-   "answer_sha256": "71277db003d9e76f9747dc21478470233d2ca07697d9e7f64d2a5e22adebf8eb"
+   "answer_sha256": "71277db003d9e76f9747dc21478470233d2ca07697d9e7f64d2a5e22adebf8eb",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT",
@@ -325,7 +421,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_add_p384.ml",
-   "answer_sha256": "326eedfe17e3013bf036470c388e65d4e9537c70ad02c1448c6d3a96eda4fc68"
+   "answer_sha256": "326eedfe17e3013bf036470c388e65d4e9537c70ad02c1448c6d3a96eda4fc68",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT",
@@ -347,7 +445,9 @@
    "chunk": "arm02",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_add_p521.ml",
-   "answer_sha256": "5fd078a79cb317364b9e81276da747bbfc5ad7fd9a169f8760b7c8b13f00a7fe"
+   "answer_sha256": "5fd078a79cb317364b9e81276da747bbfc5ad7fd9a169f8760b7c8b13f00a7fe",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT",
@@ -369,7 +469,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_add_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_add_sm2.ml",
-   "answer_sha256": "86200c863d1282b366fc3e959efce991c024820dbde05e323a8a422a082e02db"
+   "answer_sha256": "86200c863d1282b366fc3e959efce991c024820dbde05e323a8a422a082e02db",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
@@ -386,12 +488,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 0.62,
+   "wall_s_task_local": 0.71,
    "estimate_xcii21_prove_s": 0.498,
-   "chunk": "arm07",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_p25519.ml",
    "benchmark_template": "ml_files/arm/bignum_double_p25519.ml",
-   "answer_sha256": "e1ecefb5de477e4f711a4bf87c8981aedabc124ee66273149d9bf4114f86496b"
+   "answer_sha256": "3523564a9b84717cbf943dbe17e6ef58e46c8bfccf4dd10015f6d62a96339ff0",
+   "answer_sha256_previous": "e1ecefb5de477e4f711a4bf87c8981aedabc124ee66273149d9bf4114f86496b",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
@@ -408,12 +514,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 10.97,
+   "wall_s_task_local": 10.89,
    "estimate_xcii21_prove_s": 11.012,
-   "chunk": "arm05",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_p256.ml",
    "benchmark_template": "ml_files/arm/bignum_double_p256.ml",
-   "answer_sha256": "723f8081a722ca62d343652c9b3a618ab2262595ae2eb942896136364f64e17b"
+   "answer_sha256": "502ec75155ef524c8b556ecabf62c0b9575c60938a236548f91adbaff7ee4a07",
+   "answer_sha256_previous": "723f8081a722ca62d343652c9b3a618ab2262595ae2eb942896136364f64e17b",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
@@ -435,7 +545,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_double_p256k1.ml",
-   "answer_sha256": "fd28aae8bc0c41edb6d6e251ef1b7f0bda22eee748e81e22dd715f119f605131"
+   "answer_sha256": "fd28aae8bc0c41edb6d6e251ef1b7f0bda22eee748e81e22dd715f119f605131",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
@@ -457,7 +569,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_double_p384.ml",
-   "answer_sha256": "70cc5d6ca920d8bb24f8f9a7b7fd4191cd333ec8d6ea809edbd648e62a06d593"
+   "answer_sha256": "70cc5d6ca920d8bb24f8f9a7b7fd4191cd333ec8d6ea809edbd648e62a06d593",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT",
@@ -479,7 +593,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_double_p521.ml",
-   "answer_sha256": "c22dc8ab0e7e50e7d1894d640735966396d2d0c112b12d952e44f00f6b4776e8"
+   "answer_sha256": "c22dc8ab0e7e50e7d1894d640735966396d2d0c112b12d952e44f00f6b4776e8",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT",
@@ -501,7 +617,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_double_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_double_sm2.ml",
-   "answer_sha256": "81d0287519b46a9af116311843eee4967723adf357509df1e912412712f699c8"
+   "answer_sha256": "81d0287519b46a9af116311843eee4967723adf357509df1e912412712f699c8",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_half_p256.BIGNUM_HALF_P256_CORRECT",
@@ -523,7 +641,9 @@
    "chunk": "arm07",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_half_p256.ml",
    "benchmark_template": "ml_files/arm/bignum_half_p256.ml",
-   "answer_sha256": "de7ba1d1e51cabb180a114a97b86a60b06735b91acf7ad9a96f991cd9a768e52"
+   "answer_sha256": "de7ba1d1e51cabb180a114a97b86a60b06735b91acf7ad9a96f991cd9a768e52",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT",
@@ -545,7 +665,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_half_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_half_p256k1.ml",
-   "answer_sha256": "6df0e9abbae2c1e28992111616418e9bb18ec2f7e88b1abbc52219221e29fbc0"
+   "answer_sha256": "6df0e9abbae2c1e28992111616418e9bb18ec2f7e88b1abbc52219221e29fbc0",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_half_p384.BIGNUM_HALF_P384_CORRECT",
@@ -567,7 +689,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_half_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_half_p384.ml",
-   "answer_sha256": "c9423981ae6d09186ac8c015035f19cd84a16d29da613f416ea5722867bd7100"
+   "answer_sha256": "c9423981ae6d09186ac8c015035f19cd84a16d29da613f416ea5722867bd7100",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_half_p521.BIGNUM_HALF_P521_CORRECT",
@@ -589,7 +713,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_half_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_half_p521.ml",
-   "answer_sha256": "106cc2c9f5307ba79438a0c1b1cc06627db5a0ee66bacd028b43ba1e7be4305a"
+   "answer_sha256": "106cc2c9f5307ba79438a0c1b1cc06627db5a0ee66bacd028b43ba1e7be4305a",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT",
@@ -611,7 +737,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_half_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_half_sm2.ml",
-   "answer_sha256": "a49d25106d6bf9f804afdf116e67f6824c3715049a468d1635442cdc06f2ac55"
+   "answer_sha256": "a49d25106d6bf9f804afdf116e67f6824c3715049a468d1635442cdc06f2ac55",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT",
@@ -633,7 +761,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montmul_p256_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montmul_p256_alt.ml",
-   "answer_sha256": "3cb873095288518b2ef1f12c7344f773036dbe5d75a238e999c1883f896f0ecd"
+   "answer_sha256": "3cb873095288518b2ef1f12c7344f773036dbe5d75a238e999c1883f896f0ecd",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
@@ -655,7 +785,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montmul_p256_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montmul_p256_alt.ml",
-   "answer_sha256": "3492d473b0e7a82531c29f9f234e2f3af21a00c13447a0882b5812949561f0de"
+   "answer_sha256": "3492d473b0e7a82531c29f9f234e2f3af21a00c13447a0882b5812949561f0de",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT",
@@ -677,7 +809,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montmul_p384_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montmul_p384_alt.ml",
-   "answer_sha256": "5e87da8fc145faf1f95ea9a6668f3b9cd05dfebaa9d779b661f1a88c65d920df"
+   "answer_sha256": "5e87da8fc145faf1f95ea9a6668f3b9cd05dfebaa9d779b661f1a88c65d920df",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
@@ -699,7 +833,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montmul_p384_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montmul_p384_alt.ml",
-   "answer_sha256": "8e8c3f890e5386dd78f83ee2a32b72ad7aae2c5ba42a9f15c64cc4dcbd8f8844"
+   "answer_sha256": "8e8c3f890e5386dd78f83ee2a32b72ad7aae2c5ba42a9f15c64cc4dcbd8f8844",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
@@ -721,7 +857,9 @@
    "chunk": "arm00",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montmul_p521_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montmul_p521_alt.ml",
-   "answer_sha256": "1eca6e34f84c32b802a709ff5da5acbf5192c683441b3251f7b0a0d8c3ca770e"
+   "answer_sha256": "1eca6e34f84c32b802a709ff5da5acbf5192c683441b3251f7b0a0d8c3ca770e",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
@@ -743,7 +881,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montsqr_p256_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montsqr_p256_alt.ml",
-   "answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa"
+   "answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
@@ -765,7 +905,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montsqr_p384_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montsqr_p384_alt.ml",
-   "answer_sha256": "4249ce54bb7936688eeceedde88138d3a095f694dbcdde333f2751a9a51ea0d1"
+   "answer_sha256": "4249ce54bb7936688eeceedde88138d3a095f694dbcdde333f2751a9a51ea0d1",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
@@ -787,7 +929,9 @@
    "chunk": "arm02",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_montsqr_p521_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_montsqr_p521_alt.ml",
-   "answer_sha256": "fe6e03c835f0e9df69f3dfdd964093fa19bf1169bcc27c1c0f7ddb38f75dca19"
+   "answer_sha256": "fe6e03c835f0e9df69f3dfdd964093fa19bf1169bcc27c1c0f7ddb38f75dca19",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
@@ -804,12 +948,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 3.89,
+   "wall_s_task_local": 4.14,
    "estimate_xcii21_prove_s": 3.18,
-   "chunk": "arm06",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_4_8.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_4_8.ml",
-   "answer_sha256": "609208e30e6f1853b0d4c44cc5871761087bedf4f6d000e60bc96e55d3394795"
+   "answer_sha256": "b6b40f58cb969e0b13ea9510f01165c3cff1f1a6412e89f0b7202fc9be8aaa3c",
+   "answer_sha256_previous": "609208e30e6f1853b0d4c44cc5871761087bedf4f6d000e60bc96e55d3394795",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
@@ -831,7 +979,9 @@
    "chunk": "arm07",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_4_8_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_4_8_alt.ml",
-   "answer_sha256": "c7991b9abbb90b4cddd4ad408e66a99b4050508f08fc593cffe378b5cf23e649"
+   "answer_sha256": "c7991b9abbb90b4cddd4ad408e66a99b4050508f08fc593cffe378b5cf23e649",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT",
@@ -853,7 +1003,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_6_12.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_6_12.ml",
-   "answer_sha256": "2e51ad89861dc4aa7052225f35556106454eb1543edb5cbb4f0dee29f620ce38"
+   "answer_sha256": "2e51ad89861dc4aa7052225f35556106454eb1543edb5cbb4f0dee29f620ce38",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
@@ -875,7 +1027,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_6_12_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_6_12_alt.ml",
-   "answer_sha256": "9e60cac98d5c48abbaf01ae07a259bcf16e40d1506a92c318344b573833a0eac"
+   "answer_sha256": "9e60cac98d5c48abbaf01ae07a259bcf16e40d1506a92c318344b573833a0eac",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
@@ -897,7 +1051,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_8_16_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_8_16_alt.ml",
-   "answer_sha256": "5a578533dff61fb731524e85ccdea9c17c8ff81e2aa8fe485f818d5977b320c8"
+   "answer_sha256": "5a578533dff61fb731524e85ccdea9c17c8ff81e2aa8fe485f818d5977b320c8",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT",
@@ -919,7 +1075,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_p256k1_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_p256k1_alt.ml",
-   "answer_sha256": "49a845a42d6ff7e1b8b4fe5c04a3c9c3c1f2ebb34ae464fb45871a7b98652bb9"
+   "answer_sha256": "49a845a42d6ff7e1b8b4fe5c04a3c9c3c1f2ebb34ae464fb45871a7b98652bb9",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT",
@@ -941,7 +1099,9 @@
    "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_mul_p521_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_mul_p521_alt.ml",
-   "answer_sha256": "9753e4be3817d61091f045887ec04a926f3a32c37ac969d5313c02882a3d84d9"
+   "answer_sha256": "9753e4be3817d61091f045887ec04a926f3a32c37ac969d5313c02882a3d84d9",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
@@ -958,12 +1118,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 0.61,
+   "wall_s_task_local": 1.04,
    "estimate_xcii21_prove_s": 0.49,
-   "chunk": "arm07",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_p25519.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_p25519.ml",
-   "answer_sha256": "b23b04b58bb7c475b1fa06dc9d53c1eb2b63f4959a1bcd95a888a6085ca539ae"
+   "answer_sha256": "c726f93a51aa49f073557b56a81dedf351c2918eaccf94d61a84a40feb4b9eb8",
+   "answer_sha256_previous": "b23b04b58bb7c475b1fa06dc9d53c1eb2b63f4959a1bcd95a888a6085ca539ae",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT",
@@ -985,7 +1149,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_p256.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_p256.ml",
-   "answer_sha256": "090899cd808d77b6532cfed697cc60f928707a389fdcc14a467684270394fa6c"
+   "answer_sha256": "090899cd808d77b6532cfed697cc60f928707a389fdcc14a467684270394fa6c",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT",
@@ -1007,7 +1173,9 @@
    "chunk": "arm02",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_p256k1.ml",
-   "answer_sha256": "07a986a77c215808aac8f0b0c599d83f7ecb2f9d5969184ec544e0a972770192"
+   "answer_sha256": "07a986a77c215808aac8f0b0c599d83f7ecb2f9d5969184ec544e0a972770192",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT",
@@ -1029,7 +1197,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_p384.ml",
-   "answer_sha256": "979441ceb8734b87cf88a1903e15bb6f6a0cb20438f8c12394ce3b79e6579cf5"
+   "answer_sha256": "979441ceb8734b87cf88a1903e15bb6f6a0cb20438f8c12394ce3b79e6579cf5",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT",
@@ -1051,7 +1221,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_p521.ml",
-   "answer_sha256": "6e9475b0680f5e1c94b4a7cdc2fabd475a9116eb0860b5ffed595ec0f276cf3b"
+   "answer_sha256": "6e9475b0680f5e1c94b4a7cdc2fabd475a9116eb0860b5ffed595ec0f276cf3b",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT",
@@ -1073,7 +1245,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_neg_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_neg_sm2.ml",
-   "answer_sha256": "e1540c050e74518e29dcb36ee0203d4ebab4b37bd5942dd84aac071741b61832"
+   "answer_sha256": "e1540c050e74518e29dcb36ee0203d4ebab4b37bd5942dd84aac071741b61832",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
@@ -1090,12 +1264,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 6.75,
+   "wall_s_task_local": 6.86,
    "estimate_xcii21_prove_s": 6.361,
-   "chunk": "arm06",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_4_8.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_4_8.ml",
-   "answer_sha256": "d51d98cf13731f6e6d62d17d1417530352e48b79a5adef398612ff65fef37291"
+   "answer_sha256": "963e8e89be0ea7f2f6de82d2540d40d78f0042e93ebc6b09ac5227415dc06f27",
+   "answer_sha256_previous": "d51d98cf13731f6e6d62d17d1417530352e48b79a5adef398612ff65fef37291",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
@@ -1117,7 +1295,9 @@
    "chunk": "arm07",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_4_8_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_4_8_alt.ml",
-   "answer_sha256": "cc9ce3ae638885014de06250a341edfcddd3b802e61e66a0c3a9a5d870f584e9"
+   "answer_sha256": "cc9ce3ae638885014de06250a341edfcddd3b802e61e66a0c3a9a5d870f584e9",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
@@ -1139,7 +1319,9 @@
    "chunk": "arm02",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_6_12.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_6_12.ml",
-   "answer_sha256": "8439a51a636f659ae881406ab35214bebc2ab0fa49c4983df2e0f745fd2077c6"
+   "answer_sha256": "8439a51a636f659ae881406ab35214bebc2ab0fa49c4983df2e0f745fd2077c6",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
@@ -1161,7 +1343,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_6_12_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_6_12_alt.ml",
-   "answer_sha256": "b636fe090ce36c34d4d490628995dfb6f292ca43ad14d2b392b6e47ec205c352"
+   "answer_sha256": "b636fe090ce36c34d4d490628995dfb6f292ca43ad14d2b392b6e47ec205c352",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
@@ -1183,7 +1367,9 @@
    "chunk": "arm05",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_8_16_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_8_16_alt.ml",
-   "answer_sha256": "db066e4ff7831d7144368259662950351e3d29b59b39ca4547c051b1b4441de6"
+   "answer_sha256": "db066e4ff7831d7144368259662950351e3d29b59b39ca4547c051b1b4441de6",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT",
@@ -1205,7 +1391,9 @@
    "chunk": "arm06",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_p256k1_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_p256k1_alt.ml",
-   "answer_sha256": "9d99b6e804912e7c35bc5a596f3e0f77ef09733054cc2f7148e2e2cfc200b4b7"
+   "answer_sha256": "9d99b6e804912e7c35bc5a596f3e0f77ef09733054cc2f7148e2e2cfc200b4b7",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT",
@@ -1227,7 +1415,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sqr_p521_alt.ml",
    "benchmark_template": "ml_files/arm/bignum_sqr_p521_alt.ml",
-   "answer_sha256": "ceef3954e64806d2343e1f3d273ed4acd6e87c3ac277f032570d7ae14a11c2b7"
+   "answer_sha256": "ceef3954e64806d2343e1f3d273ed4acd6e87c3ac277f032570d7ae14a11c2b7",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
@@ -1244,12 +1434,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 0.4,
+   "wall_s_task_local": 0.76,
    "estimate_xcii21_prove_s": 0.306,
-   "chunk": "arm07",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_p25519.ml",
    "benchmark_template": "ml_files/arm/bignum_sub_p25519.ml",
-   "answer_sha256": "0fd589a57b7097e35f975d79cf2b20d1c123f33805771ab20c3944065f4fe430"
+   "answer_sha256": "04025ca8e3600a7a7deb42efa388b391af687cf2b42171a5ca8bf8980ed92926",
+   "answer_sha256_previous": "0fd589a57b7097e35f975d79cf2b20d1c123f33805771ab20c3944065f4fe430",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT",
@@ -1271,7 +1465,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_p256.ml",
    "benchmark_template": "ml_files/arm/p256_montjdouble.ml",
-   "answer_sha256": "6442b206a31586847293f790184d4ee9c4f5dcb69176bcfa40cd4024330d607a"
+   "answer_sha256": "6442b206a31586847293f790184d4ee9c4f5dcb69176bcfa40cd4024330d607a",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT",
@@ -1293,7 +1489,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_sub_p256k1.ml",
-   "answer_sha256": "c30e36d0684800a19506ff2b9906cd3023f777a4902077e417e86ab00b35a033"
+   "answer_sha256": "c30e36d0684800a19506ff2b9906cd3023f777a4902077e417e86ab00b35a033",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
@@ -1315,7 +1513,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_sub_p384.ml",
-   "answer_sha256": "96049b95c519ee693775f3b068003f24ba7d05af44bf286de5eca2ca7c03e70e"
+   "answer_sha256": "96049b95c519ee693775f3b068003f24ba7d05af44bf286de5eca2ca7c03e70e",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
@@ -1337,7 +1537,9 @@
    "chunk": "arm03",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_sub_p521.ml",
-   "answer_sha256": "5e1a9bee9ddf08d7127def417c8f9d80c83b5e0ab6d9bc51467efb0acdbe0f0c"
+   "answer_sha256": "5e1a9bee9ddf08d7127def417c8f9d80c83b5e0ab6d9bc51467efb0acdbe0f0c",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
@@ -1359,7 +1561,9 @@
    "chunk": "arm04",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_sub_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_sub_sm2.ml",
-   "answer_sha256": "02f9efdc6011b24c3811f87ec9bad0f14e61730c2e9c1198972c2db43c9d1300"
+   "answer_sha256": "02f9efdc6011b24c3811f87ec9bad0f14e61730c2e9c1198972c2db43c9d1300",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
@@ -1376,12 +1580,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 40.35,
+   "wall_s_task_local": 40.1,
    "estimate_xcii21_prove_s": 40.456,
-   "chunk": "arm00",
+   "chunk": "arm01",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_triple_p256.ml",
    "benchmark_template": "ml_files/arm/bignum_triple_p256.ml",
-   "answer_sha256": "ac603309a4057f7c75a7f6c6ff5c0e7a443647c3e211a53ba401e9b925e4a460"
+   "answer_sha256": "6bd9979f9e895e672d7daf71b7adbfb37acf48201a0706fa1ff537af472403c1",
+   "answer_sha256_previous": "ac603309a4057f7c75a7f6c6ff5c0e7a443647c3e211a53ba401e9b925e4a460",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
@@ -1398,12 +1606,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 67.15,
+   "wall_s_task_local": 66.34,
    "estimate_xcii21_prove_s": 67.609,
-   "chunk": "arm02",
+   "chunk": "arm00",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_triple_p256k1.ml",
    "benchmark_template": "ml_files/arm/bignum_triple_p256k1.ml",
-   "answer_sha256": "4828b13d6a7181a851718f34f8d3699c19e9c5ae72e73c4c17ecc1004ada7f4b"
+   "answer_sha256": "89ade39de3d28dbf72eda6a2a6039fb02c55ad30a90d37bc4119c25fcac63f88",
+   "answer_sha256_previous": "4828b13d6a7181a851718f34f8d3699c19e9c5ae72e73c4c17ecc1004ada7f4b",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -1420,12 +1632,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 102.88,
+   "wall_s_task_local": 101.63,
    "estimate_xcii21_prove_s": 102.842,
-   "chunk": "arm01",
+   "chunk": "arm00",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_triple_p384.ml",
    "benchmark_template": "ml_files/arm/bignum_triple_p384.ml",
-   "answer_sha256": "756892e443935ec416ae03583c22906faa1d4fd340d4424134ce974bfdc08814"
+   "answer_sha256": "469ed25815d8adacf3d6e251f0ca774095e963dd44294b1d9b5427ef2a914ab0",
+   "answer_sha256_previous": "756892e443935ec416ae03583c22906faa1d4fd340d4424134ce974bfdc08814",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "arm.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT",
@@ -1447,7 +1663,9 @@
    "chunk": "arm00",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_triple_p521.ml",
    "benchmark_template": "ml_files/arm/bignum_triple_p521.ml",
-   "answer_sha256": "728d8a4594e2a892e73b968a66269fa3d6b2a7b7a84a36a3bc874842ea9d8a5d"
+   "answer_sha256": "728d8a4594e2a892e73b968a66269fa3d6b2a7b7a84a36a3bc874842ea9d8a5d",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "arm.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
@@ -1464,12 +1682,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 58.2,
+   "wall_s_task_local": 57.51,
    "estimate_xcii21_prove_s": 58.606,
-   "chunk": "arm01",
+   "chunk": "arm00",
    "defining_upstream_file": "s2n-bignum/arm/proofs/bignum_triple_sm2.ml",
    "benchmark_template": "ml_files/arm/bignum_triple_sm2.ml",
-   "answer_sha256": "604b8aa850e9500f443b538a984344828e7e84b9ebc0d0c1b7d84da1fd2415e2"
+   "answer_sha256": "0352f1bd35d818458933ed6e44f71ab3254902b594f38e5e5f2a2469c4136edf",
+   "answer_sha256_previous": "604b8aa850e9500f443b538a984344828e7e84b9ebc0d0c1b7d84da1fd2415e2",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
@@ -1491,7 +1713,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_p25519.ml",
    "benchmark_template": "ml_files/x86/bignum_add_p25519.ml",
-   "answer_sha256": "90765b23bd4c4e11a2636f13c2b5edddf8ef98fee9f4acf73b184adc8afb16bb"
+   "answer_sha256": "90765b23bd4c4e11a2636f13c2b5edddf8ef98fee9f4acf73b184adc8afb16bb",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_add_p256.BIGNUM_ADD_P256_CORRECT",
@@ -1513,7 +1737,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_add_p256.ml",
-   "answer_sha256": "bf2ed1a04217f00f6c90b7562ae01c23c904ee167a4a3d63b5fa31c263e59709"
+   "answer_sha256": "bf2ed1a04217f00f6c90b7562ae01c23c904ee167a4a3d63b5fa31c263e59709",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT",
@@ -1535,7 +1761,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_add_p256k1.ml",
-   "answer_sha256": "150ada7d88fc98b00cbb3cea751c5bd414247ddb63d163bc52ae72120181f3dc"
+   "answer_sha256": "150ada7d88fc98b00cbb3cea751c5bd414247ddb63d163bc52ae72120181f3dc",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT",
@@ -1557,7 +1785,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_add_p384.ml",
-   "answer_sha256": "8f55fec0456af5688373164a46ad3ebd18b4e03d47690c8c5b9b3f7edb474f86"
+   "answer_sha256": "8f55fec0456af5688373164a46ad3ebd18b4e03d47690c8c5b9b3f7edb474f86",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_add_p521.BIGNUM_ADD_P521_CORRECT",
@@ -1579,7 +1809,9 @@
    "chunk": "x8604",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_add_p521.ml",
-   "answer_sha256": "1e81971d9f7bee04276a5affa229a66b67ef598d5073330dfb778ca9d1c70d6a"
+   "answer_sha256": "1e81971d9f7bee04276a5affa229a66b67ef598d5073330dfb778ca9d1c70d6a",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT",
@@ -1601,7 +1833,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_add_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_add_sm2.ml",
-   "answer_sha256": "ca9b1c2c68ba51e265e25f21bf6d5854cc2f35c2ff31ba19439457e2c2dcafe4"
+   "answer_sha256": "ca9b1c2c68ba51e265e25f21bf6d5854cc2f35c2ff31ba19439457e2c2dcafe4",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
@@ -1623,7 +1857,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_p25519.ml",
    "benchmark_template": "ml_files/x86/bignum_double_p25519.ml",
-   "answer_sha256": "af2c411093b5a7f5774c7535f4d4b21efb00972eeae7a8583a5d1b66d5ec222a"
+   "answer_sha256": "af2c411093b5a7f5774c7535f4d4b21efb00972eeae7a8583a5d1b66d5ec222a",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
@@ -1645,7 +1881,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_double_p256.ml",
-   "answer_sha256": "03444c718291913d430efb1a8624e611faaa3d99282728db8f8dd24b2e6b89f9"
+   "answer_sha256": "03444c718291913d430efb1a8624e611faaa3d99282728db8f8dd24b2e6b89f9",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
@@ -1667,7 +1905,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_double_p256k1.ml",
-   "answer_sha256": "4e01e49a60391b44a5aecf103dbc49e02269eb169a006411d3092cefb626290b"
+   "answer_sha256": "4e01e49a60391b44a5aecf103dbc49e02269eb169a006411d3092cefb626290b",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
@@ -1689,7 +1929,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_double_p384.ml",
-   "answer_sha256": "0d06d4700eee4154171aecf83206e1495e4b2d080f65a61d6841f984886b9054"
+   "answer_sha256": "0d06d4700eee4154171aecf83206e1495e4b2d080f65a61d6841f984886b9054",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT",
@@ -1711,7 +1953,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_double_p521.ml",
-   "answer_sha256": "0e042998aed401e9f5b3ead9951a14f332fe1f733c9ee807de99519a89736093"
+   "answer_sha256": "0e042998aed401e9f5b3ead9951a14f332fe1f733c9ee807de99519a89736093",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT",
@@ -1733,7 +1977,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_double_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_double_sm2.ml",
-   "answer_sha256": "4107a4047c4cdbe4edd0304c560f6c89495ddfaa0056ecb14a949907c2d7eafb"
+   "answer_sha256": "4107a4047c4cdbe4edd0304c560f6c89495ddfaa0056ecb14a949907c2d7eafb",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT",
@@ -1755,7 +2001,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_half_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_half_p256.ml",
-   "answer_sha256": "c7491d5f8fe5787906d883962f935c681e328868819767ea70b1450f7f8f4503"
+   "answer_sha256": "c7491d5f8fe5787906d883962f935c681e328868819767ea70b1450f7f8f4503",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT",
@@ -1777,7 +2025,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_half_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_half_p256k1.ml",
-   "answer_sha256": "94fc5268e664a42531e9dc452deb16e4a1818f42015453e2dbaab226c952c7bd"
+   "answer_sha256": "94fc5268e664a42531e9dc452deb16e4a1818f42015453e2dbaab226c952c7bd",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT",
@@ -1799,7 +2049,9 @@
    "chunk": "x8602",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_half_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_half_p384.ml",
-   "answer_sha256": "c073c06990802340a90a214d7bfcad9e3ca8b6baf507bd25102f5d5e9378b445"
+   "answer_sha256": "c073c06990802340a90a214d7bfcad9e3ca8b6baf507bd25102f5d5e9378b445",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT",
@@ -1821,7 +2073,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_half_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_half_p521.ml",
-   "answer_sha256": "2b66d14827ab3e05f050348acaf94beab7fb8f4b808fa69f1dd19387e13281c7"
+   "answer_sha256": "2b66d14827ab3e05f050348acaf94beab7fb8f4b808fa69f1dd19387e13281c7",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT",
@@ -1843,7 +2097,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_half_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_half_sm2.ml",
-   "answer_sha256": "5eb9d1dfde34aea943d60ce2b45c31b05b40e0527f45921650891e33c1779fe0"
+   "answer_sha256": "5eb9d1dfde34aea943d60ce2b45c31b05b40e0527f45921650891e33c1779fe0",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT",
@@ -1865,7 +2121,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p256.ml",
    "benchmark_template": "ml_files/x86/p256_scalarmulbase.ml",
-   "answer_sha256": "c7319337bd67e279d334adaf39c4421c314cc68066c9051c2145f890e5e5eef8"
+   "answer_sha256": "c7319337bd67e279d334adaf39c4421c314cc68066c9051c2145f890e5e5eef8",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT",
@@ -1887,7 +2145,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p256_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p256_alt.ml",
-   "answer_sha256": "ecb8c725a6714e99d7a231b8b5e6dcc6063010af6008922f3d5459c78ef430e2"
+   "answer_sha256": "ecb8c725a6714e99d7a231b8b5e6dcc6063010af6008922f3d5459c78ef430e2",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
@@ -1909,7 +2169,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p256_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p256_alt.ml",
-   "answer_sha256": "213dd82b9bb80c446b0964e761e4461c804da2391b12aedd41fb42b49a1faea7"
+   "answer_sha256": "213dd82b9bb80c446b0964e761e4461c804da2391b12aedd41fb42b49a1faea7",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT",
@@ -1931,7 +2193,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p384.ml",
-   "answer_sha256": "8c4bd8a5cae17266415cca34614c466639f132c315295e3dee468fe69a4b1537"
+   "answer_sha256": "8c4bd8a5cae17266415cca34614c466639f132c315295e3dee468fe69a4b1537",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT",
@@ -1953,7 +2217,9 @@
    "chunk": "x8604",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p384_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p384_alt.ml",
-   "answer_sha256": "0bbeb0dd1236a07c74046a00a3e960bf914f827572978109f501d552fd979ecc"
+   "answer_sha256": "0bbeb0dd1236a07c74046a00a3e960bf914f827572978109f501d552fd979ecc",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
@@ -1970,12 +2236,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 39.49,
+   "wall_s_task_local": 39.33,
    "estimate_xcii21_prove_s": 39.357,
-   "chunk": "x8604",
+   "chunk": "x8602",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p384_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p384_alt.ml",
-   "answer_sha256": "4ca713571f7e2a1811b7c04895385425a4df9e2622d043a13ecffac1841b6176"
+   "answer_sha256": "69feb8d424597a35e3dec2fe9290fd95f5a2040f6499f764ac3a5c6937e11e3f",
+   "answer_sha256_previous": "4ca713571f7e2a1811b7c04895385425a4df9e2622d043a13ecffac1841b6176",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT",
@@ -1997,7 +2267,9 @@
    "chunk": "x8603",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p521.ml",
-   "answer_sha256": "5f6aeb2e2a63bcd5210bab5096ef7dfab9dd91372efacd516a7746e6ac42dc9b"
+   "answer_sha256": "5f6aeb2e2a63bcd5210bab5096ef7dfab9dd91372efacd516a7746e6ac42dc9b",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
@@ -2019,7 +2291,9 @@
    "chunk": "x8600",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montmul_p521_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montmul_p521_alt.ml",
-   "answer_sha256": "5d5eb109317d95fd65e268ae05ca944e4c2da98bf9f390be1f8a7b64b5b8d068"
+   "answer_sha256": "5d5eb109317d95fd65e268ae05ca944e4c2da98bf9f390be1f8a7b64b5b8d068",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT",
@@ -2041,7 +2315,9 @@
    "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p256.ml",
-   "answer_sha256": "2a1e9f8091e81ee92c6b4b504c3d41d942d59985393a7f89c2880082fe8f2c2b"
+   "answer_sha256": "2a1e9f8091e81ee92c6b4b504c3d41d942d59985393a7f89c2880082fe8f2c2b",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
@@ -2063,7 +2339,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p256_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p256_alt.ml",
-   "answer_sha256": "1d573c64d3c87e572266c3e95bd5e4d0eef9cc61d67fb3eadd56ab5798b8bb5e"
+   "answer_sha256": "1d573c64d3c87e572266c3e95bd5e4d0eef9cc61d67fb3eadd56ab5798b8bb5e",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT",
@@ -2085,7 +2363,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p384.ml",
-   "answer_sha256": "4afffb8762c2af497d823ad3996ac39b6db99f891cb55c9035154af5d704f9ba"
+   "answer_sha256": "4afffb8762c2af497d823ad3996ac39b6db99f891cb55c9035154af5d704f9ba",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
@@ -2107,7 +2387,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p384_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p384_alt.ml",
-   "answer_sha256": "970467fe25e9c140fca0cd89e50e280c26c1669ee2aa8ab04c958fde1b0e9868"
+   "answer_sha256": "970467fe25e9c140fca0cd89e50e280c26c1669ee2aa8ab04c958fde1b0e9868",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT",
@@ -2129,7 +2411,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p521.ml",
-   "answer_sha256": "43961cd0e0f3f2057d3b3a27ef5057b911a162da7d7597c3dd62d1355e97b3d4"
+   "answer_sha256": "43961cd0e0f3f2057d3b3a27ef5057b911a162da7d7597c3dd62d1355e97b3d4",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
@@ -2151,7 +2435,9 @@
    "chunk": "x8603",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_montsqr_p521_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_montsqr_p521_alt.ml",
-   "answer_sha256": "6a3eb3431d56de78a2ce3af6b995cee5e983a1f2ee9a604f50365287e4ff1d9b"
+   "answer_sha256": "6a3eb3431d56de78a2ce3af6b995cee5e983a1f2ee9a604f50365287e4ff1d9b",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
@@ -2173,7 +2459,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_4_8.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_4_8.ml",
-   "answer_sha256": "7b978f010be3c3846ae98326e8be30c6567af0f85222a3b343037b9c5c7bc790"
+   "answer_sha256": "7b978f010be3c3846ae98326e8be30c6567af0f85222a3b343037b9c5c7bc790",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
@@ -2195,7 +2483,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_4_8_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_4_8_alt.ml",
-   "answer_sha256": "eefab291cc26dba67a5e8e456307a75857640a3b75066b108aeb0ead7fbaeef9"
+   "answer_sha256": "eefab291cc26dba67a5e8e456307a75857640a3b75066b108aeb0ead7fbaeef9",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT",
@@ -2217,7 +2507,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_6_12.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_6_12.ml",
-   "answer_sha256": "aec2f42890846cc7abe978e7004692ccbfb45981a4847fe19579a0e6678321b5"
+   "answer_sha256": "aec2f42890846cc7abe978e7004692ccbfb45981a4847fe19579a0e6678321b5",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
@@ -2239,7 +2531,9 @@
    "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_6_12_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_6_12_alt.ml",
-   "answer_sha256": "e703c1fb94388467b2e8cdf8feadff80b22ae2af9db12d9c5dd605b1559e3e56"
+   "answer_sha256": "e703c1fb94388467b2e8cdf8feadff80b22ae2af9db12d9c5dd605b1559e3e56",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT",
@@ -2261,7 +2555,9 @@
    "chunk": "x8602",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_8_16.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_8_16.ml",
-   "answer_sha256": "b9733f22753ac2185284426f37693a4d412842aecf7798292433d13c8a7c88ef"
+   "answer_sha256": "b9733f22753ac2185284426f37693a4d412842aecf7798292433d13c8a7c88ef",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
@@ -2283,7 +2579,9 @@
    "chunk": "x8603",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_mul_8_16_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_mul_8_16_alt.ml",
-   "answer_sha256": "faed78d133762ef6d0991a2fb2db3733e36f86283880adaaca8095e121a9a6c0"
+   "answer_sha256": "faed78d133762ef6d0991a2fb2db3733e36f86283880adaaca8095e121a9a6c0",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
@@ -2305,7 +2603,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_p25519.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_p25519.ml",
-   "answer_sha256": "975f90337b47198f3e7774c989c40e4187fd9aa1c9a9f00f32c20cc22fb06e13"
+   "answer_sha256": "975f90337b47198f3e7774c989c40e4187fd9aa1c9a9f00f32c20cc22fb06e13",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT",
@@ -2327,7 +2627,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_p256.ml",
-   "answer_sha256": "b69514b03e91539b26bac726bf7ffa7032405d63e4d9585856edef75a752a5fe"
+   "answer_sha256": "b69514b03e91539b26bac726bf7ffa7032405d63e4d9585856edef75a752a5fe",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT",
@@ -2349,7 +2651,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_p256k1.ml",
-   "answer_sha256": "c2a4e70d0466c49e3c5641b940ca140fdd6d4d91f1a8bac56646dff4bb39859f"
+   "answer_sha256": "c2a4e70d0466c49e3c5641b940ca140fdd6d4d91f1a8bac56646dff4bb39859f",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT",
@@ -2371,7 +2675,9 @@
    "chunk": "x8604",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_p384.ml",
-   "answer_sha256": "7e9cc8695f35d03a4071b2707cbb461cbe472b00498e1ff0578e90904893f42e"
+   "answer_sha256": "7e9cc8695f35d03a4071b2707cbb461cbe472b00498e1ff0578e90904893f42e",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT",
@@ -2393,7 +2699,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_p521.ml",
-   "answer_sha256": "05480f1b252bd13feb0e2efce448a74c728143f4af306c3565ddd937a2115036"
+   "answer_sha256": "05480f1b252bd13feb0e2efce448a74c728143f4af306c3565ddd937a2115036",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT",
@@ -2415,7 +2723,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_neg_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_neg_sm2.ml",
-   "answer_sha256": "71a932c2cde33f20eb357da69bff51592f9a71fa31054c0bd340eb59cc6a9649"
+   "answer_sha256": "71a932c2cde33f20eb357da69bff51592f9a71fa31054c0bd340eb59cc6a9649",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
@@ -2437,7 +2747,9 @@
    "chunk": "x8609",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_4_8.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_4_8.ml",
-   "answer_sha256": "d79d92d0a3d402f2846840bb0d5a268dfd7afe2a81542f890e18e0b7693d879f"
+   "answer_sha256": "d79d92d0a3d402f2846840bb0d5a268dfd7afe2a81542f890e18e0b7693d879f",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
@@ -2459,7 +2771,9 @@
    "chunk": "x8608",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_4_8_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_4_8_alt.ml",
-   "answer_sha256": "ad4ac1e7329cfd14302f13404c547ba6511086f5fb4f05e8c4d035c11e37a0ba"
+   "answer_sha256": "ad4ac1e7329cfd14302f13404c547ba6511086f5fb4f05e8c4d035c11e37a0ba",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
@@ -2481,7 +2795,9 @@
    "chunk": "x8603",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_6_12.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_6_12.ml",
-   "answer_sha256": "eda7aaddf0dc613a22f53db08d7eb15d34584b317282db45dc418bb0eae76961"
+   "answer_sha256": "eda7aaddf0dc613a22f53db08d7eb15d34584b317282db45dc418bb0eae76961",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
@@ -2503,7 +2819,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_6_12_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_6_12_alt.ml",
-   "answer_sha256": "d5d3596fe1bc9293529fbffd83d851a2a178a399687548cde291eaf578c01b2e"
+   "answer_sha256": "d5d3596fe1bc9293529fbffd83d851a2a178a399687548cde291eaf578c01b2e",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT",
@@ -2525,7 +2843,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_8_16.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_8_16.ml",
-   "answer_sha256": "c1d24d20199d8c1656b40c23780969912a3c67dd73abd41bcf0fbb18ff6f0134"
+   "answer_sha256": "c1d24d20199d8c1656b40c23780969912a3c67dd73abd41bcf0fbb18ff6f0134",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
@@ -2547,7 +2867,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sqr_8_16_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_sqr_8_16_alt.ml",
-   "answer_sha256": "bb938b0f9f54c7b0056ac9c8f551803ee51d74763c75d7624bf589af9b1c75de"
+   "answer_sha256": "bb938b0f9f54c7b0056ac9c8f551803ee51d74763c75d7624bf589af9b1c75de",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
@@ -2569,7 +2891,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_p25519.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_p25519.ml",
-   "answer_sha256": "546967d1bc4b1f91784739ca26ce18133c008c07f3c578b01b3db9741d6ecafa"
+   "answer_sha256": "546967d1bc4b1f91784739ca26ce18133c008c07f3c578b01b3db9741d6ecafa",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT",
@@ -2591,7 +2915,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_p256.ml",
-   "answer_sha256": "db449bfc92c3d0bec98d61c786acc523f9ac7fbbb7fc0b9e97a26117465f1906"
+   "answer_sha256": "db449bfc92c3d0bec98d61c786acc523f9ac7fbbb7fc0b9e97a26117465f1906",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT",
@@ -2613,7 +2939,9 @@
    "chunk": "x8606",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_p256k1.ml",
-   "answer_sha256": "205f643e255815be81d1a8eecacb124f486c9d0fc5cb49e81667042aa7ee2e2f"
+   "answer_sha256": "205f643e255815be81d1a8eecacb124f486c9d0fc5cb49e81667042aa7ee2e2f",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
@@ -2635,7 +2963,9 @@
    "chunk": "x8605",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_p384.ml",
-   "answer_sha256": "a334547ac4e9b5a2a5826404fe152409d83bea20c49d4196fc803917a7b98982"
+   "answer_sha256": "a334547ac4e9b5a2a5826404fe152409d83bea20c49d4196fc803917a7b98982",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
@@ -2657,7 +2987,9 @@
    "chunk": "x8604",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_p521.ml",
-   "answer_sha256": "36478e2fb6773f7f75cb4c448cd8daeca69f85fdf1782350402213c2e95610ee"
+   "answer_sha256": "36478e2fb6773f7f75cb4c448cd8daeca69f85fdf1782350402213c2e95610ee",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
@@ -2679,7 +3011,9 @@
    "chunk": "x8607",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_sub_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_sub_sm2.ml",
-   "answer_sha256": "7309cba1362ea6b7cd4741a98a2b1999db35335e0d3bfd3357d95ce25ed08be1"
+   "answer_sha256": "7309cba1362ea6b7cd4741a98a2b1999db35335e0d3bfd3357d95ce25ed08be1",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
@@ -2696,12 +3030,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 74.25,
+   "wall_s_task_local": 73.8,
    "estimate_xcii21_prove_s": 74.693,
-   "chunk": "x8602",
+   "chunk": "x8600",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p256.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p256.ml",
-   "answer_sha256": "0941707817a2832ccca3b21191acd847cc0c68a3cf89bb60fa8271703edeab24"
+   "answer_sha256": "0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314",
+   "answer_sha256_previous": "0941707817a2832ccca3b21191acd847cc0c68a3cf89bb60fa8271703edeab24",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT",
@@ -2718,12 +3056,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 67.31,
+   "wall_s_task_local": 66.94,
    "estimate_xcii21_prove_s": 68.084,
-   "chunk": "x8603",
+   "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p256_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p256_alt.ml",
-   "answer_sha256": "a74e08ef32a2bc639045c7f96ce0035b5af66e41f7c38678f11ce2b1ed57442e"
+   "answer_sha256": "5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c",
+   "answer_sha256_previous": "a74e08ef32a2bc639045c7f96ce0035b5af66e41f7c38678f11ce2b1ed57442e",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
@@ -2740,12 +3082,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 71.17,
+   "wall_s_task_local": 71.53,
    "estimate_xcii21_prove_s": 72.593,
-   "chunk": "x8602",
+   "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p256k1.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p256k1.ml",
-   "answer_sha256": "db289ada482843d477a9aeed5fed3f7bbdf72e525de3839e4cb9f09dcfdc4afc"
+   "answer_sha256": "6c56d6ade259121bbcfb41d5e601bc7b43f0dfd5a8d228348825827fbe6ca30a",
+   "answer_sha256_previous": "db289ada482843d477a9aeed5fed3f7bbdf72e525de3839e4cb9f09dcfdc4afc",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT",
@@ -2762,12 +3108,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 68.16,
+   "wall_s_task_local": 68.79,
    "estimate_xcii21_prove_s": 69.477,
-   "chunk": "x8600",
+   "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p256k1_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p256k1_alt.ml",
-   "answer_sha256": "8685912b305c34f328f10c39b59062a4a524223df767b05f709d851ef7b0c8ea"
+   "answer_sha256": "f25d1f62d7ca68215653e69aa25d4005b1375200c7879f269d6800580626acaf",
+   "answer_sha256_previous": "8685912b305c34f328f10c39b59062a4a524223df767b05f709d851ef7b0c8ea",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -2784,12 +3134,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 86.77,
+   "wall_s_task_local": 85.41,
    "estimate_xcii21_prove_s": 86.645,
-   "chunk": "x8601",
+   "chunk": "x8600",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p384.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p384.ml",
-   "answer_sha256": "20f974966a178674818327af4483b4c13b074dfcb8682c4985fc8ca0682e03ae"
+   "answer_sha256": "825a02c087ceb602ebe6c8c16ee345598e1bf7fcd985fac84722f58403c850e9",
+   "answer_sha256_previous": "20f974966a178674818327af4483b4c13b074dfcb8682c4985fc8ca0682e03ae",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT",
@@ -2806,12 +3160,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 78.18,
+   "wall_s_task_local": 77.01,
    "estimate_xcii21_prove_s": 77.281,
-   "chunk": "x8601",
+   "chunk": "x8600",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p384_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p384_alt.ml",
-   "answer_sha256": "385c88366504073e5aa685007cb5879d2c5777657e9b5e296657b96850cd25a8"
+   "answer_sha256": "b0bdf9ed8ca5c723faa21698ceca5a270e89d8c49d228cee61d5a45c5db2374f",
+   "answer_sha256_previous": "385c88366504073e5aa685007cb5879d2c5777657e9b5e296657b96850cd25a8",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT",
@@ -2833,7 +3191,9 @@
    "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p521.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p521.ml",
-   "answer_sha256": "4aac84532b1bd76fd503214d555ca34bde02a36275837c9d17607129a7666404"
+   "answer_sha256": "4aac84532b1bd76fd503214d555ca34bde02a36275837c9d17607129a7666404",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT",
@@ -2855,7 +3215,9 @@
    "chunk": "x8602",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_p521_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_p521_alt.ml",
-   "answer_sha256": "7908ea3475c195bfa9878ae61f7ce0f95c73e125cdaf6393b41eb9a62ff46906"
+   "answer_sha256": "7908ea3475c195bfa9878ae61f7ce0f95c73e125cdaf6393b41eb9a62ff46906",
+   "identity": "reused-byte-identical",
+   "rerun": false
   },
   {
    "task": "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
@@ -2872,12 +3234,16 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 46.91,
+   "wall_s_task_local": 46.67,
    "estimate_xcii21_prove_s": 47.65,
-   "chunk": "x8604",
+   "chunk": "x8601",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_sm2.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_sm2.ml",
-   "answer_sha256": "1e8ea64c09c55440d339d9765fa0aa277960b93f6178bbe47c34ba22b4fa167b"
+   "answer_sha256": "ce0646d1ffca05a551342495971a18c876d62cf2b52d24769b5fbb958f02c61c",
+   "answer_sha256_previous": "1e8ea64c09c55440d339d9765fa0aa277960b93f6178bbe47c34ba22b4fa167b",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   },
   {
    "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT",
@@ -2894,12 +3260,127 @@
    "nfrees": 0,
    "session_registry_size": 3,
    "session_axioms_count": 3,
-   "wall_s_task_local": 41.0,
+   "wall_s_task_local": 40.75,
    "estimate_xcii21_prove_s": 42.531,
-   "chunk": "x8604",
+   "chunk": "x8602",
    "defining_upstream_file": "s2n-bignum/x86/proofs/bignum_triple_sm2_alt.ml",
    "benchmark_template": "ml_files/x86/bignum_triple_sm2_alt.ml",
-   "answer_sha256": "dbd0567b6ea8ce1c728c1eb295d9c57d4d1bf93af6d88d68bef2fdd6a08587c3"
+   "answer_sha256": "5ceb42c628ce69c36798091d079b75b428f84a5e1e8e5f1675160d4a1ac40510",
+   "answer_sha256_previous": "dbd0567b6ea8ce1c728c1eb295d9c57d4d1bf93af6d88d68bef2fdd6a08587c3",
+   "identity": "rerun-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii30-identity-rebinding.md"
   }
- ]
+ ],
+ "supersedes": {
+  "xcii25_repo_head": "785cc18",
+  "reason": "answer identities rebound to the current provenance audit; 20 tasks re-run (XCII.30)."
+ },
+ "answer_identity_source": "research/receipts/xcii22-provenance-audit.json",
+ "identity_rebinding": {
+  "count": 20,
+  "tasks": [
+   {
+    "task": "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
+    "previous_answer_sha256": "990ef10090baf86c58b83f6a593719f23c1228d26b470761d268cfc03f51a9e1",
+    "answer_sha256": "6a111aeca4bd365d87da6e24ae904732f0ae1cb87f762ad0e64b77a3372f93f6"
+   },
+   {
+    "task": "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
+    "previous_answer_sha256": "e1ecefb5de477e4f711a4bf87c8981aedabc124ee66273149d9bf4114f86496b",
+    "answer_sha256": "3523564a9b84717cbf943dbe17e6ef58e46c8bfccf4dd10015f6d62a96339ff0"
+   },
+   {
+    "task": "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
+    "previous_answer_sha256": "723f8081a722ca62d343652c9b3a618ab2262595ae2eb942896136364f64e17b",
+    "answer_sha256": "502ec75155ef524c8b556ecabf62c0b9575c60938a236548f91adbaff7ee4a07"
+   },
+   {
+    "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+    "previous_answer_sha256": "609208e30e6f1853b0d4c44cc5871761087bedf4f6d000e60bc96e55d3394795",
+    "answer_sha256": "b6b40f58cb969e0b13ea9510f01165c3cff1f1a6412e89f0b7202fc9be8aaa3c"
+   },
+   {
+    "task": "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+    "previous_answer_sha256": "b23b04b58bb7c475b1fa06dc9d53c1eb2b63f4959a1bcd95a888a6085ca539ae",
+    "answer_sha256": "c726f93a51aa49f073557b56a81dedf351c2918eaccf94d61a84a40feb4b9eb8"
+   },
+   {
+    "task": "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+    "previous_answer_sha256": "d51d98cf13731f6e6d62d17d1417530352e48b79a5adef398612ff65fef37291",
+    "answer_sha256": "963e8e89be0ea7f2f6de82d2540d40d78f0042e93ebc6b09ac5227415dc06f27"
+   },
+   {
+    "task": "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
+    "previous_answer_sha256": "0fd589a57b7097e35f975d79cf2b20d1c123f33805771ab20c3944065f4fe430",
+    "answer_sha256": "04025ca8e3600a7a7deb42efa388b391af687cf2b42171a5ca8bf8980ed92926"
+   },
+   {
+    "task": "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
+    "previous_answer_sha256": "ac603309a4057f7c75a7f6c6ff5c0e7a443647c3e211a53ba401e9b925e4a460",
+    "answer_sha256": "6bd9979f9e895e672d7daf71b7adbfb37acf48201a0706fa1ff537af472403c1"
+   },
+   {
+    "task": "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
+    "previous_answer_sha256": "4828b13d6a7181a851718f34f8d3699c19e9c5ae72e73c4c17ecc1004ada7f4b",
+    "answer_sha256": "89ade39de3d28dbf72eda6a2a6039fb02c55ad30a90d37bc4119c25fcac63f88"
+   },
+   {
+    "task": "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
+    "previous_answer_sha256": "756892e443935ec416ae03583c22906faa1d4fd340d4424134ce974bfdc08814",
+    "answer_sha256": "469ed25815d8adacf3d6e251f0ca774095e963dd44294b1d9b5427ef2a914ab0"
+   },
+   {
+    "task": "arm.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
+    "previous_answer_sha256": "604b8aa850e9500f443b538a984344828e7e84b9ebc0d0c1b7d84da1fd2415e2",
+    "answer_sha256": "0352f1bd35d818458933ed6e44f71ab3254902b594f38e5e5f2a2469c4136edf"
+   },
+   {
+    "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
+    "previous_answer_sha256": "4ca713571f7e2a1811b7c04895385425a4df9e2622d043a13ecffac1841b6176",
+    "answer_sha256": "69feb8d424597a35e3dec2fe9290fd95f5a2040f6499f764ac3a5c6937e11e3f"
+   },
+   {
+    "task": "x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
+    "previous_answer_sha256": "0941707817a2832ccca3b21191acd847cc0c68a3cf89bb60fa8271703edeab24",
+    "answer_sha256": "0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314"
+   },
+   {
+    "task": "x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT",
+    "previous_answer_sha256": "a74e08ef32a2bc639045c7f96ce0035b5af66e41f7c38678f11ce2b1ed57442e",
+    "answer_sha256": "5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c"
+   },
+   {
+    "task": "x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
+    "previous_answer_sha256": "db289ada482843d477a9aeed5fed3f7bbdf72e525de3839e4cb9f09dcfdc4afc",
+    "answer_sha256": "6c56d6ade259121bbcfb41d5e601bc7b43f0dfd5a8d228348825827fbe6ca30a"
+   },
+   {
+    "task": "x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT",
+    "previous_answer_sha256": "8685912b305c34f328f10c39b59062a4a524223df767b05f709d851ef7b0c8ea",
+    "answer_sha256": "f25d1f62d7ca68215653e69aa25d4005b1375200c7879f269d6800580626acaf"
+   },
+   {
+    "task": "x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
+    "previous_answer_sha256": "20f974966a178674818327af4483b4c13b074dfcb8682c4985fc8ca0682e03ae",
+    "answer_sha256": "825a02c087ceb602ebe6c8c16ee345598e1bf7fcd985fac84722f58403c850e9"
+   },
+   {
+    "task": "x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT",
+    "previous_answer_sha256": "385c88366504073e5aa685007cb5879d2c5777657e9b5e296657b96850cd25a8",
+    "answer_sha256": "b0bdf9ed8ca5c723faa21698ceca5a270e89d8c49d228cee61d5a45c5db2374f"
+   },
+   {
+    "task": "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
+    "previous_answer_sha256": "1e8ea64c09c55440d339d9765fa0aa277960b93f6178bbe47c34ba22b4fa167b",
+    "answer_sha256": "ce0646d1ffca05a551342495971a18c876d62cf2b52d24769b5fbb958f02c61c"
+   },
+   {
+    "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT",
+    "previous_answer_sha256": "dbd0567b6ea8ce1c728c1eb295d9c57d4d1bf93af6d88d68bef2fdd6a08587c3",
+    "answer_sha256": "5ceb42c628ce69c36798091d079b75b428f84a5e1e8e5f1675160d4a1ac40510"
+   }
+  ],
+  "note": "Rows whose answer_sha256 moved between the XCII.21 replay bytes and the current provenance audit. All 20 re-run under XCII.30 and closed at [1,2,3]."
+ }
 }
