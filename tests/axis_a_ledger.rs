@@ -305,14 +305,17 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     }
 
     // Exact counts produced by the provenance sweep (121 accepted answers
-    // emitted with the current tree). 94 answers share no run of >=15
-    // significant lines with the upstream proof; 27 do and are ports. No answer
-    // mixes its own upstream proof with a different routine's.
+    // emitted with the current tree). 93 answers share no run of >=15
+    // significant lines with the upstream proof; 27 do and are ports. One
+    // answer, `arm.bignum_mul_4_8`, is `mixed`: the contiguous-text detector
+    // clears it (own run 9), but its main-tactic inference ratio (XCII.28) is
+    // neither a verbatim 1.000 nor a large de-port, so it is neither a clean
+    // port nor a clean structural close.
     // (`arm.bignum_sqr_4_8` moved from `ported` to `structural` after XCII.23;
-    // `arm.bignum_mul_4_8` after XCII.24.)
-    assert_eq!(counts.get("structural"), Some(&94), "structural count");
+    // `arm.bignum_mul_4_8` after XCII.24, then to `mixed` after XCII.28.)
+    assert_eq!(counts.get("structural"), Some(&93), "structural count");
     assert_eq!(counts.get("ported"), Some(&27), "ported count");
-    assert_eq!(counts.get("mixed"), None, "no mixed answer was recorded");
+    assert_eq!(counts.get("mixed"), Some(&1), "mixed count");
     assert_eq!(counts.values().sum::<usize>(), 121, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree

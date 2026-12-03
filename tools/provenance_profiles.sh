@@ -15,7 +15,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 AUDIT="$ROOT/research/receipts/xcii22-provenance-audit.json"
-MEAS="${TEKMERION_PROFILE_MEASUREMENTS:-$ROOT/.bench/xcii27/measurements.json}"
+MEAS="${TEKMERION_PROFILE_MEASUREMENTS:-$ROOT/.bench/xcii28/measurements.json}"
 MODE=${1:---check}
 
 exec python3 - "$AUDIT" "$MEAS" "$MODE" <<'PY'
@@ -129,11 +129,14 @@ for t in audit["tasks"]:
 measured = [t for t in tasks if t.get("measured")]
 ported = [t for t in measured if t["provenance"] == "ported"]
 structural = [t for t in measured if t["provenance"] == "structural"]
+mixed = [t for t in measured if t["provenance"] == "mixed"]
 
 tv_ported = sorted((t["histogram_distance"], t["task"]) for t in ported)
 tv_struct = sorted((t["histogram_distance"], t["task"]) for t in structural)
+tv_mixed = sorted((t["histogram_distance"], t["task"]) for t in mixed)
 r_ported = sorted((t["total_ratio"], t["task"]) for t in ported)
 r_struct = sorted((t["total_ratio"], t["task"]) for t in structural)
+r_mixed = sorted((t["total_ratio"], t["task"]) for t in mixed)
 
 tv_separates = tv_ported[-1][0] < tv_struct[0][0]
 ratio_separates = r_ported[-1][0] < r_struct[0][0]
@@ -165,21 +168,24 @@ near_struct = [t["task"] for t in structural if t["shape_near_identical"]]
 far_struct = [t["task"] for t in structural if not t["shape_near_identical"]]
 
 block = {
-    "schema": "xcii27-inference-profile/v2",
-    "receipt": "research/receipts/xcii27-profile-positive-control.md",
+    "schema": "xcii28-main-tactic/v1",
+    "receipt": "research/receipts/xcii28-main-tactic-count.md",
     "generated_by": "tools/provenance_profiles.sh",
     "kernel": ".bench/hol-light-hist",
     "instrument": (
         "fusion.ml instrumented with one counter per primitive rule "
         "(REFL, TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, "
         "INST_TYPE, INST) plus the three definitional extensions; total "
-        "inference_count semantics are unchanged (the two XCII.26 totals "
-        "reproduce exactly)"
+        "inference_count semantics are unchanged (XCII.27 validated the "
+        "counters against the XCII.26 totals)"
     ),
     "scope": (
-        "STAMP_INF_BODY: primitive inferences after `needs` to the end of the "
-        "proof file, including the verbatim _SUBROUTINE_CORRECT block; the "
-        "generated answer is substituted only for the measured theorem"
+        "STAMP_INF_BODY: primitive inferences of the measured theorem alone. "
+        "The body-start stamp is immediately before `let <theorem> =`; the "
+        "body-end stamp is immediately after it, before the trailing "
+        "_SUBROUTINE_CORRECT block. The generated answer is bound by a "
+        "top-level `let <task>_emitted_tactic = ( <answer> );;` before the "
+        "body start, so its eager helper proofs run before the stamp."
     ),
     "human_source": "the upstream s2n-bignum proof file, unchanged",
     "generated_source": "emit/emit_x86 --mode answer inserted into the defining upstream file",
@@ -215,11 +221,14 @@ block = {
         "measured": len(measured),
         "ported_measured": len(ported),
         "structural_measured": len(structural),
+        "mixed_measured": len(mixed),
         "not_measured": len(unmeasured),
         "note": (
-            "Only the 27 ported tasks and the 2 de-ported structural tasks were "
-            "measured. The other 92 accepted structural tasks are listed under "
-            "`unmeasured`; no profile is claimed for them."
+            "Only the 27 ported tasks and the 2 de-ported tasks were measured "
+            "(the de-ported `arm.bignum_mul_4_8` is reclassified `mixed` in "
+            "XCII.28; `arm.bignum_sqr_4_8` remains `structural`). The other 92 "
+            "accepted structural tasks are listed under `unmeasured`; no "
+            "profile is claimed for them."
         ),
     },
     "separation": {
@@ -233,6 +242,10 @@ block = {
             "structural_min_task": tv_struct[0][1],
             "structural_max": tv_struct[-1][0],
             "structural_max_task": tv_struct[-1][1],
+            "mixed_min": tv_mixed[0][0] if tv_mixed else None,
+            "mixed_min_task": tv_mixed[0][1] if tv_mixed else None,
+            "mixed_max": tv_mixed[-1][0] if tv_mixed else None,
+            "mixed_max_task": tv_mixed[-1][1] if tv_mixed else None,
             "separates": tv_separates,
             "near_identical_ported": near_ported,
             "near_identical_structural": near_struct,
@@ -241,8 +254,9 @@ block = {
                 "ported_task": tv_ported[-1][1],
                 "structural_task": tv_struct[0][1],
                 "why": (
-                    "the largest ported distance is not below the smallest "
-                    "structural distance; the two populations overlap"
+                    "with `arm.bignum_mul_4_8` reclassified `mixed`, the "
+                    "smallest structural distance is above the largest ported "
+                    "distance on this sample"
                 ),
             },
         },
@@ -255,11 +269,15 @@ block = {
             "structural_min_task": r_struct[0][1],
             "structural_max": r_struct[-1][0],
             "structural_max_task": r_struct[-1][1],
+            "mixed_min": r_mixed[0][0] if r_mixed else None,
+            "mixed_min_task": r_mixed[0][1] if r_mixed else None,
+            "mixed_max": r_mixed[-1][0] if r_mixed else None,
+            "mixed_max_task": r_mixed[-1][1] if r_mixed else None,
             "separates": ratio_separates,
             "why": (
-                "the de-ported mul_4_8 ratio (1.107) is below the largest "
-                "ported ratio (1.165); a ratio bar also fails, in the same "
-                "direction as the shape bar"
+                "the mixed `arm.bignum_mul_4_8` ratio and the structural "
+                "`arm.bignum_sqr_4_8` ratio lie outside the ported range on "
+                "this sample"
             ),
         },
         "exploratory_padding_residual": {
@@ -271,17 +289,18 @@ block = {
             "separates": res_separates,
             "shipped": False,
             "why_not_shipped": (
-                "post-hoc fit on the same 27 tasks, n=2 structural, and the "
-                "sqr_4_8 ratio (2.29) is a linear extrapolation far outside the "
-                "ported range (1.008..1.165); it is reported as an observation, "
-                "not a guard"
+                "post-hoc fit on the same 27 ported tasks with one structural "
+                "point; it is reported as an observation, not a guard"
             ),
         },
         "shipped_discriminator": False,
         "conclusion": (
-            "The kernel profile is recorded as corroboration. It does not "
-            "separate ported from structural on this sample: the total-ratio "
-            "bars overlap and the total-variation histogram bars overlap."
+            "The kernel profile is recorded as corroboration. Under the "
+            "main-tactic-only scope the 27 ported closes are tightly clustered "
+            "(histogram distance <= 0.003), while the mixed `arm.bignum_mul_4_8` "
+            "and the structural `arm.bignum_sqr_4_8` sit outside that range. "
+            "A guard is still not shipped: the text detector remains the "
+            "classifier and the de-ported sample is small."
         ),
     },
     "tasks": tasks,

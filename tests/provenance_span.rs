@@ -625,7 +625,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
     let profiles = audit
         .get("inference_profiles")
         .expect("inference_profiles block");
-    assert_eq!(profile_str(profiles, "schema"), "xcii27-inference-profile/v2");
+    assert_eq!(profile_str(profiles, "schema"), "xcii28-main-tactic/v1");
     assert_eq!(
         profile_str(profiles, "classification_source"),
         "contiguous-text detector (VERBATIM_THRESHOLD=15, tests/provenance_span.rs)"
@@ -656,7 +656,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
     assert_eq!(unmeasured.len(), audited.len() - 29, "92 unmeasured tasks");
 
     let mut covered = BTreeSet::new();
-    let (mut measured, mut ported, mut structural) = (0usize, 0usize, 0usize);
+    let (mut measured, mut ported, mut structural, mut mixed) = (0usize, 0usize, 0usize, 0usize);
     for entry in entries {
         let task = profile_str(entry, "task");
         assert!(covered.insert(task), "{task}: duplicate profile entry");
@@ -678,6 +678,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         match provenance {
             "ported" => ported += 1,
             "structural" => structural += 1,
+            "mixed" => mixed += 1,
             other => panic!("{task}: unexpected provenance {other}"),
         }
         let human_body = profile_num(entry, "human_body");
@@ -755,30 +756,35 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         "measured + unmeasured must cover every accepted task exactly once"
     );
 
-    assert_eq!(measured, 29, "29 tasks measured in XCII.27");
+    assert_eq!(measured, 29, "29 tasks measured in XCII.28");
     assert_eq!(ported, 27, "all 27 ported tasks measured");
-    assert_eq!(structural, 2, "the 2 de-ported tasks measured");
+    assert_eq!(structural, 1, "one de-ported structural task measured (sqr_4_8)");
+    assert_eq!(mixed, 1, "one de-ported mixed task measured (mul_4_8)");
     let coverage = profiles.get("coverage").expect("coverage");
     assert_eq!(profile_num(coverage, "accepted") as usize, audited.len());
     assert_eq!(profile_num(coverage, "measured") as usize, measured);
     assert_eq!(profile_num(coverage, "ported_measured") as usize, ported);
     assert_eq!(profile_num(coverage, "structural_measured") as usize, structural);
+    assert_eq!(profile_num(coverage, "mixed_measured") as usize, mixed);
     assert_eq!(
         profile_num(coverage, "not_measured") as usize,
         unmeasured.len()
     );
 }
 
-/// The measured result, made test-enforced: at the recorded tolerance all 27
-/// ported closes are `near-identical`, but so is the de-ported `mul_4_8`; and
-/// the largest ported distance exceeds the smallest de-ported distance.  The
-/// shape metric therefore cannot carry a provenance verdict on this sample.
+/// The measured result under the main-tactic-only scope (XCII.28), made
+/// test-enforced. All 27 ported closes are `near-identical` (histogram
+/// distance <= 0.003). With `arm.bignum_mul_4_8` reclassified `mixed`, both
+/// de-ported closes sit outside the ported range: the mixed distance (~0.030)
+/// and the structural distance (~0.130) both exceed the largest ported
+/// distance, and the ratio orders the same way (mixed 0.946 below the ported
+/// range, structural 2.497 above it).
 ///
-/// If a future measurement does separate the populations, this test fails on
-/// purpose: the finding in the receipt and the shipped guard must then be
-/// changed deliberately, not by widening a threshold.
+/// If a future measurement stops ordering the de-ported closes outside the
+/// ported range, this test fails on purpose: the finding must be changed
+/// deliberately, not by widening a threshold.
 #[test]
-fn shape_metric_cannot_separate_ported_from_structural() {
+fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
     let audit = profile_audit();
     let profiles = audit
         .get("inference_profiles")
@@ -790,21 +796,34 @@ fn shape_metric_cannot_separate_ported_from_structural() {
     let tolerance = profile_num(profiles, "near_identical_tolerance");
     assert_eq!(tolerance, SHAPE_TOLERANCE);
 
-    let mut ported = Vec::new();
-    let mut structural = Vec::new();
+    let (mut ported, mut structural, mut mixed) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut ported_ratio, mut structural_ratio, mut mixed_ratio) =
+        (Vec::new(), Vec::new(), Vec::new());
     for entry in entries {
         if !profile_bool(entry, "measured") {
             continue;
         }
         let distance = profile_num(entry, "histogram_distance");
+        let ratio = profile_num(entry, "total_ratio");
         match profile_str(entry, "provenance") {
-            "ported" => ported.push(distance),
-            "structural" => structural.push(distance),
+            "ported" => {
+                ported.push(distance);
+                ported_ratio.push(ratio);
+            }
+            "structural" => {
+                structural.push(distance);
+                structural_ratio.push(ratio);
+            }
+            "mixed" => {
+                mixed.push(distance);
+                mixed_ratio.push(ratio);
+            }
             _ => {}
         }
     }
     assert_eq!(ported.len(), 27);
-    assert_eq!(structural.len(), 2);
+    assert_eq!(structural.len(), 1);
+    assert_eq!(mixed.len(), 1);
     assert!(
         ported.iter().all(|d| *d <= tolerance),
         "not all 27 ported closes are near-identical at {tolerance}"
@@ -818,30 +837,53 @@ fn shape_metric_cannot_separate_ported_from_structural() {
         profile_entry(entries, "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT"),
         "histogram_distance",
     );
-    assert!(
-        mul <= tolerance,
-        "the de-ported mul_4_8 is expected to remain inside the shape tolerance;
-         that overlap is the finding"
-    );
+    assert_eq!(mul, mixed[0], "mul_4_8 is the mixed entry");
+    assert_eq!(sqr, structural[0], "sqr_4_8 is the structural entry");
     assert!(sqr > tolerance, "the de-ported sqr_4_8 is outside the tolerance");
+    // The mixed mul_4_8 is still inside the shape tolerance, but outside the
+    // ported range: that is the reclassification this test records.
+    assert!(mul <= tolerance);
 
     let ported_max = ported.iter().copied().fold(0.0_f64, f64::max);
-    let structural_min = structural.iter().copied().fold(f64::INFINITY, f64::min);
     assert!(
-        structural_min < ported_max,
-        "the sample now separates ported from structural (structural_min {structural_min}
-         >= ported_max {ported_max}); update the receipt and the guard deliberately"
+        mul > ported_max,
+        "mixed distance {mul} is not above the ported range {ported_max}"
+    );
+    assert!(
+        sqr > ported_max,
+        "structural distance {sqr} is not above the ported range {ported_max}"
+    );
+
+    let pr_max = ported_ratio.iter().copied().fold(0.0_f64, f64::max);
+    let pr_min = ported_ratio.iter().copied().fold(f64::INFINITY, f64::min);
+    let r_mul = profile_num(
+        profile_entry(entries, "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"),
+        "total_ratio",
+    );
+    let r_sqr = profile_num(
+        profile_entry(entries, "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT"),
+        "total_ratio",
+    );
+    assert_eq!(r_mul, mixed_ratio[0]);
+    assert_eq!(r_sqr, structural_ratio[0]);
+    assert!(
+        r_mul < pr_min,
+        "mixed ratio {r_mul} is not below the ported range {pr_min}"
+    );
+    assert!(
+        r_sqr > pr_max,
+        "structural ratio {r_sqr} is not above the ported range {pr_max}"
     );
 
     let separation = profiles.get("separation").expect("separation");
     let tv = separation
         .get("histogram_distance")
         .expect("separation.histogram_distance");
-    assert!(!profile_bool(tv, "separates"));
+    assert!(profile_bool(tv, "separates"));
     let ratio = separation
         .get("total_ratio")
         .expect("separation.total_ratio");
-    assert!(!profile_bool(ratio, "separates"));
+    assert!(profile_bool(ratio, "separates"));
     assert!(!profile_bool(separation, "shipped_discriminator"));
 }
 
@@ -859,7 +901,7 @@ fn total_variation_is_bounded_and_zero_on_identical_histograms() {
 /// structurally stale, and says so when this test skips.
 #[test]
 fn profile_block_matches_fresh_generation_when_measurements_are_present() {
-    let measurements = repo().join(".bench/xcii27/measurements.json");
+    let measurements = repo().join(".bench/xcii28/measurements.json");
     if !measurements.exists() {
         eprintln!(
             "SKIP profile freshness: {} is absent (git-ignored). The committed
