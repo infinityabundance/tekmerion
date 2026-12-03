@@ -178,6 +178,55 @@ pub enum ByteOutput {
     WordList,
 }
 
+/// A single-word functional operation named by the postcondition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WordFunc {
+    /// Leading-zero count.
+    Clz,
+    /// Trailing-zero count.
+    Ctz,
+    /// Unsigned maximum.
+    Max,
+    /// Unsigned minimum.
+    Min,
+    /// Population count.
+    Popcount,
+    /// Newton modular inverse (`a * return + 1 == 0 (mod 2^64)`).
+    NegModInv,
+}
+
+impl WordFunc {
+    pub fn token(self) -> &'static str {
+        match self {
+            WordFunc::Clz => "clz",
+            WordFunc::Ctz => "ctz",
+            WordFunc::Max => "max",
+            WordFunc::Min => "min",
+            WordFunc::Popcount => "popcount",
+            WordFunc::NegModInv => "negmodinv",
+        }
+    }
+}
+
+/// `C_RETURN s = <function> args`: the specific function and its operands, as
+/// parsed from the postcondition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WordFunction {
+    pub func: WordFunc,
+    pub operands: Vec<String>,
+}
+
+/// A bit-slice characterisation of `C_RETURN s`, as its own family rather than
+/// a numeral: `slices` groups of `bits` bits, each equal to the reversed input
+/// slice when `reversed`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WordBitSlice {
+    pub slices: usize,
+    pub bits: usize,
+    pub reversed: bool,
+    pub operand: String,
+}
+
 /// The postcondition equality, classified.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Conclusion {
@@ -270,6 +319,12 @@ pub enum Conclusion {
         /// The value identifier: `l` for a byte list, `n` for a word list.
         operand: String,
     },
+    /// A single-word functional specification: `C_RETURN s = word (f a)` or the
+    /// unsigned min/max form. The decoded object must implement exactly the
+    /// named function (see `shape::classify_word_*`).
+    WordFunction(WordFunction),
+    /// A bit-slice postcondition over `C_RETURN s` (the byte reversal family).
+    WordBitSlice(WordBitSlice),
 }
 
 impl Conclusion {
@@ -290,7 +345,9 @@ impl Conclusion {
             // conversion have no field modulus.
             Conclusion::NatSquare { .. }
             | Conclusion::NatProduct { .. }
-            | Conclusion::ByteOrder { .. } => "",
+            | Conclusion::ByteOrder { .. }
+            | Conclusion::WordFunction(..)
+            | Conclusion::WordBitSlice(..) => "",
         }
     }
 
@@ -310,6 +367,8 @@ impl Conclusion {
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
             Conclusion::NatAMontMul { .. } => "nat_amont_mul",
             Conclusion::ByteOrder { .. } => "byte_order",
+            Conclusion::WordFunction(..) => "word_function",
+            Conclusion::WordBitSlice(..) => "word_bit_slice",
         }
     }
 
@@ -1169,6 +1228,12 @@ fn parse_conclusion(
     result_ptr: &str,
     input_digits: Option<usize>,
 ) -> std::result::Result<Conclusion, String> {
+    // The single-word families share no anchor with the bignum shapes: they
+    // mention `C_RETURN s` directly. Tried first so a word postcondition is
+    // never mistaken for a truncated bignum equality.
+    if let Some(concl) = find_word_conclusion(q) {
+        return Ok(concl);
+    }
     if let Some(concl) = find_byte_order(q, result_ptr, input_digits) {
         return Ok(concl);
     }
@@ -1182,6 +1247,276 @@ fn parse_conclusion(
         return Ok(concl);
     }
     Err("unrecognised postcondition equality shape".to_string())
+}
+
+// ---------------------------------------------------------------------------
+// Single-word functional specifications
+// ---------------------------------------------------------------------------
+
+/// The identifier at the start of a token: letters, digits and underscores.
+fn leading_ident(token: &str) -> Option<String> {
+    let id: String = token
+        .trim()
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    if id.is_empty() {
+        None
+    } else {
+        Some(id)
+    }
+}
+
+/// The bit-slice postcondition
+/// `!i. i < SLICES ==> word_subword (C_RETURN s) (8*i, BITS) :byte =
+///  word_subword a (8*(SLICES-1-i), BITS)`.
+fn parse_word_bit_slice(q: &str) -> Option<Conclusion> {
+    let slices_at = q.find("i < ")? + "i < ".len();
+    let slices: usize = q[slices_at..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .ok()?;
+    let bits_at = q.find("(8 * i,")? + "(8 * i,".len();
+    let bits: usize = q[bits_at..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .ok()?;
+    let rev_at = q.find(":byte =")? + ":byte =".len();
+    let after = q[rev_at..].trim_start();
+    let after = after.strip_prefix("word_subword ")?;
+    let operand = leading_ident(after)?;
+    let reversed = q.contains("8 * (") && q.contains("- i)");
+    Some(Conclusion::WordBitSlice(WordBitSlice {
+        slices,
+        bits,
+        reversed,
+        operand,
+    }))
+}
+
+/// Parse the value-level single-word postconditions, if present.
+fn find_word_conclusion(q: &str) -> Option<Conclusion> {
+    if q.contains("word_subword (C_RETURN s)") {
+        return parse_word_bit_slice(q);
+    }
+    // The modular-inverse congruence: `... val a * val(C_RETURN s) + 1 == 0`.
+    if let Some(marker) = q.find(" * val(C_RETURN s)") {
+        let head = &q[..marker];
+        let at = head.rfind("val ")?;
+        let operand = leading_ident(&head[at + "val ".len()..])?;
+        return Some(Conclusion::WordFunction(WordFunction {
+            func: WordFunc::NegModInv,
+            operands: vec![operand],
+        }));
+    }
+    let rest = q.split_once("C_RETURN s = ")?.1;
+    if let Some(r) = rest.strip_prefix("word_umax ") {
+        return two_word_operands(r, WordFunc::Max);
+    }
+    if let Some(r) = rest.strip_prefix("word_umin ") {
+        return two_word_operands(r, WordFunc::Min);
+    }
+    let inner = rest.strip_prefix("word(")?;
+    for (name, func) in [
+        ("word_clz ", WordFunc::Clz),
+        ("word_ctz ", WordFunc::Ctz),
+        ("word_popcount ", WordFunc::Popcount),
+    ] {
+        if let Some(r) = inner.strip_prefix(name) {
+            let operand = leading_ident(r)?;
+            return Some(Conclusion::WordFunction(WordFunction {
+                func,
+                operands: vec![operand],
+            }));
+        }
+    }
+    None
+}
+
+fn two_word_operands(rest: &str, func: WordFunc) -> Option<Conclusion> {
+    let mut tokens = rest.split_whitespace();
+    let left = leading_ident(tokens.next()?)?;
+    let right = leading_ident(tokens.next()?)?;
+    Some(Conclusion::WordFunction(WordFunction {
+        func,
+        operands: vec![left, right],
+    }))
+}
+
+/// The exit offset from `read PC s = word(pc + 0x..)` (ARM) or
+/// `read RIP s = word(pc + 0x..)` (x86).
+fn word_exit_offset(q: &str) -> Option<usize> {
+    for reg in ["PC", "RIP"] {
+        let needle = format!("read {reg} s = word(");
+        if let Some(at) = q.find(&needle) {
+            let rest = q[at + needle.len()..].trim_start();
+            let rest = rest.strip_prefix("pc")?.trim_start();
+            let rest = rest.strip_prefix('+')?.trim_start();
+            let rest = rest.strip_prefix("0x")?;
+            let hex: String = rest.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+            if hex.is_empty() {
+                return None;
+            }
+            return usize::from_str_radix(&hex, 16).ok();
+        }
+    }
+    None
+}
+
+/// The execution constant named in the precondition (`word_max_mc` or
+/// `word_max_tmc`), with its suffix removed.
+fn word_object_basename(q: &str) -> Option<String> {
+    let bytes = q.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+            let start = i;
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            let token = &q[start..i];
+            if let Some(base) = token
+                .strip_suffix("_tmc")
+                .or_else(|| token.strip_suffix("_mc"))
+            {
+                return Some(base.to_string());
+            }
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Build a [`Spec`] for a single-word postcondition and return it with the
+/// parsed exit offset. Inputs, limbs and a field modulus do not exist here.
+fn parse_word_spec(query: &str) -> Option<(Spec, usize)> {
+    let q = unquote(query);
+    let conclusion = find_word_conclusion(q)?;
+    let rest = q.trim_start().strip_prefix('!')?.trim_start();
+    let run = rest
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b' ')
+        .count();
+    if !rest[run..].trim_start().starts_with('.') {
+        return None;
+    }
+    let variables: Vec<String> = rest[..run]
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let exit = word_exit_offset(q)?;
+    let operands: Vec<String> = match &conclusion {
+        Conclusion::WordFunction(f) => f.operands.clone(),
+        Conclusion::WordBitSlice(b) => vec![b.operand.clone()],
+        _ => return None,
+    };
+    let mut var_types: BTreeMap<String, String> = BTreeMap::new();
+    for v in &variables {
+        let ty = if operands.contains(v) { "int64" } else { "num" };
+        var_types.insert(v.clone(), ty.to_string());
+    }
+    Some((
+        Spec {
+            variables,
+            inputs: Vec::new(),
+            result: String::new(),
+            digits: 0,
+            limb_bits: 64,
+            bits: 0,
+            code_bytes: 0,
+            guard: Vec::new(),
+            conclusion,
+            var_types,
+        },
+        exit,
+    ))
+}
+
+/// Locate the unique `<s2n>/<arch>/*/<base>.o` object.
+fn word_object(repo: &Path, arch: &str, base: &str) -> Result<PathBuf> {
+    let root = s2n(repo).join(arch);
+    let wanted = format!("{base}.o");
+    let mut matches: Vec<PathBuf> = Vec::new();
+    let entries =
+        fs::read_dir(&root).map_err(|e| EmitError::Other(format!("{}: {e}", root.display())))?;
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if dir.is_dir() {
+            let candidate = dir.join(&wanted);
+            if candidate.is_file() {
+                matches.push(candidate);
+            }
+        }
+    }
+    matches.sort();
+    if matches.len() != 1 {
+        return other(format!(
+            "expected one {arch} object for {base}, found {matches:?}"
+        ));
+    }
+    Ok(matches.remove(0))
+}
+
+/// Refuse a decoded idiom that does not implement the function the
+/// postcondition names.
+fn check_word_conclusion(
+    conclusion: &Conclusion,
+    idiom: shape::WordIdiom,
+    task: &str,
+) -> Result<()> {
+    let expected = match conclusion {
+        Conclusion::WordFunction(f) => match f.func {
+            WordFunc::Clz => shape::WordIdiom::LeadingZero,
+            WordFunc::Ctz => shape::WordIdiom::TrailingZero,
+            WordFunc::Max => shape::WordIdiom::SelectMax,
+            WordFunc::Min => shape::WordIdiom::SelectMin,
+            WordFunc::Popcount => shape::WordIdiom::Popcount,
+            WordFunc::NegModInv => shape::WordIdiom::NewtonInverse,
+        },
+        Conclusion::WordBitSlice(b) if b.reversed => shape::WordIdiom::ByteReverse,
+        Conclusion::WordBitSlice(_) => {
+            return other(format!(
+                "REFUSED by structure: {task:?} states a non-reversed bit-slice postcondition \
+                 and no identity-slice close is registered"
+            ))
+        }
+        _ => {
+            return other(format!(
+                "REFUSED by structure: {task:?} has no single-word conclusion"
+            ))
+        }
+    };
+    if idiom != expected {
+        println!(
+            "ROUTE_REASON reason=word-idiom-mismatch decoded={} stated={}",
+            idiom.token(),
+            expected.token()
+        );
+        return other(format!(
+            "REFUSED by structure: {task:?} decodes to the {} idiom but the postcondition names {}",
+            idiom.token(),
+            expected.token()
+        ));
+    }
+    Ok(())
+}
+
+/// The `MAP_EVERY X_GEN_TAC [...]` line for the parsed variables.
+fn word_generalise(spec: &Spec) -> String {
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; "))
 }
 
 /// `bignum_from_memory (z,N) s = <x> EXP 2` or `= <x> * <y>`: the
@@ -3855,6 +4190,244 @@ REWRITE_TAC[asword; read; through; VAL_WORD; GSYM CONG] THEN\n\
 REWRITE_TAC[DIMINDEX_16; NUM_EXP_CONV `2 EXP 16`] THEN\n\
 REWRITE_TAC[CONG_RMOD; BIGNUM_OF_WORDLIST_SING] THEN REWRITE_TAC[CONG_SYM]"
     )
+}
+
+// ---------------------------------------------------------------------------
+// Single-word closes
+// ---------------------------------------------------------------------------
+
+const WORD_BYTE_REVERSE_ARM_CLOSE: &str = "CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
+GEN_REWRITE_TAC I [WORD_EQ_BITS_ALT] THEN REWRITE_TAC[DIMINDEX_8] THEN\n\
+CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
+REWRITE_TAC[BIT_WORD_OR; BIT_WORD_AND; BIT_WORD_SUBWORD; BIT_WORD_JOIN] THEN\n\
+REWRITE_TAC[DIMINDEX_64; DIMINDEX_128] THEN\n\
+CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV";
+
+const WORD_BYTE_REVERSE_X86_CLOSE: &str = "CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
+GEN_REWRITE_TAC I [WORD_EQ_BITS_ALT] THEN REWRITE_TAC[DIMINDEX_8] THEN\n\
+CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
+CONV_TAC(DEPTH_CONV WORD_NUM_RED_CONV) THEN\n\
+CONV_TAC(TOP_DEPTH_CONV BIT_WORD_CONV) THEN REFL_TAC";
+
+/// The AArch64 close for one recognised idiom. An empty string means the
+/// simulation alone decides the goal (the single `clz`).
+fn word_arm_close(sh: &shape::WordShape) -> Result<String> {
+    Ok(match sh.idiom {
+        shape::WordIdiom::LeadingZero => String::new(),
+        shape::WordIdiom::SelectMax => {
+            "REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_UMAX] THEN ASM_ARITH_TAC".to_string()
+        }
+        shape::WordIdiom::SelectMin => {
+            "REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_UMIN] THEN ASM_ARITH_TAC".to_string()
+        }
+        shape::WordIdiom::TrailingZero => "ONCE_REWRITE_TAC[WORD_AND_SYM] THEN\n\
+SIMP_TAC[WORD_CTZ_EMULATION; WORD_SUB; WORD_CLZ_LE_DIMINDEX] THEN\n\
+REWRITE_TAC[DIMINDEX_64] THEN CONV_TAC WORD_REDUCE_CONV"
+            .to_string(),
+        shape::WordIdiom::Popcount => "CONV_TAC BITBLAST_RULE".to_string(),
+        shape::WordIdiom::ByteReverse => WORD_BYTE_REVERSE_ARM_CLOSE.to_string(),
+        shape::WordIdiom::NewtonInverse => {
+            return other("the Newton ladder is closed by its two-phase sequence".to_string())
+        }
+    })
+}
+
+/// The x86 close for one recognised idiom. Every x86 idiom has a residual
+/// equation after `X86_SIM_TAC`.
+fn word_x86_close(spec: &Spec, sh: &shape::WordShape) -> Result<String> {
+    let operand = match &spec.conclusion {
+        Conclusion::WordFunction(f) => f.operands.first().map(String::as_str).unwrap_or("a"),
+        _ => "a",
+    };
+    Ok(match sh.idiom {
+        shape::WordIdiom::SelectMax => {
+            "REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_UMAX] THEN ASM_ARITH_TAC".to_string()
+        }
+        shape::WordIdiom::SelectMin => {
+            "REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_UMIN] THEN ASM_ARITH_TAC".to_string()
+        }
+        shape::WordIdiom::LeadingZero => format!(
+            "REWRITE_TAC[VAL_EQ_0] THEN COND_CASES_TAC THEN\n\
+ASM_REWRITE_TAC[DIMINDEX_64; WORD_CLZ_0] THEN\n\
+MP_TAC(ISPEC `{operand}:int64` WORD_CLZ_LT_DIMINDEX) THEN\n\
+ASM_REWRITE_TAC[DIMINDEX_64] THEN\n\
+SPEC_TAC(`word_clz({operand}:int64)`,`n:num`) THEN\n\
+CONV_TAC EXPAND_CASES_CONV THEN\n\
+CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV"
+        ),
+        shape::WordIdiom::TrailingZero => {
+            "REWRITE_TAC[VAL_EQ_0] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[DIMINDEX_64; WORD_CTZ_0]"
+                .to_string()
+        }
+        shape::WordIdiom::Popcount => "CONV_TAC BITBLAST_RULE".to_string(),
+        shape::WordIdiom::ByteReverse => WORD_BYTE_REVERSE_X86_CLOSE.to_string(),
+        shape::WordIdiom::NewtonInverse => {
+            return other("the Newton ladder is closed by its two-phase sequence".to_string())
+        }
+    })
+}
+
+/// The AArch64 tactic for a parsed single-word postcondition.
+fn word_arm_tactic(spec: &Spec, sh: &shape::WordShape, exec: &str, split: Option<i64>) -> Result<String> {
+    if let Conclusion::WordFunction(WordFunction {
+        func: WordFunc::NegModInv,
+        operands,
+    }) = &spec.conclusion
+    {
+        return Ok(word_newton_tactic(
+            operands.first().map(String::as_str).unwrap_or("a"),
+            "X0",
+            "X1",
+            "ARM_SIM_TAC",
+            exec,
+            sh,
+            split,
+        ));
+    }
+    let sim = format!("ARM_SIM_TAC {exec} (1--{})", sh.executed);
+    let close = word_arm_close(sh)?;
+    let head = format!(
+        "{} THEN\nREWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN",
+        word_generalise(spec)
+    );
+    if close.is_empty() {
+        Ok(format!("{head}\n{sim}"))
+    } else {
+        Ok(format!("{head}\n{sim} THEN\n{close}"))
+    }
+}
+
+/// The x86 tactic for a parsed single-word postcondition.
+fn word_x86_tactic(spec: &Spec, sh: &shape::WordShape, exec: &str, split: Option<i64>) -> Result<String> {
+    if let Conclusion::WordFunction(WordFunction {
+        func: WordFunc::NegModInv,
+        operands,
+    }) = &spec.conclusion
+    {
+        return Ok(word_newton_tactic(
+            operands.first().map(String::as_str).unwrap_or("a"),
+            "RDI",
+            "RAX",
+            "X86_SIM_TAC",
+            exec,
+            sh,
+            split,
+        ));
+    }
+    let sim = format!("X86_SIM_TAC {exec} (1--{})", sh.executed);
+    let close = word_x86_close(spec, sh)?;
+    Ok(format!(
+        "{} THEN\nREWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n{sim} THEN\n{close}",
+        word_generalise(spec)
+    ))
+}
+
+/// The two-phase Newton inverse close: a mod-16 seed, then the ladder closed by
+/// a number-theoretic congruence. `init_reg`/`seed_reg` are the registers the
+/// seeded value occupies; `sim` is the architecture's simulation entry point.
+fn word_newton_tactic(
+    operand: &str,
+    init_reg: &str,
+    seed_reg: &str,
+    sim: &str,
+    exec: &str,
+    sh: &shape::WordShape,
+    split: Option<i64>,
+) -> String {
+    let seed = sh.seed.unwrap_or(0);
+    let rest = sh.executed.saturating_sub(seed);
+    let split = split.unwrap_or(0);
+    format!(
+        "W64_GEN_TAC `{operand}:num` THEN X_GEN_TAC `pc:num` THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n\
+ENSURES_SEQUENCE_TAC `pc + 0x{split:x}`\n\
+  `\\s. read {init_reg} s = word {operand} /\\\n\
+       (ODD {operand} ==> ({operand} * val (read {seed_reg} s) + 1 == 0) (mod 16))` THEN\n\
+CONJ_TAC THENL\n\
+ [{sim} {exec} (1--{seed}) THEN\n\
+  ASM_SIMP_TAC[WORD_NEGMODINV_SEED_LEMMA_16];\n\
+  GHOST_INTRO_TAC `x0:int64` `read {seed_reg}` THEN\n\
+  {sim} {exec} (1--{rest}) THEN\n\
+  REWRITE_TAC[VAL_WORD_MUL; VAL_WORD_ADD; VAL_WORD; DIMINDEX_64; CONG] THEN\n\
+  CONV_TAC MOD_DOWN_CONV THEN REWRITE_TAC[GSYM CONG] THEN\n\
+  SUBST1_TAC(ARITH_RULE `2 EXP 64 = 16 EXP (2 EXP 4)`) THEN\n\
+  DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN\n\
+  SPEC_TAC(`16`,`e:num`) THEN CONV_TAC NUM_REDUCE_CONV THEN\n\
+  CONV_TAC NUMBER_RULE]"
+    )
+}
+
+/// The shared body of the two single-word builds: parse, locate the object,
+/// classify the decoded slice, cross-check the idiom against the postcondition,
+/// and generate the tactic.
+fn build_word(
+    arch: &str,
+    task: &str,
+    theorem: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    query: String,
+) -> Result<(Spec, PathBuf, String, usize)> {
+    let (spec, exit) = parse_word_spec(&query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "unrecognised single-word postcondition: {task:?}"
+        ))
+    })?;
+    let base = word_object_basename(&query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "no execution constant in the precondition of {task:?}"
+        ))
+    })?;
+    let obj = word_object(repo, arch, &base)?;
+    policy.check_object(&obj, Some(&s2n(repo)))?;
+    let steps = disasm::disassemble(&obj, None, Some(arch))?;
+    let shape = if arch == "arm" {
+        shape::classify_word_arm(&steps)
+    } else {
+        shape::classify_word_x86(&steps)
+    }
+    .map_err(|reason| {
+        println!("ROUTE_REASON reason=word-shape detail={reason}");
+        EmitError::Other(format!(
+            "REFUSED by structure: {task:?} is not a recognised single-word arithmetic idiom \
+             (reason={reason})"
+        ))
+    })?;
+    check_word_conclusion(&spec.conclusion, shape.idiom, task)?;
+    let ret = steps.get(shape.executed).ok_or_else(|| {
+        EmitError::Other(format!(
+            "single-word slice of {task:?} has no return step"
+        ))
+    })?;
+    if ret.address != exit as i64 {
+        println!(
+            "ROUTE_REASON reason=word-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
+            ret.address
+        );
+        return other(format!(
+            "REFUSED by structure: {task:?} reaches its return at offset 0x{:x} but the \
+             postcondition names pc + 0x{exit:x}",
+            ret.address
+        ));
+    }
+    let split = shape.seed.map(|s| steps[s].address);
+    let exec_name = exec_name(theorem);
+    let tactic = if arch == "arm" {
+        word_arm_tactic(&spec, &shape, &exec_name, split)?
+    } else {
+        word_x86_tactic(&spec, &shape, &exec_name, split)?
+    };
+    println!(
+        "ROUTE_REASON reason=word-functional idiom={} executed={} operands={}",
+        shape.idiom.token(),
+        shape.executed,
+        match &spec.conclusion {
+            Conclusion::WordFunction(f) => f.operands.len(),
+            Conclusion::WordBitSlice(_) => 1,
+            _ => 0,
+        }
+    );
+    Ok((spec, obj, tactic, shape.executed))
 }
 
 /// The family from an `arm.bignum_<op>_<family>.` task id.
@@ -9593,6 +10166,31 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // A single-word functional postcondition is its own family; it shares no
+    // anchor with the bignum shapes. The parsed postcondition, not the id,
+    // decides: any query without the word forms falls through unchanged.
+    if parse_word_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_word("arm", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("word")
+            .to_string();
+        return Ok(ArmInfo {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+        });
+    }
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, BEFORE `parse_spec` (a tripling has no `x < p` premise, so
     // `find_guard` would otherwise fail with a misleading message).  A tripling
@@ -10616,6 +11214,33 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // A single-word functional postcondition is its own family; the parsed
+    // postcondition, not the id, decides. Unrelated queries fall through.
+    if parse_word_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_word("x86", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("word")
+            .to_string();
+        return Ok(X86Info {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+            entry: 0,
+            end: last as i64,
+            uses_neg: false,
+        });
+    }
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, before object lookup, disassembly or `parse_spec` (a
     // tripling has no `x < p` premise, so `find_guard` would otherwise fail with
@@ -11348,6 +11973,11 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
 }
 
 fn op_of(task: &str) -> std::result::Result<String, String> {
+    // The single-word families carry no `bignum_` infix. The token only admits
+    // the CLI; the build chooses the word path from the parsed postcondition.
+    if task.contains(".word_") {
+        return Ok("word".to_string());
+    }
     let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
         format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
     })?;

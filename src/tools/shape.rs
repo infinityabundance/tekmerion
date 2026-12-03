@@ -4610,6 +4610,347 @@ pub fn classify_byte_order_x86(
     byte_order_finish(&mapping, limbs, width, executed)
 }
 
+// ---------------------------------------------------------------------------
+// Single-word functional idioms
+// ---------------------------------------------------------------------------
+//
+// These recognisers read only decoded instruction records from the object
+// slice. Each names the arithmetic idiom and the number of executed
+// instructions (the position of the return). No identifier from the query, no
+// object path and no numeric constant selects a route: the caller compares the
+// idiom with the function the parsed postcondition names, and refuses a mismatch.
+
+/// The arithmetic idiom of a single-word routine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WordIdiom {
+    /// Leading-zero count: `clz` (ARM) or `bsr`/`xor`/`test`/`cmove` (x86).
+    LeadingZero,
+    /// Trailing-zero count: a complemented mask feeding `clz`, or `bsf`.
+    TrailingZero,
+    /// Unsigned maximum: a compare selecting the larger operand.
+    SelectMax,
+    /// Unsigned minimum: a compare selecting the smaller operand.
+    SelectMin,
+    /// Population count: the shift/mask/multiply bit twiddle.
+    Popcount,
+    /// Byte reversal: `mov`/`bswap` (x86) or the split-mask/rotate/or chain.
+    ByteReverse,
+    /// Newton modular inverse ladder.
+    NewtonInverse,
+}
+
+impl WordIdiom {
+    pub fn token(self) -> &'static str {
+        match self {
+            WordIdiom::LeadingZero => "leading-zero",
+            WordIdiom::TrailingZero => "trailing-zero",
+            WordIdiom::SelectMax => "select-max",
+            WordIdiom::SelectMin => "select-min",
+            WordIdiom::Popcount => "popcount",
+            WordIdiom::ByteReverse => "byte-reverse",
+            WordIdiom::NewtonInverse => "newton-inverse",
+        }
+    }
+}
+
+/// A recognised single-word routine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WordShape {
+    pub idiom: WordIdiom,
+    /// Number of instructions before the return.
+    pub executed: usize,
+    /// Split point of the Newton inverse ladder, when recognised.
+    pub seed: Option<usize>,
+}
+
+/// Operand `at` of a decoded step, or the empty string.
+fn word_operand(st: &Step, at: usize) -> &str {
+    st.operands.get(at).map(String::as_str).unwrap_or("")
+}
+
+/// Drop any leading `endbr64`, take the body before the first return, and
+/// refuse code after it.
+fn word_body(steps: &[Step]) -> Result<(&[Step], usize), &'static str> {
+    let start = steps
+        .iter()
+        .position(|s| s.mnemonic != "endbr64")
+        .ok_or("word-empty-slice")?;
+    let body = &steps[start..];
+    let ret_at = body
+        .iter()
+        .position(|s| matches!(s.mnemonic.as_str(), "ret" | "retq"))
+        .ok_or("word-no-return")?;
+    if ret_at + 1 != body.len() {
+        return Err("word-code-after-return");
+    }
+    Ok((&body[..ret_at], ret_at))
+}
+
+/// Classify the decoded AArch64 slice by its single-word arithmetic idiom.
+pub fn classify_word_arm(steps: &[Step]) -> Result<WordShape, &'static str> {
+    let (body, executed) = word_body(steps)?;
+    let m: Vec<&str> = body.iter().map(|s| s.mnemonic.as_str()).collect();
+
+    // A single `clz` already computes the leading-zero count as a word.
+    if m == ["clz"] {
+        if word_operand(&body[0], 0) == "x0" {
+            return Ok(WordShape {
+                idiom: WordIdiom::LeadingZero,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-arm-leading-zero-register");
+    }
+
+    // The trailing-zero emulation: complement, subtract one, isolate the low
+    // set bit, count leading zeros, and subtract from the width.
+    if m == ["mvn", "sub", "and", "clz", "mov", "sub"] {
+        let ok = word_operand(&body[0], 0) == "x1"
+            && word_operand(&body[0], 1) == "x0"
+            && word_operand(&body[1], 2) == "#0x1"
+            && word_operand(&body[3], 0) == "x1"
+            && word_operand(&body[4], 0) == "x0"
+            && word_operand(&body[4], 1) == "#0x40"
+            && word_operand(&body[5], 0) == "x0"
+            && word_operand(&body[5], 2) == "x1";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::TrailingZero,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-arm-trailing-zero-registers");
+    }
+
+    // A compare and a conditional select. The condition bit names the
+    // direction: carry set keeps the first operand (unsigned maximum), carry
+    // clear keeps the second (unsigned minimum).
+    if m == ["cmp", "csel"] {
+        let ok = word_operand(&body[0], 0) == "x0"
+            && word_operand(&body[0], 1) == "x1"
+            && word_operand(&body[1], 0) == "x0"
+            && word_operand(&body[1], 1) == "x0"
+            && word_operand(&body[1], 2) == "x1";
+        if !ok {
+            return Err("word-arm-select-registers");
+        }
+        let idiom = match word_operand(&body[1], 3) {
+            "hs" | "cs" => WordIdiom::SelectMax,
+            "lo" | "cc" => WordIdiom::SelectMin,
+            _ => return Err("word-arm-select-condition"),
+        };
+        return Ok(WordShape {
+            idiom,
+            executed,
+            seed: None,
+        });
+    }
+
+    // The population-count bit twiddle ending in a multiply and shift.
+    if m == [
+        "and", "sub", "and", "and", "add", "add", "and", "mov", "mul", "lsr",
+    ] {
+        let ok = word_operand(&body[0], 2) == "#0xaaaaaaaaaaaaaaaa"
+            && word_operand(&body[2], 2) == "#0xcccccccccccccccc"
+            && word_operand(&body[3], 2) == "#0x3333333333333333"
+            && word_operand(&body[6], 2) == "#0xf0f0f0f0f0f0f0f"
+            && word_operand(&body[8], 2) == "x1"
+            && word_operand(&body[9], 2) == "#56";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::Popcount,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-arm-popcount-constants");
+    }
+
+    // The split-mask / rotate / or byte reversal.
+    if m == [
+        "mov", "mov", "and", "and", "ror", "orr", "mov", "mov", "and", "and", "ror",
+        "ror", "orr",
+    ] {
+        let ok = word_operand(&body[4], 2) == "#0x20"
+            && word_operand(&body[5], 0) == "x0"
+            && word_operand(&body[10], 2) == "#0x18"
+            && word_operand(&body[11], 2) == "#0x8"
+            && word_operand(&body[12], 0) == "x0";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::ByteReverse,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-arm-byte-reverse-registers");
+    }
+
+    // The Newton inverse ladder: a three-instruction mod-16 seed, then a
+    // multiply-add ladder of arbitrary length.
+    if m.len() >= 7
+        && m[0] == "lsl"
+        && m[1] == "sub"
+        && m[2] == "eor"
+        && m[3..].iter().all(|x| matches!(*x, "mov" | "mul" | "madd"))
+    {
+        let ok = matches!(word_operand(&body[0], 2), "#2" | "#0x2")
+            && matches!(word_operand(&body[2], 2), "#2" | "#0x2");
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::NewtonInverse,
+                executed,
+                seed: Some(3),
+            });
+        }
+        return Err("word-arm-newton-inverse-seed");
+    }
+
+    Err("word-arm-unrecognised-idiom")
+}
+
+/// Classify the decoded x86 slice by its single-word arithmetic idiom.
+pub fn classify_word_x86(steps: &[Step]) -> Result<WordShape, &'static str> {
+    let (body, executed) = word_body(steps)?;
+    let m: Vec<&str> = body.iter().map(|s| s.mnemonic.as_str()).collect();
+
+    if m == ["mov", "cmp", "cmovb"] {
+        let ok = word_operand(&body[0], 0) == "rax"
+            && word_operand(&body[0], 1) == "rdi"
+            && word_operand(&body[1], 0) == "rdi"
+            && word_operand(&body[1], 1) == "rsi"
+            && word_operand(&body[2], 0) == "rax"
+            && word_operand(&body[2], 1) == "rsi";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::SelectMax,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-select-registers");
+    }
+
+    if m == ["mov", "cmp", "cmovae"] {
+        let ok = word_operand(&body[0], 0) == "rax"
+            && word_operand(&body[0], 1) == "rdi"
+            && word_operand(&body[1], 0) == "rdi"
+            && word_operand(&body[1], 1) == "rsi"
+            && word_operand(&body[2], 0) == "rax"
+            && word_operand(&body[2], 1) == "rsi";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::SelectMin,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-select-registers");
+    }
+
+    // Leading-zero count: bit-scan-reverse, complement the index, and select
+    // the width on a zero input.
+    if m == ["bsr", "xor", "mov", "test", "cmove"] {
+        let ok = word_operand(&body[0], 0) == "rax"
+            && word_operand(&body[0], 1) == "rdi"
+            && word_operand(&body[1], 0) == "rax"
+            && word_operand(&body[1], 1) == "0x3f"
+            && word_operand(&body[2], 0) == "edx"
+            && word_operand(&body[2], 1) == "0x40"
+            && word_operand(&body[3], 0) == "rdi"
+            && word_operand(&body[3], 1) == "rdi"
+            && word_operand(&body[4], 0) == "rax"
+            && word_operand(&body[4], 1) == "rdx";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::LeadingZero,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-leading-zero-registers");
+    }
+
+    // Trailing-zero count: bit-scan-forward and select the width on zero.
+    if m == ["bsf", "mov", "test", "cmove"] {
+        let ok = word_operand(&body[0], 0) == "rax"
+            && word_operand(&body[0], 1) == "rdi"
+            && word_operand(&body[1], 0) == "edx"
+            && word_operand(&body[1], 1) == "0x40"
+            && word_operand(&body[2], 0) == "rdi"
+            && word_operand(&body[2], 1) == "rdi"
+            && word_operand(&body[3], 0) == "rax"
+            && word_operand(&body[3], 1) == "rdx";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::TrailingZero,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-trailing-zero-registers");
+    }
+
+    if m == ["mov", "bswap"] {
+        if word_operand(&body[0], 0) == "rax"
+            && word_operand(&body[0], 1) == "rdi"
+            && word_operand(&body[1], 0) == "rax"
+        {
+            return Ok(WordShape {
+                idiom: WordIdiom::ByteReverse,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-byte-reverse-registers");
+    }
+
+    // The population-count bit twiddle ending in a multiply and shift.
+    if m == [
+        "movabs", "mov", "shr", "and", "sub", "movabs", "mov", "and", "shr", "and", "add",
+        "mov", "shr", "add", "movabs", "and", "movabs", "imul", "shr",
+    ] {
+        let ok = word_operand(&body[0], 1) == "0x5555555555555555"
+            && word_operand(&body[5], 1) == "0x3333333333333333"
+            && word_operand(&body[14], 1) == "0xf0f0f0f0f0f0f0f"
+            && word_operand(&body[16], 1) == "0x101010101010101"
+            && word_operand(&body[18], 1) == "0x38";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::Popcount,
+                executed,
+                seed: None,
+            });
+        }
+        return Err("word-x86-popcount-constants");
+    }
+
+    // The Newton inverse ladder: a five-instruction mod-16 seed, then a
+    // multiply-add ladder of arbitrary length.
+    if m.len() >= 8
+        && m[0] == "mov"
+        && m[1] == "mov"
+        && m[2] == "shl"
+        && m[3] == "sub"
+        && m[4] == "xor"
+        && m[5..].iter().all(|x| matches!(*x, "mov" | "imul" | "add"))
+    {
+        let ok = word_operand(&body[2], 1) == "0x2" && word_operand(&body[4], 1) == "0x2";
+        if ok {
+            return Ok(WordShape {
+                idiom: WordIdiom::NewtonInverse,
+                executed,
+                seed: Some(5),
+            });
+        }
+        return Err("word-x86-newton-inverse-seed");
+    }
+
+    Err("word-x86-unrecognised-idiom")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4625,6 +4966,152 @@ mod tests {
                 address: 0,
             })
             .collect()
+    }
+
+    fn word_shape(rows: &[(&str, &str)]) -> WordShape {
+        let s = steps(rows);
+        // The decoder strips a leading endbr64; the recogniser does too.
+        classify_word_arm(&s)
+            .or_else(|_| classify_word_x86(&s))
+            .expect("recognised idiom")
+    }
+
+    #[test]
+    fn arm_word_idioms_are_recognised() {
+        let max = word_shape(&[("cmp", "x0 x1"), ("csel", "x0 x0 x1 hs"), ("ret", "")]);
+        assert_eq!(max.idiom, WordIdiom::SelectMax);
+        assert_eq!(max.executed, 2);
+        let min = word_shape(&[("cmp", "x0 x1"), ("csel", "x0 x0 x1 lo"), ("ret", "")]);
+        assert_eq!(min.idiom, WordIdiom::SelectMin);
+        let clz = word_shape(&[("clz", "x0 x0"), ("ret", "")]);
+        assert_eq!(clz.idiom, WordIdiom::LeadingZero);
+        assert_eq!(clz.executed, 1);
+        let ctz = word_shape(&[
+            ("mvn", "x1 x0"),
+            ("sub", "x0 x0 #0x1"),
+            ("and", "x0 x0 x1"),
+            ("clz", "x1 x0"),
+            ("mov", "x0 #0x40"),
+            ("sub", "x0 x0 x1"),
+            ("ret", ""),
+        ]);
+        assert_eq!(ctz.idiom, WordIdiom::TrailingZero);
+        assert_eq!(ctz.executed, 6);
+        let bytereverse = word_shape(&[
+            ("mov", "x1 #-0xffff00010000"),
+            ("mov", "x2 #0xffff0000ffff"),
+            ("and", "x1 x1 x0"),
+            ("and", "x2 x2 x0"),
+            ("ror", "x1 x1 #0x20"),
+            ("orr", "x0 x1 x2"),
+            ("mov", "x1 #-0xff00ff00ff0100"),
+            ("mov", "x2 #0xff00ff00ff00ff"),
+            ("and", "x1 x1 x0"),
+            ("and", "x2 x2 x0"),
+            ("ror", "x1 x1 #0x18"),
+            ("ror", "x2 x2 #0x8"),
+            ("orr", "x0 x1 x2"),
+            ("ret", ""),
+        ]);
+        assert_eq!(bytereverse.idiom, WordIdiom::ByteReverse);
+        assert_eq!(bytereverse.executed, 13);
+        let popcount = word_shape(&[
+            ("and", "x1 x0 #0xaaaaaaaaaaaaaaaa"),
+            ("sub", "x0 x0 x1 lsr #1"),
+            ("and", "x1 x0 #0xcccccccccccccccc"),
+            ("and", "x0 x0 #0x3333333333333333"),
+            ("add", "x0 x0 x1 lsr #2"),
+            ("add", "x0 x0 x0 lsr #4"),
+            ("and", "x0 x0 #0xf0f0f0f0f0f0f0f"),
+            ("mov", "x1 #0x101010101010101"),
+            ("mul", "x0 x0 x1"),
+            ("lsr", "x0 x0 #56"),
+            ("ret", ""),
+        ]);
+        assert_eq!(popcount.idiom, WordIdiom::Popcount);
+        assert_eq!(popcount.executed, 10);
+        let inverse = word_shape(&[
+            ("lsl", "x1 x0 #0x2"),
+            ("sub", "x1 x0 x1"),
+            ("eor", "x1 x1 #0x2"),
+            ("mov", "x2 #0x1"),
+            ("madd", "x2 x0 x1 x2"),
+            ("mul", "x0 x2 x2"),
+            ("madd", "x1 x2 x1 x1"),
+            ("ret", ""),
+        ]);
+        assert_eq!(inverse.idiom, WordIdiom::NewtonInverse);
+        assert_eq!(inverse.seed, Some(3));
+    }
+
+    #[test]
+    fn x86_word_idioms_are_recognised() {
+        let max = word_shape(&[
+            ("mov", "rax rdi"),
+            ("cmp", "rdi rsi"),
+            ("cmovb", "rax rsi"),
+            ("ret", ""),
+        ]);
+        assert_eq!(max.idiom, WordIdiom::SelectMax);
+        assert_eq!(max.executed, 3);
+        let min = word_shape(&[
+            ("mov", "rax rdi"),
+            ("cmp", "rdi rsi"),
+            ("cmovae", "rax rsi"),
+            ("ret", ""),
+        ]);
+        assert_eq!(min.idiom, WordIdiom::SelectMin);
+        let clz = word_shape(&[
+            ("bsr", "rax rdi"),
+            ("xor", "rax 0x3f"),
+            ("mov", "edx 0x40"),
+            ("test", "rdi rdi"),
+            ("cmove", "rax rdx"),
+            ("ret", ""),
+        ]);
+        assert_eq!(clz.idiom, WordIdiom::LeadingZero);
+        assert_eq!(clz.executed, 5);
+        let ctz = word_shape(&[
+            ("bsf", "rax rdi"),
+            ("mov", "edx 0x40"),
+            ("test", "rdi rdi"),
+            ("cmove", "rax rdx"),
+            ("ret", ""),
+        ]);
+        assert_eq!(ctz.idiom, WordIdiom::TrailingZero);
+        let bytereverse = word_shape(&[("mov", "rax rdi"), ("bswap", "rax"), ("ret", "")]);
+        assert_eq!(bytereverse.idiom, WordIdiom::ByteReverse);
+        assert_eq!(bytereverse.executed, 2);
+        let inverse = word_shape(&[
+            ("mov", "rcx rdi"),
+            ("mov", "rax rdi"),
+            ("shl", "rcx 0x2"),
+            ("sub", "rax rcx"),
+            ("xor", "rax 0x2"),
+            ("mov", "rcx rax"),
+            ("imul", "rcx rdi"),
+            ("add", "rcx 0x1"),
+            ("ret", ""),
+        ]);
+        assert_eq!(inverse.idiom, WordIdiom::NewtonInverse);
+        assert_eq!(inverse.seed, Some(5));
+    }
+
+    #[test]
+    fn a_word_idiom_with_wrong_operands_is_refused() {
+        // The select condition has no unsigned direction.
+        let bad = steps(&[("cmp", "x0 x1"), ("csel", "x0 x0 x1 eq"), ("ret", "")]);
+        assert!(classify_word_arm(&bad).is_err());
+        // A different clz destination register.
+        let bad = steps(&[("clz", "x3 x0"), ("ret", "")]);
+        assert!(classify_word_arm(&bad).is_err());
+        // An unrelated straight-line slice.
+        let bad = steps(&[("add", "x0 x0 #0x1"), ("ret", "")]);
+        assert!(classify_word_arm(&bad).is_err());
+        assert!(classify_word_x86(&bad).is_err());
+        // A return with code after it.
+        let bad = steps(&[("clz", "x0 x0"), ("ret", ""), ("nop", "")]);
+        assert!(classify_word_arm(&bad).is_err());
     }
 
     #[test]
