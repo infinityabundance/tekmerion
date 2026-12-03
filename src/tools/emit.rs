@@ -731,6 +731,18 @@ fn parse_nonoverlapping(q: &str) -> Option<NonOverlapping> {
     None
 }
 
+fn eat_pc_register(c: &mut Cursor<'_>) -> Option<()> {
+    // The PC variable is written `pc` in most queries and `pc2` in the core
+    // statements (the entry pointer is a distinct variable from the routine's
+    // `pc`). Consume the whole identifier so `pc2` is not read as `pc` with
+    // trailing input.
+    c.eat_lit("pc")?;
+    while matches!(c.peek(), Some(b) if b.is_ascii_alphanumeric() || b == b'_') {
+        c.bump();
+    }
+    Some(())
+}
+
 fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b'(')?;
@@ -739,7 +751,7 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     if c.ws_span() == 0 {
         return None;
     }
-    c.eat_lit("pc")?;
+    eat_pc_register(c)?;
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
@@ -826,7 +838,7 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
     if c.ws_span() == 0 {
         return None;
     }
-    c.eat_lit("pc")?;
+    eat_pc_register(c)?;
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
@@ -894,13 +906,7 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     if c.ws_span() == 0 {
         return None;
     }
-    // The PC register is a variable named `pc` or `pc2` (the 8_16 core
-    // queries name it `pc2`); consume the whole identifier so `pc2` is not
-    // mistaken for `pc` with trailing input.
-    c.eat_lit("pc")?;
-    while matches!(c.peek(), Some(b) if b.is_ascii_alphanumeric() || b == b'_') {
-        c.bump();
-    }
+    eat_pc_register(c)?;
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
@@ -13641,6 +13647,37 @@ mod mul_slice_grammar_tests {
         assert_eq!(spec.code_bytes, 0);
         let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
         assert_eq!(ptrs, vec!["x", "y"]);
+    }
+
+    // The core statements name the entry pointer `pc2`; the nonoverlapping
+    // parser must consume the whole identifier rather than stopping at `pc`.
+    const CORE_PC2_QUERY: &str = r#"`!z x y a b pc2.
+        nonoverlapping (word pc2,LENGTH bignum_montmul_p256_core_mc) (z,8 * 4)
+        ==> ensures arm
+             (\s. read PC s = word pc2 /\
+                  C_ARGUMENTS [z; x; y] s /\
+                  bignum_from_memory (x,4) s = a /\
+                  bignum_from_memory (y,4) s = b)
+             (\s. read PC s = word (pc2 + LENGTH bignum_montmul_p256_core_mc) /\
+                  (a * b <= 2 EXP 256 * p_256
+                   ==> bignum_from_memory (z,4) s =
+                       (inverse_mod p_256 (2 EXP 256) * a * b) MOD p_256))
+             (MAYCHANGE [PC])"#;
+
+    #[test]
+    fn a_core_statement_with_a_pc2_entry_pointer_parses() {
+        let spec = parse_spec(CORE_PC2_QUERY).expect("core pc2 spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }
+        );
+        assert_eq!(spec.digits, 4);
+        assert_eq!(spec.code_bytes, 0);
+        assert!(spec.variables.contains(&"pc2".to_string()));
     }
 
     #[test]
