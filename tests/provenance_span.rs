@@ -628,7 +628,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
     assert_eq!(profile_str(profiles, "schema"), "xcii28-main-tactic/v1");
     assert_eq!(
         profile_str(profiles, "classification_source"),
-        "contiguous-text detector (VERBATIM_THRESHOLD=15, tests/provenance_span.rs)"
+        "token-level detector (src/tools/provenance.rs; ported_min_lcs_coverage=0.99, structural_max_lcs_coverage=0.88)"
     );
     assert!(profile_str(profiles, "profile_role").contains("corroborating"));
     let separation = profiles.get("separation").expect("separation");
@@ -653,7 +653,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         .and_then(Json::as_array)
         .expect("inference_profiles.unmeasured");
     assert_eq!(entries.len(), 29, "29 measured profiles");
-    assert_eq!(unmeasured.len(), audited.len() - 29, "92 unmeasured tasks");
+    assert_eq!(unmeasured.len(), audited.len() - 29, "unmeasured tasks cover the rest of the audit");
 
     let mut covered = BTreeSet::new();
     let (mut measured, mut ported, mut structural, mut mixed) = (0usize, 0usize, 0usize, 0usize);
@@ -671,7 +671,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         );
         assert_eq!(
             profile_str(entry, "classification_source"),
-            "contiguous-text-detector"
+            "token-level-detector"
         );
         assert!(profile_bool(entry, "measured"), "{task}: entry in tasks must be measured");
         measured += 1;
@@ -738,7 +738,7 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         assert_eq!(profile_str(entry, "classification"), provenance);
         assert_eq!(
             profile_str(entry, "classification_source"),
-            "contiguous-text-detector"
+            "token-level-detector"
         );
         assert!(!profile_bool(entry, "measured"));
         assert!(
@@ -758,8 +758,11 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
 
     assert_eq!(measured, 29, "29 tasks measured in XCII.28");
     assert_eq!(ported, 27, "all 27 ported tasks measured");
-    assert_eq!(structural, 1, "one de-ported structural task measured (sqr_4_8)");
-    assert_eq!(mixed, 1, "one de-ported mixed task measured (mul_4_8)");
+    assert_eq!(
+        structural, 2,
+        "both de-ported closes are structural under the token detector"
+    );
+    assert_eq!(mixed, 0, "no measured task is in the ambiguous band");
     let coverage = profiles.get("coverage").expect("coverage");
     assert_eq!(profile_num(coverage, "accepted") as usize, audited.len());
     assert_eq!(profile_num(coverage, "measured") as usize, measured);
@@ -774,11 +777,10 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
 
 /// The measured result under the main-tactic-only scope (XCII.28), made
 /// test-enforced. All 27 ported closes are `near-identical` (histogram
-/// distance <= 0.003). With `arm.bignum_mul_4_8` reclassified `mixed`, both
-/// de-ported closes sit outside the ported range: the mixed distance (~0.030)
-/// and the structural distance (~0.130) both exceed the largest ported
-/// distance, and the ratio orders the same way (mixed 0.946 below the ported
-/// range, structural 2.497 above it).
+/// distance <= 0.003). Under XCII.37's token detector both de-ported closes
+/// are `structural`; their profile distances (~0.030 and ~0.130) still exceed
+/// the largest ported distance, and the ratios order the same way (mul_4_8
+/// 0.946 below the ported range, sqr_4_8 2.497 above it).
 ///
 /// If a future measurement stops ordering the de-ported closes outside the
 /// ported range, this test fails on purpose: the finding must be changed
@@ -822,8 +824,8 @@ fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
         }
     }
     assert_eq!(ported.len(), 27);
-    assert_eq!(structural.len(), 1);
-    assert_eq!(mixed.len(), 1);
+    assert_eq!(structural.len(), 2);
+    assert_eq!(mixed.len(), 0);
     assert!(
         ported.iter().all(|d| *d <= tolerance),
         "not all 27 ported closes are near-identical at {tolerance}"
@@ -837,11 +839,18 @@ fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
         profile_entry(entries, "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT"),
         "histogram_distance",
     );
-    assert_eq!(mul, mixed[0], "mul_4_8 is the mixed entry");
-    assert_eq!(sqr, structural[0], "sqr_4_8 is the structural entry");
+    assert!(
+        structural.contains(&mul),
+        "mul_4_8 is a measured structural entry"
+    );
+    assert!(
+        structural.contains(&sqr),
+        "sqr_4_8 is a measured structural entry"
+    );
     assert!(sqr > tolerance, "the de-ported sqr_4_8 is outside the tolerance");
-    // The mixed mul_4_8 is still inside the shape tolerance, but outside the
-    // ported range: that is the reclassification this test records.
+    // mul_4_8 remains inside the shape tolerance but outside the ported range;
+    // the token detector labels it structural, so this is a shape observation
+    // about a de-ported close, not a separate `mixed` class.
     assert!(mul <= tolerance);
 
     let ported_max = ported.iter().copied().fold(0.0_f64, f64::max);
@@ -864,11 +873,11 @@ fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
         profile_entry(entries, "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT"),
         "total_ratio",
     );
-    assert_eq!(r_mul, mixed_ratio[0]);
-    assert_eq!(r_sqr, structural_ratio[0]);
+    assert!(structural_ratio.contains(&r_mul));
+    assert!(structural_ratio.contains(&r_sqr));
     assert!(
         r_mul < pr_min,
-        "mixed ratio {r_mul} is not below the ported range {pr_min}"
+        "mul_4_8 ratio {r_mul} is not below the ported range {pr_min}"
     );
     assert!(
         r_sqr > pr_max,
@@ -883,7 +892,10 @@ fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
     let ratio = separation
         .get("total_ratio")
         .expect("separation.total_ratio");
-    assert!(profile_bool(ratio, "separates"));
+    // With both de-ported closes in the structural set, the ratio straddles the
+    // ported range (mul_4_8 below, sqr_4_8 above), so the ratio alone no longer
+    // separates; the histogram distance still does.
+    assert!(!profile_bool(ratio, "separates"));
     assert!(!profile_bool(separation, "shipped_discriminator"));
 }
 

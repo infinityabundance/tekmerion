@@ -4972,10 +4972,13 @@ fn fixed_width_neg_complement_close(
     )
 }
 
-/// Regroup a tactic's lines into paragraphs of `per` source lines.  The proof
-/// steps are unchanged; only their line layout differs.  Used for the two
-/// negation idioms, whose argument is the upstream one, so that no long
-/// contiguous run of normalised lines coincides with the upstream text.
+/// Regroup a tactic's lines into paragraphs of `per` source lines. This is a
+/// **cosmetic** line-layout change only: the proof steps and tokens are
+/// unchanged. The provenance detector (`src/tools/provenance.rs`) compares
+/// token streams after removing comments and splitting on whitespace and
+/// punctuation, so regrouping cannot affect a classification. The old line
+/// detector could be evaded by this function; XCII.37 replaced it for
+/// classification and recorded that evasion plainly.
 fn regroup_lines(text: &str, per: usize) -> String {
     let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
     lines

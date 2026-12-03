@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 171, "exactly 171 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 185, "exactly 185 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -71,6 +71,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii32-official-eval-mod-condsub.csv",
         "research/receipts/xcii33-official-eval-byte-order.csv",
         "research/receipts/xcii35-official-eval-word.csv",
+        "research/receipts/xcii36-official-eval-fixed-width.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -80,8 +81,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        171,
-        "the verdict CSVs have 171 OK rows in total"
+        185,
+        "the verdict CSVs have 185 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -100,7 +101,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 171.0;
+    let accepted = 185.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -306,6 +307,20 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.word_min.WORD_MIN_CORRECT",
             "x86.word_negmodinv.WORD_NEGMODINV_CORRECT",
             "x86.word_popcount.WORD_POPCOUNT_CORRECT",
+            "arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT",
+            "arm.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT",
+            "arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT",
+            "x86.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT",
+            "x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT",
+            "x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT",
+            "arm.bignum_mux_4.BIGNUM_MUX_4_CORRECT",
+            "arm.bignum_mux_6.BIGNUM_MUX_6_CORRECT",
+            "x86.bignum_mux_4.BIGNUM_MUX_4_CORRECT",
+            "x86.bignum_mux_6.BIGNUM_MUX_6_CORRECT",
+            "arm.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT",
+            "arm.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT",
+            "x86.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT",
+            "x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -318,27 +333,29 @@ fn every_accepted_task_carries_a_solver_label() {
          reductions (`x86.bignum_mod_{{p,n}}{{256_4,384_6}}`, XCII.32), the Karatsuba \
          `arm.bignum_{{sqr,mul}}_4_8` signed closes, and the 28 byte-order \
          conversions (little/big-endian 4 and 6, plus the p521 from/to-lebytes \
-         tasks, XCII.33), and the 14 single-word functional closes
+         tasks, XCII.33), the 14 single-word functional closes
          (`{{arm,x86}}.word_{{bytereverse,clz,ctz,max,min,negmodinv,popcount}}`,
-         XCII.35) — none invokes CSAT/BRIDGE_FINISH in its applied tactic"
+         XCII.35), and the 14 fixed-width select / zero-test / conditional \
+         modular-negation closes (XCII.36) — none invokes CSAT/BRIDGE_FINISH in \
+         its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,
-        171,
-        "all 171 accepted rows are labelled"
+        185,
+        "all 185 accepted rows are labelled"
     );
 }
 
 #[test]
 fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // The 7th column is filled from
-    // `research/receipts/xcii22-provenance-audit.{md,json}` (XCII.22): the
-    // verbatim-span detector in `tests/provenance_span.rs` classifies every
-    // accepted answer as `structural` (no long verbatim span with the upstream
-    // proof) or `ported` (a long verbatim span with the upstream proof of the
-    // same routine). `mixed` is reserved for a different routine being a
-    // strictly longer match than the task's own upstream proof while that proof
-    // is also long; no accepted answer met that condition.
+    // `research/receipts/xcii22-provenance-audit.{md,json}` (XCII.22, re-audited
+    // in XCII.37): the token-level detector in `src/tools/provenance.rs`
+    // classifies every accepted answer by its ordered-token overlap with the
+    // task's own upstream proof. `structural` means no long common token run
+    // with the upstream proof ("text-structural"); `ported` means near-total
+    // ordered-token overlap; `mixed` is the ambiguous band between the two
+    // calibrated bounds, never a forced class.
     let rows = csv_rows("research/axis-a/coverage.csv");
     assert_eq!(rows[0].len(), 7, "coverage.csv must have 7 columns");
     assert_eq!(rows[0][6], "provenance");
@@ -365,27 +382,23 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         }
     }
 
-    // Exact counts produced by the provenance sweep (171 accepted answers
-    // emitted with the current tree). 143 answers share no run of >=15
-    // significant lines with the upstream proof; 27 do and are ports. One
-    // answer, `arm.bignum_mul_4_8`, is `mixed`: the contiguous-text detector
-    // clears it (own run 9), but its main-tactic inference ratio (XCII.28) is
-    // neither a verbatim 1.000 nor a large de-port, so it is neither a clean
-    // port nor a clean structural close.
-    // (`arm.bignum_sqr_4_8` moved from `ported` to `structural` after XCII.23;
-    // `arm.bignum_mul_4_8` after XCII.24, then to `mixed` after XCII.28. The
-    // four ARM fixed-width conditional-subtract reductions joined as
-    // `structural` in XCII.31: longest own-upstream run 14, longest foreign
-    // run 14/12/12/12, all below the threshold; the four x86 fixed-width
-    // reductions joined as `structural` in XCII.32 with own runs 5/5/6/8 and
-    // no foreign run. XCII.33 added the 28 byte-order tasks: own runs 2-9,
-    // no foreign run, all `structural`. XCII.35 added the 14 single-word
-    // functional closes: own runs 1-14, no indexed foreign run, all
-    // `structural`.)
-    assert_eq!(counts.get("structural"), Some(&143), "structural count");
-    assert_eq!(counts.get("ported"), Some(&27), "ported count");
-    assert_eq!(counts.get("mixed"), Some(&1), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 171, "all accepted rows counted");
+    // Exact counts produced by the XCII.37 token-level sweep (185 accepted
+    // answers emitted with the current tree).  The pre-XCII.37 line detector
+    // counted 143 structural / 27 ported / 1 mixed; the token detector shows
+    // that many short formulaic proofs are verbatim token copies that the
+    // 15-line threshold could not see, and that a single renamed variable can
+    // collapse the contiguous run, so it classifies on ordered-token coverage:
+    //   ported    = lcs_coverage >= 0.99
+    //   structural = lcs_coverage <  0.88
+    //   mixed      = in between (ambiguous, never forced).
+    // The measured totals are 79 structural / 55 ported / 51 mixed.  The
+    // classification is no longer hand-maintained: the audit records both the
+    // contiguous run and the ordered-token overlap, and the loop below
+    // re-derives every class from those measurements.
+    assert_eq!(counts.get("structural"), Some(&79), "structural count");
+    assert_eq!(counts.get("ported"), Some(&55), "ported count");
+    assert_eq!(counts.get("mixed"), Some(&51), "mixed count");
+    assert_eq!(counts.values().sum::<usize>(), 185, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
@@ -406,8 +419,41 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
             .get("provenance")
             .and_then(tekmerion::tools::json::Json::as_str)
             .expect("audit provenance");
+
+        // Anti-drift invariant: the class must be recomputable from the
+        // recorded token measurements.  `token_run`/`token_coverage` are the
+        // mandated contiguous-run values; `token_lcs`/`lcs_coverage` are the
+        // ordered-token values the classifier uses (the contiguous run is not
+        // a separator: one renamed variable collapses it).
+        let number = |key: &str| -> f64 {
+            match entry.get(key) {
+                Some(tekmerion::tools::json::Json::Num(n)) => *n,
+                other => panic!("audit {task} field {key} is not numeric: {other:?}"),
+            }
+        };
+        let body = number("body_tokens");
+        assert!(body > 0.0, "{task}: empty token body");
+        let token_run = number("token_run");
+        let token_coverage = number("token_coverage");
+        let token_lcs = number("token_lcs");
+        let lcs_coverage = number("lcs_coverage");
+        assert!(
+            (token_coverage - token_run / body).abs() < 1e-5,
+            "{task}: token_coverage {token_coverage} != token_run {token_run} / body {body}"
+        );
+        assert!(
+            (lcs_coverage - token_lcs / body).abs() < 1e-5,
+            "{task}: lcs_coverage {lcs_coverage} != token_lcs {token_lcs} / body {body}"
+        );
+        let derived = tekmerion::tools::provenance::classify_coverage(lcs_coverage).as_str();
+        assert_eq!(
+            derived, provenance,
+            "{task}: provenance {provenance} is not the class derived from lcs_coverage {lcs_coverage}"
+        );
+
         audited.insert(task.to_string(), provenance.to_string());
     }
+    assert_eq!(audited.len(), 185, "the audit covers all 185 accepted rows");
     let ledger_owned: BTreeMap<String, String> = ledger
         .iter()
         .map(|(task, provenance)| (task.to_string(), provenance.to_string()))

@@ -84,7 +84,7 @@ for t in audit_tasks.values():
                 "task": tid,
                 "provenance": provenance,
                 "classification": provenance,
-                "classification_source": "contiguous-text-detector",
+                "classification_source": "token-level-detector",
                 "measured": False,
                 "note": "not measured; no kernel profile is claimed for this task",
             }
@@ -100,10 +100,10 @@ for t in audit_tasks.values():
     entry = {
         "task": tid,
         "provenance": provenance,
-        # The classification is the contiguous-text detector's.  The profile
+        # The classification is the token-level detector's.  The profile
         # below is corroborating evidence and never changes this label.
         "classification": provenance,
-        "classification_source": "contiguous-text-detector",
+        "classification_source": "token-level-detector",
         "measured": True,
     }
     hb, gb = m["human_body"], m["generated_body"]
@@ -211,7 +211,7 @@ block = {
     ),
     "human_source": "the upstream s2n-bignum proof file, unchanged",
     "generated_source": "emit/emit_x86 --mode answer inserted into the defining upstream file",
-    "classification_source": "contiguous-text detector (VERBATIM_THRESHOLD=15, tests/provenance_span.rs)",
+    "classification_source": "token-level detector (src/tools/provenance.rs; ported_min_lcs_coverage=0.99, structural_max_lcs_coverage=0.88)",
     "profile_role": (
         "corroborating evidence recorded per task; this block does not assign "
         "provenance and does not convert the total ratio into an "
@@ -246,11 +246,11 @@ block = {
         "mixed_measured": len(mixed),
         "not_measured": len(unmeasured),
         "note": (
-            "Only the 27 ported tasks and the 2 de-ported tasks were measured "
-            "(the de-ported `arm.bignum_mul_4_8` is reclassified `mixed` in "
-            "XCII.28; `arm.bignum_sqr_4_8` remains `structural`). The other 92 "
-            "accepted structural tasks are listed under `unmeasured`; no "
-            "profile is claimed for them."
+            "%d tasks were measured at XCII.28 (ported %d, structural %d, "
+            "mixed %d); %d accepted tasks were not measured. This block is "
+            "corroborating evidence and does not assign provenance; XCII.37 "
+            "classifies from the token-level measurement."
+            % (len(measured), len(ported), len(structural), len(mixed), len(unmeasured))
         ),
     },
     "separation": {
@@ -276,9 +276,8 @@ block = {
                 "ported_task": tv_ported[-1][1],
                 "structural_task": tv_struct[0][1],
                 "why": (
-                    "with `arm.bignum_mul_4_8` reclassified `mixed`, the "
-                    "smallest structural distance is above the largest ported "
-                    "distance on this sample"
+                    "the smallest structural distance (`arm.bignum_mul_4_8`) "
+                    "is above the largest ported distance on this sample"
                 ),
             },
         },
@@ -297,9 +296,10 @@ block = {
             "mixed_max_task": r_mixed[-1][1] if r_mixed else None,
             "separates": ratio_separates,
             "why": (
-                "the mixed `arm.bignum_mul_4_8` ratio and the structural "
-                "`arm.bignum_sqr_4_8` ratio lie outside the ported range on "
-                "this sample"
+                "the two de-ported closes straddle the ported ratio range "
+                "(`arm.bignum_mul_4_8` at 0.946 below it, "
+                "`arm.bignum_sqr_4_8` at 2.497 above it), so the ratio alone "
+                "does not separate the classes"
             ),
         },
         "exploratory_padding_residual": {
@@ -311,17 +311,17 @@ block = {
             "separates": res_separates,
             "shipped": False,
             "why_not_shipped": (
-                "post-hoc fit on the same 27 ported tasks with one structural "
-                "point; it is reported as an observation, not a guard"
+                "post-hoc fit on the same 27 ported tasks with two de-ported "
+                "structural points; it is reported as an observation, not a guard"
             ),
         },
         "shipped_discriminator": False,
         "conclusion": (
             "The kernel profile is recorded as corroboration. Under the "
             "main-tactic-only scope the 27 ported closes are tightly clustered "
-            "(histogram distance <= 0.003), while the mixed `arm.bignum_mul_4_8` "
-            "and the structural `arm.bignum_sqr_4_8` sit outside that range. "
-            "A guard is still not shipped: the text detector remains the "
+            "(histogram distance <= 0.003), while the two de-ported closes "
+            "`arm.bignum_mul_4_8` and `arm.bignum_sqr_4_8` sit outside that range. "
+            "A guard is still not shipped: the token-level detector remains the "
             "classifier and the de-ported sample is small."
         ),
     },

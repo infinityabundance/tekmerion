@@ -429,3 +429,45 @@ arm.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT       official_accepted  structura
 x86.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT       official_accepted  structural
 x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT       official_accepted  structural
 ```
+
+## Phase B/C — layout-insensitive re-audit (XCII.37)
+
+The line detector in §6 was evaded by `regroup_lines`: the six `optneg` closes
+are a port of the upstream argument, and regrouping the same tactic tokens six
+source lines at a time made the line detector report `own_run = 4`. That was a
+**layout artefact, not evidence of independent synthesis.**
+
+XCII.37 replaced the classifier with a token-level comparison
+(`src/tools/provenance.rs`): the applied tactic body (the OCaml `try … with`
+wrapper excluded), HOL comments removed, split on whitespace and punctuation.
+It records the longest common **contiguous** token run (`token_run`,
+`token_coverage`) and the longest common **subsequence** (`token_lcs`,
+`lcs_coverage`). The contiguous run is not a separator — a single renamed
+variable collapses it — so classification uses the ordered-token coverage with
+thresholds calibrated on the known anchors (ported if `lcs_coverage >= 0.99`;
+structural if `< 0.88`; `mixed` in between). The six rows:
+
+| task | old class | line own_run | token_run | token_coverage | token_lcs | lcs_coverage | new class |
+|---|---|---:|---:|---:|---:|---:|---|
+| `arm.bignum_optneg_p256` | structural | 4 | 154 | 0.6039 | 254 | 0.9961 | **ported** |
+| `arm.bignum_optneg_p384` | structural | 4 | 255 | 1.0000 | 255 | 1.0000 | **ported** |
+| `arm.bignum_optneg_p521` | structural | 4 | 261 | 1.0000 | 261 | 1.0000 | **ported** |
+| `x86.bignum_optneg_p256` | structural | 4 | 212 | 0.7138 | 296 | 0.9966 | **ported** |
+| `x86.bignum_optneg_p384` | structural | 4 | 212 | 0.7138 | 296 | 0.9966 | **ported** |
+| `x86.bignum_optneg_p521` | structural | 4 | 97 | 0.3716 | 259 | 0.9923 | **ported** |
+
+The token streams differ from the upstream only at a few edited tactics or a
+renamed modulus argument (`q` vs `p`); 99.2–100% of each body's tokens appear
+in order. The `own_run = 4` was therefore purely a line-layout effect. The
+eight `mux`/`nonzero` closes measure 0.968–0.987 ordered-token coverage and are
+**`mixed`** (ambiguous), not forced to `structural`.
+
+Across the 185 accepted answers the token re-audit changes 80 classifications:
+51 `structural → mixed`, 28 `structural → ported` (the six `optneg` plus 22
+short formulaic proofs whose tactic text the 15-line detector could not see),
+and 1 `mixed → structural` (`arm.bignum_mul_4_8`, 0.5448). The measured totals
+are **79 structural / 55 ported / 51 mixed**. `arm.bignum_sqr_4_8` remains
+structural (0.8752). Every changed row, with both detectors' numbers, is in
+`research/receipts/xcii37-reclassifications.csv`; the full table is
+`research/receipts/xcii37-token-table.csv`. The method, calibration and gates
+are in `research/receipts/xcii37-verification.md`.
