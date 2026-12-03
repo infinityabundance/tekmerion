@@ -7,15 +7,16 @@
 //! so the replay evidence drifted on 20 of 121 tasks.  This file makes that
 //! drift a test failure rather than something a reader has to notice:
 //!
-//! 1. the replay must carry exactly the 121 tasks it genuinely replayed, and
-//!    every one of them must still appear in the audit (the audit may carry
-//!    later additions that the replay does not evidence);
-//! 2. the replay's task set must be a subset of the audit's; and
+//! 1. the replay must carry exactly the 157 accepted tasks, and every one of
+//!    them must still appear in the audit;
+//! 2. the replay's task set must be exactly the audit's (both now 157); and
 //! 3. for every replayed task, the replay row's `answer_sha256` must equal the
 //!    audit entry's.
 //!
-//! XCII.31 added four accepted reductions to the audit (125 tasks); the replay
-//! evidences the 121 it actually ran, so the subset form is the honest one.
+//! XCII.34 replayed the 36 accepted answers the earlier sweep had not covered
+//! (four ARM and four x86 fixed-width reductions, 28 byte-order conversions),
+//! so the replay and the audit now enumerate the same 157 tasks and the honest
+//! relation is equality rather than subset.
 //!
 //! It is hermetic: it reads only committed JSON.
 //!
@@ -88,7 +89,16 @@ fn replay_evidence_names_the_current_audit_identities() {
     let audit_hashes = task_hashes(&audit, "tasks", AUDIT);
     let replay_hashes = task_hashes(&replay, "rows", REPLAY);
 
-    assert_eq!(replay_hashes.len(), 121, "{REPLAY}: replay set is pinned at 121");
+    assert_eq!(
+        replay_hashes.len(),
+        157,
+        "{REPLAY}: replay set is pinned at 157 accepted answers"
+    );
+    assert_eq!(
+        audit_hashes.len(),
+        replay_hashes.len(),
+        "{AUDIT}: audit set and replay set must be equal"
+    );
     assert!(
         audit_hashes.len() >= replay_hashes.len(),
         "{AUDIT}: audit carries fewer tasks than the replay evidences"
@@ -99,9 +109,9 @@ fn replay_evidence_names_the_current_audit_identities() {
 
     let audit_ids: BTreeSet<_> = audit_map.keys().collect();
     let replay_ids: BTreeSet<_> = replay_map.keys().collect();
-    assert!(
-        replay_ids.is_subset(&audit_ids),
-        "replay names a task that is absent from the audit"
+    assert_eq!(
+        replay_ids, audit_ids,
+        "replay and audit must enumerate the same accepted task set"
     );
 
     let mut drift = Vec::new();
@@ -125,7 +135,23 @@ fn split_task(task: &str) -> Option<(String, String, String)> {
     let (base, _theorem) = rest.split_once('.')?;
     let body = base.strip_prefix("bignum_")?;
     for op in [
-        "montmul", "montsqr", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+        "montmul",
+        "montsqr",
+        "fromlebytes",
+        "tolebytes",
+        "frombebytes",
+        "tobebytes",
+        "littleendian",
+        "bigendian",
+        "add",
+        "sub",
+        "neg",
+        "double",
+        "triple",
+        "half",
+        "sqr",
+        "mul",
+        "mod",
     ] {
         if let Some(family) = body.strip_prefix(op).and_then(|r| r.strip_prefix('_')) {
             if !family.is_empty() {
