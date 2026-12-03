@@ -295,3 +295,105 @@ official run), `.bench/xcii32/nonregress.py` (125-row re-emit comparison),
   throughput claim.
 - The non-regression comparison depends on the disclosed-spent permit; without it the default
   develop guard refuses the 36 held-out accepted rows, as designed.
+
+## 13. Independent verification and ledger update
+
+(The brief labels this section "9"; the document already used 9–12, so it is numbered 13.)
+Independent re-verification from a fresh state at HEAD `8e7a10b` (branch `staging`), working in
+`.bench/verify-xcii32/`; no prior `wd_*` or eval dir was reused. `free -g` before the suite: 81 GB
+available; disk 170 G free.
+
+Fresh build (`tools/cap.sh 12G -- cargo build --offline --bin emit --bin emit_x86`, binaries
+removed first): `rc=0`, group peak RSS 526204 KB. Fresh binary SHA-256
+`emit_x86 7b6f45383f2b42cf74691fd4ba6dd1e75360dd25c1febd77cade586b3c650f87`,
+`emit e076f739280383344e68afafaf7d034a603e34a035b4fecf9aff68f7ad1404b0`.
+
+One fresh work dir per task, one eval dir per task, sequential. Emitter route lines:
+
+```
+reason=mod-condsub-x86 relation=lt limbs=4 flag=10 mask=11 chain=[2, 5, 7, 10] restore=[14, 16, 18, 20] last=21
+reason=mod-condsub-x86 relation=le limbs=4 flag=11 mask=12 chain=[5, 7, 9, 11] restore=[17, 19, 21, 23] last=24
+reason=mod-condsub-x86 relation=lt limbs=6 flag=14 mask=16 chain=[3, 6, 8, 10, 12, 14] restore=[20, 22, 27, 29, 31, 33] last=34
+reason=mod-condsub-x86 relation=le limbs=6 flag=13 mask=14 chain=[3, 5, 7, 9, 11, 13] restore=[17, 23, 29, 31, 33, 35] last=36
+```
+
+`PROFILE` lines, `cap.sh` summary lines, and judge bytes (each judge file is exactly `4f4b` = `OK`,
+no trailing newline):
+
+```
+eval-20261203_170043  PROFILE x86.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT 1.042 OK
+cap.sh: group=1030103 rc=0 sampled_group_peak_rss_kb=982248 max_process_vmhwm_kb=872464
+ eval-20261203_170153  PROFILE x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT 1.059 OK
+cap.sh: group=1032209 rc=0 sampled_group_peak_rss_kb=919708 max_process_vmhwm_kb=864940
+eval-20261203_170304  PROFILE x86.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT 1.420 OK
+cap.sh: group=1034344 rc=0 sampled_group_peak_rss_kb=1017356 max_process_vmhwm_kb=863724
+eval-20261203_170415  PROFILE x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT 1.465 OK
+cap.sh: group=1036495 rc=0 sampled_group_peak_rss_kb=880508 max_process_vmhwm_kb=864100
+```
+
+Answer SHA-256 (re-emitted from this tree; identical to §4):
+
+```
+4ad1ae04cd15efc5c7d01438c46562c3fb342f3f96295cbf6653ed4796fb66ea  x86.bignum_mod_p256_4
+39fb3c8bd9884dea03e0a79ca028770ebe25169e25d8e28c156bb010c1dcc401  x86.bignum_mod_n256_4
+999cc6fb23c13c4a831b63089968b3bf26113de08a52b1731ca68eaf6427d67a  x86.bignum_mod_p384_6
+6634bb55fe1150c85ff0ca33fc9ae7311302f0434ac03d8dede228c5679468b5  x86.bignum_mod_n384_6
+```
+
+Anti-cheat audit (`CHEAT_TAC`, `_CORE_CORRECT`, `new_axiom`, `CSAT_TAC`, `CSAT_PROVE`,
+`CSAT_REFUTE`): every hit is in the inlined library preamble (applied body starts at line 7274).
+Body counts for all six patterns are **0** in all four answers; `_CORE_CORRECT` and `new_axiom` occur
+**0** times in the whole file. Preamble hits: `CHEAT_TAC` 1810 (a comment), `CSAT_TAC`
+779/793/1745/1770/1791/1800/1819/6557, `CSAT_PROVE` 485/737/777/779/1702, `CSAT_REFUTE`
+683/703/727/731/733/749/751/773/836/1703.
+
+Benchmark tree unmodified: `git -C .bench/s2n-bignum-bench status --porcelain=v1
+--untracked-files=no` is empty (0 tracked changes; HEAD `e1c88a2`). Only untracked build/log
+artefacts are present, as before.
+
+Span (independent detector validated first: it reproduces the audit's `arm.bignum_add_p25519`
+`nontrivial=15 own=3 other=0`):
+
+```
+x86.bignum_mod_p256_4  nontrivial=47  own=6  other=0  other_file=None
+x86.bignum_mod_n256_4  nontrivial=48  own=5  other=0  other_file=None
+x86.bignum_mod_p384_6  nontrivial=47  own=8  other=0  other_file=None
+x86.bignum_mod_n384_6  nontrivial=48  own=5  other=0  other_file=None
+MAX_OVER_ALL=8
+```
+
+Regression (125 currently accepted re-emitted with the disclosed-spent permit, compared to the
+XCII.22 audit): `accepted_rows=125 MISSING=0 MATCH=121 MISMATCH=4 EMIT_FAILED=0`. The four
+mismatches are exactly the documented solver-free identity split, with the emitted hashes equal to
+`answer_sha256_previous` (XCII.25): `arm.bignum_add_p25519`, `arm.bignum_double_p25519`,
+`arm.bignum_neg_p25519`, `arm.bignum_sub_p25519`. Nothing else moved.
+
+Ledger update written from the fresh artefacts:
+
+- `research/receipts/xcii32-official-eval-mod-condsub.csv`: `Problem,Verdict`, four `OK` rows.
+- `research/axis-a/coverage.csv`: the four `x86.bignum_mod_{{p,n}}{{256_4,384_6}}` rows are now
+  `official_accepted`, `solver-free`, `structural`; nothing else edited.
+- `research/receipts/xcii22-provenance-audit.json`: four entries appended with the emitted
+  `answer_sha256`, measured `own_run`/`other_run`/`other_file`/`nontrivial_lines`/`own_upstream`,
+  `provenance`/`ledger` `structural`, `arch` `x86`; `counts` = structural 101, ported 27, mixed 1
+  (129 tasks). `inference_profiles` regenerated with `tools/provenance_profiles.sh --write` after
+  `--check` was clean; `--check` is clean again (29 measured, 100 unmeasured, 129 accepted).
+- Aggregates regenerated by `.bench/ledger-gen32/gen_aggregates.py` from `coverage.csv`:
+  accepted 129, unsupported 769, ARM 60, x86 69, `mod` `65,8,57`, family `p256_4`/`n256_4`/
+  `p384_6`/`n384_6` each `2,2,0`.
+- `research/axis-a/REPORT.md`: 129/898 = 14.37%; accepted `mod` 8.
+- `tests/axis_a_ledger.rs`: `xcii32-official-eval-mod-condsub.csv` added to the receipt list;
+  125 → 129 in the three accepted-total assertions; the four task ids added to the solver-free
+  set; structural 97 → 101.
+
+Gates (`tools/cap.sh 12G --`): `cargo test --offline` **924 passed, 0 failed, 6 ignored** across
+87 groups, `rc=0`, peak group RSS 222144 KB; `cargo clippy --offline --all-targets -- -D warnings`
+`rc=0` (`Finished dev profile`).
+
+Discrepancies from the original cycle: none in the judged artefacts. The freshly built `emit_x86`
+SHA-256 (`7b6f4538…`) differs from §4's `d0176d13…` because Rust debug binaries are not
+bit-reproducible across builds; the four answer files are byte-identical to the hashes §4 records,
+and those are what the evaluator judges. The generated `inference_profiles.coverage.note` still
+prints the hard-coded phrase "the other 92 accepted structural tasks" while the numeric
+`not_measured` is 100; that prose was already stale before this change (92 against 96) and the
+block is generated data, so it was not hand-edited — the numeric fields are authoritative.

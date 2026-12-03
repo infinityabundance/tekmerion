@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 125, "exactly 125 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 129, "exactly 129 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -68,6 +68,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
         "research/receipts/xcii20-official-eval-x86-montgomery2.csv",
         "research/receipts/xcii31-official-eval-mod-condsub.csv",
+        "research/receipts/xcii32-official-eval-mod-condsub.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -77,8 +78,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        125,
-        "the verdict CSVs have 125 OK rows in total"
+        129,
+        "the verdict CSVs have 129 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -97,7 +98,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 125.0;
+    let accepted = 129.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -209,6 +210,10 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
             "arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT",
             "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT",
+            "x86.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT",
+            "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
+            "x86.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT",
+            "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT",
             "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
             "arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
             "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
@@ -265,13 +270,15 @@ fn every_accepted_task_carries_a_solver_label() {
          add/sub/neg algebraic closes, the four ARM fixed-width \
          conditional-subtract reductions (`arm.bignum_mod_{{p,n}}{{256_4,384_6}}`, XCII.31), \
          the six ARM schoolbook closes, the six x86 \
-         schoolbook closes, and the Karatsuba `arm.bignum_{{sqr,mul}}_4_8` signed closes — none \
+         schoolbook closes, the four x86 fixed-width conditional-subtract \
+         reductions (`x86.bignum_mod_{{p,n}}{{256_4,384_6}}`, XCII.32), and the Karatsuba \
+         `arm.bignum_{{sqr,mul}}_4_8` signed closes — none \
          invokes CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,
-        125,
-        "all 125 accepted rows are labelled"
+        129,
+        "all 129 accepted rows are labelled"
     );
 }
 
@@ -311,8 +318,8 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         }
     }
 
-    // Exact counts produced by the provenance sweep (125 accepted answers
-    // emitted with the current tree). 97 answers share no run of >=15
+    // Exact counts produced by the provenance sweep (129 accepted answers
+    // emitted with the current tree). 101 answers share no run of >=15
     // significant lines with the upstream proof; 27 do and are ports. One
     // answer, `arm.bignum_mul_4_8`, is `mixed`: the contiguous-text detector
     // clears it (own run 9), but its main-tactic inference ratio (XCII.28) is
@@ -322,11 +329,13 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // `arm.bignum_mul_4_8` after XCII.24, then to `mixed` after XCII.28. The
     // four ARM fixed-width conditional-subtract reductions joined as
     // `structural` in XCII.31: longest own-upstream run 14, longest foreign
-    // run 14/12/12/12, all below the threshold.)
-    assert_eq!(counts.get("structural"), Some(&97), "structural count");
+    // run 14/12/12/12, all below the threshold; the four x86 fixed-width
+    // reductions joined as `structural` in XCII.32 with own runs 5/5/6/8 and
+    // no foreign run.)
+    assert_eq!(counts.get("structural"), Some(&101), "structural count");
     assert_eq!(counts.get("ported"), Some(&27), "ported count");
     assert_eq!(counts.get("mixed"), Some(&1), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 125, "all accepted rows counted");
+    assert_eq!(counts.values().sum::<usize>(), 129, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
