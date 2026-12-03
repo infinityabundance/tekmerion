@@ -10,10 +10,11 @@
   the statement.** A generated proof reaches the exact raw postcondition for
   both the optimised and the unoptimised objects (§4), but cannot close the
   Montgomery arithmetic from the decoded program under the stated constraints
-  (§5). Two concrete emitter defects were exposed and one was fixed (§3).
-  Nothing is claimed as proved, so the integrity rule is met vacuously: no
-  emitted answer cites any `_CORE_CORRECT`. Gates are green and non-regression
-  is clean (§7, §8).
+  (§5). Three concrete emitter defects in this area were exposed and two were
+  fixed (§3). Nothing is claimed as proved, so the integrity rule is met
+  vacuously: no emitted answer cites any `_CORE_CORRECT` — and after the fixes
+  none of the 40 targets emits an answer at all (`emitted=0 total=40`). Gates
+  are green and non-regression is clean (§7, §8).
 
 The instruction "report it rather than accepting it" is followed literally:
 there is no new `official_accepted` row in this cycle.
@@ -120,6 +121,40 @@ This contradicts the brief's warning that `*_UNOPT_*` is "a different OBJECT …
 confirm by decoding", and must be fixed (resolve the `_mc` symbol named in the
 statement to its defining `.o`) before any `_UNOPT` route can be sound. It does
 not affect the 40-task verdict because no route emits.
+
+### 3.3 Montgomery statements fell through to a product route — **fixed**
+
+With the core statements parseable, the eight `AMONTMUL` non-`alt` tasks
+(`p256`, `p384`) revealed a second, pre-existing routing defect: a
+`NatAMontMul` statement whose decoded Karatsuba plan is refused
+(`montgomery-karatsuba-almost-unregistered`) fell through the `Some(Ok(plan))`
+guard and matched the *product* route (`karatsuba_mul`). The emitter then wrote
+an answer whose final tactic was the literal string `montmul: unknown
+operation` (379 759 bytes, exit 0). It cannot typecheck, so it is not a false
+acceptance, but the emitter must refuse, not emit.
+
+The fix makes the Montgomery branch handle the refused plan explicitly before
+any product route is considered:
+
+```rust
+} else if let Some(mont_plan) = &mont {
+    let plan = match mont_plan {
+        Ok(plan) => plan,
+        Err(reason) => return Err(EmitError::Other(format!(
+            "REFUSED by structure: {task:?} ({op}) is a Montgomery statement whose \
+             decoded plan has no sound close (reason={reason})"))),
+    };
+    …
+```
+
+After the fix all 40 targets exit non-zero and write no answer:
+
+```
+emitted=0 total=40
+```
+
+(No accepted answer is a refused Montgomery plan, so this does not change any
+of the 185 `official_accepted` emissions — §8.)
 
 ## 4. What a generated proof *does* reach
 
@@ -294,7 +329,9 @@ so no answer inline was produced either. External/SAT solver invocations: **0**.
 
 Changed (tracked):
 - `src/tools/emit.rs` — `eat_pc_register`; `parse_nonoverlapping_at` and
-  `parse_nonoverlapping_result_first_at` accept `pc2`; one unit test.
+  `parse_nonoverlapping_result_first_at` accept `pc2`; the Montgomery branch
+  refuses a recognised-but-refused plan instead of falling through to a product
+  route; one unit test.
 - `research/receipts/xcii38-montgomery-core.md` (this file).
 
 Not touched: `research/axis-a/**` (the orchestrator lands the ledger),
@@ -312,6 +349,15 @@ tools/cap.sh 12G -- cargo build --offline --bin emit
 ./target/debug/emit --task arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT \
   --mode answer --out /tmp/x.answer --spent \
   --spent-manifest .bench/xcii38/spent-union.json
+# every one of the 40 targets must refuse and write no answer
+for t in $(python3 - <<'PY'
+import csv
+for r in csv.reader(open('research/axis-a/coverage.csv')):
+    if len(r)>=5 and r[1]=='arm' and r[2] in ('montmul','montsqr') \
+       and r[3] in ('p256','p384','p521') and r[4]!='official_accepted': print(r[0])
+PY
+); do ./target/debug/emit --task "$t" --mode answer --out /tmp/z.answer \
+  --spent --spent-manifest .bench/xcii38/spent-union.json; done   # all non-zero
 # gates
 tools/cap.sh 12G -- cargo test --offline
 tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings

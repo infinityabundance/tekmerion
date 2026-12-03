@@ -11283,7 +11283,24 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                 )));
             }
         }
-    } else if let Some(Ok(plan)) = &mont {
+    } else if let Some(mont_plan) = &mont {
+        // A Montgomery statement must never fall through to a product route: a
+        // decoded plan that is refused (for example the almost-Montgomery
+        // Karatsuba variant) has no sound close, and the product routes would
+        // emit a post for a different conclusion.
+        let plan = match mont_plan {
+            Ok(plan) => plan,
+            Err(reason) => {
+                println!(
+                    "ROUTE_REASON reason={reason} op={} limbs={}",
+                    op, spec.digits
+                );
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} ({op}) is a Montgomery statement whose \
+                     decoded plan has no sound close (reason={reason})"
+                )));
+            }
+        };
         last = plan.last;
         println!(
             "ROUTE_REASON reason=montgomery idiom={} op={} almost={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
