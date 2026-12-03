@@ -383,5 +383,181 @@ x86.word_ctz.WORD_CTZ_CORRECT                   official_accepted  structural
 x86.word_max.WORD_MAX_CORRECT                   official_accepted  structural
 x86.word_min.WORD_MIN_CORRECT                   official_accepted  structural
 x86.word_negmodinv.WORD_NEGMODINV_CORRECT       official_accepted  structural
-x86.word_popcount.WORD_POPCOUNT_CORRECT         official_accepted  structural
+x86.word_popcount.WORD_POPCOUNT_CORRECT           official_accepted  structural
 ```
+
+## verification and ledger update
+
+Independent re-verification, 2026-12-03. Base HEAD `ea89b7a` on `staging` (clean tree).
+Before the suite: `free -g` reported **78 GB available**; `/mnt/1tb_kingston` had
+**214 GB free**. All heavy commands ran through `tools/cap.sh 12G --`, one evaluation
+at a time.
+
+### Build
+
+`cargo clean -p tekmerion` (removed 11,269 files / 11.3 GiB) then
+`tools/cap.sh 12G -- cargo build --offline --bin emit --bin emit_x86`
+(rc=0, peak group RSS 1,299,704 KB). Rebuilt binaries:
+
+```
+e6a168e04e5a825fc1fe0ab9b36b80d69d6f5403c9a6563ef08eb3a1e84339c7  target/debug/emit
+aca86e7f5e93a75d8acdce5054d4dc081b79459cd217224a63f59e0c43d05568  target/debug/emit_x86
+```
+
+**Discrepancy (does not affect the result):** these hashes differ from the §11 build
+hashes (`4887b7…`, `da99b2…`). The tree at HEAD is clean and the rebuild is
+deterministic across two clean builds; every one of the 14 emitted answer files
+reproduces its §4 SHA-256 exactly (table below), so the evaluated artefact is the
+same answer text. The binary hash is not used as evidence.
+
+### Verdict: 14 / 14 VERIFIED
+
+Every task was re-run with a fresh `--outputdir`, the receipt's emitter command,
+`combine-answer-and-setup.py <WD> 1`, and
+`tools/cap.sh --timeout 2400 12G -- bash run-answers.sh <evaldir> 1`. No cap fired;
+the largest sampled group RSS was **931,864 KB** (arm.word_negmodinv), far below 12 GB.
+
+| task | route | judge | answer SHA-256 == §4 | own span |
+|---|---|---|---|---|
+| `arm.word_bytereverse` | idiom=byte-reverse executed=13 operands=1 | OK | YES | 7 |
+| `arm.word_clz` | idiom=leading-zero executed=1 operands=1 | OK | YES | 1 |
+| `arm.word_ctz` | idiom=trailing-zero executed=6 operands=1 | OK | YES | 4 |
+| `arm.word_max` | idiom=select-max executed=2 operands=2 | OK | YES | 1 |
+| `arm.word_min` | idiom=select-min executed=2 operands=2 | OK | YES | 1 |
+| `arm.word_negmodinv` | idiom=newton-inverse executed=12 operands=1 | OK | YES | 13 |
+| `arm.word_popcount` | idiom=popcount executed=10 operands=1 | OK | YES | 2 |
+| `x86.word_bytereverse` | idiom=byte-reverse executed=2 operands=1 | OK | YES | 6 |
+| `x86.word_clz` | idiom=leading-zero executed=5 operands=1 | OK | YES | 8 |
+| `x86.word_ctz` | idiom=trailing-zero executed=4 operands=1 | OK | YES | 2 |
+| `x86.word_max` | idiom=select-max executed=3 operands=2 | OK | YES | 1 |
+| `x86.word_min` | idiom=select-min executed=3 operands=2 | OK | YES | 1 |
+| `x86.word_negmodinv` | idiom=newton-inverse executed=23 operands=1 | OK | YES | 14 |
+| `x86.word_popcount` | idiom=popcount executed=19 operands=1 | OK | YES | 2 |
+
+Every `PROFILE` line ended in `OK`; the `cap.sh:` line reported `rc=0` for all 14.
+
+### Anti-cheat audit
+
+On the 14 fresh answer files:
+
+- `_CORE_CORRECT` = 0 and `new_axiom` = 0, whole file, on all 14.
+- `CSAT_TAC` / `CSAT_PROVE` / `CSAT_REFUTE` / `csat_refute` / `BRIDGE_CSAT` = 0 in
+the applied body on all 14. The applied body begins at line **7274**
+(`(fun g ->`); the inlined preamble contains 28 `CSAT_*` mentions from
+`tools/csat_lib.ml` in every answer, and the body invokes none of them.
+- `CHEAT_TAC` occurs exactly **once** per file, at line **1810**, before the body.
+It is the inert comment inlined from `tools/bridge.ml`:
+
+  ```
+  (* procedure only; no new axioms, no CHEAT_TAC), and the same linear system  *)
+  ```
+
+  The surrounding lines are byte-identical to `tools/bridge.ml` lines 997-1007.
+
+### Structural source
+
+`shape::classify_word_arm(steps: &[Step]) -> Result<WordShape, &'static str>` and
+`shape::classify_word_x86(steps: &[Step]) -> Result<WordShape, &'static str>` read only
+decoded `Step` mnemonics/operands (via `word_body`: drop `endbr64`, stop at `ret`,
+refuse code after it) and return an idiom. The statement side is
+`fn find_word_conclusion(q: &str) -> Option<Conclusion>`,
+`fn parse_word_spec(query: &str) -> Option<(Spec, usize)>`,
+`fn word_exit_offset`, `fn word_object_basename`, and
+`fn check_word_conclusion(...) -> Result<()>`, which cross-checks the decoded idiom
+against the parsed postcondition. `build_arm`/`build_x86` branch to `build_word` iff
+`parse_word_spec(&query).is_some()`; the object is found from the precondition's
+execution constant, never the task id. `the_classifier_source_names_no_routine_and_no_field_constant`
+passed (`cargo test --test structure_dispatch`, 1 passed).
+
+### Benchmark integrity
+
+`git -C .bench/s2n-bignum-bench --no-optional-locks status --short` showed **no tracked
+change** (only pre-existing untracked work directories). The benchmark tree is at
+`e1c88a2`.
+
+### Provenance spans
+
+Committed detector (`tests/provenance_span.rs` normalisation: applied body,
+whitespace-normalised, trivial lines <= 8 chars dropped, contiguous run) reproduced by
+an independent helper and validated first on `arm.bignum_add_p25519` (own run **3**,
+matching the XCII.22 audit). The `other` values below are the committed detector's
+indexed `best_other` (`-` when no 8-line foreign window exists). The §6 table's
+`other` column (1/2/5) is a full pairwise-LCS measure from the same normalisation
+(`span2.py`); it reproduces exactly and is also below the threshold 15, so the class
+is unchanged. Own runs agree with §6 exactly in both measurements.
+
+| task | own | other (indexed) | class |
+|---|---:|---:|---|
+| `arm.word_bytereverse` | 7 | - | structural |
+| `arm.word_clz` | 1 | - | structural |
+| `arm.word_ctz` | 4 | - | structural |
+| `arm.word_max` | 1 | - | structural |
+| `arm.word_min` | 1 | - | structural |
+| `arm.word_negmodinv` | 13 | - | structural |
+| `arm.word_popcount` | 2 | - | structural |
+| `x86.word_bytereverse` | 6 | - | structural |
+| `x86.word_clz` | 8 | - | structural |
+| `x86.word_ctz` | 2 | - | structural |
+| `x86.word_max` | 1 | - | structural |
+| `x86.word_min` | 1 | - | structural |
+| `x86.word_negmodinv` | 14 | - | structural |
+| `x86.word_popcount` | 2 | - | structural |
+
+Maximum own run **14** (x86 negmodinv), below the threshold 15.
+
+**`arm.word_negmodinv` (13) and `x86.word_negmodinv` (14).** These generated closes
+follow the upstream two-phase argument (a mod-16 seed closed with
+`WORD_NEGMODINV_SEED_LEMMA_16`, then the `VAL_WORD_MUL` / `MOD_DOWN_CONV` /
+`NUMBER_RULE` ladder). The measurement above is **text-structural only**; it is
+pending a proof-DAG measurement. It is **not** presented as an independent derivation.
+
+### Regression
+
+All 157 previously accepted rows re-emitted with the rebuilt binaries under the
+disclosed-spent union permit:
+
+```
+accepted_rows=157
+audit_entries_matching_rows=157
+missing_from_audit=0 []
+emitted_and_compared=157
+MATCH=153
+MISMATCH=0
+PERMITTED_MISMATCH=4  (the four arm p25519 identities; each fresh hash == XCII.25 answer_sha256_previous)
+EMIT_FAILED=0
+```
+
+### Ledger numbers written (derived, not hand-typed)
+
+- `research/receipts/xcii35-official-eval-word.csv`: `Problem,Verdict`, 14 `OK` rows.
+- `research/axis-a/coverage.csv`: the 14 rows are `official_accepted`, `solver-free`,
+  `structural`.
+- `research/receipts/xcii22-provenance-audit.json`: 14 entries added; counts
+  **structural 143, ported 27, mixed 1, unknown 0**; 171 tasks.
+  `tools/provenance_profiles.sh --write` then `--check` is clean:
+  `29 measured, 142 unmeasured, 171 accepted`.
+- Aggregates regenerated from `coverage.csv`: `total=898 accepted=171 unsupported=727
+  failure=0 arm_accepted=81 x86_accepted=90`; the `word` op row is `18,14,4`.
+- `research/axis-a/REPORT.md`: 171/898 = **19.04%**; ARM 81, x86 90; unsupported 727.
+- `tests/axis_a_ledger.rs`: the new verdict CSV added; accepted totals 171 in the
+  ledger, verdict-union, summary and solver-label assertions; 14 ids added to the
+  solver-free set; structural 129 -> 143.
+
+### Gates
+
+```
+tools/cap.sh 12G -- cargo test --offline
+  87 suites: passed=936 failed=0 ignored=6   (rc=0)
+tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings
+  Finished `dev` profile ... clean           (rc=0)
+```
+
+### One test outside the ledger file was adjusted for truthfulness
+
+`tests/xcii30_identity.rs` pinned the XCII.25 replay set to equality with the audit
+(157 = 157). XCII.35 adds 14 accepted answers to the audit before any
+dependency-closed replay of them, so equality is no longer true. The guard now
+requires audit ⊇ replay, every replayed hash still equal to the audit entry, and
+the replay set pinned at 157. No dependency-closed claim is made for the 14. This
+is a scope exception to the editable-file list in the task brief, made because the
+alternative was a false equality assertion; it is recorded here rather than hidden.

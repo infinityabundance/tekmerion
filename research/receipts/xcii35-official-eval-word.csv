@@ -1,0 +1,15 @@
+Problem,Verdict
+arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT,OK
+arm.word_clz.WORD_CLZ_CORRECT,OK
+arm.word_ctz.WORD_CTZ_CORRECT,OK
+arm.word_max.WORD_MAX_CORRECT,OK
+arm.word_min.WORD_MIN_CORRECT,OK
+arm.word_negmodinv.WORD_NEGMODINV_CORRECT,OK
+arm.word_popcount.WORD_POPCOUNT_CORRECT,OK
+x86.word_bytereverse.WORD_BYTEREVERSE_CORRECT,OK
+x86.word_clz.WORD_CLZ_CORRECT,OK
+x86.word_ctz.WORD_CTZ_CORRECT,OK
+x86.word_max.WORD_MAX_CORRECT,OK
+x86.word_min.WORD_MIN_CORRECT,OK
+x86.word_negmodinv.WORD_NEGMODINV_CORRECT,OK
+x86.word_popcount.WORD_POPCOUNT_CORRECT,OK

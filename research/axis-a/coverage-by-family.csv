@@ -15,10 +15,10 @@ family,total,accepted,unsupported
 basemul_k2,2,0,2
 basemul_k3,2,0,2
 basemul_k4,2,0,2
-bytereverse,2,0,2
+bytereverse,2,2,0
 caddq,1,0,1
-clz,2,0,2
-ctz,2,0,2
+clz,2,2,0
+ctz,2,2,0
 decode,6,0,6
 decode_alt,6,0,6
 divstep59,2,0,2
@@ -49,8 +49,8 @@ ladderstep,2,0,2
 ladderstep_alt,2,0,2
 m25519,2,0,2
 m25519_4,2,0,2
-max,2,0,2
-min,2,0,2
+max,2,2,0
+min,2,2,0
 montjadd,10,0,10
 montjadd_alt,6,0,6
 montjdouble,9,0,9
@@ -73,7 +73,7 @@ n384_6,2,2,0
 n384_alt,2,0,2
 n521_9,2,0,2
 n521_9_alt,1,0,1
-negmodinv,2,0,2
+negmodinv,2,2,0
 nsm2,3,0,3
 nsm2_4,2,0,2
 nsm2_alt,2,0,2
@@ -104,7 +104,7 @@ pointwise_acc_l5,2,0,2
 pointwise_acc_l7,2,0,2
 poly_use_hint_32,1,0,1
 poly_use_hint_88,1,0,1
-popcount,2,0,2
+popcount,2,2,0
 pxscalarmul,2,0,2
 pxscalarmul_alt,2,0,2
 recip,2,0,2

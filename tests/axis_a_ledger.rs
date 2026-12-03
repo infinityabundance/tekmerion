@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 157, "exactly 157 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 171, "exactly 171 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -70,6 +70,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii31-official-eval-mod-condsub.csv",
         "research/receipts/xcii32-official-eval-mod-condsub.csv",
         "research/receipts/xcii33-official-eval-byte-order.csv",
+        "research/receipts/xcii35-official-eval-word.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -79,8 +80,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        157,
-        "the verdict CSVs have 157 OK rows in total"
+        171,
+        "the verdict CSVs have 171 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -99,7 +100,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 157.0;
+    let accepted = 171.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -291,6 +292,20 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT",
             "x86.bignum_fromlebytes_p521.BIGNUM_FROMLEBYTES_P521_CORRECT",
             "x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT",
+            "arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT",
+            "arm.word_clz.WORD_CLZ_CORRECT",
+            "arm.word_ctz.WORD_CTZ_CORRECT",
+            "arm.word_max.WORD_MAX_CORRECT",
+            "arm.word_min.WORD_MIN_CORRECT",
+            "arm.word_negmodinv.WORD_NEGMODINV_CORRECT",
+            "arm.word_popcount.WORD_POPCOUNT_CORRECT",
+            "x86.word_bytereverse.WORD_BYTEREVERSE_CORRECT",
+            "x86.word_clz.WORD_CLZ_CORRECT",
+            "x86.word_ctz.WORD_CTZ_CORRECT",
+            "x86.word_max.WORD_MAX_CORRECT",
+            "x86.word_min.WORD_MIN_CORRECT",
+            "x86.word_negmodinv.WORD_NEGMODINV_CORRECT",
+            "x86.word_popcount.WORD_POPCOUNT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -303,12 +318,14 @@ fn every_accepted_task_carries_a_solver_label() {
          reductions (`x86.bignum_mod_{{p,n}}{{256_4,384_6}}`, XCII.32), the Karatsuba \
          `arm.bignum_{{sqr,mul}}_4_8` signed closes, and the 28 byte-order \
          conversions (little/big-endian 4 and 6, plus the p521 from/to-lebytes \
-         tasks, XCII.33) — none invokes CSAT/BRIDGE_FINISH in its applied tactic"
+         tasks, XCII.33), and the 14 single-word functional closes
+         (`{{arm,x86}}.word_{{bytereverse,clz,ctz,max,min,negmodinv,popcount}}`,
+         XCII.35) — none invokes CSAT/BRIDGE_FINISH in its applied tactic"
     );
     assert_eq!(
         free.len() + assisted,
-        157,
-        "all 157 accepted rows are labelled"
+        171,
+        "all 171 accepted rows are labelled"
     );
 }
 
@@ -348,8 +365,8 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         }
     }
 
-    // Exact counts produced by the provenance sweep (157 accepted answers
-    // emitted with the current tree). 129 answers share no run of >=15
+    // Exact counts produced by the provenance sweep (171 accepted answers
+    // emitted with the current tree). 143 answers share no run of >=15
     // significant lines with the upstream proof; 27 do and are ports. One
     // answer, `arm.bignum_mul_4_8`, is `mixed`: the contiguous-text detector
     // clears it (own run 9), but its main-tactic inference ratio (XCII.28) is
@@ -362,11 +379,13 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // run 14/12/12/12, all below the threshold; the four x86 fixed-width
     // reductions joined as `structural` in XCII.32 with own runs 5/5/6/8 and
     // no foreign run. XCII.33 added the 28 byte-order tasks: own runs 2-9,
-    // no foreign run, all `structural`.)
-    assert_eq!(counts.get("structural"), Some(&129), "structural count");
+    // no foreign run, all `structural`. XCII.35 added the 14 single-word
+    // functional closes: own runs 1-14, no indexed foreign run, all
+    // `structural`.)
+    assert_eq!(counts.get("structural"), Some(&143), "structural count");
     assert_eq!(counts.get("ported"), Some(&27), "ported count");
     assert_eq!(counts.get("mixed"), Some(&1), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 157, "all accepted rows counted");
+    assert_eq!(counts.values().sum::<usize>(), 171, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
