@@ -4951,6 +4951,418 @@ pub fn classify_word_x86(steps: &[Step]) -> Result<WordShape, &'static str> {
     Err("word-x86-unrecognised-idiom")
 }
 
+// ---------------------------------------------------------------------------
+// Fixed-width memory shapes: conditional modular negation, limb select and
+// zero-test.  The recognisers read only decoded steps and the limb count from
+// the parsed statement; no routine name, object path or field constant selects
+// a route.
+// ---------------------------------------------------------------------------
+
+/// The arithmetic idiom of a straight-line routine over a limb array.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FixedWidthIdiom {
+    /// Limb-wise select between two arrays on a selector zero-test.
+    Select,
+    /// OR-reduction of every limb, then a conditional set of 1/0.
+    NonZero,
+    /// Conditional modular negation through a per-limb borrow chain.
+    NegBorrow,
+    /// Conditional modular negation through a whole-word complement mask.
+    NegComplement,
+}
+
+impl FixedWidthIdiom {
+    pub fn token(self) -> &'static str {
+        match self {
+            FixedWidthIdiom::Select => "fixed-select",
+            FixedWidthIdiom::NonZero => "fixed-nonzero",
+            FixedWidthIdiom::NegBorrow => "fixed-neg-borrow",
+            FixedWidthIdiom::NegComplement => "fixed-neg-complement",
+        }
+    }
+}
+
+/// A recognised fixed-width memory routine.  The region fields are only
+/// meaningful for the idiom that names them; unused ones are zero.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixedWidthShape {
+    pub idiom: FixedWidthIdiom,
+    pub limbs: usize,
+    /// Number of instructions before the return.
+    pub executed: usize,
+    /// Borrow chain region (1-based, inclusive).
+    pub acc_first: usize,
+    pub acc_last: usize,
+    /// First simulation phase end and the remaining-step region (ARM borrow).
+    pub first_phase: usize,
+    pub rest_first: usize,
+    pub rest_last: usize,
+    /// Last step of the mask materialisation before the constant/borrow region
+    /// (x86 borrow).
+    pub pre_end: usize,
+    /// Top-limb mask immediate recovered from the decoded `and`, and its width,
+    /// for the complement shape.
+    pub top_mask: u64,
+    pub top_bits: usize,
+}
+
+impl FixedWidthShape {
+    fn new(idiom: FixedWidthIdiom, limbs: usize, executed: usize) -> FixedWidthShape {
+        FixedWidthShape {
+            idiom,
+            limbs,
+            executed,
+            acc_first: 0,
+            acc_last: 0,
+            first_phase: 0,
+            rest_first: 0,
+            rest_last: 0,
+            pre_end: 0,
+            top_mask: 0,
+            top_bits: 0,
+        }
+    }
+}
+
+/// Parse an immediate operand in either the ARM `#`/`$` spelling.
+fn fixed_immediate(op: &str) -> Option<u64> {
+    let t = op.trim();
+    let t = t.strip_prefix('#').or_else(|| t.strip_prefix('$')).unwrap_or(t);
+    let (negative, body) = match t.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, t),
+    };
+    let value = match body.strip_prefix("0x") {
+        Some(hex) => u64::from_str_radix(hex, 16).ok()?,
+        None => body.parse::<u64>().ok()?,
+    };
+    Some(if negative { 0u64.wrapping_sub(value) } else { value })
+}
+
+/// The `csel`/`cmov` condition selects the first operand on `ne`.
+fn selects_on_ne(st: &Step) -> bool {
+    st.operands.last().map(|c| c == "ne").unwrap_or(false)
+}
+
+/// The mask-completion `not` (x86 borrow chain): a `not` whose predecessor is a
+/// register self-subtract with borrow.
+fn is_mask_not(steps: &[Step], at: usize) -> bool {
+    steps[at].mnemonic == "not"
+        && at > 0
+        && steps[at - 1].mnemonic == "sbb"
+        && steps[at - 1].operands.len() == 2
+        && steps[at - 1].operands[0] == steps[at - 1].operands[1]
+}
+
+/// The ARM limb-wise select: a leading `cmp` then, for every limb, a load of
+/// each array, a `csel` on `ne`, and a store.
+fn fixed_select_arm(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if executed != 1 + 4 * limbs {
+        return None;
+    }
+    if body[0].mnemonic != "cmp" || fixed_immediate(body[0].operands.get(1)?) != Some(0) {
+        return None;
+    }
+    for k in 0..limbs {
+        let base = 1 + 4 * k;
+        let first = &body[base];
+        let second = &body[base + 1];
+        let select = &body[base + 2];
+        let store = &body[base + 3];
+        if first.mnemonic != "ldr"
+            || second.mnemonic != "ldr"
+            || select.mnemonic != "csel"
+            || store.mnemonic != "str"
+        {
+            return None;
+        }
+        if !selects_on_ne(select) {
+            return None;
+        }
+        // The select keeps the first array's word when the selector is nonzero.
+        if select.operands.get(1)? != &first.operands[0]
+            || select.operands.get(2)? != &second.operands[0]
+        {
+            return None;
+        }
+        // The store writes the select destination (ARM operand order is
+        // `str <source>, [base]`).
+        if store.operands.first()? != &select.operands[0] {
+            return None;
+        }
+    }
+    Some(FixedWidthShape::new(FixedWidthIdiom::Select, limbs, executed))
+}
+
+/// The ARM zero-test: `ldp`/`orr` pair reductions, then the running `orr`s,
+/// then `cmp reg,xzr; cset x0,ne`.
+fn fixed_nonzero_arm(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if limbs % 2 != 0 {
+        return None;
+    }
+    let pairs = limbs / 2;
+    if executed != 3 * pairs + 1 {
+        return None;
+    }
+    let reduction = &body[..executed - 2];
+    let ldps = reduction.iter().filter(|s| s.mnemonic == "ldp").count();
+    let orrs = reduction.iter().filter(|s| s.mnemonic == "orr").count();
+    // Each limb pair is loaded by one `ldp` and folded by one `orr`; the
+    // remaining `pairs - 1` `orr`s combine the running values.
+    if ldps != pairs || orrs != 2 * pairs - 1 || ldps + orrs != reduction.len() {
+        return None;
+    }
+    let cmp = &body[executed - 2];
+    let cset = &body[executed - 1];
+    if cmp.mnemonic != "cmp" || cset.mnemonic != "cset" {
+        return None;
+    }
+    if cset.operands.first().map(String::as_str) != Some("x0")
+        || cset.operands.get(1).map(String::as_str) != Some("ne")
+    {
+        return None;
+    }
+    Some(FixedWidthShape::new(FixedWidthIdiom::NonZero, limbs, executed))
+}
+
+/// The ARM borrow-chain negation: a `subs`-headed chain of exactly `limbs`
+/// subtract steps, followed by the selector compare and the select/store tail.
+fn fixed_neg_borrow_arm(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    let mut start = None;
+    let mut i = 0;
+    while i < body.len() {
+        if body[i].mnemonic == "subs" {
+            let mut j = i;
+            while j < body.len()
+                && matches!(body[j].mnemonic.as_str(), "subs" | "sbcs" | "ngcs" | "sbc")
+            {
+                j += 1;
+            }
+            if j - i == limbs {
+                start = Some((i, j));
+                break;
+            }
+            i = j.max(i + 1);
+        } else {
+            i += 1;
+        }
+    }
+    let (first, last) = start?;
+    // The OR reduction that builds the selector's zero-test must precede the
+    // chain, and the selector compare must sit immediately after it, with a
+    // conditional select tail before the stores.
+    let before = &body[..first];
+    if !before.iter().any(|s| s.mnemonic == "orr") {
+        return None;
+    }
+    if !before.iter().any(|s| s.mnemonic == "csel") {
+        return None;
+    }
+    let cmp_at = last;
+    if body.get(cmp_at)?.mnemonic != "cmp" {
+        return None;
+    }
+    if !body[cmp_at + 1..].iter().any(|s| s.mnemonic == "csel") {
+        return None;
+    }
+    if !body[cmp_at + 1..].iter().any(|s| s.mnemonic == "str" || s.mnemonic == "stp") {
+        return None;
+    }
+    let mut shape = FixedWidthShape::new(FixedWidthIdiom::NegBorrow, limbs, executed);
+    shape.acc_first = first + 1;
+    shape.acc_last = last;
+    shape.first_phase = last + 1;
+    shape.rest_first = last + 2;
+    shape.rest_last = executed;
+    Some(shape)
+}
+
+/// The ARM complement negation: a whole-word mask (`csetm`) applied with `eor`
+/// to every limb, with a top-limb `and` mask.
+fn fixed_neg_complement_arm(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if !body.iter().any(|s| s.mnemonic == "csetm") {
+        return None;
+    }
+    if !body.iter().any(|s| s.mnemonic == "csel" && s.operands.last().map(|c| c == "eq").unwrap_or(false)) {
+        return None;
+    }
+    let eors = body.iter().filter(|s| s.mnemonic == "eor").count();
+    if eors != limbs {
+        return None;
+    }
+    let mask = body.iter().find_map(|s| {
+        if s.mnemonic == "and" {
+            s.operands.get(2).and_then(|o| fixed_immediate(o)).filter(|m| *m != 0)
+        } else {
+            None
+        }
+    })?;
+    let mut shape = FixedWidthShape::new(FixedWidthIdiom::NegComplement, limbs, executed);
+    shape.top_mask = mask;
+    shape.top_bits = mask.count_ones() as usize;
+    Some(shape)
+}
+
+/// Classify the decoded AArch64 slice by its fixed-width memory idiom for the
+/// parsed limb count.
+pub fn classify_fixed_width_arm(
+    steps: &[Step],
+    limbs: usize,
+) -> Result<FixedWidthShape, &'static str> {
+    if limbs == 0 {
+        return Err("fixed-width-zero-limbs");
+    }
+    let (body, executed) = word_body(steps)?;
+    if let Some(shape) = fixed_select_arm(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_nonzero_arm(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_neg_borrow_arm(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_neg_complement_arm(body, limbs, executed) {
+        return Ok(shape);
+    }
+    Err("fixed-width-arm-unrecognised-idiom")
+}
+
+/// The x86 limb-wise select: a `test` of the selector, then for every limb two
+/// loads, a `cmove` and a store.
+fn fixed_select_x86(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if executed != 1 + 4 * limbs {
+        return None;
+    }
+    if body[0].mnemonic != "test" {
+        return None;
+    }
+    for k in 0..limbs {
+        let base = 1 + 4 * k;
+        let first = &body[base];
+        let second = &body[base + 1];
+        let select = &body[base + 2];
+        let store = &body[base + 3];
+        if first.mnemonic != "mov"
+            || second.mnemonic != "mov"
+            || !select.mnemonic.starts_with("cmov")
+            || store.mnemonic != "mov"
+        {
+            return None;
+        }
+        if select.mnemonic != "cmove" {
+            return None;
+        }
+        if select.operands.first()? != &first.operands[0]
+            || select.operands.get(1)? != &second.operands[0]
+        {
+            return None;
+        }
+        if store.operands.get(1)? != &select.operands[0] {
+            return None;
+        }
+    }
+    Some(FixedWidthShape::new(FixedWidthIdiom::Select, limbs, executed))
+}
+
+/// The x86 zero-test: an OR reduction of every limb, a `mov $1`, and a
+/// `cmovne` that keeps the reduced value only when it is zero.
+fn fixed_nonzero_x86(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if executed != limbs + 3 {
+        return None;
+    }
+    let last = &body[executed - 1];
+    let set = &body[executed - 2];
+    if last.mnemonic != "cmovne" || set.mnemonic != "mov" {
+        return None;
+    }
+    if fixed_immediate(set.operands.get(1)?) != Some(1) {
+        return None;
+    }
+    let moves = body[..executed - 2].iter().filter(|s| s.mnemonic == "mov").count();
+    let ors = body[..executed - 2].iter().filter(|s| s.mnemonic == "or").count();
+    if moves != 2 || ors + 1 != limbs {
+        return None;
+    }
+    Some(FixedWidthShape::new(FixedWidthIdiom::NonZero, limbs, executed))
+}
+
+/// The x86 borrow-chain negation: the selector/zero mask is completed by a
+/// `not`, then the modulus constants and the per-limb borrow chain follow.
+fn fixed_neg_borrow_x86(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    let not_at = (0..body.len()).find(|&i| is_mask_not(body, i))?;
+    if not_at + 1 >= body.len() {
+        return None;
+    }
+    if !body[..not_at].iter().any(|s| s.mnemonic == "or") {
+        return None;
+    }
+    // The borrow chain proper: a `sub` followed by carry-taking `sbb`s.
+    let subs = body[not_at + 1..].iter().filter(|s| s.mnemonic == "sub").count();
+    let sbbs = body[not_at + 1..].iter().filter(|s| s.mnemonic == "sbb").count();
+    if subs != 1 || sbbs + 1 < limbs {
+        return None;
+    }
+    if !body[not_at + 1..].iter().any(|s| s.mnemonic == "xor") {
+        return None;
+    }
+    let mut shape = FixedWidthShape::new(FixedWidthIdiom::NegBorrow, limbs, executed);
+    shape.pre_end = not_at + 1;
+    shape.acc_first = not_at + 2;
+    shape.acc_last = executed;
+    Some(shape)
+}
+
+/// The x86 complement negation: a mask from `neg`/`sbb`, a selector test with
+/// `cmove`, then a whole-word `xor` applied to every limb and a top-limb `and`.
+fn fixed_neg_complement_x86(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+    if !body.iter().any(|s| s.mnemonic == "neg")
+        || !body.iter().any(|s| s.mnemonic == "cmove")
+    {
+        return None;
+    }
+    let xors = body.iter().filter(|s| s.mnemonic == "xor").count();
+    if xors != limbs {
+        return None;
+    }
+    let mask = body.iter().find_map(|s| {
+        if s.mnemonic == "and" {
+            s.operands.get(1).and_then(|o| fixed_immediate(o)).filter(|m| *m != 0)
+        } else {
+            None
+        }
+    })?;
+    let mut shape = FixedWidthShape::new(FixedWidthIdiom::NegComplement, limbs, executed);
+    shape.top_mask = mask;
+    shape.top_bits = mask.count_ones() as usize;
+    Some(shape)
+}
+
+/// Classify the decoded x86 slice by its fixed-width memory idiom for the
+/// parsed limb count.
+pub fn classify_fixed_width_x86(
+    steps: &[Step],
+    limbs: usize,
+) -> Result<FixedWidthShape, &'static str> {
+    if limbs == 0 {
+        return Err("fixed-width-zero-limbs");
+    }
+    let (body, executed) = word_body(steps)?;
+    if let Some(shape) = fixed_select_x86(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_nonzero_x86(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_neg_borrow_x86(body, limbs, executed) {
+        return Ok(shape);
+    }
+    if let Some(shape) = fixed_neg_complement_x86(body, limbs, executed) {
+        return Ok(shape);
+    }
+    Err("fixed-width-x86-unrecognised-idiom")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6620,5 +7032,265 @@ mod tests {
             classify_byte_order_arm(&arm_word_store(&groups), 2, 16),
             Err("byte-order-not-a-permutation")
         );
+    }
+
+    fn arm_fixed_select_rows(limbs: usize) -> Vec<(&'static str, String)> {
+        let mut rows: Vec<(&'static str, String)> = vec![("cmp", "x0 #0x0".to_string())];
+        for k in 0..limbs {
+            let off = if k == 0 { String::new() } else { format!(" #{}", k * 8) };
+            rows.push(("ldr", format!("x4 [x2{off}]")));
+            rows.push(("ldr", format!("x0 [x3{off}]")));
+            rows.push(("csel", "x4 x4 x0 ne".to_string()));
+            rows.push(("str", format!("x4 [x1{off}]")));
+        }
+        rows.push(("ret", "".to_string()));
+        rows
+    }
+
+    fn arm_fixed_select(limbs: usize) -> Vec<Step> {
+        let owned = arm_fixed_select_rows(limbs);
+        let rows: Vec<(&str, &str)> = owned.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        steps(&rows)
+    }
+
+    #[test]
+    fn arm_fixed_width_select_is_recognised() {
+        let s = arm_fixed_select(4);
+        let shape = classify_fixed_width_arm(&s, 4).expect("select shape");
+        assert_eq!(shape.idiom, FixedWidthIdiom::Select);
+        assert_eq!(shape.executed, 17);
+        // A different limb count is not this object.
+        assert!(classify_fixed_width_arm(&s, 6).is_err());
+        // Flipping the select condition refuses the shape.
+        let mut bad = arm_fixed_select(4);
+        if let Some(op) = bad[3].operands.last_mut() {
+            *op = "eq".to_string();
+        }
+        assert!(classify_fixed_width_arm(&bad, 4).is_err());
+    }
+
+    fn arm_fixed_nonzero(limbs: usize) -> Vec<Step> {
+        let pairs = limbs / 2;
+        let mut rows: Vec<(&str, String)> = Vec::new();
+        for k in 0..pairs {
+            rows.push(("ldp", format!("x{} x{} [x0]", k + 1, k + 2)));
+            rows.push(("orr", format!("x{} x{} x{}", k + 1, k + 1, k + 2)));
+        }
+        for k in 0..pairs.saturating_sub(1) {
+            rows.push(("orr", format!("x1 x1 x{}", k + 3)));
+        }
+        rows.push(("cmp", "x1 xzr".to_string()));
+        rows.push(("cset", "x0 ne".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        steps(&view)
+    }
+
+    #[test]
+    fn arm_fixed_width_nonzero_is_recognised() {
+        for limbs in [4usize, 6] {
+            let s = arm_fixed_nonzero(limbs);
+            let shape = classify_fixed_width_arm(&s, limbs).expect("nonzero shape");
+            assert_eq!(shape.idiom, FixedWidthIdiom::NonZero);
+            assert_eq!(shape.executed, 3 * (limbs / 2) + 1);
+        }
+        let mut bad = arm_fixed_nonzero(4);
+        let last = bad.len() - 2;
+        bad[last].operands[1] = "eq".to_string();
+        assert!(classify_fixed_width_arm(&bad, 4).is_err());
+    }
+
+    fn arm_fixed_neg_borrow(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![
+            ("ldp", "x3 x4 [x2]".to_string()),
+            ("orr", "x7 x3 x4".to_string()),
+            ("cmp", "x7 #0x0".to_string()),
+            ("csel", "x1 xzr x1 eq".to_string()),
+            ("mov", "x7 #-0x1".to_string()),
+        ];
+        rows.push(("subs", "x7 x7 x3".to_string()));
+        for k in 1..limbs {
+            rows.push(("sbcs", format!("x{} x{} x{}", k + 7, k + 7, k + 3)));
+        }
+        rows.push(("cmp", "x1 #0x0".to_string()));
+        for k in 0..limbs {
+            rows.push(("csel", format!("x{} x{} x{} ne", k + 7, k + 7, k + 3)));
+        }
+        rows.push(("stp", "x7 x8 [x0]".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        steps(&view)
+    }
+
+    #[test]
+    fn arm_fixed_width_neg_borrow_is_recognised() {
+        for limbs in [4usize, 6] {
+            let s = arm_fixed_neg_borrow(limbs);
+            let shape = classify_fixed_width_arm(&s, limbs).expect("neg borrow shape");
+            assert_eq!(shape.idiom, FixedWidthIdiom::NegBorrow);
+            assert_eq!(shape.acc_last - shape.acc_first + 1, limbs);
+            assert_eq!(shape.rest_last, shape.executed);
+        }
+        // A chain one limb short is not this statement's shape.
+        let s = arm_fixed_neg_borrow(4);
+        assert!(classify_fixed_width_arm(&s, 6).is_err());
+    }
+
+    fn arm_fixed_neg_complement(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![
+            ("ldp", "x4 x5 [x2]".to_string()),
+            ("orr", "x10 x4 x5".to_string()),
+            ("cmp", "x10 #0x0".to_string()),
+            ("csetm", "x3 ne".to_string()),
+            ("cmp", "x1 #0x0".to_string()),
+            ("csel", "x3 xzr x3 eq".to_string()),
+        ];
+        for k in 0..limbs - 1 {
+            rows.push(("eor", format!("x{} x{} x3", k + 4, k + 4)));
+        }
+        rows.push(("and", "x3 x3 #0x1ff".to_string()));
+        rows.push(("eor", format!("x{} x{} x3", limbs + 3, limbs + 3)));
+        rows.push(("str", "x4 [x0]".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        steps(&view)
+    }
+
+    #[test]
+    fn arm_fixed_width_neg_complement_is_recognised() {
+        let s = arm_fixed_neg_complement(9);
+        let shape = classify_fixed_width_arm(&s, 9).expect("neg complement shape");
+        assert_eq!(shape.idiom, FixedWidthIdiom::NegComplement);
+        assert_eq!(shape.top_mask, 0x1ff);
+        assert_eq!(shape.top_bits, 9);
+        assert!(classify_fixed_width_arm(&s, 4).is_err());
+    }
+
+    fn x86_fixed_select(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![("test", "rdi, rdi".to_string())];
+        for k in 0..limbs {
+            let off = if k == 0 { String::new() } else { format!("+0x{:x}", k * 8) };
+            rows.push(("mov", format!("rax, qword ptr [rdx{off}]")));
+            rows.push(("mov", format!("r8, qword ptr [rcx{off}]")));
+            rows.push(("cmove", "rax, r8".to_string()));
+            rows.push(("mov", format!("qword ptr [rsi{off}], rax")));
+        }
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        x86_steps(&view)
+    }
+
+    #[test]
+    fn x86_fixed_width_select_is_recognised() {
+        let s = x86_fixed_select(4);
+        let shape = classify_fixed_width_x86(&s, 4).expect("select shape");
+        assert_eq!(shape.idiom, FixedWidthIdiom::Select);
+        assert_eq!(shape.executed, 17);
+        let mut bad = x86_fixed_select(4);
+        bad[3].mnemonic = "cmovne".to_string();
+        assert!(classify_fixed_width_x86(&bad, 4).is_err());
+    }
+
+    fn x86_fixed_nonzero(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![
+            ("mov", "rax, qword ptr [rdi]".to_string()),
+            ("mov", "rdx, qword ptr [rdi+0x8]".to_string()),
+        ];
+        for k in 2..limbs {
+            rows.push(("or", format!("rax, qword ptr [rdi+0x{:x}]", k * 8)));
+        }
+        rows.push(("or", "rax, rdx".to_string()));
+        rows.push(("mov", "edx, 0x1".to_string()));
+        rows.push(("cmovne", "rax, rdx".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        x86_steps(&view)
+    }
+
+    #[test]
+    fn x86_fixed_width_nonzero_is_recognised() {
+        for limbs in [4usize, 6] {
+            let s = x86_fixed_nonzero(limbs);
+            let shape = classify_fixed_width_x86(&s, limbs).expect("nonzero shape");
+            assert_eq!(shape.idiom, FixedWidthIdiom::NonZero);
+            assert_eq!(shape.executed, limbs + 3);
+        }
+        let mut bad = x86_fixed_nonzero(4);
+        let last = bad.len() - 2;
+        bad[last].mnemonic = "cmove".to_string();
+        assert!(classify_fixed_width_x86(&bad, 4).is_err());
+    }
+
+    fn x86_fixed_neg_borrow(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![
+            ("mov", "rax, qword ptr [rdx]".to_string()),
+            ("or", "rax, qword ptr [rdx+0x8]".to_string()),
+            ("mov", "rcx, qword ptr [rdx+0x10]".to_string()),
+            ("or", "rcx, qword ptr [rdx+0x18]".to_string()),
+            ("or", "rax, rcx".to_string()),
+            ("neg", "rax".to_string()),
+            ("sbb", "rax, rax".to_string()),
+            ("and", "rsi, rax".to_string()),
+            ("neg", "rsi".to_string()),
+            ("sbb", "rsi, rsi".to_string()),
+            ("not", "rsi".to_string()),
+            ("mov", "rax, 0xffffffffffffffff".to_string()),
+            ("sub", "rax, qword ptr [rdx]".to_string()),
+        ];
+        for k in 1..limbs {
+            rows.push(("sbb", format!("r{}, qword ptr [rdx+0x{:x}]", k + 7, k * 8)));
+        }
+        rows.push(("xor", "rax, rsi".to_string()));
+        rows.push(("mov", "qword ptr [rdi], rax".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        x86_steps(&view)
+    }
+
+    #[test]
+    fn x86_fixed_width_neg_borrow_is_recognised() {
+        for limbs in [4usize, 6] {
+            let s = x86_fixed_neg_borrow(limbs);
+            let shape = classify_fixed_width_x86(&s, limbs).expect("neg borrow shape");
+            assert_eq!(shape.idiom, FixedWidthIdiom::NegBorrow);
+            assert_eq!(shape.acc_first, shape.pre_end + 1);
+            assert_eq!(shape.acc_last, shape.executed);
+        }
+        let mut bad = x86_fixed_neg_borrow(4);
+        bad.retain(|st| st.mnemonic != "not");
+        for (i, st) in bad.iter_mut().enumerate() {
+            st.index = i + 1;
+        }
+        assert!(classify_fixed_width_x86(&bad, 4).is_err());
+    }
+
+    fn x86_fixed_neg_complement(limbs: usize) -> Vec<Step> {
+        let mut rows: Vec<(&str, String)> = vec![
+            ("mov", "rcx, qword ptr [rdx]".to_string()),
+            ("or", "rax, rcx".to_string()),
+            ("neg", "rax".to_string()),
+            ("sbb", "rax, rax".to_string()),
+            ("test", "rsi, rsi".to_string()),
+            ("cmove", "rax, rsi".to_string()),
+        ];
+        for k in 0..limbs - 1 {
+            rows.push(("xor", format!("r{}, rax", k + 8)));
+        }
+        rows.push(("and", "rax, 0x1ff".to_string()));
+        rows.push(("xor", format!("r{}, rax", limbs + 7)));
+        rows.push(("mov", "qword ptr [rdi], rcx".to_string()));
+        rows.push(("ret", "".to_string()));
+        let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
+        x86_steps(&view)
+    }
+
+    #[test]
+    fn x86_fixed_width_neg_complement_is_recognised() {
+        let s = x86_fixed_neg_complement(9);
+        let shape = classify_fixed_width_x86(&s, 9).expect("neg complement shape");
+        assert_eq!(shape.idiom, FixedWidthIdiom::NegComplement);
+        assert_eq!(shape.top_mask, 0x1ff);
+        assert_eq!(shape.top_bits, 9);
+        assert!(classify_fixed_width_x86(&s, 4).is_err());
     }
 }

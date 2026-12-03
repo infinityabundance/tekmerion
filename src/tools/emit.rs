@@ -325,6 +325,27 @@ pub enum Conclusion {
     WordFunction(WordFunction),
     /// A bit-slice postcondition over `C_RETURN s` (the byte reversal family).
     WordBitSlice(WordBitSlice),
+    /// A fixed-width conditional modular negation:
+    /// `bignum_from_memory(z,L) s =
+    ///    if ~(sel = word 0) then (M - n) MOD M else n`.
+    FixedWidthOptNeg {
+        modulus: String,
+        limbs: usize,
+        selector: String,
+        operand: String,
+    },
+    /// A fixed-width limb-wise select:
+    /// `bignum_from_memory(z,L) s = if ~(sel = word 0) then m else n`.
+    FixedWidthSelect {
+        selector: String,
+        limbs: usize,
+        then_value: String,
+        else_value: String,
+    },
+    /// A bignum zero-test yielding a word:
+    /// `C_RETURN s = if ~(n = 0) then word 1 else word 0`, with `n` read from the
+    /// memory the precondition names.
+    BignumNonZero { operand: String, limbs: usize },
 }
 
 impl Conclusion {
@@ -340,14 +361,18 @@ impl Conclusion {
             | Conclusion::NatSquareMod { modulus, .. }
             | Conclusion::NatMontMul { modulus, .. }
             | Conclusion::NatMontSqr { modulus, .. }
-            | Conclusion::NatAMontMul { modulus, .. } => modulus,
-            // The modulus-free multiplication slice and the byte-order
-            // conversion have no field modulus.
+            | Conclusion::NatAMontMul { modulus, .. }
+            | Conclusion::FixedWidthOptNeg { modulus, .. } => modulus,
+            // The modulus-free multiplication slice, the byte-order
+            // conversion, the limb select and the zero-test have no field
+            // modulus.
             Conclusion::NatSquare { .. }
             | Conclusion::NatProduct { .. }
             | Conclusion::ByteOrder { .. }
             | Conclusion::WordFunction(..)
-            | Conclusion::WordBitSlice(..) => "",
+            | Conclusion::WordBitSlice(..)
+            | Conclusion::FixedWidthSelect { .. }
+            | Conclusion::BignumNonZero { .. } => "",
         }
     }
 
@@ -369,6 +394,9 @@ impl Conclusion {
             Conclusion::ByteOrder { .. } => "byte_order",
             Conclusion::WordFunction(..) => "word_function",
             Conclusion::WordBitSlice(..) => "word_bit_slice",
+            Conclusion::FixedWidthOptNeg { .. } => "fixed_width_optneg",
+            Conclusion::FixedWidthSelect { .. } => "fixed_width_select",
+            Conclusion::BignumNonZero { .. } => "bignum_nonzero",
         }
     }
 
@@ -598,6 +626,8 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatAMontMul { .. }
                     | Conclusion::NatRemainder { .. }
                     | Conclusion::ByteOrder { .. }
+                    | Conclusion::FixedWidthSelect { .. }
+                    | Conclusion::BignumNonZero { .. }
             ) =>
         {
             String::new()
@@ -1234,6 +1264,9 @@ fn parse_conclusion(
     if let Some(concl) = find_word_conclusion(q) {
         return Ok(concl);
     }
+    if let Some(concl) = find_fixed_width_conclusion(q) {
+        return Ok(concl);
+    }
     if let Some(concl) = find_byte_order(q, result_ptr, input_digits) {
         return Ok(concl);
     }
@@ -1517,6 +1550,249 @@ fn word_generalise(spec: &Spec) -> String {
         })
         .collect();
     format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; "))
+}
+
+// ---------------------------------------------------------------------------
+// Fixed-width memory shapes: conditional modular negation, limb select and
+// zero-test.  The postcondition's conditional form selects the family; the
+// operand spans, limb count and pointers come from the parsed statement.
+// ---------------------------------------------------------------------------
+
+/// The conditional tail `if ~(sel = word 0) then A else B` of a postcondition.
+struct ConditionalTail {
+    selector: String,
+    /// `true` when the selector is compared with `word 0`, `false` for `0`.
+    word_test: bool,
+    then_branch: String,
+    else_branch: String,
+}
+
+fn parse_conditional_tail(q: &str) -> Option<ConditionalTail> {
+    let at = q.rfind("if ~(")? + "if ~(".len();
+    let rest = q[at..].trim_start();
+    let id_len = rest
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+        .count();
+    if id_len == 0 {
+        return None;
+    }
+    let selector = rest[..id_len].to_string();
+    let rest = rest[id_len..].trim_start().strip_prefix('=')?.trim_start();
+    let (word_test, rest) = match rest.strip_prefix("word ") {
+        Some(r) => (true, r.trim_start()),
+        None => (false, rest),
+    };
+    let rest = rest.strip_prefix('0')?;
+    let rest = rest.trim_start().strip_prefix(')')?.trim_start();
+    let rest = rest.strip_prefix("then ")?;
+    let else_at = rest.find(" else ")?;
+    let then_branch = rest[..else_at].trim().to_string();
+    let after = rest[else_at + " else ".len()..].trim_start();
+    let end = after.find(')').unwrap_or(after.len());
+    let else_branch = after[..end].trim().to_string();
+    if then_branch.is_empty() || else_branch.is_empty() {
+        return None;
+    }
+    Some(ConditionalTail {
+        selector,
+        word_test,
+        then_branch,
+        else_branch,
+    })
+}
+
+/// The modular-negation branch `(M - n) MOD M`, as `(modulus, operand)`.
+fn parse_negated_residue(branch: &str) -> Option<(String, String)> {
+    let s = branch.trim().strip_prefix('(')?;
+    let dash = s.find(" - ")?;
+    let modulus = s[..dash].trim().to_string();
+    let after_sub = &s[dash + " - ".len()..];
+    let close = after_sub.find(')')?;
+    let operand = after_sub[..close].trim().to_string();
+    let trailing = after_sub[close + 1..].trim().strip_prefix("MOD ")?;
+    if trailing.trim() != modulus {
+        return None;
+    }
+    // A named modulus is a theory constant the answer can rewrite with; a bare
+    // numeral would need a different close, so it is refused here.
+    let named = |t: &str| {
+        t.starts_with(|c: char| c.is_ascii_alphabetic())
+            && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    if !named(&modulus) || !named(&operand) {
+        return None;
+    }
+    Some((modulus, operand))
+}
+
+/// The last `bignum_from_memory (ptr,L) s = value` in the query, which for a
+/// zero-test is the single precondition input.
+fn last_bignum_input(q: &str) -> Option<InputRef> {
+    let mut search = 0;
+    let mut last = None;
+    while let Some(at) = find_from(q.as_bytes(), b"bignum_from_memory", search) {
+        match parse_ref_at(q.as_bytes(), at) {
+            Some((pointer, digits, value, end)) => {
+                last = Some(InputRef {
+                    pointer,
+                    value,
+                    digits,
+                });
+                search = end;
+            }
+            None => search = at + 1,
+        }
+    }
+    last
+}
+
+/// Recognise the three fixed-width conditional postconditions.
+fn find_fixed_width_conclusion(q: &str) -> Option<Conclusion> {
+    let tail = parse_conditional_tail(q)?;
+    if !tail.word_test && tail.then_branch == "word 1" && tail.else_branch == "word 0" {
+        let input = last_bignum_input(q)?;
+        if input.value != tail.selector {
+            return None;
+        }
+        return Some(Conclusion::BignumNonZero {
+            operand: input.value,
+            limbs: input.digits,
+        });
+    }
+    if let Some((modulus, operand)) = parse_negated_residue(&tail.then_branch) {
+        let no = parse_nonoverlapping(q)?;
+        return Some(Conclusion::FixedWidthOptNeg {
+            modulus,
+            limbs: no.digits,
+            selector: tail.selector,
+            operand,
+        });
+    }
+    // A limb select: both branches are bare value identifiers.
+    let then_value = leading_ident(&tail.then_branch)?;
+    let else_value = leading_ident(&tail.else_branch)?;
+    if then_value != tail.then_branch || else_value != tail.else_branch {
+        return None;
+    }
+    let no = parse_nonoverlapping(q)?;
+    Some(Conclusion::FixedWidthSelect {
+        selector: tail.selector,
+        limbs: no.digits,
+        then_value,
+        else_value,
+    })
+}
+
+/// The exit offset from `read PC s = word(pc + 0x..)` (ARM) or the x86 form,
+/// tolerating the optional space the bignum statements use before `(`.
+fn fixed_width_exit_offset(q: &str) -> Option<usize> {
+    for reg in ["PC", "RIP"] {
+        let needle = format!("read {reg} s = word");
+        let mut search = 0;
+        while let Some(at) = q[search..].find(&needle) {
+            let pos = search + at;
+            search = pos + needle.len();
+            let rest = q[pos + needle.len()..].trim_start();
+            let Some(rest) = rest.strip_prefix('(') else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix("pc") else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix('+') else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix("0x") else {
+                continue;
+            };
+            let hex: String = rest.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+            if !hex.is_empty() {
+                return usize::from_str_radix(&hex, 16).ok();
+            }
+        }
+    }
+    None
+}
+
+/// Build a [`Spec`] for a fixed-width memory postcondition and its exit offset.
+fn parse_fixed_width_spec(query: &str) -> Option<(Spec, usize)> {
+    let q = unquote(query);
+    let conclusion = find_fixed_width_conclusion(q)?;
+    let rest = q.trim_start().strip_prefix('!')?.trim_start();
+    let run = rest
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b' ')
+        .count();
+    if !rest[run..].trim_start().starts_with('.') {
+        return None;
+    }
+    let variables: Vec<String> = rest[..run]
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let exit = fixed_width_exit_offset(q)?;
+    let mut refs: Vec<InputRef> = Vec::new();
+    let mut search = 0;
+    while let Some(at) = find_from(q.as_bytes(), b"bignum_from_memory", search) {
+        match parse_ref_at(q.as_bytes(), at) {
+            Some((pointer, digits, value, end)) => {
+                if variables.contains(&value) {
+                    refs.push(InputRef {
+                        pointer,
+                        value,
+                        digits,
+                    });
+                }
+                search = end;
+            }
+            None => search = at + 1,
+        }
+    }
+    let (result, digits) = match &conclusion {
+        Conclusion::BignumNonZero { limbs, .. } => (String::new(), *limbs),
+        _ => {
+            let no = parse_nonoverlapping(q)?;
+            (no.result_ptr.clone(), no.digits)
+        }
+    };
+    refs.retain(|r| r.pointer != result);
+    // A selector that is a word (not a bignum value) is an int64; the bignum
+    // values are nums.
+    let word_selector = match &conclusion {
+        Conclusion::FixedWidthOptNeg { selector, .. }
+        | Conclusion::FixedWidthSelect { selector, .. } => Some(selector.as_str()),
+        _ => None,
+    };
+    let mut var_types: BTreeMap<String, String> = BTreeMap::new();
+    let mut pointers: Vec<&str> = refs.iter().map(|r| r.pointer.as_str()).collect();
+    pointers.push(&result);
+    for v in &variables {
+        let ty = if pointers.contains(&v.as_str()) || word_selector == Some(v.as_str()) {
+            "int64"
+        } else {
+            "num"
+        };
+        var_types.insert(v.clone(), ty.to_string());
+    }
+    Some((
+        Spec {
+            variables,
+            inputs: refs,
+            result,
+            digits,
+            limb_bits: 64,
+            bits: digits * 64,
+            code_bytes: 0,
+            guard: Vec::new(),
+            conclusion,
+            var_types,
+        },
+        exit,
+    ))
 }
 
 /// `bignum_from_memory (z,N) s = <x> EXP 2` or `= <x> * <y>`: the
@@ -4428,6 +4704,396 @@ fn build_word(
         }
     );
     Ok((spec, obj, tactic, shape.executed))
+}
+
+// ---------------------------------------------------------------------------
+// Fixed-width memory closes
+// ---------------------------------------------------------------------------
+
+/// The shared preamble: generalise the parsed variables, discharge the
+/// structural premises, initialise the state, and digitise each input array.
+fn fixed_width_preamble(spec: &Spec, sh: &shape::FixedWidthShape) -> String {
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    let mut lines = vec![
+        format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
+        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+    ];
+    // Only the select and negation statements carry a `==>` premise; the
+    // zero-test is an unguarded `ensures` and has nothing to discharge.
+    if !matches!(spec.conclusion, Conclusion::BignumNonZero { .. }) {
+        lines.push("DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string());
+    }
+    lines.push("REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\"".to_string());
+    // The complement shape needs the digit list as a `bignum_of_wordlist`; the
+    // others consume the natural `nsum` expansion.
+    let digitize = match sh.idiom {
+        shape::FixedWidthIdiom::NegComplement => "BIGNUM_LDIGITIZE_TAC",
+        _ => "BIGNUM_DIGITIZE_TAC",
+    };
+    for inp in &spec.inputs {
+        lines.push(format!(
+            "{digitize} \"{}\" `read (memory :> bytes ({},8 * {})) s0`",
+            inp.digit_prefix(),
+            inp.pointer,
+            inp.digits.max(1)
+        ));
+    }
+    lines.join(" THEN\n")
+}
+
+/// The close for the limb select: simulate, expand the result, and split on the
+/// selector's zero test.
+fn fixed_width_select_close(sim: &str, exec: &str, executed: usize) -> String {
+    format!(
+        "{sim}_STEPS_TAC {exec} (1--{executed}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+         REWRITE_TAC[WORD_SUB_0; COND_SWAP; VAL_EQ_0] THEN\n\
+         COND_CASES_TAC THEN ASM_REWRITE_TAC[]"
+    )
+}
+
+/// The close for the OR-reduction zero test.
+fn fixed_width_nonzero_close(sim: &str, exec: &str, executed: usize, operand: &str, x86: bool) -> String {
+    let tail = if x86 {
+        "THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[WORD_OR_0]"
+    } else {
+        ""
+    };
+    format!(
+        "{sim}_STEPS_TAC {exec} (1--{executed}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[WORD_SUB_0] THEN\n\
+         EXPAND_TAC \"{operand}\" THEN\n\
+         REWRITE_TAC[ADD_EQ_0; VAL_EQ_0; WORD_OR_EQ_0] THEN\n\
+         REWRITE_TAC[MULT_EQ_0; EXP_EQ_0; ARITH_EQ; VAL_EQ_0] THEN\n\
+         REWRITE_TAC[CONJ_ACI; COND_SWAP]{tail}"
+    )
+}
+
+/// The ARM close for the borrow-chain negation.  The borrow chain is simulated
+/// as an accumulator so `DESUM_RULE` recovers the digit-sum identity; the
+/// selector's zero flag is characterised by cases, then the residue is matched
+/// to `(M - n) MOD M` with `MOD_LT` and `EQUAL_FROM_CONGRUENT_REAL`.
+fn fixed_width_neg_borrow_arm(
+    sh: &shape::FixedWidthShape,
+    exec: &str,
+    selector: &str,
+    operand: &str,
+    modulus: &str,
+    bits: usize,
+) -> String {
+    format!(
+        "ARM_ACCSTEPS_TAC {exec} ({af}--{al}) (1--{fp}) THEN\n\
+         FIRST_X_ASSUM(MP_TAC o SPEC `{sel}:int64 = word 0 \\/ {op} = 0` o\n\
+           MATCH_MP (MESON[] `read ZF s = z ==> !a. z = a ==> read ZF s = a`)) THEN\n\
+         ANTS_TAC THENL\n\
+          [ASM_CASES_TAC `{sel}:int64 = word 0` THEN\n\
+           ASM_REWRITE_TAC[COND_ID; WORD_SUB_0; VAL_WORD_0] THEN\n\
+           REWRITE_TAC[VAL_EQ_0; WORD_OR_EQ_0] THEN\n\
+           EXPAND_TAC \"{op}\" THEN REWRITE_TAC[ADD_EQ_0; MULT_EQ_0] THEN\n\
+           CONV_TAC NUM_REDUCE_CONV THEN\n\
+           REWRITE_TAC[CONJ_ACI; VAL_EQ_0] THEN\n\
+           COND_CASES_TAC THEN ASM_REWRITE_TAC[];\n\
+           DISCH_TAC] THEN\n\
+         ARM_STEPS_TAC {exec} ({rf}--{rl}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"s{executed}\" THEN\n\
+         ASM_CASES_TAC `{sel}:int64 = word 0` THEN ASM_REWRITE_TAC[COND_SWAP] THEN\n\
+         COND_CASES_TAC THEN ASM_REWRITE_TAC[] THENL\n\
+          [REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN\n\
+         SUBGOAL_THEN `({m} - {op}) MOD {m} = {m} - {op}` SUBST1_TAC THENL\n\
+          [MATCH_MP_TAC MOD_LT THEN UNDISCH_TAC `~({op} = 0)` THEN\n\
+           REWRITE_TAC[{m}] THEN ARITH_TAC;\n\
+           ALL_TAC] THEN\n\
+         ASM_SIMP_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_SUB; LT_IMP_LE] THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL;\n\
+                     GSYM REAL_OF_NUM_POW] THEN\n\
+         MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN\n\
+         MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN\n\
+         CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN\n\
+         CONJ_TAC THENL\n\
+          [UNDISCH_TAC `{op} < {m}` THEN\n\
+           REWRITE_TAC[GSYM REAL_OF_NUM_LT; GSYM REAL_OF_NUM_ADD] THEN\n\
+           REWRITE_TAC[{m}] THEN REAL_ARITH_TAC;\n\
+           ALL_TAC] THEN\n\
+         CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN\n\
+         EXPAND_TAC \"{op}\" THEN REWRITE_TAC[{m}; GSYM REAL_OF_NUM_ADD] THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN\n\
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN\n\
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+         CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN REAL_INTEGER_TAC",
+        af = sh.acc_first,
+        al = sh.acc_last,
+        fp = sh.first_phase,
+        rf = sh.rest_first,
+        rl = sh.rest_last,
+        executed = sh.executed,
+        sel = selector,
+        op = operand,
+        m = modulus,
+    )
+}
+
+/// The x86 close for the borrow-chain negation.  The selector/zero mask is
+/// completed before the modulus-constant and borrow region, which is simulated
+/// as the accumulator; the statement is first rewritten to its normal form.
+fn fixed_width_neg_borrow_x86(
+    sh: &shape::FixedWidthShape,
+    exec: &str,
+    selector: &str,
+    operand: &str,
+    modulus: &str,
+    bits: usize,
+) -> String {
+    format!(
+        "X86_STEPS_TAC {exec} (1--{pe}) THEN\n\
+         FIRST_X_ASSUM(MP_TAC o SPEC `word_neg(word(bitval({sel}:int64 = word 0 \\/ {op} = 0))):int64` o\n\
+           MATCH_MP (MESON[] `read RSI s = z ==> !a. z = a ==> read RSI s = a`)) THEN\n\
+         ANTS_TAC THENL\n\
+          [REWRITE_TAC[WORD_NOT_MASK] THEN REPLICATE_TAC 3 AP_TERM_TAC THEN\n\
+           ASM_CASES_TAC `{sel}:int64 = word 0` THEN\n\
+           ASM_REWRITE_TAC[COND_ID; WORD_SUB_0; VAL_WORD_0; WORD_AND_0] THEN\n\
+           REWRITE_TAC[WORD_AND_MASK; WORD_OR_EQ_0; COND_SWAP] THEN\n\
+           EXPAND_TAC \"{op}\" THEN REWRITE_TAC[ADD_EQ_0; MULT_EQ_0] THEN\n\
+           CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[CONJ_ACI; VAL_EQ_0] THEN\n\
+           COND_CASES_TAC THEN ASM_REWRITE_TAC[];\n\
+           DISCH_TAC] THEN\n\
+         X86_ACCSTEPS_TAC {exec} ({af}--{al}) ({af}--{al}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         SUBGOAL_THEN\n\
+          `(if ~({sel}:int64 = word 0) then ({m} - {op}) MOD {m} else {op}) =\n\
+           (if {sel} = word 0 \\/ {op} = 0 then {op} else {m} - {op})`\n\
+         SUBST1_TAC THENL\n\
+          [ASM_CASES_TAC `{sel}:int64 = word 0` THEN ASM_REWRITE_TAC[] THEN\n\
+           UNDISCH_TAC `{op} < {m}` THEN POP_ASSUM_LIST(K ALL_TAC) THEN\n\
+           COND_CASES_TAC THEN\n\
+           ASM_SIMP_TAC[MOD_LT; ARITH_RULE `n < p /\\ ~(n = 0) ==> p - n < p`] THEN\n\
+           REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV;\n\
+           ALL_TAC] THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"s{executed}\" THEN\n\
+         ABBREV_TAC `P <=> {sel}:int64 = word 0 \\/ {op} = 0` THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+         MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN\n\
+         MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN\n\
+         CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN CONJ_TAC THENL\n\
+          [UNDISCH_TAC `{op} < {m}` THEN\n\
+           REWRITE_TAC[REAL_OF_NUM_CLAUSES; {m}] THEN ARITH_TAC;\n\
+           ALL_TAC] THEN\n\
+         CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN\n\
+         ONCE_REWRITE_TAC[COND_RAND] THEN\n\
+         ASM_SIMP_TAC[GSYM REAL_OF_NUM_SUB; LT_IMP_LE] THEN\n\
+         EXPAND_TAC \"{op}\" THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+         REWRITE_TAC[WORD_XOR_MASK] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN\n\
+         ASM_REWRITE_TAC[WORD_OR_MASK; BITVAL_CLAUSES; {m}] THEN\n\
+         REWRITE_TAC[REAL_VAL_WORD_NOT; DIMINDEX_64] THEN\n\
+         CONV_TAC WORD_REDUCE_CONV THEN\n\
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC",
+        pe = sh.pre_end,
+        af = sh.acc_first,
+        al = sh.acc_last,
+        executed = sh.executed,
+        sel = selector,
+        op = operand,
+        m = modulus,
+    )
+}
+
+/// The close for the complement-mask negation: simulate, expand the digit
+/// list, split on the selector and on the value being zero, then match the
+/// complemented digit sum to the residue.
+fn fixed_width_neg_complement_close(
+    sim: &str,
+    sh: &shape::FixedWidthShape,
+    exec: &str,
+    selector: &str,
+    operand: &str,
+    modulus: &str,
+) -> String {
+    let last_limb = sh.limbs.saturating_sub(1);
+    let top = sh.top_mask;
+    let top_bits = sh.top_bits;
+    let split = 64 * last_limb;
+    format!(
+        "{sim}_STEPS_TAC {exec} (1--{executed}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[WORD_UNMASK_64] THEN DISCARD_STATE_TAC \"s{executed}\" THEN\n\
+         ASM_CASES_TAC `{sel}:int64 = word 0` THEN\n\
+         ASM_REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0; WORD_AND_0; WORD_XOR_0] THEN\n\
+         SUBGOAL_THEN `({m} - {op}) MOD {m} = if {op} = 0 then 0 else {m} - {op}`\n\
+         SUBST1_TAC THENL\n\
+          [W(MP_TAC o PART_MATCH (lhand o rand) MOD_CASES o lhand o snd) THEN\n\
+           UNDISCH_TAC `{op} < {m}` THEN REWRITE_TAC[{m}] THEN ARITH_TAC;\n\
+           ALL_TAC] THEN\n\
+         GEN_REWRITE_TAC I [GSYM REAL_OF_NUM_EQ] THEN\n\
+         GEN_REWRITE_TAC RAND_CONV [COND_RAND] THEN\n\
+         ASM_SIMP_TAC[LT_IMP_LE; GSYM REAL_OF_NUM_SUB] THEN\n\
+         EXPAND_TAC \"{op}\" THEN REWRITE_TAC[BIGNUM_OF_WORDLIST_EQ_0; ALL] THEN\n\
+         REWRITE_TAC[WORD_SUB_0; VAL_EQ_0; WORD_OR_EQ_0; WORD_AND_MASK] THEN\n\
+         REWRITE_TAC[bignum_of_wordlist] THEN\n\
+         REWRITE_TAC[CONJ_ACI; COND_SWAP; WORD_XOR_MASK] THEN COND_CASES_TAC THEN\n\
+         ASM_REWRITE_TAC[WORD_XOR_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; REAL_VAL_WORD_NOT; DIMINDEX_64] THEN\n\
+         EXPAND_TAC \"{op}\" THEN\n\
+         REWRITE_TAC[{m}; bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+         SUBGOAL_THEN\n\
+          `&(val(word_xor {op}_{last} (word {top}):int64)):real =\n\
+           &(val(word {top}:int64)) - &(val {op}_{last})`\n\
+         SUBST1_TAC THENL[ALL_TAC; CONV_TAC WORD_REDUCE_CONV THEN REAL_ARITH_TAC] THEN\n\
+         SUBGOAL_THEN `{op} DIV 2 EXP {split} < 2 EXP {top_bits}` MP_TAC THENL\n\
+          [UNDISCH_TAC `{op} < {m}` THEN REWRITE_TAC[{m}] THEN ARITH_TAC;\n\
+           FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (funpow 3 LAND_CONV) [SYM th]) THEN\n\
+           CONV_TAC(ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_DIV_CONV) THEN\n\
+           DISCH_TAC] THEN\n\
+         ONCE_REWRITE_TAC[WORD_XOR_SYM] THEN\n\
+         REWRITE_TAC[ARITH_RULE `{top} = 2 EXP {top_bits} - 1`] THEN\n\
+         ASM_SIMP_TAC[WORD_XOR_MASK_WORD; VAL_WORD_SUB_CASES] THEN\n\
+         FIRST_X_ASSUM(MP_TAC o MATCH_MP (ARITH_RULE `n < 2 EXP {top_bits} ==> n <= {top}`)) THEN\n\
+         CONV_TAC(DEPTH_CONV(NUM_RED_CONV ORELSEC WORD_RED_CONV)) THEN\n\
+         SIMP_TAC[REAL_OF_NUM_SUB]",
+        executed = sh.executed,
+        sel = selector,
+        op = operand,
+        m = modulus,
+        last = last_limb,
+        top = top,
+        top_bits = top_bits,
+        split = split,
+    )
+}
+
+/// Check that the decoded idiom implements the parsed statement's shape.
+fn check_fixed_width_conclusion(
+    conclusion: &Conclusion,
+    sh: &shape::FixedWidthShape,
+    task: &str,
+) -> Result<()> {
+    let ok = match conclusion {
+        Conclusion::FixedWidthSelect { .. } => sh.idiom == shape::FixedWidthIdiom::Select,
+        Conclusion::BignumNonZero { .. } => sh.idiom == shape::FixedWidthIdiom::NonZero,
+        Conclusion::FixedWidthOptNeg { .. } => matches!(
+            sh.idiom,
+            shape::FixedWidthIdiom::NegBorrow | shape::FixedWidthIdiom::NegComplement
+        ),
+        _ => false,
+    };
+    if !ok {
+        println!(
+            "ROUTE_REASON reason=fixed-width-idiom-mismatch decoded={}",
+            sh.idiom.token()
+        );
+        return other(format!(
+            "REFUSED by structure: {task:?} decodes to the {} idiom but the postcondition names a different shape",
+            sh.idiom.token()
+        ));
+    }
+    Ok(())
+}
+
+/// The shared body of the fixed-width builds.
+fn build_fixed_width(
+    arch: &str,
+    task: &str,
+    theorem: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    query: String,
+) -> Result<(Spec, PathBuf, String, usize)> {
+    let (spec, exit) = parse_fixed_width_spec(&query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "unrecognised fixed-width postcondition: {task:?}"
+        ))
+    })?;
+    let base = word_object_basename(&query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "no execution constant in the precondition of {task:?}"
+        ))
+    })?;
+    let obj = word_object(repo, arch, &base)?;
+    policy.check_object(&obj, Some(&s2n(repo)))?;
+    let steps = disasm::disassemble(&obj, None, Some(arch))?;
+    let sh = if arch == "arm" {
+        shape::classify_fixed_width_arm(&steps, spec.digits)
+    } else {
+        shape::classify_fixed_width_x86(&steps, spec.digits)
+    }
+    .map_err(|reason| {
+        println!("ROUTE_REASON reason=fixed-width-shape detail={reason}");
+        EmitError::Other(format!(
+            "REFUSED by structure: {task:?} is not a recognised fixed-width idiom (reason={reason})"
+        ))
+    })?;
+    check_fixed_width_conclusion(&spec.conclusion, &sh, task)?;
+    let ret = steps.get(sh.executed).ok_or_else(|| {
+        EmitError::Other(format!("fixed-width slice of {task:?} has no return step"))
+    })?;
+    if ret.address != exit as i64 {
+        println!(
+            "ROUTE_REASON reason=fixed-width-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
+            ret.address
+        );
+        return other(format!(
+            "REFUSED by structure: {task:?} reaches its return at offset 0x{:x} but the postcondition names pc + 0x{exit:x}",
+            ret.address
+        ));
+    }
+    let exec = exec_name(theorem);
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let head = fixed_width_preamble(&spec, &sh);
+    let close = match (&spec.conclusion, sh.idiom) {
+        (Conclusion::FixedWidthSelect { .. }, shape::FixedWidthIdiom::Select) => {
+            fixed_width_select_close(sim, &exec, sh.executed)
+        }
+        (Conclusion::BignumNonZero { operand, .. }, shape::FixedWidthIdiom::NonZero) => {
+            fixed_width_nonzero_close(sim, &exec, sh.executed, operand, arch == "x86")
+        }
+        (
+            Conclusion::FixedWidthOptNeg {
+                modulus,
+                selector,
+                operand,
+                ..
+            },
+            shape::FixedWidthIdiom::NegBorrow,
+        ) => {
+            if arch == "arm" {
+                fixed_width_neg_borrow_arm(&sh, &exec, selector, operand, modulus, spec.bits)
+            } else {
+                fixed_width_neg_borrow_x86(&sh, &exec, selector, operand, modulus, spec.bits)
+            }
+        }
+        (
+            Conclusion::FixedWidthOptNeg {
+                modulus,
+                selector,
+                operand,
+                ..
+            },
+            shape::FixedWidthIdiom::NegComplement,
+        ) => fixed_width_neg_complement_close(sim, &sh, &exec, selector, operand, modulus),
+        _ => {
+            return other(format!(
+                "REFUSED by structure: {task:?} has no close for the decoded fixed-width idiom"
+            ))
+        }
+    };
+    println!(
+        "ROUTE_REASON reason=fixed-width idiom={} executed={} limbs={}",
+        sh.idiom.token(),
+        sh.executed,
+        sh.limbs
+    );
+    Ok((spec, obj, format!("{head} THEN\n{close}"), sh.executed))
 }
 
 /// The family from an `arm.bignum_<op>_<family>.` task id.
@@ -10191,6 +10857,37 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             last,
         });
     }
+    // A fixed-width memory postcondition (conditional negation, limb select or
+    // zero-test) is its own family; the parsed postcondition decides.
+    if parse_fixed_width_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_fixed_width("arm", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("fixed")
+            .to_string();
+        return Ok(ArmInfo {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+        });
+    }
+    // A fixed-width family token whose postcondition did not parse must not fall
+    // into the bignum arithmetic paths.
+    if matches!(op, "optneg" | "mux" | "nonzero") {
+        return other(format!(
+            "REFUSED by structure: {task:?} is a fixed-width family but its postcondition did not parse"
+        ));
+    }
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, BEFORE `parse_spec` (a tripling has no `x < p` premise, so
     // `find_guard` would otherwise fail with a misleading message).  A tripling
@@ -11241,6 +11938,40 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             uses_neg: false,
         });
     }
+    // A fixed-width memory postcondition is its own family; the parsed
+    // postcondition, not the id, decides.
+    if parse_fixed_width_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_fixed_width("x86", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("fixed")
+            .to_string();
+        return Ok(X86Info {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+            entry: 0,
+            end: last as i64,
+            uses_neg: false,
+        });
+    }
+    // A fixed-width family token whose postcondition did not parse must not fall
+    // into the bignum arithmetic paths.
+    if matches!(op, "optneg" | "mux" | "nonzero") {
+        return other(format!(
+            "REFUSED by structure: {task:?} is a fixed-width family but its postcondition did not parse"
+        ));
+    }
     // Refuse any small-multiple coefficient other than k = 2 by structure, with a
     // declared reason, before object lookup, disassembly or `parse_spec` (a
     // tripling has no `x < p` premise, so `find_guard` would otherwise fail with
@@ -11983,6 +12714,9 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     })?;
     let rest = &task[at + "bignum_".len()..];
     for op in [
+        "optneg",
+        "nonzero",
+        "mux",
         "montmul",
         "montsqr",
         "fromlebytes",
