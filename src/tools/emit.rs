@@ -3586,7 +3586,6 @@ fn exec_name_from_object(obj: &Path) -> Option<String> {
         .map(|s| format!("{}_EXEC", s.to_ascii_uppercase()))
 }
 
-/// The family from an `arm.bignum_<op>_<family>.` task id.
 // ---------------------------------------------------------------------------
 // Byte-order (endianness) conversion
 // ---------------------------------------------------------------------------
@@ -3784,6 +3783,81 @@ SIMP_TAC[]"
     }
 }
 
+/// The truncated p521-style `TOLEBYTES` close (ARM): the object writes only
+/// `width` of the `8*limbs` input bytes.  The close proves the low-`width`-byte
+/// equality with the number-theoretic residue of the top word; every constant
+/// is derived from the parsed `width`/`limbs` (a two-byte tail is the only
+/// partial group this route supports).
+fn byte_order_partial_to_arm(exec_name: &str, executed: usize, limbs: usize, width: usize) -> String {
+    let full = width / 8;
+    let tail = width - 8 * full;
+    let high = 8 * full;
+    let high_bits = 8 * high;
+    let tail_bits = 8 * tail;
+    let state = format!("s{executed}");
+    format!(
+        "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+ENSURES_INIT_TAC \"s0\" THEN\n\
+BIGNUM_LDIGITIZE_TAC \"d_\" `bignum_from_memory(x,{limbs}) s0` THEN\n\
+ARM_STEPS_TAC {exec_name} (1--{executed}) THEN\n\
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+REWRITE_TAC[READ_BYTELIST_EQ_BYTES] THEN\n\
+REWRITE_TAC[LENGTH_BYTELIST_OF_NUM; NUM_OF_BYTELIST_OF_NUM] THEN\n\
+CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN CONJ_TAC THENL [REWRITE_TAC[ARITH_RULE `256 EXP {width} = 2 EXP (8 * {width})`] THEN REWRITE_TAC[READ_BYTES_BOUND; READ_COMPONENT_COMPOSE]; ALL_TAC] THEN\n\
+SUBGOAL_THEN `read (memory :> bytes (z,{width})) {state} = read (memory :> bytes (z,{high})) {state} + 2 EXP (8 * {high}) * read (memory :> bytes (word_add z (word {high}),{tail})) {state}` SUBST1_TAC THENL [REWRITE_TAC[READ_COMPONENT_COMPOSE; GSYM READ_BYTES_COMBINE] THEN CONV_TAC NUM_REDUCE_CONV THEN REFL_TAC; REWRITE_TAC[SYM(NUM_MULT_CONV `8 * 8`)]] THEN\n\
+REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+REWRITE_TAC[READ_MEMORY_BYTESIZED_SPLIT] THEN\n\
+CONV_TAC(RATOR_CONV(RAND_CONV(DEPTH_CONV NORMALIZE_RELATIVE_ADDRESS_CONV))) THEN\n\
+ASM_REWRITE_TAC[] THEN EXPAND_TAC \"n\" THEN\n\
+REWRITE_TAC[BIGNUM_OF_WORDLIST_SPLIT_RULE({full},1)] THEN\n\
+CONV_TAC(DEPTH_CONV NUM_MULT_CONV) THEN\n\
+REWRITE_TAC[ARITH_RULE `256 EXP {width} = 2 EXP {high_bits} * 2 EXP {tail_bits}`] THEN\n\
+MATCH_MP_TAC(NUMBER_RULE `a = b /\\ (x:num == y) (mod d) ==> (a + e * x == b + e * y) (mod (e * d))`) THEN\n\
+CONJ_TAC THENL [AP_TERM_TAC THEN REWRITE_TAC[CONS_11] THEN REPEAT CONJ_TAC THEN REWRITE_TAC[WORD_EQ_BITS_ALT; DIMINDEX_64] THEN REWRITE_TAC[BIT_WORD_USHR; BIT_WORD_ZX; BIT_WORD_JOIN] THEN CONV_TAC(DEPTH_CONV(DIMINDEX_CONV ORELSEC NUM_RED_CONV)) THEN CONV_TAC EXPAND_CASES_CONV THEN CONV_TAC NUM_REDUCE_CONV; CONV_TAC(ONCE_DEPTH_CONV BYTES_EXPAND_CONV) THEN ASM_REWRITE_TAC[BIGNUM_OF_WORDLIST_SING] THEN MATCH_MP_TAC(MESON[CONG_REFL; CONG_LMOD] `x MOD n = y ==> (x == y) (mod n)`) THEN CONV_TAC WORD_BLAST]"
+    )
+}
+
+/// The truncated p521-style `TOLEBYTES` close (x86).  The x86 object performs
+/// the truncation with a 16-bit load/store, so the residue branch reads the
+/// `int16` value of the tail.
+fn byte_order_partial_to_x86(exec_name: &str, executed: usize, limbs: usize, width: usize) -> String {
+    let full = width / 8;
+    let tail = width - 8 * full;
+    let high = 8 * full;
+    let high_bits = 8 * high;
+    let tail_bits = 8 * tail;
+    let state = format!("s{executed}");
+    format!(
+        "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+ENSURES_INIT_TAC \"s0\" THEN\n\
+BIGNUM_LDIGITIZE_TAC \"d_\" `bignum_from_memory(x,{limbs}) s0` THEN\n\
+X86_STEPS_TAC {exec_name} (1--{executed}) THEN\n\
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+REWRITE_TAC[READ_BYTELIST_EQ_BYTES] THEN\n\
+REWRITE_TAC[LENGTH_BYTELIST_OF_NUM; NUM_OF_BYTELIST_OF_NUM] THEN\n\
+CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN CONJ_TAC THENL [REWRITE_TAC[ARITH_RULE `256 EXP {width} = 2 EXP (8 * {width})`] THEN REWRITE_TAC[READ_BYTES_BOUND; READ_COMPONENT_COMPOSE]; ALL_TAC] THEN\n\
+SUBGOAL_THEN `read (memory :> bytes (z,{width})) {state} = read (memory :> bytes (z,{high})) {state} + 2 EXP (8 * {high}) * read (memory :> bytes (word_add z (word {high}),{tail})) {state}` SUBST1_TAC THENL [REWRITE_TAC[READ_COMPONENT_COMPOSE; GSYM READ_BYTES_COMBINE] THEN CONV_TAC NUM_REDUCE_CONV THEN REFL_TAC; REWRITE_TAC[SYM(NUM_MULT_CONV `8 * 8`)]] THEN\n\
+REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+ASM_REWRITE_TAC[] THEN EXPAND_TAC \"n\" THEN\n\
+REWRITE_TAC[BIGNUM_OF_WORDLIST_SPLIT_RULE({full},1)] THEN\n\
+CONV_TAC(DEPTH_CONV NUM_MULT_CONV) THEN\n\
+REWRITE_TAC[ARITH_RULE `256 EXP {width} = 2 EXP {high_bits} * 2 EXP {tail_bits}`] THEN\n\
+MATCH_MP_TAC(NUMBER_RULE `(x:num == y) (mod d) ==> (a + e * x == a + e * y) (mod (e * d))`) THEN\n\
+FIRST_X_ASSUM(MP_TAC o AP_TERM `val:int16->num`) THEN\n\
+REWRITE_TAC[READ_COMPONENT_COMPOSE; bytes16] THEN\n\
+REWRITE_TAC[asword; read; through; VAL_WORD; GSYM CONG] THEN\n\
+REWRITE_TAC[DIMINDEX_16; NUM_EXP_CONV `2 EXP 16`] THEN\n\
+REWRITE_TAC[CONG_RMOD; BIGNUM_OF_WORDLIST_SING] THEN REWRITE_TAC[CONG_SYM]"
+    )
+}
+
+/// The family from an `arm.bignum_<op>_<family>.` task id.
 fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
@@ -9825,6 +9899,9 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                     (ByteInput::WordList, ByteOutput::ByteList) if width == 8 * limbs => {
                         byte_order_derive(limbs, width, reversed, ByteOutput::ByteList)
                     }
+                    (ByteInput::WordList, ByteOutput::ByteList) if !reversed && width % 8 == 2 => {
+                        byte_order_partial_to_arm(&byte_exec, sh.executed, limbs, width)
+                    }
                     (ByteInput::WordList, ByteOutput::WordList) => {
                         byte_order_derive(limbs, width, reversed, ByteOutput::WordList)
                     }
@@ -10720,6 +10797,9 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
                     ),
                     (ByteInput::WordList, ByteOutput::ByteList) if width == 8 * limbs => {
                         byte_order_derive(limbs, width, reversed, ByteOutput::ByteList)
+                    }
+                    (ByteInput::WordList, ByteOutput::ByteList) if !reversed && width % 8 == 2 => {
+                        byte_order_partial_to_x86(&byte_exec, sh.executed, limbs, width)
                     }
                     (ByteInput::WordList, ByteOutput::WordList) => {
                         byte_order_derive(limbs, width, reversed, ByteOutput::WordList)

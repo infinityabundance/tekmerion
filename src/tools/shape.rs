@@ -4083,12 +4083,12 @@ fn classify_mont_word(
 // Byte-order (endianness) conversion
 // ---------------------------------------------------------------------------
 //
-// The objects in this family copy a byte string between a limb array and a
+// The objects in this group copy a byte string between a limb array and a
 // byte list, optionally reversing the byte order.  The recognisers below
 // reconstruct the decoded byte permutation: for every output byte position,
 // which input byte it copies (or that it is a zero-filled tail byte).  They
 // read only the decoded instructions and the caller's limb/width counts; no
-// routine name, object path or task id participates.  The caller compares the
+// routine name, object path or identifier participates.  The caller compares the
 // decoded permutation with the one the parsed statement claims.
 
 /// The decoded byte permutation: identity (little-endian) or full reversal
@@ -4306,7 +4306,7 @@ pub fn classify_byte_order_arm(
 
 /// Recognise the AArch64 word-load / byte-store idiom (`ldr`, then `strb` and
 /// `lsr #8` per byte) and reconstruct its permutation.  This is the truncated
-/// copy the 66-of-72-byte p521 `tolebytes` object performs.
+/// copy the truncated 66-of-72-byte word-load/byte-store object performs.
 pub fn classify_byte_store_arm(
     steps: &[Step],
     limbs: usize,
@@ -4568,12 +4568,12 @@ pub fn classify_byte_order_x86(
                             }
                         }
                         load_base = Some(base.clone());
+                        let mut vec = *regs.get(&reg).unwrap_or(&[None; 8]);
                         if off < 0 {
                             return Err("byte-order-x86-negative-offset");
                         }
-                        let mut vec = *regs.get(&reg).unwrap_or(&[None; 8]);
-                        for j in 0..bytes {
-                            vec[j] = Some((off as usize) + j);
+                        for (j, slot) in vec.iter_mut().take(bytes).enumerate() {
+                            *slot = Some((off as usize) + j);
                         }
                         regs.insert(reg, vec);
                         executed = st.index;
@@ -4592,12 +4592,12 @@ pub fn classify_byte_order_x86(
                         if off < 0 || (off as usize) + bytes > 8 * limbs {
                             return Err("byte-order-store-span");
                         }
-                        for j in 0..bytes {
+                        for (j, slot) in vec.iter().take(bytes).enumerate() {
                             let p = (off as usize) + j;
                             if mapping[p].is_some() {
                                 return Err("byte-order-output-overwrite");
                             }
-                            mapping[p] = vec[j];
+                            mapping[p] = *slot;
                         }
                         executed = st.index;
                     }
