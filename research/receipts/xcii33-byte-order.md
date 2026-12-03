@@ -455,7 +455,147 @@ Emitter binaries after the final build:
 
 ## 14. Independent verification
 
-Pending the orchestrator: re-run the decisive evaluations, confirm the answer
-files exist and reproduce the SHA-256 above, and update `research/axis-a/`
-only after that check. Nothing under `research/axis-a/` is changed by this
-receipt.
+Recorded in §15 after the independent re-run; the ledger is updated there.
+
+## 15. Independent verification and ledger update
+
+Verified from base HEAD `eb1bf1b` on `staging`, in a new, unused tree
+`.bench/verify-xcii33/` (no `.bench/xcii33/wd_*` or eval directory reused).
+`free -g` before the suite: **85 GB available**, 167 GB disk free. One
+proof at a time through `tools/cap.sh 12G`; no cap fired (largest sampled
+group RSS 1.00 GB).
+
+### 15.1 Verdict
+
+**28/28 VERIFIED.** Every task was retrieved fresh, emitted with a clean-built
+binary, combined, and run under the unmodified official evaluator. All 28
+judge files contain `OK`; every `PROFILE` line ends `OK`; every answer SHA-256
+equals §4. Full table and logs under `.bench/verify-xcii33/`
+(`summary-arm.tsv`, `summary-x86.tsv`, `logs/audit.tsv`, `logs/span-28.txt`,
+`logs/nonregress.txt`).
+
+Clean rebuild: `cargo clean -p tekmerion` then
+`tools/cap.sh 12G -- cargo build --offline --bin emit --bin emit_x86`
+(5.1 s, rc=0). Fresh binary SHA-256:
+`emit d66c2266d297c721398a7e3212924e7d523952f9d426f8e100dde24a5dbb2f56`,
+`emit_x86 9291030849ee77a893cc8d000be2248faf5cbc5fba2d4756a8282667174cc15e`.
+These differ from the §13 hashes: a clean non-incremental relink is not
+bit-identical to the originally built debug binary. The decisive identity —
+the emitted answer text — reproduces all 28 §4 SHA-256 exactly.
+
+### 15.2 Anti-cheat audit
+
+Whole-file raw counts: `_CORE_CORRECT` = 0 and `new_axiom` = 0 in all 28.
+`CHEAT_TAC` = 1 in all 28, but the single occurrence is the prose comment
+`(* procedure only; no new axioms, no CHEAT_TAC), ... *)` inlined from
+`tools/bridge.ml:1003`; it is present in 125 of the 129 already-accepted
+answers. With OCaml comments and string literals stripped, `CHEAT_TAC`,
+`_CORE_CORRECT` and `new_axiom` are **0** in all 28. It is a mention, not an
+invocation.
+
+Applied-body scope: body start = the final `(fun g ->` (line **7274** in every
+file). `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`csat_refute` = **0** after that
+line in all 28. The inlined preamble (before it) contains 14 CSAT-family
+identifiers, i.e. the standard inlined `csat_lib.ml`/`bridge.ml` definitions.
+No solver is invoked.
+
+### 15.3 Structural-source check
+
+The recognisers branch only on decoded instructions and the caller's
+limb/width counts:
+
+```rust
+pub fn classify_byte_order_arm(steps: &[Step], limbs: usize, width: usize)
+    -> Result<ByteOrderShape, &'static str>;
+pub fn classify_byte_store_arm(steps: &[Step], limbs: usize, width: usize)
+    -> Result<ByteOrderShape, &'static str>;
+pub fn classify_byte_order_arm_dispatch(steps: &[Step], limbs: usize, width: usize)
+    -> Result<ByteOrderShape, &'static str>;
+pub fn classify_byte_order_x86(steps: &[Step], limbs: usize, width: usize)
+    -> Result<ByteOrderShape, &'static str>;
+```
+
+They read mnemonics (`ldrb`, `extr`, `str`, `ldr`, `strb`, `lsr`, `xor`,
+`bswap`, `mov`), register numbers, immediates, memory operands and operand
+sizes. No task id, routine name, object path, family token or field byte
+constant is consulted. The guard
+tests/structure_dispatch.rs::the_classifier_source_names_no_routine_and_no_field_constant`
+passes (1 passed, 0 failed): it rejects every routine basename, theorem
+prefix, family token, field literal and the forbidden words `task`, `family`,
+`theorem`, `proofs/`, `.ml`, `TEKMERION`, `ALG_CLOSE` in `src/tools/shape.rs`.
+
+The gating really is "decoded permutation must equal the parsed statement":
+`byte_order_finish` accepts only the canonical identity/reversal mapping with
+a zero tail, and `emit.rs` compares the result to `expected` derived from the
+parsed `reversed` flag, refusing with
+`ROUTE_REASON reason=byte-order-permutation-mismatch` on any disagreement
+(`src/tools/emit.rs:9873` and `:10767`).
+
+### 15.4 Bench integrity
+
+`git -C .bench/s2n-bignum-bench --no-optional-locks status --short` reports
+only `??` untracked entries (the pre-existing bench work dirs and
+`s2n-bignum/`); **no tracked file changed** (`git diff-index --quiet HEAD`
+unchanged).
+
+### 15.5 Provenance spans
+
+The helper reproduces the committed detector's normalisation (applied body
+after the last `(fun g ->`, whitespace-normalised, trivial lines <= 8 chars
+dropped, threshold 15, foreign index K=8). Validation:
+`arm.bignum_add_p25519` gives `own=3`, as expected. All 28 own runs match §6
+exactly: 7/3/2 and 7/3/2 per width/direction on ARM, 7/3/2, 8/3/2, 7/3/2,
+8/3/2 on x86, and p521 from/to 7/8 (ARM) and 9/8 (x86). **Maximum own run 9;
+no task is >= 12.** No foreign run was found (`other=0` for all 28).
+
+### 15.6 Regression
+
+All 129 previously accepted rows re-emitted with the fresh binary under the
+same XCII.22 disclosed-spent union permit: `MATCH=125`, `MISMATCH=4`,
+`MISSING=0`, `EMIT_FAILED=0`. The four mismatches are exactly
+`arm.bignum_{add,double,neg,sub}_p25519`; every fresh hash equals
+`answer_sha256_previous` in `xcii25-dependency-closed-replay.json`
+(all four checked, all MATCH). No other discrepancy.
+
+### 15.7 Ledger numbers written
+
+- `research/receipts/xcii33-official-eval-byte-order.csv`: 28 `OK` rows.
+- `research/axis-a/coverage.csv`: 157 `official_accepted`, 741 `unsupported`,
+  0 failure; ARM 74, x86 83. The 28 rows are `official_accepted` /
+  `solver-free` / `structural`; nothing else changed.
+- `research/receipts/xcii22-provenance-audit.json`: 157 task entries;
+  `counts` = structural 129, ported 27, mixed 1, unknown 0. Each new entry
+  carries the fresh `answer_sha256` and the measured span fields.
+- `inference_profiles` **was regenerated**:
+  `tools/provenance_profiles.sh --write` then `--check` ->
+  `OK: inference_profiles is fresh (29 measured, 128 unmeasured, 157
+  accepted)`. No measurement was invented; the 28 new tasks are `unmeasured`,
+  as the existing block already does for unmeasured structural tasks. (The
+  generator's static note still reads "the other 92 accepted structural
+  tasks"; it is generated text in `tools/provenance_profiles.sh:251`, not a
+  hand-edit, and `--check` requires it verbatim.)
+- `coverage-summary.json`: total 898, accepted 157, unsupported 741, ARM 74,
+  x86 83; source list extended with `xcii33-official-eval-byte-order.csv (28)`.
+- `coverage-by-op.csv` actual: `bigendian 12,12,0`, `littleendian 12,12,0`,
+  `fromlebytes 2,2,0`, `tolebytes 2,2,0`.
+- `coverage-by-family.csv` actual: `4 -> 16,12,4`, `6 -> 16,12,4`,
+  `p521 -> 52,18,34`. Note: the brief's guess "families 4 and 6 each 6,6,0"
+  does not hold; each family also contains `mux_*` and `nonzero_*` rows, so
+  the family totals are 16 with 12 newly accepted and 4 still unsupported
+  (the per-arch delta is 6 accepted each). Verified, not assumed.
+- `REPORT.md`: 157/898 = **17.48%**.
+- `tests/axis_a_ledger.rs`: receipt CSV added; 129 -> 157 in every
+  accepted-total assertion; 28 ids added to the solver-free set; structural
+  101 -> 129 with a one-line comment. `tests/xcii30_identity.rs` needed no
+  change (its replay subset pin is 121 and remains satisfied).
+
+### 15.8 Gates
+
+```
+tools/cap.sh 12G -- cargo test --offline    PASSED=933 FAILED=0 IGNORED=6  (rc=0)
+tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings  clean (rc=0)
+```
+
+No discrepancy between this section and the tree. The only textual caveats are
+the comment-only `CHEAT_TAC` mention (15.2) and the by-family totals (15.7);
+both are recorded rather than papered over.

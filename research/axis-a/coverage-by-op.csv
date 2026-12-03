@@ -5,7 +5,7 @@ amontifier,2,0,2
 amontmul,2,0,2
 amontredc,2,0,2
 amontsqr,2,0,2
-bigendian,12,0,12
+bigendian,12,12,0
 bitfield,2,0,2
 bitsize,2,0,2
 cdiv,4,0,4
@@ -30,7 +30,7 @@ edwards25519,54,0,54
 emontredc,7,0,7
 eq,2,0,2
 even,2,0,2
-fromlebytes,2,0,2
+fromlebytes,2,2,0
 ge,3,0,3
 gt,3,0,3
 half,10,10,0
@@ -40,7 +40,7 @@ iszero,2,0,2
 kmul,6,0,6
 ksqr,3,0,3
 le,3,0,3
-littleendian,12,0,12
+littleendian,12,12,0
 lt,3,0,3
 madd,6,0,6
 mldsa,22,0,22
@@ -84,7 +84,7 @@ sm2,16,0,16
 sqr,32,13,19
 sqrt,12,0,12
 sub,15,12,3
-tolebytes,2,0,2
+tolebytes,2,2,0
 tomont,13,0,13
 triple,15,15,0
 word,18,0,18
