@@ -4079,6 +4079,537 @@ fn classify_mont_word(
     })
 }
 
+// ---------------------------------------------------------------------------
+// Byte-order (endianness) conversion
+// ---------------------------------------------------------------------------
+//
+// The objects in this family copy a byte string between a limb array and a
+// byte list, optionally reversing the byte order.  The recognisers below
+// reconstruct the decoded byte permutation: for every output byte position,
+// which input byte it copies (or that it is a zero-filled tail byte).  They
+// read only the decoded instructions and the caller's limb/width counts; no
+// routine name, object path or task id participates.  The caller compares the
+// decoded permutation with the one the parsed statement claims.
+
+/// The decoded byte permutation: identity (little-endian) or full reversal
+/// (big-endian).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BytePermutation {
+    Identity,
+    Reversal,
+}
+
+impl BytePermutation {
+    pub fn token(self) -> &'static str {
+        match self {
+            BytePermutation::Identity => "identity",
+            BytePermutation::Reversal => "reversal",
+        }
+    }
+}
+
+/// A recognised byte-order object.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ByteOrderShape {
+    pub permutation: BytePermutation,
+    pub limbs: usize,
+    pub width: usize,
+    /// The last executed instruction ordinal (the final store, excluding `ret`).
+    pub executed: usize,
+}
+
+/// Parse an AArch64 memory operand `[base]`, `[base, #imm]`.  Returns the base
+/// register and the non-negative offset.
+fn arm_memory(op: &str) -> Option<(String, u64)> {
+    let inner = op.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let mut parts = inner.split(',');
+    let base = parts.next()?.trim().to_string();
+    if base.is_empty() {
+        return None;
+    }
+    let offset = match parts.next() {
+        None => 0,
+        Some(text) => immediate(text.trim())?,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((base, offset))
+}
+
+/// The register number of an AArch64 general register (`x3`/`w3` -> 3), or
+/// `None` for the zero registers.
+fn arm_register_number(op: &str) -> Option<u32> {
+    if is_zero_register(op) {
+        return None;
+    }
+    let bytes = op.as_bytes();
+    if bytes.len() < 2 || (bytes[0] != b'x' && bytes[0] != b'w') {
+        return None;
+    }
+    let digits = std::str::from_utf8(&bytes[1..]).ok()?;
+    digits.parse::<u32>().ok()
+}
+
+/// Compare the decoded mapping against the two canonical permutations.  Bytes
+/// at or beyond `width` must be the zero-filled tail.
+fn byte_order_finish(
+    mapping: &[Option<usize>],
+    limbs: usize,
+    width: usize,
+    executed: usize,
+) -> Result<ByteOrderShape, &'static str> {
+    if width == 0 || width > 8 * limbs || mapping.len() != 8 * limbs {
+        return Err("byte-order-width");
+    }
+    let identity = (0..width).all(|p| mapping[p] == Some(p))
+        && (width..8 * limbs).all(|p| mapping[p].is_none());
+    let reversal = (0..width).all(|p| mapping[p] == Some(width - 1 - p))
+        && (width..8 * limbs).all(|p| mapping[p].is_none());
+    let permutation = match (identity, reversal) {
+        (true, false) => BytePermutation::Identity,
+        (false, true) => BytePermutation::Reversal,
+        _ => return Err("byte-order-not-a-permutation"),
+    };
+    Ok(ByteOrderShape {
+        permutation,
+        limbs,
+        width,
+        executed,
+    })
+}
+
+/// Recognise the AArch64 byte-load / word-store idiom (`ldrb` + `extr`, then
+/// `str` per limb) and reconstruct its permutation.
+pub fn classify_byte_order_arm(
+    steps: &[Step],
+    limbs: usize,
+    width: usize,
+) -> Result<ByteOrderShape, &'static str> {
+    if limbs == 0 || width == 0 || width > 8 * limbs {
+        return Err("byte-order-width");
+    }
+    let mut mapping: Vec<Option<usize>> = vec![None; 8 * limbs];
+    let mut load_base: Option<String> = None;
+    let mut store_base: Option<String> = None;
+    let mut pending: Option<(String, u64)> = None;
+    let mut groups: std::collections::BTreeMap<u32, (Vec<u64>, Vec<u64>)> =
+        std::collections::BTreeMap::new();
+    let mut executed = 0usize;
+    for st in steps {
+        match st.mnemonic.as_str() {
+            "ldrb" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-ldrb-operands");
+                }
+                let dst = st.operands[0].clone();
+                if !is_register(&dst) {
+                    return Err("byte-order-ldrb-dest");
+                }
+                let (base, off) = arm_memory(&st.operands[1])
+                    .ok_or("byte-order-ldrb-memory")?;
+                if let Some(seen) = &load_base {
+                    if *seen != base {
+                        return Err("byte-order-two-input-bases");
+                    }
+                }
+                load_base = Some(base);
+                pending = Some((dst, off));
+                executed = st.index;
+            }
+            "extr" => {
+                if st.operands.len() != 4 {
+                    return Err("byte-order-extr-operands");
+                }
+                let dst = st.operands[0].clone();
+                let src = st.operands[1].clone();
+                let prev = st.operands[2].clone();
+                let shift = immediate(&st.operands[3]).ok_or("byte-order-extr-shift")?;
+                let (loaded, off) = pending.take().ok_or("byte-order-extr-without-load")?;
+                let loaded_nr = arm_register_number(&loaded).ok_or("byte-order-extr-load-reg")?;
+                let src_nr = arm_register_number(&src).ok_or("byte-order-extr-source")?;
+                if loaded_nr != src_nr {
+                    return Err("byte-order-extr-source");
+                }
+                let dst_nr = arm_register_number(&dst).ok_or("byte-order-extr-dest")?;
+                if is_zero_register(&prev) {
+                    groups.insert(dst_nr, (vec![off], vec![shift]));
+                } else {
+                    let prev_nr = arm_register_number(&prev).ok_or("byte-order-extr-prev")?;
+                    if prev_nr != dst_nr {
+                        return Err("byte-order-extr-accumulator");
+                    }
+                    let group = groups
+                        .get_mut(&prev_nr)
+                        .ok_or("byte-order-extr-accumulator")?;
+                    group.0.push(off);
+                    group.1.push(shift);
+                }
+                executed = st.index;
+            }
+            "str" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-str-operands");
+                }
+                let src = st.operands[0].clone();
+                let (base, off) = arm_memory(&st.operands[1])
+                    .ok_or("byte-order-str-memory")?;
+                if let Some(seen) = &store_base {
+                    if *seen != base {
+                        return Err("byte-order-two-output-bases");
+                    }
+                }
+                store_base = Some(base);
+                let src_nr = arm_register_number(&src).ok_or("byte-order-str-source")?;
+                let (group, shifts) = groups
+                    .remove(&src_nr)
+                    .ok_or("byte-order-str-source")?;
+                let g = group.len();
+                if g == 0 || g > 8 {
+                    return Err("byte-order-group-size");
+                }
+                for &shift in &shifts[..g - 1] {
+                    if shift != 8 {
+                        return Err("byte-order-extr-shift-shape");
+                    }
+                }
+                if shifts[g - 1] != 64 - 8 * (g as u64 - 1) {
+                    return Err("byte-order-last-shift");
+                }
+                let out = off as usize;
+                if out % 8 != 0 || out + 8 > 8 * limbs {
+                    return Err("byte-order-store-span");
+                }
+                for (j, &ioff) in group.iter().enumerate() {
+                    let p = out + j;
+                    if mapping[p].is_some() {
+                        return Err("byte-order-output-overwrite");
+                    }
+                    mapping[p] = Some(ioff as usize);
+                }
+                executed = st.index;
+            }
+            "ret" => {
+                if !groups.is_empty() {
+                    return Err("byte-order-dangling-group");
+                }
+                break;
+            }
+            _ => return Err("byte-order-unexpected-instruction"),
+        }
+    }
+    if !groups.is_empty() {
+        return Err("byte-order-dangling-group");
+    }
+    byte_order_finish(&mapping, limbs, width, executed)
+}
+
+/// Recognise the AArch64 word-load / byte-store idiom (`ldr`, then `strb` and
+/// `lsr #8` per byte) and reconstruct its permutation.  This is the truncated
+/// copy the 66-of-72-byte p521 `tolebytes` object performs.
+pub fn classify_byte_store_arm(
+    steps: &[Step],
+    limbs: usize,
+    width: usize,
+) -> Result<ByteOrderShape, &'static str> {
+    if limbs == 0 || width == 0 || width > 8 * limbs {
+        return Err("byte-order-width");
+    }
+    let mut mapping: Vec<Option<usize>> = vec![None; 8 * limbs];
+    let mut load_base: Option<String> = None;
+    let mut store_base: Option<String> = None;
+    let mut current: Option<(u32, u64, usize)> = None; // reg nr, input offset, byte index
+    let mut executed = 0usize;
+    for st in steps {
+        match st.mnemonic.as_str() {
+            "ldr" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-ldr-operands");
+                }
+                let dst = &st.operands[0];
+                let nr = arm_register_number(dst).ok_or("byte-order-ldr-dest")?;
+                let (base, off) = arm_memory(&st.operands[1])
+                    .ok_or("byte-order-ldr-memory")?;
+                if let Some(seen) = &load_base {
+                    if *seen != base {
+                        return Err("byte-order-two-input-bases");
+                    }
+                }
+                load_base = Some(base);
+                current = Some((nr, off, 0));
+                executed = st.index;
+            }
+            "strb" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-strb-operands");
+                }
+                let nr = arm_register_number(&st.operands[0])
+                    .ok_or("byte-order-strb-source")?;
+                let (base, out) = arm_memory(&st.operands[1])
+                    .ok_or("byte-order-strb-memory")?;
+                let (cur_nr, in_off, j) = current.ok_or("byte-order-strb-without-load")?;
+                if nr != cur_nr {
+                    return Err("byte-order-strb-source");
+                }
+                if let Some(seen) = &store_base {
+                    if *seen != base {
+                        return Err("byte-order-two-output-bases");
+                    }
+                }
+                store_base = Some(base);
+                let p = out as usize;
+                if p >= 8 * limbs || j >= 8 {
+                    return Err("byte-order-strb-span");
+                }
+                if mapping[p].is_some() {
+                    return Err("byte-order-output-overwrite");
+                }
+                mapping[p] = Some((in_off as usize) + j);
+                current = Some((cur_nr, in_off, j + 1));
+                executed = st.index;
+            }
+            "lsr" => {
+                if st.operands.len() != 3 {
+                    return Err("byte-order-lsr-operands");
+                }
+                let nr = arm_register_number(&st.operands[0])
+                    .ok_or("byte-order-lsr-dest")?;
+                let sr = arm_register_number(&st.operands[1])
+                    .ok_or("byte-order-lsr-source")?;
+                let shift = immediate(&st.operands[2]).ok_or("byte-order-lsr-shift")?;
+                let (cur_nr, in_off, j) = current.ok_or("byte-order-lsr-without-load")?;
+                if nr != sr || nr != cur_nr || shift != 8 || j == 0 {
+                    return Err("byte-order-lsr-shape");
+                }
+                current = Some((cur_nr, in_off, j));
+                executed = st.index;
+            }
+            "ret" => break,
+            _ => return Err("byte-order-unexpected-instruction"),
+        }
+    }
+    byte_order_finish(&mapping, limbs, width, executed)
+}
+
+/// Pick the ARM byte-order recogniser from the decoded memory-access idiom:
+/// `ldrb` means the byte-load/word-store form, `strb` the word-load/byte-store
+/// form.  No mnemonic is assumed beyond what the slice contains.
+pub fn classify_byte_order_arm_dispatch(
+    steps: &[Step],
+    limbs: usize,
+    width: usize,
+) -> Result<ByteOrderShape, &'static str> {
+    if steps.iter().any(|s| s.mnemonic == "ldrb") {
+        classify_byte_order_arm(steps, limbs, width)
+    } else if steps.iter().any(|s| s.mnemonic == "strb") {
+        classify_byte_store_arm(steps, limbs, width)
+    } else {
+        Err("byte-order-no-byte-access")
+    }
+}
+
+/// Canonicalise an x86 register name: strip `%` and map the 32/16/8-bit aliases
+/// to the 64-bit register.
+fn x86_register(op: &str) -> Option<String> {
+    let name = op.trim().strip_prefix('%').unwrap_or(op.trim());
+    let table = [
+        ("rax", "rax"),
+        ("eax", "rax"),
+        ("ax", "rax"),
+        ("al", "rax"),
+        ("rbx", "rbx"),
+        ("ebx", "rbx"),
+        ("bx", "rbx"),
+        ("bl", "rbx"),
+        ("rcx", "rcx"),
+        ("ecx", "rcx"),
+        ("cx", "rcx"),
+        ("cl", "rcx"),
+        ("rdx", "rdx"),
+        ("edx", "rdx"),
+        ("dx", "rdx"),
+        ("dl", "rdx"),
+        ("rsi", "rsi"),
+        ("esi", "rsi"),
+        ("si", "rsi"),
+        ("sil", "rsi"),
+        ("rdi", "rdi"),
+        ("edi", "rdi"),
+        ("di", "rdi"),
+        ("dil", "rdi"),
+    ];
+    for (alias, canon) in table {
+        if name == alias {
+            return Some(canon.to_string());
+        }
+    }
+    // r8..r15 with a d/w/b suffix: r8d/r8w/r8b -> r8.
+    if let Some(rest) = name.strip_prefix('r') {
+        let digits: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if !digits.is_empty() {
+            let tail = &rest[digits.len()..];
+            if tail.is_empty() || matches!(tail, "d" | "w" | "b") {
+                if let Ok(n) = digits.parse::<u32>() {
+                    if (8..=15).contains(&n) {
+                        return Some(format!("r{n}"));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Parse an x86 memory operand in Intel syntax: `qword ptr [rsi+0x8]`,
+/// `word ptr [rdi]`.  Returns the base register, displacement and byte size.
+fn x86_memory(op: &str) -> Option<(String, i64, usize)> {
+    let t = op.trim();
+    let open = t.find('[')?;
+    let close = t.rfind(']')?;
+    if close <= open {
+        return None;
+    }
+    let size = t[..open].trim();
+    let bytes = match size {
+        "qword ptr" => 8,
+        "dword ptr" => 4,
+        "word ptr" => 2,
+        "byte ptr" => 1,
+        _ => return None,
+    };
+    let inner = t[open + 1..close].trim();
+    if inner.contains('*') {
+        return None;
+    }
+    let (base, disp) = match inner.find(['+', '-']) {
+        Some(at) => {
+            let base = inner[..at].trim();
+            let rest = inner[at..].trim();
+            let (neg, body) = match rest.strip_prefix('-') {
+                Some(b) => (true, b),
+                None => (false, rest.strip_prefix('+')?),
+            };
+            let v = if let Some(hex) = body.strip_prefix("0x") {
+                i64::from_str_radix(hex, 16).ok()?
+            } else {
+                body.parse::<i64>().ok()?
+            };
+            (base, if neg { -v } else { v })
+        }
+        None => (inner, 0i64),
+    };
+    let base = x86_register(base)?;
+    Some((base, disp, bytes))
+}
+
+/// Recognise the x86 `mov`/`bswap` copy idiom (Intel syntax) and reconstruct
+/// its permutation.  `xor r,r` zeroes a register (the zero-extension half of the
+/// partial last limb).
+pub fn classify_byte_order_x86(
+    steps: &[Step],
+    limbs: usize,
+    width: usize,
+) -> Result<ByteOrderShape, &'static str> {
+    if limbs == 0 || width == 0 || width > 8 * limbs {
+        return Err("byte-order-width");
+    }
+    let mut mapping: Vec<Option<usize>> = vec![None; 8 * limbs];
+    let mut regs: std::collections::BTreeMap<String, [Option<usize>; 8]> =
+        std::collections::BTreeMap::new();
+    let mut load_base: Option<String> = None;
+    let mut store_base: Option<String> = None;
+    let mut executed = 0usize;
+
+    for st in steps {
+        let m = st.mnemonic.as_str();
+        match m {
+            "endbr64" => {}
+            "ret" | "retq" => break,
+            "xor" | "xorl" | "xorw" | "xorb" | "xorq" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-xor-operands");
+                }
+                let a = x86_register(&st.operands[0]).ok_or("byte-order-xor-reg")?;
+                let b = x86_register(&st.operands[1]).ok_or("byte-order-xor-reg")?;
+                if a != b {
+                    return Err("byte-order-xor-not-self");
+                }
+                regs.insert(a, [None; 8]);
+                executed = st.index;
+            }
+            "bswap" | "bswapq" | "bswapl" | "bswapw" => {
+                if st.operands.len() != 1 {
+                    return Err("byte-order-bswap-operands");
+                }
+                let reg = x86_register(&st.operands[0]).ok_or("byte-order-bswap-reg")?;
+                let mut vec = *regs.get(&reg).ok_or("byte-order-bswap-undefined")?;
+                vec.reverse();
+                regs.insert(reg, vec);
+                executed = st.index;
+            }
+            "mov" | "movq" | "movl" | "movw" | "movb" | "movabs" | "movabsq" => {
+                if st.operands.len() != 2 {
+                    return Err("byte-order-mov-operands");
+                }
+                // Intel order: destination, source.
+                let dst_mem = x86_memory(&st.operands[0]);
+                let src_mem = x86_memory(&st.operands[1]);
+                match (dst_mem, src_mem) {
+                    (None, Some((base, off, bytes))) => {
+                        // Load: `mov REG, MEM`.
+                        let reg = x86_register(&st.operands[0])
+                            .ok_or("byte-order-mov-load-dest")?;
+                        if let Some(seen) = &load_base {
+                            if *seen != base {
+                                return Err("byte-order-two-input-bases");
+                            }
+                        }
+                        load_base = Some(base.clone());
+                        if off < 0 {
+                            return Err("byte-order-x86-negative-offset");
+                        }
+                        let mut vec = *regs.get(&reg).unwrap_or(&[None; 8]);
+                        for j in 0..bytes {
+                            vec[j] = Some((off as usize) + j);
+                        }
+                        regs.insert(reg, vec);
+                        executed = st.index;
+                    }
+                    (Some((base, off, bytes)), None) => {
+                        // Store: `mov MEM, REG`.
+                        let reg = x86_register(&st.operands[1])
+                            .ok_or("byte-order-mov-store-source")?;
+                        if let Some(seen) = &store_base {
+                            if *seen != base {
+                                return Err("byte-order-two-output-bases");
+                            }
+                        }
+                        store_base = Some(base.clone());
+                        let vec = *regs.get(&reg).ok_or("byte-order-mov-store-undefined")?;
+                        if off < 0 || (off as usize) + bytes > 8 * limbs {
+                            return Err("byte-order-store-span");
+                        }
+                        for j in 0..bytes {
+                            let p = (off as usize) + j;
+                            if mapping[p].is_some() {
+                                return Err("byte-order-output-overwrite");
+                            }
+                            mapping[p] = vec[j];
+                        }
+                        executed = st.index;
+                    }
+                    _ => return Err("byte-order-mov-form"),
+                }
+            }
+            _ => return Err("byte-order-unexpected-instruction"),
+        }
+    }
+    byte_order_finish(&mapping, limbs, width, executed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5447,6 +5978,160 @@ mod tests {
         assert_eq!(
             classify_mod_condsub_x86(&s, 4, 21),
             Err("mod-condsub-x86-chain-form")
+        );
+    }
+
+    // -- byte-order conversion -------------------------------------------
+
+    fn step(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    /// Build the ARM byte-load/word-store slice for the given group of input
+    /// offsets per limb.
+    fn arm_word_store(groups: &[Vec<u64>]) -> Vec<Step> {
+        let mut steps = Vec::new();
+        let mut idx = 1;
+        for (limb, offsets) in groups.iter().enumerate() {
+            let out = limb * 8;
+            for (j, off) in offsets.iter().enumerate() {
+                steps.push(step(idx, "ldrb", &["w2", &format!("[x1, #{off}]")]));
+                idx += 1;
+                let prev = if j == 0 { "xzr" } else { "x3" };
+                let shift = if j + 1 == offsets.len() {
+                    64 - 8 * (offsets.len() as u64 - 1)
+                } else {
+                    8
+                };
+                steps.push(step(
+                    idx,
+                    "extr",
+                    &["x3", "x2", prev, &format!("#{shift}")],
+                ));
+                idx += 1;
+            }
+            steps.push(step(idx, "str", &["x3", &format!("[x0, #{out}]")]));
+            idx += 1;
+        }
+        steps.push(step(idx, "ret", &[]));
+        steps
+    }
+
+    fn arm_word_store_identity(limbs: usize) -> Vec<Step> {
+        let groups: Vec<Vec<u64>> = (0..limbs)
+            .map(|l| (0..8u64).map(|j| l as u64 * 8 + j).collect())
+            .collect();
+        arm_word_store(&groups)
+    }
+
+    #[test]
+    fn arm_byte_order_identity_is_recognised() {
+        let plan = classify_byte_order_arm(&arm_word_store_identity(4), 4, 32).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Identity);
+        assert_eq!(plan.executed, 4 * 17);
+    }
+
+    #[test]
+    fn arm_byte_order_reversal_is_recognised() {
+        let limbs = 4usize;
+        // Output limb l copies the byte-reversed group of input limb (limbs-1-l).
+        let groups: Vec<Vec<u64>> = (0..limbs)
+            .map(|l| {
+                (0..8u64)
+                    .rev()
+                    .map(|j| (limbs - 1 - l) as u64 * 8 + j)
+                    .collect()
+            })
+            .collect();
+        let plan = classify_byte_order_arm(&arm_word_store(&groups), limbs, 8 * limbs).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Reversal);
+    }
+
+    #[test]
+    fn arm_byte_order_partial_last_limb_is_recognised() {
+        // Two limbs, ten bytes: eight full bytes then a two-byte tail.
+        let groups = vec![(0..8u64).collect::<Vec<_>>(), vec![8, 9]];
+        let plan = classify_byte_order_arm(&arm_word_store(&groups), 2, 10).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Identity);
+    }
+
+    #[test]
+    fn arm_byte_store_identity_is_recognised() {
+        // One 64-bit load, then three `strb`/`lsr` pairs.
+        let mut s = vec![step(1, "ldr", &["x2", "[x1]"])];
+        let mut idx = 2;
+        for j in 0..3u64 {
+            s.push(step(idx, "strb", &["w2", &format!("[x0, #{j}]")]));
+            idx += 1;
+            if j < 2 {
+                s.push(step(idx, "lsr", &["x2", "x2", "#8"]));
+                idx += 1;
+            }
+        }
+        s.push(step(idx, "ret", &[]));
+        let plan = classify_byte_store_arm(&s, 1, 3).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Identity);
+    }
+
+    #[test]
+    fn x86_byte_order_identity_is_recognised() {
+        let s = vec![
+            step(1, "mov", &["rax", "qword ptr [rsi+0x0]"]),
+            step(2, "mov", &["qword ptr [rdi+0x0]", "rax"]),
+            step(3, "ret", &[]),
+        ];
+        let plan = classify_byte_order_x86(&s, 1, 8).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Identity);
+    }
+
+    #[test]
+    fn x86_byte_order_reversal_is_recognised() {
+        let s = vec![
+            step(1, "mov", &["rax", "qword ptr [rsi]"]),
+            step(2, "bswap", &["rax"]),
+            step(3, "mov", &["qword ptr [rdi]", "rax"]),
+            step(4, "ret", &[]),
+        ];
+        let plan = classify_byte_order_x86(&s, 1, 8).unwrap();
+        assert_eq!(plan.permutation, BytePermutation::Reversal);
+    }
+
+    #[test]
+    fn arm_byte_order_truncated_permutation_is_refused() {
+        // Drop the last byte of the only limb: byte 7 is never written.
+        let groups = vec![(0..7u64).collect::<Vec<_>>()];
+        assert_eq!(
+            classify_byte_order_arm(&arm_word_store(&groups), 1, 8),
+            Err("byte-order-not-a-permutation")
+        );
+    }
+
+    #[test]
+    fn arm_byte_order_wrong_byte_count_is_refused() {
+        let s = arm_word_store_identity(1);
+        // A width that omits a written byte is not a permutation.
+        assert_eq!(
+            classify_byte_order_arm(&s, 1, 7),
+            Err("byte-order-not-a-permutation")
+        );
+        // A width beyond the word-list side is rejected outright.
+        assert_eq!(
+            classify_byte_order_arm(&s, 1, 9),
+            Err("byte-order-width")
+        );
+    }
+
+    #[test]
+    fn arm_byte_order_non_permutation_is_refused() {
+        // The groups are swapped: limb 0 copies bytes 8..16 instead of 0..8.
+        let groups = vec![(8..16u64).collect::<Vec<_>>(), (0..8u64).collect::<Vec<_>>()];
+        assert_eq!(
+            classify_byte_order_arm(&arm_word_store(&groups), 2, 16),
+            Err("byte-order-not-a-permutation")
         );
     }
 }

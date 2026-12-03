@@ -160,6 +160,24 @@ impl InputRef {
     }
 }
 
+/// What the precondition of a byte-order task supplies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ByteInput {
+    /// A byte list (`read (memory :> bytelist(x,W)) s = l`).
+    ByteList,
+    /// A limb word list (`bignum_from_memory(x,L) s = n`).
+    WordList,
+}
+
+/// What the postcondition of a byte-order task produces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ByteOutput {
+    /// A byte list (`read (memory :> bytelist(z,W)) s = ...`).
+    ByteList,
+    /// A limb word list (`bignum_from_memory(z,L) s = ...`).
+    WordList,
+}
+
 /// The postcondition equality, classified.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Conclusion {
@@ -232,6 +250,26 @@ pub enum Conclusion {
         right: String,
         modulus: String,
     },
+    /// A byte-order conversion between a limb array and a byte list.  The
+    /// statement fixes the limb count, the byte-list width, the direction of
+    /// the byte permutation, and which side carries which representation; the
+    /// decoded object must implement exactly that permutation (see
+    /// `shape::classify_byte_order_*`).
+    ByteOrder {
+        /// Number of limbs on the word-list side.
+        limbs: usize,
+        /// Width in bytes of the byte list.
+        width: usize,
+        /// `true` when the postcondition's byte list is the reverse of the
+        /// input list (`REVERSE(...)`), i.e. the big-endian direction.
+        reversed: bool,
+        /// What the precondition supplies.
+        input: ByteInput,
+        /// What the postcondition produces.
+        output: ByteOutput,
+        /// The value identifier: `l` for a byte list, `n` for a word list.
+        operand: String,
+    },
 }
 
 impl Conclusion {
@@ -248,8 +286,11 @@ impl Conclusion {
             | Conclusion::NatMontMul { modulus, .. }
             | Conclusion::NatMontSqr { modulus, .. }
             | Conclusion::NatAMontMul { modulus, .. } => modulus,
-            // The modulus-free multiplication slice has no field modulus.
-            Conclusion::NatSquare { .. } | Conclusion::NatProduct { .. } => "",
+            // The modulus-free multiplication slice and the byte-order
+            // conversion have no field modulus.
+            Conclusion::NatSquare { .. }
+            | Conclusion::NatProduct { .. }
+            | Conclusion::ByteOrder { .. } => "",
         }
     }
 
@@ -268,6 +309,15 @@ impl Conclusion {
             Conclusion::NatMontMul { .. } => "nat_mont_mul",
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
             Conclusion::NatAMontMul { .. } => "nat_amont_mul",
+            Conclusion::ByteOrder { .. } => "byte_order",
+        }
+    }
+
+    /// The limb count on the word-list side, for a byte-order conclusion.
+    pub fn byte_limbs(&self) -> Option<usize> {
+        match self {
+            Conclusion::ByteOrder { limbs, .. } => Some(*limbs),
+            _ => None,
         }
     }
 }
@@ -467,7 +517,8 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
     // result is not an input: dropping it keeps `preamble` from digitising it.
     refs.retain(|r| r.pointer != no.result_ptr);
 
-    let conclusion = parse_conclusion(q, &no.result_ptr)?;
+    let input_digits = refs.first().map(|r| r.digits);
+    let conclusion = parse_conclusion(q, &no.result_ptr, input_digits)?;
 
     let guard_text = match find_guard(q) {
         Some(g) => g,
@@ -487,6 +538,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatMontSqr { .. }
                     | Conclusion::NatAMontMul { .. }
                     | Conclusion::NatRemainder { .. }
+                    | Conclusion::ByteOrder { .. }
             ) =>
         {
             String::new()
@@ -512,7 +564,10 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
         var_types.insert(v.clone(), ty.to_string());
     }
 
-    let digits = no.digits;
+    let digits = match &conclusion {
+        Conclusion::ByteOrder { limbs, .. } => *limbs,
+        _ => no.digits,
+    };
     let limb_bits = no.limb_factor * 8;
     Ok(Spec {
         variables,
@@ -626,19 +681,32 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    let limb_factor = c.digits()?;
+    let first = c.digits()?;
     c.skip_ws();
-    c.eat(b'*')?;
-    c.skip_ws();
-    let digits = c.digits()?;
-    c.skip_ws();
-    c.eat(b')')?;
-    Some(NonOverlapping {
-        code_bytes,
-        result_ptr,
-        limb_factor: limb_factor.parse().ok()?,
-        digits: digits.parse().ok()?,
-    })
+    if c.eat(b'*').is_some() {
+        c.skip_ws();
+        let digits = c.digits()?;
+        c.skip_ws();
+        c.eat(b')')?;
+        Some(NonOverlapping {
+            code_bytes,
+            result_ptr,
+            limb_factor: first.parse().ok()?,
+            digits: digits.parse().ok()?,
+        })
+    } else {
+        // The result span is a bare byte count, `(z,66)` (the truncated p521
+        // byte-list result).  The limb count on the word-list side is the
+        // parsed conclusion's, so only the span's presence matters here.
+        c.eat(b')')?;
+        let bytes: usize = first.parse().ok()?;
+        Some(NonOverlapping {
+            code_bytes,
+            result_ptr,
+            limb_factor: 8,
+            digits: (bytes + 7) / 8,
+        })
+    }
 }
 
 /// `(result,L * D) (word pc,0xNN)` — the reversed statement used by the
@@ -855,7 +923,255 @@ fn small_multiple_k(q: &str) -> Option<u64> {
     None
 }
 
-fn parse_conclusion(q: &str, result_ptr: &str) -> std::result::Result<Conclusion, String> {
+/// Find the single `bytelist(ptr, W)` span in the query and return its pointer
+/// and width.  `bytelist_of_num` is not matched because it has no `(`.
+fn find_bytelist_span(q: &str) -> Option<(String, usize)> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"bytelist(", search) {
+        let mut c = Cursor::at(s, at + "bytelist(".len());
+        c.skip_ws();
+        if let Some(ptr) = c.word() {
+            c.skip_ws();
+            if c.eat(b',').is_some() {
+                c.skip_ws();
+                if let Some(w) = c.digits() {
+                    c.skip_ws();
+                    if c.eat(b')').is_some() {
+                        if let Ok(width) = w.parse::<usize>() {
+                            return Some((ptr, width));
+                        }
+                    }
+                }
+            }
+        }
+        search = at + 1;
+    }
+    None
+}
+
+/// Parse `\(\s*ptr\s*,\s*\d+\s*\)\s*s` and return the numeral.
+fn parse_anchor_digits(c: &mut Cursor<'_>, result_ptr: &str) -> Option<usize> {
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    c.eat_lit(result_ptr)?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let digits = c.digits()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b's')?;
+    digits.parse().ok()
+}
+
+/// The text of an equality's right-hand side: from just after `=` to the
+/// closing parenthesis that would leave the enclosing postcondition.
+fn rhs_after(s: &[u8], eq: usize) -> &[u8] {
+    let mut depth = 0i32;
+    let mut i = eq + 1;
+    while i < s.len() {
+        match s[i] {
+            b'(' => depth += 1,
+            b')' => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    &s[eq + 1..i]
+}
+
+fn normalize_ws(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn strip_outer_parens(text: &str) -> &str {
+    let t = text.trim();
+    if t.starts_with('(') && t.ends_with(')') {
+        // Only strip when the first '(' closes at the last character.
+        let mut depth = 0i32;
+        let bytes = t.as_bytes();
+        for (i, b) in bytes.iter().enumerate() {
+            match b {
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 && i + 1 != bytes.len() {
+                        return t;
+                    }
+                }
+                _ => {}
+            }
+        }
+        &t[1..t.len() - 1]
+    } else {
+        t
+    }
+}
+
+fn is_bare_word(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Classify a word-list-result right-hand side (`num_of_bytelist l`,
+/// `num_of_bytelist(REVERSE l)`, `num_of_bytelist(REVERSE(bytelist_of_num W n))`)
+/// or a bare word (`n`, the bignum-to-bignum identity).
+fn classify_word_result(rhs: &str, limbs: usize, q: &str) -> Option<Conclusion> {
+    if is_bare_word(rhs) {
+        return Some(Conclusion::ByteOrder {
+            limbs,
+            width: 8 * limbs,
+            reversed: false,
+            input: ByteInput::WordList,
+            output: ByteOutput::WordList,
+            operand: rhs.to_string(),
+        });
+    }
+    let rest = rhs.strip_prefix("num_of_bytelist")?.trim();
+    let inner = strip_outer_parens(rest).trim();
+    let (reversed, payload) = match inner.strip_prefix("REVERSE") {
+        Some(tail) => (true, strip_outer_parens(tail.trim()).trim()),
+        None => (false, inner),
+    };
+    if let Some(number) = payload.strip_prefix("bytelist_of_num") {
+        let mut c = Cursor::at(number.as_bytes(), 0);
+        c.skip_ws();
+        let width = c.digits()?.parse::<usize>().ok()?;
+        c.skip_ws();
+        let operand = c.word_alpha()?;
+        return Some(Conclusion::ByteOrder {
+            limbs,
+            width,
+            reversed,
+            input: ByteInput::WordList,
+            output: ByteOutput::WordList,
+            operand,
+        });
+    }
+    if is_bare_word(payload) {
+        let width = find_bytelist_span(q)?.1;
+        return Some(Conclusion::ByteOrder {
+            limbs,
+            width,
+            reversed,
+            input: ByteInput::ByteList,
+            output: ByteOutput::WordList,
+            operand: payload.to_string(),
+        });
+    }
+    None
+}
+
+/// Classify a byte-list-result right-hand side (`bytelist_of_num W n` or
+/// `REVERSE(bytelist_of_num W n)`) against the result width `width`.
+fn classify_bytes_result(
+    rhs: &str,
+    width: usize,
+    limbs: usize,
+) -> Option<Conclusion> {
+    let (reversed, payload) = match rhs.strip_prefix("REVERSE") {
+        Some(tail) => (true, strip_outer_parens(tail.trim()).trim()),
+        None => (false, rhs.trim()),
+    };
+    let number = payload.strip_prefix("bytelist_of_num")?.trim();
+    let mut c = Cursor::at(number.as_bytes(), 0);
+    let parsed_width = c.digits()?.parse::<usize>().ok()?;
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    if parsed_width != width {
+        return None;
+    }
+    Some(Conclusion::ByteOrder {
+        limbs,
+        width,
+        reversed,
+        input: ByteInput::WordList,
+        output: ByteOutput::ByteList,
+        operand,
+    })
+}
+
+/// Recognise a byte-order postcondition.  Two anchors are possible: a bignum
+/// result (`bignum_from_memory(z,L) s = ...`) or a byte-list result
+/// (`read (memory :> bytelist(z,W)) s = ...`).
+fn find_byte_order(
+    q: &str,
+    result_ptr: &str,
+    input_digits: Option<usize>,
+) -> Option<Conclusion> {
+    let s = q.as_bytes();
+    // Case A: word-list result.
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"bignum_from_memory", search) {
+        let mut c = Cursor::at(s, at + "bignum_from_memory".len());
+        if let Some(limbs) = parse_anchor_digits(&mut c, result_ptr) {
+            c.skip_ws();
+            if c.eat(b'=').is_some() {
+                let eq = c.i - 1;
+                let rhs = normalize_ws(&String::from_utf8_lossy(rhs_after(s, eq)));
+                if let Some(concl) = classify_word_result(&rhs, limbs, q) {
+                    return Some(concl);
+                }
+            }
+        }
+        search = at + 1;
+    }
+    // Case B: byte-list result.
+    let needle = format!("bytelist({result_ptr},");
+    let mut search = 0;
+    while let Some(at) = find_from(s, needle.as_bytes(), search) {
+        let mut c = Cursor::at(s, at + needle.len());
+        c.skip_ws();
+        let width = c.digits()?.parse::<usize>().ok()?;
+        c.skip_ws();
+        if c.eat(b')').is_none() {
+            search = at + 1;
+            continue;
+        }
+        c.skip_ws();
+        if c.eat(b')').is_none() {
+            search = at + 1;
+            continue;
+        }
+        c.skip_ws();
+        if c.eat(b's').is_none() || c.ws_span() == 0 {
+            search = at + 1;
+            continue;
+        }
+        c.skip_ws();
+        if c.eat(b'=').is_none() {
+            search = at + 1;
+            continue;
+        }
+        let eq = c.i - 1;
+        let rhs = normalize_ws(&String::from_utf8_lossy(rhs_after(s, eq)));
+        let limbs = input_digits.unwrap_or_else(|| (width + 7) / 8);
+        if let Some(concl) = classify_bytes_result(&rhs, width, limbs) {
+            return Some(concl);
+        }
+        search = at + 1;
+    }
+    None
+}
+
+fn parse_conclusion(
+    q: &str,
+    result_ptr: &str,
+    input_digits: Option<usize>,
+) -> std::result::Result<Conclusion, String> {
+    if let Some(concl) = find_byte_order(q, result_ptr, input_digits) {
+        return Ok(concl);
+    }
     if let Some(concl) = find_square_product(q, result_ptr) {
         return Ok(concl);
     }
@@ -3260,7 +3576,214 @@ fn exec_name(theorem: &str) -> String {
     )
 }
 
+/// The execution constant the setup defines is named after the object file
+/// (`bignum_littleendian_4.o` -> `BIGNUM_LITTLEENDIAN_4_EXEC`).  The byte-order
+/// theorems share one object across several variants, so their theorem name
+/// (`BIGNUM_FROMLEBYTES_4_CORRECT`) does not name the constant; the object does.
+fn exec_name_from_object(obj: &Path) -> Option<String> {
+    obj.file_stem()
+        .and_then(|s| s.to_str())
+        .map(|s| format!("{}_EXEC", s.to_ascii_uppercase()))
+}
+
 /// The family from an `arm.bignum_<op>_<family>.` task id.
+// ---------------------------------------------------------------------------
+// Byte-order (endianness) conversion
+// ---------------------------------------------------------------------------
+
+/// Destructure a parsed byte-order conclusion.
+fn byte_order_fields(
+    spec: &Spec,
+) -> Option<(usize, usize, bool, ByteInput, ByteOutput, String)> {
+    match &spec.conclusion {
+        Conclusion::ByteOrder {
+            limbs,
+            width,
+            reversed,
+            input,
+            output,
+            operand,
+        } => Some((
+            *limbs,
+            *width,
+            *reversed,
+            *input,
+            *output,
+            operand.clone(),
+        )),
+        _ => None,
+    }
+}
+
+/// The name of the upstream from-bytes theorem the derived variants cite.  It
+/// is a real theorem proved earlier in the same combined file (never a
+/// `*_CORE_CORRECT`), exactly as the upstream `TOLEBYTES`/`ENDIAN` proofs cite
+/// it.
+fn byte_order_core_name(limbs: usize, reversed: bool) -> String {
+    let prefix = if reversed {
+        "FROMBEBYTES"
+    } else {
+        "FROMLEBYTES"
+    };
+    format!("BIGNUM_{prefix}_{limbs}_CORRECT")
+}
+
+/// The ARM core: a direct simulation of the byte-load/word-store (or the p521
+/// word-load/byte-store) slice, concluding the byte-list postcondition.
+fn byte_order_from_arm(
+    operand: &str,
+    width: usize,
+    reversed: bool,
+    exec_name: &str,
+    executed: usize,
+) -> String {
+    let reverse = if reversed {
+        format!("EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[REVERSE; APPEND] THEN\n")
+    } else {
+        String::new()
+    };
+    format!(
+        "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `{operand}:byte list`; `pc:num`] THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+ENSURES_INIT_TAC \"s0\" THEN\n\
+BYTELIST_DIGITIZE_TAC \"b_\" `read (memory :> bytelist (x,{width})) s0` THEN\n\
+ARM_STEPS_TAC {exec_name} (1--{executed}) THEN\n\
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+{reverse}CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[num_of_bytelist] THEN CONV_TAC WORD_BLAST"
+    )
+}
+
+/// The x86 core: the byte-list close.  The standard form digitises both the
+/// input byte list and the input word list so the 64-bit `mov`s can read the
+/// words; the partial form (the 66-of-72 p521 object) additionally splits the
+/// two-byte tail with `READ_MEMORY_BYTESIZED_SPLIT`.
+fn byte_order_from_x86(
+    operand: &str,
+    width: usize,
+    limbs: usize,
+    reversed: bool,
+    exec_name: &str,
+    executed: usize,
+) -> String {
+    let full = width / 8;
+    let partial = width != 8 * limbs;
+    let setup = if partial {
+        format!(
+            "BIGNUM_DIGITIZE_TAC \"d_\" `bignum_from_memory(x,{full}) s0` THEN\n\
+EVERY_ASSUM(fun th -> try MP_TAC(GEN_REWRITE_RULE LAND_CONV [CONJUNCT2(CONJUNCT2 READ_MEMORY_BYTESIZED_SPLIT)] th) with Failure _ -> ALL_TAC) THEN\n\
+REWRITE_TAC[IMP_IMP] THEN\n\
+GEN_REWRITE_TAC (LAND_CONV o TOP_DEPTH_CONV) [READ_MEMORY_BYTESIZED_SPLIT] THEN\n\
+MP_TAC(ISPECL [`memory`; `word_add x (word {}) :int64`; `s0:x86state`] (last(CONJUNCTS READ_MEMORY_BYTESIZED_SPLIT))) THEN\n\
+GEN_REWRITE_TAC I [IMP_IMP] THEN\n\
+CONV_TAC(LAND_CONV(DEPTH_CONV NORMALIZE_RELATIVE_ADDRESS_CONV)) THEN\n\
+ASM_REWRITE_TAC[] THEN\n\
+DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN (SUBST_ALL_TAC o SYM)) THEN\n",
+            8 * full
+        )
+    } else {
+        format!(
+            "BIGNUM_DIGITIZE_TAC \"d_\" `bignum_from_memory(x,{limbs}) s0` THEN\n\
+EVERY_ASSUM(fun th -> try MP_TAC(GEN_REWRITE_RULE LAND_CONV [CONJUNCT2(CONJUNCT2 READ_MEMORY_BYTESIZED_SPLIT)] th) with Failure _ -> ALL_TAC) THEN\n\
+REWRITE_TAC[IMP_IMP] THEN\n\
+GEN_REWRITE_TAC (LAND_CONV o TOP_DEPTH_CONV) [READ_MEMORY_BYTESIZED_SPLIT] THEN\n\
+CONV_TAC(LAND_CONV(DEPTH_CONV NORMALIZE_RELATIVE_ADDRESS_CONV)) THEN\n\
+ASM_REWRITE_TAC[] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN (SUBST_ALL_TAC o SYM)) THEN\n"
+        )
+    };
+    let tail = if reversed {
+        format!(
+            "EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[REVERSE; APPEND] THEN\n\
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+ASM_REWRITE_TAC[] THEN REWRITE_TAC[num_of_bytelist] THEN\n\
+CONV_TAC WORD_BLAST"
+        )
+    } else {
+        format!(
+            "CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[num_of_bytelist] THEN\n\
+CONV_TAC WORD_BLAST"
+        )
+    };
+    format!(
+        "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `{operand}:byte list`; `pc:num`] THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+ENSURES_INIT_TAC \"s0\" THEN\n\
+BYTELIST_DIGITIZE_TAC \"b_\" `read (memory :> bytelist (x,{width})) s0` THEN\n\
+{setup}X86_STEPS_TAC {exec_name} (1--{executed}) THEN\n\
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+{tail}"
+    )
+}
+
+/// The derived variants (`*TO*` and `*ENDIAN*`): rewrite the goal into the
+/// from-bytes form, instantiate the from-bytes theorem proved earlier in the
+/// same combined file, and discharge the precondition with
+/// `ENSURES_PRECONDITION_THM`.  The operand is `n`; the direction picks the
+/// core theorem and the rewrite set.
+fn byte_order_derive(
+    limbs: usize,
+    width: usize,
+    reversed: bool,
+    output: ByteOutput,
+) -> String {
+    let core = byte_order_core_name(limbs, reversed);
+    let inst = format!(
+        "ISPECL [`z:int64`; `x:int64`; `bytelist_of_num {width} n`; `pc:num`] {core}"
+    );
+    match (output, reversed) {
+        (ByteOutput::ByteList, false) => format!(
+            "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+ONCE_REWRITE_TAC[READ_BYTES_EQ_BYTELIST; READ_BYTELIST_EQ_BYTES] THEN\n\
+REWRITE_TAC[LENGTH_BYTELIST_OF_NUM] THEN\n\
+MP_TAC({inst}) THEN\n\
+ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV NUM_MULT_CONV) THEN\n\
+MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] ENSURES_PRECONDITION_THM) THEN\n\
+SIMP_TAC[]"
+        ),
+        (ByteOutput::ByteList, true) => format!(
+            "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+ONCE_REWRITE_TAC[READ_BYTES_EQ_BYTELIST; READ_BYTELIST_EQ_BYTES] THEN\n\
+REWRITE_TAC[LENGTH_REVERSE; LENGTH_BYTELIST_OF_NUM] THEN\n\
+MP_TAC({inst}) THEN\n\
+ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV NUM_MULT_CONV) THEN\n\
+MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] ENSURES_PRECONDITION_THM) THEN\n\
+SIMP_TAC[]"
+        ),
+        (ByteOutput::WordList, false) => format!(
+            "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+BIGNUM_TERMRANGE_TAC `{limbs}` `n:num` THEN\n\
+GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+REWRITE_TAC[READ_BYTES_EQ_BYTELIST] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV NUM_MULT_CONV) THEN\n\
+MP_TAC({inst}) THEN\n\
+ASM_SIMP_TAC[NUM_OF_BYTELIST_OF_NUM; MOD_LT; ARITH_RULE `256 EXP {width} = 2 EXP (64 * {limbs})`]"
+        ),
+        (ByteOutput::WordList, true) => format!(
+            "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+REWRITE_TAC[READ_BYTES_EQ_BYTELIST] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV NUM_MULT_CONV) THEN\n\
+MP_TAC({inst}) THEN\n\
+ASM_REWRITE_TAC[] THEN\n\
+MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] ENSURES_PRECONDITION_THM) THEN\n\
+SIMP_TAC[]"
+        ),
+    }
+}
+
 fn arm_family(task: &str) -> Option<String> {
     let rest = task.strip_prefix("arm.")?;
     let body = rest.strip_prefix("bignum_")?;
@@ -3278,6 +3801,12 @@ fn arm_family(task: &str) -> Option<String> {
             | "montmul"
             | "montsqr"
             | "mod"
+            | "fromlebytes"
+            | "tolebytes"
+            | "frombebytes"
+            | "tobebytes"
+            | "littleendian"
+            | "bigendian"
     ) {
         return None;
     }
@@ -9018,6 +9547,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?;
     let obj = object_for("arm", op, &family, repo)?;
     policy.check_object(&obj, Some(&s2n(repo)))?;
+    let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
 
     let steps = disasm::disassemble(&obj, None, None)?;
     let mut accumulate = derive::derive_accumulate(&steps);
@@ -9106,6 +9636,18 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // and the borrow direction; the modulus is the parsed statement's.
     let mod_condsub = if op == "mod" {
         Some(shape::classify_mod_condsub(&steps, spec.digits))
+    } else {
+        None
+    };
+    // The byte-order conversion: a straight-line byte permutation between a
+    // limb array and a byte list.  The recogniser reconstructs the decoded
+    // permutation; the dispatch below requires it to equal the parsed
+    // statement's direction before any close is emitted.
+    let byte_order = if matches!(spec.conclusion, Conclusion::ByteOrder { .. }) {
+        let (limbs, width, _, _, _, _) = byte_order_fields(&spec).ok_or_else(|| {
+            EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
+        })?;
+        Some(shape::classify_byte_order_arm_dispatch(&steps, limbs, width))
     } else {
         None
     };
@@ -9241,7 +9783,69 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // finishes the column sum.  The operands are read from the parsed
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
-    let tactic = if let Some(result) = &mod_condsub {
+    let tactic = if let Some(result) = &byte_order {
+        match result {
+            Ok(sh) => {
+                last = sh.executed;
+                let (limbs, width, reversed, input, output, operand) =
+                    byte_order_fields(&spec).ok_or_else(|| {
+                        EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
+                    })?;
+                let expected = if reversed {
+                    shape::BytePermutation::Reversal
+                } else {
+                    shape::BytePermutation::Identity
+                };
+                if sh.permutation != expected {
+                    println!(
+                        "ROUTE_REASON reason=byte-order-permutation-mismatch decoded={} statement={}",
+                        sh.permutation.token(),
+                        expected.token()
+                    );
+                    return Err(EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} decodes to the {} byte permutation but the \
+                         statement claims the {}",
+                        sh.permutation.token(),
+                        expected.token()
+                    )));
+                }
+                println!(
+                    "ROUTE_REASON reason=byte-order input={:?} output={:?} perm={} limbs={} width={} executed={}",
+                    input,
+                    output,
+                    sh.permutation.token(),
+                    limbs,
+                    width,
+                    sh.executed
+                );
+                match (input, output) {
+                    (ByteInput::ByteList, ByteOutput::WordList) => {
+                        byte_order_from_arm(&operand, width, reversed, &byte_exec, sh.executed)
+                    }
+                    (ByteInput::WordList, ByteOutput::ByteList) if width == 8 * limbs => {
+                        byte_order_derive(limbs, width, reversed, ByteOutput::ByteList)
+                    }
+                    (ByteInput::WordList, ByteOutput::WordList) => {
+                        byte_order_derive(limbs, width, reversed, ByteOutput::WordList)
+                    }
+                    _ => {
+                        return Err(EmitError::Other(format!(
+                            "REFUSED by structure: {task:?} is a byte-order variant with no \
+                             registered close (input={input:?}, output={output:?}, width={width}, \
+                             limbs={limbs})"
+                        )))
+                    }
+                }
+            }
+            Err(reason) => {
+                println!("ROUTE_REASON reason=byte-order-structure detail={reason}");
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} is not a recognised byte-order permutation \
+                     (reason={reason})"
+                )));
+            }
+        }
+    } else if let Some(result) = &mod_condsub {
         match result {
             Ok(plan) => {
                 last = plan.last;
@@ -9953,6 +10557,7 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?;
     let obj = object_for("x86", op, &family, repo)?;
     policy.check_object(&obj, Some(&s2n(repo)))?;
+    let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
 
     let (entry, end) = entry_and_end(&query)?;
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
@@ -10034,7 +10639,7 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         }
     }
     let mut accumulate = accumulate_set(&steps);
-    let last = last_store(&steps, end)?;
+    let mut last = last_store(&steps, end)?;
     if let Some(Err(reason)) = &mont_x86 {
         println!("ROUTE_REASON reason=montgomery-x86-structure detail={reason}");
         return Err(EmitError::Other(format!(
@@ -10056,9 +10661,87 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     } else {
         None
     };
+    // The byte-order conversion (x86 `mov`/`bswap` copy idiom).  The recogniser
+    // reconstructs the decoded byte permutation; the dispatch requires it to
+    // equal the parsed statement's direction.
+    let byte_order = if matches!(spec.conclusion, Conclusion::ByteOrder { .. }) {
+        let (limbs, width, _, _, _, _) = byte_order_fields(&spec).ok_or_else(|| {
+            EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
+        })?;
+        Some(shape::classify_byte_order_x86(&steps, limbs, width))
+    } else {
+        None
+    };
     let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
     let is_x86_mulx = !is_x86_schoolbook && matches!(&mulx_plan, Some(Ok(_)));
-    let tactic = if let Some(result) = &mod_condsub_x86 {
+    let tactic = if let Some(result) = &byte_order {
+        match result {
+            Ok(sh) => {
+                last = sh.executed;
+                let (limbs, width, reversed, input, output, operand) =
+                    byte_order_fields(&spec).ok_or_else(|| {
+                        EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
+                    })?;
+                let expected = if reversed {
+                    shape::BytePermutation::Reversal
+                } else {
+                    shape::BytePermutation::Identity
+                };
+                if sh.permutation != expected {
+                    println!(
+                        "ROUTE_REASON reason=byte-order-permutation-mismatch decoded={} statement={}",
+                        sh.permutation.token(),
+                        expected.token()
+                    );
+                    return Err(EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} decodes to the {} byte permutation but the \
+                         statement claims the {}",
+                        sh.permutation.token(),
+                        expected.token()
+                    )));
+                }
+                println!(
+                    "ROUTE_REASON reason=byte-order input={:?} output={:?} perm={} limbs={} width={} executed={}",
+                    input,
+                    output,
+                    sh.permutation.token(),
+                    limbs,
+                    width,
+                    sh.executed
+                );
+                match (input, output) {
+                    (ByteInput::ByteList, ByteOutput::WordList) => byte_order_from_x86(
+                        &operand,
+                        width,
+                        limbs,
+                        reversed,
+                        &byte_exec,
+                        sh.executed,
+                    ),
+                    (ByteInput::WordList, ByteOutput::ByteList) if width == 8 * limbs => {
+                        byte_order_derive(limbs, width, reversed, ByteOutput::ByteList)
+                    }
+                    (ByteInput::WordList, ByteOutput::WordList) => {
+                        byte_order_derive(limbs, width, reversed, ByteOutput::WordList)
+                    }
+                    _ => {
+                        return Err(EmitError::Other(format!(
+                            "REFUSED by structure: {task:?} is a byte-order variant with no \
+                             registered close (input={input:?}, output={output:?}, width={width}, \
+                             limbs={limbs})"
+                        )))
+                    }
+                }
+            }
+            Err(reason) => {
+                println!("ROUTE_REASON reason=byte-order-structure detail={reason}");
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} is not a recognised byte-order permutation \
+                     (reason={reason})"
+                )));
+            }
+        }
+    } else if let Some(result) = &mod_condsub_x86 {
         match result {
             Ok(plan) => {
                 println!(
@@ -10590,7 +11273,22 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     })?;
     let rest = &task[at + "bignum_".len()..];
     for op in [
-        "montmul", "montsqr", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+        "montmul",
+        "montsqr",
+        "fromlebytes",
+        "tolebytes",
+        "frombebytes",
+        "tobebytes",
+        "littleendian",
+        "bigendian",
+        "add",
+        "sub",
+        "neg",
+        "double",
+        "triple",
+        "half",
+        "sqr",
+        "mul",
         "mod",
     ] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
