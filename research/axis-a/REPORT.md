@@ -1,30 +1,32 @@
 # Axis A — 898-task coverage ledger
 
 - **Corpus:** s2n-bignum-bench v1.1, `functional_correctness` only. **898 tasks** (ARM 463, x86 435).
-- **Source of verdicts:** `research/receipts/xcii1-official-eval-48.csv` — one frozen official evaluator
-  run (`SUMMARY OK,48`). The answers were generated from the compiler tree at `0f8f680` (the generation
-  commit named in the receipt); the run and its receipt were committed as `bd5037f`. `git diff 0f8f680
-  bd5037f -- src/ tools/` is empty, so the two commits emit byte-identically and there is no ambiguity in
-  which compiler produced the 48 answers. Reconciled 2026-12-01 (see `research/receipts/xcii5-provenance-reconciliation.md`).
-- **Generated:** from `.bench/s2n-bignum-bench/problems.json` + the verdict CSV. Totals are derived from the
-  ledger, never hand-typed.
+- **Source of verdicts:** the union of the frozen official-evaluator receipt CSVs under `research/receipts/`
+  (`xcii1-official-eval-48.csv` through `xcii31-official-eval-mod-condsub.csv`; see the `source`
+  field of `coverage-summary.json` for the list). The first 48 came from one frozen run (`SUMMARY OK,48`)
+  whose answers were generated from the compiler tree at `0f8f680` (the generation commit named in
+  `research/receipts/xcii5-provenance-reconciliation.md`); each later receipt names the run that
+  produced its verdicts.
+- **Generated:** from `.bench/s2n-bignum-bench/problems.json` + the verdict CSVs. Totals are derived
+  from the ledger, never hand-typed.
 
 ## Files
 
 | file | contents |
 |---|---|
-| `coverage.csv` | 898 rows: `task,arch,op,family,status`. `status` ∈ {`official_accepted`, `unsupported`}. |
+| `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance`. `status` ∈ {`official_accepted`, `unsupported`}. |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
 | `coverage-by-family.csv` | `family,total,accepted,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
-| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/48. |
+| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/125. |
 
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **48** (ARM 24, x86 24); unsupported **850**.
-- Accepted by operation: `add` 12, `sub` 12, `neg` 12, `double` 12.
-- Coverage: 48/898 = **5.35%**. Consistent with `coverage-summary.json` and the verdict CSV (the ledger's
-  accepted set equals the CSV's `OK` set, checked by `diff`).
+- Official accepted **125** (ARM 60, x86 65); unsupported **773**.
+- Accepted by operation: `triple` 15, `montmul` 13, `mul` 13, `sqr` 13, `add` 12, `double` 12,
+  `neg` 12, `sub` 12, `half` 10, `montsqr` 9, `mod` 4.
+- Coverage: 125/898 = **13.92%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
+  accepted set equals the union of the CSVs' `OK` sets, checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary
 
@@ -49,3 +51,8 @@ jq -r --rawfile accf "$ACC" '
   | (["task","arch","op","family","status"]|@csv), (.[]|[.task,.arch,.op,.family,.status]|@csv)
 ' .bench/s2n-bignum-bench/problems.json > research/axis-a/coverage.csv
 ```
+
+That snippet is the historical XCII.1 derivation of the `task,arch,op,family,status` columns
+(it names only the first verdict CSV). Later cycles add the `solver` and `provenance` columns
+from their own receipts and verdict CSVs; `coverage-summary.json`, `coverage-by-op.csv` and
+`coverage-by-family.csv` are recomputed from the current ledger, never hand-edited.

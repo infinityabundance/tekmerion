@@ -45,7 +45,7 @@ lt,3,0,3
 madd,6,0,6
 mldsa,22,0,22
 mlkem,22,0,22
-mod,65,0,65
+mod,65,4,61
 modadd,2,0,2
 moddouble,2,0,2
 modexp,2,0,2

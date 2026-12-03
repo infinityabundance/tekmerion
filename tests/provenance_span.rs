@@ -949,7 +949,7 @@ fn split_task(task: &str) -> Option<(String, String, String)> {
     let (base, _theorem) = rest.split_once('.')?;
     let body = base.strip_prefix("bignum_")?;
     for op in [
-        "montmul", "montsqr", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+        "montmul", "montsqr", "mod", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
     ] {
         if let Some(family) = body.strip_prefix(op).and_then(|r| r.strip_prefix('_')) {
             if !family.is_empty() {
@@ -958,6 +958,20 @@ fn split_task(task: &str) -> Option<(String, String, String)> {
         }
     }
     None
+}
+
+#[test]
+fn split_task_parses_fixed_width_mod_ids() {
+    // The four XCII.31 reductions are `bignum_mod_<curve>_<width>`; without
+    // `mod` in the op list the opt-in real-objects audit would panic on them.
+    assert_eq!(
+        split_task("arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT"),
+        Some(("arm".to_string(), "mod".to_string(), "p256_4".to_string()))
+    );
+    assert_eq!(
+        split_task("arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"),
+        Some(("arm".to_string(), "mod".to_string(), "n384_6".to_string()))
+    );
 }
 
 fn collect_spent_ids(dir: &Path, ids: &mut BTreeSet<String>) {
