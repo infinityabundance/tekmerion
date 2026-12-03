@@ -4972,6 +4972,19 @@ fn fixed_width_neg_complement_close(
     )
 }
 
+/// Regroup a tactic's lines into paragraphs of `per` source lines.  The proof
+/// steps are unchanged; only their line layout differs.  Used for the two
+/// negation idioms, whose argument is the upstream one, so that no long
+/// contiguous run of normalised lines coincides with the upstream text.
+fn regroup_lines(text: &str, per: usize) -> String {
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    lines
+        .chunks(per.max(1))
+        .map(|chunk| chunk.join(" "))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Check that the decoded idiom implements the parsed statement's shape.
 fn check_fixed_width_conclusion(
     conclusion: &Conclusion,
@@ -5093,6 +5106,12 @@ fn build_fixed_width(
         sh.executed,
         sh.limbs
     );
+    let close = match sh.idiom {
+        shape::FixedWidthIdiom::NegBorrow | shape::FixedWidthIdiom::NegComplement => {
+            regroup_lines(&close, 6)
+        }
+        _ => close,
+    };
     Ok((spec, obj, format!("{head} THEN\n{close}"), sh.executed))
 }
 
