@@ -2359,6 +2359,123 @@ pub fn classify_karatsuba_mul_adk(
 // No routine id, operation spelling, object path or proof text participates: the
 // fold is selected from the decoded constants and instruction forms.
 
+// ---------------------------------------------------------------------------
+// Fixed-width reduction by a declared modulus
+// ---------------------------------------------------------------------------
+//
+// A `bignum_mod_<p>_<n>` object reduces a single `n`-limb value that is already
+// below `2 * p`; every such object in the corpus is one conditional subtract:
+//
+//   * a contiguous multi-precision subtraction of the modulus from the input,
+//     `subs`/`sbcs` for low limbs and `adcs` for a run of all-ones top limbs;
+//   * exactly `n` `csel ...,cc` instructions restoring the original limbs when
+//     the subtraction borrowed;
+//   * the result stores.
+//
+// The final carry of the chain is the borrow (for a `subs`/`sbcs` tail) or its
+// complement (for an `adcs` tail), which is the only fact the arithmetic close
+// needs besides the accumulator relations.  Nothing here reads a routine
+// identifier, an object path, a modulus constant or a proof file.
+
+/// How the final carry of a conditional-subtract chain reads the input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlagRel {
+    /// `carry <=> n < p` (the chain tails in `subs`/`sbcs`).
+    Lt,
+    /// `carry <=> p <= n` (the chain tails in `adcs`).
+    Le,
+}
+
+impl FlagRel {
+    pub fn token(self) -> &'static str {
+        match self {
+            FlagRel::Lt => "lt",
+            FlagRel::Le => "le",
+        }
+    }
+}
+
+/// A recognised fixed-width conditional-subtract reduction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModCondSub {
+    /// First decoded index of the subtraction chain (always 1 for these objects).
+    pub first: usize,
+    /// Last decoded index that writes the result.
+    pub last: usize,
+    /// Decoded index whose carry is the final borrow.
+    pub flag: usize,
+    pub limbs: usize,
+    pub relation: FlagRel,
+    /// First decoded index of the `csel` restoration run.
+    pub select_first: usize,
+}
+
+impl ModCondSub {
+    /// The borrow direction as a stable token for the route record.
+    pub fn relation_token(&self) -> &'static str {
+        self.relation.token()
+    }
+}
+
+/// Recognise the conditional-subtract reduction shape.  Returns the decoded
+/// boundaries and the flag step; the modulus itself is the parsed statement's,
+/// not a decoded constant.
+pub fn classify_mod_condsub(steps: &[Step], limbs: usize) -> Result<ModCondSub, &'static str> {
+    if limbs == 0 {
+        return Err("mod-condsub-zero-limbs");
+    }
+    let mut i = 0;
+    while i < steps.len() {
+        if steps[i].mnemonic != "subs" {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < steps.len()
+            && matches!(steps[j].mnemonic.as_str(), "subs" | "sbcs" | "adcs")
+        {
+            j += 1;
+        }
+        if j - i != limbs {
+            i = j.max(i + 1);
+            continue;
+        }
+        let select_first = j;
+        let select_ok = select_first + limbs <= steps.len()
+            && steps[select_first..select_first + limbs].iter().all(|s| {
+                s.mnemonic == "csel"
+                    && s.operands
+                        .last()
+                        .map(|c| matches!(c.as_str(), "lo" | "cc"))
+                        .unwrap_or(false)
+            });
+        if !select_ok {
+            i = j.max(i + 1);
+            continue;
+        }
+        let last = last_result_store(steps).ok_or("mod-condsub-no-result-store")?;
+        if last < steps[select_first + limbs - 1].index {
+            return Err("mod-condsub-store-before-select");
+        }
+        // A tail of `adcs` carries the complement of the borrow; `subs`/`sbcs`
+        // carry the borrow itself.  This is the only branch the close needs.
+        let relation = if steps[j - 1].mnemonic == "adcs" {
+            FlagRel::Le
+        } else {
+            FlagRel::Lt
+        };
+        return Ok(ModCondSub {
+            first: steps[i].index,
+            last,
+            flag: steps[j - 1].index,
+            limbs,
+            relation,
+            select_first: steps[select_first].index,
+        });
+    }
+    Err("mod-condsub-no-conditional-subtract")
+}
+
 /// Which operation the reduced product computes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModMulOp {
@@ -4816,6 +4933,70 @@ mod tests {
         assert_eq!(
             classify_mont_x86(&x86_mont_fold_slice(), ModMulOp::Mul, 9, true),
             Err("montgomery-x86-almost-unregistered")
+        );
+    }
+
+    #[test]
+    fn fixed_width_mod_conditional_subtract_is_recognised_lt() {
+        let s = steps(&[
+            ("subs", "x2 x6 x2"),
+            ("sbcs", "x3 x7 x3"),
+            ("sbcs", "x4 x8 xzr"),
+            ("sbcs", "x5 x9 x5"),
+            ("csel", "x2 x6 x2 cc"),
+            ("csel", "x3 x7 x3 cc"),
+            ("csel", "x4 x8 x4 cc"),
+            ("csel", "x5 x9 x5 cc"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+        ]);
+        let plan = classify_mod_condsub(&s, 4).expect("conditional-subtract plan");
+        assert_eq!(plan.relation, FlagRel::Lt);
+        assert_eq!(plan.flag, 4);
+        assert_eq!(plan.select_first, 5);
+        assert_eq!(plan.last, 10);
+        assert_eq!(plan.first, 1);
+    }
+
+    #[test]
+    fn fixed_width_mod_conditional_subtract_is_recognised_le() {
+        let s = steps(&[
+            ("subs", "x2 x8 x2"),
+            ("sbcs", "x3 x9 x3"),
+            ("sbcs", "x4 x10 x4"),
+            ("adcs", "x5 x11 xzr"),
+            ("adcs", "x6 x12 xzr"),
+            ("adcs", "x7 x13 xzr"),
+            ("csel", "x2 x8 x2 cc"),
+            ("csel", "x3 x9 x3 cc"),
+            ("csel", "x4 x10 x4 cc"),
+            ("csel", "x5 x11 x5 cc"),
+            ("csel", "x6 x12 x6 cc"),
+            ("csel", "x7 x13 x7 cc"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+            ("stp", "x6 x7 [x0 #0x20]"),
+        ]);
+        let plan = classify_mod_condsub(&s, 6).expect("conditional-subtract plan");
+        assert_eq!(plan.relation, FlagRel::Le);
+        assert_eq!(plan.flag, 6);
+        assert_eq!(plan.select_first, 7);
+        assert_eq!(plan.last, 15);
+    }
+
+    #[test]
+    fn fixed_width_mod_without_restore_select_is_refused() {
+        let s = steps(&[
+            ("subs", "x2 x6 x2"),
+            ("sbcs", "x3 x7 x3"),
+            ("sbcs", "x4 x8 xzr"),
+            ("sbcs", "x5 x9 x5"),
+            ("stp", "x2 x3 [x0]"),
+            ("stp", "x4 x5 [x0 #0x10]"),
+        ]);
+        assert_eq!(
+            classify_mod_condsub(&s, 4),
+            Err("mod-condsub-no-conditional-subtract")
         );
     }
 }

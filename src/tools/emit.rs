@@ -192,6 +192,10 @@ pub enum Conclusion {
     /// route (`BRIDGE_HALF_REF_TAC`) carries the inverse; only the operand and
     /// the modulus are needed to emit the close.
     NatModInverse { operand: String, modulus: String },
+    /// `n MOD p`: the fixed-width reduction of a single input wordlist by a
+    /// declared modulus.  The operand is one identifier, so this cannot be a
+    /// `NatModSelf` (which carries two).
+    NatRemainder { operand: String, modulus: String },
     /// `z = x EXP 2` (no modulus). This is the multiplication slice's squaring
     /// postcondition; it has no field modulus, so `modulus()` is empty.
     NatSquare { operand: String },
@@ -238,6 +242,7 @@ impl Conclusion {
             | Conclusion::IntRem { modulus, .. }
             | Conclusion::NatMulN { modulus, .. }
             | Conclusion::NatModInverse { modulus, .. }
+            | Conclusion::NatRemainder { modulus, .. }
             | Conclusion::NatProductMod { modulus, .. }
             | Conclusion::NatSquareMod { modulus, .. }
             | Conclusion::NatMontMul { modulus, .. }
@@ -255,6 +260,7 @@ impl Conclusion {
             Conclusion::IntRem { .. } => "int_rem",
             Conclusion::NatMulN { .. } => "nat_muln",
             Conclusion::NatModInverse { .. } => "nat_mod_inverse",
+            Conclusion::NatRemainder { .. } => "nat_remainder",
             Conclusion::NatSquare { .. } => "nat_square",
             Conclusion::NatProduct { .. } => "nat_product",
             Conclusion::NatProductMod { .. } => "nat_product_mod",
@@ -480,6 +486,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatMontMul { .. }
                     | Conclusion::NatMontSqr { .. }
                     | Conclusion::NatAMontMul { .. }
+                    | Conclusion::NatRemainder { .. }
             ) =>
         {
             String::new()
@@ -995,6 +1002,16 @@ fn parse_nat_at(s: &[u8], start: usize, result_ptr: &str) -> Option<Conclusion> 
     }
     c.eat(b'=')?;
     c.skip_ws();
+    // A bare reduction `= n MOD p` (the fixed-width `bignum_mod_*_<n>` shape).
+    // Every other conclusion starts with `(`, so this branch is unambiguous.
+    if c.peek() != Some(b'(') {
+        let operand = c.word_alpha()?;
+        c.skip_ws();
+        c.eat_lit("MOD")?;
+        c.skip_ws();
+        let modulus = c.word()?;
+        return Some(Conclusion::NatRemainder { operand, modulus });
+    }
     c.eat(b'(')?;
     let inner_start = c.i;
     let mut j = c.i;
@@ -3248,6 +3265,7 @@ fn arm_family(task: &str) -> Option<String> {
             | "mul"
             | "montmul"
             | "montsqr"
+            | "mod"
     ) {
         return None;
     }
@@ -8753,6 +8771,106 @@ fn mont_tactic(plan: &shape::MontPlan, exec: &str) -> std::result::Result<String
     }
 }
 
+/// The preamble for a fixed-width reduction.  A reduction has no `x < p`
+/// guard, so the input bound is established explicitly with
+/// `BIGNUM_TERMRANGE_TAC` before the memory is digitized; the upstream object
+/// proofs do the same.  Everything else is the shared shape.
+fn mod_condsub_preamble(spec: &Spec, operand: &str, limbs: usize) -> String {
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    let bytes_per = spec.bits / spec.digits.max(1) / 8;
+    let digitize = spec
+        .inputs
+        .first()
+        .map(|inp| {
+            format!(
+                "BIGNUM_DIGITIZE_TAC \"{}\" `read (memory :> bytes ({},{bytes_per} * {})) s0`",
+                inp.digit_prefix(),
+                inp.pointer,
+                inp.digits.max(1)
+            )
+        })
+        .unwrap_or_default();
+    [
+        format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
+        "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
+        "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
+        format!("BIGNUM_TERMRANGE_TAC `{limbs}` `{operand}:num`"),
+        "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\"".to_string(),
+        digitize,
+    ]
+    .join(" THEN\n")
+}
+
+/// The arithmetic close for a recognised conditional-subtract reduction.
+///
+/// The final carry is characterised as `n < p` (a `subs`/`sbcs` tail) or
+/// `p <= n` (an `adcs` tail); the selected output is then `n` or `n - p`, and
+/// `MOD_CASES` plus `EQUAL_FROM_CONGRUENT_REAL` identify it with `n MOD p`.
+/// Every token is derived from the plan (flag step, last state) or the parsed
+/// statement (operand, modulus, width).
+fn mod_condsub_close(
+    plan: &shape::ModCondSub,
+    operand: &str,
+    modulus: &str,
+    bits: usize,
+    last: usize,
+) -> String {
+    let flag = format!("carry_s{}", plan.flag);
+    let (assertion, prover, expand) = match plan.relation {
+        shape::FlagRel::Lt => (
+            format!("{flag} <=> {operand} < {modulus}"),
+            "FLAG_FROM_CARRY_LT",
+            "ASM_REWRITE_TAC[]",
+        ),
+        shape::FlagRel::Le => (
+            format!("{flag} <=> {modulus} <= {operand}"),
+            "FLAG_FROM_CARRY_LE",
+            "ASM_REWRITE_TAC[NOT_LE]",
+        ),
+    };
+    format!(
+        "RULE_ASSUM_TAC(REWRITE_RULE[REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+  SUBGOAL_THEN `{assertion}` SUBST_ALL_TAC THENL\n\
+   [MATCH_MP_TAC {prover} THEN EXISTS_TAC `{bits}` THEN\n\
+    EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[{modulus}; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+    ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];\n\
+    ALL_TAC] THEN\n\
+  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+  CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+  {expand} THEN DISCARD_STATE_TAC \"s{last}\" THEN\n\
+  W(MP_TAC o PART_MATCH (lhand o rand) MOD_CASES o rand o snd) THEN\n\
+  ANTS_TAC THENL\n\
+   [REWRITE_TAC[{modulus}] THEN ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN\n\
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+  RULE_ASSUM_TAC(REWRITE_RULE[NOT_LT]) THEN\n\
+  ASM_SIMP_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_SUB] THEN\n\
+  EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN\n\
+  REWRITE_TAC[GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_MUL] THEN\n\
+  MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN\n\
+  MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN ASM_REWRITE_TAC[] THEN\n\
+  CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN\n\
+  CONJ_TAC THENL\n\
+   [ASM_REWRITE_TAC[REAL_OF_NUM_ADD; REAL_OF_NUM_POW; REAL_OF_NUM_MUL] THEN\n\
+    ASM_REWRITE_TAC[REAL_SUB_LE; REAL_OF_NUM_LE] THEN\n\
+    MATCH_MP_TAC(REAL_ARITH `x:real < y ==> x - &n < y`) THEN\n\
+    REWRITE_TAC[REAL_OF_NUM_LT] THEN ASM_ARITH_TAC;\n\
+    ALL_TAC] THEN\n\
+  CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN\n\
+  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN\n\
+  REWRITE_TAC[REAL_BITVAL_NOT; {modulus}] THEN\n\
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+  CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN REAL_INTEGER_TAC"
+    )
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -8867,6 +8985,14 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             _ => None,
         };
         kind.map(|(k, almost)| shape::classify_mont(&steps, k, spec.digits, almost))
+    } else {
+        None
+    };
+    // The fixed-width reduction: a conditional subtract of the declared modulus
+    // with a per-limb restore.  The recogniser returns the chain, the flag step
+    // and the borrow direction; the modulus is the parsed statement's.
+    let mod_condsub = if op == "mod" {
+        Some(shape::classify_mod_condsub(&steps, spec.digits))
     } else {
         None
     };
@@ -9002,7 +9128,45 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     // finishes the column sum.  The operands are read from the parsed
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
-    let tactic = if let Some(Ok(plan)) = &mont {
+    let tactic = if let Some(result) = &mod_condsub {
+        match result {
+            Ok(plan) => {
+                last = plan.last;
+                println!(
+                    "ROUTE_REASON reason=mod-condsub relation={} limbs={} flag={} select={} last={}",
+                    plan.relation_token(),
+                    plan.limbs,
+                    plan.flag,
+                    plan.select_first,
+                    plan.last
+                );
+                let operand = match &spec.conclusion {
+                    Conclusion::NatRemainder { operand, .. } => operand.clone(),
+                    _ => {
+                        return Err(EmitError::Other(format!(
+                            "mod task without a NatRemainder conclusion: {task:?}"
+                        )))
+                    }
+                };
+                // The object proofs accumulate every executed step; the span is
+                // the queried end offset, so the set is derived, not listed.
+                let accumulate: Vec<usize> = (1..=last).collect();
+                [
+                    mod_condsub_preamble(&spec, &operand, plan.limbs),
+                    arm_simulation_range(backend, &exec_name, &accumulate, 1, last),
+                    mod_condsub_close(plan, &operand, &modulus, spec.bits, last),
+                ]
+                .join(" THEN\n")
+            }
+            Err(reason) => {
+                println!("ROUTE_REASON reason=mod-condsub-structure detail={reason}");
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} (mod) is not a conditional subtract of the \
+                     declared modulus (reason={reason})"
+                )));
+            }
+        }
+    } else if let Some(Ok(plan)) = &mont {
         last = plan.last;
         println!(
             "ROUTE_REASON reason=montgomery idiom={} op={} almost={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
@@ -9672,6 +9836,19 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         }
     }
 
+    // An x86 fixed-width reduction restores the input by materialising a mask
+    // (`sbb r,r`/`not`, `and`, conditional add), not by the ARM `csel` restore
+    // this tree recognises.  No x86 reduction close is registered; refuse
+    // rather than fall through to a limit-count tail for an unregistered shape.
+    if op == "mod" {
+        println!("ROUTE_REASON reason=mod-x86-mask-restore-unregistered");
+        return Err(EmitError::Other(format!(
+            "REFUSED by structure: {task:?} (mod) is an x86 reduction, whose restore idiom is \
+             mask materialisation (sbb/not/and plus conditional add), not the ARM csel restore \
+             this tree recognises; no x86 reduction close is registered"
+        )));
+    }
+
     let family = x86_family(op, task)
         .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?;
     let obj = object_for("x86", op, &family, repo)?;
@@ -10259,6 +10436,7 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     let rest = &task[at + "bignum_".len()..];
     for op in [
         "montmul", "montsqr", "add", "sub", "neg", "double", "triple", "half", "sqr", "mul",
+        "mod",
     ] {
         if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
             return Ok(op.to_string());
