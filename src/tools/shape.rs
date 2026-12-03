@@ -2476,6 +2476,232 @@ pub fn classify_mod_condsub(steps: &[Step], limbs: usize) -> Result<ModCondSub, 
     Err("mod-condsub-no-conditional-subtract")
 }
 
+// --- x86 fixed-width reduction ---------------------------------------------
+//
+// The x86 `_4`/`_6` reduction objects compute the same `n MOD p` but have no
+// `csel`: they carry the borrow (or the carry out of an add of the modulus
+// complement) and then materialise a restore mask with `sbb r,r`.  Two restore
+// idioms occur in the objects, and both are read here:
+//
+//   * `sbb m,m` yields 0 or -1; a following `and` masks the modulus limbs and an
+//     `add`/`adc` chain adds them back, or a further `not` plus
+//     `neg`/`and`/`sub` sequence subtracts the masked limbs;
+//   * the first chain adds the two's-complement limbs (`add`/`adc`), and the
+//     masked complement is subtracted again (`sub`/`sbb`) when no carry came
+//     out.
+//
+// The recogniser reads only decoded relations plus the result limb count and
+// the query's last store index.  It does not read a routine id, object path,
+// modulus constant or proof text; the modulus is the parsed statement's.
+
+/// A recognised x86 fixed-width reduction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModCondSubX86 {
+    /// First decoded index of the first (borrow/carry) chain.
+    pub first: usize,
+    /// Last decoded index that writes the result (the query's last store).
+    pub last: usize,
+    /// Decoded index whose carry is the chain's borrow or carry-out.
+    pub flag: usize,
+    pub limbs: usize,
+    pub relation: FlagRel,
+    /// Decoded indices of the first (borrow/carry) chain's arithmetic steps.
+    pub chain: Vec<usize>,
+    /// Decoded index of the `sbb r,r` restore-mask materialisation.
+    pub mask: usize,
+    /// Decoded indices of the arithmetic steps that write a stored result word.
+    pub restore: Vec<usize>,
+    /// The mask step, when a restore word reads the mask register before that
+    /// register is rewritten.  Such a restore consumes the mask value itself
+    /// (an add-back of the masked low limb), so the mask relation must join the
+    /// second half's accumulator set.
+    pub mask_accumulate: Option<usize>,
+}
+
+impl ModCondSubX86 {
+    pub fn relation_token(&self) -> &'static str {
+        self.relation.token()
+    }
+}
+
+/// The arithmetic mnemonics that carry a borrow or a carry.
+fn x86_is_carry_arithmetic(m: &str) -> bool {
+    matches!(m, "sub" | "sbb" | "add" | "adc")
+}
+
+/// Operand construction between chain limbs: a load, an immediate move, a
+/// zero-extend, or the `not` that turns `2^32-1` into the neighbouring limb.
+fn x86_is_chain_operand_construction(m: &str) -> bool {
+    matches!(m, "mov" | "movabs" | "movzx" | "not")
+}
+
+/// `mov <memory>, <reg>`: an operand-order store of a register.
+fn x86_is_store(step: &Step) -> bool {
+    matches!(step.mnemonic.as_str(), "mov" | "movabs")
+        && step
+            .operands
+            .first()
+            .map(|o| o.contains('['))
+            .unwrap_or(false)
+}
+
+/// The plain 64-bit GPR written by a store's source operand.
+fn x86_stored_register(step: &Step) -> Option<&str> {
+    if !x86_is_store(step) {
+        return None;
+    }
+    step.operands
+        .iter()
+        .skip(1)
+        .map(|o| o.trim())
+        .find(|o| is_x86_register_64(o))
+}
+
+/// Recognise an x86 fixed-width modular reduction.
+///
+/// `last` is the query-derived index of the routine's last result store.
+pub fn classify_mod_condsub_x86(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<ModCondSubX86, &'static str> {
+    if limbs == 0 {
+        return Err("mod-condsub-x86-zero-limbs");
+    }
+    let positions: Vec<usize> = (0..steps.len())
+        .filter(|&i| x86_is_carry_arithmetic(&steps[i].mnemonic))
+        .collect();
+    if positions.len() < limbs {
+        return Err("mod-condsub-x86-no-borrow-chain");
+    }
+    // The first chain is the first `limbs` carry-arithmetic steps.  Its first
+    // step is the non-carry form and the rest are the carry-taking form; this
+    // is the decoded difference between `sub/sbb` (borrow) and `add/adc`
+    // (carry out) and it selects the flag relation.
+    let (is_sub, first_mnem, carry_mnem) = match steps[positions[0]].mnemonic.as_str() {
+        "sub" => (true, "sub", "sbb"),
+        "add" => (false, "add", "adc"),
+        _ => return Err("mod-condsub-x86-no-borrow-chain"),
+    };
+    let chain = &positions[..limbs];
+    for (k, &p) in chain.iter().enumerate() {
+        let want = if k == 0 { first_mnem } else { carry_mnem };
+        if steps[p].mnemonic != want {
+            return Err("mod-condsub-x86-chain-form");
+        }
+    }
+    // Between the prologue and each chain limb only operand construction may
+    // occur: the constants and input words the chain consumes.
+    for step in &steps[..chain[0]] {
+        if !x86_is_chain_operand_construction(&step.mnemonic) {
+            return Err("mod-condsub-x86-operand-construction");
+        }
+    }
+    for pair in chain.windows(2) {
+        for step in &steps[pair[0] + 1..pair[1]] {
+            if !x86_is_chain_operand_construction(&step.mnemonic) {
+                return Err("mod-condsub-x86-operand-construction");
+            }
+        }
+    }
+    let flag = steps[*chain.last().unwrap()].index;
+    // The restore mask: a register self-subtract with borrow, `sbb r,r`.
+    let mask_pos = (chain[limbs - 1] + 1..steps.len()).find(|&i| {
+        steps[i].mnemonic == "sbb"
+            && steps[i].operands.len() == 2
+            && steps[i].operands[0] == steps[i].operands[1]
+            && is_x86_register_64(steps[i].operands[0].trim())
+    });
+    let mask_pos = mask_pos.ok_or("mod-condsub-x86-no-restore-mask")?;
+    let mask = steps[mask_pos].index;
+    // The result registers are exactly the registers stored through memory.
+    let mut stored: Vec<&str> = Vec::new();
+    for step in steps {
+        if let Some(r) = x86_stored_register(step) {
+            if !stored.contains(&r) {
+                stored.push(r);
+            }
+        }
+    }
+    // The restore chain is the carry arithmetic after the mask that writes a
+    // result register.  A self-subtract (`sbb r,r`, `neg`-style borrow
+    // regeneration) is mask machinery, not a result word, and a value written
+    // to a register that is never stored is an offset/mask intermediate.
+    let mut restore: Vec<usize> = Vec::new();
+    for step in &steps[mask_pos + 1..] {
+        if !x86_is_carry_arithmetic(&step.mnemonic) {
+            continue;
+        }
+        if step.operands.len() >= 2 && step.operands[0] == step.operands[1] {
+            continue;
+        }
+        let dest = step.operands.first().map(|o| o.trim()).unwrap_or("");
+        if stored.contains(&dest) {
+            restore.push(step.index);
+        }
+    }
+    if restore.len() != limbs {
+        return Err("mod-condsub-x86-restore-mismatch");
+    }
+    // The restore chain is itself a well-formed borrow/carry chain: one
+    // non-carry head and carry-taking limbs.
+    let head = &steps[restore[0] - 1];
+    if !matches!(head.mnemonic.as_str(), "sub" | "add") {
+        return Err("mod-condsub-x86-restore-form");
+    }
+    for &r in &restore[1..] {
+        if !matches!(steps[r - 1].mnemonic.as_str(), "sbb" | "adc") {
+            return Err("mod-condsub-x86-restore-form");
+        }
+    }
+    // Every restored word must be stored after it computes and no later than
+    // the query's last store.
+    for &r in &restore {
+        let dest = steps[r - 1].operands[0].trim();
+        let stored_after = steps.iter().any(|s| {
+            s.index > r
+                && s.index <= last
+                && x86_stored_register(s).map(|reg| reg == dest).unwrap_or(false)
+        });
+        if !stored_after {
+            return Err("mod-condsub-x86-store-order");
+        }
+    }
+    if last <= *restore.last().unwrap() || last > steps.len() {
+        return Err("mod-condsub-x86-store-order");
+    }
+    // Does a restore word consume the mask register before that register is
+    // rewritten?  If so the mask value itself (not only its `and`-masked
+    // copies) reaches the digit sum, and the mask step is accumulated.
+    let mask_reg = steps[mask_pos].operands[0].trim().to_string();
+    let mut mask_accumulate = None;
+    let first_restore_pos = restore[0] - 1;
+    let rewritten = (mask_pos + 1..first_restore_pos).any(|i| {
+        !x86_is_store(&steps[i])
+            && !steps[i].operands.first().map(|o| o.contains('[')).unwrap_or(false)
+            && steps[i].operands.first().map(|o| o.trim()) == Some(mask_reg.as_str())
+    });
+    let consumed = steps[first_restore_pos]
+        .operands
+        .iter()
+        .skip(1)
+        .any(|o| o.trim() == mask_reg);
+    if consumed && !rewritten {
+        mask_accumulate = Some(mask);
+    }
+    Ok(ModCondSubX86 {
+        first: steps[chain[0]].index,
+        last,
+        flag,
+        limbs,
+        relation: if is_sub { FlagRel::Lt } else { FlagRel::Le },
+        chain: chain.iter().map(|&i| steps[i].index).collect(),
+        mask,
+        restore,
+        mask_accumulate,
+    })
+}
+
 /// Which operation the reduced product computes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModMulOp {
@@ -4997,6 +5223,230 @@ mod tests {
         assert_eq!(
             classify_mod_condsub(&s, 4),
             Err("mod-condsub-no-conditional-subtract")
+        );
+    }
+
+    // --- x86 fixed-width reduction -----------------------------------------
+    //
+    // The four slices below are the decoded instruction relations of the four
+    // target objects (step numbering 1-based, `endbr64` already trimmed).
+
+    fn x86_mod_subtract_addback_slice() -> Vec<Step> {
+        steps(&[
+            ("mov", "rdx qword_ptr_[rsi]"),
+            ("sub", "rdx 0xffffffffffffffff"),
+            ("mov", "rcx qword_ptr_[rsi+0x8]"),
+            ("mov", "r10d 0xffffffff"),
+            ("sbb", "rcx r10"),
+            ("mov", "r8 qword_ptr_[rsi+0x10]"),
+            ("sbb", "r8 0x0"),
+            ("movabs", "r11 0xffffffff00000001"),
+            ("mov", "r9 qword_ptr_[rsi+0x18]"),
+            ("sbb", "r9 r11"),
+            ("sbb", "rax rax"),
+            ("and", "r10 rax"),
+            ("and", "r11 rax"),
+            ("add", "rdx rax"),
+            ("mov", "qword_ptr_[rdi] rdx"),
+            ("adc", "rcx r10"),
+            ("mov", "qword_ptr_[rdi+0x8] rcx"),
+            ("adc", "r8 0x0"),
+            ("mov", "qword_ptr_[rdi+0x10] r8"),
+            ("adc", "r9 r11"),
+            ("mov", "qword_ptr_[rdi+0x18] r9"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_subtract_restore_is_recognised_lt() {
+        let plan = classify_mod_condsub_x86(&x86_mod_subtract_addback_slice(), 4, 21)
+            .expect("x86 subtract-restore plan");
+        assert_eq!(plan.relation, FlagRel::Lt);
+        assert_eq!(plan.first, 2);
+        assert_eq!(plan.flag, 10);
+        assert_eq!(plan.mask, 11);
+        assert_eq!(plan.restore, vec![14, 16, 18, 20]);
+        assert_eq!(plan.mask_accumulate, Some(11));
+        assert_eq!(plan.last, 21);
+    }
+
+    fn x86_mod_subtract_negate_slice() -> Vec<Step> {
+        steps(&[
+            ("mov", "rdx qword_ptr_[rsi]"),
+            ("mov", "eax 0xffffffff"),
+            ("sub", "rdx rax"),
+            ("mov", "rcx qword_ptr_[rsi+0x8]"),
+            ("not", "rax"),
+            ("sbb", "rcx rax"),
+            ("mov", "r8 qword_ptr_[rsi+0x10]"),
+            ("sbb", "r8 0xfffffffffffffffe"),
+            ("mov", "r9 qword_ptr_[rsi+0x18]"),
+            ("sbb", "r9 0xffffffffffffffff"),
+            ("mov", "r10 qword_ptr_[rsi+0x20]"),
+            ("sbb", "r10 0xffffffffffffffff"),
+            ("mov", "r11 qword_ptr_[rsi+0x28]"),
+            ("sbb", "r11 0xffffffffffffffff"),
+            ("not", "rax"),
+            ("sbb", "rsi rsi"),
+            ("and", "rax rsi"),
+            ("xor", "rsi rsi"),
+            ("sub", "rsi rax"),
+            ("sub", "rdx rsi"),
+            ("mov", "qword_ptr_[rdi] rdx"),
+            ("sbb", "rcx rax"),
+            ("mov", "qword_ptr_[rdi+0x8] rcx"),
+            ("sbb", "rdx rdx"),
+            ("and", "rax rsi"),
+            ("neg", "rdx"),
+            ("sbb", "r8 rax"),
+            ("mov", "qword_ptr_[rdi+0x10] r8"),
+            ("sbb", "r9 0x0"),
+            ("mov", "qword_ptr_[rdi+0x18] r9"),
+            ("sbb", "r10 0x0"),
+            ("mov", "qword_ptr_[rdi+0x20] r10"),
+            ("sbb", "r11 0x0"),
+            ("mov", "qword_ptr_[rdi+0x28] r11"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_negate_restore_is_recognised_lt() {
+        let plan = classify_mod_condsub_x86(&x86_mod_subtract_negate_slice(), 6, 34)
+            .expect("x86 negate-restore plan");
+        assert_eq!(plan.relation, FlagRel::Lt);
+        assert_eq!(plan.flag, 14);
+        assert_eq!(plan.mask, 16);
+        assert_eq!(plan.chain, vec![3, 6, 8, 10, 12, 14]);
+        assert_eq!(plan.restore, vec![20, 22, 27, 29, 31, 33]);
+        assert_eq!(plan.mask_accumulate, None);
+    }
+
+    fn x86_mod_complement_subtract_slice() -> Vec<Step> {
+        steps(&[
+            ("movabs", "rax 0xc46353d039cdaaf"),
+            ("movabs", "r10 0x4319055258e8617b"),
+            ("mov", "r11d 0xffffffff"),
+            ("mov", "rdx qword_ptr_[rsi]"),
+            ("add", "rdx rax"),
+            ("mov", "rcx qword_ptr_[rsi+0x8]"),
+            ("adc", "rcx r10"),
+            ("mov", "r8 qword_ptr_[rsi+0x10]"),
+            ("adc", "r8 0x0"),
+            ("mov", "r9 qword_ptr_[rsi+0x18]"),
+            ("adc", "r9 r11"),
+            ("sbb", "rsi rsi"),
+            ("not", "rsi"),
+            ("and", "rax rsi"),
+            ("and", "r10 rsi"),
+            ("and", "r11 rsi"),
+            ("sub", "rdx rax"),
+            ("mov", "qword_ptr_[rdi] rdx"),
+            ("sbb", "rcx r10"),
+            ("mov", "qword_ptr_[rdi+0x8] rcx"),
+            ("sbb", "r8 0x0"),
+            ("mov", "qword_ptr_[rdi+0x10] r8"),
+            ("sbb", "r9 r11"),
+            ("mov", "qword_ptr_[rdi+0x18] r9"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_complement_restore_is_recognised_le() {
+        let plan = classify_mod_condsub_x86(&x86_mod_complement_subtract_slice(), 4, 24)
+            .expect("x86 complement-restore plan");
+        assert_eq!(plan.relation, FlagRel::Le);
+        assert_eq!(plan.flag, 11);
+        assert_eq!(plan.mask, 12);
+        assert_eq!(plan.restore, vec![17, 19, 21, 23]);
+        assert_eq!(plan.mask_accumulate, None);
+    }
+
+    fn x86_mod_complement_negate_slice() -> Vec<Step> {
+        steps(&[
+            ("movabs", "rax 0x1313e695333ad68d"),
+            ("mov", "rdx qword_ptr_[rsi]"),
+            ("add", "rdx rax"),
+            ("movabs", "rcx 0xa7e5f24db74f5885"),
+            ("adc", "rcx qword_ptr_[rsi+0x8]"),
+            ("movabs", "r8 0x389cb27e0bc8d220"),
+            ("adc", "r8 qword_ptr_[rsi+0x10]"),
+            ("mov", "r9 qword_ptr_[rsi+0x18]"),
+            ("adc", "r9 0x0"),
+            ("mov", "r10 qword_ptr_[rsi+0x20]"),
+            ("adc", "r10 0x0"),
+            ("mov", "r11 qword_ptr_[rsi+0x28]"),
+            ("adc", "r11 0x0"),
+            ("sbb", "rsi rsi"),
+            ("not", "rsi"),
+            ("and", "rax rsi"),
+            ("sub", "rdx rax"),
+            ("mov", "qword_ptr_[rdi] rdx"),
+            ("sbb", "rdx rdx"),
+            ("movabs", "rax 0xa7e5f24db74f5885"),
+            ("and", "rax rsi"),
+            ("neg", "rdx"),
+            ("sbb", "rcx rax"),
+            ("mov", "qword_ptr_[rdi+0x8] rcx"),
+            ("sbb", "rdx rdx"),
+            ("movabs", "rax 0x389cb27e0bc8d220"),
+            ("and", "rax rsi"),
+            ("neg", "rdx"),
+            ("sbb", "r8 rax"),
+            ("mov", "qword_ptr_[rdi+0x10] r8"),
+            ("sbb", "r9 0x0"),
+            ("mov", "qword_ptr_[rdi+0x18] r9"),
+            ("sbb", "r10 0x0"),
+            ("mov", "qword_ptr_[rdi+0x20] r10"),
+            ("sbb", "r11 0x0"),
+            ("mov", "qword_ptr_[rdi+0x28] r11"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_complement_negate_is_recognised_le() {
+        let plan = classify_mod_condsub_x86(&x86_mod_complement_negate_slice(), 6, 36)
+            .expect("x86 complement-negate plan");
+        assert_eq!(plan.relation, FlagRel::Le);
+        assert_eq!(plan.flag, 13);
+        assert_eq!(plan.mask, 14);
+        assert_eq!(plan.restore, vec![17, 23, 29, 31, 33, 35]);
+        assert_eq!(plan.mask_accumulate, None);
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_without_restore_mask_is_refused() {
+        let mut s = x86_mod_subtract_addback_slice();
+        s[10].mnemonic = "adc".to_string();
+        assert_eq!(
+            classify_mod_condsub_x86(&s, 4, 21),
+            Err("mod-condsub-x86-no-restore-mask")
+        );
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_with_a_missing_restore_limb_is_refused() {
+        let mut s = x86_mod_subtract_addback_slice();
+        // Drop the last add-back word: the restore is no longer `limbs` long.
+        s[19].mnemonic = "mov".to_string();
+        assert_eq!(
+            classify_mod_condsub_x86(&s, 4, 21),
+            Err("mod-condsub-x86-restore-mismatch")
+        );
+    }
+
+    #[test]
+    fn x86_fixed_width_mod_with_a_stray_arithmetic_step_is_refused() {
+        let mut s = x86_mod_subtract_addback_slice();
+        // An unbalanced subtract in the constant prologue is not chain operand
+        // construction and must not be read as part of the chain.
+        s[3].mnemonic = "sub".to_string();
+        assert_eq!(
+            classify_mod_condsub_x86(&s, 4, 21),
+            Err("mod-condsub-x86-chain-form")
         );
     }
 }

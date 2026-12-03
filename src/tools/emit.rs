@@ -1587,12 +1587,24 @@ fn arm_simulation_range(
 }
 
 fn x86_simulation(exec_name: &str, accumulate: &[usize], last: usize) -> String {
+    x86_simulation_range(exec_name, accumulate, 1, last)
+}
+
+/// One x86 simulation call over an explicit instruction range.  The reduction
+/// route splits the run at the chain's flag step, exactly where the carry fact
+/// is available, so it needs the same call shape twice.
+fn x86_simulation_range(
+    exec_name: &str,
+    accumulate: &[usize],
+    from: usize,
+    to: usize,
+) -> String {
     if accumulate.is_empty() {
-        format!("X86_STEPS_TAC {exec_name} (1--{last})")
+        format!("X86_STEPS_TAC {exec_name} ({from}--{to})")
     } else {
         let nums: Vec<String> = accumulate.iter().map(|n| n.to_string()).collect();
         format!(
-            "X86_ACCSTEPS_TAC {exec_name} [{}] (1--{last})",
+            "X86_ACCSTEPS_TAC {exec_name} [{}] ({from}--{to})",
             nums.join(";")
         )
     }
@@ -8871,6 +8883,107 @@ fn mod_condsub_close(
     )
 }
 
+/// The flag half of the x86 reduction close.
+///
+/// After the borrow/carry chain has been simulated, the chain's final carry is
+/// the statement's comparison.  The x86 accumulator derives the same
+/// `word_sub`/`word_add` relations the ARM route's `DECARRY_RULE` consumes, so
+/// the same `FLAG_FROM_CARRY_LT`/`_LE` fact closes it; the step name and the
+/// comparison direction come from the plan, the operand and modulus from the
+/// parsed statement.
+fn mod_condsub_x86_flag(
+    plan: &shape::ModCondSubX86,
+    operand: &str,
+    modulus: &str,
+    bits: usize,
+) -> String {
+    let flag = format!("carry_s{}", plan.flag);
+    let (assertion, prover) = match plan.relation {
+        shape::FlagRel::Lt => (
+            format!("{flag} <=> {operand} < {modulus}"),
+            "FLAG_FROM_CARRY_LT",
+        ),
+        shape::FlagRel::Le => (
+            format!("{flag} <=> {modulus} <= {operand}"),
+            "FLAG_FROM_CARRY_LE",
+        ),
+    };
+    format!(
+        "SUBGOAL_THEN `{assertion}` SUBST_ALL_TAC THENL\n\
+         [MATCH_MP_TAC {prover} THEN EXISTS_TAC `{bits}` THEN\n\
+          EXPAND_TAC \"{operand}\" THEN REWRITE_TAC[{modulus}; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+          ACCUMULATOR_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+          DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN BOUNDER_TAC[];\n\
+          ALL_TAC]"
+    )
+}
+
+/// The arithmetic close for a recognised x86 reduction.
+///
+/// The restored output is `n` or `n - MOD`; `MOD_CASES` splits on the statement
+/// comparison and `EQUAL_FROM_CONGRUENT_REAL` identifies the digit sum with the
+/// residue.  The restore mask is `word_neg(word(bitval b))`, so the final block
+/// reduces the two mask values (`WORD_NEG_EQ_0`, `WORD_BITVAL_EQ_0`,
+/// `WORD_AND_MASK`) before `DESUM_RULE` collects the accumulator relations.
+/// Every token is the plan's (flag step, last state) or the statement's
+/// (operand, modulus, width); no object or task data participates.
+fn mod_condsub_x86_close(
+    plan: &shape::ModCondSubX86,
+    operand: &str,
+    modulus: &str,
+    bits: usize,
+    last: usize,
+) -> String {
+    // `MOD_CASES` leaves `if n < MOD` in the goal.  The borrow case (`lt`) is
+    // normalised with `COND_RAND`; the carry-out case (`le`) first turns the
+    // comparison round (`GSYM NOT_LE`, `COND_SWAP`) because the chain's flag is
+    // `MOD <= n`.  Both are statement-derived rewrites, not task data.
+    let cond = match plan.relation {
+        shape::FlagRel::Lt => {
+            "REWRITE_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_ADD] THEN\n\
+             ONCE_REWRITE_TAC[COND_RAND] THEN\n\
+             SIMP_TAC[GSYM REAL_OF_NUM_SUB; GSYM NOT_LT]"
+        }
+        shape::FlagRel::Le => {
+            "REWRITE_TAC[GSYM NOT_LE; COND_SWAP] THEN\n\
+             REWRITE_TAC[GSYM REAL_OF_NUM_EQ; GSYM REAL_OF_NUM_ADD] THEN\n\
+             ONCE_REWRITE_TAC[COND_RAND] THEN\n\
+             SIMP_TAC[GSYM REAL_OF_NUM_SUB]"
+        }
+    };
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"s{last}\" THEN\n\
+         W(MP_TAC o PART_MATCH (lhand o rand) MOD_CASES o rand o snd) THEN\n\
+         ANTS_TAC THENL\n\
+         [REWRITE_TAC[{modulus}] THEN ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN\n\
+         {cond} THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN\n\
+         MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN\n\
+         MAP_EVERY EXISTS_TAC [`{bits}`; `&0:real`] THEN ASM_REWRITE_TAC[] THEN\n\
+         CONJ_TAC THENL [BOUNDER_TAC[]; ALL_TAC] THEN\n\
+         CONJ_TAC THENL\n\
+         [UNDISCH_TAC `{operand} < 2 EXP (64 * {limbs})` THEN\n\
+          CONV_TAC NUM_REDUCE_CONV THEN\n\
+          REWRITE_TAC[{modulus}; GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC;\n\
+          ALL_TAC] THEN\n\
+         CONJ_TAC THENL [REAL_INTEGER_TAC; ALL_TAC] THEN\n\
+         EXPAND_TAC \"{operand}\" THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN ASM_REWRITE_TAC[] THEN\n\
+         REWRITE_TAC[GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW] THEN\n\
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN\n\
+         REWRITE_TAC[WORD_BITVAL_EQ_0; WORD_NEG_EQ_0; WORD_AND_MASK] THEN\n\
+         COND_CASES_TAC THEN\n\
+         ASM_REWRITE_TAC[VAL_WORD_BITVAL; BITVAL_CLAUSES; REAL_BITVAL_NOT] THEN\n\
+         CONV_TAC WORD_REDUCE_CONV THEN REWRITE_TAC[{modulus}] THEN\n\
+         DISCH_THEN(MP_TAC o end_itlist CONJ o DESUM_RULE o CONJUNCTS) THEN\n\
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+         CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN REAL_INTEGER_TAC",
+        limbs = plan.limbs
+    )
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
@@ -9836,19 +9949,6 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         }
     }
 
-    // An x86 fixed-width reduction restores the input by materialising a mask
-    // (`sbb r,r`/`not`, `and`, conditional add), not by the ARM `csel` restore
-    // this tree recognises.  No x86 reduction close is registered; refuse
-    // rather than fall through to a limit-count tail for an unregistered shape.
-    if op == "mod" {
-        println!("ROUTE_REASON reason=mod-x86-mask-restore-unregistered");
-        return Err(EmitError::Other(format!(
-            "REFUSED by structure: {task:?} (mod) is an x86 reduction, whose restore idiom is \
-             mask materialisation (sbb/not/and plus conditional add), not the ARM csel restore \
-             this tree recognises; no x86 reduction close is registered"
-        )));
-    }
-
     let family = x86_family(op, task)
         .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?;
     let obj = object_for("x86", op, &family, repo)?;
@@ -9944,9 +10044,64 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     }
     let uses_neg = steps.iter().any(|s| s.mnemonic == "neg");
     let modulus = spec.conclusion.modulus().to_string();
+    // The fixed-width reduction: the chain's carry (borrow or carry-out), the
+    // `sbb r,r` restore mask, and the arithmetic steps that write the stored
+    // result words are all decoded; the modulus is the parsed statement's.
+    let mod_condsub_x86 = if op == "mod" {
+        Some(shape::classify_mod_condsub_x86(
+            &steps,
+            spec.digits,
+            last,
+        ))
+    } else {
+        None
+    };
     let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
     let is_x86_mulx = !is_x86_schoolbook && matches!(&mulx_plan, Some(Ok(_)));
-    let tactic = if let Some(Ok(plan)) = &mont_x86 {
+    let tactic = if let Some(result) = &mod_condsub_x86 {
+        match result {
+            Ok(plan) => {
+                println!(
+                    "ROUTE_REASON reason=mod-condsub-x86 relation={} limbs={} flag={} mask={} chain={:?} restore={:?} last={}",
+                    plan.relation_token(),
+                    plan.limbs,
+                    plan.flag,
+                    plan.mask,
+                    plan.chain,
+                    plan.restore,
+                    plan.last
+                );
+                let operand = match &spec.conclusion {
+                    Conclusion::NatRemainder { operand, .. } => operand.clone(),
+                    _ => {
+                        return Err(EmitError::Other(format!(
+                            "mod task without a NatRemainder conclusion: {task:?}"
+                        )))
+                    }
+                };
+                let mut second = plan.restore.clone();
+                if let Some(mask) = plan.mask_accumulate {
+                    second.push(mask);
+                    second.sort_unstable();
+                }
+                [
+                    mod_condsub_preamble(&spec, &operand, plan.limbs),
+                    x86_simulation_range(&exec_name, &plan.chain, 1, plan.flag),
+                    mod_condsub_x86_flag(plan, &operand, &modulus, spec.bits),
+                    x86_simulation_range(&exec_name, &second, plan.flag + 1, last),
+                    mod_condsub_x86_close(plan, &operand, &modulus, spec.bits, last),
+                ]
+                .join(" THEN\n")
+            }
+            Err(reason) => {
+                println!("ROUTE_REASON reason=mod-condsub-x86-structure detail={reason}");
+                return Err(EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} (mod) is not an x86 fixed-width reduction \
+                     with a recognised mask restore (reason={reason})"
+                )));
+            }
+        }
+    } else if let Some(Ok(plan)) = &mont_x86 {
         if plan.last != last {
             println!(
                 "ROUTE_REASON reason=montgomery-x86-last-store-mismatch plan_last={} query_last={last}",
