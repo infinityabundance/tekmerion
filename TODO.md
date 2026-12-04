@@ -10656,3 +10656,196 @@ frozen-compiler transfer evaluation (T6.7.3/T6.7.4). DAG overlap is retained as 
 6. **Controlled transfer** (T6.7.3) at a meaningful milestone.
 T6.3 (evidence binding) and T6.4 (CI) accompany the above and must not block it. T6.2 is
 diagnostic only and must not consume a development cycle.
+
+---
+
+## T7. The research-strategy mandate (4 December 2026, second review)
+
+Every item below is binding. Grouped as in the review. `[x]` needs a receipt; `[!]` needs a
+written reason. These live inside the existing compiler and evidence system — no new named
+programme, no parallel registry (T6.8.1 still binds).
+
+### T7.1 Make `refine_from_residual` residual-conditioned, not residual-triggered
+The review's central defect: `refine_from_residual` tests `residual.contains("lowdigits"|
+"bignum_from_memory"|"highdigits")` and then calls a pre-existing `discover_shift`. Three
+different residuals mentioning `lowdigits` take the same action regardless of cause.
+- [ ] **T7.1.1** Delete string inspection from the refinement decision; parse the residual goal
+  into a typed structure and branch on that structure.
+- [ ] **T7.1.2** The refinement must be *determined by* the residual's mathematical content
+  (the missing term, its symbol, its expected type/weight), not merely triggered by it.
+- [ ] **T7.1.3 Control:** two residuals that both mention the destination but differ in the
+  missing term must produce different candidate refinements; a test asserts it.
+
+### T7.2 Typed residual taxonomy (replaces the current three-variant sketch)
+- [ ] **T7.2.1** Variants: `Algebraic{difference, relations}`, `Range{expression, required,
+  available}`, `Conservation{boundary, unresolved, recurrence}`, `Inductive{invariant,
+  transition, counterexample}`, `ControlFlow{uncovered exit/branch/phase}`,
+  `Memory{aliasing, frame, representation}`, `Relational{left, right, mismatch}`,
+  `Semantic{unsupported meaning, abstraction mismatch}`, `Specification{inconsistency,
+  missing precondition, counterexample}`, `Unsupported{obligation, reason}`.
+- [ ] **T7.2.2** Every residual carries: mathematical expression, originating obligation,
+  semantic dependencies, instruction provenance, and the evidence for its interpretation.
+- [ ] **T7.2.3** Canonical symbolic terms: exact arithmetic, typed variable identities,
+  hash-consed expression DAG, explicit provenance. Strings only for diagnostics.
+- [ ] **T7.2.4** Unit tests per variant; a test that no refinement path reads `&str` residual text.
+
+### T7.3 Real-kernel closed loop (no mock prover)
+- [ ] **T7.3.1** A lossless adapter: run the real HOL Light attempt, capture the goal stack,
+  hypotheses and types; feed that object into refinement; retry. No mock, no separately
+  constructed diagnostic.
+- [ ] **T7.3.2** Demonstrate **multiple consecutive real-kernel refinements with no human
+  intervention between attempts** on a real target, with the trajectory committed.
+- [ ] **T7.3.3** Exit criterion from the review's milestone 1: this must work on more than one
+  target family.
+
+### T7.4 Trajectory: drift and slew as mathematical channels
+- [ ] **T7.4.1** Define `r_t = NF(L_t - R_t)` over an aligned residual domain, `d_t = r_t -
+  r_{t-1}`, `s_t = d_t - d_{t-1}`; document exactly when the subtraction is meaningful
+  (identical domain/basis) and refuse otherwise.
+- [ ] **T7.4.2** Record the trajectory per attempt; expose it to the scheduler.
+- [ ] **T7.4.3** Test: shuffled-residual control. If full DSFB with correct trajectories performs
+  no better than with shuffled trajectories, report that the trajectory contributes nothing.
+
+### T7.5 Trust adaptation (budget only, never authorization)
+- [ ] **T7.5.1** Per-mechanism trust state from forecast vs observed effect on unresolved
+  obligations; used only to allocate search budget.
+- [ ] **T7.5.2** A test asserting no trust value can authorise acceptance (the kernel path is
+  independent of trust).
+
+### T7.6 General conservation-law discovery (beyond one carry)
+- [ ] **T7.6.1** Recover multiple simultaneous boundary dependencies (two-word carry, dual flag
+  chains) from the machine-state transition graph, not per-routine constructors.
+- [ ] **T7.6.2** Choose the weighted combination that accounts for the residual; examples:
+  schoolbook multiplication, dual-carry x86, Karatsuba, variable-length arithmetic.
+- [ ] **T7.6.3** Polynomial certificate search: for `R(x)=0` with relations `f_i`, find
+  `R = Σ q_i f_i`; sparse linear algebra for linear systems, ideal/Gröbner for nonlinear,
+  range/linear-arithmetic for inequalities, certified bit-blasting for bit-level obligations.
+  The search is untrusted; the certificate is kernel-checked.
+
+### T7.7 Proof intermediate representation (fix the `emit.rs` growth)
+XCII.65 added 859 lines to `emit.rs`; that growth rate is unsustainable.
+- [ ] **T7.7.1** Introduce a typed `ProofObligation` IR: `Initialization`, `InductiveStep`,
+  `LoopExit`, `CarryConservation`, `BorrowConservation`, `RangePreservation`,
+  `ModularReduction`, `MemoryFrame`, `CrossLimbRecombination`, `RelationalEquivalence`.
+- [ ] **T7.7.2** Progressive lowering: Machine Semantic IR → Arithmetic Relation IR → Proof
+  Obligation IR → DSFB refinement → Certificate IR. Purpose-built Rust; no MLIR dependency.
+- [ ] **T7.7.3** Migrate at least one existing family (shifts or comparisons) onto the IR with
+  byte-identical answers, and record the line-count change.
+- [ ] **T7.7.4** No compiler path may branch on a task name; the route contract test enforces it.
+
+### T7.8 The causal experiment (preregistered)
+- [ ] **T7.8.1** Arms A0–A8 (conventional sim; structural no-feedback; CEGI; static residual;
+  trajectory; trust; cross-task lemma reuse; strong LLM agent; LLM + Tekmerion), equal inputs,
+  equal budgets, same candidate grammar/lemma library for the internal arms.
+- [ ] **T7.8.2** Controls: shuffled residuals, temporal information disabled, incorrect
+  dependency attribution, trust adaptation removed, strong non-DSFB refinement policy.
+- [ ] **T7.8.3** Metrics: accepted count, CPU/wall, memory, solver calls, kernel calls, tokens,
+  certificate size, replay cost, human interventions; one-time vs amortised cost separated.
+- [ ] **T7.8.4** Freeze thresholds **before** the claim-bearing run: ≥20% relative improvement
+  at equal compute; ≥2× compute reduction at matched coverage; transfer advantage; zero
+  incorrectly accepted theorems; third-party reproduction. Report the Pareto frontier.
+- [ ] **T7.8.5** If C (static residual) ≈ D (trajectory), say the temporal machinery has not
+  earned its complexity.
+
+### T7.9 Evaluation surfaces S1–S4
+- [ ] **T7.9.1 S1** all 898 public tasks (historical engineering coverage).
+- [ ] **T7.9.2 S2** sealed family-level holdout (unseen algorithms).
+- [ ] **T7.9.3 S3** independently generated binaries: semantics-preserving transformations,
+  alternative register allocation, different limb representations, loop restructuring, compiler
+  variations; compiler frozen before disclosure; bytes + spec + permitted environment only.
+- [ ] **T7.9.4 S4** independently maintained external implementations.
+- [ ] **T7.9.5** Challenge set containing genuinely **incorrect** implementations: produce a
+  certified counterexample where supported, or refuse. A timeout is not a disproof.
+- [ ] **T7.9.6** Leakage controls for S2–S4: no target-specific helper lemmas, no pre-existing
+  certificates, no cheated setup; dependency closure explicit and audited.
+- [ ] **T7.9.7** Protocol: frozen compiler, no human modification per target, fixed budget,
+  logged interventions and resources; results recorded separately from S1.
+
+### T7.10 Frontier breach A — proof-carrying binary admission
+- [ ] **T7.10.1** An independently checkable evidence package binding: exact binary, spec, ISA
+  model, dependency closure, certificate, verifier identity.
+- [ ] **T7.10.2** A build cannot admit an artefact under a claim that no longer applies.
+- [ ] **T7.10.3** Change taxonomy: metadata-only (preserve evidence); semantic-equivalent binary
+  (transport, with a proof); behaviour change (revoke correctness); leakage change (revoke
+  constant-time); ISA change (reassess instruction-level evidence); unknown (fail closed).
+- [ ] **T7.10.4** A digest is identity, not equivalence: transport across different bytes requires
+  a checked equivalence proof.
+- [ ] **T7.10.5** Tooling for admission, transport and *selective* revocation, automatically checked.
+
+### T7.11 Frontier breach B — residual-directed proof repair
+- [ ] **T7.11.1** `ΔP → ΔS → R_proof`: compute semantic differences, identify the invalidated
+  obligations, repair only the affected regions.
+- [ ] **T7.11.2** Compare four strategies on real binary changes: full regeneration,
+  dependency-only incremental, conventional repair, DSFB repair.
+- [ ] **T7.11.3** Target: order-of-magnitude repair-cost reduction for a defined class of local
+  semantic changes, with the original theorem and assurance boundary preserved.
+
+### T7.12 Frontier breach C — automatic relational correctness
+- [ ] **T7.12.1** Typed relational residual `R_t^rel` over two executions; discover the missing
+  simulation relation (arithmetic regions, register transformations, loop alignment, boundaries).
+- [ ] **T7.12.2** Apply to optimised-vs-unoptimised pairs and to constant-time divergence under
+  secret variation, producing a **checked relational theorem**.
+- [ ] **T7.12.3** Reuse the same residual-discovery infrastructure for correctness, equivalence
+  and repair.
+
+### T7.13 Two trust planes and the end-to-end theorem
+- [ ] **T7.13.1** Untrusted construction plane (DSFB, search, AI, algebra, optimisation) may
+  propose; trusted adjudication plane (verified checking, statement/artefact binding) decides.
+- [ ] **T7.13.2** End-to-end target: `Accept_exec(b,c,s,e) ∧ AssumptionsHold(e) →
+  MachineSemantics(b) ⊨ s`, connecting acceptance path, parsing, certificate interpretation,
+  statement identity, binary identity and machine semantics.
+- [ ] **T7.13.3** Use existing verified checking where possible; investigate Aeneas for Rust
+  functional refinement (not executable correctness by itself).
+- [ ] **T7.13.4** Do not claim executable-level verification until that composition exists; keep
+  the proof-construction claim separate.
+
+### T7.14 Milestone gates 0–5 (review's execution programme)
+- [ ] **G0** Freeze protocol, construction provenance, semantic inputs, compute accounting;
+  reproducible baseline + contamination-resistant evaluation.
+- [ ] **G1** Real-kernel closed-loop DSFB with lossless capture and residual-conditioned
+  refinement; multiple real refinements without human intervention.
+- [ ] **G2** Generalised discovery: semantic IR, recurrence extraction, multi-boundary
+  conservation, automatic cutpoints, range synthesis, general induction assembly; **sealed
+  families solved without target-specific emitter changes**.
+- [ ] **G3** DSFB advantage established against matched baselines incl. temporal ablations and
+  strong conventional invariant synthesis, equal budget, cross-family transfer.
+- [ ] **G4** 898/898 with ports replaced; unchanged statements; independently replayable closure.
+- [ ] **G5** Industrial breach demonstration: new binaries, repair after recompilation,
+  artefact-bound evidence, selective revocation, relational reasoning; external reproduction.
+Foundational soundness runs in parallel throughout.
+
+### T7.15 Capability taxonomy (organising principle for the remaining 649)
+Treat the corpus as observations of a small number of mechanisms, and make DSFB infer which
+mechanism is missing: addition/subtraction (weighted carry/borrow conservation); shifts
+(direction-aware limb boundary); comparisons/scans (prefix/suffix + quantified predicates);
+schoolbook multiplication (bilinear accumulation); multiply-accumulate (multiple carry
+boundaries); Karatsuba (polynomial decomposition/recomposition); Montgomery (modular
+conservation + quotient witness); Barrett (approximation + correction bounds); division
+(quotient–remainder); inversion (Bézout/Euclidean); elliptic curves (compositional field and
+representation invariants); SIMD (lane-wise algebra + cross-lane dependencies); transforms
+(bit-level, polynomial, permutation); nested procedures (compositional contracts + frame).
+- [ ] **T7.15.1** Maintain this taxonomy in `research/axis-a/` as the mechanism map, and
+  report coverage by mechanism rather than by routine name.
+
+### T7.16 Effort allocation and papers (strategic, recorded not binding on any single cycle)
+- [ ] **T7.16.1** Allocation target: DSFB discovery 35%, semantic/proof IR 25%, foundational
+  soundness 20%, sealed experiments/baselines 15%, docs/release 5%. Report actuals per cycle.
+- [ ] **T7.16.2** Paper I — residual-directed deductive compilation (Harrison-facing): residual
+  calculus, generalised discovery, measured improvement, unseen binaries at equal budget.
+- [ ] **T7.16.3** Paper II — continuous machine-code assurance (Amazon-facing): repair + typed
+  evidence revocation vs full regeneration and incremental verification.
+- [ ] **T7.16.4** Paper III — structural augmentation of agentic proving (Google-facing): same
+  strong agent with and without Tekmerion on a sealed workload.
+- [ ] **T7.16.5** Mandatory literature, to be cited in receipts where used: s2n-bignum-bench;
+  AlphaProof Code; Relational Hoare Logic (CAV 2025); Certified Algebraic Verification;
+  CoqCryptoLine; Jazzline; Humenberger–Kovács algebra-based synthesis; ICE; data-driven lemma
+  synthesis (lfind); rippling/proof patching; 3D-Prover; CoCo-Prover; Fiat Cryptography; Candle;
+  verified bit-blasting; foundational integration verification.
+
+### T7.17 Stop doing
+- [ ] **T7.17.1** No further coverage from human-informed ports; every new family must strengthen
+  the compiler first (T6.6.1 stands).
+- [ ] **T7.17.2** Do not claim DSFB novelty from discovering invariants, interpreting failures,
+  lemma synthesis or cost-aware search in isolation — those are established. The narrower claim
+  is the residual-conditioned, trajectory-aware, causally-evaluated combination.
+- [ ] **T7.17.3** 898/898 stays non-negotiable but is the consequence, not the purpose.
