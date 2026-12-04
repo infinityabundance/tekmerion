@@ -10948,3 +10948,107 @@ reported no advantage on the `arm.bignum_add` data.)*
   0.45. Expansion can therefore lower apparent overlap. Correct the audit, and test provenance
   invariance under semantics-preserving representation changes (same token multiset ⇒ same
   classification) rather than relying on a directional argument.
+
+---
+
+## T8. Review items of 4 December, 18:26–19:00 (binding)
+
+### T8.1 Correctness defects (P0, before any further abstraction)
+- [ ] **T8.1.1 Subtraction coefficient.** `lower_arith_close` pushes the second operand with
+  coefficient `+1` for both forms; the subtraction recurrence is
+  `a_j - b_j - beta_j - z_j + B*beta_{j+1} = 0`. Fix (sign from the parsed form *and* the
+  decoded `sbc`/`sub` semantics — not a family branch), and add property tests that the
+  recurrence holds against concrete machine words. No accepted theorem is affected today
+  (the tasks refuse), but the IR currently holds two disagreeing representations.
+- [ ] **T8.1.2 Effective operand lengths.** Phase bounds use `min(m,n), m, n, p`; if the
+  routine truncates input processing to the output length, the effective lengths are
+  `m' = min(m,p)`, `n' = min(n,p)`. Derive them from the specification's bounds and the
+  decoded load addresses; otherwise the symbolic intervals can describe more iterations than
+  the machine executes.
+- [ ] **T8.1.3 Padding is not zero-fill.** With both operands exhausted the incoming
+  carry/borrow may still be 1 (adding a limb of 1) or a surviving borrow (limbs of `B-1`).
+  Derive the padding invariant from the operand-free recurrence.
+- [ ] **T8.1.4 `memory_suffix` is ill-typed.** It omits the machine-state argument; emit
+  `read (memory :> bytes (...)) s = ...` (or the `bignum_from_memory ... s` form) so the
+  invariant is a well-typed HOL term.
+- [ ] **T8.1.5 Carry/borrow encoding.** `bitval(read R s)` is applied uniformly; x86
+  subtraction carries the value in `RAX` (a word), and ARM's carry/no-borrow convention
+  differs. Add `enum CarryEncoding { BooleanFlag, InvertedBooleanFlag, WordValue { width } }`
+  derived from the decoded semantics and the register's role, and render accordingly.
+- [ ] **T8.1.6 `TAIL_EXHAUSTION_USE` must instantiate the theorem.** It currently logs
+  `highdigits_zero=true`; obtain the checked instance for the actual operand and branch
+  condition, and use that theorem in the proof.
+- [ ] **T8.1.7 Recurrence test suite.** Independently checked cases: zero-length operands,
+  unequal lengths both ways, output truncation, maximal limbs, nonzero incoming carry,
+  surviving borrow, and memory aliasing.
+
+### T8.2 The principal induction (the thing that actually unblocks add/sub)
+- [ ] **T8.2.1 Kernel-prove the single-limb transition** for
+  `z_j + B*c_{j+1} = a_j + b_j + c_j` and `z_j - B*beta_{j+1} = a_j - b_j - beta_j`, including
+  the four operand-availability cases (both / first only / second only / neither).
+- [ ] **T8.2.2 Kernel-prove principal-loop invariant preservation** from that transition.
+- [ ] **T8.2.3 Reuse it for tail and padding** rather than per-phase constructors.
+- [ ] **T8.2.4 Close `arm.bignum_add`, then `sub`, then x86**; then demonstrate reuse without
+  another specialised proof body.
+
+### T8.3 Phase contract algebra
+- [ ] **T8.3.1** Each phase carries `{P_i(s) ∧ I_i(s)} T_i {Q_i(s') ∧ I_i(s')}`; composition
+  must prove `Q_i(s') ∧ I_i(s') ⇒ P_{i+1}(s') ∧ I_{i+1}(s')`. Current seam checks names and
+  signs and proves only an additive-inverse cancellation.
+- [ ] **T8.3.2 Seam range as a kernel lemma**, not `format!("{} <= p", ...)`.
+- [ ] **T8.3.3 Vector conservation**: replace the single outgoing/incoming boundary term with
+  the full boundary vector (multiple carries, dual flag chains).
+- [ ] **T8.3.4 Machine-state continuity** established by the seam, not assumed by name
+  matching.
+
+### T8.4 Residual engineering
+- [ ] **T8.4.1 Selector is plumbing.** The shuffled-information control is now zero-advantage
+  (correct and shuffled both `[7,6,5]`). Record that measured result and stop investing in
+  selector choice; value must come from what the candidate pool contains.
+- [ ] **T8.4.2 Synthesis, not constructors.** The refinement engine must emit an *expression*
+  (`StrengthenInvariant { obligation, expression, derived_from, side_conditions, certificate }`)
+  derived from the residual and the machine relations, not the name of a predefined term.
+  Multi-channel form: `R - Σ_i w_i c_i = 0` with coefficients inferred.
+- [ ] **T8.4.3 Derive the carry invariant by symbolic summation** over the lifted body
+  (`adcs` → step equation → weight by `B^j` → sum over `j < i` → telescoped aggregate), and
+  delete the fixed invariant string. Then each `LoopExit` is the invariant at its phase bound.
+- [ ] **T8.4.4 Remove fallback registers** (`X3`, `X5`, `CF`) in the partial emitter: derive
+  semantically or refuse explicitly.
+- [ ] **T8.4.5 Unobservable residual ≠ solved residual.** `measure_from_transcript` returns 0
+  on parse failure; use a typed `Unknown`/`CaptureFailed` and never count it as progress.
+- [ ] **T8.4.6 Execute the exit refinements**: `residual_loop.rs` records the `ARITH_EXIT`
+  descriptions and returns `None`; generate a candidate and retry.
+- [ ] **T8.4.7 Drift/slew/trust must influence live decisions** (open items T7.4.2/T7.5.1) and
+  the real-kernel causal ablation must rerun the search, not a simulation.
+
+### T8.5 Adjudication and evidence
+- [ ] **T8.5.1** The checked verdict must extract the actual theorem object and verify its
+  conclusion, hypotheses and axiom mask; bind theorem, binary and certificate identities.
+  `adjudicate` must take the **expected** theorem identity, not accept any syntactically
+  valid name printed by the tactic. Generated code must not be able to authorise itself by
+  printing a marker.
+- [ ] **T8.5.2** Dependency check: assert that `emit`, the IR modules and assembly code do not
+  reference the provenance module (`provenance`/`provenance_tokens`). Costs no compute; land
+  as a test.
+
+### T8.6 Provenance mechanics
+- [ ] **T8.6.1 Canonicalise before measuring.** `sim_expansion` has 18 call sites in
+  loop-close builders; expanded simulation text dilutes ordered-token coverage. Collapse
+  expanded steps to the compact upstream form before computing coverage, then re-measure
+  the loop-family rows. Any loop-family row called "text-structural" is suspect until this
+  is done.
+- [ ] **T8.6.2 Provenance invariance** under semantics-preserving representation changes:
+  the same token multiset must classify identically (T7.25).
+
+### T8.7 S3 equivalence certificates
+- [ ] **T8.7.1** Do not build a new equivalence engine. Use s2n-bignum's own program-
+  equivalence framework (`ensures2`, `equiv.ml`): generate each S3 variant (renamed
+  registers, rescheduled instructions), prove it equivalent to the original in the genuine
+  session, and only then run the frozen compiler on the variant's bytes. A failure on a
+  variant then isolates recogniser over-fitting, not an unproved transformation.
+- [ ] **T8.7.2** Every S3 variant carries its kernel-checked equivalence certificate.
+
+### T8.8 Ledger hygiene
+- [ ] **T8.8.1** `bignum_madd` (2 accepted rows) cannot be re-emitted by the current tree.
+  Move them to a `superseded` status (or mark the rows explicitly) until they emit again.
+  A ledger must not count answers the current tree cannot produce.
