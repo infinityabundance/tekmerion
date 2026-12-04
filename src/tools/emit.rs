@@ -10996,6 +10996,38 @@ fn lower_arith_close(
                     weight: boundary_weight,
                 });
             }
+            // T7.23: the tail's inductive step, aligned to the global index.
+            // The counter runs locally over `0 .. to - from`, but the invariant
+            // is stated at `from + i` so its `i = 0` case is exactly the seam
+            // relation the principal phase left as its outgoing boundary.  The
+            // exhausted operand's remaining limbs are zero by the tail-exhaustion
+            // lemma, not assumed.
+            if let Some(ts) = sum.tail_step(&a_name, &b_name) {
+                let longer_ptr = refs
+                    .iter()
+                    .find(|r| r.2 == ts.longer)
+                    .map(|r| r.0.clone())
+                    .unwrap_or_else(|| ts.longer.clone());
+                println!(
+                    "TAIL_INDUCTION form={} longer={} exhausted={} from={} to={} count={} global_index={} carry={} while_count={} invariant=[{} /\\ {}]",
+                    form.token(),
+                    ts.longer,
+                    ts.exhausted,
+                    ts.from.to_hol(),
+                    ts.to.to_hol(),
+                    ts.count.to_hol(),
+                    ts.global_index("i"),
+                    ts.carry,
+                    ts.while_count(),
+                    ts.memory_suffix(&longer_ptr),
+                    ts.conservation(&z_name, &a_name, &b_name),
+                );
+                println!(
+                    "TAIL_EXHAUSTION_USE exhausted={} from={} highdigits_zero=true",
+                    ts.exhausted,
+                    ts.from.to_hol(),
+                );
+            }
         }
         match proof_ir::compose_phases(&sums) {
             Ok(composed) => obligations.extend(composed),

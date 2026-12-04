@@ -286,6 +286,122 @@ impl PhaseSum {
     pub fn incoming(&self) -> &Bound {
         &self.lower
     }
+
+    /// The alignment data for a tail-phase inductive step, derived purely from
+    /// the phase sum and the two operand names (T7.23).
+    ///
+    /// A tail walks the remainder of the *longer* operand starting where the
+    /// principal phase stopped.  The tail counter therefore runs over
+    /// `0 .. count` locally, but every limb the body touches is the *global*
+    /// index `from + i`, where `from` is the principal phase's outgoing
+    /// boundary (`count = to - from`).  Stating the invariant at the global
+    /// index makes the seam relation (the principal phase's outgoing boundary
+    /// at `from`) exactly this tail's `i = 0` assumption, so the checked
+    /// composition in [`compose_phases`] is the tail's incoming hypothesis.
+    ///
+    /// Returns `None` for a phase that is not a `Tail` (the principal loop or
+    /// the zero-fill pad), or a tail whose relation names no operand limb.
+    pub fn tail_step(&self, a: &str, b: &str) -> Option<TailStep> {
+        if self.phase != Phase::Tail {
+            return None;
+        }
+        let longer = self.relation.terms.iter().find_map(|t| match &t.value {
+            ValueRef::Limb { array, .. } => Some(array.clone()),
+            _ => None,
+        })?;
+        let exhausted = if longer == a { b.to_string() } else { a.to_string() };
+        let carry = self
+            .relation
+            .terms
+            .iter()
+            .chain(self.relation.initial.iter())
+            .find_map(|t| match &t.value {
+                ValueRef::Carried { register, .. } => Some(register.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| "CF".to_string());
+        let add = matches!(self.relation.kind, RelationKind::AdditiveConservation);
+        Some(TailStep {
+            from: self.lower.clone(),
+            to: self.upper.clone(),
+            count: Bound::subtract(self.upper.clone(), self.lower.clone()),
+            longer,
+            exhausted,
+            carry,
+            add,
+        })
+    }
+}
+
+/// The alignment of one tail-phase inductive step (T7.23).
+///
+/// The fields are exactly the ones the tail's preservation proof is stated
+/// over: the global first limb `from`, the exclusive end `to`, the local count
+/// `to - from`, the operand that keeps walking and the one whose remaining
+/// limbs are zero (proved by the tail-exhaustion lemma, not assumed), and the
+/// carried register threaded across the tail.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TailStep {
+    /// The global first limb the tail walks (`n` for the a-tail, `m` for b).
+    pub from: Bound,
+    /// The exclusive global end (`m` for the a-tail, `n` for b).
+    pub to: Bound,
+    /// The local induction count, `to - from`.
+    pub count: Bound,
+    /// The operand still walked by the tail.
+    pub longer: String,
+    /// The exhausted operand whose remaining limbs vanish
+    /// (`highdigits exhausted from = 0`).
+    pub exhausted: String,
+    /// The carry (add) or borrow (sub) register threaded across the tail.
+    pub carry: String,
+    /// Whether the tail conserves a carry (`true`) or a borrow (`false`).
+    pub add: bool,
+}
+
+impl TailStep {
+    /// The tail-loop count expressed for `ENSURES_WHILE_UP_TAC`, i.e. the
+    /// local counter bound `to - from` (HOL `num`).
+    pub fn while_count(&self) -> String {
+        self.count.to_hol()
+    }
+
+    /// The global limb index `from + i` for the local induction variable `i`.
+    /// Every memory and carry term of the tail invariant is stated at this
+    /// index so that `i = 0` is exactly the principal phase's outgoing state.
+    pub fn global_index(&self, local: &str) -> String {
+        Bound::Add(Box::new(self.from.clone()), Box::new(Bound::var(local))).to_hol()
+    }
+
+    /// The aligned memory-suffix relation: the longer operand's remaining limbs
+    /// over `[from, to)` against the destination prefix.
+    pub fn memory_suffix(&self, base: &str) -> String {
+        let g = self.global_index("i");
+        let end = self.to.to_hol();
+        format!(
+            "bignum_from_memory (word_add {base} (word(8 * ({g}))),{end} - ({g})) = highdigits {} ({g})",
+            self.longer
+        )
+    }
+
+    /// The carried conservation term (carry for add, borrow for sub) at the
+    /// global index, in canonical operand order so the tail's `i = 0` case is
+    /// exactly the seam the principal phase left as its outgoing boundary.
+    pub fn conservation(&self, z: &str, a: &str, b: &str) -> String {
+        let g = self.global_index("i");
+        let w = format!("2 EXP (64 * ({g}))");
+        if self.add {
+            format!(
+                "{w} * bitval(read {} s) + bignum_from_memory({z},{g}) s = lowdigits {a} ({g}) + lowdigits {b} ({g})",
+                self.carry
+            )
+        } else {
+            format!(
+                "bignum_from_memory({z},{g}) s = {w} * bitval(read {} s) + lowdigits {a} ({g}) - lowdigits {b} ({g})",
+                self.carry
+            )
+        }
+    }
 }
 
 /// Why two phases do not compose.
@@ -802,5 +918,62 @@ mod tests {
             Bound::min(Bound::var("m"), Bound::var("n")),
         );
         assert_eq!(b.to_hol(), "(p) - (MIN (m) (n))");
+    }
+
+    #[test]
+    fn tail_step_states_the_invariant_at_the_global_index() {
+        // The a-tail walks the remaining m - min(m,n) limbs of `a`; `b` is
+        // exhausted.  The phase sum's bounds are the prefix end and the end.
+        let mut r = Relation::new(RelationKind::AdditiveConservation);
+        r.terms.push(LimbTerm::new(
+            1,
+            Weight::Pow64Index("j".into()),
+            ValueRef::Limb {
+                array: "a".into(),
+                index: "j".into(),
+            },
+        ));
+        r.terms.push(signed_carried(1, "CF", "j"));
+        let sum = PhaseSum {
+            phase: Phase::Tail,
+            index: "j".into(),
+            lower: Bound::min(Bound::var("m"), Bound::var("n")),
+            upper: Bound::var("m"),
+            relation: r,
+        };
+        let t = sum.tail_step("a", "b").expect("a tail phase has a tail step");
+        // The local count is `to - from`; the global index is `from + i`.
+        assert_eq!(t.count.to_hol(), "(m) - (MIN (m) (n))");
+        assert_eq!(t.while_count(), "(m) - (MIN (m) (n))");
+        assert_eq!(t.global_index("i"), "(MIN (m) (n)) + (i)");
+        assert_eq!(t.longer, "a");
+        assert_eq!(t.exhausted, "b");
+        assert_eq!(t.carry, "CF");
+        assert!(t.add);
+        // The memory region is the suffix over the global indices [from, to).
+        assert!(
+            t.memory_suffix("x")
+                .contains("highdigits a ((MIN (m) (n)) + (i))"),
+            "{}",
+            t.memory_suffix("x")
+        );
+        assert!(
+            t.memory_suffix("x")
+                .contains("m - ((MIN (m) (n)) + (i))"),
+            "{}",
+            t.memory_suffix("x")
+        );
+    }
+
+    #[test]
+    fn tail_step_is_none_for_a_non_tail_phase() {
+        let sum = PhaseSum {
+            phase: Phase::Main,
+            index: "j".into(),
+            lower: Bound::Zero,
+            upper: Bound::var("m"),
+            relation: Relation::new(RelationKind::AdditiveConservation),
+        };
+        assert!(sum.tail_step("a", "b").is_none());
     }
 }
