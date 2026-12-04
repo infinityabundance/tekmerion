@@ -14,7 +14,7 @@
 
 | file | contents |
 |---|---|
-| `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance`. `status` ∈ {`official_accepted`, `unsupported`}. |
+| `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance,construction`. `status` ∈ {`official_accepted`, `unsupported`}. `construction` is empty for non-accepted rows and otherwise `generated:<receipt>`, `transplanted:<receipt>` or `unrecorded` (T6.1.1; derivation in `research/receipts/xcii65-shift-close.md` §12). |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
 | `coverage-by-family.csv` | `family,total,accepted,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
 | `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/243. |
@@ -23,6 +23,10 @@
 
 - Total **898**; ARM 463, x86 435.
 - Official accepted **249** (ARM 118, x86 131); unsupported **649**.
+- Construction (T6.1.1): **201 generated / 48 transplanted / 0 unrecorded**. The construction column records
+  origin (compiler-built vs disclosed port), not textual similarity. Provenance (measured token class):
+  **114 structural / 74 ported / 61 mixed**; the autonomous text-structural headline is **113**, excluding the
+  one structural-provenance row whose construction is a transplant (`arm.bignum_mul_4_8`).
 - Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 12,
   `bigendian` 12, `double` 12, `littleendian` 12, `neg` 12, `sub` 12, `half` 10, `montsqr` 9,
   `mod` 8, `optneg` 8, `mux` 6, `nonzero` 6, `ge` 3, `gt` 3, `le` 3, `lt` 3, `bitsize` 2,
