@@ -5505,6 +5505,42 @@ pub struct LoopPlan {
     /// of the equality walk, or the borrow chain's accumulator).  `None` when
     /// no accumulator is tested after the loop.
     pub carried: Option<String>,
+    /// The boundary-witness register pair of a bit/limb scan, recovered from
+    /// the conditional selects that are conditioned on the loaded limb being
+    /// nonzero.  `None` for a loop that carries no such pair.
+    pub scan_witness: Option<ScanWitness>,
+}
+
+/// How a scan's witness register is initialised before the loop starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WitnessInit {
+    /// Zeroed (`xor r,r` / `mov r,xzr`).
+    Zero,
+    /// Seeded with the limb count (`mov r,k`).
+    Count,
+    /// Seeded with the limb count plus one (`mov r,k; inc r`).
+    CountPlusOne,
+    /// A constant word: the all-ones sentinel, or the literal one.
+    AllOnes,
+    One,
+}
+
+/// The two registers a scan carries as its boundary witness: the index of the
+/// top (or bottom) nonzero limb and, for the bit-size forms, that limb's value.
+/// Both are recovered from the body's conditional selects, never from names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScanWitness {
+    /// Register that receives the boundary limb index.
+    pub index: String,
+    /// Register that receives the boundary limb value, when the shape carries
+    /// one (the bit-size forms); `None` for the digit-index forms.
+    pub value: Option<String>,
+    /// Register the body loads the current limb into.
+    pub limb: String,
+    /// How the index register is seeded before the loop.
+    pub index_init: WitnessInit,
+    /// How the value register is seeded before the loop, when present.
+    pub value_init: Option<WitnessInit>,
 }
 
 /// A conditional select of a loaded limb on `index = bound`.
@@ -5754,6 +5790,212 @@ fn detect_index_select(steps: &[Step], head: usize, tail: usize) -> Option<Index
         });
     }
     None
+}
+
+/// Canonicalise a register operand to its 64-bit HOL spelling.  x86 32/16/8
+/// bit names are folded onto the full register so a `mov ecx,1` writes the
+/// same register the 64-bit `cmov`/`mov` body touches.
+fn canon_reg(arch: &str, reg: &str) -> Option<String> {
+    let r = reg.trim().trim_start_matches('%').to_ascii_uppercase();
+    if r.is_empty() {
+        return None;
+    }
+    if arch == "x86" {
+        let base = match r.as_str() {
+            "AL" | "AH" | "AX" | "EAX" => "RAX",
+            "BL" | "BH" | "BX" | "EBX" => "RBX",
+            "CL" | "CH" | "CX" | "ECX" => "RCX",
+            "DL" | "DH" | "DX" | "EDX" => "RDX",
+            "SIL" | "SI" | "ESI" => "RSI",
+            "DIL" | "DI" | "EDI" => "RDI",
+            "SPL" | "SP" | "ESP" => "RSP",
+            "BPL" | "BP" | "EBP" => "RBP",
+            _ => "",
+        };
+        if !base.is_empty() {
+            return Some(base.to_string());
+        }
+        if let Some(rest) = r.strip_prefix('R') {
+            let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !digits.is_empty() {
+                return Some(format!("R{digits}"));
+            }
+            if r.len() == 3 && r.as_bytes()[1].is_ascii_alphabetic() {
+                // `rax` .. `r15`-style names already canonical.
+                return Some(r);
+            }
+        }
+        return None;
+    }
+    // ARM: X and W views name the same register.
+    if let Some(rest) = r.strip_prefix('X') {
+        if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+            return Some(format!("X{rest}"));
+        }
+    }
+    if let Some(rest) = r.strip_prefix('W') {
+        if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+            return Some(format!("X{rest}"));
+        }
+    }
+    None
+}
+
+/// The register an instruction writes, when it writes a register.
+fn dest_reg(step: &Step, arch: &str) -> Option<String> {
+    let m = step.mnemonic.as_str();
+    let writes = matches!(
+        m,
+        "mov" | "movn" | "movz" | "ldr" | "ldp" | "csel" | "csinc" | "csinv"
+            | "add" | "adds" | "sub" | "subs" | "and" | "ands" | "orr" | "bic"
+            | "lsl" | "lsr" | "asr" | "clz" | "rbit" | "mvn" | "neg" | "neg s"
+            | "xor" | "inc" | "dec" | "lea" | "shl" | "shr" | "sar" | "bsr" | "bsf"
+    ) || m.starts_with("cmov");
+    if !writes {
+        return None;
+    }
+    canon_reg(arch, step.operands.first()?)
+}
+
+/// Classify a preamble write to `reg` as one of the witness seeds.
+fn classify_init(
+    step: &Step,
+    arch: &str,
+    reg: &str,
+    counter: &str,
+) -> Option<(WitnessInit, bool)> {
+    let m = step.mnemonic.as_str();
+    if m == "inc" && arch == "x86" {
+        return Some((WitnessInit::CountPlusOne, true));
+    }
+    if m == "xor" && arch == "x86" {
+        let src = step.operands.get(1).and_then(|s| canon_reg(arch, s));
+        if src.as_deref() == Some(reg) {
+            return Some((WitnessInit::Zero, false));
+        }
+        return None;
+    }
+    if m == "movn" {
+        return Some((WitnessInit::AllOnes, false));
+    }
+    if m == "mov" || m == "movz" {
+        let src = step.operands.get(1)?.trim();
+        if let Some(r) = canon_reg(arch, src) {
+            if r == counter.to_ascii_uppercase() {
+                return Some((WitnessInit::Count, false));
+            }
+            return None;
+        }
+        let imm = src.trim_start_matches('#').to_ascii_lowercase();
+        if imm == "xzr" || imm == "0x0" || imm == "0" {
+            return Some((WitnessInit::Zero, false));
+        }
+        if imm == "0x1" || imm == "1" {
+            return Some((WitnessInit::One, false));
+        }
+        if imm == "0xffffffffffffffff" || imm == "0xffffffff" || imm == "-1" {
+            return Some((WitnessInit::AllOnes, false));
+        }
+    }
+    None
+}
+
+/// Recover the boundary-witness register pair from the body's conditional
+/// selects.  A select conditioned on the loaded limb being nonzero that moves
+/// the loop counter into its destination is the index witness; one that moves
+/// the loaded limb is the value witness.  The seeds are read from the preamble
+/// writes to those registers.
+fn detect_scan_witness(
+    steps: &[Step],
+    head: usize,
+    tail: usize,
+    counter: &str,
+    arch: &str,
+) -> Option<ScanWitness> {
+    let counter = counter.to_ascii_uppercase();
+    // The limb register is the destination of the body's load.
+    let mut limb: Option<String> = None;
+    for step in &steps[head..tail] {
+        let is_load = matches!(step.mnemonic.as_str(), "ldr" | "ldp")
+            || (arch == "x86"
+                && step.operands.iter().skip(1).any(|o| o.contains('[')));
+        if is_load {
+            if let Some(r) = dest_reg(step, arch) {
+                limb = Some(r);
+                break;
+            }
+        }
+    }
+    let limb = limb?;
+    let mut index: Option<String> = None;
+    let mut value: Option<String> = None;
+    for step in &steps[head..tail] {
+        let (dst, moved, cond) = if step.mnemonic == "csel" && step.operands.len() >= 4 {
+            let Some(dst) = canon_reg(arch, &step.operands[0]) else {
+                continue;
+            };
+            let a = canon_reg(arch, &step.operands[1]);
+            let b = canon_reg(arch, &step.operands[2]);
+            let moved = if a.as_deref() != Some(dst.as_str()) { a } else { b };
+            let Some(moved) = moved else { continue };
+            (dst, moved, step.operands[3].to_ascii_uppercase())
+        } else if step.mnemonic.starts_with("cmov") && step.operands.len() >= 2 {
+            let Some(dst) = canon_reg(arch, &step.operands[0]) else {
+                continue;
+            };
+            let Some(moved) = canon_reg(arch, &step.operands[1]) else {
+                continue;
+            };
+            let cond = step.mnemonic.trim_start_matches("cmov").to_ascii_uppercase();
+            (dst, moved, cond)
+        } else {
+            continue;
+        };
+        if !matches!(cond.as_str(), "NE" | "NEQ" | "NZ") {
+            continue;
+        }
+        if moved == counter {
+            index = Some(dst);
+        } else if moved == limb {
+            value = Some(dst);
+        }
+    }
+    // A value select without an index select is not this shape; an index is
+    // mandatory.
+    let index = index?;
+    let mut index_init = WitnessInit::Zero;
+    let mut index_plus_one = false;
+    let mut value_init: Option<WitnessInit> = None;
+    for step in &steps[..head] {
+        if let Some(w) = dest_reg(step, arch) {
+            if w == index {
+                if let Some((kind, plus)) = classify_init(step, arch, &index, &counter) {
+                    index_init = kind;
+                    if plus {
+                        index_plus_one = true;
+                    }
+                }
+            }
+            if let Some(v) = value.as_ref() {
+                if &w == v {
+                    if let Some((kind, _)) = classify_init(step, arch, v, &counter) {
+                        value_init = Some(kind);
+                    }
+                }
+            }
+        }
+    }
+    if index_plus_one {
+        // Only the count-plus-one seed is length-relative.
+        index_init = WitnessInit::CountPlusOne;
+    }
+    Some(ScanWitness {
+        index,
+        value,
+        limb,
+        index_init,
+        value_init,
+    })
 }
 
 /// Recover the preamble memory accesses (stores/loads before the loop head).
@@ -6092,6 +6334,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         }
     }
     let index_select = detect_index_select(steps, head_step, tail_step);
+    let scan_witness = detect_scan_witness(steps, head_step, tail_step, &counter, arch);
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
@@ -6121,6 +6364,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         preloop_zero,
         phases,
         carried,
+        scan_witness,
     }))
 }
 
