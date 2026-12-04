@@ -380,6 +380,7 @@ fn measure_from_transcript(ctx: &ResidualContext, task: &str, transcript: &str) 
 
 fn run(cfg: Config) -> Result<(), String> {
     fs::create_dir_all(&cfg.out_dir).map_err(|e| format!("out-dir: {e}"))?;
+    let mut exit_obligations: Vec<String> = Vec::new();
 
     // In partial mode the initial candidate is built from the decoded plan and
     // the statement only; there is no complete answer to extract (T7.18).  The
@@ -410,6 +411,14 @@ fn run(cfg: Config) -> Result<(), String> {
         if !out.status.success() {
             return Err(format!("partial emit failed: {log}"));
         }
+        // The typed per-exit obligations the lowering produced.  When the loop
+        // later meets an uncovered exit it names these instead of stopping on a
+        // bare `{exit}` tag.
+        exit_obligations = log
+            .lines()
+            .filter(|l| l.starts_with("ARITH_EXIT "))
+            .map(|l| l.trim().to_string())
+            .collect();
         // The typed refinement names the canonical conjuncts directly; the
         // candidate text is the canonical name list.
         (context_from(&cfg, &log), cfg.names.clone())
@@ -481,6 +490,7 @@ fn run(cfg: Config) -> Result<(), String> {
     let refine_notes = Rc::clone(&notes);
     let refine_ctx = ctx.clone();
     let refine_conjuncts = conjuncts.clone();
+    let refine_exits = exit_obligations.clone();
     let initial_label = label_for(&refine_cfg, &enabled_indices(&refine_cfg, &prover.cfg.initial.join(",")));
     let initial = Candidate::new(&initial_label, &initial_label);
 
@@ -551,7 +561,17 @@ fn run(cfg: Config) -> Result<(), String> {
             if let Some((typed, refinement)) = first_decision {
                 if let Some(note) = refine_notes.borrow_mut().last_mut() {
                     note.typed = Some(typed);
-                    note.refinement = Some(format!("{refinement}; no unenabled typed conjunct"));
+                    if refine_exits.is_empty() {
+                        note.refinement =
+                            Some(format!("{refinement}; no unenabled typed conjunct"));
+                    } else {
+                        // The exit residual is resolved by the typed per-exit
+                        // obligations, not left as an opaque `{exit}` tag.
+                        note.refinement = Some(format!(
+                            "{refinement}; no unenabled typed conjunct; resolved exit obligations: [{}]",
+                            refine_exits.join(" | ")
+                        ));
+                    }
                 }
             }
             None

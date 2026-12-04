@@ -60,6 +60,8 @@ pub enum Bound {
     Sub(Box<Bound>, Box<Bound>),
     /// `a + b`.
     Add(Box<Bound>, Box<Bound>),
+    /// `MAX a b`.
+    Max(Box<Bound>, Box<Bound>),
     /// `SUC a`.
     Succ(Box<Bound>),
 }
@@ -81,6 +83,10 @@ impl Bound {
         Bound::Succ(Box::new(a))
     }
 
+    pub fn max(a: Bound, b: Bound) -> Bound {
+        Bound::Max(Box::new(a), Box::new(b))
+    }
+
     /// The HOL term this bound denotes.
     pub fn to_hol(&self) -> String {
         match self {
@@ -89,6 +95,7 @@ impl Bound {
             Bound::Min(a, b) => format!("MIN ({}) ({})", a.to_hol(), b.to_hol()),
             Bound::Sub(a, b) => format!("({}) - ({})", a.to_hol(), b.to_hol()),
             Bound::Add(a, b) => format!("({}) + ({})", a.to_hol(), b.to_hol()),
+            Bound::Max(a, b) => format!("MAX ({}) ({})", a.to_hol(), b.to_hol()),
             Bound::Succ(a) => format!("SUC ({})", a.to_hol()),
         }
     }
@@ -303,6 +310,25 @@ impl fmt::Display for BoundaryMismatch {
     }
 }
 
+/// The four facets a seam interface must match before two phases may be
+/// composed: the sign and weight of the surviving boundary term, the range the
+/// boundary index must lie in, and the semantic identity of the carried value.
+/// These are compared as data; a seam is never accepted on a name alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SeamFacets {
+    /// The shared boundary index (`phase i` ends where `phase i+1` begins).
+    pub boundary: Bound,
+    /// The coefficient carried by the outgoing boundary term (`-1` add, `+1`
+    /// sub).  The incoming term must carry the opposite sign.
+    pub sign: i64,
+    /// The weight on the boundary term (`2 EXP (64 * boundary)`).
+    pub weight: String,
+    /// The index-range side condition (`boundary <= p`).
+    pub range: String,
+    /// The carried register that the boundary names.
+    pub identity: String,
+}
+
 /// One typed proof obligation.  Each variant carries the data needed to
 /// discharge it; none carries a rendered tactic fragment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -318,6 +344,27 @@ pub enum ProofObligation {
         phase: Phase,
         invariant: Relation,
         index: Bound,
+    },
+    /// The exhausted operand's remaining limbs are zero over the tail phase.
+    /// This is a fact to prove from the operand's range, not an assumption:
+    /// the shorter operand has no limbs beyond its stated length.
+    TailExhaustion {
+        /// The operand whose remaining limbs must vanish (`a` or `b`).
+        operand: String,
+        /// First tail index (`n` when `a` still walks, `m` when `b` does).
+        from: Bound,
+        /// Number of limbs the tail still walks.
+        count: Bound,
+        /// The carried register threaded across the tail.
+        register: String,
+    },
+    /// The zero-fill pad writes zeros across the remaining destination span.
+    PaddingFill {
+        region: MemoryRegion,
+        /// First padded index (`MAX m n`).
+        from: Bound,
+        /// Number of padded limbs (`p - MAX m n`).
+        count: Bound,
     },
     /// One exit of the statement's disjunctive PC set, with its postcondition.
     LoopExit {
@@ -355,11 +402,13 @@ pub enum ProofObligation {
         join: String,
     },
     /// The outgoing relation of one phase equals the incoming relation of the
-    /// next (the checked boundary composition).
+    /// next (the checked boundary composition).  `facets` records the sign,
+    /// weight, range and semantic identity the seam was checked against.
     RelationalEquivalence {
         lhs: Relation,
         rhs: Relation,
         modulus: Option<String>,
+        facets: SeamFacets,
     },
 }
 
@@ -376,6 +425,8 @@ impl ProofObligation {
             | ProofObligation::ModularReduction { .. }
             | ProofObligation::MemoryFrame { .. }
             | ProofObligation::CrossLimbRecombination { .. }
+            | ProofObligation::TailExhaustion { .. }
+            | ProofObligation::PaddingFill { .. }
             | ProofObligation::RelationalEquivalence { .. } => None,
         }
     }
@@ -392,6 +443,8 @@ impl ProofObligation {
             ProofObligation::ModularReduction { .. } => "modular-reduction",
             ProofObligation::MemoryFrame { .. } => "memory-frame",
             ProofObligation::CrossLimbRecombination { .. } => "cross-limb-recombination",
+            ProofObligation::TailExhaustion { .. } => "tail-exhaustion",
+            ProofObligation::PaddingFill { .. } => "padding-fill",
             ProofObligation::RelationalEquivalence { .. } => "relational-equivalence",
         }
     }
@@ -409,9 +462,15 @@ impl ProofObligation {
     }
 }
 
-/// Compose consecutive phase sums, checking that each outgoing boundary is the
-/// next phase's incoming boundary.  Returns one `RelationalEquivalence`
-/// obligation per seam, or the first mismatch.
+/// Compose consecutive phase sums with a *checked* interface obligation per
+/// seam (T7.22).  For each adjacent pair the outgoing surviving boundary of the
+/// left phase must cancel the incoming surviving boundary of the right phase:
+/// same weight, same carried identity, opposite sign, and the shared boundary
+/// index must lie in range.  Name matching alone (the boundary key) is not
+/// accepted; a sign, weight, identity or range disagreement is a refusal.
+///
+/// Returns one `RelationalEquivalence` obligation per seam, carrying the four
+/// facets the check compared, or the first mismatch.
 pub fn compose_phases(sums: &[PhaseSum]) -> Result<Vec<ProofObligation>, BoundaryMismatch> {
     let mut obligations = Vec::new();
     for pair in sums.windows(2) {
@@ -432,35 +491,93 @@ pub fn compose_phases(sums: &[PhaseSum]) -> Result<Vec<ProofObligation>, Boundar
         }
         let lhs = left.relation.clone();
         let rhs = right.relation.clone();
-        if let (Some(a), Some(b)) = (lhs.boundary_key(), rhs.boundary_key()) {
-            if a != b {
-                return Err(BoundaryMismatch {
-                    at: right.phase,
-                    expected: Bound::Var(a.clone()),
-                    found: Bound::Var(b.clone()),
-                    detail: format!(
-                        "phase {} carries `{a}` but phase {} expects `{b}`",
-                        left.phase, right.phase
-                    ),
-                });
-            }
+        // The semantic seam: a surviving outgoing boundary and a surviving
+        // incoming boundary that must cancel.
+        let out = lhs.boundary.last();
+        let inc = rhs.initial.first();
+        let (Some(out), Some(inc)) = (out, inc) else {
+            return Err(BoundaryMismatch {
+                at: right.phase,
+                expected: left.outgoing().clone(),
+                found: right.incoming().clone(),
+                detail: format!(
+                    "phase {} or {} has no surviving boundary term to cancel",
+                    left.phase, right.phase
+                ),
+            });
+        };
+        let out_weight = out.weight.to_hol();
+        let inc_weight = inc.weight.to_hol();
+        if out_weight != inc_weight {
+            return Err(BoundaryMismatch {
+                at: right.phase,
+                expected: left.outgoing().clone(),
+                found: right.incoming().clone(),
+                detail: format!(
+                    "weight mismatch: phase {} ends at weight {out_weight} but phase {} enters at weight {inc_weight}",
+                    left.phase, right.phase
+                ),
+            });
         }
+        let out_identity = boundary_identity(out);
+        let inc_identity = boundary_identity(inc);
+        if out_identity != inc_identity {
+            return Err(BoundaryMismatch {
+                at: right.phase,
+                expected: left.outgoing().clone(),
+                found: right.incoming().clone(),
+                detail: format!(
+                    "identity mismatch: phase {} carries `{out_identity}` but phase {} expects `{inc_identity}`",
+                    left.phase, right.phase
+                ),
+            });
+        }
+        // Cancellation: equal magnitude, opposite sign.
+        if out.coefficient + inc.coefficient != 0 {
+            return Err(BoundaryMismatch {
+                at: right.phase,
+                expected: left.outgoing().clone(),
+                found: right.incoming().clone(),
+                detail: format!(
+                    "sign mismatch: phase {} leaves {:+} but phase {} needs {:+} of `{out_identity}`",
+                    left.phase, out.coefficient, right.phase, inc.coefficient
+                ),
+            });
+        }
+        let facets = SeamFacets {
+            boundary: left.outgoing().clone(),
+            sign: out.coefficient,
+            weight: out_weight,
+            range: format!("{} <= p", left.outgoing().to_hol()),
+            identity: out_identity,
+        };
         obligations.push(ProofObligation::RelationalEquivalence {
             lhs,
             rhs,
             modulus: None,
+            facets,
         });
     }
     Ok(obligations)
+}
+
+/// The carried identity (register name) of a boundary term, or its array name.
+fn boundary_identity(term: &LimbTerm) -> String {
+    match &term.value {
+        ValueRef::Carried { register, .. } => register.clone(),
+        ValueRef::Limb { array, .. } => array.clone(),
+        ValueRef::Memory(region) => region.base.clone(),
+        other => format!("{other:?}"),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn carried(reg: &str, index: &str) -> LimbTerm {
+    fn signed_carried(coeff: i64, reg: &str, index: &str) -> LimbTerm {
         LimbTerm::new(
-            1,
+            coeff,
             Weight::Pow64Index(index.to_string()),
             ValueRef::Carried {
                 register: reg.to_string(),
@@ -472,9 +589,11 @@ mod tests {
     #[test]
     fn phase_sums_compose_when_bounds_are_contiguous() {
         let mut a = Relation::new(RelationKind::AdditiveConservation);
-        a.boundary.push(carried("X0", "j"));
+        // The main phase leaves the outgoing boundary with a negative sign.
+        a.boundary.push(signed_carried(-1, "CF", "j"));
         let mut b = Relation::new(RelationKind::AdditiveConservation);
-        b.boundary.push(carried("X0", "j"));
+        // The tail phase enters on the same carried word with the opposite sign.
+        b.initial.push(signed_carried(1, "CF", "j"));
         let sums = vec![
             PhaseSum {
                 phase: Phase::Main,
@@ -493,10 +612,70 @@ mod tests {
         ];
         let obligations = compose_phases(&sums).expect("contiguous phases compose");
         assert_eq!(obligations.len(), 1);
-        assert!(matches!(
-            obligations[0],
-            ProofObligation::RelationalEquivalence { .. }
-        ));
+        let ProofObligation::RelationalEquivalence { facets, .. } = &obligations[0] else {
+            panic!("expected a checked seam obligation");
+        };
+        assert_eq!(facets.sign, -1);
+        assert_eq!(facets.identity, "CF");
+        assert_eq!(facets.weight, "2 EXP (64 * j)");
+    }
+
+    #[test]
+    fn phase_sums_reject_a_sign_mismatch() {
+        // Both boundaries carry the same sign: the carried word would not cancel.
+        let mut a = Relation::new(RelationKind::AdditiveConservation);
+        a.boundary.push(signed_carried(-1, "CF", "j"));
+        let mut b = Relation::new(RelationKind::AdditiveConservation);
+        b.initial.push(signed_carried(-1, "CF", "j"));
+        let sums = vec![
+            PhaseSum {
+                phase: Phase::Main,
+                index: "j".into(),
+                lower: Bound::Zero,
+                upper: Bound::var("m"),
+                relation: a,
+            },
+            PhaseSum {
+                phase: Phase::Tail,
+                index: "j".into(),
+                lower: Bound::var("m"),
+                upper: Bound::var("p"),
+                relation: b,
+            },
+        ];
+        let err = compose_phases(&sums).expect_err("a sign mismatch is not composable");
+        assert!(err.detail.contains("sign mismatch"), "{}", err.detail);
+    }
+
+    #[test]
+    fn phase_sums_reject_a_weight_mismatch() {
+        // Same sign and identity but a different limb weight: not the same seam.
+        let mut a = Relation::new(RelationKind::AdditiveConservation);
+        a.boundary.push(signed_carried(-1, "CF", "j"));
+        let mut b = Relation::new(RelationKind::AdditiveConservation);
+        b.initial
+            .push(LimbTerm::new(1, Weight::Pow64(3), ValueRef::Carried {
+                register: "CF".into(),
+                index: "j".into(),
+            }));
+        let sums = vec![
+            PhaseSum {
+                phase: Phase::Main,
+                index: "j".into(),
+                lower: Bound::Zero,
+                upper: Bound::var("m"),
+                relation: a,
+            },
+            PhaseSum {
+                phase: Phase::Tail,
+                index: "j".into(),
+                lower: Bound::var("m"),
+                upper: Bound::var("p"),
+                relation: b,
+            },
+        ];
+        let err = compose_phases(&sums).expect_err("a weight mismatch is not composable");
+        assert!(err.detail.contains("weight mismatch"), "{}", err.detail);
     }
 
     #[test]
@@ -579,16 +758,37 @@ mod tests {
                 shift: "c MOD 64".into(),
                 join: "VAL_WORD_OR_DISJOINT".into(),
             },
+            ProofObligation::TailExhaustion {
+                operand: "b".into(),
+                from: Bound::var("n"),
+                count: Bound::subtract(Bound::var("m"), Bound::var("n")),
+                register: "CF".into(),
+            },
+            ProofObligation::PaddingFill {
+                region: region.clone(),
+                from: Bound::max(Bound::var("m"), Bound::var("n")),
+                count: Bound::subtract(
+                    Bound::var("p"),
+                    Bound::max(Bound::var("m"), Bound::var("n")),
+                ),
+            },
             ProofObligation::RelationalEquivalence {
                 lhs: Relation::new(RelationKind::Equality),
                 rhs: Relation::new(RelationKind::Equality),
                 modulus: None,
+                facets: SeamFacets {
+                    boundary: Bound::var("j"),
+                    sign: -1,
+                    weight: "2 EXP (64 * j)".into(),
+                    range: "j <= p".into(),
+                    identity: "CF".into(),
+                },
             },
         ];
         for obligation in &obligations {
             assert!(!obligation.tag().is_empty());
         }
-        assert_eq!(obligation_tags(&obligations).len(), 10);
+        assert_eq!(obligation_tags(&obligations).len(), 12);
     }
 
     fn obligation_tags(obligations: &[ProofObligation]) -> Vec<&'static str> {

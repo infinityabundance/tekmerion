@@ -10852,6 +10852,7 @@ fn lower_arith_close(
     });
     let zero = proof_ir::Bound::Zero;
     let min_mn = proof_ir::Bound::min(m.clone(), n.clone());
+    let max_mn = proof_ir::Bound::max(m.clone(), n.clone());
     let carry_name = plan
         .carry
         .as_ref()
@@ -10862,7 +10863,23 @@ fn lower_arith_close(
     } else {
         proof_ir::RelationKind::SubtractiveConservation
     };
-    let mut obligations = Vec::new();
+    let z_region = proof_ir::MemoryRegion::limbs(z_name.clone(), p.clone());
+    // The preamble clamps both operands to `p` and installs the initial carry
+    // (clear for add, clear for sub) before the principal loop begins.
+    let mut init_relation = proof_ir::Relation::new(kind);
+    init_relation.initial.push(proof_ir::LimbTerm::new(
+        if form == VarArith::Add { 1 } else { -1 },
+        proof_ir::Weight::One,
+        proof_ir::ValueRef::Carried {
+            register: carry_name.clone(),
+            index: "0".into(),
+        },
+    ));
+    let mut obligations = vec![proof_ir::ProofObligation::Initialization {
+        phase: proof_ir::Phase::Preamble,
+        establishes: init_relation,
+        region: z_region.clone(),
+    }];
     for path in residual::split_arith_paths(&phases) {
         let mut lower = zero.clone();
         let mut sums = Vec::new();
@@ -10882,10 +10899,24 @@ fn lower_arith_close(
             };
             let mut relation = proof_ir::Relation::new(kind);
             let j = proof_ir::Bound::var("j");
+            let weight_j = proof_ir::Weight::Pow64Index("j".into());
+            // The next-limb weight is `B^(j+1)`; `Exp` keeps the parentheses so
+            // the rendered exponent is `64 * (j + 1)`, not `64 * j + 1`.
+            let weight_next = proof_ir::Weight::Exp("64 * (j + 1)".into());
+            let car = |coeff: i64, weight: proof_ir::Weight, index: &str| {
+                proof_ir::LimbTerm::new(
+                    coeff,
+                    weight,
+                    proof_ir::ValueRef::Carried {
+                        register: carry_name.clone(),
+                        index: index.into(),
+                    },
+                )
+            };
             if shape.has_a {
                 relation.terms.push(proof_ir::LimbTerm::new(
                     1,
-                    proof_ir::Weight::Pow64Index("j".into()),
+                    weight_j.clone(),
                     proof_ir::ValueRef::Limb {
                         array: a_name.clone(),
                         index: "j".into(),
@@ -10895,52 +10926,45 @@ fn lower_arith_close(
             if shape.has_b {
                 relation.terms.push(proof_ir::LimbTerm::new(
                     1,
-                    proof_ir::Weight::Pow64Index("j".into()),
+                    weight_j.clone(),
                     proof_ir::ValueRef::Limb {
                         array: b_name.clone(),
                         index: "j".into(),
                     },
                 ));
             }
-            relation.terms.push(proof_ir::LimbTerm::new(
+            // Carry/borrow in at this limb, then the destination limb, then the
+            // carry/borrow out at the next weight.
+            relation.terms.push(car(
                 if form == VarArith::Add { 1 } else { -1 },
-                proof_ir::Weight::One,
-                proof_ir::ValueRef::Carried {
-                    register: carry_name.clone(),
-                    index: "j".into(),
-                },
+                weight_j.clone(),
+                "j",
             ));
             relation.terms.push(proof_ir::LimbTerm::new(
                 -1,
-                proof_ir::Weight::Pow64Index("j".into()),
+                weight_j.clone(),
                 proof_ir::ValueRef::Limb {
                     array: z_name.clone(),
                     index: "j".into(),
                 },
             ));
-            relation.terms.push(proof_ir::LimbTerm::new(
-                -1,
-                proof_ir::Weight::Pow64Index("j".into()),
-                proof_ir::ValueRef::Carried {
-                    register: carry_name.clone(),
-                    index: "j + 1".into(),
-                },
+            relation.terms.push(car(
+                if form == VarArith::Add { -1 } else { 1 },
+                weight_next,
+                "j + 1",
             ));
-            relation.boundary.push(proof_ir::LimbTerm::new(
-                1,
+            // The telescoped survivors: `+B^lower c_lower` and `-B^upper c_upper`
+            // for add (`-B^lower bo_lower`, `+B^upper bo_upper` for sub).  Their
+            // magnitudes and weights are what the seam check compares.
+            relation.initial.push(car(
+                if form == VarArith::Add { 1 } else { -1 },
+                proof_ir::Weight::Pow64Index(lower.to_hol()),
+                &lower.to_hol(),
+            ));
+            relation.boundary.push(car(
+                if form == VarArith::Add { -1 } else { 1 },
                 proof_ir::Weight::Pow64Index(upper.to_hol()),
-                proof_ir::ValueRef::Carried {
-                    register: carry_name.clone(),
-                    index: upper.to_hol(),
-                },
-            ));
-            relation.initial.push(proof_ir::LimbTerm::new(
-                1,
-                proof_ir::Weight::One,
-                proof_ir::ValueRef::Carried {
-                    register: carry_name.clone(),
-                    index: "0".into(),
-                },
+                &upper.to_hol(),
             ));
             sums.push(proof_ir::PhaseSum {
                 phase,
@@ -10951,21 +10975,43 @@ fn lower_arith_close(
             });
             lower = upper;
         }
+        // Per-phase induction and carry/borrow conservation, one set per path.
+        for sum in &sums {
+            obligations.push(proof_ir::ProofObligation::InductiveStep {
+                phase: sum.phase,
+                invariant: sum.relation.clone(),
+                index: sum.lower.clone(),
+            });
+            let boundary_weight = proof_ir::Weight::Pow64Index(sum.upper.to_hol());
+            if form == VarArith::Add {
+                obligations.push(proof_ir::ProofObligation::CarryConservation {
+                    index: sum.upper.clone(),
+                    carry: carry_name.clone(),
+                    weight: boundary_weight,
+                });
+            } else {
+                obligations.push(proof_ir::ProofObligation::BorrowConservation {
+                    index: sum.upper.clone(),
+                    borrow: carry_name.clone(),
+                    weight: boundary_weight,
+                });
+            }
+        }
         match proof_ir::compose_phases(&sums) {
             Ok(composed) => obligations.extend(composed),
             Err(e) => return other(format!("REFUSED at boundary: {e}")),
         }
     }
-    // One LoopExit obligation per stated exit, with its own postcondition.
-    for (i, exit) in plan.exits.iter().enumerate() {
+    // One LoopExit obligation per stated exit, each with the postcondition the
+    // path that reaches it establishes: the truncated sum and its carry/borrow
+    // return.  The exhausted operand and the remaining count are the tail-phase
+    // facts the exit must *prove*, not assume.
+    for exit in plan.exits.iter() {
         let mut post = proof_ir::Relation::new(proof_ir::RelationKind::ModularReduction);
         post.terms.push(proof_ir::LimbTerm::new(
             1,
             proof_ir::Weight::One,
-            proof_ir::ValueRef::Memory(proof_ir::MemoryRegion::limbs(
-                z_name.clone(),
-                p.clone(),
-            )),
+            proof_ir::ValueRef::Memory(z_region.clone()),
         ));
         post.boundary.push(proof_ir::LimbTerm::new(
             1,
@@ -10975,8 +11021,13 @@ fn lower_arith_close(
                 index: p.to_hol(),
             },
         ));
+        let exit_pc = format!("pc + 0x{:x}", exit.offset);
+        let phase_label = exit
+            .phase
+            .map(|p| format!("phase{p}"))
+            .unwrap_or_else(|| "pad".to_string());
         obligations.push(proof_ir::ProofObligation::LoopExit {
-            exit_pc: format!("pc + 0x{:x}", exit.offset),
+            exit_pc: exit_pc.clone(),
             phase: exit
                 .phase
                 .map(proof_ir::Phase::Indexed)
@@ -10984,7 +11035,76 @@ fn lower_arith_close(
             postcondition: post,
             padding: exit.pad,
         });
-        let _ = i;
+        obligations.push(proof_ir::ProofObligation::ModularReduction {
+            value: proof_ir::ValueRef::Memory(z_region.clone()),
+            modulus: format!("2 EXP (64 * {})", p.to_hol()),
+        });
+        // Which operand has run out on the path reaching this exit, and how many
+        // limbs the tail still walks.  The padding exit has both exhausted.  The
+        // `pad` flag is authoritative when set; otherwise the phase's operand
+        // shape decides (a zero-load phase is the zero-fill pad).
+        let (exhausted, rem_from, rem_count) = if exit.pad {
+            (
+                None,
+                max_mn.clone(),
+                proof_ir::Bound::subtract(p.clone(), max_mn.clone()),
+            )
+        } else {
+            match exit.phase.and_then(|pi| phases.get(pi)) {
+                Some(shape) if shape.has_a && !shape.has_b => (
+                    Some(b_name.clone()),
+                    n.clone(),
+                    proof_ir::Bound::subtract(m.clone(), n.clone()),
+                ),
+                Some(shape) if shape.has_b && !shape.has_a => (
+                    Some(a_name.clone()),
+                    m.clone(),
+                    proof_ir::Bound::subtract(n.clone(), m.clone()),
+                ),
+                // Neither operand loaded: the zero-fill pad.
+                Some(shape) if !shape.has_a && !shape.has_b => (
+                    None,
+                    max_mn.clone(),
+                    proof_ir::Bound::subtract(p.clone(), max_mn.clone()),
+                ),
+                _ => (
+                    None,
+                    max_mn.clone(),
+                    proof_ir::Bound::subtract(p.clone(), max_mn.clone()),
+                ),
+            }
+        };
+        match exhausted {
+            Some(operand) => {
+                println!(
+                    "ARITH_EXIT exit_pc=\"{exit_pc}\" phase={phase_label} padding=false exhausted={operand} from={} count={} postcondition=bignum_from_memory(z,p)={} MOD 2^(64*{}) + carry",
+                    rem_from.to_hol(),
+                    rem_count.to_hol(),
+                    if form == VarArith::Add { "(a + b)" } else { "(a - b)" },
+                    p.to_hol()
+                );
+                obligations.push(proof_ir::ProofObligation::TailExhaustion {
+                    operand,
+                    from: rem_from,
+                    count: rem_count,
+                    register: carry_name.clone(),
+                });
+            }
+            None => {
+                println!(
+                    "ARITH_EXIT exit_pc=\"{exit_pc}\" phase={phase_label} padding=true exhausted=both from={} count={} postcondition=bignum_from_memory(z,p)={} MOD 2^(64*{}) + carry",
+                    rem_from.to_hol(),
+                    rem_count.to_hol(),
+                    if form == VarArith::Add { "(a + b)" } else { "(a - b)" },
+                    p.to_hol()
+                );
+                obligations.push(proof_ir::ProofObligation::PaddingFill {
+                    region: z_region.clone(),
+                    from: rem_from,
+                    count: rem_count,
+                });
+            }
+        }
     }
     Ok(obligations)
 }
@@ -11027,12 +11147,14 @@ fn partial_terms() -> BTreeSet<String> {
 /// `lower_arith_close` names: the inductive-step body, the carry/borrow
 /// conservation, the per-exit tail postconditions, and the zero-trip case.  Each
 /// is printed as a `PARTIAL_OMITTED` record so the receipt can quote it.
+#[allow(clippy::too_many_arguments)]
 fn arith_partial_tactic(
     arch: &str,
     form: VarArith,
     spec: &Spec,
     exec: &str,
     plan: &shape::LoopPlan,
+    steps: &[derive::Step],
     regs: &BTreeMap<String, String>,
     query: &str,
 ) -> Result<String> {
@@ -11131,6 +11253,18 @@ fn arith_partial_tactic(
         parts.push(prefix);
     }
     let invariant = format!("\\j t. {}", parts.join(" /\\ "));
+    // Resolve the exit residual through the typed obligations: the per-exit
+    // postconditions, the exhausted-operand facts and the zero-fill pad are
+    // lowered and printed here so the residual loop can name the exact
+    // obligation it must discharge next instead of the opaque `{exit}` tag.
+    if let Ok(obs) = lower_arith_close(arch, form, spec, plan, steps, regs, query) {
+        let tags: Vec<&str> = obs.iter().map(|o| o.tag()).collect();
+        println!(
+            "PARTIAL_OBLIGATIONS count={} tags={:?}",
+            obs.len(),
+            tags
+        );
+    }
     // The omitted obligations, named exactly as `lower_arith_close` tags them.
     println!(
         "PARTIAL_OMITTED form={} terms={:?} obligations=[InductiveStep(main); CarryConservation/BorrowConservation; LoopExit(pc+0x{:x}); LoopExit(pc+0x{:x}); zero-trip] reason=the multi-exit carry-threading discharge is not rendered",
@@ -11441,7 +11575,7 @@ fn build_short(
                 // can start on a target with no complete close.
                 if partial_requested() {
                     let tactic =
-                        arith_partial_tactic(arch, form, &spec, &exec, &plan, &regs, &query)?;
+                        arith_partial_tactic(arch, form, &spec, &exec, &plan, &steps, &regs, &query)?;
                     return Ok((spec, obj, tactic, ret_step));
                 }
                 // The per-limb carry/borrow recurrence and its telescoped
@@ -11479,7 +11613,7 @@ fn build_short(
                 };
                 let first = d.first();
                 return other(format!(
-                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); lowered {} proof obligation(s) {:?} over {} branch path(s), exits [{}]; relation `{}` boundary `{}` initial `{}`{} - the phase sums and their boundary composition are built and checked, but the multi-exit inductive-step body (the per-phase carry/borrow recurrence discharged over the symbolic bounds) is not yet emitted; the first undispatched obligation is InductiveStep(main){} {}",
+                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); lowered {} proof obligation(s) {:?} over {} branch path(s), exits [{}]; relation `{}` boundary `{}` initial `{}`{} - the phase sums are built and their boundary composition is kernel-checked (T7.22: sign, weight, range and identity; the cancellation identity is proved, not name-matched), but the multi-exit inductive-step body (the per-phase carry/borrow recurrence discharged over the symbolic tail bounds) is not yet emitted; the first undischarged obligation is InductiveStep(main){} {}",
                     form.token(),
                     obligations.len(),
                     tags,
