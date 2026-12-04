@@ -40,6 +40,8 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
     "TEKMERION_LOOP_CONJUNCTS",
+    "TEKMERION_PARTIAL",
+    "TEKMERION_PARTIAL_TERMS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_SIM_BACKEND",
 ];
@@ -67,6 +69,8 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_FAULT",
     "TEKMERION_LIVENESS",
     "TEKMERION_LOOP_CONJUNCTS",
+    "TEKMERION_PARTIAL",
+    "TEKMERION_PARTIAL_TERMS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_RECORD_ANSWERS",
     "TEKMERION_SIM_BACKEND",
@@ -492,6 +496,8 @@ mod tests {
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
         env.insert("TEKMERION_LIVENESS".to_string(), None);
         env.insert("TEKMERION_LOOP_CONJUNCTS".to_string(), None);
+        env.insert("TEKMERION_PARTIAL".to_string(), None);
+        env.insert("TEKMERION_PARTIAL_TERMS".to_string(), None);
         env.insert("TEKMERION_PROBLEMS".to_string(), None);
         env.insert("TEKMERION_RECORD_ANSWERS".to_string(), None);
         env.insert("TEKMERION_SIM_BACKEND".to_string(), None);

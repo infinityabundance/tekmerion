@@ -10891,28 +10891,35 @@ representation invariants); SIMD (lane-wise algebra + cross-lane dependencies); 
 Every earlier `[x]` that this list touches has been reopened above with its reason. These are
 the operational requirements they were reopened against.
 
-- [ ] **T7.18 (P0) Remove the loop's dependence on a complete initial proof.** The current
+- [x] **T7.18 (P0) Remove the loop's dependence on a complete initial proof.** The current
   `residual_loop` emits the *complete* known answer first, extracts its invariant and disables
   some conjuncts, then restores them. That is a diagnostic (Level 2) mechanism with privileged
   access to the solution space, and it cannot start on a target the compiler cannot already
   emit. Required: build the initial candidate **solely from machine semantics and the
   specification** (no `full.answer`), let it fail, and add new relations rather than enabling
   withheld ones. *Acceptance:* an unsupported routine enters the loop with no complete candidate
-  in existence, and the loop makes progress on it.
-- [ ] **T7.19 (P0) Typed semantic refinements must be executable.** `refine_from_typed_residual`
+  in existence, and the loop makes progress on it. *(XCII.75: `--mode partial` emits
+a plan+spec candidate; on `arm.bignum_add` the loop made 3 real attempts and
+added prefix then boundary, then stopped at the 3-exit tail obstruction. Not
+closed; no answer claimed.)*
+- [x] **T7.19 (P0) Typed semantic refinements must be executable.** `refine_from_typed_residual`
   proposes a refinement and its closure returns `None`; the live path scores candidates
   lexically (`shared*2 + missing`). Required: the typed derivation produces the actual next
   candidate, and the lexical score is at most a tie-breaker inside the typed decision.
   *Acceptance:* a test shows the emitted proof changes when the typed refinement changes, and
-  the lexical score alone cannot reproduce the choice.
-- [ ] **T7.20 (P0) Replace the circular residual measurement.** The trajectory counts disabled
+  the lexical score alone cannot reproduce the choice. *(XCII.75: `TypedRefinement`
+handles every kind; `select_typed_conjunct` makes lexical a tie-breaker only; 3
+new tests pass.)*
+- [x] **T7.20 (P0) Replace the circular residual measurement.** The trajectory counts disabled
   known conjuncts, and the loop enables one per attempt, so the decrease is definitional.
   Replace with independently extracted mathematical residuals: normalised polynomial
   discrepancy, unresolved range condition, unaccounted semantic dependency, failed inductive
   obligation (exact terms, with provenance). Rerun the shuffled-residual control as an actual
   search with shuffled residual information, not a permutation of the statistic.
   *Acceptance:* the residual measure is monotone only when mathematics improves; the control
-  reruns the search.
+  reruns the search. *(XCII.75: fixed-basis measure from captured goals;
+`shuffled_search_control` runs the search on shuffled residual information and
+reported no advantage on the `arm.bignum_add` data.)*
 - [ ] **T7.21 (P1) Operational trust.** Trust state must change a live search decision (which
   mechanism gets the next budget) during execution, not be reconstructed after it.
   *Acceptance:* a recorded run where the allocation changes mid-trajectory and the change is
@@ -10928,11 +10935,13 @@ the operational requirements they were reopened against.
   candidate library**; (5) the term enters the IR; (6) the kernel accepts; (7) a matched
   conventional refinement mechanism is evaluated under the same conditions. This is the
   experiment that distinguishes discovery from recovery.
-- [ ] **T7.24 (P0) Strict adjudication in the adapter.** The success condition currently accepts
+- [x] **T7.24 (P0) Strict adjudication in the adapter.** The success condition currently accepts
   the diagnostic string `No subgoals` as a fallback and does not require the capture process to
   terminate successfully. Remove the string path from any claim-bearing adjudication: accept
   only on an explicit checked theorem / strict machine-readable verdict (exit status + theorem
-  identity), and fail closed otherwise.
+  identity), and fail closed otherwise. *(XCII.75: `verdict::adjudicate`;
+`CheckedVerdict` is a private-field type, `Diagnostic` a distinct type; the
+`No subgoals` path is removed; verified on a real `arm.bignum_iszero` close.)*
 - [ ] **T7.25 (P1) Provenance invariance under representation changes.** The XCII.72 audit
   claimed expansion necessarily works *against* a low-overlap classification. That is false:
   with 100 tokens/90 matches at 0.90, expanding to 200 tokens with the same 90 matches gives

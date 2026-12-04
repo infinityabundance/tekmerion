@@ -29,12 +29,13 @@ use std::process::Command;
 use std::rc::Rc;
 
 use tekmerion::tools::closed_loop::{
-    measure_from_residual, run_loop, shuffled_search_control, trajectory_channels, Candidate,
-    Outcome, Prover, ResidualMeasure, ResidualTerms, Trajectory, TrustLedger,
+    measure_from_residual, merge_residual_terms, run_loop, shuffled_search_control,
+    trajectory_channels, Candidate, Outcome, Prover, ResidualMeasure, ResidualTerms, Trajectory,
+    TrustLedger,
 };
 use tekmerion::tools::residual::{
     classify_goal, parse_capture_output, refine_from_typed_residual, select_typed_conjunct,
-    split_conjuncts, Goal, Residual, ResidualContext, Symbol, TypedRefinement,
+    split_conjuncts, Residual, ResidualContext, Symbol, TypedRefinement,
 };
 use tekmerion::tools::verdict::adjudicate;
 
@@ -52,6 +53,7 @@ struct Config {
     dest: Option<String>,
     count: Option<String>,
     query: Option<PathBuf>,
+    partial: bool,
 }
 
 impl Config {
@@ -70,6 +72,7 @@ impl Config {
         let mut dest = None;
         let mut count = None;
         let mut query = None;
+        let mut partial = false;
         let mut i = 0;
         while i < args.len() {
             let key = &args[i];
@@ -96,6 +99,11 @@ impl Config {
                 "--dest" => dest = Some(take()?),
                 "--count" => count = Some(take()?),
                 "--query" => query = Some(PathBuf::from(take()?)),
+                "--partial" => {
+                    partial = true;
+                    i += 1;
+                    continue;
+                }
                 other => return Err(format!("unknown flag {other}")),
             }
             i += 2;
@@ -126,6 +134,7 @@ impl Config {
             dest,
             count,
             query,
+            partial,
         })
     }
 }
@@ -183,6 +192,7 @@ struct AttemptNote {
 
 struct HolProver {
     cfg: Config,
+    partial: bool,
     calls: usize,
     notes: Rc<RefCell<Vec<AttemptNote>>>,
 }
@@ -192,17 +202,26 @@ impl Prover for HolProver {
         self.calls += 1;
         let n = self.calls;
         let answer_path = self.cfg.out_dir.join(format!("attempt_{n}.answer"));
-        let emit = Command::new(&self.cfg.emit)
+        let mode = if self.partial { "partial" } else { "answer" };
+        let mut command = Command::new(&self.cfg.emit);
+        command
             .arg("--task")
             .arg(&self.cfg.task)
             .arg("--mode")
-            .arg("answer")
+            .arg(mode)
             .arg("--out")
             .arg(&answer_path)
-            .env("TEKMERION_LOOP_CONJUNCTS", &candidate.label)
-            .current_dir(&self.cfg.repo)
-            .output()
-            .map_err(|e| format!("emit spawn: {e}"))?;
+            .current_dir(&self.cfg.repo);
+        if self.partial {
+            // The candidate label is the set of partial-invariant terms.  The
+            // initial candidate is `frame` only; refinement adds new terms.
+            command
+                .env("TEKMERION_PARTIAL", "1")
+                .env("TEKMERION_PARTIAL_TERMS", &candidate.label);
+        } else {
+            command.env("TEKMERION_LOOP_CONJUNCTS", &candidate.label);
+        }
+        let emit = command.output().map_err(|e| format!("emit spawn: {e}"))?;
         if !emit.status.success() {
             let log = String::from_utf8_lossy(&emit.stderr);
             return Err(format!("EMIT FAILED ({}): {log}", emit.status));
@@ -288,6 +307,21 @@ fn context_from(cfg: &Config, full_log: &str) -> ResidualContext {
     if let Some(count) = &cfg.count {
         ctx.count = Some(Symbol::num(count));
     }
+    // The partial-emit log names the statement's exits (`stated=0x..`); read
+    // them so the control-flow classifier works without the query file.
+    for token in full_log.split_whitespace() {
+        if let Some(rest) = token.strip_prefix("stated=") {
+            for part in rest.split(',') {
+                if let Some(hex) = part.strip_prefix("0x") {
+                    if let Ok(v) = usize::from_str_radix(hex, 16) {
+                        if !ctx.exits.contains(&v) {
+                            ctx.exits.push(v);
+                        }
+                    }
+                }
+            }
+        }
+    }
     // Exits are only needed for the control-flow classifier; read them from the
     // query when supplied.
     if let Some(query) = &cfg.query {
@@ -330,60 +364,99 @@ fn label_for(cfg: &Config, enabled: &BTreeSet<usize>) -> String {
 /// The residual read out of a captured attempt's transcript, on the fixed
 /// residual basis (T7.20).  A closed or unparsable attempt carries no residual.
 fn measure_from_transcript(ctx: &ResidualContext, task: &str, transcript: &str) -> ResidualTerms {
-    match parse_capture_output(transcript) {
-        Some(stack) => match stack.goals.first() {
-            Some(goal) => measure_from_residual(task, &classify_goal(goal, ctx)),
-            None => ResidualTerms::zero(task),
-        },
-        None => ResidualTerms::zero(task),
+    let Some(stack) = parse_capture_output(transcript) else {
+        return ResidualTerms::zero(task);
+    };
+    if stack.goals.is_empty() {
+        return ResidualTerms::zero(task);
     }
+    let parts: Vec<ResidualTerms> = stack
+        .goals
+        .iter()
+        .map(|goal| measure_from_residual(task, &classify_goal(goal, ctx)))
+        .collect();
+    merge_residual_terms(task, &parts)
 }
 
 fn run(cfg: Config) -> Result<(), String> {
     fs::create_dir_all(&cfg.out_dir).map_err(|e| format!("out-dir: {e}"))?;
 
-    // A full-conjunct emission gives the invariant, the route facts and the
-    // baseline answer.  It is not an attempt; it is the statement of what a
-    // complete candidate contains.
-    let full_answer = cfg.out_dir.join("full.answer");
-    let full_log_path = cfg.out_dir.join("full.emit.log");
-    let emit = Command::new(&cfg.emit)
-        .arg("--task")
-        .arg(&cfg.task)
-        .arg("--mode")
-        .arg("answer")
-        .arg("--out")
-        .arg(&full_answer)
-        .current_dir(&cfg.repo)
-        .output()
-        .map_err(|e| format!("full emit spawn: {e}"))?;
-    let full_log = format!(
-        "{}{}",
-        String::from_utf8_lossy(&emit.stdout),
-        String::from_utf8_lossy(&emit.stderr)
-    );
-    let _ = fs::write(&full_log_path, &full_log);
-    if !emit.status.success() {
-        return Err(format!("full emit failed: {full_log}"));
-    }
-    let full_text = fs::read_to_string(&full_answer).map_err(|e| format!("read full: {e}"))?;
-    let invariant = extract_invariant(&full_text)
-        .ok_or_else(|| "could not locate the loop invariant in the emitted answer".to_string())?;
-    let conjuncts = split_conjuncts(&invariant);
-    if conjuncts.len() != cfg.names.len() {
-        return Err(format!(
-            "invariant has {} conjunct(s) but {} names were given: {:?}",
-            conjuncts.len(),
-            cfg.names.len(),
-            conjuncts
-        ));
-    }
-    let ctx = context_from(&cfg, &full_log);
+    // In partial mode the initial candidate is built from the decoded plan and
+    // the statement only; there is no complete answer to extract (T7.18).  The
+    // probe emission fixes the context (counter register, exits) and proves
+    // the candidate can be produced at all.  In the ordinary mode the full
+    // emission states what a complete candidate contains.
+    let (ctx, conjuncts) = if cfg.partial {
+        let probe = cfg.out_dir.join("partial_probe.answer");
+        let log_path = cfg.out_dir.join("partial_probe.log");
+        let out = Command::new(&cfg.emit)
+            .arg("--task")
+            .arg(&cfg.task)
+            .arg("--mode")
+            .arg("partial")
+            .arg("--out")
+            .arg(&probe)
+            .env("TEKMERION_PARTIAL", "1")
+            .env("TEKMERION_PARTIAL_TERMS", cfg.initial.join(","))
+            .current_dir(&cfg.repo)
+            .output()
+            .map_err(|e| format!("partial emit spawn: {e}"))?;
+        let log = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let _ = fs::write(&log_path, &log);
+        if !out.status.success() {
+            return Err(format!("partial emit failed: {log}"));
+        }
+        // The typed refinement names the canonical conjuncts directly; the
+        // candidate text is the canonical name list.
+        (context_from(&cfg, &log), cfg.names.clone())
+    } else {
+        let full_answer = cfg.out_dir.join("full.answer");
+        let full_log_path = cfg.out_dir.join("full.emit.log");
+        let emit = Command::new(&cfg.emit)
+            .arg("--task")
+            .arg(&cfg.task)
+            .arg("--mode")
+            .arg("answer")
+            .arg("--out")
+            .arg(&full_answer)
+            .current_dir(&cfg.repo)
+            .output()
+            .map_err(|e| format!("full emit spawn: {e}"))?;
+        let full_log = format!(
+            "{}{}",
+            String::from_utf8_lossy(&emit.stdout),
+            String::from_utf8_lossy(&emit.stderr)
+        );
+        let _ = fs::write(&full_log_path, &full_log);
+        if !emit.status.success() {
+            return Err(format!("full emit failed: {full_log}"));
+        }
+        let full_text =
+            fs::read_to_string(&full_answer).map_err(|e| format!("read full: {e}"))?;
+        let invariant = extract_invariant(&full_text).ok_or_else(|| {
+            "could not locate the loop invariant in the emitted answer".to_string()
+        })?;
+        let conjuncts = split_conjuncts(&invariant);
+        if conjuncts.len() != cfg.names.len() {
+            return Err(format!(
+                "invariant has {} conjunct(s) but {} names were given: {:?}",
+                conjuncts.len(),
+                cfg.names.len(),
+                conjuncts
+            ));
+        }
+        (context_from(&cfg, &full_log), conjuncts)
+    };
 
     let notes = Rc::new(RefCell::new(Vec::new()));
     let prover_notes = Rc::clone(&notes);
     let mut prover = HolProver {
         cfg: cfg.clone(),
+        partial: cfg.partial,
         calls: 0,
         notes: prover_notes,
     };
@@ -403,6 +476,7 @@ fn run(cfg: Config) -> Result<(), String> {
         dest: prover.cfg.dest.clone(),
         count: prover.cfg.count.clone(),
         query: prover.cfg.query.clone(),
+        partial: prover.cfg.partial,
     };
     let refine_notes = Rc::clone(&notes);
     let refine_ctx = ctx.clone();
@@ -416,45 +490,71 @@ fn run(cfg: Config) -> Result<(), String> {
         cfg.max_iterations.max(1),
         move |transcript, prev| {
             let stack = parse_capture_output(transcript)?;
-            let goal: &Goal = stack.goals.first()?;
-            let typed: Residual = classify_goal(goal, &refine_ctx);
+            if stack.goals.is_empty() {
+                return None;
+            }
             let enabled = enabled_indices(&refine_cfg, &prev.label);
-            // T7.19: the typed derivation produces the next candidate.  The
+            // T7.19: the typed derivation produces the next candidate.  A
+            // multi-goal residual is scanned in order; the first goal whose
+            // typed refinement names an unenabled conjunct decides.  The
             // lexical score is only a tie-breaker among the conjuncts the typed
             // refinement names (`select_typed_conjunct`); it cannot choose a
             // conjunct the typed decision did not select.
-            let decision = refine_from_typed_residual(&refine_ctx, &typed);
-            match &decision {
-                TypedRefinement::Candidate(refinement) => {
-                    let selected = select_typed_conjunct(
-                        goal,
-                        &refine_conjuncts,
-                        &refine_cfg.names,
-                        &enabled,
-                        refinement,
-                    );
-                    if let Some(note) = refine_notes.borrow_mut().last_mut() {
-                        note.typed = Some(typed.describe());
-                        note.refinement = Some(format!(
-                            "typed candidate {:?} -> selected {:?}",
-                            refinement.candidate_names(),
-                            selected
-                        ));
+            let mut first_decision: Option<(String, String)> = None;
+            for goal in &stack.goals {
+                let typed: Residual = classify_goal(goal, &refine_ctx);
+                let decision = refine_from_typed_residual(&refine_ctx, &typed);
+                match &decision {
+                    TypedRefinement::Candidate(refinement) => {
+                        let selected = select_typed_conjunct(
+                            goal,
+                            &refine_conjuncts,
+                            &refine_cfg.names,
+                            &enabled,
+                            refinement,
+                        );
+                        if first_decision.is_none() {
+                            first_decision = Some((
+                                typed.describe(),
+                                format!(
+                                    "typed candidate {:?} -> selected {:?}",
+                                    refinement.candidate_names(),
+                                    selected
+                                ),
+                            ));
+                        }
+                        if let Some(idx) = selected {
+                            if let Some(note) = refine_notes.borrow_mut().last_mut() {
+                                note.typed = Some(typed.describe());
+                                note.refinement = Some(format!(
+                                    "typed candidate {:?} -> enable {}",
+                                    refinement.candidate_names(),
+                                    refine_cfg.names[idx]
+                                ));
+                            }
+                            let mut next = enabled.clone();
+                            next.insert(idx);
+                            let label = label_for(&refine_cfg, &next);
+                            return Some(Candidate::new(&label, &label));
+                        }
                     }
-                    let idx = selected?;
-                    let mut next = enabled.clone();
-                    next.insert(idx);
-                    let label = label_for(&refine_cfg, &next);
-                    Some(Candidate::new(&label, &label))
-                }
-                TypedRefinement::Refusal { kind, reason } => {
-                    if let Some(note) = refine_notes.borrow_mut().last_mut() {
-                        note.typed = Some(typed.describe());
-                        note.refinement = Some(format!("typed refusal ({kind}): {reason}"));
+                    TypedRefinement::Refusal { kind, reason } => {
+                        if first_decision.is_none() {
+                            first_decision = Some((
+                                typed.describe(),
+                                format!("typed refusal ({kind}): {reason}"),
+                            ));
+                        }
                     }
-                    None
                 }
             }
+            if let Some((typed, refinement)) = first_decision {
+                if let Some(note) = refine_notes.borrow_mut().last_mut() {
+                    note.typed = Some(typed);
+                    note.refinement = Some(format!("{refinement}; no unenabled typed conjunct"));
+                }
+            }
+            None
         },
     );
 

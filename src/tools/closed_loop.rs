@@ -472,6 +472,37 @@ pub fn measure_from_residual(obligation: &str, residual: &Residual) -> ResidualT
     }
 }
 
+/// Merge the residuals of every goal a kernel attempt left into one measure on
+/// the fixed basis.  A multi-goal residual (the loop obligations) is measured
+/// as a whole: the normal form is the sum over all captured goals, so it falls
+/// only when the mathematics of every goal improves.
+pub fn merge_residual_terms(obligation: &str, parts: &[ResidualTerms]) -> ResidualTerms {
+    let mut exact: Vec<(String, i64)> = Vec::new();
+    let mut provenance: Vec<String> = Vec::new();
+    let mut merged: BTreeMap<String, i64> = BTreeMap::new();
+    for part in parts {
+        for (atom, _, coeff) in &part.measure.terms {
+            *merged.entry(atom.clone()).or_insert(0) += coeff.abs();
+        }
+        exact.extend(part.exact.iter().cloned());
+        provenance.extend(part.provenance.iter().cloned());
+    }
+    let terms: Vec<(String, usize, i64)> = RESIDUAL_BASIS
+        .iter()
+        .filter_map(|atom| merged.get(*atom).map(|c| ((*atom).to_string(), 0usize, *c)))
+        .collect();
+    let domain = ResidualDomain {
+        obligation: obligation.to_string(),
+        atoms: RESIDUAL_BASIS.iter().map(|a| (*a).to_string()).collect(),
+        weights: [0usize].into_iter().collect(),
+    };
+    ResidualTerms {
+        measure: ResidualMeasure { domain, terms },
+        exact,
+        provenance,
+    }
+}
+
 /// The result of running the residual search twice: once with the residual
 /// information the kernel produced, once with that information shuffled.
 #[derive(Debug, Clone, PartialEq, Eq)]

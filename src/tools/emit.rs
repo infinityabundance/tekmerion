@@ -10989,6 +10989,175 @@ fn lower_arith_close(
     Ok(obligations)
 }
 
+/// Whether the caller asked for a deliberately partial candidate.
+///
+/// The partial path is opt-in and off by default, so every ordinary emission
+/// is byte-identical.  It exists for the residual closed loop on a target that
+/// has no complete close: the candidate is built from the decoded plan and the
+/// parsed statement only, the arithmetic obligations are omitted (left as
+/// `ALL_TAC`), and the kernel attempt is then permitted to fail and expose the
+/// real obligation.
+fn partial_requested() -> bool {
+    std::env::var("TEKMERION_PARTIAL")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+}
+
+/// The set of partial-invariant terms the candidate includes.  `frame` is
+/// always present; `prefix` adds the memory prefix relation; `boundary` adds
+/// the weighted carry boundary.  The residual loop starts from `frame` and adds
+/// the terms a typed residual selects.
+fn partial_terms() -> BTreeSet<String> {
+    match std::env::var("TEKMERION_PARTIAL_TERMS") {
+        Ok(value) => value
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        Err(_) => ["frame".to_string()].into_iter().collect(),
+    }
+}
+
+/// Build the deliberately partial candidate for a variable-length add/sub
+/// (T7.18).  The candidate is derived from the decoded loop plan and the parsed
+/// statement: the counter register, the pointer/value names, the head and test
+/// offsets, and the phase relation.  It refers to no complete answer.
+///
+/// The obligations the candidate does **not** discharge are exactly the ones
+/// `lower_arith_close` names: the inductive-step body, the carry/borrow
+/// conservation, the per-exit tail postconditions, and the zero-trip case.  Each
+/// is printed as a `PARTIAL_OMITTED` record so the receipt can quote it.
+fn arith_partial_tactic(
+    arch: &str,
+    form: VarArith,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    if arch != "arm" {
+        return other("REFUSED by structure: the partial variable-arith candidate is registered for arm");
+    }
+    let (result, operands, declared_count) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            operands,
+            count,
+            ..
+        } => (result.clone(), operands.clone(), count.clone()),
+        _ => return other("the partial path needs a variable-length conclusion"),
+    };
+    if operands.len() < 2 {
+        return other("REFUSED by structure: the add statement does not read two operands");
+    }
+    let (a_name, b_name) = (operands[0].clone(), operands[1].clone());
+    // The operands are values read from memory; their pointers are the `int64`
+    // variables the frame and the memory prefix refer to.
+    let refs = parse_val_refs(query);
+    let ptr_of = |value: &str| {
+        refs.iter()
+            .find(|r| r.2 == value)
+            .map(|r| r.0.clone())
+            .unwrap_or_else(|| value.to_string())
+    };
+    let a_ptr = ptr_of(&a_name);
+    let b_ptr = ptr_of(&b_name);
+    // The loop counter is the register the plan decoded; the statement variable
+    // that maps to it is the count the induction runs over.
+    let counter_var = regs
+        .iter()
+        .find(|(_, reg)| **reg == plan.counter)
+        .map(|(var, _)| var.clone())
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "REFUSED by structure: no statement variable maps to the loop counter {}",
+                plan.counter
+            ))
+        })?;
+    let z_reg = regs.get(&result).cloned().ok_or_else(|| {
+        EmitError::Other("partial: the destination is not an argument".into())
+    })?;
+    let a_reg = regs.get(&a_name).cloned().unwrap_or_else(|| "X3".into());
+    let b_reg = regs.get(&b_name).cloned().unwrap_or_else(|| "X5".into());
+    let terms = partial_terms();
+    // The statement's `C_ARGUMENTS` variables are the 64-bit registers; the
+    // remaining binders (`a`, `b`, `pc`) are `num`.  The short-spec parser types
+    // the length variables as `num`, which is right for the other families but
+    // not for the variable-length add/sub statement, so the partial path reads
+    // the binder types from the statement's own argument list.
+    let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
+    let intro = spec
+        .variables
+        .iter()
+        .map(|v| {
+            if word_vars.contains(v) {
+                format!("W64_GEN_TAC `{v}:num`")
+            } else {
+                format!("X_GEN_TAC `{v}:num`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    // Frame and counter: the terms the mechanism can justify without the
+    // arithmetic relation.
+    let mut parts: Vec<String> = vec![
+        format!("read {z_reg} t = {result}"),
+        format!("read {a_reg} t = {a_ptr}"),
+        format!("read {b_reg} t = {b_ptr}"),
+        format!("read {} t = word({counter_var} - j)", plan.counter),
+    ];
+    if terms.contains("highdigits") || terms.contains("memory") {
+        parts.push(format!(
+            "bignum_from_memory (word_add {a_ptr} (word(8 * j)),{counter_var} - j) t = highdigits {a_name} j"
+        ));
+        parts.push(format!(
+            "bignum_from_memory (word_add {b_ptr} (word(8 * j)),{counter_var} - j) t = highdigits {b_name} j"
+        ));
+        let mut prefix = format!(
+            "&(bignum_from_memory({result},j) t):real = &(lowdigits {a_name} j) + &(lowdigits {b_name} j)"
+        );
+        if terms.contains("carry") {
+            prefix.push_str(&format!(
+                " - &2 pow (64 * j) * &(bitval (read {} t))",
+                plan.carry
+                    .as_ref()
+                    .map(|c| hol_reg(&c.register))
+                    .unwrap_or_else(|| "CF".to_string())
+            ));
+        }
+        parts.push(prefix);
+    }
+    let invariant = format!("\\j t. {}", parts.join(" /\\ "));
+    // The omitted obligations, named exactly as `lower_arith_close` tags them.
+    println!(
+        "PARTIAL_OMITTED form={} terms={:?} obligations=[InductiveStep(main); CarryConservation/BorrowConservation; LoopExit(pc+0x{:x}); LoopExit(pc+0x{:x}); zero-trip] reason=the multi-exit carry-threading discharge is not rendered",
+        form.token(),
+        terms,
+        plan.exits.first().map(|e| e.offset).unwrap_or(0),
+        plan.exits.last().map(|e| e.offset).unwrap_or(0),
+    );
+    println!("ROUTE_REASON reason=partial-candidate form={} counter={} invariant={}", form.token(), plan.counter, invariant);
+    let _ = declared_count;
+    // The zero-trip branch and the principal-loop obligations are both left as
+    // residuals.  The loop tactic is applied only in the non-zero branch (the
+    // `THENL` nests it there), so the zero trip is a separate omitted obligation.
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         BIGNUM_TERMRANGE_TAC `{counter_var}:num` `{a_name}:num` THEN \
+         ASM_CASES_TAC `{counter_var}:num = 0` THENL \
+         [ ALL_TAC; \
+           ENSURES_WHILE_DOWN_TAC `{counter_var}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` \
+             `{invariant}` THEN \
+           ASM_REWRITE_TAC[] ]"
+    ))
+}
+
 /// The upper-case HOL spelling of a decoded operand register.
 pub(crate) fn hol_reg(op: &str) -> String {
     op.trim().trim_start_matches('%').to_ascii_uppercase()
@@ -11266,6 +11435,15 @@ fn build_short(
                 )?
             }
             VarArith::Add | VarArith::Sub => {
+                // T7.18: the deliberately partial candidate.  It is built from
+                // the decoded plan and the parsed statement and omits the
+                // multi-exit carry-threading discharge, so the residual loop
+                // can start on a target with no complete close.
+                if partial_requested() {
+                    let tactic =
+                        arith_partial_tactic(arch, form, &spec, &exec, &plan, &regs, &query)?;
+                    return Ok((spec, obj, tactic, ret_step));
+                }
                 // The per-limb carry/borrow recurrence and its telescoped
                 // global relation (with the complete boundary, including the
                 // initial carry/borrow) are discovered from the decoded
@@ -20130,7 +20308,10 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         }
         i += 1;
     }
-    if !matches!(mode.as_str(), "answer" | "dev" | "cert-producer" | "phase") {
+    if !matches!(
+        mode.as_str(),
+        "answer" | "dev" | "cert-producer" | "phase" | "partial"
+    ) {
         return Err(format!("invalid --mode {mode:?}"));
     }
     Ok(EmitArgs {
@@ -20314,6 +20495,11 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         }
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &args.task), repo)?
+    } else if args.mode == "partial" {
+        // The partial candidate is a raw tactic expression; the residual
+        // capture driver applies it inside the loaded benchmark environment,
+        // so it need not be inlined.  It is never routed to the evaluator.
+        info.tactic.clone()
     } else {
         dev_script_arm(&info, &policy, repo)?
     };

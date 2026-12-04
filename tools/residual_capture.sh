@@ -66,7 +66,7 @@ export HOLLIGHT_DIR="$H"
   echo 'g capture_goal;;'
   echo '(try e ('
   cat "$answer"
-  echo ') with _ -> (print_string "===TACTIC EXCEPTION===\n"; p()));;'
+  echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
   echo 'print_string "===RESIDUAL===\n";;'
   echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; print_string "===VERDICT=== status=checked theorem='"$theorem"'\n") else print_goalstack (p()) with _ -> ());;'
   echo 'print_string "===END===\n";;'

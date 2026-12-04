@@ -2328,6 +2328,91 @@ pub fn classify_goal(goal: &Goal, ctx: &ResidualContext) -> Residual {
             limb: Some(weight),
         });
     }
+    // A loop-level obligation is still an `ensures` predicate, and the residual
+    // goal is the conjunction of the loop's obligations, so the classification
+    // reads which arithmetic connectors the *invariant* segments mention.
+    // `highdigits` is named only by the memory prefix (the postcondition names
+    // `lowdigits`), and `bitval`/`carry` only by the weighted boundary.
+    if goal.conclusion.contains("ensures ") {
+        let has_prefix = goal.conclusion.contains("highdigits");
+        let has_boundary = goal.conclusion.contains("bitval") || goal.conclusion.contains("carry");
+        let (kind, phase, identity) = if !has_prefix {
+            (
+                ResidualKind::Specification {
+                    inconsistency: CanonicalExpr::atom("loop invariant lacks the memory prefix"),
+                    missing_precondition: CanonicalExpr::atom("bignum prefix relation"),
+                    counterexample: None,
+                },
+                ObligationPhase::Inductive,
+                "loop-prefix",
+            )
+        } else if !has_boundary {
+            (
+                ResidualKind::Conservation {
+                    boundary: CanonicalExpr::atom("weighted carry boundary"),
+                    unresolved: CanonicalExpr::atom("unresolved prefix sum"),
+                    recurrence: CanonicalExpr::atom("per-limb recurrence"),
+                },
+                ObligationPhase::Inductive,
+                "loop-boundary",
+            )
+        } else {
+            let uncovered: Vec<ExitSite> = ctx
+                .exits
+                .iter()
+                .map(|&pc| ExitSite {
+                    pc: Some(pc),
+                    phase: None,
+                    covered: false,
+                })
+                .collect();
+            (
+                ResidualKind::ControlFlow {
+                    uncovered,
+                    expression: CanonicalExpr::atom("exit postcondition"),
+                },
+                ObligationPhase::Exit,
+                "loop-exit",
+            )
+        };
+        let dependencies: Vec<SemanticDependency> = match &kind {
+            ResidualKind::Specification { .. } => vec![SemanticDependency {
+                symbol: Symbol::unknown("highdigits"),
+                role: DependencyRole::Unaccounted,
+            }],
+            ResidualKind::Conservation { .. } => vec![SemanticDependency {
+                symbol: Symbol::unknown("carry"),
+                role: DependencyRole::Unaccounted,
+            }],
+            ResidualKind::ControlFlow { uncovered, .. } => uncovered
+                .iter()
+                .map(|site| SemanticDependency {
+                    symbol: Symbol::unknown(&format!(
+                        "exit@{:#x}",
+                        site.pc.unwrap_or(0)
+                    )),
+                    role: DependencyRole::Unaccounted,
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        return Residual::new(
+            kind,
+            ResidualMeta {
+                expression: CanonicalExpr::atom(identity),
+                obligation: ObligationId {
+                    phase,
+                    identity: identity.to_string(),
+                },
+                dependencies,
+                provenance,
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: "loop-level ensures obligation".to_string(),
+                },
+            },
+        );
+    }
     let has_frame = ctx
         .base_register
         .as_ref()
