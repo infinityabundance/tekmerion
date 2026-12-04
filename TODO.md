@@ -11182,3 +11182,178 @@ reported no advantage on the `arm.bignum_add` data.)*
 ### T9.6 Beyond add/sub
 - [ ] **T9.6.1** Widen to products and multiple simultaneous carry values (`madd`, `cmul`,
   schoolbook), using vector conservation rather than a single boundary value.
+
+---
+
+## T10. Full sweep of the 4 December reviews (binding, no exclusions)
+
+Every actionable sentence from the reviews of `1341fd0` (v0.4.0), `0ca6cf9`, `2aa1f4f8`,
+`94c769d`, `4f37d786` (v0.4.1), `06be79ec`, `2518f27` and `65947472` is listed here. Where an
+item already had an id, the id is cited and the T10 entry is the **audit link**; a T10 entry
+with no cited id is new and had no prior home. No item may be closed by citing a different
+item unless the acceptance criterion is genuinely the same.
+
+### T10.1 Arithmetic correctness and recurrence (critical)
+- [ ] **T10.1.1** Link `T8.1.7` (independent recurrence test suite: zero length, unequal
+  lengths both ways, output truncation from both sides, maximal limbs, nonzero incoming
+  carry, surviving borrow, memory aliasing). Keep it as the gate for every arith change.
+- [ ] **T10.1.2** Link `T8.1.2` (effective operand lengths `m' = min(m,p)`, `n' = min(n,p)`).
+  The phase graph must use effective lengths or prove the stronger spec bound; otherwise the
+  symbolic intervals describe more iterations than the machine runs.
+- [ ] **T10.1.3** Link `T8.1.3` (padding is not zero-fill: derive the pad invariant from the
+  operand-free recurrence, including a carry of 1 and a surviving borrow of `B-1`).
+- [ ] **T10.1.4** Link `T8.1.6` (`TAIL_EXHAUSTION_USE` must instantiate the theorem for the
+  actual operand and branch condition, not log a flag).
+- [ ] **T10.1.5** Link `T9.1.2` (subtraction-free invariant `Z_i + B_i = A_i + B^i*beta_i`
+  everywhere in the IR; no truncated natural subtraction).
+- [ ] **T10.1.6** Link `T9.1.3` (`CarryEncoding` distinguishes borrow *value* 1 from the
+  all-ones *mask*, ARM inverted carry, x86 `sbb r,r`, `RAX` word; decoding derived from the
+  decoded form, with tests).
+- [ ] **T10.1.7 (new) Certified recurrence extraction.** Lift the decoded loop body's
+  arithmetic instruction (`adcs`/`sbb`/`adc`) into its per-iteration step equation by the
+  same Pass-1 lift used for straight-line code, i.e. the relation is read off the decoded
+  transition, not selected by a routine-specific branch. *Acceptance:* a test shows the step
+  equation for ARM `adcs` and x86 `adc`/`sbb` is produced from `derive` output; no routine
+  name or mnemonic table enters the lift.
+- [ ] **T10.1.8** Link `T8.4.3` (form the invariant by symbolic summation over the lifted
+  body, weighted by `B^j`, telescoping the carries; delete the fixed invariant string).
+- [ ] **T10.1.9 (new) Per-limb transition is not yet an instruction-transition theorem.** The
+  14 single-limb lemmas are word-arithmetic theorems; binding them to actual machine state at
+  each program point is still the construction layer's job. Record that seam explicitly in
+  `research/` and do not describe them as instruction-transition theorems.
+
+### T10.2 Dependency analysis and machine-state SSA
+- [ ] **T10.2.1 (new)** The backward slice in `derive::arith_chain_form` must follow carry-flag
+  definitions, memory dependencies and aliasing, control-flow joins and path predicates,
+  register-width aliases, and unsupported instructions that overwrite a relevant value.
+  *Acceptance:* one test per listed dimension, each failing on the current slice.
+- [ ] **T10.2.2 (new) Adversarial dependency tests.** At minimum:
+  `adcs x3, x3, x4; ldr x3, [x5]; str x3, [x2]` — the store must be attributed to the load,
+  not the addition; plus a flag-only consumer, an aliased store/load pair, and a join where
+  one arm writes the destination.
+- [ ] **T10.2.3 (new) Machine-state SSA.** Introduce one versioned graph over registers, flags
+  and memory, shared by arithmetic recurrence extraction and residual analysis. This is the
+  structural fix behind T10.2.1 and T7.7.2's missing machine-semantic IR layer.
+
+### T10.3 Phase-contract algebra and seams
+- [ ] **T10.3.1** Link `T8.3.1` / `T7.22`: each phase carries `{P_i ∧ I_i} T_i {Q_i ∧ I_i}`
+  and composition must *prove* `Q_i ∧ I_i ⇒ P_{i+1} ∧ I_{i+1}`. Name/sign/cancel matching is
+  not a machine-state continuity proof. `T7.22` stays partial until this is kernel-checked.
+- [ ] **T10.3.2** Link `T8.3.2`: the seam range is `format!("{} <= p", ...)` — a recorded
+  proposition, not a proof. Kernel lemma required so the whole seam is checked.
+- [ ] **T10.3.3 (new)** Weight compatibility is compared through *rendered expressions* and
+  semantic identity through register/array *names*; both must become structural comparisons on
+  the IR terms, with a test that two semantically different but identically rendered weights
+  are rejected.
+- [ ] **T10.3.4** Link `T8.3.3`: vector conservation — full boundary vector, not one outgoing
+  and one incoming term.
+- [ ] **T10.3.5 (new)** The current cancellation theorems (`SEAM_CANCEL_ADD`/`_SUB`) are
+  elementary additive-inverse identities (`REAL_ADD_LINV`/`RINV`); they do not compose two
+  machine execution regions. State this in the receipts and in `T7.22`.
+
+### T10.4 Residual engineering and DSFB
+- [ ] **T10.4.1** Link `T8.4.1`: record the measured null (correct and shuffled both `[7,6,5]`)
+  and treat the selector as plumbing; value must come from the candidate pool.
+- [ ] **T10.4.2** Link `T8.4.2`: emit `StrengthenInvariant { obligation, expression,
+  derived_from, side_conditions, certificate }`, including the multi-channel form
+  `R - Σ w_i c_i = 0` with inferred coefficients.
+- [ ] **T10.4.3** Link `T8.4.4` (no fallback register assignments `X3`, `X5`, `CF`; derive or
+  refuse explicitly).
+- [ ] **T10.4.4 (new) A missing observation must interrupt drift and slew.** `filter_map`
+  currently drops unobservable attempts, creating a false adjacency (e.g. `8, ?, 2` becomes
+  `drift = -6`). Preserve the temporal position and mark adjacent drift/slew undefined across
+  the gap unless a nonuniform-sampling model is stated. The trust ledger must not carry the
+  previous observed value across a gap and attribute a cumulative change to one refinement.
+  *Acceptance:* test `a_missing_observation_breaks_the_drift_chain`.
+- [ ] **T10.4.5 (new) An empty parsed goal stack is not a checked theorem.**
+  `residual::parse_capture_output` still returns zero residual when the block is empty,
+  contains `No subgoals`, or contains no parsable goals. Only an independently adjudicated
+  successful attempt may produce `Closed`; a diagnostic parser must never determine closure.
+  Introduce a typed `CaptureFailed`/`Unknown` distinct from `Closed`.
+  *Acceptance:* tests for empty block, `No subgoals`, and garbage-with-delimiter — all
+  `Unobservable`, none `Closed`.
+- [ ] **T10.4.6 (new) Four distinct residual quantities.** Report (a) unresolved mathematical
+  discrepancy, (b) newly discovered obligations, (c) discharged obligations, (d) total
+  remaining proof cost. An increasing residual is progress when it exposes hidden structure;
+  the transcript must not conflate the four.
+- [ ] **T10.4.7 (new) The `InductiveStep` discovery arm.** The typed obligation exists
+  (`T7.7.1`) but is not on the operational path (`T7.1.2` returns `None`). Make an arm that
+  constructs `InductiveStep` from the lifted per-iteration equation and discharges it; report
+  where it fires.
+- [ ] **T10.4.8** Link `T8.4.6` (execute the exit refinements instead of recording
+  `ARITH_EXIT` and returning `None`).
+- [ ] **T10.4.9** Link `T8.4.7` / `T7.21`: drift, slew and trust must change a live search
+  decision, and the causal ablation must rerun the real kernel search, not a simulation.
+
+### T10.5 Adjudication and theorem objects
+- [ ] **T10.5.1** Link `T8.5.1`: extract the actual theorem object and check conclusion,
+  hypotheses and axiom mask; bind theorem, binary and certificate identity.
+- [ ] **T10.5.2 (new)** `adjudicate` must take the **expected** theorem identity as a parameter
+  and refuse any other name. A tactic that prints a valid-looking name must not authorise
+  itself. *Acceptance:* negative test where the tactic prints the right verdict marker but the
+  wrong theorem name, and the gate refuses.
+- [ ] **T10.5.3 (new)** The capture script's checked verdict comes from observing an empty goal
+  list plus a name parsed out of the task id — that is process-level adjudication, not
+  dependency-closed theorem checking. Keep the distinction in `verdict.rs` documentation and
+  in every receipt that cites it.
+
+### T10.6 Evidence lifecycle and ledger
+- [ ] **T10.6.1** Link `T9.5.1`: append-only evidence. Restore the two `madd` rows in
+  `xcii22-provenance-audit.json` and `xcii25-dependency-closed-replay.json`; express
+  supersession as an event file; derive current state as historical evidence + events.
+- [ ] **T10.6.2** Link `T9.5.2`: reconcile the four `p25519` audit-vs-emitted identity
+  mismatches, so "every current emission matches its audited artifact" has no exception.
+- [ ] **T10.6.3 (new) Six independent evidence dimensions** per answer — historically
+  accepted, currently reproducible, dependency-closed, artifact-bound, independently
+  constructed, currently admissible — each derived from files, none hand-edited.
+  *Acceptance:* a generated table with one row per accepted task and six typed columns.
+- [ ] **T10.6.4** Link `T9.5.3` (post-publish work under `[Unreleased]`) and `T9.5.4`
+  (remove "autonomous headline" wording).
+- [ ] **T10.6.5 (new) README release identity.** The README still points at `v0.4.0` as the
+  published release while the tree is at 0.4.1. Update it in the same commit as any version
+  bump, and add a test or script that fails when README's published tag ≠ `Cargo.toml` version
+  (or the latest tag).
+- [ ] **T10.6.6** Link `T9.5.5` (XCII.83 receipt wrongly denies `arm.bignum_add` is a
+  registered task — it is in `coverage.csv`) and `T9.5.6` (reopen T8.10.5 as partial).
+
+### T10.7 Provenance mechanics
+- [ ] **T10.7.1** Link `T8.6.1`: canonicalise `sim_expansion` before measuring token coverage
+  (18 loop-close builders), then re-measure those rows. Any loop-family "text-structural" row
+  stays suspect until this is done.
+- [ ] **T10.7.2** Link `T8.6.2` / `T7.25`: provenance invariance under semantics-preserving
+  rewrites.
+- [ ] **T10.7.3 (new) Structural provenance independence.** The lexical guard
+  (`tests/provenance_independence.rs`, `T8.5.2`) is defence in depth, not an information-flow
+  guarantee. Enforce the separation by crate boundary (a `tekmerion-construct` crate that
+  cannot depend on the provenance/metrics crate) and a dependency-graph check. This costs no
+  compute and can land immediately.
+
+### T10.8 S3 equivalence certificates
+- [ ] **T10.8.1** Link `T8.7.1`: generate each S3 variant, prove it equivalent to the original
+  with s2n-bignum's own `ensures2`/`equiv.ml` in the genuine session, and only then run the
+  frozen compiler on the variant's bytes.
+- [ ] **T10.8.2** Link `T8.7.2`: every S3 variant carries its kernel-checked equivalence
+  certificate; a disassembler diff is not evidence.
+
+### T10.9 Release engineering
+- [ ] **T10.9.1 (new)** The published-crate gate currently proves the *library* builds. Extend
+  it: `cargo install --version =X.Y.Z tekmerion` from crates.io and invoke the distributed
+  CLI tools end to end (one emit, one adjudicate) on a scratch task.
+- [ ] **T10.9.2** Link `T8.10.4` (gate procedure, already in `xcii79` §4) — apply to every
+  release, including the next one.
+
+### T10.10 Sealed transfer and frontier
+- [ ] **T10.10.1 (new) Sealed transfer.** Prove previously unseen binaries without modifying
+  the frozen compiler: freeze a commit, disallow source changes, run on the sealed set, record
+  the pass. This is the operational meaning of "general mechanism".
+- [ ] **T10.10.2 (new)** Executable checker soundness (`IX.16`): close the gap between the
+  Lean model and the executing Rust checker. This is the weakest reported axis (4.5/10) and
+  parallel, not blocking.
+- [ ] **T10.10.3 (new)** Report **added emitter lines per newly supported family** every cycle
+  (link `T9.2.3`); the number must fall while coverage rises. Record it in the same receipt as
+  every new close.
+
+### T10.11 The ordering constraint the reviews impose
+- [ ] **T10.11.1 (new)** Do not spend another long cycle on obligation taxonomy without
+  discharging an obligation. Every cycle must produce either a new kernel-checked theorem, a
+  new evaluator acceptance, or a measured correction — and say which.
