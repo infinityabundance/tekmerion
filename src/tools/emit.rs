@@ -10705,10 +10705,55 @@ fn shift_small_tactic(
     let n_reg = reg(&src_count)?;
     let x_reg = reg(&src_ptr)?;
     let c_reg = reg(&shift_var)?;
-    if form != VarArith::ShlSmall {
+    if !matches!(form, VarArith::ShlSmall | VarArith::ShrSmall) {
         return other(format!(
-            "REFUSED at close: {} shift close is not registered (only shl)",
+            "REFUSED at close: {} is not a shift close",
             form.token()
+        ));
+    }
+    let carry = plan
+        .carry
+        .as_ref()
+        .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
+    let carry_reg = hol_reg(&carry.register);
+    let counter_reg = hol_reg(&plan.counter);
+    // A right shift is the direction-aware mirror of the left shift: the
+    // processed region is the high limbs and the unprocessed low source part
+    // stays as `lowdigits`; the carry word is the propagated remainder
+    // `2^(64-s) * bigdigit a i`.  Its main-loop body obligation is the
+    // cross-limb recombination, which needs the `WORD_OR_USHR_SHL` join that
+    // the lowering catalogue does not index.  Derive the split and report the
+    // exact obligation rather than emit an unproved close.
+    if form == VarArith::ShrSmall {
+        // The loop reads the source through its own base register (the x86
+        // preamble copies the argument pointer into it); report that register.
+        let split_x = if arch == "x86" {
+            plan.memory
+                .iter()
+                .find(|m| !m.store)
+                .map(|m| hol_reg(&m.base))
+                .unwrap_or_else(|| x_reg.clone())
+        } else {
+            x_reg.clone()
+        };
+        let split = format!(
+            "\\i s. read {z_reg} s = {result} /\\\n\
+             \x20       read {counter_reg} s = word i /\\\n\
+             \x20       read {split_x} s = {src_ptr} /\\\n\
+             \x20       read {c_reg} s = word {shift_var} /\\\n\
+             \x20       read {carry_reg} s = word(2 EXP (64 - {shift_var} MOD 64) * bigdigit {src_value} i) /\\\n\
+             \x20       bignum_from_memory({src_ptr},i) s = lowdigits {src_value} i /\\\n\
+             \x20       bignum_from_memory(word_add {result} (word (8 * i)),{count} - i) s =\n\
+             \x20       highdigits (lowdigits ({src_value} DIV 2 EXP ({shift_var} MOD 64)) {count}) i"
+        );
+        println!(
+            "ROUTE_REASON reason=shr-direction-split direction={} split={split}",
+            plan.direction.token()
+        );
+        return other(format!(
+            "REFUSED at close: ({}) direction-aware split invariant={split}; the main-loop body obligation needs WORD_OR_USHR_SHL (cross-limb recombination of the high/low limb halves) with HIGHDIGITS_STEP/DIV_DIV, which the lowering sequence {:?} does not discharge",
+            form.token(),
+            lowering_plan.lemma_names()
         ));
     }
     if arch == "x86" {
@@ -10725,16 +10770,10 @@ fn shift_small_tactic(
     }
     if arch != "arm" {
         return other(format!(
-            "REFUSED at close: {} the x86 shift close is not yet registered",
+            "REFUSED at close: {} the shift close is not registered for this target",
             form.token()
         ));
     }
-    let carry = plan
-        .carry
-        .as_ref()
-        .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
-    let carry_reg = hol_reg(&carry.register);
-    let counter_reg = hol_reg(&plan.counter);
     let body = &steps[plan.head_step..plan.tail_step];
     let _ = body;
     let neg_reg = first_dest(steps, "neg")
