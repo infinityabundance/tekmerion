@@ -11163,6 +11163,9 @@ reported no advantage on the `arm.bignum_add` data.)*
   through a bypass branch. A close that avoids the shared path does not count for T9.2.
 - [ ] **T9.2.3** Report the scalability metric every cycle: **added emitter lines per newly
   supported family**, and total, alongside coverage. It must fall.
+  *Recorded (XCII.90):* addition renderer **742** added lines; subtraction family **212 added /
+  206 removed in `src/tools/emit.rs` (net +6)**. Receipt
+  `research/receipts/xcii90-artifact-binding.md` §7.
 
 ### T9.3 Cross-architecture and regions
 - [ ] **T9.3.1** Close x86 `add` and `sub` on the shared IR.
@@ -11343,9 +11346,12 @@ item unless the acceptance criterion is genuinely the same.
   accepted, currently reproducible, dependency-closed, artifact-bound, independently
   constructed, currently admissible — each derived from files, none hand-edited.
   *Acceptance:* a generated table with one row per accepted task and six typed columns.
-  **Done (XCII.87).** `tools/evidence_dimensions.py` writes
-  `research/axis-a/evidence-dimensions.csv` (248 rows; 248×`artifact_bound=unknown`, the
-  reason recorded in `xcii87-identity-reconciliation.md` §7).
+  **Done (XCII.87, extended XCII.90).** `tools/evidence_dimensions.py` writes
+  `research/axis-a/evidence-dimensions.csv` (249 rows). XCII.90 binds each proof to its
+  compiled object via `research/axis-a/artifact-bindings.csv`; `artifact_bound` is `yes`
+  only when the recorded SHA-256 equals the current object, so all six columns are derived
+  and no cell is silently guessed. Any non-`yes` reason is written in the CSV's
+  `artifact_bound_reason` column and in `research/receipts/xcii90-artifact-binding.md`.
 - [x] **T10.6.4** Link `T9.5.3` (post-publish work under `[Unreleased]`) and `T9.5.4`
   (remove "autonomous headline" wording).
   **Done (XCII.87).** `CHANGELOG.md` and `README.md` corrected; receipt
@@ -11354,10 +11360,12 @@ item unless the acceptance criterion is genuinely the same.
   published release while the tree is at 0.4.1. Update it in the same commit as any version
   bump, and add a test or script that fails when README's published tag ≠ `Cargo.toml` version
   (or the latest tag).
-  **Done (XCII.87).** README now names `0.4.1` and links
+  **Done (XCII.87, extended XCII.90).** README now names `0.4.1` and links
   `crates.io/crates/tekmerion/0.4.1`; `tests/readme_release_identity.rs` checks both (and the
-  tag) against `Cargo.toml`, verified failing in both directions. Receipt
-  `xcii87-identity-reconciliation.md` §4.
+  tag) against `Cargo.toml`, verified failing in both directions. XCII.90 extends the guard:
+  the README accepted and unsupported counts must equal the values derived from
+  `research/axis-a/coverage.csv`, verified failing in both directions. Receipts
+  `xcii87-identity-reconciliation.md` §4 and `xcii90-artifact-binding.md` §6.
 - [x] **T10.6.6** Link `T9.5.5` (XCII.83 receipt wrongly denies `arm.bignum_add` is a
   registered task — it is in `coverage.csv`) and `T9.5.6` (reopen T8.10.5 as partial).
   **Done (XCII.87).** `xcii83-crossarch-coefficient.md` §7 corrected; T8.10.5 is `[~]`.

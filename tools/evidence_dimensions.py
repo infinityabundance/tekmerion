@@ -18,12 +18,14 @@ derived from committed files, none hand-edited.
     dependency_closed       the XCII.25 replay row is PASS with the standard
                             axiom mask, zero hypotheses, registry 3, axioms 3.
     artifact_bound          the proof is bound to the exact executable
-                            artefact (compiled object/binary) by a committed
-                            SHA-256.  No committed per-task object/binary hash
-                            exists, so this is `unknown` for every row; the
-                            committed binding is to the answer text and the
-                            genuine-session replay.  The reason is recorded in
-                            `research/receipts/xcii87-identity-reconciliation.md`.
+                            artefact it is about.  `yes` only when a row in
+                            `research/axis-a/artifact-bindings.csv` names an
+                            object whose recorded SHA-256 equals the current
+                            `sha256sum` on disk.  `no` on a hash mismatch;
+                            `unknown` only when the table row or the object is
+                            absent.  The reason for every non-`yes` is written
+                            to the `artifact_bound_reason` column and in
+                            `research/receipts/xcii90-artifact-binding.md`.
     independently_constructed
                             the coverage ledger's `construction` column says
                             `generated:<receipt>` (yes) or
@@ -41,6 +43,7 @@ Writes: research/axis-a/evidence-dimensions.csv
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -51,6 +54,7 @@ COVERAGE = os.path.join(ROOT, "research", "axis-a", "coverage.csv")
 AUDIT = os.path.join(ROOT, "research", "receipts", "xcii22-provenance-audit.json")
 REPLAY = os.path.join(ROOT, "research", "receipts", "xcii25-dependency-closed-replay.json")
 EVENTS = os.path.join(ROOT, "research", "receipts", "supersession-events.json")
+ARTIFACTS = os.path.join(ROOT, "research", "axis-a", "artifact-bindings.csv")
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 
 # The frozen official-eval receipts: the union of their OK rows is the
@@ -91,6 +95,7 @@ VERDICT_RECEIPTS = [
     "xcii55-official-eval-scan.csv",
     "xcii58-official-eval-madd-shifts.csv",
     "xcii85-official-eval-add.csv",
+    "xcii89-official-eval-sub.csv",
 ]
 
 DIMENSIONS = [
@@ -108,6 +113,38 @@ REPLAY_IDENTITIES = {"re-run", "reused-byte-identical", "rerun-current"}
 def load_json(path: str):
     with open(path, "r", encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def load_artifact_bindings() -> dict[str, dict[str, str]]:
+    """The committed proof-to-object SHA-256 table, keyed by task."""
+    if not os.path.exists(ARTIFACTS):
+        return {}
+    with open(ARTIFACTS, "r", encoding="utf-8", newline="") as handle:
+        return {row["task"]: row for row in csv.DictReader(handle)}
+
+
+def file_sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def artifact_binding(task: str, bindings: dict[str, dict[str, str]]):
+    """Return (yes/no/unknown, reason) for one task's compiled-object binding."""
+    row = bindings.get(task)
+    if row is None:
+        return "unknown", "no-binding-row"
+    rel = row["object_path"]
+    recorded = row["object_sha256"].strip().lower()
+    full = os.path.join(ROOT, rel)
+    if not os.path.exists(full):
+        return "unknown", f"object-missing:{rel}"
+    current = file_sha256(full)
+    if current != recorded:
+        return "no", f"sha256-mismatch:recorded={recorded}:current={current}"
+    return "yes", "sha256-match"
 
 
 def official_ok_rows() -> set[str]:
@@ -143,6 +180,7 @@ def main() -> int:
         for row in load_json(REPLAY)["rows"]
     }
     events = load_json(EVENTS).get("events", [])
+    artifact_bindings = load_artifact_bindings()
     event_tasks = {event["task"] for event in events}
     if event_tasks & {row["task"] for row in accepted}:
         print(
@@ -184,9 +222,7 @@ def main() -> int:
             else ("no" if r is not None else "unknown")
         )
 
-        # No committed per-task compiled-object/binary SHA-256 exists; the
-        # committed binding is to the answer text and the replay session.
-        artifact = "unknown"
+        artifact, artifact_reason = artifact_binding(task, artifact_bindings)
 
         construction = row.get("construction", "")
         if construction.startswith("generated:research/receipts/"):
@@ -229,11 +265,13 @@ def main() -> int:
                 print(f"refusing: {task} {name}={values[name]!r}", file=sys.stderr)
                 return 1
             counts[name][values[name]] += 1
-        out_rows.append([task] + [values[name] for name in DIMENSIONS])
+        out_rows.append(
+            [task] + [values[name] for name in DIMENSIONS] + [artifact_reason]
+        )
 
     with open(OUT, "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["task"] + DIMENSIONS)
+        writer.writerow(["task"] + DIMENSIONS + ["artifact_bound_reason"])
         writer.writerows(out_rows)
 
     print(f"wrote {OUT}")

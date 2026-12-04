@@ -13,7 +13,8 @@ per-answer totals by a constant).
   kernel-checked answer generated from the decoded plan: the principal walk is induced at `MIN(m,n)`
   (branch-resolved), the body decomposition is read from the decoded phases, and the transition lemma
   `SINGLE_LIMB_ADD_BOTH` is proved inline and instantiated. It is the first **generic variable-length**
-  arithmetic close; `arm.bignum_sub` remains open at `InductiveStep(main)`. Receipt:
+  arithmetic close; `arm.bignum_sub` was still open at `InductiveStep(main)` at that point (closed in
+  XCII.88). Receipt:
   `research/receipts/xcii85-add-close.md`; answer SHA-256
   `2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227`.
 - **Generic variable-length subtraction close through the shared machinery (XCII.88).**
@@ -53,6 +54,18 @@ per-answer totals by a constant).
   coverage **249/898 = 27.73%**; provenance **115 structural / 71 ported / 63 mixed**; construction
   **205 generated / 44 transplanted / 0 unrecorded**. Receipt:
   `research/receipts/xcii89-verification-sub.md`.
+- **Proofs bound to compiled objects (XCII.90).** `research/axis-a/artifact-bindings.csv` records, for
+  each of the 249 accepted tasks, the object resolved from `.bench/problems.json` and the proof's single
+  `define_assert_from_elf` directive, plus its `sha256sum`. `tools/evidence_dimensions.py` now reads that
+  table and sets `artifact_bound=yes` only when the recorded hash equals the object on disk (249/249 live
+  here); any mismatch is `no` with the two hashes, and a missing table row/object is `unknown` with the
+  reason. `evidence-dimensions.csv` is regenerated to 249 rows and is byte-deterministic. Receipt:
+  `research/receipts/xcii90-artifact-binding.md`.
+- **README reconciled to the 249-row ledger (XCII.90).** The headline numbers now read 249 accepted (ARM
+  119, x86 130), 2 superseded, 647 unsupported of 898, 27.73% coverage; token provenance 115/71/63 and
+  construction 205/44/0; `arm.bignum_sub` is recorded as closed in XCII.88 through `arith_close_arm`,
+  solver-free, admitted in XCII.89. `tests/readme_release_identity.rs` now also fails when the README's
+  accepted or unsupported count disagrees with `research/axis-a/coverage.csv`, verified in both directions.
 
 ## [0.4.1] — 2026-12-04
 
