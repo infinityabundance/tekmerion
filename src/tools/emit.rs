@@ -6584,6 +6584,19 @@ fn sim_body(arch: &str, exec: &str, n: usize) -> String {
     format!("{sim}_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
 }
 
+/// Initialize the state, step a fixed number of instructions and finalize,
+/// without the extra canonicalisation rewrite `sim_n` adds.  This is the
+/// shape the library proofs use for a drop-through / zero-trip prefix.
+fn sim_steps(arch: &str, exec: &str, n: usize) -> String {
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let arg = if n == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{n})")
+    };
+    format!("ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
+}
+
 fn step_index_at(steps: &[derive::Step], address: i64) -> Option<usize> {
     steps.iter().position(|s| s.address == address)
 }
@@ -6822,7 +6835,7 @@ REWRITE_TAC[DIMINDEX_64; BIGDIGIT_BOUND]"#,
     );
     let rm_init_tac = format!(
         "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\" THEN SUBGOAL_THEN `{sc}:num <= {mc}` ASSUME_TAC THENL [ASM_SIMP_TAC[LT_IMP_LE]; ALL_TAC] THEN {} THEN ASM_REWRITE_TAC[] THEN ASM_SIMP_TAC[ARITH_RULE `{mc}:num < {sc} ==> {mc} + {sc} - {mc} = {sc}`] THEN ASM_SIMP_TAC[HIGHDIGITS_ZERO; VAL_EQ_0; WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[GSYM VAL_EQ] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN SIMPLE_ARITH_TAC",
-        s(rm_init)
+        sim_body(arch, exec, rm_init)
     );
     let rm_back = rn_back.clone();
     let rm_exit_tac = format!(
@@ -6869,8 +6882,8 @@ CONJ_TAC THENL
       {main_back};
       {main_exit_tac} ] THEN
    {body_main} ] THEN
-ASM_CASES_TAC `{mc} = {sc}` THENL
- [ UNDISCH_THEN `{mc} = {sc}` SUBST_ALL_TAC THEN
+ASM_CASES_TAC `{mc}:num = {sc}` THENL
+ [ UNDISCH_THEN `{mc}:num = {sc}` SUBST_ALL_TAC THEN
    FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (ARITH_RULE `MIN {sc} {sc} = p ==> p = {sc}`)) THEN
    ASM_SIMP_TAC[HIGHDIGITS_ZERO] THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
    {drop_sim} THEN ASM_REWRITE_TAC[WORD_SUB_REFL; VAL_WORD_0];
@@ -7207,17 +7220,17 @@ REPEAT CONJ_TAC THENL
     // The two orientation/arch dependent final blocks.
     let drop = if arch == "arm" {
         format!(
-            "UNDISCH_THEN `{mc} = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN REWRITE_TAC[GSYM NOT_LT; COND_SWAP]",
-            s(a_drop)
+            "UNDISCH_THEN `{mc}:num = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN REWRITE_TAC[GSYM NOT_LT; COND_SWAP]",
+            sim_steps(arch, exec, a_drop)
         )
     } else if strict {
         format!(
-            "UNDISCH_THEN `{mc} = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_RULE",
+            "UNDISCH_THEN `{mc}:num = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_RULE",
             s(a_drop)
         )
     } else {
         format!(
-            "UNDISCH_THEN `{mc} = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN REWRITE_TAC[GSYM NOT_LE] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_RULE",
+            "UNDISCH_THEN `{mc}:num = {sc}` SUBST_ALL_TAC THEN REWRITE_TAC[SUB_REFL; ADD_CLAUSES] THEN {} THEN ASM_SIMP_TAC[LOWDIGITS_SELF] THEN REWRITE_TAC[GSYM NOT_LE] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_RULE",
             s(a_drop)
         )
     };
@@ -7348,7 +7361,7 @@ REWRITE_TAC[GSYM WORD_IWORD; LOWDIGITS_CLAUSES] THEN SIMP_TAC[LEXICOGRAPHIC_LE; 
     let intro = generalise_short(spec, &[mc.clone(), sc.clone()].into_iter().collect());
     Ok(format!(
         r#"{intro} THEN
-REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN
+REWRITE_TAC[GT; GE; C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN
 BIGNUM_RANGE_TAC "{mc}" "{mv}" THEN BIGNUM_RANGE_TAC "{sc}" "{sv}" THEN
 ASM_CASES_TAC `{sc} <= {mc}` THENL
  [ SUBGOAL_THEN `~({mc} < {sc})` ASSUME_TAC THENL [ASM_REWRITE_TAC[NOT_LT]; ALL_TAC] THEN
@@ -7364,7 +7377,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
          {back_sr};
          {ca_exit_tac} ] THEN
       {body_ca};
-      ASM_CASES_TAC `{mc} = {sc}` THENL
+      ASM_CASES_TAC `{mc}:num = {sc}` THENL
        [ {drop};
          ALL_TAC ] THEN
       SUBGOAL_THEN `{sc}:num < {mc} /\ 0 < {mc} - {sc} /\ {mc} - {sc} < 2 EXP 64` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN
