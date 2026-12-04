@@ -5407,6 +5407,13 @@ pub struct LoopPlan {
     /// Zero-based index of the loop head and tail steps in the decoded slice.
     pub head_step: usize,
     pub tail_step: usize,
+    /// The first step of the loop-condition test.  For a branch that tests a
+    /// register directly (`cbz`/`cbnz`) this is the branch itself; for a flag
+    /// branch whose ZF/CF was set by a dedicated compare immediately before it
+    /// (`cmp`/`test`), it is that compare.  `ENSURES_WHILE_*_TAC`'s second
+    /// code point, `pc2`, is this step's address.
+    pub test_step: usize,
+    pub test_offset: i64,
     /// Index of the `ret` step; every decoded instruction precedes it.
     pub ret_step: usize,
     /// The running bitwise-OR accumulator, if the loop folds limbs through one.
@@ -5414,6 +5421,37 @@ pub struct LoopPlan {
     /// Base registers of the memory operands the loop reads and writes, in
     /// first-seen order, with whether the access was a store.
     pub memory: Vec<MemoryAccess>,
+    /// A second counter update when the body advances two registers oppositely
+    /// (x86 `bignum_mux`: `inc R9` walks up, `dec RSI` walks down).  When two
+    /// distinct updates are found, `counter` keeps the last one and this keeps
+    /// the first.
+    pub secondary_counter: Option<(String, LoopDirection)>,
+    /// An index-selected value: a conditional select whose condition compares
+    /// the loop index against a bound register, folding the selected limb into
+    /// a result register (`bignum_digit`'s `csel`/`cmove`).
+    pub index_select: Option<IndexSelect>,
+    /// Memory operands touched before the loop head (the preamble).  Used by
+    /// the word-write family, whose first limb is stored before induction.
+    pub preamble_memory: Vec<MemoryAccess>,
+    /// The lowest index a downward loop visits, when the loop-back test keeps
+    /// iterating until a counter that lags the index by one reaches zero
+    /// (`bignum_of_word` runs `k` down to `1`).
+    pub base_index: Option<u64>,
+}
+
+/// A conditional select of a loaded limb on `index = bound`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IndexSelect {
+    /// Register that receives the selected value.
+    pub result: String,
+    /// Register the index is compared against.
+    pub bound: String,
+    /// Register holding the limb that is selected when the test holds.
+    pub loaded: String,
+    /// The register compared with `bound` (the loop index register).
+    pub index: String,
+    /// The HOL condition spelling (`EQ`, `E`, ...).
+    pub condition: String,
 }
 
 impl LoopPlan {
@@ -5559,6 +5597,162 @@ fn x86_memory_operand(operand: &str) -> Option<(String, Option<String>)> {
     Some((base.to_ascii_uppercase(), index))
 }
 
+/// A dedicated flag-setting compare (not the counter update).
+fn is_dedicated_compare(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq"
+    )
+}
+
+/// A flag branch whose condition is decided by a preceding flag write.
+fn is_flag_branch(mnemonic: &str) -> bool {
+    mnemonic.starts_with("b.") || (mnemonic.starts_with('j') && mnemonic != "jmp")
+}
+
+/// Whether the instruction updates the condition flags.
+fn sets_flags(mnemonic: &str, arch: &str) -> bool {
+    if arch == "x86" {
+        matches!(
+            mnemonic,
+            "dec" | "inc" | "sub" | "add" | "and" | "or" | "xor" | "neg"
+                | "cmp" | "cmpq" | "test" | "testq"
+        )
+    } else {
+        matches!(
+            mnemonic,
+            "subs" | "adds" | "ands" | "bics" | "negs" | "cmp" | "cmn" | "tst"
+        )
+    }
+}
+
+/// Recover a conditional limb select on `index = bound` from the body.
+fn detect_index_select(steps: &[Step], head: usize, tail: usize) -> Option<IndexSelect> {
+    for i in head..tail {
+        let step = &steps[i];
+        let (result, loaded, cond) = if step.mnemonic == "csel" && step.operands.len() >= 4 {
+            let dst = step.operands[0].to_ascii_uppercase();
+            let a = step.operands[1].to_ascii_uppercase();
+            let b = step.operands[2].to_ascii_uppercase();
+            let loaded = if a != dst { a } else if b != dst { b } else { continue };
+            (dst, loaded, step.operands[3].to_ascii_uppercase())
+        } else if (step.mnemonic.starts_with("cmov") || step.mnemonic == "cmove")
+            && step.operands.len() >= 2
+        {
+            let dst = step.operands[0].to_ascii_uppercase();
+            let src = step.operands[1].to_ascii_uppercase();
+            if dst == src {
+                continue;
+            }
+            let cond = step
+                .mnemonic
+                .strip_prefix("cmov")
+                .unwrap_or("e")
+                .to_ascii_uppercase();
+            (dst, src, cond)
+        } else {
+            continue;
+        };
+        // The select is conditioned by a compare; only an equality select folds
+        // "the limb at the requested index" into the result.
+        if !matches!(cond.as_str(), "EQ" | "E" | "NE" | "NEQ") {
+            continue;
+        }
+        if !(i > head && is_dedicated_compare(&steps[i - 1].mnemonic)) {
+            continue;
+        }
+        let cmp = &steps[i - 1];
+        if cmp.operands.len() < 2 {
+            continue;
+        }
+        let o0 = cmp.operands[0].to_ascii_uppercase();
+        let o1 = cmp.operands[1].to_ascii_uppercase();
+        // The index is one of the compared registers; the bound is the other,
+        // and it must be a register (an immediate bound has no second limb).
+        let (index, bound) = if o0.starts_with('X') || o0.starts_with('R') {
+            (o0.clone(), o1.clone())
+        } else {
+            (o1.clone(), o0.clone())
+        };
+        if !(bound.starts_with('X') || bound.starts_with('R')) {
+            continue;
+        }
+        return Some(IndexSelect {
+            result,
+            bound,
+            loaded,
+            index,
+            condition: cond,
+        });
+    }
+    None
+}
+
+/// Recover the preamble memory accesses (stores/loads before the loop head).
+fn preamble_memory(steps: &[Step], head: usize, arch: &str) -> Vec<MemoryAccess> {
+    let mut out: Vec<MemoryAccess> = Vec::new();
+    for step in &steps[..head] {
+        let is_memory = step.operands.iter().any(|o| o.contains('['));
+        if !is_memory {
+            continue;
+        }
+        // ARM stores name the memory operand last; x86 stores name it first.
+        let store = if arch == "arm" {
+            matches!(step.mnemonic.as_str(), "str" | "stp")
+        } else {
+            step.operands.first().map(|o| o.contains('[')).unwrap_or(false)
+        };
+        for operand in &step.operands {
+            let parsed = if arch == "arm" {
+                arm_memory_operand(operand)
+            } else {
+                x86_memory_operand(operand)
+            };
+            if let Some((base, index)) = parsed {
+                out.push(MemoryAccess {
+                    base,
+                    index,
+                    store,
+                });
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Recover a downward loop whose counter lags the index by one, so the lowest
+/// index visited is `1` (the word-write family).  Requires a pre-loop store to
+/// the base and a flag-setting counter update.
+fn detect_base_index(
+    steps: &[Step],
+    arch: &str,
+    head: usize,
+    tail: usize,
+    direction: LoopDirection,
+    preamble: &[MemoryAccess],
+) -> Option<u64> {
+    if direction != LoopDirection::Down {
+        return None;
+    }
+    if !is_flag_branch(&steps[tail].mnemonic) {
+        return None;
+    }
+    let updates_flag = steps[head..tail]
+        .iter()
+        .any(|s| counter_update(s, arch).is_some() && sets_flags(&s.mnemonic, arch));
+    if !updates_flag {
+        return None;
+    }
+    // The pre-loop store must write limb 0 (an immediate offset, no index) of a
+    // base the loop then indexes.
+    let immediate_store = preamble.iter().any(|m| m.store && m.index.is_none());
+    if !immediate_store {
+        return None;
+    }
+    Some(1)
+}
+
 /// Recover the induction loop of a decoded slice, if one exists.  Returns
 /// `Ok(None)` for a straight-line slice with no backward branch.
 pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'static str> {
@@ -5600,15 +5794,33 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     }
     // The counter update is inside the loop body; take the last one seen so a
     // setup subtraction in the prefix cannot be mistaken for the induction
-    // step.
-    let mut counter = None;
+    // step.  A second, distinct update is kept as the paired counter.
+    let mut counter: Option<(String, LoopDirection)> = None;
+    let mut secondary: Option<(String, LoopDirection)> = None;
     for step in &steps[head_step..tail_step] {
         if let Some((reg, dir)) = counter_update(step, arch) {
+            if let Some((prev, prev_dir)) = counter.as_ref() {
+                if *prev != reg {
+                    secondary = Some((prev.clone(), *prev_dir));
+                }
+            }
             counter = Some((reg, dir));
         }
     }
     let (counter, direction) = counter.ok_or("loop-no-counter-update")?;
     let branch_test = branch_test_register(&steps[tail_step], arch);
+    // The loop-condition test starts at a dedicated compare before a flag
+    // branch, or at the branch itself for a register test or a flag branch fed
+    // by the counter update.
+    let test_step = if arch == "arm"
+        && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
+    {
+        tail_step
+    } else if tail_step > head_step && is_dedicated_compare(&steps[tail_step - 1].mnemonic) {
+        tail_step - 1
+    } else {
+        tail_step
+    };
     // The running accumulator is a `orr x, x, y` / `or x, x, y` whose source
     // and destination coincide.
     let mut accumulator = None;
@@ -5658,6 +5870,9 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
             }
         }
     }
+    let index_select = detect_index_select(steps, head_step, tail_step);
+    let preamble = preamble_memory(steps, head_step, arch);
+    let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     Ok(Some(LoopPlan {
         direction,
         counter,
@@ -5666,9 +5881,15 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         tail_offset: steps[tail_step].address,
         head_step,
         tail_step,
+        test_step,
+        test_offset: steps[test_step].address,
         ret_step,
         accumulator,
         memory,
+        secondary_counter: secondary,
+        index_select,
+        preamble_memory: preamble,
+        base_index,
     }))
 }
 

@@ -5592,6 +5592,131 @@ fn zero_test_tactic(
     )
 }
 
+/// The bounded digit-read loop.  The invariant walks the prefix already scanned
+/// (`lowdigits`) and folds the limb at the requested index into the result with
+/// a conditional select on `index = bound`; everything is synthesised from the
+/// parsed names and the recovered registers.
+fn digit_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    select: &shape::IndexSelect,
+    source_reg: &str,
+    count_reg: &str,
+    bound_reg: &str,
+    zero_steps: usize,
+) -> String {
+    let (operand, count, index) = match &spec.conclusion {
+        Conclusion::BignumDigit {
+            operand,
+            count,
+            index,
+            ..
+        } => (operand.clone(), count.clone(), index.clone()),
+        _ => unreachable!("digit_tactic on a non-digit conclusion"),
+    };
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    word_vars.insert(index.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let counter = plan.counter.clone();
+    let result = select.result.clone();
+    let source = match &spec.conclusion {
+        Conclusion::BignumDigit { source, .. } => source.clone(),
+        _ => unreachable!(),
+    };
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    // The conjunct order follows the analyser's recovery order: the walked
+    // region, the induction register, the folded value, then the bound and
+    // stable argument registers.  This is the plan's own order, not upstream's.
+    let invariant = format!(
+        "\\dv t. bignum_from_memory(word_add {source} (word(8 * dv)),{count} - dv) t = highdigits {operand} dv /\\\n\
+         read {counter} t = word dv /\\\n\
+         read {result} t = word(bigdigit (lowdigits {operand} dv) {index}) /\\\n\
+         read {bound_reg} t = word {index} /\\\n\
+         read {source_reg} t = {source} /\\\n\
+         read {count_reg} t = word {count}"
+    );
+    let init = format!(
+        "REWRITE_TAC[MULT_CLAUSES; WORD_ADD_0; SUB_0; LOWDIGITS_0; BIGDIGIT_0] THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[HIGHDIGITS_0]",
+        plan.preamble_len()
+    );
+    let back = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]",
+        plan.tail_step - plan.test_step + 1
+    );
+    let exit = format!(
+        "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_SIMP_TAC[LOWDIGITS_SELF]",
+        plan.ret_step - plan.test_step
+    );
+    let body = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV)\n\
+          [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN\n\
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN\n\
+         REWRITE_TAC[ARITH_RULE `{count} - dv - 1 = {count} - (dv + 1)`] THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         REWRITE_TAC[GSYM WORD_ADD; VAL_EQ_0; WORD_SUB_EQ_0] THEN\n\
+         GEN_REWRITE_TAC LAND_CONV [GSYM COND_RAND] THEN AP_TERM_TAC THEN\n\
+         ASM_REWRITE_TAC[GSYM VAL_EQ; BIGDIGIT_LOWDIGITS] THEN\n\
+         ASM_CASES_TAC `dv:num = {index}` THEN\n\
+         ASM_REWRITE_TAC[ARITH_RULE `{index} < {index} + 1`] THEN\n\
+         ASM_REWRITE_TAC[ARITH_RULE `{index} < dv + 1 <=> {index} < dv \\/ {index} = dv`]",
+        plan.test_step - plan.head_step
+    );
+    let zero_arg = if zero_steps == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{zero_steps})")
+    };
+    let (range, zero_tac) = if arch == "arm" {
+        (
+            format!("BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num`"),
+            format!("{sim}_STEPS_TAC {exec} {zero_arg}"),
+        )
+    } else {
+        (
+            format!("BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num`"),
+            format!("{sim}_STEPS_TAC {exec} {zero_arg}"),
+        )
+    };
+    format!(
+        "{intro} THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n\
+         {range} THEN\n\
+         ASM_CASES_TAC `{count} = 0` THENL\n\
+         [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
+           FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (ARITH_RULE\n\
+            `a < 2 EXP (64 * 0) ==> a = 0`)) THEN\n\
+           ENSURES_INIT_TAC \"s0\" THEN {zero_tac} THEN\n\
+           ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[BIGDIGIT_0];\n\
+           ALL_TAC ] THEN\n\
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}`\n\
+         `{invariant}` THEN\n\
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+         [ {init};\n\
+           ALL_TAC;\n\
+           {back};\n\
+           {exit} ] THEN\n\
+         {body}",
+        head = head,
+        test = test,
+    )
+}
+
 /// The number of instructions executed on the loop's zero-trip path: the
 /// pre-loop guard branch, then from its target through the return.
 fn guard_zero_steps(
@@ -5825,6 +5950,104 @@ fn build_short(
             );
             zero_test_tactic(arch, &spec, &exec, plan, source_reg, zero_steps)
         }
+        Conclusion::BignumDigit {
+            count,
+            source,
+            index,
+            ..
+        } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} states a digit read but decodes no loop"
+                ))
+            })?;
+            if plan.direction != shape::LoopDirection::Up {
+                println!(
+                    "ROUTE_REASON reason=digit-loop-direction direction={}",
+                    plan.direction.token()
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} digit loop runs {} but the prefix scan is upward",
+                    plan.direction.token()
+                ));
+            }
+            let select = plan.index_select.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} digit loop has no index-conditioned select"
+                ))
+            })?;
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            let source_reg = regs.get(source).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
+                ))
+            })?;
+            let count_reg = regs.get(count).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} counts with {count:?} but it is not an argument"
+                ))
+            })?;
+            let index_reg = regs.get(index).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} indexes with {index:?} but it is not an argument"
+                ))
+            })?;
+            // The select compares the loop counter with the requested index.
+            if select.index != plan.counter || select.bound != *index_reg {
+                println!(
+                    "ROUTE_REASON reason=digit-select-mismatch index={} bound={} counter={} stated_index={}",
+                    select.index, select.bound, plan.counter, index_reg
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} selects on {}/{} but the loop counter is {} and the index is in {}",
+                    select.index, select.bound, plan.counter, index_reg
+                ));
+            }
+            if count_reg == &plan.counter || count_reg == index_reg {
+                println!(
+                    "ROUTE_REASON reason=digit-count-register-collision count={count_reg} counter={} index={}",
+                    plan.counter, index_reg
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} bound {count_reg} coincides with the loop counter or index"
+                ));
+            }
+            let walks_source = plan.memory.iter().any(|m| {
+                !m.store
+                    && m.base == *source_reg
+                    && m.index.as_deref() == Some(plan.counter.as_str())
+            });
+            if !walks_source {
+                println!("ROUTE_REASON reason=digit-region-mismatch");
+                return other(format!(
+                    "REFUSED by structure: {task:?} does not read {source:?} through {source_reg} indexed by {}",
+                    plan.counter
+                ));
+            }
+            let zero_steps = guard_zero_steps(&steps, arch, plan.head_step, plan.ret_step)
+                .ok_or_else(|| {
+                    EmitError::Other(format!("unresolvable zero-trip path in {task:?}"))
+                })?;
+            println!(
+                "ROUTE_REASON reason=digit-close direction={} counter={} result={} bound={} loaded={} head=0x{:x} test=0x{:x} preamble={} body={} back={} exit={}",
+                plan.direction.token(),
+                plan.counter,
+                select.result,
+                select.bound,
+                select.loaded,
+                plan.head_offset,
+                plan.test_offset,
+                plan.preamble_len(),
+                plan.test_step - plan.head_step,
+                plan.tail_step - plan.test_step + 1,
+                plan.ret_step - plan.test_step
+            );
+            digit_tactic(
+                arch, &spec, &exec, plan, select, source_reg, count_reg, index_reg, zero_steps,
+            )
+        }
         other_conclusion => {
             let family = other_conclusion.kind();
             let obstruction = match other_conclusion {
@@ -5841,12 +6064,20 @@ fn build_short(
             };
             if let Some(pl) = &plan {
                 println!(
-                    "ROUTE_REASON reason=short-loop-unregistered family={family} direction={} counter={} head=0x{:x} tail=0x{:x} acc={:?} memory={:?}",
+                    "ROUTE_REASON reason=short-loop-unregistered family={family} direction={} counter={} test=0x{:x} head=0x{:x} tail=0x{:x} acc={:?} secondary={:?} select={:?} base={:?} pre={:?} memory={:?}",
                     pl.direction.token(),
                     pl.counter,
+                    pl.test_offset,
                     pl.head_offset,
                     pl.tail_offset,
                     pl.accumulator,
+                    pl.secondary_counter,
+                    pl.index_select,
+                    pl.base_index,
+                    pl.preamble_memory
+                        .iter()
+                        .map(|m| (m.base.clone(), m.index.clone(), m.store))
+                        .collect::<Vec<_>>(),
                     pl.memory
                         .iter()
                         .map(|m| (m.base.clone(), m.index.clone(), m.store))
