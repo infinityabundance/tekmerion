@@ -10954,12 +10954,10 @@ reported no advantage on the `arm.bignum_add` data.)*
 ## T8. Review items of 4 December, 18:26–19:00 (binding)
 
 ### T8.1 Correctness defects (P0, before any further abstraction)
-- [ ] **T8.1.1 Subtraction coefficient.** `lower_arith_close` pushes the second operand with
-  coefficient `+1` for both forms; the subtraction recurrence is
-  `a_j - b_j - beta_j - z_j + B*beta_{j+1} = 0`. Fix (sign from the parsed form *and* the
-  decoded `sbc`/`sub` semantics — not a family branch), and add property tests that the
-  recurrence holds against concrete machine words. No accepted theorem is affected today
-  (the tasks refuse), but the IR currently holds two disagreeing representations.
+- [x] **T8.1.1 Subtraction coefficient.** Fixed in `1341fd0`: the second operand's sign is
+  now read from the decoded `adcs`/`sbcs` chain and cross-checked against the parsed form
+  (disagreement is a refusal), with tests `the_second_operand_sign_is_read_from_the_decoded_carry_chain`
+  and `a_form_that_disagrees_with_its_carry_chain_is_refused`.
 - [ ] **T8.1.2 Effective operand lengths.** Phase bounds use `min(m,n), m, n, p`; if the
   routine truncates input processing to the output length, the effective lengths are
   `m' = min(m,p)`, `n' = min(n,p)`. Derive them from the specification's bounds and the
@@ -11014,8 +11012,10 @@ reported no advantage on the `arm.bignum_add` data.)*
   delete the fixed invariant string. Then each `LoopExit` is the invariant at its phase bound.
 - [ ] **T8.4.4 Remove fallback registers** (`X3`, `X5`, `CF`) in the partial emitter: derive
   semantically or refuse explicitly.
-- [ ] **T8.4.5 Unobservable residual ≠ solved residual.** `measure_from_transcript` returns 0
-  on parse failure; use a typed `Unknown`/`CaptureFailed` and never count it as progress.
+- [x] **T8.4.5 Unobservable residual ≠ solved residual.** Landed in `3897cd3`: typed
+  `CapturedResidual::{Observed, Closed, Unobservable}`; an unparsable capture is excluded from
+  the channel series and the trust deltas, printed as `unobservable (reason)`, and never a
+  zero or a fall. Test `an_unparsable_capture_is_unobservable_and_not_zero`.
 - [ ] **T8.4.6 Execute the exit refinements**: `residual_loop.rs` records the `ARITH_EXIT`
   descriptions and returns `None`; generate a candidate and retry.
 - [ ] **T8.4.7 Drift/slew/trust must influence live decisions** (open items T7.4.2/T7.5.1) and
@@ -11027,9 +11027,12 @@ reported no advantage on the `arm.bignum_add` data.)*
   `adjudicate` must take the **expected** theorem identity, not accept any syntactically
   valid name printed by the tactic. Generated code must not be able to authorise itself by
   printing a marker.
-- [ ] **T8.5.2** Dependency check: assert that `emit`, the IR modules and assembly code do not
-  reference the provenance module (`provenance`/`provenance_tokens`). Costs no compute; land
-  as a test.
+- [x] **T8.5.2** Dependency check: `tests/provenance_independence.rs` strips comments from the
+  construction modules (`emit`, `proof_ir`, `shift_ir`, `lowering`, `mod_loop_templates`,
+  `closed_loop`, `residual`, `bin/residual_loop`) and fails if executable code references
+  `provenance_tokens`, `token_run`, `token_coverage`, `lcs_coverage` or `provenance::`.
+  Positive and negative controls for the stripper. It passes today: the construction path is
+  clean.
 
 ### T8.6 Provenance mechanics
 - [ ] **T8.6.1 Canonicalise before measuring.** `sim_expansion` has 18 call sites in
@@ -11049,6 +11052,20 @@ reported no advantage on the `arm.bignum_add` data.)*
 - [ ] **T8.7.2** Every S3 variant carries its kernel-checked equivalence certificate.
 
 ### T8.8 Ledger hygiene
-- [ ] **T8.8.1** `bignum_madd` (2 accepted rows) cannot be re-emitted by the current tree.
-  Move them to a `superseded` status (or mark the rows explicitly) until they emit again.
-  A ledger must not count answers the current tree cannot produce.
+- [x] **T8.8.1** Landed in `18126ff`: both `bignum_madd` rows moved to `superseded`; aggregates,
+  summary and REPORT regenerated from the ledger; guards pin the superseded set, require it to
+  be a subset of the verdict `OK` union, and keep every accepted-row rule. Working accepted
+  count: **247**, superseded 2, unsupported 649.
+
+### T8.9 Release record
+- [x] **v0.4.0 published** (tag `v0.4.0`, commit `fe74eab`; receipt `xcii79-release-0.4.0.md`).
+- [x] **v0.4.1 published** (tag `v0.4.1`, commit `d9f3fc8`): carries the subtraction-sign fix,
+  the typed `Unobservable` residual, the provenance-independence guard and the `madd`
+  supersession (working accepted 247 + 2 superseded). `main` == `staging` == `d9f3fc8`;
+  crates.io reports `0.4.1` not yanked.
+- [x] Documentation reconciled to the ledger (`cea9a90`): README, CHANGELOG and REPORT; every
+  number derived from `research/axis-a/` and the receipts, with the derivation recorded in
+  `xcii82-docs-247.md`.
+- [x] Branch inventory: only `main` and `staging` exist locally and on the remote; there are no
+  stale branches to delete. The XCII.78 WIP remains in `git stash` and is explicitly not part
+  of any release.
