@@ -171,13 +171,16 @@ impl SparseSum {
     /// The surviving carry/remainder atoms, normalised.  These are the boundary
     /// terms the telescoping sum leaves behind.  A left shift propagates an
     /// overflow `c@k`; a right shift propagates a remainder `r@k`, and a masked
-    /// carried word carries a leading `mask*` factor.
+    /// carried word carries a leading `mask*` factor.  An addition/subtraction
+    /// chain leaves the initial carry/borrow `c@0`/`bo@0` and the final
+    /// `c@k`/`bo@k`.
     fn carry_survivors(&self) -> Vec<SparseTerm> {
         self.terms
             .iter()
             .filter(|t| {
                 t.atom.starts_with("c@")
                     || t.atom.starts_with("r@")
+                    || t.atom.starts_with("bo@")
                     || t.atom.starts_with("mask*c@")
                     || t.atom.starts_with("mask*r@")
             })
@@ -192,12 +195,14 @@ impl SparseSum {
 fn atom_rank(atom: &str) -> u8 {
     if atom.starts_with("z@") {
         0
-    } else if atom.starts_with("2^s*a@") {
+    } else if atom.starts_with("2^s*a@") || atom.starts_with("a@") {
         1
-    } else if atom.starts_with("c@") {
+    } else if atom.starts_with("b@") {
         2
-    } else {
+    } else if atom.starts_with("c@") || atom.starts_with("bo@") {
         3
+    } else {
+        4
     }
 }
 
@@ -289,6 +294,232 @@ where
     }
     sum.normalise();
     sum
+}
+
+/// The per-limb recurrence of an addition body at limb `j`, derived from the
+/// decoded `adcs`/`adc` step: `a_j + b_j + c_j - z_j - B*c_{j+1} = 0`.
+///
+/// `has_a`/`has_b` say whether this phase loads that operand; a padding or
+/// unequal-length tail omits one and the corresponding term is `0`.  The
+/// initial carry atom `c@0` is always emitted (defect C: a surviving boundary
+/// term is never dropped, even when a preamble `ands` clears the flag).
+pub fn add_recurrence(j: usize, has_a: bool, has_b: bool) -> Vec<SparseTerm> {
+    let mut terms = Vec::new();
+    if has_a {
+        terms.push(SparseTerm {
+            atom: format!("a@{j}"),
+            weight: j,
+            coeff: 1,
+        });
+    }
+    if has_b {
+        terms.push(SparseTerm {
+            atom: format!("b@{j}"),
+            weight: j,
+            coeff: 1,
+        });
+    }
+    terms.push(SparseTerm {
+        atom: format!("z@{j}"),
+        weight: j,
+        coeff: -1,
+    });
+    terms.push(SparseTerm {
+        atom: format!("c@{j}"),
+        weight: j,
+        coeff: 1,
+    });
+    terms.push(SparseTerm {
+        atom: format!("c@{}", j + 1),
+        weight: j + 1,
+        coeff: -1,
+    });
+    terms
+}
+
+/// The per-limb recurrence of a subtraction body at limb `j`, derived from the
+/// decoded `sbcs`/`sbc` step: `a_j - b_j - bo_j - z_j + B*bo_{j+1} = 0`, where
+/// `bo_j` is the borrow into limb `j`.
+pub fn sub_recurrence(j: usize, has_a: bool, has_b: bool) -> Vec<SparseTerm> {
+    let mut terms = Vec::new();
+    if has_a {
+        terms.push(SparseTerm {
+            atom: format!("a@{j}"),
+            weight: j,
+            coeff: 1,
+        });
+    }
+    if has_b {
+        terms.push(SparseTerm {
+            atom: format!("b@{j}"),
+            weight: j,
+            coeff: -1,
+        });
+    }
+    terms.push(SparseTerm {
+        atom: format!("z@{j}"),
+        weight: j,
+        coeff: -1,
+    });
+    terms.push(SparseTerm {
+        atom: format!("bo@{j}"),
+        weight: j,
+        coeff: -1,
+    });
+    terms.push(SparseTerm {
+        atom: format!("bo@{}", j + 1),
+        weight: j + 1,
+        coeff: 1,
+    });
+    terms
+}
+
+/// Per-phase operand shape of a multi-phase addition/subtraction: which of the
+/// two operands the phase actually loads.  The principal loops load both; an
+/// unequal-length tail loads the longer operand alone; the zero-fill pad loads
+/// neither.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhaseOperands {
+    pub has_a: bool,
+    pub has_b: bool,
+}
+
+/// A discovered addition/subtraction relation: the per-phase per-limb
+/// recurrences, the telescoped global relation (with the complete boundary,
+/// including the initial carry/borrow), and the surviving boundary word.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArithDiscovery {
+    pub form: String,
+    /// The per-phase recurrences rendered with their pad/tail operand shape.
+    pub per_iteration: String,
+    /// The global relation `A_k [+/-] B_k [+/-] c0 = Z_k [+/-] B^k c_k`.
+    pub relation: String,
+    /// The final carried word `B^k*c_k` / `B^k*bo_k`.
+    pub boundary: String,
+    /// The initial carry/borrow term `c_0` / `bo_0`.
+    pub initial: String,
+    /// The telescoped sparse sum, retained for tests.
+    pub sum: SparseSum,
+}
+
+/// Discover the addition/subtraction global relation for `k` processed limbs.
+///
+/// `phases` gives the operand shape of each phase in limb order; the telescope
+/// is over the concatenation, so the padding/tail phases contribute their own
+/// (zeroed-operand) terms and the surviving initial carry/borrow is kept.  The
+/// result for addition is `A_k + B_k + c_0 = Z_k + B^k c_k`; for subtraction
+/// `A_k - B_k - bo_0 = Z_k - B^k bo_k`.
+pub fn discover_arith(form: &str, phases: &[PhaseOperands]) -> ArithDiscovery {
+    let add = form == "add";
+    let mut recurrences: Vec<(usize, Vec<SparseTerm>)> = Vec::new();
+    let mut j = 0usize;
+    for p in phases {
+        recurrences.push((j, if add {
+            add_recurrence(j, p.has_a, p.has_b)
+        } else {
+            sub_recurrence(j, p.has_a, p.has_b)
+        }));
+        j += 1;
+    }
+    let k = j;
+    let mut sum = SparseSum::default();
+    for (_, terms) in &recurrences {
+        for t in terms {
+            sum.add(t.atom.clone(), t.weight, t.coeff);
+        }
+    }
+    sum.normalise();
+    let mut parts = Vec::new();
+    for (limb, terms) in &recurrences {
+        let mut s = SparseSum::default();
+        for t in terms {
+            s.add(t.atom.clone(), t.weight, t.coeff);
+        }
+        s.normalise();
+        parts.push(format!("j={limb}: {}", render_sum(&s)));
+    }
+    let per_iteration = parts.join("; ");
+    // The carried word survives at the top weight; its coefficient is -1 for
+    // addition (`-B^k c_k`) and +1 for subtraction (`+B^k bo_k`).
+    let final_atom = if add { "c@" } else { "bo@" };
+    let initial_atom = if add { "c@0" } else { "bo@0" };
+    let boundary = sum
+        .terms
+        .iter()
+        .filter(|t| t.atom == format!("{final_atom}{k}"))
+        .map(|t| format!("B^{}*{}", t.weight, t.atom))
+        .next()
+        .unwrap_or_else(|| "-".to_string());
+    let initial = sum
+        .terms
+        .iter()
+        .find(|t| t.atom == initial_atom)
+        .map(|t| format!("{}{}", if t.coeff < 0 { "-" } else { "+" }, t.atom))
+        .unwrap_or_else(|| "+".to_string() + initial_atom);
+    let relation = if add {
+        format!("A_{k} + B_{k} + c_0 = Z_{k} + B^{k} c_{k}")
+    } else {
+        format!("A_{k} - B_{k} - bo_0 = Z_{k} - B^{k} bo_{k}")
+    };
+    ArithDiscovery {
+        form: form.to_string(),
+        per_iteration,
+        relation,
+        boundary,
+        initial,
+        sum,
+    }
+}
+
+/// Split the plan's phases into the executed *paths*.
+///
+/// A multi-tail addition/subtraction slice lists the phases of both unequal-
+/// length branches.  Each branch start loads both operands; the branch's tail
+/// loads the longer operand alone.  The destination zero-fill pad (neither
+/// operand) follows every branch, so it is appended to each path.  A flat
+/// telescope over all phases would mix the branches and is wrong; each path is
+/// a consecutive chain of destination limbs and telescopes on its own.
+pub fn split_arith_paths(phases: &[PhaseOperands]) -> Vec<Vec<PhaseOperands>> {
+    let mains: Vec<usize> = phases
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.has_a && p.has_b)
+        .map(|(i, _)| i)
+        .collect();
+    let pads: Vec<PhaseOperands> = phases
+        .iter()
+        .filter(|p| !p.has_a && !p.has_b)
+        .cloned()
+        .collect();
+    if mains.is_empty() {
+        let mut only: Vec<PhaseOperands> =
+            phases.iter().filter(|p| p.has_a || p.has_b).cloned().collect();
+        only.extend(pads);
+        return vec![only];
+    }
+    let mut paths = Vec::new();
+    for (mi, &m) in mains.iter().enumerate() {
+        let end = mains.get(mi + 1).copied().unwrap_or(phases.len());
+        let mut path = vec![phases[m]];
+        for p in &phases[m + 1..end] {
+            if p.has_a || p.has_b {
+                path.push(*p);
+            }
+        }
+        path.extend(pads.iter().cloned());
+        paths.push(path);
+    }
+    paths
+}
+
+/// Discover every branch path's relation.  Each returned entry is a single
+/// consecutive-limb telescope; the boundary and initial terms are complete per
+/// path (defect C).
+pub fn discover_arith_paths(form: &str, phases: &[PhaseOperands]) -> Vec<ArithDiscovery> {
+    split_arith_paths(phases)
+        .iter()
+        .map(|path| discover_arith(form, path))
+        .collect()
 }
 
 /// The boundary term of a telescope, direction-aware.
@@ -1611,5 +1842,83 @@ mod tests {
             naive_rhs + (c1 << 64),
             "the weighted carry term closes the recurrence"
         );
+    }
+
+    #[test]
+    fn addition_telescopes_to_global_relation_with_initial_carry() {
+        // `a_j + b_j + c_j = z_j + B*c_(j+1)`; the telescope cancels the
+        // intermediate carries and keeps `c_0` and `B^k c_k`.
+        let d = discover_arith(
+            "add",
+            &[
+                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands { has_a: true, has_b: true },
+            ],
+        );
+        assert_eq!(d.relation, "A_3 + B_3 + c_0 = Z_3 + B^3 c_3");
+        assert_eq!(d.boundary, "B^3*c@3");
+        assert_eq!(d.initial, "+c@0");
+        assert!(d.sum.terms.iter().any(|t| t.atom == "c@0" && t.coeff == 1));
+        assert!(d.sum.terms.iter().any(|t| t.atom == "c@3" && t.coeff == -1));
+    }
+
+    #[test]
+    fn subtraction_telescopes_with_borrow_boundary() {
+        let d = discover_arith(
+            "sub",
+            &[
+                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands { has_a: true, has_b: true },
+            ],
+        );
+        assert_eq!(d.relation, "A_2 - B_2 - bo_0 = Z_2 - B^2 bo_2");
+        assert_eq!(d.boundary, "B^2*bo@2");
+        assert_eq!(d.initial, "-bo@0");
+    }
+
+    #[test]
+    fn unequal_length_padding_keeps_the_initial_term() {
+        // Principal (both operands), an unequal-length tail (longer operand
+        // only), then the zero-fill pad (neither).  The padding contributes its
+        // own zero-operand recurrences and the initial carry is never dropped.
+        let d = discover_arith(
+            "add",
+            &[
+                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands { has_a: true, has_b: false },
+                PhaseOperands { has_a: false, has_b: false },
+            ],
+        );
+        assert_eq!(d.relation, "A_3 + B_3 + c_0 = Z_3 + B^3 c_3");
+        assert_eq!(d.initial, "+c@0");
+        assert!(d.per_iteration.contains("j=1:"), "{}", d.per_iteration);
+        assert!(d.per_iteration.contains("j=2:"), "{}", d.per_iteration);
+        // The pad limb has no a/b terms at all.
+        let pad = d.per_iteration.split("; ").find(|p| p.starts_with("j=2:")).unwrap();
+        assert!(!pad.contains("a@"), "{pad}");
+        assert!(!pad.contains("b@"), "{pad}");
+    }
+
+    #[test]
+    fn branches_are_split_into_paths() {
+        // The two unequal-length branches (`a,b` then `a`; `a,b` then `b`)
+        // followed by the shared zero-fill pad must telescope as two separate
+        // paths, not one mixed five-limb chain.
+        let phases = [
+            PhaseOperands { has_a: true, has_b: true },
+            PhaseOperands { has_a: true, has_b: false },
+            PhaseOperands { has_a: true, has_b: true },
+            PhaseOperands { has_a: false, has_b: true },
+            PhaseOperands { has_a: false, has_b: false },
+        ];
+        let paths = split_arith_paths(&phases);
+        assert_eq!(paths.len(), 2);
+        assert_eq!(paths[0].len(), 3); // both, a-tail, pad
+        assert_eq!(paths[1].len(), 3); // both, b-tail, pad
+        let ds = discover_arith_paths("add", &phases);
+        assert_eq!(ds.len(), 2);
+        assert!(ds.iter().all(|d| d.relation == "A_3 + B_3 + c_0 = Z_3 + B^3 c_3"));
+        assert!(ds.iter().all(|d| d.initial == "+c@0"));
     }
 }

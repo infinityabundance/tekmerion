@@ -10637,6 +10637,80 @@ fn shift_small_discovery(
     Ok((d, plan))
 }
 
+/// Discover the per-limb addition/subtraction recurrence and its telescoped
+/// global relation from the decoded phases.
+///
+/// Each phase's body is inspected for loads from the two source base registers;
+/// the principal loops load both, an unequal-length tail loads the longer
+/// operand alone, and the zero-fill pad loads neither.  The telescope keeps the
+/// initial carry/borrow term and the final carried word (defect C).
+#[allow(clippy::too_many_arguments)]
+fn arithmetic_discovery(
+    arch: &str,
+    form: VarArith,
+    spec: &Spec,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<Vec<residual::ArithDiscovery>> {
+    let operands = match &spec.conclusion {
+        Conclusion::VariableArith { operands, .. } => operands.clone(),
+        _ => return other("arithmetic discovery needs a variable-length conclusion"),
+    };
+    let refs = parse_val_refs(query);
+    // The operands list can include non-source tokens (`lowdigits`); keep only
+    // those that name an actual memory read, in statement order.
+    let src_values: Vec<String> = operands
+        .iter()
+        .filter(|v| refs.iter().any(|r| &r.2 == *v))
+        .cloned()
+        .collect();
+    let ptr_of = |value: &str| {
+        refs.iter()
+            .find(|r| r.2 == value)
+            .map(|r| r.0.clone())
+            .ok_or_else(|| {
+                EmitError::Other(format!("arithmetic: `{value}` is not a memory read"))
+            })
+    };
+    let a_ptr = src_values
+        .first()
+        .map(|v| ptr_of(v))
+        .transpose()?
+        .unwrap_or_default();
+    let b_ptr = src_values
+        .get(1)
+        .map(|v| ptr_of(v))
+        .transpose()?
+        .unwrap_or_default();
+    let reg_a = regs.get(&a_ptr).cloned().unwrap_or_default();
+    let reg_b = regs.get(&b_ptr).cloned().unwrap_or_default();
+    let mut phases = Vec::new();
+    for p in &plan.phases {
+        let body = &steps[p.head_step..p.tail_step];
+        let has_a = !reg_a.is_empty() && body.iter().any(|s| step_touches_base(s, arch, &reg_a));
+        let has_b = !reg_b.is_empty() && body.iter().any(|s| step_touches_base(s, arch, &reg_b));
+        phases.push(residual::PhaseOperands { has_a, has_b });
+    }
+    let d = residual::discover_arith_paths(form.token(), &phases);
+    let paths = residual::split_arith_paths(&phases).len();
+    for (i, p) in d.iter().enumerate() {
+        println!(
+            "ROUTE_REASON reason=arith-residual form={} path={}/{} limbs={} per_iteration={} relation={} boundary={} initial={}",
+            form.token(),
+            i + 1,
+            paths,
+            p.per_iteration.matches("j=").count(),
+            p.per_iteration,
+            p.relation,
+            p.boundary,
+            p.initial
+        );
+    }
+    Ok(d)
+}
+
 /// The upper-case HOL spelling of a decoded operand register.
 fn hol_reg(op: &str) -> String {
     op.trim().trim_start_matches('%').to_ascii_uppercase()
@@ -12586,6 +12660,31 @@ fn build_short(
                     &exec,
                     &lowering_plan,
                 )?
+            }
+            VarArith::Add | VarArith::Sub => {
+                // The per-limb carry/borrow recurrence and its telescoped
+                // global relation (with the complete boundary, including the
+                // initial carry/borrow) are discovered from the decoded
+                // phases.  The multi-phase, multi-exit close is not yet
+                // emitted; report the exact obligation rather than a port.
+                let d = arithmetic_discovery(arch, form, &spec, &plan, &steps, &regs, &query)?;
+                let tail_detail = if tails.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [{}]", tails.join("; "))
+                };
+                let first = d.first();
+                return other(format!(
+                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); discovered {} branch path(s) with relation `{}` boundary `{}` initial `{}`, but the multi-phase multi-exit close is not yet emitted{} - it must discharge each exit's postcondition across the unequal-length high-limb tails{} {}",
+                    form.token(),
+                    d.len(),
+                    first.map(|d| d.relation.as_str()).unwrap_or("-"),
+                    first.map(|d| d.boundary.as_str()).unwrap_or("-"),
+                    first.map(|d| d.initial.as_str()).unwrap_or("-"),
+                    tail_detail,
+                    form.needs(),
+                    pointer_desc
+                ));
             }
             _ => {
                 let tail_detail = if tails.is_empty() {
