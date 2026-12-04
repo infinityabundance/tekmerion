@@ -2,17 +2,17 @@
  "counts": {
   "mixed": 51,
   "ported": 55,
-  "structural": 93,
+  "structural": 95,
   "unknown": 0
  },
  "inference_profiles": {
   "classification_source": "token-level detector (src/tools/provenance.rs; ported_min_lcs_coverage=0.99, structural_max_lcs_coverage=0.88)",
   "coverage": {
-   "accepted": 199,
+   "accepted": 201,
    "measured": 29,
    "mixed_measured": 0,
-   "not_measured": 170,
-   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 170 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
+   "not_measured": 172,
+   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 172 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
    "ported_measured": 27,
    "structural_measured": 2
   },
@@ -3604,6 +3604,22 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "ported",
     "task": "x86.word_popcount.WORD_POPCOUNT_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_copy.BIGNUM_COPY_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_copy.BIGNUM_COPY_CORRECT"
    }
   ]
  },
@@ -6993,6 +7009,40 @@
    "token_coverage": 1.0,
    "token_lcs": 19,
    "token_run": 19
+  },
+  {
+   "answer_sha256": "1f66f051d60feec754d8a247545fe31f56b5de7ae71ac6ed0789ff82493fbf4b",
+   "arch": "arm",
+   "body_tokens": 578,
+   "lcs_coverage": 0.761246,
+   "ledger": "structural",
+   "nontrivial_lines": 62,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 7,
+   "own_upstream": "arm/bignum_copy.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_copy.BIGNUM_COPY_CORRECT",
+   "token_coverage": 0.276817,
+   "token_lcs": 440,
+   "token_run": 160
+  },
+  {
+   "answer_sha256": "04afe192a588e0da30132cac7a40d24ed00d83b122171b26aff96813b753b5c7",
+   "arch": "x86",
+   "body_tokens": 583,
+   "lcs_coverage": 0.74271,
+   "ledger": "structural",
+   "nontrivial_lines": 62,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 7,
+   "own_upstream": "x86/bignum_copy.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_copy.BIGNUM_COPY_CORRECT",
+   "token_coverage": 0.274443,
+   "token_lcs": 433,
+   "token_run": 160
   }
  ],
  "threshold": 15,

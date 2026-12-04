@@ -6351,15 +6351,15 @@ fn copy_tactic(
     // A register zeroed between the two phases and stored by the pad loop.
     let pad_zero = (copy_phase.tail_step + 1..pad_phase.head_step).find_map(|i| {
         let s = &steps[i];
-        if (s.mnemonic == "xor" || s.mnemonic == "eor")
+        let zeroed = ((s.mnemonic == "xor" || s.mnemonic == "eor")
             && s.operands.len() >= 2
-            && s.operands[0] == s.operands[1]
-        {
-            Some(s.operands[0].to_ascii_uppercase())
-        } else if s.mnemonic == "mov"
-            && s.operands.len() >= 2
-            && (s.operands[1] == "xzr" || s.operands[1] == "#0" || s.operands[1] == "0x0")
-        {
+            && s.operands[0] == s.operands[1])
+            || (s.mnemonic == "mov"
+                && s.operands.len() >= 2
+                && (s.operands[1] == "xzr"
+                    || s.operands[1] == "#0"
+                    || s.operands[1] == "0x0"));
+        if zeroed {
             Some(s.operands[0].to_ascii_uppercase())
         } else {
             None
@@ -7057,6 +7057,14 @@ fn build_short(
                 Conclusion::BignumSelect { .. } => {
                     "the invariant carries highdigits of a selector-conditioned merge of two arrays; the plan recovers one destination region and its counter but not the two source scans and the selector-conditioned value"
                 }
+                Conclusion::BignumCompare { relation, .. } => match relation {
+                    CompareRel::Eq => {
+                        "the equality walk carries the OR-accumulator `read acc = word 0 <=> highdigits x i = highdigits y i` across a most-significant-first downward loop, then splits into `m = n`, `n > m` and `m > n` PADOWN tails over the excess limbs; the plan recovers the phases and the carried register, but no close emits the highdigits equality induction"
+                    }
+                    _ => {
+                        "the ordered comparison runs an upward lowdigits borrow walk over `min m n` followed by two unequal-length PADOWN tails that carry CF; the plan recovers the four phases and the paired counters, but no close emits the borrow-chain induction"
+                    }
+                },
                 _ => "no length-parametric loop close is registered"
             };
             if let Some(pl) = &plan {

@@ -16,7 +16,7 @@ cmnegadd,2,0,2
 cmod,2,0,2
 cmul,20,0,20
 coprime,2,0,2
-copy,3,0,3
+copy,3,2,1
 ctd,2,0,2
 ctz,2,0,2
 curve25519,20,0,20

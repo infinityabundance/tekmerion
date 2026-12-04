@@ -1,0 +1,3 @@
+Problem,Verdict
+arm.bignum_copy.BIGNUM_COPY_CORRECT,OK
+x86.bignum_copy.BIGNUM_COPY_CORRECT,OK

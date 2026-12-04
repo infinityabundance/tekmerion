@@ -17,17 +17,17 @@
 | `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance`. `status` ∈ {`official_accepted`, `unsupported`}. |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
 | `coverage-by-family.csv` | `family,total,accepted,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
-| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/199. |
+| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/201. |
 
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **199** (ARM 95, x86 104); unsupported **699**.
+- Official accepted **201** (ARM 96, x86 105); unsupported **697**.
 - Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 12,
   `bigendian` 12, `double` 12, `littleendian` 12, `neg` 12, `sub` 12, `half` 10, `montsqr` 9,
   `mod` 8, `mux` 6, `nonzero` 6, `optneg` 6, `digit` 2, `even` 2, `fromlebytes` 2, `iszero` 2,
-  `odd` 2, `of` 2, `tolebytes` 2.
-- Coverage: 199/898 = **22.16%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
+  `odd` 2, `of` 2, `tolebytes` 2, `copy` 2.
+- Coverage: 201/898 = **22.38%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
   accepted set equals the union of the CSVs' `OK` sets, checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary
