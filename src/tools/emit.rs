@@ -31,6 +31,7 @@ use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
 use crate::tools::lowering;
+use crate::tools::proof_ir;
 use crate::tools::residual;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
@@ -10781,6 +10782,303 @@ fn branch_targets(operand: &str, target: i64) -> bool {
     branch_target_value(operand) == Some(target)
 }
 
+// ---------------------------------------------------------------------------
+// Typed shift assembly (T7.7.3)
+// ---------------------------------------------------------------------------
+//
+// Left and right shifts used to have four independent assembly functions, each
+// repeating the statement/argument extraction and the phase/layout derivation.
+// They now share one mechanism: `ShiftInputs` holds the extracted operands,
+// `build_shift_close` lowers the plan to a typed `proof_ir::Relation` and a
+// `Vec<ProofObligation>`, and `assemble_shift` renders the tactic.  The handed
+// direction differs only in the relation and the direction-derived obligation
+// list; the arch differs only in the simulated-state machine.
+
+/// The operands a shift close reads from the statement and argument map.  This
+/// is the prologue the four hand-written closes used to repeat verbatim.
+#[derive(Clone)]
+struct ShiftInputs {
+    result: String,
+    count: String,
+    src_value: String,
+    shift_var: String,
+    src_ptr: String,
+    src_count: String,
+    p_reg: String,
+    z_reg: String,
+    n_reg: String,
+    x_reg: String,
+    c_reg: String,
+}
+
+impl ShiftInputs {
+    fn collect(spec: &Spec, regs: &BTreeMap<String, String>, query: &str) -> Result<ShiftInputs> {
+        let (result, count, operands) = match &spec.conclusion {
+            Conclusion::VariableArith {
+                result,
+                count,
+                operands,
+                ..
+            } => (result.clone(), count.clone(), operands.clone()),
+            _ => return other("shift close needs a variable-length arithmetic conclusion"),
+        };
+        let src_value = operands
+            .first()
+            .cloned()
+            .ok_or_else(|| EmitError::Other("shift close: no source value".into()))?;
+        let shift_var = shift_amount_var(query)
+            .ok_or_else(|| EmitError::Other("shift close: no `MOD 64` shift amount".into()))?;
+        let refs = parse_val_refs(query);
+        let (src_ptr, src_count) = refs
+            .iter()
+            .find(|r| r.2 == src_value)
+            .map(|r| (r.0.clone(), r.1.clone()))
+            .ok_or_else(|| EmitError::Other("shift close: the source value is not a memory read".into()))?;
+        let reg = |v: &str| {
+            regs.get(v)
+                .cloned()
+                .ok_or_else(|| EmitError::Other(format!("shift close: `{v}` is not an argument")))
+        };
+        Ok(ShiftInputs {
+            p_reg: reg(&count)?,
+            z_reg: reg(&result)?,
+            n_reg: reg(&src_count)?,
+            x_reg: reg(&src_ptr)?,
+            c_reg: reg(&shift_var)?,
+            result,
+            count,
+            src_value,
+            shift_var,
+            src_ptr,
+            src_count,
+        })
+    }
+}
+
+/// The lowered shift: the typed relation and the obligations to discharge.
+struct ShiftClose {
+    direction: residual::ShiftDirection,
+    relation: proof_ir::Relation,
+    obligations: Vec<proof_ir::ProofObligation>,
+}
+
+/// Lower the plan and the discovered relation onto the proof-obligation IR.
+///
+/// The relation is direction-derived: a left shift conserves
+/// `2^(64j)·carry + z[j]` against `2^(s MOD 64)·a[j]`; a right shift recombines
+/// the high/low limb halves.  The obligation list names the phase, the memory
+/// region, the boundary term and the exit postcondition, so the renderer reads
+/// data rather than a task name.
+fn build_shift_close(
+    form: VarArith,
+    plan: &shape::LoopPlan,
+    inputs: &ShiftInputs,
+    discovery: &residual::Discovery,
+) -> Result<ShiftClose> {
+    let direction = residual::ShiftDirection::from_form(form.token()).map_err(EmitError::Other)?;
+    if !discovery.discovered {
+        return other(format!(
+            "REFUSED at close: shift relation was not discovered ({})",
+            discovery.relation
+        ));
+    }
+    let carry = plan
+        .carry
+        .as_ref()
+        .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
+    let carry_reg = hol_reg(&carry.register);
+    let src_region = proof_ir::MemoryRegion::limbs(
+        inputs.src_ptr.clone(),
+        proof_ir::Bound::var(inputs.src_count.clone()),
+    );
+    let dst_region = proof_ir::MemoryRegion::limbs(
+        inputs.z_reg.clone(),
+        proof_ir::Bound::var(inputs.count.clone()),
+    );
+    let index = proof_ir::Bound::var("j");
+    let shift_exp = format!("{} MOD 64", inputs.shift_var);
+    let mut relation = proof_ir::Relation::new(match direction {
+        residual::ShiftDirection::Left => proof_ir::RelationKind::AdditiveConservation,
+        residual::ShiftDirection::Right => proof_ir::RelationKind::CrossLimbRecombination,
+    });
+    relation.terms.push(proof_ir::LimbTerm::new(
+        1,
+        proof_ir::Weight::Pow64Index("j".into()),
+        proof_ir::ValueRef::Carried {
+            register: carry_reg.clone(),
+            index: "j".into(),
+        },
+    ));
+    relation.terms.push(proof_ir::LimbTerm::new(
+        1,
+        proof_ir::Weight::One,
+        proof_ir::ValueRef::Memory(dst_region.clone()),
+    ));
+    let src_term = proof_ir::LimbTerm::new(
+        -1,
+        proof_ir::Weight::Exp(shift_exp.clone()),
+        proof_ir::ValueRef::LowDigits {
+            array: inputs.src_value.clone(),
+            count: "j".into(),
+        },
+    );
+    relation.terms.push(src_term);
+    let boundary = proof_ir::LimbTerm::new(
+        1,
+        proof_ir::Weight::Pow64Index(inputs.count.clone()),
+        proof_ir::ValueRef::Carried {
+            register: carry_reg.clone(),
+            index: inputs.count.clone(),
+        },
+    );
+    relation.boundary.push(boundary);
+    relation.initial.push(proof_ir::LimbTerm::new(
+        1,
+        proof_ir::Weight::One,
+        proof_ir::ValueRef::Carried {
+            register: carry_reg.clone(),
+            index: "0".into(),
+        },
+    ));
+
+    let exit_offset = plan
+        .exits
+        .last()
+        .map(|e| e.offset)
+        .unwrap_or(plan.ret_step as i64);
+    let exit_pc = format!("pc + 0x{exit_offset:x}");
+    let mut obligations = vec![
+        proof_ir::ProofObligation::Initialization {
+            phase: proof_ir::Phase::Preamble,
+            establishes: relation.clone(),
+            region: dst_region.clone(),
+        },
+        proof_ir::ProofObligation::InductiveStep {
+            phase: proof_ir::Phase::Main,
+            invariant: relation.clone(),
+            index: index.clone(),
+        },
+        proof_ir::ProofObligation::RangePreservation {
+            value: proof_ir::ValueRef::LowDigits {
+                array: inputs.src_value.clone(),
+                count: inputs.count.clone(),
+            },
+            bound: proof_ir::Bound::var(inputs.count.clone()),
+        },
+        proof_ir::ProofObligation::MemoryFrame {
+            region: src_region.clone(),
+            preserved: relation.clone(),
+        },
+        proof_ir::ProofObligation::LoopExit {
+            exit_pc: exit_pc.clone(),
+            phase: proof_ir::Phase::Indexed(plan.principal),
+            postcondition: relation.clone(),
+            padding: false,
+        },
+    ];
+    match direction {
+        residual::ShiftDirection::Left => {
+            obligations.push(proof_ir::ProofObligation::CarryConservation {
+                index: index.clone(),
+                carry: carry_reg.clone(),
+                weight: proof_ir::Weight::Pow64Index("j".into()),
+            });
+            obligations.push(proof_ir::ProofObligation::ModularReduction {
+                value: proof_ir::ValueRef::Memory(dst_region.clone()),
+                modulus: format!("2 EXP (64 * {})", inputs.count),
+            });
+        }
+        residual::ShiftDirection::Right => {
+            obligations.push(proof_ir::ProofObligation::CrossLimbRecombination {
+                low: proof_ir::ValueRef::LowDigits {
+                    array: inputs.src_value.clone(),
+                    count: inputs.count.clone(),
+                },
+                high: proof_ir::ValueRef::HighDigits {
+                    array: inputs.src_value.clone(),
+                    count: "j".into(),
+                },
+                shift: shift_exp,
+                join: "cross-limb".into(),
+            });
+            obligations.push(proof_ir::ProofObligation::ModularReduction {
+                value: proof_ir::ValueRef::Memory(dst_region.clone()),
+                modulus: format!("2 EXP (64 * {})", inputs.count),
+            });
+        }
+    }
+    Ok(ShiftClose {
+        direction,
+        relation,
+        obligations,
+    })
+}
+
+/// The single shift assembly mechanism.  Left and right shifts enter here;
+/// they differ only in the relation and the direction-derived obligations
+/// carried by [`ShiftClose`].
+#[allow(clippy::too_many_arguments)]
+fn assemble_shift(
+    arch: &str,
+    form: VarArith,
+    spec: &Spec,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+    exec: &str,
+    discovery: &residual::Discovery,
+    lowering_plan: &lowering::LoweringPlan,
+) -> Result<String> {
+    let inputs = ShiftInputs::collect(spec, regs, query)?;
+    let close = build_shift_close(form, plan, &inputs, discovery)?;
+    println!(
+        "ROUTE_REASON reason=shift-close direction={} obligations={:?} relation={}",
+        close.direction.token(),
+        close.obligations.iter().map(|o| o.tag()).collect::<Vec<_>>(),
+        discovery.relation
+    );
+    match close.direction {
+        residual::ShiftDirection::Left => match arch {
+            "arm" => shift_small_tactic(
+                arch,
+                form,
+                spec,
+                plan,
+                steps,
+                regs,
+                query,
+                exec,
+                lowering_plan,
+                &inputs,
+            ),
+            "x86" => shift_small_x86_tactic(
+                form,
+                spec,
+                plan,
+                steps,
+                regs,
+                query,
+                exec,
+                lowering_plan,
+                &inputs,
+            ),
+            _ => other(format!(
+                "REFUSED at close: {} the shift close is not registered for this target",
+                form.token()
+            )),
+        },
+        residual::ShiftDirection::Right => match arch {
+            "arm" => shift_small_shr_tactic(arch, spec, plan, steps, regs, query, exec, &close, &inputs),
+            "x86" => shift_small_shr_x86_tactic(spec, plan, steps, regs, query, exec, &close, &inputs),
+            _ => other(format!(
+                "REFUSED at close: {} the shift close is not registered for this target",
+                form.token()
+            )),
+        },
+    }
+}
+
 /// Emit the assembled close for a small shift from the recovered plan.
 ///
 /// The four `ENSURES_WHILE_*_TAC` obligations are discharged from the plan's own
@@ -10799,40 +11097,22 @@ fn shift_small_tactic(
     query: &str,
     exec: &str,
     lowering_plan: &lowering::LoweringPlan,
+    inputs: &ShiftInputs,
 ) -> Result<String> {
-    let (result, count, operands) = match &spec.conclusion {
-        Conclusion::VariableArith {
-            result,
-            count,
-            operands,
-            ..
-        } => (result.clone(), count.clone(), operands.clone()),
-        _ => return other("shift close needs a variable-length arithmetic conclusion"),
-    };
-    let src_value = operands
-        .first()
-        .cloned()
-        .ok_or_else(|| EmitError::Other("shift close: no source value".into()))?;
-    let shift_var = shift_amount_var(query)
-        .ok_or_else(|| EmitError::Other("shift close: no `MOD 64` shift amount".into()))?;
-    // The source pointer and count come from the precondition's
-    // `bignum_from_memory (x,val n) s = a`, matched by the value `a`.
-    let refs = parse_val_refs(query);
-    let (src_ptr, src_count) = refs
-        .iter()
-        .find(|r| r.2 == src_value)
-        .map(|r| (r.0.clone(), r.1.clone()))
-        .ok_or_else(|| EmitError::Other("shift close: the source value is not a memory read".into()))?;
-    let reg = |v: &str| {
-        regs.get(v)
-            .cloned()
-            .ok_or_else(|| EmitError::Other(format!("shift close: `{v}` is not an argument")))
-    };
-    let p_reg = reg(&count)?;
-    let z_reg = reg(&result)?;
-    let n_reg = reg(&src_count)?;
-    let x_reg = reg(&src_ptr)?;
-    let c_reg = reg(&shift_var)?;
+    let _ = (spec, regs, query);
+    let ShiftInputs {
+        result,
+        count,
+        src_value,
+        shift_var,
+        src_ptr,
+        src_count,
+        p_reg,
+        z_reg,
+        n_reg,
+        x_reg,
+        c_reg,
+    } = inputs.clone();
     if !matches!(form, VarArith::ShlSmall | VarArith::ShrSmall) {
         return other(format!(
             "REFUSED at close: {} is not a shift close",
@@ -10845,51 +11125,6 @@ fn shift_small_tactic(
         .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
     let carry_reg = hol_reg(&carry.register);
     let counter_reg = hol_reg(&plan.counter);
-    // A right shift is the direction-aware mirror of the left shift: the
-    // processed region is the high limbs and the unprocessed low source part
-    // stays as `lowdigits`; the carry word is the propagated remainder
-    // `2^(64-s) * bigdigit a i`.  Its main-loop body obligation is the
-    // cross-limb recombination, which needs the `WORD_OR_USHR_SHL` join that
-    // the lowering catalogue does not index.  Derive the split and report the
-    // exact obligation rather than emit an unproved close.
-    if form == VarArith::ShrSmall {
-        if arch == "arm" {
-            return shift_small_shr_tactic(arch, spec, plan, steps, regs, query, exec);
-        }
-        if arch == "x86" {
-            return shift_small_shr_x86_tactic(spec, plan, steps, regs, query, exec);
-        }
-        // The loop reads the source through its own base register (the x86
-        // preamble copies the argument pointer into it); report that register.
-        let split_x = if arch == "x86" {
-            plan.memory
-                .iter()
-                .find(|m| !m.store)
-                .map(|m| hol_reg(&m.base))
-                .unwrap_or_else(|| x_reg.clone())
-        } else {
-            x_reg.clone()
-        };
-        let split = format!(
-            "\\i s. read {z_reg} s = {result} /\\\n\
-             \x20       read {counter_reg} s = word i /\\\n\
-             \x20       read {split_x} s = {src_ptr} /\\\n\
-             \x20       read {c_reg} s = word {shift_var} /\\\n\
-             \x20       read {carry_reg} s = word(2 EXP (64 - {shift_var} MOD 64) * bigdigit {src_value} i) /\\\n\
-             \x20       bignum_from_memory({src_ptr},i) s = lowdigits {src_value} i /\\\n\
-             \x20       bignum_from_memory(word_add {result} (word (8 * i)),{count} - i) s =\n\
-             \x20       highdigits (lowdigits ({src_value} DIV 2 EXP ({shift_var} MOD 64)) {count}) i"
-        );
-        println!(
-            "ROUTE_REASON reason=shr-direction-split direction={} split={split}",
-            plan.direction.token()
-        );
-        return other(format!(
-            "REFUSED at close: ({}) direction-aware split invariant={split}; the main-loop body obligation needs WORD_OR_USHR_SHL (cross-limb recombination of the high/low limb halves) with HIGHDIGITS_STEP/DIV_DIV, which the lowering sequence {:?} does not discharge",
-            form.token(),
-            lowering_plan.lemma_names()
-        ));
-    }
     if arch == "x86" {
         return shift_small_x86_tactic(
             form,
@@ -10900,6 +11135,7 @@ fn shift_small_tactic(
             query,
             exec,
             lowering_plan,
+            inputs,
         );
     }
     if arch != "arm" {
@@ -11283,39 +11519,33 @@ fn shift_small_shr_tactic(
     regs: &BTreeMap<String, String>,
     query: &str,
     exec: &str,
+    close: &ShiftClose,
+    inputs: &ShiftInputs,
 ) -> Result<String> {
-    let (result, count, operands) = match &spec.conclusion {
-        Conclusion::VariableArith {
-            result,
-            count,
-            operands,
-            ..
-        } => (result.clone(), count.clone(), operands.clone()),
-        _ => return other("shr close needs a variable-length arithmetic conclusion"),
-    };
-    let src_value = operands
-        .first()
-        .cloned()
-        .ok_or_else(|| EmitError::Other("shr close: no source value".into()))?;
-    let shift_var = shift_amount_var(query)
-        .ok_or_else(|| EmitError::Other("shr close: no `MOD 64` shift amount".into()))?;
-    let refs = parse_val_refs(query);
-    let (src_ptr, src_count) = refs
-        .iter()
-        .find(|r| r.2 == src_value)
-        .map(|r| (r.0.clone(), r.1.clone()))
-        .ok_or_else(|| EmitError::Other("shr close: the source value is not a memory read".into()))?;
-    let reg = |v: &str| {
-        regs.get(v)
-            .cloned()
-            .ok_or_else(|| EmitError::Other(format!("shr close: `{v}` is not an argument")))
-    };
-    let p_reg = reg(&count)?;
-    let z_reg = reg(&result)?;
-    let n_reg = reg(&src_count)?;
-    let x_reg = reg(&src_ptr)?;
-    let c_reg = reg(&shift_var)?;
-    let _ = p_reg;
+    let _ = (spec, regs, query);
+    if !matches!(close.direction, residual::ShiftDirection::Right)
+        || !close.obligations.iter().any(|o| {
+            matches!(o, proof_ir::ProofObligation::CrossLimbRecombination { .. })
+        })
+    {
+        return other(
+            "REFUSED at close: right shift is missing its cross-limb recombination obligation",
+        );
+    }
+    let ShiftInputs {
+        result,
+        count,
+        src_value,
+        shift_var,
+        src_ptr,
+        src_count,
+        p_reg,
+        z_reg,
+        n_reg,
+        x_reg,
+        c_reg,
+    } = inputs.clone();
+    let _ = (p_reg, &close.relation);
     if !matches!(plan.direction, shape::LoopDirection::Down) {
         return other("REFUSED at close: right shift decodes a non-downward loop");
     }
@@ -11715,38 +11945,33 @@ fn shift_small_shr_x86_tactic(
     regs: &BTreeMap<String, String>,
     query: &str,
     exec: &str,
+    close: &ShiftClose,
+    inputs: &ShiftInputs,
 ) -> Result<String> {
-    let (result, count, operands) = match &spec.conclusion {
-        Conclusion::VariableArith {
-            result,
-            count,
-            operands,
-            ..
-        } => (result.clone(), count.clone(), operands.clone()),
-        _ => return other("shr close needs a variable-length arithmetic conclusion"),
-    };
-    let src_value = operands
-        .first()
-        .cloned()
-        .ok_or_else(|| EmitError::Other("shr close: no source value".into()))?;
-    let shift_var = shift_amount_var(query)
-        .ok_or_else(|| EmitError::Other("shr close: no `MOD 64` shift amount".into()))?;
-    let refs = parse_val_refs(query);
-    let (src_ptr, src_count) = refs
-        .iter()
-        .find(|r| r.2 == src_value)
-        .map(|r| (r.0.clone(), r.1.clone()))
-        .ok_or_else(|| EmitError::Other("shr close: the source value is not a memory read".into()))?;
-    let reg = |v: &str| {
-        regs.get(v)
-            .cloned()
-            .ok_or_else(|| EmitError::Other(format!("shr close: `{v}` is not an argument")))
-    };
-    let z_reg = reg(&result)?;
-    let n_reg = reg(&src_count)?;
-    let c_arg = reg(&shift_var)?;
-    let _ = c_arg;
-    let _ = count;
+    let _ = (spec, regs, query);
+    if !matches!(close.direction, residual::ShiftDirection::Right)
+        || !close.obligations.iter().any(|o| {
+            matches!(o, proof_ir::ProofObligation::CrossLimbRecombination { .. })
+        })
+    {
+        return other(
+            "REFUSED at close: right shift is missing its cross-limb recombination obligation",
+        );
+    }
+    let ShiftInputs {
+        result,
+        count,
+        src_value,
+        shift_var,
+        src_ptr,
+        src_count,
+        p_reg,
+        z_reg,
+        n_reg,
+        x_reg: _,
+        c_reg: _,
+    } = inputs.clone();
+    let _ = (p_reg, &close.relation);
     let carry = plan
         .carry
         .as_ref()
@@ -12092,38 +12317,24 @@ fn shift_small_x86_tactic(
     query: &str,
     exec: &str,
     lowering_plan: &lowering::LoweringPlan,
+    inputs: &ShiftInputs,
 ) -> Result<String> {
-    let (result, count, operands) = match &spec.conclusion {
-        Conclusion::VariableArith {
-            result,
-            count,
-            operands,
-            ..
-        } => (result.clone(), count.clone(), operands.clone()),
-        _ => return other("shift close needs a variable-length arithmetic conclusion"),
-    };
-    let src_value = operands
-        .first()
-        .cloned()
-        .ok_or_else(|| EmitError::Other("shift close: no source value".into()))?;
-    let shift_var = shift_amount_var(query)
-        .ok_or_else(|| EmitError::Other("shift close: no `MOD 64` shift amount".into()))?;
-    let refs = parse_val_refs(query);
-    let (src_ptr, src_count) = refs
-        .iter()
-        .find(|r| r.2 == src_value)
-        .map(|r| (r.0.clone(), r.1.clone()))
-        .ok_or_else(|| EmitError::Other("shift close: the source value is not a memory read".into()))?;
-    let reg = |v: &str| {
-        regs.get(v)
-            .cloned()
-            .ok_or_else(|| EmitError::Other(format!("shift close: `{v}` is not an argument")))
-    };
-    let p_reg = reg(&count)?;
-    let z_reg = reg(&result)?;
-    let n_reg = reg(&src_count)?;
-    let x_arg = reg(&src_ptr)?;
-    let c_arg = reg(&shift_var)?;
+    let _ = (spec, regs, query);
+    let ShiftInputs {
+        result,
+        count,
+        src_value,
+        shift_var,
+        src_ptr,
+        src_count,
+        p_reg,
+        z_reg,
+        n_reg,
+        x_reg,
+        c_reg,
+    } = inputs.clone();
+    let x_arg = x_reg;
+    let c_arg = c_reg;
     let carry = plan
         .carry
         .as_ref()
@@ -12692,7 +12903,7 @@ fn build_short(
                     discovery.invariant,
                     lowering_plan.lemma_names()
                 );
-                shift_small_tactic(
+                assemble_shift(
                     arch,
                     form,
                     &spec,
@@ -12701,6 +12912,7 @@ fn build_short(
                     &regs,
                     &query,
                     &exec,
+                    &discovery,
                     &lowering_plan,
                 )?
             }

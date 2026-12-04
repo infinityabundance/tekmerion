@@ -1,0 +1,606 @@
+//! Typed proof-obligation intermediate representation (T7.7).
+//!
+//! The emitter used to grow a bespoke string-building function for every new
+//! family.  This module fixes a vocabulary that sits between the decoded
+//! machine semantics and the emitted HOL tactic:
+//!
+//! ```text
+//! Machine Semantic IR (shape::LoopPlan / derive::Step)
+//!   -> Arithmetic Relation IR (Relation, LimbTerm, Bound, PhaseSum)
+//!   -> Proof Obligation IR (ProofObligation)
+//!   -> DSFB refinement / certificate (rendering, in emit.rs)
+//! ```
+//!
+//! Every obligation carries *data* -- the plan phase, the relation, its
+//! boundary terms, the memory region -- not a preformatted tactic fragment.
+//! Rendering stays in `emit.rs`; this module is pure data plus the boundary
+//! checks that make phase composition a checked operation instead of a guess.
+
+use std::fmt;
+
+/// Which part of a multi-phase slice an obligation belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Phase {
+    /// The pre-loop prefix (the clamp / pointer copy / carry initialisation).
+    Preamble,
+    /// The principal induction loop.
+    Main,
+    /// An unequal-length tail that walks the remainder of the longer operand.
+    Tail,
+    /// A zero-fill padding loop that stores zeros into the remaining span.
+    Padding,
+    /// A phase identified only by its index in `shape::LoopPlan::phases`.
+    Indexed(usize),
+}
+
+impl fmt::Display for Phase {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Phase::Preamble => write!(f, "preamble"),
+            Phase::Main => write!(f, "main"),
+            Phase::Tail => write!(f, "tail"),
+            Phase::Padding => write!(f, "pad"),
+            Phase::Indexed(i) => write!(f, "phase{i}"),
+        }
+    }
+}
+
+/// A symbolic index bound.  Bounds are the counters of the plan and the length
+/// variables of the statement (`m`, `n`, `p`); a phase sum is
+/// `Σ_{j=lower}^{upper-1} B^j f(j) = 0` and never a concrete per-phase index.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Bound {
+    /// The literal zero.
+    Zero,
+    /// A symbolic variable (`m`, `n`, `p`, `q`).
+    Var(String),
+    /// `MIN a b`.
+    Min(Box<Bound>, Box<Bound>),
+    /// `a - b` (truncated subtraction, as HOL `num`).
+    Sub(Box<Bound>, Box<Bound>),
+    /// `a + b`.
+    Add(Box<Bound>, Box<Bound>),
+    /// `SUC a`.
+    Succ(Box<Bound>),
+}
+
+impl Bound {
+    pub fn var(name: impl Into<String>) -> Bound {
+        Bound::Var(name.into())
+    }
+
+    pub fn min(a: Bound, b: Bound) -> Bound {
+        Bound::Min(Box::new(a), Box::new(b))
+    }
+
+    pub fn subtract(a: Bound, b: Bound) -> Bound {
+        Bound::Sub(Box::new(a), Box::new(b))
+    }
+
+    pub fn succ(a: Bound) -> Bound {
+        Bound::Succ(Box::new(a))
+    }
+
+    /// The HOL term this bound denotes.
+    pub fn to_hol(&self) -> String {
+        match self {
+            Bound::Zero => "0".to_string(),
+            Bound::Var(v) => v.clone(),
+            Bound::Min(a, b) => format!("MIN ({}) ({})", a.to_hol(), b.to_hol()),
+            Bound::Sub(a, b) => format!("({}) - ({})", a.to_hol(), b.to_hol()),
+            Bound::Add(a, b) => format!("({}) + ({})", a.to_hol(), b.to_hol()),
+            Bound::Succ(a) => format!("SUC ({})", a.to_hol()),
+        }
+    }
+}
+
+/// A limb weight: the positional factor that multiplies a term.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Weight {
+    /// `1`.
+    One,
+    /// `2 EXP (64 * k)` for a concrete limb index `k`.
+    Pow64(usize),
+    /// `2 EXP (64 * j)` for the symbolic phase index `j`.
+    Pow64Index(String),
+    /// `2 EXP e` for a symbolic exponent term.
+    Exp(String),
+    /// `2 EXP (64 - s)` (the right-shift underflow factor).
+    Underflow(String),
+}
+
+impl Weight {
+    pub fn to_hol(&self) -> String {
+        match self {
+            Weight::One => "1".to_string(),
+            Weight::Pow64(k) => format!("2 EXP (64 * {k})"),
+            Weight::Pow64Index(j) => format!("2 EXP (64 * {j})"),
+            Weight::Exp(e) => format!("2 EXP ({e})"),
+            Weight::Underflow(s) => format!("2 EXP (64 - {s})"),
+        }
+    }
+}
+
+/// A value referenced by a term: a limb of an array, a carried word, a digit
+/// slice, or a constant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValueRef {
+    /// `array[index]` (the decoded `bigdigit`/memory read).
+    Limb { array: String, index: String },
+    /// The value of a carried register at the loop head.
+    Carried { register: String, index: String },
+    /// `lowdigits array count`.
+    LowDigits { array: String, count: String },
+    /// `highdigits array count`.
+    HighDigits { array: String, count: String },
+    /// `bignum_from_memory (region.base, region.length)`.
+    Memory(MemoryRegion),
+    /// A literal.
+    Const(i64),
+}
+
+/// A memory region a loop reads or writes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MemoryRegion {
+    /// Base pointer register or symbolic pointer.
+    pub base: String,
+    /// Element count (a `Bound` so it can stay symbolic).
+    pub length: Bound,
+    /// Element stride in bytes (`8` for 64-bit limbs).
+    pub stride: usize,
+}
+
+impl MemoryRegion {
+    pub fn limbs(base: impl Into<String>, length: Bound) -> MemoryRegion {
+        MemoryRegion {
+            base: base.into(),
+            length,
+            stride: 8,
+        }
+    }
+
+    /// `bignum_from_memory (base,length)`.
+    pub fn to_hol(&self) -> String {
+        format!("bignum_from_memory({},{})", self.base, self.length.to_hol())
+    }
+}
+
+/// One signed term of a relation: `coefficient * weight * value`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LimbTerm {
+    pub coefficient: i64,
+    pub weight: Weight,
+    pub value: ValueRef,
+}
+
+impl LimbTerm {
+    pub fn new(coefficient: i64, weight: Weight, value: ValueRef) -> LimbTerm {
+        LimbTerm {
+            coefficient,
+            weight,
+            value,
+        }
+    }
+
+    /// The term as a HOL left-associated product/sum atom (identifier only; the
+    /// renderer owns the exact arithmetic normal form).
+    pub fn to_hol(&self) -> String {
+        let coeff = self.coefficient;
+        let value = match &self.value {
+            ValueRef::Limb { array, index } => format!("{array}@{index}"),
+            ValueRef::Carried { register, index } => format!("val(read {register} s{index})"),
+            ValueRef::LowDigits { array, count } => format!("lowdigits {array} {count}"),
+            ValueRef::HighDigits { array, count } => format!("highdigits {array} {count}"),
+            ValueRef::Memory(region) => region.to_hol(),
+            ValueRef::Const(c) => c.to_string(),
+        };
+        match (coeff, &self.weight) {
+            (1, Weight::One) => value,
+            (1, w) => format!("({}) * {}", w.to_hol(), value),
+            (-1, Weight::One) => format!("-{}", value),
+            (-1, w) => format!("-(({}) * {})", w.to_hol(), value),
+            (c, Weight::One) => format!("{c} * {value}"),
+            (c, w) => format!("{c} * (({}) * {})", w.to_hol(), value),
+        }
+    }
+}
+
+/// What conservation law a relation encodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RelationKind {
+    /// A non-negative combination conserved across a chain (`+c`, `+r`).
+    AdditiveConservation,
+    /// A subtraction/borrow chain (`-bo`, `-r`).
+    SubtractiveConservation,
+    /// The high/low halves of a shifted limb recombined (`word_or`/`subword`).
+    CrossLimbRecombination,
+    /// A reduction modulo a power of two.
+    ModularReduction,
+    /// A plain equality (the boundary-composition obligation).
+    Equality,
+}
+
+/// A relation `Σ terms = 0`, with its boundary and initial terms kept apart so
+/// the composition check can compare them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Relation {
+    pub kind: RelationKind,
+    /// The invariant/step terms (the body of the relation).
+    pub terms: Vec<LimbTerm>,
+    /// The terms that survive telescoping at the boundary (`B^k c_k`).
+    pub boundary: Vec<LimbTerm>,
+    /// The initial terms (`c_0`, `bo_0`).
+    pub initial: Vec<LimbTerm>,
+}
+
+impl Relation {
+    pub fn new(kind: RelationKind) -> Relation {
+        Relation {
+            kind,
+            terms: Vec::new(),
+            boundary: Vec::new(),
+            initial: Vec::new(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.terms.is_empty() && self.boundary.is_empty() && self.initial.is_empty()
+    }
+
+    /// The symbolic boundary variable a composition is keyed on, if any.
+    pub fn boundary_key(&self) -> Option<String> {
+        self.boundary.iter().find_map(|t| match &t.value {
+            ValueRef::Carried { register, .. } => Some(register.clone()),
+            ValueRef::Limb { array, .. } => Some(array.clone()),
+            _ => None,
+        })
+    }
+}
+
+/// A symbolic phase sum `Σ_{j=lower}^{upper-1} B^j f(j) = 0`.  The bounds come
+/// from the plan's counters and the statement's length variables; the terms
+/// carry the per-limb recurrence symbolically in `j`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhaseSum {
+    pub phase: Phase,
+    pub index: String,
+    pub lower: Bound,
+    pub upper: Bound,
+    pub relation: Relation,
+}
+
+impl PhaseSum {
+    /// The upper boundary of the phase is its outgoing index.
+    pub fn outgoing(&self) -> &Bound {
+        &self.upper
+    }
+
+    /// The lower boundary of the phase is its incoming index.
+    pub fn incoming(&self) -> &Bound {
+        &self.lower
+    }
+}
+
+/// Why two phases do not compose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BoundaryMismatch {
+    pub at: Phase,
+    pub expected: Bound,
+    pub found: Bound,
+    pub detail: String,
+}
+
+impl fmt::Display for BoundaryMismatch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "phase {} boundary mismatch: outgoing index {} but next incoming index {} ({})",
+            self.at,
+            self.expected.to_hol(),
+            self.found.to_hol(),
+            self.detail
+        )
+    }
+}
+
+/// One typed proof obligation.  Each variant carries the data needed to
+/// discharge it; none carries a rendered tactic fragment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProofObligation {
+    /// The preamble establishes the initial relation over a memory region.
+    Initialization {
+        phase: Phase,
+        establishes: Relation,
+        region: MemoryRegion,
+    },
+    /// The principal loop preserves the invariant from `index` to `index + 1`.
+    InductiveStep {
+        phase: Phase,
+        invariant: Relation,
+        index: Bound,
+    },
+    /// One exit of the statement's disjunctive PC set, with its postcondition.
+    LoopExit {
+        exit_pc: String,
+        phase: Phase,
+        postcondition: Relation,
+        padding: bool,
+    },
+    /// The addition carry is conserved across the step at `index`.
+    CarryConservation {
+        index: Bound,
+        carry: String,
+        weight: Weight,
+    },
+    /// The subtraction borrow is conserved across the step at `index`.
+    BorrowConservation {
+        index: Bound,
+        borrow: String,
+        weight: Weight,
+    },
+    /// A value stays within its representable range.
+    RangePreservation { value: ValueRef, bound: Bound },
+    /// A value is reduced modulo `modulus`.
+    ModularReduction { value: ValueRef, modulus: String },
+    /// A memory region is untouched by the simulated range.
+    MemoryFrame {
+        region: MemoryRegion,
+        preserved: Relation,
+    },
+    /// The low and high limb halves recombine into the shifted word.
+    CrossLimbRecombination {
+        low: ValueRef,
+        high: ValueRef,
+        shift: String,
+        join: String,
+    },
+    /// The outgoing relation of one phase equals the incoming relation of the
+    /// next (the checked boundary composition).
+    RelationalEquivalence {
+        lhs: Relation,
+        rhs: Relation,
+        modulus: Option<String>,
+    },
+}
+
+impl ProofObligation {
+    /// The phase this obligation belongs to, when it names one.
+    pub fn phase(&self) -> Option<Phase> {
+        match self {
+            ProofObligation::Initialization { phase, .. }
+            | ProofObligation::InductiveStep { phase, .. }
+            | ProofObligation::LoopExit { phase, .. } => Some(*phase),
+            ProofObligation::CarryConservation { .. }
+            | ProofObligation::BorrowConservation { .. }
+            | ProofObligation::RangePreservation { .. }
+            | ProofObligation::ModularReduction { .. }
+            | ProofObligation::MemoryFrame { .. }
+            | ProofObligation::CrossLimbRecombination { .. }
+            | ProofObligation::RelationalEquivalence { .. } => None,
+        }
+    }
+
+    /// A short stable tag for logs and receipts.
+    pub fn tag(&self) -> &'static str {
+        match self {
+            ProofObligation::Initialization { .. } => "initialization",
+            ProofObligation::InductiveStep { .. } => "inductive-step",
+            ProofObligation::LoopExit { .. } => "loop-exit",
+            ProofObligation::CarryConservation { .. } => "carry-conservation",
+            ProofObligation::BorrowConservation { .. } => "borrow-conservation",
+            ProofObligation::RangePreservation { .. } => "range-preservation",
+            ProofObligation::ModularReduction { .. } => "modular-reduction",
+            ProofObligation::MemoryFrame { .. } => "memory-frame",
+            ProofObligation::CrossLimbRecombination { .. } => "cross-limb-recombination",
+            ProofObligation::RelationalEquivalence { .. } => "relational-equivalence",
+        }
+    }
+
+    /// The relation this obligation must discharge, when it has one.
+    pub fn relation(&self) -> Option<&Relation> {
+        match self {
+            ProofObligation::Initialization { establishes, .. } => Some(establishes),
+            ProofObligation::InductiveStep { invariant, .. } => Some(invariant),
+            ProofObligation::LoopExit { postcondition, .. } => Some(postcondition),
+            ProofObligation::MemoryFrame { preserved, .. } => Some(preserved),
+            ProofObligation::RelationalEquivalence { lhs, .. } => Some(lhs),
+            _ => None,
+        }
+    }
+}
+
+/// Compose consecutive phase sums, checking that each outgoing boundary is the
+/// next phase's incoming boundary.  Returns one `RelationalEquivalence`
+/// obligation per seam, or the first mismatch.
+pub fn compose_phases(sums: &[PhaseSum]) -> Result<Vec<ProofObligation>, BoundaryMismatch> {
+    let mut obligations = Vec::new();
+    for pair in sums.windows(2) {
+        let (left, right) = (&pair[0], &pair[1]);
+        if left.outgoing() != right.incoming() {
+            return Err(BoundaryMismatch {
+                at: right.phase,
+                expected: left.outgoing().clone(),
+                found: right.incoming().clone(),
+                detail: format!(
+                    "phase {} ends at {} but phase {} starts at {}",
+                    left.phase,
+                    left.outgoing().to_hol(),
+                    right.phase,
+                    right.incoming().to_hol()
+                ),
+            });
+        }
+        let lhs = left.relation.clone();
+        let rhs = right.relation.clone();
+        if let (Some(a), Some(b)) = (lhs.boundary_key(), rhs.boundary_key()) {
+            if a != b {
+                return Err(BoundaryMismatch {
+                    at: right.phase,
+                    expected: Bound::Var(a.clone()),
+                    found: Bound::Var(b.clone()),
+                    detail: format!(
+                        "phase {} carries `{a}` but phase {} expects `{b}`",
+                        left.phase, right.phase
+                    ),
+                });
+            }
+        }
+        obligations.push(ProofObligation::RelationalEquivalence {
+            lhs,
+            rhs,
+            modulus: None,
+        });
+    }
+    Ok(obligations)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn carried(reg: &str, index: &str) -> LimbTerm {
+        LimbTerm::new(
+            1,
+            Weight::Pow64Index(index.to_string()),
+            ValueRef::Carried {
+                register: reg.to_string(),
+                index: index.to_string(),
+            },
+        )
+    }
+
+    #[test]
+    fn phase_sums_compose_when_bounds_are_contiguous() {
+        let mut a = Relation::new(RelationKind::AdditiveConservation);
+        a.boundary.push(carried("X0", "j"));
+        let mut b = Relation::new(RelationKind::AdditiveConservation);
+        b.boundary.push(carried("X0", "j"));
+        let sums = vec![
+            PhaseSum {
+                phase: Phase::Main,
+                index: "j".into(),
+                lower: Bound::Zero,
+                upper: Bound::min(Bound::var("m"), Bound::var("n")),
+                relation: a,
+            },
+            PhaseSum {
+                phase: Phase::Tail,
+                index: "j".into(),
+                lower: Bound::min(Bound::var("m"), Bound::var("n")),
+                upper: Bound::var("m"),
+                relation: b,
+            },
+        ];
+        let obligations = compose_phases(&sums).expect("contiguous phases compose");
+        assert_eq!(obligations.len(), 1);
+        assert!(matches!(
+            obligations[0],
+            ProofObligation::RelationalEquivalence { .. }
+        ));
+    }
+
+    #[test]
+    fn phase_sums_reject_a_gapped_boundary() {
+        let sums = vec![
+            PhaseSum {
+                phase: Phase::Main,
+                index: "j".into(),
+                lower: Bound::Zero,
+                upper: Bound::var("n"),
+                relation: Relation::new(RelationKind::AdditiveConservation),
+            },
+            PhaseSum {
+                phase: Phase::Tail,
+                index: "j".into(),
+                lower: Bound::var("m"),
+                upper: Bound::var("p"),
+                relation: Relation::new(RelationKind::AdditiveConservation),
+            },
+        ];
+        let err = compose_phases(&sums).expect_err("a gap is not composable");
+        assert_eq!(err.expected, Bound::var("n"));
+        assert_eq!(err.found, Bound::var("m"));
+    }
+
+    #[test]
+    fn every_obligation_carries_a_tag_and_data() {
+        let region = MemoryRegion::limbs("z", Bound::var("p"));
+        let obligations = vec![
+            ProofObligation::Initialization {
+                phase: Phase::Preamble,
+                establishes: Relation::new(RelationKind::Equality),
+                region: region.clone(),
+            },
+            ProofObligation::InductiveStep {
+                phase: Phase::Main,
+                invariant: Relation::new(RelationKind::AdditiveConservation),
+                index: Bound::var("j"),
+            },
+            ProofObligation::LoopExit {
+                exit_pc: "pc + 0x68".into(),
+                phase: Phase::Indexed(1),
+                postcondition: Relation::new(RelationKind::ModularReduction),
+                padding: false,
+            },
+            ProofObligation::CarryConservation {
+                index: Bound::var("j"),
+                carry: "X0".into(),
+                weight: Weight::Pow64Index("j".into()),
+            },
+            ProofObligation::BorrowConservation {
+                index: Bound::var("j"),
+                borrow: "X0".into(),
+                weight: Weight::Pow64Index("j".into()),
+            },
+            ProofObligation::RangePreservation {
+                value: ValueRef::LowDigits {
+                    array: "a".into(),
+                    count: "p".into(),
+                },
+                bound: Bound::var("p"),
+            },
+            ProofObligation::ModularReduction {
+                value: ValueRef::Memory(region.clone()),
+                modulus: "2 EXP (64 * p)".into(),
+            },
+            ProofObligation::MemoryFrame {
+                region: region.clone(),
+                preserved: Relation::new(RelationKind::Equality),
+            },
+            ProofObligation::CrossLimbRecombination {
+                low: ValueRef::Limb {
+                    array: "a".into(),
+                    index: "j".into(),
+                },
+                high: ValueRef::Limb {
+                    array: "a".into(),
+                    index: "j + 1".into(),
+                },
+                shift: "c MOD 64".into(),
+                join: "VAL_WORD_OR_DISJOINT".into(),
+            },
+            ProofObligation::RelationalEquivalence {
+                lhs: Relation::new(RelationKind::Equality),
+                rhs: Relation::new(RelationKind::Equality),
+                modulus: None,
+            },
+        ];
+        for obligation in &obligations {
+            assert!(!obligation.tag().is_empty());
+        }
+        assert_eq!(obligation_tags(&obligations).len(), 10);
+    }
+
+    fn obligation_tags(obligations: &[ProofObligation]) -> Vec<&'static str> {
+        obligations.iter().map(ProofObligation::tag).collect()
+    }
+
+    #[test]
+    fn bound_renders_symbolic_min_and_sub() {
+        let b = Bound::subtract(
+            Bound::var("p"),
+            Bound::min(Bound::var("m"), Bound::var("n")),
+        );
+        assert_eq!(b.to_hol(), "(p) - (MIN (m) (n))");
+    }
+}

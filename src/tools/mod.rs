@@ -31,6 +31,7 @@ pub mod mutate_lifecycle;
 pub mod mutate_native;
 pub mod patch_wrapper;
 pub mod proof_dag;
+pub mod proof_ir;
 pub mod proof_object;
 pub mod provenance;
 pub mod refcheck;
