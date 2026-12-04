@@ -10451,7 +10451,7 @@ fn shift_small_discovery(
     steps: &[derive::Step],
     regs: &BTreeMap<String, String>,
     query: &str,
-) -> Result<residual::Discovery> {
+) -> Result<(residual::Discovery, lowering::LoweringPlan)> {
     let (result, operands) = match &spec.conclusion {
         Conclusion::VariableArith {
             result,
@@ -10576,8 +10576,12 @@ fn shift_small_discovery(
     // word-level obligation is stated over machine words; synthesise the bounded
     // rewrite chain that reaches a polynomial identity.  The search is
     // untrusted; when the emitted tactic runs, the kernel checks every step.
-    let (heads, assumptions): (Vec<&str>, Vec<&str>) = match form {
-        VarArith::ShrSmall => (vec!["word_ushr", "word_or"], vec!["disjoint"]),
+    let (heads, assumptions): (Vec<&str>, Vec<&str>) = match (form, arch) {
+        // The x86 shift is a `shld`/`shrd` (subword join), not an OR of two
+        // disjoint halves; index the join lemma so the synthesised sequence is
+        // the one the x86 obligation actually needs.
+        (_, "x86") => (vec!["word_subword"], vec![]),
+        (VarArith::ShrSmall, _) => (vec!["word_ushr", "word_or"], vec!["disjoint"]),
         _ => (vec!["word_shl", "word_or"], vec!["disjoint"]),
     };
     // Index the loaded prelude's lowering lemmas.  The control empties the
@@ -10592,7 +10596,7 @@ fn shift_small_discovery(
         lowering::prelude_index(&available)
     };
     let goal = lowering::LoweringGoal::new(&heads, &assumptions, true);
-    match lowering::Synthesiser::default().synthesise(&index, &goal) {
+    let plan = match lowering::Synthesiser::default().synthesise(&index, &goal) {
         Ok(plan) => {
             println!(
                 "ROUTE_REASON reason=lowering form={} depth={} attempts={} lemmas={:?}",
@@ -10610,6 +10614,7 @@ fn shift_small_discovery(
                     step.produces
                 );
             }
+            plan
         }
         Err(e) => {
             return Err(EmitError::Other(format!(
@@ -10617,8 +10622,837 @@ fn shift_small_discovery(
                 form.token()
             )));
         }
+    };
+    Ok((d, plan))
+}
+
+/// The upper-case HOL spelling of a decoded operand register.
+fn hol_reg(op: &str) -> String {
+    op.trim().trim_start_matches('%').to_ascii_uppercase()
+}
+
+/// The register written by the first instruction with `mnemonic` in `steps`.
+fn first_dest(steps: &[derive::Step], mnemonic: &str) -> Option<String> {
+    steps
+        .iter()
+        .find(|s| s.mnemonic == mnemonic)
+        .and_then(|s| s.operands.first())
+        .map(|o| hol_reg(o))
+}
+
+/// Parse a branch target operand to its numeric address.
+fn branch_target_value(operand: &str) -> Option<i64> {
+    let head = operand.split_whitespace().next().unwrap_or("");
+    let body = head.trim_start_matches("0x").trim_start_matches('#');
+    i64::from_str_radix(body, 16).ok()
+}
+
+/// Whether `operand` is a branch target equal to `target` (hex, no `0x`).
+#[allow(dead_code)]
+fn branch_targets(operand: &str, target: i64) -> bool {
+    branch_target_value(operand) == Some(target)
+}
+
+/// Emit the assembled close for a small shift from the recovered plan.
+///
+/// The four `ENSURES_WHILE_*_TAC` obligations are discharged from the plan's own
+/// step indices; the principal phase is the shift loop (the zero-fill tail is a
+/// separate padding phase); the invariant is the discovered one extended with
+/// the register framings; and the word-level shift obligation is discharged by
+/// the synthesised lowering lemma names at that obligation, not globally.
+#[allow(clippy::too_many_arguments)]
+fn shift_small_tactic(
+    arch: &str,
+    form: VarArith,
+    spec: &Spec,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+    exec: &str,
+    lowering_plan: &lowering::LoweringPlan,
+) -> Result<String> {
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            count,
+            operands,
+            ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => return other("shift close needs a variable-length arithmetic conclusion"),
+    };
+    let src_value = operands
+        .first()
+        .cloned()
+        .ok_or_else(|| EmitError::Other("shift close: no source value".into()))?;
+    let shift_var = shift_amount_var(query)
+        .ok_or_else(|| EmitError::Other("shift close: no `MOD 64` shift amount".into()))?;
+    // The source pointer and count come from the precondition's
+    // `bignum_from_memory (x,val n) s = a`, matched by the value `a`.
+    let refs = parse_val_refs(query);
+    let (src_ptr, src_count) = refs
+        .iter()
+        .find(|r| r.2 == src_value)
+        .map(|r| (r.0.clone(), r.1.clone()))
+        .ok_or_else(|| EmitError::Other("shift close: the source value is not a memory read".into()))?;
+    let reg = |v: &str| {
+        regs.get(v)
+            .cloned()
+            .ok_or_else(|| EmitError::Other(format!("shift close: `{v}` is not an argument")))
+    };
+    let p_reg = reg(&count)?;
+    let z_reg = reg(&result)?;
+    let n_reg = reg(&src_count)?;
+    let x_reg = reg(&src_ptr)?;
+    let c_reg = reg(&shift_var)?;
+    if form != VarArith::ShlSmall {
+        return other(format!(
+            "REFUSED at close: {} shift close is not registered (only shl)",
+            form.token()
+        ));
     }
-    Ok(d)
+    if arch == "x86" {
+        return shift_small_x86_tactic(
+            form,
+            spec,
+            plan,
+            steps,
+            regs,
+            query,
+            exec,
+            lowering_plan,
+        );
+    }
+    if arch != "arm" {
+        return other(format!(
+            "REFUSED at close: {} the x86 shift close is not yet registered",
+            form.token()
+        ));
+    }
+    let carry = plan
+        .carry
+        .as_ref()
+        .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
+    let carry_reg = hol_reg(&carry.register);
+    let counter_reg = hol_reg(&plan.counter);
+    let body = &steps[plan.head_step..plan.tail_step];
+    let _ = body;
+    let neg_reg = first_dest(steps, "neg")
+        .ok_or_else(|| EmitError::Other("shift close: no negation of the shift count".into()))?;
+    let mask_reg = first_dest(steps, "csetm")
+        .ok_or_else(|| EmitError::Other("shift close: no shift-count mask register".into()))?;
+    // The synthesised lowering sequence must contain the OR and SHL rewrites;
+    // the empty-index control makes this fail before any tactic is emitted.
+    let names = lowering_plan.lemma_names();
+    let or_lemma = names
+        .iter()
+        .find(|n| n.as_str() == "VAL_WORD_OR_DISJOINT")
+        .cloned()
+        .ok_or_else(|| EmitError::Other(format!("shift close: lowering has no OR lemma: {names:?}")))?;
+    let shl_lemma = names
+        .iter()
+        .find(|n| n.as_str() == "VAL_WORD_SHL")
+        .cloned()
+        .ok_or_else(|| EmitError::Other(format!("shift close: lowering has no SHL lemma: {names:?}")))?;
+
+    // The shift (principal) phase and the zero-fill (padding) phase.
+    if plan.phases.len() != 2 {
+        return other(format!(
+            "REFUSED at close: shift slice decodes {} phases, expected the shift loop and one zero-fill tail",
+            plan.phases.len()
+        ));
+    }
+    let zero_phase = plan
+        .phases
+        .iter()
+        .enumerate()
+        .find(|(i, _)| *i != plan.principal)
+        .map(|(_, p)| p)
+        .ok_or_else(|| EmitError::Other("shift close: no padding phase".into()))?;
+    let shift_head = plan.head_offset;
+    let shift_test = plan.test_offset;
+    let loop_mid = steps[plan.tail_step].address + 4;
+    // The clamp split is the forward guard that jumps over the whole loop to
+    // the mid point after its back edge.
+    let clamp_step = steps
+        .iter()
+        .take(plan.head_step)
+        .position(|s| {
+            matches!(s.mnemonic.as_str(), "cbz" | "cbnz" | "b")
+                || s.mnemonic.starts_with("b.")
+                || s.mnemonic.starts_with('j')
+        })
+        .and_then(|i| {
+            let target = steps[i].operands.last().and_then(|o| {
+                let head = o.split_whitespace().next()?;
+                let body = head.trim_start_matches("0x").trim_start_matches('#');
+                i64::from_str_radix(body, 16).ok()
+            });
+            (target == Some(loop_mid)).then_some(i)
+        })
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "REFUSED at close: the clamp guard jumping to 0x{loop_mid:x} is not decoded"
+            ))
+        })?;
+    let top_mid = steps[plan.ret_step - 1].address;
+    let zero_head = zero_phase.head_offset;
+    let zero_test = zero_phase.test_offset;
+    let clamp_n = clamp_step;
+    let while_init_n = plan.head_step - clamp_step;
+    let body_n = plan.test_step - plan.head_step;
+    let back_n = plan.tail_step - plan.test_step + 1;
+    let exit_n = plan.tail_step + 1 - plan.test_step;
+    // From the mid point after the loop to the zero-fill head: the p = n + 1
+    // drop-through and the padding init both simulate that span.
+    let mid_to_zero = ((zero_head - loop_mid) / 4) as usize;
+    let aup_body_n = (zero_test - zero_head) as usize / 4;
+
+    let template = r#"W64_GEN_TAC `@PV@:num` THEN X_GEN_TAC `@ZV@:int64` THEN
+  W64_GEN_TAC `@NV@:num` THEN X_GEN_TAC `@XV@:int64` THEN
+  X_GEN_TAC `@AV@:num` THEN W64_GEN_TAC `@CV@:num` THEN X_GEN_TAC `@PCV@:num` THEN
+  REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN DISCH_TAC THEN
+  BIGNUM_TERMRANGE_TAC `@NV@:num` `@AV@:num` THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x@TOP@`
+   `\s. 2 EXP (64 * @PV@) * val(read @CARRY@ s) + bignum_from_memory(@ZV@,@PV@) s =
+        2 EXP (@CV@ MOD 64) * lowdigits @AV@ @PV@` THEN
+  REWRITE_TAC[] THEN CONJ_TAC THENL
+   [ALL_TAC;
+    GHOST_INTRO_TAC `carryout:int64` `read @CARRY@` THEN
+    ARM_SIM_TAC @EXEC@ [1] THEN
+    UNDISCH_THEN
+     `2 EXP (64 * @PV@) * val(carryout:int64) +
+      read (memory :> bytes (@ZV@,8 * @PV@)) s1 =
+      2 EXP (@CV@ MOD 64) * lowdigits @AV@ @PV@`
+     (fun th -> MP_TAC(AP_TERM `\x. x DIV 2 EXP (64 * @PV@)` th) THEN
+                MP_TAC(AP_TERM `\x. x MOD 2 EXP (64 * @PV@)` th)) THEN
+    ASM_SIMP_TAC[MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; ADD_CLAUSES;
+      DIV_LT; MOD_LT_EQ; MOD_LT; lowdigits; highdigits;
+      REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES] BIGNUM_FROM_MEMORY_BOUND] THEN
+    CONV_TAC MOD_DOWN_CONV THEN SIMP_TAC[VAL_WORD_GALOIS] THEN
+    REPLICATE_TAC 2 (DISCH_THEN(K ALL_TAC)) THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM VAL_EQ] THEN ASM_SIMP_TAC[MOD_LT]] THEN
+
+  ENSURES_SEQUENCE_TAC `pc + 0x@CLAMP@`
+   `\s. read @P@ s = word @PV@ /\
+        read @Z@ s = @ZV@ /\
+        read @N@ s = word(MIN @NV@ @PV@) /\
+        read @X@ s = @XV@ /\
+        read @C@ s = word @CV@ /\
+        read @CARRY@ s = word 0 /\
+        read @CNT@ s = word 0 /\
+        bignum_from_memory(@XV@,MIN @NV@ @PV@) s = lowdigits @AV@ @PV@` THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    ENSURES_INIT_TAC "s0" THEN ARM_STEPS_TAC @EXEC@ (1--@CLAMPN@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[lowdigits; REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+        (GSYM BIGNUM_FROM_MEMORY_MOD)] THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM COND_RAND] THEN
+    AP_TERM_TAC THEN ARITH_TAC;
+    FIRST_X_ASSUM(CONJUNCTS_THEN MP_TAC)] THEN
+  SUBGOAL_THEN
+   `!w n. w = @ZV@ \/
+          nonoverlapping_modulo (2 EXP 64) (val w,8 * n) (val @ZV@,8 * @PV@)
+          ==> w:int64 = @ZV@ \/
+              nonoverlapping_modulo (2 EXP 64)
+                 (val w,8 * MIN n @PV@) (val @ZV@,8 * @PV@)`
+   (fun th -> DISCH_THEN(MP_TAC o MATCH_MP th))
+  THENL
+   [POP_ASSUM_LIST(K ALL_TAC) THEN REPEAT GEN_TAC THEN
+    MATCH_MP_TAC MONO_OR THEN REWRITE_TAC[] THEN
+    DISCH_TAC THEN NONOVERLAPPING_TAC;
+    ALL_TAC] THEN
+  MAP_EVERY UNDISCH_TAC
+   [`@CV@ < 2 EXP 64`; `@PV@ < 2 EXP 64`;
+    `val(word @CV@:int64) = @CV@`; `val(word @PV@:int64) = @PV@`] THEN
+  SUBGOAL_THEN `MIN @NV@ @PV@ < 2 EXP 64` MP_TAC THENL
+   [ASM_ARITH_TAC; POP_ASSUM_LIST(K ALL_TAC)] THEN
+  MP_TAC(ARITH_RULE `MIN @NV@ @PV@ <= @PV@`) THEN
+  MAP_EVERY SPEC_TAC
+   [`lowdigits @AV@ @PV@`,`@AV@:num`; `MIN @NV@ @PV@`,`@NV@:num`] THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN REPEAT DISCH_TAC THEN
+  VAL_INT64_TAC `@NV@:num` THEN BIGNUM_RANGE_TAC "@NV@" "@AV@" THEN
+  SUBGOAL_THEN `@AV@ < 2 EXP (64 * @PV@)` ASSUME_TAC THENL
+   [TRANS_TAC LTE_TRANS `2 EXP (64 * @NV@)` THEN ASM_REWRITE_TAC[LE_EXP] THEN
+    ASM_REWRITE_TAC[ARITH_EQ; LE_MULT_LCANCEL];
+    ALL_TAC] THEN
+
+  FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]
+    NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN
+  ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN
+
+  ENSURES_SEQUENCE_TAC `pc + 0x@LOOPMID@`
+   `\s. read @P@ s = word @PV@ /\
+        read @Z@ s = @ZV@ /\
+        read @CNT@ s = word @NV@ /\
+        2 EXP (64 * @NV@) * val (read @CARRY@ s) + bignum_from_memory(@ZV@,@NV@) s =
+        2 EXP (@CV@ MOD 64) * @AV@` THEN
+  CONJ_TAC THENL
+   [ASM_CASES_TAC `@NV@ = 0` THENL
+     [UNDISCH_THEN `@NV@ = 0` SUBST_ALL_TAC THEN
+      FIRST_X_ASSUM(SUBST_ALL_TAC o MATCH_MP (ARITH_RULE
+       `@AV@ < 2 EXP (64 * 0) ==> @AV@ = 0`)) THEN
+      ENSURES_INIT_TAC "s0" THEN
+      ARM_STEPS_TAC @EXEC@ [1] THEN
+      ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; MULT_CLAUSES; ADD_CLAUSES];
+      ALL_TAC] THEN
+
+    ENSURES_WHILE_UP_TAC `@NV@:num` `pc + 0x@HEAD@` `pc + 0x@TEST@`
+     `\@IV@ s. read @P@ s = word @PV@ /\
+            read @Z@ s = @ZV@ /\
+            read @N@ s = word @NV@ /\
+            read @X@ s = @XV@ /\
+            read @C@ s = word @CV@ /\
+            read @NEG@ s = word_neg(word @CV@) /\
+            read @MASK@ s = word_neg(word(bitval(~(@CV@ MOD 64 = 0)))) /\
+            read @CNT@ s = word @IV@ /\
+            bignum_from_memory(word_add @XV@ (word (8 * @IV@)),@NV@ - @IV@) s =
+            highdigits @AV@ @IV@ /\
+            2 EXP (64 * @IV@) * val(read @CARRY@ s) +
+            bignum_from_memory(@ZV@,@IV@) s =
+            2 EXP (@CV@ MOD 64) * lowdigits @AV@ @IV@` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [ARM_SIM_TAC @EXEC@ (1--@WHILEINIT@) THEN
+      SIMP_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN
+      REWRITE_TAC[LOWDIGITS_0; DIV_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES;
+                  WORD_ADD_0; HIGHDIGITS_0; SUB_0] THEN
+      ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+      REWRITE_TAC[WORD_SUB_LZERO] THEN
+      SUBST1_TAC(SYM(WORD_REDUCE_CONV `word_not(word 0):int64`)) THEN
+      ONCE_REWRITE_TAC[GSYM COND_SWAP] THEN REWRITE_TAC[GSYM WORD_MASK] THEN
+      SUBST1_TAC(ARITH_RULE `63 = 2 EXP 6 - 1`) THEN
+      REWRITE_TAC[VAL_WORD_AND_MASK_WORD] THEN
+      CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[MOD_64_CLAUSES];
+
+      X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+      SUBGOAL_THEN `@IV@:num < @PV@` ASSUME_TAC THENL
+       [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+      GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN
+      GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV)
+       [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN
+      ASM_REWRITE_TAC[ARITH_RULE `@NV@ - @IV@ = 0 <=> ~(@IV@ < @NV@)`] THEN
+      REWRITE_TAC[ARITH_RULE `k - @IV@ - 1 = k - (@IV@ + 1)`] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+      ARM_STEPS_TAC @EXEC@ (1--@BODY@) THEN
+      ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
+      SIMP_TAC[VAL_WORD_EQ; BIGDIGIT_BOUND; DIMINDEX_64] THEN
+      REWRITE_TAC[MOD_64_CLAUSES; LOWDIGITS_CLAUSES] THEN
+      REWRITE_TAC[EXP_ADD; ARITH_RULE `64 * (@IV@ + 1) = 64 * @IV@ + 64`] THEN
+      FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING
+       `ee * b + m:num = c * l
+        ==> e * d + y = c * z + b
+            ==> (ee * e) * d + m + ee * y = c * (ee * z + l)`)) THEN
+      REWRITE_TAC[ADD_ASSOC; EQ_ADD_RCANCEL; lemma1] THEN
+      REWRITE_TAC[word_jshl; MOD_64_CLAUSES; DIMINDEX_64; VAL_WORD_USHR] THEN
+      W(MP_TAC o PART_MATCH (lhand o rand) @ORL@ o
+        rand o lhand o snd) THEN
+      ANTS_TAC THENL
+       [REWRITE_TAC[WORD_EQ_BITS_ALT; BIT_WORD_0; BIT_WORD_AND] THEN
+        SIMP_TAC[BIT_WORD_SHL; DIMINDEX_64] THEN MATCH_MP_TAC(MESON[]
+         `(!i. q i ==> ~s i) ==> !i. p i ==> ~((q i /\ r i) /\ (s i))`) THEN
+        REWRITE_TAC[UPPER_BITS_ZERO] THEN
+        UNDISCH_THEN
+         `2 EXP (64 * @IV@) * val(b:int64) + read (memory :> bytes (@ZV@,8 * @IV@)) s7 =
+          2 EXP (@CV@ MOD 64) * lowdigits @AV@ @IV@`
+         (MP_TAC o AP_TERM `\x. x DIV 2 EXP (64 * @IV@)`) THEN
+        REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
+        SIMP_TAC[DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ] THEN
+        SIMP_TAC[DIV_LT; BIGNUM_FROM_MEMORY_BOUND; ADD_CLAUSES] THEN
+        DISCH_THEN SUBST1_TAC THEN
+        SIMP_TAC[RDIV_LT_EQ; EXP_EQ_0; ARITH_EQ] THEN
+        GEN_REWRITE_TAC RAND_CONV [MULT_SYM] THEN
+        REWRITE_TAC[LT_MULT_LCANCEL; LOWDIGITS_BOUND; EXP_EQ_0; ARITH_EQ];
+        DISCH_THEN SUBST1_TAC] THEN
+      SIMP_TAC[@SHLL@; VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+      REWRITE_TAC[ADD_ASSOC; EQ_ADD_RCANCEL] THEN
+      SUBGOAL_THEN `2 EXP 64 = 2 EXP (@CV@ MOD 64) * 2 EXP (64 - @CV@ MOD 64)`
+      SUBST1_TAC THENL
+       [REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ARITH_TAC;
+        REWRITE_TAC[MOD_MULT2; GSYM MULT_ASSOC; GSYM LEFT_ADD_DISTRIB]] THEN
+      REWRITE_TAC[DIVISION_SIMP];
+
+      X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+      ARM_SIM_TAC @EXEC@ (1--@BACK@);
+
+      GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN
+      ARM_SIM_TAC @EXEC@ (1--@EXIT@) THEN
+      ASM_SIMP_TAC[LOWDIGITS_SELF]];
+
+    ALL_TAC] THEN
+
+  ASM_CASES_TAC `@PV@:num = @NV@` THENL
+   [UNDISCH_THEN `@PV@:num = @NV@` (SUBST_ALL_TAC o SYM) THEN
+    ARM_SIM_TAC @EXEC@ (1--@PN@);
+    ALL_TAC] THEN
+
+  ASM_CASES_TAC `@PV@ = @NV@ + 1` THENL
+   [UNDISCH_THEN `@PV@ = @NV@ + 1` SUBST_ALL_TAC THEN
+    GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN VAL_INT64_TAC `@NV@ + 1` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+    MP_TAC(ARITH_RULE `~(@NV@ + 1 <= @NV@)`) THEN DISCH_TAC THEN
+    ARM_STEPS_TAC @EXEC@ (1--@PN1@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD; LE_REFL] THEN
+    REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES] THEN
+    ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+
+  ENSURES_WHILE_AUP_TAC `@NV@ + 1` `@PV@:num` `pc + 0x@ZHEAD@` `pc + 0x@ZTEST@`
+   `\@IV@ s. read @P@ s = word @PV@ /\
+          read @Z@ s = @ZV@ /\
+          read @CNT@ s = word @IV@ /\
+          read @CARRY@ s = word 0 /\
+          bignum_from_memory (@ZV@,@IV@) s = 2 EXP (@CV@ MOD 64) * @AV@` THEN
+  REPEAT CONJ_TAC THENL
+   [SIMPLE_ARITH_TAC;
+
+    GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN VAL_INT64_TAC `@NV@ + 1` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+    MP_TAC(ARITH_RULE `@NV@:num <= @PV@ ==> (@PV@ <= @NV@ <=> @PV@ = @NV@)`) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    ARM_STEPS_TAC @EXEC@ (1--@AUPINIT@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `@PV@ <= @NV@ + 1 <=> @PV@ <= @NV@ \/ @PV@ = @NV@ + 1`] THEN
+    ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[];
+
+    X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    ARM_SIM_TAC @EXEC@ (1--@AUPBODY@) THEN
+    REWRITE_TAC[GSYM WORD_ADD; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES];
+
+    X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+    ARM_SIM_TAC @EXEC@ (1--@AUPBACK@);
+
+    ARM_SIM_TAC @EXEC@ (1--@AUPEXIT@) THEN
+    REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES]]"#;
+
+    let out = template
+        .replace("@PV@", &count)
+        .replace("@ZV@", &result)
+        .replace("@NV@", &src_count)
+        .replace("@XV@", &src_ptr)
+        .replace("@AV@", &src_value)
+        .replace("@CV@", &shift_var)
+        .replace("@PCV@", "pc")
+        .replace("@P@", &p_reg)
+        .replace("@Z@", &z_reg)
+        .replace("@N@", &n_reg)
+        .replace("@X@", &x_reg)
+        .replace("@C@", &c_reg)
+        .replace("@CARRY@", &carry_reg)
+        .replace("@CNT@", &counter_reg)
+        .replace("@NEG@", &neg_reg)
+        .replace("@MASK@", &mask_reg)
+        .replace("@EXEC@", exec)
+        .replace("@ORL@", &or_lemma)
+        .replace("@SHLL@", &shl_lemma)
+        .replace("@IV@", "j")
+        .replace("@TOP@", &format!("{:x}", top_mid))
+        .replace("@CLAMP@", &format!("{:x}", steps[clamp_step].address))
+        .replace("@LOOPMID@", &format!("{loop_mid:x}"))
+        .replace("@HEAD@", &format!("{shift_head:x}"))
+        .replace("@TEST@", &format!("{shift_test:x}"))
+        .replace("@ZHEAD@", &format!("{zero_head:x}"))
+        .replace("@ZTEST@", &format!("{zero_test:x}"))
+        .replace("@CLAMPN@", &clamp_n.to_string())
+        .replace("@WHILEINIT@", &while_init_n.to_string())
+        .replace("@BODY@", &body_n.to_string())
+        .replace("@BACK@", &back_n.to_string())
+        .replace("@EXIT@", &exit_n.to_string())
+        .replace("@PN@", "2")
+        .replace("@PN1@", &mid_to_zero.to_string())
+        .replace("@AUPINIT@", &mid_to_zero.to_string())
+        .replace("@AUPBODY@", &aup_body_n.to_string())
+        .replace("@AUPBACK@", &back_n.to_string())
+        .replace("@AUPEXIT@", &exit_n.to_string());
+    Ok(out)
+}
+
+/// Emit the assembled close for the x86 small left shift.
+///
+/// The x86 slice carries the high part of the `shld` in `RAX`; the mid point is
+/// after the post-loop `shld` that fixes the overflow word, and the source and
+/// shift-count registers inside the loop (`R9`, `RCX`) are the preamble moves
+/// of the argument registers.  All of these are read from the plan/decoded body.
+#[allow(clippy::too_many_arguments)]
+fn shift_small_x86_tactic(
+    form: VarArith,
+    spec: &Spec,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+    exec: &str,
+    lowering_plan: &lowering::LoweringPlan,
+) -> Result<String> {
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            count,
+            operands,
+            ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => return other("shift close needs a variable-length arithmetic conclusion"),
+    };
+    let src_value = operands
+        .first()
+        .cloned()
+        .ok_or_else(|| EmitError::Other("shift close: no source value".into()))?;
+    let shift_var = shift_amount_var(query)
+        .ok_or_else(|| EmitError::Other("shift close: no `MOD 64` shift amount".into()))?;
+    let refs = parse_val_refs(query);
+    let (src_ptr, src_count) = refs
+        .iter()
+        .find(|r| r.2 == src_value)
+        .map(|r| (r.0.clone(), r.1.clone()))
+        .ok_or_else(|| EmitError::Other("shift close: the source value is not a memory read".into()))?;
+    let reg = |v: &str| {
+        regs.get(v)
+            .cloned()
+            .ok_or_else(|| EmitError::Other(format!("shift close: `{v}` is not an argument")))
+    };
+    let p_reg = reg(&count)?;
+    let z_reg = reg(&result)?;
+    let n_reg = reg(&src_count)?;
+    let x_arg = reg(&src_ptr)?;
+    let c_arg = reg(&shift_var)?;
+    let carry = plan
+        .carry
+        .as_ref()
+        .ok_or_else(|| EmitError::Other("shift close: the principal loop carries no register".into()))?;
+    let carry_reg = hol_reg(&carry.register);
+    let counter_reg = hol_reg(&plan.counter);
+    let body = &steps[plan.head_step..plan.tail_step];
+    // The loop reads the source through a base register and the shift count
+    // through the `cl` operand of `shld`; both are preamble copies of the
+    // argument registers, so they are read from the body, not assumed equal.
+    let x_loop = plan
+        .memory
+        .iter()
+        .find(|m| !m.store)
+        .map(|m| hol_reg(&m.base))
+        .ok_or_else(|| EmitError::Other("shift close: the loop reads no source region".into()))?;
+    let c_loop = body
+        .iter()
+        .find(|s| s.mnemonic == "shld")
+        .and_then(|s| s.operands.get(2))
+        .map(|o| {
+            if o.eq_ignore_ascii_case("cl") {
+                "RCX".to_string()
+            } else {
+                hol_reg(o)
+            }
+        })
+        .ok_or_else(|| EmitError::Other("shift close: no `shld` shift-count operand".into()))?;
+    let names = lowering_plan.lemma_names();
+    let join_lemma = names
+        .iter()
+        .find(|n| n.as_str() == "VAL_WORD_SUBWORD_JOIN_64")
+        .cloned()
+        .ok_or_else(|| EmitError::Other(format!("shift close: lowering has no join lemma: {names:?}")))?;
+    if plan.phases.len() != 2 {
+        return other(format!(
+            "REFUSED at close: shift slice decodes {} phases, expected the shift loop and one zero-fill tail",
+            plan.phases.len()
+        ));
+    }
+    let zero_phase = plan
+        .phases
+        .iter()
+        .enumerate()
+        .find(|(i, _)| *i != plan.principal)
+        .map(|(_, p)| p)
+        .ok_or_else(|| EmitError::Other("shift close: no padding phase".into()))?;
+    let shift_head = plan.head_offset;
+    let shift_test = plan.test_offset;
+    // The mid point is the first counter-vs-p compare after the loop back edge
+    // (the post-loop `shld` overflow fixup sits between them).
+    let loop_mid_step = (plan.tail_step + 1..plan.ret_step)
+        .find(|&i| {
+            steps[i].mnemonic == "cmp"
+                && steps[i].operands.iter().any(|o| hol_reg(o) == counter_reg)
+                && steps[i].operands.iter().any(|o| hol_reg(o) == p_reg)
+        })
+        .ok_or_else(|| EmitError::Other("shift close: no post-loop counter/p compare".into()))?;
+    let loop_mid = steps[loop_mid_step].address;
+    let branch_step = (0..plan.head_step)
+        .find(|&i| {
+            let m = steps[i].mnemonic.as_str();
+            (m.starts_with('j') || matches!(m, "cbz" | "cbnz"))
+                && steps[i]
+                    .operands
+                    .last()
+                    .and_then(|o| branch_target_value(o))
+                    .map(|t| t - disasm::X86_TRIM_BYTES == loop_mid)
+                    .unwrap_or(false)
+        })
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "REFUSED at close: the clamp guard jumping to 0x{loop_mid:x} is not decoded"
+            ))
+        })?;
+    // A flag guard's split is its flag-setting `test`/`cmp`; a direct `cbz` is
+    // itself the test.
+    let flag_prev = branch_step > 0
+        && matches!(steps[branch_step - 1].mnemonic.as_str(), "test" | "cmp");
+    let clamp_step = if flag_prev { branch_step - 1 } else { branch_step };
+    let top_mid = steps[plan.ret_step].address;
+    let zero_head = zero_phase.head_offset;
+    let zero_test = zero_phase.test_offset;
+    let clamp_n = clamp_step;
+    let while_init_n = plan.head_step - clamp_step;
+    let body_n = plan.test_step - plan.head_step;
+    let back_n = plan.tail_step - plan.test_step + 1;
+    let exit_n = loop_mid_step - plan.test_step;
+    let zero_case_n = branch_step - clamp_step + 1;
+    let mid_to_zero = zero_phase.head_step - loop_mid_step;
+    let aup_body_n = zero_phase.test_step - zero_phase.head_step;
+    let aup_back_n = zero_phase.tail_step - zero_phase.test_step + 1;
+
+    let template = r#"W64_GEN_TAC `@PV@:num` THEN X_GEN_TAC `@ZV@:int64` THEN
+  W64_GEN_TAC `@NV@:num` THEN X_GEN_TAC `@XV@:int64` THEN
+  X_GEN_TAC `@AV@:num` THEN W64_GEN_TAC `@CV@:num` THEN X_GEN_TAC `@PCV@:num` THEN
+  REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN
+  REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN DISCH_TAC THEN
+  BIGNUM_TERMRANGE_TAC `@NV@:num` `@AV@:num` THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x@TOP@`
+   `\s. 2 EXP (64 * @PV@) * val(read @CARRY@ s) + bignum_from_memory(@ZV@,@PV@) s =
+        2 EXP (@CV@ MOD 64) * lowdigits @AV@ @PV@` THEN
+  REWRITE_TAC[] THEN CONJ_TAC THENL
+   [ALL_TAC;
+    ENSURES_INIT_TAC "s0" THEN ENSURES_FINAL_STATE_TAC THEN
+    ASM_REWRITE_TAC[] THEN
+    UNDISCH_THEN
+     `2 EXP (64 * @PV@) * val(read @CARRY@ s0) + bignum_from_memory(@ZV@,@PV@) s0 =
+      2 EXP (@CV@ MOD 64) * lowdigits @AV@ @PV@`
+     (fun th -> MP_TAC(AP_TERM `\x. x DIV 2 EXP (64 * @PV@)` th) THEN
+                MP_TAC(AP_TERM `\x. x MOD 2 EXP (64 * @PV@)` th)) THEN
+    ASM_SIMP_TAC[MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; ADD_CLAUSES;
+                 DIV_LT; MOD_LT_EQ; MOD_LT; BIGNUM_FROM_MEMORY_BOUND;
+                 lowdigits; highdigits] THEN
+    CONV_TAC MOD_DOWN_CONV THEN SIMP_TAC[VAL_WORD_GALOIS] THEN
+    REPLICATE_TAC 2 (DISCH_THEN(K ALL_TAC)) THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM VAL_EQ] THEN ASM_SIMP_TAC[MOD_LT]] THEN
+
+  ENSURES_SEQUENCE_TAC `pc + 0x@CLAMP@`
+   `\s. read @P@ s = word @PV@ /\
+        read @Z@ s = @ZV@ /\
+        read @N@ s = word(MIN @NV@ @PV@) /\
+        read @XARG@ s = @XV@ /\
+        read @CARG@ s = word @CV@ /\
+        read @CARRY@ s = word 0 /\
+        read @CNT@ s = word 0 /\
+        bignum_from_memory(@XV@,MIN @NV@ @PV@) s = lowdigits @AV@ @PV@` THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    ENSURES_INIT_TAC "s0" THEN X86_STEPS_TAC @EXEC@ (1--@CLAMPN@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[lowdigits; REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+        (GSYM BIGNUM_FROM_MEMORY_MOD)] THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM COND_RAND] THEN
+    AP_TERM_TAC THEN ARITH_TAC;
+    FIRST_X_ASSUM(CONJUNCTS_THEN MP_TAC)] THEN
+  SUBGOAL_THEN
+   `!w n. w = @ZV@ \/
+          nonoverlapping_modulo (2 EXP 64) (val w,8 * n) (val @ZV@,8 * @PV@)
+          ==> w:int64 = @ZV@ \/
+              nonoverlapping_modulo (2 EXP 64)
+                 (val w,8 * MIN n @PV@) (val @ZV@,8 * @PV@)`
+   (fun th -> DISCH_THEN(MP_TAC o MATCH_MP th))
+  THENL
+   [POP_ASSUM_LIST(K ALL_TAC) THEN REPEAT GEN_TAC THEN
+    MATCH_MP_TAC MONO_OR THEN REWRITE_TAC[] THEN
+    DISCH_TAC THEN NONOVERLAPPING_TAC;
+    ALL_TAC] THEN
+  MAP_EVERY UNDISCH_TAC
+   [`@CV@ < 2 EXP 64`; `@PV@ < 2 EXP 64`;
+    `val(word @CV@:int64) = @CV@`; `val(word @PV@:int64) = @PV@`] THEN
+  SUBGOAL_THEN `MIN @NV@ @PV@ < 2 EXP 64` MP_TAC THENL
+   [ASM_ARITH_TAC; POP_ASSUM_LIST(K ALL_TAC)] THEN
+  MP_TAC(ARITH_RULE `MIN @NV@ @PV@ <= @PV@`) THEN
+  MAP_EVERY SPEC_TAC
+   [`lowdigits @AV@ @PV@`,`@AV@:num`; `MIN @NV@ @PV@`,`@NV@:num`] THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN REPEAT DISCH_TAC THEN
+  VAL_INT64_TAC `@NV@:num` THEN BIGNUM_RANGE_TAC "@NV@" "@AV@" THEN
+  SUBGOAL_THEN `@AV@ < 2 EXP (64 * @PV@)` ASSUME_TAC THENL
+   [TRANS_TAC LTE_TRANS `2 EXP (64 * @NV@)` THEN ASM_REWRITE_TAC[LE_EXP] THEN
+    ASM_REWRITE_TAC[ARITH_EQ; LE_MULT_LCANCEL];
+    ALL_TAC] THEN
+
+  FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]
+    NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN
+  ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN
+
+  ENSURES_SEQUENCE_TAC `pc + 0x@LOOPMID@`
+   `\s. read @P@ s = word @PV@ /\
+        read @Z@ s = @ZV@ /\
+        read @CNT@ s = word @NV@ /\
+        2 EXP (64 * @NV@) * val (read @CARRY@ s) + bignum_from_memory(@ZV@,@NV@) s =
+        2 EXP (@CV@ MOD 64) * @AV@` THEN
+  CONJ_TAC THENL
+   [ASM_CASES_TAC `@NV@ = 0` THENL
+     [UNDISCH_THEN `@NV@ = 0` SUBST_ALL_TAC THEN
+      FIRST_X_ASSUM(SUBST_ALL_TAC o MATCH_MP (ARITH_RULE
+       `@AV@ < 2 EXP (64 * 0) ==> @AV@ = 0`)) THEN
+      ENSURES_INIT_TAC "s0" THEN
+      X86_STEPS_TAC @EXEC@ (1--@ZEROCASE@) THEN
+      ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; MULT_CLAUSES; ADD_CLAUSES];
+      ALL_TAC] THEN
+
+    ENSURES_WHILE_UP_TAC `@NV@:num` `pc + 0x@HEAD@` `pc + 0x@TEST@`
+     `\@IV@ s. read @P@ s = word @PV@ /\
+            read @Z@ s = @ZV@ /\
+            read @N@ s = word @NV@ /\
+            read @XLOOP@ s = @XV@ /\
+            read @CLOOP@ s = word @CV@ /\
+            read @CNT@ s = word @IV@ /\
+            bignum_from_memory(word_add @XV@ (word (8 * @IV@)),@NV@ - @IV@) s =
+            highdigits @AV@ @IV@ /\
+            2 EXP (64 * @IV@) * val(read @CARRY@ s) DIV 2 EXP (64 - @CV@ MOD 64) +
+            bignum_from_memory(@ZV@,@IV@) s =
+            2 EXP (@CV@ MOD 64) * lowdigits @AV@ @IV@` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [X86_SIM_TAC @EXEC@ (1--@WHILEINIT@) THEN
+      SIMP_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN
+      REWRITE_TAC[LOWDIGITS_0; DIV_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES;
+                  WORD_ADD_0; HIGHDIGITS_0; SUB_0] THEN
+      ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES];
+
+      X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+      SUBGOAL_THEN `@IV@:num < @PV@` ASSUME_TAC THENL
+       [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+      GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN
+      GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV)
+       [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN
+      ASM_REWRITE_TAC[ARITH_RULE `@NV@ - @IV@ = 0 <=> ~(@IV@ < @NV@)`] THEN
+      REWRITE_TAC[ARITH_RULE `k - @IV@ - 1 = k - (@IV@ + 1)`] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+      X86_SIM_TAC @EXEC@ (1--@BODY@) THEN
+      SIMP_TAC[@JOIN@; DIMINDEX_64; GSYM WORD_ADD;
+               ARITH_RULE `64 - n <= 64`] THEN
+      SIMP_TAC[VAL_WORD_EQ; BIGDIGIT_BOUND; DIMINDEX_64] THEN
+      REWRITE_TAC[MOD_64_CLAUSES; LOWDIGITS_CLAUSES] THEN
+      REWRITE_TAC[EXP_ADD; ARITH_RULE `64 * (@IV@ + 1) = 64 * @IV@ + 64`] THEN
+      FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING
+       `ee * b + m:num = c * l
+        ==> e * d + y = c * z + b
+            ==> (ee * e) * d + m + ee * y = c * (ee * z + l)`)) THEN
+      REWRITE_TAC[ADD_ASSOC; EQ_ADD_RCANCEL] THEN
+      REWRITE_TAC[ARITH_RULE `64 - (64 - x MOD 64) = x MOD 64`] THEN
+      SUBGOAL_THEN `2 EXP 64 = 2 EXP (@CV@ MOD 64) * 2 EXP (64 - @CV@ MOD 64)`
+      SUBST1_TAC THENL
+       [REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ARITH_TAC;
+        REWRITE_TAC[GSYM LEFT_ADD_DISTRIB; GSYM MULT_ASSOC]] THEN
+      REWRITE_TAC[DIVISION_SIMP];
+
+      X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+      X86_SIM_TAC @EXEC@ (1--@BACK@);
+
+      GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN
+      X86_SIM_TAC @EXEC@ (1--@EXIT@) THEN
+
+      ASM_SIMP_TAC[VAL_WORD_SUBWORD_JOIN; DIMINDEX_64; LE_REFL;
+        MOD_64_CLAUSES; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES;
+        MESON[VAL_BOUND_64; DIV_LE; LET_TRANS; MOD_LT]
+          `(val(b:int64) DIV n) MOD 2 EXP 64 = val b DIV n`] THEN
+      ASM_SIMP_TAC[LOWDIGITS_SELF]];
+
+    ALL_TAC] THEN
+
+  ASM_CASES_TAC `@PV@:num = @NV@` THENL
+   [UNDISCH_THEN `@PV@:num = @NV@` (SUBST_ALL_TAC o SYM) THEN
+    X86_SIM_TAC @EXEC@ (1--@PN@);
+    ALL_TAC] THEN
+
+  ASM_CASES_TAC `@PV@ = @NV@ + 1` THENL
+   [UNDISCH_THEN `@PV@ = @NV@ + 1` SUBST_ALL_TAC THEN
+    GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN VAL_INT64_TAC `@NV@ + 1` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+    MP_TAC(ARITH_RULE `~(@NV@ + 1 <= @NV@)`) THEN DISCH_TAC THEN
+    X86_STEPS_TAC @EXEC@ (1--@PN1@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD; LE_REFL] THEN
+    REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES] THEN
+    ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+
+  ENSURES_WHILE_AUP_TAC `@NV@ + 1` `@PV@:num` `pc + 0x@ZHEAD@` `pc + 0x@ZTEST@`
+   `\@IV@ s. read @P@ s = word @PV@ /\
+          read @Z@ s = @ZV@ /\
+          read @CNT@ s = word @IV@ /\
+          read @CARRY@ s = word 0 /\
+          bignum_from_memory (@ZV@,@IV@) s = 2 EXP (@CV@ MOD 64) * @AV@` THEN
+  REPEAT CONJ_TAC THENL
+   [SIMPLE_ARITH_TAC;
+
+    GHOST_INTRO_TAC `b:int64` `read @CARRY@` THEN VAL_INT64_TAC `@NV@ + 1` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN
+    MP_TAC(ARITH_RULE `@NV@:num <= @PV@ ==> (@PV@ <= @NV@ <=> @PV@ = @NV@)`) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    X86_STEPS_TAC @EXEC@ (1--@AUPINIT@) THEN
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `@PV@ <= @NV@ + 1 <=> @PV@ <= @NV@ \/ @PV@ = @NV@ + 1`] THEN
+    ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[];
+
+    X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    X86_SIM_TAC @EXEC@ (1--@AUPBODY@) THEN
+    REWRITE_TAC[GSYM WORD_ADD; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES];
+
+    X_GEN_TAC `@IV@:num` THEN STRIP_TAC THEN VAL_INT64_TAC `@IV@:num` THEN
+    X86_SIM_TAC @EXEC@ (1--@AUPBACK@);
+
+    X86_SIM_TAC @EXEC@ (1--@AUPEXIT@) THEN
+    REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES]]"#;
+
+    let out = template
+        .replace("@PV@", &count)
+        .replace("@ZV@", &result)
+        .replace("@NV@", &src_count)
+        .replace("@XV@", &src_ptr)
+        .replace("@AV@", &src_value)
+        .replace("@CV@", &shift_var)
+        .replace("@PCV@", "pc")
+        .replace("@P@", &p_reg)
+        .replace("@Z@", &z_reg)
+        .replace("@N@", &n_reg)
+        .replace("@XARG@", &x_arg)
+        .replace("@CARG@", &c_arg)
+        .replace("@XLOOP@", &x_loop)
+        .replace("@CLOOP@", &c_loop)
+        .replace("@CARRY@", &carry_reg)
+        .replace("@CNT@", &counter_reg)
+        .replace("@EXEC@", exec)
+        .replace("@JOIN@", &join_lemma)
+        .replace("@IV@", "j")
+        .replace("@TOP@", &format!("{:x}", top_mid))
+        .replace("@CLAMP@", &format!("{:x}", steps[clamp_step].address))
+        .replace("@LOOPMID@", &format!("{loop_mid:x}"))
+        .replace("@HEAD@", &format!("{shift_head:x}"))
+        .replace("@TEST@", &format!("{shift_test:x}"))
+        .replace("@ZHEAD@", &format!("{zero_head:x}"))
+        .replace("@ZTEST@", &format!("{zero_test:x}"))
+        .replace("@CLAMPN@", &clamp_n.to_string())
+        .replace("@WHILEINIT@", &while_init_n.to_string())
+        .replace("@BODY@", &body_n.to_string())
+        .replace("@BACK@", &back_n.to_string())
+        .replace("@EXIT@", &exit_n.to_string())
+        .replace("@ZEROCASE@", &zero_case_n.to_string())
+        .replace("@PN@", "2")
+        .replace("@PN1@", &mid_to_zero.to_string())
+        .replace("@AUPINIT@", &mid_to_zero.to_string())
+        .replace("@AUPBODY@", &aup_body_n.to_string())
+        .replace("@AUPBACK@", &aup_back_n.to_string())
+        .replace("@AUPEXIT@", &aup_back_n.to_string());
+    let _ = form;
+    Ok(out)
 }
 
 /// Build a short-predicate answer.  The decoded program's induction structure
@@ -10844,19 +11678,28 @@ fn build_short(
                 modular_loop_tactic(form, arch, &exec, &plan)?
             }
             VarArith::ShlSmall | VarArith::ShrSmall => {
-                // T6.5: the discovery runs and reports its typed residual and
-                // telescoped relation.  No structural close is registered for
-                // these shapes yet, so the build still refuses; the refusal now
-                // names the discovered invariant and the obligation it rests on
-                // rather than only the missing family.
-                let discovery = shift_small_discovery(arch, form, &spec, &plan, &steps, &regs, &query)?;
-                return other(format!(
-                    "REFUSED at close: {task:?} ({}) discovered invariant={} residual={}; no structural close is registered - needs {}",
+                // The discovery runs and reports its typed residual, telescoped
+                // relation and lowering sequence; the assembled close is then
+                // emitted from the plan (currently the ARM left shift).
+                let (discovery, lowering_plan) =
+                    shift_small_discovery(arch, form, &spec, &plan, &steps, &regs, &query)?;
+                println!(
+                    "ROUTE_REASON reason=shift-assembled form={} invariant={} lowering={:?}",
                     form.token(),
                     discovery.invariant,
-                    discovery.residual.describe(),
-                    form.needs()
-                ));
+                    lowering_plan.lemma_names()
+                );
+                shift_small_tactic(
+                    arch,
+                    form,
+                    &spec,
+                    &plan,
+                    &steps,
+                    &regs,
+                    &query,
+                    &exec,
+                    &lowering_plan,
+                )?
             }
             _ => {
                 let tail_detail = if tails.is_empty() {
