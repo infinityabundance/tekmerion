@@ -153,3 +153,28 @@ tools/cap.sh --timeout 1800 12G -- python3 .bench/xcii39/nonregress.py
 
 Nothing under `.bench/` is committed; no `.o`; `research/axis-a/` untouched (the ledger stays at
 201 for the orchestrator to advance).
+
+## 9. Independent verification and ledger landing (XCII.47, 2026-12-04)
+
+- **Revision.** Base HEAD `3c91d59`; `free -g` available 79 GB; every run through
+  `tools/cap.sh 12G --`; one target at a time in `.bench/verify-xcii46/`.
+- **Phase-1 re-run of all 14 targets** (fresh workdirs, clean emitter rebuild): every task
+  returned `PROFILE … OK`, judge `OK`, and an answer SHA-256 equal to the table in §3. The
+  applied body contains `_CORE_CORRECT` 0, `new_axiom` 0, `CSAT_*` 0, `CHEAT_TAC` 0; the whole
+  file contains one `CHEAT_TAC` occurrence, in an inert preamble comment before the applied body.
+  Independent `lcs_coverage` recomputation (`.bench/xcii42/prov.py`) reproduced every value in
+  §3 exactly; the maximum is `x86.bignum_eq` at **0.879359**, below the 0.88 structural bound and
+  stated here without rounding.
+- **Phase-2 ledger.** `xcii46-official-eval-comparisons.csv` (14 `OK`); the 14 `coverage.csv`
+  rows moved from `unsupported` to `official_accepted` / `solver-free` / `structural`; the audit
+  carries 14 new measured entries and now counts **structural 109 / ported 55 / mixed 51** (215
+  total). Aggregates regenerated from `coverage.csv`: **accepted 215, unsupported 683**
+  (ARM 101, x86 114); operation totals `eq 2,2,0`, `lt 3,3,0`, `le 3,3,0`, `gt 3,3,0`,
+  `ge 3,3,0` (total, accepted, unsupported). `REPORT.md` reads 215/898 = **23.94%**.
+- **Phase-3 replay.** Both session controls (registry 3, axioms 3, `stamp_of (REFL x)` empty,
+  three basic axioms at 1,2,3, injection detected at 4) reproduced. All 14 answers, inserted in
+  place of the `_CORRECT` proof in their defining upstream files, replayed in the genuine
+  `stamp3` session with mask `[1,2,3]` and zero hypotheses: **14/14 PASS**. See
+  `research/receipts/xcii47-replay-comparisons.md`.
+- **Gates.** `tests/xcii30_identity.rs` (replay set equals audit set, 215 rows), `cargo test
+  --offline` and `clippy --all-targets -D warnings` are green at the landing commit.

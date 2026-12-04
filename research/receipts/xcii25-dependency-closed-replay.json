@@ -96,6 +96,22 @@
    "injected_axiom_conj_mask": "4",
    "registry_after_injection": 4,
    "note": "Both architectures produced identical control output before the XCII.44 sweep."
+  },
+  "xcii47_control": {
+   "source": ".bench/xcii34/work/x46control_arm.out and x46control_x86.out",
+   "registry_after_genuine_prelude": 3,
+   "axioms_after_genuine_prelude": 3,
+   "control_refl_mask": "",
+   "basic_axiom_masks": {
+    "ETA_AX": "1",
+    "SELECT_AX": "2",
+    "INFINITY_AX": "3"
+   },
+   "library_lemma_BITVAL_CLAUSES_mask": "1,2",
+   "injected_axiom_mask": "4",
+   "injected_axiom_conj_mask": "4",
+   "registry_after_injection": 4,
+   "note": "Both architectures produced identical control output before the XCII.46 replay sweep."
   }
  },
  "task_registry_invariant": {
@@ -110,8 +126,8 @@
   ]
  },
  "foundational_closure": {
-  "closed": 201,
-  "total": 201,
+  "closed": 215,
+  "total": 215,
   "strict_criterion": "axiom_mask \u2286 {ETA_AX(1), SELECT_AX(2), INFINITY_AX(3)}",
   "distinct_masks": [
    [
@@ -121,13 +137,13 @@
    ]
   ],
   "current_artefact_closure": {
-   "closed": 201,
-   "total": 201,
-   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44)",
+   "closed": 215,
+   "total": 215,
+   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44), 14 rows re-run (XCII.46/47)",
    "reused": 101,
-   "re_run": 100
+   "re_run": 114
   },
-  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows and 44 XCII.44 rows are re-run in the genuine session with the same mask."
+  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows, 44 XCII.44 rows and 14 XCII.46 comparison rows are re-run in the genuine session with the same mask."
  },
  "wall_clock": {
   "pass2_chunk_wall_s": 4737,
@@ -324,6 +340,28 @@
    ],
    "chunk_wall_s_sum": 422,
    "note": "Observed RUN->DONE wall per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 814 12G."
+  },
+  "xcii47_extension": {
+   "task_local_wall_s_sum": 25.31,
+   "task_local_wall_s_mean": 1.81,
+   "task_local_wall_s_max": 3.12,
+   "max_task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT",
+   "chunks": [
+    {
+     "chunk": "x46arm",
+     "wall_s": 37,
+     "tasks": 5,
+     "receipt": "XCII.46"
+    },
+    {
+     "chunk": "x46x86",
+     "wall_s": 75,
+     "tasks": 9,
+     "receipt": "XCII.46"
+    }
+   ],
+   "chunk_wall_s_sum": 112,
+   "note": "Observed RUN->DONE wall per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 1800 12G."
   }
  },
  "reproduction": {
@@ -5345,6 +5383,356 @@
    "identity": "re-run",
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii44-replay-catchup.md"
+  },
+  {
+   "task": "arm.bignum_eq.BIGNUM_EQ_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.97,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_eq.ml",
+   "benchmark_template": "ml_files/arm/bignum_eq.ml",
+   "answer_sha256": "98734388dfacce53c4f2878d4c149edf10cb007a9cf0c1a899aa30b35803fb29",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "arm.bignum_ge.BIGNUM_GE_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.18,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_ge.ml",
+   "benchmark_template": "ml_files/arm/bignum_ge.ml",
+   "answer_sha256": "3da59511ea871c40319bba05c47b534e2df786992096135459f483efa64044cf",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "arm.bignum_gt.BIGNUM_GT_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.17,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_gt.ml",
+   "benchmark_template": "ml_files/arm/bignum_gt.ml",
+   "answer_sha256": "a8418d7ec002f401cfb2912f825b6cbe5237dc65f55d608832563cadcf2e4b67",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "arm.bignum_le.BIGNUM_LE_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.2,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_le.ml",
+   "benchmark_template": "ml_files/arm/bignum_le.ml",
+   "answer_sha256": "ae4e5f16d428a9d14ed6f64672c7aa8e38bc7f3eef5122d9b6ed0d759fc74b19",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "arm.bignum_lt.BIGNUM_LT_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.16,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_lt.ml",
+   "benchmark_template": "ml_files/arm/bignum_lt.ml",
+   "answer_sha256": "5a22fab4759c62ebd3f620412ce5d481bd24fa6c0a9e841546ca3bf7edfbcd66",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_eq.BIGNUM_EQ_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.22,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_eq.ml",
+   "benchmark_template": "ml_files/x86/bignum_eq.ml",
+   "answer_sha256": "00dace66db07368b3015b8936bb534a6961f090577b3f372b8d0a29750df781a",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_ge.BIGNUM_GE_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.54,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_ge.ml",
+   "benchmark_template": "ml_files/x86/bignum_ge.ml",
+   "answer_sha256": "8cd394860e65189ea7dee27a50ef8b259b5d68012df32a4967e09e81f712dd00",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 3.03,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_ge.ml",
+   "benchmark_template": "ml_files/x86/bignum_ge.ml",
+   "answer_sha256": "ce1eca61a583b23345ff0e49228e2d93521fb0ac4115cecb996e6b23c6142dcb",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_gt.BIGNUM_GT_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.54,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_gt.ml",
+   "benchmark_template": "ml_files/x86/bignum_gt.ml",
+   "answer_sha256": "c4e2569b670d47ec168166cbaf862d1981b42dd4347b64cc08464f7476f7bdda",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 3.02,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_gt.ml",
+   "benchmark_template": "ml_files/x86/bignum_gt.ml",
+   "answer_sha256": "973e72a92b8ec3ff9864bb049a3f03e7b6a793dd4b70813e99cce294f88e14ab",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_le.BIGNUM_LE_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.55,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_le.ml",
+   "benchmark_template": "ml_files/x86/bignum_le.ml",
+   "answer_sha256": "9edc498b0e0b5868978f0a1bf76aa393fa855d543a93edc8ed27be010d5e87bc",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 3.05,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_le.ml",
+   "benchmark_template": "ml_files/x86/bignum_le.ml",
+   "answer_sha256": "f1af526692e7d24979284c50af8aeb7eb2cb6de15856d31498efdd2f1e17cf41",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_lt.BIGNUM_LT_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.56,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_lt.ml",
+   "benchmark_template": "ml_files/x86/bignum_lt.ml",
+   "answer_sha256": "950debaec518669dd42efc4a8b2799c256c317575c1220b524b2a5b4efd6d1ba",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
+  },
+  {
+   "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 3.12,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x46x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_lt.ml",
+   "benchmark_template": "ml_files/x86/bignum_lt.ml",
+   "answer_sha256": "3ae1166c4f4c29dc8888d7da170533a1119101ade7e9660359f9084b6055508a",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii47-replay-comparisons.md"
   }
  ],
  "supersedes": {
@@ -5512,5 +5900,43 @@
    ]
   },
   "method": "XCII.25/XCII.34 genuine dependency-closed replay: audited answer inserted in place of the _CORRECT proof in the defining upstream file; genuine inlined prelude; stamp3 per-theorem axiom mask."
+ },
+ "xcii47_extension": {
+  "receipt": "research/receipts/xcii47-replay-comparisons.md",
+  "repo_branch": "staging",
+  "repo_head": "3c91d59",
+  "tasks": 14,
+  "closed": 14,
+  "chunks": {
+   "x46arm": {
+    "wall_s": 37,
+    "tasks": 5
+   },
+   "x46x86": {
+    "wall_s": 75,
+    "tasks": 9
+   }
+  },
+  "passes": 1,
+  "answer_source": "current audited --mode answer; SHA-256 re-checked against xcii22 before build",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness: audited answer inserted in place of the _CORRECT proof in the defining upstream file; genuine inlined prelude; stamp3 per-theorem axiom mask.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  }
  }
 }
