@@ -11126,17 +11126,32 @@ reported no advantage on the `arm.bignum_add` data.)*
 ## T9. Review items of 4 December 21:01–21:11 (binding)
 
 ### T9.1 ARM subtraction through shared machinery (P0)
-- [ ] **T9.1.1** Close `arm.bignum_sub.BIGNUM_SUB_CORRECT` by **reusing** the addition
+- [x] **T9.1.1** Close `arm.bignum_sub.BIGNUM_SUB_CORRECT` by **reusing** the addition
   construction machinery, not by writing a second bespoke renderer. Grading criterion: the
   added lines for the subtraction family must be a fraction of the 742 added for addition.
-- [ ] **T9.1.2** Use the subtraction-free invariant `Z_i + B_i = A_i + B^i * beta_i` throughout
+  **Done (XCII.88):** `arm.bignum_sub.BIGNUM_SUB_CORRECT` is accepted by the unmodified
+  evaluator (judge `OK`, `PROFILE … 2.031 OK`; answer 376644 bytes, SHA-256
+  `74f29f03…5ca1a9`). The close is the same `arith_close_arm(subtracts, …)` that closes add,
+  selected by the decoded `derive::Form`. `emit.rs` diff is 212 insertions / 206 deletions
+  (net +6); 212 is a fraction (0.29) of the 742 addition lines and below the 250 ceiling.
+  Addition re-verified: judge `OK`, `PROFILE … 2.703 OK`. Receipt
+  `research/receipts/xcii88-arm-sub-close.md`.
+- [x] **T9.1.2** Use the subtraction-free invariant `Z_i + B_i = A_i + B^i * beta_i` throughout
   the IR. The existing `TailStep::conservation` renders `Z_i = B^i*beta_i + A_i - B_i`, which
   is only equivalent under a nonnegativity condition and forces truncated natural subtraction
   in HOL Light.
-- [ ] **T9.1.3** `CarryEncoding` must distinguish a borrow *value* of one from an all-ones
+  **Done (XCII.88):** `TailStep::conservation` now renders
+  `bignum_from_memory(z,g) + lowdigits b (g) = lowdigits a (g) + w*carried`. Test
+  `subtraction_free_conservation_has_no_truncated_natural_subtraction` asserts the term
+  contains no ` - ` and keeps the subtrahend on the left. Receipt §4.
+- [x] **T9.1.3** `CarryEncoding` must distinguish a borrow *value* of one from an all-ones
   borrow *mask*; treating every register other than `CF` as a 64-bit numerical carry is not
   enough. Derive the decoding function from the decoded form (ARM inverted carry, x86 `sbb r,r`
   mask, `RAX` word), with tests.
+  **Done (XCII.88):** added `CarryEncoding::WordMask`; `derive::carry_encoding` selects the
+  mask from the decoded `self_carry_materialisation`, the 0/1 value from a plain value word,
+  and boolean/inverted-boolean from the decoded `Form`. Tests: one per encoding, a
+  mask-vs-value inequality, and ARM/x86 derivation cases. Receipt §5.
 
 ### T9.2 Extract the reusable mechanism (P0)
 - [ ] **T9.2.1** `arith_add_close_arm` (742 lines) returns before the general

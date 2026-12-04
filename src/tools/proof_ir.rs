@@ -235,17 +235,22 @@ pub enum RelationKind {
 ///   (ARM C after `ADCS`, x86 CF after `ADC`/`SBB`).
 /// * `InvertedBooleanFlag` -- the flag holds the complement (ARM C after
 ///   `SBCS` is *no borrow*, so the mathematical borrow is `bitval(~C)`).
-/// * `WordValue` -- a general-purpose word holds the value; x86 materialises
-///   the borrow with `SBB r,r` (the all-ones mask for a borrow) and the
-///   routine's final `NEG` leaves the borrow itself in `RAX`.
+/// * `WordValue` -- a general-purpose word holds the borrow as a 0/1 value;
+///   the routine's final `NEG` leaves the borrow itself in `RAX` (0 or 1).
+/// * `WordMask` -- a general-purpose word holds the borrow as an all-ones
+///   mask: x86 `SBB r,r` materialises `-CF` (`0` or `2^64 - 1`).  This is
+///   *not* the value `1`, so it cannot be rendered as `val(read r s)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CarryEncoding {
     /// A one-bit flag that is the mathematical carry/borrow.
     BooleanFlag,
     /// A one-bit flag that is the complement of the mathematical borrow.
     InvertedBooleanFlag,
-    /// A word that encodes the borrow (`width` bits).
+    /// A word that holds the borrow as a 0/1 value (`width` bits).
     WordValue { width: usize },
+    /// A word that holds the borrow as an all-ones mask (`width` bits): it is
+    /// `2^width - 1` for a borrow and `0` otherwise.
+    WordMask { width: usize },
 }
 
 impl CarryEncoding {
@@ -258,6 +263,9 @@ impl CarryEncoding {
                 format!("bitval(~read {register} {state})")
             }
             CarryEncoding::WordValue { .. } => format!("val(read {register} {state})"),
+            CarryEncoding::WordMask { width } => {
+                format!("bitval(val(read {register} {state}) = 2 EXP {width} - 1)")
+            }
         }
     }
 }
@@ -451,8 +459,11 @@ impl TailStep {
                 "{w} * {carried} + bignum_from_memory({z},{g}) s = lowdigits {a} ({g}) + lowdigits {b} ({g})"
             )
         } else {
+            // Subtraction-free invariant (T9.1.2): `Z_i + B_i = A_i + B^i*beta_i`.
+            // HOL Light natural-number subtraction is truncated, so the
+            // subtrahend is moved to the left and every term stays a sum.
             format!(
-                "bignum_from_memory({z},{g}) s = {w} * {carried} + lowdigits {a} ({g}) - lowdigits {b} ({g})"
+                "bignum_from_memory({z},{g}) s + lowdigits {b} ({g}) = lowdigits {a} ({g}) + {w} * {carried}"
             )
         }
     }
@@ -1070,5 +1081,66 @@ mod tests {
             carry_encoding("x86", true, "RAX").to_hol_in("RAX", "s"),
             "val(read RAX s)"
         );
+    }
+
+    #[test]
+    fn subtraction_free_conservation_has_no_truncated_natural_subtraction() {
+        // T9.1.2: the borrow form must render `Z + B = A + B^i * beta`, never
+        // `Z = B^i*beta + A - B` (which needs a nonnegativity side condition).
+        let ts = TailStep {
+            from: Bound::var("n"),
+            to: Bound::var("m"),
+            count: Bound::subtract(Bound::var("m"), Bound::var("n")),
+            longer: "a".into(),
+            exhausted: "b".into(),
+            carry: "CF".into(),
+            add: false,
+        };
+        let term = ts.conservation(
+            CarryEncoding::InvertedBooleanFlag,
+            "z",
+            "a",
+            "b",
+        );
+        let (left, right) = term.split_once(" = ").expect("an equation");
+        assert!(left.contains("bignum_from_memory"), "{term}");
+        assert!(left.contains("lowdigits b"), "{term}");
+        assert!(right.contains("lowdigits a"), "{term}");
+        assert!(right.contains("bitval(~read CF s)"), "{term}");
+        // No truncated natural subtraction may survive anywhere in the term.
+        assert!(!term.contains(" - "), "subtraction leaked: {term}");
+        assert!(!term.contains("- lowdigits"), "truncated -lowdigits: {term}");
+    }
+
+    #[test]
+    fn carry_encoding_renders_one_term_per_variant() {
+        assert_eq!(
+            CarryEncoding::BooleanFlag.to_hol_in("CF", "s"),
+            "bitval(read CF s)"
+        );
+        assert_eq!(
+            CarryEncoding::InvertedBooleanFlag.to_hol_in("CF", "s"),
+            "bitval(~read CF s)"
+        );
+        assert_eq!(
+            CarryEncoding::WordValue { width: 64 }.to_hol_in("RAX", "s"),
+            "val(read RAX s)"
+        );
+        assert_eq!(
+            CarryEncoding::WordMask { width: 64 }.to_hol_in("RAX", "s"),
+            "bitval(val(read RAX s) = 2 EXP 64 - 1)"
+        );
+    }
+
+    #[test]
+    fn a_borrow_mask_is_not_a_one_valued_word() {
+        // x86 `SBB r,r` leaves -CF in r (0 or 2^64-1), not the value 1.
+        // Rendering a mask with the value encoding would be wrong by 2^64-1,
+        // so the two encodings must never be interchangeable.
+        let mask = CarryEncoding::WordMask { width: 64 }.to_hol_in("RAX", "s");
+        let value = CarryEncoding::WordValue { width: 64 }.to_hol_in("RAX", "s");
+        assert_ne!(mask, value);
+        assert!(mask.starts_with("bitval("), "{mask}");
+        assert_eq!(value, "val(read RAX s)");
     }
 }

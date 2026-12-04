@@ -16,6 +16,15 @@ per-answer totals by a constant).
   arithmetic close; `arm.bignum_sub` remains open at `InductiveStep(main)`. Receipt:
   `research/receipts/xcii85-add-close.md`; answer SHA-256
   `2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227`.
+- **Generic variable-length subtraction close through the shared machinery (XCII.88).**
+  `arm.bignum_sub.BIGNUM_SUB_CORRECT` is accepted by the unmodified evaluator (`PROFILE … 2.031 OK`,
+  judge `OK`) by the **same** `arith_close_arm` that closes addition, selected on the decoded
+  `derive::Form`. The IR now uses the subtraction-free invariant `Z_i + B_i = A_i + B^i*beta_i`
+  (`TailStep::conservation`), and `CarryEncoding` distinguishes a 0/1 borrow word from an all-ones
+  borrow mask, derived from the decoded semantics. `emit.rs` diff: 212 insertions / 206 deletions
+  (net +6) — a fraction (0.29) of the 742 added for addition. Addition re-verified (`PROFILE … 2.703 OK`).
+  Receipt: `research/receipts/xcii88-arm-sub-close.md`; subtraction answer SHA-256
+  `74f29f032c3d6c41c48ecb021e3f8e3c25ed978b7aa7f332a02bfa2ef55ca1a9`.
 - **14 kernel-checked transition theorems (XCII.84).** `tools/single_limb_check.ml` proves the addition and
   subtraction single-limb transitions in both orientations and the four operand-availability cases, plus the
   `CarryEncoding` identities: 14 theorems, every one with zero hypotheses under the three standard axioms

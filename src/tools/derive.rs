@@ -643,3 +643,113 @@ pub fn arith_chain_form(
         _ => None,
     }
 }
+
+/// The architectural carry-flag name threaded by the decoded principal loop.
+///
+/// The flag is identified by dataflow, not by a hard-coded spelling: a link in
+/// the chain both reads and writes the carry, and the architectural flag that
+/// plays that role on ARM and x86 is `CF` in the HOL machine state.  Returns
+/// `None` when no step threads a carry, so a caller refuses instead of guessing.
+pub fn carried_flag_register(arch: &str, body: &[Step]) -> Option<String> {
+    let sem = if arch == "x86" {
+        x86_semantics()
+    } else {
+        default_semantics()
+    };
+    let threads = body.iter().any(|s| {
+        sem.get(s.mnemonic.as_str())
+            .is_some_and(|x| x.reads_carry && x.writes_carry)
+    });
+    threads.then(|| "CF".to_string())
+}
+
+/// How the carried register encodes the mathematical carry/borrow (T9.1.3).
+///
+/// Derived from the decoded instruction semantics of the step that writes the
+/// carried value, never from a mnemonic table:
+///
+///  * the architectural flag is a one-bit boolean, inverted after ARM `SBCS`
+///    (which stores *no borrow* in `C`);
+///  * a word produced by a self-carry-materialisation (`SBB r,r`) holds the
+///    all-ones *mask* (`0` or `2^64 - 1`), not the value;
+///  * any other word holds the 0/1 *value*.
+pub fn carry_encoding(
+    arch: &str,
+    subtracts: bool,
+    register: &str,
+    writer: Option<&InstructionSemantics>,
+) -> crate::tools::proof_ir::CarryEncoding {
+    use crate::tools::proof_ir::CarryEncoding;
+    let reg = register.trim().trim_start_matches('%').to_ascii_uppercase();
+    if reg == "CF" {
+        if arch == "arm" && subtracts {
+            CarryEncoding::InvertedBooleanFlag
+        } else {
+            CarryEncoding::BooleanFlag
+        }
+    } else if writer.is_some_and(|w| w.self_carry_materialisation) {
+        CarryEncoding::WordMask { width: 64 }
+    } else {
+        CarryEncoding::WordValue { width: 64 }
+    }
+}
+
+#[cfg(test)]
+mod carry_encoding_tests {
+    use super::*;
+    use crate::tools::proof_ir::CarryEncoding;
+
+    fn step(mnemonic: &str) -> Step {
+        Step::new(1, mnemonic, Vec::new())
+    }
+
+    #[test]
+    fn arm_add_carry_is_a_boolean_flag() {
+        assert_eq!(
+            carry_encoding("arm", false, "CF", Some(&default_semantics()["adcs"])),
+            CarryEncoding::BooleanFlag
+        );
+    }
+
+    #[test]
+    fn arm_sbcs_stores_no_borrow_so_the_borrow_is_inverted() {
+        assert_eq!(
+            carry_encoding("arm", true, "CF", Some(&default_semantics()["sbcs"])),
+            CarryEncoding::InvertedBooleanFlag
+        );
+    }
+
+    #[test]
+    fn x86_sbb_self_materialisation_is_a_mask_not_a_value() {
+        let sem = x86_semantics();
+        assert!(sem["sbb"].self_carry_materialisation);
+        assert_eq!(
+            carry_encoding("x86", true, "RAX", Some(&sem["sbb"])),
+            CarryEncoding::WordMask { width: 64 }
+        );
+        // The value case (e.g. `NEG` leaving 0/1 in RAX) is a different word.
+        assert_eq!(
+            carry_encoding("x86", true, "RAX", Some(&sem["neg"])),
+            CarryEncoding::WordValue { width: 64 }
+        );
+        assert_ne!(
+            CarryEncoding::WordMask { width: 64 },
+            CarryEncoding::WordValue { width: 64 }
+        );
+    }
+
+    #[test]
+    fn the_carried_flag_is_identified_by_dataflow() {
+        // A `sbcs` link both reads and writes the carry flag.
+        assert_eq!(
+            carried_flag_register("arm", &[step("ldr"), step("sbcs"), step("str")]),
+            Some("CF".to_string())
+        );
+        // No read+write-carry step means no threaded flag: refuse, don't guess.
+        assert_eq!(
+            carried_flag_register("arm", &[step("ldr"), step("str")]),
+            None
+        );
+    }
+}
+
