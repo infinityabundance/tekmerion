@@ -2,17 +2,17 @@
  "counts": {
   "mixed": 51,
   "ported": 55,
-  "structural": 87,
+  "structural": 93,
   "unknown": 0
  },
  "inference_profiles": {
   "classification_source": "token-level detector (src/tools/provenance.rs; ported_min_lcs_coverage=0.99, structural_max_lcs_coverage=0.88)",
   "coverage": {
-   "accepted": 193,
+   "accepted": 199,
    "measured": 29,
    "mixed_measured": 0,
-   "not_measured": 164,
-   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 164 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
+   "not_measured": 170,
+   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 170 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
    "ported_measured": 27,
    "structural_measured": 2
   },
@@ -2347,6 +2347,14 @@
     "measured": false,
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
+    "task": "arm.bignum_digit.BIGNUM_DIGIT_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
     "task": "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT"
    },
    {
@@ -2558,6 +2566,14 @@
     "task": "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_mux.BIGNUM_MUX_CORRECT"
+   },
+   {
     "classification": "mixed",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -2652,6 +2668,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
     "task": "arm.bignum_odd.BIGNUM_ODD_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT"
    },
    {
     "classification": "ported",
@@ -2963,6 +2987,14 @@
     "measured": false,
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
+    "task": "x86.bignum_digit.BIGNUM_DIGIT_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
     "task": "x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT"
    },
    {
@@ -3198,6 +3230,14 @@
     "task": "x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_mux.BIGNUM_MUX_CORRECT"
+   },
+   {
     "classification": "mixed",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -3292,6 +3332,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
     "task": "x86.bignum_odd.BIGNUM_ODD_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT"
    },
    {
     "classification": "ported",
@@ -3766,6 +3814,23 @@
    "token_coverage": 0.811321,
    "token_lcs": 51,
    "token_run": 43
+  },
+  {
+   "answer_sha256": "405f683efd84ef6bce2cbbf090f5729d270bd27c0aedebb14eea70f78317797f",
+   "arch": "arm",
+   "body_tokens": 269,
+   "lcs_coverage": 0.858736,
+   "ledger": "structural",
+   "nontrivial_lines": 46,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 6,
+   "own_upstream": "arm/bignum_digit.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_digit.BIGNUM_DIGIT_CORRECT",
+   "token_coverage": 0.208178,
+   "token_lcs": 231,
+   "token_run": 56
   },
   {
    "answer_sha256": "3523564a9b84717cbf943dbe17e6ef58e46c8bfccf4dd10015f6d62a96339ff0",
@@ -4431,6 +4496,23 @@
    "token_run": 835
   },
   {
+   "answer_sha256": "d74e418b8b84cebfa25beef7aa7cd5a837a3098b8d71f35f6afe0b39b977a684",
+   "arch": "arm",
+   "body_tokens": 345,
+   "lcs_coverage": 0.582609,
+   "ledger": "structural",
+   "nontrivial_lines": 44,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 4,
+   "own_upstream": "arm/bignum_mux.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_mux.BIGNUM_MUX_CORRECT",
+   "token_coverage": 0.113043,
+   "token_lcs": 201,
+   "token_run": 39
+  },
+  {
    "answer_sha256": "fd6ecf85e4095bbbf6d653842a1fbaa59c84dac7faff7d58561159768f42d42e",
    "arch": "arm",
    "body_tokens": 77,
@@ -4633,6 +4715,23 @@
    "token_coverage": 0.421053,
    "token_lcs": 64,
    "token_run": 32
+  },
+  {
+   "answer_sha256": "b464c176992e74a11dd25b28b661c5d6950d83224ee2c7eb2181893b699ff8c2",
+   "arch": "arm",
+   "body_tokens": 361,
+   "lcs_coverage": 0.67867,
+   "ledger": "structural",
+   "nontrivial_lines": 49,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 6,
+   "own_upstream": "arm/bignum_of_word.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT",
+   "token_coverage": 0.102493,
+   "token_lcs": 245,
+   "token_run": 37
   },
   {
    "answer_sha256": "8162fecfd9d49af4c5ca12bce6b9f2300d7d5c3b7cdd73a7381b9ac703199b31",
@@ -5330,6 +5429,23 @@
    "token_coverage": 0.811321,
    "token_lcs": 51,
    "token_run": 43
+  },
+  {
+   "answer_sha256": "56455c70aa2ab2ff50df89ed90e1d43bc50315b8f6bd2f8175a40005a214e80e",
+   "arch": "x86",
+   "body_tokens": 270,
+   "lcs_coverage": 0.859259,
+   "ledger": "structural",
+   "nontrivial_lines": 46,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 6,
+   "own_upstream": "x86/bignum_digit.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_digit.BIGNUM_DIGIT_CORRECT",
+   "token_coverage": 0.211111,
+   "token_lcs": 232,
+   "token_run": 57
   },
   {
    "answer_sha256": "af2c411093b5a7f5774c7535f4d4b21efb00972eeae7a8583a5d1b66d5ec222a",
@@ -6080,6 +6196,23 @@
    "token_run": 25
   },
   {
+   "answer_sha256": "15d3bf2cfc9ed23211966161819b513958e9305ee4d3baaa0db8d835b07bf50e",
+   "arch": "x86",
+   "body_tokens": 391,
+   "lcs_coverage": 0.580563,
+   "ledger": "structural",
+   "nontrivial_lines": 52,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 4,
+   "own_upstream": "x86/bignum_mux.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_mux.BIGNUM_MUX_CORRECT",
+   "token_coverage": 0.099744,
+   "token_lcs": 227,
+   "token_run": 39
+  },
+  {
    "answer_sha256": "1e133fccc31149a0f5b9ecf3cba560d8993e1c69d71be9fec8178528e8fb2871",
    "arch": "x86",
    "body_tokens": 77,
@@ -6282,6 +6415,23 @@
    "token_coverage": 0.240964,
    "token_lcs": 66,
    "token_run": 20
+  },
+  {
+   "answer_sha256": "9c9d489d1ae18beec89e06bd0f998c5bb23cdef10bb055c96eca5843bac466b4",
+   "arch": "x86",
+   "body_tokens": 385,
+   "lcs_coverage": 0.638961,
+   "ledger": "structural",
+   "nontrivial_lines": 49,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 6,
+   "own_upstream": "x86/bignum_of_word.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT",
+   "token_coverage": 0.096104,
+   "token_lcs": 246,
+   "token_run": 37
   },
   {
    "answer_sha256": "e8dd288c11bb30fe4802ee858603c3ccd10cb28f533443a27fbfb071eb7d57b5",

@@ -170,3 +170,80 @@ tools/cap.sh --timeout 1800 12G -- python3 .bench/xcii39/nonregress.py
 ## 12. Best next family (evidence-based)
 
 **Group B `bignum_copy` (ARM first).** It is the smallest remaining multi-phase shape and reuses what landed here: the destination store region (`(base, counter, store)`) and the `lowdigits`/`highdigits` split are exactly the `of_word`/`mux` fields; only an `ENSURES_SEQUENCE_TAC` for the `min(n,k)` prelude and an `ENSURES_WHILE_AUP_TAC` padding loop are new. The comparisons (Group C) need the same sequence mechanism **plus** a carried "equal-so-far" flag and the entry-offset handling for the `_WINDOWS` variants, so they are the larger step.
+
+## 13. Independent verification and ledger landing (2026-12-04)
+
+**Revision check.** Branch `staging`, HEAD `4be5b3342b8132f55fee15e727df13e08453cf95` (`4be5b33`), clean tree; `free -g` available 74 GB ≥ 3× the 12 G cap. The two emitters were rebuilt from this tree after `cargo clean -p tekmerion` (`tools/cap.sh --timeout 2400 12G -- cargo build --offline --bin emit --bin emit_x86`, `rc=0`). Verification artefacts are under the git-ignored `.bench/verify-xcii42/`.
+
+### 13.1 Six verdicts, re-run in fresh directories
+
+Every task was retrieved into a fresh `.bench/verify-xcii42/wd_<task>/`, answered with the fresh binary in `--mode answer`, combined and evaluated one at a time through `tools/cap.sh`. The middle PROFILE number is elapsed wall-clock seconds (`Printf.printf "PROFILE %s %.3f %s"`, `combine-answer-and-setup.py:63`), so it jitters; the verdict field is the third token and the answer SHA-256 is the identity.
+
+| task | judge | answer SHA-256 | PROFILE | combine cap (group/peak KB) | run cap (group/peak KB) |
+|---|---|---|---|---|---|
+| `arm.bignum_digit.BIGNUM_DIGIT_CORRECT` | `OK` | `405f683efd84ef6bce2cbbf090f5729d270bd27c0aedebb14eea70f78317797f` | `0.613 OK` | 2177524/240780 | 2177667/826668 |
+| `x86.bignum_digit.BIGNUM_DIGIT_CORRECT` | `OK` | `56455c70aa2ab2ff50df89ed90e1d43bc50315b8f6bd2f8175a40005a214e80e` | `0.782 OK` | 2179100/317876 | 2179253/880132 |
+| `arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT` | `OK` | `b464c176992e74a11dd25b28b661c5d6950d83224ee2c7eb2181893b699ff8c2` | `0.659 OK` | 2181381/241348 | 2181525/942176 |
+| `x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT` | `OK` | `9c9d489d1ae18beec89e06bd0f998c5bb23cdef10bb055c96eca5843bac466b4` | `0.840 OK` | 2182941/313876 | 2183090/906760 |
+| `arm.bignum_mux.BIGNUM_MUX_CORRECT` | `OK` | `d74e418b8b84cebfa25beef7aa7cd5a837a3098b8d71f35f6afe0b39b977a684` | `0.639 OK` | 2185255/240604 | 2185398/868364 |
+| `x86.bignum_mux.BIGNUM_MUX_CORRECT` | `OK` | `15d3bf2cfc9ed23211966161819b513958e9305ee4d3baaa0db8d835b07bf50e` | `0.846 OK` | 2186804/316572 | 2186955/926268 |
+
+All six answer SHAs equal §5. No cap fired (`max_process_vmhwm_kb` ≤ 864852 KB). **Anti-cheat, whole file:** `*_CORE_CORRECT` 0, `new_axiom` 0; exactly one `CHEAT_TAC`, the inert preamble comment at line 1810 (`(* procedure only; no new axioms, no CHEAT_TAC), and the same linear system *)`). **Applied body** (from the final `(fun g ->`): `CSAT_` 0, `CHEAT_TAC` 0, `BRIDGE_FINISH` 0, `METIS` 0, `SAT_TAC` 0, `new_axiom` 0 on every answer.
+
+### 13.2 Structural source
+
+The seven new `LoopPlan` fields are all computed inside `analyze_loop(steps, arch)` (`src/tools/shape.rs:5780`) from decoded `derive::Step` records only: `test_step`/`test_offset` from the tail branch and its immediately preceding dedicated compare (`is_dedicated_compare`, lines 5837–5845); `secondary_counter` from two distinct `counter_update` hits in the body (5822–5831); `index_select` from `detect_index_select` over `csel`/`cmov` Steps and the preceding `cmp` (5633–5692); `preamble_memory` from `preamble_memory` over pre-head Steps (5695–5725); `base_index` from `detect_base_index` using the flag branch, a flag-setting `counter_update`, and a pre-loop immediate store (5749–5776); `preloop_zero` from `detect_preloop_zero` over pre-head `xor`/`mov` Steps (5728–5744). No field branches on an id, routine, family, or curve constant. The guard `the_classifier_source_names_no_routine_and_no_field_constant` passed (`cargo test --offline --test structure_dispatch`, 1 passed).
+
+### 13.3 Token provenance (helper validated first)
+
+`src/tools/provenance.rs` was exercised through the `provenance_tokens` binary. On four known audit values it reproduced the audit exactly: `arm.bignum_iszero` 188/47/159 → 0.845745; `x86.bignum_iszero` 199/47/172 → 0.864322; `arm.bignum_mod_n384_6` 254/81/219 → 0.862205; `x86.bignum_double_p521` 84/28/72 → 0.857143. Measured for the six:
+
+| task | body | token_run | token_coverage | token_lcs | lcs_coverage | class |
+|---|---:|---:|---:|---:|---:|---|
+| `arm.bignum_digit` | 269 | 56 | 0.208178 | 231 | 0.858736 | structural |
+| `x86.bignum_digit` | 270 | 57 | 0.211111 | 232 | 0.859259 | structural |
+| `arm.bignum_of_word` | 361 | 37 | 0.102493 | 245 | 0.678670 | structural |
+| `x86.bignum_of_word` | 385 | 37 | 0.096104 | 246 | 0.638961 | structural |
+| `arm.bignum_mux` | 345 | 39 | 0.113043 | 201 | 0.582609 | structural |
+| `x86.bignum_mux` | 391 | 39 | 0.099744 | 227 | 0.580563 | structural |
+
+All six are `< 0.88` (`structural`); range 0.580563–0.859259, matching §6. Every emitted answer SHA matched the receipt (audit_sha_match=0 mismatches).
+
+### 13.4 Bench integrity and non-regression
+
+`git -C .bench/s2n-bignum-bench --no-optional-locks status --short` shows only untracked (`??`) entries; no tracked change. Bench HEAD `e1c88a2826c860b20d38bd34688ccd312790b6e6`. Re-emitting all 193 current accepted rows against `xcii22-provenance-audit.json`:
+
+```
+accepted_rows=193
+audit_entries_matching_rows=193
+missing_from_audit=0 []
+emitted_and_compared=193
+MATCH=189
+MISMATCH=4
+EMIT_FAILED=0
+UNPERMITTED_MISMATCH=0 []
+RESULT=PASS
+```
+
+The four mismatches are exactly `arm.bignum_{add,double,neg,sub}_p25519`; each emitted hash equals the task's `answer_sha256_previous` in `xcii25-dependency-closed-replay.json` (`990ef100…`, `e1ecefb5…`, `b23b04b5…`, `0fd589a5…`).
+
+### 13.5 Ledger landed at 199
+
+- `research/receipts/xcii42-official-eval-loop-ext.csv`: `Problem,Verdict`, six `OK` rows.
+- `research/axis-a/coverage.csv`: the six rows moved from `unsupported` to `official_accepted`, `solver-free`, `structural`. Totals derived: accepted **199** (ARM 95, x86 104), unsupported **699**; solver-free 130 / solver-assisted 69; provenance structural 93 / ported 55 / mixed 51.
+- `research/receipts/xcii22-provenance-audit.json`: six new entries with the measured token fields above plus the legacy line-detector fields (`ledger=structural`; `own_run` 4–6; `other_run` null; `nontrivial_lines` 44–52). The line detector was validated against four existing entries before use. Top-level `counts.structural` 87 → 93. The `inference_profiles` block was regenerated with `tools/provenance_profiles.sh --write` (29 measured, 170 unmeasured, 199 accepted), not hand-edited.
+- Aggregates regenerated from `coverage.csv` (`.bench/ledger-gen42/gen.py`): op `digit` 2/2/0, `mux` 6/6/0, `of` 2/2/0; family `""` 122/12/110, `word` 2/2/0; `coverage-summary.json` accepted 199, unsupported 699, arm 95, x86 104.
+- `research/axis-a/REPORT.md`: 199/898 = **22.16%**.
+- `tests/axis_a_ledger.rs`: the new verdict CSV added to the union; `193 → 199` in the accepted-count, summary, solver-label and audit-coverage assertions; the six ids added to the solver-free set; provenance counts `structural 93 / ported 55 / mixed 51`. The token-consistency invariant (`lcs_coverage == token_lcs/body_tokens`, class recomputed from it) still passes.
+
+### 13.6 Gates
+
+```
+$ tools/cap.sh --timeout 2400 12G -- cargo test --offline
+  all suites ok; cap.sh: group=2201229 rc=0 sampled_group_peak_rss_kb=202884 max_process_vmhwm_kb=192132
+
+$ tools/cap.sh --timeout 1800 12G -- cargo clippy --offline --all-targets -- -D warnings
+  Finished `dev` profile ...; cap.sh: group=2204109 rc=0 sampled_group_peak_rss_kb=2374500 max_process_vmhwm_kb=688464
+```
+
+Nothing from `.bench/` is committed; no tracked benchmark object changed.

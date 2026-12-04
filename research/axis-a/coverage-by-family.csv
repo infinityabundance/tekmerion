@@ -1,5 +1,5 @@
 family,total,accepted,unsupported
-,122,8,114
+,122,12,110
 16_32,4,0,4
 32_64,5,0,5
 4,16,16,0
@@ -126,7 +126,7 @@ small,4,0,4
 tobytes,2,0,2
 tomont,2,0,2
 unpack,1,0,1
-word,2,0,2
+word,2,2,0
 x25519,2,0,2
 x25519_alt,2,0,2
 x25519base,2,0,2

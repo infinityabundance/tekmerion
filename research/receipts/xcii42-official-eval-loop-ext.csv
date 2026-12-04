@@ -1,0 +1,7 @@
+Problem,Verdict
+arm.bignum_digit.BIGNUM_DIGIT_CORRECT,OK
+x86.bignum_digit.BIGNUM_DIGIT_CORRECT,OK
+arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT,OK
+x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT,OK
+arm.bignum_mux.BIGNUM_MUX_CORRECT,OK
+x86.bignum_mux.BIGNUM_MUX_CORRECT,OK
