@@ -10989,15 +10989,22 @@ reported no advantage on the `arm.bignum_add` data.)*
   the four operand-availability cases (both / first only / second only / neither).
   Landed in XCII.84, `tools/single_limb_check.ml`: 14 theorems, all `hyps=0` (the two
   orientations, the four cases each, and the `CarryEncoding` identities).
-- [ ] **T8.2.2 Kernel-prove principal-loop invariant preservation** from that transition.
-  XCII.84 records the per-phase instantiation (`SINGLE_LIMB_STEP` names
-  `SINGLE_LIMB_{ADD,SUB}_{BOTH,FIRST,SECOND,NEITHER}`) but the surrounding principal body
-  is not emitted; the obstruction is named in `research/receipts/xcii84-single-limb.md`
-  §5 (the residual's `forall i` step uses the candidate bound `m`, not the decoded
-  principal bound `MIN(m,n)`, and the `ENSURES_*` body decomposition is not generated).
+- [x] **T8.2.2 Kernel-prove principal-loop invariant preservation** from that transition.
+  **Landed in XCII.85:** `src/tools/emit.rs::arith_add_close_arm` renders the
+  plan-derived principal close (clamp preamble, `n ≤ m` case split, the six-step
+  walk simulation, pointer difference, tails and the three-exit disjunction) and
+  `arm.bignum_add.BIGNUM_ADD_CORRECT` is accepted by the unmodified evaluator
+  (`PROFILE … 2.709 OK`; answer SHA-256
+  `2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227`). The
+  principal walk is induced at `MIN(m,n)` (branch-resolved `n`/`m`) and the
+  transition (`SINGLE_LIMB_ADD_BOTH`) is proved inline and instantiated.
+  Receipt `research/receipts/xcii85-add-close.md`.
 - [ ] **T8.2.3 Reuse it for tail and padding** rather than per-phase constructors.
 - [ ] **T8.2.4 Close `arm.bignum_add`, then `sub`, then x86**; then demonstrate reuse without
-  another specialised proof body.
+  another specialised proof body. `arm.bignum_add` closed in XCII.85; `arm.bignum_sub`
+  remains open — its pad is `ENSURES_WHILE_PUP_TAC` at `pc + 0xc0 … pc + 0xcc` with a
+  `ZF`/mask relation and the invariant is the borrow form, so the add template does not
+  transfer unchanged (XCII.85 §8). x86 is out of scope this cycle.
 
 ### T8.3 Phase contract algebra
 - [ ] **T8.3.1** Each phase carries `{P_i(s) ∧ I_i(s)} T_i {Q_i(s') ∧ I_i(s')}`; composition
