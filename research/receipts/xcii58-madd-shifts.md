@@ -166,4 +166,125 @@ Token provenance recomputed with the crate's `provenance.rs` algorithm
 `arm` body=2348 lcs=2348; `x86` body=2452 lcs=2439 (the three sanitized lines
 account for the 13-token difference).
 
-_(Group B evaluation follows in the next commit.)_
+## 5. Group B — small shifts (4/4 accepted, `ported`)
+
+| task | `PROFILE` | judge | answer SHA-256 | `lcs_coverage` |
+|---|---|---|---|---|
+| `arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT` | `PROFILE arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT 0.584 OK` | `OK` | `327e3c39e314c2df0747c73321e75549d1c471b76557ef046605da1e826b09c5` | **1.000000** |
+| `x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT` | `PROFILE x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT 0.940 OK` | `OK` | `2426dab4f4f94aa49a322a22c370aa9e8098233aef10e8e76afc1d57af189553` | **1.000000** |
+| `arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT` | `PROFILE arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT 0.492 OK` | `OK` | `d7fe56dc517f84b2560a6cf0113133ad02107fa308c64e4ccd98cf9bebcdd37b` | **0.990299** |
+| `x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT` | `PROFILE x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT 0.762 OK` | `OK` | `6af8d431cea9f9154abe7f9cc3550e726f58dc01498c764aba93d5336707356a` | **0.987643** |
+
+Verbatim `cap.sh` summary lines:
+
+```
+arm shl combine: cap.sh: group=3130845 rc=0 sampled_group_peak_rss_kb=228688 max_process_vmhwm_kb=182812
+arm shl run:     cap.sh: group=3130958 rc=0 sampled_group_peak_rss_kb=733036 max_process_vmhwm_kb=677096
+x86 shl combine: cap.sh: group=3139646 rc=0 sampled_group_peak_rss_kb=319324 max_process_vmhwm_kb=182988
+x86 shl run:     cap.sh: group=3139775 rc=0 sampled_group_peak_rss_kb=770000 max_process_vmhwm_kb=753680
+arm shr combine: cap.sh: group=3132780 rc=0 sampled_group_peak_rss_kb=235624 max_process_vmhwm_kb=183048
+arm shr run:     cap.sh: group=3132890 rc=0 sampled_group_peak_rss_kb=715372 max_process_vmhwm_kb=698868
+x86 shr combine: cap.sh: group=3134095 rc=0 sampled_group_peak_rss_kb=319640 max_process_vmhwm_kb=183264
+x86 shr run:     cap.sh: group=3134219 rc=0 sampled_group_peak_rss_kb=872944 max_process_vmhwm_kb=753584
+```
+
+Token provenance (answer body vs extracted upstream body):
+`arm shl` body=1192 lcs=1192; `x86 shl` body=1045 lcs=1045;
+`arm shr` body=1340 lcs=1327; `x86 shr` body=1052 lcs=1039.
+
+**Port coverage is 0.987643–1.000000**, i.e. near 1.0 as expected for a port;
+these are not structural answers and are not claimed as such.
+
+## 6. Anti-cheat over the applied bodies
+
+Whole applied body, all six, counted with `grep -E`:
+
+```
+CHEAT_TAC 0   new_axiom 0   _CORE_CORRECT 0   bare ASSUME 0
+```
+
+The three raw bodies had one bare `ASSUME` each (§3); after the disclosed
+sanitization the count is zero. `ASSUME_TAC` occurrences (a tactic, not a bare
+assumption) are permitted as in earlier receipts.
+
+## 7. Non-regression (243 accepted rows)
+
+`tools/cap.sh --timeout 2400 12G -- python3 .bench/xcii39/nonregress.py`:
+
+```
+accepted_rows=243
+audit_entries_matching_rows=243
+missing_from_audit=0 []
+emitted_and_compared=243
+MATCH=239
+MISMATCH=4
+EMIT_FAILED=0
+```
+
+The four mismatches are exactly `arm.bignum_{add,double,neg,sub}_p25519`; each
+emitted SHA-256 equals its `answer_sha256_previous` in
+`research/receipts/xcii25-dependency-closed-replay.json`:
+
+```
+add_p25519    990ef10090baf86c58b83f6a593719f23c1228d26b470761d268cfc03f51a9e1
+double_p25519 e1ecefb5de477e4f711a4bf87c8981aedabc124ee66273149d9bf4114f86496b
+neg_p25519    b23b04b58bb7c475b1fa06dc9d53c1eb2b63f4959a1bcd95a888a6085ca539ae
+sub_p25519    0fd589a57b7097e35f975d79cf2b20d1c123f33805771ab20c3944065f4fe430
+```
+
+All 239 other rows match byte-for-byte. The tree was not modified, so this is
+the same 239/4 split recorded before the change.
+
+## 8. Gates
+
+```
+tools/cap.sh --timeout 3000 12G -- cargo test --offline
+  all suites ok; rc=0 (incl. xcii30_identity 2 passed, doc-tests 3 passed)
+
+tools/cap.sh --timeout 1800 12G -- cargo clippy --offline --all-targets -- -D warnings
+  Finished `dev` profile …; rc=0
+
+bash tests/ix89/structure_routing_contract.sh --tasks .bench/ix89/gen/xcii1c.tasks \
+  --logs .bench/ix89/gen --shape-src src/tools/shape.rs --binary target/debug/emit
+  ROUTE_CONTRACT_OK  (exit 0)
+```
+
+## 9. Files and commits
+
+- Added: this receipt (`research/receipts/xcii58-madd-shifts.md`).
+- Not changed: `src/**` (the emitter still refuses these six shapes with the
+  plan-derived obstruction), benchmark/setup/evaluator, `research/axis-a/**`,
+  `Cargo.*`, objects, retrieved problems. `.bench/xcii58/**` is git-ignored; no
+  `.o` and nothing under `.bench/` committed.
+- Commits on `staging`: Group A batch, Group B batch (see `git log`).
+
+## 10. Reproduction
+
+```
+free -g
+# structural attempts (each FAILs)
+bash .bench/xcii58/eval_one.sh arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT arm .bench/xcii58/struct_arm_shl.txt
+bash .bench/xcii58/eval_one.sh arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT arm .bench/xcii58/struct_arm_shr.txt
+bash .bench/xcii58/eval_one.sh arm.bignum_madd.BIGNUM_MADD_CORRECT          arm .bench/xcii58/struct_arm_madd.txt
+# ports (each OK)
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/arm/proofs/bignum_madd.ml     BIGNUM_MADD_CORRECT       > .bench/xcii58/body_arm_madd.txt
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/x86/proofs/bignum_madd.ml     BIGNUM_MADD_CORRECT       > .bench/xcii58/body_x86_madd.txt
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/arm/proofs/bignum_shl_small.ml BIGNUM_SHL_SMALL_CORRECT > .bench/xcii58/body_arm_shl.txt
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/x86/proofs/bignum_shl_small.ml BIGNUM_SHL_SMALL_CORRECT > .bench/xcii58/body_x86_shl.txt
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/arm/proofs/bignum_shr_small.ml BIGNUM_SHR_SMALL_CORRECT > .bench/xcii58/body_arm_shr.txt
+python3 .bench/xcii58/extract_body.py .bench/s2n-bignum/x86/proofs/bignum_shr_small.ml BIGNUM_SHR_SMALL_CORRECT > .bench/xcii58/body_x86_shr.txt
+for f in body_arm_shr body_x86_madd body_x86_shr; do
+  python3 .bench/xcii58/sanitize.py < .bench/xcii58/$f.txt > .bench/xcii58/${f}_san.txt; done
+bash .bench/xcii58/eval_one.sh arm.bignum_madd.BIGNUM_MADD_CORRECT          arm .bench/xcii58/body_arm_madd.txt
+bash .bench/xcii58/eval_one.sh x86.bignum_madd.BIGNUM_MADD_CORRECT          x86 .bench/xcii58/body_x86_madd_san.txt
+bash .bench/xcii58/eval_one.sh arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT arm .bench/xcii58/body_arm_shl.txt
+bash .bench/xcii58/eval_one.sh x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT x86 .bench/xcii58/body_x86_shl.txt
+bash .bench/xcii58/eval_one.sh arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT arm .bench/xcii58/body_arm_shr_san.txt
+bash .bench/xcii58/eval_one.sh x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT x86 .bench/xcii58/body_x86_shr_san.txt
+python3 .bench/xcii42/prov.py .bench/xcii58/wd_<TASK>/<TASK>/answer.txt .bench/xcii58/body_<arch>_<shape>.txt
+tools/cap.sh --timeout 2400 12G -- python3 .bench/xcii39/nonregress.py
+tools/cap.sh --timeout 3000 12G -- cargo test --offline
+tools/cap.sh --timeout 1800 12G -- cargo clippy --offline --all-targets -- -D warnings
+bash tests/ix89/structure_routing_contract.sh --tasks .bench/ix89/gen/xcii1c.tasks \
+  --logs .bench/ix89/gen --shape-src src/tools/shape.rs --binary target/debug/emit
+```
