@@ -25,6 +25,14 @@ BENCH="$ROOT/.bench/s2n-bignum-bench"
 task="$1"
 arch="$2"
 answer="$3"
+# The proof run is capped.  The default is the historical 12G; a caller under a
+# tighter cycle cap (AGENTS.md §7a) exports TEKMERION_CAPTURE_CAP so the child
+# does not try to raise the inherited limit.
+CAP="${TEKMERION_CAPTURE_CAP:-12G}"
+CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-1800}"
+# The theorem identity carried by the strict verdict line (T7.24).  It is the
+# last dot-separated component of the task id.
+theorem="${task##*.}"
 
 if [ ! -f "$answer" ]; then
   echo "answer file not found: $answer" >&2
@@ -60,7 +68,7 @@ export HOLLIGHT_DIR="$H"
   cat "$answer"
   echo ') with _ -> (print_string "===TACTIC EXCEPTION===\n"; p()));;'
   echo 'print_string "===RESIDUAL===\n";;'
-  echo '(try let (_,gl,_) = hd (p()) in if gl = [] then print_string "===CLOSED===\n" else print_goalstack (p()) with _ -> ());;'
+  echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; print_string "===VERDICT=== status=checked theorem='"$theorem"'\n") else print_goalstack (p()) with _ -> ());;'
   echo 'print_string "===END===\n";;'
 } > "$wd/capture.ml"
 : > "$wd/capture.mli"
@@ -78,4 +86,4 @@ PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
 
 # The object files the preamble loads are relative to `objfiles`.
 ( cd "$BENCH/objfiles" \
-  && "$ROOT/tools/cap.sh" --timeout 1800 12G -- "$wd/capture.exe" )
+  && "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$wd/capture.exe" )

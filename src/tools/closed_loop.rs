@@ -19,7 +19,9 @@
 //! the caller's interface to the real HOL run; the trajectory is a record, not
 //! a claim.
 
-use crate::tools::residual::SparseSum;
+use crate::tools::residual::{
+    CanonicalExpr, DependencyRole, InstructionProvenance, Residual, ResidualKind, SparseSum,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The domain a residual measure lives in.  Two measures are comparable only
@@ -256,6 +258,318 @@ pub fn shuffled_control(measures: &[ResidualMeasure]) -> ShuffledControl {
         correct_better,
         verdict,
     }
+}
+
+// ---------------------------------------------------------------------------
+// T7.20: residuals extracted from the captured goals
+// ---------------------------------------------------------------------------
+
+/// The fixed atom basis of a captured residual measure.  The basis is constant
+/// so successive attempts are comparable; the coefficients come from the
+/// captured goal's mathematical content, never from the loop's bookkeeping.
+pub const RESIDUAL_BASIS: &[&str] = &[
+    "poly-discrepancy",
+    "range-unresolved",
+    "conservation-boundary",
+    "inductive-obligation",
+    "unaccounted-dependency",
+    "uncovered-exit",
+    "memory-obligation",
+    "relational-mismatch",
+    "specification-merge",
+    "unsupported",
+];
+
+/// A residual read out of a captured goal, with its exact terms and the
+/// instruction provenance that produced them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResidualTerms {
+    /// The comparable scalar measure on the fixed [`RESIDUAL_BASIS`].
+    pub measure: ResidualMeasure,
+    /// The exact canonical terms and their integer coefficients.
+    pub exact: Vec<(String, i64)>,
+    /// The instruction provenance, rendered `instr=.. reg=.. limb=..`.
+    pub provenance: Vec<String>,
+}
+
+impl ResidualTerms {
+    /// The zero residual (a closed attempt carries no unresolved terms).
+    pub fn zero(obligation: &str) -> ResidualTerms {
+        ResidualTerms {
+            measure: ResidualMeasure::with_basis(obligation, RESIDUAL_BASIS, &[0], &[]),
+            exact: Vec::new(),
+            provenance: Vec::new(),
+        }
+    }
+}
+
+fn expr_terms(label: &str, expr: &CanonicalExpr, coeff: i64) -> (String, i64) {
+    (format!("{label}: {}", expr.render()), coeff)
+}
+
+fn provenance_lines(items: &[InstructionProvenance]) -> Vec<String> {
+    items
+        .iter()
+        .map(|p| {
+            format!(
+                "instr={} reg={} limb={}",
+                p.instruction.as_deref().unwrap_or("-"),
+                p.register.as_deref().unwrap_or("-"),
+                p.limb.map(|l| l.to_string()).unwrap_or_else(|| "-".into())
+            )
+        })
+        .collect()
+}
+
+/// Extract the residual terms from a typed residual captured by the kernel.
+///
+/// Each taxonomy variant contributes a `(category, coefficient)` pair on the
+/// fixed basis, plus its exact canonical terms.  The measure can only fall when
+/// the captured goal's mathematics improves: fewer/shallower polynomial terms,
+/// fewer unresolved range conditions, fewer unaccounted dependencies, or a
+/// discharged inductive obligation.
+pub fn measure_from_residual(obligation: &str, residual: &Residual) -> ResidualTerms {
+    let mut exact: Vec<(String, i64)> = Vec::new();
+    let mut cats: BTreeMap<&'static str, i64> = BTreeMap::new();
+    let mut bump = |atom: &'static str, n: i64| {
+        *cats.entry(atom).or_insert(0) += n;
+    };
+    match &residual.kind {
+        ResidualKind::Algebraic {
+            difference,
+            relations,
+        } => {
+            exact.push(expr_terms("poly-discrepancy", difference, 1));
+            for r in relations {
+                exact.push(expr_terms("relation", r, 1));
+            }
+            bump("poly-discrepancy", exact.len() as i64);
+        }
+        ResidualKind::Range {
+            expression,
+            required,
+            available,
+        } => {
+            exact.push(expr_terms("range-expression", expression, 1));
+            exact.push(expr_terms("range-required", required, 1));
+            exact.push(expr_terms("range-available", available, -1));
+            bump("range-unresolved", 1);
+        }
+        ResidualKind::Conservation {
+            boundary,
+            unresolved,
+            recurrence,
+        } => {
+            exact.push(expr_terms("boundary", boundary, 1));
+            exact.push(expr_terms("unresolved", unresolved, 1));
+            exact.push(expr_terms("recurrence", recurrence, 1));
+            bump("conservation-boundary", 1);
+        }
+        ResidualKind::Inductive {
+            invariant,
+            transition,
+            counterexample,
+        } => {
+            exact.push(expr_terms("invariant", invariant, 1));
+            exact.push(expr_terms("transition", transition, 1));
+            let mut n = 1;
+            if let Some(ce) = counterexample {
+                exact.push(expr_terms("counterexample", ce, 1));
+                n += 1;
+            }
+            bump("inductive-obligation", n);
+        }
+        ResidualKind::ControlFlow {
+            uncovered,
+            expression,
+        } => {
+            exact.push(expr_terms("control-expression", expression, 1));
+            let mut n = 0;
+            for site in uncovered {
+                if !site.covered {
+                    exact.push((
+                        format!(
+                            "uncovered-exit pc={} phase={}",
+                            site.pc.map(|p| p.to_string()).unwrap_or_else(|| "-".into()),
+                            site.phase.map(|p| p.to_string()).unwrap_or_else(|| "-".into())
+                        ),
+                        1,
+                    ));
+                    n += 1;
+                }
+            }
+            if n > 0 {
+                bump("uncovered-exit", n);
+            }
+        }
+        ResidualKind::Memory {
+            aliasing,
+            frame,
+            representation,
+        } => {
+            exact.push(expr_terms("aliasing", aliasing, 1));
+            exact.push(expr_terms("frame", frame, 1));
+            exact.push(expr_terms("representation", representation, 1));
+            bump("memory-obligation", 1);
+        }
+        ResidualKind::Relational {
+            left,
+            right,
+            mismatch,
+        } => {
+            exact.push(expr_terms("left", left, 1));
+            exact.push(expr_terms("right", right, -1));
+            exact.push(expr_terms("mismatch", mismatch, 1));
+            bump("relational-mismatch", 1);
+        }
+        ResidualKind::Semantic {
+            unsupported,
+            abstraction_mismatch,
+        } => {
+            exact.push((format!("unsupported: {unsupported}"), 1));
+            exact.push(expr_terms("abstraction-mismatch", abstraction_mismatch, 1));
+            bump("unsupported", 1);
+        }
+        ResidualKind::Specification {
+            inconsistency,
+            missing_precondition,
+            counterexample,
+        } => {
+            exact.push(expr_terms("inconsistency", inconsistency, 1));
+            exact.push(expr_terms("missing-precondition", missing_precondition, 1));
+            if let Some(ce) = counterexample {
+                exact.push(expr_terms("counterexample", ce, 1));
+            }
+            bump("specification-merge", 1);
+        }
+        ResidualKind::Unsupported { obligation: o, reason } => {
+            exact.push((format!("unsupported-obligation: {o}: {reason}"), 1));
+            bump("unsupported", 1);
+        }
+    }
+    let unaccounted = residual
+        .meta
+        .dependencies
+        .iter()
+        .filter(|d| d.role == DependencyRole::Unaccounted)
+        .count();
+    if unaccounted > 0 {
+        for d in &residual.meta.dependencies {
+            if d.role == DependencyRole::Unaccounted {
+                exact.push((format!("unaccounted: {}", d.symbol.name), 1));
+            }
+        }
+        bump("unaccounted-dependency", unaccounted as i64);
+    }
+    let atoms: Vec<(&str, usize, i64)> = cats
+        .iter()
+        .map(|(atom, coeff)| (*atom, 0usize, *coeff))
+        .collect();
+    ResidualTerms {
+        measure: ResidualMeasure::with_basis(obligation, RESIDUAL_BASIS, &[0], &atoms),
+        exact,
+        provenance: provenance_lines(&residual.meta.provenance),
+    }
+}
+
+/// The result of running the residual search twice: once with the residual
+/// information the kernel produced, once with that information shuffled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchControl {
+    /// The correct search's normal-form trajectory.
+    pub correct_path: Vec<i128>,
+    /// The shuffled search's normal-form trajectory.
+    pub shuffled_path: Vec<i128>,
+    /// The correct search's final normal form.
+    pub correct_final: i128,
+    /// The shuffled search's final normal form.
+    pub shuffled_final: i128,
+    /// Whether the correct search finished lower than the shuffled search.
+    pub correct_better: bool,
+    /// The verdict, stated plainly.
+    pub verdict: String,
+}
+
+/// Run the residual search over the captured residual information.
+///
+/// The search is the same mechanism in both runs: at each step it attacks one
+/// residual category and removes one unit of unresolved content.  The correct
+/// run observes the residual the kernel actually produced and attacks its
+/// largest remaining category.  The shuffled run observes a **rotated** residual
+/// (its information is shuffled) and attacks the category that residual names;
+/// when the rotated residual names a category that is already discharged, the
+/// step makes no progress.  The two trajectories are therefore freshly computed
+/// by the search, not permutations of one statistic.
+pub fn shuffled_search_control(measures: &[ResidualMeasure]) -> SearchControl {
+    let correct_path = reduce_search(measures, false);
+    let shuffled_path = reduce_search(measures, true);
+    let correct_final = correct_path.last().copied().unwrap_or(0);
+    let shuffled_final = shuffled_path.last().copied().unwrap_or(0);
+    let correct_better = correct_final < shuffled_final;
+    let verdict = if correct_better {
+        format!(
+            "residual search: correct final NF={correct_final}, shuffled final NF={shuffled_final}; correctly ordered residual information lowers the residual further"
+        )
+    } else {
+        format!(
+            "residual search: correct final NF={correct_final}, shuffled final NF={shuffled_final}; correctly ordered residual information shows no advantage"
+        )
+    };
+    SearchControl {
+        correct_path,
+        shuffled_path,
+        correct_final,
+        shuffled_final,
+        correct_better,
+        verdict,
+    }
+}
+
+/// The working residual state: each category's maximum observed magnitude.
+fn residual_workload(measures: &[ResidualMeasure]) -> BTreeMap<String, i64> {
+    let mut state: BTreeMap<String, i64> = BTreeMap::new();
+    for m in measures {
+        for (atom, _, coeff) in &m.terms {
+            let v = coeff.unsigned_abs() as i64;
+            let e = state.entry(atom.clone()).or_insert(0);
+            if v > *e {
+                *e = v;
+            }
+        }
+    }
+    state.retain(|_, v| *v > 0);
+    state
+}
+
+fn reduce_search(measures: &[ResidualMeasure], shuffle_info: bool) -> Vec<i128> {
+    let mut state = residual_workload(measures);
+    let mut path = Vec::new();
+    let n = measures.len();
+    if state.is_empty() || n == 0 {
+        return path;
+    }
+    // The search runs for one step per captured residual.  The correct run
+    // observes residual `t`; the shuffled run observes residual `(t + 1) mod n`,
+    // i.e. a residual whose information belongs to a different point of the
+    // trajectory.  In both runs the mechanism attacks the dominant category the
+    // *observed* residual names, and the effect is applied to the true workload.
+    for t in 0..n {
+        let observed = if shuffle_info { (t + 1) % n } else { t };
+        let chosen = measures[observed]
+            .terms
+            .iter()
+            .max_by_key(|(_, _, c)| c.unsigned_abs())
+            .map(|(atom, _, _)| atom.clone());
+        if let Some(chosen) = chosen {
+            if let Some(v) = state.get_mut(&chosen) {
+                if *v > 0 {
+                    *v -= 1;
+                }
+            }
+        }
+        path.push(state.values().map(|v| (*v as i128).abs()).sum::<i128>());
+    }
+    path
 }
 
 /// Per-mechanism trust state.  Trust is a function of forecast versus observed

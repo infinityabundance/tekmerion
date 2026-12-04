@@ -44,3 +44,4 @@ pub mod sha256;
 pub mod todo_inventory;
 pub mod trace_conformance;
 pub mod trust_cutset;
+pub mod verdict;

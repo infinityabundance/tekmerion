@@ -29,13 +29,14 @@ use std::process::Command;
 use std::rc::Rc;
 
 use tekmerion::tools::closed_loop::{
-    run_loop, shuffled_control, trajectory_channels, Candidate, Outcome, Prover, ResidualMeasure,
-    Trajectory, TrustLedger,
+    measure_from_residual, run_loop, shuffled_search_control, trajectory_channels, Candidate,
+    Outcome, Prover, ResidualMeasure, ResidualTerms, Trajectory, TrustLedger,
 };
 use tekmerion::tools::residual::{
-    classify_goal, parse_capture_output, refine_from_typed_residual, select_conjunct_for_residual,
-    split_conjuncts, Goal, Residual, ResidualContext, Symbol,
+    classify_goal, parse_capture_output, refine_from_typed_residual, select_typed_conjunct,
+    split_conjuncts, Goal, Residual, ResidualContext, Symbol, TypedRefinement,
 };
+use tekmerion::tools::verdict::adjudicate;
 
 #[derive(Clone)]
 struct Config {
@@ -174,6 +175,7 @@ struct AttemptNote {
     iteration: usize,
     enabled: String,
     residual: String,
+    transcript: String,
     typed: Option<String>,
     refinement: Option<String>,
     outcome: Outcome,
@@ -219,29 +221,34 @@ impl Prover for HolProver {
             String::from_utf8_lossy(&capture.stderr)
         );
         let _ = fs::write(self.cfg.out_dir.join(format!("attempt_{n}.capture")), &transcript);
-        // A tactic exception is never a close, even if the goal stack happens
-        // to be empty afterwards: the official path requires the tactic to
-        // return normally.  `===CLOSED===` is printed by
-        // `tools/residual_capture.sh` only when the top goalstate's goal list
-        // is empty; the `No subgoals` string is the diagnostic fallback.
-        let had_exception = transcript.contains("===TACTIC EXCEPTION===");
-        if !had_exception
-            && (transcript.contains("===CLOSED===") || transcript.contains("No subgoals"))
-        {
+        // Strict adjudication (T7.24): acceptance requires a successful process
+        // exit AND an explicit checked verdict naming the theorem.  The prose
+        // strings (`No subgoals`, `===CLOSED===`) are diagnostics only and are
+        // never consulted for a claim.
+        if let Ok(_verdict) = adjudicate(
+            capture.status.code(),
+            capture.status.success(),
+            &transcript,
+        ) {
             self.notes.borrow_mut().push(AttemptNote {
                 iteration: n,
                 enabled: candidate.label.clone(),
                 residual: String::new(),
+                transcript: transcript.clone(),
                 typed: None,
                 refinement: None,
                 outcome: Outcome::Closed,
             });
-            Ok(())
-        } else if transcript.contains("===RESIDUAL===") {
+            return Ok(());
+        }
+        // Not accepted.  Anything with a captured goal stack is a diagnostic
+        // failure carrying the residual; otherwise fail closed.
+        if transcript.contains("===RESIDUAL===") {
             self.notes.borrow_mut().push(AttemptNote {
                 iteration: n,
                 enabled: candidate.label.clone(),
                 residual: residual_block(&transcript),
+                transcript: transcript.clone(),
                 typed: None,
                 refinement: None,
                 outcome: Outcome::Failed,
@@ -249,7 +256,7 @@ impl Prover for HolProver {
             Err(transcript)
         } else {
             Err(format!(
-                "attempt {n}: capture produced neither a residual nor a close (rc={:?})\n{transcript}",
+                "attempt {n}: capture produced no explicit verdict and no residual (rc={:?})\n{transcript}",
                 capture.status.code()
             ))
         }
@@ -320,16 +327,16 @@ fn label_for(cfg: &Config, enabled: &BTreeSet<usize>) -> String {
         .join(",")
 }
 
-fn measure_for(cfg: &Config, enabled: &BTreeSet<usize>) -> ResidualMeasure {
-    let terms: Vec<(&str, usize, i64)> = cfg
-        .names
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| !enabled.contains(i))
-        .map(|(_, n)| (n.as_str(), 0usize, 1i64))
-        .collect();
-    let atoms: Vec<&str> = cfg.names.iter().map(|s| s.as_str()).collect();
-    ResidualMeasure::with_basis("loop-invariant", &atoms, &[0], &terms)
+/// The residual read out of a captured attempt's transcript, on the fixed
+/// residual basis (T7.20).  A closed or unparsable attempt carries no residual.
+fn measure_from_transcript(ctx: &ResidualContext, task: &str, transcript: &str) -> ResidualTerms {
+    match parse_capture_output(transcript) {
+        Some(stack) => match stack.goals.first() {
+            Some(goal) => measure_from_residual(task, &classify_goal(goal, ctx)),
+            None => ResidualTerms::zero(task),
+        },
+        None => ResidualTerms::zero(task),
+    }
 }
 
 fn run(cfg: Config) -> Result<(), String> {
@@ -412,37 +419,54 @@ fn run(cfg: Config) -> Result<(), String> {
             let goal: &Goal = stack.goals.first()?;
             let typed: Residual = classify_goal(goal, &refine_ctx);
             let enabled = enabled_indices(&refine_cfg, &prev.label);
-            let selected = select_conjunct_for_residual(goal, &refine_conjuncts, &enabled);
-            let mut next = enabled.clone();
-            if let Some(idx) = selected {
-                next.insert(idx);
-                let refinement = format!(
-                    "enable conjunct {} ({:?})",
-                    idx, refine_conjuncts[idx]
-                );
-                let label = label_for(&refine_cfg, &next);
-                if let Some(note) = refine_notes.borrow_mut().last_mut() {
-                    note.typed = Some(typed.describe());
-                    note.refinement = Some(refinement);
+            // T7.19: the typed derivation produces the next candidate.  The
+            // lexical score is only a tie-breaker among the conjuncts the typed
+            // refinement names (`select_typed_conjunct`); it cannot choose a
+            // conjunct the typed decision did not select.
+            let decision = refine_from_typed_residual(&refine_ctx, &typed);
+            match &decision {
+                TypedRefinement::Candidate(refinement) => {
+                    let selected = select_typed_conjunct(
+                        goal,
+                        &refine_conjuncts,
+                        &refine_cfg.names,
+                        &enabled,
+                        refinement,
+                    );
+                    if let Some(note) = refine_notes.borrow_mut().last_mut() {
+                        note.typed = Some(typed.describe());
+                        note.refinement = Some(format!(
+                            "typed candidate {:?} -> selected {:?}",
+                            refinement.candidate_names(),
+                            selected
+                        ));
+                    }
+                    let idx = selected?;
+                    let mut next = enabled.clone();
+                    next.insert(idx);
+                    let label = label_for(&refine_cfg, &next);
+                    Some(Candidate::new(&label, &label))
                 }
-                return Some(Candidate::new(&label, &label));
+                TypedRefinement::Refusal { kind, reason } => {
+                    if let Some(note) = refine_notes.borrow_mut().last_mut() {
+                        note.typed = Some(typed.describe());
+                        note.refinement = Some(format!("typed refusal ({kind}): {reason}"));
+                    }
+                    None
+                }
             }
-            // Fall back to the semantic refinement when no invariant conjunct
-            // matches (e.g. a shift carry boundary).
-            let semantic = refine_from_typed_residual(&refine_ctx, &typed);
-            if let Some(note) = refine_notes.borrow_mut().last_mut() {
-                note.typed = Some(typed.describe());
-                note.refinement = semantic
-                    .map(|r| format!("{:?}", r.conjuncts))
-                    .or(Some("none".to_string()));
-            }
-            let _ = semantic;
-            None
         },
     );
 
-    // Attach the typed classifications that were computed in the final
-    // refinement attempt (the loop pushes notes as attempts happen).
+    // T7.20: the residual is read out of each captured goal on a fixed basis,
+    // not from the loop's enabled-conjunct bookkeeping.  A decrease therefore
+    // means the mathematics improved, not that one fewer conjunct was withheld.
+    let per_attempt: Vec<ResidualTerms> = notes
+        .borrow()
+        .iter()
+        .map(|n| measure_from_transcript(&ctx, &cfg.task, &n.transcript))
+        .collect();
+
     let mut out = String::new();
     out.push_str("# Residual closed-loop trajectory\n\n");
     out.push_str(&format!("- task: `{}`\n- arch: `{}`\n", cfg.task, cfg.arch));
@@ -452,16 +476,28 @@ fn run(cfg: Config) -> Result<(), String> {
     ));
     out.push_str(&format!("- max iterations: {}\n\n", cfg.max_iterations));
     out.push_str("## Attempts\n\n");
-    for note in notes.borrow().iter() {
+    for (note, terms) in notes.borrow().iter().zip(per_attempt.iter()) {
         out.push_str(&format!(
-            "### Attempt {}\n\n- enabled: `{}`\n- outcome: `{:?}`\n",
-            note.iteration, note.enabled, note.outcome
+            "### Attempt {}\n\n- enabled: `{}`\n- outcome: `{:?}`\n- residual NF(NF(L-R)): {}\n",
+            note.iteration,
+            note.enabled,
+            note.outcome,
+            terms.measure.normal_form()
         ));
         if let Some(typed) = &note.typed {
             out.push_str(&format!("- typed residual: `{}`\n", typed));
         }
         if let Some(refinement) = &note.refinement {
             out.push_str(&format!("- refinement: {}\n", refinement));
+        }
+        if !terms.exact.is_empty() {
+            out.push_str("- exact residual terms:\n");
+            for (term, coeff) in &terms.exact {
+                out.push_str(&format!("  - {} ({:+})\n", term, coeff));
+            }
+            if !terms.provenance.is_empty() {
+                out.push_str(&format!("- provenance: {}\n", terms.provenance.join("; ")));
+            }
         }
         if !note.residual.is_empty() {
             out.push_str("\nResidual (verbatim):\n\n```\n");
@@ -475,12 +511,8 @@ fn run(cfg: Config) -> Result<(), String> {
         trajectory.final_candidate.label, trajectory.closed, trajectory.residual_driven
     ));
 
-    // Trajectory channels over the invariant-deficit measure.
-    let measures: Vec<ResidualMeasure> = trajectory
-        .records
-        .iter()
-        .map(|r| measure_for(&cfg, &enabled_indices(&cfg, &r.candidate)))
-        .collect();
+    // Trajectory channels over the captured-goal residual measure.
+    let measures: Vec<ResidualMeasure> = per_attempt.iter().map(|t| t.measure.clone()).collect();
     let channels = trajectory_channels(&measures);
     out.push_str("## Trajectory channels\n\n");
     out.push_str("| t | r_t | d_t | s_t |\n|---:|---:|---:|---:|\n");
@@ -496,27 +528,30 @@ fn run(cfg: Config) -> Result<(), String> {
     for refusal in &channels.refusals {
         out.push_str(&format!("\n- refused: {}\n", refusal.reason));
     }
-    let control = shuffled_control(&measures);
+    let control = shuffled_search_control(&measures);
     out.push_str(&format!(
-        "\nShuffled-residual control: {}\n",
+        "\nShuffled-residual search control: {}\n",
         control.verdict
     ));
+    out.push_str(&format!(
+        "- correct path: {:?}\n- shuffled path: {:?}\n",
+        control.correct_path, control.shuffled_path
+    ));
 
-    // Trust is budget only: forecast/observed effect on the deficit.
+    // Trust is budget only: forecast/observed effect on the captured residual.
     let mut ledger = TrustLedger::default();
     let mut prev_missing: Option<i128> = None;
-    for note in notes.borrow().iter() {
-        let missing = measure_for(&cfg, &enabled_indices(&cfg, &note.enabled))
-            .normal_form();
+    for terms in &per_attempt {
+        let missing = terms.measure.normal_form();
         if let Some(previous) = prev_missing {
-            ledger.record("conjunct-selection", 1, previous - missing);
+            ledger.record("residual-refinement", 1, previous - missing);
         }
         prev_missing = Some(missing);
     }
     out.push_str("\n## Trust (budget only)\n\n");
-    if let Some(entry) = ledger.entry("conjunct-selection") {
+    if let Some(entry) = ledger.entry("residual-refinement") {
         out.push_str(&format!(
-            "- mechanism `conjunct-selection`: observations={}, forecast_total={}, observed_total={}, budget={}\n",
+            "- mechanism `residual-refinement`: observations={}, forecast_total={}, observed_total={}, budget={}\n",
             entry.observations, entry.forecast_total, entry.observed_total, entry.budget
         ));
     }

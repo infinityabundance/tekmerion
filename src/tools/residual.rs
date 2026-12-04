@@ -2593,6 +2593,23 @@ pub enum Conjunct {
     Exit(usize),
 }
 
+impl Conjunct {
+    /// The canonical name this conjunct is emitted under.  The residual loop's
+    /// `--conjunct-names` list uses these names, so a typed refinement names the
+    /// executable candidate directly rather than by substring.
+    pub fn canonical_name(&self) -> &'static str {
+        match self {
+            Conjunct::MemoryPrefix => "memory",
+            Conjunct::SourceFrame => "frame",
+            Conjunct::Counter => "counter",
+            Conjunct::HighDigits => "highdigits",
+            Conjunct::CarryWord => "carry",
+            Conjunct::ReturnPost => "return",
+            Conjunct::Exit(_) => "exit",
+        }
+    }
+}
+
 /// A typed refinement proposal.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refinement {
@@ -2604,19 +2621,70 @@ pub struct Refinement {
     pub rationale: String,
 }
 
-/// The refinement decision, made from the typed residual.  No `&str` is read
-/// here: the function's only inputs are the context and the [`Residual`].
+impl Refinement {
+    /// The executable conjunct names this proposal enables, in canonical order.
+    /// This is the candidate label the residual loop hands to the emitter.
+    pub fn candidate_names(&self) -> BTreeSet<String> {
+        self.conjuncts
+            .iter()
+            .map(|c| c.canonical_name().to_string())
+            .collect()
+    }
+}
+
+/// The outcome of a typed refinement.  It is either a candidate (a concrete
+/// conjunct set the emitter can act on) or an explicit typed refusal.  There is
+/// no `None`: every [`ResidualKind`] is handled and either yields a candidate or
+/// a refusal that names the kind and the reason (T7.19).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TypedRefinement {
+    /// A candidate refinement the executable path can act on.
+    Candidate(Refinement),
+    /// A typed refusal: the residual names no refinement this mechanism can make.
+    Refusal {
+        /// The residual kind tag that was refused.
+        kind: &'static str,
+        /// Why no candidate exists.
+        reason: String,
+    },
+}
+
+impl TypedRefinement {
+    /// The candidate, when one exists.
+    pub fn candidate(&self) -> Option<&Refinement> {
+        match self {
+            TypedRefinement::Candidate(r) => Some(r),
+            TypedRefinement::Refusal { .. } => None,
+        }
+    }
+
+    /// A short tag for the receipt.
+    pub fn tag(&self) -> &'static str {
+        match self {
+            TypedRefinement::Candidate(_) => "candidate",
+            TypedRefinement::Refusal { kind, .. } => kind,
+        }
+    }
+}
+
+/// The refinement decision, made from the typed residual.  No residual text is
+/// read: the decision is on the [`ResidualKind`] and the typed dependency roles.
 ///
-/// Different residuals produce different proposals: an exit equality whose
+/// Different residuals produce different candidates: an exit equality whose
 /// unaccounted symbol is `highdigits` enables [`Conjunct::HighDigits`]; a
 /// successor-weight body goal whose unaccounted symbol is the base-register
 /// frame enables [`Conjunct::SourceFrame`]; a conservation residual enables
-/// [`Conjunct::CarryWord`].
-#[allow(clippy::collapsible_if)]
+/// [`Conjunct::CarryWord`].  Every kind is handled: the result is a candidate or
+/// an explicit typed refusal, never `None`.
 pub fn refine_from_typed_residual(
     _ctx: &ResidualContext,
     residual: &Residual,
-) -> Option<Refinement> {
+) -> TypedRefinement {
+    typed_refinement(residual)
+}
+
+/// The exhaustive typed decision behind [`refine_from_typed_residual`].
+fn typed_refinement(residual: &Residual) -> TypedRefinement {
     let unaccounted: Vec<&Symbol> = residual
         .meta
         .dependencies
@@ -2624,50 +2692,66 @@ pub fn refine_from_typed_residual(
         .filter(|d| d.role == DependencyRole::Unaccounted)
         .map(|d| &d.symbol)
         .collect();
+    let has_highdigits = unaccounted.iter().any(|s| s.name.starts_with("highdigits"));
+    let has_frame = unaccounted.iter().any(|s| s.name.starts_with("read "));
+    let cand = |conjuncts: &[Conjunct], evidence, rationale: &str| {
+        TypedRefinement::Candidate(Refinement {
+            conjuncts: conjuncts.iter().copied().collect(),
+            evidence,
+            rationale: rationale.to_string(),
+        })
+    };
     match &residual.kind {
         ResidualKind::Algebraic { .. } => {
-            if unaccounted.iter().any(|s| s.name.starts_with("highdigits")) {
-                Some(Refinement {
-                    conjuncts: [Conjunct::HighDigits].into_iter().collect(),
-                    evidence: EvidenceSource::KernelGoalStack,
-                    rationale: "the exit equality has no highdigits connector".to_string(),
-                })
+            if has_highdigits {
+                cand(
+                    &[Conjunct::HighDigits],
+                    EvidenceSource::KernelGoalStack,
+                    "the exit equality has no highdigits connector",
+                )
+            } else if has_frame {
+                cand(
+                    &[Conjunct::SourceFrame],
+                    EvidenceSource::KernelGoalStack,
+                    "the algebraic residual leaves a register frame unaccounted",
+                )
             } else {
-                None
+                cand(
+                    &[Conjunct::CarryWord],
+                    EvidenceSource::DecodedBody,
+                    "the algebraic discrepancy is the missing carry boundary term",
+                )
             }
         }
-        ResidualKind::Inductive { .. } => {
-            let mut conjuncts = BTreeSet::new();
-            if unaccounted
-                .iter()
-                .any(|s| s.name.starts_with("read "))
-            {
-                conjuncts.insert(Conjunct::SourceFrame);
-            }
-            if conjuncts.is_empty() {
-                None
+        ResidualKind::Range { .. } => cand(
+            &[Conjunct::Counter],
+            EvidenceSource::KernelGoalStack,
+            "the unresolved range condition is the counter bound",
+        ),
+        ResidualKind::Conservation { .. } => cand(
+            &[Conjunct::CarryWord],
+            EvidenceSource::DecodedBody,
+            "the recurrence leaves a weighted carry boundary",
+        ),
+        ResidualKind::Inductive { counterexample, .. } => {
+            if has_frame {
+                cand(
+                    &[Conjunct::SourceFrame],
+                    EvidenceSource::KernelGoalStack,
+                    "the body goal lacks the base-register frame",
+                )
+            } else if counterexample.is_some() {
+                cand(
+                    &[Conjunct::CarryWord],
+                    EvidenceSource::DecodedBody,
+                    "the failed induction exposes the missing carry recurrence",
+                )
             } else {
-                Some(Refinement {
-                    conjuncts,
-                    evidence: EvidenceSource::KernelGoalStack,
-                    rationale: "the body goal lacks the base-register frame".to_string(),
-                })
-            }
-        }
-        ResidualKind::Conservation { .. } => Some(Refinement {
-            conjuncts: [Conjunct::CarryWord].into_iter().collect(),
-            evidence: EvidenceSource::DecodedBody,
-            rationale: "the recurrence leaves a weighted carry boundary".to_string(),
-        }),
-        ResidualKind::Specification { .. } => {
-            if unaccounted.iter().any(|s| s.name.starts_with("highdigits")) {
-                Some(Refinement {
-                    conjuncts: [Conjunct::HighDigits].into_iter().collect(),
-                    evidence: EvidenceSource::KernelGoalStack,
-                    rationale: "the selector-conditioned merge is missing its high digits".to_string(),
-                })
-            } else {
-                None
+                cand(
+                    &[Conjunct::MemoryPrefix],
+                    EvidenceSource::KernelGoalStack,
+                    "the inductive step leaves the memory prefix unaccounted",
+                )
             }
         }
         ResidualKind::ControlFlow { uncovered, .. } => {
@@ -2678,16 +2762,54 @@ pub fn refine_from_typed_residual(
                 }
             }
             if conjuncts.is_empty() {
-                None
+                TypedRefinement::Refusal {
+                    kind: "control-flow",
+                    reason: "no uncovered exit site to enable".to_string(),
+                }
             } else {
-                Some(Refinement {
+                TypedRefinement::Candidate(Refinement {
                     conjuncts,
                     evidence: EvidenceSource::KernelGoalStack,
                     rationale: "an exit postcondition is uncovered".to_string(),
                 })
             }
         }
-        _ => None,
+        ResidualKind::Memory { .. } => cand(
+            &[Conjunct::MemoryPrefix],
+            EvidenceSource::DecodedBody,
+            "the memory obligation is the prefix relation",
+        ),
+        ResidualKind::Relational { .. } => cand(
+            &[Conjunct::MemoryPrefix],
+            EvidenceSource::KernelGoalStack,
+            "the relational mismatch is the memory prefix equivalence",
+        ),
+        ResidualKind::Specification { .. } => {
+            if has_highdigits {
+                cand(
+                    &[Conjunct::HighDigits],
+                    EvidenceSource::KernelGoalStack,
+                    "the selector-conditioned merge is missing its high digits",
+                )
+            } else {
+                cand(
+                    &[Conjunct::MemoryPrefix],
+                    EvidenceSource::Statement,
+                    "the specification merge is missing its memory prefix",
+                )
+            }
+        }
+        ResidualKind::Semantic {
+            unsupported,
+            abstraction_mismatch: _,
+        } => TypedRefinement::Refusal {
+            kind: "semantic",
+            reason: format!("the residual is not expressible as an invariant term: {unsupported}"),
+        },
+        ResidualKind::Unsupported { obligation, reason } => TypedRefinement::Refusal {
+            kind: "unsupported",
+            reason: format!("no refinement is registered for obligation {obligation}: {reason}"),
+        },
     }
 }
 
@@ -2736,6 +2858,49 @@ pub fn select_conjunct_for_residual(
             continue;
         }
         let shared = cand_syms.intersection(&res_syms).count();
+        let score = shared * 2 + missing;
+        if best.map(|(_, s)| score > s).unwrap_or(true) {
+            best = Some((i, score));
+        }
+    }
+    best.map(|(i, _)| i)
+}
+
+/// Select the next conjunct index from a **typed** refinement (T7.19).
+///
+/// The typed decision is primary: only conjuncts whose canonical name is named
+/// by the refinement are eligible.  The lexical score (`shared * 2 + missing`)
+/// is used **only** to break ties between two eligible conjuncts; it can never
+/// choose a conjunct the typed refinement did not name.  Returns `None` when the
+/// refinement names no eligible conjunct, so the loop records a typed stop
+/// rather than silently falling back to a lexical choice.
+pub fn select_typed_conjunct(
+    goal: &Goal,
+    candidates: &[String],
+    names: &[String],
+    enabled: &BTreeSet<usize>,
+    refinement: &Refinement,
+) -> Option<usize> {
+    let target = refinement.candidate_names();
+    let hyp_syms = hypothesis_symbols(goal);
+    let res_syms: BTreeSet<String> = ident_tokens(&goal.conclusion)
+        .into_iter()
+        .chain(hyp_syms.iter().cloned())
+        .collect();
+    let mut best: Option<(usize, usize)> = None;
+    for (i, cand) in candidates.iter().enumerate() {
+        if enabled.contains(&i) {
+            continue;
+        }
+        let Some(name) = names.get(i) else { continue };
+        if !target.contains(name) {
+            continue;
+        }
+        let cand_syms = ident_tokens(cand);
+        let missing = cand_syms.difference(&hyp_syms).count();
+        let shared = cand_syms.intersection(&res_syms).count();
+        // The lexical score only orders eligible conjuncts; it never admits a
+        // name the typed refinement did not select.
         let score = shared * 2 + missing;
         if best.map(|(_, s)| score > s).unwrap_or(true) {
             best = Some((i, score));
@@ -3425,7 +3590,10 @@ mod tests {
             .dependencies
             .iter()
             .any(|d| d.role == DependencyRole::Unaccounted && d.symbol.name == "highdigits"));
-        let r = refine_from_typed_residual(&ctx, &typed).expect("highdigits refinement");
+        let r = refine_from_typed_residual(&ctx, &typed)
+            .candidate()
+            .cloned()
+            .expect("highdigits refinement");
         assert!(r.conjuncts.contains(&Conjunct::HighDigits));
     }
 
@@ -3434,13 +3602,169 @@ mod tests {
         let ctx = context();
         let a = classify_goal(&first_goal(CAPTURE_HIGHDIGITS), &ctx);
         let b = classify_goal(&first_goal(CAPTURE_FRAME), &ctx);
-        let ra = refine_from_typed_residual(&ctx, &a).expect("highdigits refinement");
-        let rb = refine_from_typed_residual(&ctx, &b).expect("frame refinement");
+        let ra = refine_from_typed_residual(&ctx, &a)
+            .candidate()
+            .cloned()
+            .expect("highdigits refinement");
+        let rb = refine_from_typed_residual(&ctx, &b)
+            .candidate()
+            .cloned()
+            .expect("frame refinement");
         assert!(ra.conjuncts.contains(&Conjunct::HighDigits));
         assert!(!ra.conjuncts.contains(&Conjunct::SourceFrame));
         assert!(rb.conjuncts.contains(&Conjunct::SourceFrame));
         assert!(!rb.conjuncts.contains(&Conjunct::HighDigits));
         assert_ne!(ra.conjuncts, rb.conjuncts);
+    }
+
+    #[test]
+    fn two_typed_residuals_produce_different_executable_candidates() {
+        // The executable candidate is the conjunct-name set the loop feeds to
+        // the emitter.  Two residuals that differ only in the typed missing term
+        // must produce different label sets.
+        let ctx = context();
+        let a = classify_goal(&first_goal(CAPTURE_HIGHDIGITS), &ctx);
+        let b = classify_goal(&first_goal(CAPTURE_FRAME), &ctx);
+        let ra = refine_from_typed_residual(&ctx, &a)
+            .candidate()
+            .cloned()
+            .expect("highdigits candidate");
+        let rb = refine_from_typed_residual(&ctx, &b)
+            .candidate()
+            .cloned()
+            .expect("frame candidate");
+        let na = ra.candidate_names();
+        let nb = rb.candidate_names();
+        assert_eq!(na, ["highdigits".to_string()].into_iter().collect());
+        assert_eq!(nb, ["frame".to_string()].into_iter().collect());
+        assert_ne!(na, nb);
+    }
+
+    #[test]
+    fn typed_decision_wins_when_lexical_scores_are_equal() {
+        // Two identical candidate strings give identical lexical scores.  The
+        // typed refinement, not the lexical score, must choose.
+        let candidates = vec![
+            "read X9 s = q".to_string(),
+            "read X9 s = q".to_string(),
+        ];
+        let names = vec!["frame".to_string(), "highdigits".to_string()];
+        let enabled: BTreeSet<usize> = BTreeSet::new();
+        let g = first_goal(CAPTURE_HIGHDIGITS);
+        let high = TypedRefinement::Candidate(Refinement {
+            conjuncts: [Conjunct::HighDigits].into_iter().collect(),
+            evidence: EvidenceSource::KernelGoalStack,
+            rationale: "test".to_string(),
+        });
+        let frame = TypedRefinement::Candidate(Refinement {
+            conjuncts: [Conjunct::SourceFrame].into_iter().collect(),
+            evidence: EvidenceSource::KernelGoalStack,
+            rationale: "test".to_string(),
+        });
+        assert_eq!(
+            select_typed_conjunct(&g, &candidates, &names, &enabled, high.candidate().unwrap()),
+            Some(1)
+        );
+        assert_eq!(
+            select_typed_conjunct(&g, &candidates, &names, &enabled, frame.candidate().unwrap()),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn every_residual_kind_returns_a_candidate_or_a_typed_reason() {
+        let meta = ResidualMeta {
+            expression: CanonicalExpr::integer(1),
+            obligation: ObligationId {
+                phase: ObligationPhase::Unknown,
+                identity: "test".to_string(),
+            },
+            dependencies: vec![SemanticDependency {
+                symbol: Symbol::num("s"),
+                role: DependencyRole::Unaccounted,
+            }],
+            provenance: vec![InstructionProvenance {
+                instruction: Some("0x0".to_string()),
+                register: Some("X0".to_string()),
+                limb: Some(0),
+            }],
+            evidence: InterpretationEvidence {
+                source: EvidenceSource::DecodedBody,
+                detail: "unit".to_string(),
+            },
+        };
+        let e = CanonicalExpr::integer(1);
+        let kinds = vec![
+            ResidualKind::Algebraic {
+                difference: e.clone(),
+                relations: vec![e.clone()],
+            },
+            ResidualKind::Range {
+                expression: e.clone(),
+                required: e.clone(),
+                available: e.clone(),
+            },
+            ResidualKind::Conservation {
+                boundary: e.clone(),
+                unresolved: e.clone(),
+                recurrence: e.clone(),
+            },
+            ResidualKind::Inductive {
+                invariant: e.clone(),
+                transition: e.clone(),
+                counterexample: None,
+            },
+            ResidualKind::ControlFlow {
+                uncovered: vec![ExitSite {
+                    pc: Some(1),
+                    phase: Some(0),
+                    covered: false,
+                }],
+                expression: e.clone(),
+            },
+            ResidualKind::Memory {
+                aliasing: e.clone(),
+                frame: e.clone(),
+                representation: e.clone(),
+            },
+            ResidualKind::Relational {
+                left: e.clone(),
+                right: e.clone(),
+                mismatch: e.clone(),
+            },
+            ResidualKind::Semantic {
+                unsupported: "x".to_string(),
+                abstraction_mismatch: e.clone(),
+            },
+            ResidualKind::Specification {
+                inconsistency: e.clone(),
+                missing_precondition: e.clone(),
+                counterexample: None,
+            },
+            ResidualKind::Unsupported {
+                obligation: "o".to_string(),
+                reason: "r".to_string(),
+            },
+        ];
+        let ctx = context();
+        let mut candidates = 0usize;
+        for kind in kinds {
+            let r = Residual::new(kind, meta.clone());
+            match refine_from_typed_residual(&ctx, &r) {
+                TypedRefinement::Candidate(c) => {
+                    assert!(!c.conjuncts.is_empty());
+                    assert!(!c.candidate_names().is_empty());
+                    candidates += 1;
+                }
+                TypedRefinement::Refusal { kind, reason } => {
+                    assert!(!kind.is_empty());
+                    assert!(!reason.is_empty());
+                }
+            }
+        }
+        // Eight of the ten kinds have a registered term; `Semantic` and
+        // `Unsupported` refuse with a typed reason.
+        assert_eq!(candidates, 8);
     }
 
     #[test]
