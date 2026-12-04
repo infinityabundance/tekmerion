@@ -5363,6 +5363,308 @@ pub fn classify_fixed_width_x86(
     Err("fixed-width-x86-unrecognised-idiom")
 }
 
+// ---------------------------------------------------------------------------
+// Loop-plan recovery (XCII.41)
+// ---------------------------------------------------------------------------
+//
+// These routines read only the decoded slice.  They recover the induction
+// structure a `ENSURES_WHILE_*_TAC` call consumes: the counter register, the
+// loop head and tail programme counters, the induction direction, the
+// accumulator register and the memory region the loop walks.  Nothing here
+// reads a task id, routine name, family or field constant; the emitter
+// cross-checks the recovered registers against the parsed statement.
+
+/// The direction in which an induction variable advances.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopDirection {
+    Down,
+    Up,
+}
+
+impl LoopDirection {
+    pub fn token(self) -> &'static str {
+        match self {
+            LoopDirection::Down => "down",
+            LoopDirection::Up => "up",
+        }
+    }
+}
+
+/// One recovered induction loop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopPlan {
+    /// Direction recovered from the counter update.
+    pub direction: LoopDirection,
+    /// The register updated by the loop's `sub #1`/`dec` or `add #1`/`inc`,
+    /// in HOL spelling (`X0`, `RDI`, ...).
+    pub counter: String,
+    /// The register tested by the loop-back branch (`cbz`, `cbnz`, `jne`, ...),
+    /// when the branch tests one register rather than flags alone.
+    pub branch_test: Option<String>,
+    /// Byte offsets of the loop head (the branch target) and tail (the branch).
+    pub head_offset: i64,
+    pub tail_offset: i64,
+    /// Zero-based index of the loop head and tail steps in the decoded slice.
+    pub head_step: usize,
+    pub tail_step: usize,
+    /// Index of the `ret` step; every decoded instruction precedes it.
+    pub ret_step: usize,
+    /// The running bitwise-OR accumulator, if the loop folds limbs through one.
+    pub accumulator: Option<String>,
+    /// Base registers of the memory operands the loop reads and writes, in
+    /// first-seen order, with whether the access was a store.
+    pub memory: Vec<MemoryAccess>,
+}
+
+impl LoopPlan {
+    /// Instructions before the loop head (the pre-loop prefix).
+    pub fn preamble_len(&self) -> usize {
+        self.head_step
+    }
+
+    /// Instructions from the loop head up to (but excluding) the loop-back
+    /// branch: the body the induction obligation simulates.
+    pub fn body_len(&self) -> usize {
+        self.tail_step - self.head_step
+    }
+
+    /// Instructions from after the branch through the return: the exit tail the
+    /// final obligation simulates.
+    pub fn postamble_len(&self) -> usize {
+        self.ret_step - self.tail_step
+    }
+}
+
+/// One memory operand inside a loop body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemoryAccess {
+    /// Base register, HOL spelling.
+    pub base: String,
+    /// Index register, HOL spelling, when the access is register-scaled.
+    pub index: Option<String>,
+    /// `true` for a store, `false` for a load.
+    pub store: bool,
+}
+
+fn arch_upper(arch: &str, reg: &str) -> String {
+    if arch == "arm" {
+        reg.to_ascii_uppercase()
+    } else {
+        reg.to_ascii_uppercase()
+    }
+}
+
+fn is_ret(mnemonic: &str) -> bool {
+    matches!(mnemonic, "ret" | "retq")
+}
+
+fn is_branch(mnemonic: &str) -> bool {
+    mnemonic == "b"
+        || mnemonic.starts_with("b.")
+        || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+        || mnemonic.starts_with('j')
+        || mnemonic == "loop"
+}
+
+/// Parse a branch target operand.  objdump prints ARM targets with a `0x`
+/// prefix and x86 targets as bare hex; both are hex.  The `<label>` suffix is
+/// discarded.
+fn branch_target(operand: &str) -> Option<i64> {
+    let head = operand.split_whitespace().next()?.trim();
+    let body = head.strip_prefix("0x").unwrap_or(head);
+    i64::from_str_radix(body, 16).ok()
+}
+
+/// The x86 disassembler trims the leading 4-byte `endbr64` and rebases step
+/// addresses, but branch-target operands keep their pre-trim value.
+const X86_TRIM_BYTES: i64 = 4;
+
+fn imm_is_one(op: &str) -> bool {
+    let t = op.trim();
+    let t = t.strip_prefix('#').or_else(|| t.strip_prefix('$')).unwrap_or(t);
+    matches!(t, "1" | "0x1")
+}
+
+/// The counter update inside the loop: `sub r,r,#1` / `subs r,r,#1` (down),
+/// `add r,r,#1` / `adds r,r,#1` (up), or the x86 `dec`/`inc`.
+fn counter_update(step: &Step, arch: &str) -> Option<(String, LoopDirection)> {
+    if arch == "x86" {
+        match step.mnemonic.as_str() {
+            "dec" => step.operands.first().map(|r| (arch_upper(arch, r), LoopDirection::Down)),
+            "inc" => step.operands.first().map(|r| (arch_upper(arch, r), LoopDirection::Up)),
+            _ => None,
+        }
+    } else {
+        let down = matches!(step.mnemonic.as_str(), "sub" | "subs");
+        let up = matches!(step.mnemonic.as_str(), "add" | "adds");
+        if !down && !up {
+            return None;
+        }
+        if step.operands.len() != 3 || step.operands[0] != step.operands[1] {
+            return None;
+        }
+        if !imm_is_one(&step.operands[2]) {
+            return None;
+        }
+        let dir = if down { LoopDirection::Down } else { LoopDirection::Up };
+        Some((arch_upper(arch, &step.operands[0]), dir))
+    }
+}
+
+/// The register a loop-back branch tests directly, if any.
+fn branch_test_register(step: &Step, arch: &str) -> Option<String> {
+    let first = step.operands.first()?;
+    // ARM `cbz x0, ...` / `cbnz x0, ...`; x86 conditional branches test flags.
+    if arch == "arm" && matches!(step.mnemonic.as_str(), "cbz" | "cbnz") {
+        return Some(arch_upper(arch, first));
+    }
+    None
+}
+
+/// Split an ARM memory operand `[base, index, lsl #3]` into base and index.
+fn arm_memory_operand(operand: &str) -> Option<(String, Option<String>)> {
+    let inner = operand.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+    if parts.is_empty() {
+        return None;
+    }
+    let base = parts[0].to_ascii_uppercase();
+    let index = if parts.len() >= 2 && !parts[1].is_empty() {
+        // Skip an immediate offset (`[x1]` or `[x1, #8]`).
+        if parts[1].starts_with('#') || parts[1].starts_with("0x") {
+            None
+        } else {
+            Some(parts[1].to_ascii_uppercase())
+        }
+    } else {
+        None
+    };
+    Some((base, index))
+}
+
+/// Split an x86 memory operand `qword ptr [base+index*8-0x8]` into base and
+/// index.
+fn x86_memory_operand(operand: &str) -> Option<(String, Option<String>)> {
+    let open = operand.find('[')?;
+    let close = operand.rfind(']')?;
+    if close <= open {
+        return None;
+    }
+    let inner = &operand[open + 1..close];
+    let scaled = inner
+        .split('+')
+        .find(|t| t.contains('*'))
+        .map(|t| t.split('*').next().unwrap_or(t).trim());
+    let base = inner
+        .split('+')
+        .map(str::trim)
+        .find(|t| !t.is_empty() && !t.contains('*') && t.parse::<i64>().is_err())?;
+    let index = scaled.map(|i| i.to_ascii_uppercase());
+    Some((base.to_ascii_uppercase(), index))
+}
+
+/// Recover the induction loop of a decoded slice, if one exists.  Returns
+/// `Ok(None)` for a straight-line slice with no backward branch.
+pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'static str> {
+    let ret_step = steps
+        .iter()
+        .position(|s| is_ret(&s.mnemonic))
+        .ok_or("loop-no-return")?;
+    if ret_step + 1 != steps.len() {
+        return Err("loop-code-after-return");
+    }
+    // The loop-back branch is the last backward branch before the return.
+    let mut found: Option<(usize, i64)> = None;
+    for i in (0..ret_step).rev() {
+        if !is_branch(&steps[i].mnemonic) {
+            continue;
+        }
+        let Some(raw_target) = steps[i].operands.last().and_then(|o| branch_target(o)) else {
+            continue;
+        };
+        let target = if arch == "x86" {
+            raw_target - X86_TRIM_BYTES
+        } else {
+            raw_target
+        };
+        if target < steps[i].address {
+            found = Some((i, target));
+            break;
+        }
+    }
+    let Some((tail_step, head_offset)) = found else {
+        return Ok(None);
+    };
+    let head_step = steps
+        .iter()
+        .position(|s| s.address == head_offset)
+        .ok_or("loop-head-not-found")?;
+    if head_step >= tail_step {
+        return Err("loop-head-after-tail");
+    }
+    // The counter update is inside the loop body; take the last one seen so a
+    // setup subtraction in the prefix cannot be mistaken for the induction
+    // step.
+    let mut counter = None;
+    for step in &steps[head_step..tail_step] {
+        if let Some((reg, dir)) = counter_update(step, arch) {
+            counter = Some((reg, dir));
+        }
+    }
+    let (counter, direction) = counter.ok_or("loop-no-counter-update")?;
+    let branch_test = branch_test_register(&steps[tail_step], arch);
+    // The running accumulator is a `orr x, x, y` / `or x, x, y` whose source
+    // and destination coincide.
+    let mut accumulator = None;
+    for step in &steps[head_step..tail_step] {
+        if matches!(step.mnemonic.as_str(), "orr" | "or") && step.operands.len() >= 2 {
+            if step.operands[0] == step.operands[1] {
+                accumulator = Some(arch_upper(arch, &step.operands[0]));
+            }
+        }
+    }
+    // Memory operands the loop walks.
+    let mut memory: Vec<MemoryAccess> = Vec::new();
+    for step in &steps[head_step..tail_step] {
+        let store = matches!(step.mnemonic.as_str(), "str" | "stp")
+            || (arch == "x86" && (step.mnemonic == "mov") && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
+        let load_arm = matches!(step.mnemonic.as_str(), "ldr" | "ldp");
+        let load_x86 = arch == "x86" && step.mnemonic == "mov" && step.operands.last().map(|o| o.contains('[')).unwrap_or(false);
+        if !(store || load_arm || load_x86) {
+            continue;
+        }
+        for operand in &step.operands {
+            let parsed = if arch == "arm" {
+                arm_memory_operand(operand)
+            } else {
+                x86_memory_operand(operand)
+            };
+            if let Some((base, index)) = parsed {
+                if !memory.iter().any(|m| m.base == base && m.index == index && m.store == store) {
+                    memory.push(MemoryAccess {
+                        base,
+                        index,
+                        store,
+                    });
+                }
+                break;
+            }
+        }
+    }
+    Ok(Some(LoopPlan {
+        direction,
+        counter,
+        branch_test,
+        head_offset,
+        tail_offset: steps[tail_step].address,
+        head_step,
+        tail_step,
+        ret_step,
+        accumulator,
+        memory,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

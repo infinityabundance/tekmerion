@@ -346,6 +346,46 @@ pub enum Conclusion {
     /// `C_RETURN s = if ~(n = 0) then word 1 else word 0`, with `n` read from the
     /// memory the precondition names.
     BignumNonZero { operand: String, limbs: usize },
+    /// A bignum parity test yielding a word (`C_RETURN s = if ODD n ...`).  The
+    /// operand is the bignum value read from `source`, of variable length
+    /// `count`.
+    BignumParity {
+        operand: String,
+        source: String,
+        count: String,
+        odd: bool,
+    },
+    /// A length-parametric bignum zero-test: `C_RETURN s = if n = 0` or
+    /// `if ~(n = 0)`, with `n` read from `source` for `count` limbs.
+    BignumZeroTest {
+        operand: String,
+        source: String,
+        count: String,
+        nonzero: bool,
+    },
+    /// A bounded digit read: `C_RETURN s = word(bigdigit n (val i))`.
+    BignumDigit {
+        operand: String,
+        source: String,
+        count: String,
+        index: String,
+    },
+    /// A bignum-to-word write: `bignum_from_memory (z,val k) s =
+    /// val n MOD (2 EXP (64 * val k))`.
+    BignumFromWord {
+        result: String,
+        word: String,
+        count: String,
+    },
+    /// A bignum select/copy: `bignum_from_memory (z,val k) s =
+    /// if ~(b = word 0) then m else n`.
+    BignumSelect {
+        result: String,
+        selector: String,
+        then_value: String,
+        else_value: String,
+        count: String,
+    },
 }
 
 impl Conclusion {
@@ -372,7 +412,12 @@ impl Conclusion {
             | Conclusion::WordFunction(..)
             | Conclusion::WordBitSlice(..)
             | Conclusion::FixedWidthSelect { .. }
-            | Conclusion::BignumNonZero { .. } => "",
+            | Conclusion::BignumNonZero { .. }
+            | Conclusion::BignumParity { .. }
+            | Conclusion::BignumZeroTest { .. }
+            | Conclusion::BignumDigit { .. }
+            | Conclusion::BignumFromWord { .. }
+            | Conclusion::BignumSelect { .. } => "",
         }
     }
 
@@ -397,6 +442,11 @@ impl Conclusion {
             Conclusion::FixedWidthOptNeg { .. } => "fixed_width_optneg",
             Conclusion::FixedWidthSelect { .. } => "fixed_width_select",
             Conclusion::BignumNonZero { .. } => "bignum_nonzero",
+            Conclusion::BignumParity { .. } => "bignum_parity",
+            Conclusion::BignumZeroTest { .. } => "bignum_zero_test",
+            Conclusion::BignumDigit { .. } => "bignum_digit",
+            Conclusion::BignumFromWord { .. } => "bignum_from_word",
+            Conclusion::BignumSelect { .. } => "bignum_select",
         }
     }
 
@@ -4992,6 +5042,550 @@ fn regroup_lines(text: &str, per: usize) -> String {
         .map(|chunk| chunk.join(" "))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+// ---------------------------------------------------------------------------
+// Short-predicate families (XCII.41)
+// ---------------------------------------------------------------------------
+//
+// These are the length-parametric, loop-shaped generic bignum routines:
+// parity, zero test, digit read, word write and limb select.  The statement is
+// parsed here; the induction structure is recovered from the decoded program by
+// `shape::analyze_loop`; the two are cross-checked before any tactic is
+// emitted.
+
+/// Parse a `bignum_from_memory (ptr,val count) s =` head, returning the pointer,
+/// the count variable and the byte index at which the value expression starts.
+fn parse_val_ref_head(s: &str, from: usize) -> Option<(String, String, usize)> {
+    let bytes = s.as_bytes();
+    let at = find_from(bytes, b"bignum_from_memory", from)?;
+    let mut c = Cursor::at(bytes, at + "bignum_from_memory".len());
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    let pointer = c.word()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    c.eat_lit("val")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    let count = c.word()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b's')?;
+    c.skip_ws();
+    c.eat(b'=')?;
+    c.skip_ws();
+    Some((pointer, count, c.i))
+}
+
+/// Every `bignum_from_memory (ptr,val count) = value` head in the query.
+fn parse_val_refs(q: &str) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    while let Some((pointer, count, value_at)) = parse_val_ref_head(q, cursor) {
+        if let Some(value) = leading_ident(&q[value_at..]) {
+            out.push((pointer, count, value));
+        }
+        cursor = value_at;
+    }
+    out
+}
+
+/// The short-predicate postconditions.  Detection is by the parsed predicate,
+/// not by task id or routine name.
+fn short_conclusion(q: &str) -> Option<Conclusion> {
+    let refs = parse_val_refs(q);
+    let first_ref = |value: &str| -> Option<(String, String, String)> {
+        refs.iter().find(|r| r.2 == value).cloned()
+    };
+    // `C_RETURN s = if <pred>` families.
+    if let Some(at) = q.rfind("C_RETURN s = if ") {
+        let rest = &q[at + "C_RETURN s = if ".len()..];
+        // `~(n = 0)` zero test.
+        if let Some(r) = rest.strip_prefix("~(") {
+            let operand = leading_ident(r)?;
+            let after = r[operand.len()..]
+                .trim_start()
+                .strip_prefix('=')?
+                .trim_start()
+                .strip_prefix('0')?
+                .trim_start()
+                .strip_prefix(')')?
+                .trim_start();
+            if after.starts_with("then word 1 else word 0") {
+                let (source, count, _) = first_ref(&operand)?;
+                return Some(Conclusion::BignumZeroTest {
+                    operand,
+                    source,
+                    count,
+                    nonzero: true,
+                });
+            }
+        }
+        for (kw, odd) in [("ODD ", true), ("EVEN ", false)] {
+            if let Some(r) = rest.strip_prefix(kw) {
+                let operand = leading_ident(r)?;
+                if r[operand.len()..].trim_start().starts_with("then word 1 else word 0") {
+                    let (source, count, _) = first_ref(&operand)?;
+                    return Some(Conclusion::BignumParity {
+                        operand,
+                        source,
+                        count,
+                        odd,
+                    });
+                }
+            }
+        }
+        // `n = 0` zero test.
+        let operand = leading_ident(rest)?;
+        let after = rest[operand.len()..]
+            .trim_start()
+            .strip_prefix('=')?
+            .trim_start()
+            .strip_prefix('0')?
+            .trim_start();
+        if after.starts_with("then word 1 else word 0") {
+            let (source, count, _) = first_ref(&operand)?;
+            return Some(Conclusion::BignumZeroTest {
+                operand,
+                source,
+                count,
+                nonzero: false,
+            });
+        }
+    }
+    // `C_RETURN s = word(bigdigit n (val i))` digit read.
+    if let Some(at) = q.find("C_RETURN s = word(bigdigit ") {
+        let rest = &q[at + "C_RETURN s = word(bigdigit ".len()..];
+        let operand = leading_ident(rest)?;
+        let after = rest[operand.len()..]
+            .trim_start()
+            .strip_prefix('(')?
+            .trim_start()
+            .strip_prefix("val ")?
+            .trim_start();
+        let index = leading_ident(after)?;
+        let (source, count, _) = first_ref(&operand)?;
+        return Some(Conclusion::BignumDigit {
+            operand,
+            source,
+            count,
+            index,
+        });
+    }
+    // `bignum_from_memory (...) = val n MOD (2 EXP (64 * val k))` word write,
+    // or `= if ~(b = word 0) then m else n` select.  Scan each reference so a
+    // precondition read cannot shadow the written result.
+    {
+        let mut cursor = 0usize;
+        while let Some((result, count, value_at)) = parse_val_ref_head(q, cursor) {
+            let value = &q[value_at..];
+            if let Some(r) = value.trim_start().strip_prefix("val ") {
+                let word = leading_ident(r)?;
+                let tail = r[word.len()..].trim_start();
+                if let Some(inner) = tail.strip_prefix("MOD (2 EXP (64 * val ") {
+                    let bound = leading_ident(inner)?;
+                    if bound == count {
+                        return Some(Conclusion::BignumFromWord {
+                            result,
+                            word,
+                            count,
+                        });
+                    }
+                }
+            }
+            if let Some(r) = value.trim_start().strip_prefix("if ~(") {
+                let selector = leading_ident(r)?;
+                let after = r[selector.len()..]
+                    .trim_start()
+                    .strip_prefix('=')?
+                    .trim_start()
+                    .strip_prefix("word 0")?
+                    .trim_start()
+                    .strip_prefix(')')?
+                    .trim_start()
+                    .strip_prefix("then ")?;
+                let then_value = leading_ident(after)?;
+                let else_at = after.find(" else ")?;
+                let else_value =
+                    leading_ident(after[else_at + " else ".len()..].trim_start())?;
+                return Some(Conclusion::BignumSelect {
+                    result,
+                    selector,
+                    then_value,
+                    else_value,
+                    count,
+                });
+            }
+            cursor = value_at.max(cursor + 1);
+        }
+    }
+    None
+}
+
+/// The programme-counter offset in the postcondition (`word (pc + 0x..)` or a
+/// decimal `word (pc + 12)`).
+fn short_exit_offset(q: &str) -> Option<usize> {
+    for reg in ["PC", "RIP"] {
+        let needle = format!("read {reg} s = word");
+        let mut search = 0usize;
+        while let Some(rel) = q[search..].find(&needle) {
+            let at = search + rel + needle.len();
+            search = at;
+            let Some(rest) = q[at..].trim_start().strip_prefix('(') else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix("pc") else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix('+') else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            if let Some(hex) = rest.strip_prefix("0x") {
+                let digits: String = hex.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+                if !digits.is_empty() {
+                    return usize::from_str_radix(&digits, 16).ok();
+                }
+            } else {
+                let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if !digits.is_empty() {
+                    return digits.parse().ok();
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Build a [`Spec`] for a short-predicate postcondition and its exit offset.
+fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
+    let q = unquote(query);
+    let conclusion = short_conclusion(q)?;
+    let rest = q.trim_start().strip_prefix('!')?.trim_start();
+    let run = rest
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b' ')
+        .count();
+    if !rest[run..].trim_start().starts_with('.') {
+        return None;
+    }
+    let variables: Vec<String> = rest[..run]
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let exit = short_exit_offset(q)?;
+    // Every identifier that names a pointer (read or written) is `int64`; the
+    // select selector is compared with `word 0`, so it is a word as well.
+    let mut pointers: BTreeSet<String> = parse_val_refs(q)
+        .into_iter()
+        .map(|(pointer, _, _)| pointer)
+        .collect();
+    match &conclusion {
+        Conclusion::BignumFromWord { result, .. } => {
+            pointers.insert(result.clone());
+        }
+        Conclusion::BignumSelect {
+            result, selector, ..
+        } => {
+            pointers.insert(result.clone());
+            pointers.insert(selector.clone());
+        }
+        _ => {}
+    }
+    let mut var_types: BTreeMap<String, String> = BTreeMap::new();
+    for v in &variables {
+        let ty = if pointers.contains(v) { "int64" } else { "num" };
+        var_types.insert(v.clone(), ty.to_string());
+    }
+    Some((
+        Spec {
+            variables,
+            inputs: Vec::new(),
+            result: String::new(),
+            digits: 0,
+            limb_bits: 64,
+            bits: 0,
+            code_bytes: 0,
+            guard: Vec::new(),
+            conclusion,
+            var_types,
+        },
+        exit,
+    ))
+}
+
+/// The argument registers in ABI order for the target architecture.
+fn abi_arg_registers(arch: &str) -> &'static [&'static str] {
+    if arch == "x86" {
+        &["RDI", "RSI", "RDX", "RCX", "R8", "R9"]
+    } else {
+        &["X0", "X1", "X2", "X3", "X4", "X5", "X6", "X7"]
+    }
+}
+
+/// The `C_ARGUMENTS [...]` list of the statement, in order.
+fn c_arguments(q: &str) -> Option<Vec<String>> {
+    let at = q.find("C_ARGUMENTS [")? + "C_ARGUMENTS [".len();
+    let close = q[at..].find(']')? + at;
+    Some(
+        q[at..close]
+            .split(';')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
+/// Map each `C_ARGUMENTS` variable to its ABI register (HOL spelling).
+fn argument_registers(arch: &str, q: &str) -> Option<BTreeMap<String, String>> {
+    let args = c_arguments(q)?;
+    let regs = abi_arg_registers(arch);
+    if args.len() > regs.len() {
+        return None;
+    }
+    Some(
+        args.iter()
+            .zip(regs.iter())
+            .map(|(v, r)| (v.clone(), r.to_string()))
+            .collect(),
+    )
+}
+
+/// Generalise the parsed variables: the word-bound ones through `W64_GEN_TAC`,
+/// the rest through `X_GEN_TAC`, in statement order.
+fn generalise_short(spec: &Spec, word_vars: &BTreeSet<String>) -> String {
+    let mut parts = Vec::new();
+    for v in &spec.variables {
+        let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+        if word_vars.contains(v) {
+            parts.push(format!("W64_GEN_TAC `{v}:{ty}`"));
+        } else {
+            parts.push(format!("X_GEN_TAC `{v}:{ty}`"));
+        }
+    }
+    parts.join(" THEN ")
+}
+
+/// The parity close.  The low-limb dependence is derived by expanding
+/// `bignum_from_memory` and rewriting with the parity homomorphisms; no limb
+/// index is written into the tactic.
+fn parity_tactic(arch: &str, spec: &Spec, exec: &str, zero_case_sim: usize, ret_step: usize) -> String {
+    let (operand, count, odd) = match &spec.conclusion {
+        Conclusion::BignumParity {
+            operand,
+            count,
+            odd,
+            ..
+        } => (operand.clone(), count.clone(), *odd),
+        _ => unreachable!("parity_tactic on a non-parity conclusion"),
+    };
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let main_sim = ret_step;
+    let zero_arg = if zero_case_sim == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{zero_case_sim})")
+    };
+    let (pred_lemma, homomorphisms, final_tail) = if odd {
+        (
+            "ODD",
+            "ODD_EXP; ODD_MULT; ODD_ADD; ARITH_EQ; ARITH_ODD",
+            if arch == "arm" {
+                "ASM_REWRITE_TAC[BIT_LSB; WORD_AND_1]"
+            } else {
+                "ASM_REWRITE_TAC[BITVAL_EQ_1; VAL_MOD_2; ODD_MOD; GSYM WORD_BITVAL] THEN CONV_TAC WORD_BLAST"
+            },
+        )
+    } else {
+        (
+            "EVEN",
+            "EVEN_EXP; EVEN_MULT; EVEN_ADD; ARITH_EQ; ARITH_EVEN",
+            if arch == "arm" {
+                "ASM_REWRITE_TAC[COND_SWAP; GSYM NOT_ODD; BIT_LSB; WORD_AND_1] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC WORD_REDUCE_CONV"
+            } else {
+                "ASM_REWRITE_TAC[BITVAL_EQ_0; VAL_MOD_2; EVEN_MOD; GSYM WORD_BITVAL] THEN CONV_TAC WORD_BLAST"
+            },
+        )
+    };
+    format!(
+        "{intro} THEN\n\
+         REWRITE_TAC[SOME_FLAGS; C_ARGUMENTS; C_RETURN] THEN\n\
+         ASM_CASES_TAC `{count} = 0` THENL\n\
+         [ ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL] THEN\n\
+           ASM_CASES_TAC `{operand} = 0` THEN\n\
+           ASM_REWRITE_TAC[ENSURES_TRIVIAL; {pred_lemma}] THEN\n\
+           {sim}_SIM_TAC {exec} {zero_arg} THEN REWRITE_TAC[ARITH];\n\
+           ENSURES_INIT_TAC \"s0\" THEN\n\
+           EXPAND_TAC \"{operand}\" THEN\n\
+           ONCE_REWRITE_TAC[BIGNUM_FROM_MEMORY_EXPAND] THEN\n\
+           ASM_REWRITE_TAC[{homomorphisms}] THEN\n\
+           ABBREV_TAC `lo = read (memory :> bytes64 {}) s0` THEN\n\
+           {sim}_STEPS_TAC {exec} (1--{main_sim}) THEN\n\
+           ENSURES_FINAL_STATE_TAC THEN\n\
+           {final_tail} ]",
+        match &spec.conclusion {
+            Conclusion::BignumParity { source, .. } => source,
+            _ => "",
+        },
+        sim = sim,
+        exec = exec,
+        zero_arg = zero_arg,
+        main_sim = main_sim,
+        final_tail = final_tail,
+    )
+}
+
+/// The instruction index a branch lands on.  x86 branch-target operands keep
+/// their pre-trim (endbr64-inclusive) address, so the 4-byte prefix is removed
+/// before matching the rebased step addresses.
+fn branch_target_index(steps: &[derive::Step], branch_step: usize, arch: &str) -> Option<usize> {
+    let operand = steps.get(branch_step)?.operands.last()?;
+    let head = operand.split_whitespace().next()?;
+    let body = head.strip_prefix("0x").unwrap_or(head);
+    let mut target = i64::from_str_radix(body, 16).ok()?;
+    if arch == "x86" {
+        target -= 4;
+    }
+    steps.iter().position(|s| s.address == target)
+}
+
+/// Whether a decoded step reads or writes through `reg` (HOL spelling).
+fn step_touches_base(step: &derive::Step, _arch: &str, reg: &str) -> bool {
+    for operand in &step.operands {
+        let t = operand.trim();
+        let (Some(open), Some(close)) = (t.find('['), t.rfind(']')) else {
+            continue;
+        };
+        if close <= open {
+            continue;
+        }
+        let body = &t[open + 1..close];
+        let base = body
+            .split('+')
+            .map(str::trim)
+            .flat_map(|part| part.split(','))
+            .map(str::trim)
+            .find(|part| {
+                !part.is_empty()
+                    && !part.contains('*')
+                    && !part.starts_with('#')
+                    && part.parse::<i64>().is_err()
+            });
+        if base.map(|b| b.eq_ignore_ascii_case(reg)).unwrap_or(false) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Build a short-predicate answer.  The decoded program's induction structure
+/// must agree with the parsed statement; otherwise the build is refused.
+fn build_short(
+    arch: &str,
+    task: &str,
+    theorem: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    query: String,
+) -> Result<(Spec, PathBuf, String, usize)> {
+    let (spec, exit) = parse_short_spec(&query).ok_or_else(|| {
+        EmitError::Other(format!("unrecognised short-predicate postcondition: {task:?}"))
+    })?;
+    let base = word_object_basename(&query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "no execution constant in the precondition of {task:?}"
+        ))
+    })?;
+    let obj = word_object(repo, arch, &base)?;
+    policy.check_object(&obj, Some(&s2n(repo)))?;
+    let steps = disasm::disassemble(&obj, None, Some(arch))?;
+    let ret_step = steps
+        .iter()
+        .position(|s| matches!(s.mnemonic.as_str(), "ret" | "retq"))
+        .ok_or_else(|| EmitError::Other(format!("no return in {task:?}")))?;
+    if steps[ret_step].address != exit as i64 {
+        println!(
+            "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
+            steps[ret_step].address
+        );
+        return other(format!(
+            "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x}",
+            steps[ret_step].address
+        ));
+    }
+    let plan = shape::analyze_loop(&steps, arch)
+        .map_err(|reason| {
+            println!("ROUTE_REASON reason=loop-plan detail={reason}");
+            EmitError::Other(format!(
+                "REFUSED by structure: {task:?} has no recoverable loop plan (reason={reason})"
+            ))
+        })?;
+    let exec = exec_name(theorem);
+    let tactic = match &spec.conclusion {
+        Conclusion::BignumParity { .. } => {
+            if plan.is_some() {
+                println!("ROUTE_REASON reason=parity-unexpected-loop");
+                return other(format!(
+                    "REFUSED by structure: {task:?} states a parity predicate but decodes a loop"
+                ));
+            }
+            let branch_step = steps
+                .iter()
+                .position(|s| {
+                    matches!(s.mnemonic.as_str(), "cbz" | "cbnz")
+                        || s.mnemonic.starts_with('j')
+                })
+                .ok_or_else(|| {
+                    EmitError::Other(format!("no zero-test branch in {task:?}"))
+                })?;
+            // The zero-trip path executes the branch, lands on its target and
+            // runs on to the return.  The number of instructions to simulate
+            // is therefore derived from the decoded target, not assumed to be
+            // the branch itself.
+            let target_idx = branch_target_index(&steps, branch_step, arch)
+                .ok_or_else(|| {
+                    EmitError::Other(format!("unresolvable branch target in {task:?}"))
+                })?;
+            let zero_case_sim = (branch_step + 1) + (ret_step - target_idx);
+            // Cross-check the statement: the bignum the postcondition reads
+            // must be the array an argument register points at, and the
+            // decoded slice must actually touch that register.
+            if let Conclusion::BignumParity { source, .. } = &spec.conclusion {
+                let regs = argument_registers(arch, &query).ok_or_else(|| {
+                    EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+                })?;
+                let reg = regs.get(source).ok_or_else(|| {
+                    EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
+                    ))
+                })?;
+                if !steps.iter().any(|s| step_touches_base(s, arch, reg)) {
+                    println!("ROUTE_REASON reason=parity-source-register-missing reg={reg}");
+                    return other(format!(
+                        "REFUSED by structure: {task:?} never reads through {reg}, the register holding {source:?}"
+                    ));
+                }
+            }
+            parity_tactic(arch, &spec, &exec, zero_case_sim, ret_step)
+        }
+        _ => {
+            return other(format!(
+                "REFUSED by structure: {task:?} parsed but no loop close is registered yet"
+            ));
+        }
+    };
+    Ok((spec, obj, tactic, ret_step))
 }
 
 /// Check that the decoded idiom implements the parsed statement's shape.
@@ -11080,6 +11674,31 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // A length-parametric predicate/select statement is its own family: it has
+    // a variable limb count and a loop, neither of which the straight-line
+    // `parse_spec` understands.  The parsed postcondition decides.
+    if parse_short_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_short("arm", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("short")
+            .to_string();
+        return Ok(ArmInfo {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+        });
+    }
     // A single-word functional postcondition is its own family; it shares no
     // anchor with the bignum shapes. The parsed postcondition, not the id,
     // decides: any query without the word forms falls through unchanged.
@@ -12181,6 +12800,33 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     let query = query_of(&problems, task)?.to_string();
     let theorem = theorem_of(&problems, task)?.to_string();
     let exec_name = exec_name(&theorem);
+    // A length-parametric predicate/select statement is its own family: it has
+    // a variable limb count and a loop.  The parsed postcondition decides.
+    if parse_short_spec(&query).is_some() {
+        let (spec, obj, tactic, last) =
+            build_short("x86", task, &theorem, policy, repo, query.clone())?;
+        let family = obj
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("short")
+            .to_string();
+        return Ok(X86Info {
+            task: task.to_string(),
+            op: op.to_string(),
+            query,
+            spec,
+            accumulate: Vec::new(),
+            exec_name,
+            objrel: relative_to(&s2n(repo), &obj),
+            family,
+            modulus: String::new(),
+            tactic,
+            last,
+            entry: 0,
+            end: last as i64,
+            uses_neg: false,
+        });
+    }
     // A single-word functional postcondition is its own family; the parsed
     // postcondition, not the id, decides. Unrelated queries fall through.
     if parse_word_spec(&query).is_some() {
@@ -12986,7 +13632,12 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     for op in [
         "optneg",
         "nonzero",
+        "iszero",
         "mux",
+        "odd",
+        "even",
+        "of_word",
+        "digit",
         "montmul",
         "montsqr",
         "fromlebytes",
@@ -13005,7 +13656,9 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         "mul",
         "mod",
     ] {
-        if rest.starts_with(op) && rest[op.len()..].starts_with('_') {
+        if rest.starts_with(op)
+            && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
+        {
             return Ok(op.to_string());
         }
     }
@@ -13148,6 +13801,18 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
 #[cfg(test)]
 mod backend_tests {
     use super::*;
+
+    #[test]
+    fn short_predicate_parses_odd() {
+        let q = "`!k a x pc.\n ensures arm\n (\\s. bignum_from_memory(a,val k) s = x)\n (\\s. read PC s = word (pc + 12) /\\ C_RETURN s = if ODD x then word 1 else word 0)\n (MAYCHANGE [PC] ,, MAYCHANGE [events])`";
+        let (spec, exit) = parse_short_spec(q).expect("short spec");
+        assert_eq!(exit, 12);
+        assert!(
+            matches!(&spec.conclusion, Conclusion::BignumParity { operand, odd, .. } if operand == "x" && *odd)
+        );
+        assert_eq!(spec.var_types.get("a").map(String::as_str), Some("int64"));
+        assert_eq!(spec.var_types.get("k").map(String::as_str), Some("num"));
+    }
 
     #[test]
     fn arm_simulation_names_the_selected_backend() {
