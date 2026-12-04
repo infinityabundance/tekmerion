@@ -5,6 +5,45 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [Unreleased]
+
+### Correctness fixes
+
+- **Subtraction-coefficient defect fixed.** The second operand's sign is now derived from the decoded
+  `adcs`/`sbcs` (x86 `adc`/`sbc`) carry chain rather than from the parsed family: `adcs` accumulates a
+  summand, `sbcs` subtracts it. A form that disagrees with its decoded chain, or whose chain is empty or
+  ambiguous, is refused rather than defaulted. Implemented in `arith_b_coefficient` (`src/tools/emit.rs`);
+  covered by `the_second_operand_sign_is_read_from_the_decoded_carry_chain` and
+  `a_form_that_disagrees_with_its_carry_chain_is_refused` in `src/tools/emit.rs`.
+- **Typed `Unobservable` residual.** An attempt whose captured transcript does not parse is recorded as
+  `CapturedResidual::Unobservable(reason)` and never as a zero residual; only a parsed stack with no goals
+  is `Closed`. This removes the earlier path that reported an unreadable capture as a solved residual
+  (`src/bin/residual_loop.rs`); covered by `an_unparsable_capture_is_unobservable_and_not_zero`.
+
+### Assurance
+
+- **Provenance-independence test.** `tests/provenance_independence.rs` mechanically enforces that the
+  emit, lower and assemble paths never read a provenance metric: provenance is a diagnostic record, never
+  an input to proof construction. Comments are stripped before the check, so the correction record may
+  discuss provenance while executable code may not consult it (`the_construction_path_does_not_read_provenance_metrics`).
+
+### Ledger
+
+- The two `bignum_madd` rows (`arm.bignum_madd.BIGNUM_MADD_CORRECT`,
+  `x86.bignum_madd.BIGNUM_MADD_CORRECT`) are now `superseded` in `research/axis-a/coverage.csv`: the
+  official evaluator once accepted them as disclosed ports, but the current tree cannot re-emit them, so
+  they are no longer counted as accepted coverage. The working accepted total is therefore **247**
+  (ARM 117, x86 130), with **2 superseded** and **649 unsupported** of **898**; coverage is **247/898 =
+  27.51%**. The aggregates (`coverage-summary.json`, `coverage-by-op.csv`, `coverage-by-family.csv`) record
+  the same state. Provenance is **114 structural / 71 ported / 62 mixed** and construction **203 generated
+  / 44 transplanted / 0 unrecorded**.
+
+### Release note
+
+- The published **0.4.0** crate remains the earlier snapshot described in the `[0.4.0]` entry below; that
+  entry is historically accurate for the published crate and is not rewritten. The fixes and the ledger
+  change above ship in a later release.
+
 ## [0.4.0] — 2026-12-04
 
 ### Release
