@@ -50,10 +50,20 @@ metric, a coverage value or a token count.** No code can therefore select a rend
 - It expands a compact simulation tactic into per-step calls. Eighteen call sites, all in
   loop-close builders, where per-step control is required to place an invariant or a
   lowering lemma at a specific obligation.
-- Direction of its effect on any textual similarity measure: expansion **increases** the
-  token count of the generated body, so it works against a low-overlap classification. It
-  cannot be used to obtain a favourable one.
-- No call site is conditional on a measurement.
+- **Correction of record (4 December review).** This receipt originally claimed that expansion
+  "increases the token count … so it works against a low-overlap classification. It cannot be
+  used to obtain a favourable one." That argument is false, and the review supplied the
+  counterexample: 100 tokens with 90 matching is 0.90 coverage; expanding to 200 tokens while
+  the same 90 still match gives 0.45. Expansion can therefore *lower* apparent overlap and thus
+  can, in principle, be used to obtain a favourable classification. The directional argument is
+  withdrawn.
+- What is actually established: no call site is conditional on a measurement (grep evidence in
+  §1), so no *code path* selects expansion for that purpose. That is a weaker statement and is
+  the only one this audit supports.
+- The requirement that follows (TODO T7.25): provenance must be **invariant under
+  semantics-preserving representation changes** — the same token multiset must classify
+  identically — and textual overlap is a diagnostic, never evidence of construction origin.
+  The authoritative evidence remains the `construction` field and the frozen protocol.
 
 ## 4. Resource note (why this receipt has no execution evidence)
 
@@ -65,9 +75,11 @@ one core and ~0.3 GB of swap, not enough to reopen the gate.
 
 ## 5. Verdict
 
-- **T6.1.3 satisfied at the source level:** no code path chooses a rendering to influence a
-  provenance metric; the metric is layout-invariant; the one historical evasion is
-  documented and its classifications were corrected.
-- **Residual risk:** the audit is static. It does not prove that no *future* change
-  introduces such a path. The guard is the token-based detector plus the fact that no
-  emitter module imports the provenance module (checked by the grep above).
+- **T6.1.3 is satisfied only in the narrow sense:** no code path *currently* chooses a rendering
+  because of a provenance metric (grep evidence, §1), and the historical evasion is documented
+  with its classifications corrected.
+- **The stronger claim in the original version of this receipt — that representation changes
+  cannot help a classification — was false and is withdrawn (§3).** Provenance invariance under
+  representation changes is open (T7.25).
+- **Residual risk:** the audit is static. It does not prove that no *future* change introduces
+  such a path.
