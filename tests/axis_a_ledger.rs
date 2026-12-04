@@ -43,9 +43,18 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 249, "exactly 249 official_accepted rows");
+    let superseded: BTreeSet<String> = rows[1..]
+        .iter()
+        .filter(|r| r[4] == "superseded")
+        .map(|r| r[0].clone())
+        .collect();
+    assert_eq!(ledger_ok.len(), 247, "exactly 247 official_accepted rows");
 
-    // The accepted set is the union of every frozen official-eval receipt.
+    // The accepted set is the union of every frozen official-eval receipt, minus
+    // the rows the current tree can no longer emit. `superseded` is the only
+    // escape from that union: it is pinned to the two `bignum_madd` rows
+    // (XCII.81), and every superseded row must still carry an official `OK`
+    // verdict, so an accepted row cannot be dropped without a real receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
     for receipt in [
         "research/receipts/xcii1-official-eval-48.csv",
@@ -94,9 +103,25 @@ fn accepted_count_matches_the_verdict_csvs() {
         249,
         "the verdict CSVs have 249 OK rows in total"
     );
+    let expected_superseded: BTreeSet<String> = [
+        "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
     assert_eq!(
-        ledger_ok, csv_ok,
-        "ledger accepted set must equal the union of the official verdict sets"
+        superseded, expected_superseded,
+        "the superseded set is pinned to the two bignum_madd rows"
+    );
+    assert!(
+        superseded.is_subset(&csv_ok),
+        "every superseded row must still have an official OK verdict"
+    );
+    assert_eq!(
+        ledger_ok,
+        csv_ok.difference(&superseded).cloned().collect::<BTreeSet<_>>(),
+        "ledger accepted set must equal the verdict union minus the superseded set"
     );
 }
 
@@ -111,14 +136,16 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 249.0;
+    let accepted = 247.0;
     let failed = 0.0;
+    let superseded = 2.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("official_failure"), failed, "summary official_failure");
+    assert_eq!(num("superseded"), superseded, "summary superseded");
     assert_eq!(
         num("unsupported"),
-        total - accepted - failed,
+        total - accepted - failed - superseded,
         "summary unsupported"
     );
     assert_eq!(num("arm") + num("x86"), total, "arch totals sum to 898");
@@ -177,6 +204,7 @@ fn verdicts_supersede_failures_and_use_declared_statuses() {
         "official_failure",
         "official_timeout",
         "official_accepted",
+        "superseded",
         "stale",
     ]
     .into_iter()
@@ -390,8 +418,6 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_ctz.BIGNUM_CTZ_CORRECT",
             "arm.bignum_ctd.BIGNUM_CTD_CORRECT",
             "x86.bignum_ctd.BIGNUM_CTD_CORRECT",
-            "arm.bignum_madd.BIGNUM_MADD_CORRECT",
-            "x86.bignum_madd.BIGNUM_MADD_CORRECT",
             "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
             "x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
             "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
@@ -419,15 +445,15 @@ fn every_accepted_task_carries_a_solver_label() {
          modular-correction loop closes (modadd/modsub/moddouble/modoptneg, \
          XCII.53; disclosed ports of the upstream tactic bodies), and the twelve \
          bit/limb scan closes (`{{arm,x86}}.bignum_{{bitsize,clz,ctz,ctd,digitsize,cld}}`, \
-         XCII.55), and the six XCII.58 two-word-carry madd / small-shift closes \
-         (`{{arm,x86}}.bignum_{{madd,shl_small,shr_small}}`, disclosed ports of \
-         the upstream tactic bodies) — none invokes \
+         XCII.55), and the four XCII.58 small-shift closes \
+         (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`; the two `madd` rows are \
+         `superseded` and not accepted) — none invokes \
          CSAT/BRIDGE_FINISH in its applied tactic",
     );
     assert_eq!(
         free.len() + assisted,
-        249,
-        "all 249 accepted rows are labelled"
+        247,
+        "all 247 accepted rows are labelled"
     );
 }
 
@@ -474,7 +500,8 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // XCII.48 optional-add, the four XCII.50 optsub/optneg closes, the two
     // XCII.52 pow2 closes, the eight XCII.53 modular-loop ports, the twelve
     // XCII.55 scan closes and the six XCII.58 madd/small-shift ports (249
-    // accepted answers measured against the current upstream tree).  The pre-XCII.37
+    // rows measured against the current upstream tree; 247 remain accepted after
+    // XCII.81).  The pre-XCII.37
     // line detector
     // counted 143 structural / 27 ported / 1 mixed; the token detector shows
     // that many short formulaic proofs are verbatim token copies that the
@@ -483,20 +510,23 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     //   ported    = lcs_coverage >= 0.99
     //   structural = lcs_coverage <  0.88
     //   mixed      = in between (ambiguous, never forced).
-    // The measured totals are 114 structural / 73 ported / 62 mixed.  The
+    // The historical measured totals are 114 structural / 73 ported / 62 mixed;
+    // after XCII.81 the accepted ledger is 114 / 71 / 62.  The
     // classification is no longer hand-maintained: the audit records both the
     // contiguous run and the ordered-token overlap, and the loop below
     // re-derives every class from those measurements.  XCII.66 moved the two
     // generated `shl_small` answers from `ported` (lcs 1.0 on the port bytes) to
     // `mixed` (lcs 0.974832 / 0.975120 on the generated bytes): 76 -> 74 ported,
     // 59 -> 61 mixed; the structural count is unchanged.  XCII.68 re-bound the two
-    // generated `shr_small` answers (arm 0.990299 ported -> 0.987509 mixed; x86
-    // 0.987643 -> 0.976723 stays mixed): 74 -> 73 ported, 61 -> 62 mixed; the
-    // structural count is unchanged.
+    //   generated `shr_small` answers (arm 0.990299 ported -> 0.987509 mixed; x86
+    //   0.987643 -> 0.976723 stays mixed): 74 -> 73 ported, 61 -> 62 mixed; the
+    //   structural count is unchanged. XCII.81 moves the two `bignum_madd` rows to
+    //   `superseded`, so they no longer carry a provenance class in the ledger:
+    //   73 -> 71 ported, structural (114) and mixed (62) unchanged.
     assert_eq!(counts.get("structural"), Some(&114), "structural count");
-    assert_eq!(counts.get("ported"), Some(&73), "ported count");
+    assert_eq!(counts.get("ported"), Some(&71), "ported count");
     assert_eq!(counts.get("mixed"), Some(&62), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 249, "all accepted rows counted");
+    assert_eq!(counts.values().sum::<usize>(), 247, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
@@ -551,14 +581,32 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
 
         audited.insert(task.to_string(), provenance.to_string());
     }
-    assert_eq!(audited.len(), 249, "the audit covers all 249 accepted rows");
+    assert_eq!(
+        audited.len(),
+        249,
+        "the audit covers all 249 rows the evaluator once accepted"
+    );
+    // Two of those rows are now `superseded` (XCII.81) and carry no provenance in
+    // the ledger, but the audit still records their historical class.  Every
+    // accepted row's provenance must equal the audit entry for that task.
+    let superseded: BTreeSet<String> = rows[1..]
+        .iter()
+        .filter(|r| r[4] == "superseded")
+        .map(|r| r[0].clone())
+        .collect();
+    assert_eq!(superseded.len(), 2, "the two bignum_madd rows are superseded");
+    let audited_accepted: BTreeMap<String, String> = audited
+        .iter()
+        .filter(|(task, _)| !superseded.contains(*task))
+        .map(|(task, provenance)| (task.clone(), provenance.clone()))
+        .collect();
     let ledger_owned: BTreeMap<String, String> = ledger
         .iter()
         .map(|(task, provenance)| (task.to_string(), provenance.to_string()))
         .collect();
     assert_eq!(
-        ledger_owned, audited,
-        "ledger provenance must equal the XCII.22 audit"
+        ledger_owned, audited_accepted,
+        "ledger provenance must equal the XCII.22 audit for every accepted row"
     );
 }
 
@@ -614,10 +662,12 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
         }
     }
 
-    // Derivation counts (XCII.68).  `unrecorded` is zero: every accepted row's
-    // origin is stated by a committed receipt.  Any change here is a ledger event.
+    // Derivation counts (XCII.68; XCII.81 removes the two superseded madd rows
+    // from the accepted set, so transplanted falls by two).  `unrecorded` is
+    // zero: every accepted row's origin is stated by a committed receipt.  Any
+    // change here is a ledger event.
     assert_eq!(generated, 203, "generated construction count");
-    assert_eq!(transplanted, 46, "transplanted construction count");
+    assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(unrecorded, 0, "rows whose origin no committed receipt establishes");
 
     // The README's structural headline is the *generated* text-structural set.

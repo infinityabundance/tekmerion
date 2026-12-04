@@ -14,18 +14,18 @@
 
 | file | contents |
 |---|---|
-| `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance,construction`. `status` ∈ {`official_accepted`, `unsupported`}. `construction` is empty for non-accepted rows and otherwise `generated:<receipt>`, `transplanted:<receipt>` or `unrecorded` (T6.1.1; derivation in `research/receipts/xcii65-shift-close.md` §12 and `research/receipts/xcii67-shr-add-sub.md`). |
+| `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance,construction`. `status` ∈ {`official_accepted`, `superseded`, `unsupported`}. `superseded` marks an answer the official evaluator once accepted but the current tree can no longer emit; it is not counted as accepted. `construction` is empty for non-accepted rows and otherwise `generated:<receipt>`, `transplanted:<receipt>` or `unrecorded` (T6.1.1; derivation in `research/receipts/xcii65-shift-close.md` §12 and `research/receipts/xcii67-shr-add-sub.md`). |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
-| `coverage-by-family.csv` | `family,total,accepted,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
-| `coverage-by-op.csv` | `op,total,accepted,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/243. |
+| `coverage-by-family.csv` | `family,total,accepted,superseded,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
+| `coverage-by-op.csv` | `op,total,accepted,superseded,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/247 accepted + 2 superseded. |
 
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **249** (ARM 118, x86 131); unsupported **649**.
-- Construction (T6.1.1): **203 generated / 46 transplanted / 0 unrecorded**. The construction column records
+- Official accepted **247** (ARM 117, x86 130); **superseded 2** (`arm`/`x86` `bignum_madd`, XCII.81: the current tree refuses the madd close); unsupported **649**. Accepted + superseded + unsupported = 898.
+- Construction (T6.1.1): **203 generated / 44 transplanted / 0 unrecorded**. The construction column records
   origin (compiler-built vs disclosed port), not textual similarity. Provenance (measured token class):
-  **114 structural / 73 ported / 62 mixed**; the autonomous text-structural headline is **113**, excluding the
+  **114 structural / 71 ported / 62 mixed**; the autonomous text-structural headline is **113**, excluding the
   one structural-provenance row whose construction is a transplant (`arm.bignum_mul_4_8`).
   The four shift tasks (`shl_small` ×2, XCII.65; `shr_small` ×2, XCII.67) are compiler-generated, with high
   textual similarity (0.975–0.988) to the upstream proofs because the statement and the prelude lemmas force
@@ -36,18 +36,21 @@
   `mod` 8, `optneg` 8, `mux` 6, `nonzero` 6, `ge` 3, `gt` 3, `le` 3, `lt` 3, `bitsize` 2,
   `cld` 2, `clz` 2, `copy` 2, `ctd` 2, `ctz` 2, `digit` 2, `digitsize` 2, `eq` 2, `even` 2,
   `fromlebytes` 2, `iszero` 2, `modadd` 2, `moddouble` 2, `modoptneg` 2, `modsub` 2, `odd` 2,
-  `of` 2, `optadd` 2, `optsub` 2, `pow2` 2, `tolebytes` 2, `madd` 2 (of 6), `shl` 2, `shr` 2.
-- Coverage: 249/898 = **27.73%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
-  accepted set equals the union of the CSVs' `OK` sets, checked by `tests/axis_a_ledger.rs`).
+  `of` 2, `optadd` 2, `optsub` 2, `pow2` 2, `tolebytes` 2, `shl` 2, `shr` 2. (`madd` previously showed 2;
+  both are now `superseded` and are not counted.)
+- Coverage: 247/898 = **27.51%**. Consistent with `coverage-summary.json` and the verdict CSVs: the ledger's
+  accepted ∪ superseded set equals the union of the CSVs' `OK` sets (checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary
 
-Only two statuses appear today because exactly two facts are known per task: official acceptance (from the
-evaluator) or unsupported. As mechanisms land, the ledger will carry the finer states the operation plan
-specifies (`UNATTEMPTED`, `UNSUPPORTED_CERTIFICATE`, `MISSING_INVARIANT`, `GENERATION_FAILED`,
-`PROOF_OPEN`, `COUNTERMODEL`, `RESOURCE_EXHAUSTED`, `STATEMENT_MISMATCH`, `EVALUATOR_REJECTED`,
-`LOCAL_ACCEPTED`, `REGRESSION`, …) in separate fields from acceptance. The current file is the honest
-two-state baseline; it is not claimed to be the final schema.
+Three statuses appear today: `official_accepted` (the current tree emits the answer and the official
+evaluator accepted it), `superseded` (the official evaluator accepted it, but the current tree can no longer
+emit it), and `unsupported`. A `superseded` row is never counted as accepted; it records a real historical
+`OK` that no longer describes the shipped compiler. As mechanisms land, the ledger will carry the finer
+states the operation plan specifies (`UNATTEMPTED`, `UNSUPPORTED_CERTIFICATE`, `MISSING_INVARIANT`,
+`GENERATION_FAILED`, `PROOF_OPEN`, `COUNTERMODEL`, `RESOURCE_EXHAUSTED`, `STATEMENT_MISMATCH`,
+`EVALUATOR_REJECTED`, `LOCAL_ACCEPTED`, `REGRESSION`, …) in separate fields from acceptance. The current
+file is the honest three-state baseline; it is not claimed to be the final schema.
 
 ## Regeneration
 
