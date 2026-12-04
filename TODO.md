@@ -10529,13 +10529,21 @@ Source: the external reviews of 3–4 December 2026 (commits `47082c2`, `ab2f8ea
 not deferrable at the orchestrator's discretion. `[x]` requires a receipt; `[!]` requires a
 written reason in `research/receipts/`.
 
-### T6.1 Provenance gate (was asked four times; make it mechanical)
-- [ ] **T6.1.1 Ledger schema gate.** A row may not be `official_accepted` unless it carries
-  three fields: `closure_mask` (from the genuine-session replay), `dag_overlap` (against the
-  task's own upstream proof, or the `convergent` class with its size and justification), and
-  `verified_by`. `tests/axis_a_ledger.rs` (or a new test) must FAIL on any accepted row
-  missing one. The backlog then shows up as failing rows, not as prose.
-  *Acceptance:* test added, demonstrated to fail on a deliberately stripped row, then green.
+### T6.1 Provenance fields and evidence binding
+
+**Correction of record (4 December review).** The review rejected making DAG similarity an
+acceptance gate: overlap cannot establish origin, an independent derivation may converge, and
+T6.2 as written prescribed `mul_4_8`'s class before measuring. Corrected scope below. The
+authoritative provenance experiments are (a) construction evidence from DSFB traces and (b) the
+frozen-compiler transfer evaluation (T6.7.3/T6.7.4). DAG overlap is retained as **diagnostic**.
+
+- [ ] **T6.1.1 Ledger schema gate (construction + replay + verification, not similarity).**
+  A row may not be `official_accepted` unless it carries `closure_mask` (genuine-session replay),
+  `verified_by` (the independent verification receipt), and `construction` = the origin actually
+  recorded at generation time (`generated:<receipt>` for a compiler-built answer,
+  `transplanted:<receipt>` for a disclosed port). `tests/axis_a_ledger.rs` must FAIL on any
+  accepted row missing one, demonstrated on a deliberately stripped row then green.
+  *Correction:* `dag_overlap` is a diagnostic field, not an admission requirement.
 - [ ] **T6.1.2 `op_of` is a function of the parsed statement alone.** The route contract must
   assert it (the `XCII.36` op tokens must not come from the task id). Positive and negative
   controls.
@@ -10544,23 +10552,17 @@ written reason in `research/receipts/`.
   `sim_expansion`). Keep only changes justified by proof engineering, and say so in the receipt.
   The gate must be layout-invariant so such changes cannot matter.
 
-### T6.2 Proof-DAG classifier and backlog
-- [ ] **T6.2.1 Pre-register the thresholds.** Primary metric: multiset (node-content) overlap.
-  Bands, to be written into the receipt *before* measuring the sweep: `>= 0.98` ported,
-  `0.5–0.98` paraphrase, `< 0.5` structural. Record that the edges are provisional and will be
-  revised only with a written calibration argument.
-- [ ] **T6.2.2 Add the `convergent` class, mechanically defined before use.** High overlap on a
-  derivation that the statement and available lemmas force, and that is small or fully canonical.
-  Suggested mechanical definition (must be pre-registered in the receipt before the sweep):
-  (a) the proof's internal-node count is below a stated threshold, **and** (b) every root-reachable
-  inference node is either a library import leaf or an instantiation of a cited prelude theorem.
-  Convergent counts as structural **with a note**; ported = high overlap on a large derivation;
-  paraphrase = substantial overlap with real differences. No hand exemptions.
-- [ ] **T6.2.3 Run DAG overlap over every accepted answer**, smallest first, in batches. Store
-  per-task `dag_overlap` (multiset and set), node counts, and the class. Reclassify the ledger
-  from the measurement. `arm.bignum_mul_4_8` becomes **paraphrase** and leaves the headline
-  structural count.
-- [ ] **T6.2.4 The gate from T6.1.1 must then be satisfied by measurement**, not by assignment.
+### T6.2 Proof-DAG measurement (DIAGNOSTIC ONLY — demoted by the 4 December review)
+- [~] **T6.2.1 Bands.** Multiset overlap `>=0.98` ported / `0.5–0.98` paraphrase / `<0.5`
+  structural, recorded as a *diagnostic label* only, with the explicit caveat that overlap cannot
+  establish origin and that convergence is a counterexample. No acceptance depends on it.
+- [~] **T6.2.2 `convergent` class** for forced, small derivations, defined mechanically (size
+  threshold + canonical-instantiation test) and recorded with its size and justification. It is a
+  label, not an admission requirement.
+- [ ] **T6.2.3 Measure in batches when it is cheap**, smallest first, storing node counts and both
+  overlaps. Use it to *find* suspicious answers for manual reading, not to classify origins.
+- [ ] **T6.2.4** `mul_4_8`: report the measurement; do not pre-assign the label. The ledger's
+  `construction` field (T6.1.1) records what the generator actually did.
 
 ### T6.3 Evidence-binding corrections
 - [ ] **T6.3.1 Audit vs. emitted bytes.** Four `p25519` accepted answers (add/double/neg/sub)
@@ -10602,8 +10604,10 @@ written reason in `research/receipts/`.
 - [ ] **T6.6.1 Halt target-proof transplantation for new targets.** `mod_loop_templates.rs` and
   the XCII.58 hand-submitted bodies must be re-derived or explicitly retained as ports with the
   structural obstruction recorded. No new family may be closed by copying an upstream body.
-- [ ] **T6.6.2 De-port the 71 existing ports** by mechanisms that also discharge unsupported
-  tasks. Do not undertake isolated textual de-porting.
+- [ ] **T6.6.2 De-port the existing ports** (measured population: 76 `ported` + known ports inside
+  the `mixed` band, e.g. the six XCII.58 bodies and the six XCII.36 `optneg` closes) by mechanisms
+  that also discharge unsupported tasks. No isolated textual de-porting. Counts are taken from the
+  ledger at the time of work, never hardcoded here.
 - [ ] **T6.6.3 Generic add/sub (6), optional sub/add-sub/neg (6), modular loops (8, currently
   ported), shifts (4), multiply-accumulate (2), scalar multiply `cmul` (11).**
 - [ ] **T6.6.4 Recursive signed-product certificates** (Karatsuba 8/9 limbs, signed middle
@@ -10640,3 +10644,15 @@ written reason in `research/receipts/`.
 - [ ] **T6.8.2** Study the named literature when it directly resolves an obligation
   (decompilation into logic, CryptoLine/CoqCryptoLine, CryptOpt, relational Hoare logic, ICE,
   verified NTT), and cite what was used in the receipt.
+
+### T6.0 Order of work (binding, from the 4 December review)
+1. **T6.5 operational DSFB on left shift** — replace the two manually supplied `shl_small` proofs
+   with generated ones, and require the mechanism to *discover* the carry term rather than be
+   given it.
+2. **T6.6 generic addition and subtraction** (6 tasks), using the same residual mechanism.
+3. **Nested arithmetic loops** — multiply-accumulate, scalar multiply.
+4. **Recursive signed products** — Karatsuba/ADK composition.
+5. **Compositional Montgomery arithmetic.**
+6. **Controlled transfer** (T6.7.3) at a meaningful milestone.
+T6.3 (evidence binding) and T6.4 (CI) accompany the above and must not block it. T6.2 is
+diagnostic only and must not consume a development cycle.
