@@ -409,6 +409,19 @@ pub enum Conclusion {
         left_count: String,
         right_count: String,
     },
+    /// A length-parametric optional addition gated by a selector word:
+    /// `z = lowdigits (a + bitval(~(sel = word 0)) * b) k` and
+    /// `C_RETURN = word(highdigits (a + bitval(~(sel = word 0)) * b) k)`.
+    /// `left`/`right` are the value identifiers read from the two sources.
+    BignumOptAdd {
+        result: String,
+        count: String,
+        left_source: String,
+        right_source: String,
+        left: String,
+        right: String,
+        selector: String,
+    },
 }
 
 /// The comparison relation of a comparison predicate.
@@ -481,7 +494,8 @@ impl Conclusion {
             | Conclusion::BignumFromWord { .. }
             | Conclusion::BignumSelect { .. }
             | Conclusion::BignumCopy { .. }
-            | Conclusion::BignumCompare { .. } => "",
+            | Conclusion::BignumCompare { .. }
+            | Conclusion::BignumOptAdd { .. } => "",
         }
     }
 
@@ -513,6 +527,7 @@ impl Conclusion {
             Conclusion::BignumSelect { .. } => "bignum_select",
             Conclusion::BignumCopy { .. } => "bignum_copy",
             Conclusion::BignumCompare { .. } => "bignum_compare",
+            Conclusion::BignumOptAdd { .. } => "bignum_optadd",
         }
     }
 
@@ -5217,7 +5232,74 @@ fn parse_compare_if(rest: &str, refs: &[(String, String, String)]) -> Option<Con
 
 /// The short-predicate postconditions.  Detection is by the parsed predicate,
 /// not by id or routine name.
+/// `bignum_from_memory (z,val k) s = lowdigits (a + bitval(~(sel = word 0)) * b) (val k)`
+/// together with `C_RETURN s = word(highdigits <same>)`.  The selector gates the
+/// second operand limb-wise; `a`/`b` are read from the two source regions.
+fn parse_opt_add(q: &str) -> Option<Conclusion> {
+    // The statement wraps across lines, so parse a whitespace-flattened copy.
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let q = flat.as_str();
+    let mark = "= lowdigits (";
+    let at = q.find(mark)?;
+    // The destination reference immediately before the value.
+    let head = q[..at].rfind("bignum_from_memory")? + "bignum_from_memory".len();
+    let region = q[head..at].trim_start().strip_prefix('(')?;
+    let close = region.find(')')?;
+    let inside = &region[..close];
+    let mut parts = inside.splitn(2, ',');
+    let result = parts.next()?.trim().to_string();
+    let count = parts.next()?.trim().strip_prefix("val ")?.trim().to_string();
+    if result.is_empty() || count.is_empty() {
+        return None;
+    }
+    let rest = &q[at + mark.len()..];
+    let gate = "+ bitval(~(";
+    let left = leading_ident(rest)?;
+    let after_left = rest[left.len()..].trim_start().strip_prefix(gate)?;
+    let selector = leading_ident(after_left)?;
+    let tail = after_left[selector.len()..]
+        .trim_start()
+        .strip_prefix("= word 0)) * ")?;
+    let right = leading_ident(tail)?;
+    let bound = tail[right.len()..]
+        .trim_start()
+        .strip_prefix(") (val ")?;
+    let bound = leading_ident(bound)?;
+    if bound != count {
+        return None;
+    }
+    // The return value must fold the same expression through `highdigits`.
+    let hi = "C_RETURN s = word(highdigits (";
+    let hat = q.find(hi)? + hi.len();
+    let hrest = &q[hat..];
+    let hleft = leading_ident(hrest)?;
+    let htail = hrest[hleft.len()..].trim_start().strip_prefix(gate)?;
+    let hsel = leading_ident(htail)?;
+    let hval = htail[hsel.len()..]
+        .trim_start()
+        .strip_prefix("= word 0)) * ")?;
+    let hright = leading_ident(hval)?;
+    if hleft != left || hsel != selector || hright != right {
+        return None;
+    }
+    let refs = parse_val_refs(q);
+    let left_source = value_ref(&refs, &left)?.0;
+    let right_source = value_ref(&refs, &right)?.0;
+    Some(Conclusion::BignumOptAdd {
+        result,
+        count,
+        left_source,
+        right_source,
+        left,
+        right,
+        selector,
+    })
+}
+
 fn short_conclusion(q: &str) -> Option<Conclusion> {
+    if let Some(c) = parse_opt_add(q) {
+        return Some(c);
+    }
     let refs = parse_val_refs(q);
     let first_ref = |value: &str| -> Option<(String, String, String)> {
         refs.iter().find(|r| r.2 == value).cloned()
@@ -5465,6 +5547,12 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
             pointers.insert(result.clone());
         }
         Conclusion::BignumSelect {
+            result, selector, ..
+        } => {
+            pointers.insert(result.clone());
+            pointers.insert(selector.clone());
+        }
+        Conclusion::BignumOptAdd {
             result, selector, ..
         } => {
             pointers.insert(result.clone());
@@ -7482,6 +7570,171 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
     ))
 }
 
+/// The stride register and its immediate: the body's `add r,r,#imm` (imm != 1)
+/// that advances the memory offset accumulator by one limb.
+fn stride_register(steps: &[derive::Step], head: usize, tail: usize) -> Option<(String, u64)> {
+    for step in &steps[head..tail] {
+        if !matches!(step.mnemonic.as_str(), "add" | "adds") || step.operands.len() != 3 {
+            continue;
+        }
+        if step.operands[0] != step.operands[1] {
+            continue;
+        }
+        let imm = step.operands[2]
+            .trim()
+            .trim_start_matches('#')
+            .trim_start_matches('$');
+        let parsed = if let Some(hex) = imm.strip_prefix("0x") {
+            u64::from_str_radix(hex, 16)
+        } else {
+            imm.parse::<u64>()
+        };
+        let Ok(v) = parsed else {
+            continue;
+        };
+        if v > 1 {
+            return Some((step.operands[0].to_ascii_uppercase(), v));
+        }
+    }
+    None
+}
+
+/// The optional-addition close.  The plan supplies the loop head/test and the
+/// stride register; the statement supplies the count, the two sources, the
+/// destination and the selector.  The loop threads the carry flag: each limb
+/// adds `a_i` and the selector-masked `b_i`, and the running carry is the
+/// return value.
+#[allow(clippy::too_many_arguments)]
+fn opt_add_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+) -> Result<String> {
+    if arch != "arm" {
+        return other("REFUSED by structure: the optional-addition close is registered for arm only");
+    }
+    let (result, count, left_source, right_source, left, right, selector) =
+        match &spec.conclusion {
+            Conclusion::BignumOptAdd {
+                result,
+                count,
+                left_source,
+                right_source,
+                left,
+                right,
+                selector,
+            } => (
+                result.clone(),
+                count.clone(),
+                left_source.clone(),
+                right_source.clone(),
+                left.clone(),
+                right.clone(),
+                selector.clone(),
+            ),
+            _ => unreachable!("opt_add_tactic on a non-optadd conclusion"),
+        };
+    if plan.branch_test.as_deref() != Some(plan.counter.as_str()) {
+        return other("REFUSED by structure: the optional-addition loop-back does not test its counter for zero");
+    }
+    let reg = |v: &str| {
+        regs.get(v)
+            .cloned()
+            .ok_or_else(|| EmitError::Other(format!("optadd: {v:?} is not an argument register")))
+    };
+    let z_reg = reg(&result)?;
+    let count_reg = reg(&count)?;
+    let x_reg = reg(&left_source)?;
+    let y_reg = reg(&right_source)?;
+    let sel_reg = reg(&selector)?;
+    let (stride_reg, stride) = stride_register(steps, plan.head_step, plan.tail_step)
+        .ok_or_else(|| EmitError::Other("optadd: no stride register in the loop body".into()))?;
+    if *count_reg != plan.counter {
+        return other("REFUSED by structure: the optional-addition counter register disagrees with the plan");
+    }
+    let init_sim = plan.head_step;
+    let body_sim = plan.test_step - plan.head_step;
+    let exit_sim = plan.ret_step - plan.test_step;
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let s = |n: usize| sim_plain(arch, exec, &if n == 1 { "[1]".to_string() } else { format!("(1--{n})") });
+    let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
+    let inv = format!(
+        "\\j t. read {z_reg} t = {result} /\\ \
+         read {x_reg} t = {left_source} /\\ \
+         read {sel_reg} t = word_neg(word(bitval gg)) /\\ \
+         read {y_reg} t = {right_source} /\\ \
+         read {count_reg} t = word({count} - j) /\\ \
+         read {stride_reg} t = word({stride} * j) /\\ \
+         bignum_from_memory (word_add {left_source} (word({stride} * j)),{count} - j) t = highdigits {left} j /\\ \
+         bignum_from_memory (word_add {right_source} (word({stride} * j)),{count} - j) t = highdigits {right} j /\\ \
+         2 EXP (64 * j) * bitval(read CF t) + bignum_from_memory({result},j) t = \
+         lowdigits {left} j + bitval gg * lowdigits {right} j"
+    );
+    let zero = format!(
+        "UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE[ARITH_RULE `a:num < 2 EXP (64 * 0) <=> a = 0`]) THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES; BITVAL_CLAUSES]",
+        s(1)
+    );
+    let init = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES; SUB_0; BITVAL_CLAUSES; WORD_ADD_0] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN EXPAND_TAC \"gg\" THEN REWRITE_TAC[WORD_SUB_0; VAL_EQ_0; bitval; COND_SWAP] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC WORD_REDUCE_CONV",
+        s(init_sim)
+    );
+    let back = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{count} - j:num` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+        s(1)
+    );
+    let exit = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN GHOST_INTRO_TAC `cin:bool` `read CF` THEN {} THEN \
+         UNDISCH_THEN `2 EXP (64 * {count}) * bitval cin + read (memory :> bytes ({result},8 * {count})) s2 = lowdigits {left} {count} + bitval gg * lowdigits {right} {count}` \
+          (fun th -> MP_TAC(CONJ (AP_TERM `\\x. lowdigits x {count}` th) (AP_TERM `\\x. highdigits x {count}` th))) THEN \
+         SIMP_TAC[lowdigits; highdigits; MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN \
+         ASM_SIMP_TAC[MOD_LT; DIV_LT; BIGNUM_FROM_MEMORY_BOUND; ADD_CLAUSES]",
+        s(exit_sim)
+    );
+    let body = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN \
+         SUBGOAL_THEN `j:num < {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+         GHOST_INTRO_TAC `cin:bool` `read CF` THEN \
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
+         REWRITE_TAC[ARITH_RULE `{count} - j - 1 = {count} - (j + 1)`] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
+         {} THEN \
+         ASM_REWRITE_TAC[GSYM WORD_ADD] THEN \
+         REPEAT CONJ_TAC THENL \
+          [ REWRITE_TAC[ARITH_RULE `{count} - (j + 1) = {count} - j - 1`] THEN GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_REWRITE_TAC[ARITH_RULE `1 <= {count} - j <=> j < {count}`]; \
+            CONV_TAC WORD_RULE; \
+            ALL_TAC ] THEN \
+         REWRITE_TAC[ARITH_RULE `64 * (j + 1) = 64 * j + 64`; EXP_ADD] THEN \
+         REWRITE_TAC[GSYM ACCUMULATE_ADC; ARITH_RULE `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN \
+         ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN \
+         SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN \
+         REWRITE_TAC[LOWDIGITS_CLAUSES] THEN \
+         REWRITE_TAC[WORD_AND_MASK] THEN COND_CASES_TAC THEN \
+         ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_0; MULT_CLAUSES] THEN \
+         SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN ARITH_TAC",
+        s(body_sim)
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         MAP_EVERY (BIGNUM_TERMRANGE_TAC `{count}:num`) [`{left}:num`; `{right}:num`] THEN \
+         ASM_CASES_TAC `{count} = 0` THENL [ {zero}; ALL_TAC ] THEN \
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN \
+         ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN \
+         ABBREV_TAC `gg <=> ~({selector}:int64 = word 0)` THEN \
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{inv}` THEN \
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+          [ {init}; ALL_TAC; {back}; {exit} ] THEN \
+         {body}"
+    ))
+}
+
 fn is_switch(mnemonic: &str) -> bool {
     mnemonic == "b"
         || mnemonic.starts_with("b.")
@@ -8090,6 +8343,25 @@ fn build_short(
                 order_tactic(arch, &spec, &exec_id, plan, &steps, &regs, &exits)?
             };
             format!("{prefix}({tactic})")
+        }
+        Conclusion::BignumOptAdd { .. } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} states an optional addition but decodes no loop"
+                ))
+            })?;
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            println!(
+                "ROUTE_REASON reason=optadd-close direction={} counter={} phases={} head=0x{:x} test=0x{:x}",
+                plan.direction.token(),
+                plan.counter,
+                plan.phases.len(),
+                plan.head_offset,
+                plan.test_offset
+            );
+            opt_add_tactic(arch, &spec, &exec, plan, &steps, &regs)?
         }
         other_conclusion => {
             let family = other_conclusion.kind();
@@ -16187,7 +16459,15 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     })?;
     let rest = &task[at + "bignum_".len()..];
     for op in [
+        "optsubadd",
+        "optsub",
+        "optadd",
         "optneg",
+        "modoptneg",
+        "moddouble",
+        "modadd",
+        "modsub",
+        "modifier",
         "nonzero",
         "iszero",
         "mux",
