@@ -1,14 +1,15 @@
-//! Strict adjudication for the claim-bearing path (TODO T7.24).
+//! Strict adjudication for the claim-bearing path (TODO T7.24, T10.5).
 //!
 //! The residual loop used to accept the diagnostic string `No subgoals` as a
 //! fallback and did not require the capture process to terminate successfully.
 //! That is a prose path into a claim.  This module removes it: a proof is
 //! accepted only when the capture process exited successfully **and** printed an
-//! explicit, machine-readable verdict that names the theorem.
+//! explicit, machine-readable verdict that is bound to the statement the caller
+//! asked for.
 //!
 //! The types make the separation structural, not conventional:
 //!
-//! * [`CheckedVerdict`] has a private field and no public constructor.  The only
+//! * [`CheckedVerdict`] has private fields and no public constructor.  The only
 //!   way to obtain one is [`adjudicate`].
 //! * [`Diagnostic`] is a different type.  There is no `From<Diagnostic>` for
 //!   [`CheckedVerdict`], so a diagnostic cannot be used where a verdict is
@@ -20,14 +21,62 @@
 //! let v: CheckedVerdict = d; // a diagnostic is not a verdict
 //! ```
 //!
-//! The explicit verdict line the capture driver prints is
+//! # The structured verdict line
+//!
+//! The capture driver prints exactly one line of the form
 //!
 //! ```text
-//! ===VERDICT=== status=checked theorem=<name>
+//! ===VERDICT=== status=checked theorem=<name> conclusion_sha256=<hex> hyp=<n> frees=<n> axiom_mask=<id,id,...>
 //! ```
 //!
-//! printed only from the branch where the kernel's top goal stack has no
-//! remaining subgoals and no tactic exception was raised.
+//! only from the branch where the kernel's top goal stack has no remaining
+//! subgoals and no tactic exception was raised.  `conclusion_sha256` is the
+//! SHA-256 of the canonical pretty-printed conclusion term, `hyp` and `frees`
+//! are the hypothesis and free-variable counts, and `axiom_mask` is the sorted
+//! set of foundational axiom ids the derivation touched.  The project's
+//! foundational mask is `[1,2,3]` (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`).
+//!
+//! [`adjudicate`] refuses a transcript that only prints a success marker, a
+//! structured line naming a different theorem, a line whose conclusion hash
+//! differs from the expected hash, and a line with no axiom mask or a mask other
+//! than the foundational one.  It then binds four identities into the
+//! [`CheckedVerdict`]: the theorem name, the conclusion hash, the SHA-256 of the
+//! emitted answer bytes, and the SHA-256 of the compiled object recorded in
+//! `research/axis-a/artifact-bindings.csv`.
+//!
+//! # What this gate is, and what it is not (T10.5.3)
+//!
+//! Process-level adjudication — the capture process exits `0`, raises no tactic
+//! exception, and reports an empty goal list — is **not** dependency-closed
+//! theorem checking.  The process reports that its own kernel stack held no
+//! subgoals; it does not prove that the accepted theorem was derived from the
+//! foundational axioms alone, and it does not prove that the statement is the
+//! one the benchmark's prose intended.  This module removes the two cheapest
+//! forgeries (a self-printed marker, and an echoed name with no statement
+//! binding) but it still trusts the capture process to report its own kernel
+//! state faithfully.
+//!
+//! What the new gate establishes:
+//!
+//! * the accepted theorem *name* is the one the caller expected;
+//! * the SHA-256 of the reported conclusion term is the expected hash, so the
+//!   accepted object is bound to the statement the caller named;
+//! * the axiom mask is exactly the foundational mask `[1,2,3]`;
+//! * the emitted answer bytes and the compiled object have the expected
+//!   identities.
+//!
+//! What it does **not** establish:
+//!
+//! * that the pretty-printed conclusion is *semantically* equivalent to the
+//!   spec's prose — the hash binds the printed term, not its meaning;
+//! * that the derivation is dependency-closed across the whole benchmark
+//!   session — only that the reported mask is the foundational one;
+//! * that the capture process is honest — a process that can write its own
+//!   output can also lie about its goal stack.  The honest producer is
+//!   `tools/w1_hol_capture.ml`, which reads the counts and the mask from the
+//!   proved theorem object.
+
+use sha2::{Digest, Sha256};
 
 /// The prefix of the explicit machine-readable verdict line.
 pub const VERDICT_MARKER: &str = "===VERDICT===";
@@ -36,17 +85,98 @@ pub const VERDICT_MARKER: &str = "===VERDICT===";
 /// is always a rejection, whatever else the transcript contains.
 pub const EXCEPTION_MARKER: &str = "===TACTIC EXCEPTION===";
 
-/// A checked theorem.  The field is private and there is no public constructor:
-/// [`adjudicate`] is the only producer.
+/// The project's foundational axiom mask: `ETA_AX`, `SELECT_AX`, `INFINITY_AX`.
+pub const FOUNDATIONAL_AXIOM_MASK: &[u32] = &[1, 2, 3];
+
+/// The theorem the caller expects the capture to have proved.
+///
+/// The name and the conclusion hash are mandatory.  The source spec id is
+/// optional and carried into the [`CheckedVerdict`] for the receipt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpectedTheorem {
+    /// The exact theorem name (e.g. `BIGNUM_ADD_CORRECT`).
+    pub name: String,
+    /// Lowercase hex SHA-256 of the canonical pretty-printed conclusion term.
+    pub conclusion_sha256: String,
+    /// Optional source specification id (e.g. `arm.bignum_add.BIGNUM_ADD_CORRECT`).
+    pub source: Option<String>,
+}
+
+impl ExpectedTheorem {
+    /// An expected theorem with a name and a conclusion hash.
+    pub fn new(name: impl Into<String>, conclusion_sha256: impl Into<String>) -> ExpectedTheorem {
+        ExpectedTheorem {
+            name: name.into(),
+            conclusion_sha256: conclusion_sha256.into(),
+            source: None,
+        }
+    }
+
+    /// Attach the source specification id.
+    pub fn with_source(mut self, source: impl Into<String>) -> ExpectedTheorem {
+        self.source = Some(source.into());
+        self
+    }
+}
+
+/// A checked theorem.  The fields are private and there is no public
+/// constructor: [`adjudicate`] is the only producer.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CheckedVerdict {
     theorem: String,
+    conclusion_sha256: String,
+    answer_sha256: String,
+    object_sha256: String,
+    hypothesis_count: usize,
+    free_variable_count: usize,
+    axiom_mask: Vec<u32>,
+    source: Option<String>,
 }
 
 impl CheckedVerdict {
     /// The theorem identity the kernel's verdict named.
     pub fn theorem(&self) -> &str {
         &self.theorem
+    }
+
+    /// The accepted theorem name, bound to the expected identity.
+    pub fn theorem_name(&self) -> &str {
+        &self.theorem
+    }
+
+    /// SHA-256 of the canonical pretty-printed conclusion term.
+    pub fn conclusion_sha256(&self) -> &str {
+        &self.conclusion_sha256
+    }
+
+    /// SHA-256 of the emitted answer bytes.
+    pub fn answer_sha256(&self) -> &str {
+        &self.answer_sha256
+    }
+
+    /// SHA-256 of the compiled object from `artifact-bindings.csv`.
+    pub fn object_sha256(&self) -> &str {
+        &self.object_sha256
+    }
+
+    /// Number of hypotheses on the proved theorem.
+    pub fn hypothesis_count(&self) -> usize {
+        self.hypothesis_count
+    }
+
+    /// Number of free variables in the conclusion.
+    pub fn free_variable_count(&self) -> usize {
+        self.free_variable_count
+    }
+
+    /// The axiom mask read from the proved theorem object.
+    pub fn axiom_mask(&self) -> &[u32] {
+        &self.axiom_mask
+    }
+
+    /// The optional source specification id.
+    pub fn source(&self) -> Option<&str> {
+        self.source.as_deref()
     }
 }
 
@@ -90,14 +220,88 @@ pub enum Rejection {
         /// The diagnostic detail.
         detail: Diagnostic,
     },
+    /// The structured verdict named a theorem other than the expected one.
+    TheoremMismatch {
+        /// The expected theorem name.
+        expected: String,
+        /// The name the verdict actually carried.
+        found: String,
+    },
+    /// The structured verdict's conclusion hash differed from the expected one.
+    ConclusionMismatch {
+        /// The expected conclusion hash.
+        expected: String,
+        /// The hash the verdict actually carried.
+        found: String,
+    },
+    /// The structured verdict carried no axiom mask.
+    MissingAxiomMask,
+    /// The structured verdict's axiom mask is not exactly the foundational mask.
+    NonFoundationalAxiomMask {
+        /// The mask the verdict actually carried.
+        found: Vec<u32>,
+    },
+    /// One of the identities the checked verdict must bind was absent.
+    MissingIdentity {
+        /// The field name (`conclusion_sha256`, `answer_sha256`, `object_sha256`).
+        field: &'static str,
+    },
 }
 
-/// Parse the explicit verdict line out of a transcript.
+/// A parsed structured verdict, before identity binding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StructuredVerdict {
+    theorem: String,
+    conclusion_sha256: String,
+    hypothesis_count: usize,
+    free_variable_count: usize,
+    axiom_mask: Vec<u32>,
+}
+
+/// SHA-256 of `bytes`, lowercase hex.
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    let digest = hasher.finalize();
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push(char::from_digit((byte >> 4) as u32, 16).unwrap_or('0'));
+        out.push(char::from_digit((byte & 0xf) as u32, 16).unwrap_or('0'));
+    }
+    out
+}
+
+fn is_hex64(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Parse the comma-separated axiom mask, accepting an optional `[...]` wrapper.
+fn parse_axiom_mask(value: &str) -> Result<Vec<u32>, String> {
+    let value = value.trim().trim_start_matches('[').trim_end_matches(']');
+    if value.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut ids = Vec::new();
+    for part in value.split(',') {
+        let part = part.trim();
+        if part.is_empty() {
+            return Err("axiom mask has an empty id".to_string());
+        }
+        let id: u32 = part
+            .parse()
+            .map_err(|_| format!("axiom id {part:?} is not an integer"))?;
+        ids.push(id);
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(ids)
+}
+
+/// Parse the first structured verdict line out of a transcript.
 ///
-/// Returns `Ok(theorem)` only for a line carrying `status=checked` and a
-/// non-empty `theorem=`.  Returns `Err(detail)` for a malformed verdict line.
-/// Returns `Ok(None)` when no verdict line is present at all.
-fn explicit_verdict(transcript: &str) -> Result<Option<String>, String> {
+/// Returns `Ok(None)` when no verdict line is present.  Returns `Err` for a
+/// malformed line or a line missing a mandatory field.
+fn structured_verdict(transcript: &str) -> Result<Option<StructuredVerdict>, Rejection> {
     for line in transcript.lines() {
         let line = line.trim();
         let Some(rest) = line.strip_prefix(VERDICT_MARKER) else {
@@ -105,39 +309,123 @@ fn explicit_verdict(transcript: &str) -> Result<Option<String>, String> {
         };
         let mut status = None;
         let mut theorem = None;
+        let mut conclusion = None;
+        let mut hyp = None;
+        let mut frees = None;
+        let mut mask = None;
         for field in rest.split_whitespace() {
             if let Some(value) = field.strip_prefix("status=") {
                 status = Some(value.to_string());
             } else if let Some(value) = field.strip_prefix("theorem=") {
                 theorem = Some(value.to_string());
+            } else if let Some(value) = field.strip_prefix("conclusion_sha256=") {
+                conclusion = Some(value.to_string());
+            } else if let Some(value) = field.strip_prefix("hyp=") {
+                hyp = Some(value.to_string());
+            } else if let Some(value) = field.strip_prefix("frees=") {
+                frees = Some(value.to_string());
+            } else if let Some(value) = field.strip_prefix("axiom_mask=") {
+                mask = Some(value.to_string());
             }
         }
         match status.as_deref() {
-            Some("checked") => match theorem {
-                Some(t) if !t.is_empty() => return Ok(Some(t)),
-                _ => return Err("verdict line has no theorem identity".to_string()),
-            },
-            Some(other) => return Err(format!("verdict status {other:?} is not `checked`")),
-            None => return Err("verdict line has no status field".to_string()),
+            Some("checked") => {}
+            Some(other) => {
+                return Err(Rejection::MalformedVerdict {
+                    detail: Diagnostic::new(format!("verdict status {other:?} is not `checked`")),
+                });
+            }
+            None => {
+                return Err(Rejection::MalformedVerdict {
+                    detail: Diagnostic::new("verdict line has no status field"),
+                });
+            }
         }
+        let theorem = match theorem {
+            Some(name) if !name.is_empty() => name,
+            _ => {
+                return Err(Rejection::MalformedVerdict {
+                    detail: Diagnostic::new("verdict line has no theorem identity"),
+                });
+            }
+        };
+        let conclusion_sha256 = match conclusion {
+            Some(hash) if is_hex64(&hash) => hash,
+            Some(_) => {
+                return Err(Rejection::MalformedVerdict {
+                    detail: Diagnostic::new(
+                        "verdict conclusion_sha256 is not a 64-character hex digest",
+                    ),
+                });
+            }
+            None => {
+                return Err(Rejection::MissingIdentity {
+                    field: "conclusion_sha256",
+                });
+            }
+        };
+        let parse_count = |value: Option<String>, field: &'static str| {
+            value
+                .ok_or_else(|| Rejection::MalformedVerdict {
+                    detail: Diagnostic::new(format!("verdict line has no {field} field")),
+                })
+                .and_then(|raw| {
+                    raw.parse::<usize>()
+                        .map_err(|_| Rejection::MalformedVerdict {
+                            detail: Diagnostic::new(format!(
+                                "verdict {field} {raw:?} is not a non-negative integer"
+                            )),
+                        })
+                })
+        };
+        let hypothesis_count = parse_count(hyp, "hyp")?;
+        let free_variable_count = parse_count(frees, "frees")?;
+        let axiom_mask = match mask {
+            Some(raw) => {
+                let parsed =
+                    parse_axiom_mask(&raw).map_err(|reason| Rejection::MalformedVerdict {
+                        detail: Diagnostic::new(reason),
+                    })?;
+                if parsed.is_empty() {
+                    return Err(Rejection::MissingAxiomMask);
+                }
+                parsed
+            }
+            None => return Err(Rejection::MissingAxiomMask),
+        };
+        return Ok(Some(StructuredVerdict {
+            theorem,
+            conclusion_sha256,
+            hypothesis_count,
+            free_variable_count,
+            axiom_mask,
+        }));
     }
     Ok(None)
 }
 
-/// Adjudicate one kernel attempt.
+/// Adjudicate one kernel attempt against the expected theorem.
 ///
 /// Acceptance requires all of:
 ///
 /// 1. the capture process exited successfully (`exit_success`),
-/// 2. the transcript does not record a tactic exception, and
-/// 3. an explicit `===VERDICT=== status=checked theorem=<name>` line.
+/// 2. the transcript does not record a tactic exception,
+/// 3. an explicit structured verdict line whose theorem name is `expected.name`,
+///    whose conclusion hash is `expected.conclusion_sha256`, and whose axiom
+///    mask is exactly [`FOUNDATIONAL_AXIOM_MASK`],
+/// 4. non-empty emitted answer bytes and a 64-character hex object digest.
 ///
 /// Prose is never consulted: `No subgoals`, `===CLOSED===` and any other string
-/// are diagnostics only and cannot produce a [`CheckedVerdict`].
+/// are diagnostics only and cannot produce a [`CheckedVerdict`].  A marker that
+/// names a theorem without reporting a conclusion hash and an axiom mask is
+/// refused; a name alone no longer authorises acceptance.
 pub fn adjudicate(
     exit_code: Option<i32>,
     exit_success: bool,
     transcript: &str,
+    expected: &ExpectedTheorem,
+    answer_bytes: &[u8],
+    object_sha256: &str,
 ) -> Result<CheckedVerdict, Rejection> {
     if !exit_success {
         return Err(Rejection::ProcessFailed { code: exit_code });
@@ -147,66 +435,311 @@ pub fn adjudicate(
             detail: Diagnostic::new("the capture recorded a tactic exception"),
         });
     }
-    match explicit_verdict(transcript) {
-        Ok(Some(theorem)) => Ok(CheckedVerdict { theorem }),
-        Ok(None) => Err(Rejection::MissingVerdict {
-            detail: Diagnostic::new(
-                "the process exited successfully but printed no explicit verdict",
-            ),
-        }),
-        Err(reason) => Err(Rejection::MalformedVerdict {
-            detail: Diagnostic::new(reason),
-        }),
+    let verdict = match structured_verdict(transcript)? {
+        Some(verdict) => verdict,
+        None => {
+            return Err(Rejection::MissingVerdict {
+                detail: Diagnostic::new(
+                    "the process exited successfully but printed no explicit verdict",
+                ),
+            });
+        }
+    };
+    if verdict.theorem != expected.name {
+        return Err(Rejection::TheoremMismatch {
+            expected: expected.name.clone(),
+            found: verdict.theorem,
+        });
     }
+    if verdict.conclusion_sha256 != expected.conclusion_sha256 {
+        return Err(Rejection::ConclusionMismatch {
+            expected: expected.conclusion_sha256.clone(),
+            found: verdict.conclusion_sha256,
+        });
+    }
+    if verdict.axiom_mask.as_slice() != FOUNDATIONAL_AXIOM_MASK {
+        return Err(Rejection::NonFoundationalAxiomMask {
+            found: verdict.axiom_mask,
+        });
+    }
+    if answer_bytes.is_empty() {
+        return Err(Rejection::MissingIdentity {
+            field: "answer_sha256",
+        });
+    }
+    if !is_hex64(object_sha256) {
+        return Err(Rejection::MissingIdentity {
+            field: "object_sha256",
+        });
+    }
+    Ok(CheckedVerdict {
+        theorem: verdict.theorem,
+        conclusion_sha256: verdict.conclusion_sha256,
+        answer_sha256: sha256_hex(answer_bytes),
+        object_sha256: object_sha256.to_ascii_lowercase(),
+        hypothesis_count: verdict.hypothesis_count,
+        free_variable_count: verdict.free_variable_count,
+        axiom_mask: verdict.axiom_mask,
+        source: expected.source.clone(),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const CONCLUSION_ADD: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+    const CONCLUSION_OTHER: &str =
+        "2222222222222222222222222222222222222222222222222222222222222222";
+    const OBJECT_ADD: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
+    const ANSWER: &[u8] = b"arm.bignum_add proof answer";
+
+    fn expected_add() -> ExpectedTheorem {
+        ExpectedTheorem::new("BIGNUM_ADD_CORRECT", CONCLUSION_ADD)
+            .with_source("arm.bignum_add.BIGNUM_ADD_CORRECT")
+    }
+
+    fn structured_line(theorem: &str, conclusion: &str, mask: Option<&str>) -> String {
+        let mask = match mask {
+            Some(mask) => format!(" axiom_mask={mask}"),
+            None => String::new(),
+        };
+        format!(
+            "===CLOSED===\n===VERDICT=== status=checked theorem={theorem} \
+             conclusion_sha256={conclusion} hyp=0 frees=0{mask}\n"
+        )
+    }
+
     #[test]
     fn prose_only_with_nonzero_exit_is_rejected() {
         let transcript = "===CLOSED===\nNo subgoals!";
-        let r = adjudicate(Some(1), false, transcript);
+        let r = adjudicate(
+            Some(1),
+            false,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         assert!(matches!(r, Err(Rejection::ProcessFailed { code: Some(1) })));
     }
 
     #[test]
     fn prose_only_with_zero_exit_is_rejected() {
         let transcript = "===CLOSED===\nNo subgoals!";
-        let r = adjudicate(Some(0), true, transcript);
+        let r = adjudicate(
+            Some(0),
+            true,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         assert!(matches!(r, Err(Rejection::MissingVerdict { .. })));
     }
 
     #[test]
     fn a_tactic_exception_is_rejected_even_with_a_verdict() {
-        let transcript = "===TACTIC EXCEPTION===\n===VERDICT=== status=checked theorem=T";
-        let r = adjudicate(Some(0), true, transcript);
+        let transcript = format!(
+            "===TACTIC EXCEPTION===\n{}",
+            structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, Some("1,2,3"))
+        );
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         assert!(matches!(r, Err(Rejection::TacticException { .. })));
     }
 
+    /// A success marker with no structured verdict block is not an acceptance,
+    /// even when the exit code is zero and the goal list is empty.
     #[test]
-    fn zero_exit_with_an_explicit_verdict_is_accepted() {
-        let transcript =
-            "===CLOSED===\n===VERDICT=== status=checked theorem=BIGNUM_ADD_CORRECT\n";
-        let v = adjudicate(Some(0), true, transcript).expect("checked verdict");
-        assert_eq!(v.theorem(), "BIGNUM_ADD_CORRECT");
+    fn a_marker_without_a_structured_verdict_is_refused() {
+        let transcript = "===CLOSED===\nNo subgoals!";
+        let r = adjudicate(
+            Some(0),
+            true,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        match r {
+            Err(Rejection::MissingVerdict { detail }) => {
+                assert!(detail.text.contains("no explicit verdict"));
+            }
+            other => panic!("expected MissingVerdict, got {other:?}"),
+        }
+    }
+
+    /// A structured verdict for `WRONG_THEOREM` is refused even though every
+    /// other field is valid and the name is syntactically well formed.
+    #[test]
+    fn a_verdict_for_a_different_theorem_is_refused() {
+        let transcript = structured_line("WRONG_THEOREM", CONCLUSION_ADD, Some("1,2,3"));
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        match r {
+            Err(Rejection::TheoremMismatch { expected, found }) => {
+                assert_eq!(expected, "BIGNUM_ADD_CORRECT");
+                assert_eq!(found, "WRONG_THEOREM");
+            }
+            other => panic!("expected TheoremMismatch, got {other:?}"),
+        }
+    }
+
+    /// The right name with the wrong conclusion hash is bound to a different
+    /// statement and is refused.
+    #[test]
+    fn a_verdict_with_a_different_conclusion_hash_is_refused() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_OTHER, Some("1,2,3"));
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        match r {
+            Err(Rejection::ConclusionMismatch { expected, found }) => {
+                assert_eq!(expected, CONCLUSION_ADD);
+                assert_eq!(found, CONCLUSION_OTHER);
+            }
+            other => panic!("expected ConclusionMismatch, got {other:?}"),
+        }
+    }
+
+    /// No axiom mask means the derivation's foundational status is unknown, so
+    /// the verdict is refused.
+    #[test]
+    fn a_verdict_without_an_axiom_mask_is_refused() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, None);
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        assert!(matches!(r, Err(Rejection::MissingAxiomMask)));
+    }
+
+    /// A mask with an extra axiom is not the foundational mask and is refused.
+    #[test]
+    fn a_non_foundational_axiom_mask_is_refused() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, Some("1,2,3,4"));
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        assert!(matches!(
+            r,
+            Err(Rejection::NonFoundationalAxiomMask { found }) if found == vec![1, 2, 3, 4]
+        ));
+    }
+
+    /// The positive case: name, conclusion hash, answer hash and object hash are
+    /// all bound, and the axiom mask is the foundational one.
+    #[test]
+    fn a_verdict_binding_the_three_identities_is_accepted() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, Some("1,2,3"));
+        let v = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        )
+        .expect("checked verdict");
+        assert_eq!(v.theorem_name(), "BIGNUM_ADD_CORRECT");
+        assert_eq!(v.conclusion_sha256(), CONCLUSION_ADD);
+        assert_eq!(v.answer_sha256(), sha256_hex(ANSWER));
+        assert_eq!(v.object_sha256(), OBJECT_ADD);
+        assert_eq!(v.hypothesis_count(), 0);
+        assert_eq!(v.free_variable_count(), 0);
+        assert_eq!(v.axiom_mask(), &[1, 2, 3]);
+        assert_eq!(v.source(), Some("arm.bignum_add.BIGNUM_ADD_CORRECT"));
+    }
+
+    /// A marker that carries the right name but no hashes is not a structured
+    /// verdict; this is the historic forgery (a name alone).
+    #[test]
+    fn a_name_only_marker_is_not_a_structured_verdict() {
+        let transcript = "===VERDICT=== status=checked theorem=BIGNUM_ADD_CORRECT\n";
+        let r = adjudicate(
+            Some(0),
+            true,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        assert!(matches!(
+            r,
+            Err(Rejection::MissingIdentity {
+                field: "conclusion_sha256"
+            })
+        ));
+    }
+
+    /// A verdict that omits the object identity is not `Checked`.
+    #[test]
+    fn a_verdict_without_the_object_identity_is_not_checked() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, Some("1,2,3"));
+        let r = adjudicate(Some(0), true, &transcript, &expected_add(), ANSWER, "");
+        assert!(matches!(
+            r,
+            Err(Rejection::MissingIdentity {
+                field: "object_sha256"
+            })
+        ));
     }
 
     #[test]
     fn a_malformed_verdict_is_rejected() {
         let transcript = "===VERDICT=== status=maybe theorem=T";
-        let r = adjudicate(Some(0), true, transcript);
+        let r = adjudicate(
+            Some(0),
+            true,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         assert!(matches!(r, Err(Rejection::MalformedVerdict { .. })));
         let transcript = "===VERDICT=== status=checked";
-        let r = adjudicate(Some(0), true, transcript);
+        let r = adjudicate(
+            Some(0),
+            true,
+            transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         assert!(matches!(r, Err(Rejection::MalformedVerdict { .. })));
     }
 
     #[test]
     fn diagnostic_and_verdict_are_different_types() {
         // The separation is enforced by the type system (no `From<Diagnostic>`
-        // for `CheckedVerdict`, private field, no public constructor).  This
+        // for `CheckedVerdict`, private fields, no public constructor).  This
         // test names it so a future refactor that collapses the types fails
         // here as well as at the compile_fail doctest.
         assert_ne!(
@@ -214,7 +747,14 @@ mod tests {
             std::any::type_name::<CheckedVerdict>()
         );
         // A diagnostic can only ever be produced by the non-accepting arms.
-        let rejection = adjudicate(Some(0), true, "No subgoals");
+        let rejection = adjudicate(
+            Some(0),
+            true,
+            "No subgoals",
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
         match rejection {
             Err(Rejection::MissingVerdict { detail }) => {
                 assert!(detail.text.contains("no explicit verdict"));

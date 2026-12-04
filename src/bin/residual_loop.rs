@@ -24,7 +24,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
 
@@ -36,7 +36,7 @@ use tekmerion::tools::residual::{
     classify_goal, parse_capture_output, refine_from_typed_residual, select_typed_conjunct,
     split_conjuncts, Residual, ResidualContext, Symbol, TypedRefinement,
 };
-use tekmerion::tools::verdict::adjudicate;
+use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem};
 
 #[derive(Clone)]
 struct Config {
@@ -53,6 +53,12 @@ struct Config {
     count: Option<String>,
     query: Option<PathBuf>,
     partial: bool,
+    /// Expected SHA-256 of the proved conclusion term.  Strict adjudication
+    /// cannot accept a capture without it: the name alone is not an identity.
+    expected_conclusion_sha256: Option<String>,
+    /// Wanted SHA-256 of the compiled object; otherwise read from
+    /// `research/axis-a/artifact-bindings.csv` for the task.
+    object_sha256: Option<String>,
 }
 
 impl Config {
@@ -72,6 +78,8 @@ impl Config {
         let mut count = None;
         let mut query = None;
         let mut partial = false;
+        let mut expected_conclusion_sha256 = None;
+        let mut object_sha256 = None;
         let mut i = 0;
         while i < args.len() {
             let key = &args[i];
@@ -97,6 +105,8 @@ impl Config {
                 "--dest" => dest = Some(take()?),
                 "--count" => count = Some(take()?),
                 "--query" => query = Some(PathBuf::from(take()?)),
+                "--expected-conclusion-sha256" => expected_conclusion_sha256 = Some(take()?),
+                "--object-sha256" => object_sha256 = Some(take()?),
                 "--partial" => {
                     partial = true;
                     i += 1;
@@ -133,8 +143,40 @@ impl Config {
             count,
             query,
             partial,
+            expected_conclusion_sha256,
+            object_sha256,
         })
     }
+}
+
+/// The expected theorem for this task: the last dot-separated component of the
+/// task id is the theorem name.  The conclusion hash must be supplied; without
+/// it the loop cannot bind the proved object to the statement it wanted.
+fn expected_theorem(cfg: &Config) -> Result<ExpectedTheorem, String> {
+    let name = cfg.task.rsplit('.').next().unwrap_or(&cfg.task).to_string();
+    let conclusion_sha256 = cfg.expected_conclusion_sha256.clone().ok_or_else(|| {
+        "strict adjudication requires --expected-conclusion-sha256; \
+         a theorem name alone does not bind the conclusion (T10.5.2)"
+            .to_string()
+    })?;
+    Ok(ExpectedTheorem::new(name, conclusion_sha256).with_source(cfg.task.clone()))
+}
+
+/// The compiled-object digest recorded for this task in the artefact bindings.
+fn artifact_object_sha(repo: &Path, task: &str) -> Option<String> {
+    let csv = fs::read_to_string(repo.join("research/axis-a/artifact-bindings.csv")).ok()?;
+    for line in csv.lines().skip(1) {
+        let mut fields = line.split(',');
+        if fields.next() != Some(task) {
+            continue;
+        }
+        fields.next(); // object_path
+        let sha = fields.next()?.trim();
+        if !sha.is_empty() {
+            return Some(sha.to_string());
+        }
+    }
+    None
 }
 
 fn route_field(log: &str, key: &str) -> Option<String> {
@@ -197,6 +239,20 @@ impl Prover for HolProver {
     fn attempt(&mut self, candidate: &Candidate) -> Result<(), String> {
         self.calls += 1;
         let n = self.calls;
+        // Bind the expected identity before spending a proof run.  A caller
+        // that cannot name the conclusion cannot obtain a checked verdict.
+        let expected = expected_theorem(&self.cfg)?;
+        let object_sha256 = self
+            .cfg
+            .object_sha256
+            .clone()
+            .or_else(|| artifact_object_sha(&self.cfg.repo, &self.cfg.task))
+            .ok_or_else(|| {
+                format!(
+                    "no object identity for {} in research/axis-a/artifact-bindings.csv",
+                    self.cfg.task
+                )
+            })?;
         let answer_path = self.cfg.out_dir.join(format!("attempt_{n}.answer"));
         let mode = if self.partial { "partial" } else { "answer" };
         let mut command = Command::new(&self.cfg.emit);
@@ -239,13 +295,22 @@ impl Prover for HolProver {
             self.cfg.out_dir.join(format!("attempt_{n}.capture")),
             &transcript,
         );
-        // Strict adjudication (T7.24): acceptance requires a successful process
-        // exit AND an explicit checked verdict naming the theorem.  The prose
-        // strings (`No subgoals`, `===CLOSED===`) are diagnostics only and are
-        // never consulted for a claim.
-        if let Ok(_verdict) =
-            adjudicate(capture.status.code(), capture.status.success(), &transcript)
-        {
+        // Strict adjudication (T7.24/T10.5): acceptance requires a successful
+        // process exit, an explicit structured verdict whose name and conclusion
+        // hash match the expected theorem, the foundational axiom mask, and the
+        // emitted answer/compiled-object identities.  The prose strings
+        // (`No subgoals`, `===CLOSED===`) are diagnostics only and are never
+        // consulted for a claim.
+        let answer_bytes = fs::read(&answer_path)
+            .map_err(|e| format!("read emitted answer {}: {e}", answer_path.display()))?;
+        if let Ok(_verdict) = adjudicate(
+            capture.status.code(),
+            capture.status.success(),
+            &transcript,
+            &expected,
+            &answer_bytes,
+            &object_sha256,
+        ) {
             self.notes.borrow_mut().push(AttemptNote {
                 iteration: n,
                 enabled: candidate.label.clone(),
@@ -772,6 +837,8 @@ fn run(cfg: Config) -> Result<(), String> {
         count: prover.cfg.count.clone(),
         query: prover.cfg.query.clone(),
         partial: prover.cfg.partial,
+        expected_conclusion_sha256: prover.cfg.expected_conclusion_sha256.clone(),
+        object_sha256: prover.cfg.object_sha256.clone(),
     };
     let refine_notes = Rc::clone(&notes);
     let refine_ctx = ctx.clone();

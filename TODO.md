@@ -11349,14 +11349,32 @@ item unless the acceptance criterion is genuinely the same.
 ### T10.5 Adjudication and theorem objects
 - [ ] **T10.5.1** Link `T8.5.1`: extract the actual theorem object and check conclusion,
   hypotheses and axiom mask; bind theorem, binary and certificate identity.
-- [ ] **T10.5.2 (new)** `adjudicate` must take the **expected** theorem identity as a parameter
+  **Mostly done (XCII.93):** `adjudicate` now takes an `ExpectedTheorem` and
+  refuses a wrong name, a wrong conclusion hash, a missing axiom mask, or a mask
+  other than the foundational `[1,2,3]`. `CheckedVerdict` binds the theorem name,
+  conclusion hash, emitted-answer SHA-256 and compiled-object SHA-256.
+  `tools/w1_hol_capture.ml` reads the conclusion hash, hypothesis count,
+  free-variable count and axiom mask from the proved `thm`. **Open:** the
+  hypothesis count is extracted and reported, but a nonzero count is not yet
+  refused; whether to gate `hyp = 0` is a separate decision. Receipt:
+  `research/receipts/xcii93-adjudication.md`.
+- [x] **T10.5.2 (new)** `adjudicate` must take the **expected** theorem identity as a parameter
   and refuse any other name. A tactic that prints a valid-looking name must not authorise
   itself. *Acceptance:* negative test where the tactic prints the right verdict marker but the
-  wrong theorem name, and the gate refuses.
-- [ ] **T10.5.3 (new)** The capture script's checked verdict comes from observing an empty goal
+  wrong theorem name, and the gate refuses. **Done (XCII.93):**
+  `ExpectedTheorem { name, conclusion_sha256, source }`; the marker-only and
+  name-only transcripts are refused, and `a_verdict_for_a_different_theorem_is_refused`
+  refuses `WRONG_THEOREM`. Receipt: `research/receipts/xcii93-adjudication.md`.
+- [x] **T10.5.3 (new)** The capture script's checked verdict comes from observing an empty goal
   list plus a name parsed out of the task id — that is process-level adjudication, not
   dependency-closed theorem checking. Keep the distinction in `verdict.rs` documentation and
-  in every receipt that cites it.
+  in every receipt that cites it. **Done (XCII.93):** the module documentation
+  states what the gate establishes (name/conclusion/mask/identity binding) and
+  what it does not (semantic equivalence, dependency closure, producer honesty);
+  the receipt repeats the distinction. The structured line is emitted by
+  `tools/w1_hol_capture.ml` from the proved theorem object. **Open:**
+  `tools/residual_capture.sh` still emits the old line, so `residual_loop` now
+  fails closed against it until that producer is extended.
 
 ### T10.6 Evidence lifecycle and ledger
 - [x] **T10.6.1** Link `T9.5.1`: append-only evidence. Restore the two `madd` rows in

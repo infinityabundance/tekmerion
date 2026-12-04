@@ -33,6 +33,22 @@ per-answer totals by a constant).
 
 ### Correctness fixes
 
+- **Adjudication requires the expected theorem and binds the identities (XCII.93).**
+  `verdict::adjudicate` now takes an `ExpectedTheorem` (exact name and SHA-256 of
+  the expected conclusion) and refuses a marker-only transcript, a verdict naming
+  a different theorem, a different conclusion hash, and a missing or
+  non-foundational axiom mask. A checked verdict binds the theorem name, the
+  conclusion hash, the emitted-answer SHA-256 (computed by the adjudicator from
+  the answer bytes) and the compiled-object SHA-256 from
+  `research/axis-a/artifact-bindings.csv`. `tools/w1_hol_capture.ml` emits one
+  structured line read from the proved theorem object (name, conclusion hash,
+  hypothesis count, free-variable count, axiom mask `[1,2,3]`). The module
+  documentation and the receipt state that process-level adjudication is not
+  dependency-closed theorem checking: the hash binds the printed term, not the
+  spec's prose. No proof emission changed: the anchor answers remain
+  `fec6d538…` (add) and `74f29f03…` (sub). Receipt:
+  `research/receipts/xcii93-adjudication.md`.
+
 - **Residual measurement: gaps break drift, closure needs a verdict, four quantities (XCII.92).**
   `residual_loop` no longer `filter_map`s unobservable attempts out of the series: every attempt
   keeps its temporal position, and `drift`/`slew` are `None` (typed absence) at the start and
