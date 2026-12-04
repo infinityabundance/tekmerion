@@ -5371,8 +5371,8 @@ pub fn classify_fixed_width_x86(
 // structure a `ENSURES_WHILE_*_TAC` call consumes: the counter register, the
 // loop head and tail programme counters, the induction direction, the
 // accumulator register and the memory region the loop walks.  Nothing here
-// reads a task id, routine name, family or field constant; the emitter
-// cross-checks the recovered registers against the parsed statement.
+// reads any identifier from the problem statement or a field constant; the
+// emitter cross-checks the recovered registers against the parsed statement.
 
 /// The direction in which an induction variable advances.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -5446,12 +5446,8 @@ pub struct MemoryAccess {
     pub store: bool,
 }
 
-fn arch_upper(arch: &str, reg: &str) -> String {
-    if arch == "arm" {
-        reg.to_ascii_uppercase()
-    } else {
-        reg.to_ascii_uppercase()
-    }
+fn arch_upper(_arch: &str, reg: &str) -> String {
+    reg.to_ascii_uppercase()
 }
 
 fn is_ret(mnemonic: &str) -> bool {
@@ -5621,10 +5617,11 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
             if matches!(step.mnemonic.as_str(), "or" | "orq") && !step.operands.is_empty() {
                 accumulator = Some(arch_upper(arch, &step.operands[0]));
             }
-        } else if matches!(step.mnemonic.as_str(), "orr" | "or") && step.operands.len() >= 2 {
-            if step.operands[0] == step.operands[1] {
-                accumulator = Some(arch_upper(arch, &step.operands[0]));
-            }
+        } else if matches!(step.mnemonic.as_str(), "orr" | "or")
+            && step.operands.len() >= 2
+            && step.operands[0] == step.operands[1]
+        {
+            accumulator = Some(arch_upper(arch, &step.operands[0]));
         }
     }
     // Memory operands the loop walks.

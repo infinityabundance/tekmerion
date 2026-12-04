@@ -5200,15 +5200,11 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
             }
             if let Some(r) = value.trim_start().strip_prefix("if ~(") {
                 let selector = leading_ident(r)?;
-                let after = r[selector.len()..]
-                    .trim_start()
-                    .strip_prefix('=')?
-                    .trim_start()
-                    .strip_prefix("word 0")?
-                    .trim_start()
-                    .strip_prefix(')')?
-                    .trim_start()
-                    .strip_prefix("then ")?;
+                let rest1 = r[selector.len()..].trim_start();
+                let rest2 = rest1.strip_prefix('=')?;
+                let rest4 = rest2.trim_start().strip_prefix("word 0")?;
+                let rest6 = rest4.trim_start().strip_prefix(')')?;
+                let after = rest6.trim_start().strip_prefix("then ")?;
                 let then_value = leading_ident(after)?;
                 let else_at = after.find(" else ")?;
                 let else_value =
@@ -5231,22 +5227,25 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
 /// decimal `word (pc + 12)`).
 fn short_exit_offset(q: &str) -> Option<usize> {
     for reg in ["PC", "RIP"] {
-        let needle = format!("read {reg} s = word");
+        let needle = format!("read {reg} s");
         let mut search = 0usize;
         while let Some(rel) = q[search..].find(&needle) {
-            let at = search + rel + needle.len();
+            let mut at = search + rel + needle.len();
             search = at;
-            let Some(rest) = q[at..].trim_start().strip_prefix('(') else {
-                continue;
-            };
+            // Optional prime then `=`, then `word`, then `( pc + <n> )`.
+            if q[at..].starts_with('\'') {
+                at += 1;
+            }
+            let rest = q[at..].trim_start();
+            let Some(rest) = rest.strip_prefix('=') else { continue };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix("pc") else {
-                continue;
-            };
+            let Some(rest) = rest.strip_prefix("word") else { continue };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix('+') else {
-                continue;
-            };
+            let Some(rest) = rest.strip_prefix('(') else { continue };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix("pc") else { continue };
+            let rest = rest.trim_start();
+            let Some(rest) = rest.strip_prefix('+') else { continue };
             let rest = rest.trim_start();
             if let Some(hex) = rest.strip_prefix("0x") {
                 let digits: String = hex.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
@@ -5606,11 +5605,7 @@ fn guard_zero_steps(
         m == "b" || m.starts_with("b.") || matches!(m, "cbz" | "cbnz") || m.starts_with('j')
     })?;
     let target_idx = branch_target_index(steps, branch, arch)?;
-    let extra = if target_idx < ret_step {
-        ret_step - target_idx
-    } else {
-        0
-    };
+    let extra = ret_step.saturating_sub(target_idx);
     Some(branch + 1 + extra)
 }
 
@@ -5726,6 +5721,10 @@ fn build_short(
                     EmitError::Other(format!("unresolvable branch target in {task:?}"))
                 })?;
             let zero_case_sim = (branch_step + 1) + (ret_step - target_idx);
+            println!(
+                "ROUTE_REASON reason=parity-close branch_step={} branch_target={} ret_step={} zero_case_sim={}",
+                branch_step, target_idx, ret_step, zero_case_sim
+            );
             // Cross-check the statement: the bignum the postcondition reads
             // must be the array an argument register points at, and the
             // decoded slice must actually touch that register.
@@ -5812,11 +5811,52 @@ fn build_short(
                 .ok_or_else(|| {
                     EmitError::Other(format!("unresolvable zero-trip path in {task:?}"))
                 })?;
+            println!(
+                "ROUTE_REASON reason=zero-test-close direction={} counter={} head=0x{:x} tail=0x{:x} acc={:?} source_reg={} preamble={} body={} postamble={}",
+                plan.direction.token(),
+                plan.counter,
+                plan.head_offset,
+                plan.tail_offset,
+                plan.accumulator,
+                source_reg,
+                plan.preamble_len(),
+                plan.body_len(),
+                plan.postamble_len()
+            );
             zero_test_tactic(arch, &spec, &exec, plan, source_reg, zero_steps)
         }
-        _ => {
+        other_conclusion => {
+            let family = other_conclusion.kind();
+            let obstruction = match other_conclusion {
+                Conclusion::BignumFromWord { .. } => {
+                    "the loop writes the first limb before induction and zeros the rest from k down to 1; the PADOWN base (a = 1), the pointer-relative zero region bignum_from_memory(z + 8*i, k - i) = 0, and the ZF guard are not derivable from the recovered counter/head/tail alone"
+                }
+                Conclusion::BignumDigit { .. } => {
+                    "the invariant carries bigdigit (lowdigits a i) n, a value predicate over the scanned prefix, and the body obligation splits on i = n; the plan recovers the counter and walked region but not the index-selected digit value"
+                }
+                Conclusion::BignumSelect { .. } => {
+                    "the invariant carries highdigits of a selector-conditioned merge of two arrays; the plan recovers one destination region and its counter but not the two source scans and the selector-conditioned value"
+                }
+                _ => "no length-parametric loop close is registered"
+            };
+            if let Some(pl) = &plan {
+                println!(
+                    "ROUTE_REASON reason=short-loop-unregistered family={family} direction={} counter={} head=0x{:x} tail=0x{:x} acc={:?} memory={:?}",
+                    pl.direction.token(),
+                    pl.counter,
+                    pl.head_offset,
+                    pl.tail_offset,
+                    pl.accumulator,
+                    pl.memory
+                        .iter()
+                        .map(|m| (m.base.clone(), m.index.clone(), m.store))
+                        .collect::<Vec<_>>()
+                );
+            } else {
+                println!("ROUTE_REASON reason=short-straight-unregistered family={family}");
+            }
             return other(format!(
-                "REFUSED by structure: {task:?} parsed but no loop close is registered yet"
+                "REFUSED by structure: {task:?} ({family}) is a length-parametric short predicate whose loop close is not registered: {obstruction}"
             ));
         }
     };
@@ -14047,6 +14087,18 @@ mod backend_tests {
         );
         assert_eq!(spec.var_types.get("a").map(String::as_str), Some("int64"));
         assert_eq!(spec.var_types.get("k").map(String::as_str), Some("num"));
+    }
+
+    #[test]
+    fn short_predicate_parses_select() {
+        let q = "`!b k x y z m n pc.\n (\\s. bignum_from_memory (x,val k) s = m /\\ bignum_from_memory (y,val k) s = n)\n (\\s. read PC s = word (pc + 0x20) /\\ bignum_from_memory (z,val k) s = if ~(b = word 0) then m else n)`";
+        let (spec, _) = parse_short_spec(q).expect("select spec");
+        assert!(
+            matches!(&spec.conclusion, Conclusion::BignumSelect { result, selector, then_value, else_value, count }
+                if result == "z" && selector == "b" && then_value == "m" && else_value == "n" && count == "k")
+        );
+        assert_eq!(spec.var_types.get("z").map(String::as_str), Some("int64"));
+        assert_eq!(spec.var_types.get("b").map(String::as_str), Some("int64"));
     }
 
     #[test]
