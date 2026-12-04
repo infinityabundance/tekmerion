@@ -386,6 +386,42 @@ pub enum Conclusion {
         else_value: String,
         count: String,
     },
+    /// A limb/bit scan returning a size or zero-count word: the leading
+    /// (`bitsize`/`digitsize`/`clz`/`cld`) and trailing (`ctz`/`ctd`) scans.
+    /// `operand` is the bignum value, `source` the pointer it is read from and
+    /// `count` the limb count; `form` names the arithmetic relation the scan
+    /// establishes.
+    BignumScan {
+        form: ScanForm,
+        operand: String,
+        source: String,
+        count: String,
+    },
+    /// Left-normalisation: shift the bignum left until its top bit is set and
+    /// return the shift count.  `bignum_from_memory (z,val k) s =
+    /// 2 EXP (64 * val k - bitsize n) * n` with `C_RETURN = word(64*val k -
+    /// bitsize n)`.
+    BignumNormalize {
+        result: String,
+        count: String,
+        operand: String,
+    },
+    /// A power-of-two write: `bignum_from_memory (z,val k) s =
+    /// lowdigits (2 EXP (val n)) (val k)`.
+    BignumPow2 {
+        result: String,
+        count: String,
+        exponent: String,
+    },
+    /// A bounded bit-field extraction:
+    /// `C_RETURN s = word((a DIV (2 EXP val n)) MOD (2 EXP val l))`.
+    BignumBitfield {
+        operand: String,
+        source: String,
+        count: String,
+        offset: String,
+        length: String,
+    },
     /// A length-parametric copy with truncation or extension:
     /// `bignum_from_memory (z,val k) s = lowdigits a (val k)`, where the value
     /// `a` is read from `x` for `val n` limbs.  `count` is the destination
@@ -433,6 +469,45 @@ pub enum Conclusion {
         count: String,
         operands: Vec<String>,
     },
+}
+
+/// Which size/zero-count relation a limb scan establishes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScanForm {
+    /// `bitsize x`.
+    Bitsize,
+    /// `(bitsize x + 63) DIV 64`.
+    Digitsize,
+    /// `64 * val k - bitsize x`.
+    Clz,
+    /// `(64 * val k - bitsize x) DIV 64`.
+    Cld,
+    /// `if x = 0 then word(64 * val k) else word(index 2 x)`.
+    Ctz,
+    /// `if x = 0 then k else word(index 2 x DIV 64)`.
+    Ctd,
+}
+
+impl ScanForm {
+    pub fn token(self) -> &'static str {
+        match self {
+            ScanForm::Bitsize => "bitsize",
+            ScanForm::Digitsize => "digitsize",
+            ScanForm::Clz => "clz",
+            ScanForm::Cld => "cld",
+            ScanForm::Ctz => "ctz",
+            ScanForm::Ctd => "ctd",
+        }
+    }
+
+    /// The scan runs upward (leading, low to high) or downward (trailing,
+    /// high to low).
+    pub fn upward(self) -> bool {
+        matches!(
+            self,
+            ScanForm::Bitsize | ScanForm::Digitsize | ScanForm::Clz | ScanForm::Cld
+        )
+    }
 }
 
 /// The comparison relation of a comparison predicate.
@@ -586,6 +661,10 @@ impl Conclusion {
             | Conclusion::BignumCopy { .. }
             | Conclusion::BignumCompare { .. }
             | Conclusion::BignumOptAdd { .. }
+            | Conclusion::BignumScan { .. }
+            | Conclusion::BignumNormalize { .. }
+            | Conclusion::BignumPow2 { .. }
+            | Conclusion::BignumBitfield { .. }
             | Conclusion::VariableArith { .. } => "",
         }
     }
@@ -619,6 +698,10 @@ impl Conclusion {
             Conclusion::BignumCopy { .. } => "bignum_copy",
             Conclusion::BignumCompare { .. } => "bignum_compare",
             Conclusion::BignumOptAdd { .. } => "bignum_optadd",
+            Conclusion::BignumScan { .. } => "bignum_scan",
+            Conclusion::BignumNormalize { .. } => "bignum_normalize",
+            Conclusion::BignumPow2 { .. } => "bignum_pow2",
+            Conclusion::BignumBitfield { .. } => "bignum_bitfield",
             Conclusion::VariableArith { .. } => "variable_arith",
         }
     }
@@ -5503,7 +5586,185 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
     })
 }
 
+/// Parse the limb/bit scan family (`bitsize`, `digitsize`, `clz`, `cld`,
+/// `ctz`, `ctd`), the left-normalisation, the power-of-two write and the
+/// bounded bit-field extraction.  Detection is a whole-shape match on the
+/// postcondition, never on the task id or routine name.
+fn parse_scan_family(q: &str) -> Option<Conclusion> {
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let q = flat.as_str();
+    let refs = parse_val_refs(q);
+
+    // The destination region and count immediately before a `= <rhs>` marker.
+    let dest_before = |marker_at: usize| -> Option<(String, String)> {
+        let head = q[..marker_at].rfind("bignum_from_memory")?
+            + "bignum_from_memory".len();
+        let region = q[head..marker_at].trim_start().strip_prefix('(')?;
+        let close = region.find(')')?;
+        let mut parts = region[..close].splitn(2, ',');
+        let dest = parts.next()?.trim().to_string();
+        let count = parts.next()?.trim().strip_prefix("val ")?.trim().to_string();
+        if dest.is_empty() || count.is_empty() {
+            return None;
+        }
+        Some((dest, count))
+    };
+
+    // pow2: `bignum_from_memory (z,val k) s = lowdigits (2 EXP (val n)) (val k)`.
+    const POW2: &str = "= lowdigits (2 EXP (val ";
+    if let Some(at) = q.find(POW2) {
+        let after = &q[at + POW2.len()..];
+        let exponent = leading_ident(after)?;
+        let rest = after[exponent.len()..].trim_start();
+        let rest = rest.strip_prefix("))")?.trim_start();
+        let rest = rest.strip_prefix("(val ")?;
+        let bound = leading_ident(rest)?;
+        let (result, count) = dest_before(at)?;
+        if bound == count {
+            return Some(Conclusion::BignumPow2 {
+                result,
+                count,
+                exponent,
+            });
+        }
+    }
+
+    // normalize: `bignum_from_memory (z,val k) s =
+    //   2 EXP (64 * val k - bitsize n) * n` together with
+    //   `C_RETURN s = word(64 * val k - bitsize n)`.
+    const NORM: &str = "= 2 EXP (64 * val ";
+    if let Some(at) = q.find(NORM) {
+        let after = &q[at + NORM.len()..];
+        let count = leading_ident(after)?;
+        let rest = after[count.len()..].trim_start().strip_prefix("- bitsize ")?;
+        let operand = leading_ident(rest)?;
+        let (result, dest_count) = dest_before(at)?;
+        let ret = format!("C_RETURN s = word(64 * val {count} - bitsize {operand})");
+        if dest_count == count && q.contains(&ret) {
+            return Some(Conclusion::BignumNormalize {
+                result,
+                count,
+                operand,
+            });
+        }
+    }
+
+    let scan = |form: ScanForm, operand: String| -> Option<Conclusion> {
+        let (source, ref_count) = value_ref(&refs, &operand)?;
+        // The value must be read for the same limb count the return names.
+        let count = ref_count;
+        Some(Conclusion::BignumScan {
+            form,
+            operand,
+            source,
+            count,
+        })
+    };
+
+    // The six `C_RETURN s = word(...)` / `if x = 0 ...` forms.
+    const RET_WORD: &str = "C_RETURN s = word(";
+    if let Some(at) = q.find(RET_WORD) {
+        let rest = &q[at + RET_WORD.len()..];
+        // cld: `(64 * val k - bitsize x) DIV 64`.
+        if let Some(r) = rest.strip_prefix("(64 * val ") {
+            let count = leading_ident(r)?;
+            let r2 = r[count.len()..].trim_start().strip_prefix("- bitsize ")?;
+            let operand = leading_ident(r2)?;
+            if r2[operand.len()..].trim_start().strip_prefix(')').map(|s| s.trim_start().starts_with("DIV 64)")).unwrap_or(false) {
+                if let Some(Conclusion::BignumScan { count: rc, .. }) = scan(ScanForm::Cld, operand.clone()) {
+                    if rc == count {
+                        return scan(ScanForm::Cld, operand);
+                    }
+                }
+            }
+        }
+        // clz: `64 * val k - bitsize x`.
+        if let Some(r) = rest.strip_prefix("64 * val ") {
+            let count = leading_ident(r)?;
+            let r2 = r[count.len()..].trim_start().strip_prefix("- bitsize ")?;
+            let operand = leading_ident(r2)?;
+            if let Some(Conclusion::BignumScan { count: rc, .. }) = scan(ScanForm::Clz, operand.clone()) {
+                if rc == count {
+                    return scan(ScanForm::Clz, operand);
+                }
+            }
+        }
+        // bitfield: `(a DIV (2 EXP val n)) MOD (2 EXP val l)`.
+        if let Some(r) = rest.strip_prefix('(') {
+            if let Some(operand) = leading_ident(r) {
+                if let Some(r1) = r[operand.len()..]
+                    .trim_start()
+                    .strip_prefix("DIV (2 EXP val ")
+                {
+                    if let Some(offset) = leading_ident(r1) {
+                        if let Some(r2) = r1[offset.len()..]
+                            .trim_start()
+                            .strip_prefix(")) MOD (2 EXP val ")
+                        {
+                            if let Some(length) = leading_ident(r2) {
+                                if r2[length.len()..].trim_start().starts_with("))") {
+                                    if let Some((source, count)) = value_ref(&refs, &operand) {
+                                        return Some(Conclusion::BignumBitfield {
+                                            operand,
+                                            source,
+                                            count,
+                                            offset,
+                                            length,
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // digitsize / bitsize: `(bitsize x + 63) DIV 64` or `bitsize x`.
+        if let Some(r) = rest.strip_prefix("(bitsize ") {
+            let operand = leading_ident(r)?;
+            let r2 = r[operand.len()..].trim_start();
+            if r2.starts_with("+ 63) DIV 64)") {
+                return scan(ScanForm::Digitsize, operand);
+            }
+        }
+        if let Some(r) = rest.strip_prefix("bitsize ") {
+            let operand = leading_ident(r)?;
+            return scan(ScanForm::Bitsize, operand);
+        }
+    }
+
+    // ctz / ctd: `C_RETURN s = if x = 0 then <base> else word(index 2 ...)`.
+    const RET_IF: &str = "C_RETURN s = if ";
+    if let Some(at) = q.find(RET_IF) {
+        let rest = &q[at + RET_IF.len()..];
+        let operand = leading_ident(rest)?;
+        let r = rest[operand.len()..].trim_start().strip_prefix("= 0 then ")?;
+        // ctz: `word(64 * val k) else word(index 2 x)`.
+        if let Some(r2) = r.strip_prefix("word(64 * val ") {
+            let _count = leading_ident(r2)?;
+            let r3 = r2[_count.len()..]
+                .trim_start()
+                .strip_prefix(')')
+                .map(str::trim_start)
+                .and_then(|s| s.strip_prefix("else word(index 2 "))?;
+            if leading_ident(r3)? == operand {
+                return scan(ScanForm::Ctz, operand);
+            }
+        }
+        // ctd: `<k> else word(index 2 x DIV 64)`.
+        let _count = leading_ident(r)?;
+        let r3 = r[_count.len()..].trim_start().strip_prefix("else word(index 2 ")?;
+        if leading_ident(r3)? == operand && r3[operand.len()..].trim_start().starts_with("DIV 64)") {
+            return scan(ScanForm::Ctd, operand);
+        }
+    }
+    None
+}
+
 fn short_conclusion(q: &str) -> Option<Conclusion> {
+    if let Some(c) = parse_scan_family(q) {
+        return Some(c);
+    }
     if let Some(c) = parse_opt_add(q) {
         return Some(c);
     }
@@ -5784,14 +6045,16 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
         }
         Conclusion::VariableArith { result, .. } => {
             pointers.insert(result.clone());
-            // The selector of a guarded form (`if <sel> = word 0` or
-            // `int_sgn(ival <sel>)`) is a word, not a limb count.
+            // The selector of a guarded form (`if <sel> = word 0` or `int_sgn(ival <sel>)`) is a word, not a limb count.
             if let Some(sel) = selector_eq_word0(q) {
                 pointers.insert(sel);
             }
             if let Some(sel) = int_sgn_selector(q) {
                 pointers.insert(sel);
             }
+        }
+        Conclusion::BignumNormalize { result, .. } | Conclusion::BignumPow2 { result, .. } => {
+            pointers.insert(result.clone());
         }
         _ => {}
     }
@@ -6521,6 +6784,142 @@ fn select_tactic(
             test = test,
         )
     }
+}
+
+/// The power-of-two write.  A limb scan walks `i` from 0 to `k`, storing the
+/// value `2 EXP n` in exactly limb `n DIV 64` (the limb holding the single set
+/// bit) and zero elsewhere; the invariant carries the split exponent
+/// `n DIV 64`/`n MOD 64`, the counter and the prefix already written.  The
+/// limb-select register roles (`div_reg`, `power_reg`, `store_reg`) are read
+/// from the recovered plan's index-conditioned select.
+#[allow(clippy::too_many_arguments)]
+fn pow2_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    dest_reg: &str,
+    count_reg: &str,
+    select: &shape::IndexSelect,
+    zero_steps: usize,
+) -> String {
+    let (result, count, exponent) = match &spec.conclusion {
+        Conclusion::BignumPow2 {
+            result,
+            count,
+            exponent,
+        } => (result.clone(), count.clone(), exponent.clone()),
+        _ => unreachable!("pow2_tactic on a non-pow2 conclusion"),
+    };
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let counter = plan.counter.clone();
+    let div_reg = select.bound.clone();
+    let power_reg = select.loaded.clone();
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    word_vars.insert(exponent.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let invariant = format!(
+        "\\dv s. read {count_reg} s = word {count} /\\\n\
+         read {dest_reg} s = {result} /\\\n\
+         read {div_reg} s = word({exponent} DIV 64) /\\\n\
+         read {power_reg} s = word(2 EXP ({exponent} MOD 64)) /\\\n\
+         read {counter} s = word dv /\\\n\
+         bignum_from_memory({result},dv) s = lowdigits (2 EXP {exponent}) dv"
+    );
+    let init_tail = if arch == "arm" {
+        "ASM_REWRITE_TAC[word_ushr; word_jshl; DIMINDEX_64] THEN\n\
+         CONV_TAC NUM_REDUCE_CONV THEN\n\
+         REWRITE_TAC[word_shl; VAL_WORD_1; MULT_CLAUSES]"
+    } else {
+        "SIMP_TAC[VAL_WORD_EQ; DIMINDEX_8; ARITH; MOD_LT_EQ] THEN\n\
+         REWRITE_TAC[ARITH_RULE `256 = 2 EXP 8 /\\ 64 = 2 EXP 6`] THEN\n\
+         REWRITE_TAC[MOD_MOD_EXP_MIN] THEN\n\
+         ASM_REWRITE_TAC[word_ushr; word_shl; DIMINDEX_64] THEN\n\
+         CONV_TAC NUM_REDUCE_CONV THEN\n\
+         REWRITE_TAC[word_shl; VAL_WORD_1; MULT_CLAUSES]"
+    };
+    let init = format!(
+        "ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0] THEN\n\
+         {init_tail}",
+        plan.preamble_len()
+    );
+    let back = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]",
+        plan.tail_step - plan.test_step + 1
+    );
+    let exit = format!(
+        "{sim}_SIM_TAC {exec} (1--{})",
+        plan.ret_step - plan.test_step
+    );
+    let body = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} (1--{}) THEN\n\
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN\n\
+         GEN_REWRITE_TAC RAND_CONV [ADD_SYM] THEN AP_TERM_TAC THEN AP_TERM_TAC THEN\n\
+         ASM_REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0] THEN\n\
+         VAL_INT64_TAC `{exponent} DIV 64` THEN ASM_REWRITE_TAC[GSYM VAL_EQ] THEN\n\
+         REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64; BIGDIGIT_BOUND] THEN\n\
+         GEN_REWRITE_TAC LAND_CONV [GSYM COND_RAND] THEN AP_TERM_TAC THEN\n\
+         SUBGOAL_THEN `2 EXP {exponent} = 2 EXP (64 * {exponent} DIV 64 + {exponent} MOD 64)` SUBST1_TAC THENL\n\
+         [AP_TERM_TAC THEN ARITH_TAC; REWRITE_TAC[EXP_ADD; bigdigit]] THEN\n\
+         CONV_TAC SYM_CONV THEN\n\
+         ASM_CASES_TAC `{exponent} DIV 64 = dv` THEN ASM_REWRITE_TAC[] THENL\n\
+         [SIMP_TAC[DIV_MULT; EXP_EQ_0; ARITH_EQ] THEN MATCH_MP_TAC MOD_LT THEN\n\
+          REWRITE_TAC[LT_EXP] THEN ARITH_TAC;\n\
+          ALL_TAC] THEN\n\
+         FIRST_X_ASSUM(DISJ_CASES_TAC o MATCH_MP (ARITH_RULE\n\
+          `~(a = b) ==> a < b \\/ b < a`))\n\
+         THENL\n\
+         [MATCH_MP_TAC(MESON[MOD_0] `n = 0 ==> n MOD p = 0`) THEN\n\
+          SIMP_TAC[DIV_EQ_0; GSYM EXP_ADD; EXP_EQ_0; ARITH_EQ; LT_EXP] THEN\n\
+          UNDISCH_TAC `{exponent} DIV 64 < dv` THEN ARITH_TAC;\n\
+          SIMP_TAC[DIV_MOD; DIV_EQ_0; ARITH_EQ; EXP_EQ_0] THEN\n\
+          MATCH_MP_TAC(ARITH_RULE `m = 0 /\\ ~(n = 0) ==> m < n`) THEN\n\
+          REWRITE_TAC[GSYM EXP_ADD; EXP_EQ_0; ARITH_EQ] THEN\n\
+          REWRITE_TAC[GSYM DIVIDES_MOD] THEN MATCH_MP_TAC DIVIDES_EXP_LE_IMP THEN\n\
+          UNDISCH_TAC `dv < {exponent} DIV 64` THEN ARITH_TAC]",
+        plan.test_step - plan.head_step
+    );
+    let zero_arg = if zero_steps == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{zero_steps})")
+    };
+    format!(
+        "{intro} THEN\n\
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN DISCH_TAC THEN\n\
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+          NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN\n\
+         ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN\n\
+         ASM_CASES_TAC `{count} = 0` THENL\n\
+         [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
+           ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} {zero_arg} THEN\n\
+           ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+           REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0];\n\
+           ALL_TAC ] THEN\n\
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}`\n\
+         `{invariant}` THEN\n\
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+         [ {init};\n\
+           ALL_TAC;\n\
+           {back};\n\
+           {exit} ] THEN\n\
+         {body}",
+        head = head,
+        test = test,
+    )
 }
 
 fn is_control_branch(mnemonic: &str) -> bool {
@@ -9523,9 +9922,109 @@ fn build_short(
             );
             opt_add_tactic(arch, &spec, &exec, plan, &steps, &regs)?
         }
+        Conclusion::BignumPow2 {
+            result,
+            count,
+            exponent,
+        } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes a power of two but decodes no loop"
+                ))
+            })?;
+            if plan.direction != shape::LoopDirection::Up {
+                println!(
+                    "ROUTE_REASON reason=pow2-loop-direction direction={}",
+                    plan.direction.token()
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} power-of-two loop runs {} but the write walks upward",
+                    plan.direction.token()
+                ));
+            }
+            let select = plan.index_select.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} power-of-two loop has no index-conditioned select"
+                ))
+            })?;
+            if select.index != plan.counter {
+                println!(
+                    "ROUTE_REASON reason=pow2-select-mismatch index={} counter={}",
+                    select.index, plan.counter
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} selects on {} but the loop counter is {}",
+                    select.index, plan.counter
+                ));
+            }
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            let dest_reg = regs.get(result).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
+                ))
+            })?;
+            let count_reg = regs.get(count).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} counts with {count:?} but it is not an argument"
+                ))
+            })?;
+            if !regs.contains_key(exponent) {
+                return other(format!(
+                    "REFUSED by structure: {task:?} takes its exponent {exponent:?} but it is not an argument"
+                ));
+            }
+            let stores = plan.memory.iter().any(|m| {
+                m.store && m.base == *dest_reg && m.index.as_deref() == Some(plan.counter.as_str())
+            });
+            if !stores {
+                println!("ROUTE_REASON reason=pow2-region-mismatch");
+                return other(format!(
+                    "REFUSED by structure: {task:?} does not store through {dest_reg} indexed by {}",
+                    plan.counter
+                ));
+            }
+            let zero_steps = guard_zero_steps(&steps, arch, plan.head_step, plan.ret_step)
+                .ok_or_else(|| EmitError::Other(format!("unresolvable zero path in {task:?}")))?;
+            println!(
+                "ROUTE_REASON reason=pow2-close direction={} counter={} dest={} div={} power={} store={} head=0x{:x} test=0x{:x} preamble={} body={} back={} exit={} zero_steps={}",
+                plan.direction.token(),
+                plan.counter,
+                dest_reg,
+                select.bound,
+                select.loaded,
+                select.result,
+                plan.head_offset,
+                plan.test_offset,
+                plan.preamble_len(),
+                plan.test_step - plan.head_step,
+                plan.tail_step - plan.test_step + 1,
+                plan.ret_step - plan.test_step,
+                zero_steps
+            );
+            pow2_tactic(arch, &spec, &exec, plan, dest_reg, count_reg, select, zero_steps)
+        }
         other_conclusion => {
             let family = other_conclusion.kind();
             let obstruction = match other_conclusion {
+                Conclusion::BignumScan { form, .. } => match form {
+                    ScanForm::Bitsize | ScanForm::Clz => {
+                        "the upward scan carries a two-register witness — the index of the top nonzero limb and that limb's value — through a CSEL on `limb <> 0`, then returns `64*i - clz(top)` (bitsize) or `64*k - bitsize` (clz); the plan recovers the counter and the walked region but not the bound-witness register pair, and the close needs a WORD_CLZ_BITSIZE prelude argument over the top limb"
+                    }
+                    ScanForm::Digitsize | ScanForm::Cld => {
+                        "the upward scan carries the index of the top nonzero limb through a CSEL on `limb <> 0` and returns that index (digitsize) or `k - index` (cld); the plan recovers the counter and the walked region but not the conditional index accumulator, and the close needs the highdigits-zero boundary induction"
+                    }
+                    ScanForm::Ctz | ScanForm::Ctd => {
+                        "the downward scan carries the index of the lowest nonzero limb through a CSEL on `limb <> 0` and returns the bit index (ctz) or the limb index `index 2 x DIV 64` (ctd); the plan recovers the counter and the walked region but not the conditional index accumulator, and the close needs the lowdigits-zero boundary induction over the trailing limbs"
+                    }
+                },
+                Conclusion::BignumNormalize { .. } => {
+                    "normalisation is a three-phase shape — a sequence prelude that finds the top nonzero limb, a per-limb left-shift loop carrying the carry between limbs, and a post-loop `64*k - bitsize n` return; the plan recovers the phases but no close emits the cross-limb shift induction"
+                }
+                Conclusion::BignumBitfield { .. } => {
+                    "the bit-field read is a bounded scan with an index split on `n DIV 64` and a bit-offset `n MOD 64`, then a sequence of masked selects and shifts; the plan recovers the bounded loop but not the index-conditioned digit-pair selection nor the final bit mask"
+                },
                 Conclusion::BignumFromWord { .. } => {
                     "the loop writes the first limb before induction and zeros the rest from k down to 1; the PADOWN base (a = 1), the pointer-relative zero region bignum_from_memory(z + 8*i, k - i) = 0, and the ZF guard are not derivable from the recovered counter/head/tail alone"
                 }
@@ -17635,6 +18134,15 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         "even",
         "of_word",
         "digit",
+        "bitsize",
+        "digitsize",
+        "bitfield",
+        "normalize",
+        "pow2",
+        "clz",
+        "ctz",
+        "cld",
+        "ctd",
         "copy_row_from_table",
         "copy",
         "eq",
