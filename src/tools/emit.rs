@@ -7064,6 +7064,13 @@ fn order_tactic(
     let tb_body = p3.tail_step - p3.head_step;
     let tb_exit = exit_b_idx.saturating_sub(p3.tail_step);
     let strict = matches!(relation, CompareRel::Lt | CompareRel::Gt);
+    // The x86 walk carries the flag test as a separate conjunct that is only
+    // established once the loop has advanced, so it needs the `P` variant.
+    let while_up = if arch == "x86" {
+        "ENSURES_WHILE_PUP_TAC"
+    } else {
+        "ENSURES_WHILE_UP_TAC"
+    };
     let s = |n: usize| sim_n(arch, exec, n);
     // Invariants.
     let (cfla, cfll) = if arch == "arm" {
@@ -7173,6 +7180,22 @@ REWRITE_TAC[GSYM WORD_IWORD; LOWDIGITS_CLAUSES] THEN SIMP_TAC[LEXICOGRAPHIC_LE; 
             sim = sim
         )
     };
+    // The x86 padding tails carry the zero-flag conjunct, so their forward
+    // obligation has one more conjunct than the ARM tail.
+    let zf_ta = if arch == "x86" {
+        format!(
+            "; REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0] THEN ASM_SIMP_TAC[ARITH_RULE `{sc} + r < {mc} ==> (r + 1 = {mc} - {sc} <=> {mc} - {sc} - r = 1)`] THEN MATCH_MP_TAC WORD_EQ_IMP THEN REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{mc} < 2 EXP 64` THEN ARITH_TAC"
+        )
+    } else {
+        String::new()
+    };
+    let zf_tb = if arch == "x86" {
+        format!(
+            "; REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0] THEN ASM_SIMP_TAC[ARITH_RULE `{mc} + r < {sc} ==> (r + 1 = {sc} - {mc} <=> {sc} - {mc} - r = 1)`] THEN MATCH_MP_TAC WORD_EQ_IMP THEN REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{sc} < 2 EXP 64` THEN ARITH_TAC"
+        )
+    } else {
+        String::new()
+    };
     let body_ta = |sim: String| {
         format!(
             r#"X_GEN_TAC `r:num` THEN STRIP_TAC THEN
@@ -7187,8 +7210,9 @@ ASM_REWRITE_TAC[] THEN
 REPEAT CONJ_TAC THENL
  [ REWRITE_TAC[WORD_RULE `word_sub x (word 1) = word y <=> x = word(y + 1)`] THEN AP_TERM_TAC THEN UNDISCH_TAC `{sc} + r:num < {mc}` THEN ARITH_TAC;
    CONV_TAC WORD_RULE;
-   SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {sv} ({sc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {sc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ] ]"#,
+   SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {sv} ({sc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {sc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ]{zf} ]"#,
             sim = sim,
+            zf = zf_ta,
             lex = if arch == "arm" { "LEXICOGRAPHIC_LE" } else { "LEXICOGRAPHIC_LT" }
         )
     };
@@ -7206,8 +7230,9 @@ ASM_REWRITE_TAC[] THEN
 REPEAT CONJ_TAC THENL
  [ REWRITE_TAC[WORD_RULE `word_sub x (word 1) = word y <=> x = word(y + 1)`] THEN AP_TERM_TAC THEN UNDISCH_TAC `{mc} + r:num < {sc}` THEN ARITH_TAC;
    CONV_TAC WORD_RULE;
-   SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {mv} ({mc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {mc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ] ]"#,
+   SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {mv} ({mc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {mc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ]{zf} ]"#,
             sim = sim,
+            zf = zf_tb,
             lex = if arch == "arm" { "LEXICOGRAPHIC_LE" } else { "LEXICOGRAPHIC_LT" }
         )
     };
@@ -7370,7 +7395,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
     [ ASM_CASES_TAC `{sc} = 0` THENL
        [ {a_zero};
          ALL_TAC ] THEN
-      ENSURES_WHILE_UP_TAC `{sc}:num` `pc + 0x{p0h:x}` `pc + 0x{p0t:x}` `{inv_ca}` THEN
+      {while_up} `{sc}:num` `pc + 0x{p0h:x}` `pc + 0x{p0t:x}` `{inv_ca}` THEN
       ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
        [ {ca_init_tac};
          ALL_TAC;
@@ -7381,7 +7406,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
        [ {drop};
          ALL_TAC ] THEN
       SUBGOAL_THEN `{sc}:num < {mc} /\ 0 < {mc} - {sc} /\ {mc} - {sc} < 2 EXP 64` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN
-      ENSURES_WHILE_UP_TAC `{mc} - {sc}:num` `pc + 0x{p1h:x}` `pc + 0x{p1t:x}` `{inv_ta}` THEN
+      {while_up} `{mc} - {sc}:num` `pc + 0x{p1h:x}` `pc + 0x{p1t:x}` `{inv_ta}` THEN
       ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
        [ SIMPLE_ARITH_TAC;
          {ta_init_tac};
@@ -7396,7 +7421,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
      [ ASM_CASES_TAC `{mc} = 0` THENL
         [ {b_zero};
           ALL_TAC ] THEN
-       ENSURES_WHILE_UP_TAC `{mc}:num` `pc + 0x{p2h:x}` `pc + 0x{p2t:x}` `{inv_cb}` THEN
+       {while_up} `{mc}:num` `pc + 0x{p2h:x}` `pc + 0x{p2t:x}` `{inv_cb}` THEN
        ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
         [ {cb_init_tac};
           ALL_TAC;
@@ -7404,7 +7429,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
           {cb_exit_tac} ] THEN
        {body_cb};
        SUBGOAL_THEN `~({sc} = {mc}) /\ {mc}:num < {sc} /\ 0 < {sc} - {mc} /\ {sc} - {mc} < 2 EXP 64` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN
-       ENSURES_WHILE_UP_TAC `{sc} - {mc}:num` `pc + 0x{p3h:x}` `pc + 0x{p3t:x}` `{inv_tb}` THEN
+       {while_up} `{sc} - {mc}:num` `pc + 0x{p3h:x}` `pc + 0x{p3t:x}` `{inv_tb}` THEN
        ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
         [ SIMPLE_ARITH_TAC;
           {tb_init_tac};
@@ -7423,6 +7448,7 @@ ASM_CASES_TAC `{sc} <= {mc}` THENL
         a_zero = a_zero,
         p0h = p0.head_offset,
         p0t = p0.tail_offset,
+        while_up = while_up,
         inv_ca = inv_ca,
         ca_init_tac = ca_init_tac,
         back_sr = back(format!("{sc} - r")),
