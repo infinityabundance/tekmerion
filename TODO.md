@@ -11421,11 +11421,17 @@ item unless the acceptance criterion is genuinely the same.
   stays suspect until this is done.
 - [ ] **T10.7.2** Link `T8.6.2` / `T7.25`: provenance invariance under semantics-preserving
   rewrites.
-- [ ] **T10.7.3 (new) Structural provenance independence.** The lexical guard
+- [~] **T10.7.3 (new) Structural provenance independence.** The lexical guard
   (`tests/provenance_independence.rs`, `T8.5.2`) is defence in depth, not an information-flow
   guarantee. Enforce the separation by crate boundary (a `tekmerion-construct` crate that
   cannot depend on the provenance/metrics crate) and a dependency-graph check. This costs no
-  compute and can land immediately.
+  compute and can land immediately. **Graph check landed (XCII.94):**
+  `tests/provenance_dependency.rs` parses the module graph (including `#[path]` and inline
+  qualified paths) and proves the transitive closure of the construction roots (20 modules)
+  does not reach `tools::provenance`; it has a multi-hop negative control and a real-graph
+  positive control. The crate split is planned in
+  `research/receipts/xcii94-provenance-independence.md` §6 but deliberately **not performed**
+  (it must not risk the accepted emissions). Remaining: execute that split.
 
 ### T10.8 S3 equivalence certificates
 - [ ] **T10.8.1** Link `T8.7.1`: generate each S3 variant, prove it equivalent to the original

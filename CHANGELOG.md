@@ -69,6 +69,20 @@ per-answer totals by a constant).
   `derive::arith_chain_diagnosis`/`ChainIssue`. Eight tests in `derive::dependency_slice_tests`; the six
   required cases fail on the pre-fix slice. Both anchor emissions are byte-identical (`fec6d538…` add,
   `74f29f03…` sub). Receipt: `research/receipts/xcii91-dependency-slice.md`.
+- **Structural provenance independence, graph check (XCII.94).** The lexical guard
+  `tests/provenance_independence.rs` is retained, but the separation is now also enforced
+  structurally. `tests/provenance_dependency.rs` parses the crate's module graph from
+  `src/lib.rs`, the file-backed `mod`/`#[path]` declarations, and every `crate::…`/
+  `tekmerion::…` path, then walks the transitive closure of the proof-construction roots
+  (`emit`, `proof_ir`, `shift_ir`, `lowering`, `emit::shape`,
+  `emit::mod_loop_templates`, `closed_loop`, `residual`, `derive`, `bin::residual_loop`).
+  The real closure is 20 modules and reaches no provenance measurement. A synthetic
+  `emit -> helper -> provenance` control fails a one-hop checker, so the check is not
+  vacuous, and the real graph is a positive control. No `src/` change and no emitted answer
+  changed. The durable crate boundary (`tekmerion-construct`, with `json`/`sha256` in a
+  neutral `tekmerion-core` and the `guard`/`freeze`/`config` cycle in `tekmerion-policy`) is
+  planned, not performed, in `research/receipts/xcii94-provenance-independence.md` §6;
+  `T10.7.3` remains `[~]`. Receipt: `research/receipts/xcii94-provenance-independence.md`.
 
 ### Ledger
 
