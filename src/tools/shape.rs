@@ -5390,6 +5390,41 @@ impl LoopDirection {
     }
 }
 
+/// One phase of a multi-phase loop: a single backward branch with its own
+/// induction variable, condition test and (for a downward pad loop that lags
+/// the index) its lowest visited index.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopPhase {
+    pub direction: LoopDirection,
+    /// The register updated by this phase's induction step.
+    pub counter: String,
+    /// A second, distinct induction variable advanced in the same body.
+    pub secondary_counter: Option<(String, LoopDirection)>,
+    pub head_offset: i64,
+    pub tail_offset: i64,
+    pub test_offset: i64,
+    pub head_step: usize,
+    pub tail_step: usize,
+    pub test_step: usize,
+    /// The lowest index the phase visits when it counts one below the walked
+    /// index (the pad-to-length shape visits `k` down to `1`).
+    pub base_index: Option<u64>,
+}
+
+impl LoopPhase {
+    pub fn body_len(&self) -> usize {
+        self.tail_step - self.head_step
+    }
+
+    pub fn back_len(&self) -> usize {
+        self.tail_step - self.test_step + 1
+    }
+
+    pub fn exit_len(&self) -> usize {
+        self.tail_step - self.test_step
+    }
+}
+
 /// One recovered induction loop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopPlan {
@@ -5440,6 +5475,16 @@ pub struct LoopPlan {
     /// A register zeroed before the loop (`xor r,r` / `mov r,xzr`) that the
     /// body then stores, so the invariant carries `read r = word 0`.
     pub preloop_zero: Option<String>,
+    /// Every backward branch of the decoded slice, in increasing address order.
+    /// A single-loop slice has exactly one phase, equal to the fields above; a
+    /// multi-phase slice (a min-prelude copy, a comparison walk plus unequal-
+    /// length tails) lists one phase per loop.
+    pub phases: Vec<LoopPhase>,
+    /// The register that carries a running comparison value across iterations
+    /// and survives to a post-loop test (the OR-accumulator `read X5 = word 0`
+    /// of the equality walk, or the borrow chain's accumulator).  `None` when
+    /// no accumulator is tested after the loop.
+    pub carried: Option<String>,
 }
 
 /// A conditional select of a loaded limb on `index = bound`.
@@ -5775,12 +5820,109 @@ fn detect_base_index(
     Some(1)
 }
 
+/// Recover one loop phase from its head and tail branch steps.
+fn derive_phase(
+    steps: &[Step],
+    arch: &str,
+    head_step: usize,
+    tail_step: usize,
+) -> Option<LoopPhase> {
+    let mut counter: Option<(String, LoopDirection)> = None;
+    let mut secondary: Option<(String, LoopDirection)> = None;
+    for step in &steps[head_step..tail_step] {
+        if let Some((reg, dir)) = counter_update(step, arch) {
+            if let Some((prev, prev_dir)) = counter.as_ref() {
+                if *prev != reg {
+                    secondary = Some((prev.clone(), *prev_dir));
+                }
+            }
+            counter = Some((reg, dir));
+        }
+    }
+    let (counter, direction) = counter?;
+    let test_step = if arch == "arm"
+        && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
+    {
+        tail_step
+    } else if tail_step > head_step && is_dedicated_compare(&steps[tail_step - 1].mnemonic) {
+        tail_step - 1
+    } else {
+        tail_step
+    };
+    let preamble = preamble_memory(steps, head_step, arch);
+    let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
+    Some(LoopPhase {
+        direction,
+        counter,
+        secondary_counter: secondary,
+        head_offset: steps[head_step].address,
+        tail_offset: steps[tail_step].address,
+        test_offset: steps[test_step].address,
+        head_step,
+        tail_step,
+        test_step,
+        base_index,
+    })
+}
+
+/// Every backward branch before the return, each paired with its head step, in
+/// increasing address order.
+fn backward_branches(steps: &[Step], arch: &str, ret_step: usize) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for i in 0..ret_step {
+        if !is_branch(&steps[i].mnemonic) {
+            continue;
+        }
+        let Some(raw_target) = steps[i].operands.last().and_then(|o| branch_target(o)) else {
+            continue;
+        };
+        let target = if arch == "x86" {
+            raw_target - X86_TRIM_BYTES
+        } else {
+            raw_target
+        };
+        if target >= steps[i].address {
+            continue;
+        }
+        if let Some(head) = steps.iter().position(|s| s.address == target) {
+            if head < i {
+                out.push((i, head));
+            }
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
+/// The ordered list of loop phases of a decoded slice.
+fn collect_phases(steps: &[Step], arch: &str, ret_step: usize) -> Vec<LoopPhase> {
+    backward_branches(steps, arch, ret_step)
+        .into_iter()
+        .filter_map(|(tail, head)| derive_phase(steps, arch, head, tail))
+        .collect()
+}
+
+/// A register compared with zero (or tested) after the last backward branch: a
+/// carried comparison value that the loop accumulated.
+fn detect_carried(steps: &[Step], arch: &str, tail_step: usize, ret_step: usize) -> Option<String> {
+    for step in &steps[tail_step..ret_step] {
+        if !is_dedicated_compare(&step.mnemonic) || step.operands.is_empty() {
+            continue;
+        }
+        let first = arch_upper(arch, &step.operands[0]);
+        if first.starts_with('X') || first.starts_with('R') {
+            return Some(first);
+        }
+    }
+    None
+}
+
 /// Recover the induction loop of a decoded slice, if one exists.  Returns
 /// `Ok(None)` for a straight-line slice with no backward branch.
 pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'static str> {
     let ret_step = steps
         .iter()
-        .position(|s| is_ret(&s.mnemonic))
+        .rposition(|s| is_ret(&s.mnemonic))
         .ok_or("loop-no-return")?;
     if ret_step + 1 != steps.len() {
         return Err("loop-code-after-return");
@@ -5896,6 +6038,12 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
+    let phases = collect_phases(steps, arch, ret_step);
+    // The carried value is the accumulator the loop updates when a post-loop
+    // test reads it; a loop with no such accumulator has none.
+    let carried = accumulator
+        .clone()
+        .filter(|_| detect_carried(steps, arch, tail_step, ret_step).is_some());
     Ok(Some(LoopPlan {
         direction,
         counter,
@@ -5914,6 +6062,8 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         preamble_memory: preamble,
         base_index,
         preloop_zero,
+        phases,
+        carried,
     }))
 }
 

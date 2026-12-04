@@ -386,6 +386,68 @@ pub enum Conclusion {
         else_value: String,
         count: String,
     },
+    /// A length-parametric copy with truncation or extension:
+    /// `bignum_from_memory (z,val k) s = lowdigits a (val k)`, where the value
+    /// `a` is read from `x` for `val n` limbs.  `count` is the destination
+    /// element count (`k`); `source_count` is the source count (`n`).
+    BignumCopy {
+        result: String,
+        count: String,
+        source: String,
+        source_count: String,
+        value: String,
+    },
+    /// A length-parametric comparison yielding a word:
+    /// `C_RETURN s = if <left rel right> then word 1 else word 0`.  The two
+    /// operands are read from two pointer/count pairs.
+    BignumCompare {
+        relation: CompareRel,
+        left: String,
+        right: String,
+        left_source: String,
+        right_source: String,
+        left_count: String,
+        right_count: String,
+    },
+}
+
+/// The comparison relation of a comparison predicate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompareRel {
+    Eq,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+impl CompareRel {
+    /// The HOL spelling of the relation.
+    pub fn hol(self) -> &'static str {
+        match self {
+            CompareRel::Eq => "=",
+            CompareRel::Lt => "<",
+            CompareRel::Le => "<=",
+            CompareRel::Gt => ">",
+            CompareRel::Ge => ">=",
+        }
+    }
+
+    pub fn token(self) -> &'static str {
+        match self {
+            CompareRel::Eq => "eq",
+            CompareRel::Lt => "lt",
+            CompareRel::Le => "le",
+            CompareRel::Gt => "gt",
+            CompareRel::Ge => "ge",
+        }
+    }
+
+    /// Whether the relation is decided by a borrow chain (`<`,`<=`) rather
+    /// than equality of every limb.
+    pub fn ordered(self) -> bool {
+        !matches!(self, CompareRel::Eq)
+    }
 }
 
 impl Conclusion {
@@ -417,7 +479,9 @@ impl Conclusion {
             | Conclusion::BignumZeroTest { .. }
             | Conclusion::BignumDigit { .. }
             | Conclusion::BignumFromWord { .. }
-            | Conclusion::BignumSelect { .. } => "",
+            | Conclusion::BignumSelect { .. }
+            | Conclusion::BignumCopy { .. }
+            | Conclusion::BignumCompare { .. } => "",
         }
     }
 
@@ -447,6 +511,8 @@ impl Conclusion {
             Conclusion::BignumDigit { .. } => "bignum_digit",
             Conclusion::BignumFromWord { .. } => "bignum_from_word",
             Conclusion::BignumSelect { .. } => "bignum_select",
+            Conclusion::BignumCopy { .. } => "bignum_copy",
+            Conclusion::BignumCompare { .. } => "bignum_compare",
         }
     }
 
@@ -5095,8 +5161,55 @@ fn parse_val_refs(q: &str) -> Vec<(String, String, String)> {
     out
 }
 
+/// A value carried by a pre-state read: its pointer and limb count.
+fn value_ref(refs: &[(String, String, String)], value: &str) -> Option<(String, String)> {
+    refs.iter()
+        .find(|r| r.2 == value)
+        .map(|r| (r.0.clone(), r.1.clone()))
+}
+
+/// Parse `C_RETURN s = if <a> <op> <b> then word 1 else word 0` into a
+/// comparison predicate.  A zero test (`b` is the numeral `0`) is not a
+/// comparison and falls through to the zero-test parser.
+fn parse_compare_if(rest: &str, refs: &[(String, String, String)]) -> Option<Conclusion> {
+    let left = leading_ident(rest)?;
+    let after = rest[left.len()..].trim_start();
+    let (relation, oplen) = if after.starts_with("<=") {
+        (CompareRel::Le, 2)
+    } else if after.starts_with(">=") {
+        (CompareRel::Ge, 2)
+    } else if after.starts_with('<') {
+        (CompareRel::Lt, 1)
+    } else if after.starts_with('>') {
+        (CompareRel::Gt, 1)
+    } else if after.starts_with('=') {
+        (CompareRel::Eq, 1)
+    } else {
+        return None;
+    };
+    let after_op = after[oplen..].trim_start();
+    let right = leading_ident(after_op)?;
+    if !after_op[right.len()..]
+        .trim_start()
+        .starts_with("then word 1 else word 0")
+    {
+        return None;
+    }
+    let (left_source, left_count) = value_ref(refs, &left)?;
+    let (right_source, right_count) = value_ref(refs, &right)?;
+    Some(Conclusion::BignumCompare {
+        relation,
+        left,
+        right,
+        left_source,
+        right_source,
+        left_count,
+        right_count,
+    })
+}
+
 /// The short-predicate postconditions.  Detection is by the parsed predicate,
-/// not by task id or routine name.
+/// not by id or routine name.
 fn short_conclusion(q: &str) -> Option<Conclusion> {
     let refs = parse_val_refs(q);
     let first_ref = |value: &str| -> Option<(String, String, String)> {
@@ -5139,6 +5252,10 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
                     });
                 }
             }
+        }
+        // `C_RETURN s = if <a> <op> <b> then word 1 else word 0` comparison.
+        if let Some(concl) = parse_compare_if(rest, &refs) {
+            return Some(concl);
         }
         // `n = 0` zero test.
         let operand = leading_ident(rest)?;
@@ -5216,6 +5333,29 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
                     else_value,
                     count,
                 });
+            }
+            // `bignum_from_memory (z,val k) = lowdigits a (val k)` copy.
+            if let Some(r) = value.trim_start().strip_prefix("lowdigits ") {
+                if let Some(value_name) = leading_ident(r) {
+                    let tail = r[value_name.len()..].trim_start();
+                    if let Some(inner) = tail.strip_prefix("(val ") {
+                        if let Some(bound) = leading_ident(inner) {
+                            if bound == count {
+                                if let Some((source, source_count)) =
+                                    value_ref(&refs, &value_name)
+                                {
+                                    return Some(Conclusion::BignumCopy {
+                                        result,
+                                        count,
+                                        source,
+                                        source_count,
+                                        value: value_name,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
             }
             cursor = value_at.max(cursor + 1);
         }
@@ -6121,8 +6261,249 @@ fn step_touches_base(step: &derive::Step, _arch: &str, reg: &str) -> bool {
     false
 }
 
+/// A simulation of a step range written out from the simulator's definition
+/// (no shorthand `*_SIM_TAC`).  Unlike `sim_expansion` this appends no extra
+/// rewrite tail, so it can stand where a bare `*_SIM_TAC` did.
+fn sim_plain(arch: &str, exec: &str, steps: &str) -> String {
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    format!(
+        "REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+         {sim}_STEPS_TAC {exec} {steps} THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"
+    )
+}
+
+/// The copy-with-truncation-or-extension close.  The plan contributes the
+/// `min(n,k)` prelude split, the copy loop and the padding loop; the statement
+/// supplies the element counts, the pointers and the value.  The ARM version
+/// splits at the pre-loop guard and at the padding head, walks `min(n,k)`
+/// limbs upward, then pads `n..k`.
+#[allow(clippy::too_many_arguments)]
+fn copy_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    count_reg: &str,
+    z_reg: &str,
+    n_reg: &str,
+    source_reg: &str,
+) -> Result<String> {
+    let (result, count, source, source_count, value) = match &spec.conclusion {
+        Conclusion::BignumCopy {
+            result,
+            count,
+            source,
+            source_count,
+            value,
+        } => (
+            result.clone(),
+            count.clone(),
+            source.clone(),
+            source_count.clone(),
+            value.clone(),
+        ),
+        _ => unreachable!("copy_tactic on a non-copy conclusion"),
+    };
+    if plan.phases.len() < 2 {
+        return Err(EmitError::Other(
+            "REFUSED by structure: the copy slice does not decode two loop phases".to_string(),
+        ));
+    }
+    let copy_phase = &plan.phases[0];
+    let pad_phase = &plan.phases[1];
+    if copy_phase.direction != shape::LoopDirection::Up || pad_phase.direction != shape::LoopDirection::Up {
+        return Err(EmitError::Other(
+            "REFUSED by structure: the copy phases do not both advance upward".to_string(),
+        ));
+    }
+    let counter = copy_phase.counter.clone();
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    word_vars.insert(source_count.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let sim_tac = if arch == "arm" { "ARM_SIM_TAC" } else { "X86_SIM_TAC" };
+    // The pre-loop guard branch and the start of its test.
+    let guard = (0..copy_phase.head_step)
+        .rev()
+        .find(|&i| is_switch(&steps[i].mnemonic))
+        .ok_or_else(|| EmitError::Other("copy: no pre-loop guard".to_string()))?;
+    let split1_i = if guard > 0 && is_compare_mnemonic(&steps[guard - 1].mnemonic) {
+        guard - 1
+    } else {
+        guard
+    };
+    let split1 = steps[split1_i].address;
+    let split2 = steps[copy_phase.tail_step + 1].address;
+    let init_len = copy_phase.head_step - split1_i;
+    let zero_len = guard - split1_i + 1;
+    let copy_head = copy_phase.head_offset;
+    let copy_test = copy_phase.test_offset;
+    let pad_head = pad_phase.head_offset;
+    let pad_test = pad_phase.test_offset;
+    let copy_body = copy_phase.test_step - copy_phase.head_step;
+    let copy_back = copy_phase.tail_step - copy_phase.test_step + 1;
+    let copy_exit = copy_phase.tail_step - copy_phase.test_step + 1;
+    let pad_body = pad_phase.test_step - pad_phase.head_step;
+    let pad_back = pad_phase.tail_step - pad_phase.test_step + 1;
+    let pad_exit = pad_phase.tail_step - pad_phase.test_step + 1;
+    let pad_init_len = pad_phase.head_step - (copy_phase.tail_step + 1);
+    // A register zeroed between the two phases and stored by the pad loop.
+    let pad_zero = (copy_phase.tail_step + 1..pad_phase.head_step).find_map(|i| {
+        let s = &steps[i];
+        if (s.mnemonic == "xor" || s.mnemonic == "eor")
+            && s.operands.len() >= 2
+            && s.operands[0] == s.operands[1]
+        {
+            Some(s.operands[0].to_ascii_uppercase())
+        } else if s.mnemonic == "mov"
+            && s.operands.len() >= 2
+            && (s.operands[1] == "xzr" || s.operands[1] == "#0" || s.operands[1] == "0x0")
+        {
+            Some(s.operands[0].to_ascii_uppercase())
+        } else {
+            None
+        }
+    });
+    let sim = |steps: &str| sim_plain(arch, exec, steps);
+    let min_inv = format!(
+        "\\s. read {count_reg} s = word {count} /\\ read {z_reg} s = {result} /\\ \
+         read {n_reg} s = word(MIN {source_count} {count}) /\\ read {source_reg} s = {source} /\\ \
+         read {counter} s = word 0 /\\ bignum_from_memory ({source},MIN {source_count} {count}) s = lowdigits {value} {count}"
+    );
+    let pad_inv = format!(
+        "\\s. read {count_reg} s = word {count} /\\ read {z_reg} s = {result} /\\ \
+         read {counter} s = word {source_count} /\\ bignum_from_memory({result},{source_count}) s = {value}"
+    );
+    let copy_inv = format!(
+        "\\dv s. read {count_reg} s = word {count} /\\ read {z_reg} s = {result} /\\ \
+         read {n_reg} s = word {source_count} /\\ read {source_reg} s = {source} /\\ \
+         read {counter} s = word dv /\\ bignum_from_memory({result},dv) s = lowdigits {value} dv /\\ \
+         bignum_from_memory(word_add {source} (word(8 * dv)),{source_count} - dv) s = highdigits {value} dv"
+    );
+    let pad_zero_conj = match &pad_zero {
+        Some(z) => format!(" /\\ read {z} s = word 0"),
+        None => String::new(),
+    };
+    let pad_loop_inv = format!(
+        "\\dv s. read {count_reg} s = word {count} /\\ read {z_reg} s = {result} /\\ \
+         read {counter} s = word dv /\\ bignum_from_memory({result},dv) s = {value}{pad_zero_conj}"
+    );
+    let copy_init = format!(
+        "{}\nTHEN REWRITE_TAC[SUB_0; GSYM BIGNUM_FROM_MEMORY_BYTES; HIGHDIGITS_0] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; MULT_CLAUSES; WORD_ADD_0] THEN \
+         ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; LOWDIGITS_0]",
+        sim(&format!("(1--{init_len})"))
+    );
+    let copy_body_tac = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV)\n\
+          [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN\n\
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN\n\
+         REWRITE_TAC[ARITH_RULE `{source_count} - dv - 1 = {source_count} - (dv + 1)`] THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN\n\
+         {} THEN\n\
+         ASM_REWRITE_TAC[GSYM WORD_ADD; VAL_WORD_BIGDIGIT] THEN\n\
+         REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC",
+        sim(&format!("(1--{copy_body})"))
+    );
+    let copy_back_tac = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN {}",
+        sim(&format!("(1--{copy_back})"))
+    );
+    let copy_exit_tac = format!(
+        "{} THEN ASM_SIMP_TAC[LOWDIGITS_SELF]",
+        sim(&format!("(1--{copy_exit})"))
+    );
+    let pad_init = format!(
+        "{} THEN REWRITE_TAC[VAL_WORD_0]",
+        sim(&format!("(1--{pad_init_len})"))
+    );
+    let pad_body_tac = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN\n\
+         {} THEN\n\
+         REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; WORD_ADD]",
+        sim(&format!("(1--{pad_body})"))
+    );
+    let pad_back_tac = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN {}",
+        sim(&format!("(1--{pad_back})"))
+    );
+    let pad_exit_tac = sim(&format!("(1--{pad_exit})"));
+    let zero_sim = sim(&format!("(1--{zero_len})"));
+    Ok(format!(
+        "{intro} THEN\n\
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN\n\
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+         ENSURES_SEQUENCE_TAC `pc + 0x{split1:x}`\n\
+          `{min_inv}` THEN\n\
+         CONJ_TAC THENL\n\
+          [ REWRITE_TAC[GSYM LOWDIGITS_BIGNUM_FROM_MEMORY] THEN\n\
+             {sim_tac} {exec} (1--3) THEN\n\
+             REWRITE_TAC[ARITH_RULE `MIN {source_count} {count} = if {count} < {source_count} then {count} else {source_count}`] THEN\n\
+             MESON_TAC[];\n\
+            REPEAT(FIRST_X_ASSUM(MP_TAC o check (vfree_in `{count}:num` o concl))) THEN\n\
+            POP_ASSUM_LIST(K ALL_TAC) THEN MP_TAC(ARITH_RULE `MIN {source_count} {count} <= {count}`) THEN\n\
+            SPEC_TAC(`lowdigits {value} {count}`,`{value}:num`) THEN SPEC_TAC(`MIN {source_count} {count}`,`{source_count}:num`) THEN\n\
+            REPEAT GEN_TAC THEN REPEAT DISCH_TAC THEN\n\
+            VAL_INT64_TAC `{source_count}:num` THEN BIGNUM_RANGE_TAC \"{source_count}\" \"{value}\" ] THEN\n\
+         ENSURES_SEQUENCE_TAC `pc + 0x{split2:x}`\n\
+          `{pad_inv}` THEN\n\
+         CONJ_TAC THENL\n\
+          [ ASM_CASES_TAC `{source_count} = 0` THENL\n\
+             [ ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL] THEN\n\
+               REWRITE_TAC[MESON[] `0 = a <=> a = 0`] THEN\n\
+               {zero_sim};\n\
+               ALL_TAC ] THEN\n\
+            FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+              NONOVERLAPPING_IMP_SMALL_2)) THEN\n\
+            ANTS_TAC THENL [SIMPLE_ARITH_TAC; DISCH_TAC] THEN\n\
+            ENSURES_WHILE_UP_TAC `{source_count}:num` `pc + 0x{copy_head:x}` `pc + 0x{copy_test:x}`\n\
+             `{copy_inv}` THEN\n\
+            ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+             [ {copy_init};\n\
+               {copy_body_tac};\n\
+               {copy_back_tac};\n\
+               {copy_exit_tac} ];\n\
+            ALL_TAC ] THEN\n\
+         FIRST_X_ASSUM(DISJ_CASES_THEN2 SUBST_ALL_TAC ASSUME_TAC o\n\
+           MATCH_MP (ARITH_RULE `{source_count}:num <= {count} ==> {source_count} = {count} \\/ {source_count} < {count}`)) THENL\n\
+          [ {sim_tac} {exec} (1--2); ALL_TAC ] THEN\n\
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+           NONOVERLAPPING_IMP_SMALL_2)) THEN\n\
+         ANTS_TAC THENL [SIMPLE_ARITH_TAC; DISCH_TAC] THEN\n\
+         SUBGOAL_THEN `~({count}:num <= {source_count})` ASSUME_TAC THENL\n\
+          [ASM_REWRITE_TAC[NOT_LE]; ALL_TAC] THEN\n\
+         ENSURES_WHILE_AUP_TAC `{source_count}:num` `{count}:num` `pc + 0x{pad_head:x}` `pc + 0x{pad_test:x}`\n\
+          `{pad_loop_inv}` THEN\n\
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+          [ {pad_init};\n\
+            {pad_body_tac};\n\
+            {pad_back_tac};\n\
+            {pad_exit_tac} ]"
+    ))
+}
+
+fn is_switch(mnemonic: &str) -> bool {
+    mnemonic == "b"
+        || mnemonic.starts_with("b.")
+        || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+        || mnemonic.starts_with('j')
+        || mnemonic == "loop"
+}
+
+fn is_compare_mnemonic(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq"
+    )
+}
+
 /// Build a short-predicate answer.  The decoded program's induction structure
 /// must agree with the parsed statement; otherwise the build is refused.
+#[allow(clippy::too_many_lines)]
 fn build_short(
     arch: &str,
     task: &str,
@@ -6616,6 +6997,53 @@ fn build_short(
                 &else_source,
                 zero_steps,
             )
+        }
+        Conclusion::BignumCopy {
+            count,
+            result,
+            source,
+            source_count,
+            value,
+        } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} states a copy but decodes no loop"
+                ))
+            })?;
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            let count_reg = regs.get(count).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} counts {count:?} but it is not an argument"
+                ))
+            })?;
+            let z_reg = regs.get(result).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
+                ))
+            })?;
+            let n_reg = regs.get(source_count).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} counts {source_count:?} but it is not an argument"
+                ))
+            })?;
+            let source_reg = regs.get(source).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
+                ))
+            })?;
+            println!(
+                "ROUTE_REASON reason=copy-close phases={} count={} z={} n={} x={} value={} head=0x{:x}",
+                plan.phases.len(),
+                count_reg,
+                z_reg,
+                n_reg,
+                source_reg,
+                value,
+                plan.phases.first().map(|p| p.head_offset).unwrap_or(0)
+            );
+            copy_tactic(arch, &spec, &exec, plan, &steps, count_reg, z_reg, n_reg, source_reg)?
         }
         other_conclusion => {
             let family = other_conclusion.kind();
@@ -14713,6 +15141,13 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         "even",
         "of_word",
         "digit",
+        "copy_row_from_table",
+        "copy",
+        "eq",
+        "lt",
+        "le",
+        "gt",
+        "ge",
         "montmul",
         "montsqr",
         "fromlebytes",
