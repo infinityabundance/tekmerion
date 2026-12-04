@@ -103,7 +103,7 @@ test tools::emit::backend_tests::a_form_that_disagrees_with_its_carry_chain_is_r
 test tools::emit::backend_tests::the_second_operand_sign_is_read_from_the_decoded_carry_chain ... ok
 ...
 test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 364 filtered out
-cap.sh: group=3859759 rc=0 sampled_group_peak_rss_kb=857080 max_process_vmhwm_kb=844112
+cap.sh: group=3875054 rc=0 sampled_group_peak_rss_kb=572804 max_process_vmhwm_kb=667596
 ```
 
 ## 5. Changelog correction (T8.10.3)
@@ -219,12 +219,17 @@ It was **not popped and not deleted**; it remains at `stash@{0}`.
 $ CARGO_PROFILE_TEST_DEBUG=0 tools/cap.sh --timeout 2400 8G -- cargo test --offline
 running 389 tests (lib) ... test result: ok. 0 failed
 all integration suites 0 failed; Doc-tests: 4 passed, 1 ignored
-cap.sh: group=3870346 rc=0 sampled_group_peak_rss_kb=260700 max_process_vmhwm_kb=235220
+cap.sh: group=3876371 rc=0 sampled_group_peak_rss_kb=1129052 max_process_vmhwm_kb=844200
+```
+
+This is the final run on the committed tree (an earlier run at group=3870346 was
+before the last store-form narrowing; the targeted `backend_tests::` and clippy
+were re-run after that narrowing and are quoted below).
 
 $ CARGO_PROFILE_DEV_DEBUG=0 tools/cap.sh --timeout 1200 8G -- \
     cargo clippy --offline --all-targets -- -D warnings
     Finished `dev` profile [unoptimized] target(s) in 2.73s
-cap.sh: group=3873563 rc=0 sampled_group_peak_rss_kb=1592544 max_process_vmhwm_kb=549788
+cap.sh: group=3875360 rc=0 sampled_group_peak_rss_kb=1004692 max_process_vmhwm_kb=488652
 
 $ tools/cap.sh --timeout 600 4G -- bash tests/ix89/structure_routing_contract.sh \
     --tasks .bench/ix89/gen/xcii1c.tasks --logs .bench/ix89/gen \
