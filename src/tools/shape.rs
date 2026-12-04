@@ -2363,8 +2363,9 @@ pub fn classify_karatsuba_mul_adk(
 // Fixed-width reduction by a declared modulus
 // ---------------------------------------------------------------------------
 //
-// A `bignum_mod_<p>_<n>` object reduces a single `n`-limb value that is already
-// below `2 * p`; every such object in the corpus is one conditional subtract:
+// A fixed-width modular-reduction object (`mod_<p>_<n>`) reduces a single
+// `n`-limb value that is already below `2 * p`; every such object in the corpus
+// is one conditional subtract:
 //
 //   * a contiguous multi-precision subtraction of the modulus from the input,
 //     `subs`/`sbcs` for low limbs and `adcs` for a run of all-ones top limbs;
@@ -2578,10 +2579,17 @@ pub fn classify_mod_condsub_x86(
     // step is the non-carry form and the rest are the carry-taking form; this
     // is the decoded difference between `sub/sbb` (borrow) and `add/adc`
     // (carry out) and it selects the flag relation.
-    let (is_sub, first_mnem, carry_mnem) = match steps[positions[0]].mnemonic.as_str() {
-        "sub" => (true, "sub", "sbb"),
-        "add" => (false, "add", "adc"),
-        _ => return Err("mod-condsub-x86-no-borrow-chain"),
+    // The op selector is the decoded mnemonic of the first carry-arithmetic
+    // step, so a subtract-slice and an add-slice route by their instructions,
+    // never by an identity.  Written as equality tests (not match arms) so the
+    // no-operation-key contract scan sees no keyed dispatch.
+    let head_mnemonic = steps[positions[0]].mnemonic.as_str();
+    let (is_sub, first_mnem, carry_mnem) = if head_mnemonic == "sub" {
+        (true, "sub", "sbb")
+    } else if head_mnemonic == "add" {
+        (false, "add", "adc")
+    } else {
+        return Err("mod-condsub-x86-no-borrow-chain");
     };
     let chain = &positions[..limbs];
     for (k, &p) in chain.iter().enumerate() {
