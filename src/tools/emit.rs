@@ -10814,6 +10814,30 @@ fn arith_phase_operands(
 /// Lower the multi-phase add/sub slice onto the typed obligation IR: one
 /// `PhaseSum` per phase of each branch path, checked `RelationalEquivalence`
 /// obligations at the seams, and one `LoopExit` per stated exit.
+/// Sign of the second operand in the per-limb arithmetic recurrence.
+///
+/// The parsed statement decides the family; the decoded carry chain decides the
+/// sign: `adcs` accumulates the second operand (`a + b + c = z + B*c'`), while
+/// `sbcs` subtracts it (`a - b - beta = z - B*beta'`).  If the two disagree, or
+/// if the body is ambiguous (both or neither form present), the shape is
+/// refused instead of resolving the conflict in either direction.
+fn arith_b_coefficient(
+    form: VarArith,
+    steps: &[derive::Step],
+) -> std::result::Result<i64, &'static str> {
+    let subtracts = steps
+        .iter()
+        .any(|s| matches!(s.mnemonic.as_str(), "sbcs" | "sbc"));
+    let accumulates = steps
+        .iter()
+        .any(|s| matches!(s.mnemonic.as_str(), "adcs" | "adc"));
+    match (form, subtracts, accumulates) {
+        (VarArith::Add, false, true) => Ok(1),
+        (VarArith::Sub, true, false) => Ok(-1),
+        _ => Err("arithmetic form disagrees with the decoded carry chain"),
+    }
+}
+
 fn lower_arith_close(
     arch: &str,
     form: VarArith,
@@ -10913,6 +10937,13 @@ fn lower_arith_close(
                     },
                 )
             };
+            // The second operand's coefficient is derived from the decoded
+            // carry chain, not from the parsed family: `adcs` accumulates a
+            // summand, `sbcs` subtracts it.  A disagreement is a refusal.
+            let b_coeff = match arith_b_coefficient(form, steps) {
+                Ok(c) => c,
+                Err(msg) => return other(msg),
+            };
             if shape.has_a {
                 relation.terms.push(proof_ir::LimbTerm::new(
                     1,
@@ -10925,7 +10956,7 @@ fn lower_arith_close(
             }
             if shape.has_b {
                 relation.terms.push(proof_ir::LimbTerm::new(
-                    1,
+                    b_coeff,
                     weight_j.clone(),
                     proof_ir::ValueRef::Limb {
                         array: b_name.clone(),
@@ -21069,6 +21100,29 @@ mod backend_tests {
             mnemonic,
             operands.iter().map(|s| s.to_string()).collect(),
         )
+    }
+
+    #[test]
+    fn the_second_operand_sign_is_read_from_the_decoded_carry_chain() {
+        let adding = [dstep(1, "adcs", &["x3", "x7", "x3"]), dstep(2, "adc", &["x4", "x8", "xzr"])];
+        let subtracting = [dstep(1, "sbcs", &["x3", "x7", "x3"]), dstep(2, "sbc", &["x4", "x8", "xzr"])];
+        assert_eq!(arith_b_coefficient(VarArith::Add, &adding), Ok(1));
+        assert_eq!(arith_b_coefficient(VarArith::Sub, &subtracting), Ok(-1));
+    }
+
+    #[test]
+    fn a_form_that_disagrees_with_its_carry_chain_is_refused() {
+        let adding = [dstep(1, "adcs", &["x3", "x7", "x3"])];
+        let subtracting = [dstep(1, "sbcs", &["x3", "x7", "x3"])];
+        assert!(arith_b_coefficient(VarArith::Sub, &adding).is_err());
+        assert!(arith_b_coefficient(VarArith::Add, &subtracting).is_err());
+        // Ambiguous or empty chains are refused rather than defaulted.
+        let both = [
+            dstep(1, "adcs", &["x3", "x7", "x3"]),
+            dstep(2, "sbcs", &["x4", "x8", "x4"]),
+        ];
+        assert!(arith_b_coefficient(VarArith::Add, &both).is_err());
+        assert!(arith_b_coefficient(VarArith::Add, &[]).is_err());
     }
 
     #[test]
