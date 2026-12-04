@@ -589,6 +589,21 @@ pub enum VarArith {
     /// `&z = (&a - &b) rem &2^(64p)` with a multi-tail borrow relation.  Needs a
     /// close that threads the borrow across the tails.
     Sub,
+    /// `z = lowdigits (2^(c MOD 64) * a) p` with a top-overflow return when
+    /// `p = n`.  Needs a per-limb left shift carrying the cross-limb overflow.
+    ShlSmall,
+    /// `z = lowdigits (a DIV 2^(c MOD 64)) p` with `C_RETURN = a MOD 2^(c MOD 64)`.
+    /// Needs a per-limb right shift carrying the cross-limb underflow.
+    ShrSmall,
+    /// `z = lowdigits (a * b + c) p` with a `m + n <= p` carry return.  Needs a
+    /// per-limb multiply-accumulate with a two-word carry.
+    Madd,
+    /// `val i < 16 ==> z = n (val i)`, an index-selected row copy out of a
+    /// 16-row table.  Needs the recovered row index and the unrolled row body.
+    Mux16,
+    /// `z = m`, the row `m` a computed pointer selects out of a table.  Needs
+    /// the computed-pointer expression `table + 8*idx*width` to be decoded.
+    CopyRow,
 }
 
 impl VarArith {
@@ -604,6 +619,11 @@ impl VarArith {
             VarArith::Modifier => "modifier",
             VarArith::Add => "add",
             VarArith::Sub => "sub",
+            VarArith::ShlSmall => "shl",
+            VarArith::ShrSmall => "shr",
+            VarArith::Madd => "madd",
+            VarArith::Mux16 => "mux16",
+            VarArith::CopyRow => "copy_row_from_table",
         }
     }
 
@@ -624,7 +644,22 @@ impl VarArith {
                 "a carry-threading close across the unequal-length high-limb tails and three exit PCs"
             }
             VarArith::Sub => {
-                "a borrow-threading close across the unequal-length high-limb tails and three exit PCs"
+                "a borrow-threading close across the unequal-length high-limb tails and its exit PCs"
+            }
+            VarArith::ShlSmall => {
+                "a per-limb left shift carrying the cross-limb overflow and the top-overflow return"
+            }
+            VarArith::ShrSmall => {
+                "a per-limb right shift carrying the cross-limb underflow and the shifted-out remainder"
+            }
+            VarArith::Madd => {
+                "a per-limb multiply-accumulate with the two-word carry across the `m + n <= p` return"
+            }
+            VarArith::Mux16 => {
+                "an index-selected row copy: the recovered row index and the unrolled 16-way select body"
+            }
+            VarArith::CopyRow => {
+                "a three-phase row copy (zero fill, outer row loop over the height, inner limb loop over the width) from the scale-decoded computed pointer"
             }
         }
     }
@@ -5541,6 +5576,52 @@ fn last_val_destination(flat: &str) -> Option<(String, String)> {
     best
 }
 
+/// The computed row pointer a copy-row precondition states:
+/// `word_add <table> (word (<scale> * val <idx> * val <width>))`.  The scale
+/// is the element size the statement declares; it must agree with the shift in
+/// the decoded address form.
+fn parse_copy_row_pointer(q: &str) -> Option<(String, String, String, u64)> {
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let at = flat.find("word_add ")? + "word_add ".len();
+    let rest = &flat[at..];
+    let table = leading_ident(rest)?;
+    let r = rest[table.len()..].trim_start().strip_prefix("(word (")?;
+    let (scale, r) = if let Some(r) = r.strip_prefix("8 * val ") {
+        (8u64, r)
+    } else if let Some(r) = r.strip_prefix("4 * val ") {
+        (4u64, r)
+    } else if let Some(r) = r.strip_prefix("2 * val ") {
+        (2u64, r)
+    } else {
+        let r = r.strip_prefix("1 * val ")?;
+        (1u64, r)
+    };
+    let index = leading_ident(r)?;
+    let r = r[index.len()..].trim_start().strip_prefix("* val ")?;
+    let width = leading_ident(r)?;
+    Some((table, index, width, scale))
+}
+
+/// The scale of a decoded x86 `lea` memory operand: the last numeric factor in
+/// the address expression (`base + index * scale`).
+fn lea_scale(operands: &[String]) -> Option<u64> {
+    for op in operands {
+        if !op.contains('[') {
+            continue;
+        }
+        let open = op.find('[')?;
+        let close = op.rfind(']')?;
+        let inner = &op[open + 1..close];
+        let mut factors = inner.split(['+', '*']).map(str::trim).filter_map(|t| t.parse::<u64>().ok());
+        if let Some(scale) = factors.next_back() {
+            if scale > 1 {
+                return Some(scale);
+            }
+        }
+    }
+    None
+}
+
 /// Parse the variable-length arithmetic statements into a typed conclusion.
 /// Selection is by the parsed shape of the postcondition (a whole-statement
 /// match), never by the task id or routine name.  The destination span must be
@@ -5551,6 +5632,19 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
     let has_borrow_return = flat.contains("val(C_RETURN s)");
     let form = if flat.contains("int_sgn(ival") && flat.contains(" rem &2 pow") {
         VarArith::OptSubAdd
+    } else if flat.contains("lowdigits (2 EXP (val ") && flat.contains(" MOD 64) * ") {
+        VarArith::ShlSmall
+    } else if flat.contains("DIV 2 EXP (val ") && flat.contains(" MOD 64)") {
+        VarArith::ShrSmall
+    } else if flat.contains("lowdigits (a * b + c)") {
+        VarArith::Madd
+    } else if flat.contains(" ==> bignum_from_memory (") && flat.contains(" = n (val ") {
+        VarArith::Mux16
+    } else if flat.contains("bignum_from_memory (table, val ")
+        && flat.contains("bignum_from_memory (z, val ")
+        && flat.contains("word_add table (word (8 * val idx")
+    {
+        VarArith::CopyRow
     } else if flat.contains(" rem &2 pow") && has_borrow_return {
         VarArith::Sub
     } else if flat.contains("(a + b) MOD 2 EXP") && has_borrow_return {
@@ -5986,6 +6080,30 @@ fn short_pc_offsets(q: &str) -> Vec<usize> {
     out
 }
 
+/// The set of exit PCs a statement's postcondition disjunction names, read
+/// only after the `C_ARGUMENTS` list so a `_WINDOWS` entry offset cannot be
+/// mistaken for an exit.  Sorted and deduplicated.
+fn stated_exit_offsets(q: &str) -> Vec<usize> {
+    let post = match q.find("C_ARGUMENTS [") {
+        Some(at) => match q[at..].find(']') {
+            Some(close) => &q[at + close + 1..],
+            None => q,
+        },
+        None => q,
+    };
+    let mut out = short_pc_offsets(post);
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+fn hex_set(v: &[i64]) -> String {
+    v.iter()
+        .map(|n| format!("0x{n:x}"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 /// The entry offset declared in the precondition.  A `_WINDOWS` slice enters
 /// its core after the ABI prologue, so `read PC/RIP s = word(pc + n)` names a
 /// non-zero entry; every other slice enters at `pc`.  Only the text before the
@@ -6022,7 +6140,26 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
     let exit = match unquoted.find("s'") {
         Some(at) => short_exit_offset(&unquoted[at..]),
         None => short_exit_offset(q),
-    }?;
+    };
+    // A copy-row statement names its exit as `LENGTH (BUTLAST <exec>)`, not a
+    // numeric `pc + n`; it is classified here and its exit set is recovered
+    // from the decoded object, so the numeric offset is not needed.
+    let exit = match exit {
+        Some(e) => e,
+        None => {
+            if matches!(
+                &conclusion,
+                Conclusion::VariableArith {
+                    form: VarArith::CopyRow,
+                    ..
+                }
+            ) {
+                usize::MAX
+            } else {
+                return None;
+            }
+        }
+    };
     // Every identifier that names a pointer (read or written) is `int64`; the
     // select selector is compared with `word 0`, so it is a word as well.
     let mut pointers: BTreeSet<String> = parse_val_refs(q)
@@ -10356,11 +10493,103 @@ fn build_short(
                 form.token()
             ))
         })?;
+        // The statement's own disjunctive PC set is the decoded exit set.  Each
+        // exit carries its own tail obligation; a multi-tail arithmetic slice
+        // has one per operand-exhaustion case.
+        let stated: Vec<i64> = stated_exit_offsets(&query)
+            .into_iter()
+            .map(|n| n as i64)
+            .collect();
+        let decoded: Vec<i64> = plan.exits.iter().map(|e| e.offset).collect();
+        println!(
+            "ROUTE_REASON reason=multitail-exits form={} stated={} decoded={}",
+            form.token(),
+            hex_set(&stated),
+            hex_set(&decoded)
+        );
+        let mut pointer_desc = String::new();
+        if matches!(form, VarArith::ShlSmall | VarArith::ShrSmall) {
+            if let Conclusion::VariableArith {
+                result,
+                count,
+                operands,
+                ..
+            } = &spec.conclusion
+            {
+                println!(
+                    "ROUTE_REASON reason=shift-small-shape form={} result={result} count={count} operands={operands:?} phases={}",
+                    form.token(),
+                    plan.phases.len()
+                );
+            }
+        }
+        if form == VarArith::Mux16 {
+            let row_index = c_arguments(&query).and_then(|v| v.get(3).cloned());
+            if let Conclusion::VariableArith {
+                result,
+                count,
+                ..
+            } = &spec.conclusion
+            {
+                println!(
+                    "ROUTE_REASON reason=mux16-shape result={result} row_width={count} row_index={:?}",
+                    row_index
+                );
+            }
+        }
+        if form == VarArith::CopyRow {
+            let stated = parse_copy_row_pointer(&query);
+            let decoded = steps
+                .iter()
+                .find(|s| s.mnemonic == "lea")
+                .and_then(|s| lea_scale(&s.operands));
+            if let Some((table, index, width, scale)) = stated {
+                pointer_desc = format!(
+                    " pointer(table={table} idx={index} width={width} scale={scale} decoded_scale={})",
+                    decoded.map(|d| d.to_string()).unwrap_or_else(|| "-".into())
+                );
+            }
+            for s in steps.iter().filter(|s| s.mnemonic == "lea") {
+                println!("ROUTE_REASON reason=copy-row-lea operands={:?}", s.operands);
+            }
+        }
+        let tails: Vec<String> = plan
+            .exits
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                let loads = e
+                    .phase
+                    .and_then(|p| plan.phases.get(p))
+                    .map(|p| p.source_loads)
+                    .unwrap_or(0);
+                format!(
+                    "exit{i}@0x{:x} phase={} source_loads={} pad={}",
+                    e.offset,
+                    e.phase.map(|p| p.to_string()).unwrap_or_else(|| "-".into()),
+                    loads,
+                    e.pad
+                )
+            })
+            .collect();
+        if matches!(form, VarArith::Add | VarArith::Sub) && stated != decoded {
+            println!(
+                "ROUTE_REASON reason=multitail-exit-mismatch stated={} decoded={}",
+                hex_set(&stated),
+                hex_set(&decoded)
+            );
+            return other(format!(
+                "REFUSED by structure: {task:?} ({}) names exits [{}] but the decoded slice returns at [{}]; the per-exit tail obligations cannot be matched",
+                form.token(),
+                hex_set(&stated),
+                hex_set(&decoded)
+            ));
+        }
         let ret_step = steps
             .iter()
             .position(|s| matches!(s.mnemonic.as_str(), "ret" | "retq"))
             .ok_or_else(|| EmitError::Other(format!("no return in {task:?}")))?;
-        if steps[ret_step].address != exit as i64 {
+        if form != VarArith::CopyRow && steps[ret_step].address != exit as i64 {
             println!(
                 "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
                 steps[ret_step].address
@@ -10385,10 +10614,17 @@ fn build_short(
                 modular_loop_tactic(form, arch, &exec, &plan)?
             }
             _ => {
+                let tail_detail = if tails.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [{}]", tails.join("; "))
+                };
                 return other(format!(
-                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered - needs {}",
+                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered{} - needs {}{}",
                     form.token(),
-                    form.needs()
+                    tail_detail,
+                    form.needs(),
+                    pointer_desc
                 ));
             }
         };
@@ -11159,8 +11395,32 @@ fn build_short(
                 _ => "no length-parametric loop close is registered"
             };
             if let Some(pl) = &plan {
+                let detail = match other_conclusion {
+                    Conclusion::BignumBitfield {
+                        offset,
+                        length,
+                        source,
+                        count,
+                        ..
+                    } => format!(
+                        " offset={offset} length={length} source={source} count={count} body={} back={}",
+                        pl.test_step - pl.head_step,
+                        pl.tail_step - pl.test_step + 1
+                    ),
+                    Conclusion::BignumNormalize {
+                        result,
+                        count,
+                        operand,
+                    } => format!(
+                        " result={result} count={count} operand={operand} phases={} loaded={:?} stored={:?}",
+                        pl.phases.len(),
+                        pl.memory.iter().filter(|m| !m.store).map(|m| &m.base).collect::<Vec<_>>(),
+                        pl.memory.iter().filter(|m| m.store).map(|m| &m.base).collect::<Vec<_>>()
+                    ),
+                    _ => String::new(),
+                };
                 println!(
-                    "ROUTE_REASON reason=short-loop-unregistered family={family} direction={} counter={} test=0x{:x} head=0x{:x} tail=0x{:x} acc={:?} secondary={:?} select={:?} base={:?} pre={:?} memory={:?}",
+                    "ROUTE_REASON reason=short-loop-unregistered family={family} direction={} counter={} test=0x{:x} head=0x{:x} tail=0x{:x} acc={:?} secondary={:?} select={:?} base={:?} pre={:?} memory={:?}{detail}",
                     pl.direction.token(),
                     pl.counter,
                     pl.test_offset,
@@ -19243,7 +19503,11 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         "modifier",
         "nonzero",
         "iszero",
+        "mux16",
         "mux",
+        "shl",
+        "shr",
+        "madd",
         "odd",
         "even",
         "of_word",

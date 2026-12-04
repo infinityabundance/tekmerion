@@ -5424,6 +5424,24 @@ pub struct LoopPhase {
     pub source_loads: usize,
 }
 
+/// One statically decoded exit of a multi-phase loop: a terminating return
+/// and the phase whose exhaustion reaches it.  A single-loop slice has one
+/// exit; the variable-length add/sub slices leave through three (or two on
+/// the x86 non-Windows sub), each after a different operand has run out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopExit {
+    /// Step index of the terminating `ret`.
+    pub ret_step: usize,
+    /// Byte offset of that `ret`.
+    pub offset: i64,
+    /// Index into `LoopPlan::phases` of the nearest loop whose back edge
+    /// precedes this return, when one can be identified.
+    pub phase: Option<usize>,
+    /// `true` when the path stores zero limbs into the remaining destination
+    /// span (the padding tail that runs after both operands are exhausted).
+    pub pad: bool,
+}
+
 impl LoopPhase {
     pub fn body_len(&self) -> usize {
         self.tail_step - self.head_step
@@ -5509,6 +5527,10 @@ pub struct LoopPlan {
     /// the conditional selects that are conditioned on the loaded limb being
     /// nonzero.  `None` for a loop that carries no such pair.
     pub scan_witness: Option<ScanWitness>,
+    /// Every terminating return of the decoded slice, in increasing address
+    /// order, each paired with the phase whose exhaustion reaches it.  A
+    /// multi-tail arithmetic slice has several; a single loop has one.
+    pub exits: Vec<LoopExit>,
 }
 
 /// How a scan's witness register is initialised before the loop starts.
@@ -6205,6 +6227,48 @@ fn collect_phases(steps: &[Step], arch: &str, ret_step: usize) -> Vec<LoopPhase>
         .collect()
 }
 
+/// Every terminating return, paired with the phase whose back edge is the
+/// nearest one before it.  This is the decoded side of the multi-exit model:
+/// the statement's disjunctive PC set must name exactly these offsets, and
+/// each exit carries the tail obligation of its phase.
+fn collect_exits(steps: &[Step], _ret_step: usize, phases: &[LoopPhase]) -> Vec<LoopExit> {
+    steps
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| is_ret(&s.mnemonic))
+        .map(|(i, s)| {
+            let phase = phases
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.tail_step < i)
+                .max_by_key(|(_, p)| p.tail_step)
+                .map(|(idx, _)| idx);
+            let pad = phase
+                .map(|idx| phase_stores_zero(steps, &phases[idx]))
+                .unwrap_or(false);
+            LoopExit {
+                ret_step: i,
+                offset: s.address,
+                phase,
+                pad,
+            }
+        })
+        .collect()
+}
+
+/// Whether a phase's body stores a zero limb (`str xzr` / `mov [..],0`), the
+/// padding tail that runs once both operands are exhausted.
+fn phase_stores_zero(steps: &[Step], phase: &LoopPhase) -> bool {
+    steps[phase.head_step..=phase.tail_step].iter().any(|s| {
+        let store = matches!(s.mnemonic.as_str(), "str" | "stp")
+            || s.operands.first().map(|o| o.contains('[')).unwrap_or(false);
+        store
+            && s.operands
+                .iter()
+                .any(|o| o.trim().eq_ignore_ascii_case("xzr") || o.trim() == "0x0")
+    })
+}
+
 /// Whether a register the loop accumulated is read after the last backward
 /// branch: the equality walk tests its OR-accumulator (`cmp X5,xzr`), and the
 /// x86 walk folds the accumulator through `neg`/`sbb` into the return value.
@@ -6339,6 +6403,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
     let phases = collect_phases(steps, arch, ret_step);
+    let exits = collect_exits(steps, ret_step, &phases);
     // The carried value is the accumulator the loop updates when the exit
     // block reads it back; a loop with no such accumulator has none.
     let carried = accumulator
@@ -6365,6 +6430,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         phases,
         carried,
         scan_witness,
+        exits,
     }))
 }
 
@@ -8287,6 +8353,34 @@ mod tests {
         rows.push(("ret", "".to_string()));
         let view: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (*m, o.as_str())).collect();
         x86_steps(&view)
+    }
+
+    #[test]
+    fn a_multi_exit_plan_names_every_return_and_its_phase() {
+        let s: Vec<Step> = [
+            (0x0, "sub", "x0 x0 #0x1"),
+            (0x4, "cbnz", "x0 0x0"),
+            (0x8, "ret", ""),
+            (0xc, "cbnz", "x0 0x0"),
+            (0x10, "ret", ""),
+        ]
+        .iter()
+        .enumerate()
+        .map(|(i, (address, mnemonic, operands))| Step {
+            index: i + 1,
+            mnemonic: (*mnemonic).to_string(),
+            operands: operands.split_whitespace().map(|o| o.to_string()).collect(),
+            raw: String::new(),
+            address: *address,
+        })
+        .collect();
+        let plan = analyze_loop(&s, "arm").expect("plan").expect("loop");
+        assert_eq!(plan.phases.len(), 2);
+        assert_eq!(plan.exits.len(), 2);
+        assert_eq!(plan.exits[0].offset, 0x8);
+        assert_eq!(plan.exits[0].phase, Some(0));
+        assert_eq!(plan.exits[1].offset, 0x10);
+        assert_eq!(plan.exits[1].phase, Some(1));
     }
 
     #[test]
