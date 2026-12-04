@@ -174,8 +174,9 @@ answer.
 produce the addition and subtraction recurrences and their global relations; the
 same lowering synthesiser, with four added catalogue entries, serves `shl`, `shr`
 and the word-level obligations. Counts after this task: `shl` 2/2 generated,
-`shr` 2/2 generated, add/sub 6/6 discovered (0/6 closed — the multi-exit close
-is the missing transfer step, §8).
+`shr` 2/2 generated, add/sub **4/6 discovered** (the four non-Windows tasks;
+the two Windows tasks fail before discovery on the declared exit set, §9) and
+0/6 closed — the multi-exit close is the missing transfer step, §8.
 
 **(d) Foundational validity.** Not established. No dependency-closed replay and
 no anti-cheat replay over an applied body beyond the token scan in §6 were run.
@@ -368,3 +369,146 @@ using the per-path relations discovered here. That close then generalises to
 **multiply-accumulate (`madd`)** — still `EMIT_FAILED` with its two-word carry —
 and **scalar multiply (`cmul`)**, both of which need the same multi-exit tail
 discharge plus a two-word accumulator.
+
+## 14. Verification and bookkeeping (XCII.68, 2026-12-04)
+
+**Revision.** Repo `/mnt/1tb_kingston/Tekmerion`, branch `staging`, HEAD
+`b805586a58b01716c669cf8997fe762b5d83a845` (verified before work). The working
+tree carried pre-existing, unrelated uncommitted changes in
+`src/tools/{closed_loop,emit,residual}.rs`, `tools/residual_capture.sh` and a new
+`src/bin/residual_loop.rs`; they were not touched or staged. Because those
+changes sit in the emitter itself, the answers below were emitted by a binary
+built from a **pristine worktree at HEAD** (`.bench/head-b805586`), not from the
+dirty tree. `free -g` before the runs: total 125, **available 52 GB** (≥ 3× the
+12 G cap); project volume 196 G free. Every evaluator step and gate ran through
+`tools/cap.sh`, one task at a time.
+
+### 14.1 Phase 1 — the two generated answers re-verified
+
+Fresh dirs `.bench/verify-xcii68/wd_<TASK>/`; `emit --mode answer` from the
+HEAD-built binary; then `combine-answer-and-setup.py` and `run-answers.sh` under
+the cap, ARM then x86 (serialised).
+
+| task | `PROFILE` | judge | answer SHA-256 |
+|---|---|---|---|
+| `arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT` | `PROFILE arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT 0.992 OK` | **OK** | `148a9c817a79605241bbeed93f8fdc43d7c760381e9e81377a498d9ffb058c90` |
+| `x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT` | `PROFILE x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT 1.344 OK` | **OK** | `44e8c89d7e2f2133b29d93ae887de616c2fd8013b0baa720739981aedc937188` |
+
+`cap.sh` lines:
+
+```
+arm  combine group=3471801 rc=0 sampled_group_peak_rss_kb=241432 max_process_vmhwm_kb=183040
+arm  run     group=3471957 rc=0 sampled_group_peak_rss_kb=920840 max_process_vmhwm_kb=827632
+x86  combine group=3474081 rc=0 sampled_group_peak_rss_kb=317392 max_process_vmhwm_kb=183224
+x86  run     group=3474242 rc=0 sampled_group_peak_rss_kb=966476 max_process_vmhwm_kb=880752
+```
+
+- **Determinism.** Two emissions per task; `cmp` byte-identical for both
+  (`DETERMINISTIC identical`).
+- **Bytes differ from the XCII.58 ports.** `d7fe56dc…` (ARM) and `6af8d431…`
+  (x86) are replaced by the hashes above; neither matches.
+- **`HIGHDIGITS_STEP` is proved inline** (answer line 7276 in both):
+
+```
+    (let HIGHDIGITS_STEP =
+  prove(`!n i. highdigits n i = 2 EXP 64 * highdigits n (i + 1) + bigdigit n i`,
+        REWRITE_TAC[highdigits; bigdigit; LEFT_ADD_DISTRIB; MULT_CLAUSES] THEN
+        REWRITE_TAC[EXP_ADD; GSYM DIV_DIV] THEN ARITH_TAC) in
+```
+
+- **Anti-cheat.** Whole-file `_CORE_CORRECT` = 0, `new_axiom` = 0 for both
+  (whole-file `CHEAT_TAC` = 1 occurrence in each, inside a comment at line 1810
+  describing the harness, not a tactic call). Over the applied body (from the
+  final `(fun g ->`, comments removed):
+
+```
+task                  CHEAT_TAC  CSAT_*  bare ASSUME  METIS  SAT_TAC
+arm.bignum_shr_small      0         0          0         0      0
+x86.bignum_shr_small      0         0          0         0      0
+```
+
+- **Token coverage recomputed** (`.bench/xcii42/prov.py`, validated against the
+  old audit fields for the port bytes):
+
+| task | body | lcs | lcs_coverage | token_run | token_coverage | provenance |
+|---|---:|---:|---:|---:|---:|---|
+| `arm.bignum_shr_small` | 1361 | 1344 | **0.987509** | 1330 | 0.977223 | mixed |
+| `x86.bignum_shr_small` | 1074 | 1049 | **0.976723** | 876 | 0.815642 | mixed |
+
+The claimed `lcs_coverage` values reproduce exactly.
+
+### 14.2 Phase 2 — replay in the genuine `stamp3` session
+
+XCII.34 harness (`.bench/xcii34/`), one chunk at a time, generated answer
+inserted in place of the `_CORRECT` proof in the defining upstream file,
+genuine inlined prelude, no `ml_files`.
+
+```
+X68_TASK arm... PASS 1,2,3  NHYPS 0  NFREES 0  REGISTRY 3  AXIOMS 3
+X68_TASK x86... PASS 1,2,3  NHYPS 0  NFREES 0  REGISTRY 3  AXIOMS 3
+```
+
+Distinct mask `[1,2,3]` only; 0 hypotheses, 0 free variables. Both rows in
+`research/receipts/xcii25-dependency-closed-replay.json` are rebound to the new
+bytes with `previous_answer_sha256` retained
+(`d7fe56dc…` / `6af8d431…`), chunk `x68arm` / `x68x86`, and the `xcii68_extension`
+block records the method and masks. `tests/xcii30_identity.rs` passes (the
+replay and audit identities agree task-for-task).
+
+### 14.3 Phase 3 — ledger rebinding
+
+- `research/receipts/xcii22-provenance-audit.json`: both `answer_sha256`,
+  token fields and `provenance` updated; both are **`mixed`** under the ledger
+  rule (0.88 ≤ lcs_coverage < 0.99). `inference_profiles.unmeasured` mirrors the
+  class. Aggregate counts become **114 structural / 73 ported / 62 mixed / 0
+  unknown**.
+- `research/axis-a/coverage.csv`: both rows `official_accepted`, `solver-free`,
+  provenance `mixed`, construction `generated:research/receipts/xcii67-shr-add-sub.md`.
+- Aggregates regenerated from `coverage.csv`
+  (`.bench/ledger-gen68/gen_aggregates68.py`): accepted **249** (unchanged);
+  provenance **114 / 73 / 62**; construction **203 generated / 46 transplanted /
+  0 unrecorded** (verified, not hand-typed).
+- `research/axis-a/REPORT.md` and `README.md`: the four shift tasks are stated as
+  compiler-generated (shl ×2 XCII.65, shr ×2 XCII.67), construction counts are
+  203/46/0, the add/sub obstruction sentence is kept, and the high textual
+  similarity (0.975–0.988) is attributed to the shared statement and prelude
+  lemmas forcing the same word-level facts. The accepted total stays 249.
+
+### 14.4 Phase 4 — review findings recorded
+
+**(a) Add/sub discovery count.** The review flagged the summary claim “six
+add/sub discoveries”. The XCII.67 evidence is **four discovered** — the four
+non-Windows tasks (`arm`/`x86` `add` and `sub`, §8) — and **two that fail before
+discovery**: the two Windows targets, which stop on the declared entry/exit set
+(§9). §5(c) is corrected from “6/6 discovered” to “4/6 discovered”; a grep of
+`REPORT.md` and `README.md` finds no “six” add/sub claim, so no correction was
+needed there.
+
+**(b) `discover_arith` limitation.** The discovery assumes a **predefined
+recurrence**, **boolean phase flags**, and **one schematic limb per phase**; it
+does not derive the recurrence from the decoded steps, nor handle multiple
+schematic limbs per phase, nor choose the weighted combination from the
+residual. This is recorded as an **open item against TODO T7.6** (general
+conservation-law discovery beyond one carry) **and T7.7** (ProofObligation IR /
+progressive lowering), and is **not fixed here**.
+
+### 14.5 Gates
+
+Run against HEAD `b805586` with only this task's ledger/test/doc changes applied
+(in the pristine worktree):
+
+```
+tools/cap.sh --timeout 2900 12G -- cargo test --offline
+  rc=0; all suites pass (axis_a_ledger 7, provenance_span 11, xcii30_identity 2)
+tools/cap.sh --timeout 1700 12G -- cargo clippy --offline --all-targets -- -D warnings
+  Finished `dev` profile; rc=0
+tools/cap.sh 12G -- bash tests/ix89/structure_routing_contract.sh \
+  --tasks …/xcii1c.tasks --logs …/ix89/gen --shape-src src/tools/shape.rs \
+  --binary target/debug/emit
+  ROUTE_CONTRACT_OK  (rc=0)
+```
+
+### 14.6 Commit
+
+Committed on `staging` as the `XCII.68:` commit; nothing from `.bench/`, no `.o`,
+and no file from the pre-existing dirty worktree is included.

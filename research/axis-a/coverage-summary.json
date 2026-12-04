@@ -26,5 +26,14 @@
       "official_failure": 0,
       "unsupported": 304
     }
+  },
+  "provenance": {
+    "structural": 114,
+    "ported": 73,
+    "mixed": 62
+  },
+  "construction": {
+    "generated": 203,
+    "transplanted": 46
   }
 }
