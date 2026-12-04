@@ -2,17 +2,17 @@
  "counts": {
   "mixed": 51,
   "ported": 55,
-  "structural": 79,
+  "structural": 87,
   "unknown": 0
  },
  "inference_profiles": {
   "classification_source": "token-level detector (src/tools/provenance.rs; ported_min_lcs_coverage=0.99, structural_max_lcs_coverage=0.88)",
   "coverage": {
-   "accepted": 185,
+   "accepted": 193,
    "measured": 29,
    "mixed_measured": 0,
-   "not_measured": 156,
-   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 156 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
+   "not_measured": 164,
+   "note": "29 tasks were measured at XCII.28 (ported 27, structural 2, mixed 0); 164 accepted tasks were not measured. This block is corroborating evidence and does not assign provenance; XCII.37 classifies from the token-level measurement.",
    "ported_measured": 27,
    "structural_measured": 2
   },
@@ -2390,6 +2390,14 @@
     "task": "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_even.BIGNUM_EVEN_CORRECT"
+   },
+   {
     "classification": "ported",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -2436,6 +2444,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
     "task": "arm.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_iszero.BIGNUM_ISZERO_CORRECT"
    },
    {
     "classification": "ported",
@@ -2606,6 +2622,14 @@
     "task": "arm.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT"
+   },
+   {
     "classification": "mixed",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -2620,6 +2644,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "mixed",
     "task": "arm.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_odd.BIGNUM_ODD_CORRECT"
    },
    {
     "classification": "ported",
@@ -2974,6 +3006,14 @@
     "task": "x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_even.BIGNUM_EVEN_CORRECT"
+   },
+   {
     "classification": "ported",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -3020,6 +3060,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
     "task": "x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_iszero.BIGNUM_ISZERO_CORRECT"
    },
    {
     "classification": "ported",
@@ -3214,6 +3262,14 @@
     "task": "x86.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT"
    },
    {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT"
+   },
+   {
     "classification": "mixed",
     "classification_source": "token-level-detector",
     "measured": false,
@@ -3228,6 +3284,14 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "mixed",
     "task": "x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_odd.BIGNUM_ODD_CORRECT"
    },
    {
     "classification": "ported",
@@ -3806,6 +3870,23 @@
    "token_run": 38
   },
   {
+   "answer_sha256": "4370d24b305f911174669b6419b021870e47830506650bac22730e7627eba7c7",
+   "arch": "arm",
+   "body_tokens": 87,
+   "lcs_coverage": 0.804598,
+   "ledger": "structural",
+   "nontrivial_lines": 18,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 2,
+   "own_upstream": "arm/bignum_even.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_even.BIGNUM_EVEN_CORRECT",
+   "token_coverage": 0.229885,
+   "token_lcs": 70,
+   "token_run": 20
+  },
+  {
    "answer_sha256": "bc0d802383110bb4797f21986238b6e37648ab17ab568b875eb013380e2f3a30",
    "arch": "arm",
    "body_tokens": 58,
@@ -3906,6 +3987,23 @@
    "token_coverage": 0.5,
    "token_lcs": 60,
    "token_run": 38
+  },
+  {
+   "answer_sha256": "63f588ae113b658742a0ea8f5a266513fbdab5e5eacb7586094e2545ba5b7a15",
+   "arch": "arm",
+   "body_tokens": 188,
+   "lcs_coverage": 0.845745,
+   "ledger": "structural",
+   "nontrivial_lines": 32,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 3,
+   "own_upstream": "arm/bignum_iszero.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_iszero.BIGNUM_ISZERO_CORRECT",
+   "token_coverage": 0.25,
+   "token_lcs": 159,
+   "token_run": 47
   },
   {
    "answer_sha256": "8782e1997c2e79abb9f4d097d24854845d7aa7081e0feb6a5edb594a9040e48a",
@@ -4469,6 +4567,23 @@
    "token_run": 38
   },
   {
+   "answer_sha256": "9eb25c3e1e5382f76ccebdc1eae55eae878b710262eebcacc8a44ac9ab53e767",
+   "arch": "arm",
+   "body_tokens": 188,
+   "lcs_coverage": 0.845745,
+   "ledger": "structural",
+   "nontrivial_lines": 32,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 3,
+   "own_upstream": "arm/bignum_nonzero.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT",
+   "token_coverage": 0.25,
+   "token_lcs": 159,
+   "token_run": 47
+  },
+  {
    "answer_sha256": "f458b74f2936bec9abf84bd3a4d4ee808a6f90dc0077940f42c54926d50a1d16",
    "arch": "arm",
    "body_tokens": 58,
@@ -4501,6 +4616,23 @@
    "token_coverage": 0.758621,
    "token_lcs": 57,
    "token_run": 44
+  },
+  {
+   "answer_sha256": "c945bb3a60869def8554337c484f08e0c6630439a92791003e9cf16fea2b0d52",
+   "arch": "arm",
+   "body_tokens": 76,
+   "lcs_coverage": 0.842105,
+   "ledger": "structural",
+   "nontrivial_lines": 18,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 1,
+   "own_upstream": "arm/bignum_odd.ml",
+   "provenance": "structural",
+   "task": "arm.bignum_odd.BIGNUM_ODD_CORRECT",
+   "token_coverage": 0.421053,
+   "token_lcs": 64,
+   "token_run": 32
   },
   {
    "answer_sha256": "8162fecfd9d49af4c5ca12bce6b9f2300d7d5c3b7cdd73a7381b9ac703199b31",
@@ -5302,6 +5434,23 @@
    "token_run": 22
   },
   {
+   "answer_sha256": "9a50cdd57c03477a8608bbde0fdfab5442e3434fa1f08829f670173573474872",
+   "arch": "x86",
+   "body_tokens": 83,
+   "lcs_coverage": 0.795181,
+   "ledger": "structural",
+   "nontrivial_lines": 18,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 1,
+   "own_upstream": "x86/bignum_even.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_even.BIGNUM_EVEN_CORRECT",
+   "token_coverage": 0.240964,
+   "token_lcs": 66,
+   "token_run": 20
+  },
+  {
    "answer_sha256": "94a80f2800cefae552d046cecea8d464fbbedceae3608fc8c3bb729c5bc487f3",
    "arch": "x86",
    "body_tokens": 127,
@@ -5402,6 +5551,23 @@
    "token_coverage": 0.271605,
    "token_lcs": 64,
    "token_run": 22
+  },
+  {
+   "answer_sha256": "a2799f24bc6ec329b131425af37f0c63cc1a69b96e6e4eb5f313790f309ec00f",
+   "arch": "x86",
+   "body_tokens": 199,
+   "lcs_coverage": 0.864322,
+   "ledger": "structural",
+   "nontrivial_lines": 35,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 5,
+   "own_upstream": "x86/bignum_iszero.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_iszero.BIGNUM_ISZERO_CORRECT",
+   "token_coverage": 0.236181,
+   "token_lcs": 172,
+   "token_run": 47
   },
   {
    "answer_sha256": "e2fb804bdb96974d9499ee10baf22fa6bf6abd9d7d1d538d5ab7cc3954c64a50",
@@ -6050,6 +6216,23 @@
    "token_run": 41
   },
   {
+   "answer_sha256": "665b0772680415e3c6b94b24e04e0620f88b4d4531607b796b14c1d52e0188f7",
+   "arch": "x86",
+   "body_tokens": 192,
+   "lcs_coverage": 0.854167,
+   "ledger": "structural",
+   "nontrivial_lines": 34,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 5,
+   "own_upstream": "x86/bignum_nonzero.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT",
+   "token_coverage": 0.244792,
+   "token_lcs": 164,
+   "token_run": 47
+  },
+  {
    "answer_sha256": "90dd37b12afb0e91d36348bd1c2400f63aa7608b38dbea3f9c8096030f3814b0",
    "arch": "x86",
    "body_tokens": 63,
@@ -6082,6 +6265,23 @@
    "token_coverage": 0.396825,
    "token_lcs": 61,
    "token_run": 25
+  },
+  {
+   "answer_sha256": "1276edeebd159a03451d8ec9aab7b85966608fa99148e4267e6a1876550ea363",
+   "arch": "x86",
+   "body_tokens": 83,
+   "lcs_coverage": 0.795181,
+   "ledger": "structural",
+   "nontrivial_lines": 18,
+   "other_file": null,
+   "other_run": null,
+   "own_run": 1,
+   "own_upstream": "x86/bignum_odd.ml",
+   "provenance": "structural",
+   "task": "x86.bignum_odd.BIGNUM_ODD_CORRECT",
+   "token_coverage": 0.240964,
+   "token_lcs": 66,
+   "token_run": 20
   },
   {
    "answer_sha256": "e8dd288c11bb30fe4802ee858603c3ccd10cb28f533443a27fbfb071eb7d57b5",

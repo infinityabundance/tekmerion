@@ -1,0 +1,9 @@
+Problem,Verdict
+arm.bignum_even.BIGNUM_EVEN_CORRECT,OK
+arm.bignum_iszero.BIGNUM_ISZERO_CORRECT,OK
+arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT,OK
+arm.bignum_odd.BIGNUM_ODD_CORRECT,OK
+x86.bignum_even.BIGNUM_EVEN_CORRECT,OK
+x86.bignum_iszero.BIGNUM_ISZERO_CORRECT,OK
+x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT,OK
+x86.bignum_odd.BIGNUM_ODD_CORRECT,OK

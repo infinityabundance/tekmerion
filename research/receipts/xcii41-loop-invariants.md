@@ -284,3 +284,149 @@ selector_conditioned_value, paired_counters)` is the enabler for that family.
 - `8f89699` — Group A (parity close + loop-plan analyser).
 - `190cfb7` — Group B (zero-test loop close).
 - this receipt's commit — Group C refusals and the receipt.
+
+## 13. Independent re-verification and ledger landing
+
+Phase 1 re-ran all eight claimed acceptances from a clean rebuild on branch
+`staging` at base `8acbb95` (`git rev-parse HEAD` exactly `8acbb95cb283a346702a15a117c1fa2a654a5c39`, tree
+clean, `free -g` available 77 GB ≥ 3× the 12 G cap). `cargo clean -p tekmerion`
+(19 914 files, 17.3 GiB) then `cargo build --offline --bin emit --bin emit_x86`
+ran under `tools/cap.sh --timeout 1800 12G --`; the build cap line was
+`cap.sh: group=2039898 rc=0 sampled_group_peak_rss_kb=1246852 max_process_vmhwm_kb=1324460`.
+All evaluator work used fresh `.bench/verify-xcii41/wd_<task>` directories and one
+evaluation at a time (combine then run through `cap.sh`).
+
+### 13.1 Verdicts (8/8 VERIFIED)
+
+| task | `PROFILE` | judge | answer SHA-256 |
+|---|---|---|---|
+| `arm.bignum_odd.BIGNUM_ODD_CORRECT` | `PROFILE arm.bignum_odd.BIGNUM_ODD_CORRECT 0.522 OK` | `OK` | `c945bb3a60869def8554337c484f08e0c6630439a92791003e9cf16fea2b0d52` |
+| `arm.bignum_even.BIGNUM_EVEN_CORRECT` | `PROFILE arm.bignum_even.BIGNUM_EVEN_CORRECT 0.530 OK` | `OK` | `4370d24b305f911174669b6419b021870e47830506650bac22730e7627eba7c7` |
+| `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT` | `PROFILE arm.bignum_iszero.BIGNUM_ISZERO_CORRECT 0.596 OK` | `OK` | `63f588ae113b658742a0ea8f5a266513fbdab5e5eacb7586094e2545ba5b7a15` |
+| `arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT` | `PROFILE arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT 0.593 OK` | `OK` | `9eb25c3e1e5382f76ccebdc1eae55eae878b710262eebcacc8a44ac9ab53e767` |
+| `x86.bignum_odd.BIGNUM_ODD_CORRECT` | `PROFILE x86.bignum_odd.BIGNUM_ODD_CORRECT 0.695 OK` | `OK` | `1276edeebd159a03451d8ec9aab7b85966608fa99148e4267e6a1876550ea363` |
+| `x86.bignum_even.BIGNUM_EVEN_CORRECT` | `PROFILE x86.bignum_even.BIGNUM_EVEN_CORRECT 0.656 OK` | `OK` | `9a50cdd57c03477a8608bbde0fdfab5442e3434fa1f08829f670173573474872` |
+| `x86.bignum_iszero.BIGNUM_ISZERO_CORRECT` | `PROFILE x86.bignum_iszero.BIGNUM_ISZERO_CORRECT 0.766 OK` | `OK` | `a2799f24bc6ec329b131425af37f0c63cc1a69b96e6e4eb5f313790f309ec00f` |
+| `x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT` | `PROFILE x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT 0.779 OK` | `OK` | `665b0772680415e3c6b94b24e04e0620f88b4d4531607b796b14c1d52e0188f7` |
+
+All eight match the original receipt's `answer_sha256` exactly. Combine/run cap
+lines (one pair per task, in the table's order):
+`2040509/240832, 2040648/951312; 2042060/241096, 2042198/932748;
+2043601/240180, 2043740/931376; 2045145/239984, 2045278/952384;
+2046831/303800, 2046976/954312; 2049116/315072, 2049256/915116;
+2051411/313752, 2051774/909820; 2053923/319344, 2054066/949576` (group id /
+`sampled_group_peak_rss_kb`; every `rc=0`).
+
+### 13.2 Anti-cheat (whole file and applied body)
+
+For every answer: `_CORE_CORRECT` **0** and `new_axiom` **0** in the whole
+file; `CSAT_` **0** in the applied body (from the final `(fun g ->`);`CHEAT_TAC`
+**0** in the applied body and exactly one whole-file occurrence, the inert
+preamble comment
+`(* procedure only; no new axioms, no CHEAT_TAC), and the same linear system *)`.
+No solver invocation is emitted by `--mode answer` for these closes.
+
+### 13.3 Structural source
+
+`src/tools/shape.rs:5564`:
+
+```
+pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'static str>
+```
+
+It reads only decoded `derive::Step` records (`mnemonic`, `operands`,
+`address`) and recovers `direction`, `counter`, `branch_test`, `head_offset`,
+`tail_offset`, `head_step`, `tail_step`, `ret_step`, `accumulator`, `memory`
+(`LoopPlan`, `src/tools/shape.rs:5395`). The ABI check is
+`abi_arg_registers(arch)` (`emit.rs:5328`, ARM `X0..X7`, x86
+`RDI,RSI,RDX,RCX,R8,R9`) zipped with the statement's own `C_ARGUMENTS` list in
+`argument_registers` (`emit.rs:5351`); the zero-test close compares that
+mapped count register with the decoded `plan.counter` (`emit.rs:5788`) and
+requires the load region to be `source_reg` indexed by the counter. No routine
+name is consulted. `cargo test --offline --test structure_dispatch
+the_classifier_source_names_no_routine_and_no_field_constant` passed
+(`1 passed; 0 failed`).
+
+### 13.4 Token provenance (validated helper first)
+
+`src/tools/provenance.rs` was exercised through `provenance_tokens`. On two
+known, stable accepts it reproduced the audit exactly:
+`arm.bignum_mod_n384_6` body 254 / run 81 / lcs 219 / `lcs_coverage` 0.862205,
+`x86.bignum_double_p521` body 84 / run 28 / lcs 72 / 0.857143. Measured for the
+eight answers:
+
+| task | body | token_run | token_coverage | token_lcs | lcs_coverage | class |
+|---|---:|---:|---:|---:|---:|---|
+| `arm.bignum_odd` | 76 | 32 | 0.421053 | 64 | 0.842105 | structural |
+| `arm.bignum_even` | 87 | 20 | 0.229885 | 70 | 0.804598 | structural |
+| `arm.bignum_iszero` | 188 | 47 | 0.250000 | 159 | 0.845745 | structural |
+| `arm.bignum_nonzero` | 188 | 47 | 0.250000 | 159 | 0.845745 | structural |
+| `x86.bignum_odd` | 83 | 20 | 0.240964 | 66 | 0.795181 | structural |
+| `x86.bignum_even` | 83 | 20 | 0.240964 | 66 | 0.795181 | structural |
+| `x86.bignum_iszero` | 199 | 47 | 0.236181 | 172 | 0.864322 | structural |
+| `x86.bignum_nonzero` | 192 | 47 | 0.244792 | 164 | 0.854167 | structural |
+
+All eight are `< 0.88`, the token rule's `structural` bound; the ledger uses
+this token classification, not the older line detector (which also returned
+`structural` for all eight, `own_run` 1–5, no foreign run ≥ 15).
+
+### 13.5 Regression and bench integrity
+
+Re-emitting all 185 accepted rows with the current tree against the 185
+`answer_sha256` values in `xcii22-provenance-audit.json`:
+
+```
+accepted_rows=185
+audit_entries=185
+missing_from_audit=0 []
+emitted_and_compared=185
+MATCH=181
+MISMATCH=4
+EMIT_FAILED=0
+UNPERMITTED_MISMATCH=0
+RESULT=PASS
+```
+
+The four mismatches are exactly `arm.bignum_{add,double,neg,sub}_p25519`; each
+emitted hash equals `answer_sha256_previous` in
+`xcii25-dependency-closed-replay.json` (`990ef100…`, `e1ecefb5…`, `b23b04b5…`,
+`0fd589a5…`). `git -C .bench/s2n-bignum-bench --no-optional-locks status
+--short` showed only untracked (`??`) entries and no tracked change; bench
+`HEAD` `e1c88a2826c860b20d38bd34688ccd312790b6e6`.
+
+### 13.6 Ledger landed at 193
+
+- `research/receipts/xcii41-official-eval-short-loop.csv`: `Problem,Verdict`,
+  eight `OK` rows.
+- `research/axis-a/coverage.csv`: the eight rows are `official_accepted`,
+  `solver-free`, `structural`; totals **accepted 193, unsupported 705**
+  (ARM 92, x86 101).
+- `research/receipts/xcii22-provenance-audit.json`: eight entries added with the
+  measured `token_run`/`token_lcs`/`token_coverage` (and derived line fields);
+  counts **structural 87, ported 55, mixed 51**. The `inference_profiles` block
+  was regenerated by `tools/provenance_profiles.sh` (`--check` reports
+  `OK: inference_profiles is fresh (29 measured, 164 unmeasured, 193 accepted)`).
+- Aggregates regenerated from `coverage.csv` by `.bench/ledger-gen41/gen.py`
+  (row order preserved): op rows `odd 2,2,0`, `even 2,2,0`, `iszero 2,2,0`,
+  `nonzero 6,6,0`; group sums 898 total / 193 accepted / 705 unsupported.
+  **Note:** the brief anticipated `nonzero 6,4,2`; the measured value is
+  `6,6,0`, because the four `nonzero_{4,6}` variants were already accepted and
+  the two base `nonzero` tasks now add to them (the file is generated, not
+  hand-adjusted).
+- `research/axis-a/REPORT.md`: 193/898 = **21.49%**.
+- `tests/axis_a_ledger.rs`: XCII.41 CSV added to the verdict union; totals 193;
+  the eight ids added to the solver-free set; provenance counts 87/55/51; the
+  token-consistency invariant is unchanged and passes.
+
+### 13.7 Gates
+
+```
+tools/cap.sh --timeout 2400 12G -- cargo test --offline
+  ... all suites ok; cap.sh: group=2065290 rc=0
+  sampled_group_peak_rss_kb=3469964 max_process_vmhwm_kb=1516856
+tools/cap.sh --timeout 1800 12G -- cargo clippy --offline --all-targets -- -D warnings
+  Finished `dev` profile ...; cap.sh: group=2073191 rc=0
+  sampled_group_peak_rss_kb=2092024 max_process_vmhwm_kb=675164
+```
+
+Committed with an `XCII.41:` message; nothing under `.bench/` is committed.
