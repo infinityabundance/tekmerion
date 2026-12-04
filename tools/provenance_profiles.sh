@@ -70,12 +70,23 @@ meas_bytes = open(meas_path, "rb").read()
 measurements = json.loads(meas_bytes)
 audit = json.load(open(audit_path))
 
+# T9.5.1/T10.6.1: the audit is append-only and keeps the historical superseded
+# rows.  They are evidence, not accepted answers, so the profile block (which
+# covers the accepted set) must exclude the tasks named by the event file.
+events_path = os.path.join(os.path.dirname(audit_path), "supersession-events.json")
+event_tasks = set()
+if os.path.exists(events_path):
+    events = json.load(open(events_path))
+    event_tasks = {e["task"] for e in events.get("events", [])}
+
 by_task = index_unique(measurements, "measurement file")
 audit_tasks = index_unique(audit["tasks"], "provenance audit")
 tasks = []
 unmeasured = []
 for t in audit_tasks.values():
     tid = t["task"]
+    if tid in event_tasks:
+        continue
     provenance = t["provenance"]
     m = by_task.get(tid)
     if m is None:
@@ -239,7 +250,7 @@ block = {
         "generation from the current measurement file."
     ),
     "coverage": {
-        "accepted": len(audit["tasks"]),
+        "accepted": len(audit["tasks"]) - len(event_tasks & set(audit_tasks)),
         "measured": len(measured),
         "ported_measured": len(ported),
         "structural_measured": len(structural),
@@ -335,7 +346,7 @@ elif mode == "--write":
     audit["inference_profiles"] = block
     with open(audit_path, "w") as f:
         f.write(json.dumps(audit, separators=(",", ":"), sort_keys=True) + "\n")
-    print(f"wrote {audit_path}: {len(measured)} measured, {len(unmeasured)} unmeasured, {len(audit['tasks'])} accepted")
+    print(f"wrote {audit_path}: {len(measured)} measured, {len(unmeasured)} unmeasured, {len(audit['tasks']) - len(event_tasks & set(audit_tasks))} accepted")
 elif mode == "--check":
     current = audit.get("inference_profiles")
     if current is None:
@@ -351,7 +362,7 @@ elif mode == "--check":
             if current.get(key) != block.get(key):
                 fail(f"inference_profiles block is stale at key {key!r}; rerun --write")
         fail("inference_profiles block is stale; rerun --write")
-    print(f"OK: inference_profiles is fresh ({len(measured)} measured, {len(unmeasured)} unmeasured, {len(audit['tasks'])} accepted)")
+    print(f"OK: inference_profiles is fresh ({len(measured)} measured, {len(unmeasured)} unmeasured, {len(audit['tasks']) - len(event_tasks & set(audit_tasks))} accepted)")
 else:
     fail(f"unknown mode {mode!r}; use --write, --check or --print")
 PY

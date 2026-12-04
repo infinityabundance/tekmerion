@@ -121,7 +121,10 @@ fn accepted_count_matches_the_verdict_csvs() {
     );
     assert_eq!(
         ledger_ok,
-        csv_ok.difference(&superseded).cloned().collect::<BTreeSet<_>>(),
+        csv_ok
+            .difference(&superseded)
+            .cloned()
+            .collect::<BTreeSet<_>>(),
         "ledger accepted set must equal the verdict union minus the superseded set"
     );
 }
@@ -221,7 +224,11 @@ fn every_accepted_task_carries_a_solver_label() {
     // row has a `solver` column value; every non-accepted row has none; and the
     // one documented solver-free route is the ARM Curve25519 doubling D1 close.
     let rows = csv_rows("research/axis-a/coverage.csv");
-    assert_eq!(rows[0].len(), 8, "coverage.csv carries solver, provenance, construction columns");
+    assert_eq!(
+        rows[0].len(),
+        8,
+        "coverage.csv carries solver, provenance, construction columns"
+    );
     assert_eq!(rows[0][5], "solver");
     assert_eq!(rows[0][6], "provenance");
     assert_eq!(rows[0][7], "construction");
@@ -514,9 +521,11 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     //   structural = lcs_coverage <  0.88
     //   mixed      = in between (ambiguous, never forced).
     // The historical measured totals are 114 structural / 73 ported / 62 mixed;
-    // after XCII.81 the accepted ledger was 114 / 71 / 62.  XCII.85/86 moves the
-    // two superseded madd rows out of the audit and adds the arm.bignum_add close
-    // as structural, so the current accepted audit is 115 / 71 / 62.  The
+    // after XCII.81 the accepted ledger was 114 / 71 / 62.  XCII.85 adds the
+    // arm.bignum_add close as structural, so the current accepted ledger is
+    // 115 / 71 / 62.  T9.5.1 restores the two superseded madd rows to the audit
+    // as historical evidence (an event, not an accepted class), so the audit's
+    // `tasks` array is larger than the accepted set.  The
     // classification is no longer hand-maintained: the audit records both the
     // contiguous run and the ordered-token overlap, and the loop below
     // re-derives every class from those measurements.  XCII.66 moved the two
@@ -528,16 +537,23 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     //   structural count is unchanged. XCII.81 moves the two `bignum_madd` rows to
     //   `superseded`, so they no longer carry a provenance class in the ledger:
     //   73 -> 71 ported, structural (114) and mixed (62) unchanged. XCII.85 adds
-    //   arm.bignum_add as structural: 114 -> 115 structural, totals 248.
+    //   arm.bignum_add as structural: 114 -> 115 structural, totals 248.  The
+    //   two superseded rows remain in the audit array (append-only) but are not
+    //   counted here because this test reads only `official_accepted` ledger rows.
     assert_eq!(counts.get("structural"), Some(&115), "structural count");
     assert_eq!(counts.get("ported"), Some(&71), "ported count");
     assert_eq!(counts.get("mixed"), Some(&62), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 248, "all accepted rows counted");
+    assert_eq!(
+        counts.values().sum::<usize>(),
+        248,
+        "all accepted rows counted"
+    );
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
-    let audit_text = fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
-        .expect("xcii22 audit json");
+    let audit_text =
+        fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
+            .expect("xcii22 audit json");
     let audit = tekmerion::tools::json::parse(audit_text.as_bytes()).expect("audit parses");
     let tasks = audit
         .get("tasks")
@@ -587,22 +603,60 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
 
         audited.insert(task.to_string(), provenance.to_string());
     }
-    assert_eq!(
-        audited.len(),
-        248,
-        "the audit covers the 248 currently accepted rows"
-    );
-    // XCII.86 reconciles the audit to the 248 currently accepted answers: the two
-    // XCII.81 `superseded` madd rows left the audit (their historical classes and
-    // OK verdicts remain in the frozen verdict CSV and the XCII.81 receipt), and
-    // the XCII.85 arm.bignum_add close joined it.  Every accepted row's provenance
-    // must equal the audit entry for that task.
+
+    // T9.5.1/T10.6.1 (append-only evidence).  The audit is historical evidence:
+    // it retains the two XCII.81 `superseded` rows that an earlier cycle deleted,
+    // and the current state is derived as `historical evidence + events`.  The
+    // only tolerated extra rows are the tasks the supersession event file names;
+    // a superseded task may never be counted as accepted.
+    let accepted_ids: BTreeSet<String> = rows[1..]
+        .iter()
+        .filter(|r| r[4] == "official_accepted")
+        .map(|r| r[0].clone())
+        .collect();
     let superseded: BTreeSet<String> = rows[1..]
         .iter()
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(superseded.len(), 2, "the two bignum_madd rows are superseded");
+    assert_eq!(
+        superseded.len(),
+        2,
+        "the two bignum_madd rows are superseded"
+    );
+
+    let events_text = fs::read_to_string(repo().join("research/receipts/supersession-events.json"))
+        .expect("supersession-events.json");
+    let events =
+        tekmerion::tools::json::parse(events_text.as_bytes()).expect("supersession events parse");
+    let event_tasks: BTreeSet<String> = events
+        .get("events")
+        .and_then(tekmerion::tools::json::Json::as_array)
+        .expect("supersession events array")
+        .iter()
+        .map(|e| {
+            e.get("task")
+                .and_then(tekmerion::tools::json::Json::as_str)
+                .expect("supersession event task id")
+                .to_string()
+        })
+        .collect();
+    assert_eq!(
+        event_tasks, superseded,
+        "the supersession event file must name exactly the superseded rows"
+    );
+    assert!(
+        event_tasks.is_disjoint(&accepted_ids),
+        "a superseded task may never also be counted as accepted"
+    );
+
+    let audit_ids: BTreeSet<String> = audited.keys().cloned().collect();
+    let expected_audit: BTreeSet<String> = accepted_ids.union(&event_tasks).cloned().collect();
+    assert_eq!(
+        audit_ids, expected_audit,
+        "the audit's historical rows must be exactly the accepted set plus the recorded supersession events"
+    );
+
     let audited_accepted: BTreeMap<String, String> = audited
         .iter()
         .filter(|(task, _)| !superseded.contains(*task))
@@ -676,7 +730,10 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // change here is a ledger event.
     assert_eq!(generated, 204, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
-    assert_eq!(unrecorded, 0, "rows whose origin no committed receipt establishes");
+    assert_eq!(
+        unrecorded, 0,
+        "rows whose origin no committed receipt establishes"
+    );
 
     // The README's structural headline is the *generated* text-structural set.
     // `construction = transplanted:*` rows are never counted there: the measured

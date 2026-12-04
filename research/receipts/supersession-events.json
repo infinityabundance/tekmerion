@@ -1,0 +1,34 @@
+{
+ "schema": "tekmerion.supersession-events/1",
+ "note": "Current ledger state is derived as `historical evidence + events`. The historical receipts (xcii22, xcii25 and the frozen verdict CSVs) keep their rows unchanged; this file records the events that change how those historical rows count. A task named here is historical evidence and must never be counted as currently accepted.",
+ "events": [
+  {
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+   "event": "superseded",
+   "historical_status": "OK",
+   "superseded_on": "4 December 2026",
+   "reason": "the current tree cannot re-emit it",
+   "recorded_commit": "18126ff",
+   "receipt": "research/receipts/xcii81-superseded-madd.md",
+   "historical_rows_retained": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json"
+   ],
+   "historical_verdict": "research/receipts/xcii58-official-eval-madd-shifts.csv"
+  },
+  {
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+   "event": "superseded",
+   "historical_status": "OK",
+   "superseded_on": "4 December 2026",
+   "reason": "the current tree cannot re-emit it",
+   "recorded_commit": "18126ff",
+   "receipt": "research/receipts/xcii81-superseded-madd.md",
+   "historical_rows_retained": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json"
+   ],
+   "historical_verdict": "research/receipts/xcii58-official-eval-madd-shifts.csv"
+  }
+ ]
+}

@@ -203,15 +203,30 @@ the current tree (`git apply --check` succeeds at offsets 48, 48, 48), but it is
 **not salvageable in this cycle**:
 
 - it adds **no tests** and has never been run;
-- its only target, the generic `arm.bignum_add`, is not among the 898 registered
-  tasks (`.bench`/`problems.json` has no `generic/bignum_add` entry), so the
-  registered suite cannot exercise it;
+- its only target, the generic `arm.bignum_add`, **is** a registered benchmark
+  task (`arm.bignum_add.BIGNUM_ADD_CORRECT`; see the correction note below);
 - validating it means emitting the close and replaying the generic multi-exit
   addition in a real HOL Light kernel session — the exact obligation
   `xcii69-real-kernel-loop.md` records as still open ("the multi-phase/multi-exit
   close is not yet emitted"). That is a proof-build cycle, not a review item.
 
 It was **not popped and not deleted**; it remains at `stash@{0}`.
+
+**Correction (4 December 2026, XCII.87 / T9.5.5).** The original version of this
+section said that "the generic `arm.bignum_add` ... is not among the 898 registered
+tasks (`.bench`/`problems.json` has no `generic/bignum_add` entry)". That was wrong:
+it conflated an **object-file path** (`generic/bignum_add`, which indeed has no
+`.bench` entry) with the **benchmark task id**, which is registered. The ledger row
+is (quoted verbatim from `research/axis-a/coverage.csv`):
+
+```
+"arm.bignum_add.BIGNUM_ADD_CORRECT","arm","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
+```
+
+`arm.bignum_add.BIGNUM_ADD_CORRECT` was the target of the XCII.75/76 work and is the
+XCII.85 close. The assessment that the *stash* was not salvageable in that cycle
+stands, for the reasons that remain true: it added no tests, had never been run, and
+needs a real kernel replay. The missing task id was not one of those reasons.
 
 ## 8. Gates
 

@@ -362,7 +362,8 @@ fn fixture_pair(entry: &Fixture) -> (Vec<String>, Vec<String>) {
     let root = fixture_root();
     let answer_path = root.join(&entry.answer);
     let upstream_path = root.join(&entry.upstream);
-    let answer = fs::read(&answer_path).unwrap_or_else(|e| panic!("{}: {e}", answer_path.display()));
+    let answer =
+        fs::read(&answer_path).unwrap_or_else(|e| panic!("{}: {e}", answer_path.display()));
     let upstream =
         fs::read(&upstream_path).unwrap_or_else(|e| panic!("{}: {e}", upstream_path.display()));
     assert_eq!(
@@ -551,9 +552,8 @@ pub fn total_variation(a: &[f64], b: &[f64]) -> f64 {
 }
 
 fn profile_audit() -> Json {
-    let text =
-        fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
-            .expect("xcii22 audit json");
+    let text = fs::read_to_string(repo().join("research/receipts/xcii22-provenance-audit.json"))
+        .expect("xcii22 audit json");
     json::parse(text.as_bytes()).expect("audit parses")
 }
 
@@ -637,12 +637,37 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         "a shape discriminator was shipped; the measured sample does not support one"
     );
 
-    let audited: BTreeMap<&str, &str> = audit
+    let audited_all: BTreeMap<&str, &str> = audit
         .get("tasks")
         .and_then(Json::as_array)
         .expect("audit tasks")
         .iter()
         .map(|entry| (profile_str(entry, "task"), profile_str(entry, "provenance")))
+        .collect();
+
+    // T9.5.1/T10.6.1: the audit is append-only and retains the two superseded
+    // `bignum_madd` rows.  They are historical evidence, not accepted answers:
+    // the supersession event file names them, and the profile block must not
+    // count them.  Every event task must still have its historical audit row.
+    let events_text = fs::read_to_string(repo().join("research/receipts/supersession-events.json"))
+        .expect("supersession-events.json");
+    let events = json::parse(events_text.as_bytes()).expect("supersession events parse");
+    let event_tasks: BTreeSet<&str> = events
+        .get("events")
+        .and_then(Json::as_array)
+        .expect("supersession events array")
+        .iter()
+        .map(|entry| profile_str(entry, "task"))
+        .collect();
+    for task in &event_tasks {
+        assert!(
+            audited_all.contains_key(task),
+            "supersession event {task} must retain its historical audit row"
+        );
+    }
+    let audited: BTreeMap<&str, &str> = audited_all
+        .into_iter()
+        .filter(|(task, _)| !event_tasks.contains(*task))
         .collect();
     let entries = profiles
         .get("tasks")
@@ -653,7 +678,11 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
         .and_then(Json::as_array)
         .expect("inference_profiles.unmeasured");
     assert_eq!(entries.len(), 29, "29 measured profiles");
-    assert_eq!(unmeasured.len(), audited.len() - 29, "unmeasured tasks cover the rest of the audit");
+    assert_eq!(
+        unmeasured.len(),
+        audited.len() - 29,
+        "unmeasured tasks cover the rest of the audit"
+    );
 
     let mut covered = BTreeSet::new();
     let (mut measured, mut ported, mut structural, mut mixed) = (0usize, 0usize, 0usize, 0usize);
@@ -673,7 +702,10 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
             profile_str(entry, "classification_source"),
             "token-level-detector"
         );
-        assert!(profile_bool(entry, "measured"), "{task}: entry in tasks must be measured");
+        assert!(
+            profile_bool(entry, "measured"),
+            "{task}: entry in tasks must be measured"
+        );
         measured += 1;
         match provenance {
             "ported" => ported += 1,
@@ -730,7 +762,10 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
 
     for entry in unmeasured {
         let task = profile_str(entry, "task");
-        assert!(covered.insert(task), "{task}: duplicate or measured task in unmeasured");
+        assert!(
+            covered.insert(task),
+            "{task}: duplicate or measured task in unmeasured"
+        );
         let provenance = *audited
             .get(task)
             .unwrap_or_else(|| panic!("{task}: unmeasured entry not in the audit"));
@@ -750,6 +785,10 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
             "{task}: unmeasured task carries a shape distance"
         );
     }
+    assert!(
+        event_tasks.is_disjoint(&covered),
+        "a superseded task must never be counted as an accepted profile"
+    );
     assert_eq!(
         covered.len(),
         audited.len(),
@@ -767,7 +806,10 @@ fn profile_comparison_is_recorded_for_every_accepted_task() {
     assert_eq!(profile_num(coverage, "accepted") as usize, audited.len());
     assert_eq!(profile_num(coverage, "measured") as usize, measured);
     assert_eq!(profile_num(coverage, "ported_measured") as usize, ported);
-    assert_eq!(profile_num(coverage, "structural_measured") as usize, structural);
+    assert_eq!(
+        profile_num(coverage, "structural_measured") as usize,
+        structural
+    );
     assert_eq!(profile_num(coverage, "mixed_measured") as usize, mixed);
     assert_eq!(
         profile_num(coverage, "not_measured") as usize,
@@ -847,7 +889,10 @@ fn shape_metric_orders_de_ported_closes_outside_the_ported_range() {
         structural.contains(&sqr),
         "sqr_4_8 is a measured structural entry"
     );
-    assert!(sqr > tolerance, "the de-ported sqr_4_8 is outside the tolerance");
+    assert!(
+        sqr > tolerance,
+        "the de-ported sqr_4_8 is outside the tolerance"
+    );
     // mul_4_8 remains inside the shape tolerance but outside the ported range;
     // the token detector labels it structural, so this is a shape observation
     // about a de-ported close, not a separate `mixed` class.
@@ -1021,7 +1066,10 @@ fn collect_spent_ids(dir: &Path, ids: &mut BTreeSet<String>) {
 fn union_spent_manifest(dir: &Path) -> PathBuf {
     let mut ids = BTreeSet::new();
     collect_spent_ids(&repo().join("research"), &mut ids);
-    assert!(!ids.is_empty(), "no disclosed spent manifest under research/");
+    assert!(
+        !ids.is_empty(),
+        "no disclosed spent manifest under research/"
+    );
     let mut spent = BTreeMap::new();
     for id in ids {
         spent.insert(
@@ -1137,10 +1185,7 @@ fn real_objects_audit_matches_the_ledger() {
             Json::Str(provenance.as_str().to_string()),
         );
         entry.insert("own_upstream".to_string(), Json::Str(own));
-        entry.insert(
-            "own_run".to_string(),
-            Json::Num(own_run as f64),
-        );
+        entry.insert("own_run".to_string(), Json::Num(own_run as f64));
         entry.insert(
             "other_run".to_string(),
             match other_run {
@@ -1155,10 +1200,7 @@ fn real_objects_audit_matches_the_ledger() {
                 None => Json::Null,
             },
         );
-        entry.insert(
-            "nontrivial_lines".to_string(),
-            Json::Num(body.len() as f64),
-        );
+        entry.insert("nontrivial_lines".to_string(), Json::Num(body.len() as f64));
         entry.insert(
             "answer_sha256".to_string(),
             Json::Str(sha256::hex(answer.as_bytes())),
@@ -1182,15 +1224,15 @@ fn real_objects_audit_matches_the_ledger() {
             "schema".to_string(),
             Json::Str("xcii22-provenance-audit/v1".to_string()),
         );
-        top.insert("threshold".to_string(), Json::Num(VERBATIM_THRESHOLD as f64));
+        top.insert(
+            "threshold".to_string(),
+            Json::Num(VERBATIM_THRESHOLD as f64),
+        );
         top.insert(
             "trivial_max_len".to_string(),
             Json::Num(TRIVIAL_MAX_LEN as f64),
         );
-        top.insert(
-            "receipt".to_string(),
-            Json::Str(RECEIPT.to_string()),
-        );
+        top.insert("receipt".to_string(), Json::Str(RECEIPT.to_string()));
         let mut count_obj = BTreeMap::new();
         for name in ["structural", "ported", "mixed", "unknown"] {
             count_obj.insert(

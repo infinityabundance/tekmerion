@@ -8,7 +8,12 @@
 //! drift a test failure rather than something a reader has to notice:
 //!
 //! 1. the replay set must EQUAL the audit set (exact equality, no subset
-//!    relaxation): every accepted answer is dependency-closed replayed;
+//!    relaxation): every accepted answer is dependency-closed replayed.  Both
+//!    documents also retain the two historical `bignum_madd` rows that T9.5.1
+//!    restored (append-only evidence); they are named in
+//!    `research/receipts/supersession-events.json` and are never counted as
+//!    accepted, so the equality is over the accepted set plus those two
+//!    recorded historical rows;
 //! 2. no task id may appear twice in either document; and
 //! 3. for every replayed task, the replay row's `answer_sha256` must equal the
 //!    audit entry's.
@@ -158,8 +163,7 @@ fn split_task(task: &str) -> Option<(String, String, String)> {
 }
 
 fn emit_answer(task: &str, policy: &guard::GuardPolicy) -> Result<String, String> {
-    let (arch, op, _family) =
-        split_task(task).ok_or_else(|| format!("unparsed task {task}"))?;
+    let (arch, op, _family) = split_task(task).ok_or_else(|| format!("unparsed task {task}"))?;
     let root = repo();
     let info = match arch.as_str() {
         "arm" => tekmerion::tools::emit::build_arm(&op, task, policy, &root).map(|i| i.tactic),
@@ -205,7 +209,10 @@ fn collect_spent_ids(dir: &Path, ids: &mut BTreeSet<String>) {
 fn union_spent_manifest(dir: &Path) -> PathBuf {
     let mut ids = BTreeSet::new();
     collect_spent_ids(&repo().join("research"), &mut ids);
-    assert!(!ids.is_empty(), "no disclosed spent manifest under research/");
+    assert!(
+        !ids.is_empty(),
+        "no disclosed spent manifest under research/"
+    );
     let mut spent = BTreeMap::new();
     for id in ids {
         spent.insert(

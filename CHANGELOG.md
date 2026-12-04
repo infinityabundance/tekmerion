@@ -5,7 +5,7 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [0.4.1] — 2026-12-04
+## [Unreleased]
 
 ### Arithmetic capability
 
@@ -20,6 +20,20 @@ per-answer totals by a constant).
   subtraction single-limb transitions in both orientations and the four operand-availability cases, plus the
   `CarryEncoding` identities: 14 theorems, every one with zero hypotheses under the three standard axioms
   (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`). Receipt: `research/receipts/xcii84-single-limb.md`.
+
+### Ledger
+
+- **Ledger reconciled to 248 (XCII.85/86).** The two `bignum_madd` rows
+  (`arm.bignum_madd.BIGNUM_MADD_CORRECT`, `x86.bignum_madd.BIGNUM_MADD_CORRECT`) remain `superseded` in
+  `research/axis-a/coverage.csv`: the official evaluator once accepted them as disclosed ports, but the
+  current tree cannot re-emit them, so they are no longer counted as accepted coverage. With the XCII.85
+  generic `add` close the working accepted total is **248** (ARM 118, x86 130), with **2 superseded** and
+  **648 unsupported** of **898**; coverage is **248/898 = 27.62%**. The aggregates
+  (`coverage-summary.json`, `coverage-by-op.csv`, `coverage-by-family.csv`) record the same state.
+  Provenance is **115 structural / 71 ported / 62 mixed** and construction **204 generated / 44
+  transplanted / 0 unrecorded**.
+
+## [0.4.1] — 2026-12-04
 
 ### Correctness fixes
 
@@ -46,17 +60,18 @@ per-answer totals by a constant).
 - The two `bignum_madd` rows (`arm.bignum_madd.BIGNUM_MADD_CORRECT`,
   `x86.bignum_madd.BIGNUM_MADD_CORRECT`) are now `superseded` in `research/axis-a/coverage.csv`: the
   official evaluator once accepted them as disclosed ports, but the current tree cannot re-emit them, so
-  they are no longer counted as accepted coverage. With the XCII.85 generic `add` close the working accepted
-  total is **248** (ARM 118, x86 130), with **2 superseded** and **648 unsupported** of **898**; coverage is
-  **248/898 = 27.62%**. The aggregates (`coverage-summary.json`, `coverage-by-op.csv`,
-  `coverage-by-family.csv`) record the same state. Provenance is **115 structural / 71 ported / 62 mixed**
-  and construction **204 generated / 44 transplanted / 0 unrecorded**.
+  they are no longer counted as accepted coverage. The working accepted total is therefore **247**
+  (ARM 117, x86 130), with **2 superseded** and **649 unsupported** of **898**; coverage is **247/898 =
+  27.51%**. The aggregates (`coverage-summary.json`, `coverage-by-op.csv`, `coverage-by-family.csv`) record
+  the same state. Provenance is **114 structural / 71 ported / 62 mixed** and construction **203 generated
+  / 44 transplanted / 0 unrecorded**.
 
 ### Release note
 
 - The published **0.4.0** crate remains the earlier snapshot described in the `[0.4.0]` entry below; that
-  entry is historically accurate for the published crate and is not rewritten. The fixes and the ledger
-  change above ship in a later release.
+  entry is historically accurate for the published crate and is not rewritten. The published **0.4.1**
+  crate is the state described by this entry. Work that landed after the 0.4.1 publish is recorded
+  under `[Unreleased]` above; it is not part of the released crate.
 
 ## [0.4.0] — 2026-12-04
 

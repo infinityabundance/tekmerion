@@ -3942,6 +3942,31 @@
    "rerun_receipt": "research/receipts/xcii34-dependency-closed-replay-extension.md"
   },
   {
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.11,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x58arm",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_madd.ml",
+   "benchmark_template": "ml_files/arm/bignum_madd.ml",
+   "answer_sha256": "18c6be8def702de657314d11d9d9b278b0799563802fa386751550edfea5be48",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii59-replay-madd-shifts.md"
+  },
+  {
    "task": "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
    "arch": "arm",
    "status": "PASS",
@@ -4390,6 +4415,31 @@
    "identity": "re-run",
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii34-dependency-closed-replay-extension.md"
+  },
+  {
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.5,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x58x86",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_madd.ml",
+   "benchmark_template": "ml_files/x86/bignum_madd.ml",
+   "answer_sha256": "1e78c583a82e5ee2e746dd240c34dcad8da16a20ae59f3d4a8b974ddcf141278",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii59-replay-madd-shifts.md"
   },
   {
    "task": "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",

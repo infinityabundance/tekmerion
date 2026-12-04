@@ -11114,13 +11114,14 @@ reported no advantage on the `arm.bignum_add` data.)*
   0.4.1 publishes remain as recorded (with this limitation stated).
   **Done (XCII.83).** The published 0.4.1 downloaded, built (`rc=0`, 9.71 s) and ran; the
   procedure is now in `xcii79-release-0.4.0.md` §4.
-- [x] **T8.10.5 Unstash and assess the XCII.78 principal-body work.** It is untested and was
+- [~] **T8.10.5 Unstash and assess the XCII.78 principal-body work.** It is untested and was
   correctly excluded from the release. Inspect it, and either finish it under tests or discard
   it with a written reason. It must not sit in the stash indefinitely.
-  **Assessed (XCII.83).** 705 added lines (`arith_add_close_arm` + wiring), no tests, applies
-  cleanly but targets the generic `arm.bignum_add`, which is not a registered task; validating
-  it needs a real kernel replay. Not popped, not deleted; verdict in
-  `xcii83-crossarch-coefficient.md` §7. Next step is a proof-build cycle.
+  **Reopened (XCII.87 / T9.5.6): the XCII.78 stash is neither finished nor discarded.**
+  Assessed (XCII.83): 705 added lines (`arith_add_close_arm` + wiring), no tests; it targets the
+  registered task `arm.bignum_add.BIGNUM_ADD_CORRECT` (T9.5.5 corrects the earlier claim that it
+  was not registered) and validating it needs a real kernel replay. Not popped, not deleted;
+  verdict in `xcii83-crossarch-coefficient.md` §7.
 
 ## T9. Review items of 4 December 21:01–21:11 (binding)
 
@@ -11160,24 +11161,40 @@ reported no advantage on the `arm.bignum_add` data.)*
   not a fixed invariant string. Demonstrate on a family the compiler cannot already close.
 
 ### T9.5 Evidence lifecycle corrections
-- [ ] **T9.5.1 Append-only evidence.** The last cycle removed the two superseded `madd` rows
+- [x] **T9.5.1 Append-only evidence.** The last cycle removed the two superseded `madd` rows
   from `xcii22-provenance-audit.json` and `xcii25-dependency-closed-replay.json`. Restore the
   historical records and express supersession as an **event** in a separate file; derive the
   current ledger as `historical evidence + events`. No historical receipt may be silently
   rewritten again.
-- [ ] **T9.5.2** Reconcile the four `p25519` answer-identity mismatches (audit `inlined_answer`
+  **Done (XCII.87).** Both rows restored byte-for-byte; events in
+  `research/receipts/supersession-events.json`; guard `tests/axis_a_ledger.rs` derives the
+  tolerated rows from that file. Receipt `xcii87-identity-reconciliation.md` §1. Accepted count
+  unchanged at 248/2/648.
+- [x] **T9.5.2** Reconcile the four `p25519` answer-identity mismatches (audit `inlined_answer`
   vs emitted solver-free bytes) so that "every current emission matches its audited artifact"
   can be stated without an exception.
-- [ ] **T9.5.3** `CHANGELOG.md`: work that landed after the `0.4.1` publish belongs under
+  **Done (XCII.87).** The four audited `inlined_answer` hashes are reproduced by the current
+  tree; the solver-free `--mode answer` bytes are a distinct serialisation whose hashes are the
+  recorded XCII.30 previous values. Receipt `xcii87-identity-reconciliation.md` §2.
+- [x] **T9.5.3** `CHANGELOG.md`: work that landed after the `0.4.1` publish belongs under
   `[Unreleased]`, not inside the released entry. Move the XCII.84/85/86 items.
-- [ ] **T9.5.4** Remove "autonomous headline" from the README's description of the 114
+  **Done (XCII.87).** `[Unreleased]` carries XCII.84/85/86; `[0.4.1]` is restored to its
+  post-publish (247-row) state. Receipt `xcii87-identity-reconciliation.md` §3.
+- [x] **T9.5.4** Remove "autonomous headline" from the README's description of the 114
   generated text-structural answers; it claims more than the metric establishes.
-- [ ] **T9.5.5** Correct the factual error in `research/receipts/xcii83-crossarch-coefficient.md`:
+  **Done (XCII.87).** Both occurrences replaced; the text now states that the count is a textual
+  classification and construction provenance is the authoritative record. Receipt
+  `xcii87-identity-reconciliation.md` §3.
+- [x] **T9.5.5** Correct the factual error in `research/receipts/xcii83-crossarch-coefficient.md`:
   `arm.bignum_add.BIGNUM_ADD_CORRECT` **is** a registered benchmark task (it is in
   `coverage.csv` and was the target of the XCII.75/76 experiments). The receipt conflated an
   object path with a task id. Correct it in place with a dated correction note.
-- [ ] **T9.5.6** T8.10.5 was marked complete while the XCII.78 stash is neither finished nor
+  **Done (XCII.87).** Dated correction (4 December 2026) with the quoted ledger row in
+  `xcii83-crossarch-coefficient.md` §7. Receipt `xcii87-identity-reconciliation.md` §5.
+- [x] **T9.5.6** T8.10.5 was marked complete while the XCII.78 stash is neither finished nor
   discarded: reopen it as partial until one of those happens.
+  **Done (XCII.87).** T8.10.5 is now `[~]` with the one-line reason. Receipt
+  `xcii87-identity-reconciliation.md` §6.
 
 ### T9.6 Beyond add/sub
 - [ ] **T9.6.1** Widen to products and multiple simultaneous carry values (`madd`, `cmul`,
@@ -11298,23 +11315,38 @@ item unless the acceptance criterion is genuinely the same.
   in every receipt that cites it.
 
 ### T10.6 Evidence lifecycle and ledger
-- [ ] **T10.6.1** Link `T9.5.1`: append-only evidence. Restore the two `madd` rows in
+- [x] **T10.6.1** Link `T9.5.1`: append-only evidence. Restore the two `madd` rows in
   `xcii22-provenance-audit.json` and `xcii25-dependency-closed-replay.json`; express
   supersession as an event file; derive current state as historical evidence + events.
-- [ ] **T10.6.2** Link `T9.5.2`: reconcile the four `p25519` audit-vs-emitted identity
+  **Done (XCII.87).** Rows restored; `research/receipts/supersession-events.json`; guard
+  `tests/axis_a_ledger.rs`. Receipt `xcii87-identity-reconciliation.md` §1.
+- [x] **T10.6.2** Link `T9.5.2`: reconcile the four `p25519` audit-vs-emitted identity
   mismatches, so "every current emission matches its audited artifact" has no exception.
-- [ ] **T10.6.3 (new) Six independent evidence dimensions** per answer — historically
+  **Done (XCII.87).** The four `inlined_answer` identities are reproduced; the solver-free
+  artefact is named separately. Receipt `xcii87-identity-reconciliation.md` §2.
+- [x] **T10.6.3 (new) Six independent evidence dimensions** per answer — historically
   accepted, currently reproducible, dependency-closed, artifact-bound, independently
   constructed, currently admissible — each derived from files, none hand-edited.
   *Acceptance:* a generated table with one row per accepted task and six typed columns.
-- [ ] **T10.6.4** Link `T9.5.3` (post-publish work under `[Unreleased]`) and `T9.5.4`
+  **Done (XCII.87).** `tools/evidence_dimensions.py` writes
+  `research/axis-a/evidence-dimensions.csv` (248 rows; 248×`artifact_bound=unknown`, the
+  reason recorded in `xcii87-identity-reconciliation.md` §7).
+- [x] **T10.6.4** Link `T9.5.3` (post-publish work under `[Unreleased]`) and `T9.5.4`
   (remove "autonomous headline" wording).
-- [ ] **T10.6.5 (new) README release identity.** The README still points at `v0.4.0` as the
+  **Done (XCII.87).** `CHANGELOG.md` and `README.md` corrected; receipt
+  `xcii87-identity-reconciliation.md` §3.
+- [x] **T10.6.5 (new) README release identity.** The README still points at `v0.4.0` as the
   published release while the tree is at 0.4.1. Update it in the same commit as any version
   bump, and add a test or script that fails when README's published tag ≠ `Cargo.toml` version
   (or the latest tag).
-- [ ] **T10.6.6** Link `T9.5.5` (XCII.83 receipt wrongly denies `arm.bignum_add` is a
+  **Done (XCII.87).** README now names `0.4.1` and links
+  `crates.io/crates/tekmerion/0.4.1`; `tests/readme_release_identity.rs` checks both (and the
+  tag) against `Cargo.toml`, verified failing in both directions. Receipt
+  `xcii87-identity-reconciliation.md` §4.
+- [x] **T10.6.6** Link `T9.5.5` (XCII.83 receipt wrongly denies `arm.bignum_add` is a
   registered task — it is in `coverage.csv`) and `T9.5.6` (reopen T8.10.5 as partial).
+  **Done (XCII.87).** `xcii83-crossarch-coefficient.md` §7 corrected; T8.10.5 is `[~]`.
+  Receipt `xcii87-identity-reconciliation.md` §§5–6.
 
 ### T10.7 Provenance mechanics
 - [ ] **T10.7.1** Link `T8.6.1`: canonicalise `sim_expansion` before measuring token coverage
