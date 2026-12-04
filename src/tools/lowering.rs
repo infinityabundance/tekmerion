@@ -132,11 +132,35 @@ pub fn prelude_catalogue() -> Vec<Lemma> {
         Lemma::new("VAL_WORD_ASR", "word_asr", &["DIV", "EXP"]),
         // OR / join.
         Lemma::new("VAL_WORD_OR_DISJOINT", "word_or", &["+"]).requiring("disjoint"),
+        // Cross-limb recombination of a right shift's high and low limb halves:
+        // `word_or (word_ushr l s) (word_shl h (64-s)) = word_zx (word_ushr
+        // (word_join h l) s)` (`common/words2.ml`).  It rewrites a `word_or`, so
+        // it shares that head with `VAL_WORD_OR_DISJOINT`; the `join` side
+        // condition keeps the two apart (a right-shift obligation asserts
+        // `join`, a left-shift one asserts `disjoint`).
+        Lemma::new("WORD_OR_USHR_SHL", "word_or", &["MOD", "DIV", "EXP", "*"])
+            .requiring("join"),
+        // The mirror recombination for the left shift (`word_shl` then
+        // `word_ushr`).  Reachable for a slice whose obligation is the other
+        // ordering of the same two halves.
+        Lemma::new("WORD_OR_SHL_USHR", "word_or", &["MOD", "DIV", "EXP", "*"])
+            .requiring("join"),
         Lemma::new(
             "VAL_WORD_SUBWORD_JOIN_64",
             "word_subword",
             &["MOD", "DIV", "EXP"],
         ),
+        // The high-digit step of `common/bignum.ml`,
+        // `highdigits n i = 2^64 * highdigits n (i+1) + bigdigit n i`.  It is
+        // indexed by the `highdigits` head so a right-shift obligation that has
+        // an array split in it can reach it.  The emitter also proves it inline
+        // (the prelude's copy is harness-stubbed).
+        Lemma::new("HIGHDIGITS_STEP", "highdigits", &["DIV", "*", "+"]),
+        // Nested-division normalisation `(a DIV b) DIV c = a DIV (b * c)`,
+        // indexed by `DIV`.  It is a polynomial-fragment idempotent, so the
+        // progress measure keeps it reachable without selecting it unless a
+        // goal actually needs the denormalised form.
+        Lemma::new("DIV_DIV", "DIV", &["DIV"]),
         // Truncated multiply-by-power-of-two.
         Lemma::new("VAL_WORD_MUL", "word_mul", &["MOD", "*"]),
         Lemma::new("VAL_WORD_TMUL", "word_tmul", &["MOD", "*", "EXP"]),
@@ -380,6 +404,38 @@ mod tests {
             .unwrap();
         let names = plan.lemma_names();
         assert!(names.contains(&"VAL_WORD_USHR".to_string()), "{names:?}");
+    }
+
+    #[test]
+    fn synthesises_the_right_shift_recombination_chain() {
+        // A right-shift obligation combines the high and low limb halves with
+        // an OR of shifted words and splits the array with `highdigits`; the
+        // `join` assumption selects the cross-limb recombination over the
+        // disjoint-in-one-word OR.  Both the recombination lemma and the
+        // high-digit step must be reachable (indexed by their heads).
+        let goal = LoweringGoal::new(
+            &["word_or", "word_ushr", "word_shl", "highdigits"],
+            &["join"],
+            true,
+        );
+        let plan = Synthesiser::default()
+            .synthesise(&full_index(), &goal)
+            .expect("plan");
+        let names = plan.lemma_names();
+        assert!(names.contains(&"WORD_OR_USHR_SHL".to_string()), "{names:?}");
+        assert!(names.contains(&"HIGHDIGITS_STEP".to_string()), "{names:?}");
+        assert_eq!(names.last().map(String::as_str), Some("NUM_RING"));
+    }
+
+    #[test]
+    fn div_div_is_reachable_by_its_head() {
+        // `DIV_DIV` is indexed by the `DIV` head even though the progress
+        // measure never selects it (it rewrites the polynomial fragment into
+        // itself).  Reachability is what the right-shift body obligation needs.
+        let index = full_index();
+        assert_eq!(index.lemmas_for("DIV").len(), 1);
+        assert_eq!(index.lemmas_for("DIV")[0].name, "DIV_DIV");
+        assert_eq!(index.lemmas_for("highdigits")[0].name, "HIGHDIGITS_STEP");
     }
 
     #[test]
