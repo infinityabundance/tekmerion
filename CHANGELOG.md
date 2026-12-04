@@ -74,7 +74,8 @@ per-answer totals by a constant).
 
 - A typed residual representation with ten kinds, sparse weighted-sum telescoping, and a real-kernel
   closed loop (`src/bin/residual_loop.rs`) that captures the actual HOL goal stack and refines from it.
-  Demonstrated with three and six consecutive refinements on `iszero` and `mux`.
+  Demonstrated with two consecutive refinements on `iszero` and five on `mux` (three and six
+  refinement attempts respectively; receipt `xcii69-real-kernel-loop.md`).
 - A typed proof-obligation IR (`src/tools/proof_ir.rs`) with ten obligation kinds and symbolic
   `PhaseSum` bounds; the shift assembly was migrated onto it with byte-identical answers and
   `emit.rs` reduced by 1,414 lines.

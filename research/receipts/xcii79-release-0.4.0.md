@@ -61,6 +61,27 @@ $ tools/cap.sh --timeout 900 4G -- cargo publish --no-verify
 a verification build would have recompiled the crate under the same reduced cap for no added
 information. This is recorded rather than glossed.
 
+### Missing gate, added after publication (T8.10.4, XCII.83)
+
+`cargo publish --no-verify` skips the check that the **distributed** artifact still
+contains everything needed to compile as a dependency. The 0.4.0 and 0.4.1 publishes
+were performed without that check. From XCII.83 onward every release runs it:
+
+```
+mkdir -p /tmp/tekmerion-published-check/src
+# Cargo.toml: only dependency is `tekmerion = "=0.4.1"`
+# src/main.rs: references a public item (e.g. `tekmerion::Digest::of_label`)
+CARGO_PROFILE_DEV_DEBUG=0 tools/cap.sh --timeout 1200 8G -- \
+  cargo build --manifest-path /tmp/tekmerion-published-check/Cargo.toml
+tools/cap.sh --timeout 120 2G -- /tmp/tekmerion-published-check/target/debug/tekmerion-published-check
+```
+
+The command must resolve the target version from crates.io, download it, compile it and
+run the probe. A failure is a **finding**: do not publish a replacement until it is
+understood. XCII.83 ran this against `tekmerion = "=0.4.1"`: it downloaded 6.2 MiB,
+compiled in 9.71 s (`rc=0`), and the probe printed a 64-hex-digit digest. The full output
+is in `research/receipts/xcii83-crossarch-coefficient.md` §6.
+
 Registry confirmation (independent of cargo's own output):
 
 ```

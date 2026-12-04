@@ -11072,21 +11072,35 @@ reported no advantage on the `arm.bignum_add` data.)*
 
 ### T8.10 Review items of 4 December 19:55 (binding)
 
-- [ ] **T8.10.1 `arith_b_coefficient` is not cross-architecture.** It recognises ARM
+- [x] **T8.10.1 `arith_b_coefficient` is not cross-architecture.** It recognises ARM
   `sbcs`/`sbc` only; x86 uses `sbb`, which `derive.rs`/`shape.rs` already model, so a normal
   x86 subtraction chain cannot satisfy the condition. Fix by reusing the existing
   instruction-semantic machinery (the same decode that classifies `adc`/`add` and
   `sbb`/`sub`) instead of adding a second mnemonic classifier.
-- [ ] **T8.10.2 Scope the scan to the arithmetic dependency chain.** The function scans the
+  **Done (XCII.83, `xcii83-crossarch-coefficient.md`).** `derive::arith_chain_form` uses
+  `default_semantics()`/`x86_semantics()`; ARM `adcs`/`sbcs` and x86 `adc`/`sbb` both decide.
+- [x] **T8.10.2 Scope the scan to the arithmetic dependency chain.** The function scans the
   whole instruction slice; loop-control arithmetic and carry materialisation can coexist.
   Identify the chain that produces the destination limb and use only that.
-- [ ] **T8.10.3 Changelog refinement counts.** The `0.4.1` entry says "three and six consecutive
+  **Done (XCII.83).** The chain is anchored at the last store to the destination region in
+  the principal phase body and walked backwards through register sources; carry
+  materialisation is excluded semantically. Scoping test
+  `an_unrelated_carry_chain_does_not_set_the_sign`.
+- [x] **T8.10.3 Changelog refinement counts.** The `0.4.1` entry says "three and six consecutive
   refinements"; those were *attempts*. The refinements were **two** and **five**. Correct it.
-- [ ] **T8.10.4 Release-validation gate: build from the published crate.** `cargo publish
+  **Done (XCII.83).** The sentence is in the `[0.4.0]` entry (not `[0.4.1]`); corrected to two
+  and five refinements / three and six attempts, citing `xcii69`.
+- [x] **T8.10.4 Release-validation gate: build from the published crate.** `cargo publish
   --no-verify` skips the check that the *distributed* artifact contains everything needed to
   compile. Add a gate: create a throwaway crate that depends on `tekmerion = "=0.4.1"` from
   crates.io and build it. Record the output. Apply this to every future release; the 0.4.0 and
   0.4.1 publishes remain as recorded (with this limitation stated).
-- [ ] **T8.10.5 Unstash and assess the XCII.78 principal-body work.** It is untested and was
+  **Done (XCII.83).** The published 0.4.1 downloaded, built (`rc=0`, 9.71 s) and ran; the
+  procedure is now in `xcii79-release-0.4.0.md` §4.
+- [x] **T8.10.5 Unstash and assess the XCII.78 principal-body work.** It is untested and was
   correctly excluded from the release. Inspect it, and either finish it under tests or discard
   it with a written reason. It must not sit in the stash indefinitely.
+  **Assessed (XCII.83).** 705 added lines (`arith_add_close_arm` + wiring), no tests, applies
+  cleanly but targets the generic `arm.bignum_add`, which is not a registered task; validating
+  it needs a real kernel replay. Not popped, not deleted; verdict in
+  `xcii83-crossarch-coefficient.md` §7. Next step is a proof-build cycle.

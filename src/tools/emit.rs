@@ -10816,24 +10816,30 @@ fn arith_phase_operands(
 /// obligations at the seams, and one `LoopExit` per stated exit.
 /// Sign of the second operand in the per-limb arithmetic recurrence.
 ///
-/// The parsed statement decides the family; the decoded carry chain decides the
-/// sign: `adcs` accumulates the second operand (`a + b + c = z + B*c'`), while
-/// `sbcs` subtracts it (`a - b - beta = z - B*beta'`).  If the two disagree, or
-/// if the body is ambiguous (both or neither form present), the shape is
-/// refused instead of resolving the conflict in either direction.
+/// `body` is the decoded body of the loop phase that writes the destination
+/// region (the plan's principal phase); `dest` is the destination pointer
+/// register. The sign is read from the instruction semantics: the
+/// carry-consuming add/sub chain that produces the stored limb accumulates the
+/// second operand (`adcs`/`adc`, x86 `adc` → `a + b + c = z + B*c'`) or subtracts
+/// it (`sbcs`/`sbc`, x86 `sbb` → `a - b - beta = z - B*beta'`). The decision is
+/// scoped to that chain, so loop control and carry materialisation cannot
+/// influence it. If the statement and the chain disagree, or the chain has no
+/// digit sum (or both forms), the shape is refused instead of resolving the
+/// conflict in either direction.
 fn arith_b_coefficient(
+    arch: &str,
     form: VarArith,
-    steps: &[derive::Step],
+    body: &[derive::Step],
+    dest: &str,
 ) -> std::result::Result<i64, &'static str> {
-    let subtracts = steps
-        .iter()
-        .any(|s| matches!(s.mnemonic.as_str(), "sbcs" | "sbc"));
-    let accumulates = steps
-        .iter()
-        .any(|s| matches!(s.mnemonic.as_str(), "adcs" | "adc"));
-    match (form, subtracts, accumulates) {
-        (VarArith::Add, false, true) => Ok(1),
-        (VarArith::Sub, true, false) => Ok(-1),
+    let semantics = if arch == "x86" {
+        derive::x86_semantics()
+    } else {
+        derive::default_semantics()
+    };
+    match (form, derive::arith_chain_form(body, &semantics, arch, dest)) {
+        (VarArith::Add, Some(derive::Form::Add)) => Ok(1),
+        (VarArith::Sub, Some(derive::Form::Sub)) => Ok(-1),
         _ => Err("arithmetic form disagrees with the decoded carry chain"),
     }
 }
@@ -10888,6 +10894,15 @@ fn lower_arith_close(
         proof_ir::RelationKind::SubtractiveConservation
     };
     let z_region = proof_ir::MemoryRegion::limbs(z_name.clone(), p.clone());
+    // The chain-scoped coefficient reads the principal phase's body and the
+    // destination pointer register; the plan's principal phase is the loop that
+    // writes the destination limb.
+    let z_reg = regs.get(&z_name).cloned().unwrap_or_default();
+    let chain_body = plan
+        .phases
+        .get(plan.principal)
+        .and_then(|phase| steps.get(phase.head_step..phase.tail_step))
+        .unwrap_or(&[]);
     // The preamble clamps both operands to `p` and installs the initial carry
     // (clear for add, clear for sub) before the principal loop begins.
     let mut init_relation = proof_ir::Relation::new(kind);
@@ -10938,9 +10953,11 @@ fn lower_arith_close(
                 )
             };
             // The second operand's coefficient is derived from the decoded
-            // carry chain, not from the parsed family: `adcs` accumulates a
-            // summand, `sbcs` subtracts it.  A disagreement is a refusal.
-            let b_coeff = match arith_b_coefficient(form, steps) {
+            // carry chain, not from the parsed family: `adcs`/`adc` (x86 `adc`)
+            // accumulates a summand, `sbcs`/`sbc` (x86 `sbb`) subtracts it.  The
+            // decision is scoped to the chain that writes the destination limb;
+            // a disagreement is a refusal.
+            let b_coeff = match arith_b_coefficient(arch, form, chain_body, &z_reg) {
                 Ok(c) => c,
                 Err(msg) => return other(msg),
             };
@@ -21104,25 +21121,89 @@ mod backend_tests {
 
     #[test]
     fn the_second_operand_sign_is_read_from_the_decoded_carry_chain() {
-        let adding = [dstep(1, "adcs", &["x3", "x7", "x3"]), dstep(2, "adc", &["x4", "x8", "xzr"])];
-        let subtracting = [dstep(1, "sbcs", &["x3", "x7", "x3"]), dstep(2, "sbc", &["x4", "x8", "xzr"])];
-        assert_eq!(arith_b_coefficient(VarArith::Add, &adding), Ok(1));
-        assert_eq!(arith_b_coefficient(VarArith::Sub, &subtracting), Ok(-1));
+        // AArch64: `adcs` accumulates the second operand, `sbcs` subtracts it.
+        let arm_add = [
+            dstep(1, "ldr", &["x3", "[x0, x1, lsl #3]"]),
+            dstep(2, "ldr", &["x4", "[x5, x1, lsl #3]"]),
+            dstep(3, "adcs", &["x3", "x3", "x4"]),
+            dstep(4, "str", &["x3", "[x2, x1, lsl #3]"]),
+        ];
+        let arm_sub = [
+            dstep(1, "ldr", &["x3", "[x0, x1, lsl #3]"]),
+            dstep(2, "ldr", &["x4", "[x5, x1, lsl #3]"]),
+            dstep(3, "sbcs", &["x3", "x3", "x4"]),
+            dstep(4, "str", &["x3", "[x2, x1, lsl #3]"]),
+        ];
+        assert_eq!(arith_b_coefficient("arm", VarArith::Add, &arm_add, "x2"), Ok(1));
+        assert_eq!(arith_b_coefficient("arm", VarArith::Sub, &arm_sub, "x2"), Ok(-1));
+        // x86-64: the same decision from `adc` and `sbb`.
+        let x86_add = [
+            dstep(1, "mov", &["rax", "qword ptr [rcx+rdx*8]"]),
+            dstep(2, "adc", &["rax", "qword ptr [r8+r9*8]"]),
+            dstep(3, "mov", &["qword ptr [rsi+rdx*8]", "rax"]),
+        ];
+        let x86_sub = [
+            dstep(1, "mov", &["rax", "qword ptr [rcx+rdx*8]"]),
+            dstep(2, "sbb", &["rax", "qword ptr [r8+r9*8]"]),
+            dstep(3, "mov", &["qword ptr [rsi+rdx*8]", "rax"]),
+        ];
+        assert_eq!(arith_b_coefficient("x86", VarArith::Add, &x86_add, "rsi"), Ok(1));
+        assert_eq!(arith_b_coefficient("x86", VarArith::Sub, &x86_sub, "rsi"), Ok(-1));
     }
 
     #[test]
     fn a_form_that_disagrees_with_its_carry_chain_is_refused() {
-        let adding = [dstep(1, "adcs", &["x3", "x7", "x3"])];
-        let subtracting = [dstep(1, "sbcs", &["x3", "x7", "x3"])];
-        assert!(arith_b_coefficient(VarArith::Sub, &adding).is_err());
-        assert!(arith_b_coefficient(VarArith::Add, &subtracting).is_err());
-        // Ambiguous or empty chains are refused rather than defaulted.
-        let both = [
-            dstep(1, "adcs", &["x3", "x7", "x3"]),
-            dstep(2, "sbcs", &["x4", "x8", "x4"]),
+        let arm_add = [
+            dstep(1, "adcs", &["x3", "x3", "x4"]),
+            dstep(2, "str", &["x3", "[x2]"]),
         ];
-        assert!(arith_b_coefficient(VarArith::Add, &both).is_err());
-        assert!(arith_b_coefficient(VarArith::Add, &[]).is_err());
+        let arm_sub = [
+            dstep(1, "sbcs", &["x3", "x3", "x4"]),
+            dstep(2, "str", &["x3", "[x2]"]),
+        ];
+        assert!(arith_b_coefficient("arm", VarArith::Sub, &arm_add, "x2").is_err());
+        assert!(arith_b_coefficient("arm", VarArith::Add, &arm_sub, "x2").is_err());
+        // Both forms on the chain are ambiguous and refused rather than
+        // resolved in either direction.
+        let both = [
+            dstep(1, "mov", &["rax", "qword ptr [rcx]"]),
+            dstep(2, "adc", &["rax", "qword ptr [rdx]"]),
+            dstep(3, "sbb", &["rax", "qword ptr [r8]"]),
+            dstep(4, "mov", &["qword ptr [rsi]", "rax"]),
+        ];
+        assert!(arith_b_coefficient("x86", VarArith::Add, &both, "rsi").is_err());
+        // Empty bodies and bodies with no store to the destination are refused.
+        assert!(arith_b_coefficient("arm", VarArith::Add, &[], "x2").is_err());
+        let no_store = [dstep(1, "adcs", &["x3", "x3", "x4"])];
+        assert!(arith_b_coefficient("arm", VarArith::Add, &no_store, "x2").is_err());
+    }
+
+    #[test]
+    fn an_unrelated_carry_chain_does_not_set_the_sign() {
+        // A subtract chain that stores to another region, plus loop control,
+        // must not flip the sign of the addition that writes the destination.
+        let arm = [
+            dstep(1, "ldr", &["x7", "[x9, x1, lsl #3]"]),
+            dstep(2, "sbcs", &["x7", "x7", "x8"]),
+            dstep(3, "str", &["x7", "[x10, x1, lsl #3]"]),
+            dstep(4, "ldr", &["x3", "[x0, x1, lsl #3]"]),
+            dstep(5, "ldr", &["x4", "[x5, x1, lsl #3]"]),
+            dstep(6, "adcs", &["x3", "x3", "x4"]),
+            dstep(7, "subs", &["x6", "x6", "#1"]),
+            dstep(8, "str", &["x3", "[x2, x1, lsl #3]"]),
+        ];
+        assert_eq!(arith_b_coefficient("arm", VarArith::Add, &arm, "x2"), Ok(1));
+        // The same shape on x86 with an unrelated `sbb`.
+        let x86 = [
+            dstep(1, "mov", &["rbx", "qword ptr [r8]"]),
+            dstep(2, "sbb", &["rbx", "qword ptr [r9]"]),
+            dstep(3, "mov", &["qword ptr [r10]", "rbx"]),
+            dstep(4, "mov", &["rax", "qword ptr [rcx]"]),
+            dstep(5, "adc", &["rax", "qword ptr [rdx]"]),
+            dstep(6, "dec", &["r11"]),
+            dstep(7, "mov", &["qword ptr [rsi]", "rax"]),
+        ];
+        assert_eq!(arith_b_coefficient("x86", VarArith::Add, &x86, "rsi"), Ok(1));
     }
 
     #[test]

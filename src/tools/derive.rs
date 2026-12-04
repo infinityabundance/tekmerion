@@ -29,7 +29,7 @@
 //! The result is a sorted list of 1-based step numbers, matching the numbering
 //! the ARM simulation uses (instruction 1 is the first word in the ELF `.text`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One machine-code instruction, as parsed from an ELF disassembly.
 ///
@@ -499,4 +499,147 @@ pub fn derive_accumulate_with(
 
     derived.sort_unstable();
     derived
+}
+
+/// Normalise a register operand for comparison, rejecting non-registers.
+fn normalized_register(op: &str) -> Option<String> {
+    let t = op.trim().trim_start_matches('%').to_ascii_lowercase();
+    if is_general_register(&t) {
+        Some(t)
+    } else {
+        None
+    }
+}
+
+/// The base register of a memory operand (`[x2, x4, lsl #3]` → `x2`,
+/// `qword ptr [rsi+rax*8]` → `rsi`), in lower case, or `None`.
+fn memory_base(operand: &str) -> Option<String> {
+    let open = operand.find('[')?;
+    let close = operand.rfind(']')?;
+    if close <= open {
+        return None;
+    }
+    operand[open + 1..close]
+        .split(['+', ','])
+        .map(str::trim)
+        .find(|part| {
+            !part.is_empty()
+                && !part.contains('*')
+                && !part.starts_with('#')
+                && part.parse::<i64>().is_err()
+                && !part.starts_with("0x")
+        })
+        .map(|part| part.trim_start_matches('%').to_ascii_lowercase())
+}
+
+/// The base register of the memory a store writes through, in lower case, or
+/// `None` for a load / non-store.
+fn store_target(step: &Step, arch: &str) -> Option<String> {
+    if arch == "x86" {
+        // Intel syntax: a plain move to a memory destination (the same store
+        // form `shape::x86_is_store` recognises).
+        if matches!(step.mnemonic.as_str(), "mov" | "movabs") {
+            step.operands.first().and_then(|o| memory_base(o))
+        } else {
+            None
+        }
+    } else if matches!(step.mnemonic.as_str(), "str" | "stp") {
+        step.operands.iter().find_map(|o| memory_base(o))
+    } else {
+        None
+    }
+}
+
+/// The register a store writes into memory, in lower case, or `None`.
+fn stored_register(step: &Step, arch: &str) -> Option<String> {
+    // Intel syntax names the stored value after the memory destination; ARM
+    // names it first.
+    let skip = usize::from(arch == "x86");
+    step.operands
+        .iter()
+        .skip(skip)
+        .find_map(|o| normalized_register(o))
+}
+
+/// The form of the add/sub chain that produces the limb stored to `dest`.
+///
+/// `body` is the decoded body of the loop phase that writes the destination
+/// region (`shape::LoopPlan::principal`); `dest` is the destination pointer
+/// register in either spelling. The chain is followed backwards from the store
+/// into that region: the register the store writes is traced to the step that
+/// defines it, and that step's real-register sources are traced in turn. Only
+/// add/sub forms on that chain are classified, and carry materialisation
+/// (`ADC Xd,XZR,XZR`, x86 `SBB r,r`) is not a digit sum and is not classified.
+///
+/// Loop-control updates and comparisons never write a register on the chain,
+/// so they cannot influence the result; neither can an unrelated add/sub in a
+/// branch that stores somewhere else. This makes the decision cross-architecture:
+/// the AArch64 table (`adcs`/`adc` vs `sbcs`/`sbc`) and the x86-64 table
+/// (`adc` vs `sbb`) both map onto `Form`.
+///
+/// Returns `Some(Form::Add)`/`Some(Form::Sub)` when every classified step on the
+/// chain has that form, and `None` when the chain has no classified step or the
+/// forms disagree.
+pub fn arith_chain_form(
+    body: &[Step],
+    semantics: &BTreeMap<&'static str, InstructionSemantics>,
+    arch: &str,
+    dest: &str,
+) -> Option<Form> {
+    let sem: Vec<InstructionSemantics> = body
+        .iter()
+        .map(|s| semantics.get(s.mnemonic.as_str()).copied().unwrap_or(NO_SEMANTICS))
+        .collect();
+    let dest = dest.trim().trim_start_matches('%').to_ascii_lowercase();
+    // The last store into the destination region anchors the chain.
+    let seed = (0..body.len()).rev().find(|&i| {
+        store_target(&body[i], arch)
+            .map(|base| base == dest)
+            .unwrap_or(false)
+    })?;
+    let mut needed: BTreeSet<String> = BTreeSet::new();
+    needed.insert(stored_register(&body[seed], arch)?);
+    let (mut adds, mut subs) = (false, false);
+    for i in (0..seed).rev() {
+        let step = &body[i];
+        let s = &sem[i];
+        let Some(written) = dest_operand(step, s) else {
+            continue;
+        };
+        let Some(written) = normalized_register(written) else {
+            continue;
+        };
+        if !needed.contains(&written) {
+            continue;
+        }
+        let sources = source_operands(step, s);
+        if matches!(s.form, Some(Form::Add | Form::Sub))
+            && !is_self_carry_materialisation(step, s)
+            && sources.iter().any(|o| normalized_register(o).is_some())
+        {
+            match s.form {
+                Some(Form::Add) => adds = true,
+                Some(Form::Sub) => subs = true,
+                None => {}
+            }
+        }
+        let reads_own = sources
+            .iter()
+            .any(|o| normalized_register(o).as_deref() == Some(written.as_str()));
+        for src in sources {
+            if let Some(src) = normalized_register(src) {
+                if src != written {
+                    needed.insert(src);
+                }
+            }
+        }
+        if !reads_own {
+            needed.remove(&written);
+        }
+    }
+    match (adds, subs) {
+        (true, false) => Some(Form::Add),
+        (false, true) => Some(Form::Sub),
+        _ => None,
+    }
 }
