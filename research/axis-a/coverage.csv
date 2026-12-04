@@ -1,5 +1,5 @@
 "task","arch","op","family","status","solver","provenance","construction"
-"arm.bignum_add.BIGNUM_ADD_CORRECT","arm","add","","unsupported","","",""
+"arm.bignum_add.BIGNUM_ADD_CORRECT","arm","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
 "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT","arm","add","p25519","official_accepted","solver-free","structural","generated:research/receipts/xcii1-official-eval-48.md"
 "arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT","arm","add","p256","official_accepted","solver-assisted","mixed","generated:research/receipts/xcii1-official-eval-48.md"
 "arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT","arm","add","p256k1","official_accepted","solver-assisted","structural","generated:research/receipts/xcii1-official-eval-48.md"

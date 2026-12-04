@@ -2,7 +2,7 @@
 
 - **Corpus:** s2n-bignum-bench v1.1, `functional_correctness` only. **898 tasks** (ARM 463, x86 435).
 - **Source of verdicts:** the union of the frozen official-evaluator receipt CSVs under `research/receipts/`
-  (`xcii1-official-eval-48.csv` through `xcii58-official-eval-madd-shifts.csv`; see the `source`
+  (`xcii1-official-eval-48.csv` through `xcii85-official-eval-add.csv`; see the `source`
   field of `coverage-summary.json` for the list). The first 48 came from one frozen run (`SUMMARY OK,48`)
   whose answers were generated from the compiler tree at `0f8f680` (the generation commit named in
   `research/receipts/xcii5-provenance-reconciliation.md`); each later receipt names the run that
@@ -17,28 +17,29 @@
 | `coverage.csv` | 898 rows: `task,arch,op,family,status,solver,provenance,construction`. `status` ∈ {`official_accepted`, `superseded`, `unsupported`}. `superseded` marks an answer the official evaluator once accepted but the current tree can no longer emit; it is not counted as accepted. `construction` is empty for non-accepted rows and otherwise `generated:<receipt>`, `transplanted:<receipt>` or `unrecorded` (T6.1.1; derivation in `research/receipts/xcii65-shift-close.md` §12 and `research/receipts/xcii67-shr-add-sub.md`). |
 | `coverage-summary.json` | machine-readable totals (total, per-arch accepted/unsupported). |
 | `coverage-by-family.csv` | `family,total,accepted,superseded,unsupported` (family is the curve token, or empty for a generic routine with no curve suffix). |
-| `coverage-by-op.csv` | `op,total,accepted,superseded,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/247 accepted + 2 superseded. |
+| `coverage-by-op.csv` | `op,total,accepted,superseded,unsupported` where `op` is the first routine token after `bignum_` (an operation such as `mul`/`montmul`/`sqr`, or a curve prefix such as `p521`/`edwards25519` for curve-named routines). Sums to 898/248 accepted + 2 superseded. |
 
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **247** (ARM 117, x86 130); **superseded 2** (`arm`/`x86` `bignum_madd`, XCII.81: the current tree refuses the madd close); unsupported **649**. Accepted + superseded + unsupported = 898.
-- Construction (T6.1.1): **203 generated / 44 transplanted / 0 unrecorded**. The construction column records
+- Official accepted **248** (ARM 118, x86 130); **superseded 2** (`arm`/`x86` `bignum_madd`, XCII.81: the current tree refuses the madd close); unsupported **648**. Accepted + superseded + unsupported = 898.
+- Construction (T6.1.1): **204 generated / 44 transplanted / 0 unrecorded**. The construction column records
   origin (compiler-built vs disclosed port), not textual similarity. Provenance (measured token class):
-  **114 structural / 71 ported / 62 mixed**; the autonomous text-structural headline is **113**, excluding the
+  **115 structural / 71 ported / 62 mixed**; the autonomous text-structural headline is **114**, excluding the
   one structural-provenance row whose construction is a transplant (`arm.bignum_mul_4_8`).
   The four shift tasks (`shl_small` ×2, XCII.65; `shr_small` ×2, XCII.67) are compiler-generated, with high
   textual similarity (0.975–0.988) to the upstream proofs because the statement and the prelude lemmas force
-  the same word-level facts. The add/sub multi-phase close remains obstructed: the per-limb recurrences and
-  complete boundary terms are discovered, but no multi-exit close is emitted.
-- Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 12,
+  the same word-level facts. `arm.bignum_add` is the first **generic variable-length** arithmetic close,
+  generated from the decoded plan, with the single-limb transition proved inline; `arm.bignum_sub` remains
+  open at `InductiveStep(main)`.
+- Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 13,
   `bigendian` 12, `double` 12, `littleendian` 12, `neg` 12, `sub` 12, `half` 10, `montsqr` 9,
   `mod` 8, `optneg` 8, `mux` 6, `nonzero` 6, `ge` 3, `gt` 3, `le` 3, `lt` 3, `bitsize` 2,
   `cld` 2, `clz` 2, `copy` 2, `ctd` 2, `ctz` 2, `digit` 2, `digitsize` 2, `eq` 2, `even` 2,
   `fromlebytes` 2, `iszero` 2, `modadd` 2, `moddouble` 2, `modoptneg` 2, `modsub` 2, `odd` 2,
   `of` 2, `optadd` 2, `optsub` 2, `pow2` 2, `tolebytes` 2, `shl` 2, `shr` 2. (`madd` previously showed 2;
   both are now `superseded` and are not counted.)
-- Coverage: 247/898 = **27.51%**. Consistent with `coverage-summary.json` and the verdict CSVs: the ledger's
+- Coverage: 248/898 = **27.62%**. Consistent with `coverage-summary.json` and the verdict CSVs: the ledger's
   accepted ∪ superseded set equals the union of the CSVs' `OK` sets (checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary

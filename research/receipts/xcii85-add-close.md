@@ -284,3 +284,45 @@ steps `ACCUMULATE_SBB` / `ACCUMULATE_SBB_RZERO` / `ACCUMULATE_SBB_LZERO`, and th
 `ENSURES_WHILE_PUP_TAC` pad at the decoded `pc + 0xc0 … pc + 0xcc` with the
 `ZF`/mask relation), reusing the same plan-derived clamp/case-split/tail
 decomposition. Then x86 (out of scope this cycle).
+
+## 13. Independent verification note (XCII.86, 2026-12-04)
+
+Re-verified from scratch on branch `staging` at HEAD `2518f27` in a fresh
+directory `.bench/verify-xcii85/`, after `cargo clean` and a capped rebuild of
+`target/debug/{emit,emit_x86}`. Cap = `min(12 G, floor(8/3) G)` = **2 G** (start
+`free -g`: available 8 GB, project volume 172 G free).
+
+**Verdict: OK.** The unmodified evaluator returns
+`PROFILE arm.bignum_add.BIGNUM_ADD_CORRECT 2.697 OK` and judge `OK`.
+
+- **Answer SHA-256:** `2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227`
+  (376716 bytes) — matches the claim in §Result above.
+- **Determinism:** two independent emissions (`wd` and `wd2`) are byte-identical
+  (`cmp` → identical; same SHA-256).
+- **Anti-cheat:** whole file `_CORE_CORRECT` **0**, `new_axiom` **0**,
+  `CHEAT_TAC` **1** (the inert preamble comment at line 1810). Applied body
+  (from the final `(fun g ->`): `CHEAT_TAC` **0**, `CSAT_` **0**, `BRIDGE` **0**,
+  `BRIDGE_FINISH` **0**, `new_axiom` **0**, `_CORE_CORRECT` **0**, `solver` **0**.
+- **Inline transition confirmed:** line 7276 begins `(let SINGLE_LIMB_ADD_BOTH =`
+  followed by `prove(...)` — the lemma is proved inline, not imported.
+- **Provenance (measured, not upgraded):** `body_tokens 3442`, `token_run 327`,
+  `token_lcs 2893`, `lcs_coverage` **0.840500** → **structural** (< 0.88).
+
+**Ledger landing (Phase 2).** Verdict CSV `xcii85-official-eval-add.csv` (1 `OK`).
+`coverage.csv`: `arm.bignum_add` → `official_accepted`, `solver-free`,
+`structural`, `generated:research/receipts/xcii85-add-close.md`. Aggregates from
+the ledger: **248 accepted / 2 superseded / 648 unsupported** (ARM 118, x86 130);
+op `add` → `15,13,0,2`; provenance **115 structural / 71 ported / 62 mixed**;
+construction **204 generated / 44 transplanted**; solver **179 free / 69
+assisted**; coverage **27.6169%**.
+
+**Replay (Phase 3).** Genuine stamp3 session `.bench/xcii34/`:
+`PASS mask=1,2,3`, `nhyps=0`, `nfrees=0`, registry 3, axioms 3, wall 3.13 s.
+`xcii25-dependency-closed-replay.json` extended to **248** rows (the two XCII.81
+superseded `madd` rows leave the current-artefact set), and the replay set
+equals the audit set; `tests/xcii30_identity.rs` passes. Details:
+`research/receipts/xcii86-replay-add.md`.
+
+**Gates.** `cargo test --offline` rc=0 (90 suites ok, 0 failed);
+`cargo clippy --offline --all-targets -- -D warnings` rc=0;
+`tests/ix89/structure_routing_contract.sh` → `ROUTE_CONTRACT_OK`.

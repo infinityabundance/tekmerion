@@ -7,6 +7,20 @@ per-answer totals by a constant).
 
 ## [0.4.1] — 2026-12-04
 
+### Arithmetic capability
+
+- **Generic variable-length addition close (XCII.85).** `arm.bignum_add.BIGNUM_ADD_CORRECT` now emits a
+  kernel-checked answer generated from the decoded plan: the principal walk is induced at `MIN(m,n)`
+  (branch-resolved), the body decomposition is read from the decoded phases, and the transition lemma
+  `SINGLE_LIMB_ADD_BOTH` is proved inline and instantiated. It is the first **generic variable-length**
+  arithmetic close; `arm.bignum_sub` remains open at `InductiveStep(main)`. Receipt:
+  `research/receipts/xcii85-add-close.md`; answer SHA-256
+  `2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227`.
+- **14 kernel-checked transition theorems (XCII.84).** `tools/single_limb_check.ml` proves the addition and
+  subtraction single-limb transitions in both orientations and the four operand-availability cases, plus the
+  `CarryEncoding` identities: 14 theorems, every one with zero hypotheses under the three standard axioms
+  (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`). Receipt: `research/receipts/xcii84-single-limb.md`.
+
 ### Correctness fixes
 
 - **Subtraction-coefficient defect fixed.** The second operand's sign is now derived from the decoded
@@ -32,11 +46,11 @@ per-answer totals by a constant).
 - The two `bignum_madd` rows (`arm.bignum_madd.BIGNUM_MADD_CORRECT`,
   `x86.bignum_madd.BIGNUM_MADD_CORRECT`) are now `superseded` in `research/axis-a/coverage.csv`: the
   official evaluator once accepted them as disclosed ports, but the current tree cannot re-emit them, so
-  they are no longer counted as accepted coverage. The working accepted total is therefore **247**
-  (ARM 117, x86 130), with **2 superseded** and **649 unsupported** of **898**; coverage is **247/898 =
-  27.51%**. The aggregates (`coverage-summary.json`, `coverage-by-op.csv`, `coverage-by-family.csv`) record
-  the same state. Provenance is **114 structural / 71 ported / 62 mixed** and construction **203 generated
-  / 44 transplanted / 0 unrecorded**.
+  they are no longer counted as accepted coverage. With the XCII.85 generic `add` close the working accepted
+  total is **248** (ARM 118, x86 130), with **2 superseded** and **648 unsupported** of **898**; coverage is
+  **248/898 = 27.62%**. The aggregates (`coverage-summary.json`, `coverage-by-op.csv`,
+  `coverage-by-family.csv`) record the same state. Provenance is **115 structural / 71 ported / 62 mixed**
+  and construction **204 generated / 44 transplanted / 0 unrecorded**.
 
 ### Release note
 
