@@ -5422,20 +5422,20 @@ pub struct LoopPlan {
     /// first-seen order, with whether the access was a store.
     pub memory: Vec<MemoryAccess>,
     /// A second counter update when the body advances two registers oppositely
-    /// (x86 `bignum_mux`: `inc R9` walks up, `dec RSI` walks down).  When two
+    /// (the x86 limb-select: `inc R9` walks up, `dec RSI` walks down).  When two
     /// distinct updates are found, `counter` keeps the last one and this keeps
     /// the first.
     pub secondary_counter: Option<(String, LoopDirection)>,
     /// An index-selected value: a conditional select whose condition compares
     /// the loop index against a bound register, folding the selected limb into
-    /// a result register (`bignum_digit`'s `csel`/`cmove`).
+    /// a result register (the bounded digit read's `csel`/`cmove`).
     pub index_select: Option<IndexSelect>,
     /// Memory operands touched before the loop head (the preamble).  Used by
-    /// the word-write family, whose first limb is stored before induction.
+    /// the word-write close, whose first limb is stored before induction.
     pub preamble_memory: Vec<MemoryAccess>,
     /// The lowest index a downward loop visits, when the loop-back test keeps
     /// iterating until a counter that lags the index by one reaches zero
-    /// (`bignum_of_word` runs `k` down to `1`).
+    /// (the word-write shape runs `k` down to `1`).
     pub base_index: Option<u64>,
     /// A register zeroed before the loop (`xor r,r` / `mov r,xzr`) that the
     /// body then stores, so the invariant carries `read r = word 0`.
@@ -5744,7 +5744,7 @@ fn detect_preloop_zero(steps: &[Step], head: usize, arch: &str) -> Option<String
 }
 
 /// Recover a downward loop whose counter lags the index by one, so the lowest
-/// index visited is `1` (the word-write family).  Requires a pre-loop store to
+/// index visited is `1` (the word-write shape).  Requires a pre-loop store to
 /// the base and a flag-setting counter update.
 fn detect_base_index(
     steps: &[Step],

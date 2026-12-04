@@ -5575,7 +5575,7 @@ fn zero_test_tactic(
     };
     format!(
         "{intro} THEN\n\
-         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN\n\
          BIGNUM_RANGE_TAC \"{count}\" \"{operand}\" THEN\n\
          ASM_CASES_TAC `{count} = 0` THENL\n\
          [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
@@ -5599,6 +5599,7 @@ fn zero_test_tactic(
 /// (`lowdigits`) and folds the limb at the requested index into the result with
 /// a conditional select on `index = bound`; everything is synthesised from the
 /// parsed names and the recovered registers.
+#[allow(clippy::too_many_arguments)]
 fn digit_tactic(
     arch: &str,
     spec: &Spec,
@@ -5685,17 +5686,10 @@ fn digit_tactic(
     } else {
         format!("(1--{zero_steps})")
     };
-    let (range, zero_tac) = if arch == "arm" {
-        (
-            format!("BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num`"),
-            format!("{sim}_STEPS_TAC {exec} {zero_arg}"),
-        )
-    } else {
-        (
-            format!("BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num`"),
-            format!("{sim}_STEPS_TAC {exec} {zero_arg}"),
-        )
-    };
+    let (range, zero_tac) = (
+        format!("BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num`"),
+        format!("{sim}_STEPS_TAC {exec} {zero_arg}"),
+    );
     format!(
         "{intro} THEN\n\
          REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n\
@@ -5735,6 +5729,7 @@ fn sim_expansion(arch: &str, exec: &str, steps: &str) -> String {
 /// The word-write loop.  `bignum_of_word` stores the low limb before induction
 /// and then zeroes the remaining `k-1` limbs downward; the invariant carries the
 /// pointer-relative zero region, the base `1`, and the `ZF` guard.
+#[allow(clippy::too_many_arguments)]
 fn from_word_tactic(
     arch: &str,
     spec: &Spec,
@@ -5851,6 +5846,7 @@ fn from_word_tactic(
 /// selector flag, while the upward x86 loop couples an up index with a down
 /// count.  The invariant is synthesised from the two source pointers, the
 /// destination, the selector and the recovered counters.
+#[allow(clippy::too_many_arguments)]
 fn select_tactic(
     arch: &str,
     spec: &Spec,
