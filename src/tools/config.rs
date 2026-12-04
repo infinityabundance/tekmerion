@@ -36,6 +36,8 @@ pub const UNSET: &str = "unset";
 /// `declared_binary_vars_match_the_source`.
 pub const ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
+    "TEKMERION_DSFB_BASELINE",
+    "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
     "TEKMERION_PROBLEMS",
     "TEKMERION_SIM_BACKEND",
@@ -59,6 +61,8 @@ pub const EMITTED_ENV_VARS: &[&str] = &["TEKMERION_LIVENESS"];
 /// verifies; nothing outside this list is read by Tekmerion's own code.
 pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
+    "TEKMERION_DSFB_BASELINE",
+    "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
     "TEKMERION_LIVENESS",
     "TEKMERION_PROBLEMS",
@@ -481,6 +485,8 @@ mod tests {
         };
         let mut env = BTreeMap::new();
         env.insert("TEKMERION_ALG_CLOSE".to_string(), None);
+        env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);
+        env.insert("TEKMERION_EMPTY_LEMMA_INDEX".to_string(), None);
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
         env.insert("TEKMERION_LIVENESS".to_string(), None);
         env.insert("TEKMERION_PROBLEMS".to_string(), None);
@@ -539,7 +545,7 @@ mod tests {
         let err = EffectiveConfig::from_entries(env, RunFlags::producer(false, false))
             .unwrap_err()
             .to_string();
-        assert!(err.contains("missing TEKMERION_FAULT"), "{err}");
+        assert!(err.contains("missing TEKMERION_DSFB_BASELINE"), "{err}");
 
         let mut over = BTreeMap::new();
         for name in ALL_ENV_VARS {

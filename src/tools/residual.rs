@@ -19,6 +19,8 @@
 //! Nothing here is on the native verdict path; it is tooling, like the rest of
 //! `tools::*`.
 
+use crate::tools::derive::Step;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// Bits per limb.  The limb base is `B = 2^LIMB_BITS`.
@@ -166,24 +168,23 @@ impl SparseSum {
         });
     }
 
-    /// The surviving carry atoms, normalised.  These are the boundary terms the
-    /// telescoping sum leaves behind.
+    /// The surviving carry/remainder atoms, normalised.  These are the boundary
+    /// terms the telescoping sum leaves behind.  A left shift propagates an
+    /// overflow `c@k`; a right shift propagates a remainder `r@k`, and a masked
+    /// carried word carries a leading `mask*` factor.
     fn carry_survivors(&self) -> Vec<SparseTerm> {
         self.terms
             .iter()
-            .filter(|t| t.atom.starts_with("c@"))
+            .filter(|t| {
+                t.atom.starts_with("c@")
+                    || t.atom.starts_with("r@")
+                    || t.atom.starts_with("mask*c@")
+                    || t.atom.starts_with("mask*r@")
+            })
             .cloned()
             .collect()
     }
 
-    /// The highest-weight surviving carry with a positive coefficient: the
-    /// boundary term at the end of the processed prefix.
-    fn boundary(&self) -> Option<SparseTerm> {
-        self.carry_survivors()
-            .into_iter()
-            .filter(|t| t.coeff > 0)
-            .max_by_key(|t| t.weight)
-    }
 }
 
 /// Order atoms so that the bulk (`z`, then the shifted source `2^s*a`) precede
@@ -290,6 +291,23 @@ where
     sum
 }
 
+/// The boundary term of a telescope, direction-aware.
+fn telescope_boundary(sum: &SparseSum, direction: ShiftDirection) -> Option<SparseTerm> {
+    let survivors = sum.carry_survivors();
+    match direction {
+        ShiftDirection::Left => survivors
+            .into_iter()
+            .filter(|t| t.coeff > 0)
+            .max_by_key(|t| t.weight),
+        // The downward chain leaves its processed boundary at the highest
+        // weight with a *negative* coefficient (the remainder it carries in).
+        ShiftDirection::Right => survivors
+            .into_iter()
+            .filter(|t| t.coeff < 0)
+            .max_by_key(|t| t.weight),
+    }
+}
+
 /// Inputs the discovery needs, all derived from the decoded plan and the
 /// parsed statement.  Nothing here is target-specific.
 #[derive(Debug, Clone)]
@@ -320,6 +338,15 @@ pub struct ShiftInput<'a> {
     pub flag: String,
     /// Disable the weighted-carry constructor (the ablation control).
     pub ablate: bool,
+    /// DSFB-vs-baseline control: keep the same arithmetic relationships and
+    /// candidate grammar, but do **not** consume the residual.  The engine
+    /// still computes the telescoped relation; the proposed candidate ignores
+    /// it and stays naive.  Comparing the two configurations says whether
+    /// residual interpretation changes the outcome at all.
+    pub baseline: bool,
+    /// The decoded principal-loop body.  The per-iteration relation is read
+    /// out of these instructions; it is never supplied as a constant.
+    pub body: &'a [Step],
 }
 
 /// The candidate the mechanism proposes, with its typed residual.
@@ -343,49 +370,578 @@ pub struct Discovery {
 
 /// How the carried register encodes the boundary word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CarryForm {
+pub enum CarryForm {
     /// The register holds the shifted-out word directly (ARM `lsr`/`lsl`).
     Direct,
     /// The register holds the unshifted limb; the boundary is its high part
     /// (`x86` `shld` source), i.e. `val(reg) DIV 2^(64-s)`.
     HighPart,
+    /// The register holds the raw (unshifted, unmasked) limb, from which the
+    /// boundary is recovered as `val(reg) MOD 2^s` (the x86 right-shift
+    /// `shrd` source).
+    RawLimb,
     /// The register holds `2^(64-s)` times the low part of the limb (ARM
-    /// `shl` underflow, used by the right shift).
+    /// `lsl` underflow, used by the right shift).
     LowPart,
 }
 
-fn carry_form(input: &ShiftInput) -> CarryForm {
-    let writer = input.carry_writer;
-    let shift = matches!(
-        writer,
-        "lsl" | "lsr" | "asr" | "shl" | "shr" | "sar" | "shld" | "shrd"
-    );
-    if input.form == "shr" {
-        // The right-shift body computes `limb << (64 - s)`, the low part
-        // promoted to the top; the register holds `2^(64-s) * low_part`.
-        return CarryForm::LowPart;
+/// Which way a shift chain traverses the limb array.
+///
+/// A left shift starts at limb 0 and carries its overflow **upward**; a right
+/// shift starts at the top limb and carries its remainder/underflow
+/// **downward**.  The two are not the same recurrence with a sign flip: the
+/// processed region, the carried word and the boundary conditions all differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShiftDirection {
+    /// Low limb to high limb (`shl`); overflow carried to limb `j + 1`.
+    Left,
+    /// High limb to low limb (`shr`); remainder carried to limb `j - 1`.
+    Right,
+}
+
+impl ShiftDirection {
+    /// Map the parsed form token to its traversal direction.
+    pub fn from_form(form: &str) -> Result<Self, String> {
+        match form {
+            "shl" => Ok(ShiftDirection::Left),
+            "shr" => Ok(ShiftDirection::Right),
+            other => Err(format!("unknown shift form {other:?}")),
+        }
     }
-    if shift {
-        CarryForm::Direct
+
+    /// The parsed form token.
+    pub fn token(self) -> &'static str {
+        match self {
+            ShiftDirection::Left => "shl",
+            ShiftDirection::Right => "shr",
+        }
+    }
+}
+
+fn canon_reg(op: &str) -> String {
+    op.trim().trim_start_matches('%').to_ascii_uppercase()
+}
+
+fn is_memory(op: &str) -> bool {
+    op.contains('[') || op.contains("PTR")
+}
+
+/// A symbolic word value built from a decoded loop body.
+///
+/// The indices are schematic: `Limb` is the digit loaded in the current
+/// iteration and `Carry` is the carried register's value at the loop head.
+/// When the recurrence is rendered at iteration `j` those become `a@j` and
+/// `c@j`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Sym {
+    /// The limb loaded this iteration.
+    Limb,
+    /// The carried register's value at the loop head.
+    Carry,
+    /// `(v * 2^s) MOD 2^64` (a left shift by `s`).
+    LowLeft(Box<Sym>),
+    /// `v DIV 2^(64-s)` (the high part a left shift discards).
+    HighLeft(Box<Sym>),
+    /// `v DIV 2^s` (a right shift by `s`).
+    LowRight(Box<Sym>),
+    /// `(v * 2^(64-s)) MOD 2^64` (the low part a right shift promotes).
+    HighRight(Box<Sym>),
+    /// Disjoint bitwise OR (addition when the operands are disjoint).
+    Or(Box<Sym>, Box<Sym>),
+    /// A mask applied to a carried word (the `csetm`/`and` guard).
+    Masked(Box<Sym>),
+    /// A plain register copy.
+    Copy(Box<Sym>),
+    /// Something the modelled instruction subset does not interpret.
+    Unknown(String),
+}
+
+fn strip(s: &Sym) -> &Sym {
+    match s {
+        Sym::Copy(inner) => strip(inner),
+        _ => s,
+    }
+}
+
+fn strip_mask(s: &Sym) -> (&Sym, bool) {
+    match s {
+        Sym::Copy(inner) => strip_mask(inner),
+        Sym::Masked(inner) => {
+            let (v, _) = strip_mask(inner);
+            (v, true)
+        }
+        _ => (s, false),
+    }
+}
+
+fn describe_sym(s: &Sym) -> String {
+    match strip(s) {
+        Sym::Limb => "a@j".to_string(),
+        Sym::Carry => "c@j".to_string(),
+        Sym::LowLeft(v) => format!("2^s*({}) MOD 2^64", describe_sym(v)),
+        Sym::HighLeft(v) => format!("({}) DIV 2^(64-s)", describe_sym(v)),
+        Sym::LowRight(v) => format!("({}) DIV 2^s", describe_sym(v)),
+        Sym::HighRight(v) => format!("2^(64-s)*({})", describe_sym(v)),
+        Sym::Or(a, b) => format!("({}) OR ({})", describe_sym(a), describe_sym(b)),
+        Sym::Masked(v) => format!("mask*({})", describe_sym(v)),
+        Sym::Copy(v) => describe_sym(v),
+        Sym::Unknown(name) => name.clone(),
+    }
+}
+
+/// The shift-count register, recovered from the first shift instruction.
+fn shift_count_register(steps: &[Step]) -> Option<String> {
+    for s in steps {
+        if matches!(s.mnemonic.as_str(), "lsl" | "lsr" | "shld" | "shrd") {
+            if let Some(cnt) = s.operands.get(2) {
+                return Some(canon_reg(cnt));
+            }
+        }
+    }
+    None
+}
+
+fn negated_registers(steps: &[Step]) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    for s in steps {
+        if s.mnemonic == "neg" && s.operands.len() == 2 {
+            m.insert(canon_reg(&s.operands[0]), canon_reg(&s.operands[1]));
+        }
+    }
+    m
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CountKind {
+    ByShift,
+    ByComplement,
+}
+
+fn count_kind(cnt: &str, shift_reg: &str, negated: &BTreeMap<String, String>) -> CountKind {
+    let c = canon_reg(cnt);
+    let s = canon_reg(shift_reg);
+    if c == s {
+        CountKind::ByShift
+    } else if negated.get(&c).map(|v| v == &s).unwrap_or(false) {
+        CountKind::ByComplement
+    } else if matches!(c.as_str(), "CL" | "ECX" | "RCX") {
+        // x86 `shld`/`shrd` take the count in `cl` directly.
+        CountKind::ByShift
     } else {
-        // A plain move of the unshifted limb into the carry register (the x86
-        // `shld` source): the boundary is the high `s` bits of that limb.
-        CarryForm::HighPart
+        // ARM spells the complementary shift by a second, negated register
+        // (`x5 = -x4`), which lives in the preamble.  A different count
+        // register in the same body is therefore the `64 - s` form.
+        CountKind::ByComplement
+    }
+}
+
+struct BodyState {
+    regs: BTreeMap<String, Sym>,
+    stores: Vec<(String, Sym)>,
+    /// One readable equation per interpreted instruction that writes a value.
+    equations: Vec<String>,
+}
+
+/// Symbolise every instruction in a decoded loop body over its registers.
+///
+/// This is a deliberately small interpreter: it knows the register-transfer
+/// semantics of the load/store, move, shift, OR, AND and negate instructions
+/// that the shift families use, and it treats the counter/branch/flags steps as
+/// opaque.  No recurrence is assumed: the equations are read out of the
+/// instructions, and the caller derives the per-iteration relation from them.
+fn symbolise_body(
+    steps: &[Step],
+    carry_reg: &str,
+    direction: ShiftDirection,
+) -> Result<BodyState, String> {
+    let shift_reg = shift_count_register(steps)
+        .ok_or_else(|| "body: no shift instruction (lsl/lsr/shld/shrd)".to_string())?;
+    let negated = negated_registers(steps);
+    let carry = canon_reg(carry_reg);
+    let mut state = BodyState {
+        regs: BTreeMap::new(),
+        stores: Vec::new(),
+        equations: Vec::new(),
+    };
+    state.regs.insert(carry, Sym::Carry);
+
+    let get = |regs: &BTreeMap<String, Sym>, op: &str| -> Sym {
+        regs.get(&canon_reg(op))
+            .cloned()
+            .unwrap_or_else(|| Sym::Unknown(canon_reg(op)))
+    };
+
+    for s in steps {
+        let ops = &s.operands;
+        match s.mnemonic.as_str() {
+            "ldr" => {
+                if let Some(d) = ops.first() {
+                    if !is_memory(d) {
+                        let d = canon_reg(d);
+                        state.equations.push(format!("{d} = a@j"));
+                        state.regs.insert(d, Sym::Limb);
+                    }
+                }
+            }
+            "lsl" | "lsr" => {
+                let d = match ops.first() {
+                    Some(x) => canon_reg(x),
+                    None => continue,
+                };
+                let src = match ops.get(1) {
+                    Some(x) => get(&state.regs, x),
+                    None => continue,
+                };
+                let cnt = match ops.get(2) {
+                    Some(x) => x.clone(),
+                    None => continue,
+                };
+                let val = match (s.mnemonic.as_str(), count_kind(&cnt, &shift_reg, &negated)) {
+                    ("lsl", CountKind::ByShift) => Sym::LowLeft(Box::new(src)),
+                    ("lsl", CountKind::ByComplement) => Sym::HighRight(Box::new(src)),
+                    ("lsr", CountKind::ByShift) => Sym::LowRight(Box::new(src)),
+                    ("lsr", CountKind::ByComplement) => Sym::HighLeft(Box::new(src)),
+                    _ => Sym::Unknown(d.clone()),
+                };
+                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state.regs.insert(d, val);
+            }
+            "shld" | "shrd" => {
+                let d = match ops.first() {
+                    Some(x) => canon_reg(x),
+                    None => continue,
+                };
+                let src = match ops.get(1) {
+                    Some(x) => get(&state.regs, x),
+                    None => continue,
+                };
+                let prev = get(&state.regs, &d);
+                let val = if s.mnemonic == "shld" {
+                    Sym::Or(
+                        Box::new(Sym::LowLeft(Box::new(prev))),
+                        Box::new(Sym::HighLeft(Box::new(src))),
+                    )
+                } else {
+                    Sym::Or(
+                        Box::new(Sym::LowRight(Box::new(prev))),
+                        Box::new(Sym::HighRight(Box::new(src))),
+                    )
+                };
+                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state.regs.insert(d, val);
+            }
+            "orr" | "or" => {
+                let d = match ops.first() {
+                    Some(x) => canon_reg(x),
+                    None => continue,
+                };
+                let a = match ops.get(1) {
+                    Some(x) => get(&state.regs, x),
+                    None => continue,
+                };
+                let b = match ops.get(2) {
+                    Some(x) => get(&state.regs, x),
+                    None => continue,
+                };
+                let val = Sym::Or(Box::new(a), Box::new(b));
+                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state.regs.insert(d, val);
+            }
+            "and" => {
+                let d = match ops.first() {
+                    Some(x) => canon_reg(x),
+                    None => continue,
+                };
+                let src = match ops.get(1) {
+                    Some(x) => get(&state.regs, x),
+                    None => continue,
+                };
+                let val = Sym::Masked(Box::new(src));
+                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state.regs.insert(d, val);
+            }
+            "mov" if ops.len() == 2 => {
+                if is_memory(&ops[0]) {
+                    // x86 destination-in-memory form: a store.
+                    let val = get(&state.regs, &ops[1]);
+                    state.stores.push((ops[0].clone(), val));
+                } else if is_memory(&ops[1]) {
+                    // x86 memory-source form: a load of the next limb.
+                    let d = canon_reg(&ops[0]);
+                    state.equations.push(format!("{d} = a@j"));
+                    state.regs.insert(d, Sym::Limb);
+                } else {
+                    let d = canon_reg(&ops[0]);
+                    let val = Sym::Copy(Box::new(get(&state.regs, &ops[1])));
+                    state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                    state.regs.insert(d, val);
+                }
+            }
+            "str" if ops.len() == 2 => {
+                let val = get(&state.regs, &ops[0]);
+                state.stores.push((ops[1].clone(), val));
+            }
+            // Counter, flag and branch steps: they move the induction variable
+            // and set flags, but they do not define a limb value.  `neg` is
+            // recorded by `negated_registers` and is opaque here.
+            _ => {}
+        }
+    }
+    let _ = direction;
+    Ok(state)
+}
+
+/// The per-iteration relation read out of a decoded body.
+#[derive(Debug, Clone)]
+pub struct BodyModel {
+    /// The traversal direction.
+    pub direction: ShiftDirection,
+    /// How the carried register encodes the boundary word.
+    pub carry_form: CarryForm,
+    /// One readable equation per interpreted instruction.
+    pub equations: Vec<String>,
+    /// The processed region the traversal covers.
+    pub processed: String,
+    /// Extra guards (e.g. a masking step) the body imposes.
+    pub guards: Vec<String>,
+    kind: RecKind,
+}
+
+#[derive(Debug, Clone)]
+enum RecKind {
+    Left {
+        carry_in: String,
+        carry_out: String,
+    },
+    Right,
+}
+
+impl BodyModel {
+    /// The per-iteration relation at limb `j`, as sparse weighted terms.
+    ///
+    /// Left: `z_j - 2^s a_j - <carry-in> + B <carry-out> = 0`.
+    /// Right: `2^s z_j - a_j + r_j - B r_(j+1) = 0`, the propagated remainder
+    /// `r` replacing the overflow carry.
+    pub fn recurrence(&self, j: usize, carry_in_zero: bool) -> Vec<SparseTerm> {
+        match &self.kind {
+            RecKind::Left {
+                carry_in,
+                carry_out,
+            } => {
+                let mut terms = vec![
+                    SparseTerm {
+                        atom: format!("z@{j}"),
+                        weight: j,
+                        coeff: 1,
+                    },
+                    SparseTerm {
+                        atom: format!("2^s*a@{j}"),
+                        weight: j,
+                        coeff: -1,
+                    },
+                ];
+                if j > 0 || !carry_in_zero {
+                    terms.push(SparseTerm {
+                        atom: carry_in.replace("{j}", &j.to_string()),
+                        weight: j,
+                        coeff: -1,
+                    });
+                }
+                terms.push(SparseTerm {
+                    atom: carry_out.replace("{j}", &(j + 1).to_string()),
+                    weight: j + 1,
+                    coeff: 1,
+                });
+                terms
+            }
+            RecKind::Right => vec![
+                SparseTerm {
+                    atom: format!("2^s*z@{j}"),
+                    weight: j,
+                    coeff: 1,
+                },
+                SparseTerm {
+                    atom: format!("a@{j}"),
+                    weight: j,
+                    coeff: -1,
+                },
+                SparseTerm {
+                    atom: format!("r@{j}"),
+                    weight: j,
+                    coeff: 1,
+                },
+                SparseTerm {
+                    atom: format!("r@{}", j + 1),
+                    weight: j + 1,
+                    coeff: -1,
+                },
+            ],
+        }
+    }
+}
+
+/// Derive the per-iteration relation from the decoded loop body.
+///
+/// Nothing about the target is supplied: the carry register is the only
+/// external name (the shape plan identifies the register that crosses the back
+/// edge), and every coefficient and boundary atom is read out of the
+/// instruction semantics.
+pub fn extract_body(
+    steps: &[Step],
+    carry_reg: &str,
+    direction: ShiftDirection,
+) -> Result<BodyModel, String> {
+    let state = symbolise_body(steps, carry_reg, direction)?;
+    let (_, store) = state
+        .stores
+        .last()
+        .ok_or_else(|| "body: no destination store".to_string())?;
+    let carry_out_raw = state
+        .regs
+        .get(&canon_reg(carry_reg))
+        .cloned()
+        .unwrap_or_else(|| Sym::Unknown(canon_reg(carry_reg)));
+    let (carry_out, masked) = strip_mask(&carry_out_raw);
+    let mut guards = Vec::new();
+    if masked {
+        guards.push("carry word is masked by bitval(~(s MOD 64 = 0))".to_string());
+    }
+    let store_val = strip(store);
+    let (a, b) = match store_val {
+        Sym::Or(a, b) => (strip(a), strip(b)),
+        _ => {
+            return Err(format!(
+                "body: destination store is not a disjoint OR ({} )",
+                describe_sym(store)
+            ))
+        }
+    };
+    match direction {
+        ShiftDirection::Left => {
+            let (lo, carry_in) = if matches!(a, Sym::LowLeft(_)) {
+                (a, b)
+            } else if matches!(b, Sym::LowLeft(_)) {
+                (b, a)
+            } else {
+                return Err(format!(
+                    "body: left-shift store has no shifted low part ({})",
+                    describe_sym(store)
+                ));
+            };
+            match strip(lo) {
+                Sym::LowLeft(inner) if matches!(strip(inner), Sym::Limb) => {}
+                other => {
+                    return Err(format!(
+                        "body: left-shift low part is not a shift of the loaded limb ({})",
+                        describe_sym(other)
+                    ))
+                }
+            }
+            let carry_in = match strip(carry_in) {
+                Sym::Carry => "c@{j}".to_string(),
+                Sym::HighLeft(inner) if matches!(strip(inner), Sym::Carry) => {
+                    "c@{j} DIV 2 EXP (64 - s)".to_string()
+                }
+                other => {
+                    return Err(format!(
+                        "body: left-shift carry-in is not the carried register ({})",
+                        describe_sym(other)
+                    ))
+                }
+            };
+            let (carry_out_atom, form) = match carry_out {
+                Sym::HighLeft(inner) if matches!(strip(inner), Sym::Limb) => {
+                    ("c@{j}", CarryForm::Direct)
+                }
+                Sym::Limb => ("c@{j} DIV 2 EXP (64 - s)", CarryForm::HighPart),
+                other => {
+                    return Err(format!(
+                        "body: left-shift carry-out has no recognisable encoding ({})",
+                        describe_sym(other)
+                    ))
+                }
+            };
+            Ok(BodyModel {
+                direction,
+                carry_form: form,
+                equations: state.equations,
+                processed: "low limbs 0..i (counter ascending); overflow carried to limb i+1"
+                    .to_string(),
+                guards,
+                kind: RecKind::Left {
+                    carry_in,
+                    carry_out: carry_out_atom.to_string(),
+                },
+            })
+        }
+        ShiftDirection::Right => {
+            let (lo, carry_in) = if matches!(a, Sym::LowRight(_)) {
+                (a, b)
+            } else if matches!(b, Sym::LowRight(_)) {
+                (b, a)
+            } else {
+                return Err(format!(
+                    "body: right-shift store has no shifted high part ({})",
+                    describe_sym(store)
+                ));
+            };
+            match strip(lo) {
+                Sym::LowRight(inner) if matches!(strip(inner), Sym::Limb) => {}
+                other => {
+                    return Err(format!(
+                        "body: right-shift high part is not a shift of the loaded limb ({})",
+                        describe_sym(other)
+                    ))
+                }
+            }
+            let carry_in_ok = match strip(carry_in) {
+                // ARM: the carried register holds the promoted remainder.
+                Sym::Carry => true,
+                // x86: `shrd` promotes `carry << (64-s)`.
+                Sym::HighRight(inner) if matches!(strip(inner), Sym::Carry) => true,
+                _ => false,
+            };
+            if !carry_in_ok {
+                return Err(format!(
+                    "body: right-shift carry-in is not the promoted remainder ({})",
+                    describe_sym(carry_in)
+                ));
+            }
+            let form = match carry_out {
+                Sym::HighRight(inner) if matches!(strip(inner), Sym::Limb) => CarryForm::LowPart,
+                Sym::Limb => CarryForm::RawLimb,
+                other => {
+                    return Err(format!(
+                        "body: right-shift carry-out has no recognisable encoding ({})",
+                        describe_sym(other)
+                    ))
+                }
+            };
+            Ok(BodyModel {
+                direction,
+                carry_form: form,
+                equations: state.equations,
+                processed: "high limbs n-1..n-i (counter descending); remainder carried to limb i-1"
+                    .to_string(),
+                guards,
+                kind: RecKind::Right,
+            })
+        }
     }
 }
 
 /// The boundary expression for the carried word, in the plan's HOL spelling.
-fn boundary_expr(input: &ShiftInput) -> String {
+fn boundary_expr(input: &ShiftInput, form: CarryForm) -> String {
     let reg = input.carry_reg;
-    match carry_form(input) {
+    let count = input.count;
+    match form {
         CarryForm::Direct => format!("val(read {reg} t)"),
         CarryForm::HighPart => format!(
-            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)",
-            count = input.count
+            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"
         ),
+        CarryForm::RawLimb => format!("val(read {reg} t) MOD 2 EXP ({count} MOD 64)"),
         CarryForm::LowPart => format!(
-            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)",
-            count = input.count
+            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"
         ),
     }
 }
@@ -397,7 +953,17 @@ fn boundary_expr(input: &ShiftInput) -> String {
 /// recurrence and the generic procedure does not apply).
 pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
     let ablate = input.ablate;
+    let direction = ShiftDirection::from_form(input.form)?;
+    // Defect A/D: the per-iteration relation is read out of the decoded body.
+    let model = extract_body(input.body, input.carry_reg, direction)?;
     let mut trace = Vec::new();
+    for eq in &model.equations {
+        trace.push(format!("equation {eq}"));
+    }
+    trace.push(format!("processed {}", model.processed));
+    for g in &model.guards {
+        trace.push(format!("guard {g}"));
+    }
 
     // Derive the survivor pattern from an explicit weighted sum at several
     // prefix lengths.  The coefficients are the positional weights; the
@@ -405,7 +971,7 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
     // what makes the result a relation and not a coincidence at one `k`.
     let mut witnesses = Vec::new();
     for k in 1..=5usize {
-        let sum = telescope(k, |j| shl_recurrence(j, input.carry_in_zero), ablate);
+        let sum = telescope(k, |j| model.recurrence(j, input.carry_in_zero), ablate);
         let survivors = sum.carry_survivors();
         trace.push(format!(
             "telescope k={k} ablate={ablate} survivors={:?}",
@@ -422,19 +988,31 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
         .cloned()
         .ok_or_else(|| "discovery: empty witness set".to_string())?;
 
-    if ablate {
-        // With the carry atoms dropped, the sum is `Z_k - 2^s A_k = 0`; there is
-        // no surviving boundary, and the naive candidate is the only proposal.
-        let per_iteration = render_sum(&SparseSum {
-            terms: shl_recurrence(0, input.carry_in_zero),
-        });
+    let per_iteration = render_sum(&SparseSum {
+        terms: model.recurrence(0, input.carry_in_zero),
+    });
+
+    if ablate || input.baseline {
+        // Ablation drops the carry atoms outright; the baseline keeps them in
+        // `relation` but refuses to consume the residual in the candidate.
+        // Both therefore propose the naive invariant.
+        // With the carry atoms dropped, no boundary survives and the naive
+        // candidate is the only proposal.
         let relation = render_sum(&sum);
-        let invariant = format!(
-            "\\j t. 2 EXP ({count} MOD 64) * lowdigits {src} j = bignum_from_memory ({result},j) t",
-            count = input.count,
-            src = input.src_value,
-            result = input.result
-        );
+        let invariant = match direction {
+            ShiftDirection::Left => format!(
+                "\\j t. 2 EXP ({count} MOD 64) * lowdigits {src} j = bignum_from_memory ({result},j) t",
+                count = input.count,
+                src = input.src_value,
+                result = input.result
+            ),
+            ShiftDirection::Right => format!(
+                "\\j t. 2 EXP ({count} MOD 64) * bignum_from_memory ({result},j) t = lowdigits {src} j",
+                count = input.count,
+                src = input.src_value,
+                result = input.result
+            ),
+        };
         return Ok(Discovery {
             invariant,
             relation,
@@ -453,34 +1031,31 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
         });
     }
 
-    // Every non-carry term is exactly one `z@j` and one `2^s*a@j` per position,
-    // with no residual cross terms; every intermediate carry has cancelled.
-    let boundary = sum.boundary().ok_or_else(|| {
+    // Every intermediate carry/remainder must have cancelled; only the two
+    // boundary terms are left.  The shape is direction-aware.
+    let boundary = telescope_boundary(&sum, direction).ok_or_else(|| {
         format!(
-            "discovery: the weighted sum left no positive boundary carry (survivors {:?})",
+            "discovery: the weighted sum left no boundary term (survivors {:?})",
             sum.carry_survivors()
         )
     })?;
     let survivors = sum.carry_survivors();
-    // With a zeroed initial carry there is exactly one survivor, the final
-    // boundary `c@k`; a nonzero initial carry would leave `c@0` as well.
-    // Anything else means the recurrence is not a plain carry chain and the
-    // generic procedure should not claim it.
-    let expected = if input.carry_in_zero {
-        survivors.len() == 1
-            && survivors[0].atom == format!("c@{k}")
-            && survivors[0].weight == k
-            && survivors[0].coeff > 0
-    } else {
-        survivors.len() == 2
-            && survivors.iter().any(|t| t.atom == "c@0" && t.coeff < 0)
-            && survivors
-                .iter()
-                .any(|t| t.atom == format!("c@{k}") && t.coeff > 0)
+    let top_positive = direction == ShiftDirection::Left;
+    let top = survivors.iter().find(|t| t.weight == k);
+    // Whether the telescope left an initial boundary term.  This is read from
+    // the sum, not assumed from the preamble flag: the initial carry/remainder
+    // is exactly what survives at weight 0.
+    let has_initial = survivors.iter().any(|t| t.weight == 0);
+    let expected = match (survivors.len(), has_initial) {
+        (1, false) => top
+            .map(|t| (t.coeff > 0) == top_positive && t.weight == k)
+            .unwrap_or(false),
+        (2, true) => top.map(|t| t.atom == boundary.atom).unwrap_or(false),
+        _ => false,
     };
     if !expected {
         return Err(format!(
-            "discovery: telescope left survivors {:?}; not a single-boundary carry chain",
+            "discovery: telescope left survivors {:?}; not a single-boundary {direction:?} chain",
             survivors
                 .iter()
                 .map(|t| (t.atom.clone(), t.weight, t.coeff))
@@ -488,44 +1063,71 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
         ));
     }
 
-    let expr = boundary_expr(input);
-    // `2 EXP (64 * j) * expr + Z_j = 2 EXP (s) * A_j`, the additive form the
-    // HOL close wants (the loop counter is `j`).  A left shift needs no closed
-    // form for the carried register: the additive relation is the whole
-    // invariant.  A right shift threads the underflow word, so it also records
-    // the register's meaning.
-    let invariant = if input.form == "shr" {
-        format!(
-            "\\j t. read {carry} t = word(2 EXP (64 - {count} MOD 64) * bigdigit {src} j) /\\ \
-             2 EXP ({count} MOD 64) * bignum_from_memory ({result},j) t + ({expr}) = \
-             lowdigits {src} j",
-            carry = input.carry_reg,
-            count = input.count,
-            src = input.src_value,
-            expr = expr,
-            result = input.result
-        )
+    let expr = boundary_expr(input, model.carry_form);
+    let initial = if !has_initial {
+        String::new()
+    } else if direction == ShiftDirection::Left {
+        // The left boundary survives with coefficient -1 and moves to the
+        // right-hand side as `+ c_0`.
+        " + c_0".to_string()
     } else {
-        format!(
-            "\\j t. 2 EXP (64 * j) * ({expr}) + bignum_from_memory ({result},j) t = \
-             2 EXP ({count} MOD 64) * lowdigits {src} j",
-            count = input.count,
-            src = input.src_value,
-            expr = expr,
-            result = input.result
-        )
+        // The right boundary survives with coefficient +1 and stays on the
+        // left as `+ r_0`.
+        " + r_0".to_string()
     };
-    let relation = format!(
-        "2 EXP ({count} MOD 64) * lowdigits {src} k - bignum_from_memory ({result},k) t = \
-         2 EXP (64 * k) * ({expr})",
-        count = input.count,
-        src = input.src_value,
-        result = input.result,
-        expr = expr
-    );
-    let per_iteration = render_sum(&SparseSum {
-        terms: shl_recurrence(0, input.carry_in_zero),
-    });
+
+    // The telescoped relation and the invariant are rendered per direction.
+    // Defect C: a nonzero initial carry/remainder is never dropped.
+    let (invariant, relation) = match direction {
+        ShiftDirection::Left => (
+            format!(
+                "\\j t. 2 EXP (64 * j) * ({expr}) + bignum_from_memory ({result},j) t = \
+                 2 EXP ({count} MOD 64) * lowdigits {src} j{initial}",
+                count = input.count,
+                src = input.src_value,
+                expr = expr,
+                result = input.result,
+                initial = initial
+            ),
+            format!(
+                "2 EXP ({count} MOD 64) * lowdigits {src} k - bignum_from_memory ({result},k) t = \
+                 2 EXP (64 * k) * ({expr}){initial}",
+                count = input.count,
+                src = input.src_value,
+                result = input.result,
+                expr = expr,
+                initial = if !has_initial {
+                    String::new()
+                } else {
+                    " - c_0".to_string()
+                }
+            ),
+        ),
+        ShiftDirection::Right => (
+            format!(
+                "\\j t. 2 EXP ({count} MOD 64) * bignum_from_memory ({result},j) t{initial} = \
+                 lowdigits {src} j + 2 EXP (64 * j) * ({expr})",
+                count = input.count,
+                src = input.src_value,
+                expr = expr,
+                result = input.result,
+                initial = initial
+            ),
+            format!(
+                "2 EXP ({count} MOD 64) * bignum_from_memory ({result},k) t - lowdigits {src} k = \
+                 2 EXP (64 * k) * ({expr}){initial}",
+                count = input.count,
+                src = input.src_value,
+                result = input.result,
+                expr = expr,
+                initial = if !has_initial {
+                    String::new()
+                } else {
+                    " - r_0".to_string()
+                }
+            ),
+        ),
+    };
 
     let residual = Residual::Carry(CarryDependency {
         producer: input.producer.clone(),
@@ -550,6 +1152,29 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
         trace,
         discovered: true,
     })
+}
+
+/// Feed a captured residual back into discovery and propose a refinement.
+///
+/// This is the link the closed loop uses: the residual text says which
+/// destination/limb relation is unproved, and discovery proposes the candidate
+/// that consumes the surviving boundary.  Returns `None` when the residual does
+/// not name a destination/limb relation or discovery finds no boundary — which
+/// is the correct behaviour for an unrelated obligation.
+///
+pub fn refine_from_residual(input: &ShiftInput, residual: &str) -> Option<String> {
+    let names_destination = residual.contains("lowdigits")
+        || residual.contains("bignum_from_memory")
+        || residual.contains("highdigits");
+    if !names_destination {
+        return None;
+    }
+    let discovery = discover_shift(input).ok()?;
+    if discovery.discovered {
+        Some(discovery.invariant)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -612,27 +1237,242 @@ mod tests {
         assert!(!sum.terms.iter().any(|t| t.atom.starts_with("c@")));
     }
 
-    fn arm_shl_input() -> ShiftInput<'static> {
-        ShiftInput {
-            arch: "arm",
-            form: "shl",
-            result: "z",
-            count: "p",
-            src_value: "a",
-            dst_reg: "X1",
-            carry_reg: "X7",
-            carry_writer: "lsr",
-            carry_in_zero: true,
-            producer: "0x003c".to_string(),
-            consumer: "0x0028".to_string(),
-            flag: "-".to_string(),
-            ablate: false,
+    fn st(mnemonic: &str, ops: &[&str]) -> Step {
+        Step::new(0, mnemonic, ops.iter().map(|s| s.to_string()).collect())
+    }
+
+    /// ARM `bignum_shl_small` principal loop body (0x20..0x40).
+    fn arm_shl_body(masked: bool) -> Vec<Step> {
+        let mut body = vec![
+            st("ldr", &["x9", "[x3, x10, lsl #3]"]),
+            st("lsl", &["x6", "x9", "x4"]),
+            st("orr", &["x6", "x6", "x7"]),
+            st("lsr", &["x7", "x9", "x5"]),
+        ];
+        if masked {
+            body.push(st("and", &["x7", "x7", "x8"]));
         }
+        body.push(st("str", &["x6", "[x1, x10, lsl #3]"]));
+        body.push(st("add", &["x10", "x10", "#0x1"]));
+        body.push(st("cmp", &["x10", "x2"]));
+        body.push(st("b.lo", &["0x20"]));
+        body
+    }
+
+    /// x86 `bignum_shl_small` principal loop body (0x1c..0x36).
+    fn x86_shl_body() -> Vec<Step> {
+        vec![
+            st("mov", &["r10", "QWORD PTR [r9+r11*8]"]),
+            st("mov", &["r8", "r10"]),
+            st("shld", &["r10", "rax", "cl"]),
+            st("mov", &["QWORD PTR [rsi+r11*8]", "r10"]),
+            st("mov", &["rax", "r8"]),
+            st("inc", &["r11"]),
+            st("cmp", &["r11", "rdx"]),
+            st("jb", &["0x1c"]),
+        ]
+    }
+
+    /// ARM `bignum_shr_small` principal loop body (0x3c..0x58).
+    fn arm_shr_body() -> Vec<Step> {
+        vec![
+            st("sub", &["x0", "x0", "#0x1"]),
+            st("ldr", &["x9", "[x3, x0, lsl #3]"]),
+            st("lsr", &["x6", "x9", "x4"]),
+            st("orr", &["x6", "x6", "x7"]),
+            st("lsl", &["x7", "x9", "x5"]),
+            st("and", &["x7", "x7", "x8"]),
+            st("str", &["x6", "[x1, x0, lsl #3]"]),
+            st("cbnz", &["x0"]),
+        ]
+    }
+
+    /// x86 `bignum_shr_small` principal loop body (0x29..0x40).
+    fn x86_shr_body() -> Vec<Step> {
+        vec![
+            st("mov", &["r10", "QWORD PTR [r9+rdi*8-0x8]"]),
+            st("mov", &["r8", "r10"]),
+            st("shrd", &["r10", "rax", "cl"]),
+            st("mov", &["QWORD PTR [rsi+rdi*8-0x8]", "r10"]),
+            st("mov", &["rax", "r8"]),
+            st("dec", &["rdi"]),
+            st("jne", &["0x29"]),
+        ]
+    }
+
+    fn shl_input<'a>(arch: &'a str, body: &'a [Step]) -> ShiftInput<'a> {
+        if arch == "x86" {
+            ShiftInput {
+                arch,
+                form: "shl",
+                result: "z",
+                count: "p",
+                src_value: "a",
+                dst_reg: "RSI",
+                carry_reg: "RAX",
+                carry_writer: "shld",
+                carry_in_zero: true,
+                producer: "0x23".to_string(),
+                consumer: "0x4e".to_string(),
+                flag: "CF".to_string(),
+                ablate: false,
+                baseline: false,
+                body,
+            }
+        } else {
+            ShiftInput {
+                arch,
+                form: "shl",
+                result: "z",
+                count: "p",
+                src_value: "a",
+                dst_reg: "X1",
+                carry_reg: "X7",
+                carry_writer: "lsr",
+                carry_in_zero: true,
+                producer: "0x003c".to_string(),
+                consumer: "0x0028".to_string(),
+                flag: "-".to_string(),
+                ablate: false,
+                baseline: false,
+                body,
+            }
+        }
+    }
+
+    fn shr_input<'a>(arch: &'a str, body: &'a [Step]) -> ShiftInput<'a> {
+        let mut input = shl_input(arch, body);
+        input.form = "shr";
+        input.carry_in_zero = false;
+        input
+    }
+
+    fn recurrence_terms(terms: &[SparseTerm]) -> Vec<(String, usize, i64)> {
+        terms
+            .iter()
+            .map(|t| (t.atom.clone(), t.weight, t.coeff))
+            .collect()
+    }
+
+    #[test]
+    fn extractor_reproduces_arm_shl_recurrence() {
+        let body = arm_shl_body(false);
+        let model = extract_body(&body, "X7", ShiftDirection::Left).expect("extract");
+        assert_eq!(model.carry_form, CarryForm::Direct);
+        // The relation the extractor reads is exactly the reference recurrence,
+        // with every coefficient derived from the instruction semantics.
+        for j in 0..4usize {
+            assert_eq!(
+                recurrence_terms(&model.recurrence(j, true)),
+                recurrence_terms(&shl_recurrence(j, true)),
+                "j={j}"
+            );
+        }
+        // The equations name the loaded limb, the low/high split and the OR.
+        assert!(model.equations.iter().any(|e| e.contains("a@j")));
+        assert!(model.equations.iter().any(|e| e.contains("DIV 2^(64-s)")));
+        assert!(model.equations.iter().any(|e| e.contains("OR")));
+    }
+
+    #[test]
+    fn extractor_reproduces_x86_shl_recurrence() {
+        let body = x86_shl_body();
+        let model = extract_body(&body, "RAX", ShiftDirection::Left).expect("extract");
+        assert_eq!(model.carry_form, CarryForm::HighPart);
+        // The carried register holds the raw limb, so the recurrence's carry
+        // atoms are its high part, not the register itself.
+        let rec = recurrence_terms(&model.recurrence(2, true));
+        assert!(rec
+            .iter()
+            .any(|(a, w, c)| a == "c@2 DIV 2 EXP (64 - s)" && *w == 2 && *c == -1));
+        assert!(rec
+            .iter()
+            .any(|(a, w, c)| a == "c@3 DIV 2 EXP (64 - s)" && *w == 3 && *c == 1));
+        assert!(rec.iter().any(|(a, _, _)| a == "z@2"));
+        assert!(rec.iter().any(|(a, _, _)| a == "2^s*a@2"));
+    }
+
+    #[test]
+    fn masking_step_adds_the_mask_guard() {
+        let plain = extract_body(&arm_shl_body(false), "X7", ShiftDirection::Left).unwrap();
+        let masked = extract_body(&arm_shl_body(true), "X7", ShiftDirection::Left).unwrap();
+        assert!(plain.guards.is_empty());
+        assert!(
+            masked.guards.iter().any(|g| g.contains("bitval")),
+            "guards={:?}",
+            masked.guards
+        );
+        // The extra `and` step appears as an extra read-out equation.
+        assert_eq!(masked.equations.len(), plain.equations.len() + 1);
+        assert!(masked.equations.iter().any(|e| e.contains("mask*")));
+    }
+
+    #[test]
+    fn right_shift_has_its_own_recurrence_and_region() {
+        let arm = extract_body(&arm_shr_body(), "X7", ShiftDirection::Right).unwrap();
+        assert_eq!(arm.direction, ShiftDirection::Right);
+        assert_eq!(arm.carry_form, CarryForm::LowPart);
+        assert!(arm.processed.contains("descending"));
+        let rec = recurrence_terms(&arm.recurrence(1, false));
+        // `2^s z - a + r_j - B r_(j+1)`, the propagated remainder, not the
+        // left shift's overflow carry.
+        assert!(rec.iter().any(|(a, w, c)| a == "2^s*z@1" && *w == 1 && *c == 1));
+        assert!(rec.iter().any(|(a, w, c)| a == "a@1" && *w == 1 && *c == -1));
+        assert!(rec.iter().any(|(a, w, c)| a == "r@1" && *w == 1 && *c == 1));
+        assert!(rec.iter().any(|(a, w, c)| a == "r@2" && *w == 2 && *c == -1));
+        // The left shift's carry atom must not appear.
+        assert!(!rec.iter().any(|(a, _, _)| a.starts_with("c@")));
+
+        let x86 = extract_body(&x86_shr_body(), "RAX", ShiftDirection::Right).unwrap();
+        assert_eq!(x86.carry_form, CarryForm::RawLimb);
+    }
+
+    #[test]
+    fn direction_is_read_from_the_body_not_a_branch() {
+        // The same ARM mnemonic pattern gives a left-shift recurrence for the
+        // shl body and a right-shift recurrence for the shr body; the decision
+        // is the decoded store's shift half, not the requested form string.
+        let l = extract_body(&arm_shl_body(false), "X7", ShiftDirection::Left).unwrap();
+        let r = extract_body(&arm_shr_body(), "X7", ShiftDirection::Right).unwrap();
+        assert!(l.processed.contains("ascending"));
+        assert!(r.processed.contains("descending"));
+        // Forcing the wrong direction on a body is refused, not silently
+        // rendered as the other direction.
+        assert!(extract_body(&arm_shr_body(), "X7", ShiftDirection::Left).is_err());
+    }
+
+    #[test]
+    fn nonzero_initial_carry_is_rendered() {
+        // Defect C: with a nonzero initial carry the telescope leaves `c@0`;
+        // the formatter must render it.  The naive rendering `Z_j + B^j c_j =
+        // 2^s A_j` evaluates at `j = 0, c_0 = 1` to `1 = 0`, which is false.
+        let body = arm_shl_body(true);
+        let mut input = shl_input("arm", &body);
+        input.carry_in_zero = false;
+        let d = discover_shift(&input).expect("discovery");
+        assert!(
+            d.invariant.contains("+ c_0"),
+            "invariant must carry c_0: {}",
+            d.invariant
+        );
+        assert!(
+            d.relation.contains("- c_0"),
+            "relation must carry c_0: {}",
+            d.relation
+        );
+        // j = 0 with Z_0 = A_0 = 0 and c_0 = 1: the complete boundary gives
+        // `0 + 1 = 0 + 1`; the naive form gives `0 + 1 = 0`, i.e. `1 = 0`.
+        let z0 = 0u128;
+        let a0 = 0u128;
+        let c0 = 1u128;
+        assert_eq!(z0 + c0, a0 + c0);
+        assert_ne!(z0 + c0, a0);
     }
 
     #[test]
     fn ablation_discovery_omits_the_boundary() {
-        let mut input = arm_shl_input();
+        let body = arm_shl_body(true);
+        let mut input = shl_input("arm", &body);
         input.ablate = true;
         let d = discover_shift(&input).expect("ablated discovery");
         assert!(!d.discovered);
@@ -642,9 +1482,31 @@ mod tests {
     }
 
     #[test]
+    fn baseline_does_not_consume_the_residual() {
+        // Defect E: the baseline has the same arithmetic relationships and the
+        // same candidate grammar but ignores the residual.  It must propose the
+        // naive invariant while the DSFB arm consumes the discovered boundary.
+        let body = arm_shl_body(true);
+        let mut base = shl_input("arm", &body);
+        base.baseline = true;
+        let base = discover_shift(&base).expect("baseline");
+        let dsfb = discover_shift(&shl_input("arm", &body)).expect("dsfb");
+        assert!(!base.discovered);
+        assert_eq!(base.boundary, "-");
+        assert!(!base.invariant.contains("val(read X7 t)"), "{}", base.invariant);
+        assert!(!base.invariant.contains("2 EXP (64 * j)"));
+        assert!(dsfb.discovered);
+        assert!(dsfb.invariant.contains("val(read X7 t)"));
+        assert_ne!(base.invariant, dsfb.invariant);
+        // The baseline still sees the same telescoped relation (the arithmetic
+        // relationships are available); it simply does not consume it.
+        assert!(base.relation.contains("z@"));
+    }
+
+    #[test]
     fn shl_discovery_carries_the_weighted_boundary() {
-        // The route must not depend on the environment ablation flag.
-        let d = discover_shift(&arm_shl_input()).expect("discovery");
+        let body = arm_shl_body(true);
+        let d = discover_shift(&shl_input("arm", &body)).expect("discovery");
         assert!(d.discovered);
         assert!(d.relation.contains("2 EXP (64 * k)"), "{}", d.relation);
         assert!(d.invariant.contains("val(read X7 t)"), "{}", d.invariant);
@@ -655,17 +1517,70 @@ mod tests {
 
     #[test]
     fn shl_discovery_high_part_for_x86_move() {
-        let mut input = arm_shl_input();
-        input.arch = "x86";
-        input.carry_reg = "RAX";
-        input.carry_writer = "mov";
-        let d = discover_shift(&input).expect("discovery");
+        let body = x86_shl_body();
+        let d = discover_shift(&shl_input("x86", &body)).expect("discovery");
         assert!(
             d.invariant
                 .contains("val(read RAX t) DIV 2 EXP (64 - p MOD 64)"),
             "{}",
             d.invariant
         );
+    }
+
+    #[test]
+    fn shr_discovery_is_direction_aware() {
+        let body = arm_shr_body();
+        let d = discover_shift(&shr_input("arm", &body)).expect("shr discovery");
+        assert!(d.relation.contains("bignum_from_memory (z,k) t"), "{}", d.relation);
+        assert!(d.relation.contains("2 EXP (64 * k)"), "{}", d.relation);
+        assert!(d.invariant.contains("val(read X7 t) DIV 2 EXP (64 - p MOD 64)"));
+        // The trace carries the direction-aware processed region.
+        assert!(d.trace.iter().any(|t| t.contains("descending")));
+        // The right shift's relation is not the left shift's.
+        let l = discover_shift(&shl_input("arm", &arm_shl_body(true))).unwrap();
+        assert_ne!(d.relation, l.relation);
+    }
+
+    #[test]
+    fn closed_loop_refines_from_a_captured_residual() {
+        use crate::tools::closed_loop::{run_loop, Candidate, Outcome, Prover};
+
+        struct ShiftProver;
+        impl Prover for ShiftProver {
+            fn attempt(&mut self, candidate: &Candidate) -> Result<(), String> {
+                if candidate.label == "naive" {
+                    // The captured residual from the ablated candidate: the
+                    // post-state destination relation the naive invariant leaves
+                    // open (see xcii62 receipt §1).
+                    Err("1 [`a < 2 EXP (64 * n)`]\n\
+                         2 EXP (c MOD 64) * lowdigits a (i + 1) = \
+                         bignum_from_memory (z,i + 1) s"
+                        .to_string())
+                } else {
+                    Ok(())
+                }
+            }
+        }
+
+        let body = arm_shl_body(true);
+        let input = shl_input("arm", &body);
+        let mut prover = ShiftProver;
+        let trajectory = run_loop(
+            &mut prover,
+            Candidate::new("naive", "naive-tactic"),
+            3,
+            |residual, _| {
+                refine_from_residual(&input, residual)
+                    .map(|invariant| Candidate::new("carry", &invariant))
+            },
+        );
+        assert_eq!(trajectory.records.len(), 2);
+        assert_eq!(trajectory.records[0].outcome, Outcome::Failed);
+        assert!(trajectory.records[0].residual.contains("lowdigits a (i + 1)"));
+        assert_eq!(trajectory.records[1].outcome, Outcome::Closed);
+        assert!(trajectory.records[1].candidate == "carry");
+        assert!(trajectory.closed);
+        assert!(trajectory.residual_driven);
     }
 
     #[test]

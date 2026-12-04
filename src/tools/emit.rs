@@ -30,6 +30,7 @@ use crate::tools::derive;
 use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
+use crate::tools::lowering;
 use crate::tools::residual;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
@@ -10479,11 +10480,16 @@ fn shift_small_discovery(
         EmitError::Other("shift: the principal loop carries no value register".into())
     })?;
     let same_reg = |reg: &str, op: &str| reg.eq_ignore_ascii_case(op.trim_start_matches('%'));
-    // The carried register is zeroed before the loop, so the low boundary term
-    // of the telescope vanishes; detect that from the decoded preamble.
+    // The carried register's *initial* value is the value of its last write
+    // before the loop: a zeroing `mov x7,xzr`/`xor rax,rax` makes the initial
+    // carry zero, but a later `ldr`/`mov` (the right-shift top-limb load)
+    // overwrites it.  Track the last write, not "any zeroing".
     let mut carry_in_zero = false;
+    let mut wrote_before_loop = false;
     for s in &steps[..plan.head_step] {
-        if s.operands.first().map(|o| same_reg(&carry.register, o)) != Some(true) {
+        let writes = s.operands.first().map(|o| same_reg(&carry.register, o)) == Some(true)
+            && !matches!(s.mnemonic.as_str(), "cmp" | "cmn" | "tst" | "test");
+        if !writes {
             continue;
         }
         let zeroed = match arch {
@@ -10498,10 +10504,10 @@ fn shift_small_discovery(
                         .unwrap_or(false)
             }
         };
-        if zeroed {
-            carry_in_zero = true;
-        }
+        carry_in_zero = zeroed;
+        wrote_before_loop = true;
     }
+    let _ = wrote_before_loop;
     // Producer writes the carried word; consumer reads it on the next pass.
     let mut producer = String::from("-");
     let mut consumer = String::from("-");
@@ -10534,6 +10540,9 @@ fn shift_small_discovery(
         consumer,
         flag: if arch == "x86" { "CF".to_string() } else { "-".to_string() },
         ablate: false,
+        baseline: std::env::var_os("TEKMERION_DSFB_BASELINE").is_some(),
+        // The recurrence is read out of the decoded principal-loop body.
+        body: &steps[plan.head_step..plan.tail_step],
     };
     let d = residual::discover_shift(&input)
         .map_err(|e| EmitError::Other(format!("shift discovery: {e}")))?;
@@ -10561,6 +10570,53 @@ fn shift_small_discovery(
     );
     for t in &d.trace {
         println!("ROUTE_REASON reason=candidate form={} {t}", form.token());
+    }
+
+    // Goal-directed lowering synthesis (defect B's blocker).  The residual's
+    // word-level obligation is stated over machine words; synthesise the bounded
+    // rewrite chain that reaches a polynomial identity.  The search is
+    // untrusted; when the emitted tactic runs, the kernel checks every step.
+    let (heads, assumptions): (Vec<&str>, Vec<&str>) = match form {
+        VarArith::ShrSmall => (vec!["word_ushr", "word_or"], vec!["disjoint"]),
+        _ => (vec!["word_shl", "word_or"], vec!["disjoint"]),
+    };
+    // Index the loaded prelude's lowering lemmas.  The control empties the
+    // index, which must make the synthesis (and therefore the close) fail.
+    let index = if std::env::var_os("TEKMERION_EMPTY_LEMMA_INDEX").is_some() {
+        lowering::LemmaIndex::empty()
+    } else {
+        let available: BTreeSet<String> = lowering::prelude_catalogue()
+            .iter()
+            .map(|l| l.name.clone())
+            .collect();
+        lowering::prelude_index(&available)
+    };
+    let goal = lowering::LoweringGoal::new(&heads, &assumptions, true);
+    match lowering::Synthesiser::default().synthesise(&index, &goal) {
+        Ok(plan) => {
+            println!(
+                "ROUTE_REASON reason=lowering form={} depth={} attempts={} lemmas={:?}",
+                form.token(),
+                plan.depth,
+                plan.attempts,
+                plan.lemma_names()
+            );
+            for step in &plan.sequence {
+                println!(
+                    "ROUTE_REASON reason=lowering-step form={} lemma={} head={} produces={:?}",
+                    form.token(),
+                    step.lemma,
+                    step.head,
+                    step.produces
+                );
+            }
+        }
+        Err(e) => {
+            return Err(EmitError::Other(format!(
+                "shift lowering ({}) refused: {e}",
+                form.token()
+            )));
+        }
     }
     Ok(d)
 }

@@ -716,7 +716,7 @@ fn a_configuration_that_omits_a_variable_is_refused() {
     let doc = base_doc().replace("\"runtime\":null", &format!("{extra},\"runtime\":null"));
     expect_refused(
         freeze::parse(doc.as_bytes(), Path::new("m.json")),
-        "missing TEKMERION_FAULT",
+        "missing TEKMERION_DSFB_BASELINE",
     );
 }
 
