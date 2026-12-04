@@ -5617,7 +5617,11 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     // and destination coincide.
     let mut accumulator = None;
     for step in &steps[head_step..tail_step] {
-        if matches!(step.mnemonic.as_str(), "orr" | "or") && step.operands.len() >= 2 {
+        if arch == "x86" {
+            if matches!(step.mnemonic.as_str(), "or" | "orq") && !step.operands.is_empty() {
+                accumulator = Some(arch_upper(arch, &step.operands[0]));
+            }
+        } else if matches!(step.mnemonic.as_str(), "orr" | "or") && step.operands.len() >= 2 {
             if step.operands[0] == step.operands[1] {
                 accumulator = Some(arch_upper(arch, &step.operands[0]));
             }
@@ -5627,9 +5631,15 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let mut memory: Vec<MemoryAccess> = Vec::new();
     for step in &steps[head_step..tail_step] {
         let store = matches!(step.mnemonic.as_str(), "str" | "stp")
-            || (arch == "x86" && (step.mnemonic == "mov") && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
+            || (arch == "x86" && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
         let load_arm = matches!(step.mnemonic.as_str(), "ldr" | "ldp");
-        let load_x86 = arch == "x86" && step.mnemonic == "mov" && step.operands.last().map(|o| o.contains('[')).unwrap_or(false);
+        // Any x86 source operand may be a memory reference (`mov`, `or`, ...).
+        let load_x86 = arch == "x86"
+            && step
+                .operands
+                .iter()
+                .skip(1)
+                .any(|o| o.contains('['));
         if !(store || load_arm || load_x86) {
             continue;
         }
