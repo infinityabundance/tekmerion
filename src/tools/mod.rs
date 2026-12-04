@@ -39,6 +39,7 @@ pub mod residual;
 pub mod run_traces_inject;
 pub mod script_gate;
 pub mod sealed_court;
+pub mod shift_ir;
 pub mod sha256;
 pub mod todo_inventory;
 pub mod trace_conformance;
