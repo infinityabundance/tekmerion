@@ -5784,6 +5784,14 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
         }
         Conclusion::VariableArith { result, .. } => {
             pointers.insert(result.clone());
+            // The selector of a guarded form (`if <sel> = word 0` or
+            // `int_sgn(ival <sel>)`) is a word, not a limb count.
+            if let Some(sel) = selector_eq_word0(q) {
+                pointers.insert(sel);
+            }
+            if let Some(sel) = int_sgn_selector(q) {
+                pointers.insert(sel);
+            }
         }
         _ => {}
     }
@@ -8101,6 +8109,394 @@ fn opt_add_x86_tactic(
     ))
 }
 
+/// Parse the selector variable of an `if <sel> = word 0` guarded form: the
+/// identifier immediately left of the first `= word 0`.
+fn selector_eq_word0(q: &str) -> Option<String> {
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let at = flat.find("= word 0")?;
+    let prefix = flat[..at].trim_end();
+    let ident: String = prefix
+        .chars()
+        .rev()
+        .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '\'')
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect();
+    if ident.is_empty() {
+        None
+    } else {
+        Some(ident)
+    }
+}
+
+/// The selector variable of an `int_sgn(ival <sel>)` guarded form.
+fn int_sgn_selector(q: &str) -> Option<String> {
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let at = flat.find("int_sgn(ival ")? + "int_sgn(ival ".len();
+    let ident: String = flat[at..]
+        .chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '\'')
+        .collect();
+    if ident.is_empty() {
+        None
+    } else {
+        Some(ident)
+    }
+}
+
+/// The pointer identifier and argument register that carries the value `value`
+/// in a short spec (a `bignum_from_memory (ptr,val count) = value` read).
+fn source_of_value(
+    refs: &[(String, String, String)],
+    regs: &BTreeMap<String, String>,
+    value: &str,
+) -> Option<(String, String)> {
+    let ptr = refs.iter().find(|r| r.2 == value).map(|r| r.0.clone())?;
+    let reg = regs.get(&ptr).cloned()?;
+    Some((ptr, reg))
+}
+
+/// The 1-based index of the carry-accumulating step inside `[head, tail)`: the
+/// `sbcs`/`adcs` (ARM) or `sbb`/`adc` (x86) whose destination is also its first
+/// source, i.e. the step the accumulator lemmas must be told about.
+fn accumulator_index(steps: &[derive::Step], head: usize, tail: usize, arch: &str) -> Option<usize> {
+    let wanted: &[&str] = if arch == "arm" {
+        &["sbcs", "adcs"]
+    } else {
+        &["sbb", "adc"]
+    };
+    steps[head..tail]
+        .iter()
+        .position(|s| {
+            if !wanted.contains(&s.mnemonic.as_str()) || s.operands.len() < 2 {
+                return false;
+            }
+            let same = s.operands[0].trim_start_matches('%') == s.operands[1].trim_start_matches('%');
+            // ARM writes both the limb and the carry to one register (`sbcs a,a,b`);
+            // x86 splits them, and the accumulator step is the limb subtraction
+            // `sbb r11,r10` whose destination differs from its first source.
+            if arch == "arm" {
+                same
+            } else {
+                !same
+            }
+        })
+        .map(|p| p + 1)
+}
+
+/// The optional-subtraction close (Group 1).  The plan supplies the loop
+/// head/test, the counter/stride registers and the accumulator step; the
+/// statement supplies the count, the two sources, the destination and the
+/// selector.  The invariant is the real-valued borrow relation
+/// `&z_i = &m_i - [sel] &n_i + 2^(64 i) * &(~CF)`.
+#[allow(clippy::too_many_arguments)]
+fn opt_sub_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    if arch == "x86" {
+        return opt_sub_x86_tactic(spec, exec, plan, steps, regs, query);
+    }
+    if arch != "arm" {
+        return other("REFUSED by structure: the optional-subtraction close is registered for arm and x86");
+    }
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result, count, operands, ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => unreachable!("opt_sub_tactic on a non-optsub conclusion"),
+    };
+    if operands.len() < 2 {
+        return other("REFUSED by structure: the optional-subtraction statement does not read two operands");
+    }
+    let (mval, nval) = (operands[0].clone(), operands[1].clone());
+    let refs = parse_val_refs(query);
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval)
+        .ok_or_else(|| EmitError::Other("optsub: the minuend is not read from an argument".into()))?;
+    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval)
+        .ok_or_else(|| EmitError::Other("optsub: the subtrahend is not read from an argument".into()))?;
+    let z_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the destination is not an argument".into()))?;
+    let count_reg = regs
+        .get(&count)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the count is not an argument".into()))?;
+    let sel_var = selector_eq_word0(query)
+        .ok_or_else(|| EmitError::Other("optsub: no selector in the statement".into()))?;
+    let sel_reg = regs
+        .get(&sel_var)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the selector is not an argument".into()))?;
+    if *count_reg != plan.counter || plan.direction != shape::LoopDirection::Down {
+        return other("REFUSED by structure: the optional-subtraction loop does not count the stated register downward");
+    }
+    let (stride_reg, stride) = stride_register(steps, plan.head_step, plan.tail_step)
+        .ok_or_else(|| EmitError::Other("optsub: no stride register in the loop body".into()))?;
+    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, arch)
+        .ok_or_else(|| EmitError::Other("optsub: no carry-accumulating step in the loop body".into()))?;
+    let zero_steps = guard_zero_steps(steps, arch, plan.head_step, plan.ret_step)
+        .ok_or_else(|| EmitError::Other("optsub: unresolvable zero-trip path".into()))?;
+    let init_sim = plan.head_step;
+    let body_sim = plan.test_step - plan.head_step;
+    let exit_sim = plan.ret_step - plan.test_step;
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let s = |n: usize| {
+        let steps = if n == 1 { "[1]".to_string() } else { format!("(1--{n})") };
+        format!(
+            "{} THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]",
+            sim_plain(arch, exec, &steps)
+        )
+    };
+    let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
+    let inv = format!(
+        "\\j t. read {z_reg} t = {result} /\\ \
+         read {x_reg} t = {xsrc} /\\ \
+         read {y_reg} t = {ysrc} /\\ \
+         read {stride_reg} t = word({stride} * j) /\\ \
+         read {sel_reg} t = word_neg(word(bitval gg)) /\\ \
+         read {count_reg} t = word({count} - j) /\\ \
+         bignum_from_memory (word_add {xsrc} (word({stride} * j)),{count} - j) t = highdigits {mval} j /\\ \
+         bignum_from_memory (word_add {ysrc} (word({stride} * j)),{count} - j) t = highdigits {nval} j /\\ \
+         &(bignum_from_memory({result},j) t):real = \
+         &(lowdigits {mval} j) - &(bitval gg) * &(lowdigits {nval} j) + \
+         &2 pow (64 * j) * &(bitval(~read CF t))"
+    );
+    let zero = format!(
+        "UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE[ARITH_RULE `a:num < 2 EXP (64 * 0) <=> a = 0`]) THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[COND_ID; BITVAL_CLAUSES]",
+        s(zero_steps)
+    );
+    let init = format!(
+        "{} THEN REWRITE_TAC[SUB_0; GSYM BIGNUM_FROM_MEMORY_BYTES; BITVAL_CLAUSES] THEN ASM_REWRITE_TAC[MULT_CLAUSES; VAL_WORD_0; VAL_EQ_0; WORD_ADD_0] THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; HIGHDIGITS_0] THEN ASM_REWRITE_TAC[REAL_MUL_RZERO; BIGNUM_FROM_MEMORY_BYTES] THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN ONCE_REWRITE_TAC[GSYM COND_SWAP] THEN ASM_REWRITE_TAC[WORD_MASK] THEN CONV_TAC WORD_REDUCE_CONV",
+        s(init_sim)
+    );
+    let back = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{count} - j:num` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+        s(1)
+    );
+    let exit = format!(
+        "GHOST_INTRO_TAC `cout:bool` `read CF` THEN {} THEN ASM_REWRITE_TAC[] THEN \
+         UNDISCH_TAC `&(read (memory :> bytes ({result},8 * {count})) s{exit_sim}) = &(lowdigits {mval} {count}) - &(bitval gg) * &(lowdigits {nval} {count}) + &2 pow (64 * {count}) * &(bitval (~cout))` THEN \
+         UNDISCH_THEN `~({sel_var}:int64 = word 0) <=> gg` (SUBST1_TAC o SYM) THEN \
+         ASM_SIMP_TAC[LOWDIGITS_SELF] THEN \
+         ASM_CASES_TAC `{sel_var}:int64 = word 0` THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THENL \
+          [ASM_CASES_TAC `cout:bool` THEN \
+           ASM_REWRITE_TAC[BITVAL_CLAUSES; REAL_MUL_RZERO; REAL_MUL_LZERO; REAL_ADD_LID; REAL_ADD_RID; REAL_SUB_RZERO] THEN \
+           ASM_REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN \
+           ASM_SIMP_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_BOUND; ARITH_RULE `a:num < e ==> ~(a = m + e * 1)`]; \
+           REWRITE_TAC[GSYM NOT_LT; REAL_MUL_LID; COND_SWAP] THEN \
+           ASM_CASES_TAC `cout:bool` THEN \
+           ASM_SIMP_TAC[BITVAL_CLAUSES; GSYM REAL_OF_NUM_CLAUSES] THENL \
+            [DISCH_THEN(MP_TAC o MATCH_MP (REAL_ARITH `&x:real = m - n + p * &0 ==> ~(m < n)`)) THEN \
+             SIMP_TAC[] THEN SIMP_TAC[REAL_OF_NUM_CLAUSES; NOT_LT; REAL_OF_NUM_SUB] THEN ARITH_TAC; \
+             DISCH_THEN(MP_TAC o MATCH_MP (REAL_ARITH `&x:real = m - n + p * &1 ==> &x < p ==> m < n`)) THEN \
+             ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_BOUND] THEN \
+             ASM_SIMP_TAC[GSYM REAL_OF_NUM_SUB; ARITH_RULE `n:num < e ==> n <= e + m`] THEN \
+             REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC]]",
+        s(exit_sim)
+    );
+    let body = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN \
+         GHOST_INTRO_TAC `cin:bool` `read CF` THEN \
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
+         REWRITE_TAC[ARITH_RULE `{count} - j - 1 = {count} - (j + 1)`] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
+         ARM_ACCSIM_TAC {exec} [{acc}] (1--{body_sim}) THEN \
+         REPEAT CONJ_TAC THENL \
+          [CONV_TAC WORD_RULE; \
+           REWRITE_TAC[ARITH_RULE `{count} - (j + 1) = {count} - j - 1`] THEN GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_REWRITE_TAC[ARITH_RULE `1 <= {count} - j <=> j < {count}`]; \
+           ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; LOWDIGITS_CLAUSES]] THEN \
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REWRITE_TAC[WORD_AND_MASK] THEN \
+         COND_CASES_TAC THEN ASM_REWRITE_TAC[VAL_WORD_0] THEN \
+         ASM_REWRITE_TAC[VAL_WORD_BIGDIGIT; REAL_VAL_WORD_NOT; BITVAL_CLAUSES] THEN \
+         REWRITE_TAC[REAL_POW_ADD; ARITH_RULE `64 * (j + 1) = 64 * j + 64`] THEN \
+         REAL_ARITH_TAC"
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         MAP_EVERY (BIGNUM_TERMRANGE_TAC `{count}:num`) [`{mval}:num`; `{nval}:num`] THEN \
+         ASM_CASES_TAC `{count} = 0` THENL [ {zero}; ALL_TAC ] THEN \
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN \
+         ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN \
+         ABBREV_TAC `gg <=> ~({sel_var}:int64 = word 0)` THEN \
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{inv}` THEN \
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+          [ {init}; ALL_TAC; {back}; {exit} ] THEN \
+         {body}"
+    ))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn opt_sub_x86_tactic(
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result, count, operands, ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => unreachable!("opt_sub_x86_tactic on a non-optsub conclusion"),
+    };
+    if operands.len() < 2 {
+        return other("REFUSED by structure: the optional-subtraction statement does not read two operands");
+    }
+    let (mval, nval) = (operands[0].clone(), operands[1].clone());
+    let refs = parse_val_refs(query);
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval)
+        .ok_or_else(|| EmitError::Other("optsub: the minuend is not read from an argument".into()))?;
+    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval)
+        .ok_or_else(|| EmitError::Other("optsub: the subtrahend is not read from an argument".into()))?;
+    let z_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the destination is not an argument".into()))?;
+    let count_reg = regs
+        .get(&count)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the count is not an argument".into()))?;
+    let sel_var = selector_eq_word0(query)
+        .ok_or_else(|| EmitError::Other("optsub: no selector in the statement".into()))?;
+    let sel_reg = regs
+        .get(&sel_var)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optsub: the selector is not an argument".into()))?;
+    let index_reg = plan.counter.clone();
+    if plan.direction != shape::LoopDirection::Up || *count_reg == index_reg {
+        return other("REFUSED by structure: the x86 optional-subtraction loop does not index upward in a register distinct from the count");
+    }
+    let carry_reg = steps[plan.head_step..plan.tail_step]
+        .iter()
+        .find(|s| s.mnemonic == "sbb" && s.operands.len() == 2 && s.operands[0] == s.operands[1])
+        .map(|s| s.operands[0].trim_start_matches('%').to_ascii_uppercase())
+        .ok_or_else(|| EmitError::Other("optsub: no carry register in the x86 loop body".into()))?;
+    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, "x86")
+        .ok_or_else(|| EmitError::Other("optsub: no carry-accumulating step in the x86 loop body".into()))?;
+    let zero_sim = (0..plan.head_step)
+        .find(|&i| is_switch(&steps[i].mnemonic))
+        .map(|g| g + 1)
+        .ok_or_else(|| EmitError::Other("optsub: no x86 pre-loop guard".into()))?;
+    let init_sim = plan.head_step;
+    let body_sim = plan.test_step - plan.head_step;
+    let back_sim = plan.tail_step - plan.test_step + 1;
+    let exit_sim = plan.ret_step - plan.test_step;
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let sim = |n: usize| {
+        let steps = if n == 1 { "[1]".to_string() } else { format!("(1--{n})") };
+        format!(
+            "{} THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]",
+            sim_plain("x86", exec, &steps)
+        )
+    };
+    let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
+    let inv = format!(
+        "\\j t. read {count_reg} t = word {count} /\\ \
+         read {z_reg} t = {result} /\\ \
+         read {x_reg} t = {xsrc} /\\ \
+         read {sel_reg} t = word_neg(word(bitval gg)) /\\ \
+         read {y_reg} t = {ysrc} /\\ \
+         read {index_reg} t = word j /\\ \
+         bignum_from_memory (word_add {xsrc} (word(8 * j)),{count} - j) t = highdigits {mval} j /\\ \
+         bignum_from_memory (word_add {ysrc} (word(8 * j)),{count} - j) t = highdigits {nval} j /\\ \
+         val(word_neg(read {carry_reg} t)) <= 1 /\\ \
+         &(bignum_from_memory({result},j) t):real = \
+         &(lowdigits {mval} j) - &(bitval gg) * &(lowdigits {nval} j) + \
+         &2 pow (64 * j) * &(val(word_neg(read {carry_reg} t)))"
+    );
+    let zero = format!(
+        "UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE[ARITH_RULE `a:num < 2 EXP (64 * 0) <=> a = 0`]) THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES; COND_ID; BITVAL_CLAUSES]",
+        sim(zero_sim)
+    );
+    let init = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES; WORD_NEG_0; VAL_WORD_0; SUB_0; BITVAL_CLAUSES; WORD_ADD_0] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; LE_0] THEN REAL_ARITH_TAC",
+        sim(init_sim)
+    );
+    let back = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+        sim(back_sim)
+    );
+    let exit = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN GHOST_INTRO_TAC `cval:num` `\\s. val(word_neg(read {carry_reg} s))` THEN \
+         REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN \
+         REWRITE_TAC[WORD_RULE `word_neg x:int64 = y <=> x = word_neg y`] THEN \
+         GLOBALIZE_PRECONDITION_TAC THEN \
+         FIRST_X_ASSUM(X_CHOOSE_THEN `cout:bool` SUBST_ALL_TAC o GEN_REWRITE_RULE I [NUM_AS_BITVAL]) THEN \
+         {} THEN ASM_REWRITE_TAC[] THEN \
+         UNDISCH_TAC `&(read (memory :> bytes ({result},8 * {count})) s{exit_sim}) = &(lowdigits {mval} {count}) - &(bitval gg) * &(lowdigits {nval} {count}) + &2 pow (64 * {count}) * &(bitval cout)` THEN \
+         UNDISCH_THEN `~({sel_var}:int64 = word 0) <=> gg` (SUBST1_TAC o SYM) THEN \
+         ASM_SIMP_TAC[LOWDIGITS_SELF; WORD_NEG_NEG] THEN \
+         ASM_CASES_TAC `{sel_var}:int64 = word 0` THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THENL \
+          [ASM_CASES_TAC `cout:bool` THEN \
+           ASM_REWRITE_TAC[BITVAL_CLAUSES; REAL_MUL_RZERO; REAL_MUL_LZERO; REAL_ADD_LID; REAL_ADD_RID; REAL_SUB_RZERO] THEN \
+           ASM_REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN \
+           ASM_SIMP_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_BOUND; ARITH_RULE `a:num < e ==> ~(a = m + e * 1)`]; \
+           REWRITE_TAC[GSYM NOT_LT; REAL_MUL_LID; COND_SWAP] THEN \
+           ASM_CASES_TAC `cout:bool` THEN \
+           ASM_SIMP_TAC[BITVAL_CLAUSES; GSYM REAL_OF_NUM_CLAUSES] THENL \
+            [DISCH_THEN(MP_TAC o MATCH_MP (REAL_ARITH `&x:real = m - n + p * &1 ==> &x < p ==> m < n`)) THEN \
+             ASM_SIMP_TAC[REAL_OF_NUM_CLAUSES; GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_BOUND] THEN \
+             ASM_SIMP_TAC[GSYM REAL_OF_NUM_SUB; ARITH_RULE `n:num < e ==> n <= e + m`] THEN \
+             REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_ARITH_TAC; \
+             DISCH_THEN(MP_TAC o MATCH_MP (REAL_ARITH `&x:real = m - n + p * &0 ==> ~(m < n)`)) THEN \
+             SIMP_TAC[] THEN SIMP_TAC[REAL_OF_NUM_CLAUSES; NOT_LT; REAL_OF_NUM_SUB] THEN ARITH_TAC]]",
+        sim(exit_sim)
+    );
+    let body = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN \
+         GHOST_INTRO_TAC `cval:num` `\\s. val(word_neg(read {carry_reg} s))` THEN \
+         REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN \
+         REWRITE_TAC[WORD_RULE `word_neg x:int64 = y <=> x = word_neg y`] THEN \
+         GLOBALIZE_PRECONDITION_TAC THEN \
+         FIRST_X_ASSUM(X_CHOOSE_THEN `cin:bool` SUBST_ALL_TAC o GEN_REWRITE_RULE I [NUM_AS_BITVAL]) THEN \
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
+         REWRITE_TAC[ARITH_RULE `{count} - j - 1 = {count} - (j + 1)`] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
+         X86_ACCSIM_TAC {exec} [{acc}] (1--{body_sim}) THEN \
+         REWRITE_TAC[GSYM WORD_ADD; WORD_NEG_NEG; VAL_WORD_BITVAL; BITVAL_BOUND] THEN \
+         ASM_REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES; LOWDIGITS_CLAUSES] THEN \
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REWRITE_TAC[WORD_AND_MASK] THEN \
+         REWRITE_TAC[WORD_NEG_EQ_0; WORD_BITVAL_EQ_0] THEN \
+         COND_CASES_TAC THEN ASM_REWRITE_TAC[VAL_WORD_0] THEN \
+         ASM_REWRITE_TAC[VAL_WORD_BIGDIGIT; REAL_VAL_WORD_NOT; BITVAL_CLAUSES] THEN \
+         REWRITE_TAC[REAL_POW_ADD; ARITH_RULE `64 * (j + 1) = 64 * j + 64`] THEN \
+         REAL_ARITH_TAC"
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         MAP_EVERY (BIGNUM_TERMRANGE_TAC `{count}:num`) [`{mval}:num`; `{nval}:num`] THEN \
+         ASM_CASES_TAC `{count} = 0` THENL [ {zero}; ALL_TAC ] THEN \
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN \
+         ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN \
+         ABBREV_TAC `gg <=> ~({sel_var}:int64 = word 0)` THEN \
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{inv}` THEN \
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+          [ {init}; ALL_TAC; {back}; {exit} ] THEN \
+         {body}"
+    ))
+}
+
 fn is_switch(mnemonic: &str) -> bool {
     mnemonic == "b"
         || mnemonic.starts_with("b.")
@@ -8156,8 +8552,18 @@ fn build_short(
     // parse or task-id error.
     if let Conclusion::VariableArith { form, .. } = &spec.conclusion {
         let form = *form;
-        let desc = match shape::analyze_loop(&steps, arch) {
-            Ok(Some(p)) => format!(
+        let plan = match shape::analyze_loop(&steps, arch) {
+            Ok(p) => p,
+            Err(reason) => {
+                println!("ROUTE_REASON reason=variable-arith-plan detail={reason}");
+                return other(format!(
+                    "REFUSED by structure: {task:?} ({}) has no recoverable loop plan (reason={reason})",
+                    form.token()
+                ));
+            }
+        };
+        let desc = match &plan {
+            Some(p) => format!(
                 "phases={} direction={} counter={} head=0x{:x} test=0x{:x} ret=0x{:x}",
                 p.phases.len(),
                 p.direction.token(),
@@ -8166,18 +8572,50 @@ fn build_short(
                 p.test_offset,
                 steps[p.ret_step].address
             ),
-            Ok(None) => "no-loop".to_string(),
-            Err(reason) => format!("plan-error={reason}"),
+            None => "no-loop".to_string(),
         };
         println!(
             "ROUTE_REASON reason=variable-arith form={} {desc}",
             form.token()
         );
-        return other(format!(
-            "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered - needs {}",
-            form.token(),
-            form.needs()
-        ));
+        let plan = plan.ok_or_else(|| {
+            EmitError::Other(format!(
+                "REFUSED by structure: {task:?} ({}) decodes no loop",
+                form.token()
+            ))
+        })?;
+        let ret_step = steps
+            .iter()
+            .position(|s| matches!(s.mnemonic.as_str(), "ret" | "retq"))
+            .ok_or_else(|| EmitError::Other(format!("no return in {task:?}")))?;
+        if steps[ret_step].address != exit as i64 {
+            println!(
+                "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
+                steps[ret_step].address
+            );
+            return other(format!(
+                "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x}",
+                steps[ret_step].address
+            ));
+        }
+        let exec = exec_name(theorem);
+        let regs = argument_registers(arch, &query).ok_or_else(|| {
+            EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+        })?;
+        let tactic = match form {
+            VarArith::OptSub => {
+                opt_sub_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?
+            }
+            _ => {
+                return other(format!(
+                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered - needs {}",
+                    form.token(),
+                    form.needs()
+                ));
+            }
+        };
+        println!("ROUTE_REASON reason=variable-arith-close form={} ret_step={ret_step}", form.token());
+        return Ok((spec, obj, tactic, ret_step));
     }
     let is_compare = matches!(spec.conclusion, Conclusion::BignumCompare { .. });
     let ret_step = steps
