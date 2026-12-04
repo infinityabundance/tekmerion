@@ -197,3 +197,15 @@ python3 .bench/xcii42/prov.py .bench/xcii50/wd_<TASK>/<TASK>/answer.txt .bench/s
 tools/cap.sh --timeout 1800 12G -- python3 .bench/xcii39/nonregress.py
 tools/cap.sh --timeout 2400 12G -- cargo test --offline
 ```
+
+## 10. XCII.51 independent re-verification
+
+All four `OK`s were re-verified at HEAD `090a5b2` by a separate clean rebuild
+and fresh official-evaluator run (`.bench/verify-xcii50/`): each `judge` is
+`OK`, each answer SHA-256 matches §4, and recomputing the token fields
+reproduces `lcs_coverage` 0.783920 / 0.768049 / 0.878641 / 0.896552. The ledger
+now records all four as `official_accepted`, `solver-free`: three `structural`
+and (`x86.bignum_optneg`, 0.896552) `mixed` — the §4 defect note is upheld, not
+waived. The dependency-closed replay in the genuine `stamp3` session passes with
+axiom mask `[1,2,3]` and zero hypotheses. See
+`research/receipts/xcii51-replay-optsub.md`.

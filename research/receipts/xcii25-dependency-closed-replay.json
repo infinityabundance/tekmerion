@@ -116,6 +116,10 @@
   "xcii48_control": {
    "source": ".bench/xcii34/work/x48arm.out and x48x86.out",
    "note": "Both replay modules opened the genuine inlined X25_prelude_{arm,x86}+X25_defs module; each theorem reports session registry 3 and axiom count 3 with a [1,2,3] mask, so no extra axiom entered either session."
+  },
+  "xcii51_control": {
+   "source": ".bench/xcii34/work/x51control_arm.out and x51control_x86.out",
+   "note": "Both control modules loaded the genuine inlined X25 base library; registry 3, axiom count 3, REFL stamp empty, and the only injected axiom (id 4) is the isolated new_axiom control. Each replay therefore starts from the three standard axioms."
   }
  },
  "task_registry_invariant": {
@@ -130,8 +134,8 @@
   ]
  },
  "foundational_closure": {
-  "closed": 217,
-  "total": 217,
+  "closed": 221,
+  "total": 221,
   "strict_criterion": "axiom_mask \u2286 {ETA_AX(1), SELECT_AX(2), INFINITY_AX(3)}",
   "distinct_masks": [
    [
@@ -141,13 +145,13 @@
    ]
   ],
   "current_artefact_closure": {
-   "closed": 217,
-   "total": 217,
-   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44), 14 rows re-run (XCII.46/47), 2 rows re-run (XCII.48/49)",
+   "closed": 221,
+   "total": 221,
+   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44), 14 rows re-run (XCII.46/47), 2 rows re-run (XCII.48/49), 4 rows re-run (XCII.51)",
    "reused": 101,
-   "re_run": 116
+   "re_run": 120
   },
-  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows, 44 XCII.44 rows, 14 XCII.46 comparison rows and 2 XCII.48 optional-add rows are re-run in the genuine session with the same mask."
+  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows, 44 XCII.44 rows, 14 XCII.46 comparison rows, 2 XCII.48 optional-add rows and 4 XCII.51 optsub/optneg rows are re-run in the genuine session with the same mask."
  },
  "wall_clock": {
   "pass2_chunk_wall_s": 4737,
@@ -387,6 +391,39 @@
     }
    ],
    "chunk_wall_s_sum": 87,
+   "note": "Observed RUN->DONE wall per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 1800 12G."
+  },
+  "xcii51_extension": {
+   "task_local_wall_s_sum": 3.68,
+   "task_local_wall_s_mean": 0.92,
+   "task_local_wall_s_max": 1.04,
+   "max_task": "x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
+   "chunks": [
+    {
+     "chunk": "x51a0",
+     "wall_s": 0.82,
+     "tasks": 1,
+     "receipt": "XCII.51"
+    },
+    {
+     "chunk": "x51b1",
+     "wall_s": 0.81,
+     "tasks": 1,
+     "receipt": "XCII.51"
+    },
+    {
+     "chunk": "x51c2",
+     "wall_s": 1.01,
+     "tasks": 1,
+     "receipt": "XCII.51"
+    },
+    {
+     "chunk": "x51d3",
+     "wall_s": 1.04,
+     "tasks": 1,
+     "receipt": "XCII.51"
+    }
+   ],
    "note": "Observed RUN->DONE wall per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 1800 12G."
   }
  },
@@ -5809,6 +5846,106 @@
    "identity": "re-run",
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii49-opt-mod-parsers.md"
+  },
+  {
+   "task": "arm.bignum_optneg.BIGNUM_OPTNEG_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.82,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x51c2",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_optneg.ml",
+   "benchmark_template": "ml_files/arm/bignum_optneg.ml",
+   "answer_sha256": "7b6e99d9dc348afd11180644ede0146fb34d752d674507824a68c58068ff7cdb",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii51-replay-optsub.md"
+  },
+  {
+   "task": "arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.81,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x51a0",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_optsub.ml",
+   "benchmark_template": "ml_files/arm/bignum_optsub.ml",
+   "answer_sha256": "544237c58fabbcb84331495f65102c6aef63f666a2002027d90ccc089b263bb4",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii51-replay-optsub.md"
+  },
+  {
+   "task": "x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.01,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x51d3",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optneg.ml",
+   "benchmark_template": "ml_files/x86/bignum_optneg.ml",
+   "answer_sha256": "ff42729adf68d21e57a900ca333803fc4b851e52d0e1bd7fe73faa9d82ac788a",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii51-replay-optsub.md"
+  },
+  {
+   "task": "x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.04,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x51b1",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optsub.ml",
+   "benchmark_template": "ml_files/x86/bignum_optsub.ml",
+   "answer_sha256": "73e802490925af7a6bbc0d20102a68e683ae4858b34ccaff181ee97546725006",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii51-replay-optsub.md"
   }
  ],
  "supersedes": {
@@ -6031,6 +6168,34 @@
     "tasks": 1
    }
   },
+  "passes": 1,
+  "answer_source": "current audited --mode answer; SHA-256 re-checked against xcii22 before build",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness: audited answer inserted in place of the _CORRECT proof in the defining upstream file; genuine inlined prelude; stamp3 per-theorem axiom mask.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  }
+ },
+ "xcii51_extension": {
+  "receipt": "research/receipts/xcii51-replay-optsub.md",
+  "repo_branch": "staging",
+  "repo_head": "090a5b2",
+  "tasks": 4,
+  "closed": 4,
   "passes": 1,
   "answer_source": "current audited --mode answer; SHA-256 re-checked against xcii22 before build",
   "session_control": {

@@ -1,0 +1,5 @@
+Problem,Verdict
+arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT,OK
+x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT,OK
+arm.bignum_optneg.BIGNUM_OPTNEG_CORRECT,OK
+x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT,OK
