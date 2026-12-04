@@ -5409,6 +5409,11 @@ pub struct LoopPhase {
     /// The lowest index the phase visits when it counts one below the walked
     /// index (the pad-to-length shape visits `k` down to `1`).
     pub base_index: Option<u64>,
+    /// The number of distinct base registers the phase body loads from.  A
+    /// common loop of a comparison walks both operands (2); a padding tail
+    /// that consumes the remaining limbs of the longer operand after the
+    /// other is exhausted walks only that operand (1).
+    pub source_loads: usize,
 }
 
 impl LoopPhase {
@@ -5422,6 +5427,13 @@ impl LoopPhase {
 
     pub fn exit_len(&self) -> usize {
         self.tail_step - self.test_step
+    }
+
+    /// Whether this phase is an unequal-length padding tail: it walks the
+    /// remaining limbs of one operand after the other is exhausted, so its
+    /// body reads a single source region.
+    pub fn is_pad_tail(&self) -> bool {
+        self.source_loads == 1
     }
 }
 
@@ -5820,6 +5832,45 @@ fn detect_base_index(
     Some(1)
 }
 
+/// Count the distinct base registers a loop body loads from.  Stores are
+/// ignored; the comparison common loops read two operands and the unequal-
+/// length padding tails read only the longer one.
+fn distinct_load_bases(steps: &[Step], arch: &str, head: usize, tail: usize) -> usize {
+    let mut bases: Vec<String> = Vec::new();
+    for step in &steps[head..tail] {
+        let store = matches!(step.mnemonic.as_str(), "str" | "stp")
+            || (arch == "x86" && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
+        let load = if arch == "arm" {
+            matches!(step.mnemonic.as_str(), "ldr" | "ldp")
+        } else {
+            step.operands
+                .iter()
+                .skip(1)
+                .any(|o| o.contains('['))
+        };
+        if store || !load {
+            continue;
+        }
+        for operand in &step.operands {
+            let parsed = if arch == "arm" {
+                arm_memory_operand(operand)
+            } else {
+                x86_memory_operand(operand)
+            };
+            if let Some((base, _)) = parsed {
+                if step.mnemonic == "str" || step.mnemonic == "stp" {
+                    break;
+                }
+                if !bases.contains(&base) {
+                    bases.push(base);
+                }
+                break;
+            }
+        }
+    }
+    bases.len()
+}
+
 /// Recover one loop phase from its head and tail branch steps.
 fn derive_phase(
     steps: &[Step],
@@ -5851,6 +5902,7 @@ fn derive_phase(
     };
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
+    let source_loads = distinct_load_bases(steps, arch, head_step, tail_step);
     Some(LoopPhase {
         direction,
         counter,
@@ -5862,6 +5914,7 @@ fn derive_phase(
         tail_step,
         test_step,
         base_index,
+        source_loads,
     })
 }
 
@@ -5902,19 +5955,15 @@ fn collect_phases(steps: &[Step], arch: &str, ret_step: usize) -> Vec<LoopPhase>
         .collect()
 }
 
-/// A register compared with zero (or tested) after the last backward branch: a
-/// carried comparison value that the loop accumulated.
-fn detect_carried(steps: &[Step], arch: &str, tail_step: usize, ret_step: usize) -> Option<String> {
-    for step in &steps[tail_step..ret_step] {
-        if !is_dedicated_compare(&step.mnemonic) || step.operands.is_empty() {
-            continue;
-        }
-        let first = arch_upper(arch, &step.operands[0]);
-        if first.starts_with('X') || first.starts_with('R') {
-            return Some(first);
-        }
-    }
-    None
+/// Whether a register the loop accumulated is read after the last backward
+/// branch: the equality walk tests its OR-accumulator (`cmp X5,xzr`), and the
+/// x86 walk folds the accumulator through `neg`/`sbb` into the return value.
+fn detect_carried(steps: &[Step], arch: &str, acc: &str, tail_step: usize, ret_step: usize) -> bool {
+    steps[tail_step..ret_step].iter().any(|step| {
+        step.operands
+            .iter()
+            .any(|o| arch_upper(arch, o.trim()) == acc)
+    })
 }
 
 /// Recover the induction loop of a decoded slice, if one exists.  Returns
@@ -6039,11 +6088,11 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
     let phases = collect_phases(steps, arch, ret_step);
-    // The carried value is the accumulator the loop updates when a post-loop
-    // test reads it; a loop with no such accumulator has none.
+    // The carried value is the accumulator the loop updates when the exit
+    // block reads it back; a loop with no such accumulator has none.
     let carried = accumulator
         .clone()
-        .filter(|_| detect_carried(steps, arch, tail_step, ret_step).is_some());
+        .filter(|acc| detect_carried(steps, arch, acc, tail_step, ret_step));
     Ok(Some(LoopPlan {
         direction,
         counter,
