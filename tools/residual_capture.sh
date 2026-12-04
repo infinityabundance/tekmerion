@@ -1,0 +1,81 @@
+#!/bin/bash
+# XCII.62 — residual capture driver (T6.5.1).
+#
+# Given a task, its architecture and a candidate answer (the tactic body that
+# would be handed to `prove`), load the benchmark preamble, apply the candidate
+# to the goal on HOL Light's goal stack, and print the residual goal stack: the
+# exact goals, hypotheses and types that are left unresolved.
+#
+# This is the reproducible read-out the residual-directed discovery rests on.
+# It uses the same HOL switch, the same `retrieve-problem.py` preamble and the
+# same `cap.sh` memory cap as the official evaluator.
+#
+# Usage:
+#   tools/residual_capture.sh <task-id> <arm|x86> <answer-file>
+#
+# The candidate is expected to be an OCaml tactic expression.  A candidate that
+# raises leaves the goal stack at the point of the exception; a candidate that
+# deliberately ends in `ALL_TAC` (or carries `PRINT_GOAL_TAC`) exposes the
+# subgoal it has reached.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+H="$ROOT/.bench/hol-light"
+B="$H/_opam/bin"
+BENCH="$ROOT/.bench/s2n-bignum-bench"
+task="$1"
+arch="$2"
+answer="$3"
+
+if [ ! -f "$answer" ]; then
+  echo "answer file not found: $answer" >&2
+  exit 2
+fi
+
+wd="$ROOT/.bench/residual_capture/$task"
+mkdir -p "$wd"
+if [ ! -f "$wd/$task/query.txt" ]; then
+  ( cd "$BENCH" && python3 retrieve-problem.py retrieve --outputdir "$wd" --name "$task" >/dev/null ) \
+    || { echo "RETRIEVE FAILED"; exit 1; }
+fi
+
+query="$wd/$task/query.txt"
+setup="$wd/$task/setup.ml"
+[ -f "$setup" ] || { echo "no setup.ml for $task"; exit 1; }
+
+export PATH="$B:/usr/bin:/bin"
+export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"
+export LD_LIBRARY_PATH="$H/_opam/lib/stublibs:/usr/lib/x86_64-linux-gnu"
+export OCAMLPATH="$H/_opam/lib"
+export HOLLIGHT_DIR="$H"
+
+# Build one OCaml unit: preamble + the goal + the candidate + the residual dump.
+{
+  cat "$setup"
+  echo
+  echo 'let capture_goal : term ='
+  cat "$query"
+  echo ';;'
+  echo 'g capture_goal;;'
+  echo '(try e ('
+  cat "$answer"
+  echo ') with _ -> (print_string "===TACTIC EXCEPTION===\n"; p()));;'
+  echo 'print_string "===RESIDUAL===\n";;'
+  echo 'print_goalstack (p());;'
+  echo 'print_string "===END===\n";;'
+} > "$wd/capture.ml"
+: > "$wd/capture.mli"
+
+PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
+( cd "$wd" \
+  && "$B/ocamlc" -pp "$PP" -I "$H" -I +unix -c capture.mli 2>/dev/null \
+  && OCAMLRUNPARAM=l=2000000000 "$B/ocamlopt.byte" -pp "$PP" -I "$H" -I +unix \
+       -c "$H/hol_lib.cmxa" capture.ml -w -a > capture.compile.log 2>&1 \
+     || { echo "COMPILE FAILED"; tail -20 capture.compile.log; exit 1; } )
+( cd "$wd" \
+  && "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg "$H/hol_lib.cmxa" \
+       -I "$H" capture.cmx -o capture.exe >/dev/null 2>&1 \
+     || { echo "LINK FAILED"; exit 1; } )
+
+# The object files the preamble loads are relative to `objfiles`.
+( cd "$BENCH/objfiles" \
+  && "$ROOT/tools/cap.sh" --timeout 1800 12G -- "$wd/capture.exe" )

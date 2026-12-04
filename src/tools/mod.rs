@@ -32,6 +32,7 @@ pub mod proof_dag;
 pub mod proof_object;
 pub mod provenance;
 pub mod refcheck;
+pub mod residual;
 pub mod run_traces_inject;
 pub mod script_gate;
 pub mod sealed_court;

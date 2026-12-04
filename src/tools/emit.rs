@@ -30,6 +30,7 @@ use crate::tools::derive;
 use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
+use crate::tools::residual;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
 use std::fs;
@@ -10421,6 +10422,149 @@ fn modular_loop_tactic(
     Ok(template.replace("{{EXEC}}", exec))
 }
 
+/// The HOL variable of the `MOD 64` shift amount in a shift statement, e.g.
+/// `2 EXP (val c MOD 64) * a` -> `c`.
+fn shift_amount_var(query: &str) -> Option<String> {
+    let pos = query.find("MOD 64)")?;
+    let ident = query[..pos]
+        .trim_end()
+        .rsplit(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .next()?;
+    if ident.is_empty() {
+        None
+    } else {
+        Some(ident.to_string())
+    }
+}
+
+/// Run residual-directed discovery for a small-shift close: build the typed
+/// residual, form the weighted sum of the decoded body's per-iteration
+/// relation, cancel the intermediate carries telescopically, and print the
+/// surviving boundary and the discovered invariant.  The returned invariant is
+/// the candidate; the kernel is still the only thing that decides.
+fn shift_small_discovery(
+    arch: &str,
+    form: VarArith,
+    spec: &Spec,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<residual::Discovery> {
+    let (result, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            count: _,
+            operands,
+            ..
+        } => (result.clone(), operands.clone()),
+        _ => {
+            return other("REFUSED by structure: residual discovery needs a variable-length shift")
+        }
+    };
+    // The parsed `count` is the destination limb count; the shift amount is the
+    // `MOD 64` operand in the statement's product/quotient expression.
+    let shift_var = shift_amount_var(query).ok_or_else(|| {
+        EmitError::Other("shift: the statement has no `MOD 64` shift amount".into())
+    })?;
+    let src_value = operands
+        .first()
+        .cloned()
+        .ok_or_else(|| EmitError::Other("shift: the statement reads no source value".into()))?;
+    let dst_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("shift: the destination is not an argument".into()))?;
+    let carry = plan.carry.as_ref().ok_or_else(|| {
+        EmitError::Other("shift: the principal loop carries no value register".into())
+    })?;
+    let same_reg = |reg: &str, op: &str| reg.eq_ignore_ascii_case(op.trim_start_matches('%'));
+    // The carried register is zeroed before the loop, so the low boundary term
+    // of the telescope vanishes; detect that from the decoded preamble.
+    let mut carry_in_zero = false;
+    for s in &steps[..plan.head_step] {
+        if s.operands.first().map(|o| same_reg(&carry.register, o)) != Some(true) {
+            continue;
+        }
+        let zeroed = match arch {
+            "arm" => {
+                s.mnemonic == "mov" && s.operands.get(1).map(String::as_str) == Some("xzr")
+            }
+            _ => {
+                s.mnemonic == "xor"
+                    && s.operands
+                        .get(1)
+                        .map(|o| same_reg(&carry.register, o))
+                        .unwrap_or(false)
+            }
+        };
+        if zeroed {
+            carry_in_zero = true;
+        }
+    }
+    // Producer writes the carried word; consumer reads it on the next pass.
+    let mut producer = String::from("-");
+    let mut consumer = String::from("-");
+    for s in &steps[plan.head_step..plan.tail_step] {
+        let writes = s.operands.first().map(|o| same_reg(&carry.register, o)) == Some(true)
+            && !matches!(s.mnemonic.as_str(), "cmp" | "cmn" | "tst" | "test");
+        let reads = s
+            .operands
+            .iter()
+            .skip(1)
+            .any(|o| o.to_ascii_uppercase().contains(&carry.register));
+        if writes && producer == "-" {
+            producer = format!("0x{:x}", s.address);
+        }
+        if reads && consumer == "-" {
+            consumer = format!("0x{:x}", s.address);
+        }
+    }
+    let input = residual::ShiftInput {
+        arch,
+        form: form.token(),
+        result: &result,
+        count: &shift_var,
+        src_value: &src_value,
+        dst_reg: &dst_reg,
+        carry_reg: &carry.register,
+        carry_writer: &carry.step,
+        carry_in_zero,
+        producer,
+        consumer,
+        flag: if arch == "x86" { "CF".to_string() } else { "-".to_string() },
+        ablate: false,
+    };
+    let d = residual::discover_shift(&input)
+        .map_err(|e| EmitError::Other(format!("shift discovery: {e}")))?;
+    println!(
+        "ROUTE_REASON reason=residual form={} {}",
+        form.token(),
+        d.residual.describe()
+    );
+    println!(
+        "ROUTE_REASON reason=per-iteration form={} {}",
+        form.token(),
+        d.per_iteration
+    );
+    println!(
+        "ROUTE_REASON reason=telescope form={} relation={} boundary={} discovered={}",
+        form.token(),
+        d.relation,
+        d.boundary,
+        d.discovered
+    );
+    println!(
+        "ROUTE_REASON reason=discovered-invariant form={} inv={}",
+        form.token(),
+        d.invariant
+    );
+    for t in &d.trace {
+        println!("ROUTE_REASON reason=candidate form={} {t}", form.token());
+    }
+    Ok(d)
+}
+
 /// Build a short-predicate answer.  The decoded program's induction structure
 /// must agree with the parsed statement; otherwise the build is refused.
 #[allow(clippy::too_many_lines)]
@@ -10487,6 +10631,36 @@ fn build_short(
             "ROUTE_REASON reason=variable-arith form={} {desc}",
             form.token()
         );
+        if let Some(p) = &plan {
+            let carry = p
+                .carry
+                .as_ref()
+                .map(|c| format!("{}:{}({:?})", c.register, c.step, c.registers))
+                .unwrap_or_else(|| "-".to_string());
+            let nested: Vec<String> = p
+                .nested
+                .iter()
+                .map(|n| {
+                    let inner = n
+                        .inner_carry
+                        .as_ref()
+                        .map(|c| format!("{}:{}", c.register, c.step))
+                        .unwrap_or_else(|| "-".to_string());
+                    format!("{}:{}", n.outer, inner)
+                })
+                .collect();
+            println!(
+                "ROUTE_REASON reason=principal-loop principal={} head=0x{:x} tail=0x{:x} test=0x{:x} counter={} direction={} carry={} nested=[{}]",
+                p.principal,
+                p.head_offset,
+                p.tail_offset,
+                p.test_offset,
+                p.counter,
+                p.direction.token(),
+                carry,
+                nested.join(";")
+            );
+        }
         let plan = plan.ok_or_else(|| {
             EmitError::Other(format!(
                 "REFUSED by structure: {task:?} ({}) decodes no loop",
@@ -10612,6 +10786,21 @@ fn build_short(
             }
             VarArith::ModAdd | VarArith::ModSub | VarArith::ModDouble | VarArith::ModOptNeg => {
                 modular_loop_tactic(form, arch, &exec, &plan)?
+            }
+            VarArith::ShlSmall | VarArith::ShrSmall => {
+                // T6.5: the discovery runs and reports its typed residual and
+                // telescoped relation.  No structural close is registered for
+                // these shapes yet, so the build still refuses; the refusal now
+                // names the discovered invariant and the obligation it rests on
+                // rather than only the missing family.
+                let discovery = shift_small_discovery(arch, form, &spec, &plan, &steps, &regs, &query)?;
+                return other(format!(
+                    "REFUSED at close: {task:?} ({}) discovered invariant={} residual={}; no structural close is registered - needs {}",
+                    form.token(),
+                    discovery.invariant,
+                    discovery.residual.describe(),
+                    form.needs()
+                ));
             }
             _ => {
                 let tail_detail = if tails.is_empty() {

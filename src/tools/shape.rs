@@ -5531,6 +5531,47 @@ pub struct LoopPlan {
     /// order, each paired with the phase whose exhaustion reaches it.  A
     /// multi-tail arithmetic slice has several; a single loop has one.
     pub exits: Vec<LoopExit>,
+    /// Index into `phases` of the **principal** loop: the loop whose body
+    /// writes the destination region with data derived from a source (or, when
+    /// none does, the loop that carries the widest value dataflow).  A trailing
+    /// zero-fill padding loop is never principal, and an inner loop nested in a
+    /// destination-writing outer loop is not principal either.
+    pub principal: usize,
+    /// The value registers that cross the principal loop's back edge: written
+    /// in the body and first read before that write (so the first read of an
+    /// iteration sees the previous iteration's value).  Carries the shift
+    /// overflow/underflow word and the two-word multiply accumulator.
+    pub carry: Option<LoopCarry>,
+    /// Every (outer, inner) pair of nested loops, with the inner loop's own
+    /// carried register named.  Empty for a slice of sequential (disjoint)
+    /// loops.
+    pub nested: Vec<NestedLoops>,
+}
+
+/// The registers a loop carries across its back edge, recovered from the
+/// decoded body alone: a register that is both written in the body and read
+/// before that write within one pass carries the previous pass's value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopCarry {
+    /// Every carried register, in first-read order.
+    pub registers: Vec<String>,
+    /// The highest carried word: the register written by a carry-propagating
+    /// step (`adds`/`adcs`/`adc`, `subs`/`sbcs`/`sbc`, or the x86 siblings)
+    /// when one is carried, else the top shift/underflow register.
+    pub register: String,
+    /// Mnemonic of the step that first writes `register` in the body.
+    pub step: String,
+}
+
+/// An outer loop whose body contains an inner loop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NestedLoops {
+    /// Index into `phases` of the enclosing loop.
+    pub outer: usize,
+    /// Index into `phases` of the contained loop.
+    pub inner: usize,
+    /// The inner loop's own carried register, if it has one.
+    pub inner_carry: Option<LoopCarry>,
 }
 
 /// How a scan's witness register is initialised before the loop starts.
@@ -5581,6 +5622,12 @@ pub struct IndexSelect {
 }
 
 impl LoopPlan {
+    /// The principal phase, or the last phase when the slice is empty of
+    /// counter-bearing loops (callers guard on `phases` before relying on it).
+    pub fn principal_phase(&self) -> Option<&LoopPhase> {
+        self.phases.get(self.principal)
+    }
+
     /// Instructions before the loop head (the pre-loop prefix).
     pub fn preamble_len(&self) -> usize {
         self.head_step
@@ -6143,6 +6190,281 @@ fn distinct_load_bases(steps: &[Step], arch: &str, head: usize, tail: usize) -> 
     bases.len()
 }
 
+/// Normalise a register operand to the plan's HOL spelling (`X0`, `R10`), or
+/// `None` when the operand is not a register.
+fn reg_token(op: &str, arch: &str) -> Option<String> {
+    let o = op.trim().trim_start_matches('%');
+    if o.is_empty() || o.starts_with('#') || o.contains('[') {
+        return None;
+    }
+    if arch == "x86" {
+        if is_x86_register(o) {
+            Some(arch_upper(arch, o))
+        } else {
+            None
+        }
+    } else if is_register(o) {
+        Some(arch_upper(arch, o))
+    } else {
+        None
+    }
+}
+
+/// Every register named anywhere in an operand, including inside a memory
+/// reference (`[x0, x1, lsl #3]` / `[rcx+rax*8]`).
+fn regs_in_operand(op: &str, arch: &str) -> Vec<String> {
+    op.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter_map(|t| reg_token(t, arch))
+        .collect()
+}
+
+/// Whether a step is a memory store.
+fn step_is_store(step: &Step, arch: &str) -> bool {
+    if arch == "x86" {
+        step.operands
+            .first()
+            .map(|o| o.contains('['))
+            .unwrap_or(false)
+    } else {
+        matches!(step.mnemonic.as_str(), "str" | "stp")
+    }
+}
+
+/// The registers a step writes and reads, in the plan's spelling.
+fn step_regs(step: &Step, arch: &str) -> (Vec<String>, Vec<String>) {
+    let store = step_is_store(step, arch);
+    let compare = is_dedicated_compare(&step.mnemonic) || is_branch(&step.mnemonic);
+    let dest = if !store && !compare {
+        step.operands.first().and_then(|o| reg_token(o, arch))
+    } else {
+        None
+    };
+    let write: Vec<String> = dest.iter().cloned().collect();
+    // The source registers are everything but a written destination.  A store
+    // reads its stored source (operand 0 on ARM, operands[1..] on x86) and the
+    // memory address; a compare/branch reads every operand; a unary read-modify
+    // instruction (`inc`/`dec`/`neg`) reads its single operand.
+    let mut read: Vec<String> = Vec::new();
+    // A two-operand x86 ALU instruction reads its destination; ARM names the
+    // destination separately from the sources, so only its unary forms do.
+    let dest_is_read = store
+        || compare
+        || matches!(
+            step.mnemonic.as_str(),
+            "inc" | "dec" | "neg" | "not" | "mvn" | "negs"
+        )
+        || (arch == "x86"
+            && matches!(
+                step.mnemonic.as_str(),
+                "add" | "addq" | "adc" | "adcq" | "sub" | "subq" | "sbb" | "sbbq"
+                    | "and" | "andq" | "or" | "orq" | "xor" | "xorq"
+                    | "shl" | "shlq" | "shr" | "shrq" | "sar" | "sarq"
+                    | "imul" | "imulq"
+            ));
+    for (op_i, operand) in step.operands.iter().enumerate() {
+        if !dest_is_read && op_i == 0 {
+            continue;
+        }
+        for r in regs_in_operand(operand, arch) {
+            if !read.contains(&r) {
+                read.push(r);
+            }
+        }
+    }
+    (write, read)
+}
+
+/// The register a loop-back branch tests, when it tests one directly or the
+/// dedicated compare immediately before it names one.
+fn test_register(steps: &[Step], arch: &str, head: usize, tail: usize) -> Option<String> {
+    let b = &steps[tail];
+    if arch == "arm" && matches!(b.mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz") {
+        return b.operands.first().and_then(|o| reg_token(o, arch));
+    }
+    if tail > head && is_dedicated_compare(&steps[tail - 1].mnemonic) {
+        for operand in &steps[tail - 1].operands {
+            if let Some(r) = reg_token(operand, arch) {
+                return Some(r);
+            }
+        }
+    }
+    if tail > head {
+        if let Some((r, _)) = counter_update(&steps[tail - 1], arch) {
+            return Some(r);
+        }
+    }
+    None
+}
+
+/// Whether phase `a` strictly contains phase `b` (a nested loop).
+fn phase_contains(a: &LoopPhase, b: &LoopPhase) -> bool {
+    a.head_step <= b.head_step
+        && b.tail_step <= a.tail_step
+        && (a.head_step < b.head_step || b.tail_step < a.tail_step)
+}
+
+fn phase_is_nested(phases: &[LoopPhase], idx: usize) -> bool {
+    phases
+        .iter()
+        .enumerate()
+        .any(|(j, q)| j != idx && phase_contains(q, &phases[idx]))
+}
+
+/// A padding phase: its body stores but reads no source region (the tail
+/// zero-fill that runs after the shifted/added limbs are exhausted).
+fn phase_is_padding(steps: &[Step], arch: &str, phase: &LoopPhase) -> bool {
+    let stores = steps[phase.head_step..=phase.tail_step]
+        .iter()
+        .any(|s| step_is_store(s, arch));
+    stores && phase.source_loads == 0
+}
+
+/// The principal loop: the destination-writing loop, never a padding tail and
+/// never an inner loop enclosed by another phase.
+fn select_principal(steps: &[Step], arch: &str, phases: &[LoopPhase]) -> usize {
+    if phases.is_empty() {
+        return 0;
+    }
+    let last = phases.len() - 1;
+    if !phase_is_padding(steps, arch, &phases[last]) && !phase_is_nested(phases, last) {
+        return last;
+    }
+    // Otherwise the last branch was a trailing zero-fill or an inner loop.  Pick
+    // the outermost non-padding phase with the widest value dataflow.
+    let mut best: Option<(usize, usize, usize)> = None;
+    for (i, p) in phases.iter().enumerate() {
+        if phase_is_padding(steps, arch, p) || phase_is_nested(phases, i) {
+            continue;
+        }
+        let key = (p.source_loads, p.tail_step - p.head_step, i);
+        if best.map_or(true, |b| key > b) {
+            best = Some(key);
+        }
+    }
+    best.map(|(_, _, i)| i).unwrap_or(last)
+}
+
+/// The registers a phase carries across its back edge, excluding its own
+/// induction counters.
+fn detect_carry(
+    steps: &[Step],
+    arch: &str,
+    phase: &LoopPhase,
+    excluded: &[String],
+) -> Option<LoopCarry> {
+    use std::collections::BTreeMap;
+    let mut first_read: BTreeMap<String, usize> = BTreeMap::new();
+    let mut first_write: BTreeMap<String, usize> = BTreeMap::new();
+    let mut write_step: BTreeMap<String, String> = BTreeMap::new();
+    // Registers used as a memory base or index are addresses, not carried
+    // values: a pointer incremented each pass (`add rsi,#8`) must not be named
+    // the carry register.
+    let mut address_regs: Vec<String> = Vec::new();
+    for step in &steps[phase.head_step..phase.tail_step] {
+        for operand in &step.operands {
+            let parsed = if arch == "arm" {
+                arm_memory_operand(operand)
+            } else {
+                x86_memory_operand(operand)
+            };
+            if let Some((base, index)) = parsed {
+                if !address_regs.contains(&base) {
+                    address_regs.push(base);
+                }
+                if let Some(index) = index {
+                    if !address_regs.contains(&index) {
+                        address_regs.push(index);
+                    }
+                }
+            }
+        }
+    }
+    let is_counter_like = |r: &String| {
+        excluded.contains(r)
+            || address_regs.contains(r)
+            || matches!(r.as_str(), "XZR" | "WZR" | "ZR" | "SP")
+    };
+    for (idx, step) in steps[phase.head_step..phase.tail_step].iter().enumerate() {
+        let (writes, reads) = step_regs(step, arch);
+        for r in reads {
+            if !is_counter_like(&r) {
+                first_read.entry(r).or_insert(idx);
+            }
+        }
+        for r in writes {
+            if !is_counter_like(&r) {
+                first_write.entry(r.clone()).or_insert(idx);
+                write_step.entry(r).or_insert_with(|| step.mnemonic.clone());
+            }
+        }
+    }
+    // A carried register is read at or before its first write in one pass: the
+    // first read sees the value left by the previous pass.  A register first
+    // written before it is read is built within the pass and is not carried.
+    let mut carried: Vec<(usize, String)> = first_read
+        .iter()
+        .filter_map(|(r, &r_idx)| {
+            let w_idx = *first_write.get(r)?;
+            if r_idx <= w_idx {
+                Some((r_idx, r.clone()))
+            } else {
+                None
+            }
+        })
+        .collect();
+    if carried.is_empty() {
+        return None;
+    }
+    carried.sort();
+    let registers: Vec<String> = carried.iter().map(|(_, r)| r.clone()).collect();
+    let carry_prop = |m: &str| {
+        matches!(
+            m,
+            "adds" | "adcs" | "adc" | "subs" | "sbcs" | "sbc" | "add" | "sub" | "sbb"
+        )
+    };
+    // Highest carry-propagating word, else the top carried register.
+    let register = carried
+        .iter()
+        .filter(|(_, r)| {
+            write_step
+                .get(r)
+                .map(|m| carry_prop(m))
+                .unwrap_or(false)
+        })
+        .max_by_key(|(r_idx, _)| *r_idx)
+        .or_else(|| carried.last())
+        .map(|(_, r)| r.clone())
+        .expect("non-empty carried set");
+    let step = write_step.get(&register).cloned().unwrap_or_default();
+    Some(LoopCarry {
+        registers,
+        register,
+        step,
+    })
+}
+
+/// Every (outer, inner) pair among the phases, each with the inner loop's own
+/// carried register.
+fn detect_nested(steps: &[Step], arch: &str, phases: &[LoopPhase]) -> Vec<NestedLoops> {
+    let mut out = Vec::new();
+    for (i, inner) in phases.iter().enumerate() {
+        for (j, outer) in phases.iter().enumerate() {
+            if i == j || !phase_contains(outer, inner) {
+                continue;
+            }
+            let excluded = vec![inner.counter.clone()];
+            let inner_carry = detect_carry(steps, arch, inner, &excluded);
+            out.push(NestedLoops {
+                outer: j,
+                inner: i,
+                inner_carry,
+            });
+        }
+    }
+    out
+}
+
 /// Recover one loop phase from its head and tail branch steps.
 fn derive_phase(
     steps: &[Step],
@@ -6150,19 +6472,32 @@ fn derive_phase(
     head_step: usize,
     tail_step: usize,
 ) -> Option<LoopPhase> {
-    let mut counter: Option<(String, LoopDirection)> = None;
-    let mut secondary: Option<(String, LoopDirection)> = None;
+    // Gather the induction updates in body order.  The loop-condition test
+    // names which one is this phase's counter; without a named test register a
+    // nested inner update could otherwise be taken for the outer counter.
+    let mut seq: Vec<(String, LoopDirection)> = Vec::new();
     for step in &steps[head_step..tail_step] {
-        if let Some((reg, dir)) = counter_update(step, arch) {
-            if let Some((prev, prev_dir)) = counter.as_ref() {
-                if *prev != reg {
-                    secondary = Some((prev.clone(), *prev_dir));
-                }
+        if let Some(update) = counter_update(step, arch) {
+            if seq.last() != Some(&update) {
+                seq.push(update);
             }
-            counter = Some((reg, dir));
         }
     }
-    let (counter, direction) = counter?;
+    if seq.is_empty() {
+        return None;
+    }
+    let test_reg = test_register(steps, arch, head_step, tail_step);
+    let chosen = test_reg
+        .as_ref()
+        .and_then(|tr| seq.iter().rposition(|(r, _)| r == tr))
+        .unwrap_or(seq.len() - 1);
+    let (counter, direction) = seq[chosen].clone();
+    // A second, distinct induction variable advanced in the same body.
+    let secondary = seq
+        .iter()
+        .rev()
+        .find(|(r, _)| *r != counter)
+        .map(|(r, d)| (r.clone(), *d));
     let test_step = if arch == "arm"
         && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
     {
@@ -6290,64 +6625,23 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     if ret_step + 1 != steps.len() {
         return Err("loop-code-after-return");
     }
-    // The loop-back branch is the last backward branch before the return.
-    let mut found: Option<(usize, i64)> = None;
-    for i in (0..ret_step).rev() {
-        if !is_branch(&steps[i].mnemonic) {
-            continue;
-        }
-        let Some(raw_target) = steps[i].operands.last().and_then(|o| branch_target(o)) else {
-            continue;
-        };
-        let target = if arch == "x86" {
-            raw_target - X86_TRIM_BYTES
-        } else {
-            raw_target
-        };
-        if target < steps[i].address {
-            found = Some((i, target));
-            break;
-        }
-    }
-    let Some((tail_step, head_offset)) = found else {
+    // Every backward branch is a phase.  The principal loop is chosen by
+    // decoded criterion, not branch order: the destination-writing loop that
+    // is neither a padding tail nor an inner loop.  A trailing zero-fill tail
+    // therefore cannot displace the shift/product loop, and a nested inner
+    // loop cannot displace its outer walk.
+    let phases = collect_phases(steps, arch, ret_step);
+    if phases.is_empty() {
         return Ok(None);
-    };
-    let head_step = steps
-        .iter()
-        .position(|s| s.address == head_offset)
-        .ok_or("loop-head-not-found")?;
-    if head_step >= tail_step {
-        return Err("loop-head-after-tail");
     }
-    // The counter update is inside the loop body; take the last one seen so a
-    // setup subtraction in the prefix cannot be mistaken for the induction
-    // step.  A second, distinct update is kept as the paired counter.
-    let mut counter: Option<(String, LoopDirection)> = None;
-    let mut secondary: Option<(String, LoopDirection)> = None;
-    for step in &steps[head_step..tail_step] {
-        if let Some((reg, dir)) = counter_update(step, arch) {
-            if let Some((prev, prev_dir)) = counter.as_ref() {
-                if *prev != reg {
-                    secondary = Some((prev.clone(), *prev_dir));
-                }
-            }
-            counter = Some((reg, dir));
-        }
-    }
-    let (counter, direction) = counter.ok_or("loop-no-counter-update")?;
+    let principal = select_principal(steps, arch, &phases);
+    let pp = &phases[principal];
+    let head_step = pp.head_step;
+    let tail_step = pp.tail_step;
+    let test_step = pp.test_step;
+    let counter = pp.counter.clone();
+    let direction = pp.direction;
     let branch_test = branch_test_register(&steps[tail_step], arch);
-    // The loop-condition test starts at a dedicated compare before a flag
-    // branch, or at the branch itself for a register test or a flag branch fed
-    // by the counter update.
-    let test_step = if arch == "arm"
-        && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
-    {
-        tail_step
-    } else if tail_step > head_step && is_dedicated_compare(&steps[tail_step - 1].mnemonic) {
-        tail_step - 1
-    } else {
-        tail_step
-    };
     // The running accumulator is a `orr x, x, y` / `or x, x, y` whose source
     // and destination coincide.
     let mut accumulator = None;
@@ -6402,8 +6696,20 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
-    let phases = collect_phases(steps, arch, ret_step);
     let exits = collect_exits(steps, ret_step, &phases);
+    let nested = detect_nested(steps, arch, &phases);
+    // The principal loop's carried registers, excluding its own counters and
+    // the counters of any loops nested inside it.
+    let mut excluded = vec![counter.clone()];
+    if let Some((sec, _)) = &pp.secondary_counter {
+        excluded.push(sec.clone());
+    }
+    for n in &nested {
+        if n.outer == principal {
+            excluded.push(phases[n.inner].counter.clone());
+        }
+    }
+    let carry = detect_carry(steps, arch, pp, &excluded);
     // The carried value is the accumulator the loop updates when the exit
     // block reads it back; a loop with no such accumulator has none.
     let carried = accumulator
@@ -6413,16 +6719,16 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         direction,
         counter,
         branch_test,
-        head_offset,
-        tail_offset: steps[tail_step].address,
+        head_offset: pp.head_offset,
+        tail_offset: pp.tail_offset,
         head_step,
         tail_step,
         test_step,
-        test_offset: steps[test_step].address,
+        test_offset: pp.test_offset,
         ret_step,
         accumulator,
         memory,
-        secondary_counter: secondary,
+        secondary_counter: pp.secondary_counter.clone(),
         index_select,
         preamble_memory: preamble,
         base_index,
@@ -6431,6 +6737,9 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         carried,
         scan_witness,
         exits,
+        principal,
+        carry,
+        nested,
     }))
 }
 
@@ -8391,5 +8700,116 @@ mod tests {
         assert_eq!(shape.top_mask, 0x1ff);
         assert_eq!(shape.top_bits, 9);
         assert!(classify_fixed_width_x86(&s, 4).is_err());
+    }
+
+    fn addressed(rows: &[(i64, &str, &str)]) -> Vec<Step> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, (address, mnemonic, operands))| Step {
+                index: i + 1,
+                mnemonic: (*mnemonic).to_string(),
+                operands: operands.split_whitespace().map(|o| o.to_string()).collect(),
+                raw: String::new(),
+                address: *address,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_two_loop_slice_selects_the_writing_loop_as_principal() {
+        // A destination-writing shift loop followed by a tail zero-fill loop.
+        // The zero-fill's back edge is the last one in address order, so a
+        // branch-order rule would pick it; the value-dataflow rule must not.
+        let s = addressed(&[
+            (0x0, "ldr", "x9 [x3,x10,lsl#3]"),
+            (0x4, "str", "x9 [x1,x10,lsl#3]"),
+            (0x8, "add", "x10 x10 #0x1"),
+            (0xc, "cmp", "x10 x2"),
+            (0x10, "b.lo", "0x0"),
+            (0x14, "str", "xzr [x1,x10,lsl#3]"),
+            (0x18, "add", "x10 x10 #0x1"),
+            (0x1c, "cmp", "x10 x0"),
+            (0x20, "b.lo", "0x14"),
+            (0x24, "ret", ""),
+        ]);
+        let plan = analyze_loop(&s, "arm").expect("plan").expect("loop");
+        assert_eq!(plan.phases.len(), 2);
+        // The writing loop (head 0x0) is principal, not the trailing zero-fill
+        // loop (head 0x14) whose back edge comes later.
+        assert_eq!(plan.principal, 0);
+        assert_eq!(plan.head_offset, 0x0);
+        assert_eq!(plan.tail_offset, 0x10);
+        assert_eq!(plan.counter, "X10");
+        // The zero-fill phase is classified as padding: it stores but reads no
+        // source region.
+        let pad = plan
+            .phases
+            .iter()
+            .find(|p| p.head_offset == 0x14)
+            .expect("padding phase");
+        assert_eq!(pad.source_loads, 0);
+        assert!(plan.nested.is_empty());
+    }
+
+    #[test]
+    fn a_nested_loop_pair_names_the_inner_carry_register() {
+        // An outer limb walk whose body contains an inner product loop.  The
+        // inner loop accumulates a two-word carry through adds/adcs/adc; the
+        // outer loop advances the limb counter X10 while a shorter-lived
+        // counter X11 is also updated, which a branch-order rule mistakes for
+        // the outer counter.
+        let s = addressed(&[
+            (0x0, "mov", "x6 xzr"),
+            (0x4, "mov", "x7 xzr"),
+            (0x8, "mov", "x8 xzr"),
+            (0xc, "ldr", "x9 [x1,x10,lsl#3]"),
+            (0x10, "adds", "x6 x6 x9"),
+            (0x14, "adcs", "x7 x7 xzr"),
+            (0x18, "adc", "x8 x8 xzr"),
+            (0x1c, "add", "x11 x10 #0x1"),
+            (0x20, "cmp", "x11 x2"),
+            (0x24, "b.lo", "0x28"),
+            (0x28, "ldr", "x12 [x3,x13,lsl#3]"),
+            (0x2c, "mul", "x14 x12 x12"),
+            (0x30, "adds", "x6 x6 x14"),
+            (0x34, "adcs", "x7 x7 xzr"),
+            (0x38, "adc", "x8 x8 xzr"),
+            (0x3c, "sub", "x13 x13 #0x1"),
+            (0x40, "cbnz", "x13 0x28"),
+            (0x44, "str", "x6 [x1,x10,lsl#3]"),
+            (0x48, "mov", "x6 x7"),
+            (0x4c, "mov", "x7 x8"),
+            (0x50, "add", "x10 x10 #0x1"),
+            (0x54, "cmp", "x10 x0"),
+            (0x58, "b.lo", "0xc"),
+            (0x5c, "ret", ""),
+        ]);
+        let plan = analyze_loop(&s, "arm").expect("plan").expect("loop");
+        assert_eq!(plan.phases.len(), 2);
+        // The outer destination-writing walk is principal; its counter is the
+        // compared register X10, not the last-updated inner counter X13.
+        assert_eq!(plan.counter, "X10");
+        assert_eq!(plan.direction, LoopDirection::Up);
+        assert_eq!(plan.head_offset, 0xc);
+        assert_eq!(plan.principal, plan.nested[0].outer);
+        // Exactly one (outer, inner) pair, the inner loop's own carry named.
+        assert_eq!(plan.nested.len(), 1);
+        let pair = &plan.nested[0];
+        assert_eq!(plan.phases[pair.outer].head_offset, 0xc);
+        assert_eq!(plan.phases[pair.inner].head_offset, 0x28);
+        let inner_carry = pair.inner_carry.as_ref().expect("inner carry");
+        for reg in ["X6", "X7", "X8"] {
+            assert!(
+                inner_carry.registers.iter().any(|r| r == reg),
+                "inner carry missing {reg}: {:?}",
+                inner_carry.registers
+            );
+        }
+        assert_eq!(inner_carry.register, "X8");
+        // The principal loop carries the same two-word accumulator across its
+        // own back edge, with the inner counter X13 excluded.
+        let carry = plan.carry.as_ref().expect("principal carry");
+        assert_eq!(carry.register, "X8");
+        assert!(!carry.registers.iter().any(|r| r == "X13"));
     }
 }
