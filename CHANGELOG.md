@@ -5,7 +5,7 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased]
+## [0.4.1] — 2026-12-04
 
 ### Correctness fixes
 
