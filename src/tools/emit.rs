@@ -7613,8 +7613,11 @@ fn opt_add_tactic(
     steps: &[derive::Step],
     regs: &BTreeMap<String, String>,
 ) -> Result<String> {
+    if arch == "x86" {
+        return opt_add_x86_tactic(spec, exec, plan, steps, regs);
+    }
     if arch != "arm" {
-        return other("REFUSED by structure: the optional-addition close is registered for arm only");
+        return other("REFUSED by structure: the optional-addition close is registered for arm and x86");
     }
     let (result, count, left_source, right_source, left, right, selector) =
         match &spec.conclusion {
@@ -7717,6 +7720,142 @@ fn opt_add_tactic(
          ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_0; MULT_CLAUSES] THEN \
          SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN ARITH_TAC",
         s(body_sim)
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         MAP_EVERY (BIGNUM_TERMRANGE_TAC `{count}:num`) [`{left}:num`; `{right}:num`] THEN \
+         ASM_CASES_TAC `{count} = 0` THENL [ {zero}; ALL_TAC ] THEN \
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN \
+         ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN \
+         ABBREV_TAC `gg <=> ~({selector}:int64 = word 0)` THEN \
+         ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{inv}` THEN \
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+          [ {init}; ALL_TAC; {back}; {exit} ] THEN \
+         {body}"
+    ))
+}
+
+fn opt_add_x86_tactic(
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+) -> Result<String> {
+    let (result, count, left_source, right_source, left, right, selector) =
+        match &spec.conclusion {
+            Conclusion::BignumOptAdd {
+                result,
+                count,
+                left_source,
+                right_source,
+                left,
+                right,
+                selector,
+            } => (
+                result.clone(),
+                count.clone(),
+                left_source.clone(),
+                right_source.clone(),
+                left.clone(),
+                right.clone(),
+                selector.clone(),
+            ),
+            _ => unreachable!("opt_add_x86_tactic on a non-optadd conclusion"),
+        };
+    let reg = |v: &str| {
+        regs.get(v)
+            .cloned()
+            .ok_or_else(|| EmitError::Other(format!("optadd: {v:?} is not an argument register")))
+    };
+    let count_reg = reg(&count)?;
+    let z_reg = reg(&result)?;
+    let x_reg = reg(&left_source)?;
+    let y_reg = reg(&right_source)?;
+    let sel_reg = reg(&selector)?;
+    let index_reg = plan.counter.clone();
+    let carry_reg = steps[plan.head_step..plan.tail_step]
+        .iter()
+        .find(|s| s.mnemonic == "sbb" && s.operands.len() == 2 && s.operands[0] == s.operands[1])
+        .map(|s| s.operands[0].trim_start_matches('%').to_ascii_uppercase())
+        .ok_or_else(|| EmitError::Other("optadd: no carry register in the x86 loop body".into()))?;
+    if *count_reg == index_reg {
+        return other("REFUSED by structure: the optional-addition count and index registers coincide");
+    }
+    let zero_sim = (0..plan.head_step)
+        .find(|&i| is_switch(&steps[i].mnemonic))
+        .map(|g| g + 1)
+        .ok_or_else(|| EmitError::Other("optadd: no x86 pre-loop guard".into()))?;
+    let init_sim = plan.head_step;
+    let body_sim = plan.test_step - plan.head_step;
+    let back_sim = plan.tail_step - plan.test_step + 1;
+    let exit_sim = plan.ret_step - plan.test_step;
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let sim = |n: usize| {
+        sim_plain("x86", exec, &if n == 1 { "[1]".to_string() } else { format!("(1--{n})") })
+    };
+    let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
+    let inv = format!(
+        "\\j t. read {count_reg} t = word {count} /\\ \
+         read {z_reg} t = {result} /\\ \
+         read {x_reg} t = {left_source} /\\ \
+         read {sel_reg} t = word_neg(word(bitval gg)) /\\ \
+         read {y_reg} t = {right_source} /\\ \
+         read {index_reg} t = word j /\\ \
+         bignum_from_memory (word_add {left_source} (word(8 * j)),{count} - j) t = highdigits {left} j /\\ \
+         bignum_from_memory (word_add {right_source} (word(8 * j)),{count} - j) t = highdigits {right} j /\\ \
+         val(word_neg(read {carry_reg} t)) <= 1 /\\ \
+         2 EXP (64 * j) * val(word_neg(read {carry_reg} t)) + bignum_from_memory({result},j) t = \
+         lowdigits {left} j + bitval gg * lowdigits {right} j"
+    );
+    let zero = format!(
+        "UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE[ARITH_RULE `a:num < 2 EXP (64 * 0) <=> a = 0`]) THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES]",
+        sim(zero_sim)
+    );
+    let init = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY_TRIVIAL] THEN REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; ADD_CLAUSES; MULT_CLAUSES; WORD_NEG_0; VAL_WORD_0; SUB_0; BITVAL_CLAUSES; WORD_ADD_0] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; LE_0]",
+        sim(init_sim)
+    );
+    let back = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+        sim(back_sim)
+    );
+    let exit = format!(
+        "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN GHOST_INTRO_TAC `cin:int64` `read {carry_reg}` THEN ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC {exec} (1--{exit_sim}) THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+         UNDISCH_THEN `2 EXP (64 * {count}) * val(word_neg cin:int64) + read (memory :> bytes ({result},8 * {count})) s{exit_sim} = lowdigits {left} {count} + bitval gg * lowdigits {right} {count}` \
+          (fun th -> MP_TAC(CONJ (AP_TERM `\\x. lowdigits x {count}` th) (AP_TERM `\\x. highdigits x {count}` th))) THEN \
+         SIMP_TAC[lowdigits; highdigits; MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN \
+         ASM_SIMP_TAC[MOD_LT; DIV_LT; BIGNUM_FROM_MEMORY_BOUND; ADD_CLAUSES] THEN \
+         SIMP_TAC[VAL_WORD_GALOIS]"
+    );
+    let body = format!(
+        "X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN \
+         SUBGOAL_THEN `j:num < {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+         GHOST_INTRO_TAC `cinn:num` `\\s. val(word_neg(read {carry_reg} s))` THEN \
+         GLOBALIZE_PRECONDITION_TAC THEN \
+         FIRST_X_ASSUM(X_CHOOSE_THEN `cin:bool` SUBST_ALL_TAC o GEN_REWRITE_RULE I [NUM_AS_BITVAL]) THEN \
+         REWRITE_TAC[VAL_EQ_BITVAL] THEN \
+         REWRITE_TAC[WORD_RULE `word_neg x:int64 = y <=> x = word_neg y`] THEN \
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
+         REWRITE_TAC[ARITH_RULE `{count} - j - 1 = {count} - (j + 1)`] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC {exec} (1--{body_sim}) THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN \
+         REWRITE_TAC[WORD_NEG_NEG; VAL_WORD_BITVAL; BITVAL_BOUND] THEN \
+         REWRITE_TAC[WORD_NEG_EQ_0; WORD_BITVAL_EQ_0] THEN \
+         REWRITE_TAC[ARITH_RULE `64 * (j + 1) = 64 * j + 64`; EXP_ADD] THEN \
+         REWRITE_TAC[GSYM ACCUMULATE_ADC; ARITH_RULE `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN \
+         ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN \
+         SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN \
+         REWRITE_TAC[LOWDIGITS_CLAUSES] THEN \
+         REWRITE_TAC[WORD_AND_MASK] THEN COND_CASES_TAC THEN \
+         ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_0; MULT_CLAUSES] THEN \
+         SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_CLAUSES] THEN ARITH_TAC"
     );
     Ok(format!(
         "{intro} THEN \
