@@ -10519,3 +10519,124 @@ P1 (substance):
     not establish the formal guarantee.
 12. CI: the mutation job still cancels during guard reachability.
 
+
+---
+
+## T6. The 4 December 2026 mandate — every item, no exclusions
+
+Source: the external reviews of 3–4 December 2026 (commits `47082c2`, `ab2f8ea`,
+`c253396`, `c312266`, `7dcb6b0`, `8c4760d`, `84ceedb`). These items are binding and are
+not deferrable at the orchestrator's discretion. `[x]` requires a receipt; `[!]` requires a
+written reason in `research/receipts/`.
+
+### T6.1 Provenance gate (was asked four times; make it mechanical)
+- [ ] **T6.1.1 Ledger schema gate.** A row may not be `official_accepted` unless it carries
+  three fields: `closure_mask` (from the genuine-session replay), `dag_overlap` (against the
+  task's own upstream proof, or the `convergent` class with its size and justification), and
+  `verified_by`. `tests/axis_a_ledger.rs` (or a new test) must FAIL on any accepted row
+  missing one. The backlog then shows up as failing rows, not as prose.
+  *Acceptance:* test added, demonstrated to fail on a deliberately stripped row, then green.
+- [ ] **T6.1.2 `op_of` is a function of the parsed statement alone.** The route contract must
+  assert it (the `XCII.36` op tokens must not come from the task id). Positive and negative
+  controls.
+- [ ] **T6.1.3 No proof-representation changes for provenance.** Audit the tree for anything
+  that reformats/regroups/expands tactic text to change a provenance metric (`regroup_lines`,
+  `sim_expansion`). Keep only changes justified by proof engineering, and say so in the receipt.
+  The gate must be layout-invariant so such changes cannot matter.
+
+### T6.2 Proof-DAG classifier and backlog
+- [ ] **T6.2.1 Pre-register the thresholds.** Primary metric: multiset (node-content) overlap.
+  Bands, to be written into the receipt *before* measuring the sweep: `>= 0.98` ported,
+  `0.5–0.98` paraphrase, `< 0.5` structural. Record that the edges are provisional and will be
+  revised only with a written calibration argument.
+- [ ] **T6.2.2 Add the `convergent` class, mechanically defined before use.** High overlap on a
+  derivation that the statement and available lemmas force, and that is small or fully canonical.
+  Suggested mechanical definition (must be pre-registered in the receipt before the sweep):
+  (a) the proof's internal-node count is below a stated threshold, **and** (b) every root-reachable
+  inference node is either a library import leaf or an instantiation of a cited prelude theorem.
+  Convergent counts as structural **with a note**; ported = high overlap on a large derivation;
+  paraphrase = substantial overlap with real differences. No hand exemptions.
+- [ ] **T6.2.3 Run DAG overlap over every accepted answer**, smallest first, in batches. Store
+  per-task `dag_overlap` (multiset and set), node counts, and the class. Reclassify the ledger
+  from the measurement. `arm.bignum_mul_4_8` becomes **paraphrase** and leaves the headline
+  structural count.
+- [ ] **T6.2.4 The gate from T6.1.1 must then be satisfied by measurement**, not by assignment.
+
+### T6.3 Evidence-binding corrections
+- [ ] **T6.3.1 Audit vs. emitted bytes.** Four `p25519` accepted answers (add/double/neg/sub)
+  have audit `answer_sha256` equal to `inlined_answer` while the CLI emits the solver-free
+  variant. Make the audited artefact and the shipped artefact the same bytes, or record the
+  distinction as a first-class field on the row. *Acceptance:* no accepted row's `answer_sha256`
+  disagrees with what the current tree emits, or the divergence is an explicit field.
+- [ ] **T6.3.2 Every axis tested against the same answers.** Statement, object, foundation,
+  checker executable, environment, replay verdict.
+
+### T6.4 CI
+- [ ] **T6.4.1 Classifier source guard.** `the_classifier_source_names_no_routine_and_no_field_constant`
+  must distinguish executable source from documentation comments (the `"family"` hits are in doc
+  comments). Keep the substantive protection; add positive and negative regression controls.
+- [ ] **T6.4.2 Mutation workflow cancellations.** Partition the job, provision fixtures, bound
+  resources, aggregate results. Do not shrink the mutation population to get green. Report
+  actual mutation verdicts.
+
+### T6.5 Residual-directed discovery (DSFB), operational
+- [ ] **T6.5.1 Expose exact unresolved HOL obligations** from a failed close (the residual goal,
+  its hypotheses, its typed structure), not a summary.
+- [ ] **T6.5.2 Typed residual representation** in the existing compiler (not a new programme):
+  polynomial difference, congruence, range, carry/borrow dependency, invariant-preservation,
+  memory correspondence, unknown. Each residual carries its machine-semantic dependencies.
+- [ ] **T6.5.3 Candidate relationship generation from the residual** (untrusted), and
+  **checking** through the existing kernel path. The grammar proposes; the checker decides.
+- [ ] **T6.5.4 First end-to-end demonstration: left shift.** Failed candidate
+  `2^s A_i = Z_i`; residual identifies the weighted carry `B^i c_i`; refined invariant
+  `2^s A_i = Z_i + B^i c_i`; prove initialisation/preservation/exit; close
+  `arm./x86.bignum_shl_small` structurally. Also fix the principal-loop selection (the analyser
+  picks the zero-fill tail loop) and the cross-limb carry register.
+- [ ] **T6.5.5 Second demonstration: generic addition**, residual over unequal-length tails.
+- [ ] **T6.5.6 Record a four-configuration comparison** on a matched budget: (A) recogniser only,
+  (B) conventional CEGIS, (C) static structural residual interpretation, (D) full DSFB. Endpoint:
+  kernel-accepted, previously unsolved theorems. If C ≈ D, say the temporal machinery has not
+  earned its complexity.
+
+### T6.6 Arithmetic capability, structural-first (no new ports)
+- [ ] **T6.6.1 Halt target-proof transplantation for new targets.** `mod_loop_templates.rs` and
+  the XCII.58 hand-submitted bodies must be re-derived or explicitly retained as ports with the
+  structural obstruction recorded. No new family may be closed by copying an upstream body.
+- [ ] **T6.6.2 De-port the 71 existing ports** by mechanisms that also discharge unsupported
+  tasks. Do not undertake isolated textual de-porting.
+- [ ] **T6.6.3 Generic add/sub (6), optional sub/add-sub/neg (6), modular loops (8, currently
+  ported), shifts (4), multiply-accumulate (2), scalar multiply `cmul` (11).**
+- [ ] **T6.6.4 Recursive signed-product certificates** (Karatsuba 8/9 limbs, signed middle
+  term + ADK composition), reusable inside Montgomery.
+- [ ] **T6.6.5 Compositional Montgomery certificates**: staged column→word map, sign-magnitude
+  certificate, `R t = a b + k p`, coprimality, range, correction. Target the 20 scalar objects
+  first, then the SIMD objects (needs lane semantics).
+- [ ] **T6.6.6 SIMD lane semantics** for the optimised Montgomery / 8×16 / p521 objects.
+- [ ] **T6.6.7 Long-division invariants** (`cdiv`, `cmod`, `coprime`, `divmod10`, `muladd10`).
+- [ ] **T6.6.8 Move the loop plan from a phase list to a control-flow graph with nested loops
+  and composed inner/outer contracts** (the multiply-accumulate case shows a phase list is
+  insufficient).
+
+### T6.7 Milestones and frozen evaluation
+- [ ] **T6.7.1 Milestone receipts at 300/400/500/600/700/800/850/875/890/897**: frozen revision,
+  exact newly accepted ids, evaluator receipts, non-regression, ledger, remaining blockers.
+- [ ] **T6.7.2 One frozen 898/898 run**: all 898 original ids and statements, no exclusion, every
+  task `OK`, current answer identities bound to evidence, replay for every answer, no task
+  claimed autonomous without construction evidence, ports replaced.
+- [ ] **T6.7.3 Controlled-transfer evaluation at milestones**: freeze the compiler, generate new
+  correct implementations (re-registered/re-scheduled/different widths), verify without compiler
+  changes; record separately from development-corpus coverage.
+- [ ] **T6.7.4 External blind corpus**: request unseen routines and specs from an independent
+  group, freeze before receipt, withhold human solutions and equivalent target theorems; log all
+  intervention and resource use.
+- [ ] **T6.7.5 Report the axes separately**: acceptance, genuine replay, blind solve rate, human
+  hints per task, compiler changes per task, wall time, inference cost, certificate size, invalid
+  acceptance rate, reverification cost.
+
+### T6.8 Discipline
+- [ ] **T6.8.1** No new named research programme, umbrella initiative, competing architecture or
+  parallel obligation registry. Everything above lives inside the existing Arithmetic Structure
+  Compiler, `TODO.md`, `research/axis-a/`, and `research/receipts/`.
+- [ ] **T6.8.2** Study the named literature when it directly resolves an obligation
+  (decompilation into logic, CryptoLine/CoqCryptoLine, CryptOpt, relational Hoare logic, ICE,
+  verified NTT), and cite what was used in the receipt.
