@@ -135,7 +135,12 @@ impl TermArena {
     }
 
     /// A commutative binary node, operands ordered by key.
-    fn commutative(&mut self, make: fn(TermKey, TermKey) -> TermNode, l: TermKey, r: TermKey) -> TermKey {
+    fn commutative(
+        &mut self,
+        make: fn(TermKey, TermKey) -> TermNode,
+        l: TermKey,
+        r: TermKey,
+    ) -> TermKey {
         let (l, r) = if l <= r { (l, r) } else { (r, l) };
         self.intern(make(l, r))
     }
@@ -230,9 +235,10 @@ impl TermArena {
                     }
                 }
                 TermNode::Not(t) => walk(arena, *t, out),
-                TermNode::Memory(_, i) | TermNode::LowDigits(_, i) | TermNode::HighDigits(_, i) | TermNode::BigDigit(_, i) => {
-                    walk(arena, *i, out)
-                }
+                TermNode::Memory(_, i)
+                | TermNode::LowDigits(_, i)
+                | TermNode::HighDigits(_, i)
+                | TermNode::BigDigit(_, i) => walk(arena, *i, out),
                 TermNode::Ite(c, t, e) => {
                     walk(arena, *c, out);
                     walk(arena, *t, out);
@@ -267,7 +273,11 @@ impl CanonicalExpr {
     /// Build an expression from a root key.
     pub fn new(arena: TermArena, root: TermKey) -> CanonicalExpr {
         let digest = arena.digest(root);
-        CanonicalExpr { arena, root, digest }
+        CanonicalExpr {
+            arena,
+            root,
+            digest,
+        }
     }
 
     /// A single uninterpreted atom (used where only the symbol identity is
@@ -587,7 +597,10 @@ impl Residual {
     /// A one-line description for the route log.  Diagnostic only.
     pub fn describe(&self) -> String {
         let kind = match &self.kind {
-            ResidualKind::Algebraic { difference, relations } => format!(
+            ResidualKind::Algebraic {
+                difference,
+                relations,
+            } => format!(
                 "algebraic difference={} relations={} obligations={}",
                 difference.render(),
                 relations.len(),
@@ -764,7 +777,6 @@ impl SparseSum {
             .cloned()
             .collect()
     }
-
 }
 
 /// Order atoms so that the bulk (`z`, then the shifted source `2^s*a`) precede
@@ -991,11 +1003,14 @@ pub fn discover_arith(form: &str, phases: &[PhaseOperands]) -> ArithDiscovery {
     let mut recurrences: Vec<(usize, Vec<SparseTerm>)> = Vec::new();
     let mut j = 0usize;
     for p in phases {
-        recurrences.push((j, if add {
-            add_recurrence(j, p.has_a, p.has_b)
-        } else {
-            sub_recurrence(j, p.has_a, p.has_b)
-        }));
+        recurrences.push((
+            j,
+            if add {
+                add_recurrence(j, p.has_a, p.has_b)
+            } else {
+                sub_recurrence(j, p.has_a, p.has_b)
+            },
+        ));
         j += 1;
     }
     let k = j;
@@ -1069,8 +1084,11 @@ pub fn split_arith_paths(phases: &[PhaseOperands]) -> Vec<Vec<PhaseOperands>> {
         .cloned()
         .collect();
     if mains.is_empty() {
-        let mut only: Vec<PhaseOperands> =
-            phases.iter().filter(|p| p.has_a || p.has_b).cloned().collect();
+        let mut only: Vec<PhaseOperands> = phases
+            .iter()
+            .filter(|p| p.has_a || p.has_b)
+            .cloned()
+            .collect();
         only.extend(pads);
         return vec![only];
     }
@@ -1411,7 +1429,9 @@ fn symbolise_body(
                     ("lsr", CountKind::ByComplement) => Sym::HighLeft(Box::new(src)),
                     _ => Sym::Unknown(d.clone()),
                 };
-                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state
+                    .equations
+                    .push(format!("{d} = {}", describe_sym(&val)));
                 state.regs.insert(d, val);
             }
             "shld" | "shrd" => {
@@ -1435,7 +1455,9 @@ fn symbolise_body(
                         Box::new(Sym::HighRight(Box::new(src))),
                     )
                 };
-                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state
+                    .equations
+                    .push(format!("{d} = {}", describe_sym(&val)));
                 state.regs.insert(d, val);
             }
             "orr" | "or" => {
@@ -1452,7 +1474,9 @@ fn symbolise_body(
                     None => continue,
                 };
                 let val = Sym::Or(Box::new(a), Box::new(b));
-                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state
+                    .equations
+                    .push(format!("{d} = {}", describe_sym(&val)));
                 state.regs.insert(d, val);
             }
             "and" => {
@@ -1465,7 +1489,9 @@ fn symbolise_body(
                     None => continue,
                 };
                 let val = Sym::Masked(Box::new(src));
-                state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                state
+                    .equations
+                    .push(format!("{d} = {}", describe_sym(&val)));
                 state.regs.insert(d, val);
             }
             "mov" if ops.len() == 2 => {
@@ -1481,7 +1507,9 @@ fn symbolise_body(
                 } else {
                     let d = canon_reg(&ops[0]);
                     let val = Sym::Copy(Box::new(get(&state.regs, &ops[1])));
-                    state.equations.push(format!("{d} = {}", describe_sym(&val)));
+                    state
+                        .equations
+                        .push(format!("{d} = {}", describe_sym(&val)));
                     state.regs.insert(d, val);
                 }
             }
@@ -1517,10 +1545,7 @@ pub struct BodyModel {
 
 #[derive(Debug, Clone)]
 enum RecKind {
-    Left {
-        carry_in: String,
-        carry_out: String,
-    },
+    Left { carry_in: String, carry_out: String },
     Right,
 }
 
@@ -1729,8 +1754,9 @@ pub fn extract_body(
                 direction,
                 carry_form: form,
                 equations: state.equations,
-                processed: "high limbs n-1..n-i (counter descending); remainder carried to limb i-1"
-                    .to_string(),
+                processed:
+                    "high limbs n-1..n-i (counter descending); remainder carried to limb i-1"
+                        .to_string(),
                 guards,
                 kind: RecKind::Right,
             })
@@ -1744,13 +1770,9 @@ fn boundary_expr(input: &ShiftInput, form: CarryForm) -> String {
     let count = input.count;
     match form {
         CarryForm::Direct => format!("val(read {reg} t)"),
-        CarryForm::HighPart => format!(
-            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"
-        ),
+        CarryForm::HighPart => format!("val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"),
         CarryForm::RawLimb => format!("val(read {reg} t) MOD 2 EXP ({count} MOD 64)"),
-        CarryForm::LowPart => format!(
-            "val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"
-        ),
+        CarryForm::LowPart => format!("val(read {reg} t) DIV 2 EXP (64 - {count} MOD 64)"),
     }
 }
 
@@ -2063,12 +2085,58 @@ pub struct Goal {
 pub struct GoalStack {
     /// The goals, in stack order.
     pub goals: Vec<Goal>,
+    /// True only when the transcript carried the structured checked verdict.
+    /// Closure is never inferred from an empty goal vector (T10.4.5).
+    checked_close: bool,
 }
 
 impl GoalStack {
-    /// Whether the attempt closed every goal.
+    /// Whether the attempt is an independently adjudicated close.
+    ///
+    /// This is `true` only when a structured
+    /// `===VERDICT=== status=checked theorem=…` line was present.  An empty
+    /// goal vector produced by an empty residual block, by `No subgoals`, or by
+    /// text that did not parse is a **failure**, not a close.
     pub fn closed(&self) -> bool {
-        self.goals.is_empty()
+        self.checked_close
+    }
+}
+
+/// Why a transcript did not produce a typed goal stack.  Every variant is
+/// distinct from a checked close: a diagnostic parser never determines closure
+/// (T10.4.5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CaptureFailure {
+    /// The transcript has no `===RESIDUAL===` block.
+    NoResidualBlock,
+    /// The residual block is empty (whitespace only).
+    EmptyResidualBlock,
+    /// The residual block carries the kernel's `No subgoals` prose.
+    NoSubgoalsText,
+    /// The block has text but no goal could be parsed from it.
+    Unparsable(String),
+    /// A `===CLOSED===` marker appeared without a structured checked verdict.
+    UnadjudicatedClose,
+}
+
+impl std::fmt::Display for CaptureFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CaptureFailure::NoResidualBlock => write!(f, "capture has no residual block"),
+            CaptureFailure::EmptyResidualBlock => write!(f, "residual block is empty"),
+            CaptureFailure::NoSubgoalsText => {
+                write!(
+                    f,
+                    "residual block says `No subgoals` (prose, not a verdict)"
+                )
+            }
+            CaptureFailure::Unparsable(reason) => {
+                write!(f, "residual block did not parse: {reason}")
+            }
+            CaptureFailure::UnadjudicatedClose => {
+                write!(f, "`===CLOSED===` without a structured checked verdict")
+            }
+        }
     }
 }
 
@@ -2089,23 +2157,86 @@ fn classify_hypothesis(term: &str) -> HypothesisKind {
     }
 }
 
-/// Extract the goal stack from a `residual_capture` transcript.  Returns `None`
-/// when the transcript has no residual block.  A `===CLOSED===` marker yields an
-/// empty stack (the attempt closed).
+/// Whether the transcript carries an explicit, structured checked verdict.
+///
+/// This mirrors the syntactic gate in [`crate::tools::verdict::adjudicate`]; it
+/// does not replace it.  A tactic exception always disqualifies a close.
+fn structured_checked_verdict(transcript: &str) -> bool {
+    if transcript.contains(crate::tools::verdict::EXCEPTION_MARKER) {
+        return false;
+    }
+    transcript.lines().any(|line| {
+        let line = line.trim();
+        let Some(rest) = line.strip_prefix(crate::tools::verdict::VERDICT_MARKER) else {
+            return false;
+        };
+        let mut checked = false;
+        let mut named = false;
+        for field in rest.split_whitespace() {
+            if field == "status=checked" {
+                checked = true;
+            } else if let Some(name) = field.strip_prefix("theorem=") {
+                named = !name.is_empty();
+            }
+        }
+        checked && named
+    })
+}
+
+/// Extract the goal stack from a `residual_capture` transcript (T10.4.5).
+///
+/// Closure requires an explicit, structured checked verdict.  `===CLOSED===`,
+/// an empty residual block and the `No subgoals` prose are diagnostics only:
+/// without the verdict they are a typed [`CaptureFailure`], never a zero
+/// residual.  Unparsable text between the delimiters is likewise a failure.
 ///
 /// This is the only place that reads the captured text; every refinement
 /// decision downstream consumes the typed [`GoalStack`].
 #[allow(clippy::collapsible_if)]
-pub fn parse_capture_output(transcript: &str) -> Option<GoalStack> {
-    if transcript.contains("===CLOSED===") {
-        return Some(GoalStack { goals: Vec::new() });
-    }
-    let start = transcript.find("===RESIDUAL===")?;
+pub fn parse_capture_output(transcript: &str) -> Result<GoalStack, CaptureFailure> {
+    let checked = structured_checked_verdict(transcript);
+    let Some(start) = transcript.find("===RESIDUAL===") else {
+        return if checked {
+            Ok(GoalStack {
+                goals: Vec::new(),
+                checked_close: true,
+            })
+        } else {
+            Err(CaptureFailure::NoResidualBlock)
+        };
+    };
     let rest = &transcript[start + "===RESIDUAL===".len()..];
     let end = rest.find("===END===").unwrap_or(rest.len());
     let block = &rest[..end];
-    if block.trim().is_empty() || block.contains("No subgoals") {
-        return Some(GoalStack { goals: Vec::new() });
+    if block.contains("===CLOSED===") {
+        return if checked {
+            Ok(GoalStack {
+                goals: Vec::new(),
+                checked_close: true,
+            })
+        } else {
+            Err(CaptureFailure::UnadjudicatedClose)
+        };
+    }
+    if block.contains("No subgoals") {
+        return if checked {
+            Ok(GoalStack {
+                goals: Vec::new(),
+                checked_close: true,
+            })
+        } else {
+            Err(CaptureFailure::NoSubgoalsText)
+        };
+    }
+    if block.trim().is_empty() {
+        return if checked {
+            Ok(GoalStack {
+                goals: Vec::new(),
+                checked_close: true,
+            })
+        } else {
+            Err(CaptureFailure::EmptyResidualBlock)
+        };
     }
     let mut goals = Vec::new();
     let mut hypotheses: Vec<Hypothesis> = Vec::new();
@@ -2162,8 +2293,7 @@ pub fn parse_capture_output(transcript: &str) -> Option<GoalStack> {
                 }
             }
         }
-        if trimmed.is_empty() || trimmed.starts_with("subgoal") || trimmed.starts_with("goals")
-        {
+        if trimmed.is_empty() || trimmed.starts_with("subgoal") || trimmed.starts_with("goals") {
             continue;
         }
         if trimmed.starts_with('`') {
@@ -2183,7 +2313,22 @@ pub fn parse_capture_output(transcript: &str) -> Option<GoalStack> {
         }
     }
     flush(&mut goals, &mut hypotheses, &mut conclusion_lines);
-    Some(GoalStack { goals })
+    if goals.is_empty() {
+        return if checked {
+            Ok(GoalStack {
+                goals: Vec::new(),
+                checked_close: true,
+            })
+        } else {
+            Err(CaptureFailure::Unparsable(
+                "no goal parsed from a non-empty residual block".to_string(),
+            ))
+        };
+    }
+    Ok(GoalStack {
+        goals,
+        checked_close: false,
+    })
 }
 
 /// The semantic facts of the loop the refinement is allowed to use.  Derived
@@ -2259,7 +2404,8 @@ fn shape_of(conclusion: &str) -> TermShape {
     shape.memory_merge =
         conclusion.contains("memory :> bytes") && ifs >= 1 && conclusion.contains('=');
     // A conditional equality has two `if` keywords and a top-level `=`.
-    shape.conditional_equality = ifs >= 2 && conclusion.contains(" then ") && conclusion.contains('=');
+    shape.conditional_equality =
+        ifs >= 2 && conclusion.contains(" then ") && conclusion.contains('=');
     // The positional weight: the largest integer written after `highdigits` /
     // `bigdigit` / `lowdigits`, or inside `(j + N)`.
     let mut max_weight: Option<usize> = None;
@@ -2387,10 +2533,7 @@ pub fn classify_goal(goal: &Goal, ctx: &ResidualContext) -> Residual {
             ResidualKind::ControlFlow { uncovered, .. } => uncovered
                 .iter()
                 .map(|site| SemanticDependency {
-                    symbol: Symbol::unknown(&format!(
-                        "exit@{:#x}",
-                        site.pc.unwrap_or(0)
-                    )),
+                    symbol: Symbol::unknown(&format!("exit@{:#x}", site.pc.unwrap_or(0))),
                     role: DependencyRole::Unaccounted,
                 })
                 .collect(),
@@ -2418,12 +2561,14 @@ pub fn classify_goal(goal: &Goal, ctx: &ResidualContext) -> Residual {
         .as_ref()
         .map(|reg| {
             goal.hypotheses.iter().any(|h| {
-                h.kind == HypothesisKind::RegisterRead
-                    && h.term.contains(&format!("read {reg} "))
+                h.kind == HypothesisKind::RegisterRead && h.term.contains(&format!("read {reg} "))
             })
         })
         .unwrap_or(true);
-    if shape.conditional_equality && !shape.highdigits && has_hypothesis_kind(goal, HypothesisKind::RegisterRead) {
+    if shape.conditional_equality
+        && !shape.highdigits
+        && has_hypothesis_kind(goal, HypothesisKind::RegisterRead)
+    {
         // The exit compares a register-derived value against the source value;
         // the only semantic function that connects them at this weight is
         // `highdigits`.  It is unaccounted for by every hypothesis.
@@ -2761,10 +2906,7 @@ impl TypedRefinement {
 /// frame enables [`Conjunct::SourceFrame`]; a conservation residual enables
 /// [`Conjunct::CarryWord`].  Every kind is handled: the result is a candidate or
 /// an explicit typed refusal, never `None`.
-pub fn refine_from_typed_residual(
-    _ctx: &ResidualContext,
-    residual: &Residual,
-) -> TypedRefinement {
+pub fn refine_from_typed_residual(_ctx: &ResidualContext, residual: &Residual) -> TypedRefinement {
     typed_refinement(residual)
 }
 
@@ -3099,14 +3241,17 @@ mod tests {
                 .terms
                 .iter()
                 .any(|t| t.atom == format!("z@{j}") && t.weight == j && t.coeff == 1));
-            assert!(sum.terms.iter().any(|t| t.atom == format!("2^s*a@{j}")
-                && t.weight == j
-                && t.coeff == -1));
+            assert!(sum
+                .terms
+                .iter()
+                .any(|t| t.atom == format!("2^s*a@{j}") && t.weight == j && t.coeff == -1));
         }
         // No cross terms: nothing other than z, shifted source and carry.
         for t in &sum.terms {
             assert!(
-                t.atom.starts_with("z@") || t.atom.starts_with("2^s*a@") || t.atom.starts_with("c@"),
+                t.atom.starts_with("z@")
+                    || t.atom.starts_with("2^s*a@")
+                    || t.atom.starts_with("c@"),
                 "unexpected atom {}",
                 t.atom
             );
@@ -3299,10 +3444,16 @@ mod tests {
         let rec = recurrence_terms(&arm.recurrence(1, false));
         // `2^s z - a + r_j - B r_(j+1)`, the propagated remainder, not the
         // left shift's overflow carry.
-        assert!(rec.iter().any(|(a, w, c)| a == "2^s*z@1" && *w == 1 && *c == 1));
-        assert!(rec.iter().any(|(a, w, c)| a == "a@1" && *w == 1 && *c == -1));
+        assert!(rec
+            .iter()
+            .any(|(a, w, c)| a == "2^s*z@1" && *w == 1 && *c == 1));
+        assert!(rec
+            .iter()
+            .any(|(a, w, c)| a == "a@1" && *w == 1 && *c == -1));
         assert!(rec.iter().any(|(a, w, c)| a == "r@1" && *w == 1 && *c == 1));
-        assert!(rec.iter().any(|(a, w, c)| a == "r@2" && *w == 2 && *c == -1));
+        assert!(rec
+            .iter()
+            .any(|(a, w, c)| a == "r@2" && *w == 2 && *c == -1));
         // The left shift's carry atom must not appear.
         assert!(!rec.iter().any(|(a, _, _)| a.starts_with("c@")));
 
@@ -3376,7 +3527,11 @@ mod tests {
         let dsfb = discover_shift(&shl_input("arm", &body)).expect("dsfb");
         assert!(!base.discovered);
         assert_eq!(base.boundary, "-");
-        assert!(!base.invariant.contains("val(read X7 t)"), "{}", base.invariant);
+        assert!(
+            !base.invariant.contains("val(read X7 t)"),
+            "{}",
+            base.invariant
+        );
         assert!(!base.invariant.contains("2 EXP (64 * j)"));
         assert!(dsfb.discovered);
         assert!(dsfb.invariant.contains("val(read X7 t)"));
@@ -3414,9 +3569,15 @@ mod tests {
     fn shr_discovery_is_direction_aware() {
         let body = arm_shr_body();
         let d = discover_shift(&shr_input("arm", &body)).expect("shr discovery");
-        assert!(d.relation.contains("bignum_from_memory (z,k) t"), "{}", d.relation);
+        assert!(
+            d.relation.contains("bignum_from_memory (z,k) t"),
+            "{}",
+            d.relation
+        );
         assert!(d.relation.contains("2 EXP (64 * k)"), "{}", d.relation);
-        assert!(d.invariant.contains("val(read X7 t) DIV 2 EXP (64 - p MOD 64)"));
+        assert!(d
+            .invariant
+            .contains("val(read X7 t) DIV 2 EXP (64 - p MOD 64)"));
         // The trace carries the direction-aware processed region.
         assert!(d.trace.iter().any(|t| t.contains("descending")));
         // The right shift's relation is not the left shift's.
@@ -3458,7 +3619,7 @@ mod tests {
             Candidate::new("naive", "naive-tactic"),
             3,
             |residual, _| {
-                let stack = parse_capture_output(residual)?;
+                let stack = parse_capture_output(residual).ok()?;
                 let goal = stack.goals.first()?;
                 let typed = classify_goal(goal, &ctx);
                 refine_shift_candidate(&input, &typed)
@@ -3467,7 +3628,9 @@ mod tests {
         );
         assert_eq!(trajectory.records.len(), 2);
         assert_eq!(trajectory.records[0].outcome, Outcome::Failed);
-        assert!(trajectory.records[0].residual.contains("lowdigits a (i + 1)"));
+        assert!(trajectory.records[0]
+            .residual
+            .contains("lowdigits a (i + 1)"));
         assert_eq!(trajectory.records[1].outcome, Outcome::Closed);
         assert!(trajectory.records[1].candidate == "carry");
         assert!(trajectory.closed);
@@ -3483,7 +3646,7 @@ mod tests {
         let s: u128 = 4;
         let mask: u128 = (1u128 << 64) - 1;
         let a0: u128 = 1u128 << 60; // overflows a 4-bit left shift
-        // j = 0 holds trivially for the pristine (zero) prefix.
+                                    // j = 0 holds trivially for the pristine (zero) prefix.
         assert_eq!(0u128, 0u128);
         // j = 1: Z_1 is the low limb of a0 << s; A_1 = a0.
         let z0: u128 = (a0 << s) & mask;
@@ -3511,9 +3674,18 @@ mod tests {
         let d = discover_arith(
             "add",
             &[
-                PhaseOperands { has_a: true, has_b: true },
-                PhaseOperands { has_a: true, has_b: true },
-                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
             ],
         );
         assert_eq!(d.relation, "A_3 + B_3 + c_0 = Z_3 + B^3 c_3");
@@ -3528,8 +3700,14 @@ mod tests {
         let d = discover_arith(
             "sub",
             &[
-                PhaseOperands { has_a: true, has_b: true },
-                PhaseOperands { has_a: true, has_b: true },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
             ],
         );
         assert_eq!(d.relation, "A_2 - B_2 - bo_0 = Z_2 - B^2 bo_2");
@@ -3545,9 +3723,18 @@ mod tests {
         let d = discover_arith(
             "add",
             &[
-                PhaseOperands { has_a: true, has_b: true },
-                PhaseOperands { has_a: true, has_b: false },
-                PhaseOperands { has_a: false, has_b: false },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: true,
+                },
+                PhaseOperands {
+                    has_a: true,
+                    has_b: false,
+                },
+                PhaseOperands {
+                    has_a: false,
+                    has_b: false,
+                },
             ],
         );
         assert_eq!(d.relation, "A_3 + B_3 + c_0 = Z_3 + B^3 c_3");
@@ -3555,7 +3742,11 @@ mod tests {
         assert!(d.per_iteration.contains("j=1:"), "{}", d.per_iteration);
         assert!(d.per_iteration.contains("j=2:"), "{}", d.per_iteration);
         // The pad limb has no a/b terms at all.
-        let pad = d.per_iteration.split("; ").find(|p| p.starts_with("j=2:")).unwrap();
+        let pad = d
+            .per_iteration
+            .split("; ")
+            .find(|p| p.starts_with("j=2:"))
+            .unwrap();
         assert!(!pad.contains("a@"), "{pad}");
         assert!(!pad.contains("b@"), "{pad}");
     }
@@ -3566,11 +3757,26 @@ mod tests {
         // followed by the shared zero-fill pad must telescope as two separate
         // paths, not one mixed five-limb chain.
         let phases = [
-            PhaseOperands { has_a: true, has_b: true },
-            PhaseOperands { has_a: true, has_b: false },
-            PhaseOperands { has_a: true, has_b: true },
-            PhaseOperands { has_a: false, has_b: true },
-            PhaseOperands { has_a: false, has_b: false },
+            PhaseOperands {
+                has_a: true,
+                has_b: true,
+            },
+            PhaseOperands {
+                has_a: true,
+                has_b: false,
+            },
+            PhaseOperands {
+                has_a: true,
+                has_b: true,
+            },
+            PhaseOperands {
+                has_a: false,
+                has_b: true,
+            },
+            PhaseOperands {
+                has_a: false,
+                has_b: false,
+            },
         ];
         let paths = split_arith_paths(&phases);
         assert_eq!(paths.len(), 2);
@@ -3578,7 +3784,9 @@ mod tests {
         assert_eq!(paths[1].len(), 3); // both, b-tail, pad
         let ds = discover_arith_paths("add", &phases);
         assert_eq!(ds.len(), 2);
-        assert!(ds.iter().all(|d| d.relation == "A_3 + B_3 + c_0 = Z_3 + B^3 c_3"));
+        assert!(ds
+            .iter()
+            .all(|d| d.relation == "A_3 + B_3 + c_0 = Z_3 + B^3 c_3"));
         assert!(ds.iter().all(|d| d.initial == "+c@0"));
     }
 
@@ -3638,6 +3846,76 @@ mod tests {
         assert_eq!(goal.hypotheses[2].kind, HypothesisKind::RegisterRead);
         assert_eq!(goal.hypotheses[4].kind, HypothesisKind::MemoryRead);
         assert!(goal.conclusion.contains("if dv = word 0"));
+    }
+
+    fn capture_is_closed(transcript: &str) -> bool {
+        parse_capture_output(transcript)
+            .map(|stack| stack.closed())
+            .unwrap_or(false)
+    }
+
+    #[test]
+    fn an_empty_residual_block_is_not_closed() {
+        // T10.4.5: an empty block between the delimiters is an unreadable
+        // capture, not a checked theorem.  Before the fix this returned an
+        // empty `GoalStack` and downstream `Closed`.
+        let transcript = "===RESIDUAL===\n\n===END===";
+        assert!(
+            !capture_is_closed(transcript),
+            "an empty residual block is not a close"
+        );
+        assert_eq!(
+            parse_capture_output(transcript),
+            Err(CaptureFailure::EmptyResidualBlock)
+        );
+    }
+
+    #[test]
+    fn no_subgoals_text_is_not_closed() {
+        // The kernel's `No subgoals` prose is a diagnostic; without the
+        // structured checked verdict it cannot authorise closure.
+        let transcript = "===RESIDUAL===\nNo subgoals!\n===END===";
+        assert!(
+            !capture_is_closed(transcript),
+            "`No subgoals` prose is not a close"
+        );
+        assert_eq!(
+            parse_capture_output(transcript),
+            Err(CaptureFailure::NoSubgoalsText)
+        );
+    }
+
+    #[test]
+    fn unparsable_residual_text_is_not_closed() {
+        // Delimiters with the right shape but no parsable goal must fail typed.
+        let transcript = "===RESIDUAL===\nthis is not a goal stack\n===END===";
+        assert!(
+            !capture_is_closed(transcript),
+            "unparsable residual text is not a close"
+        );
+        assert!(matches!(
+            parse_capture_output(transcript),
+            Err(CaptureFailure::Unparsable(_))
+        ));
+    }
+
+    #[test]
+    fn a_closed_marker_without_a_structured_verdict_is_not_closed() {
+        let transcript = "===RESIDUAL===\n===CLOSED===\n===END===";
+        assert!(!capture_is_closed(transcript));
+        assert_eq!(
+            parse_capture_output(transcript),
+            Err(CaptureFailure::UnadjudicatedClose)
+        );
+    }
+
+    #[test]
+    fn a_structured_checked_verdict_is_the_only_close() {
+        let transcript =
+            "===RESIDUAL===\n===CLOSED===\n===VERDICT=== status=checked theorem=T\n===END===";
+        let stack = parse_capture_output(transcript).expect("checked verdict parses");
+        assert!(stack.closed());
+        assert!(stack.goals.is_empty());
     }
 
     #[test]
@@ -3729,10 +4007,7 @@ mod tests {
     fn typed_decision_wins_when_lexical_scores_are_equal() {
         // Two identical candidate strings give identical lexical scores.  The
         // typed refinement, not the lexical score, must choose.
-        let candidates = vec![
-            "read X9 s = q".to_string(),
-            "read X9 s = q".to_string(),
-        ];
+        let candidates = vec!["read X9 s = q".to_string(), "read X9 s = q".to_string()];
         let names = vec!["frame".to_string(), "highdigits".to_string()];
         let enabled: BTreeSet<usize> = BTreeSet::new();
         let g = first_goal(CAPTURE_HIGHDIGITS);
@@ -3751,7 +4026,13 @@ mod tests {
             Some(1)
         );
         assert_eq!(
-            select_typed_conjunct(&g, &candidates, &names, &enabled, frame.candidate().unwrap()),
+            select_typed_conjunct(
+                &g,
+                &candidates,
+                &names,
+                &enabled,
+                frame.candidate().unwrap()
+            ),
             Some(0)
         );
     }
@@ -3864,8 +4145,14 @@ mod tests {
         let end = rest.find("\n}\n").expect("function terminator");
         let body = &rest[..end];
         assert!(!body.contains("&str"), "refinement reads a string: {body}");
-        assert!(!body.contains(".contains("), "refinement inspects text: {body}");
-        assert!(!body.contains("goal.conclusion"), "refinement reads goal text");
+        assert!(
+            !body.contains(".contains("),
+            "refinement inspects text: {body}"
+        );
+        assert!(
+            !body.contains("goal.conclusion"),
+            "refinement reads goal text"
+        );
     }
 
     #[test]
@@ -3878,10 +4165,16 @@ mod tests {
         ];
         let enabled: BTreeSet<usize> = [0usize, 2].into_iter().collect();
         let g1 = first_goal(CAPTURE_HIGHDIGITS);
-        assert_eq!(select_conjunct_for_residual(&g1, &candidates, &enabled), Some(3));
+        assert_eq!(
+            select_conjunct_for_residual(&g1, &candidates, &enabled),
+            Some(3)
+        );
         let g2 = first_goal(CAPTURE_FRAME);
         let enabled2: BTreeSet<usize> = [0usize, 2, 3].into_iter().collect();
-        assert_eq!(select_conjunct_for_residual(&g2, &candidates, &enabled2), Some(1));
+        assert_eq!(
+            select_conjunct_for_residual(&g2, &candidates, &enabled2),
+            Some(1)
+        );
     }
 
     #[test]

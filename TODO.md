@@ -11309,23 +11309,34 @@ item unless the acceptance criterion is genuinely the same.
   `R - Σ w_i c_i = 0` with inferred coefficients.
 - [ ] **T10.4.3** Link `T8.4.4` (no fallback register assignments `X3`, `X5`, `CF`; derive or
   refuse explicitly).
-- [ ] **T10.4.4 (new) A missing observation must interrupt drift and slew.** `filter_map`
+- [x] **T10.4.4 (new) A missing observation must interrupt drift and slew.** `filter_map`
   currently drops unobservable attempts, creating a false adjacency (e.g. `8, ?, 2` becomes
   `drift = -6`). Preserve the temporal position and mark adjacent drift/slew undefined across
   the gap unless a nonuniform-sampling model is stated. The trust ledger must not carry the
   previous observed value across a gap and attribute a cumulative change to one refinement.
-  *Acceptance:* test `a_missing_observation_breaks_the_drift_chain`.
-- [ ] **T10.4.5 (new) An empty parsed goal stack is not a checked theorem.**
+  *Acceptance:* test `a_missing_observation_breaks_the_drift_chain`. **Done (XCII.92):**
+  `research/receipts/xcii92-residual-correctness.md`. Every attempt keeps its slot; drift and
+  slew are `None` at the start and across the gap; `record_residual_trust` resets on a gap, so
+  no delta is recorded for `[8, unobservable, 2]` (`a_trust_delta_does_not_span_a_gap`).
+- [x] **T10.4.5 (new) An empty parsed goal stack is not a checked theorem.**
   `residual::parse_capture_output` still returns zero residual when the block is empty,
   contains `No subgoals`, or contains no parsable goals. Only an independently adjudicated
   successful attempt may produce `Closed`; a diagnostic parser must never determine closure.
   Introduce a typed `CaptureFailed`/`Unknown` distinct from `Closed`.
   *Acceptance:* tests for empty block, `No subgoals`, and garbage-with-delimiter — all
-  `Unobservable`, none `Closed`.
-- [ ] **T10.4.6 (new) Four distinct residual quantities.** Report (a) unresolved mathematical
+  `Unobservable`, none `Closed`. **Done (XCII.92):** `parse_capture_output` returns
+  `Result<GoalStack, CaptureFailure>`; `Closed` requires the structured
+  `===VERDICT=== status=checked theorem=` line. Tests `an_empty_residual_block_is_not_closed`,
+  `no_subgoals_text_is_not_closed`, `unparsable_residual_text_is_not_closed`, plus
+  `a_closed_marker_without_a_structured_verdict_is_not_closed`.
+- [x] **T10.4.6 (new) Four distinct residual quantities.** Report (a) unresolved mathematical
   discrepancy, (b) newly discovered obligations, (c) discharged obligations, (d) total
   remaining proof cost. An increasing residual is progress when it exposes hidden structure;
-  the transcript must not conflate the four.
+  the transcript must not conflate the four. **Done (XCII.92):** `AttemptQuantities` records the
+  four every attempt; `Trend` distinguishes `discovered` from `regressed` by comparing the
+  persisting obligations only. Tests
+  `an_increase_from_newly_discovered_obligations_is_not_a_regression` and
+  `a_growing_unresolved_obligation_is_a_regression`.
 - [ ] **T10.4.7 (new) The `InductiveStep` discovery arm.** The typed obligation exists
   (`T7.7.1`) but is not on the operational path (`T7.1.2` returns `None`). Make an arm that
   constructs `InductiveStep` from the lifted per-iteration equation and discharges it; report

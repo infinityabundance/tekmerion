@@ -33,6 +33,18 @@ per-answer totals by a constant).
 
 ### Correctness fixes
 
+- **Residual measurement: gaps break drift, closure needs a verdict, four quantities (XCII.92).**
+  `residual_loop` no longer `filter_map`s unobservable attempts out of the series: every attempt
+  keeps its temporal position, and `drift`/`slew` are `None` (typed absence) at the start and
+  across a gap, so `[8, unobservable, 2]` can never become a single `-6`. The trust ledger resets
+  its adjacent observation on a gap, so a cumulative change is not attributed to one refinement.
+  `residual::parse_capture_output` now returns `Result<GoalStack, CaptureFailure>`; an empty
+  block, `No subgoals`, or unparsable text is a typed failure, and `Closed` requires the
+  structured `===VERDICT=== status=checked theorem=` line. Each attempt reports
+  `unresolved`, `newly_discovered`, `discharged` and `total_remaining` separately; an increase
+  from new obligations is `discovered`, only growth of the persisting discrepancy is `regressed`.
+  No proof emission changed: the anchor answers remain `fec6d538…` (add) and `74f29f03…` (sub).
+  Receipt: `research/receipts/xcii92-residual-correctness.md`.
 - **Definition-tracking dependency slice (XCII.91).** `derive::arith_chain_form` no longer attributes
   a stored value to an earlier add/sub through a load or an unmodelled write. The backward slice now
   tracks definitions (canonical register plus width), terminates on a memory load or unsupported write,

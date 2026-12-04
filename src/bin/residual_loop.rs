@@ -22,16 +22,15 @@
 //! ```
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
 
 use tekmerion::tools::closed_loop::{
-    measure_from_residual, merge_residual_terms, run_loop, shuffled_search_control,
-    trajectory_channels, Candidate, Outcome, Prover, ResidualMeasure, ResidualTerms, Trajectory,
-    TrustLedger,
+    measure_from_residual, merge_residual_terms, run_loop, shuffled_search_control, Candidate,
+    Outcome, Prover, ResidualMeasure, ResidualTerms, Trajectory, TrustLedger,
 };
 use tekmerion::tools::residual::{
     classify_goal, parse_capture_output, refine_from_typed_residual, select_typed_conjunct,
@@ -77,10 +76,7 @@ impl Config {
         while i < args.len() {
             let key = &args[i];
             let val = args.get(i + 1).cloned();
-            let take = || {
-                val.clone()
-                    .ok_or_else(|| format!("{key} needs a value"))
-            };
+            let take = || val.clone().ok_or_else(|| format!("{key} needs a value"));
             match key.as_str() {
                 "--task" => task = Some(take()?),
                 "--arch" => arch = take()?,
@@ -93,7 +89,9 @@ impl Config {
                     enable = Some(take()?.split(',').map(|s| s.trim().to_string()).collect())
                 }
                 "--max-iterations" => {
-                    max_iterations = take()?.parse().map_err(|e| format!("max-iterations: {e}"))?
+                    max_iterations = take()?
+                        .parse()
+                        .map_err(|e| format!("max-iterations: {e}"))?
                 }
                 "--source" => source = Some(take()?),
                 "--dest" => dest = Some(take()?),
@@ -149,9 +147,7 @@ fn route_field(log: &str, key: &str) -> Option<String> {
 }
 
 fn route_acc(log: &str) -> Option<String> {
-    let token = log
-        .split_whitespace()
-        .find(|t| t.starts_with("acc="))?;
+    let token = log.split_whitespace().find(|t| t.starts_with("acc="))?;
     let value = token.trim_start_matches("acc=");
     let value = value.strip_prefix("Some(\"")?.trim_end_matches("\")");
     Some(value.to_string())
@@ -239,16 +235,17 @@ impl Prover for HolProver {
             String::from_utf8_lossy(&capture.stdout),
             String::from_utf8_lossy(&capture.stderr)
         );
-        let _ = fs::write(self.cfg.out_dir.join(format!("attempt_{n}.capture")), &transcript);
+        let _ = fs::write(
+            self.cfg.out_dir.join(format!("attempt_{n}.capture")),
+            &transcript,
+        );
         // Strict adjudication (T7.24): acceptance requires a successful process
         // exit AND an explicit checked verdict naming the theorem.  The prose
         // strings (`No subgoals`, `===CLOSED===`) are diagnostics only and are
         // never consulted for a claim.
-        if let Ok(_verdict) = adjudicate(
-            capture.status.code(),
-            capture.status.success(),
-            &transcript,
-        ) {
+        if let Ok(_verdict) =
+            adjudicate(capture.status.code(), capture.status.success(), &transcript)
+        {
             self.notes.borrow_mut().push(AttemptNote {
                 iteration: n,
                 enabled: candidate.label.clone(),
@@ -365,11 +362,18 @@ fn label_for(cfg: &Config, enabled: &BTreeSet<usize>) -> String {
 /// residual basis (T7.20).
 ///
 /// An unobservable attempt is **not** a solved one: a transcript that does not
-/// parse yields `Unobservable`, never a zero residual.  Only a parsed stack
-/// with no goals (`Closed`) legitimately has no residual.
+/// parse yields `Unobservable`, never a zero residual.  Zero residual / `Closed`
+/// requires the independently adjudicated structured verdict (T10.4.5).
 enum CapturedResidual {
-    Observed(ResidualTerms),
+    /// A parsed residual: its merged scalar terms and each goal's identity with
+    /// its own scalar normal form (T10.4.6).
+    Observed {
+        terms: ResidualTerms,
+        obligations: Vec<(String, i128)>,
+    },
+    /// Independently adjudicated close.
     Closed,
+    /// No observation: an unreadable or malformed capture, with the reason.
     Unobservable(String),
 }
 
@@ -378,18 +382,287 @@ fn measure_from_transcript(
     task: &str,
     transcript: &str,
 ) -> CapturedResidual {
-    let Some(stack) = parse_capture_output(transcript) else {
-        return CapturedResidual::Unobservable("capture transcript did not parse".into());
+    let stack = match parse_capture_output(transcript) {
+        Ok(stack) => stack,
+        Err(failure) => return CapturedResidual::Unobservable(failure.to_string()),
     };
-    if stack.goals.is_empty() {
+    // Zero residual is a claim, so it requires the structured checked verdict.
+    // An empty goal vector alone is not a close.
+    if stack.closed() {
         return CapturedResidual::Closed;
+    }
+    if stack.goals.is_empty() {
+        return CapturedResidual::Unobservable(
+            "empty goal stack without a structured checked verdict".to_string(),
+        );
     }
     let parts: Vec<ResidualTerms> = stack
         .goals
         .iter()
         .map(|goal| measure_from_residual(task, &classify_goal(goal, ctx)))
         .collect();
-    CapturedResidual::Observed(merge_residual_terms(task, &parts))
+    let obligations = stack
+        .goals
+        .iter()
+        .zip(parts.iter())
+        .map(|(goal, terms)| (goal.conclusion.clone(), terms.measure.normal_form()))
+        .collect();
+    CapturedResidual::Observed {
+        terms: merge_residual_terms(task, &parts),
+        obligations,
+    }
+}
+
+fn observed_value(captured: &CapturedResidual) -> Option<i128> {
+    match captured {
+        CapturedResidual::Observed { terms, .. } => Some(terms.measure.normal_form()),
+        CapturedResidual::Closed => Some(0),
+        CapturedResidual::Unobservable(_) => None,
+    }
+}
+
+/// The four quantities an attempt must report separately (T10.4.6).
+///
+/// An increase in the residual is not automatically a regression: discovering a
+/// new obligation raises the total cost while the discrepancy of the obligations
+/// already in scope is unchanged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct AttemptQuantities {
+    /// (a) The scalar mathematical discrepancy the goals currently state.
+    unresolved: i128,
+    /// (b) Obligations present now and absent from the previous attempt.  `None`
+    /// when there is no adjacent previous observation (start of the series or
+    /// across a gap).
+    newly_discovered: Option<usize>,
+    /// (c) Obligations present in the previous attempt and absent now.  `None`
+    /// for the same adjacency reason as [`Self::newly_discovered`].
+    discharged: Option<usize>,
+    /// (d) The total unresolved proof cost: the number of open obligations.
+    total_remaining: usize,
+}
+
+/// The classification of one adjacent step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Trend {
+    /// The first observation of the series.
+    Initial,
+    /// The previous attempt was not observed; no adjacency exists.
+    Unknown,
+    /// The persisting discrepancy fell.
+    Descended,
+    /// Nothing changed on the persisting obligations and no obligation appeared
+    /// or disappeared.
+    Flat,
+    /// The total cost rose only because new obligations appeared; the persisting
+    /// discrepancy did not grow.  This is progress, not regression.
+    Discovered,
+    /// The discrepancy of the obligations that were already in scope grew.
+    Regressed,
+}
+
+impl Trend {
+    fn label(self) -> &'static str {
+        match self {
+            Trend::Initial => "initial",
+            Trend::Unknown => "unknown",
+            Trend::Descended => "descended",
+            Trend::Flat => "flat",
+            Trend::Discovered => "discovered",
+            Trend::Regressed => "regressed",
+        }
+    }
+}
+
+/// One attempt in temporal position.  Every attempt occupies its slot, even an
+/// unobservable one.  `quantities`, `drift` and `slew` are `None` when the
+/// attempt was not observed; drift and slew are never taken across a gap and are
+/// never zero by substitution (T10.4.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AttemptPoint {
+    iteration: usize,
+    quantities: Option<AttemptQuantities>,
+    drift: Option<i128>,
+    slew: Option<i128>,
+    trend: Trend,
+}
+
+/// The scalar residual and per-obligation residual values of one observation.
+fn observation_sample(captured: &CapturedResidual) -> Option<(i128, BTreeMap<String, i128>)> {
+    match captured {
+        CapturedResidual::Observed { terms, obligations } => Some((
+            terms.measure.normal_form(),
+            obligations.iter().cloned().collect(),
+        )),
+        CapturedResidual::Closed => Some((0, BTreeMap::new())),
+        CapturedResidual::Unobservable(_) => None,
+    }
+}
+
+/// Build the residual series over the **full** attempt list, in temporal
+/// position (T10.4.4).
+///
+/// A missing observation resets the differencing chain: its own drift and slew
+/// are `None`, and the next observation has no adjacent predecessor, so it too
+/// has no drift.  The chain restarts one step after the gap.  `newly_discovered`
+/// and `discharged` compare against the adjacent previous observation only.
+fn quantify_series(series: &[CapturedResidual]) -> Vec<AttemptPoint> {
+    struct Prev {
+        unresolved: i128,
+        total: usize,
+        obligations: BTreeMap<String, i128>,
+        drift: Option<i128>,
+    }
+
+    let mut points = Vec::with_capacity(series.len());
+    let mut prev: Option<Prev> = None;
+    for (i, captured) in series.iter().enumerate() {
+        let iteration = i + 1;
+        let Some((unresolved, obligations)) = observation_sample(captured) else {
+            points.push(AttemptPoint {
+                iteration,
+                quantities: None,
+                drift: None,
+                slew: None,
+                trend: Trend::Unknown,
+            });
+            // A gap destroys adjacency: no delta, drift or slew may span it.
+            prev = None;
+            continue;
+        };
+        let total_remaining = obligations.len();
+        let (quantities, drift, slew, trend) = match &prev {
+            Some(previous) => {
+                let newly_discovered = obligations
+                    .keys()
+                    .filter(|k| !previous.obligations.contains_key(*k))
+                    .count();
+                let discharged = previous
+                    .obligations
+                    .keys()
+                    .filter(|k| !obligations.contains_key(*k))
+                    .count();
+                // Compare the discrepancy of the obligations that persist on
+                // both sides.  A rise there is a genuine regression; a rise of
+                // the total that is entirely new obligations is a discovery.
+                let common_previous: i128 = previous
+                    .obligations
+                    .iter()
+                    .filter(|(k, _)| obligations.contains_key(*k))
+                    .map(|(_, v)| *v)
+                    .sum();
+                let common_current: i128 = obligations
+                    .iter()
+                    .filter(|(k, _)| previous.obligations.contains_key(*k))
+                    .map(|(_, v)| *v)
+                    .sum();
+                let trend = if common_current > common_previous {
+                    Trend::Regressed
+                } else if common_current < common_previous {
+                    Trend::Descended
+                } else if total_remaining > previous.total {
+                    Trend::Discovered
+                } else if total_remaining < previous.total {
+                    Trend::Descended
+                } else {
+                    Trend::Flat
+                };
+                let drift = Some(unresolved - previous.unresolved);
+                let slew = match (drift, previous.drift) {
+                    (Some(current), Some(prior)) => Some(current - prior),
+                    _ => None,
+                };
+                (
+                    AttemptQuantities {
+                        unresolved,
+                        newly_discovered: Some(newly_discovered),
+                        discharged: Some(discharged),
+                        total_remaining,
+                    },
+                    drift,
+                    slew,
+                    trend,
+                )
+            }
+            None => {
+                let trend = if i == 0 {
+                    Trend::Initial
+                } else {
+                    Trend::Unknown
+                };
+                (
+                    AttemptQuantities {
+                        unresolved,
+                        newly_discovered: None,
+                        discharged: None,
+                        total_remaining,
+                    },
+                    None,
+                    None,
+                    trend,
+                )
+            }
+        };
+        points.push(AttemptPoint {
+            iteration,
+            quantities: Some(quantities),
+            drift,
+            slew,
+            trend,
+        });
+        prev = Some(Prev {
+            unresolved,
+            total: total_remaining,
+            obligations,
+            drift,
+        });
+    }
+    points
+}
+
+/// Record the trust budget from adjacent observations only (T10.4.4).  A gap
+/// resets the chain: the previous observed value is never carried across it, so a
+/// cumulative change cannot be attributed to one refinement.
+fn record_residual_trust(ledger: &mut TrustLedger, series: &[CapturedResidual]) {
+    let mut previous: Option<i128> = None;
+    for captured in series {
+        let Some(missing) = observed_value(captured) else {
+            previous = None;
+            continue;
+        };
+        if let Some(prior) = previous {
+            ledger.record("residual-refinement", 1, prior - missing);
+        }
+        previous = Some(missing);
+    }
+}
+
+fn render_quantity_series(points: &[AttemptPoint]) -> String {
+    let mut out = String::new();
+    out.push_str("| attempt | unresolved | newly_discovered | discharged | total_remaining | drift | slew | trend |\n");
+    out.push_str("|---:|---:|---:|---:|---:|---:|---:|:---|\n");
+    let dash = |v: Option<i128>| v.map(|n| n.to_string()).unwrap_or_else(|| "-".to_string());
+    let count = |v: Option<usize>| v.map(|n| n.to_string()).unwrap_or_else(|| "-".to_string());
+    for point in points {
+        match point.quantities {
+            Some(q) => out.push_str(&format!(
+                "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                point.iteration,
+                q.unresolved,
+                count(q.newly_discovered),
+                count(q.discharged),
+                q.total_remaining,
+                dash(point.drift),
+                dash(point.slew),
+                point.trend.label()
+            )),
+            None => out.push_str(&format!(
+                "| {} | unobservable | - | - | - | - | - | {} |\n",
+                point.iteration,
+                point.trend.label()
+            )),
+        }
+    }
+    out
 }
 
 fn run(cfg: Config) -> Result<(), String> {
@@ -458,8 +731,7 @@ fn run(cfg: Config) -> Result<(), String> {
         if !emit.status.success() {
             return Err(format!("full emit failed: {full_log}"));
         }
-        let full_text =
-            fs::read_to_string(&full_answer).map_err(|e| format!("read full: {e}"))?;
+        let full_text = fs::read_to_string(&full_answer).map_err(|e| format!("read full: {e}"))?;
         let invariant = extract_invariant(&full_text).ok_or_else(|| {
             "could not locate the loop invariant in the emitted answer".to_string()
         })?;
@@ -505,7 +777,10 @@ fn run(cfg: Config) -> Result<(), String> {
     let refine_ctx = ctx.clone();
     let refine_conjuncts = conjuncts.clone();
     let refine_exits = exit_obligations.clone();
-    let initial_label = label_for(&refine_cfg, &enabled_indices(&refine_cfg, &prover.cfg.initial.join(",")));
+    let initial_label = label_for(
+        &refine_cfg,
+        &enabled_indices(&refine_cfg, &prover.cfg.initial.join(",")),
+    );
     let initial = Candidate::new(&initial_label, &initial_label);
 
     let trajectory: Trajectory = run_loop(
@@ -513,8 +788,8 @@ fn run(cfg: Config) -> Result<(), String> {
         initial,
         cfg.max_iterations.max(1),
         move |transcript, prev| {
-            let stack = parse_capture_output(transcript)?;
-            if stack.goals.is_empty() {
+            let stack = parse_capture_output(transcript).ok()?;
+            if stack.closed() || stack.goals.is_empty() {
                 return None;
             }
             let enabled = enabled_indices(&refine_cfg, &prev.label);
@@ -612,10 +887,10 @@ fn run(cfg: Config) -> Result<(), String> {
     out.push_str("## Attempts\n\n");
     for (note, captured) in notes.borrow().iter().zip(per_attempt.iter()) {
         let (nf, exact, provenance): (String, &[(String, i64)], &[String]) = match captured {
-            CapturedResidual::Observed(t) => (
-                t.measure.normal_form().to_string(),
-                t.exact.as_slice(),
-                t.provenance.as_slice(),
+            CapturedResidual::Observed { terms, .. } => (
+                terms.measure.normal_form().to_string(),
+                terms.exact.as_slice(),
+                terms.provenance.as_slice(),
             ),
             CapturedResidual::Closed => ("0 (closed)".to_string(), &[], &[]),
             CapturedResidual::Unobservable(reason) => {
@@ -653,43 +928,37 @@ fn run(cfg: Config) -> Result<(), String> {
         trajectory.final_candidate.label, trajectory.closed, trajectory.residual_driven
     ));
 
-    // Trajectory channels over the captured-goal residual measure.  An
-    // unobservable attempt is excluded, not counted as zero: a capture we could
-    // not read is not evidence that the residual fell.
+    // T10.4.4: every attempt keeps its temporal position.  A missing
+    // observation resets the differencing chain, so no drift or slew is taken
+    // across the gap.  T10.4.6: the four quantities are reported separately.
     let unobservable = per_attempt
         .iter()
         .filter(|c| matches!(c, CapturedResidual::Unobservable(_)))
         .count();
+    out.push_str(&format!(
+        "\n_{unobservable} of {} attempt(s) unobservable; each keeps its position in the series._\n",
+        per_attempt.len()
+    ));
+    let points = quantify_series(&per_attempt);
+    out.push_str("\n## Residual quantities\n\n");
+    out.push_str(&render_quantity_series(&points));
+    out.push_str(
+        "\nA `-` is a typed absence, never zero: drift and slew are undefined at the first\nobservation and across a gap. `unresolved` is the scalar discrepancy the goals state;\n`total_remaining` is the number of open obligations. An increase is `discovered` only\nwhen the persisting discrepancy did not grow; growth of that discrepancy is `regressed`.\n",
+    );
+
+    // The shuffled control consumes the observed measures only; it makes no
+    // adjacency claim, so dropping unobservable attempts does not fabricate one.
     let measures: Vec<ResidualMeasure> = per_attempt
         .iter()
         .filter_map(|c| match c {
-            CapturedResidual::Observed(t) => Some(t.measure.clone()),
+            CapturedResidual::Observed { terms, .. } => Some(terms.measure.clone()),
             CapturedResidual::Closed => Some(ResidualTerms::zero(&cfg.task).measure),
             CapturedResidual::Unobservable(_) => None,
         })
         .collect();
-    out.push_str(&format!(
-        "\n_{unobservable} of {} attempt(s) unobservable; excluded from the channel series._\n",
-        per_attempt.len()
-    ));
-    let channels = trajectory_channels(&measures);
-    out.push_str("## Trajectory channels\n\n");
-    out.push_str("| t | r_t | d_t | s_t |\n|---:|---:|---:|---:|\n");
-    for point in &channels.points {
-        out.push_str(&format!(
-            "| {} | {} | {} | {} |\n",
-            point.iteration,
-            point.r,
-            point.d.map(|d| d.to_string()).unwrap_or_else(|| "-".to_string()),
-            point.s.map(|s| s.to_string()).unwrap_or_else(|| "-".to_string())
-        ));
-    }
-    for refusal in &channels.refusals {
-        out.push_str(&format!("\n- refused: {}\n", refusal.reason));
-    }
     let control = shuffled_search_control(&measures);
     out.push_str(&format!(
-        "\nShuffled-residual search control: {}\n",
+        "\nShuffled-residual search control (observed attempts only; no adjacency claim): {}\n",
         control.verdict
     ));
     out.push_str(&format!(
@@ -699,23 +968,7 @@ fn run(cfg: Config) -> Result<(), String> {
 
     // Trust is budget only: forecast/observed effect on the captured residual.
     let mut ledger = TrustLedger::default();
-    let mut prev_missing: Option<i128> = None;
-    for captured in &per_attempt {
-        // Only an observed or genuinely closed attempt yields a residual
-        // observation.  `Closed` is legitimately zero; an unobservable attempt
-        // yields none at all, so it records no delta and leaves the previous
-        // value untouched.  It can therefore never be counted as a fall.
-        let missing = match captured {
-            CapturedResidual::Observed(t) => Some(t.measure.normal_form()),
-            CapturedResidual::Closed => Some(0),
-            CapturedResidual::Unobservable(_) => None,
-        };
-        let Some(missing) = missing else { continue };
-        if let Some(previous) = prev_missing {
-            ledger.record("residual-refinement", 1, previous - missing);
-        }
-        prev_missing = Some(missing);
-    }
+    record_residual_trust(&mut ledger, &per_attempt);
     out.push_str("\n## Trust (budget only)\n\n");
     if let Some(entry) = ledger.entry("residual-refinement") {
         out.push_str(&format!(
@@ -779,10 +1032,125 @@ mod tests {
         let captured = measure_from_transcript(&empty_context(), "t", "not a capture");
         match captured {
             CapturedResidual::Unobservable(reason) => {
-                assert!(!reason.is_empty(), "an unobservable attempt carries its reason");
+                assert!(
+                    !reason.is_empty(),
+                    "an unobservable attempt carries its reason"
+                );
             }
-            CapturedResidual::Observed(_) => panic!("unparsable input must not yield observed terms"),
+            CapturedResidual::Observed { .. } => {
+                panic!("unparsable input must not yield observed terms")
+            }
             CapturedResidual::Closed => panic!("unparsable input must not be reported as closed"),
         }
+    }
+
+    /// Build an observed attempt with the given per-obligation residual values.
+    fn observed(obligations: &[(&str, i128)]) -> CapturedResidual {
+        let total: i128 = obligations.iter().map(|(_, value)| *value).sum();
+        let terms = ResidualTerms {
+            measure: ResidualMeasure::with_basis(
+                "t",
+                &["poly-discrepancy"],
+                &[0],
+                &[("poly-discrepancy", 0, total as i64)],
+            ),
+            exact: obligations
+                .iter()
+                .map(|(name, value)| (format!("obligation: {name}"), *value as i64))
+                .collect(),
+            provenance: Vec::new(),
+        };
+        CapturedResidual::Observed {
+            terms,
+            obligations: obligations
+                .iter()
+                .map(|(name, value)| ((*name).to_string(), *value))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_missing_observation_breaks_the_drift_chain() {
+        // T10.4.4: `[8, unobservable, 2]` must never become a single drift of
+        // -6 between attempts 1 and 3.  The unobservable attempt keeps its
+        // temporal position and the chain is broken on both sides of it.
+        let series = vec![
+            observed(&[("obligation-a", 8)]),
+            CapturedResidual::Unobservable("capture transcript did not parse".to_string()),
+            observed(&[("obligation-a", 2)]),
+        ];
+        let points = quantify_series(&series);
+        let drifts: Vec<Option<i128>> = points.iter().map(|p| p.drift).collect();
+        assert!(
+            !drifts.contains(&Some(-6)),
+            "no single drift may span attempts 1 -> 3"
+        );
+        assert_eq!(points.len(), 3, "every attempt keeps its temporal position");
+        assert_eq!(
+            drifts,
+            vec![None, None, None],
+            "drift is undefined at the start and across a gap, never a compressed -6"
+        );
+        let slews: Vec<Option<i128>> = points.iter().map(|p| p.slew).collect();
+        assert_eq!(
+            slews,
+            vec![None, None, None],
+            "slew is undefined across the same gap"
+        );
+        assert_eq!(points[1].quantities, None, "the gap is not an observation");
+        assert_eq!(points[1].trend, Trend::Unknown);
+        println!("{}", render_quantity_series(&points));
+    }
+
+    #[test]
+    fn a_trust_delta_does_not_span_a_gap() {
+        // The ledger must not attribute the cumulative 8 -> 2 change to one
+        // refinement across the unobservable attempt.
+        let series = vec![
+            observed(&[("obligation-a", 8)]),
+            CapturedResidual::Unobservable("capture transcript did not parse".to_string()),
+            observed(&[("obligation-a", 2)]),
+        ];
+        let mut ledger = TrustLedger::default();
+        record_residual_trust(&mut ledger, &series);
+        assert!(
+            ledger.entry("residual-refinement").is_none(),
+            "no adjacent pair exists, so no trust delta may be recorded"
+        );
+    }
+
+    #[test]
+    fn an_increase_from_newly_discovered_obligations_is_not_a_regression() {
+        // T10.4.6: the total cost rises from 1 to 2 obligations, but the
+        // discrepancy of the obligation already in scope (a = 4) is unchanged.
+        // This is a discovery, not a regression.
+        let series = vec![
+            observed(&[("obligation-a", 4)]),
+            observed(&[("obligation-a", 4), ("obligation-b", 4)]),
+        ];
+        let points = quantify_series(&series);
+        let quantities = points[1].quantities.expect("second attempt is observed");
+        assert_eq!(quantities.newly_discovered, Some(1));
+        assert_eq!(quantities.discharged, Some(0));
+        assert_eq!(quantities.total_remaining, 2);
+        assert_eq!(points[1].trend, Trend::Discovered);
+        assert_ne!(points[1].trend, Trend::Regressed);
+        println!("{}", render_quantity_series(&points));
+    }
+
+    #[test]
+    fn a_growing_unresolved_obligation_is_a_regression() {
+        // The same obligation's discrepancy grew from 4 to 6 with no new
+        // obligation: this is a genuine regression.
+        let series = vec![
+            observed(&[("obligation-a", 4)]),
+            observed(&[("obligation-a", 6)]),
+        ];
+        let points = quantify_series(&series);
+        let quantities = points[1].quantities.expect("second attempt is observed");
+        assert_eq!(quantities.newly_discovered, Some(0));
+        assert_eq!(quantities.discharged, Some(0));
+        assert_eq!(quantities.unresolved, 6);
+        assert_eq!(points[1].trend, Trend::Regressed);
     }
 }
