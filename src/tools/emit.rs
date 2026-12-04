@@ -422,6 +422,17 @@ pub enum Conclusion {
         right: String,
         selector: String,
     },
+    /// A variable-length arithmetic slice whose postcondition is a conditional
+    /// difference/combination, an optional negation, or a modular correction.
+    /// The `form` names which mathematical close the statement would need; the
+    /// decoded loop reaches the close selection, which records the gap for the
+    /// families with no registered structural proof (see [`VarArith::needs`]).
+    VariableArith {
+        form: VarArith,
+        result: String,
+        count: String,
+        operands: Vec<String>,
+    },
 }
 
 /// The comparison relation of a comparison predicate.
@@ -463,6 +474,85 @@ impl CompareRel {
     }
 }
 
+/// The variable-length arithmetic forms the emitter can parse but for which no
+/// structural close is registered.  The classifier selects on the parsed shape
+/// only; each form names, in [`VarArith::needs`], the mathematical argument the
+/// close would require, so a refusal names the real gap rather than a parse
+/// error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarArith {
+    /// `z = if sel = word 0 then m else if n <= m then m - n else 2^(64k)+m-n`,
+    /// with a borrow return.  Needs a real-valued borrow invariant and a
+    /// post-loop conditional correction.
+    OptSub,
+    /// `&z = (&a + int_sgn p * &b) rem &2^(64k)` with an `int_sgn` return.
+    /// Needs a signed add/sub combine.
+    OptSubAdd,
+    /// `z = if p = word 0 \/ a = 0 then a else 2^(64k) - a`, with a
+    /// `bitval(~(p=0) /\ ~(a=0))` return.  Needs a conditional two's-complement
+    /// negation invariant.
+    VarOptNeg,
+    /// `z = (a + b) MOD n` with `a < n /\ b < n`.  Needs a per-limb modular
+    /// correction with a post-loop conditional subtract of `n`.
+    ModAdd,
+    /// `&z = (&a - &b) rem &n`.  Needs a per-limb modular correction with a
+    /// post-loop conditional add of `n`.
+    ModSub,
+    /// `z = (2 * a) MOD n`.  Needs a per-limb modular doubling with a post-loop
+    /// conditional subtract.
+    ModDouble,
+    /// `z = if p = word 0 \/ a = 0 then a else n - a` under `a <= n`.  Needs a
+    /// modular conditional negation.
+    ModOptNeg,
+    /// `z = 2^(64k) MOD n` under `ODD n`.  Needs full long division.
+    Modifier,
+    /// `z = (a + b) MOD 2^(64p)` with a multi-tail carry relation.  Needs a
+    /// close that threads the carry across the unequal-length high-limb tails.
+    Add,
+    /// `&z = (&a - &b) rem &2^(64p)` with a multi-tail borrow relation.  Needs a
+    /// close that threads the borrow across the tails.
+    Sub,
+}
+
+impl VarArith {
+    pub fn token(self) -> &'static str {
+        match self {
+            VarArith::OptSub => "optsub",
+            VarArith::OptSubAdd => "optsubadd",
+            VarArith::VarOptNeg => "optneg",
+            VarArith::ModAdd => "modadd",
+            VarArith::ModSub => "modsub",
+            VarArith::ModDouble => "moddouble",
+            VarArith::ModOptNeg => "modoptneg",
+            VarArith::Modifier => "modifier",
+            VarArith::Add => "add",
+            VarArith::Sub => "sub",
+        }
+    }
+
+    /// The mathematical argument the close would need, named for the report.
+    pub fn needs(self) -> &'static str {
+        match self {
+            VarArith::OptSub => {
+                "a real-valued borrow invariant with a post-loop conditional correction"
+            }
+            VarArith::OptSubAdd => "a signed add/sub combine over an int_sgn selector",
+            VarArith::VarOptNeg => "a conditional two's-complement negation invariant",
+            VarArith::ModAdd | VarArith::ModSub | VarArith::ModDouble => {
+                "a per-limb modular correction with a post-loop conditional add/subtract of n"
+            }
+            VarArith::ModOptNeg => "a modular conditional negation over n",
+            VarArith::Modifier => "full long division of a k-limb value mod an odd n",
+            VarArith::Add => {
+                "a carry-threading close across the unequal-length high-limb tails and three exit PCs"
+            }
+            VarArith::Sub => {
+                "a borrow-threading close across the unequal-length high-limb tails and three exit PCs"
+            }
+        }
+    }
+}
+
 impl Conclusion {
     pub fn modulus(&self) -> &str {
         match self {
@@ -495,7 +585,8 @@ impl Conclusion {
             | Conclusion::BignumSelect { .. }
             | Conclusion::BignumCopy { .. }
             | Conclusion::BignumCompare { .. }
-            | Conclusion::BignumOptAdd { .. } => "",
+            | Conclusion::BignumOptAdd { .. }
+            | Conclusion::VariableArith { .. } => "",
         }
     }
 
@@ -528,6 +619,7 @@ impl Conclusion {
             Conclusion::BignumCopy { .. } => "bignum_copy",
             Conclusion::BignumCompare { .. } => "bignum_compare",
             Conclusion::BignumOptAdd { .. } => "bignum_optadd",
+            Conclusion::VariableArith { .. } => "variable_arith",
         }
     }
 
@@ -874,6 +966,24 @@ fn eat_pc_register(c: &mut Cursor<'_>) -> Option<()> {
     Some(())
 }
 
+/// A span extent: a numeric limb count (fixed-width statements) or a variable
+/// count `val <ident>` / `<ident>` (variable-length statements such as the
+/// `opt*` and `mod*` families, whose result span is `8 * val k`).  A variable
+/// count is recorded as 0 because the extent is carried by the parsed
+/// conclusion, never by the `nonoverlapping` decoration.
+fn span_extent(c: &mut Cursor<'_>) -> Option<usize> {
+    if let Some(d) = c.digits() {
+        return d.parse().ok();
+    }
+    if c.eat_lit("val").is_some() {
+        c.skip_ws();
+        c.word()?;
+        return Some(0);
+    }
+    c.word_alpha()?;
+    Some(0)
+}
+
 fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b'(')?;
@@ -917,14 +1027,14 @@ fn parse_nonoverlapping_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     if c.eat(b'*').is_some() {
         c.skip_ws();
-        let digits = c.digits()?;
+        let digits = span_extent(c)?;
         c.skip_ws();
         c.eat(b')')?;
         Some(NonOverlapping {
             code_bytes,
             result_ptr,
             limb_factor: first.parse().ok()?,
-            digits: digits.parse().ok()?,
+            digits,
         })
     } else {
         // The result span is a bare byte count, `(z,66)` (the truncated p521
@@ -959,7 +1069,7 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
     c.skip_ws();
     c.eat(b'*')?;
     c.skip_ws();
-    let digits = c.digits()?;
+    let digits = span_extent(c)?;
     c.skip_ws();
     c.eat(b')')?;
     c.skip_ws();
@@ -993,7 +1103,7 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
         code_bytes,
         result_ptr,
         limb_factor: limb_factor.parse().ok()?,
-        digits: digits.parse().ok()?,
+        digits,
     })
 }
 
@@ -1024,7 +1134,7 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b'*')?;
     c.skip_ws();
-    let digits = c.digits()?;
+    let digits = span_extent(c)?;
     c.skip_ws();
     c.eat(b')')?;
     c.skip_ws();
@@ -1061,7 +1171,7 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
         code_bytes,
         result_ptr,
         limb_factor: limb_factor.parse().ok()?,
-        digits: digits.parse().ok()?,
+        digits,
     })
 }
 
@@ -5296,8 +5406,108 @@ fn parse_opt_add(q: &str) -> Option<Conclusion> {
     })
 }
 
+/// A `lowdigits` copy right-hand side must stand alone: after the closed
+/// `(val <count>)` the postcondition closes (`)`) and the next token is the
+/// `MAYCHANGE` block or the end.  A `lowdigits ...` that is an operand of a
+/// larger equation (the variable-length add/sub carry relation) continues with
+/// `+`/`-` and is not a copy.
+fn copy_rhs_is_complete(inner: &str, bound: &str) -> bool {
+    let after = inner[bound.len()..].trim_start();
+    match after.strip_prefix(')') {
+        Some(rest) => {
+            let rest = rest.trim_start();
+            rest.is_empty()
+                || rest.starts_with('(')
+                || rest.starts_with(')')
+                || rest.starts_with("/\\")
+        }
+        None => false,
+    }
+}
+
+/// The last `bignum_from_memory (ptr,val count)` destination in a flattened
+/// statement.  The postcondition's written region is the final such reference
+/// (the precondition reads precede it, and a carry/borrow relation restates
+/// the same destination).
+fn last_val_destination(flat: &str) -> Option<(String, String)> {
+    let bytes = flat.as_bytes();
+    let mut best = None;
+    let mut from = 0usize;
+    while let Some(rel) = flat[from..].find("bignum_from_memory") {
+        let at = from + rel;
+        let mut c = Cursor::at(bytes, at + "bignum_from_memory".len());
+        c.skip_ws();
+        if c.eat(b'(').is_some() {
+            c.skip_ws();
+            if let Some(ptr) = c.word() {
+                c.skip_ws();
+                if c.eat(b',').is_some() {
+                    c.skip_ws();
+                    if c.eat_lit("val").is_some() && c.ws_span() > 0 {
+                        if let Some(count) = c.word() {
+                            best = Some((ptr, count));
+                        }
+                    }
+                }
+            }
+        }
+        from = at + 1;
+    }
+    best
+}
+
+/// Parse the variable-length arithmetic statements into a typed conclusion.
+/// Selection is by the parsed shape of the postcondition (a whole-statement
+/// match), never by the task id or routine name.  The destination span must be
+/// `(ptr,val <ident>)`, which excludes the fixed-width arithmetic (numeric
+/// count) so previously accepted fixed-width tasks are untouched.
+fn parse_variable_arith(q: &str) -> Option<Conclusion> {
+    let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+    let has_borrow_return = flat.contains("val(C_RETURN s)");
+    let form = if flat.contains("int_sgn(ival") && flat.contains(" rem &2 pow") {
+        VarArith::OptSubAdd
+    } else if flat.contains(" rem &2 pow") && has_borrow_return {
+        VarArith::Sub
+    } else if flat.contains("(a + b) MOD 2 EXP") && has_borrow_return {
+        VarArith::Add
+    } else if flat.contains("then m else if") && flat.contains("else (2 EXP (64 * val") {
+        VarArith::OptSub
+    } else if flat.contains("ODD n")
+        && flat.contains(" MOD n")
+        && flat.contains("2 EXP (64 * val")
+    {
+        VarArith::Modifier
+    } else if flat.contains("a <= n ==>") && flat.contains("else n - a") {
+        VarArith::ModOptNeg
+    } else if flat.contains("(2 * a) MOD n") {
+        VarArith::ModDouble
+    } else if flat.contains(" rem &n") && flat.contains("a < n /\\ b < n") {
+        VarArith::ModSub
+    } else if flat.contains(" MOD n") && flat.contains("(a + b)") {
+        VarArith::ModAdd
+    } else if flat.contains("if p = word 0 \\/ a = 0 then a else 2 EXP") && !flat.contains(" MOD n") {
+        VarArith::VarOptNeg
+    } else {
+        return None;
+    };
+    let (result, count) = last_val_destination(&flat)?;
+    let operands: Vec<String> = parse_val_refs(&flat)
+        .into_iter()
+        .map(|(_, _, value)| value)
+        .collect();
+    Some(Conclusion::VariableArith {
+        form,
+        result,
+        count,
+        operands,
+    })
+}
+
 fn short_conclusion(q: &str) -> Option<Conclusion> {
     if let Some(c) = parse_opt_add(q) {
+        return Some(c);
+    }
+    if let Some(c) = parse_variable_arith(q) {
         return Some(c);
     }
     let refs = parse_val_refs(q);
@@ -5429,7 +5639,7 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
                     let tail = r[value_name.len()..].trim_start();
                     if let Some(inner) = tail.strip_prefix("(val ") {
                         if let Some(bound) = leading_ident(inner) {
-                            if bound == count {
+                            if bound == count && copy_rhs_is_complete(inner, &bound) {
                                 if let Some((source, source_count)) =
                                     value_ref(&refs, &value_name)
                                 {
@@ -5456,7 +5666,21 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
 /// decimal `word (pc + 12)`).  `q` must begin at or after the post-state; the
 /// precondition's entry read is parsed by [`short_entry_offset`].
 fn short_exit_offset(q: &str) -> Option<usize> {
-    short_pc_offsets(q).into_iter().next()
+    // The entry read appears before the argument list; the exit is the first
+    // `pc + n` the post-state names.  A `_WINDOWS` slice enters at a non-zero
+    // offset too, so taking the first offset in the whole query would pick the
+    // entry.  Restrict the scan to the text after `C_ARGUMENTS [...]`.
+    let post = match q.find("C_ARGUMENTS [") {
+        Some(at) => match q[at..].find(']') {
+            Some(close) => &q[at + close + 1..],
+            None => q,
+        },
+        None => q,
+    };
+    short_pc_offsets(post)
+        .into_iter()
+        .next()
+        .or_else(|| short_pc_offsets(q).into_iter().next())
 }
 
 /// Every programme-counter offset named by a `read PC/RIP = word (pc + n)`.
@@ -5557,6 +5781,9 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
         } => {
             pointers.insert(result.clone());
             pointers.insert(selector.clone());
+        }
+        Conclusion::VariableArith { result, .. } => {
+            pointers.insert(result.clone());
         }
         _ => {}
     }
@@ -7921,6 +8148,36 @@ fn build_short(
     let mut steps = disasm::disassemble(&obj, None, Some(arch))?;
     if entry > 0 {
         steps = disasm::enter_at(steps, entry as i64)?;
+    }
+    // A variable-length arithmetic statement parses into a typed conclusion and
+    // reaches the close selection here.  The decoded loop is analysed (the same
+    // machinery the other closes use); the families without a registered
+    // structural proof record the mathematical argument they need rather than a
+    // parse or task-id error.
+    if let Conclusion::VariableArith { form, .. } = &spec.conclusion {
+        let form = *form;
+        let desc = match shape::analyze_loop(&steps, arch) {
+            Ok(Some(p)) => format!(
+                "phases={} direction={} counter={} head=0x{:x} test=0x{:x} ret=0x{:x}",
+                p.phases.len(),
+                p.direction.token(),
+                p.counter,
+                p.head_offset,
+                p.test_offset,
+                steps[p.ret_step].address
+            ),
+            Ok(None) => "no-loop".to_string(),
+            Err(reason) => format!("plan-error={reason}"),
+        };
+        println!(
+            "ROUTE_REASON reason=variable-arith form={} {desc}",
+            form.token()
+        );
+        return other(format!(
+            "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered - needs {}",
+            form.token(),
+            form.needs()
+        ));
     }
     let is_compare = matches!(spec.conclusion, Conclusion::BignumCompare { .. });
     let ret_step = steps

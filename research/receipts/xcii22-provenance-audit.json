@@ -3732,6 +3732,22 @@
     "note": "not measured; no kernel profile is claimed for this task",
     "provenance": "structural",
     "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "arm.bignum_optadd.BIGNUM_OPTADD_CORRECT"
+   },
+   {
+    "classification": "structural",
+    "classification_source": "token-level-detector",
+    "measured": false,
+    "note": "not measured; no kernel profile is claimed for this task",
+    "provenance": "structural",
+    "task": "x86.bignum_optadd.BIGNUM_OPTADD_CORRECT"
    }
   ]
  },
