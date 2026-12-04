@@ -11121,3 +11121,64 @@ reported no advantage on the `arm.bignum_add` data.)*
   cleanly but targets the generic `arm.bignum_add`, which is not a registered task; validating
   it needs a real kernel replay. Not popped, not deleted; verdict in
   `xcii83-crossarch-coefficient.md` §7. Next step is a proof-build cycle.
+
+## T9. Review items of 4 December 21:01–21:11 (binding)
+
+### T9.1 ARM subtraction through shared machinery (P0)
+- [ ] **T9.1.1** Close `arm.bignum_sub.BIGNUM_SUB_CORRECT` by **reusing** the addition
+  construction machinery, not by writing a second bespoke renderer. Grading criterion: the
+  added lines for the subtraction family must be a fraction of the 742 added for addition.
+- [ ] **T9.1.2** Use the subtraction-free invariant `Z_i + B_i = A_i + B^i * beta_i` throughout
+  the IR. The existing `TailStep::conservation` renders `Z_i = B^i*beta_i + A_i - B_i`, which
+  is only equivalent under a nonnegativity condition and forces truncated natural subtraction
+  in HOL Light.
+- [ ] **T9.1.3** `CarryEncoding` must distinguish a borrow *value* of one from an all-ones
+  borrow *mask*; treating every register other than `CF` as a 64-bit numerical carry is not
+  enough. Derive the decoding function from the decoded form (ARM inverted carry, x86 `sbb r,r`
+  mask, `RAX` word), with tests.
+
+### T9.2 Extract the reusable mechanism (P0)
+- [ ] **T9.2.1** `arith_add_close_arm` (742 lines) returns before the general
+  `arithmetic_discovery` / `lower_arith_close` path. Extract the reusable parts — loop-bound
+  derivation, branch decomposition, memory-prefix and pointer-difference preservation, the
+  single-limb instantiation, the exit disjunction — into the IR/contract layer, leaving only
+  instruction-semantics adapters architecture-specific.
+- [ ] **T9.2.2** Route the **successful** path through the extracted mechanism rather than
+  through a bypass branch. A close that avoids the shared path does not count for T9.2.
+- [ ] **T9.2.3** Report the scalability metric every cycle: **added emitter lines per newly
+  supported family**, and total, alongside coverage. It must fall.
+
+### T9.3 Cross-architecture and regions
+- [ ] **T9.3.1** Close x86 `add` and `sub` on the shared IR.
+- [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
+  exits, frame, ABI assumptions, exact instruction region, compositional interface. No
+  per-target offset patches.
+
+### T9.4 DSFB on the successful path (P1)
+- [ ] **T9.4.1** The construction path that succeeds must consume DSFB-derived expressions
+  (`StrengthenInvariant { obligation, expression, derived_from, side_conditions, certificate }`),
+  not a fixed invariant string. Demonstrate on a family the compiler cannot already close.
+
+### T9.5 Evidence lifecycle corrections
+- [ ] **T9.5.1 Append-only evidence.** The last cycle removed the two superseded `madd` rows
+  from `xcii22-provenance-audit.json` and `xcii25-dependency-closed-replay.json`. Restore the
+  historical records and express supersession as an **event** in a separate file; derive the
+  current ledger as `historical evidence + events`. No historical receipt may be silently
+  rewritten again.
+- [ ] **T9.5.2** Reconcile the four `p25519` answer-identity mismatches (audit `inlined_answer`
+  vs emitted solver-free bytes) so that "every current emission matches its audited artifact"
+  can be stated without an exception.
+- [ ] **T9.5.3** `CHANGELOG.md`: work that landed after the `0.4.1` publish belongs under
+  `[Unreleased]`, not inside the released entry. Move the XCII.84/85/86 items.
+- [ ] **T9.5.4** Remove "autonomous headline" from the README's description of the 114
+  generated text-structural answers; it claims more than the metric establishes.
+- [ ] **T9.5.5** Correct the factual error in `research/receipts/xcii83-crossarch-coefficient.md`:
+  `arm.bignum_add.BIGNUM_ADD_CORRECT` **is** a registered benchmark task (it is in
+  `coverage.csv` and was the target of the XCII.75/76 experiments). The receipt conflated an
+  object path with a task id. Correct it in place with a dated correction note.
+- [ ] **T9.5.6** T8.10.5 was marked complete while the XCII.78 stash is neither finished nor
+  discarded: reopen it as partial until one of those happens.
+
+### T9.6 Beyond add/sub
+- [ ] **T9.6.1** Widen to products and multiple simultaneous carry values (`madd`, `cmul`,
+  schoolbook), using vector conservation rather than a single boundary value.
