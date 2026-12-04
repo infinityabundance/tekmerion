@@ -10673,9 +10673,13 @@ different residuals mentioning `lowdigits` take the same action regardless of ca
   into a typed structure and branch on that structure. *(XCII.69: `refine_from_typed_residual`
   takes only `&ResidualContext` + `&Residual`; `residual.rs:2254` is the statement-shape adapter,
   not the refinement decision.)*
-- [x] **T7.1.2** The refinement must be *determined by* the residual's mathematical content
+- [~] **T7.1.2** The refinement must be *determined by* the residual's mathematical content
   (the missing term, its symbol, its expected type/weight), not merely triggered by it.
-  *(XCII.69: `select_conjunct_for_residual` branches on captured goal/hypothesis symbols.)*
+  **Reopened (4 Dec review).** The candidate selector still scores candidates lexically
+  (`score = shared*2 + missing`, overlapping/missing identifier counts) and the fallback to
+  `refine_from_typed_residual` records the proposed semantic refinement but its closure
+  returns `None`, so the typed interpretation is not on the operational path. See T7.19/T7.20.
+  *(XCII.69 evidence: `residual_loop.rs`; the review read the same code.)*
 - [x] **T7.1.3 Control:** two residuals that both mention the destination but differ in the
   missing term must produce different candidate refinements; a test asserts it.
   *(`two_residuals_mentioning_the_destination_refine_differently`, plus
@@ -10698,37 +10702,49 @@ different residuals mentioning `lowdigits` take the same action regardless of ca
 - [x] **T7.2.4** Unit tests per variant; a test that no refinement path reads `&str` residual text.
 
 ### T7.3 Real-kernel closed loop (no mock prover)
-- [x] **T7.3.1** A lossless adapter: run the real HOL Light attempt, capture the goal stack,
+- [~] **T7.3.1** A lossless adapter: run the real HOL Light attempt, capture the goal stack,
   hypotheses and types; feed that object into refinement; retry. No mock, no separately
   constructed diagnostic. *(XCII.69 `HolProver` runs `emit` then `tools/residual_capture.sh`;
-  mocks are `#[cfg(test)]` only.)*
+  mocks are `#[cfg(test)]` only.)* **Reopened:** the success condition still accepts the
+  diagnostic string `No subgoals` as a fallback and does not require the capture process to
+  terminate successfully; see T7.24.
 - [x] **T7.3.2** Demonstrate **multiple consecutive real-kernel refinements with no human
   intervention between attempts** on a real target, with the trajectory committed. *(iszero:
-  3 attempts; mux: 6 attempts, both closed; `research/fixtures/xcii69/`.)*
+  3 attempts; mux: 6 attempts, both closed; `research/fixtures/xcii69/`.)* **Caveat (4 Dec
+  review):** the loop starts from a complete known proof with conjuncts deliberately disabled,
+  so it exercises Level 2 (recovery), not Level 3 (discovery). See T7.18/T7.23.
 - [x] **T7.3.3** Exit criterion from the review's milestone 1: this must work on more than one
   target family. *(iszero 3 attempts + mux 6 attempts, 5 consecutive refinements.)*
 
 ### T7.4 Trajectory: drift and slew as mathematical channels
-- [x] **T7.4.1** Define `r_t = NF(L_t - R_t)` over an aligned residual domain, `d_t = r_t -
+- [~] **T7.4.1** Define `r_t = NF(L_t - R_t)` over an aligned residual domain, `d_t = r_t -
   r_{t-1}`, `s_t = d_t - d_{t-1}`; document exactly when the subtraction is meaningful
-  (identical domain/basis) and refuse otherwise. *(`trajectory_channels`.)*
-- [x] **T7.4.2** Record the trajectory per attempt; expose it to the scheduler.
-- [x] **T7.4.3** Test: shuffled-residual control. If full DSFB with correct trajectories performs
+  (identical domain/basis) and refuse otherwise. *(`trajectory_channels`.)* **Reopened:** the
+  measured quantity is the count of disabled, previously known invariant conjuncts, and the
+  loop enables one conjunct per refinement, so the decrease is a consequence of the
+  measurement definition (circular). See T7.20.
+- [~] **T7.4.2** Record the trajectory per attempt; expose it to the scheduler. *(Recorded;
+  the scheduler does not consume it yet.)*
+- [~] **T7.4.3** Test: shuffled-residual control. If full DSFB with correct trajectories performs
   no better than with shuffled trajectories, report that the trajectory contributes nothing.
-  *(XCII.69: aligned carried information — iszero aligned 2 / shuffled 1; mux aligned 5 /
-  shuffled 4. Recorded as a positive but small-sample signal, not a proven advantage.)*
+  **Reopened:** the current control permutes the *diagnostic drift counts*; it does not rerun
+  the search with shuffled residual information. It establishes that ordering affects the
+  statistic, not that it improves construction. See T7.20.
 
 ### T7.5 Trust adaptation (budget only, never authorization)
-- [x] **T7.5.1** Per-mechanism trust state from forecast vs observed effect on unresolved
-  obligations; used only to allocate search budget. *(`TrustLedger::budget_for`.)*
+- [~] **T7.5.1** Per-mechanism trust state from forecast vs observed effect on unresolved
+  obligations; used only to allocate search budget. **Reopened:** `TrustLedger` is constructed
+  after the trajectory completes and does not alter any search decision. It is accounting, not
+  adaptation. See T7.21.
 - [x] **T7.5.2** A test asserting no trust value can authorise acceptance (the kernel path is
   independent of trust). *(`trust_cannot_authorise_acceptance`; `trust_authorises_acceptance()`
   is constant `false` and `run_loop` never consults it.)*
 
 ### T7.6 General conservation-law discovery (beyond one carry)
-- [x] **T7.6.1** Recover multiple simultaneous boundary dependencies (two-word carry, dual flag
-  chains) from the machine-state transition graph, not per-routine constructors. *(Phase sums
-  and `compose_phases` seams exist (XCII.70); two-word/dual-flag discovery is still open.)*
+- [~] **T7.6.1** Recover multiple simultaneous boundary dependencies (two-word carry, dual flag
+  chains) from the machine-state transition graph, not per-routine constructors. **Reopened:**
+  phase sums and `compose_phases` seams exist (XCII.70), but two-word carry and dual-flag
+  discovery — the substance of this item — are not implemented. The earlier `[x]` was wrong.
 - [~] **T7.6.2** Choose the weighted combination that accounts for the residual; examples:
   schoolbook multiplication, dual-carry x86, Karatsuba, variable-length arithmetic.
 - [ ] **T7.6.3** Polynomial certificate search: for `R(x)=0` with relations `f_i`, find
@@ -10742,10 +10758,13 @@ XCII.65 added 859 lines to `emit.rs`; that growth rate is unsustainable.
   `LoopExit`, `CarryConservation`, `BorrowConservation`, `RangePreservation`,
   `ModularReduction`, `MemoryFrame`, `CrossLimbRecombination`, `RelationalEquivalence`.
   *(`src/tools/proof_ir.rs`, 606 lines, all ten with data.)*
-- [x] **T7.7.2** Progressive lowering: Machine Semantic IR → Arithmetic Relation IR → Proof
+- [~] **T7.7.2** Progressive lowering: Machine Semantic IR → Arithmetic Relation IR → Proof
   Obligation IR → DSFB refinement → Certificate IR. Purpose-built Rust; no MLIR dependency.
-  *(Relation → obligation → render is in place; the machine-semantic IR layer is the
-  outstanding part.)*
+  **Reopened:** relation → obligation → render is in place; the machine-semantic IR layer is
+  not. Also `compose_phases` currently checks structural equality of adjacent bounds and
+  matching boundary identifiers, and emits a relational-equivalence obligation — it does not
+  prove that the relations compose (matching names do not establish matching sign, weight,
+  range or semantic identity). See T7.22.
 - [x] **T7.7.3** Migrate at least one existing family (shifts or comparisons) onto the IR with
   byte-identical answers, and record the line-count change. *(XCII.70: shifts migrated;
   four answers byte-identical; `emit.rs` 22,844 → 21,430 (−1,414), shift surface 1,975 → 279.)*
@@ -10867,3 +10886,56 @@ representation invariants); SIMD (lane-wise algebra + cross-lane dependencies); 
   lemma synthesis or cost-aware search in isolation — those are established. The narrower claim
   is the residual-conditioned, trajectory-aware, causally-evaluated combination.
 - [ ] **T7.17.3** 898/898 stays non-negotiable but is the consequence, not the purpose.
+
+### T7.18–T7.25 — corrections from the 4 December 17:35 review
+Every earlier `[x]` that this list touches has been reopened above with its reason. These are
+the operational requirements they were reopened against.
+
+- [ ] **T7.18 (P0) Remove the loop's dependence on a complete initial proof.** The current
+  `residual_loop` emits the *complete* known answer first, extracts its invariant and disables
+  some conjuncts, then restores them. That is a diagnostic (Level 2) mechanism with privileged
+  access to the solution space, and it cannot start on a target the compiler cannot already
+  emit. Required: build the initial candidate **solely from machine semantics and the
+  specification** (no `full.answer`), let it fail, and add new relations rather than enabling
+  withheld ones. *Acceptance:* an unsupported routine enters the loop with no complete candidate
+  in existence, and the loop makes progress on it.
+- [ ] **T7.19 (P0) Typed semantic refinements must be executable.** `refine_from_typed_residual`
+  proposes a refinement and its closure returns `None`; the live path scores candidates
+  lexically (`shared*2 + missing`). Required: the typed derivation produces the actual next
+  candidate, and the lexical score is at most a tie-breaker inside the typed decision.
+  *Acceptance:* a test shows the emitted proof changes when the typed refinement changes, and
+  the lexical score alone cannot reproduce the choice.
+- [ ] **T7.20 (P0) Replace the circular residual measurement.** The trajectory counts disabled
+  known conjuncts, and the loop enables one per attempt, so the decrease is definitional.
+  Replace with independently extracted mathematical residuals: normalised polynomial
+  discrepancy, unresolved range condition, unaccounted semantic dependency, failed inductive
+  obligation (exact terms, with provenance). Rerun the shuffled-residual control as an actual
+  search with shuffled residual information, not a permutation of the statistic.
+  *Acceptance:* the residual measure is monotone only when mathematics improves; the control
+  reruns the search.
+- [ ] **T7.21 (P1) Operational trust.** Trust state must change a live search decision (which
+  mechanism gets the next budget) during execution, not be reconstructed after it.
+  *Acceptance:* a recorded run where the allocation changes mid-trajectory and the change is
+  justified by the history.
+- [ ] **T7.22 (P1) Kernel-check phase composition.** `compose_phases` checks structural
+  equality of bounds and matching boundary identifiers and emits a relational-equivalence
+  obligation; it does not prove composition. Required: a checked interface obligation per seam
+  (sign, weight, range, semantic identity), discharged in the kernel.
+- [ ] **T7.23 (P1) The Level-3 gate (the decisive experiment).** Take an unsupported routine
+  (generic addition or multiply-accumulate): (1) no complete generated proof exists before the
+  loop; (2) the initial candidate comes only from semantics + spec; (3) the first attempt
+  exposes a real obligation; (4) DSFB derives an invariant term **not present in the initial
+  candidate library**; (5) the term enters the IR; (6) the kernel accepts; (7) a matched
+  conventional refinement mechanism is evaluated under the same conditions. This is the
+  experiment that distinguishes discovery from recovery.
+- [ ] **T7.24 (P0) Strict adjudication in the adapter.** The success condition currently accepts
+  the diagnostic string `No subgoals` as a fallback and does not require the capture process to
+  terminate successfully. Remove the string path from any claim-bearing adjudication: accept
+  only on an explicit checked theorem / strict machine-readable verdict (exit status + theorem
+  identity), and fail closed otherwise.
+- [ ] **T7.25 (P1) Provenance invariance under representation changes.** The XCII.72 audit
+  claimed expansion necessarily works *against* a low-overlap classification. That is false:
+  with 100 tokens/90 matches at 0.90, expanding to 200 tokens with the same 90 matches gives
+  0.45. Expansion can therefore lower apparent overlap. Correct the audit, and test provenance
+  invariance under semantics-preserving representation changes (same token multiset ⇒ same
+  classification) rather than relying on a directional argument.
