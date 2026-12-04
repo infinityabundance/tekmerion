@@ -5369,7 +5369,10 @@ fn generalise_short(spec: &Spec, word_vars: &BTreeSet<String>) -> String {
     for v in &spec.variables {
         let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
         if word_vars.contains(v) {
-            parts.push(format!("W64_GEN_TAC `{v}:{ty}`"));
+            // `W64_GEN_TAC` converts an `int64` binder to a `num` binder, so the
+            // variable it introduces is always `:num` regardless of the
+            // statement's original type.
+            parts.push(format!("W64_GEN_TAC `{v}:num`"));
         } else {
             parts.push(format!("X_GEN_TAC `{v}:{ty}`"));
         }
@@ -5572,7 +5575,7 @@ fn zero_test_tactic(
     };
     format!(
         "{intro} THEN\n\
-         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN\n\
          BIGNUM_RANGE_TAC \"{count}\" \"{operand}\" THEN\n\
          ASM_CASES_TAC `{count} = 0` THENL\n\
          [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
@@ -5715,6 +5718,351 @@ fn digit_tactic(
         head = head,
         test = test,
     )
+}
+
+fn sim_expansion(arch: &str, exec: &str, steps: &str) -> String {
+    let sim = if arch == "arm" { "ARM" } else { "X86" };
+    let tail = if arch == "arm" {
+        "REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+    } else {
+        "REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+    };
+    format!(
+        "REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} {steps} THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN {tail}"
+    )
+}
+
+/// The word-write loop.  `bignum_of_word` stores the low limb before induction
+/// and then zeroes the remaining `k-1` limbs downward; the invariant carries the
+/// pointer-relative zero region, the base `1`, and the `ZF` guard.
+fn from_word_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    source_reg: &str,
+    count_reg: &str,
+    zero_steps: usize,
+    single_steps: usize,
+) -> String {
+    let (result, word, count) = match &spec.conclusion {
+        Conclusion::BignumFromWord { result, word, count } => {
+            (result.clone(), word.clone(), count.clone())
+        }
+        _ => unreachable!("from_word_tactic on a non-from-word conclusion"),
+    };
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    word_vars.insert(word.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    // Conjunct order follows the plan: the counter, the stored low limb, the
+    // zeroed tail region, the pointer, then the pre-zeroed register if any.
+    let mut parts = vec![
+        format!("read {count_reg} t = word(dv - 1)"),
+        format!("read (memory :> bytes64 {result}) t = word {word}"),
+        format!("bignum_from_memory(word_add {result} (word(8 * dv)),{count} - dv) t = 0"),
+        format!("read {source_reg} t = {result}"),
+    ];
+    if let Some(zero) = &plan.preloop_zero {
+        parts.push(format!("read {zero} t = word 0"));
+    }
+    let invariant = format!(
+        "\\dv t. ({}) /\\\n         (read ZF t <=> dv = 1)",
+        parts.join(" /\\ ")
+    );
+    let base = format!(
+        "ASM_REWRITE_TAC[ARITH_RULE `1 < {count} <=> ~({count} = 0) /\\ ~({count} = 1)`]"
+    );
+    let init = format!(
+        "MP_TAC(ISPECL [`word {count}:int64`; `word 1:int64`] VAL_WORD_SUB_EQ_0) THEN\n\
+         ASM_REWRITE_TAC[VAL_WORD_1] THEN DISCH_TAC THEN\n\
+         {} THEN\n\
+         REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; WORD_SUB; LE_1]",
+        sim_expansion(arch, exec, &format!("(1--{})", plan.preamble_len()))
+    );
+    let body = format!(
+        "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN REWRITE_TAC[ADD_SUB] THEN\n\
+         {} THEN\n\
+         ASM_SIMP_TAC[WORD_SUB; LE_1; VAL_WORD_1] THEN\n\
+         REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ONCE_REWRITE_TAC[BIGNUM_FROM_MEMORY_EXPAND] THEN\n\
+         ASM_REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; SUB_EQ_0; GSYM NOT_LT] THEN\n\
+         REWRITE_TAC[WORD_RULE\n\
+          `word_add (word_add {result} (word (8 * dv))) (word 8) =\n\
+           word_add {result} (word (8 * (dv + 1)))`] THEN\n\
+         REWRITE_TAC[ARITH_RULE `{count} - dv - 1 = {count} - (dv + 1)`] THEN\n\
+         ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; MULT_CLAUSES]",
+        sim_expansion(arch, exec, &format!("(1--{})", plan.test_step - plan.head_step))
+    );
+    let back = format!("REPEAT STRIP_TAC THEN {}", sim_expansion(arch, exec, "[1]"));
+    let exit = format!(
+        "{} THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE[MULT_CLAUSES]) THEN\n\
+         REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+         ONCE_REWRITE_TAC[BIGNUM_FROM_MEMORY_EXPAND] THEN\n\
+         ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; ADD_CLAUSES; MULT_CLAUSES] THEN\n\
+         CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN\n\
+         TRANS_TAC LTE_TRANS `2 EXP 64` THEN ASM_REWRITE_TAC[LE_EXP] THEN\n\
+         UNDISCH_TAC `~({count} = 0)` THEN ARITH_TAC",
+        sim_expansion(arch, exec, "[1]")
+    );
+    let zero_arg = if zero_steps == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{zero_steps})")
+    };
+    let sim_zero = sim_expansion(arch, exec, &zero_arg);
+    let sim_single = sim_expansion(arch, exec, &format!("(1--{single_steps})"));
+    format!(
+        "{intro} THEN\n\
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN\n\
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN DISCH_TAC THEN\n\
+         ASM_CASES_TAC `{count} = 0` THENL\n\
+         [ ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL] THEN\n\
+           {sim_zero} THEN\n\
+           REWRITE_TAC[MULT_CLAUSES; EXP; MOD_1];\n\
+           ALL_TAC ] THEN\n\
+         ASM_CASES_TAC `{count} = 1` THENL\n\
+         [ {sim_single} THEN\n\
+           REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN\n\
+           ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_SING; MULT_CLAUSES; MOD_LT];\n\
+           ALL_TAC ] THEN\n\
+         FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+          NONOVERLAPPING_IMP_SMALL_2)) THEN\n\
+         ANTS_TAC THENL [SIMPLE_ARITH_TAC; DISCH_TAC] THEN\n\
+         ENSURES_WHILE_PADOWN_TAC `{count}:num` `1` `pc + 0x{head:x}` `pc + 0x{test:x}`\n\
+         `{invariant}` THEN\n\
+         ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+         [ {base};\n\
+           {init};\n\
+           {body};\n\
+           {back};\n\
+           {exit} ]",
+        head = head,
+        test = test,
+    )
+}
+
+/// The limb select.  `bignum_mux` walks the limbs and stores, per index, the
+/// then- or else-source according to the selector; a downward ARM loop uses a
+/// selector flag, while the upward x86 loop couples an up index with a down
+/// count.  The invariant is synthesised from the two source pointers, the
+/// destination, the selector and the recovered counters.
+fn select_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    x_reg: &str,
+    y_reg: &str,
+    z_reg: &str,
+    then_source: &str,
+    else_source: &str,
+    zero_steps: usize,
+) -> String {
+    let (result, selector, then_value, else_value, count) = match &spec.conclusion {
+        Conclusion::BignumSelect {
+            result,
+            selector,
+            then_value,
+            else_value,
+            count,
+        } => (
+            result.clone(),
+            selector.clone(),
+            then_value.clone(),
+            else_value.clone(),
+            count.clone(),
+        ),
+        _ => unreachable!("select_tactic on a non-select conclusion"),
+    };
+    let mut word_vars = BTreeSet::new();
+    word_vars.insert(count.clone());
+    word_vars.insert(selector.clone());
+    let intro = generalise_short(spec, &word_vars);
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    let _ = &result;
+    if arch == "arm" {
+        let counter = plan.counter.clone();
+        let invariant = format!(
+            "\\dv t. read {z_reg} t = {result} /\\\n\
+             read {counter} t = word dv /\\\n\
+             (read ZF t <=> {selector} = 0) /\\\n\
+             bignum_from_memory(word_add {result} (word(8 * dv)),{count} - dv) t = highdigits (if {selector} = 0 then {else_value} else {then_value}) dv /\\\n\
+             bignum_from_memory({else_source},dv) t = lowdigits {else_value} dv /\\\n\
+             bignum_from_memory({then_source},dv) t = lowdigits {then_value} dv /\\\n\
+             read {y_reg} t = {else_source} /\\\n\
+             read {x_reg} t = {then_source}"
+        );
+        let init = format!(
+            "REWRITE_TAC[SUB_REFL] THEN ONCE_REWRITE_TAC[COND_RAND] THEN\n\
+             ONCE_REWRITE_TAC[COND_RATOR] THEN\n\
+             ASM_SIMP_TAC[LOWDIGITS_SELF; HIGHDIGITS_ZERO] THEN\n\
+             REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; COND_ID] THEN\n\
+             {} THEN REWRITE_TAC[VAL_WORD_0]",
+            sim_expansion(arch, exec, &format!("(1--{})", plan.preamble_len()))
+        );
+        let body = format!(
+            "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+             MP_TAC(WORD_RULE `word_sub (word (dv + 1)) (word 1):int64 = word dv`) THEN DISCH_TAC THEN\n\
+             REWRITE_TAC[BIGNUM_FROM_MEMORY_EQ_LOWDIGITS] THEN\n\
+             {} THEN\n\
+             ONCE_REWRITE_TAC[REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]\n\
+              BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN\n\
+             ASM_REWRITE_TAC[ARITH_RULE `{count} - dv - 1 = {count} - (dv + 1)`] THEN\n\
+             ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN MESON_TAC[]",
+            sim_expansion(arch, exec, &format!("(1--{})", plan.body_len()))
+        );
+        let back = format!("X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN {}", sim_expansion(arch, exec, "[1]"));
+        let exit = format!(
+            "ASM_REWRITE_TAC[HIGHDIGITS_0; MULT_CLAUSES; WORD_ADD_0; SUB_0] THEN\n\
+             {} THEN ASM_REWRITE_TAC[GSYM VAL_EQ_0; COND_SWAP]",
+            sim_expansion(arch, exec, "[1]")
+        );
+        let zero_arg = if zero_steps == 1 { "[1]".to_string() } else { format!("(1--{zero_steps})") };
+        let sim_zero = sim_expansion(arch, exec, &zero_arg);
+        format!(
+            "{intro} THEN\n\
+             REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN\n\
+             REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN\n\
+             DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+             MAP_EVERY (BIGNUM_RANGE_TAC \"{count}\") [\"{then_value}\"; \"{else_value}\"] THEN\n\
+             ASM_CASES_TAC `{count} = 0` THENL\n\
+             [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
+               REPEAT(FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (ARITH_RULE\n\
+                `a < 2 EXP (64 * 0) ==> a = 0`))) THEN\n\
+               REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; COND_ID] THEN\n\
+               {sim_zero};\n\
+               ALL_TAC ] THEN\n\
+             FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+              NONOVERLAPPING_IMP_SMALL_2)) THEN\n\
+             ANTS_TAC THENL [SIMPLE_ARITH_TAC; DISCH_TAC] THEN\n\
+             ENSURES_WHILE_DOWN_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}`\n\
+             `{invariant}` THEN\n\
+             ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+             [ {init};\n\
+               {body};\n\
+               {back};\n\
+               {exit} ]",
+            sim_zero = sim_zero,
+            head = head,
+            test = test,
+        )
+    } else {
+        let down = plan.counter.clone();
+        let up = plan
+            .secondary_counter
+            .as_ref()
+            .map(|(r, _)| r.clone())
+            .unwrap_or_default();
+        let invariant = format!(
+            "\\dv t. (read {z_reg} t = {result} /\\\n\
+              read {up} t = word dv /\\\n\
+              read {down} t = word({count} - dv) /\\\n\
+              (read CF t <=> ~({selector} = 0)) /\\\n\
+              bignum_from_memory({result},dv) t = lowdigits (if {selector} = 0 then {else_value} else {then_value}) dv /\\\n\
+              bignum_from_memory(word_add {else_source} (word(8 * dv)),{count} - dv) t = highdigits {else_value} dv /\\\n\
+              bignum_from_memory(word_add {then_source} (word(8 * dv)),{count} - dv) t = highdigits {then_value} dv /\\\n\
+              read {y_reg} t = {else_source} /\\\n\
+              read {x_reg} t = {then_source}) /\\\n\
+             (read ZF t <=> dv = {count})"
+        );
+        let init = format!(
+            "{} THEN\n\
+             REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; SUB_0; LOWDIGITS_0] THEN\n\
+             REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; HIGHDIGITS_0] THEN\n\
+             ASM_REWRITE_TAC[WORD_ADD_0; BIGNUM_FROM_MEMORY_BYTES; MULT_CLAUSES] THEN\n\
+             ASM_REWRITE_TAC[GSYM VAL_EQ_0]",
+            sim_expansion(arch, exec, &format!("(1--{})", plan.preamble_len()))
+        );
+        let body = format!(
+            "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN\n\
+             GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV)\n\
+              [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN\n\
+             ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN\n\
+             REWRITE_TAC[ARITH_RULE `{count} - dv - 1 = {count} - (dv + 1)`] THEN\n\
+             REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN\n\
+             {} THEN\n\
+             ASM_SIMP_TAC[WORD_SUB; VAL_WORD_SUB_CASES; LT_IMP_LE; VAL_WORD_1;\n\
+              ARITH_RULE `dv < {count} ==> dv + 1 <= {count}`] THEN\n\
+             REPEAT CONJ_TAC THENL\n\
+             [CONV_TAC WORD_RULE; CONV_TAC WORD_RULE; ALL_TAC;\n\
+              UNDISCH_TAC `dv < {count}` THEN ARITH_TAC] THEN\n\
+             ASM_CASES_TAC `{selector} = 0` THEN\n\
+             ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; VAL_WORD_BIGDIGIT] THEN ARITH_TAC",
+            sim_expansion(arch, exec, &format!("(1--{})", plan.body_len()))
+        );
+        let back = format!("REPEAT STRIP_TAC THEN {}", sim_expansion(arch, exec, "[1]"));
+        let exit = format!(
+            "{} THEN ASM_REWRITE_TAC[GSYM VAL_EQ_0; COND_SWAP] THEN\n\
+             COND_CASES_TAC THEN ASM_SIMP_TAC[LOWDIGITS_SELF]",
+            sim_expansion(arch, exec, "[1]")
+        );
+        let zero_arg = if zero_steps == 1 { "[1]".to_string() } else { format!("(1--{zero_steps})") };
+        let sim_zero = sim_expansion(arch, exec, &zero_arg);
+        format!(
+            "{intro} THEN\n\
+             REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN\n\
+             REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN\n\
+             DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+             MAP_EVERY (BIGNUM_RANGE_TAC \"{count}\") [\"{then_value}\"; \"{else_value}\"] THEN\n\
+             ASM_CASES_TAC `{count} = 0` THENL\n\
+             [ UNDISCH_THEN `{count} = 0` SUBST_ALL_TAC THEN\n\
+               REPEAT(FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (ARITH_RULE\n\
+                `a < 2 EXP (64 * 0) ==> a = 0`))) THEN\n\
+               REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; COND_ID] THEN\n\
+               {sim_zero};\n\
+               ALL_TAC ] THEN\n\
+             FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]\n\
+              NONOVERLAPPING_IMP_SMALL_2)) THEN\n\
+             ANTS_TAC THENL [SIMPLE_ARITH_TAC; DISCH_TAC] THEN\n\
+             ENSURES_WHILE_PUP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}`\n\
+             `{invariant}` THEN\n\
+             ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL\n\
+             [ {init};\n\
+               {body};\n\
+               {back};\n\
+               {exit} ]",
+            sim_zero = sim_zero,
+            head = head,
+            test = test,
+        )
+    }
+}
+
+fn is_control_branch(mnemonic: &str) -> bool {
+    mnemonic == "b"
+        || mnemonic.starts_with("b.")
+        || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+        || mnemonic.starts_with('j')
+        || mnemonic == "loop"
+}
+
+/// The `k = 0` path for a PADOWN loop: the earliest guard before the loop head,
+/// then from its target to the return.
+fn leading_guard_zero_steps(
+    steps: &[derive::Step],
+    arch: &str,
+    head_step: usize,
+    ret_step: usize,
+) -> Option<usize> {
+    let branch = (0..head_step).find(|&i| is_control_branch(&steps[i].mnemonic))?;
+    let target_idx = branch_target_index(steps, branch, arch)?;
+    let extra = ret_step.saturating_sub(target_idx);
+    Some(branch + 1 + extra)
+}
+
+/// The `k = 1` path for a PADOWN loop: the second pre-head guard is taken
+/// straight to the return, so the number of steps is that guard's index + 1.
+fn second_guard_steps(steps: &[derive::Step], head_step: usize) -> Option<usize> {
+    let mut guards = (0..head_step).filter(|&i| is_control_branch(&steps[i].mnemonic));
+    let _first = guards.next()?;
+    let second = guards.next()?;
+    Some(second + 1)
 }
 
 /// The number of instructions executed on the loop's zero-trip path: the
@@ -6046,6 +6394,231 @@ fn build_short(
             );
             digit_tactic(
                 arch, &spec, &exec, plan, select, source_reg, count_reg, index_reg, zero_steps,
+            )
+        }
+        Conclusion::BignumFromWord {
+            count,
+            result,
+            word,
+        } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} states a word write but decodes no loop"
+                ))
+            })?;
+            if plan.direction != shape::LoopDirection::Down || plan.base_index != Some(1) {
+                println!(
+                    "ROUTE_REASON reason=from-word-shape direction={} base={:?}",
+                    plan.direction.token(),
+                    plan.base_index
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} word-write loop is not the PADOWN k-to-1 shape"
+                ));
+            }
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            let source_reg = regs.get(result).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
+                ))
+            })?;
+            let count_reg = regs.get(count).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} counts with {count:?} but it is not an argument"
+                ))
+            })?;
+            let word_reg = regs.get(word).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes {word:?} but it is not an argument"
+                ))
+            })?;
+            // The count is decremented in place, so it is the loop counter.
+            if *count_reg != plan.counter {
+                println!(
+                    "ROUTE_REASON reason=from-word-counter-mismatch stated={count_reg} decoded={}",
+                    plan.counter
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} counts in {count_reg} but the loop's counter is {}",
+                    plan.counter
+                ));
+            }
+            // The body must store through the destination indexed by the counter.
+            let stores_region = plan.memory.iter().any(|m| {
+                m.store
+                    && m.base == *source_reg
+                    && m.index.as_deref() == Some(plan.counter.as_str())
+            });
+            if !stores_region {
+                println!("ROUTE_REASON reason=from-word-region-mismatch");
+                return other(format!(
+                    "REFUSED by structure: {task:?} does not store through {source_reg} indexed by {}",
+                    plan.counter
+                ));
+            }
+            // A pre-zeroed register must be the word register itself.
+            if let Some(zero) = &plan.preloop_zero {
+                if zero != word_reg {
+                    println!(
+                        "ROUTE_REASON reason=from-word-zero-mismatch zero={zero} word_reg={word_reg}"
+                    );
+                    return other(format!(
+                        "REFUSED by structure: {task:?} zeroes {zero} but the word is in {word_reg}"
+                    ));
+                }
+            }
+            let zero_steps = leading_guard_zero_steps(&steps, arch, plan.head_step, plan.ret_step)
+                .ok_or_else(|| {
+                    EmitError::Other(format!("unresolvable zero path in {task:?}"))
+                })?;
+            let single_steps = second_guard_steps(&steps, plan.head_step).ok_or_else(|| {
+                EmitError::Other(format!("no single-limb guard in {task:?}"))
+            })?;
+            println!(
+                "ROUTE_REASON reason=from-word-close direction={} counter={} dest={} word={} base={:?} zero_reg={:?} head=0x{:x} test=0x{:x} preamble={} body={} back={} exit={} zero_steps={} single_steps={}",
+                plan.direction.token(),
+                plan.counter,
+                source_reg,
+                word_reg,
+                plan.base_index,
+                plan.preloop_zero,
+                plan.head_offset,
+                plan.test_offset,
+                plan.preamble_len(),
+                plan.test_step - plan.head_step,
+                plan.tail_step - plan.test_step + 1,
+                plan.ret_step - plan.test_step,
+                zero_steps,
+                single_steps
+            );
+            from_word_tactic(
+                arch, &spec, &exec, plan, source_reg, count_reg, zero_steps, single_steps,
+            )
+        }
+        Conclusion::BignumSelect {
+            selector,
+            then_value,
+            else_value,
+            result,
+            count,
+        } => {
+            let plan = plan.as_ref().ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} states a limb select but decodes no loop"
+                ))
+            })?;
+            let regs = argument_registers(arch, &query).ok_or_else(|| {
+                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
+            })?;
+            let z_reg = regs.get(result).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
+                ))
+            })?;
+            let _selector_reg = regs.get(selector).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} selects on {selector:?} but it is not an argument"
+                ))
+            })?;
+            let refs = parse_val_refs(&query);
+            let then_source = refs
+                .iter()
+                .find(|r| r.2 == *then_value)
+                .map(|r| r.0.clone())
+                .ok_or_else(|| {
+                    EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} never reads {then_value:?} from memory"
+                    ))
+                })?;
+            let else_source = refs
+                .iter()
+                .find(|r| r.2 == *else_value)
+                .map(|r| r.0.clone())
+                .ok_or_else(|| {
+                    EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} never reads {else_value:?} from memory"
+                    ))
+                })?;
+            if then_source == else_source {
+                println!("ROUTE_REASON reason=select-same-source");
+                return other(format!(
+                    "REFUSED by structure: {task:?} reads both select arms from {then_source:?}"
+                ));
+            }
+            let x_reg = regs.get(&then_source).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} reads {then_source:?} but it is not an argument"
+                ))
+            })?;
+            let y_reg = regs.get(&else_source).ok_or_else(|| {
+                EmitError::Other(format!(
+                    "REFUSED by structure: {task:?} reads {else_source:?} but it is not an argument"
+                ))
+            })?;
+            // The index register is the counter for ARM, or the paired up counter
+            // for the x86 routine.
+            let index_reg = if arch == "arm" {
+                plan.counter.clone()
+            } else {
+                match &plan.secondary_counter {
+                    Some((reg, shape::LoopDirection::Up)) => reg.clone(),
+                    _ => {
+                        println!("ROUTE_REASON reason=select-no-up-counter");
+                        return other(format!(
+                            "REFUSED by structure: {task:?} select loop has no paired up counter"
+                        ));
+                    }
+                }
+            };
+            let region = |base: &str, store: bool| {
+                plan.memory.iter().any(|m| {
+                    m.base == base
+                        && m.store == store
+                        && m.index.as_deref() == Some(index_reg.as_str())
+                })
+            };
+            if !(region(x_reg, false) && region(y_reg, false) && region(z_reg, true)) {
+                println!(
+                    "ROUTE_REASON reason=select-region-mismatch x={x_reg} y={y_reg} z={z_reg} index={index_reg}"
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} does not scan {then_source:?}/{else_source:?} into {result:?}"
+                ));
+            }
+            let zero_steps = guard_zero_steps(&steps, arch, plan.head_step, plan.ret_step)
+                .ok_or_else(|| {
+                    EmitError::Other(format!("unresolvable zero-trip path in {task:?}"))
+                })?;
+            println!(
+                "ROUTE_REASON reason=select-close direction={} counter={} index={} x={} y={} z={} sel={} head=0x{:x} test=0x{:x} preamble={} body={} back={} exit={}",
+                plan.direction.token(),
+                plan.counter,
+                index_reg,
+                x_reg,
+                y_reg,
+                z_reg,
+                selector,
+                plan.head_offset,
+                plan.test_offset,
+                plan.preamble_len(),
+                plan.body_len(),
+                plan.tail_step - plan.test_step + 1,
+                plan.ret_step - plan.test_step
+            );
+            let _ = count;
+            select_tactic(
+                arch,
+                &spec,
+                &exec,
+                plan,
+                x_reg,
+                y_reg,
+                z_reg,
+                &then_source,
+                &else_source,
+                zero_steps,
             )
         }
         other_conclusion => {

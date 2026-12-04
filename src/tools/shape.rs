@@ -5437,6 +5437,9 @@ pub struct LoopPlan {
     /// iterating until a counter that lags the index by one reaches zero
     /// (`bignum_of_word` runs `k` down to `1`).
     pub base_index: Option<u64>,
+    /// A register zeroed before the loop (`xor r,r` / `mov r,xzr`) that the
+    /// body then stores, so the invariant carries `read r = word 0`.
+    pub preloop_zero: Option<String>,
 }
 
 /// A conditional select of a loaded limb on `index = bound`.
@@ -5721,6 +5724,25 @@ fn preamble_memory(steps: &[Step], head: usize, arch: &str) -> Vec<MemoryAccess>
     out
 }
 
+/// Recover a register zeroed in the preamble (`xor r,r` / `mov r,xzr`).
+fn detect_preloop_zero(steps: &[Step], head: usize, arch: &str) -> Option<String> {
+    for step in &steps[..head] {
+        if (step.mnemonic == "xor" || step.mnemonic == "eor")
+            && step.operands.len() >= 2
+            && step.operands[0] == step.operands[1]
+        {
+            return Some(arch_upper(arch, &step.operands[0]));
+        }
+        if step.mnemonic == "mov"
+            && step.operands.len() >= 2
+            && (step.operands[1] == "xzr" || step.operands[1] == "#0" || step.operands[1] == "0x0")
+        {
+            return Some(arch_upper(arch, &step.operands[0]));
+        }
+    }
+    None
+}
+
 /// Recover a downward loop whose counter lags the index by one, so the lowest
 /// index visited is `1` (the word-write family).  Requires a pre-loop store to
 /// the base and a flag-setting counter update.
@@ -5873,6 +5895,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let index_select = detect_index_select(steps, head_step, tail_step);
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
+    let preloop_zero = detect_preloop_zero(steps, head_step, arch);
     Ok(Some(LoopPlan {
         direction,
         counter,
@@ -5890,6 +5913,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
         index_select,
         preamble_memory: preamble,
         base_index,
+        preloop_zero,
     }))
 }
 
