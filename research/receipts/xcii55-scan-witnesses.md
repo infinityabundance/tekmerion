@@ -291,3 +291,21 @@ tools/cap.sh --timeout 2400 12G -- python3 .bench/xcii39/nonregress.py
 tools/cap.sh --timeout 3000 12G -- cargo test --offline
 tools/cap.sh --timeout 2400 12G -- cargo clippy --offline --all-targets -- -D warnings
 ```
+
+## XCII.56 verification note (independent)
+
+Re-verified 2026-12-04 on `staging` at `42c4680`, in fresh directories under
+`.bench/verify-xcii55/`, clean rebuild per answer, one evaluation at a time under
+`tools/cap.sh 12G --`. **12/12 judge `OK`** and every answer SHA-256 equals the
+value in §3. `lcs_coverage` was recomputed with the crate's own
+`provenance_tokens` binary and independently with `.bench/xcii42/prov.py`; both
+agree: 0.982759–0.994595 (ARM/x86 values identical to §4). Anti-cheat over the
+final answers: whole-file `_CORE_CORRECT` 0 / `new_axiom` 0; applied-body
+`CHEAT_TAC` 0 / `CSAT_` 0 / bare `ASSUME` 0; one inert preamble comment.
+
+Applying the ledger's own rule **per row** (not bulk): eight land `ported`
+(`bitsize` ARM/x86, `clz` ARM/x86, `cld` ARM, `ctz` x86, `ctd` ARM/x86) and four
+land `mixed` (`digitsize` ARM/x86, `cld` x86, `ctz` ARM); none is `structural`.
+The ledger was landed at **243** accepted (ARM 115, x86 128), unsupported 655,
+coverage 27.06%; the dependency-closed replay was extended to **243/243** with
+mask `[1,2,3]` and 0 hypotheses (`research/receipts/xcii56-replay-scan.md`).
