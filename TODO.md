@@ -10969,10 +10969,13 @@ reported no advantage on the `arm.bignum_add` data.)*
 - [ ] **T8.1.4 `memory_suffix` is ill-typed.** It omits the machine-state argument; emit
   `read (memory :> bytes (...)) s = ...` (or the `bignum_from_memory ... s` form) so the
   invariant is a well-typed HOL term.
-- [ ] **T8.1.5 Carry/borrow encoding.** `bitval(read R s)` is applied uniformly; x86
-  subtraction carries the value in `RAX` (a word), and ARM's carry/no-borrow convention
-  differs. Add `enum CarryEncoding { BooleanFlag, InvertedBooleanFlag, WordValue { width } }`
-  derived from the decoded semantics and the register's role, and render accordingly.
+- [x] **T8.1.5 Carry/borrow encoding.** Landed in XCII.84: `proof_ir::CarryEncoding`
+  (`BooleanFlag`, `InvertedBooleanFlag`, `WordValue { width }`) is derived from the decoded
+  form and the carry register (`carry_encoding`), used by the tail and partial renderers,
+  and kernel-checked in `tools/single_limb_check.ml`
+  (`CARRY_ENCODING_{BOOLEAN,INVERTED_BOOLEAN,WORD}_FLAG`, `_ARM_SBCS`, `_X86_SBB`, all
+  `hyps=0`). Test `carry_encoding_is_derived_from_the_decoded_form_and_register_role`
+  passes.
 - [ ] **T8.1.6 `TAIL_EXHAUSTION_USE` must instantiate the theorem.** It currently logs
   `highdigits_zero=true`; obtain the checked instance for the actual operand and branch
   condition, and use that theorem in the proof.
@@ -10981,10 +10984,17 @@ reported no advantage on the `arm.bignum_add` data.)*
   surviving borrow, and memory aliasing.
 
 ### T8.2 The principal induction (the thing that actually unblocks add/sub)
-- [ ] **T8.2.1 Kernel-prove the single-limb transition** for
+- [x] **T8.2.1 Kernel-prove the single-limb transition** for
   `z_j + B*c_{j+1} = a_j + b_j + c_j` and `z_j - B*beta_{j+1} = a_j - b_j - beta_j`, including
   the four operand-availability cases (both / first only / second only / neither).
+  Landed in XCII.84, `tools/single_limb_check.ml`: 14 theorems, all `hyps=0` (the two
+  orientations, the four cases each, and the `CarryEncoding` identities).
 - [ ] **T8.2.2 Kernel-prove principal-loop invariant preservation** from that transition.
+  XCII.84 records the per-phase instantiation (`SINGLE_LIMB_STEP` names
+  `SINGLE_LIMB_{ADD,SUB}_{BOTH,FIRST,SECOND,NEITHER}`) but the surrounding principal body
+  is not emitted; the obstruction is named in `research/receipts/xcii84-single-limb.md`
+  §5 (the residual's `forall i` step uses the candidate bound `m`, not the decoded
+  principal bound `MIN(m,n)`, and the `ENSURES_*` body decomposition is not generated).
 - [ ] **T8.2.3 Reuse it for tail and padding** rather than per-phase constructors.
 - [ ] **T8.2.4 Close `arm.bignum_add`, then `sub`, then x86**; then demonstrate reuse without
   another specialised proof body.

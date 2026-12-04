@@ -11044,6 +11044,34 @@ fn lower_arith_close(
                     weight: boundary_weight,
                 });
             }
+            // T8.2.1: the per-limb transition this phase's InductiveStep may
+            // instantiate.  The operand-availability case is read from the
+            // relation's limb terms (both / a only / b only / neither), and the
+            // named theorem is the kernel-checked lemma for that case in
+            // `tools/single_limb_check.ml`.  This records the instantiation; it
+            // does not by itself discharge the surrounding phase body.
+            let has_a = sum.relation.terms.iter().any(|t| {
+                matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == a_name)
+            });
+            let has_b = sum.relation.terms.iter().any(|t| {
+                matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == b_name)
+            });
+            let (availability, case) = match (has_a, has_b) {
+                (true, true) => ("both", "BOTH"),
+                (true, false) => ("first", "FIRST"),
+                (false, true) => ("second", "SECOND"),
+                (false, false) => ("neither", "NEITHER"),
+            };
+            let form_tag = if form == VarArith::Add { "ADD" } else { "SUB" };
+            println!(
+                "SINGLE_LIMB_STEP phase={} availability={} theorem=SINGLE_LIMB_{form_tag}_{case} carry={} encoding={:?} lower={} upper={}",
+                sum.phase,
+                availability,
+                carry_name,
+                proof_ir::carry_encoding(arch, form == VarArith::Sub, &carry_name),
+                sum.lower.to_hol(),
+                sum.upper.to_hol(),
+            );
             // T7.23: the tail's inductive step, aligned to the global index.
             // The counter runs locally over `0 .. to - from`, but the invariant
             // is stated at `from + i` so its `i = 0` case is exactly the seam
@@ -11068,7 +11096,12 @@ fn lower_arith_close(
                     ts.carry,
                     ts.while_count(),
                     ts.memory_suffix(&longer_ptr),
-                    ts.conservation(&z_name, &a_name, &b_name),
+                    ts.conservation(
+                        proof_ir::carry_encoding(arch, form == VarArith::Sub, &ts.carry),
+                        &z_name,
+                        &a_name,
+                        &b_name,
+                    ),
                 );
                 println!(
                     "TAIL_EXHAUSTION_USE exhausted={} from={} highdigits_zero=true",
@@ -11318,17 +11351,36 @@ fn arith_partial_tactic(
         parts.push(format!(
             "bignum_from_memory (word_add {b_ptr} (word(8 * j)),{counter_var} - j) t = highdigits {b_name} j"
         ));
-        let mut prefix = format!(
-            "&(bignum_from_memory({result},j) t):real = &(lowdigits {a_name} j) + &(lowdigits {b_name} j)"
-        );
+        let carry_reg = plan
+            .carry
+            .as_ref()
+            .map(|c| hol_reg(&c.register))
+            .unwrap_or_else(|| "CF".to_string());
+        // The convention differs by architecture and by sign (T8.1.5): ARM
+        // SBCS stores *no borrow* in C, while x86 SBB stores the borrow.  The
+        // mathematical borrow is rendered from `CarryEncoding`, not by putting
+        // `bitval(read CF)` everywhere.
+        let carry_term = proof_ir::carry_encoding(arch, form == VarArith::Sub, &carry_reg)
+            .to_hol_in(&carry_reg, "t");
+        let mut prefix = if form == VarArith::Add {
+            format!(
+                "&(bignum_from_memory({result},j) t):real = &(lowdigits {a_name} j) + &(lowdigits {b_name} j)"
+            )
+        } else {
+            format!(
+                "&(bignum_from_memory({result},j) t):real = &(lowdigits {a_name} j) - &(lowdigits {b_name} j)"
+            )
+        };
         if terms.contains("carry") {
-            prefix.push_str(&format!(
-                " - &2 pow (64 * j) * &(bitval (read {} t))",
-                plan.carry
-                    .as_ref()
-                    .map(|c| hol_reg(&c.register))
-                    .unwrap_or_else(|| "CF".to_string())
-            ));
+            if form == VarArith::Add {
+                prefix.push_str(&format!(
+                    " - &2 pow (64 * j) * &({carry_term})"
+                ));
+            } else {
+                prefix.push_str(&format!(
+                    " + &2 pow (64 * j) * &({carry_term})"
+                ));
+            }
         }
         parts.push(prefix);
     }

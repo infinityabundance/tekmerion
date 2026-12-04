@@ -227,6 +227,59 @@ pub enum RelationKind {
     Equality,
 }
 
+/// How the machine stores the mathematical carry/borrow of an add/sub chain
+/// (T8.1.5).  The accumulator relation is the same on both architectures, but
+/// the flag meaning is not:
+///
+/// * `BooleanFlag` -- the one-bit flag already holds the mathematical value
+///   (ARM C after `ADCS`, x86 CF after `ADC`/`SBB`).
+/// * `InvertedBooleanFlag` -- the flag holds the complement (ARM C after
+///   `SBCS` is *no borrow*, so the mathematical borrow is `bitval(~C)`).
+/// * `WordValue` -- a general-purpose word holds the value; x86 materialises
+///   the borrow with `SBB r,r` (the all-ones mask for a borrow) and the
+///   routine's final `NEG` leaves the borrow itself in `RAX`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CarryEncoding {
+    /// A one-bit flag that is the mathematical carry/borrow.
+    BooleanFlag,
+    /// A one-bit flag that is the complement of the mathematical borrow.
+    InvertedBooleanFlag,
+    /// A word that encodes the borrow (`width` bits).
+    WordValue { width: usize },
+}
+
+impl CarryEncoding {
+    /// The HOL term for the *mathematical* carry/borrow in terms of the
+    /// register, in the machine state named `state`.
+    pub fn to_hol_in(&self, register: &str, state: &str) -> String {
+        match self {
+            CarryEncoding::BooleanFlag => format!("bitval(read {register} {state})"),
+            CarryEncoding::InvertedBooleanFlag => {
+                format!("bitval(~read {register} {state})")
+            }
+            CarryEncoding::WordValue { .. } => format!("val(read {register} {state})"),
+        }
+    }
+}
+
+/// Derive the encoding from the decoded accumulator form and the role of the
+/// register the invariant reads.  `subtracts` is the `Form::Sub` decision made
+/// by [`crate::tools::derive::arith_chain_form`] from the machine semantics;
+/// `register` is the plan's carry register.
+pub fn carry_encoding(arch: &str, subtracts: bool, register: &str) -> CarryEncoding {
+    let reg = register.trim().trim_start_matches('%').to_ascii_uppercase();
+    if reg != "CF" {
+        return CarryEncoding::WordValue { width: 64 };
+    }
+    // On x86 CF after SUB/SBB/NEG/CMP is the borrow itself; on AArch64 C after
+    // SBCS is no-borrow.  Every addition form stores the carry directly.
+    if arch == "arm" && subtracts {
+        CarryEncoding::InvertedBooleanFlag
+    } else {
+        CarryEncoding::BooleanFlag
+    }
+}
+
 /// A relation `Σ terms = 0`, with its boundary and initial terms kept apart so
 /// the composition check can compare them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -387,18 +440,19 @@ impl TailStep {
     /// The carried conservation term (carry for add, borrow for sub) at the
     /// global index, in canonical operand order so the tail's `i = 0` case is
     /// exactly the seam the principal phase left as its outgoing boundary.
-    pub fn conservation(&self, z: &str, a: &str, b: &str) -> String {
+    /// `encoding` is the decoded flag/word encoding of the mathematical
+    /// carry/borrow (T8.1.5), so ARM SBCS renders `bitval(~C)`.
+    pub fn conservation(&self, encoding: CarryEncoding, z: &str, a: &str, b: &str) -> String {
         let g = self.global_index("i");
         let w = format!("2 EXP (64 * ({g}))");
+        let carried = encoding.to_hol_in(&self.carry, "s");
         if self.add {
             format!(
-                "{w} * bitval(read {} s) + bignum_from_memory({z},{g}) s = lowdigits {a} ({g}) + lowdigits {b} ({g})",
-                self.carry
+                "{w} * {carried} + bignum_from_memory({z},{g}) s = lowdigits {a} ({g}) + lowdigits {b} ({g})"
             )
         } else {
             format!(
-                "bignum_from_memory({z},{g}) s = {w} * bitval(read {} s) + lowdigits {a} ({g}) - lowdigits {b} ({g})",
-                self.carry
+                "bignum_from_memory({z},{g}) s = {w} * {carried} + lowdigits {a} ({g}) - lowdigits {b} ({g})"
             )
         }
     }
@@ -975,5 +1029,46 @@ mod tests {
             relation: Relation::new(RelationKind::AdditiveConservation),
         };
         assert!(sum.tail_step("a", "b").is_none());
+    }
+
+    #[test]
+    fn carry_encoding_is_derived_from_the_decoded_form_and_register_role() {
+        // Addition stores the carry directly on both architectures.
+        assert_eq!(
+            carry_encoding("arm", false, "CF"),
+            CarryEncoding::BooleanFlag
+        );
+        assert_eq!(
+            carry_encoding("x86", false, "CF"),
+            CarryEncoding::BooleanFlag
+        );
+        // ARM SBCS stores no-borrow in C: the mathematical borrow is the
+        // complement.  x86 SBB stores the borrow itself.
+        assert_eq!(
+            carry_encoding("arm", true, "CF"),
+            CarryEncoding::InvertedBooleanFlag
+        );
+        assert_eq!(
+            carry_encoding("x86", true, "CF"),
+            CarryEncoding::BooleanFlag
+        );
+        // A general-purpose register is a word value, not a flag.
+        assert_eq!(
+            carry_encoding("x86", true, "RAX"),
+            CarryEncoding::WordValue { width: 64 }
+        );
+        // Rendering follows the encoding.
+        assert_eq!(
+            carry_encoding("arm", true, "CF").to_hol_in("CF", "s"),
+            "bitval(~read CF s)"
+        );
+        assert_eq!(
+            carry_encoding("x86", true, "CF").to_hol_in("CF", "s"),
+            "bitval(read CF s)"
+        );
+        assert_eq!(
+            carry_encoding("x86", true, "RAX").to_hol_in("RAX", "s"),
+            "val(read RAX s)"
+        );
     }
 }
