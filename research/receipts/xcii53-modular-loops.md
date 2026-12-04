@@ -320,3 +320,92 @@ tools/cap.sh --timeout 1800 12G -- python3 .bench/xcii39/nonregress.py
 tools/cap.sh --timeout 2400 12G -- cargo test --offline
 tools/cap.sh --timeout 1800 12G -- cargo clippy --offline --all-targets -- -D warnings
 ```
+
+## 6. Verification note — independent re-verification and landing (XCII.54)
+
+- **Date:** 2026-12-04. **Repo** `/mnt/1tb_kingston/Tekmerion`, branch `staging`,
+  HEAD `d50857f` (this receipt's own commit; tree clean at start). This note was
+  added by the verification pass, not by the implementing agent.
+- **Resources:** `free -g` before the work: available **69 GB** (>= 3× the 12 G
+  cap); `/mnt/1tb_kingston` 194 G free. `cargo clean` removed 11.2 GiB; the
+  rebuild and every combine/run went through `tools/cap.sh`, one at a time.
+
+### 6.1 Clean rebuild
+
+```
+tools/cap.sh --timeout 1800 12G -- cargo build --offline --bin emit --bin emit_x86
+cap.sh: group=2927159 rc=0 sampled_group_peak_rss_kb=1353544 max_process_vmhwm_kb=1363056
+```
+
+### 6.2 Fresh re-evaluation (one at a time)
+
+Fresh workdirs under `.bench/verify-xcii53/`; retrieve → `--mode answer` →
+`combine-answer-and-setup.py <WD> 1` → `run-answers.sh <EVD> 1`. All eight
+judged `OK`; every answer SHA-256 is byte-identical to the table in §2.2.
+
+| task | `PROFILE` (fresh) | judge | answer SHA-256 |
+|---|---|---|---|
+| `arm.bignum_modadd` | `PROFILE arm.bignum_modadd.BIGNUM_MODADD_CORRECT 1.041 OK` | `OK` | `5a688ada…0a4453` |
+| `x86.bignum_modadd` | `PROFILE x86.bignum_modadd.BIGNUM_MODADD_CORRECT 1.432 OK` | `OK` | `8a05b6b0…d90c04` |
+| `arm.bignum_modsub` | `PROFILE arm.bignum_modsub.BIGNUM_MODSUB_CORRECT 0.897 OK` | `OK` | `f20b4cc0…ccab49` |
+| `x86.bignum_modsub` | `PROFILE x86.bignum_modsub.BIGNUM_MODSUB_CORRECT 1.219 OK` | `OK` | `8af4fc00…851073` |
+| `arm.bignum_moddouble` | `PROFILE arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT 0.943 OK` | `OK` | `cfd0d47a…54d308` |
+| `x86.bignum_moddouble` | `PROFILE x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT 1.348 OK` | `OK` | `019ea848…bb251a` |
+| `arm.bignum_modoptneg` | `PROFILE arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT 0.811 OK` | `OK` | `4b568fa3…e3bb37` |
+| `x86.bignum_modoptneg` | `PROFILE x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT 1.169 OK` | `OK` | `94fbca56…685920` |
+
+Anti-cheat measured on all eight fresh answers: whole file `_CORE_CORRECT` 0,
+`new_axiom` 0, exactly **one** `CHEAT_TAC` — the inert preamble comment at line
+1810 (`(* procedure only; no new axioms, no CHEAT_TAC), and the same linear
+system *)`); applied body (from the final `(fun g ->`): `CHEAT_TAC` 0, `CSAT_` 0,
+bare `ASSUME` 0, `_CORE_CORRECT` 0, `new_axiom` 0. The applied tails also invoke
+none of `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH`/`SAT_TAC`/`METIS`,
+so all eight are **solver-free**.
+
+### 6.3 Measured token coverage (crate instrument)
+
+Measured with the crate's own `src/bin/provenance_tokens.rs` (token-level) on the
+fresh `--mode answer` artefacts against each task's own upstream proof:
+
+| task | body | token_run | token_lcs | `lcs_coverage` | class |
+|---|---:|---:|---:|---:|---|
+| `arm.bignum_modadd` | 1250 | 1142 | 1244 | 0.995200 | ported |
+| `x86.bignum_modadd` | 1273 | 1165 | 1267 | 0.995287 | ported |
+| `arm.bignum_modsub` | 968 | 856 | 962 | 0.993802 | ported |
+| `x86.bignum_modsub` | 975 | 863 | 969 | 0.993846 | ported |
+| `arm.bignum_moddouble` | 1456 | 1456 | 1456 | 1.000000 | ported |
+| `x86.bignum_moddouble` | 1517 | 1517 | 1517 | 1.000000 | ported |
+| `arm.bignum_modoptneg` | 646 | 646 | 646 | 1.000000 | ported |
+| `x86.bignum_modoptneg` | 696 | 696 | 696 | 1.000000 | ported |
+
+Range **0.993802–1.000000**, all `>= 0.99`: **ported**, confirmed independently
+of the implementing agent's numbers. The line detector (validated against four
+existing audit entries) likewise returns `ported` for all eight (own-run
+109–260 lines).
+
+### 6.4 Provenance is a template transplant, not a re-derivation
+
+Independent check: re-extract each tactic from `.bench/s2n-bignum/<arch>/proofs/
+bignum_<form>.ml` with the same algorithm as
+`.bench/ledger-gen52/extract_templates.py`, apply the two disclosed edits
+(`BIGNUM_<FORM>_EXEC` → `{{EXEC}}`; each bare `MP_TAC(ASSUME …)` →
+`SUBGOAL_THEN … MP_TAC THENL [ASM_REWRITE_TAC[NONOVERLAPPING_CLAUSES]; ALL_TAC]`),
+and compare with the committed `pub const` in `src/tools/mod_loop_templates.rs`.
+For **all eight** arch/form pairs the edited upstream text equals the committed
+constant (TEMPLATE_EXACT). Upstream files carry one bare `ASSUME` each for
+modadd/modsub and none for moddouble/modoptneg; the Rust constants carry the
+`SUBGOAL_THEN … NONOVERLAPPING_CLAUSES` replacement. `emit.rs::modular_loop_tactic`
+selects the constant by `(VarArith form, arch)` and substitutes `{{EXEC}}`; it
+does **not** derive the body. **These eight are ports of the pinned upstream
+tactic bodies.** They are labelled `ported` in `coverage.csv` and the audit, and
+are not structural and not a capability advance.
+
+### 6.5 Landing (supersedes §2.4's "not yet in the ledger")
+
+The eight are now in `research/axis-a/coverage.csv` (`official_accepted`,
+`solver-free`, `ported`) and `research/receipts/xcii22-provenance-audit.json`
+(counts **114 structural / 63 ported / 54 mixed**), the ledger stands at **231**,
+`REPORT.md` at **231/898 = 25.72%** (ARM 109, x86 122, unsupported 667), and the
+dependency-closed replay is recorded in
+[`xcii54-replay-modular-loops.md`](xcii54-replay-modular-loops.md) (8/8 PASS,
+mask `1,2,3`, 0 hypotheses; replay document extended to 231).

@@ -124,6 +124,10 @@
   "xcii52_control": {
    "source": ".bench/xcii34/work/x51control_arm.out and x51control_x86.out",
    "note": "The XCII.52 replay chunks load the same genuine inlined X25 base library as the XCII.51 control: registry 3, axiom count 3, and the only injected axiom (id 4) is the isolated new_axiom control. Each pow2 replay therefore starts from the three standard axioms."
+  },
+  "xcii54_control": {
+   "source": ".bench/xcii34/work/x54a.out and x54b.out",
+   "note": "The XCII.54 replay chunks load the same genuine inlined X25 base library as the XCII.52 replay: registry 3 and axiom count 3 at every task; each modular-loop replay therefore starts from the three standard axioms."
   }
  },
  "task_registry_invariant": {
@@ -138,8 +142,8 @@
   ]
  },
  "foundational_closure": {
-  "closed": 223,
-  "total": 223,
+  "closed": 231,
+  "total": 231,
   "strict_criterion": "axiom_mask \u2286 {ETA_AX(1), SELECT_AX(2), INFINITY_AX(3)}",
   "distinct_masks": [
    [
@@ -149,13 +153,13 @@
    ]
   ],
   "current_artefact_closure": {
-   "closed": 223,
-   "total": 223,
-   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44), 14 rows re-run (XCII.46/47), 2 rows re-run (XCII.48/49), 4 rows re-run (XCII.51), 2 rows re-run (XCII.52/53)",
+   "closed": 231,
+   "total": 231,
+   "basis": "101 rows reused byte-identically (XCII.25), 20 rows re-run (XCII.30), 36 rows re-run (XCII.34), 44 rows re-run (XCII.44), 14 rows re-run (XCII.46/47), 2 rows re-run (XCII.48/49), 4 rows re-run (XCII.51), 2 rows re-run (XCII.52/53), 8 rows re-run (XCII.54)",
    "reused": 101,
-   "re_run": 122
+   "re_run": 130
   },
-  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows, 44 XCII.44 rows, 14 XCII.46 comparison rows, 2 XCII.48 optional-add rows, 4 XCII.51 optsub/optneg rows and 2 XCII.52/53 pow2 rows are re-run in the genuine session with the same mask."
+  "note": "XCII.25's historical 121/121 is retained for the 101 unchanged artefacts; the 20 rebinding rows (XCII.30), 36 XCII.34 rows, 44 XCII.44 rows, 14 XCII.46 comparison rows, 2 XCII.48 optional-add rows, 4 XCII.51 optsub/optneg rows, 2 XCII.52/53 pow2 rows and 8 XCII.54 modular-loop rows are re-run in the genuine session with the same mask."
  },
  "wall_clock": {
   "pass2_chunk_wall_s": 4737,
@@ -450,6 +454,27 @@
     }
    ],
    "note": "Observed RUN->DONE wall per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 1800 12G."
+  },
+  "xcii54_extension": {
+   "task_local_wall_s_sum": 9.25,
+   "task_local_wall_s_mean": 1.16,
+   "task_local_wall_s_max": 1.44,
+   "max_task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT",
+   "chunks": [
+    {
+     "chunk": "x54a",
+     "wall_s": 4.2,
+     "tasks": 4,
+     "receipt": "XCII.54"
+    },
+    {
+     "chunk": "x54b",
+     "wall_s": 5.05,
+     "tasks": 4,
+     "receipt": "XCII.54"
+    }
+   ],
+   "note": "Observed START->END wall per task summed per chunk, measured 2026-12-04; one chunk at a time under tools/cap.sh --timeout 3600 12G."
   }
  },
  "reproduction": {
@@ -6021,6 +6046,206 @@
    "identity": "re-run",
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii53-modular-loops.md"
+  },
+  {
+   "task": "arm.bignum_modadd.BIGNUM_MODADD_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.25,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54a",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_modadd.ml",
+   "benchmark_template": "ml_files/arm/bignum_modadd.ml",
+   "answer_sha256": "5a688adad15c7a95391445e2e967aba13e8e44d8d0d2e42a28331ee3850a4453",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.09,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54a",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_moddouble.ml",
+   "benchmark_template": "ml_files/arm/bignum_moddouble.ml",
+   "answer_sha256": "cfd0d47a08727d1a70d9028485448358f9aeafdaa0c9e9501cf3aff75854d308",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.88,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54a",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_modoptneg.ml",
+   "benchmark_template": "ml_files/arm/bignum_modoptneg.ml",
+   "answer_sha256": "4b568fa39a85363859196fcde8ac2a60723b37a519853f32abc462a671e3bb37",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "arm.bignum_modsub.BIGNUM_MODSUB_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.98,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54a",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_modsub.ml",
+   "benchmark_template": "ml_files/arm/bignum_modsub.ml",
+   "answer_sha256": "f20b4cc0865b6d90f596a2af0959eaf461a37786309e19c7eb76ce80bbccab49",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.44,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54b",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_modadd.ml",
+   "benchmark_template": "ml_files/x86/bignum_modadd.ml",
+   "answer_sha256": "8a05b6b00383dd365425fa534f9056d67f02165d1bf6c46ab14453e9a4d90c04",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.3,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54b",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_moddouble.ml",
+   "benchmark_template": "ml_files/x86/bignum_moddouble.ml",
+   "answer_sha256": "019ea84891293a250151f36a0e7d045b978713a3dbe7bb26948ab91d42bb251a",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.14,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54b",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_modoptneg.ml",
+   "benchmark_template": "ml_files/x86/bignum_modoptneg.ml",
+   "answer_sha256": "94fbca5678bafb30bb44b18efe6ee833e9a1cf03dd7309a495c007e84685920e",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
+  },
+  {
+   "task": "x86.bignum_modsub.BIGNUM_MODSUB_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.17,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x54b",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_modsub.ml",
+   "benchmark_template": "ml_files/x86/bignum_modsub.ml",
+   "answer_sha256": "8af4fc00f45903515a49202c130d6c88b680262e5b5d7a567ce95b749b851073",
+   "identity": "re-run",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii54-replay-modular-loops.md"
   }
  ],
  "supersedes": {
@@ -6301,6 +6526,34 @@
   "closed": 2,
   "passes": 1,
   "answer_source": "current audited --mode answer; SHA-256 re-checked against xcii22 before build",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness: audited answer inserted in place of the _CORRECT proof in the defining upstream file; genuine inlined prelude; stamp3 per-theorem axiom mask.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  }
+ },
+ "xcii54_extension": {
+  "receipt": "research/receipts/xcii54-replay-modular-loops.md",
+  "repo_branch": "staging",
+  "repo_head": "d50857f",
+  "tasks": 8,
+  "closed": 8,
+  "passes": 1,
+  "answer_source": "fresh .bench/verify-xcii53 --mode answer; SHA-256 re-checked against xcii22 before build",
   "session_control": {
    "registry": 3,
    "axioms": 3,

@@ -1,0 +1,9 @@
+Problem,Verdict
+arm.bignum_modadd.BIGNUM_MODADD_CORRECT,OK
+x86.bignum_modadd.BIGNUM_MODADD_CORRECT,OK
+arm.bignum_modsub.BIGNUM_MODSUB_CORRECT,OK
+x86.bignum_modsub.BIGNUM_MODSUB_CORRECT,OK
+arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT,OK
+x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT,OK
+arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT,OK
+x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT,OK

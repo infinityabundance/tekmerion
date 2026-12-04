@@ -46,13 +46,13 @@ madd,6,0,6
 mldsa,22,0,22
 mlkem,22,0,22
 mod,65,8,57
-modadd,2,0,2
-moddouble,2,0,2
+modadd,2,2,0
+moddouble,2,2,0
 modexp,2,0,2
 modifier,2,0,2
 modinv,4,0,4
-modoptneg,2,0,2
-modsub,2,0,2
+modoptneg,2,2,0
+modsub,2,2,0
 montifier,2,0,2
 montinv,18,0,18
 montmul,49,13,36

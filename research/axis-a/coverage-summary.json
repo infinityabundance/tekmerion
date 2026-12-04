@@ -1,6 +1,6 @@
 {
   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) + xcii9-official-eval-p521-triple.csv (1, supersedes the p521 FAIL) + xcii12-official-eval-karatsuba.csv (1) + xcii13-official-eval-karatsuba-mul.csv (1) + xcii14-official-eval-karatsuba-3limb.csv (2) + xcii15-official-eval-x86-fastmul.csv (6) + xcii16-official-eval-modp.csv (4) + xcii17-official-eval-montgomery.csv (6) + xcii18-official-eval-amontmul.csv (2; the six non-alt Montgomery closes are EXCLUDED, see xcii18 receipt) + xcii19-official-eval-x86-montgomery.csv (6) + xcii20-official-eval-x86-montgomery2.csv (8) + xcii31-official-eval-mod-condsub.csv (4) + xcii32-official-eval-mod-condsub.csv (4) + xcii33-official-eval-byte-order.csv (28) + xcii35-official-eval-word.csv (14) + xcii36-official-eval-fixed-width.csv (14) + xcii41-official-eval-short-loop.csv (8; independently re-verified 2026-12-04) + xcii42-official-eval-loop-ext.csv (6) + xcii43-official-eval-copy.csv (2) + xcii46-official-eval-comparisons.csv (14) + xcii48-official-eval-optadd.csv (2) + xcii50-official-eval-optsub.csv (4) + xcii52-official-eval-pow2.csv (2) (frozen official runs)",
+  "source": "research/receipts/xcii1-official-eval-48.csv (48) + xcii2-official-eval-triple.csv + xcii2-official-eval-half.csv (6) + xcii2-official-eval-heldout.csv + xcii2-official-eval-dualc.csv (4) + xcii2-official-eval-p521.csv + xcii4-official-eval-sqr48alt.csv (1) + xcii5-official-eval-armschoolbook.csv (5) + xcii7-official-eval-x86-schoolbook.csv (6) + xcii9-official-eval-p521-triple.csv (1, supersedes the p521 FAIL) + xcii12-official-eval-karatsuba.csv (1) + xcii13-official-eval-karatsuba-mul.csv (1) + xcii14-official-eval-karatsuba-3limb.csv (2) + xcii15-official-eval-x86-fastmul.csv (6) + xcii16-official-eval-modp.csv (4) + xcii17-official-eval-montgomery.csv (6) + xcii18-official-eval-amontmul.csv (2; the six non-alt Montgomery closes are EXCLUDED, see xcii18 receipt) + xcii19-official-eval-x86-montgomery.csv (6) + xcii20-official-eval-x86-montgomery2.csv (8) + xcii31-official-eval-mod-condsub.csv (4) + xcii32-official-eval-mod-condsub.csv (4) + xcii33-official-eval-byte-order.csv (28) + xcii35-official-eval-word.csv (14) + xcii36-official-eval-fixed-width.csv (14) + xcii41-official-eval-short-loop.csv (8; independently re-verified 2026-12-04) + xcii42-official-eval-loop-ext.csv (6) + xcii43-official-eval-copy.csv (2) + xcii46-official-eval-comparisons.csv (14) + xcii48-official-eval-optadd.csv (2) + xcii50-official-eval-optsub.csv (4) + xcii52-official-eval-pow2.csv (2) + xcii53-official-eval-modular-loops.csv (8) (frozen official runs)",
   "status_vocabulary": [
     "unsupported",
     "generated",
@@ -12,19 +12,19 @@
   "total": 898,
   "arm": 463,
   "x86": 435,
-  "official_accepted": 223,
+  "official_accepted": 231,
   "official_failure": 0,
-  "unsupported": 675,
+  "unsupported": 667,
   "by_arch": {
     "arm": {
-      "accepted": 105,
+      "accepted": 109,
       "official_failure": 0,
-      "unsupported": 358
+      "unsupported": 354
     },
     "x86": {
-      "accepted": 118,
+      "accepted": 122,
       "official_failure": 0,
-      "unsupported": 317
+      "unsupported": 313
     }
   }
 }
