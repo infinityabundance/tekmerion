@@ -22,12 +22,12 @@
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **215** (ARM 101, x86 114); unsupported **683**.
+- Official accepted **217** (ARM 102, x86 115); unsupported **681**.
 - Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 12,
   `bigendian` 12, `double` 12, `littleendian` 12, `neg` 12, `sub` 12, `half` 10, `montsqr` 9,
   `mod` 8, `mux` 6, `nonzero` 6, `optneg` 6, `ge` 3, `gt` 3, `le` 3, `lt` 3, `copy` 2,
-  `digit` 2, `eq` 2, `even` 2, `fromlebytes` 2, `iszero` 2, `odd` 2, `of` 2, `tolebytes` 2.
-- Coverage: 215/898 = **23.94%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
+  `digit` 2, `eq` 2, `even` 2, `fromlebytes` 2, `iszero` 2, `odd` 2, `of` 2, `optadd` 2, `tolebytes` 2.
+- Coverage: 217/898 = **24.16%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
   accepted set equals the union of the CSVs' `OK` sets, checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary

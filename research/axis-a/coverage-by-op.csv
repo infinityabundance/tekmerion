@@ -68,7 +68,7 @@ nonzero,6,6,0
 normalize,2,0,2
 odd,2,2,0
 of,2,2,0
-optadd,2,0,2
+optadd,2,2,0
 optneg,14,6,8
 optsub,2,0,2
 optsubadd,2,0,2

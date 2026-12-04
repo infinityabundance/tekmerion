@@ -1,0 +1,3 @@
+Problem,Verdict
+arm.bignum_optadd.BIGNUM_OPTADD_CORRECT,OK
+x86.bignum_optadd.BIGNUM_OPTADD_CORRECT,OK

@@ -43,7 +43,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "official_accepted")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 215, "exactly 215 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 217, "exactly 217 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     let mut csv_ok: BTreeSet<String> = BTreeSet::new();
@@ -76,6 +76,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii42-official-eval-loop-ext.csv",
         "research/receipts/xcii43-official-eval-copy.csv",
         "research/receipts/xcii46-official-eval-comparisons.csv",
+        "research/receipts/xcii48-official-eval-optadd.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -85,8 +86,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        215,
-        "the verdict CSVs have 215 OK rows in total"
+        217,
+        "the verdict CSVs have 217 OK rows in total"
     );
     assert_eq!(
         ledger_ok, csv_ok,
@@ -105,7 +106,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 215.0;
+    let accepted = 217.0;
     let failed = 0.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
@@ -215,6 +216,8 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
             "arm.bignum_copy.BIGNUM_COPY_CORRECT",
             "x86.bignum_copy.BIGNUM_COPY_CORRECT",
+            "arm.bignum_optadd.BIGNUM_OPTADD_CORRECT",
+            "x86.bignum_optadd.BIGNUM_OPTADD_CORRECT",
             "arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT",
             "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
             "arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT",
@@ -379,8 +382,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        215,
-        "all 215 accepted rows are labelled"
+        217,
+        "all 217 accepted rows are labelled"
     );
 }
 
@@ -422,7 +425,8 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
 
     // Exact counts produced by the XCII.37 token-level sweep, extended by the
     // eight XCII.41 short-loop closes, the six XCII.42 loop-plan extensions,
-    // the two XCII.43 copy closes and the 14 XCII.46 comparison closes (215
+    // the two XCII.43 copy closes, the 14 XCII.46 comparison closes and the two
+    // XCII.48 optional-add closes (217
     // accepted answers emitted with the current tree).  The pre-XCII.37
     // line detector
     // counted 143 structural / 27 ported / 1 mixed; the token detector shows
@@ -432,14 +436,14 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     //   ported    = lcs_coverage >= 0.99
     //   structural = lcs_coverage <  0.88
     //   mixed      = in between (ambiguous, never forced).
-    // The measured totals are 109 structural / 55 ported / 51 mixed.  The
+    // The measured totals are 111 structural / 55 ported / 51 mixed.  The
     // classification is no longer hand-maintained: the audit records both the
     // contiguous run and the ordered-token overlap, and the loop below
     // re-derives every class from those measurements.
-    assert_eq!(counts.get("structural"), Some(&109), "structural count");
+    assert_eq!(counts.get("structural"), Some(&111), "structural count");
     assert_eq!(counts.get("ported"), Some(&55), "ported count");
     assert_eq!(counts.get("mixed"), Some(&51), "mixed count");
-    assert_eq!(counts.values().sum::<usize>(), 215, "all accepted rows counted");
+    assert_eq!(counts.values().sum::<usize>(), 217, "all accepted rows counted");
 
     // The ledger's provenance column and the machine-readable audit must agree
     // task for task: the column is not hand-maintained.
@@ -494,7 +498,7 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
 
         audited.insert(task.to_string(), provenance.to_string());
     }
-    assert_eq!(audited.len(), 215, "the audit covers all 215 accepted rows");
+    assert_eq!(audited.len(), 217, "the audit covers all 217 accepted rows");
     let ledger_owned: BTreeMap<String, String> = ledger
         .iter()
         .map(|(task, provenance)| (task.to_string(), provenance.to_string()))
