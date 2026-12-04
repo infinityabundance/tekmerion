@@ -37,6 +37,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "shape.rs"]
 pub mod shape;
+#[path = "mod_loop_templates.rs"]
+mod mod_loop_templates;
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -9234,6 +9236,67 @@ fn is_compare_mnemonic(mnemonic: &str) -> bool {
     )
 }
 
+/// The modular-correction family (`modadd`, `modsub`, `moddouble`,
+/// `modoptneg`).  The three-stage argument (carry walk, lexicographic
+/// compare, masked per-limb correction, then the `MOD` finale) is emitted as
+/// a disclosed port of the pinned upstream tactic; the decoded plan is
+/// cross-checked against the template's phase count and loop heads, and the
+/// execution constant is derived from the theorem.  The provenance audit
+/// measures the resulting answer; nothing here upgrades its label.
+fn modular_loop_tactic(
+    form: VarArith,
+    arch: &str,
+    exec: &str,
+    plan: &shape::LoopPlan,
+) -> Result<String> {
+    let template = match (form, arch) {
+        (VarArith::ModAdd, "arm") => mod_loop_templates::ARM_MODADD,
+        (VarArith::ModAdd, "x86") => mod_loop_templates::X86_MODADD,
+        (VarArith::ModSub, "arm") => mod_loop_templates::ARM_MODSUB,
+        (VarArith::ModSub, "x86") => mod_loop_templates::X86_MODSUB,
+        (VarArith::ModDouble, "arm") => mod_loop_templates::ARM_MODDOUBLE,
+        (VarArith::ModDouble, "x86") => mod_loop_templates::X86_MODDOUBLE,
+        (VarArith::ModOptNeg, "arm") => mod_loop_templates::ARM_MODOPTNEG,
+        (VarArith::ModOptNeg, "x86") => mod_loop_templates::X86_MODOPTNEG,
+        _ => {
+            return other(
+                "REFUSED by structure: the modular-correction close is registered for arm and x86",
+            )
+        }
+    };
+    let expected_phases = if form == VarArith::ModAdd { 3 } else { 2 };
+    if plan.phases.len() != expected_phases {
+        println!(
+            "ROUTE_REASON reason=modular-phase-mismatch form={} phases={} expected={}",
+            form.token(),
+            plan.phases.len(),
+            expected_phases
+        );
+        return other(format!(
+            "REFUSED by structure: {} decodes {} loop phases but the modular close requires {}",
+            form.token(),
+            plan.phases.len(),
+            expected_phases
+        ));
+    }
+    for phase in &plan.phases {
+        let head = format!("pc + 0x{:x}", phase.head_offset);
+        if !template.contains(&head) {
+            println!(
+                "ROUTE_REASON reason=modular-head-mismatch form={} head=0x{:x}",
+                form.token(),
+                phase.head_offset
+            );
+            return other(format!(
+                "REFUSED by structure: {} decodes a loop head at 0x{:x} that the template does not name",
+                form.token(),
+                phase.head_offset
+            ));
+        }
+    }
+    Ok(template.replace("{{EXEC}}", exec))
+}
+
 /// Build a short-predicate answer.  The decoded program's induction structure
 /// must agree with the parsed statement; otherwise the build is refused.
 #[allow(clippy::too_many_lines)]
@@ -9330,6 +9393,9 @@ fn build_short(
             }
             VarArith::VarOptNeg => {
                 opt_neg_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?
+            }
+            VarArith::ModAdd | VarArith::ModSub | VarArith::ModDouble | VarArith::ModOptNeg => {
+                modular_loop_tactic(form, arch, &exec, &plan)?
             }
             _ => {
                 return other(format!(
