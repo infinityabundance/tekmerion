@@ -5,6 +5,62 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.4.0] — 2026-12-04
+
+### Release
+
+- Version 0.4.0. Coverage of s2n-bignum-bench v1.1 functional correctness rises from 36 to **249 / 898**
+  accepted answers, every one of them replayed in a genuine pinned upstream HOL Light session with the
+  axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` and zero hypotheses.
+- The ledger now separates **construction** from **textual similarity**: 203 accepted answers are
+  emitted by the compiler (`generated:<receipt>`) and 46 are disclosed transplants
+  (`transplanted:<receipt>`); 0 are unrecorded. `research/axis-a/coverage.csv` carries both columns and
+  `tests/axis_a_ledger.rs` enforces them.
+
+### Arithmetic capability (receipts `xcii31`–`xcii52`)
+
+- Fixed-width modular reduction by conditional subtract, ARM and x86 (8 answers).
+- Byte-order conversion: from/to little- and big-endian at 4 and 6 limbs plus p521, both architectures
+  (28 answers).
+- Single-word functional specs: `clz`, `ctz`, `max`, `min`, `popcount`, `bytereverse`, `negmodinv`
+  (14 answers).
+- Fixed-width conditional negate, select and zero-test (14 answers).
+- **Loop invariants**, the first variable-length capability: parity, zero/non-zero testing, bounded digit
+  read, word write, limb select, copy, equality and the ordered comparisons including the Windows ABI
+  entry variants (28 answers).
+- Scalar Montgomery tails, modular add/sub/double/negate loops, `madd` and the small shifts were admitted
+  as **disclosed ports** and are labelled as such; they do not count as autonomous synthesis.
+
+### Proof construction (`xcii62`–`xcii77`)
+
+- A typed residual representation with ten kinds, sparse weighted-sum telescoping, and a real-kernel
+  closed loop (`src/bin/residual_loop.rs`) that captures the actual HOL goal stack and refines from it.
+  Demonstrated with three and six consecutive refinements on `iszero` and `mux`.
+- A typed proof-obligation IR (`src/tools/proof_ir.rs`) with ten obligation kinds and symbolic
+  `PhaseSum` bounds; the shift assembly was migrated onto it with byte-identical answers and
+  `emit.rs` reduced by 1,414 lines.
+- Generated `shl_small` and `shr_small` proofs for ARM and x86, replacing four transplanted bodies;
+  `HIGHDIGITS_STEP` and the cross-limb recombination facts are proved inline rather than assumed.
+- Kernel-checked seam cancellation and tail-exhaustion lemmas for the generic arithmetic decomposition.
+- A measured negative result: the shuffled-residual control shows **no** advantage for ordered residual
+  information at the current candidate pool. Recorded, not hidden.
+
+### Assurance
+
+- `construction` distinguishes compiler-emitted from transplanted answers; the two are never merged.
+- The evaluation protocol for S1–S4 is fixed before measurement (`xcii73`), including full-environment
+  freezing, full-corpus S1, checked equivalence for transformed binaries, and externally induced S3.
+- The audit's unsound claim that tactic expansion cannot influence a textual similarity measure was
+  withdrawn with a counterexample (`xcii74`).
+
+### Known limitations
+
+- `arm`/`x86` generic `add` and `sub` remain unclosed: the principal loop-body induction is not yet
+  emitted. Obligations, seams and tail facts exist; the body proof does not.
+- `bignum_madd` (2 accepted rows) cannot be re-emitted by the current tree and is carried as a disclosed
+  transplant; see `research/receipts/xcii58-madd-shifts.md`.
+- Textual provenance is diagnostic only; it is not evidence of independent construction.
+
 ## [0.3.3] — 2026-11-30
 
 ### Release

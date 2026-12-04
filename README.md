@@ -10,7 +10,7 @@ Tekmerion constructs proofs for real arithmetic routines, exploits the structure
 
 [Crates.io](https://crates.io/crates/tekmerion) · [Quickstart](#quickstart) · [Results](#results) · [Trust boundary](#trust-boundary) · [Research](#research)
 
-> **Research software.** The published release is `0.3.3`. This README describes the development branch, `staging`, as of 30 November 2026. Abstract certificate soundness has been proved in Lean; refinement to the executing Rust checker remains open. No safety certification or production qualification is claimed.
+> **Research software.** The published release is `0.4.0`. This README describes the `staging` development branch, as of 4 December 2026. Abstract certificate soundness has been proved in Lean; refinement to the executing Rust checker remains open. No safety certification or production qualification is claimed.
 
 ## Why Tekmerion
 
@@ -184,7 +184,7 @@ See the [reassembly example](examples/reassembly.rs), [assurance charter](resear
 
 ## Quickstart
 
-Use the development branch for the experiments and formalisation described above. For published code, use the `v0.3.3` tag or the corresponding [crate release](https://crates.io/crates/tekmerion/0.3.3).
+Use the development branch for the experiments and formalisation described above. For published code, use the `v0.4.0` tag or the corresponding [crate release](https://crates.io/crates/tekmerion/0.4.0). `main` is the released state; `staging` is ahead of it.
 
 ```sh
 git clone https://github.com/infinityabundance/tekmerion.git
