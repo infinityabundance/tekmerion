@@ -11258,17 +11258,32 @@ item unless the acceptance criterion is genuinely the same.
   `research/` and do not describe them as instruction-transition theorems.
 
 ### T10.2 Dependency analysis and machine-state SSA
-- [ ] **T10.2.1 (new)** The backward slice in `derive::arith_chain_form` must follow carry-flag
+- [x] **T10.2.1 (new)** The backward slice in `derive::arith_chain_form` must follow carry-flag
   definitions, memory dependencies and aliasing, control-flow joins and path predicates,
   register-width aliases, and unsupported instructions that overwrite a relevant value.
   *Acceptance:* one test per listed dimension, each failing on the current slice.
-- [ ] **T10.2.2 (new) Adversarial dependency tests.** At minimum:
+  **Done (XCII.91, `xcii91-dependency-slice.md`).** The slice now works over definitions:
+  loads and unmodelled writes terminate a value, a read-only carry consumer follows its flag
+  definition, widths are canonicalised (a narrower write terminates), and a conditional
+  branch whose fallthrough defines a needed value is refused as ambiguous. The eight tests live
+  in `derive::dependency_slice_tests`; all six required tests fail on the pre-fix slice.
+- [x] **T10.2.2 (new) Adversarial dependency tests.** At minimum:
   `adcs x3, x3, x4; ldr x3, [x5]; str x3, [x2]` — the store must be attributed to the load,
   not the addition; plus a flag-only consumer, an aliased store/load pair, and a join where
   one arm writes the destination.
+  **Done (XCII.91).** `a_store_of_a_loaded_value_is_not_attributed_to_an_earlier_add`,
+  `a_flag_only_consumer_is_followed`, `an_aliased_store_and_load_breaks_the_chain`,
+  `a_join_where_one_arm_writes_the_destination_is_ambiguous`,
+  `a_narrower_write_terminates_the_chain`,
+  `an_unsupported_write_to_a_needed_register_terminates_the_chain`, plus a bignum-add-shaped
+  non-regression guard and an x86 width case. Both anchor emissions are unchanged
+  (`fec6d538…` add, `74f29f03…` sub).
 - [ ] **T10.2.3 (new) Machine-state SSA.** Introduce one versioned graph over registers, flags
   and memory, shared by arithmetic recurrence extraction and residual analysis. This is the
   structural fix behind T10.2.1 and T7.7.2's missing machine-semantic IR layer.
+  **Open (XCII.91 assessment).** The API boundary permits it without touching `emit.rs`, but it
+  is not implemented; the receipt records the concrete design, migration order, and a measured
+  statement of which of the six dimensions remain approximate.
 
 ### T10.3 Phase-contract algebra and seams
 - [ ] **T10.3.1** Link `T8.3.1` / `T7.22`: each phase carries `{P_i ∧ I_i} T_i {Q_i ∧ I_i}`

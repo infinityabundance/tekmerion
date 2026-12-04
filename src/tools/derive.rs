@@ -29,7 +29,7 @@
 //! The result is a sorted list of 1-based step numbers, matching the numbering
 //! the ARM simulation uses (instruction 1 is the first word in the ELF `.text`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// One machine-code instruction, as parsed from an ELF disassembly.
 ///
@@ -501,14 +501,72 @@ pub fn derive_accumulate_with(
     derived
 }
 
-/// Normalise a register operand for comparison, rejecting non-registers.
-fn normalized_register(op: &str) -> Option<String> {
+/// Canonicalise a register operand to its full-width architectural name and
+/// the width of the value the spelling refers to.
+///
+/// AArch64: `x3` → (`x3`, 64), `w3` → (`x3`, 32). x86-64: `rax`/`eax`/`ax`/`al`
+/// all canonicalise to `rax`, with the corresponding width. Non-registers
+/// (memory, immediates, zero registers, `sp`/`rsp`) are rejected.
+fn canonical_register(op: &str) -> Option<(String, u8)> {
     let t = op.trim().trim_start_matches('%').to_ascii_lowercase();
-    if is_general_register(&t) {
-        Some(t)
-    } else {
-        None
+    if !is_general_register(&t) {
+        return None;
     }
+    // AArch64
+    if let Some(rest) = t.strip_prefix('x') {
+        if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+            return Some((format!("x{rest}"), 64));
+        }
+    }
+    if let Some(rest) = t.strip_prefix('w') {
+        if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+            return Some((format!("x{rest}"), 32));
+        }
+    }
+    x86_canonical(&t)
+}
+
+/// The canonical register name alone, when `op` is a register.
+fn canonical_base(op: &str) -> Option<String> {
+    canonical_register(op).map(|(register, _)| register)
+}
+
+fn x86_canonical(t: &str) -> Option<(String, u8)> {
+    const B64: [&str; 16] = [
+        "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12",
+        "r13", "r14", "r15",
+    ];
+    const B32: [&str; 16] = [
+        "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "r8d", "r9d", "r10d", "r11d",
+        "r12d", "r13d", "r14d", "r15d",
+    ];
+    const B16: [&str; 16] = [
+        "ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "r8w", "r9w", "r10w", "r11w", "r12w",
+        "r13w", "r14w", "r15w",
+    ];
+    const B8: [&str; 16] = [
+        "al", "bl", "cl", "dl", "sil", "dil", "bpl", "spl", "r8b", "r9b", "r10b", "r11b", "r12b",
+        "r13b", "r14b", "r15b",
+    ];
+    const HIGH8: [(&str, &str); 4] = [("ah", "rax"), ("bh", "rbx"), ("ch", "rcx"), ("dh", "rdx")];
+    if let Some(i) = B64.iter().position(|r| *r == t) {
+        return Some((B64[i].to_string(), 64));
+    }
+    if let Some(i) = B32.iter().position(|r| *r == t) {
+        return Some((B64[i].to_string(), 32));
+    }
+    if let Some(i) = B16.iter().position(|r| *r == t) {
+        return Some((B64[i].to_string(), 16));
+    }
+    if let Some(i) = B8.iter().position(|r| *r == t) {
+        return Some((B64[i].to_string(), 8));
+    }
+    for (high, base) in HIGH8 {
+        if t == high {
+            return Some((base.to_string(), 8));
+        }
+    }
+    None
 }
 
 /// The base register of a memory operand (`[x2, x4, lsl #3]` → `x2`,
@@ -550,15 +608,204 @@ fn store_target(step: &Step, arch: &str) -> Option<String> {
     }
 }
 
-/// The register a store writes into memory, in lower case, or `None`.
-fn stored_register(step: &Step, arch: &str) -> Option<String> {
+/// The register a store writes into memory, its canonical name and the width of
+/// the stored value, or `None`.
+fn stored_register(step: &Step, arch: &str) -> Option<(String, u8)> {
     // Intel syntax names the stored value after the memory destination; ARM
     // names it first.
     let skip = usize::from(arch == "x86");
     step.operands
         .iter()
         .skip(skip)
-        .find_map(|o| normalized_register(o))
+        .find_map(|o| canonical_register(o))
+}
+
+/// Every register definition a step performs, in the sense relevant to a
+/// backward value slice.
+fn step_definitions(step: &Step, sem: &InstructionSemantics, arch: &str) -> Vec<Definition> {
+    if let Some(definition) = arithmetic_definition(step, sem) {
+        return vec![definition];
+    }
+    let loads = load_definitions(step, arch);
+    if !loads.is_empty() {
+        return loads;
+    }
+    if is_store_like(step, arch)
+        || is_control_branch(&step.mnemonic)
+        || is_unconditional_branch(&step.mnemonic)
+        || is_compare_or_test(&step.mnemonic)
+    {
+        return Vec::new();
+    }
+    operand0_definition(step).into_iter().collect()
+}
+
+fn arithmetic_definition(step: &Step, sem: &InstructionSemantics) -> Option<Definition> {
+    let form = sem.form?;
+    let (register, width) = canonical_register(dest_operand(step, sem)?)?;
+    Some(Definition {
+        register,
+        width,
+        kind: DefinitionKind::Arithmetic(form),
+    })
+}
+
+/// Loads: the destination register(s) are defined from memory. AArch64 load
+/// mnemonics begin with `ld`; the x86 moves that read memory name their
+/// destination first. `lea` computes an address and is left to the generic
+/// operand-0 definition rule.
+fn load_definitions(step: &Step, arch: &str) -> Vec<Definition> {
+    let mut definitions = Vec::new();
+    if arch == "x86" {
+        if !matches!(
+            step.mnemonic.as_str(),
+            "mov" | "movabs" | "movzx" | "movsx" | "movsxd"
+        ) {
+            return definitions;
+        }
+        let Some(destination) = step.operands.first() else {
+            return definitions;
+        };
+        let Some(memory) = step.operands.iter().skip(1).find(|o| o.contains('[')) else {
+            return definitions;
+        };
+        if let Some((register, width)) = canonical_register(destination) {
+            definitions.push(Definition {
+                register,
+                width,
+                kind: DefinitionKind::Load {
+                    base: memory_base(memory),
+                },
+            });
+        }
+        return definitions;
+    }
+    if !step.mnemonic.starts_with("ld") {
+        return definitions;
+    }
+    let base = step
+        .operands
+        .iter()
+        .find(|o| o.contains('['))
+        .and_then(|o| memory_base(o));
+    for operand in &step.operands {
+        if operand.contains('[') || operand.starts_with('{') {
+            break;
+        }
+        if let Some((register, width)) = canonical_register(operand) {
+            definitions.push(Definition {
+                register,
+                width,
+                kind: DefinitionKind::Load { base: base.clone() },
+            });
+        }
+    }
+    definitions
+}
+
+/// A first-operand write by an instruction the slice does not model. This is
+/// deliberately structural (both ISAs are destination-first) rather than a
+/// second mnemonic table: stores, branches and compares are excluded, and a
+/// non-register first operand yields nothing.
+fn operand0_definition(step: &Step) -> Option<Definition> {
+    let (register, width) = canonical_register(step.operands.first()?)?;
+    Some(Definition {
+        register,
+        width,
+        kind: DefinitionKind::Unsupported,
+    })
+}
+
+fn is_store_like(step: &Step, arch: &str) -> bool {
+    if arch == "x86" {
+        let writes_memory = step
+            .operands
+            .first()
+            .map(|o| o.contains('['))
+            .unwrap_or(false);
+        (matches!(
+            step.mnemonic.as_str(),
+            "mov" | "movabs" | "movzx" | "movsx" | "movsxd"
+        ) && writes_memory)
+            || matches!(
+                step.mnemonic.as_str(),
+                "push" | "pushq" | "stos" | "stosb" | "stosw" | "stosd" | "stosq"
+            )
+    } else {
+        step.mnemonic.starts_with("st")
+    }
+}
+
+fn is_unconditional_branch(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "b" | "br" | "blr" | "bl" | "blx" | "ret" | "retq" | "call" | "callq" | "jmp"
+    )
+}
+
+fn is_compare_or_test(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "cmp" | "cmn" | "ccmp" | "ccmn" | "tst" | "test" | "cmpq" | "testq" | "bt" | "ptest"
+    )
+}
+
+/// One register definition found while walking a chain backwards.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Definition {
+    /// Canonical architectural register (`x3` for both `x3` and `w3`).
+    register: String,
+    /// Width in bits of the value this step actually defines.
+    width: u8,
+    /// How the value was defined.
+    kind: DefinitionKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DefinitionKind {
+    /// A modelled add/sub form.
+    Arithmetic(Form),
+    /// A load from memory, with the memory base when one could be read.
+    Load { base: Option<String> },
+    /// Any other write: an unmodelled instruction, a flag-only form, or a
+    /// modelled form that is not a digit sum (carry materialisation).
+    Unsupported,
+}
+
+/// Why a chain could not be classified.
+///
+/// `arith_chain_form` collapses this to `None`; callers that need to explain a
+/// refusal use [`arith_chain_diagnosis`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainIssue {
+    /// No store into the destination region anchors the chain.
+    NoStore,
+    /// The anchoring store has no readable value register.
+    NoStoredRegister,
+    /// A needed value was defined by a load; the slice does not follow memory.
+    MemoryDefinition,
+    /// A needed value was reloaded through the destination pointer itself.
+    AliasedMemory,
+    /// A needed value was written by an instruction the slice cannot model.
+    UnsupportedDefinition,
+    /// A needed value was written at a different register width.
+    WidthMismatch,
+    /// A control-flow join makes the value path-dependent.
+    AmbiguousPath,
+    /// A carry-consuming form has no definition for the flag it reads.
+    UngroundedFlag,
+    /// Classified steps disagree (both add and subtract forms).
+    ConflictingForms,
+    /// The chain contains no classified add/sub step.
+    NoArithmeticStep,
+}
+
+/// The result of a dependency slice: a form when one is decidable, and the
+/// reason a form was refused otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainDiagnosis {
+    pub form: Option<Form>,
+    pub issue: Option<ChainIssue>,
 }
 
 /// The form of the add/sub chain that produces the limb stored to `dest`.
@@ -566,16 +813,26 @@ fn stored_register(step: &Step, arch: &str) -> Option<String> {
 /// `body` is the decoded body of the loop phase that writes the destination
 /// region (`shape::LoopPlan::principal`); `dest` is the destination pointer
 /// register in either spelling. The chain is followed backwards from the store
-/// into that region: the register the store writes is traced to the step that
-/// defines it, and that step's real-register sources are traced in turn. Only
-/// add/sub forms on that chain are classified, and carry materialisation
-/// (`ADC Xd,XZR,XZR`, x86 `SBB r,r`) is not a digit sum and is not classified.
+/// into that region as a slice over *definitions*, not merely over written
+/// registers:
 ///
-/// Loop-control updates and comparisons never write a register on the chain,
-/// so they cannot influence the result; neither can an unrelated add/sub in a
-/// branch that stores somewhere else. This makes the decision cross-architecture:
-/// the AArch64 table (`adcs`/`adc` vs `sbcs`/`sbc`) and the x86-64 table
-/// (`adc` vs `sbb`) both map onto `Form`.
+///  * a needed value is traced to the nearest preceding instruction that defines
+///    it; the sources of a classified add/sub are traced in turn;
+///  * a load defines its destination from memory, so it terminates the slice for
+///    that value instead of being attributed to an earlier add/sub;
+///  * an unmodelled write, a narrower write, or a carry materialisation
+///    (`ADC Xd,XZR,XZR`, x86 `SBB r,r`) also terminates the slice for that value;
+///  * a form that reads the carry without writing it (`adc`/`sbc`) is followed to
+///    its nearest preceding flag definition; with no definition it is refused
+///    rather than attributed through register flow alone;
+///  * a conditional branch before the anchoring store whose fallthrough defines a
+///    needed value is refused as ambiguous, because the value depends on the path.
+///
+/// Only add/sub forms on that chain are classified. Loop-control updates and
+/// comparisons never define a value on the chain, so they cannot influence the
+/// result. This makes the decision cross-architecture: the AArch64 table
+/// (`adcs`/`adc` vs `sbcs`/`sbc`) and the x86-64 table (`adc` vs `sbb`) both map
+/// onto `Form`.
 ///
 /// Returns `Some(Form::Add)`/`Some(Form::Sub)` when every classified step on the
 /// chain has that form, and `None` when the chain has no classified step or the
@@ -586,62 +843,233 @@ pub fn arith_chain_form(
     arch: &str,
     dest: &str,
 ) -> Option<Form> {
+    arith_chain_diagnosis(body, semantics, arch, dest).form
+}
+
+/// The dependency slice behind [`arith_chain_form`], retaining the reason a form
+/// was refused.
+pub fn arith_chain_diagnosis(
+    body: &[Step],
+    semantics: &BTreeMap<&'static str, InstructionSemantics>,
+    arch: &str,
+    dest: &str,
+) -> ChainDiagnosis {
     let sem: Vec<InstructionSemantics> = body
         .iter()
-        .map(|s| semantics.get(s.mnemonic.as_str()).copied().unwrap_or(NO_SEMANTICS))
+        .map(|s| {
+            semantics
+                .get(s.mnemonic.as_str())
+                .copied()
+                .unwrap_or(NO_SEMANTICS)
+        })
         .collect();
-    let dest = dest.trim().trim_start_matches('%').to_ascii_lowercase();
+    let dest = canonical_base(dest)
+        .unwrap_or_else(|| dest.trim().trim_start_matches('%').to_ascii_lowercase());
     // The last store into the destination region anchors the chain.
     let seed = (0..body.len()).rev().find(|&i| {
         store_target(&body[i], arch)
+            .and_then(|base| canonical_base(&base))
             .map(|base| base == dest)
             .unwrap_or(false)
-    })?;
-    let mut needed: BTreeSet<String> = BTreeSet::new();
-    needed.insert(stored_register(&body[seed], arch)?);
+    });
+    let Some(seed) = seed else {
+        return ChainDiagnosis {
+            form: None,
+            issue: Some(ChainIssue::NoStore),
+        };
+    };
+    let Some((stored, stored_width)) = stored_register(&body[seed], arch) else {
+        return ChainDiagnosis {
+            form: None,
+            issue: Some(ChainIssue::NoStoredRegister),
+        };
+    };
+    let mut needed: BTreeMap<String, u8> = BTreeMap::new();
+    needed.insert(stored, stored_width);
+
+    // A conditional branch before the store whose fallthrough defines a needed
+    // value makes the stored value path-dependent. Refuse rather than pick the
+    // fallthrough silently.
+    if branch_makes_value_ambiguous(body, &sem, arch, seed, &needed) {
+        return ChainDiagnosis {
+            form: None,
+            issue: Some(ChainIssue::AmbiguousPath),
+        };
+    }
+
     let (mut adds, mut subs) = (false, false);
+    let mut terminations: Vec<ChainIssue> = Vec::new();
     for i in (0..seed).rev() {
         let step = &body[i];
         let s = &sem[i];
-        let Some(written) = dest_operand(step, s) else {
-            continue;
-        };
-        let Some(written) = normalized_register(written) else {
-            continue;
-        };
-        if !needed.contains(&written) {
-            continue;
-        }
-        let sources = source_operands(step, s);
-        if matches!(s.form, Some(Form::Add | Form::Sub))
-            && !is_self_carry_materialisation(step, s)
-            && sources.iter().any(|o| normalized_register(o).is_some())
-        {
-            match s.form {
-                Some(Form::Add) => adds = true,
-                Some(Form::Sub) => subs = true,
-                None => {}
+        for definition in step_definitions(step, s, arch) {
+            let Some(&required_width) = needed.get(&definition.register) else {
+                continue;
+            };
+            let width_ok = match definition.kind {
+                DefinitionKind::Arithmetic(_) => definition.width == required_width,
+                _ => definition.width >= required_width,
+            };
+            if !width_ok {
+                needed.remove(&definition.register);
+                terminations.push(ChainIssue::WidthMismatch);
+                continue;
             }
-        }
-        let reads_own = sources
-            .iter()
-            .any(|o| normalized_register(o).as_deref() == Some(written.as_str()));
-        for src in sources {
-            if let Some(src) = normalized_register(src) {
-                if src != written {
-                    needed.insert(src);
+            match definition.kind {
+                DefinitionKind::Arithmetic(form) => {
+                    let sources = source_operands(step, s);
+                    let has_real_source = sources.iter().any(|o| canonical_register(o).is_some());
+                    if !has_real_source || is_self_carry_materialisation(step, s) {
+                        needed.remove(&definition.register);
+                        terminations.push(ChainIssue::UnsupportedDefinition);
+                        continue;
+                    }
+                    // A form that reads the carry without writing it needs a
+                    // preceding flag definition. `adcs`/`sbcs` (and every x86
+                    // arithmetic form) write the flag, so they ground themselves
+                    // across the loop back-edge.
+                    if s.reads_carry && !s.writes_carry {
+                        match nearest_flag_writer(&sem, i) {
+                            Some(j) => {
+                                if sem[j].form.is_some() && writes_value(&body[j], &sem[j]) {
+                                    match sem[j].form {
+                                        Some(Form::Add) => adds = true,
+                                        Some(Form::Sub) => subs = true,
+                                        None => {}
+                                    }
+                                }
+                            }
+                            None => {
+                                needed.remove(&definition.register);
+                                terminations.push(ChainIssue::UngroundedFlag);
+                                continue;
+                            }
+                        }
+                    }
+                    match form {
+                        Form::Add => adds = true,
+                        Form::Sub => subs = true,
+                    }
+                    let mut reads_own = false;
+                    for src in sources {
+                        if let Some((src, width)) = canonical_register(src) {
+                            reads_own |= src == definition.register;
+                            let entry = needed.entry(src).or_insert(width);
+                            if *entry < width {
+                                *entry = width;
+                            }
+                        }
+                    }
+                    if !reads_own {
+                        needed.remove(&definition.register);
+                    }
+                }
+                DefinitionKind::Load { base } => {
+                    let aliased = base
+                        .and_then(|b| canonical_base(&b))
+                        .map(|b| b == dest)
+                        .unwrap_or(false);
+                    needed.remove(&definition.register);
+                    terminations.push(if aliased {
+                        ChainIssue::AliasedMemory
+                    } else {
+                        ChainIssue::MemoryDefinition
+                    });
+                }
+                DefinitionKind::Unsupported => {
+                    needed.remove(&definition.register);
+                    terminations.push(ChainIssue::UnsupportedDefinition);
                 }
             }
         }
-        if !reads_own {
-            needed.remove(&written);
-        }
     }
     match (adds, subs) {
-        (true, false) => Some(Form::Add),
-        (false, true) => Some(Form::Sub),
-        _ => None,
+        (true, false) => ChainDiagnosis {
+            form: Some(Form::Add),
+            issue: None,
+        },
+        (false, true) => ChainDiagnosis {
+            form: Some(Form::Sub),
+            issue: None,
+        },
+        (true, true) => ChainDiagnosis {
+            form: None,
+            issue: Some(ChainIssue::ConflictingForms),
+        },
+        (false, false) => ChainDiagnosis {
+            form: None,
+            issue: Some(
+                terminations
+                    .into_iter()
+                    .next()
+                    .unwrap_or(ChainIssue::NoArithmeticStep),
+            ),
+        },
     }
+}
+
+/// The nearest earlier instruction that writes the carry flag.
+fn nearest_flag_writer(sem: &[InstructionSemantics], i: usize) -> Option<usize> {
+    (0..i).rev().find(|&j| is_flag_writer(&sem[j]))
+}
+
+/// Would a conditional branch before the seed make a needed value
+/// path-dependent? The fallthrough block `(branch, target)` is the only arm a
+/// linear backward walk can see, so a definition there of a value the store
+/// needs is a join the slice cannot resolve.
+fn branch_makes_value_ambiguous(
+    body: &[Step],
+    sem: &[InstructionSemantics],
+    arch: &str,
+    seed: usize,
+    needed: &BTreeMap<String, u8>,
+) -> bool {
+    for i in 0..seed {
+        if !is_control_branch(&body[i].mnemonic) {
+            continue;
+        }
+        let Some(target) = branch_target_index(body, arch, i) else {
+            continue;
+        };
+        if target <= i + 1 || target >= seed {
+            continue;
+        }
+        for k in (i + 1)..target {
+            if step_definitions(&body[k], &sem[k], arch)
+                .iter()
+                .any(|d| needed.contains_key(&d.register))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn is_control_branch(mnemonic: &str) -> bool {
+    mnemonic.starts_with("b.")
+        || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+        || (mnemonic.starts_with('j') && mnemonic != "jmp")
+}
+
+/// Parse a branch target operand. objdump prints ARM targets with a `0x`
+/// prefix and x86 targets as bare hex; the `<label>` suffix is discarded.
+fn parse_branch_target(operand: &str) -> Option<i64> {
+    let head = operand.split_whitespace().next()?.trim();
+    let body = head.strip_prefix("0x").unwrap_or(head);
+    i64::from_str_radix(body, 16).ok()
+}
+
+fn branch_target_index(body: &[Step], arch: &str, i: usize) -> Option<usize> {
+    let target = parse_branch_target(body.get(i)?.operands.last()?)?;
+    // The x86 disassembler trims the leading 4-byte `endbr64`; branch operands
+    // keep their pre-trim value.
+    let target = if arch == "x86" && target >= 4 {
+        target - 4
+    } else {
+        target
+    };
+    body.iter().position(|s| s.address == target)
 }
 
 /// The architectural carry-flag name threaded by the decoded principal loop.
@@ -753,3 +1181,193 @@ mod carry_encoding_tests {
     }
 }
 
+/// Adversarial dependency tests for the backward arithmetic slice (T10.2.1 /
+/// T10.2.2). Each test exercises one dimension the review named: memory
+/// definitions, flag-only consumers, aliasing, control-flow joins, register
+/// width, and unsupported writes.
+#[cfg(test)]
+mod dependency_slice_tests {
+    use super::*;
+
+    fn dstep(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    fn dstep_at(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        let mut step = dstep(index, mnemonic, operands);
+        step.address = address;
+        step
+    }
+
+    fn diagnose(body: &[Step]) -> ChainDiagnosis {
+        arith_chain_diagnosis(body, &default_semantics(), "arm", "x2")
+    }
+
+    #[test]
+    fn a_store_of_a_loaded_value_is_not_attributed_to_an_earlier_add() {
+        let body = [
+            dstep(1, "adcs", &["x3", "x3", "x4"]),
+            dstep(2, "ldr", &["x3", "[x5]"]),
+            dstep(3, "str", &["x3", "[x2]"]),
+        ];
+        let got = arith_chain_form(&body, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "the stored value comes from the load, not from adcs: {got:?}"
+        );
+        assert_eq!(diagnose(&body).issue, Some(ChainIssue::MemoryDefinition));
+    }
+
+    #[test]
+    fn a_flag_only_consumer_is_followed() {
+        // `adc` consumes the carry produced by the earlier `adds`. The slice
+        // must follow that flag edge, not just the register edge.
+        let followed = [
+            dstep(1, "adds", &["x6", "x3", "x4"]),
+            dstep(2, "adc", &["x7", "x1", "x2"]),
+            dstep(3, "str", &["x7", "[x2]"]),
+        ];
+        assert_eq!(
+            arith_chain_form(&followed, &default_semantics(), "arm", "x2"),
+            Some(Form::Add),
+            "adc follows the carry written by adds"
+        );
+        // With no flag definition, the same `adc` cannot be attributed through
+        // the register flow alone.
+        let ungrounded = [
+            dstep(1, "adc", &["x7", "x1", "x2"]),
+            dstep(2, "str", &["x7", "[x2]"]),
+        ];
+        let got = arith_chain_form(&ungrounded, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "an adc with no earlier flag definition is not attributed: {got:?}"
+        );
+        assert_eq!(
+            diagnose(&ungrounded).issue,
+            Some(ChainIssue::UngroundedFlag)
+        );
+        // A subtract flag definition makes the carried chain ambiguous rather
+        // than silently taking the adc's register form.
+        let conflicting = [
+            dstep(1, "subs", &["x6", "x3", "x4"]),
+            dstep(2, "adc", &["x7", "x1", "x2"]),
+            dstep(3, "str", &["x7", "[x2]"]),
+        ];
+        let got = arith_chain_form(&conflicting, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "a subtract flag producer conflicts with the adc: {got:?}"
+        );
+        assert_eq!(
+            diagnose(&conflicting).issue,
+            Some(ChainIssue::ConflictingForms)
+        );
+    }
+
+    #[test]
+    fn an_aliased_store_and_load_breaks_the_chain() {
+        let body = [
+            dstep(1, "adcs", &["x3", "x3", "x4"]),
+            dstep(2, "str", &["x3", "[x2]"]),
+            dstep(3, "ldr", &["x3", "[x2]"]),
+            dstep(4, "str", &["x3", "[x2]"]),
+        ];
+        let got = arith_chain_form(&body, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "a reload through the destination pointer breaks the register slice: {got:?}"
+        );
+        assert_eq!(diagnose(&body).issue, Some(ChainIssue::AliasedMemory));
+    }
+
+    #[test]
+    fn a_join_where_one_arm_writes_the_destination_is_ambiguous() {
+        // b.eq jumps over the load; the fallthrough overwrites x3, the target
+        // does not, and both reach the store. The value is path-dependent.
+        let body = [
+            dstep_at(1, 0x00, "adcs", &["x3", "x3", "x4"]),
+            dstep_at(2, 0x04, "b.eq", &["0x0c"]),
+            dstep_at(3, 0x08, "ldr", &["x3", "[x5]"]),
+            dstep_at(4, 0x0c, "mov", &["x6", "x1"]),
+            dstep_at(5, 0x10, "str", &["x3", "[x2]"]),
+        ];
+        let diagnosis = diagnose(&body);
+        assert_eq!(
+            diagnosis.form, None,
+            "one arm overwrites the stored value and the other does not: {diagnosis:?}"
+        );
+        assert_eq!(diagnosis.issue, Some(ChainIssue::AmbiguousPath));
+    }
+
+    #[test]
+    fn a_narrower_write_terminates_the_chain() {
+        let body = [
+            dstep(1, "adcs", &["x3", "x3", "x4"]),
+            dstep(2, "add", &["w3", "w3", "w4"]),
+            dstep(3, "str", &["x3", "[x2]"]),
+        ];
+        let got = arith_chain_form(&body, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "a 32-bit write does not define the 64-bit stored value: {got:?}"
+        );
+        assert_eq!(diagnose(&body).issue, Some(ChainIssue::WidthMismatch));
+    }
+
+    #[test]
+    fn an_unsupported_write_to_a_needed_register_terminates_the_chain() {
+        let body = [
+            dstep(1, "adcs", &["x3", "x3", "x4"]),
+            dstep(2, "and", &["x3", "x3", "#1"]),
+            dstep(3, "str", &["x3", "[x2]"]),
+        ];
+        let got = arith_chain_form(&body, &default_semantics(), "arm", "x2");
+        assert_eq!(
+            got, None,
+            "an unmodelled write to the stored register cuts the slice: {got:?}"
+        );
+        assert_eq!(
+            diagnose(&body).issue,
+            Some(ChainIssue::UnsupportedDefinition)
+        );
+    }
+
+    /// A load that merely feeds the add is not a termination: this is the real
+    /// bignum-add shape and must keep its form.
+    #[test]
+    fn a_load_feeding_the_add_does_not_break_the_chain() {
+        let body = [
+            dstep(1, "ldr", &["x3", "[x0]"]),
+            dstep(2, "ldr", &["x4", "[x5]"]),
+            dstep(3, "adcs", &["x3", "x3", "x4"]),
+            dstep(4, "str", &["x3", "[x2]"]),
+        ];
+        assert_eq!(
+            arith_chain_form(&body, &default_semantics(), "arm", "x2"),
+            Some(Form::Add)
+        );
+    }
+
+    #[test]
+    fn an_x86_narrower_write_terminates_the_chain() {
+        let body = [
+            dstep(1, "adc", &["rax", "qword ptr [rcx]"]),
+            dstep(2, "mov", &["eax", "dword ptr [rdx]"]),
+            dstep(3, "mov", &["qword ptr [rsi]", "rax"]),
+        ];
+        let got = arith_chain_form(&body, &x86_semantics(), "x86", "rsi");
+        assert_eq!(
+            got, None,
+            "a 32-bit write does not define the 64-bit stored value: {got:?}"
+        );
+        assert_eq!(
+            arith_chain_diagnosis(&body, &x86_semantics(), "x86", "rsi").issue,
+            Some(ChainIssue::WidthMismatch)
+        );
+    }
+}

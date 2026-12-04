@@ -31,6 +31,17 @@ per-answer totals by a constant).
   `CarryEncoding` identities: 14 theorems, every one with zero hypotheses under the three standard axioms
   (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`). Receipt: `research/receipts/xcii84-single-limb.md`.
 
+### Correctness fixes
+
+- **Definition-tracking dependency slice (XCII.91).** `derive::arith_chain_form` no longer attributes
+  a stored value to an earlier add/sub through a load or an unmodelled write. The backward slice now
+  tracks definitions (canonical register plus width), terminates on a memory load or unsupported write,
+  follows a read-only carry consumer to its flag definition, refuses a narrower write, and refuses a
+  conditional-branch join whose fallthrough defines a needed value. The refusal reason is exposed via
+  `derive::arith_chain_diagnosis`/`ChainIssue`. Eight tests in `derive::dependency_slice_tests`; the six
+  required cases fail on the pre-fix slice. Both anchor emissions are byte-identical (`fec6d538…` add,
+  `74f29f03…` sub). Receipt: `research/receipts/xcii91-dependency-slice.md`.
+
 ### Ledger
 
 - **Ledger reconciled to 248 (XCII.85/86).** The two `bignum_madd` rows
