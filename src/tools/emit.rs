@@ -5220,6 +5220,226 @@ pub fn object_for(
     Ok(found)
 }
 
+/// The execution constant a problem precondition declares: the program named
+/// in `aligned_bytes_loaded s (word pc…) <mc>`.  This is the declaration the
+/// object is resolved from; the task id is never consulted.
+fn declared_exec_constant(query: &str) -> Option<String> {
+    let q = unquote(query);
+    let needle = "aligned_bytes_loaded";
+    let bytes = q.as_bytes();
+    let mut search = 0usize;
+    while let Some(rel) = q[search..].find(needle) {
+        let mut p = search + rel + needle.len();
+        let skip_ws = |p: &mut usize| {
+            while *p < bytes.len() && bytes[*p].is_ascii_whitespace() {
+                *p += 1;
+            }
+        };
+        skip_ws(&mut p);
+        if bytes.get(p) != Some(&b's') {
+            search = p.max(search + 1);
+            continue;
+        }
+        p += 1;
+        skip_ws(&mut p);
+        if bytes.get(p) != Some(&b'(') {
+            search = p.max(search + 1);
+            continue;
+        }
+        p += 1;
+        skip_ws(&mut p);
+        if !bytes[p..].starts_with(b"word") {
+            search = p.max(search + 1);
+            continue;
+        }
+        p += 4;
+        skip_ws(&mut p);
+        if !bytes[p..].starts_with(b"pc") {
+            search = p.max(search + 1);
+            continue;
+        }
+        while p < bytes.len() && (bytes[p].is_ascii_alphanumeric() || bytes[p] == b'_') {
+            p += 1;
+        }
+        skip_ws(&mut p);
+        if bytes.get(p) != Some(&b')') {
+            search = p.max(search + 1);
+            continue;
+        }
+        p += 1;
+        skip_ws(&mut p);
+        let start = p;
+        while p < bytes.len() && (bytes[p].is_ascii_alphanumeric() || bytes[p] == b'_') {
+            p += 1;
+        }
+        if p > start {
+            return Some(q[start..p].to_string());
+        }
+        search = p.max(search + 1);
+    }
+    None
+}
+
+/// Read the next double-quoted string at or after `from`, allowing only
+/// whitespace before the opening quote.  Returns the string and the index just
+/// past the closing quote.
+fn quoted_after(text: &str, from: usize) -> Option<(String, usize)> {
+    let bytes = text.as_bytes();
+    let mut p = from;
+    while p < bytes.len() && bytes[p].is_ascii_whitespace() {
+        p += 1;
+    }
+    if bytes.get(p) != Some(&b'"') {
+        return None;
+    }
+    let start = p + 1;
+    let mut q = start;
+    while q < bytes.len() && bytes[q] != b'"' {
+        q += 1;
+    }
+    if q >= bytes.len() {
+        return None;
+    }
+    Some((text[start..q].to_string(), q + 1))
+}
+
+/// The ELF path a benchmark ml file assigns to `mc` with
+/// `define_assert_from_elf "mc" "path"` or `define_from_elf "mc" "path"`.
+fn defined_elf_for(text: &str, mc: &str) -> Option<String> {
+    for kw in ["define_assert_from_elf", "define_from_elf"] {
+        let mut search = 0usize;
+        while let Some(rel) = text[search..].find(kw) {
+            let after = search + rel + kw.len();
+            if let Some((name, next)) = quoted_after(text, after) {
+                if name == mc {
+                    if let Some((path, _)) = quoted_after(text, next) {
+                        if path.ends_with(".o") {
+                            return Some(path);
+                        }
+                    }
+                }
+            }
+            search = after.max(search + 1);
+        }
+    }
+    None
+}
+
+/// The parent program a `mk_sublist_of_mc "mc" <parent> …` derives `mc` from.
+fn sublist_parent(text: &str, mc: &str) -> Option<String> {
+    let kw = "mk_sublist_of_mc";
+    let bytes = text.as_bytes();
+    let mut search = 0usize;
+    while let Some(rel) = text[search..].find(kw) {
+        let after = search + rel + kw.len();
+        if let Some((name, next)) = quoted_after(text, after) {
+            if name == mc {
+                let mut p = next;
+                while p < bytes.len() && bytes[p].is_ascii_whitespace() {
+                    p += 1;
+                }
+                if p < bytes.len() && (bytes[p].is_ascii_alphabetic() || bytes[p] == b'_') {
+                    let start = p;
+                    while p < bytes.len()
+                        && (bytes[p].is_ascii_alphanumeric() || bytes[p] == b'_')
+                    {
+                        p += 1;
+                    }
+                    return Some(text[start..p].to_string());
+                }
+            }
+        }
+        search = after.max(search + 1);
+    }
+    None
+}
+
+/// Resolve a declared `_mc` program to its ELF path, following the
+/// `mk_sublist_of_mc` wrappers the benchmark uses to carve a core out of a
+/// larger program.  The mapping is read from the supplied ml file texts.
+fn resolve_mc_in_texts(mc: &str, texts: &[&str]) -> Option<String> {
+    let mut current = mc.to_string();
+    for _ in 0..16 {
+        let mut parent: Option<String> = None;
+        for text in texts {
+            if let Some(path) = defined_elf_for(text, &current) {
+                return Some(path);
+            }
+            if let Some(p) = sublist_parent(text, &current) {
+                parent = Some(p);
+                break;
+            }
+        }
+        match parent {
+            Some(p) if p != current => current = p,
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// Locate the object a problem declares.
+///
+/// The program constant is read from the precondition, then resolved through
+/// the benchmark's own `define_assert_from_elf`/`define_from_elf` and
+/// `mk_sublist_of_mc` declarations.  This is why the `_UNOPT` tasks select the
+/// unoptimised `.o`: the problem says so.  Pattern-matching the task id would
+/// instead pick the optimised object for every task.
+///
+/// `Ok(None)` means the problem carries no declaration metadata at all (the
+/// hermetic fixture corpus drops `inlined_locations`); the caller then falls
+/// back to the historical search.  A problem that *does* declare a program but
+/// whose declaration cannot be resolved is an error, never a silent fallback.
+fn object_for_declared(
+    problems: &Json,
+    task: &str,
+    repo: &Path,
+) -> Result<Option<PathBuf>> {
+    let query = query_of(problems, task)?;
+    let Some(locs) = problem(problems, task)?
+        .get("inlined_locations")
+        .and_then(Json::as_array)
+    else {
+        return Ok(None);
+    };
+    let mc = declared_exec_constant(query).ok_or_else(|| {
+        EmitError::Other(format!(
+            "problem {task:?} declares no `aligned_bytes_loaded ... <mc>` program"
+        ))
+    })?;
+    let mut texts: Vec<String> = Vec::new();
+    for loc in locs {
+        let Some(pair) = loc.as_array() else { continue };
+        let Some(rel) = pair.first().and_then(Json::as_str) else {
+            continue;
+        };
+        let path = bench(repo).join(rel);
+        if let Ok(text) = fs::read_to_string(&path) {
+            texts.push(text);
+        }
+    }
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    if refs.is_empty() {
+        // The corpus names ml files but this checkout has none of them (a
+        // fixture-only bench): there is no declaration to resolve against.
+        return Ok(None);
+    }
+    let rel = resolve_mc_in_texts(&mc, &refs).ok_or_else(|| {
+        EmitError::Other(format!(
+            "cannot resolve the declared program {mc:?} of {task:?} to a benchmark object \
+             (`define_assert_from_elf`/`define_from_elf` chain not found in its ml_files)"
+        ))
+    })?;
+    let obj = s2n(repo).join(&rel);
+    if !obj.is_file() {
+        return Err(EmitError::Other(format!(
+            "declared object {} for {task:?} does not exist",
+            obj.display()
+        )));
+    }
+    Ok(Some(obj))
+}
+
 fn relative_to(base: &Path, path: &Path) -> String {
     match path.strip_prefix(base) {
         Ok(rel) => rel
@@ -10942,7 +11162,12 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
 
     let family = arm_family(task)
         .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?;
-    let obj = object_for("arm", op, &family, repo)?;
+    let obj = match object_for_declared(&problems, task, repo)? {
+        Some(obj) => obj,
+        // No declaration metadata (the hermetic fixture corpus): fall back to
+        // the historical search rather than refusing the task.
+        None => object_for("arm", op, &family, repo)?,
+    };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
 
@@ -13856,6 +14081,81 @@ mod mul_slice_grammar_tests {
         assert_eq!(
             mont_x86_tactic(&route_plan(MontIdiom::WordCarry, 8, ModMulOp::Mul, false), "E"),
             Err("montgomery-x86-unregistered-shape")
+        );
+    }
+}
+
+#[cfg(test)]
+mod object_selection_tests {
+    use super::*;
+
+    // A synthetic benchmark declaration in the two forms the corpus uses: an
+    // unoptimised core that is a `mk_sublist_of_mc` of an unoptimised program
+    // loaded from its own ELF, and an optimised core that is a sublist of a
+    // distinct optimised ELF. The resolved object follows the declared path,
+    // not the shape of any task id.
+    const ML: &str = r#"
+let bignum_widget_unopt_mc =
+  define_assert_from_elf "bignum_widget_unopt_mc" "arm/fam/unopt/bignum_widget_base.o"
+[ 0x0 ];;
+let bignum_widget_unopt_core_mc_def,
+    bignum_widget_unopt_core_mc,
+    BIGNUM_WIDGET_UNOPT_CORE_EXEC =
+  mk_sublist_of_mc "bignum_widget_unopt_core_mc"
+    bignum_widget_unopt_mc
+    (`0`,`LENGTH bignum_widget_unopt_mc - 4`)
+    (fst BIGNUM_WIDGET_UNOPT_EXEC);;
+let bignum_widget_mc =
+  define_from_elf "bignum_widget_mc"
+    "arm/fam/bignum_widget.o";;
+let bignum_widget_core_mc_def,
+    bignum_widget_core_mc,
+    BIGNUM_WIDGET_CORE_EXEC =
+  mk_sublist_of_mc "bignum_widget_core_mc"
+    bignum_widget_mc
+    (`0`,`LENGTH bignum_widget_mc - 4`)
+    (fst BIGNUM_WIDGET_EXEC);;
+"#;
+
+    const UNOPT_QUERY: &str = r#"`!z x y a b pc.
+        nonoverlapping (word pc,LENGTH bignum_widget_unopt_core_mc) (z,8 * 4)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_widget_unopt_core_mc /\
+                  read PC s = word pc)
+             (\s. read PC s = word (pc + LENGTH bignum_widget_unopt_core_mc))`"#;
+
+    const OPT_QUERY: &str = r#"`!z x y a b pc2.
+        nonoverlapping (word pc2,LENGTH bignum_widget_core_mc) (z,8 * 4)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc2) bignum_widget_core_mc /\
+                  read PC s = word pc2)
+             (\s. read PC s = word (pc2 + LENGTH bignum_widget_core_mc))`"#;
+
+    #[test]
+    fn the_declared_program_is_read_from_the_precondition() {
+        assert_eq!(
+            declared_exec_constant(UNOPT_QUERY).as_deref(),
+            Some("bignum_widget_unopt_core_mc")
+        );
+        assert_eq!(
+            declared_exec_constant(OPT_QUERY).as_deref(),
+            Some("bignum_widget_core_mc")
+        );
+    }
+
+    #[test]
+    fn a_declared_unoptimised_core_resolves_to_the_unoptimised_object() {
+        assert_eq!(
+            resolve_mc_in_texts("bignum_widget_unopt_core_mc", &[ML]).as_deref(),
+            Some("arm/fam/unopt/bignum_widget_base.o")
+        );
+    }
+
+    #[test]
+    fn a_declared_optimised_core_resolves_to_the_optimised_object() {
+        assert_eq!(
+            resolve_mc_in_texts("bignum_widget_core_mc", &[ML]).as_deref(),
+            Some("arm/fam/bignum_widget.o")
         );
     }
 }
