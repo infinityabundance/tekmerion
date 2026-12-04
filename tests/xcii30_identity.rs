@@ -153,6 +153,13 @@ fn split_task(task: &str) -> Option<(String, String, String)> {
         "mul",
         "mod",
     ] {
+        // XCII.89: a generic routine (`bignum_add`, `bignum_sub`) has no
+        // family suffix.  The emitter derives the family from the object file
+        // stem, so an empty family is correct here; this lets the live guard
+        // cover the generic arithmetic closes.
+        if body == op {
+            return Some((arch.to_string(), op.to_string(), String::new()));
+        }
         if let Some(family) = body.strip_prefix(op).and_then(|r| r.strip_prefix('_')) {
             if !family.is_empty() {
                 return Some((arch.to_string(), op.to_string(), family.to_string()));

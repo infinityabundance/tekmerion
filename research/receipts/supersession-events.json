@@ -1,6 +1,6 @@
 {
- "schema": "tekmerion.supersession-events/1",
- "note": "Current ledger state is derived as `historical evidence + events`. The historical receipts (xcii22, xcii25 and the frozen verdict CSVs) keep their rows unchanged; this file records the events that change how those historical rows count. A task named here is historical evidence and must never be counted as currently accepted.",
+ "schema": "tekmerion.supersession-events/2",
+ "note": "Current ledger state is derived as `historical evidence + events`. The historical receipts (xcii22, xcii25 and the frozen verdict CSVs) keep their rows unchanged; this file records the events that change how those historical rows count. `events` names tasks that are historical evidence and must never be counted as currently accepted. `identity_events` records answer-identity rebindings: the same task, a new answer_sha256, under a recorded commit and receipt; the historical answer stays named here as `previous_answer_sha256`. XCII.89 extends the schema to /2 to add `identity_events`.",
  "events": [
   {
    "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
@@ -29,6 +29,26 @@
     "research/receipts/xcii25-dependency-closed-replay.json"
    ],
    "historical_verdict": "research/receipts/xcii58-official-eval-madd-shifts.csv"
+  }
+ ],
+ "identity_events": [
+  {
+   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT",
+   "event": "identity_rebinding",
+   "previous_answer_sha256": "2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227",
+   "new_answer_sha256": "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5",
+   "previous_answer_bytes": 376716,
+   "new_answer_bytes": 376129,
+   "rebound_on": "4 December 2026",
+   "recorded_commit": "7ce5f70",
+   "reason": "shared arithmetic close refactor (arith_close_arm); the emission is semantically the same mechanism, re-evaluated OK and replayed in the genuine session",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii86-replay-add.md",
+    "research/receipts/xcii88-arm-sub-close.md",
+    "research/receipts/xcii89-verification-sub.md"
+   ]
   }
  ]
 }

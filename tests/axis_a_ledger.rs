@@ -48,7 +48,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 248, "exactly 248 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 249, "exactly 249 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt, minus
     // the rows the current tree can no longer emit. `superseded` is the only
@@ -92,6 +92,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii55-official-eval-scan.csv",
         "research/receipts/xcii58-official-eval-madd-shifts.csv",
         "research/receipts/xcii85-official-eval-add.csv",
+        "research/receipts/xcii89-official-eval-sub.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -101,8 +102,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        250,
-        "the verdict CSVs have 250 OK rows in total"
+        251,
+        "the verdict CSVs have 251 OK rows in total"
     );
     let expected_superseded: BTreeSet<String> = [
         "arm.bignum_madd.BIGNUM_MADD_CORRECT",
@@ -140,7 +141,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 248.0;
+    let accepted = 249.0;
     let failed = 0.0;
     let superseded = 2.0;
     assert_eq!(num("total"), total, "summary total");
@@ -254,6 +255,7 @@ fn every_accepted_task_carries_a_solver_label() {
         [
             "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
             "arm.bignum_add.BIGNUM_ADD_CORRECT",
+            "arm.bignum_sub.BIGNUM_SUB_CORRECT",
             "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
             "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
             "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
@@ -461,8 +463,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        248,
-        "all 248 accepted rows are labelled"
+        249,
+        "all 249 accepted rows are labelled"
     );
 }
 
@@ -540,12 +542,15 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     //   arm.bignum_add as structural: 114 -> 115 structural, totals 248.  The
     //   two superseded rows remain in the audit array (append-only) but are not
     //   counted here because this test reads only `official_accepted` ledger rows.
+    // XCII.89 adds the generic arm.bignum_sub close as mixed (lcs_coverage
+    // 0.942679, between the 0.88/0.99 bounds): structural 115, ported 71,
+    // mixed 62 -> 63, totals 249.
     assert_eq!(counts.get("structural"), Some(&115), "structural count");
     assert_eq!(counts.get("ported"), Some(&71), "ported count");
-    assert_eq!(counts.get("mixed"), Some(&62), "mixed count");
+    assert_eq!(counts.get("mixed"), Some(&63), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        248,
+        249,
         "all accepted rows counted"
     );
 
@@ -728,7 +733,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // from the accepted set, so transplanted falls by two).  `unrecorded` is
     // zero: every accepted row's origin is stated by a committed receipt.  Any
     // change here is a ledger event.
-    assert_eq!(generated, 204, "generated construction count");
+    // XCII.89 adds the generic arm.bignum_sub close (generated): 204 -> 205.
+    assert_eq!(generated, 205, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,

@@ -435,7 +435,7 @@
 "arm.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT","arm","sqrt","p25519_alt","unsupported","","",""
 "arm.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT","arm","sqrt","p25519_alt","unsupported","","",""
 "arm.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT","arm","sqrt","p25519_alt","unsupported","","",""
-"arm.bignum_sub.BIGNUM_SUB_CORRECT","arm","sub","","unsupported","","",""
+"arm.bignum_sub.BIGNUM_SUB_CORRECT","arm","sub","","official_accepted","solver-free","mixed","generated:research/receipts/xcii88-arm-sub-close.md"
 "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT","arm","sub","p25519","official_accepted","solver-free","mixed","generated:research/receipts/xcii1-official-eval-48.md"
 "arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT","arm","sub","p256","official_accepted","solver-assisted","structural","generated:research/receipts/xcii1-official-eval-48.md"
 "arm.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT","arm","sub","p256k1","official_accepted","solver-assisted","structural","generated:research/receipts/xcii1-official-eval-48.md"

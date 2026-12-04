@@ -41,6 +41,18 @@ per-answer totals by a constant).
   (`coverage-summary.json`, `coverage-by-op.csv`, `coverage-by-family.csv`) record the same state.
   Provenance is **115 structural / 71 ported / 62 mixed** and construction **204 generated / 44
   transplanted / 0 unrecorded**.
+- **Independent verifier admits the subtraction row; addition identity rebound (XCII.89).** An
+  independent verification reproduced the XCII.88 subtraction close (judge `OK`, `PROFILE … 2.029 OK`),
+  replayed both generic arithmetic closes in the genuine stamp3 session (mask `[1,2,3]`, 0 hypotheses,
+  0 frees), and admitted `arm.bignum_sub.BIGNUM_SUB_CORRECT` (provenance `mixed`, `lcs_coverage`
+  0.942679; solver-free, no CSAT/BRIDGE invocation in the applied tactic). The shared-arithmetic-close
+  refactor moved the addition answer bytes from `2dcf0d3a…` (376716 B) to `fec6d538…` (376129 B); the
+  change is recorded append-only as an `identity_rebinding` event in
+  `research/receipts/supersession-events.json` (schema /2), and the audit and replay name the new hash.
+  The ledger is now **249 accepted** (ARM 119, x86 130), **2 superseded**, **647 unsupported** of 898;
+  coverage **249/898 = 27.73%**; provenance **115 structural / 71 ported / 63 mixed**; construction
+  **205 generated / 44 transplanted / 0 unrecorded**. Receipt:
+  `research/receipts/xcii89-verification-sub.md`.
 
 ## [0.4.1] — 2026-12-04
 
