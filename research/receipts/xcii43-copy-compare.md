@@ -137,6 +137,43 @@ tools/cap.sh --timeout 1800 12G -- python3 .bench/xcii39/nonregress.py
 
 Nothing under `.bench/` is committed; no `.o`; benchmark/setup/evaluator untouched.
 
+## 13. XCII.44 independent re-verification (Phase 1)
+
+XCII.43's two copy acceptances were re-verified from scratch by the XCII.44 subagent, because
+the implementing agent had written them into the ledger itself (a rule-6 breach now closed by an
+independent run). `target/debug/{emit,emit_x86}` were rebuilt after `cargo clean` (12.9 GiB
+removed) under `cap.sh 12G -- cargo build --offline --bin emit --bin emit_x86`
+(`cap.sh: group=2253768 rc=0 … max_process_vmhwm_kb=1329592`). Each task was retrieved into a
+fresh outputdir under `.bench/verify-xcii43/` and passed through the standard
+retrieve → `--mode answer` → `combine-answer-and-setup.py <WD> 1` → `run-answers.sh <EVALDIR> 1`
+protocol, one at a time under `cap.sh`, with no reused evaluator output.
+
+| task | `PROFILE` | judge | answer SHA-256 | matches §4 |
+|---|---|---|---|---|
+| `arm.bignum_copy.BIGNUM_COPY_CORRECT` | `PROFILE arm.bignum_copy.BIGNUM_COPY_CORRECT 0.766 OK` | `OK` | `1f66f051d60feec754d8a247545fe31f56b5de7ae71ac6ed0789ff82493fbf4b` | yes |
+| `x86.bignum_copy.BIGNUM_COPY_CORRECT` | `PROFILE x86.bignum_copy.BIGNUM_COPY_CORRECT 1.010 OK` | `OK` | `04afe192a588e0da30132cac7a40d24ed00d83b122171b26aff96813b753b5c7` | yes |
+
+`cap.sh` lines from this independent run:
+
+```
+arm combine: cap.sh: group=2254465 rc=0 sampled_group_peak_rss_kb=241112 max_process_vmhwm_kb=183260
+arm run:     cap.sh: group=2254603 rc=0 sampled_group_peak_rss_kb=933460 max_process_vmhwm_kb=809860
+x86 combine: cap.sh: group=2255989 rc=0 sampled_group_peak_rss_kb=313468 max_process_vmhwm_kb=183084
+x86 run:     cap.sh: group=2256135 rc=0 sampled_group_peak_rss_kb=881028 max_process_vmhwm_kb=864636
+```
+
+Anti-cheat re-checked on both answers: whole-file `_CORRECT` 0, `new_axiom` 0, `CHEAT_TAC`
+exactly 1 (the inert preamble comment at line 1810); applied body `CSAT_` 0, `CHEAT_TAC` 0,
+`new_axiom` 0. Provenance recomputed with the actual `src/tools/provenance.rs` functions:
+`arm` body 578, token_run 160, token_lcs 440, `lcs_coverage` **0.761246**; `x86` body 583,
+token_run 160, token_lcs 433, `lcs_coverage` **0.742710** — both `structural` and identical to §5.
+
+**Verdict: both copy acceptances are independently confirmed; the ledger at 201 accepted is
+correct.** The person-independent evidence is the fresh outputdirs, the two `PROFILE … OK`
+lines, the two judge files containing `OK`, the matching answer SHA-256 values, the four
+`cap.sh` summary lines above, and the recomputed provenance metrics recorded in this section
+(all reproducible with the commands in `research/receipts/xcii44-replay-catchup.md` §11).
+
 ## 12. Best next family (evidence-based)
 
 **Group B `bignum_eq` (ARM first).** Its close is the direct extension of what landed here: `ENSURES_SEQUENCE_TAC` at `mmain` plus one `ENSURES_WHILE_DOWN_TAC` whose invariant already exists in the plan (`carried = Some(X5)`, `direction=down`), and the plan now lists the `nloop`/`mloop`/main phases. The only new work is the `highdigits` equality induction and the three PADOWN tails — the same `ENSURES_WHILE_PADOWN_TAC` whose machinery Group A used. The ordered comparisons (Group C) need that plus the `CF` borrow-chain induction.

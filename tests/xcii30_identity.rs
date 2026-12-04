@@ -7,10 +7,9 @@
 //! so the replay evidence drifted on 20 of 121 tasks.  This file makes that
 //! drift a test failure rather than something a reader has to notice:
 //!
-//! 1. the replay must carry exactly the 157 tasks it replayed, and every one of
-//!    them must still appear in the audit;
-//! 2. the replay's task set must be a subset of the audit's (the audit may be
-//!    ahead by tasks accepted but not yet replayed); and
+//! 1. the replay set must EQUAL the audit set (exact equality, no subset
+//!    relaxation): every accepted answer is dependency-closed replayed;
+//! 2. no task id may appear twice in either document; and
 //! 3. for every replayed task, the replay row's `answer_sha256` must equal the
 //!    audit entry's.
 //!
@@ -18,9 +17,10 @@
 //! (four ARM and four x86 fixed-width reductions, 28 byte-order conversions),
 //! so at that point the replay and the audit enumerated the same 157 tasks.
 //! XCII.35 then added 14 single-word accepted answers to the audit before any
-//! dependency-closed replay of them, so the honest relation is again subset
-//! (audit ⊇ replay): the 14 are accepted, official-evaluator-verified answers,
-//! but they are not claimed as dependency-closed replay evidence.
+//! dependency-closed replay of them, so the relation was subset until XCII.44
+//! replayed the 44 outstanding answers (the copy/digit/even/iszero/mux/
+//! nonzero/odd/of_word/optneg and word_* families). The two sets now coincide,
+//! and this guard enforces that equality.
 //!
 //! It is hermetic: it reads only committed JSON.
 //!
@@ -94,13 +94,9 @@ fn replay_evidence_names_the_current_audit_identities() {
     let replay_hashes = task_hashes(&replay, "rows", REPLAY);
 
     assert_eq!(
+        audit_hashes.len(),
         replay_hashes.len(),
-        157,
-        "{REPLAY}: replay set is pinned at 157 accepted answers"
-    );
-    assert!(
-        audit_hashes.len() >= replay_hashes.len(),
-        "{AUDIT}: audit carries fewer tasks than the replay evidences"
+        "{REPLAY}: replay set must name every accepted answer in {AUDIT}"
     );
 
     let audit_map: BTreeMap<_, _> = audit_hashes.into_iter().collect();
@@ -108,9 +104,9 @@ fn replay_evidence_names_the_current_audit_identities() {
 
     let audit_ids: BTreeSet<_> = audit_map.keys().collect();
     let replay_ids: BTreeSet<_> = replay_map.keys().collect();
-    assert!(
-        replay_ids.is_subset(&audit_ids),
-        "every replayed task must still appear in the audit"
+    assert_eq!(
+        replay_ids, audit_ids,
+        "the replay set must EQUAL the audit set (every accepted answer replayed)"
     );
 
     let mut drift = Vec::new();
