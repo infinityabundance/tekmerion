@@ -347,3 +347,67 @@ The three per-exit tail postconditions across the unequal-length high-limb tails
 (`LoopExit` at 0x68/0xb8/0xdc) and the carry threading between them. Until that
 close exists, `arm.bignum_add` is obstructed, not closed, and no answer is
 claimed. `x86.bignum_add` and `sub` were not started this cycle.
+
+## 12. T8.4.5 — an unobservable residual is not a solved residual
+
+**Defect (4 Dec review).** `measure_from_transcript` returned
+`ResidualTerms::zero(task)` both when the captured transcript failed to parse and
+when the parsed goal stack was empty.  The first case silently records an
+*unreadable* capture as a **zero residual**, i.e. as evidence the residual fell
+to zero.  A residual that cannot be observed must never be represented as a
+solved one.
+
+**Fix.** The return type is now the typed enum
+
+```rust
+enum CapturedResidual {
+    Observed(ResidualTerms),
+    Closed,
+    Unobservable(String),
+}
+```
+
+`measure_from_transcript` returns `Unobservable("capture transcript did not
+parse")` on a parse failure, `Closed` only for a parsed stack with no goals, and
+`Observed(merge_residual_terms(..))` otherwise.
+
+**Semantics enforced (all three channels).**
+
+- `Observed` contributes the measured residual.
+- `Closed` contributes zero, and only because a parsed stack genuinely has no
+  goals; it is immediately printed as `0 (closed)`.
+- `Unobservable` is excluded from every computed series: it contributes no
+  `ResidualMeasure` to `trajectory_channels`, and in the trust-ledger loop it
+  records no delta and leaves `prev_missing` untouched, so it can never be
+  counted as a fall.  It is never `0`, never a fall, and never infers closure.
+  The attempt text prints `unobservable (<reason>)`, and the trajectory states
+  `N of M attempt(s) unobservable; excluded from the channel series.`
+
+**Compile repair.** The half-finished WIP did not build:
+
+- `E0308` at the attempts table: `ResidualMeasure::normal_form()` returns `i128`,
+  but the tuple was typed `(String, ..)`; fixed with `.to_string()`.
+- `E0609` in the trust-ledger loop: it still did `terms.measure.normal_form()`
+  on the enum.  Rewritten to match `CapturedResidual`, as above.
+
+**Test.** `tests::an_unparsable_capture_is_unobservable_and_not_zero`
+(`cargo test --bin residual_loop`) asserts that `"not a capture"` yields
+`Unobservable` with a non-empty reason, and panics if it is `Observed` or
+`Closed`.
+
+**Gates (actual output).**
+
+```text
+cargo check --offline                         -> Finished; rc=0
+cargo test --bin residual_loop an_unparsable_capture_is_unobservable_and_not_zero
+  test tests::an_unparsable_capture_is_unobservable_and_not_zero ... ok
+  1 passed; 0 failed
+cargo test --offline -j2                       -> all suites ok; rc=0
+tools/cap.sh: group=3837557 rc=0 sampled_group_peak_rss_kb=195256
+cap.sh cargo clippy --offline --all-targets -- -D warnings -> Finished; rc=0
+tests/ix89/structure_routing_contract.sh ...  -> ROUTE_CONTRACT_OK
+```
+
+All heavy commands ran through `tools/cap.sh --timeout <s> 4G --` (cap =
+`min(12G, available/3)`), one at a time, with
+`CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0`.  The cap was not raised.

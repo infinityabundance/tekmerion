@@ -362,20 +362,34 @@ fn label_for(cfg: &Config, enabled: &BTreeSet<usize>) -> String {
 }
 
 /// The residual read out of a captured attempt's transcript, on the fixed
-/// residual basis (T7.20).  A closed or unparsable attempt carries no residual.
-fn measure_from_transcript(ctx: &ResidualContext, task: &str, transcript: &str) -> ResidualTerms {
+/// residual basis (T7.20).
+///
+/// An unobservable attempt is **not** a solved one: a transcript that does not
+/// parse yields `Unobservable`, never a zero residual.  Only a parsed stack
+/// with no goals (`Closed`) legitimately has no residual.
+enum CapturedResidual {
+    Observed(ResidualTerms),
+    Closed,
+    Unobservable(String),
+}
+
+fn measure_from_transcript(
+    ctx: &ResidualContext,
+    task: &str,
+    transcript: &str,
+) -> CapturedResidual {
     let Some(stack) = parse_capture_output(transcript) else {
-        return ResidualTerms::zero(task);
+        return CapturedResidual::Unobservable("capture transcript did not parse".into());
     };
     if stack.goals.is_empty() {
-        return ResidualTerms::zero(task);
+        return CapturedResidual::Closed;
     }
     let parts: Vec<ResidualTerms> = stack
         .goals
         .iter()
         .map(|goal| measure_from_residual(task, &classify_goal(goal, ctx)))
         .collect();
-    merge_residual_terms(task, &parts)
+    CapturedResidual::Observed(merge_residual_terms(task, &parts))
 }
 
 fn run(cfg: Config) -> Result<(), String> {
@@ -581,7 +595,7 @@ fn run(cfg: Config) -> Result<(), String> {
     // T7.20: the residual is read out of each captured goal on a fixed basis,
     // not from the loop's enabled-conjunct bookkeeping.  A decrease therefore
     // means the mathematics improved, not that one fewer conjunct was withheld.
-    let per_attempt: Vec<ResidualTerms> = notes
+    let per_attempt: Vec<CapturedResidual> = notes
         .borrow()
         .iter()
         .map(|n| measure_from_transcript(&ctx, &cfg.task, &n.transcript))
@@ -596,13 +610,21 @@ fn run(cfg: Config) -> Result<(), String> {
     ));
     out.push_str(&format!("- max iterations: {}\n\n", cfg.max_iterations));
     out.push_str("## Attempts\n\n");
-    for (note, terms) in notes.borrow().iter().zip(per_attempt.iter()) {
+    for (note, captured) in notes.borrow().iter().zip(per_attempt.iter()) {
+        let (nf, exact, provenance): (String, &[(String, i64)], &[String]) = match captured {
+            CapturedResidual::Observed(t) => (
+                t.measure.normal_form().to_string(),
+                t.exact.as_slice(),
+                t.provenance.as_slice(),
+            ),
+            CapturedResidual::Closed => ("0 (closed)".to_string(), &[], &[]),
+            CapturedResidual::Unobservable(reason) => {
+                (format!("unobservable ({reason})"), &[], &[])
+            }
+        };
         out.push_str(&format!(
             "### Attempt {}\n\n- enabled: `{}`\n- outcome: `{:?}`\n- residual NF(NF(L-R)): {}\n",
-            note.iteration,
-            note.enabled,
-            note.outcome,
-            terms.measure.normal_form()
+            note.iteration, note.enabled, note.outcome, nf
         ));
         if let Some(typed) = &note.typed {
             out.push_str(&format!("- typed residual: `{}`\n", typed));
@@ -610,13 +632,13 @@ fn run(cfg: Config) -> Result<(), String> {
         if let Some(refinement) = &note.refinement {
             out.push_str(&format!("- refinement: {}\n", refinement));
         }
-        if !terms.exact.is_empty() {
+        if !exact.is_empty() {
             out.push_str("- exact residual terms:\n");
-            for (term, coeff) in &terms.exact {
+            for (term, coeff) in exact {
                 out.push_str(&format!("  - {} ({:+})\n", term, coeff));
             }
-            if !terms.provenance.is_empty() {
-                out.push_str(&format!("- provenance: {}\n", terms.provenance.join("; ")));
+            if !provenance.is_empty() {
+                out.push_str(&format!("- provenance: {}\n", provenance.join("; ")));
             }
         }
         if !note.residual.is_empty() {
@@ -631,8 +653,25 @@ fn run(cfg: Config) -> Result<(), String> {
         trajectory.final_candidate.label, trajectory.closed, trajectory.residual_driven
     ));
 
-    // Trajectory channels over the captured-goal residual measure.
-    let measures: Vec<ResidualMeasure> = per_attempt.iter().map(|t| t.measure.clone()).collect();
+    // Trajectory channels over the captured-goal residual measure.  An
+    // unobservable attempt is excluded, not counted as zero: a capture we could
+    // not read is not evidence that the residual fell.
+    let unobservable = per_attempt
+        .iter()
+        .filter(|c| matches!(c, CapturedResidual::Unobservable(_)))
+        .count();
+    let measures: Vec<ResidualMeasure> = per_attempt
+        .iter()
+        .filter_map(|c| match c {
+            CapturedResidual::Observed(t) => Some(t.measure.clone()),
+            CapturedResidual::Closed => Some(ResidualTerms::zero(&cfg.task).measure),
+            CapturedResidual::Unobservable(_) => None,
+        })
+        .collect();
+    out.push_str(&format!(
+        "\n_{unobservable} of {} attempt(s) unobservable; excluded from the channel series._\n",
+        per_attempt.len()
+    ));
     let channels = trajectory_channels(&measures);
     out.push_str("## Trajectory channels\n\n");
     out.push_str("| t | r_t | d_t | s_t |\n|---:|---:|---:|---:|\n");
@@ -661,8 +700,17 @@ fn run(cfg: Config) -> Result<(), String> {
     // Trust is budget only: forecast/observed effect on the captured residual.
     let mut ledger = TrustLedger::default();
     let mut prev_missing: Option<i128> = None;
-    for terms in &per_attempt {
-        let missing = terms.measure.normal_form();
+    for captured in &per_attempt {
+        // Only an observed or genuinely closed attempt yields a residual
+        // observation.  `Closed` is legitimately zero; an unobservable attempt
+        // yields none at all, so it records no delta and leaves the previous
+        // value untouched.  It can therefore never be counted as a fall.
+        let missing = match captured {
+            CapturedResidual::Observed(t) => Some(t.measure.normal_form()),
+            CapturedResidual::Closed => Some(0),
+            CapturedResidual::Unobservable(_) => None,
+        };
+        let Some(missing) = missing else { continue };
         if let Some(previous) = prev_missing {
             ledger.record("residual-refinement", 1, previous - missing);
         }
@@ -703,5 +751,38 @@ fn main() {
     if let Err(e) = run(cfg) {
         eprintln!("residual_loop: {e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_context() -> ResidualContext {
+        ResidualContext {
+            destination: None,
+            source: None,
+            count: None,
+            base_register: None,
+            accumulator_register: None,
+            counter_register: None,
+            carry_register: None,
+            exits: Vec::new(),
+            phases: 0,
+        }
+    }
+
+    #[test]
+    fn an_unparsable_capture_is_unobservable_and_not_zero() {
+        // T8.4.5: a capture we cannot read must never be recorded as a solved
+        // (zero) residual.  This was the defect: `ResidualTerms::zero(task)`.
+        let captured = measure_from_transcript(&empty_context(), "t", "not a capture");
+        match captured {
+            CapturedResidual::Unobservable(reason) => {
+                assert!(!reason.is_empty(), "an unobservable attempt carries its reason");
+            }
+            CapturedResidual::Observed(_) => panic!("unparsable input must not yield observed terms"),
+            CapturedResidual::Closed => panic!("unparsable input must not be reported as closed"),
+        }
     }
 }
