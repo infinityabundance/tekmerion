@@ -1,0 +1,13 @@
+Problem,Verdict
+arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT,OK
+x86.bignum_bitsize.BIGNUM_BITSIZE_CORRECT,OK
+arm.bignum_clz.BIGNUM_CLZ_CORRECT,OK
+x86.bignum_clz.BIGNUM_CLZ_CORRECT,OK
+arm.bignum_ctz.BIGNUM_CTZ_CORRECT,OK
+x86.bignum_ctz.BIGNUM_CTZ_CORRECT,OK
+arm.bignum_ctd.BIGNUM_CTD_CORRECT,OK
+x86.bignum_ctd.BIGNUM_CTD_CORRECT,OK
+arm.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT,OK
+x86.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT,OK
+arm.bignum_cld.BIGNUM_CLD_CORRECT,OK
+x86.bignum_cld.BIGNUM_CLD_CORRECT,OK

@@ -6924,6 +6924,7 @@ fn pow2_tactic(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn up_value_body_arm(
     mem_init: &str,
     sim: &str,
@@ -6992,6 +6993,7 @@ ASM_CASES_TAC `r:int64 = word 0` THEN ASM_REWRITE_TAC[VAL_WORD_0; SUB_0] THENL
   REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn up_value_body_x86(
     mem_init: &str,
     sim: &str,
@@ -7065,7 +7067,7 @@ fn up_index_body(
     idx: &str,
 ) -> String {
     let arms = if sim == "ARM" {
-        format!(r#"ASM_REWRITE_TAC[VAL_WORD_0; SUB_0] THENL
+        r#"ASM_REWRITE_TAC[VAL_WORD_0; SUB_0] THENL
  [UNDISCH_TAC `val(r:int64) = i` THEN ASM_REWRITE_TAC[VAL_WORD_0] THEN
   DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
   REWRITE_TAC[MULT_CLAUSES; WORD_ADD_0; SUB_0] THEN
@@ -7098,9 +7100,9 @@ fn up_index_body(
   VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
   ASM_REWRITE_TAC[GSYM VAL_EQ_0; ADD_EQ_0; ARITH_EQ; ADD_SUB; LE_REFL] THEN
   REWRITE_TAC[SUB_REFL; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
-  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#)
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#
     } else {
-        format!(r#"ASM_REWRITE_TAC[] THENL
+        r#"ASM_REWRITE_TAC[] THENL
  [UNDISCH_TAC `val(r:int64) = i` THEN ASM_REWRITE_TAC[VAL_WORD_0] THEN
   DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
   REWRITE_TAC[MULT_CLAUSES; WORD_ADD_0; SUB_0] THEN
@@ -7131,7 +7133,7 @@ fn up_index_body(
   VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
   ASM_REWRITE_TAC[GSYM VAL_EQ_0; ADD_EQ_0; ARITH_EQ; ADD_SUB; LE_REFL] THEN
   REWRITE_TAC[SUB_REFL; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
-  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#)
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#
     };
     format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
@@ -7156,6 +7158,7 @@ ASM_CASES_TAC `bigdigit {operand} j = 0` THEN ASM_REWRITE_TAC[] THEN
 ASM_CASES_TAC `r:int64 = word 0` THEN {arms}"#, arms = arms)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_value_body_arm(
     mem_init: &str,
     ghost_idx: &str,
@@ -7189,6 +7192,7 @@ REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
 ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_value_body_x86(
     mem_init: &str,
     ghost_idx: &str,
@@ -7259,6 +7263,7 @@ REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
 ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_index_body_x86(
     mem_init: &str,
     ghost_idx: &str,
@@ -7297,6 +7302,7 @@ ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
 REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn up_value_exit_arm(
     sim: &str,
     exec: &str,
@@ -7323,7 +7329,7 @@ ASM_SIMP_TAC[ARITH_RULE `~(i = 0) /\ i <= {count} ==> 64 * (i - 1) <= 64 * {coun
 REWRITE_TAC[ARITH_RULE `64 * (i - 1) = 64 * i - 64`] THEN
 ASM_REWRITE_TAC[WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
- [SUBST1_TAC(SYM(ASSUME `val(r:int64) = i`)) THEN REWRITE_TAC[WORD_VAL];
+ [ASM_MESON_TAC[WORD_VAL];
   CONV_TAC WORD_RULE]"#),
         _ => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
@@ -7336,7 +7342,7 @@ ASM_SIMP_TAC[ARITH_RULE `~(i = 0) /\ i <= {count} ==> 64 * (i - 1) <= 64 * {coun
 REWRITE_TAC[ARITH_RULE `64 * (i - 1) = 64 * i - 64`] THEN
 ASM_REWRITE_TAC[WORD_ADD; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
- [SUBST1_TAC(SYM(ASSUME `val(r:int64) = i`)) THEN REWRITE_TAC[WORD_VAL];
+ [ASM_MESON_TAC[WORD_VAL];
   CONV_TAC WORD_RULE]"#),
     };
     format!(r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
@@ -7376,6 +7382,7 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
  {tail}"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn up_value_exit_x86(
     sim: &str,
     exec: &str,
@@ -7400,7 +7407,7 @@ SIMP_TAC[ARITH_RULE `~(i = 0) /\ i <= {count} /\ d <= 64 ==> 64 * (i - 1) + d <=
 REPEAT DISCH_TAC THEN REWRITE_TAC[WORD_ADD] THEN
 ASM_SIMP_TAC[LEFT_SUB_DISTRIB; MULT_CLAUSES; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
- [SUBST1_TAC(SYM(ASSUME `val(r:int64) = i`)) THEN REWRITE_TAC[WORD_VAL];
+ [ASM_MESON_TAC[WORD_VAL];
   CONV_TAC WORD_RULE]"#),
         _ => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
@@ -7412,7 +7419,7 @@ SUBGOAL_THEN `bitsize (bigdigit {operand} (i - 1)) <= 64` MP_TAC THENL
 REPEAT DISCH_TAC THEN REWRITE_TAC[WORD_ADD] THEN
 ASM_SIMP_TAC[LEFT_SUB_DISTRIB; MULT_CLAUSES; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
- [SUBST1_TAC(SYM(ASSUME `val(r:int64) = i`)) THEN REWRITE_TAC[WORD_VAL];
+ [ASM_MESON_TAC[WORD_VAL];
   CONV_TAC WORD_RULE]"#),
     };
     let xor_pre = if form == ScanForm::Clz {
@@ -7467,6 +7474,7 @@ ASM_SIMP_TAC[BITSIZE_MULT_ADD; LOWDIGITS_BOUND] THEN
 {tail}"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn up_index_exit(
     sim: &str,
     exec: &str,
@@ -7546,6 +7554,7 @@ ASM_SIMP_TAC[BITSIZE_MULT_ADD; LOWDIGITS_BOUND] THEN
 {tail}"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_value_exit_arm(
     ghost_idx: &str,
     sim: &str,
@@ -7575,6 +7584,7 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
 {common}"#)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_value_exit_x86(
     ghost_idx: &str,
     sim: &str,
@@ -7645,6 +7655,7 @@ MATCH_MP_TAC INDEX_LT THEN ASM_REWRITE_TAC[] THEN
 EXPAND_TAC "d" THEN REWRITE_TAC[BIGDIGIT_BOUND]"#, operand = operand, count = count)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_index_exit_arm(
     ghost_idx: &str,
     sim: &str,
@@ -7669,6 +7680,7 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
 {common}"#, common = common)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn down_index_exit_x86(
     ghost_idx: &str,
     sim: &str,
