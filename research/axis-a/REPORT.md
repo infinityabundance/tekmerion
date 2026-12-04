@@ -2,7 +2,7 @@
 
 - **Corpus:** s2n-bignum-bench v1.1, `functional_correctness` only. **898 tasks** (ARM 463, x86 435).
 - **Source of verdicts:** the union of the frozen official-evaluator receipt CSVs under `research/receipts/`
-  (`xcii1-official-eval-48.csv` through `xcii55-official-eval-scan.csv`; see the `source`
+  (`xcii1-official-eval-48.csv` through `xcii58-official-eval-madd-shifts.csv`; see the `source`
   field of `coverage-summary.json` for the list). The first 48 came from one frozen run (`SUMMARY OK,48`)
   whose answers were generated from the compiler tree at `0f8f680` (the generation commit named in
   `research/receipts/xcii5-provenance-reconciliation.md`); each later receipt names the run that
@@ -22,14 +22,14 @@
 ## State (derived)
 
 - Total **898**; ARM 463, x86 435.
-- Official accepted **243** (ARM 115, x86 128); unsupported **655**.
+- Official accepted **249** (ARM 118, x86 131); unsupported **649**.
 - Accepted by operation: `triple` 15, `word` 14, `montmul` 13, `mul` 13, `sqr` 13, `add` 12,
   `bigendian` 12, `double` 12, `littleendian` 12, `neg` 12, `sub` 12, `half` 10, `montsqr` 9,
   `mod` 8, `optneg` 8, `mux` 6, `nonzero` 6, `ge` 3, `gt` 3, `le` 3, `lt` 3, `bitsize` 2,
   `cld` 2, `clz` 2, `copy` 2, `ctd` 2, `ctz` 2, `digit` 2, `digitsize` 2, `eq` 2, `even` 2,
   `fromlebytes` 2, `iszero` 2, `modadd` 2, `moddouble` 2, `modoptneg` 2, `modsub` 2, `odd` 2,
-  `of` 2, `optadd` 2, `optsub` 2, `pow2` 2, `tolebytes` 2.
-- Coverage: 243/898 = **27.06%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
+  `of` 2, `optadd` 2, `optsub` 2, `pow2` 2, `tolebytes` 2, `madd` 2 (of 6), `shl` 2, `shr` 2.
+- Coverage: 249/898 = **27.73%**. Consistent with `coverage-summary.json` and the verdict CSVs (the ledger's
   accepted set equals the union of the CSVs' `OK` sets, checked by `tests/axis_a_ledger.rs`).
 
 ## Status vocabulary

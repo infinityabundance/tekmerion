@@ -258,6 +258,40 @@ bash tests/ix89/structure_routing_contract.sh --tasks .bench/ix89/gen/xcii1c.tas
   `.o` and nothing under `.bench/` committed.
 - Commits on `staging`: Group A batch, Group B batch (see `git log`).
 
+## XCII.59 verification note (independent)
+
+Re-verified 2026-12-04 on `staging` at `84ceedb`, in fresh directories under
+`.bench/verify-xcii58/`, clean combine + compile + run per answer, one
+evaluation at a time under `tools/cap.sh 12G --`. The six bodies were re-extracted
+from `.bench/s2n-bignum/{arm,x86}/proofs/bignum_{madd,shl_small,shr_small}.ml`
+independently (`extract_body.py`); each re-extracted raw body is byte-identical
+to the one evaluated here, and each benchmark `query.txt` statement is identical
+to the upstream theorem's statement, so the execution constants match with no
+substitution. **6/6 judge `OK`** and every answer SHA-256 equals the value in
+§4–§5.
+
+| task | `PROFILE` | judge | answer SHA-256 | `lcs_coverage` |
+|---|---|---|---|---|
+| `arm.bignum_madd` | `PROFILE … 0.849 OK` | `OK` | `18c6be8def702de657314d11d9d9b278b0799563802fa386751550edfea5be48` | 1.000000 |
+| `x86.bignum_madd` | `PROFILE … 1.495 OK` | `OK` | `1e78c583a82e5ee2e746dd240c34dcad8da16a20ae59f3d4a8b974ddcf141278` | 0.994698 |
+| `arm.bignum_shl_small` | `PROFILE … 0.574 OK` | `OK` | `327e3c39e314c2df0747c73321e75549d1c471b76557ef046605da1e826b09c5` | 1.000000 |
+| `x86.bignum_shl_small` | `PROFILE … 0.929 OK` | `OK` | `2426dab4f4f94aa49a322a22c370aa9e8098233aef10e8e76afc1d57af189553` | 1.000000 |
+| `arm.bignum_shr_small` | `PROFILE … 0.482 OK` | `OK` | `d7fe56dc517f84b2560a6cf0113133ad02107fa308c64e4ccd98cf9bebcdd37b` | 0.990299 |
+| `x86.bignum_shr_small` | `PROFILE … 0.768 OK` | `OK` | `6af8d431cea9f9154abe7f9cc3550e726f58dc01498c764aba93d5336707356a` | 0.987643 |
+
+Anti-cheat over the final answers: whole-file `_CORE_CORRECT` 0 / `new_axiom` 0;
+applied-body `CHEAT_TAC` 0 / `CSAT_` 0 / bare `ASSUME` 0. No comment was injected;
+the only comments are the upstream proof's own inert `(* … *)` blocks (7–10 per
+body). The three sanitized bodies differ from the raw upstream body **only** in
+the single `SUBST1_TAC(SYM(ASSUME …))` → `FIRST_ASSUM(…)` line each (§3); no
+tactic was reordered.
+
+**Port conclusion: ports, not structural.** Each applied body is the upstream
+tactic body for the same theorem, with the execution constants unchanged; the
+ordered-token coverage is 0.9876–1.0. Applying the ledger rule **per row** (not
+bulk): five are `ported` and `x86.bignum_shr_small` is `mixed` (0.987643 < 0.99),
+none is `structural`. They do not advance the autonomous-synthesis axis.
+
 ## 10. Reproduction
 
 ```

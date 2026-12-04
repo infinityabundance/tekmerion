@@ -1,5 +1,5 @@
 family,total,accepted,unsupported
-,122,56,66
+,122,58,64
 16_32,4,0,4
 32_64,5,0,5
 4,16,16,0
@@ -122,7 +122,7 @@ scalarmuldouble_alt,10,0,10
 sm2,45,12,33
 sm2_4,2,0,2
 sm2_alt,10,1,9
-small,4,0,4
+small,4,4,0
 tobytes,2,0,2
 tomont,2,0,2
 unpack,1,0,1

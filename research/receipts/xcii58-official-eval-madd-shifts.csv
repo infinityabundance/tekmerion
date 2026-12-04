@@ -1,0 +1,7 @@
+Problem,Verdict
+arm.bignum_madd.BIGNUM_MADD_CORRECT,OK
+arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT,OK
+arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT,OK
+x86.bignum_madd.BIGNUM_MADD_CORRECT,OK
+x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT,OK
+x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT,OK
