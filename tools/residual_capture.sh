@@ -60,7 +60,7 @@ export HOLLIGHT_DIR="$H"
   cat "$answer"
   echo ') with _ -> (print_string "===TACTIC EXCEPTION===\n"; p()));;'
   echo 'print_string "===RESIDUAL===\n";;'
-  echo 'print_goalstack (p());;'
+  echo '(try let (_,gl,_) = hd (p()) in if gl = [] then print_string "===CLOSED===\n" else print_goalstack (p()) with _ -> ());;'
   echo 'print_string "===END===\n";;'
 } > "$wd/capture.ml"
 : > "$wd/capture.mli"

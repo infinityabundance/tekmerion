@@ -6353,6 +6353,29 @@ fn parity_tactic(arch: &str, spec: &Spec, exec: &str, zero_case_sim: usize, ret_
 /// pointer and value names, the recovered counter/accumulator registers and
 /// the variable limb count; the four `ENSURES_WHILE_*_TAC` obligations are
 /// discharged by the decoded body/exit lengths.
+/// Restrict the generated loop invariant to a named subset of its conjuncts.
+///
+/// Off by default (every conjunct is emitted, so the generated answer is
+/// byte-identical).  The residual closed-loop driver sets this to construct the
+/// deliberately deficient first attempt; the typed residual then decides which
+/// conjunct to restore.  The kernel still adjudicates every attempt.
+fn loop_conjunct_enabled(name: &str) -> bool {
+    match std::env::var("TEKMERION_LOOP_CONJUNCTS") {
+        Ok(value) => value.split(',').any(|part| part.trim() == name),
+        Err(_) => true,
+    }
+}
+
+fn loop_invariant(prefix: &str, parts: &[String], names: &[&str]) -> String {
+    let kept: Vec<String> = parts
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| names.get(*i).map(|n| loop_conjunct_enabled(n)).unwrap_or(true))
+        .map(|(_, p)| p.clone())
+        .collect();
+    format!("{prefix}{}", kept.join(" /\\\n"))
+}
+
 fn zero_test_tactic(
     arch: &str,
     spec: &Spec,
@@ -6386,26 +6409,32 @@ fn zero_test_tactic(
     let head = plan.head_offset;
     let tail = plan.tail_offset;
     let (while_tac, invariant, zf) = if arch == "arm" {
+        let parts = vec![
+            format!("bignum_from_memory ({source},j) s = lowdigits {operand} j"),
+            format!("read {source_reg} s = {source}"),
+            format!("read {counter} s = word j"),
+            format!("(read {acc} s = word 0 <=> highdigits {operand} j = 0)"),
+        ];
         (
             "ENSURES_WHILE_DOWN_TAC",
-            format!(
-                "\\j s. bignum_from_memory ({source},j) s = lowdigits {operand} j /\\\n\
-                 read {source_reg} s = {source} /\\\n\
-                 read {counter} s = word j /\\\n\
-                 (read {acc} s = word 0 <=> highdigits {operand} j = 0)"
+            loop_invariant(
+                "\\j s. ",
+                &parts,
+                &["memory", "frame", "counter", "highdigits"],
             ),
             false,
         )
     } else {
+        let parts = vec![
+            format!("bignum_from_memory ({source},j) s = lowdigits {operand} j"),
+            format!("read {source_reg} s = {source}"),
+            format!("read {counter} s = word j"),
+            format!("(read {acc} s = word 0 <=> highdigits {operand} j = 0)"),
+        ];
+        let inner = loop_invariant("", &parts, &["memory", "frame", "counter", "highdigits"]);
         (
             "ENSURES_WHILE_PDOWN_TAC",
-            format!(
-                "\\j s. (bignum_from_memory ({source},j) s = lowdigits {operand} j /\\\n\
-                 read {source_reg} s = {source} /\\\n\
-                 read {counter} s = word j /\\\n\
-                 (read {acc} s = word 0 <=> highdigits {operand} j = 0)) /\\\n\
-                 (read ZF s <=> j = 0)"
-            ),
+            format!("\\j s. ({inner}) /\\\n(read ZF s <=> j = 0)"),
             true,
         )
     };
@@ -6781,15 +6810,29 @@ fn select_tactic(
     let _ = &result;
     if arch == "arm" {
         let counter = plan.counter.clone();
-        let invariant = format!(
-            "\\dv t. read {z_reg} t = {result} /\\\n\
-             read {counter} t = word dv /\\\n\
-             (read ZF t <=> {selector} = 0) /\\\n\
-             bignum_from_memory(word_add {result} (word(8 * dv)),{count} - dv) t = highdigits (if {selector} = 0 then {else_value} else {then_value}) dv /\\\n\
-             bignum_from_memory({else_source},dv) t = lowdigits {else_value} dv /\\\n\
-             bignum_from_memory({then_source},dv) t = lowdigits {then_value} dv /\\\n\
-             read {y_reg} t = {else_source} /\\\n\
-             read {x_reg} t = {then_source}"
+        let parts = vec![
+            format!("read {z_reg} t = {result}"),
+            format!("read {counter} t = word dv"),
+            format!("(read ZF t <=> {selector} = 0)"),
+            format!("bignum_from_memory(word_add {result} (word(8 * dv)),{count} - dv) t = highdigits (if {selector} = 0 then {else_value} else {then_value}) dv"),
+            format!("bignum_from_memory({else_source},dv) t = lowdigits {else_value} dv"),
+            format!("bignum_from_memory({then_source},dv) t = lowdigits {then_value} dv"),
+            format!("read {y_reg} t = {else_source}"),
+            format!("read {x_reg} t = {then_source}"),
+        ];
+        let invariant = loop_invariant(
+            "\\dv t. ",
+            &parts,
+            &[
+                "dest",
+                "counter",
+                "flag",
+                "high",
+                "low_else",
+                "low_then",
+                "frame_y",
+                "frame_x",
+            ],
         );
         let init = format!(
             "REWRITE_TAC[SUB_REFL] THEN ONCE_REWRITE_TAC[COND_RAND] THEN\n\

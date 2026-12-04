@@ -20,102 +20,679 @@
 //! `tools::*`.
 
 use crate::tools::derive::Step;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 /// Bits per limb.  The limb base is `B = 2^LIMB_BITS`.
 pub const LIMB_BITS: usize = 64;
 
-/// A typed polynomial-difference obligation.
-///
-/// `difference` holds the terms of the difference the goal asks to be zero, in
-/// order; `available_relations` holds the hypotheses usable to rewrite it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Polynomial {
-    /// The terms of `lhs - rhs`, as readable atoms.
-    pub difference: Vec<String>,
-    /// The hypotheses (relations) available to close the difference.
-    pub available_relations: Vec<String>,
-    /// The instruction whose semantics introduced the difference.
-    pub instruction: String,
-    /// The register the difference is about, when it is about one.
-    pub register: String,
-    /// The positional weight (`j`, the limb index) the difference is at.
-    pub weight: usize,
-    /// The originating loop obligation (`init` / `back` / `exit`).
-    pub obligation: String,
+// ---------------------------------------------------------------------------
+// Canonical symbolic terms (T7.2.3)
+// ---------------------------------------------------------------------------
+
+/// The type of a canonical variable identity.  Two variables with the same
+/// name and different types are different symbols; a name alone is never an
+/// identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VarType {
+    /// A HOL `num`.
+    Num,
+    /// A HOL `int`.
+    Int,
+    /// A 64-bit machine word value.
+    Int64,
+    /// A boolean / flag.
+    Bool,
+    /// A `word` value.
+    Word,
+    /// A machine state.
+    State,
+    /// A byte range in memory.
+    Bytes,
+    /// A type the analyser does not model.
+    Unknown,
 }
 
-/// A typed carry/borrow dependency: the register written by one step and read
-/// by the next iteration, together with the flag that guards it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CarryDependency {
-    /// The instruction that produces the carry word.
-    pub producer: String,
-    /// The instruction that consumes the carry word on the next iteration.
-    pub consumer: String,
-    /// The flag register that conditions the carry, or `-` when unconditional.
-    pub flag: String,
-    /// The register holding the carried word.
-    pub register: String,
-    /// The limb boundary the carried word crosses.
-    pub limb: usize,
-    /// The originating loop obligation.
-    pub obligation: String,
+/// A hash-consed term key.  Interned by [`TermArena`]; equal subterms have
+/// equal keys because the interner is structural.
+pub type TermKey = u32;
+
+/// One node of the hash-consed expression DAG.  Commutative constructors are
+/// normalised (operands ordered by key) so `a + b` and `b + a` intern alike.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TermNode {
+    /// A typed variable identity.
+    Var(String, VarType),
+    /// An exact integer literal.
+    Int(i128),
+    /// `l + r` (operands canonicalised).
+    Add(TermKey, TermKey),
+    /// `l - r`.
+    Sub(TermKey, TermKey),
+    /// `l * r` (operands canonicalised).
+    Mul(TermKey, TermKey),
+    /// `l DIV r`.
+    Div(TermKey, TermKey),
+    /// `l MOD r`.
+    Mod(TermKey, TermKey),
+    /// `l EXP r` (the limb base is `2 EXP 64`).
+    Exp(TermKey, TermKey),
+    /// `l = r`.
+    Eq(TermKey, TermKey),
+    /// `l <=> r`.
+    Iff(TermKey, TermKey),
+    /// `l < r`.
+    Lt(TermKey, TermKey),
+    /// `l <= r`.
+    Le(TermKey, TermKey),
+    /// `p /\ q /\ ...` (operands canonicalised and de-duplicated).
+    And(Vec<TermKey>),
+    /// `~p`.
+    Not(TermKey),
+    /// `val (read REG s)`.
+    Read(String),
+    /// `bignum_from_memory (base,index)`.
+    Memory(String, TermKey),
+    /// `lowdigits value index`.
+    LowDigits(String, TermKey),
+    /// `highdigits value index`.
+    HighDigits(String, TermKey),
+    /// `bigdigit value index`.
+    BigDigit(String, TermKey),
+    /// `if c then t else e`.
+    Ite(TermKey, TermKey, TermKey),
+    /// An uninterpreted application `head args...`.
+    App(String, Vec<TermKey>),
 }
 
-/// A typed range obligation.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Range {
-    /// The expression whose range is asserted.
-    pub expr: String,
-    /// The upper bound.
-    pub bound: String,
-    /// The originating loop obligation.
-    pub obligation: String,
+/// A structural interner for [`TermNode`]s.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TermArena {
+    nodes: Vec<TermNode>,
+    intern: BTreeMap<TermNode, TermKey>,
 }
 
-/// A typed residual: what a decoded development leaves unresolved.
+impl TermArena {
+    /// Intern a node, returning its stable key.
+    pub fn intern(&mut self, node: TermNode) -> TermKey {
+        if let Some(&key) = self.intern.get(&node) {
+            return key;
+        }
+        let key = self.nodes.len() as TermKey;
+        self.nodes.push(node.clone());
+        self.intern.insert(node, key);
+        key
+    }
+
+    /// A typed variable.
+    pub fn var(&mut self, name: &str, ty: VarType) -> TermKey {
+        self.intern(TermNode::Var(name.to_string(), ty))
+    }
+
+    /// An exact integer.
+    pub fn int(&mut self, value: i128) -> TermKey {
+        self.intern(TermNode::Int(value))
+    }
+
+    /// A commutative binary node, operands ordered by key.
+    fn commutative(&mut self, make: fn(TermKey, TermKey) -> TermNode, l: TermKey, r: TermKey) -> TermKey {
+        let (l, r) = if l <= r { (l, r) } else { (r, l) };
+        self.intern(make(l, r))
+    }
+
+    /// `l + r`.
+    pub fn add(&mut self, l: TermKey, r: TermKey) -> TermKey {
+        self.commutative(TermNode::Add, l, r)
+    }
+
+    /// `l * r`.
+    pub fn mul(&mut self, l: TermKey, r: TermKey) -> TermKey {
+        self.commutative(TermNode::Mul, l, r)
+    }
+
+    /// A canonical conjunction: operands sorted and de-duplicated.
+    pub fn and(&mut self, mut terms: Vec<TermKey>) -> TermKey {
+        terms.sort_unstable();
+        terms.dedup();
+        self.intern(TermNode::And(terms))
+    }
+
+    /// The node behind a key.
+    pub fn node(&self, key: TermKey) -> &TermNode {
+        &self.nodes[key as usize]
+    }
+
+    /// Render a term parenthesised.  Rendering is for diagnostics only; the
+    /// identity of the term is its structural key, never this string.
+    pub fn render(&self, key: TermKey) -> String {
+        match self.node(key) {
+            TermNode::Var(name, _) => name.clone(),
+            TermNode::Int(v) => v.to_string(),
+            TermNode::Add(l, r) => format!("({} + {})", self.render(*l), self.render(*r)),
+            TermNode::Sub(l, r) => format!("({} - {})", self.render(*l), self.render(*r)),
+            TermNode::Mul(l, r) => format!("({} * {})", self.render(*l), self.render(*r)),
+            TermNode::Div(l, r) => format!("({} DIV {})", self.render(*l), self.render(*r)),
+            TermNode::Mod(l, r) => format!("({} MOD {})", self.render(*l), self.render(*r)),
+            TermNode::Exp(l, r) => format!("({} EXP {})", self.render(*l), self.render(*r)),
+            TermNode::Eq(l, r) => format!("({} = {})", self.render(*l), self.render(*r)),
+            TermNode::Iff(l, r) => format!("({} <=> {})", self.render(*l), self.render(*r)),
+            TermNode::Lt(l, r) => format!("({} < {})", self.render(*l), self.render(*r)),
+            TermNode::Le(l, r) => format!("({} <= {})", self.render(*l), self.render(*r)),
+            TermNode::And(terms) => {
+                let parts: Vec<String> = terms.iter().map(|&t| self.render(t)).collect();
+                format!("[{}]", parts.join(" /\\ "))
+            }
+            TermNode::Not(t) => format!("~{}", self.render(*t)),
+            TermNode::Read(reg) => format!("val(read {reg} s)"),
+            TermNode::Memory(base, index) => {
+                format!("bignum_from_memory({},{})", base, self.render(*index))
+            }
+            TermNode::LowDigits(v, i) => format!("lowdigits {v} {}", self.render(*i)),
+            TermNode::HighDigits(v, i) => format!("highdigits {v} {}", self.render(*i)),
+            TermNode::BigDigit(v, i) => format!("bigdigit {v} {}", self.render(*i)),
+            TermNode::Ite(c, t, e) => format!(
+                "(if {} then {} else {})",
+                self.render(*c),
+                self.render(*t),
+                self.render(*e)
+            ),
+            TermNode::App(head, args) => {
+                let parts: Vec<String> = args.iter().map(|&a| self.render(a)).collect();
+                format!("{head}({})", parts.join(","))
+            }
+        }
+    }
+
+    /// A structural digest of a term (FNV-1a over the node keys in the reachable
+    /// sub-DAG).  Equal terms have equal digests; it is an identity, not a
+    /// proof of equality.
+    pub fn digest(&self, root: TermKey) -> u64 {
+        fn walk(arena: &TermArena, key: TermKey, out: &mut u64) {
+            *out ^= key as u64;
+            *out = out.wrapping_mul(0x100000001b3);
+            match arena.node(key) {
+                TermNode::Add(l, r)
+                | TermNode::Sub(l, r)
+                | TermNode::Mul(l, r)
+                | TermNode::Div(l, r)
+                | TermNode::Mod(l, r)
+                | TermNode::Exp(l, r)
+                | TermNode::Eq(l, r)
+                | TermNode::Iff(l, r)
+                | TermNode::Lt(l, r)
+                | TermNode::Le(l, r) => {
+                    walk(arena, *l, out);
+                    walk(arena, *r, out);
+                }
+                TermNode::And(terms) => {
+                    for &t in terms {
+                        walk(arena, t, out);
+                    }
+                }
+                TermNode::Not(t) => walk(arena, *t, out),
+                TermNode::Memory(_, i) | TermNode::LowDigits(_, i) | TermNode::HighDigits(_, i) | TermNode::BigDigit(_, i) => {
+                    walk(arena, *i, out)
+                }
+                TermNode::Ite(c, t, e) => {
+                    walk(arena, *c, out);
+                    walk(arena, *t, out);
+                    walk(arena, *e, out);
+                }
+                TermNode::App(_, args) => {
+                    for &a in args {
+                        walk(arena, a, out);
+                    }
+                }
+                TermNode::Var(..) | TermNode::Int(_) | TermNode::Read(_) => {}
+            }
+        }
+        let mut digest = 0xcbf29ce484222325u64;
+        walk(self, root, &mut digest);
+        digest
+    }
+}
+
+/// A canonical expression: a hash-consed term plus its structural digest.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Residual {
-    /// A polynomial difference between an accumulated value and a target.
-    Polynomial(Polynomial),
-    /// A carried word the naive invariant does not mention.
-    Carry(CarryDependency),
-    /// A range bound on a carried word.
-    Range(Range),
-    /// Anything the three typed forms do not yet cover.
-    Other {
-        /// A short kind tag.
-        kind: String,
-        /// The residual goal, verbatim where one exists.
-        goal: String,
+pub struct CanonicalExpr {
+    /// The arena the root key lives in.
+    pub arena: TermArena,
+    /// The root term.
+    pub root: TermKey,
+    /// The structural digest of `root`.
+    pub digest: u64,
+}
+
+impl CanonicalExpr {
+    /// Build an expression from a root key.
+    pub fn new(arena: TermArena, root: TermKey) -> CanonicalExpr {
+        let digest = arena.digest(root);
+        CanonicalExpr { arena, root, digest }
+    }
+
+    /// A single uninterpreted atom (used where only the symbol identity is
+    /// known, e.g. a diagnostic string from the kernel).
+    pub fn atom(name: &str) -> CanonicalExpr {
+        let mut arena = TermArena::default();
+        let root = arena.var(name, VarType::Unknown);
+        CanonicalExpr::new(arena, root)
+    }
+
+    /// An exact integer expression.
+    pub fn integer(value: i128) -> CanonicalExpr {
+        let mut arena = TermArena::default();
+        let root = arena.int(value);
+        CanonicalExpr::new(arena, root)
+    }
+
+    /// An empty expression (`0`), used by residual variants that have no
+    /// mathematical expression of their own.
+    pub fn zero() -> CanonicalExpr {
+        CanonicalExpr::integer(0)
+    }
+
+    /// Render for diagnostics.
+    pub fn render(&self) -> String {
+        self.arena.render(self.root)
+    }
+}
+
+/// Build a canonical exact expression from a sparse sum:
+/// `sum coeff * B^weight * atom`, with `B = 2^64`.  Coefficients and weights
+/// are exact integers; the atoms are typed unknown variables.
+impl From<&SparseSum> for CanonicalExpr {
+    fn from(sum: &SparseSum) -> CanonicalExpr {
+        let mut arena = TermArena::default();
+        let mut terms = Vec::new();
+        for t in &sum.terms {
+            if t.coeff == 0 {
+                continue;
+            }
+            let atom = arena.var(&t.atom, VarType::Num);
+            let mut term = atom;
+            if t.weight > 0 {
+                let two = arena.int(2);
+                let sixty_four = arena.int(LIMB_BITS as i128);
+                let weight = arena.int(t.weight as i128);
+                let exponent = arena.mul(sixty_four, weight);
+                let exp = arena.intern(TermNode::Exp(two, exponent));
+                term = arena.mul(exp, term);
+            }
+            if t.coeff != 1 {
+                let coeff = arena.int(t.coeff as i128);
+                term = arena.mul(coeff, term);
+            }
+            terms.push(term);
+        }
+        let root = if terms.is_empty() {
+            arena.int(0)
+        } else if terms.len() == 1 {
+            terms[0]
+        } else {
+            let mut acc = terms[0];
+            for t in &terms[1..] {
+                acc = arena.add(acc, *t);
+            }
+            acc
+        };
+        CanonicalExpr::new(arena, root)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Typed residual taxonomy (T7.2)
+// ---------------------------------------------------------------------------
+
+/// The loop obligation a residual belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ObligationPhase {
+    /// The loop preamble / initialisation.
+    Init,
+    /// The inductive body / back edge.
+    Back,
+    /// A loop exit.
+    Exit,
+    /// An induction obligation not tied to one phase.
+    Inductive,
+    /// The obligation is not yet classified.
+    Unknown,
+}
+
+/// The identity of the originating obligation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObligationId {
+    /// The phase.
+    pub phase: ObligationPhase,
+    /// A stable identity (e.g. `exit@0x68`).
+    pub identity: String,
+}
+
+/// A typed symbol identity.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Symbol {
+    /// The symbol's name.
+    pub name: String,
+    /// Its type.
+    pub ty: VarType,
+}
+
+impl Symbol {
+    /// A number-typed symbol.
+    pub fn num(name: &str) -> Symbol {
+        Symbol {
+            name: name.to_string(),
+            ty: VarType::Num,
+        }
+    }
+
+    /// An unknown-typed symbol.
+    pub fn unknown(name: &str) -> Symbol {
+        Symbol {
+            name: name.to_string(),
+            ty: VarType::Unknown,
+        }
+    }
+}
+
+/// How a symbol participates in the residual.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DependencyRole {
+    /// The step that produces the value.
+    Producer,
+    /// The step that consumes it.
+    Consumer,
+    /// A boundary/carry term.
+    Boundary,
+    /// A frame fact the invariant must preserve.
+    Frame,
+    /// A guard/flag.
+    Guard,
+    /// A symbol the obligation needs that no hypothesis accounts for.
+    Unaccounted,
+}
+
+/// A semantic dependency of a residual.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticDependency {
+    /// The symbol.
+    pub symbol: Symbol,
+    /// Its role.
+    pub role: DependencyRole,
+}
+
+/// Where a decoded instruction introduced a residual.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionProvenance {
+    /// The instruction identity (an address or symbolic id).
+    pub instruction: Option<String>,
+    /// The register involved.
+    pub register: Option<String>,
+    /// The positional weight (limb index).
+    pub limb: Option<usize>,
+}
+
+/// The evidence for the residual's interpretation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvidenceSource {
+    /// A real kernel goal stack.
+    KernelGoalStack,
+    /// The decoded instruction body.
+    DecodedBody,
+    /// The parsed statement.
+    Statement,
+    /// Several of the above.
+    Combined,
+}
+
+/// The evidence for a residual's interpretation.  `detail` is diagnostic only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InterpretationEvidence {
+    /// Where the interpretation came from.
+    pub source: EvidenceSource,
+    /// A diagnostic note.
+    pub detail: String,
+}
+
+/// An uncovered control-flow exit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExitSite {
+    /// The program counter, when known.
+    pub pc: Option<usize>,
+    /// The phase index, when known.
+    pub phase: Option<usize>,
+    /// Whether the exit's postcondition is covered by the candidate.
+    pub covered: bool,
+}
+
+/// The mathematical shape of a residual.  Strings appear only in `Unsupported`
+/// / `Semantic` diagnostics, never as the basis of a refinement decision.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResidualKind {
+    /// A difference between an accumulated value and a target.
+    Algebraic {
+        /// The difference the goal asks to be zero.
+        difference: CanonicalExpr,
+        /// The relations available to close it.
+        relations: Vec<CanonicalExpr>,
+    },
+    /// A range obligation.
+    Range {
+        /// The expression whose range is asserted.
+        expression: CanonicalExpr,
+        /// The required bound.
+        required: CanonicalExpr,
+        /// The bound the hypotheses provide.
+        available: CanonicalExpr,
+    },
+    /// A conservation/carry boundary obligation.
+    Conservation {
+        /// The surviving boundary term.
+        boundary: CanonicalExpr,
+        /// The unresolved part of the recurrence.
+        unresolved: CanonicalExpr,
+        /// The per-iteration recurrence.
+        recurrence: CanonicalExpr,
+    },
+    /// An induction obligation (invariant not preserved).
+    Inductive {
+        /// The invariant.
+        invariant: CanonicalExpr,
+        /// The transition that fails.
+        transition: CanonicalExpr,
+        /// A concrete counterexample, when one is known.
+        counterexample: Option<CanonicalExpr>,
+    },
+    /// An uncovered exit, branch or phase.
+    ControlFlow {
+        /// The uncovered sites.
+        uncovered: Vec<ExitSite>,
+        /// The postcondition expression at the exit.
+        expression: CanonicalExpr,
+    },
+    /// A memory/aliasing/frame obligation.
+    Memory {
+        /// The aliasing fact.
+        aliasing: CanonicalExpr,
+        /// The frame fact the invariant must preserve.
+        frame: CanonicalExpr,
+        /// The representation relation.
+        representation: CanonicalExpr,
+    },
+    /// A relational (two-execution) mismatch.
+    Relational {
+        /// The left execution's value.
+        left: CanonicalExpr,
+        /// The right execution's value.
+        right: CanonicalExpr,
+        /// The mismatch.
+        mismatch: CanonicalExpr,
+    },
+    /// An unsupported meaning / abstraction mismatch.
+    Semantic {
+        /// The unsupported construct (diagnostic).
+        unsupported: String,
+        /// The mismatch between the abstraction and the obligation.
+        abstraction_mismatch: CanonicalExpr,
+    },
+    /// A specification obligation.
+    Specification {
+        /// The inconsistency.
+        inconsistency: CanonicalExpr,
+        /// The missing precondition.
+        missing_precondition: CanonicalExpr,
+        /// A counterexample, when one is known.
+        counterexample: Option<CanonicalExpr>,
+    },
+    /// An obligation the analyser does not yet model.
+    Unsupported {
+        /// The obligation identity (diagnostic).
+        obligation: String,
+        /// The reason (diagnostic).
+        reason: String,
     },
 }
 
+/// Everything a residual must carry (T7.2.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResidualMeta {
+    /// The mathematical expression.
+    pub expression: CanonicalExpr,
+    /// The originating obligation.
+    pub obligation: ObligationId,
+    /// The machine-semantic dependencies.
+    pub dependencies: Vec<SemanticDependency>,
+    /// The decoded-instruction provenance.
+    pub provenance: Vec<InstructionProvenance>,
+    /// The evidence for the interpretation.
+    pub evidence: InterpretationEvidence,
+}
+
+/// A typed residual: what a decoded development or a kernel attempt leaves
+/// unresolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Residual {
+    /// The mathematical shape.
+    pub kind: ResidualKind,
+    /// The mandatory metadata.
+    pub meta: ResidualMeta,
+}
+
 impl Residual {
-    /// A one-line description for the route log.
+    /// Construct a residual with empty provenance/dependencies; callers add
+    /// the semantic content that applies.
+    pub fn new(kind: ResidualKind, meta: ResidualMeta) -> Residual {
+        Residual { kind, meta }
+    }
+
+    /// A one-line description for the route log.  Diagnostic only.
     pub fn describe(&self) -> String {
-        match self {
-            Residual::Polynomial(p) => format!(
-                "polynomial difference={:?} relations={} instruction={} register={} weight={} obligation={}",
-                p.difference,
-                p.available_relations.join("; "),
-                p.instruction,
-                p.register,
-                p.weight,
-                p.obligation
+        let kind = match &self.kind {
+            ResidualKind::Algebraic { difference, relations } => format!(
+                "algebraic difference={} relations={} obligations={}",
+                difference.render(),
+                relations.len(),
+                self.meta.obligation.identity
             ),
-            Residual::Carry(c) => format!(
-                "carry producer={} consumer={} flag={} register={} limb={} obligation={}",
-                c.producer, c.consumer, c.flag, c.register, c.limb, c.obligation
+            ResidualKind::Range {
+                expression,
+                required,
+                available,
+            } => format!(
+                "range {} required={} available={} obligation={}",
+                expression.render(),
+                required.render(),
+                available.render(),
+                self.meta.obligation.identity
             ),
-            Residual::Range(r) => format!(
-                "range {} < {} obligation={}",
-                r.expr, r.bound, r.obligation
+            ResidualKind::Conservation {
+                boundary,
+                unresolved,
+                recurrence,
+            } => format!(
+                "conservation boundary={} unresolved={} recurrence={} obligation={}",
+                boundary.render(),
+                unresolved.render(),
+                recurrence.render(),
+                self.meta.obligation.identity
             ),
-            Residual::Other { kind, goal } => format!("{kind}: {goal}"),
-        }
+            ResidualKind::Inductive {
+                invariant,
+                transition,
+                ..
+            } => format!(
+                "inductive invariant={} transition={} obligation={}",
+                invariant.render(),
+                transition.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::ControlFlow {
+                uncovered,
+                expression,
+            } => format!(
+                "control-flow uncovered={:?} expression={} obligation={}",
+                uncovered,
+                expression.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::Memory {
+                aliasing,
+                frame,
+                representation,
+            } => format!(
+                "memory aliasing={} frame={} representation={} obligation={}",
+                aliasing.render(),
+                frame.render(),
+                representation.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::Relational {
+                left,
+                right,
+                mismatch,
+            } => format!(
+                "relational left={} right={} mismatch={} obligation={}",
+                left.render(),
+                right.render(),
+                mismatch.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::Semantic {
+                unsupported,
+                abstraction_mismatch,
+            } => format!(
+                "semantic unsupported={} mismatch={} obligation={}",
+                unsupported,
+                abstraction_mismatch.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::Specification {
+                inconsistency,
+                missing_precondition,
+                ..
+            } => format!(
+                "specification inconsistency={} missing_precondition={} obligation={}",
+                inconsistency.render(),
+                missing_precondition.render(),
+                self.meta.obligation.identity
+            ),
+            ResidualKind::Unsupported { obligation, reason } => {
+                format!("unsupported obligation={obligation} reason={reason}")
+            }
+        };
+        format!(
+            "{kind} deps={:?} provenance={:?} evidence={:?}",
+            self.meta
+                .dependencies
+                .iter()
+                .map(|d| (d.symbol.name.clone(), format!("{:?}", d.role)))
+                .collect::<Vec<_>>(),
+            self.meta
+                .provenance
+                .iter()
+                .map(|p| (p.instruction.clone(), p.register.clone(), p.limb))
+                .collect::<Vec<_>>(),
+            self.meta.evidence
+        )
     }
 }
 
@@ -1249,14 +1826,40 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
             relation,
             per_iteration,
             boundary: "-".to_string(),
-            residual: Residual::Polynomial(Polynomial {
-                difference: vec![format!("2 EXP (s) * lowdigits {} k", input.src_value)],
-                available_relations: vec!["the decoded body writes the destination".to_string()],
-                instruction: input.producer.clone(),
-                register: input.carry_reg.to_string(),
-                weight: k,
-                obligation: "back".to_string(),
-            }),
+            residual: Residual::new(
+                ResidualKind::Algebraic {
+                    difference: CanonicalExpr::atom(&format!(
+                        "2 EXP (s) * lowdigits {} k",
+                        input.src_value
+                    )),
+                    relations: vec![CanonicalExpr::atom(
+                        "the decoded body writes the destination",
+                    )],
+                },
+                ResidualMeta {
+                    expression: CanonicalExpr::atom(&format!(
+                        "2 EXP (s) * lowdigits {} k",
+                        input.src_value
+                    )),
+                    obligation: ObligationId {
+                        phase: ObligationPhase::Back,
+                        identity: "back".to_string(),
+                    },
+                    dependencies: vec![SemanticDependency {
+                        symbol: Symbol::unknown("carry"),
+                        role: DependencyRole::Boundary,
+                    }],
+                    provenance: vec![InstructionProvenance {
+                        instruction: Some(input.producer.clone()),
+                        register: Some(input.carry_reg.to_string()),
+                        limb: Some(k),
+                    }],
+                    evidence: InterpretationEvidence {
+                        source: EvidenceSource::DecodedBody,
+                        detail: "ablated/baseline candidate".to_string(),
+                    },
+                },
+            ),
             trace,
             discovered: false,
         });
@@ -1360,14 +1963,42 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
         ),
     };
 
-    let residual = Residual::Carry(CarryDependency {
-        producer: input.producer.clone(),
-        consumer: input.consumer.clone(),
-        flag: input.flag.clone(),
-        register: input.carry_reg.to_string(),
-        limb: k,
-        obligation: "back".to_string(),
-    });
+    let boundary_sum = SparseSum {
+        terms: vec![boundary.clone()],
+    };
+    let residual = Residual::new(
+        ResidualKind::Conservation {
+            boundary: CanonicalExpr::from(&boundary_sum),
+            unresolved: CanonicalExpr::atom(&boundary.atom),
+            recurrence: CanonicalExpr::from(&sum),
+        },
+        ResidualMeta {
+            expression: CanonicalExpr::from(&sum),
+            obligation: ObligationId {
+                phase: ObligationPhase::Back,
+                identity: "back".to_string(),
+            },
+            dependencies: vec![
+                SemanticDependency {
+                    symbol: Symbol::unknown(&format!("read {}", input.carry_reg)),
+                    role: DependencyRole::Producer,
+                },
+                SemanticDependency {
+                    symbol: Symbol::num(&boundary.atom),
+                    role: DependencyRole::Boundary,
+                },
+            ],
+            provenance: vec![InstructionProvenance {
+                instruction: Some(input.producer.clone()),
+                register: Some(input.carry_reg.to_string()),
+                limb: Some(boundary.weight),
+            }],
+            evidence: InterpretationEvidence {
+                source: EvidenceSource::DecodedBody,
+                detail: "telescoped decoded body".to_string(),
+            },
+        },
+    );
 
     trace.push(format!(
         "boundary atom={} weight={} coeff={} expr={expr}",
@@ -1385,27 +2016,798 @@ pub fn discover_shift(input: &ShiftInput) -> Result<Discovery, String> {
     })
 }
 
-/// Feed a captured residual back into discovery and propose a refinement.
-///
-/// This is the link the closed loop uses: the residual text says which
-/// destination/limb relation is unproved, and discovery proposes the candidate
-/// that consumes the surviving boundary.  Returns `None` when the residual does
-/// not name a destination/limb relation or discovery finds no boundary — which
-/// is the correct behaviour for an unrelated obligation.
-///
-pub fn refine_from_residual(input: &ShiftInput, residual: &str) -> Option<String> {
-    let names_destination = residual.contains("lowdigits")
-        || residual.contains("bignum_from_memory")
-        || residual.contains("highdigits");
-    if !names_destination {
-        return None;
+// ---------------------------------------------------------------------------
+// Lossless goal-stack capture and residual-conditioned refinement (T7.1/T7.3)
+// ---------------------------------------------------------------------------
+
+/// The kind of a captured hypothesis, read from its shape rather than its
+/// spelling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HypothesisKind {
+    /// A numeric bound (`x < 2 EXP ...`).
+    NumericBound,
+    /// A register read (`read X3 s = dv`).
+    RegisterRead,
+    /// A memory read (`read (memory :> bytes ...) s = ...`).
+    MemoryRead,
+    /// A flag read (`read ZF s <=> ...`).
+    FlagRead,
+    /// A `MAYCHANGE` frame.
+    MayChange,
+    /// Anything else.
+    Other,
+}
+
+/// One captured hypothesis: its index, verbatim term and parsed kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hypothesis {
+    /// The ordinal the kernel printed.
+    pub index: usize,
+    /// The hypothesis term, verbatim.
+    pub term: String,
+    /// The shape class.
+    pub kind: HypothesisKind,
+}
+
+/// One captured goal: its hypotheses and conclusion, verbatim.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Goal {
+    /// The hypotheses, in kernel order.
+    pub hypotheses: Vec<Hypothesis>,
+    /// The conclusion term, verbatim.
+    pub conclusion: String,
+}
+
+/// The goal stack a real kernel attempt left.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoalStack {
+    /// The goals, in stack order.
+    pub goals: Vec<Goal>,
+}
+
+impl GoalStack {
+    /// Whether the attempt closed every goal.
+    pub fn closed(&self) -> bool {
+        self.goals.is_empty()
     }
-    let discovery = discover_shift(input).ok()?;
-    if discovery.discovered {
-        Some(discovery.invariant)
+}
+
+fn classify_hypothesis(term: &str) -> HypothesisKind {
+    let t = term.trim();
+    if t.contains("MAYCHANGE") {
+        HypothesisKind::MayChange
+    } else if t.contains("memory :> bytes") || t.contains("memory :> bytes64") {
+        HypothesisKind::MemoryRead
+    } else if t.starts_with("read ") && t.contains(" = ") {
+        HypothesisKind::RegisterRead
+    } else if t.starts_with("read ") {
+        HypothesisKind::FlagRead
+    } else if t.contains(" < ") || t.contains(" <= ") {
+        HypothesisKind::NumericBound
     } else {
-        None
+        HypothesisKind::Other
     }
+}
+
+/// Extract the goal stack from a `residual_capture` transcript.  Returns `None`
+/// when the transcript has no residual block.  A `===CLOSED===` marker yields an
+/// empty stack (the attempt closed).
+///
+/// This is the only place that reads the captured text; every refinement
+/// decision downstream consumes the typed [`GoalStack`].
+#[allow(clippy::collapsible_if)]
+pub fn parse_capture_output(transcript: &str) -> Option<GoalStack> {
+    if transcript.contains("===CLOSED===") {
+        return Some(GoalStack { goals: Vec::new() });
+    }
+    let start = transcript.find("===RESIDUAL===")?;
+    let rest = &transcript[start + "===RESIDUAL===".len()..];
+    let end = rest.find("===END===").unwrap_or(rest.len());
+    let block = &rest[..end];
+    if block.trim().is_empty() || block.contains("No subgoals") {
+        return Some(GoalStack { goals: Vec::new() });
+    }
+    let mut goals = Vec::new();
+    let mut hypotheses: Vec<Hypothesis> = Vec::new();
+    let mut conclusion_lines: Vec<String> = Vec::new();
+    let mut in_conclusion = false;
+    let flush = |goals: &mut Vec<Goal>,
+                 hypotheses: &mut Vec<Hypothesis>,
+                 conclusion_lines: &mut Vec<String>| {
+        if conclusion_lines.is_empty() {
+            return;
+        }
+        let conclusion = conclusion_lines
+            .join(" ")
+            .trim_matches('`')
+            .trim()
+            .to_string();
+        if !conclusion.is_empty() {
+            goals.push(Goal {
+                hypotheses: std::mem::take(hypotheses),
+                conclusion,
+            });
+        }
+        conclusion_lines.clear();
+    };
+    for line in block.lines() {
+        let trimmed = line.trim_start();
+        // The kernel prints hypotheses as `NN [`term`]`.  A continuation line
+        // of a hypothesis is appended until the closing bracket.
+        let mut chars = trimmed.chars().peekable();
+        let mut digits = String::new();
+        while let Some(c) = chars.peek() {
+            if c.is_ascii_digit() {
+                digits.push(*c);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        if !digits.is_empty() && chars.peek() == Some(&' ') {
+            let after: String = chars.collect();
+            let after = after.trim_start();
+            if after.starts_with('[') {
+                let inner = after.trim_start_matches('[');
+                if let Some(close) = inner.rfind(']') {
+                    let body = inner[..close].trim();
+                    let term = body.trim_matches('`').trim().to_string();
+                    hypotheses.push(Hypothesis {
+                        index: digits.parse().unwrap_or(0),
+                        kind: classify_hypothesis(&term),
+                        term,
+                    });
+                    in_conclusion = false;
+                    continue;
+                }
+            }
+        }
+        if trimmed.is_empty() || trimmed.starts_with("subgoal") || trimmed.starts_with("goals")
+        {
+            continue;
+        }
+        if trimmed.starts_with('`') {
+            if in_conclusion {
+                flush(&mut goals, &mut hypotheses, &mut conclusion_lines);
+            }
+            in_conclusion = true;
+            conclusion_lines.push(trimmed.to_string());
+        } else if in_conclusion {
+            conclusion_lines.push(trimmed.to_string());
+        } else if !hypotheses.is_empty() {
+            // A continuation of the last hypothesis (multi-line terms).
+            if let Some(last) = hypotheses.last_mut() {
+                last.term.push(' ');
+                last.term.push_str(trimmed);
+            }
+        }
+    }
+    flush(&mut goals, &mut hypotheses, &mut conclusion_lines);
+    Some(GoalStack { goals })
+}
+
+/// The semantic facts of the loop the refinement is allowed to use.  Derived
+/// from the decoded plan and the statement; it contains no target identity.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ResidualContext {
+    /// The destination value variable (`z` result).
+    pub destination: Option<Symbol>,
+    /// The source value variable (`a`).
+    pub source: Option<Symbol>,
+    /// The count variable (`p` / `n`).
+    pub count: Option<Symbol>,
+    /// The register holding the memory base.
+    pub base_register: Option<String>,
+    /// The accumulator register.
+    pub accumulator_register: Option<String>,
+    /// The counter register.
+    pub counter_register: Option<String>,
+    /// The carried value register.
+    pub carry_register: Option<String>,
+    /// The declared exits.
+    pub exits: Vec<usize>,
+    /// The number of decoded phases.
+    pub phases: usize,
+}
+
+/// The structural shape of a conclusion, read from the term rather than from a
+/// destination substring.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TermShape {
+    /// Whether the conclusion is an equality of conditionals (`if ... = if ...`).
+    pub conditional_equality: bool,
+    /// Whether it mentions `highdigits`.
+    pub highdigits: bool,
+    /// Whether it mentions `bigdigit`.
+    pub bigdigit: bool,
+    /// Whether it mentions `lowdigits`.
+    pub lowdigits: bool,
+    /// Whether it mentions `PC`.
+    pub pc: bool,
+    /// Whether it is a conditional memory merge (`read (memory ...) = if ...`).
+    pub memory_merge: bool,
+    /// The largest positional weight mentioned.
+    pub weight: Option<usize>,
+}
+
+fn ident_tokens(text: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut current = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            current.push(c);
+        } else if !current.is_empty() {
+            out.insert(std::mem::take(&mut current));
+        }
+    }
+    if !current.is_empty() {
+        out.insert(current);
+    }
+    out
+}
+
+fn shape_of(conclusion: &str) -> TermShape {
+    let mut shape = TermShape::default();
+    let toks = ident_tokens(conclusion);
+    shape.highdigits = toks.contains("highdigits");
+    shape.bigdigit = toks.contains("bigdigit");
+    shape.lowdigits = toks.contains("lowdigits");
+    shape.pc = toks.contains("PC");
+    let ifs = conclusion.matches("if ").count();
+    // A conditional memory merge: a memory read equated with a selector
+    // conditional.  This is the select/mux exit shape.
+    shape.memory_merge =
+        conclusion.contains("memory :> bytes") && ifs >= 1 && conclusion.contains('=');
+    // A conditional equality has two `if` keywords and a top-level `=`.
+    shape.conditional_equality = ifs >= 2 && conclusion.contains(" then ") && conclusion.contains('=');
+    // The positional weight: the largest integer written after `highdigits` /
+    // `bigdigit` / `lowdigits`, or inside `(j + N)`.
+    let mut max_weight: Option<usize> = None;
+    for (i, _) in conclusion.match_indices('j') {
+        let rest = &conclusion[i..];
+        if let Some(plus) = rest.find("j + ") {
+            let tail = &rest[plus + 4..];
+            let num: String = tail.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if let Ok(v) = num.parse::<usize>() {
+                max_weight = Some(max_weight.unwrap_or(0).max(v));
+            }
+        }
+    }
+    shape.weight = max_weight;
+    shape
+}
+
+fn has_hypothesis_kind(goal: &Goal, kind: HypothesisKind) -> bool {
+    goal.hypotheses.iter().any(|h| h.kind == kind)
+}
+
+fn hypothesis_symbols(goal: &Goal) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for h in &goal.hypotheses {
+        if h.kind == HypothesisKind::MayChange {
+            continue;
+        }
+        out.extend(ident_tokens(&h.term));
+    }
+    out
+}
+
+/// Classify a captured goal into the typed taxonomy.  The decision is on the
+/// parsed *shape* (conditional equality, which semantic function is
+/// unaccounted for, which register frame is absent, which weight), never on a
+/// destination substring.
+///
+/// The returned residual carries the expression, obligation, semantic
+/// dependencies, instruction provenance and interpretation evidence required by
+/// T7.2.2.
+pub fn classify_goal(goal: &Goal, ctx: &ResidualContext) -> Residual {
+    let shape = shape_of(&goal.conclusion);
+    let weight = shape.weight.unwrap_or(0);
+    let obligation = ObligationId {
+        phase: if shape.pc && shape.conditional_equality {
+            ObligationPhase::Exit
+        } else if shape.bigdigit {
+            ObligationPhase::Back
+        } else {
+            ObligationPhase::Unknown
+        },
+        identity: format!("captured@{weight}"),
+    };
+    let mut provenance = Vec::new();
+    if let Some(reg) = &ctx.base_register {
+        provenance.push(InstructionProvenance {
+            instruction: None,
+            register: Some(reg.clone()),
+            limb: Some(weight),
+        });
+    }
+    if let Some(reg) = &ctx.accumulator_register {
+        provenance.push(InstructionProvenance {
+            instruction: None,
+            register: Some(reg.clone()),
+            limb: Some(weight),
+        });
+    }
+    let has_frame = ctx
+        .base_register
+        .as_ref()
+        .map(|reg| {
+            goal.hypotheses.iter().any(|h| {
+                h.kind == HypothesisKind::RegisterRead
+                    && h.term.contains(&format!("read {reg} "))
+            })
+        })
+        .unwrap_or(true);
+    if shape.conditional_equality && !shape.highdigits && has_hypothesis_kind(goal, HypothesisKind::RegisterRead) {
+        // The exit compares a register-derived value against the source value;
+        // the only semantic function that connects them at this weight is
+        // `highdigits`.  It is unaccounted for by every hypothesis.
+        let mut arena = TermArena::default();
+        let src = ctx
+            .source
+            .clone()
+            .unwrap_or_else(|| Symbol::unknown("source"));
+        let dst = Symbol::unknown("value");
+        let zero = arena.int(0);
+        let src_var = arena.var(&src.name, src.ty);
+        let dst_var = arena.var(&dst.name, dst.ty);
+        let src_zero = arena.intern(TermNode::Eq(src_var, zero));
+        let dst_zero = arena.intern(TermNode::Eq(dst_var, zero));
+        let difference = arena.intern(TermNode::Iff(src_zero, dst_zero));
+        let weight_key = arena.int(weight as i128);
+        let hi = arena.intern(TermNode::HighDigits(src.name.clone(), weight_key));
+        let hi_zero = arena.intern(TermNode::Eq(hi, zero));
+        let expr = CanonicalExpr::new(arena.clone(), difference);
+        let relation = CanonicalExpr::new(arena, hi_zero);
+        return Residual::new(
+            ResidualKind::Algebraic {
+                difference: expr.clone(),
+                relations: vec![relation],
+            },
+            ResidualMeta {
+                expression: expr,
+                obligation,
+                dependencies: vec![
+                    SemanticDependency {
+                        symbol: Symbol::unknown(&format!("highdigits {}", src.name)),
+                        role: DependencyRole::Unaccounted,
+                    },
+                    SemanticDependency {
+                        symbol: dst,
+                        role: DependencyRole::Boundary,
+                    },
+                    SemanticDependency {
+                        symbol: src.clone(),
+                        role: DependencyRole::Frame,
+                    },
+                ],
+                provenance,
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: format!(
+                        "conditional exit equality; hypotheses {:?}",
+                        goal.hypotheses.len()
+                    ),
+                },
+            },
+        );
+    }
+    if shape.highdigits && shape.bigdigit {
+        // The body obligation at the successor weight: the invariant must
+        // carry the base-register frame and the high-digit transition.
+        let src_name = ctx
+            .source
+            .as_ref()
+            .map(|s| s.name.clone())
+            .unwrap_or_else(|| "source".to_string());
+        let mut arena = TermArena::default();
+        let hi_index = arena.int(weight as i128);
+        let hi = arena.intern(TermNode::HighDigits(src_name.clone(), hi_index));
+        let bd_index = arena.int(weight.saturating_sub(1) as i128);
+        let bd = arena.intern(TermNode::BigDigit(src_name, bd_index));
+        let transition = arena.intern(TermNode::Eq(hi, bd));
+        let expr = CanonicalExpr::new(arena, transition);
+        let mut deps = vec![SemanticDependency {
+            symbol: Symbol::unknown("highdigits"),
+            role: DependencyRole::Boundary,
+        }];
+        if !has_frame {
+            deps.push(SemanticDependency {
+                symbol: Symbol::unknown(&format!(
+                    "read {}",
+                    ctx.base_register.as_deref().unwrap_or("base")
+                )),
+                role: DependencyRole::Unaccounted,
+            });
+        }
+        return Residual::new(
+            ResidualKind::Inductive {
+                invariant: expr.clone(),
+                transition: expr.clone(),
+                counterexample: None,
+            },
+            ResidualMeta {
+                expression: expr,
+                obligation: ObligationId {
+                    phase: ObligationPhase::Back,
+                    identity: format!("body@{weight}"),
+                },
+                dependencies: deps,
+                provenance,
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: "successor-weight body goal".to_string(),
+                },
+            },
+        );
+    }
+    if shape.pc {
+        let uncovered: Vec<ExitSite> = ctx
+            .exits
+            .iter()
+            .map(|&pc| ExitSite {
+                pc: Some(pc),
+                phase: None,
+                covered: false,
+            })
+            .collect();
+        return Residual::new(
+            ResidualKind::ControlFlow {
+                uncovered,
+                expression: CanonicalExpr::atom("exit postcondition"),
+            },
+            ResidualMeta {
+                expression: CanonicalExpr::atom("exit postcondition"),
+                obligation: ObligationId {
+                    phase: ObligationPhase::Exit,
+                    identity: "exit".to_string(),
+                },
+                dependencies: ctx
+                    .exits
+                    .iter()
+                    .map(|&pc| SemanticDependency {
+                        symbol: Symbol::unknown(&format!("exit@{pc:#x}")),
+                        role: DependencyRole::Unaccounted,
+                    })
+                    .collect(),
+                provenance: Vec::new(),
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: "exit postcondition".to_string(),
+                },
+            },
+        );
+    }
+    if shape.memory_merge && !shape.highdigits {
+        // A selector-conditioned memory merge: the exit states
+        // `memory = if selector then a else b`, but no hypothesis provides the
+        // `highdigits` slice of the merged arrays.  The unaccounted semantic
+        // function is the high-digit merge.
+        let mut arena = TermArena::default();
+        let src_name = ctx
+            .source
+            .as_ref()
+            .map(|s| s.name.clone())
+            .unwrap_or_else(|| "source".to_string());
+        let weight_key = arena.int(weight as i128);
+        let hi = arena.intern(TermNode::HighDigits(src_name, weight_key));
+        let zero = arena.int(0);
+        let hi_zero = arena.intern(TermNode::Eq(hi, zero));
+        let expr = CanonicalExpr::new(arena, hi_zero);
+        return Residual::new(
+            ResidualKind::Specification {
+                inconsistency: CanonicalExpr::atom(&goal.conclusion),
+                missing_precondition: expr.clone(),
+                counterexample: None,
+            },
+            ResidualMeta {
+                expression: expr,
+                obligation: ObligationId {
+                    phase: ObligationPhase::Exit,
+                    identity: format!("merge@{weight}"),
+                },
+                dependencies: vec![SemanticDependency {
+                    symbol: Symbol::unknown("highdigits"),
+                    role: DependencyRole::Unaccounted,
+                }],
+                provenance,
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: "selector-conditioned memory merge at the exit".to_string(),
+                },
+            },
+        );
+    }
+    if ctx.carry_register.is_some()
+        && (shape.lowdigits || shape.highdigits)
+        && goal.conclusion.contains('=')
+    {
+        // A weighted destination equality in a loop that carries a value
+        // register: the unresolved term is the carried word at the goal's
+        // weight.  The boundary is the carried register, read from the plan.
+        let carry = ctx
+            .carry_register
+            .clone()
+            .unwrap_or_else(|| "carry".to_string());
+        let mut arena = TermArena::default();
+        let boundary = arena.intern(TermNode::Read(carry.clone()));
+        let expr = CanonicalExpr::new(arena, boundary);
+        return Residual::new(
+            ResidualKind::Conservation {
+                boundary: expr.clone(),
+                unresolved: CanonicalExpr::atom(&carry),
+                recurrence: CanonicalExpr::atom(&goal.conclusion),
+            },
+            ResidualMeta {
+                expression: expr,
+                obligation,
+                dependencies: vec![SemanticDependency {
+                    symbol: Symbol::unknown(&format!("read {carry}")),
+                    role: DependencyRole::Boundary,
+                }],
+                provenance,
+                evidence: InterpretationEvidence {
+                    source: EvidenceSource::KernelGoalStack,
+                    detail: "weighted destination equality in a carrying loop".to_string(),
+                },
+            },
+        );
+    }
+    Residual::new(
+        ResidualKind::Unsupported {
+            obligation: goal.conclusion.clone(),
+            reason: "no typed classifier matched the captured goal".to_string(),
+        },
+        ResidualMeta {
+            expression: CanonicalExpr::zero(),
+            obligation: ObligationId {
+                phase: ObligationPhase::Unknown,
+                identity: "unknown".to_string(),
+            },
+            dependencies: Vec::new(),
+            provenance: Vec::new(),
+            evidence: InterpretationEvidence {
+                source: EvidenceSource::KernelGoalStack,
+                detail: "unclassified".to_string(),
+            },
+        },
+    )
+}
+
+/// A semantic conjunct a refinement may enable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Conjunct {
+    /// The memory-prefix invariant (`bignum_from_memory ... = lowdigits ...`).
+    MemoryPrefix,
+    /// The base-register frame (`read BASE s = base`).
+    SourceFrame,
+    /// The counter frame (`read COUNTER s = word j`).
+    Counter,
+    /// The high-digit relation (`read ACC s = word 0 <=> highdigits ...`).
+    HighDigits,
+    /// The carried-word boundary term.
+    CarryWord,
+    /// The return postcondition at an exit.
+    ReturnPost,
+    /// A specific exit's postcondition.
+    Exit(usize),
+}
+
+/// A typed refinement proposal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refinement {
+    /// The semantic conjuncts the proposal enables.
+    pub conjuncts: BTreeSet<Conjunct>,
+    /// The evidence supporting the choice.
+    pub evidence: EvidenceSource,
+    /// A diagnostic rationale.
+    pub rationale: String,
+}
+
+/// The refinement decision, made from the typed residual.  No `&str` is read
+/// here: the function's only inputs are the context and the [`Residual`].
+///
+/// Different residuals produce different proposals: an exit equality whose
+/// unaccounted symbol is `highdigits` enables [`Conjunct::HighDigits`]; a
+/// successor-weight body goal whose unaccounted symbol is the base-register
+/// frame enables [`Conjunct::SourceFrame`]; a conservation residual enables
+/// [`Conjunct::CarryWord`].
+#[allow(clippy::collapsible_if)]
+pub fn refine_from_typed_residual(
+    _ctx: &ResidualContext,
+    residual: &Residual,
+) -> Option<Refinement> {
+    let unaccounted: Vec<&Symbol> = residual
+        .meta
+        .dependencies
+        .iter()
+        .filter(|d| d.role == DependencyRole::Unaccounted)
+        .map(|d| &d.symbol)
+        .collect();
+    match &residual.kind {
+        ResidualKind::Algebraic { .. } => {
+            if unaccounted.iter().any(|s| s.name.starts_with("highdigits")) {
+                Some(Refinement {
+                    conjuncts: [Conjunct::HighDigits].into_iter().collect(),
+                    evidence: EvidenceSource::KernelGoalStack,
+                    rationale: "the exit equality has no highdigits connector".to_string(),
+                })
+            } else {
+                None
+            }
+        }
+        ResidualKind::Inductive { .. } => {
+            let mut conjuncts = BTreeSet::new();
+            if unaccounted
+                .iter()
+                .any(|s| s.name.starts_with("read "))
+            {
+                conjuncts.insert(Conjunct::SourceFrame);
+            }
+            if conjuncts.is_empty() {
+                None
+            } else {
+                Some(Refinement {
+                    conjuncts,
+                    evidence: EvidenceSource::KernelGoalStack,
+                    rationale: "the body goal lacks the base-register frame".to_string(),
+                })
+            }
+        }
+        ResidualKind::Conservation { .. } => Some(Refinement {
+            conjuncts: [Conjunct::CarryWord].into_iter().collect(),
+            evidence: EvidenceSource::DecodedBody,
+            rationale: "the recurrence leaves a weighted carry boundary".to_string(),
+        }),
+        ResidualKind::Specification { .. } => {
+            if unaccounted.iter().any(|s| s.name.starts_with("highdigits")) {
+                Some(Refinement {
+                    conjuncts: [Conjunct::HighDigits].into_iter().collect(),
+                    evidence: EvidenceSource::KernelGoalStack,
+                    rationale: "the selector-conditioned merge is missing its high digits".to_string(),
+                })
+            } else {
+                None
+            }
+        }
+        ResidualKind::ControlFlow { uncovered, .. } => {
+            let mut conjuncts = BTreeSet::new();
+            for site in uncovered {
+                if !site.covered {
+                    conjuncts.insert(Conjunct::Exit(site.pc.unwrap_or(0)));
+                }
+            }
+            if conjuncts.is_empty() {
+                None
+            } else {
+                Some(Refinement {
+                    conjuncts,
+                    evidence: EvidenceSource::KernelGoalStack,
+                    rationale: "an exit postcondition is uncovered".to_string(),
+                })
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Refine a shift candidate from a typed residual.  The decision is on the
+/// residual's kind and dependencies, not on any text the residual contains.
+pub fn refine_shift_candidate(input: &ShiftInput, residual: &Residual) -> Option<String> {
+    match &residual.kind {
+        ResidualKind::Conservation { .. } | ResidualKind::Algebraic { .. } => {
+            let discovery = discover_shift(input).ok()?;
+            if discovery.discovered {
+                Some(discovery.invariant)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Choose the next disabled invariant conjunct to enable from a typed residual.
+///
+/// `candidates` are the invariant conjuncts in source order; `enabled` is the
+/// set currently on.  A candidate is eligible when at least one of its symbols
+/// is not accounted for by a hypothesis.  Among eligible candidates, the one
+/// sharing the most symbols with the captured goal and hypotheses wins.  This
+/// is a content-based choice: two residuals that differ in the missing symbol
+/// choose different conjuncts.
+pub fn select_conjunct_for_residual(
+    goal: &Goal,
+    candidates: &[String],
+    enabled: &BTreeSet<usize>,
+) -> Option<usize> {
+    let hyp_syms = hypothesis_symbols(goal);
+    let res_syms: BTreeSet<String> = ident_tokens(&goal.conclusion)
+        .into_iter()
+        .chain(hyp_syms.iter().cloned())
+        .collect();
+    let mut best: Option<(usize, usize)> = None;
+    for (i, cand) in candidates.iter().enumerate() {
+        if enabled.contains(&i) {
+            continue;
+        }
+        let cand_syms = ident_tokens(cand);
+        let missing = cand_syms.difference(&hyp_syms).count();
+        if missing == 0 {
+            continue;
+        }
+        let shared = cand_syms.intersection(&res_syms).count();
+        let score = shared * 2 + missing;
+        if best.map(|(_, s)| score > s).unwrap_or(true) {
+            best = Some((i, score));
+        }
+    }
+    best.map(|(i, _)| i)
+}
+
+/// Split an invariant term into its top-level conjuncts.  Parentheses, brackets
+/// and backticks are respected; a conjunct wrapped in an outer pair of
+/// parentheses is unwrapped once.
+pub fn split_conjuncts(invariant: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    let bytes: Vec<(usize, char)> = invariant.char_indices().collect();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let (idx, c) = bytes[i];
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            '/' if depth == 0 && i + 1 < bytes.len() && bytes[i + 1].1 == '\\' => {
+                parts.push(trim_outer(&invariant[start..idx]));
+                start = bytes[i + 1].0 + 1;
+                i += 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    parts.push(trim_outer(&invariant[start..]));
+    parts.retain(|p| !p.is_empty());
+    parts
+}
+
+fn trim_outer(s: &str) -> String {
+    let t = s.trim();
+    if t.starts_with('(') && t.ends_with(')') {
+        let inner = &t[1..t.len() - 1];
+        // Only strip when the parentheses actually balance the whole string.
+        let mut depth = 0i32;
+        let mut balanced = true;
+        for c in inner.chars() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth < 0 {
+                        balanced = false;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if balanced && depth == 0 {
+            return inner.trim().to_string();
+        }
+    }
+    t.to_string()
+}
+
+/// Rebuild an invariant from the enabled conjuncts.
+pub fn rebuild_invariant(conjuncts: &[String], enabled: &BTreeSet<usize>) -> String {
+    let kept: Vec<String> = conjuncts
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| enabled.contains(i))
+        .map(|(_, c)| c.clone())
+        .collect();
+    kept.join(" /\\\n")
 }
 
 #[cfg(test)]
@@ -1743,7 +3145,7 @@ mod tests {
         assert!(d.invariant.contains("val(read X7 t)"), "{}", d.invariant);
         assert!(d.invariant.contains("lowdigits a j"), "{}", d.invariant);
         assert!(d.invariant.contains("bignum_from_memory (z,j) t"));
-        assert!(matches!(d.residual, Residual::Carry(_)));
+        assert!(matches!(d.residual.kind, ResidualKind::Conservation { .. }));
     }
 
     #[test]
@@ -1780,12 +3182,12 @@ mod tests {
         impl Prover for ShiftProver {
             fn attempt(&mut self, candidate: &Candidate) -> Result<(), String> {
                 if candidate.label == "naive" {
-                    // The captured residual from the ablated candidate: the
-                    // post-state destination relation the naive invariant leaves
-                    // open (see xcii62 receipt §1).
-                    Err("1 [`a < 2 EXP (64 * n)`]\n\
-                         2 EXP (c MOD 64) * lowdigits a (i + 1) = \
-                         bignum_from_memory (z,i + 1) s"
+                    // A capture-format transcript: the post-state destination
+                    // relation the naive invariant leaves open (xcii62 §1).
+                    Err("===RESIDUAL===\n1 subgoal (1 total)\n\n\
+                         0 [`a < 2 EXP (64 * n)`]\n\
+                         `2 EXP (c MOD 64) * lowdigits a (i + 1) = \
+                         bignum_from_memory (z,i + 1) s`\n===END==="
                         .to_string())
                 } else {
                     Ok(())
@@ -1795,13 +3197,21 @@ mod tests {
 
         let body = arm_shl_body(true);
         let input = shl_input("arm", &body);
+        let ctx = ResidualContext {
+            source: Some(Symbol::num("a")),
+            carry_register: Some("X7".to_string()),
+            ..ResidualContext::default()
+        };
         let mut prover = ShiftProver;
         let trajectory = run_loop(
             &mut prover,
             Candidate::new("naive", "naive-tactic"),
             3,
             |residual, _| {
-                refine_from_residual(&input, residual)
+                let stack = parse_capture_output(residual)?;
+                let goal = stack.goals.first()?;
+                let typed = classify_goal(goal, &ctx);
+                refine_shift_candidate(&input, &typed)
                     .map(|invariant| Candidate::new("carry", &invariant))
             },
         );
@@ -1920,5 +3330,258 @@ mod tests {
         assert_eq!(ds.len(), 2);
         assert!(ds.iter().all(|d| d.relation == "A_3 + B_3 + c_0 = Z_3 + B^3 c_3"));
         assert!(ds.iter().all(|d| d.initial == "+c@0"));
+    }
+
+    // ---- T7.1 / T7.2: typed residuals and residual-conditioned refinement ----
+
+    const CAPTURE_HIGHDIGITS: &str = "===RESIDUAL===\n1 subgoal (1 total)\n\n\
+  0 [`k < 2 EXP 64`]\n\
+  1 [`x < 2 EXP (64 * k)`]\n\
+  2 [`read X3 s3 = dv`]\n\
+  3 [`read X1 s3 = a`]\n\
+  4 [`read (memory :> bytes (a,8 * 0)) s3 = lowdigits x 0`]\n\
+  5 [`read PC s3 = word (pc + 32)`]\n\n\
+`(if dv = word 0 then word 1 else word 0) =\n (if x = 0 then word 1 else word 0)`\n===END===";
+
+    const CAPTURE_FRAME: &str = "===RESIDUAL===\n1 subgoal (1 total)\n\n\
+  0 [`k < 2 EXP 64`]\n\
+  1 [`j < k`]\n\
+  2 [`dv = word 0 <=> highdigits x (j + 1) = 0`]\n\
+  3 [`read (memory :> bytes (a,8 * j)) s3 = lowdigits x j`]\n\
+  4 [`read (memory :> bytes64 (word_add a (word (8 * j)))) s3 = word (bigdigit x j)`]\n\
+  5 [`read X0 s3 = word j`]\n\
+  6 [`read PC s3 = word (pc + 20)`]\n\n\
+`val (read X3 s3) = 0 <=> bigdigit x j = 0 /\\ highdigits x (j + 1) = 0`\n===END===";
+
+    const CAPTURE_MERGE: &str = "===RESIDUAL===\n1 subgoal (1 total)\n\n\
+  0 [`read X3 s1 = x`]\n\
+  1 [`read X4 s1 = y`]\n\
+  2 [`read (memory :> bytes (x,8 * 0)) s1 = lowdigits m 0`]\n\
+  3 [`read (memory :> bytes (y,8 * 0)) s1 = lowdigits n 0`]\n\
+  4 [`read ZF s1 <=> b = 0`]\n\n\
+`read (memory :> bytes (z,8 * k)) s1 = (if b = 0 then n else m)`\n===END===";
+
+    fn context() -> ResidualContext {
+        ResidualContext {
+            destination: Some(Symbol::num("z")),
+            source: Some(Symbol::num("x")),
+            count: Some(Symbol::num("k")),
+            base_register: Some("X1".to_string()),
+            accumulator_register: Some("X3".to_string()),
+            counter_register: Some("X0".to_string()),
+            carry_register: None,
+            exits: vec![0x20],
+            phases: 1,
+        }
+    }
+
+    fn first_goal(transcript: &str) -> Goal {
+        let stack = parse_capture_output(transcript).expect("capture parses");
+        stack.goals.into_iter().next().expect("one goal")
+    }
+
+    #[test]
+    fn capture_parser_is_lossless_for_hypotheses_and_conclusion() {
+        let goal = first_goal(CAPTURE_HIGHDIGITS);
+        assert_eq!(goal.hypotheses.len(), 6);
+        assert_eq!(goal.hypotheses[2].term, "read X3 s3 = dv");
+        assert_eq!(goal.hypotheses[2].kind, HypothesisKind::RegisterRead);
+        assert_eq!(goal.hypotheses[4].kind, HypothesisKind::MemoryRead);
+        assert!(goal.conclusion.contains("if dv = word 0"));
+    }
+
+    #[test]
+    fn exit_equality_classifies_as_algebraic_with_highdigits_unaccounted() {
+        let typed = classify_goal(&first_goal(CAPTURE_HIGHDIGITS), &context());
+        assert!(matches!(typed.kind, ResidualKind::Algebraic { .. }));
+        assert!(typed
+            .meta
+            .dependencies
+            .iter()
+            .any(|d| d.role == DependencyRole::Unaccounted
+                && d.symbol.name.starts_with("highdigits")));
+        assert_eq!(typed.meta.evidence.source, EvidenceSource::KernelGoalStack);
+        assert!(!typed.meta.provenance.is_empty());
+    }
+
+    #[test]
+    fn body_goal_classifies_as_inductive_with_frame_unaccounted() {
+        let typed = classify_goal(&first_goal(CAPTURE_FRAME), &context());
+        assert!(matches!(typed.kind, ResidualKind::Inductive { .. }));
+        assert!(typed
+            .meta
+            .dependencies
+            .iter()
+            .any(|d| d.role == DependencyRole::Unaccounted && d.symbol.name.contains("X1")));
+    }
+
+    #[test]
+    fn selector_merge_classifies_as_specification_and_refines_highdigits() {
+        let ctx = context();
+        let typed = classify_goal(&first_goal(CAPTURE_MERGE), &ctx);
+        assert!(matches!(typed.kind, ResidualKind::Specification { .. }));
+        assert!(typed
+            .meta
+            .dependencies
+            .iter()
+            .any(|d| d.role == DependencyRole::Unaccounted && d.symbol.name == "highdigits"));
+        let r = refine_from_typed_residual(&ctx, &typed).expect("highdigits refinement");
+        assert!(r.conjuncts.contains(&Conjunct::HighDigits));
+    }
+
+    #[test]
+    fn two_residuals_mentioning_the_destination_refine_differently() {
+        let ctx = context();
+        let a = classify_goal(&first_goal(CAPTURE_HIGHDIGITS), &ctx);
+        let b = classify_goal(&first_goal(CAPTURE_FRAME), &ctx);
+        let ra = refine_from_typed_residual(&ctx, &a).expect("highdigits refinement");
+        let rb = refine_from_typed_residual(&ctx, &b).expect("frame refinement");
+        assert!(ra.conjuncts.contains(&Conjunct::HighDigits));
+        assert!(!ra.conjuncts.contains(&Conjunct::SourceFrame));
+        assert!(rb.conjuncts.contains(&Conjunct::SourceFrame));
+        assert!(!rb.conjuncts.contains(&Conjunct::HighDigits));
+        assert_ne!(ra.conjuncts, rb.conjuncts);
+    }
+
+    #[test]
+    fn no_refinement_path_reads_residual_text() {
+        // The refinement decision takes `&ResidualContext` and `&Residual`.
+        // Its body must not name a string type or inspect residual text.
+        let source = include_str!("residual.rs");
+        let start = source
+            .find("pub fn refine_from_typed_residual")
+            .expect("function present");
+        let rest = &source[start..];
+        let end = rest.find("\n}\n").expect("function terminator");
+        let body = &rest[..end];
+        assert!(!body.contains("&str"), "refinement reads a string: {body}");
+        assert!(!body.contains(".contains("), "refinement inspects text: {body}");
+        assert!(!body.contains("goal.conclusion"), "refinement reads goal text");
+    }
+
+    #[test]
+    fn conjunct_selection_is_driven_by_the_missing_symbol() {
+        let candidates = vec![
+            "bignum_from_memory (a,j) s = lowdigits x j".to_string(),
+            "read X1 s = a".to_string(),
+            "read X0 s = word j".to_string(),
+            "(read X3 s = word 0 <=> highdigits x j = 0)".to_string(),
+        ];
+        let enabled: BTreeSet<usize> = [0usize, 2].into_iter().collect();
+        let g1 = first_goal(CAPTURE_HIGHDIGITS);
+        assert_eq!(select_conjunct_for_residual(&g1, &candidates, &enabled), Some(3));
+        let g2 = first_goal(CAPTURE_FRAME);
+        let enabled2: BTreeSet<usize> = [0usize, 2, 3].into_iter().collect();
+        assert_eq!(select_conjunct_for_residual(&g2, &candidates, &enabled2), Some(1));
+    }
+
+    #[test]
+    fn invariant_splits_and_rebuilds_from_enabled_conjuncts() {
+        let inv = "bignum_from_memory (a,j) s = lowdigits x j /\\\nread X1 s = a /\\\nread X0 s = word j /\\\n(read X3 s = word 0 <=> highdigits x j = 0)";
+        let parts = split_conjuncts(inv);
+        assert_eq!(parts.len(), 4, "{parts:?}");
+        let enabled: BTreeSet<usize> = [0usize, 2].into_iter().collect();
+        let rebuilt = rebuild_invariant(&parts, &enabled);
+        assert!(rebuilt.contains("bignum_from_memory"));
+        assert!(!rebuilt.contains("read X1"));
+        assert!(!rebuilt.contains("highdigits"));
+    }
+
+    #[test]
+    fn every_taxonomy_variant_constructs_with_metadata() {
+        let meta = |expr: CanonicalExpr| ResidualMeta {
+            expression: expr.clone(),
+            obligation: ObligationId {
+                phase: ObligationPhase::Unknown,
+                identity: "test".to_string(),
+            },
+            dependencies: vec![SemanticDependency {
+                symbol: Symbol::num("s"),
+                role: DependencyRole::Unaccounted,
+            }],
+            provenance: vec![InstructionProvenance {
+                instruction: Some("0x0".to_string()),
+                register: Some("X0".to_string()),
+                limb: Some(0),
+            }],
+            evidence: InterpretationEvidence {
+                source: EvidenceSource::DecodedBody,
+                detail: "unit".to_string(),
+            },
+        };
+        let e = CanonicalExpr::integer(1);
+        let variants = vec![
+            ResidualKind::Algebraic {
+                difference: e.clone(),
+                relations: vec![e.clone()],
+            },
+            ResidualKind::Range {
+                expression: e.clone(),
+                required: e.clone(),
+                available: e.clone(),
+            },
+            ResidualKind::Conservation {
+                boundary: e.clone(),
+                unresolved: e.clone(),
+                recurrence: e.clone(),
+            },
+            ResidualKind::Inductive {
+                invariant: e.clone(),
+                transition: e.clone(),
+                counterexample: None,
+            },
+            ResidualKind::ControlFlow {
+                uncovered: vec![ExitSite {
+                    pc: Some(1),
+                    phase: Some(0),
+                    covered: false,
+                }],
+                expression: e.clone(),
+            },
+            ResidualKind::Memory {
+                aliasing: e.clone(),
+                frame: e.clone(),
+                representation: e.clone(),
+            },
+            ResidualKind::Relational {
+                left: e.clone(),
+                right: e.clone(),
+                mismatch: e.clone(),
+            },
+            ResidualKind::Semantic {
+                unsupported: "x".to_string(),
+                abstraction_mismatch: e.clone(),
+            },
+            ResidualKind::Specification {
+                inconsistency: e.clone(),
+                missing_precondition: e.clone(),
+                counterexample: None,
+            },
+            ResidualKind::Unsupported {
+                obligation: "o".to_string(),
+                reason: "r".to_string(),
+            },
+        ];
+        assert_eq!(variants.len(), 10);
+        for kind in variants {
+            let r = Residual::new(kind, meta(e.clone()));
+            assert!(!r.describe().is_empty());
+            assert_eq!(r.meta.obligation.identity, "test");
+            assert!(!r.meta.dependencies.is_empty());
+            assert!(!r.meta.provenance.is_empty());
+        }
+    }
+
+    #[test]
+    fn canonical_terms_are_hash_consed_and_typed() {
+        let mut a = TermArena::default();
+        let x = a.var("x", VarType::Num);
+        let y = a.int(2);
+        let xy = a.add(x, y);
+        let yx = a.add(y, x);
+        assert_eq!(xy, yx, "commutative operands intern alike");
+        let x_int = a.var("x", VarType::Int);
+        assert_ne!(x, x_int, "the type is part of the identity");
+        assert_eq!(a.render(xy), "(x + 2)");
     }
 }

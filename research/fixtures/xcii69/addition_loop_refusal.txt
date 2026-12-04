@@ -1,0 +1,7 @@
+residual_loop: full emit failed: ROUTE_REASON reason=variable-arith form=add phases=5 direction=down counter=X2 head=0x7c test=0x94 ret=0xdc
+ROUTE_REASON reason=principal-loop principal=2 head=0x7c tail=0x94 test=0x94 counter=X2 direction=down carry=- nested=[]
+ROUTE_REASON reason=multitail-exits form=add stated=0x68,0xb8,0xdc decoded=0x68,0xb8,0xdc
+ROUTE_REASON reason=arith-residual form=add path=1/2 limbs=3 per_iteration=j=0: -1*z@0 + 1*a@0 + 1*b@0 + 1*c@0 - B^1*c@1 = 0; j=1: -B^1*z@1 + B^1*a@1 + B^1*c@1 - B^2*c@2 = 0; j=2: -B^2*z@2 + B^2*c@2 - B^3*c@3 = 0 relation=A_3 + B_3 + c_0 = Z_3 + B^3 c_3 boundary=B^3*c@3 initial=+c@0
+ROUTE_REASON reason=arith-residual form=add path=2/2 limbs=3 per_iteration=j=0: -1*z@0 + 1*a@0 + 1*b@0 + 1*c@0 - B^1*c@1 = 0; j=1: -B^1*z@1 + B^1*b@1 + B^1*c@1 - B^2*c@2 = 0; j=2: -B^2*z@2 + B^2*c@2 - B^3*c@3 = 0 relation=A_3 + B_3 + c_0 = Z_3 + B^3 c_3 boundary=B^3*c@3 initial=+c@0
+REFUSED at close: "arm.bignum_add.BIGNUM_ADD_CORRECT" parses as variable-length add (phases=5 direction=down counter=X2 head=0x7c test=0x94 ret=0xdc); discovered 2 branch path(s) with relation `A_3 + B_3 + c_0 = Z_3 + B^3 c_3` boundary `B^3*c@3` initial `+c@0`, but the multi-phase multi-exit close is not yet emitted [exit0@0x68 phase=1 source_loads=1 pad=false; exit1@0xb8 phase=3 source_loads=1 pad=false; exit2@0xdc phase=4 source_loads=0 pad=true] - it must discharge each exit's postcondition across the unequal-length high-limb tailsa carry-threading close across the unequal-length high-limb tails and three exit PCs 
+
