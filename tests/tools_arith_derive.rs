@@ -6,10 +6,11 @@
 
 use tekmerion::tools::arith_derive::{
     lift_step, Arch, Arrays, Atom, CarryValue, Expr, InitialCarry, InvariantTerm, LiftRefusal,
-    StepEquation,
+    ObligationId, ProgramPointId, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
-use tekmerion::tools::proof_ir::CarryEncoding;
+use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
+use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem};
 
 fn step(mnemonic: &str, operands: &[&str]) -> Step {
     Step::new(
@@ -27,13 +28,21 @@ fn arrays() -> Arrays<'static> {
     }
 }
 
-/// The zero initial carry as the anchors establish it: proved by the preamble
-/// initialisation obligation, not requested.
+/// The zero initial carry as the anchors establish it: a validated witness over
+/// the typed preamble initialisation obligation (`c_0 = 0`).
 fn proved_zero() -> InitialCarry {
-    InitialCarry::ProvedZero {
-        obligation: tekmerion::tools::proof_ir::ProofObligation::preamble_initialization_id()
-            .to_string(),
-    }
+    InitialCarry::Established(preamble_witness())
+}
+
+fn preamble_witness() -> ZeroCarryWitness {
+    let obligation =
+        ProofObligation::preamble_zero_carry("CF", 1, MemoryRegion::limbs("z", Bound::Zero));
+    ZeroCarryWitness::from_preamble_obligation(
+        &obligation,
+        ProgramPointId::preamble(),
+        StateVersionId::initial(),
+    )
+    .expect("the typed preamble obligation establishes c_0 = 0")
 }
 
 fn arm_add() -> StepEquation {
@@ -254,11 +263,11 @@ fn two_independent_carry_writers_are_not_reduced_to_one() {
     }
 }
 
-// T11.19.5: a *requested* zero is not a *proved* zero.  With no establishing
-// obligation (`Unestablished`), the general relation `Z_i + B^i c_i = A_i + D_i
-// + c_0` retains the boundary term.
+// T11.19.5 / T11.20.1: a *requested* zero is not a *proved* zero.  With no
+// establishing witness (`Unestablished`), the general relation `Z_i + B^i c_i =
+// A_i + D_i + c_0` retains the boundary term.
 #[test]
-fn a_requested_zero_without_an_obligation_retains_the_initial_boundary() {
+fn an_unvalidated_obligation_retains_the_initial_boundary() {
     let equation = arm_add();
     let carry = CarryValue::from_term(&equation.carry_in);
     let retained = equation.sum_with_initial(
@@ -270,7 +279,7 @@ fn a_requested_zero_without_an_obligation_retains_the_initial_boundary() {
     let rendered = retained.render();
     assert!(
         rendered.contains("c_0"),
-        "a zero carry with no obligation must retain the boundary term: {rendered}"
+        "a zero carry with no validated witness must retain the boundary term: {rendered}"
     );
     // Retaining the boundary term must not disturb the left side.
     assert_eq!(
@@ -280,25 +289,104 @@ fn a_requested_zero_without_an_obligation_retains_the_initial_boundary() {
     );
 }
 
-// T11.19.5, anchor-preserving path: the six anchors establish `c_0 = 0` through
-// the preamble initialisation obligation, so the term is omitted and the
-// rendered invariant is byte-identical.
+// T11.19.5 / T11.20.1, anchor-preserving path: a *validated* witness over the
+// typed preamble initialisation obligation establishes `c_0 = 0`, so the term
+// is omitted and the rendered invariant is byte-identical to the anchors.
 #[test]
-fn a_proved_zero_omits_the_initial_boundary() {
+fn a_validated_witness_omits_the_initial_boundary() {
     let equation = arm_add();
     let carry = CarryValue::from_term(&equation.carry_in);
     let proved = equation.sum_with_initial(carry, proved_zero(), Expr::var("i"), &arrays());
     let rendered = proved.render();
     assert!(
         !rendered.contains("c_0"),
-        "c_0 = 0 is proved, so it is omitted: {rendered}"
+        "c_0 = 0 is established by a validated witness, so it is omitted: {rendered}"
     );
     assert_eq!(
         rendered,
         equation
             .sum(proved_zero(), Expr::var("i"), &arrays())
             .render(),
-        "the proved-zero path is the existing anchor rendering"
+        "the validated-witness path is the existing anchor rendering"
+    );
+    // The witness records structural provenance, not a kernel verdict.
+    assert!(!preamble_witness().is_kernel_checked());
+}
+
+// T11.20.1: a witness cannot be minted from an obligation that does not state
+// `c_0 = 0`.  A hand-constructed (or mis-pointed) obligation is refused, and
+// `InitialCarry` has no variant that accepts a raw obligation string.
+#[test]
+fn a_hand_constructed_zero_carry_witness_is_rejected() {
+    // A non-preamble phase is refused.
+    let mut relation = tekmerion::tools::proof_ir::Relation::new(
+        tekmerion::tools::proof_ir::RelationKind::Equality,
+    );
+    relation
+        .initial
+        .push(tekmerion::tools::proof_ir::LimbTerm::new(
+            1,
+            tekmerion::tools::proof_ir::Weight::One,
+            tekmerion::tools::proof_ir::ValueRef::Carried {
+                register: "CF".to_string(),
+                index: "0".to_string(),
+            },
+        ));
+    let wrong_phase = ProofObligation::Initialization {
+        phase: tekmerion::tools::proof_ir::Phase::Main,
+        establishes: relation.clone(),
+        region: MemoryRegion::limbs("z", Bound::Zero),
+    };
+    assert_eq!(
+        ZeroCarryWitness::from_preamble_obligation(
+            &wrong_phase,
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        ),
+        Err(ZeroCarryRefusal::WrongPhase {
+            found: "main".to_string()
+        })
+    );
+
+    // A preamble obligation whose established relation is not exactly `c_0 = 0`
+    // is refused: an empty relation, or one carrying a spurious body term.
+    let empty = ProofObligation::Initialization {
+        phase: tekmerion::tools::proof_ir::Phase::Preamble,
+        establishes: tekmerion::tools::proof_ir::Relation::new(
+            tekmerion::tools::proof_ir::RelationKind::Equality,
+        ),
+        region: MemoryRegion::limbs("z", Bound::Zero),
+    };
+    assert_eq!(
+        ZeroCarryWitness::from_preamble_obligation(
+            &empty,
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        ),
+        Err(ZeroCarryRefusal::RelationNotZero)
+    );
+
+    // A body term makes the relation something other than `c_0 = 0`.
+    let mut spurious = relation;
+    spurious
+        .terms
+        .push(tekmerion::tools::proof_ir::LimbTerm::new(
+            1,
+            tekmerion::tools::proof_ir::Weight::One,
+            tekmerion::tools::proof_ir::ValueRef::Const(1),
+        ));
+    let not_zero = ProofObligation::Initialization {
+        phase: tekmerion::tools::proof_ir::Phase::Preamble,
+        establishes: spurious,
+        region: MemoryRegion::limbs("z", Bound::Zero),
+    };
+    assert_eq!(
+        ZeroCarryWitness::from_preamble_obligation(
+            &not_zero,
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        ),
+        Err(ZeroCarryRefusal::RelationNotZero)
     );
 }
 
@@ -353,4 +441,43 @@ fn sbb_r_other_is_a_subtraction_not_a_mask() {
         "sbb rax,rbx computes a subtraction, not a borrow mask: {:?}",
         equation.word
     );
+}
+
+// T11.20.1, kernel-checked path: a witness minted from a real `CheckedVerdict`
+// binds the verdict's theorem identity and records kernel provenance.  A
+// witness naming a different obligation is refused.
+#[test]
+fn a_kernel_checked_witness_binds_the_verdict() {
+    const CONCLUSION: &str = "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
+    const OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
+    let boundary = ProgramPointId::preamble();
+    let state = StateVersionId::initial();
+    let obligation = ObligationId::preamble_initialization();
+    let source = format!(
+        "{}/{}@{}",
+        obligation.as_str(),
+        boundary.as_str(),
+        state.as_str()
+    );
+    let transcript = format!(
+        "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
+         conclusion_sha256={CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
+         object_sha256={OBJECT}\n"
+    );
+    let expected =
+        ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", CONCLUSION, OBJECT).with_source(&source);
+    let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
+        .expect("a checked verdict");
+
+    let witness = ZeroCarryWitness::from_checked_verdict(
+        &verdict,
+        obligation.clone(),
+        boundary.clone(),
+        state.clone(),
+    )
+    .expect("the verdict binds the declared obligation/boundary/state");
+    assert!(witness.is_kernel_checked());
+    assert_eq!(witness.theorem().theorem(), "PREAMBLE_ZERO_CONFIRMED");
+    assert_eq!(witness.theorem().conclusion_sha256(), Some(CONCLUSION));
+    assert_eq!(witness.obligation().as_str(), "initialization/preamble");
 }

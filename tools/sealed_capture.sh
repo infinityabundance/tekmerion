@@ -318,6 +318,18 @@ object_abs="$(realpath -m "$object_abs")"
 setup_stub="$workdir/setup.stub"
 printf 'define_assert_from_elf "%s" "%s"\n' "$object_const" "$object_abs" > "$setup_stub"
 
+# T11.20.2: bind the answer bytes that are actually fed to the kernel.  Copy the
+# candidate once, hash the copy, and feed that same copy into the generated unit.
+# A file swapped between this point and adjudication no longer matches the
+# recorded digest and is refused.
+answer_fed=""
+answer_fed_sha256=""
+if [ "$derive" -eq 0 ] && [ -n "$answer" ]; then
+  answer_fed="$workdir/answer.fed"
+  cp -- "$answer" "$answer_fed"
+  answer_fed_sha256="$(sha256sum "$answer_fed" | cut -d' ' -f1)"
+fi
+
 {
   echo 'open Hol_lib;;'
   echo 'open Hol_loader;;'
@@ -345,7 +357,7 @@ printf 'define_assert_from_elf "%s" "%s"\n' "$object_const" "$object_abs" > "$se
   else
     echo 'g capture_goal;;'
     echo '(try e ('
-    cat "$answer"
+    cat "$answer_fed"
     echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
     echo 'print_string "===RESIDUAL===\n";;'
     echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'
@@ -400,6 +412,9 @@ export HOLLIGHT_DIR="$H"
   echo "upstream_proof=$upstream reachable=no read=no"
   if [ -n "$answer" ]; then
     echo "answer=$(realpath -m "$answer") sha256=$(sha256sum "$answer" | cut -d' ' -f1)"
+    if [ -n "$answer_fed_sha256" ]; then
+      echo "answer_fed=$(realpath -m "$answer_fed") sha256=$answer_fed_sha256"
+    fi
   fi
   echo "===END MANIFEST==="
 } > "$workdir/manifest.txt"
@@ -440,6 +455,7 @@ fi
   --conclusion-sha256 "$expected" \
   --object-sha256 "$expected_object" \
   --answer "$answer" \
+  --answer-digest "$answer_fed_sha256" \
   --transcript "$transcript" \
   --exit-code "$kernel_rc" \
   --source "$task"

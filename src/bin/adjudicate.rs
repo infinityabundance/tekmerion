@@ -1,25 +1,41 @@
-//! XCII.111 / T11.19.2 — independent verdict adjudicator.
+//! XCII.111 / T11.19.2 / T11.20.2 / T11.20.5 — independent verdict adjudicator.
 //!
-//! A thin command-line wrapper around [`tekmerion::tools::verdict::adjudicate`].
+//! A thin command-line wrapper around [`tekmerion::tools::verdict::adjudicate_with_answer_digest`].
 //! It exists so `tools/sealed_capture.sh` can make admission a *separate* step
 //! from the kernel run: a zero kernel exit is not an admission, only a
 //! `CheckedVerdict` is.
 //!
 //! The wrapper does **not** reimplement adjudication. It parses the arguments,
 //! reads the transcript and the emitted answer bytes, builds the expected
-//! binding, and calls `adjudicate`. The structured `===VERDICT===` line is parsed
-//! by `adjudicate` itself (one parser, no drift). Acceptance requires the mask
-//! `[1, 2, 3]`, `hyp = 0` and `frees = 0`, all of which `adjudicate` already
+//! binding, and calls the library. The structured `===VERDICT===` line is parsed
+//! by the library itself (one parser, no drift). Acceptance requires the mask
+//! `[1, 2, 3]`, `hyp = 0` and `frees = 0`, all of which the library already
 //! enforces; the wrapper re-checks them so a future change in the library cannot
 //! silently widen what this binary admits.
+//!
+//! # Residual trust boundary (T11.20.5)
+//!
+//! The verdict producer and the candidate share one OCaml process, and this
+//! adjudicator validates a *reported* verdict, not an independently replayed
+//! proof object. It is not independent logical authority. The kernel validates
+//! the proof evidence and the dependency mask; the statement and the binary
+//! identity are reported by the producer in the candidate's process. See
+//! [`tekmerion::tools::verdict`] for the full classification.
+//!
+//! # Mandatory arguments (T11.20.2)
+//!
+//! `--exit-code` is **mandatory**: an omitted argument must not look like a zero
+//! exit. `--answer-digest` is the digest recorded at the point the answer was
+//! fed to the kernel; when present it is the acceptance identity and the answer
+//! file must hash to it, so a file swapped after the kernel ran is refused.
 //!
 //! Usage:
 //!
 //! ```text
 //! adjudicate --theorem <name> \
 //!   --conclusion-sha256 <hex> --object-sha256 <hex> \
-//!   --answer <file> --transcript <file> [--exit-code <n>] \
-//!   [--source <task>]
+//!   --answer <file> --transcript <file> --exit-code <n> \
+//!   [--answer-digest <hex>] [--source <task>]
 //! ```
 //!
 //! Exit status: `0` on an admitted `CheckedVerdict`, `1` on a refusal, `2` on a
@@ -30,12 +46,19 @@ use std::fs;
 use std::io::Read;
 use std::process::ExitCode;
 
-use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem, FOUNDATIONAL_AXIOM_MASK};
+use tekmerion::tools::verdict::{
+    adjudicate_with_answer_digest, ExpectedTheorem, FOUNDATIONAL_AXIOM_MASK,
+};
 
 const USAGE: &str = "\
 usage: adjudicate --theorem <name> \\
        --conclusion-sha256 <hex> --object-sha256 <hex> \\
-       --answer <file> --transcript <file> [--exit-code <n>] [--source <task>]
+       --answer <file> --transcript <file> --exit-code <n> \\
+       [--answer-digest <hex>] [--source <task>]
+
+--exit-code is mandatory; an omitted exit code is a usage error, never a zero
+exit. --answer-digest, when given, is the digest recorded when the answer was
+fed to the kernel; the answer file must hash to it.
 
 Exit 0 only when the transcript yields a CheckedVerdict with axiom_mask [1,2,3],
 hyp = 0 and frees = 0. A zero kernel exit is not sufficient.";
@@ -46,6 +69,7 @@ struct Config {
     object_sha256: String,
     answer: String,
     transcript: String,
+    answer_digest: Option<String>,
     exit_code: i32,
     source: Option<String>,
 }
@@ -56,7 +80,8 @@ fn parse(args: &[String]) -> Result<Config, String> {
     let mut object = None;
     let mut answer = None;
     let mut transcript = None;
-    let mut exit_code = 0i32;
+    let mut answer_digest = None;
+    let mut exit_code = None;
     let mut source = None;
     let mut index = 0;
     while index < args.len() {
@@ -74,12 +99,14 @@ fn parse(args: &[String]) -> Result<Config, String> {
             "--object-sha256" => object = Some(take("--object-sha256")?),
             "--answer" => answer = Some(take("--answer")?),
             "--transcript" => transcript = Some(take("--transcript")?),
+            "--answer-digest" => answer_digest = Some(take("--answer-digest")?),
             "--source" => source = Some(take("--source")?),
             "--exit-code" => {
                 let raw = take("--exit-code")?;
-                exit_code = raw
-                    .parse()
-                    .map_err(|_| format!("--exit-code {raw:?} is not an integer"))?;
+                exit_code = Some(
+                    raw.parse()
+                        .map_err(|_| format!("--exit-code {raw:?} is not an integer"))?,
+                );
             }
             other => return Err(format!("unknown argument {other:?}")),
         }
@@ -88,12 +115,16 @@ fn parse(args: &[String]) -> Result<Config, String> {
     let required = |value: Option<String>, name: &str| -> Result<String, String> {
         value.ok_or_else(|| format!("--{name} is required"))
     };
+    // T11.20.2: `--exit-code` is mandatory.  An omitted argument must not look
+    // like a zero kernel exit.
+    let exit_code = exit_code.ok_or_else(|| "--exit-code is required".to_string())?;
     Ok(Config {
         theorem: required(theorem, "theorem")?,
         conclusion_sha256: required(conclusion, "conclusion-sha256")?,
         object_sha256: required(object, "object-sha256")?,
         answer: required(answer, "answer")?,
         transcript: required(transcript, "transcript")?,
+        answer_digest,
         exit_code,
         source,
     })
@@ -152,12 +183,13 @@ fn main() -> ExitCode {
         expected = expected.with_source(source.clone());
     }
 
-    match adjudicate(
+    match adjudicate_with_answer_digest(
         Some(config.exit_code),
         config.exit_code == 0,
         &transcript,
         &expected,
         &answer,
+        config.answer_digest.as_deref(),
     ) {
         Ok(verdict) => {
             // Defense in depth: the library already enforces these. If it ever

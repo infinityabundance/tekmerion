@@ -12087,7 +12087,7 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   isolation work.
 
 ### T11.20 Type and trust-boundary defects (review of 5 December, 04:35)
-- [ ] **T11.20.1 `InitialCarry::ProvedZero` is not a proof.** It is a publicly constructible
+- [x] **T11.20.1 `InitialCarry::ProvedZero` is not a proof.** It is a publicly constructible
   variant carrying an arbitrary string; the boundary term is dropped whenever it is present,
   without checking that the obligation was discharged. "Naming a proof obligation is not
   equivalent to proving it." Replace it with an opaque witness
@@ -12096,11 +12096,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   validation, or retain the initialisation condition as an explicit pending obligation in the
   generated proof. Tests: a hand-constructed variant cannot be passed; an unvalidated
   obligation keeps `c_0`.
-- [ ] **T11.20.2 The standalone adjudicator must not default the exit code.** `--exit-code`
+  **Done (XCII.114):** `InitialCarry` is now `Established(ZeroCarryWitness) | Unestablished`;
+  the witness has private fields and no raw constructor. The public verdict path
+  `ZeroCarryWitness::from_checked_verdict(&CheckedVerdict, …)` requires the existing
+  `CheckedVerdict`; the renderer path `from_preamble_obligation` validates the typed
+  `Initialization { phase: Preamble }` establishing exactly `c_0 = 0` and records
+  `is_kernel_checked() == false` (no verdict exists at emit time). The hand-construction is a
+  compile error (doctest) and a wrong phase/relation is refused at runtime;
+  `Unestablished` keeps `c_0`; a validated witness omits it and reproduces the anchor bytes.
+  All six anchors byte-identical. Receipt: `research/receipts/xcii114-zero-witness.md`.
+- [x] **T11.20.2 The standalone adjudicator must not default the exit code.** `--exit-code`
   omitted currently defaults to 0; make it mandatory so an omitted argument cannot look like
   success. Also bind the **answer bytes that were actually compiled and executed**, not a
   re-hash of the file after the fact (record the digest at the point the answer is fed to the
   kernel).
+  **Done (XCII.114):** `--exit-code` is mandatory (exit 2 when absent).
+  `tools/sealed_capture.sh` copies the candidate to `answer.fed`, hashes that copy, feeds the
+  copy to the kernel, records `answer_fed=… sha256=…` in the manifest, and passes
+  `--answer-digest`. `adjudicate_with_answer_digest` refuses an `AnswerDigestMismatch`. Tests:
+  `omitting_the_exit_code_is_refused`,
+  `a_recorded_answer_digest_that_differs_from_the_file_is_refused`. The sealed
+  `arm.bignum_iszero` capture is **ADMITTED** (`answer_sha256=63f588ae…`).
 - [ ] **T11.20.3 Composition must yield a new boundary structure, not a refusal.** For
   `t + B*c1 = x + y + c0` and `z + B*c2 = t + w + c1`, substitution gives
   `z + B*c2 + (B−1)*c1 = x + y + w + c0` — a weighted carry contribution that the
@@ -12110,9 +12126,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the list of substituted equations, the coefficient vector, and the resulting identity, with
   the side conditions explicit. The search may be heuristic; the certificate must be
   checkable.
-- [ ] **T11.20.5 The verdict producer and the candidate still share one OCaml process.** The
+- [x] **T11.20.5 The verdict producer and the candidate still share one OCaml process.** The
   adjudicator validates a reported verdict, not an independently replayed proof object. State
   the residual trust boundary plainly; do not describe it as independent logical authority.
+  **Done (XCII.114):** the boundary is stated plainly in `verdict.rs` ("Residual trust
+  boundary"), `src/bin/adjudicate.rs` and the receipt. Proof evidence and the dependency mask
+  are independently validated by the kernel; the statement and binary identity are **not**
+  (they are produced in the candidate's process). The adjudicator is not independent logical
+  authority; moving the oracle out of process remains T11.2.3.
 - [ ] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
   responsible for the multi-channel invariant** (link `T11.7.1`). If the invariant is chosen by
   a hard-coded rule rather than inferred from the residual/system structure, the result does

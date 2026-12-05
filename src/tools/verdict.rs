@@ -137,6 +137,36 @@
 //! change does **not** move the oracle out of the candidate's process; that is
 //! T11.2.3.  A candidate that prints its own `===VERDICT===` line, or that
 //! subverts the ML toplevel, is not stopped by this module.
+//!
+//! # Residual trust boundary (T11.20.5)
+//!
+//! Stated plainly, without overclaiming:
+//!
+//! * The **verdict producer and the candidate share one OCaml process.** The
+//!   candidate is OCaml code evaluated before the producer prints its line; the
+//!   capture driver, the prelude and the candidate all run in the same runtime
+//!   and write to the same stdout.
+//! * The adjudicator **validates a reported verdict, not an independently
+//!   replayed proof object.** It parses the transcript and checks the claimed
+//!   identities. It does not re-run the kernel, does not consume a proof object,
+//!   and cannot distinguish a verdict printed by the producer from one printed
+//!   by a candidate that shares the process.
+//! * Therefore this is **not independent logical authority.** The kernel's own
+//!   inference rules are the logical authority for the *theorem*; the verdict
+//!   line is a report about that theorem, produced in the candidate's process.
+//!
+//! Which pieces are independently validated, and which are not:
+//!
+//! | Piece | Independently validated? | How |
+//! |---|---|---|
+//! | Proof evidence | **yes**, by the kernel | `top_thm()` returns a theorem built from primitive rules; a tactic cannot fabricate one without a soundness bug |
+//! | Dependencies (axiom mask) | **yes**, by the kernel | the theorem's own per-axiom stamp `stamp_of th`, not a session registry or a candidate claim |
+//! | Statement | **no** | the `concl th = goal` check and the conclusion hash are computed in the producer's process; the expected digest is not yet an independently committed record (T11.1.4) |
+//! | Binary identity | **no** | the producer hashes the ELF from disk in the candidate's process family; the digest binds bytes, not a semantic equivalence, and the kernel does not validate the ELF container |
+//!
+//! A candidate that prints its own `===VERDICT===` line, or that subverts the ML
+//! toplevel, is not stopped by this module. Closing that gap is T11.2.3; this
+//! module only makes the report explicit and rejects the cheapest forgeries.
 
 use sha2::{Digest, Sha256};
 
@@ -338,6 +368,16 @@ pub enum Rejection {
         /// The field name (`conclusion_sha256`, `answer_sha256`, `object_sha256`).
         field: &'static str,
     },
+    /// The answer digest recorded at the point the answer was fed to the kernel
+    /// does not match the answer file being adjudicated.  The acceptance digest
+    /// is the recorded one, so a file swapped after the kernel ran is refused
+    /// (T11.20.2).
+    AnswerDigestMismatch {
+        /// The digest recorded at feed time.
+        recorded: String,
+        /// The digest of the answer file now.
+        found: String,
+    },
 }
 
 /// A parsed structured verdict, before identity binding.
@@ -538,12 +578,44 @@ fn structured_verdict(transcript: &str) -> Result<Option<StructuredVerdict>, Rej
 /// are diagnostics only and cannot produce a [`CheckedVerdict`].  A marker that
 /// names a theorem without reporting a conclusion hash, an axiom mask and an
 /// object digest is refused; a name alone no longer authorises acceptance.
+/// Adjudicate one kernel attempt against the expected theorem, without a
+/// separately recorded answer digest.  This is [`adjudicate_with_answer_digest`]
+/// with `recorded_answer_sha256 = None`; prefer the latter on the claim-bearing
+/// path so the response bytes are bound to what was fed to the kernel.
 pub fn adjudicate(
     exit_code: Option<i32>,
     exit_success: bool,
     transcript: &str,
     expected: &ExpectedTheorem,
     answer_bytes: &[u8],
+) -> Result<CheckedVerdict, Rejection> {
+    adjudicate_with_answer_digest(
+        exit_code,
+        exit_success,
+        transcript,
+        expected,
+        answer_bytes,
+        None,
+    )
+}
+
+/// Adjudicate one kernel attempt against the expected theorem, binding the
+/// answer bytes that were actually fed to the kernel (T11.20.2).
+///
+/// When `recorded_answer_sha256` is `Some`, the acceptance digest is that
+/// recorded value: the answer file must hash to it, or the attempt is refused
+/// with [`Rejection::AnswerDigestMismatch`].  The capture driver records the
+/// digest at the point the answer is written into the kernel unit, so a file
+/// swapped after the kernel ran cannot be accepted by re-hashing it here.  When
+/// it is `None` the file is hashed in place (the historic behaviour); the sealed
+/// driver always supplies the recorded digest.
+pub fn adjudicate_with_answer_digest(
+    exit_code: Option<i32>,
+    exit_success: bool,
+    transcript: &str,
+    expected: &ExpectedTheorem,
+    answer_bytes: &[u8],
+    recorded_answer_sha256: Option<&str>,
 ) -> Result<CheckedVerdict, Rejection> {
     if !exit_success {
         return Err(Rejection::ProcessFailed { code: exit_code });
@@ -600,6 +672,28 @@ pub fn adjudicate(
             field: "answer_sha256",
         });
     }
+    // T11.20.2: bind the answer bytes that were fed to the kernel.  The recorded
+    // digest is the acceptance identity; a file that no longer hashes to it is
+    // refused rather than re-hashed into acceptance.
+    let file_digest = sha256_hex(answer_bytes);
+    let answer_sha256 = match recorded_answer_sha256 {
+        Some(recorded) => {
+            let recorded = recorded.to_ascii_lowercase();
+            if !is_hex64(&recorded) {
+                return Err(Rejection::MissingIdentity {
+                    field: "answer_sha256",
+                });
+            }
+            if recorded != file_digest {
+                return Err(Rejection::AnswerDigestMismatch {
+                    recorded,
+                    found: file_digest,
+                });
+            }
+            recorded
+        }
+        None => file_digest,
+    };
     // The object digest is the one the producer computed from the consumed ELF.
     // There is no parameter through which a caller can substitute it (T11.3.2).
     let expected_object = expected.object_sha256.to_ascii_lowercase();
@@ -617,7 +711,7 @@ pub fn adjudicate(
     Ok(CheckedVerdict {
         theorem: verdict.theorem,
         conclusion_sha256: verdict.conclusion_sha256,
-        answer_sha256: sha256_hex(answer_bytes),
+        answer_sha256,
         object_sha256: verdict.object_sha256,
         hypothesis_count: verdict.hypothesis_count,
         free_variable_count: verdict.free_variable_count,
@@ -896,5 +990,45 @@ mod tests {
             }
             other => panic!("expected MissingVerdict, got {other:?}"),
         }
+    }
+
+    /// T11.20.2: the answer digest recorded at the point the answer was fed to
+    /// the kernel is the acceptance identity.  A recorded digest that differs
+    /// from the answer file is refused; a matching one is bound into the
+    /// verdict.
+    #[test]
+    fn a_recorded_answer_digest_that_differs_from_the_file_is_refused() {
+        let transcript = structured_line("BIGNUM_ADD_CORRECT", CONCLUSION_ADD, Some("1,2,3"));
+        let recorded = "0".repeat(64);
+        let r = adjudicate_with_answer_digest(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            Some(&recorded),
+        );
+        match r {
+            Err(Rejection::AnswerDigestMismatch {
+                recorded: got,
+                found,
+            }) => {
+                assert_eq!(got, recorded);
+                assert_eq!(found, sha256_hex(ANSWER));
+            }
+            other => panic!("expected AnswerDigestMismatch, got {other:?}"),
+        }
+
+        let good = sha256_hex(ANSWER);
+        let verdict = adjudicate_with_answer_digest(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            Some(&good),
+        )
+        .expect("the recorded digest matches the file");
+        assert_eq!(verdict.answer_sha256(), good);
     }
 }

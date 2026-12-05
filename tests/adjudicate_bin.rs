@@ -53,8 +53,9 @@ impl Fixture {
         }
     }
 
-    fn run(&self, conclusion: &str, exit_code: i32) -> std::process::Output {
-        Command::new(env!("CARGO_BIN_EXE_adjudicate"))
+    fn command(&self, conclusion: &str) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_adjudicate"));
+        command
             .arg("--theorem")
             .arg(THEOREM)
             .arg("--conclusion-sha256")
@@ -64,9 +65,29 @@ impl Fixture {
             .arg("--answer")
             .arg(&self.answer)
             .arg("--transcript")
-            .arg(&self.transcript)
+            .arg(&self.transcript);
+        command
+    }
+
+    fn run(&self, conclusion: &str, exit_code: i32) -> std::process::Output {
+        self.command(conclusion)
             .arg("--exit-code")
             .arg(exit_code.to_string())
+            .output()
+            .expect("run adjudicate")
+    }
+
+    fn run_with_answer_digest(
+        &self,
+        conclusion: &str,
+        exit_code: i32,
+        answer_digest: &str,
+    ) -> std::process::Output {
+        self.command(conclusion)
+            .arg("--exit-code")
+            .arg(exit_code.to_string())
+            .arg("--answer-digest")
+            .arg(answer_digest)
             .output()
             .expect("run adjudicate")
     }
@@ -133,4 +154,72 @@ fn a_non_foundational_axiom_mask_is_refused() {
         stderr.contains("NonFoundationalAxiomMask"),
         "stderr={stderr}"
     );
+}
+
+/// T11.20.2: an omitted `--exit-code` is a usage error, not a zero exit.  The
+/// adjudicator must refuse to run rather than defaulting to success.
+#[test]
+fn omitting_the_exit_code_is_refused() {
+    let fixture = Fixture::new(&verdict_line(CONCLUSION, "1,2,3", 0, 0));
+    let output = fixture
+        .command(CONCLUSION)
+        .output()
+        .expect("run adjudicate without --exit-code");
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "a usage error, not an admission"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("--exit-code is required"),
+        "stderr={stderr}"
+    );
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("CheckedVerdict"));
+}
+
+/// T11.20.2: the answer digest recorded when the answer was fed to the kernel is
+/// the acceptance identity.  A recorded digest that differs from the answer file
+/// is refused, even when every other field is valid.
+#[test]
+fn a_recorded_answer_digest_that_differs_from_the_file_is_refused() {
+    let fixture = Fixture::new(&verdict_line(CONCLUSION, "1,2,3", 0, 0));
+    let wrong = "0".repeat(64);
+    let output = fixture.run_with_answer_digest(CONCLUSION, 0, &wrong);
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("AnswerDigestMismatch"), "stderr={stderr}");
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("CheckedVerdict"));
+}
+
+/// T11.20.2, positive half: the digest of the file that was fed is accepted and
+/// printed in the verdict line.
+#[test]
+fn a_matching_recorded_answer_digest_is_admitted() {
+    let fixture = Fixture::new(&verdict_line(CONCLUSION, "1,2,3", 0, 0));
+    let digest = sha256_hex(&fs::read(&fixture.answer).expect("answer"));
+    let output = fixture.run_with_answer_digest(CONCLUSION, 0, &digest);
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(&format!("answer_sha256={digest}")),
+        "stdout={stdout}"
+    );
+}
+
+/// Local SHA-256 helper so the test does not depend on the library's private one.
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    let digest = hasher.finalize();
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
 }

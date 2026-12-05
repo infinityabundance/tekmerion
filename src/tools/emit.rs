@@ -11425,6 +11425,31 @@ fn arith_partial_tactic(
     ))
 }
 
+/// T11.20.1: establish `c_0 = 0` from the typed preamble obligation.
+///
+/// The renderer cannot mint a kernel verdict — the emitted proof has not run
+/// yet — so it validates the typed `Initialization { phase: Preamble }`
+/// obligation the emitted proof discharges and mints an opaque
+/// [`arith_derive::ZeroCarryWitness`].  A raw obligation string can no longer
+/// drop the initial boundary term; the witness refuses unless the obligation
+/// states exactly `c_0 = 0`.
+fn preamble_zero_carry(
+    label: &str,
+    region: proof_ir::MemoryRegion,
+    carry_register: &str,
+    coefficient: i64,
+) -> Result<arith_derive::InitialCarry> {
+    let obligation =
+        proof_ir::ProofObligation::preamble_zero_carry(carry_register, coefficient, region);
+    let witness = arith_derive::ZeroCarryWitness::from_preamble_obligation(
+        &obligation,
+        arith_derive::ProgramPointId::preamble(),
+        arith_derive::StateVersionId::initial(),
+    )
+    .map_err(|why| EmitError::Other(format!("{label}: zero-carry witness refused: {why}")))?;
+    Ok(arith_derive::InitialCarry::Established(witness))
+}
+
 /// The principal-body close for the generic ARM addition (XCII.78; XCII.85).
 ///
 /// Every offset, register and counter is read from the decoded `LoopPlan` and
@@ -11604,13 +11629,16 @@ fn arith_close_arm(
         b: &b,
         z: &z,
     };
-    // T11.19.5: the zero initial carry is *proved* by the preamble
-    // initialisation obligation, not requested.  The close simulates the
-    // preamble (which clears the carry) before the principal loop, so the
-    // boundary term may be omitted; naming the obligation keeps that explicit.
-    let initial = arith_derive::InitialCarry::ProvedZero {
-        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
-    };
+    // T11.19.5 / T11.20.1: the zero initial carry is established by the typed
+    // preamble initialisation obligation (the close simulates the preamble,
+    // which clears the carry, before the principal loop).  The witness refuses
+    // unless the obligation states exactly `c_0 = 0`.
+    let initial = preamble_zero_carry(
+        nom,
+        proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
+        &equation.carry_in.register,
+        if sub { -1 } else { 1 },
+    )?;
     // T11.6.2 / T11.6.3: weight by B^j, sum over j < i, telescope, render.
     let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_n = rel(arith_derive::Expr::var(&n));
@@ -12395,11 +12423,15 @@ fn arith_close_x86(
         b: &b,
         z: &z,
     };
-    // T11.19.5: the zero initial carry is proved by the preamble initialisation
-    // obligation (the close simulates the preamble before the principal loop).
-    let initial = arith_derive::InitialCarry::ProvedZero {
-        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
-    };
+    // T11.19.5 / T11.20.1: the zero initial carry is established by the typed
+    // preamble initialisation obligation (the close simulates the preamble
+    // before the principal loop).
+    let initial = preamble_zero_carry(
+        "add",
+        proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
+        &equation.carry_in.register,
+        1,
+    )?;
     let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_ret = |idx: arith_derive::Expr| -> String {
         equation.sum_word(initial.clone(), idx, &arrays, &ret).render()
@@ -13085,11 +13117,15 @@ fn arith_close_x86_sub(
         b: &b,
         z: &z,
     };
-    // T11.19.5: the zero initial carry is proved by the preamble initialisation
-    // obligation (the close simulates the preamble before the principal loop).
-    let initial = arith_derive::InitialCarry::ProvedZero {
-        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
-    };
+    // T11.19.5 / T11.20.1: the zero initial carry is established by the typed
+    // preamble initialisation obligation (the close simulates the preamble
+    // before the principal loop).
+    let initial = preamble_zero_carry(
+        "sub",
+        proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
+        &equation.carry_in.register,
+        -1,
+    )?;
     let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));

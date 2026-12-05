@@ -49,7 +49,8 @@
 use std::collections::BTreeMap;
 
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
-use crate::tools::proof_ir::CarryEncoding;
+use crate::tools::proof_ir::{CarryEncoding, Phase, ProofObligation, ValueRef, Weight};
+use crate::tools::verdict::CheckedVerdict;
 
 /// The limb width: the positional base is `B = 2^64`.
 pub const LIMB_BITS: u32 = 64;
@@ -136,6 +137,310 @@ impl std::fmt::Display for LiftRefusal {
     }
 }
 
+/// The stable identity of the typed proof obligation that establishes the
+/// initial carry.  Opaque: a caller cannot forge it from an arbitrary string.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ObligationId(String);
+
+impl ObligationId {
+    /// The only obligation in the arithmetic lowering that establishes
+    /// `c_0 = 0`: the preamble initialisation.
+    pub fn preamble_initialization() -> ObligationId {
+        ObligationId(ProofObligation::preamble_initialization_id().to_string())
+    }
+
+    /// The obligation's stable id.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The program point at which the zero carry is established.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ProgramPointId(String);
+
+impl ProgramPointId {
+    /// The pre-loop preamble entry, where the carry register is cleared.
+    pub fn preamble() -> ProgramPointId {
+        ProgramPointId("preamble".to_string())
+    }
+
+    /// The program point's stable id.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The machine-state version the establishment is stated in.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct StateVersionId(String);
+
+impl StateVersionId {
+    /// The initial state `s0` the preamble simulation starts from.
+    pub fn initial() -> StateVersionId {
+        StateVersionId("s0".to_string())
+    }
+
+    /// The state version's stable id.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The identity of a theorem.  It is minted from a [`CheckedVerdict`] (the
+/// kernel-checked path) or from the typed preamble obligation the emitted proof
+/// discharges (the renderer path).  Its fields are private and there is no
+/// public raw constructor, so an identity cannot be asserted by naming it.
+/// `kernel_checked` records the provenance: a structural establishment is never
+/// mistaken for a reported verdict.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CheckedTheoremId {
+    theorem: String,
+    conclusion_sha256: String,
+    kernel_checked: bool,
+}
+
+impl CheckedTheoremId {
+    fn from_verdict(verdict: &CheckedVerdict) -> CheckedTheoremId {
+        CheckedTheoremId {
+            theorem: verdict.theorem().to_string(),
+            conclusion_sha256: verdict.conclusion_sha256().to_string(),
+            kernel_checked: true,
+        }
+    }
+
+    fn from_typed_obligation(obligation: &ProofObligation) -> CheckedTheoremId {
+        CheckedTheoremId {
+            theorem: obligation.tag().to_string(),
+            // A typed obligation is not a kernel verdict; the digest is empty
+            // so the provenance is unambiguous.
+            conclusion_sha256: String::new(),
+            kernel_checked: false,
+        }
+    }
+
+    /// The theorem (or typed obligation) identity.
+    pub fn theorem(&self) -> &str {
+        &self.theorem
+    }
+
+    /// The conclusion digest, present only for a kernel-checked identity.
+    pub fn conclusion_sha256(&self) -> Option<&str> {
+        if self.kernel_checked {
+            Some(&self.conclusion_sha256)
+        } else {
+            None
+        }
+    }
+
+    /// Whether this identity came from a [`CheckedVerdict`] rather than a typed
+    /// preamble obligation.
+    pub fn is_kernel_checked(&self) -> bool {
+        self.kernel_checked
+    }
+}
+
+/// Why a zero-carry witness was refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ZeroCarryRefusal {
+    /// The declared obligation is not the preamble initialisation.
+    ObligationMismatch { expected: String, found: String },
+    /// The verdict's source does not bind the declared obligation, boundary and
+    /// state.
+    SourceMismatch { expected: String, found: String },
+    /// The declared value is not a structured theorem identity.
+    NotACheckedTheorem,
+    /// The typed obligation is not an `Initialization`.
+    NotAnInitialization,
+    /// The typed obligation is not a preamble initialisation.
+    WrongPhase { found: String },
+    /// The established relation is not exactly `c_0 = 0`.
+    RelationNotZero,
+    /// The declared boundary is not the preamble entry.
+    PointMismatch { expected: String, found: String },
+}
+
+impl std::fmt::Display for ZeroCarryRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ZeroCarryRefusal::ObligationMismatch { expected, found } => write!(
+                f,
+                "the declared obligation {found:?} is not the preamble initialisation {expected:?}"
+            ),
+            ZeroCarryRefusal::SourceMismatch { expected, found } => {
+                write!(f, "the verdict source {found:?} does not bind {expected:?}")
+            }
+            ZeroCarryRefusal::NotACheckedTheorem => {
+                write!(f, "the theorem identity is not a checked verdict")
+            }
+            ZeroCarryRefusal::NotAnInitialization => {
+                write!(f, "the typed obligation is not an Initialization")
+            }
+            ZeroCarryRefusal::WrongPhase { found } => {
+                write!(f, "the initialisation phase is {found:?}, not preamble")
+            }
+            ZeroCarryRefusal::RelationNotZero => {
+                write!(f, "the established relation is not exactly c_0 = 0")
+            }
+            ZeroCarryRefusal::PointMismatch { expected, found } => {
+                write!(f, "the establishment point {found:?} is not {expected:?}")
+            }
+        }
+    }
+}
+
+/// A checked witness that the initial carry `c_0` is zero.
+///
+/// The fields are private and there is no public raw constructor: the only way
+/// to obtain one is [`ZeroCarryWitness::from_checked_verdict`] (a
+/// [`CheckedVerdict`]) or [`ZeroCarryWitness::from_preamble_obligation`] (the
+/// typed preamble obligation the emitted proof discharges).  A caller cannot
+/// drop the initial boundary term by naming an obligation string.
+///
+/// ```compile_fail
+/// use tekmerion::tools::arith_derive::ZeroCarryWitness;
+/// // The fields are private; a witness cannot be hand-constructed.
+/// let _ = ZeroCarryWitness {
+///     obligation: todo!(),
+///     theorem: todo!(),
+///     boundary: todo!(),
+///     state: todo!(),
+/// };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZeroCarryWitness {
+    obligation: ObligationId,
+    theorem: CheckedTheoremId,
+    boundary: ProgramPointId,
+    state: StateVersionId,
+}
+
+impl ZeroCarryWitness {
+    /// Mint a witness from a kernel-checked verdict (T11.20.1).  The verdict is
+    /// a [`CheckedVerdict`] by type; the declared obligation must be the
+    /// preamble initialisation, and the verdict's source must bind the declared
+    /// obligation, boundary and state.
+    pub fn from_checked_verdict(
+        verdict: &CheckedVerdict,
+        obligation: ObligationId,
+        boundary: ProgramPointId,
+        state: StateVersionId,
+    ) -> Result<ZeroCarryWitness, ZeroCarryRefusal> {
+        let expected_obligation = ProofObligation::preamble_initialization_id();
+        if obligation.as_str() != expected_obligation {
+            return Err(ZeroCarryRefusal::ObligationMismatch {
+                expected: expected_obligation.to_string(),
+                found: obligation.as_str().to_string(),
+            });
+        }
+        if verdict.theorem().is_empty() || !is_hex64(verdict.conclusion_sha256()) {
+            return Err(ZeroCarryRefusal::NotACheckedTheorem);
+        }
+        let expected_source = format!(
+            "{}/{}@{}",
+            obligation.as_str(),
+            boundary.as_str(),
+            state.as_str()
+        );
+        match verdict.source() {
+            Some(source) if source == expected_source => {}
+            other => {
+                return Err(ZeroCarryRefusal::SourceMismatch {
+                    expected: expected_source,
+                    found: other.unwrap_or("-").to_string(),
+                });
+            }
+        }
+        Ok(ZeroCarryWitness {
+            obligation,
+            theorem: CheckedTheoremId::from_verdict(verdict),
+            boundary,
+            state,
+        })
+    }
+
+    /// Mint a witness from the typed preamble initialisation obligation that the
+    /// renderer emits into the proof.  This is the establishment available at
+    /// emit time, before a verdict exists: it validates that the obligation is
+    /// `Initialization { phase: Preamble }` and that its established relation is
+    /// exactly `c_0 = 0` at weight `1` with index `0`.  The emitted proof still
+    /// performs the preamble simulation, which the kernel checks as part of the
+    /// whole theorem; this witness records the structural provenance so it is
+    /// never confused with a reported verdict.
+    pub fn from_preamble_obligation(
+        obligation: &ProofObligation,
+        boundary: ProgramPointId,
+        state: StateVersionId,
+    ) -> Result<ZeroCarryWitness, ZeroCarryRefusal> {
+        let ProofObligation::Initialization {
+            phase, establishes, ..
+        } = obligation
+        else {
+            return Err(ZeroCarryRefusal::NotAnInitialization);
+        };
+        if *phase != Phase::Preamble {
+            return Err(ZeroCarryRefusal::WrongPhase {
+                found: phase.to_string(),
+            });
+        }
+        let is_zero = establishes.terms.is_empty()
+            && establishes.boundary.is_empty()
+            && establishes.initial.len() == 1
+            && {
+                let term = &establishes.initial[0];
+                matches!(term.coefficient, 1 | -1)
+                    && term.weight == Weight::One
+                    && matches!(&term.value, ValueRef::Carried { index, .. } if index == "0")
+            };
+        if !is_zero {
+            return Err(ZeroCarryRefusal::RelationNotZero);
+        }
+        if boundary.as_str() != "preamble" {
+            return Err(ZeroCarryRefusal::PointMismatch {
+                expected: "preamble".to_string(),
+                found: boundary.as_str().to_string(),
+            });
+        }
+        Ok(ZeroCarryWitness {
+            obligation: ObligationId(ProofObligation::preamble_initialization_id().to_string()),
+            theorem: CheckedTheoremId::from_typed_obligation(obligation),
+            boundary,
+            state,
+        })
+    }
+
+    /// The obligation this witness names.
+    pub fn obligation(&self) -> &ObligationId {
+        &self.obligation
+    }
+
+    /// The theorem (or typed obligation) identity.
+    pub fn theorem(&self) -> &CheckedTheoremId {
+        &self.theorem
+    }
+
+    /// The program point of the establishment.
+    pub fn boundary(&self) -> &ProgramPointId {
+        &self.boundary
+    }
+
+    /// The state version of the establishment.
+    pub fn state(&self) -> &StateVersionId {
+        &self.state
+    }
+
+    /// Whether the witness came from a kernel-checked verdict rather than the
+    /// typed preamble obligation.
+    pub fn is_kernel_checked(&self) -> bool {
+        self.theorem.is_kernel_checked()
+    }
+}
+
+/// `true` when `value` is a 64-character hexadecimal digest.
+fn is_hex64(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// Whether the initial carry `c_0` has been established to be zero.
 ///
 /// The general telescoped relation is `Z_i + B^i c_i = A_i + D_i + c_0`.  The
@@ -144,17 +449,24 @@ impl std::fmt::Display for LiftRefusal {
 /// equality, the term must be retained rather than assumed away (T11.17.3).
 ///
 /// The two variants are deliberately not equal: a caller may not assert a zero
-/// initial carry.  It must either name the obligation that establishes it
-/// ([`InitialCarry::ProvedZero`]) or leave the boundary term in place
-/// ([`InitialCarry::Unestablished`]).  There is no convenience default, so a
-/// *requested* zero and a *proved* zero cannot be confused (T11.19.5).
+/// initial carry.  It must either carry an opaque, validated
+/// [`ZeroCarryWitness`] ([`InitialCarry::Established`]) or leave the boundary
+/// term in place ([`InitialCarry::Unestablished`]).  There is no convenience
+/// default, so a *requested* zero and a *proved* zero cannot be confused
+/// (T11.19.5, T11.20.1).
+///
+/// ```compile_fail
+/// use tekmerion::tools::arith_derive::InitialCarry;
+/// // Naming an obligation string no longer drops the initial boundary.
+/// let _ = InitialCarry::ProvedZero {
+///     obligation: "initialization/preamble".to_string(),
+/// };
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InitialCarry {
-    /// `c_0 = 0` is established by the named initialisation obligation; the
-    /// initial boundary term is omitted.  The `obligation` id names the typed
-    /// obligation whose discharge installs the zero carry (the preamble
-    /// initialisation), so the omission is justified by a receipt, not a wish.
-    ProvedZero { obligation: String },
+    /// `c_0 = 0` is established by a checked witness; the initial boundary term
+    /// is omitted.
+    Established(ZeroCarryWitness),
     /// `c_0 = 0` is not established; the boundary term `c_0` is retained and the
     /// caller must discharge it.
     Unestablished,
@@ -275,8 +587,8 @@ impl StepEquation {
     ///
     /// The telescoped relation is `Z_i + B^i c_i = A_i + D_i + c_0` (and its
     /// subtraction counterpart).  When `initial` is
-    /// [`InitialCarry::ProvedZero`] the `c_0` term is omitted, which is the
-    /// anchor-preserving path justified by the named obligation; when it is
+    /// [`InitialCarry::Established`] the `c_0` term is omitted, which is the
+    /// anchor-preserving path justified by a validated witness; when it is
     /// [`InitialCarry::Unestablished`] the term is retained so the caller must
     /// discharge `c_0 = 0` rather than having it silently assumed.
     pub fn sum_with_initial(
@@ -339,9 +651,9 @@ impl StepEquation {
                 Role::CarryIn | Role::CarryOut => None,
             })
             .collect();
-        // T11.17.3 / T11.19.5: retain the pre-loop boundary term `c_0` unless a
-        // named initialisation obligation has established `c_0 = 0`.
-        if !matches!(initial, InitialCarry::ProvedZero { .. }) {
+        // T11.17.3 / T11.19.5 / T11.20.1: retain the pre-loop boundary term
+        // `c_0` unless a validated `ZeroCarryWitness` has established `c_0 = 0`.
+        if matches!(initial, InitialCarry::Unestablished) {
             rhs.push(Atom::InitialCarry { carry });
         }
         InvariantTerm { lhs, rhs }

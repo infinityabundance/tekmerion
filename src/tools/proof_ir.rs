@@ -647,16 +647,44 @@ impl ProofObligation {
     ///
     /// This is the typed obligation (`Initialization` over `Phase::Preamble`)
     /// whose discharge installs `c_0 = 0`: the close simulates the preamble,
-    /// which clears the carry register, before the principal loop.  A caller
-    /// that omits the initial boundary term cites this id
-    /// ([`crate::tools::arith_derive::InitialCarry::ProvedZero`]); it may not
-    /// assert a zero carry without naming an obligation, because this id is the
-    /// only one in the arithmetic lowering that establishes the initial carry.
+    /// which clears the carry register, before the principal loop.  A renderer
+    /// that omits the initial boundary term validates this obligation and mints
+    /// an opaque [`crate::tools::arith_derive::ZeroCarryWitness`]; it cannot
+    /// assert a zero carry by naming a string (T11.20.1).
     pub fn preamble_initialization_id() -> &'static str {
         // Derived from the obligation's stable tag and phase token so the id
         // tracks them; `Initialization::tag` is "initialization" and
         // `Phase::Preamble` renders as "preamble".
         "initialization/preamble"
+    }
+
+    /// The typed preamble initialisation obligation that establishes `c_0 = 0`
+    /// for `carry_register`.
+    ///
+    /// `coefficient` is `+1` for an addition carry and `-1` for a subtraction
+    /// borrow, matching the sign the carried value has in the relation.  This is
+    /// the obligation the renderer validates before omitting the initial
+    /// boundary term; it states exactly `c_0 = 0`, with no body or boundary
+    /// terms.
+    pub fn preamble_zero_carry(
+        carry_register: &str,
+        coefficient: i64,
+        region: MemoryRegion,
+    ) -> ProofObligation {
+        let mut establishes = Relation::new(RelationKind::Equality);
+        establishes.initial.push(LimbTerm::new(
+            coefficient,
+            Weight::One,
+            ValueRef::Carried {
+                register: carry_register.to_string(),
+                index: "0".to_string(),
+            },
+        ));
+        ProofObligation::Initialization {
+            phase: Phase::Preamble,
+            establishes,
+            region,
+        }
     }
 
     /// The relation this obligation must discharge, when it has one.

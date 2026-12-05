@@ -7,6 +7,31 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Type and trust-boundary fixes
+
+- **The zero carry carries a checked witness, the adjudicator requires an exit code, and the
+  trust boundary is stated (XCII.114 / T11.20.1, T11.20.2, T11.20.5).**
+  `InitialCarry::ProvedZero { obligation: String }` is gone. The type is now
+  `InitialCarry::Established(ZeroCarryWitness) | Unestablished`, where the witness has private
+  fields and is minted only by a validator. The public path
+  `ZeroCarryWitness::from_checked_verdict` requires the existing `CheckedVerdict` and the
+  preamble initialisation obligation; the renderer path `from_preamble_obligation` validates the
+  typed `Initialization { phase: Preamble }` establishing exactly `c_0 = 0` and records
+  `is_kernel_checked() == false` (no verdict exists before the proof runs). A hand-constructed
+  witness is a compile error, a wrong phase or relation is refused, `Unestablished` keeps `c_0`,
+  and a validated witness omits it with all six anchors byte-identical (`fec6d538…` 376129,
+  `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…`
+  377206). `src/bin/adjudicate.rs` makes `--exit-code` mandatory (exit 2 when absent);
+  `tools/sealed_capture.sh` copies the candidate, hashes the copy at the point it is fed to the
+  kernel, records `answer_fed=… sha256=…`, and passes `--answer-digest`, so a file swapped after
+  the kernel ran is refused with `AnswerDigestMismatch`. The sealed `arm.bignum_iszero` capture
+  is still **ADMITTED** (`answer_sha256=63f588ae…`). The residual trust boundary is stated in
+  `verdict.rs`, the adjudicator and the receipt: proof evidence and the dependency mask are
+  independently validated by the kernel, while the statement and binary identity are produced in
+  the candidate's process; the adjudicator is not independent logical authority. `cargo test
+  --offline` 1118 passed / 0 failed; clippy clean; ledger unchanged at 253 accepted. Receipt:
+  `research/receipts/xcii114-zero-witness.md`.
+
 ### Protocol and environment separation
 
 - **Architecture-generic sealed capture and enforced admission (XCII.111 / T11.19.1, T11.19.2).**
