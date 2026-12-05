@@ -5206,6 +5206,27 @@ fn the_outer_exit_names_the_operand_reads_for_bridge_pos() {
         assert!(text.contains(lemma), "the exit applies {lemma}: {text}");
     }
 
+    // XCII.156: the emitted sequence captures the returned carry before the
+    // decoded `mov x0,x6` and assembles conjunct 1 from the library lemmas.
+    for marker in [
+        "GHOST_INTRO_TAC",
+        "SUM_RECOVER",
+        "REINDEX",
+        "DIAG_TRUNC",
+        "CONJ1",
+    ] {
+        assert!(
+            text.contains(marker),
+            "the exit sequence names {marker}: {text}"
+        );
+    }
+    // XCII.156: conjunct 2's CARRY_TERM needs `a*b+c < 2*B^p`, hence `c < B^p`;
+    // the captured exit does not carry it, so the requirement is named.
+    assert!(
+        text.contains("c < 2 EXP (64*p)"),
+        "the returned-carry bound requirement is named: {text}"
+    );
+
     // The naming is data-driven: renaming one operand array changes the source
     // value and hence the emitted direction, staying general over the family.
     let mut renamed = plan.clone();
