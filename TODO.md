@@ -12158,10 +12158,48 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   are independently validated by the kernel; the statement and binary identity are **not**
   (they are produced in the candidate's process). The adjudicator is not independent logical
   authority; moving the oracle out of process remains T11.2.3.
-- [!] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
+- [ ] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
   responsible for the multi-channel invariant** (link `T11.7.1`). If the invariant is chosen by
   a hard-coded rule rather than inferred from the residual/system structure, the result does
   not meet this item.
+
+### T11.21 Composition-engine correctness and the decode gate (review of 5 December, 05:06)
+- [ ] **T11.21.1 (P0) `BasePoly` is not exact.** Coefficients are `Vec<i64>` with ordinary
+  arithmetic; `2^32` squared overflows. A checker that overflows like its constructor can
+  accept an identity true mod `2^64` but false over ℤ. Use arbitrary-precision integers, or
+  checked arithmetic with explicit overflow refusal. Adversarial tests in **both** debug and
+  release profiles (e.g. `(2^32)^2`, `B^2`, and a coefficient that must be refused rather than
+  wrapped).
+- [ ] **T11.21.2 (P0) Version every machine-state quantity.** `compose_steps` uses register names
+  and carry labels as identities, so two reads of `CF` and two writes to `X4` are conflated.
+  Assign SSA versions on the real lifting path; the synthetic example already distinguishes
+  `c0/c1/c2`. Test: two writes to one register produce distinct versions and compose; two
+  carries produce distinct terms.
+- [ ] **T11.21.3 (P0) `compose_body()` must return `Composed` for a real decoded body.** It
+  currently always refuses (`UnsupportedShape`). Make the path from decoded instructions →
+  equations → composition executable end to end on at least one real straight-line slice
+  (e.g. two `adcs` to the same destination), with the composed relation and certificate
+  produced from the actual body, not from synthetic equations.
+- [ ] **T11.21.4 Three certificate layers, kept separate:** semantic lifting (machine transition
+  implies the equation), algebraic composition (equations imply the identity), inductive step
+  (the identity is preserved across iterations). The checker must establish the required side
+  conditions, not merely agree with a declared width.
+- [ ] **T11.21.5 Distinguish pending from discharged initialisation in the type**
+  (`Established` vs `Pending`), not one variant carrying `kernel_checked = false`.
+- [ ] **T11.21.6 Widening product as a typed quantity:** `x*y = ℓ + B*h` with the product
+  expression typed and its low/high channel decomposition certified separately (linear in the
+  product quantity, nonlinear only in the operands).
+- [ ] **T11.21.7 Symbolic inner-loop summation:** derive `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`
+  from the inner-loop transitions and use the resulting induction theorem in the outer
+  composition.
+- [ ] **T11.21.8 x86 `madd` decode:** establish the exact relationship between the raw object,
+  the trimmed constant, the entry state and the specified exit (decoded `ret` `0x8e` vs stated
+  `pc + 0x84`). No unconditional offset adjustment.
+- [ ] **T11.21.9 DSFB-directed equation selection:** the residual must determine which
+  quantities to eliminate and which equations to compose. Conventional elimination alone does
+  not establish DSFB's novelty (link `T11.13.2`).
+- [ ] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
+  new large renderer.
   **Blocked (XCII.115), typed refusal — not closed.** Both targets were attempted with the
   composed mechanism (`emit` / `emit_x86`, one at a time, capped). ARM reaches the shared
   composition path and refuses because the decoded principal body contains the widening product
