@@ -11779,6 +11779,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   terminal `nsum`/`lowdigits` bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`).  No
   `answer.txt` is produced, the evaluator is not run, and both rows stay `superseded`.
   Receipt `research/receipts/xcii139-positional-emitter.md`.
+  **XCII.140 (still superseded).** The two missing kernel steps are now emitted concretely from
+  typed data and the decoded plan: the inner accumulator recursion as
+  `ENSURES_WHILE_PADOWN_TAC` over the decoded diagonal extent
+  `(MIN (k + 1) m) - ((k + 1) - n)` (not a constant), and the terminal bridge over the exact
+  goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` with `BIGDIGITSUM_WORKS`,
+  `NSUM_NSUM_PRODUCT`, `NSUM_SUPERSET`. The genuine/cheated lemma split is recorded: the retrieve
+  prefix proves `BIGDIGITSUM_WORKS` with `CHEAT_TAC`, while its genuine proof is upstream
+  `common/bignum.ml` and un-cheated in the approved prelude; the `NSUM` lemmas are genuine core.
+  A sealed kernel capture applies the generated outer-loop candidate and leaves the exact
+  residual (the `pc+16 -> pc+132` body and the `pc+132 -> pc+144` exit with `lowdigits (a*b+c) p`),
+  but the steps are not applied (no body simulation / register-state lowering), so no `answer.txt`
+  is produced, the evaluator is not run, and both rows stay `superseded`. Receipt
+  `research/receipts/xcii140-madd-close.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12695,6 +12708,23 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or the terminal `nsum`/`lowdigits`
   bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`), so no `answer.txt` is produced and no
   judge `OK` is claimed. Receipt `research/receipts/xcii139-positional-emitter.md`.
+  **XCII.140 emits both steps and attempts the close (still superseded).**
+  `positional.rs` adds `KernelPlan` and `PositionalRelation::{inner_recursion, terminal_bridge}`;
+  the `madd` arm emits `ENSURES_WHILE_PADOWN_TAC` over the **decoded** diagonal
+  `(MIN (k + 1) m) - ((k + 1) - n)` at the decoded `pc + 0x50`/`pc + 0x70`, and the terminal
+  bridge over the exact goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` citing
+  `BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`, `NSUM_SUPERSET`, `BIGNUM_FROM_MEMORY_EQ_LOWDIGITS`.
+  The lemma check is part of the result: `BIGDIGITSUM_WORKS` exists in the retrieve output but its
+  proof there is `CHEAT_TAC` (the cheated shared-library prefix); its genuine proof is upstream
+  `common/bignum.ml` and un-cheated in the approved prelude; the two `NSUM` lemmas are genuine
+  core. A sealed capture (stamp3 + genuine prelude, no upstream read) applies the generated
+  outer-loop candidate and leaves the **exact** residual: `2 subgoals`, the body obligation
+  `pc+16 -> pc+132` (where the inner loop lies) and the exit `pc+132 -> pc+144` with
+  `lowdigits (a*b+c) p`. The steps are rendered but not applied: the body simulation and the
+  register/state lowering of the typed invariant are not emitted, so `emit --mode answer` still
+  refuses (`rc=1`, no `answer.txt`); no evaluator ran, no judge `OK` is claimed, both rows stay
+  `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii140-madd-close.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

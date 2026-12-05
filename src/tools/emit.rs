@@ -11425,6 +11425,93 @@ fn arith_partial_tactic(
     ))
 }
 
+/// The XCII.140 partial candidate for a single outer loop: the standard opening
+/// and the decoded outer loop tactic.  It reaches the outer loop's obligations
+/// (including the body that contains the inner accumulator recursion) and leaves
+/// them as residuals; it is not a complete proof and is never judged `OK`.
+fn outer_loop_partial_tactic(
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    let _ = steps;
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            count,
+            operands,
+            ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => return other("the outer-loop partial path needs a variable-length conclusion"),
+    };
+    let refs = parse_val_refs(query);
+    let pointer = |value: &str| -> String {
+        refs.iter()
+            .find(|r| r.2 == value)
+            .map(|r| r.0.clone())
+            .unwrap_or_else(|| value.to_string())
+    };
+    let reg = |var: &str| -> Result<String> {
+        regs.get(var).map(|r| hol_reg(r)).ok_or_else(|| {
+            EmitError::Other(format!(
+                "outer-loop partial: {var:?} is not an argument register"
+            ))
+        })
+    };
+    let z_reg = reg(&result)?;
+    let p_reg = reg(&count)?;
+    let a_name = operands.first().cloned().unwrap_or_else(|| "a".to_string());
+    let b_name = operands
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| "b".to_string());
+    let a_ptr = pointer(&a_name);
+    let b_ptr = pointer(&b_name);
+    let a_reg = reg(&a_ptr)?;
+    let b_reg = reg(&b_ptr)?;
+    // Frame-only invariant: the decoded counter, the destination pointer and the
+    // operand pointers.  The arithmetic relation is deliberately omitted so the
+    // outer-loop obligations are left as residuals for the inner recursion and
+    // the terminal bridge.
+    let invariant = format!(
+        "\\k s. read {} s = word k /\\ read {} s = word {} /\\ read {} s = {} /\\ read {} s = {} /\\ read {} s = {}",
+        plan.counter, p_reg, count, z_reg, result, a_reg, a_ptr, b_reg, b_ptr
+    );
+    let word_vars: BTreeSet<String> = c_arguments(query)
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    let intro = spec
+        .variables
+        .iter()
+        .map(|v| {
+            if word_vars.contains(v) {
+                format!("W64_GEN_TAC `{v}:num`")
+            } else {
+                format!("X_GEN_TAC `{v}:num`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         PRINT_GOAL_TAC THEN \
+         ASM_CASES_TAC `{count}:num = 0` THENL \
+         [ ALL_TAC; \
+           ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` \
+             `{invariant}` THEN \
+           PRINT_GOAL_TAC THEN ASM_REWRITE_TAC[] ]"
+    ))
+}
+
 /// T11.20.1: establish `c_0 = 0` from the typed preamble obligation.
 ///
 /// The renderer cannot mint a kernel verdict — the emitted proof has not run
@@ -14163,6 +14250,17 @@ fn build_short(
                 ));
             }
             VarArith::Madd => {
+                // XCII.140: the partial candidate reaches the decoded outer loop
+                // and leaves the inner accumulator recursion and the terminal
+                // `nsum`/`lowdigits` bridge as residual subgoals.  It is a
+                // generated tactic (intro + frame + the decoded outer loop
+                // tactic); it is not a complete proof and is never judged `OK`.
+                if partial_requested() {
+                    let tactic =
+                        outer_loop_partial_tactic(&spec, &exec, &plan, &steps, &regs, &query)?;
+                    println!("ROUTE_REASON reason=madd-partial candidate=frame+outer-loop");
+                    return Ok((spec, obj, tactic, ret_step));
+                }
                 // T11.20.6 / T11.7.1: try the shared composition mechanism on
                 // the decoded principal body.  The exact missing fact is
                 // reported from the typed refusal, not a generic "needs a
@@ -14355,6 +14453,69 @@ fn build_short(
                                                                 "; the shared positional emitter renders the accumulated relation and its obligations from typed terms:\n{}",
                                                                 arith_derive::render_positional_relation(rel)
                                                             ));
+                                                            // XCII.140: emit the two missing kernel
+                                                            // steps concretely.  The geometry is read
+                                                            // from the decoded plan (inner/outer head
+                                                            // and test offsets) and the parsed
+                                                            // statement; the diagonal is the decoded
+                                                            // `b - a`, never a constant.
+                                                            let (madd_result, madd_operands) =
+                                                                match &spec.conclusion {
+                                                                    Conclusion::VariableArith {
+                                                                        result,
+                                                                        operands,
+                                                                        ..
+                                                                    } => (result.clone(), operands.clone()),
+                                                                    _ => (String::new(), Vec::new()),
+                                                                };
+                                                            let refs = parse_val_refs(&query);
+                                                            let bound_of = |value: &str, fallback: &str| -> String {
+                                                                refs.iter()
+                                                                    .find(|r| r.2 == value)
+                                                                    .map(|r| r.1.clone())
+                                                                    .unwrap_or_else(|| fallback.to_string())
+                                                            };
+                                                            let operand = |i: usize, fallback: &str| -> String {
+                                                                madd_operands
+                                                                    .get(i)
+                                                                    .cloned()
+                                                                    .unwrap_or_else(|| fallback.to_string())
+                                                            };
+                                                            let a_name = operand(0, "a");
+                                                            let b_name = operand(1, "b");
+                                                            let c_name = operand(2, "c");
+                                                            let kernel = arith_derive::KernelPlan {
+                                                                exec: exec.clone(),
+                                                                state: "s".to_string(),
+                                                                outer_index: "k".to_string(),
+                                                                outer_head: format!(
+                                                                    "pc + 0x{:x}",
+                                                                    outer_phase.head_offset
+                                                                ),
+                                                                outer_test: format!(
+                                                                    "pc + 0x{:x}",
+                                                                    outer_phase.test_offset
+                                                                ),
+                                                                inner_head: format!(
+                                                                    "pc + 0x{:x}",
+                                                                    phase.head_offset
+                                                                ),
+                                                                inner_test: format!(
+                                                                    "pc + 0x{:x}",
+                                                                    phase.test_offset
+                                                                ),
+                                                                result: madd_result,
+                                                                operand_a: a_name.clone(),
+                                                                operand_b: b_name.clone(),
+                                                                operand_c: c_name.clone(),
+                                                                len_m: bound_of(&a_name, "m"),
+                                                                len_n: bound_of(&b_name, "n"),
+                                                                len_p: bound_of(&c_name, "p"),
+                                                            };
+                                                            message.push_str(&format!(
+                                                                "; the two missing kernel steps, emitted from the decoded plan and the typed relation:\n{}",
+                                                                arith_derive::render_kernel_steps(rel, &kernel)
+                                                            ));
                                                         }
                                                         // The corrected carried-window and the propagated carry are
                                                         // replayed from the typed range fact.
@@ -14377,7 +14538,7 @@ fn build_short(
                                                             None => "the propagated carry is not identified".to_string(),
                                                         };
                                                         message.push_str(&format!(
-                                                            "; {window_note}; {carry_note}. The close still refuses at the kernel instantiation: the emitter renders the invariant `sum_t B^t*z'[t] + B^p*V_(p-1) = sum_t B^t*z[t] + sum_(i,j) x_i*y_j*B^(i+j)` and its induction/exit obligations, but the shared path has no kernel step that (a) closes the inner accumulator recursion (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or (b) proves the terminal `nsum`/`lowdigits` bridge `sum_(i<m,j<n) B^(i+j)*x_i*y_j = a*b` and `sum_t B^t*z[t] = lowdigits c p` needed for `lowdigits (a*b+c) p`. The missing kernel lemmas are `BIGDIGITSUM_WORKS` (operand to digit sum) and `NSUM_NSUM_PRODUCT` (diagonal to product); the arithmetic is proved, the plumbing is not. No answer is emitted and no judge OK is claimed"
+                                                            "; {window_note}; {carry_note}. The two kernel steps are now emitted above — the inner accumulator recursion as an `ENSURES_WHILE_P*_TAC` application over the decoded diagonal `b - a`, and the terminal `nsum`/`lowdigits` bridge over the exact goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` — but they are not yet applied: the emitted body that relates the abstract inner index to the decoded descending counter is not produced, and the exit tactic has not been run against the composed relation. The lemmas the bridge cites are genuine (`BIGDIGITSUM_WORKS` is proved upstream in `common/bignum.ml`; `NSUM_NSUM_PRODUCT` and `NSUM_SUPERSET` are genuine HOL Light core in `iterate.ml`), so no cheated shared-library prefix is used. No answer is emitted and no judge OK is claimed"
                                                         ));
                                                     }
                                                     Err(reason) => message.push_str(&format!(
