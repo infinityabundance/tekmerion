@@ -7,6 +7,39 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Defect operator split and correction discovered from primitive facts (T11.25.1, T11.25.2, T11.25.6)
+
+- **Difference and reduction are separate.** `transition_difference(&StateExpression,
+  &SemanticTransition) -> TwoStateExpression` is the literal `F(s') - F(s)` (both state versions
+  kept, no reduction); `reduce_residual(&TwoStateExpression, &CertifiedFactSet) -> AlgebraicResidual`
+  eliminates the facts' unit pivots exactly in `Z[B]`. `CertifiedFactSet::new` refuses a non-unit
+  pivot (`DefectRefusal::FactSetRefused`). The old fused `Transition::defect` stays as a convenience.
+- **Discovery, not reconstruction.** `discover_primitive_correction(naive, facts)` takes only the
+  naive invariant and a `CertifiedFactSet` of primitive per-instruction relations
+  (`FactOrigin::Instruction`), reduces the invariant modulo them, and lets the solver pick the
+  channel. For the `madd` slice the defect is `-B^3*q`, the selected correction is the overflow
+  quantity `q` (a carry variable in the `adc` fact, not a supplied channel), the coefficient is
+  exactly `-B^3`, and `D_T I = 0`. The entry point has no corrected-relation parameter.
+- **The correction problem is classified.** `solve_correction_channels` reports
+  `NoCorrection`, `NonUnique { free }`, or `Discovered { coefficients, corrections }` over `Z[B]`,
+  using exact division only (a non-dividing coefficient is refused, never rounded). A restricted
+  completeness statement for the admitted triangular systems is in the `CorrectionOutcome` doc
+  comment; the general completeness theorem and the basis-expansion construction remain open and
+  are not claimed.
+- **Tests.** `the_unreduced_difference_retains_both_state_versions`,
+  `reduction_eliminates_both_state_versions`,
+  `the_overflow_correction_is_discovered_from_primitive_facts`,
+  `a_pre_built_corrected_relation_is_not_required`,
+  `an_uncorrectable_defect_reports_no_correction`,
+  `a_non_unique_correction_reports_its_free_directions`,
+  `a_non_divisible_coefficient_is_refused_not_rounded`.
+- **Non-regression.** `cargo test --offline` **1189 passed / 0 failed / 7 ignored** across 100
+  suites (previous 1182 + 7 new); clippy `--all-targets -D warnings` clean; ledger unchanged at
+  253; all six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…`
+  372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs`
+  untouched; no HOL build. Receipt `research/receipts/xcii129-discovery.md`. Remaining:
+  kernel-certified transition (T11.25.7) and outer-loop composition.
+
 ### Telescoping lemma validated and integer-valued (T11.25.5)
 
 - **The lemma field is checked, not trusted.** `SummationCertificate` now carries

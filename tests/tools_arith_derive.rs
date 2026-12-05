@@ -6,17 +6,20 @@
 
 use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, derive_overflow_correction, lift_body, lift_step, sum_over_bound,
-    sum_over_bound_with_region, telescope_iterations, widening_products, AccumulatorWindow, Arch,
-    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
-    CarryValue, CertificateError, CompositionRefusal, Discharge, DischargedObligation, ExactInt,
-    Expr, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact,
-    InvariantTerm, KernelLemma, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant,
-    ObligationId, ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
-    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
-    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SideCondition,
-    SignedProductSign, StateVersionId, StepEquation, SumDomain, SummationObligation,
-    SummationRefusal, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    compose_body, compose_steps, derive_overflow_correction, discover_primitive_correction,
+    lift_body, lift_step, reduce_residual, solve_correction_channels, sum_over_bound,
+    sum_over_bound_with_region, telescope_iterations, transition_difference, widening_products,
+    AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
+    BoundRefusal, CarryTerm, CarryValue, CertificateError, CertifiedFact, CertifiedFactSet,
+    CompositionRefusal, CorrectionChannel, CorrectionOutcome, Discharge, DischargedObligation,
+    ExactInt, Expr, FactOrigin, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation,
+    InvarianceFact, InvariantTerm, KernelLemma, LiftRefusal, LinearEquation, LoopBound,
+    MultiChannelInvariant, ObligationId, ObligationRefusal, OverflowElimination, ProductChannels,
+    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
+    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
+    SemanticTransition, SideCondition, SignedProductSign, StateExpression, StateVersionId,
+    StepEquation, SumDomain, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
+    ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -2772,4 +2775,340 @@ fn a_context_mismatch_is_refused() {
         RangeEvidence::checked(range, &range_verdict, wrong_context),
         Err(ObligationRefusal::ContextMismatch { .. })
     ));
+}
+
+// ---------------------------------------------------------------------------
+// T11.25.1 / T11.25.2 / T11.25.6 -- split the defect operator, discover the
+// correction from primitive facts, characterise the correction problem
+// ---------------------------------------------------------------------------
+
+/// The accumulator state expression `A = x6 + B*x7 + B^2*x8` in `version`.
+fn accumulator_expression(version: usize) -> StateExpression {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(
+        Quantity::value(format!("x6@{version}")),
+        BasePoly::constant(1),
+    );
+    relation.add_term(
+        Quantity::value(format!("x7@{version}")),
+        BasePoly::base_pow(1),
+    );
+    relation.add_term(
+        Quantity::value(format!("x8@{version}")),
+        BasePoly::base_pow(2),
+    );
+    StateExpression::new(relation)
+}
+
+/// The true composed `madd` transition `A' + B^3*q = A + x11*x12`, with the
+/// post accumulator words as outputs.  This is only the *target* the primitive
+/// facts compose to; the discovery path never receives it.
+fn madd_semantic_transition() -> SemanticTransition {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(Quantity::value("x6@1"), BasePoly::constant(1));
+    relation.add_term(Quantity::value("x7@1"), BasePoly::base_pow(1));
+    relation.add_term(Quantity::value("x8@1"), BasePoly::base_pow(2));
+    relation.add_term(Quantity::value("q"), BasePoly::base_pow(3));
+    relation.add_term(Quantity::value("x6@0"), BasePoly::constant(-1));
+    relation.add_term(Quantity::value("x7@0"), BasePoly::base_pow(1).neg());
+    relation.add_term(Quantity::value("x8@0"), BasePoly::base_pow(2).neg());
+    relation.add_term(
+        Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+        BasePoly::constant(-1),
+    );
+    SemanticTransition::new(
+        relation,
+        vec![
+            Quantity::value("x6@1"),
+            Quantity::value("x7@1"),
+            Quantity::value("x8@1"),
+        ],
+    )
+    .expect("the accumulator words are the post-state outputs")
+}
+
+/// The naive invariant `F = A' - A - x11*x12`, already stated over two states.
+fn naive_madd_invariant() -> StateExpression {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(Quantity::value("x6@1"), BasePoly::constant(1));
+    relation.add_term(Quantity::value("x7@1"), BasePoly::base_pow(1));
+    relation.add_term(Quantity::value("x8@1"), BasePoly::base_pow(2));
+    relation.add_term(Quantity::value("x6@0"), BasePoly::constant(-1));
+    relation.add_term(Quantity::value("x7@0"), BasePoly::base_pow(1).neg());
+    relation.add_term(Quantity::value("x8@0"), BasePoly::base_pow(2).neg());
+    relation.add_term(
+        Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+        BasePoly::constant(-1),
+    );
+    StateExpression::new(relation)
+}
+
+fn instruction(mnemonic: &str) -> FactOrigin {
+    FactOrigin::Instruction {
+        mnemonic: mnemonic.to_string(),
+    }
+}
+
+/// The primitive per-instruction facts for the `madd` inner slice:
+///
+/// ```text
+/// mul  x14, x11, x12 : x14 - x11*x12 = 0
+/// adds x6, x6, x14   : x6' + B*c1 = x6 + x14
+/// adcs x7, x7, xzr   : x7' + B*c2 = x7 + c1
+/// adc  x8, x8, xzr   : x8' + B*q  = x8 + c2
+/// ```
+///
+/// `q` is the carry out of the top word: the overflow the two-source additions
+/// leave.  Every equation is one instruction's semantic relation, nothing else.
+fn primitive_madd_facts() -> CertifiedFactSet {
+    let value = Quantity::value;
+    let b = BasePoly::base_pow;
+    let mut facts = Vec::new();
+
+    let mut adds = LinearEquation::zero();
+    adds.add_term(value("x6@1"), BasePoly::constant(1));
+    adds.add_term(value("c1"), b(1));
+    adds.add_term(value("x6@0"), BasePoly::constant(-1));
+    adds.add_term(value("x14"), BasePoly::constant(-1));
+    facts.push(CertifiedFact {
+        origin: instruction("adds"),
+        relation: adds,
+        defines: Some(value("x6@1")),
+    });
+
+    let mut adcs = LinearEquation::zero();
+    adcs.add_term(value("x7@1"), BasePoly::constant(1));
+    adcs.add_term(value("c2"), b(1));
+    adcs.add_term(value("x7@0"), BasePoly::constant(-1));
+    adcs.add_term(value("c1"), BasePoly::constant(-1));
+    facts.push(CertifiedFact {
+        origin: instruction("adcs"),
+        relation: adcs,
+        defines: Some(value("x7@1")),
+    });
+
+    let mut adc = LinearEquation::zero();
+    adc.add_term(value("x8@1"), BasePoly::constant(1));
+    adc.add_term(value("q"), b(1));
+    adc.add_term(value("x8@0"), BasePoly::constant(-1));
+    adc.add_term(value("c2"), BasePoly::constant(-1));
+    facts.push(CertifiedFact {
+        origin: instruction("adc"),
+        relation: adc,
+        defines: Some(value("x8@1")),
+    });
+
+    let mut mul = LinearEquation::zero();
+    mul.add_term(value("x14"), BasePoly::constant(1));
+    mul.add_term(
+        Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+        BasePoly::constant(-1),
+    );
+    facts.push(CertifiedFact {
+        origin: instruction("mul"),
+        relation: mul,
+        defines: Some(value("x14")),
+    });
+
+    CertifiedFactSet::new(facts).expect("the primitive facts admit unit pivots")
+}
+
+fn single_term(quantity: &str, coefficient: BasePoly) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(Quantity::value(quantity), coefficient);
+    relation
+}
+
+/// Render a linear form as a signed sum, for the discovery diagnostics.
+fn render_form(relation: &LinearEquation) -> String {
+    relation
+        .terms()
+        .iter()
+        .map(|(quantity, coefficient)| {
+            format!(
+                "({})*{}",
+                coefficient.render(Base::Symbol),
+                quantity.render()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" + ")
+}
+
+// T11.25.2: the literal `F(s') - F(s)` keeps both state versions and reduces
+// nothing.  `A' - A` still names `x8@1` and `x8@0`.
+#[test]
+fn the_unreduced_difference_retains_both_state_versions() {
+    let difference = transition_difference(&accumulator_expression(0), &madd_semantic_transition());
+    assert!(
+        difference.retains_state_versions(),
+        "the unreduced difference keeps @0 and @1"
+    );
+    assert!(difference
+        .expression()
+        .coefficient(&Quantity::value("x8@1"))
+        .is_some());
+    assert!(difference
+        .expression()
+        .coefficient(&Quantity::value("x8@0"))
+        .is_some());
+    assert!(difference.mentions_state_version());
+}
+
+// T11.25.2: reduction modulo the primitive facts moves `A' - A` to the
+// pre/input residual `x11*x12 - B^3*q`; no state value survives.
+#[test]
+fn reduction_eliminates_both_state_versions() {
+    let difference = transition_difference(&accumulator_expression(0), &madd_semantic_transition());
+    let residual = reduce_residual(&difference, &primitive_madd_facts());
+    assert!(
+        !residual.mentions_state_version(),
+        "no @0/@1 state value survives: `{}`",
+        residual.relation().render_with(Base::Symbol, &[])
+    );
+    assert!(!residual.is_zero());
+    assert_eq!(
+        residual.relation().coefficient(&Quantity::value("q")),
+        Some(&BasePoly::base_pow(3).neg()),
+        "the overflow carries weight -B^3"
+    );
+}
+
+// T11.25.1: start from primitive per-instruction facts only.  The defect of the
+// naive invariant is `-B^3*q`, the solver selects the overflow quantity `q`
+// itself, the coefficient is exactly `-B^3`, and `D_T I = 0`.
+#[test]
+fn the_overflow_correction_is_discovered_from_primitive_facts() {
+    let facts = primitive_madd_facts();
+    assert!(
+        facts.all_instruction_relations(),
+        "the input fact set holds only per-instruction relations"
+    );
+
+    let discovery = discover_primitive_correction(&naive_madd_invariant(), &facts)
+        .expect("the primitive facts admit discovery");
+
+    let expected = single_term("q", BasePoly::base_pow(3).neg());
+    println!("discovery: defect = `{}`", render_form(&discovery.defect));
+    println!("discovery: outcome = {:?}", discovery.outcome);
+    assert!(
+        discovery.defect.same_as(&expected),
+        "the defect is -B^3*q: `{}`",
+        discovery.defect.render_with(Base::Symbol, &[])
+    );
+
+    match &discovery.outcome {
+        CorrectionOutcome::Discovered {
+            coefficients,
+            corrections,
+        } => {
+            println!(
+                "discovery: selected correction = `{}` with coefficient `{}`",
+                corrections[0].render(),
+                coefficients[0].render(Base::Symbol)
+            );
+            assert_eq!(
+                corrections.as_slice(),
+                &[Quantity::value("q")],
+                "the overflow quantity is selected, not a supplied channel"
+            );
+            assert_eq!(
+                coefficients.as_slice(),
+                &[BasePoly::base_pow(3).neg()],
+                "the coefficient is exactly -B^3"
+            );
+        }
+        other => panic!("expected a discovery, got {other:?}"),
+    }
+
+    let invariant = discovery
+        .invariant
+        .expect("a discovered correction yields an invariant");
+    assert_eq!(
+        invariant.coefficient(&Quantity::value("q")),
+        Some(&BasePoly::base_pow(3)),
+        "the corrected invariant carries +B^3*q"
+    );
+    println!("discovery: invariant = `{}`", render_form(&invariant));
+    let residual = discovery
+        .residual
+        .expect("the discovery replays the residual");
+    println!("discovery: D_T I = `{}`", render_form(&residual));
+    assert!(
+        residual.is_zero(),
+        "D_T I = 0: `{}`",
+        residual.render_with(Base::Symbol, &[])
+    );
+}
+
+// T11.25.1: the discovery entry point has no parameter for a pre-built corrected
+// relation; it runs from the naive invariant and the primitive fact set alone.
+#[test]
+fn a_pre_built_corrected_relation_is_not_required() {
+    let facts = primitive_madd_facts();
+    let discovery = discover_primitive_correction(&naive_madd_invariant(), &facts)
+        .expect("discovery runs from primitive facts alone");
+    assert!(matches!(
+        discovery.outcome,
+        CorrectionOutcome::Discovered { .. }
+    ));
+}
+
+// T11.25.6: `d` not in `im M` is a distinct `NoCorrection`, not a zero.
+#[test]
+fn an_uncorrectable_defect_reports_no_correction() {
+    let target = single_term("q", BasePoly::base_pow(3).neg());
+    let channels = vec![CorrectionChannel {
+        quantity: Quantity::value("c1"),
+        defect: single_term("c1", BasePoly::constant(1)),
+    }];
+    let outcome = solve_correction_channels(&target, &channels);
+    println!("uncorrectable: outcome = {outcome:?}");
+    assert_eq!(outcome, CorrectionOutcome::NoCorrection);
+}
+
+// T11.25.6: a solution exists but `ker M != {0}`; the free direction is named.
+#[test]
+fn a_non_unique_correction_reports_its_free_directions() {
+    let target = single_term("q", BasePoly::base_pow(3).neg());
+    let channels = vec![
+        CorrectionChannel {
+            quantity: Quantity::value("q"),
+            defect: single_term("q", BasePoly::constant(1)),
+        },
+        CorrectionChannel {
+            quantity: Quantity::value("bq"),
+            defect: single_term("q", BasePoly::base_pow(1)),
+        },
+    ];
+    let outcome = solve_correction_channels(&target, &channels);
+    println!("non-unique: outcome = {outcome:?}");
+    match outcome {
+        CorrectionOutcome::NonUnique { free } => {
+            assert!(!free.is_empty(), "the free directions are reported");
+            assert!(
+                free.contains(&Quantity::value("q")),
+                "the shared quantity is free: {free:?}"
+            );
+        }
+        other => panic!("expected a non-unique correction, got {other:?}"),
+    }
+}
+
+// T11.25.6: over `Z[B]` the solve needs exact divisibility.  `-B^3*q = lambda * 2*q`
+// has `lambda = -B^3/2`, which is not in `Z[B]`; refuse, never round.
+#[test]
+fn a_non_divisible_coefficient_is_refused_not_rounded() {
+    let target = single_term("q", BasePoly::base_pow(3).neg());
+    let channels = vec![CorrectionChannel {
+        quantity: Quantity::value("q"),
+        defect: single_term("q", BasePoly::constant(2)),
+    }];
+    let outcome = solve_correction_channels(&target, &channels);
+    println!("non-divisible: outcome = {outcome:?}");
+    assert_eq!(outcome, CorrectionOutcome::NoCorrection);
+    assert!(!target
+        .coefficient(&Quantity::value("q"))
+        .expect("the target names q")
+        .is_zero());
 }

@@ -6362,6 +6362,9 @@ pub enum DefectRefusal {
     RangeEvidenceMismatch { expected: String, found: String },
     /// The requested channel does not occur in the transition relation.
     ChannelAbsent { channel: OverflowChannel },
+    /// The fact set is not the admitted triangular system (a unit pivot per fact,
+    /// primitive per-instruction relations only), so it cannot be reduced.
+    FactSetRefused { detail: String },
 }
 
 impl std::fmt::Display for DefectRefusal {
@@ -6405,6 +6408,9 @@ impl std::fmt::Display for DefectRefusal {
                 "the overflow channel `{}` does not occur in the transition relation",
                 channel.label()
             ),
+            DefectRefusal::FactSetRefused { detail } => {
+                write!(f, "the fact set is not admissible: {detail}")
+            }
         }
     }
 }
@@ -6792,6 +6798,630 @@ fn solve_correction(
         });
     }
     Ok(lambda)
+}
+
+// ---------------------------------------------------------------------------
+// The split defect operator and discovery from primitive facts
+// (T11.25.1, T11.25.2, T11.25.6)
+// ---------------------------------------------------------------------------
+//
+// `Transition::defect` fuses two operations: it substitutes the post-state
+// outputs (the literal two-state difference) and reduces the result modulo the
+// certified facts.  They are separated here.
+//
+//   * `transition_difference(F, T)` is the literal `F(s') - F(s)`.  It keeps
+//     both state versions and performs no reduction.
+//   * `reduce_residual(D, facts)` eliminates the facts' defined quantities
+//     (the post-state outputs first, then the intermediates) exactly in `Z[B]`,
+//     leaving a residual over the channels the facts do not determine.
+//
+// The discovery path starts from *primitive per-instruction facts only* -- each
+// equation is one instruction's semantic relation and carries its overflow/CF
+// effect.  Reducing the naive invariant against those facts leaves the
+// unresolvable channel with its positional weight; the solver then *selects*
+// that channel as the correction.  No constructor inserts a corrected relation:
+// the overflow quantity is a carry variable that already occurs in the primitive
+// facts, not a channel supplied by the caller.
+
+/// A state expression `F`: a linear form over typed quantities.  `F(state)`
+/// substitutes the state's version; nothing here decides pre or post.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateExpression {
+    relation: LinearEquation,
+}
+
+impl StateExpression {
+    pub fn new(relation: LinearEquation) -> StateExpression {
+        StateExpression { relation }
+    }
+
+    pub fn relation(&self) -> &LinearEquation {
+        &self.relation
+    }
+}
+
+/// A semantic transition `T`: its certified relation between the pre- and the
+/// post-state, plus the post-state outputs it solves for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticTransition {
+    relation: LinearEquation,
+    outputs: Vec<Quantity>,
+}
+
+impl SemanticTransition {
+    pub fn new(
+        relation: LinearEquation,
+        outputs: Vec<Quantity>,
+    ) -> Result<SemanticTransition, DefectRefusal> {
+        if outputs.is_empty() {
+            return Err(DefectRefusal::NoOutputs);
+        }
+        for quantity in &outputs {
+            if relation.coefficient(quantity).is_none() {
+                return Err(DefectRefusal::OutputAbsent {
+                    quantity: quantity.clone(),
+                });
+            }
+        }
+        Ok(SemanticTransition { relation, outputs })
+    }
+
+    pub fn relation(&self) -> &LinearEquation {
+        &self.relation
+    }
+
+    pub fn outputs(&self) -> &[Quantity] {
+        &self.outputs
+    }
+}
+
+/// The literal `F(s') - F(s)`, with both state versions kept and no reduction.
+///
+/// `expression()` is the combined two-state form.  `post()` is `F(s')` and
+/// `pre()` is `F(s)`; they are empty when the expression was stated directly in
+/// two-state form with [`TwoStateExpression::from_relation`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TwoStateExpression {
+    expression: LinearEquation,
+    post: LinearEquation,
+    pre: LinearEquation,
+    outputs: Vec<Quantity>,
+}
+
+impl TwoStateExpression {
+    /// Wrap a relation that is already stated over two state versions (the naive
+    /// invariant `A' - A - x*y`) without inventing a substitution.
+    pub fn from_relation(relation: LinearEquation) -> TwoStateExpression {
+        TwoStateExpression {
+            expression: relation,
+            post: LinearEquation::zero(),
+            pre: LinearEquation::zero(),
+            outputs: Vec::new(),
+        }
+    }
+
+    /// The combined two-state form.
+    pub fn expression(&self) -> &LinearEquation {
+        &self.expression
+    }
+
+    /// `F(s')` alone (empty for a directly stated two-state relation).
+    pub fn post(&self) -> &LinearEquation {
+        &self.post
+    }
+
+    /// `F(s)` alone (empty for a directly stated two-state relation).
+    pub fn pre(&self) -> &LinearEquation {
+        &self.pre
+    }
+
+    /// The transition outputs this expression was taken with respect to.
+    pub fn outputs(&self) -> &[Quantity] {
+        &self.outputs
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.expression.is_zero()
+    }
+
+    /// Whether the unreduced form still names both a `@0` and a `@1` value.
+    pub fn retains_state_versions(&self) -> bool {
+        let mut pre = false;
+        let mut post = false;
+        for (quantity, _) in self.expression.terms() {
+            if let Quantity::Value(ValueTerm::Name(name)) = quantity {
+                match split_version(name) {
+                    Some((_, 0)) => pre = true,
+                    Some((_, 1)) => post = true,
+                    _ => {}
+                }
+            }
+        }
+        pre && post
+    }
+
+    /// Whether any *state-valued* term (a versioned `Quantity::Value`) survives.
+    pub fn mentions_state_version(&self) -> bool {
+        self.expression.terms().iter().any(|(quantity, _)| {
+            matches!(
+                quantity,
+                Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
+            )
+        })
+    }
+}
+
+/// Where a certified fact came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactOrigin {
+    /// One instruction's semantic relation for the slice, e.g. `adc`, `sbc`, `mul`.
+    Instruction { mnemonic: String },
+    /// Any other certified fact (a composition, a simplified identity).
+    Derived,
+}
+
+/// One certified equation `relation = 0` and, optionally, the quantity it
+/// defines.  A fact with `defines = Some(pivot)` may be substituted during
+/// [`reduce_residual`]; the admitted triangular systems give each pivot a unit
+/// coefficient, so the substitution is exact in `Z[B]` without division.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertifiedFact {
+    pub origin: FactOrigin,
+    pub relation: LinearEquation,
+    pub defines: Option<Quantity>,
+}
+
+/// A set of certified facts used to reduce a two-state expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertifiedFactSet {
+    facts: Vec<CertifiedFact>,
+}
+
+impl CertifiedFactSet {
+    /// Admit a fact set only when every pivot has a unit coefficient, which is
+    /// the restricted triangular class this operator covers.
+    pub fn new(facts: Vec<CertifiedFact>) -> Result<CertifiedFactSet, DefectRefusal> {
+        for fact in &facts {
+            if let Some(pivot) = &fact.defines {
+                let coefficient = fact.relation.coefficient(pivot).ok_or_else(|| {
+                    DefectRefusal::FactSetRefused {
+                        detail: format!(
+                            "the fact defines {} but does not mention it",
+                            pivot.render()
+                        ),
+                    }
+                })?;
+                if !is_unit(coefficient) {
+                    return Err(DefectRefusal::FactSetRefused {
+                        detail: format!(
+                            "the pivot {} does not have a unit coefficient (the admitted triangular system requires unit pivots)",
+                            pivot.render()
+                        ),
+                    });
+                }
+            }
+        }
+        Ok(CertifiedFactSet { facts })
+    }
+
+    pub fn facts(&self) -> &[CertifiedFact] {
+        &self.facts
+    }
+
+    pub fn len(&self) -> usize {
+        self.facts.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.facts.is_empty()
+    }
+
+    /// True when every fact is one instruction's semantic relation.
+    pub fn all_instruction_relations(&self) -> bool {
+        self.facts
+            .iter()
+            .all(|fact| matches!(fact.origin, FactOrigin::Instruction { .. }))
+    }
+
+    /// The quantities the facts solve for.
+    pub fn pivots(&self) -> Vec<Quantity> {
+        self.facts
+            .iter()
+            .filter_map(|fact| fact.defines.clone())
+            .collect()
+    }
+
+    /// The quantities the facts mention but do not determine: the candidate
+    /// correction directions.
+    pub fn undetermined_quantities(&self) -> Vec<Quantity> {
+        let pivots: BTreeSet<Quantity> = self.pivots().into_iter().collect();
+        let mut seen: BTreeSet<Quantity> = BTreeSet::new();
+        for fact in &self.facts {
+            for (quantity, coefficient) in fact.relation.terms() {
+                if !coefficient.is_zero() && !pivots.contains(quantity) {
+                    seen.insert(quantity.clone());
+                }
+            }
+        }
+        seen.into_iter().collect()
+    }
+}
+
+/// The reduced residual `D = F` modulo the certified facts, canonical.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlgebraicResidual {
+    relation: LinearEquation,
+}
+
+impl AlgebraicResidual {
+    pub fn relation(&self) -> &LinearEquation {
+        &self.relation
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.relation.is_zero()
+    }
+
+    /// The undetermined directions of the residual (its support).
+    pub fn free_quantities(&self) -> Vec<Quantity> {
+        self.relation
+            .terms()
+            .iter()
+            .map(|(quantity, _)| quantity.clone())
+            .collect()
+    }
+
+    /// Whether any versioned state value (`@0`/`@1`) survives in the residual.
+    pub fn mentions_state_version(&self) -> bool {
+        self.relation.terms().iter().any(|(quantity, _)| {
+            matches!(
+                quantity,
+                Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
+            )
+        })
+    }
+}
+
+/// The literal `F(s') - F(s)` of `invariant` under `transition`: rename the
+/// `@0` state values to `@1`, subtract the original, keep everything else.  No
+/// output substitution and no reduction happen here (T11.25.2).
+pub fn transition_difference(
+    invariant: &StateExpression,
+    transition: &SemanticTransition,
+) -> TwoStateExpression {
+    let pre = invariant.relation().clone();
+    let post = bump_state(invariant.relation(), 0, 1);
+    let expression = post.add(&pre.scale(&BasePoly::constant(-1)));
+    TwoStateExpression {
+        expression,
+        post,
+        pre,
+        outputs: transition.outputs().to_vec(),
+    }
+}
+
+/// Reduce a two-state expression modulo the certified facts (T11.25.2).
+///
+/// Each fact `c*pivot + rest = 0` with a unit `c` is used to substitute
+/// `pivot = -rest/c`; the substitution repeats to a fixed point so a pivot
+/// introduced by an earlier fact is itself eliminated.  Unit pivots keep the
+/// operation exact and total on the admitted triangular systems.
+pub fn reduce_residual(
+    expression: &TwoStateExpression,
+    facts: &CertifiedFactSet,
+) -> AlgebraicResidual {
+    let mut residual = expression.expression().clone();
+    let mut changed = true;
+    let mut guard = 0usize;
+    let limit = facts.len() * facts.len() + facts.len() + 1;
+    while changed && guard < limit {
+        changed = false;
+        guard += 1;
+        for fact in facts.facts() {
+            let Some(pivot) = &fact.defines else { continue };
+            let Some(pivot_coefficient) = fact.relation.coefficient(pivot).cloned() else {
+                continue;
+            };
+            let Some(residual_coefficient) = residual.coefficient(pivot).cloned() else {
+                continue;
+            };
+            if residual_coefficient.is_zero() {
+                continue;
+            }
+            // fact = c*pivot + rest = 0, so pivot = -rest/c.  A unit c inverts to
+            // itself, hence -1/c = -c.
+            let mut rest = fact.relation.clone();
+            rest.add_term(pivot.clone(), pivot_coefficient.neg());
+            let solution = rest.scale(&pivot_coefficient.neg());
+            let mut next = residual.clone();
+            next.add_term(pivot.clone(), residual_coefficient.neg());
+            next = next.add(&solution.scale(&residual_coefficient));
+            if !next.same_as(&residual) {
+                residual = next;
+                changed = true;
+            }
+        }
+    }
+    AlgebraicResidual { relation: residual }
+}
+
+/// A correction channel `G_j` offered to the solver and its defect `D_T G_j`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorrectionChannel {
+    /// The correction expression `G_j` (for discovery, the free quantity itself).
+    pub quantity: Quantity,
+    /// `D_T G_j`.
+    pub defect: LinearEquation,
+}
+
+/// The solver's classification of `M lambda = d` over `Z[B]` (T11.25.6).
+///
+/// `NoCorrection` when the defect is not in the image of `M` (including a
+/// coefficient that does not divide exactly: a non-exact solution is refused,
+/// never rounded).  `NonUnique` when an exact solution exists but `ker M` is not
+/// `{0}`; `free` names the shared directions.  `Discovered` otherwise, with the
+/// selected channels and their exact coefficients.
+///
+/// **Restricted completeness.**  This decides exact solvability only for the
+/// admitted triangular systems: a correction basis whose defect columns each own
+/// a pivot quantity in `Z[B]` with a unit coefficient.  It does *not* decide the
+/// general completeness question, and it does **not** claim that every residual
+/// is correctable.  A residual outside `im M` (`NoCorrection`) leaves the basis
+/// to be expanded: which channels to add, and whether a finite complete basis
+/// exists for the admitted transitions, is the open basis-expansion question.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CorrectionOutcome {
+    NoCorrection,
+    NonUnique {
+        free: Vec<Quantity>,
+    },
+    Discovered {
+        coefficients: Vec<BasePoly>,
+        corrections: Vec<Quantity>,
+    },
+}
+
+/// Solve `d = sum_j lambda_j * defect_j` exactly over `Z[B]` and classify the
+/// result (see [`CorrectionOutcome`] for the restricted completeness claim).
+pub fn solve_correction_channels(
+    target: &LinearEquation,
+    channels: &[CorrectionChannel],
+) -> CorrectionOutcome {
+    let Some(coefficients) = solve_channels_exact(target, channels) else {
+        return CorrectionOutcome::NoCorrection;
+    };
+    let (_, stuck) = peel_columns(channels);
+    if !stuck.is_empty() {
+        return CorrectionOutcome::NonUnique {
+            free: stuck_quantities(channels, &stuck),
+        };
+    }
+    let mut chosen_coefficients = Vec::new();
+    let mut chosen = Vec::new();
+    for (channel, coefficient) in channels.iter().zip(&coefficients) {
+        if !coefficient.is_zero() {
+            chosen_coefficients.push(coefficient.clone());
+            chosen.push(channel.quantity.clone());
+        }
+    }
+    CorrectionOutcome::Discovered {
+        coefficients: chosen_coefficients,
+        corrections: chosen,
+    }
+}
+
+/// A discovery run, reporting the defect the primitive facts left and the
+/// solver's classification.  `invariant` and `residual` are present only when
+/// the solver discovered a correction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorrectionDiscovery {
+    pub defect: LinearEquation,
+    pub outcome: CorrectionOutcome,
+    pub invariant: Option<LinearEquation>,
+    pub residual: Option<LinearEquation>,
+}
+
+/// Discover a correction from primitive per-instruction facts (T11.25.1).
+///
+/// The path takes only the naive invariant `F` and the primitive fact set: there
+/// is no parameter for, and no constructor of, a pre-built corrected relation.
+/// It reduces `F` modulo the facts to the defect `D_T F`, offers every fact-set
+/// quantity the facts do not determine as a correction channel, and lets the
+/// solver select the one that matches.  For the `madd` slice this is the top
+/// carry `q` with coefficient `-B^3`; the corrected invariant has zero residual.
+pub fn discover_primitive_correction(
+    naive: &StateExpression,
+    facts: &CertifiedFactSet,
+) -> Result<CorrectionDiscovery, DefectRefusal> {
+    if !facts.all_instruction_relations() {
+        return Err(DefectRefusal::FactSetRefused {
+            detail: "the discovery path starts from primitive per-instruction facts; \
+                     the fact set carries a derived relation"
+                .to_string(),
+        });
+    }
+    let defect = reduce_residual(
+        &TwoStateExpression::from_relation(naive.relation().clone()),
+        facts,
+    )
+    .relation()
+    .clone();
+    let channels: Vec<CorrectionChannel> = facts
+        .undetermined_quantities()
+        .into_iter()
+        .map(|quantity| {
+            let mut term = LinearEquation::zero();
+            term.add_term(quantity.clone(), BasePoly::constant(1));
+            let defect = reduce_residual(&TwoStateExpression::from_relation(term), facts)
+                .relation()
+                .clone();
+            CorrectionChannel { quantity, defect }
+        })
+        .collect();
+    let outcome = solve_correction_channels(&defect, &channels);
+    match &outcome {
+        CorrectionOutcome::Discovered {
+            coefficients,
+            corrections,
+        } => {
+            let mut correction = LinearEquation::zero();
+            for (quantity, coefficient) in corrections.iter().zip(coefficients) {
+                let mut term = LinearEquation::zero();
+                term.add_term(quantity.clone(), BasePoly::constant(1));
+                correction = correction.add(&term.scale(coefficient));
+            }
+            let invariant = naive
+                .relation()
+                .add(&correction.scale(&BasePoly::constant(-1)));
+            let residual =
+                reduce_residual(&TwoStateExpression::from_relation(invariant.clone()), facts)
+                    .relation()
+                    .clone();
+            Ok(CorrectionDiscovery {
+                defect,
+                outcome,
+                invariant: Some(invariant),
+                residual: Some(residual),
+            })
+        }
+        _ => Ok(CorrectionDiscovery {
+            defect,
+            outcome,
+            invariant: None,
+            residual: None,
+        }),
+    }
+}
+
+/// A pivot coefficient is a unit when it is the constant `+1` or `-1`.
+fn is_unit(coefficient: &BasePoly) -> bool {
+    matches!(coefficient.as_constant(), Some(value)
+        if value == ExactInt::one() || value == ExactInt::from_i64(-1))
+}
+
+/// Exact triangular solve over `Z[B]`: pick the quantity with the fewest provider
+/// columns, divide exactly, and subtract.  Returns `None` on a non-exact division
+/// or when a residual quantity has no provider.
+fn solve_channels_exact(
+    target: &LinearEquation,
+    channels: &[CorrectionChannel],
+) -> Option<Vec<BasePoly>> {
+    let mut remaining = target.clone();
+    let mut coefficients = vec![BasePoly::zero(); channels.len()];
+    let mut used: BTreeSet<Quantity> = BTreeSet::new();
+    let mut guard = 0usize;
+    let limit = target.terms().len()
+        + channels
+            .iter()
+            .map(|channel| channel.defect.terms().len())
+            .sum::<usize>()
+        + channels.len()
+        + 1;
+    while !remaining.is_zero() {
+        guard += 1;
+        if guard > limit {
+            return None;
+        }
+        let mut best: Option<(usize, usize, Quantity)> = None;
+        for (quantity, _) in remaining.terms() {
+            if used.contains(quantity) {
+                continue;
+            }
+            let providers: Vec<usize> = channels
+                .iter()
+                .enumerate()
+                .filter(|(_, channel)| {
+                    channel
+                        .defect
+                        .coefficient(quantity)
+                        .map(|coefficient| !coefficient.is_zero())
+                        .unwrap_or(false)
+                })
+                .map(|(index, _)| index)
+                .collect();
+            if providers.is_empty() {
+                continue;
+            }
+            let count = providers.len();
+            let index = providers[0];
+            if best
+                .as_ref()
+                .map(|(fewest, _, _)| count < *fewest)
+                .unwrap_or(true)
+            {
+                best = Some((count, index, quantity.clone()));
+            }
+        }
+        let (_, index, quantity) = best?;
+        let pivot = channels[index]
+            .defect
+            .coefficient(&quantity)
+            .cloned()
+            .expect("the provider contains the quantity");
+        let residual = remaining
+            .coefficient(&quantity)
+            .cloned()
+            .unwrap_or_default();
+        let factor = residual.div_exact_poly(&pivot)?;
+        coefficients[index] = coefficients[index].add(&factor);
+        remaining = remaining.add(&channels[index].defect.scale(&factor.neg()));
+        used.insert(quantity);
+    }
+    let mut combined = LinearEquation::zero();
+    for (channel, coefficient) in channels.iter().zip(&coefficients) {
+        combined = combined.add(&channel.defect.scale(coefficient));
+    }
+    if combined.same_as(target) {
+        Some(coefficients)
+    } else {
+        None
+    }
+}
+
+/// Peel columns that own a quantity unique among the remaining columns.  Returns
+/// the peel order and the columns that stayed stuck (the candidate kernel
+/// directions).  Success (empty `stuck`) certifies full column rank for the
+/// admitted triangular systems.
+fn peel_columns(channels: &[CorrectionChannel]) -> (Vec<(usize, Quantity)>, Vec<usize>) {
+    let mut remaining: BTreeSet<usize> = (0..channels.len()).collect();
+    let mut order = Vec::new();
+    loop {
+        let mut provider_counts: BTreeMap<Quantity, Vec<usize>> = BTreeMap::new();
+        for &index in &remaining {
+            for (quantity, coefficient) in channels[index].defect.terms() {
+                if coefficient.is_zero() {
+                    continue;
+                }
+                provider_counts
+                    .entry(quantity.clone())
+                    .or_default()
+                    .push(index);
+            }
+        }
+        let found = provider_counts
+            .into_iter()
+            .find(|(_, providers)| providers.len() == 1)
+            .map(|(quantity, providers)| (providers[0], quantity));
+        let Some((index, quantity)) = found else {
+            break;
+        };
+        order.push((index, quantity));
+        remaining.remove(&index);
+    }
+    (order, remaining.into_iter().collect())
+}
+
+/// The shared quantities of a set of stuck columns, reported as free directions.
+fn stuck_quantities(channels: &[CorrectionChannel], stuck: &[usize]) -> Vec<Quantity> {
+    let mut free: BTreeSet<Quantity> = BTreeSet::new();
+    for &index in stuck {
+        for (quantity, coefficient) in channels[index].defect.terms() {
+            if !coefficient.is_zero() {
+                free.insert(quantity.clone());
+            }
+        }
+    }
+    free.into_iter().collect()
 }
 
 /// A positional accumulator window: the entry and exit words with their `B`

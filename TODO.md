@@ -12440,19 +12440,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   No new objective without a matching receipt or a named blocking dependency.
 
 ### T11.25 Defect operator and evidence identity (review of 5 December, 07:13)
-- [ ] **T11.25.1 The correction is pre-constructed, not discovered.**
-  `derive_overflow_correction()` builds the true relation (with the overflow channel already in
-  it), then offers that channel as a correction and recovers its coefficient. Add a path where
-  the higher-level correction is **not** pre-built: start from primitive instruction semantics,
-  compute the defect of the naive invariant, and derive the *relevance, position and
-  accumulated weight* of the overflow quantity from the defect map. Test: starting from a
-  transition that contains only primitive per-instruction facts, the solver selects the
-  overflow channel itself.
-- [ ] **T11.25.2 Separate transition difference from residual reduction.** Provide
-  `transition_difference(invariant, transition) -> TwoStateExpression` (the literal
-  `F(s') − F(s)`) and `reduce_residual(two_state, facts) -> AlgebraicResidual` (reduction modulo
-  certified facts) as distinct operations with separate tests. The current `defect()` conflates
-  them.
+- [x] **T11.25.1 The correction is pre-constructed, not discovered.** Done (XCII.129).
+  `discover_primitive_correction(naive, facts)` starts from primitive per-instruction facts only
+  (`CertifiedFactSet` of `FactOrigin::Instruction`), reduces the naive invariant modulo them,
+  and lets `solve_correction_channels` select the channel. For the `madd` slice the defect is
+  `-B^3*q`, the selected correction is the overflow quantity `q` itself (a carry variable in the
+  `adc` fact, not a supplied channel), the coefficient is exactly `-B^3`, and `D_T I = 0`. The
+  signature has no corrected-relation parameter. Tests:
+  `the_overflow_correction_is_discovered_from_primitive_facts`,
+  `a_pre_built_corrected_relation_is_not_required`. The primitive facts are decoded semantics,
+  not a kernel-certified transition (T11.25.7).
+- [x] **T11.25.2 Separate transition difference from residual reduction.** Done (XCII.129).
+  `transition_difference(&StateExpression, &SemanticTransition) -> TwoStateExpression` is the
+  literal `F(s') − F(s)` with both state versions kept and no reduction;
+  `reduce_residual(&TwoStateExpression, &CertifiedFactSet) -> AlgebraicResidual` eliminates the
+  facts' unit pivots exactly in `Z[B]`. Tests:
+  `the_unreduced_difference_retains_both_state_versions`,
+  `reduction_eliminates_both_state_versions`. The old `Transition::defect` remains as the fused
+  convenience API; the split operations are the primitive ones.
 - [x] **T11.25.3 Range evidence must bind the exact proposition.** Done (XCII.127).
   `RangeEvidence::checked(condition, verdict, context)` mints a `DischargedObligation` over the
   condition's canonical proposition and refuses a verdict for any other proposition
@@ -12492,11 +12497,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   machine transition (T11.25.7); and the `Natural` domain's symbolic nonnegativity is a
   recorded claim, with only the weights checked structurally — so the IR-to-kernel bridge is
   conditional, not fully instantiated.
-- [ ] **T11.25.6 Characterise the correction problem precisely:** existence (`d ∈ im M`),
-  uniqueness (`ker M = {0}`), completeness (image spans the defect space). Over ℤ[B], exact
-  solvability involves divisibility, not field elimination. State a restricted completeness
-  theorem for the admitted triangular systems, and define how the basis expands when the
-  residual lies outside the image.
+- [~] **T11.25.6 Characterise the correction problem precisely.** Partial (XCII.129).
+  `solve_correction_channels` reports existence/uniqueness distinctly over `Z[B]`:
+  `CorrectionOutcome::{NoCorrection, NonUnique { free }, Discovered { coefficients, corrections }}`.
+  Exact divisibility is enforced with `div_exact_poly`; a non-dividing coefficient is
+  `NoCorrection`, never rounded. Full column rank (a failed peel leaves the stuck columns) is
+  the uniqueness test. The restricted completeness statement for the admitted triangular
+  systems (unit pivots) is in the `CorrectionOutcome` doc comment and in the receipt; it does
+  not claim every residual is correctable. Tests:
+  `an_uncorrectable_defect_reports_no_correction`,
+  `a_non_unique_correction_reports_its_free_directions`,
+  `a_non_divisible_coefficient_is_refused_not_rounded`. What remains: the general completeness
+  theorem is not proved, and the **basis-expansion** construction (which channels to add when
+  `d ∉ im M`, and whether a finite complete basis exists for the admitted transitions) is stated
+  as an open question, not defined or proved.
 - [ ] **T11.25.7 Certify the actual ARM accumulator transition in HOL Light** (the primitive
   instruction semantics imply the transition equation), then bind it to the defect operator.
 
