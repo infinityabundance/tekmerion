@@ -1,0 +1,4 @@
+SEALED-SYNTHETIC-VALIDATION v1
+NOTE: synthetic self-test artefact; not a proof and not a benchmark claim.
+task=synthetic.arm.bignum_add.SYNTHETIC_ADD_CORRECT
+result=proved

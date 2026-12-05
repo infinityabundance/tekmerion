@@ -1,0 +1,4 @@
+SEALED-SYNTHETIC-VALIDATION v1
+NOTE: synthetic self-test artefact; a counterexample record, not a proof.
+task=synthetic.arm.bignum_add.SYNTHETIC_BAD_BINARY_CORRECT
+result=refused

@@ -1,0 +1,38 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": true,
+  "note": "Synthetic self-test corpus for tools/sealed_bench.py. Not benchmark claims. No real withheld family is present.",
+  "tasks": [
+    {
+      "task": "synthetic.arm.bignum_add.SYNTHETIC_ADD_CORRECT",
+      "arch": "arm",
+      "object_path": "valid/object.bin",
+      "object_sha256": "b50466d2f6a40c145b8f9c92649770e1d5b554e851855359639bba696564e60a",
+      "statement_path": "valid/statement.spec",
+      "statement_sha256": "636098c16809afa4a8769f2bfcd363e39d2c7d6084cb5cdbd187bbd8bd6e3d35",
+      "status": "valid",
+      "validation_proof_path": "valid/validation.proof"
+    },
+    {
+      "task": "synthetic.arm.bignum_add.SYNTHETIC_BAD_BINARY_CORRECT",
+      "arch": "arm",
+      "object_path": "invalid_binary/object.bin",
+      "object_sha256": "96887d2beecadb1315e725d08d91e7bb47672abf4f857487eae58be7db17975f",
+      "statement_path": "invalid_binary/statement.spec",
+      "statement_sha256": "f41f3ffc8ea7cdf8368a98067e5bc6aa5b74b62f286dc41dba22565d0b57f2d1",
+      "status": "invalid_binary",
+      "validation_proof_path": "invalid_binary/validation.proof"
+    },
+    {
+      "task": "synthetic.arm.bignum_add.SYNTHETIC_BAD_SPEC_CORRECT",
+      "arch": "arm",
+      "object_path": "invalid_spec/object.bin",
+      "object_sha256": "092e48abb05a1a968aea1a653a302996aaf4758b4d9fabdf513b9d0e4372696f",
+      "statement_path": "invalid_spec/statement.spec",
+      "statement_sha256": "8ed772b55bc6887510abb9a6e86e50acac058a255fabf767a10e4c9dd13a81a4",
+      "status": "invalid_spec",
+      "validation_proof_path": "invalid_spec/validation.proof"
+    }
+  ]
+}
