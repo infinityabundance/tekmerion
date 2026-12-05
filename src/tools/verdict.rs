@@ -26,23 +26,40 @@
 //! The capture driver prints exactly one line of the form
 //!
 //! ```text
-//! ===VERDICT=== status=checked theorem=<name> conclusion_sha256=<hex> hyp=<n> frees=<n> axiom_mask=<id,id,...>
+//! ===VERDICT=== status=checked theorem=<name> conclusion_sha256=<hex> hyp=<n> frees=<n> axiom_mask=<id,id,...> object_sha256=<hex>
 //! ```
 //!
 //! only from the branch where the kernel's top goal stack has no remaining
 //! subgoals and no tactic exception was raised.  `conclusion_sha256` is the
 //! SHA-256 of the canonical pretty-printed conclusion term, `hyp` and `frees`
-//! are the hypothesis and free-variable counts, and `axiom_mask` is the sorted
-//! set of foundational axiom ids the derivation touched.  The project's
-//! foundational mask is `[1,2,3]` (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`).
+//! are the hypothesis and free-variable counts, `axiom_mask` is the theorem's
+//! **own** stamp (`stamp_of th` in the stamp3 kernel; the session registry is
+//! never consulted), and `object_sha256` is the SHA-256 of the ELF file the
+//! kernel asserted the machine code from, hashed **inside the capture process**
+//! from the bytes on disk.  The project's foundational mask is `[1,2,3]`
+//! (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`).
 //!
 //! [`adjudicate`] refuses a transcript that only prints a success marker, a
 //! structured line naming a different theorem, a line whose conclusion hash
-//! differs from the expected hash, and a line with no axiom mask or a mask other
-//! than the foundational one.  It then binds four identities into the
-//! [`CheckedVerdict`]: the theorem name, the conclusion hash, the SHA-256 of the
-//! emitted answer bytes, and the SHA-256 of the compiled object recorded in
-//! `research/axis-a/artifact-bindings.csv`.
+//! differs from the expected hash, a line with no axiom mask or a mask other
+//! than the foundational one, a line with an undischarged hypothesis or a free
+//! variable, and a line whose object digest differs from the expected binding.
+//! It then binds four identities into the [`CheckedVerdict`]: the theorem name,
+//! the conclusion hash, the SHA-256 of the emitted answer bytes, and the object
+//! digest the capture process computed from the consumed ELF.
+//!
+//! # Where the object digest comes from (T11.3.2)
+//!
+//! The digest is **not** a caller argument.  [`ExpectedTheorem`] carries the
+//! *expected* binding (normally read from `research/axis-a/artifact-bindings.csv`),
+//! and the structured verdict carries the digest the producer computed.  The
+//! producer is `report_structured` in `tools/w1_hol_capture.ml`: after the proof
+//! closes, it hashes the object file the driver identified from the setup's
+//! `define_assert_from_elf "<mc>" "<path>"` call (the call named by the goal's
+//! machine-code constant).  `adjudicate` compares the two and has no parameter
+//! through which a caller can substitute the acceptance digest.  A caller that
+//! prints a different `object_sha256` into the transcript is refused with
+//! [`Rejection::ObjectMismatch`].
 //!
 //! # What this gate is, and what it is not (T10.5.3)
 //!
@@ -61,22 +78,46 @@
 //! * the accepted theorem *name* is the one the caller expected;
 //! * the SHA-256 of the reported conclusion term is the expected hash, so the
 //!   accepted object is bound to the statement the caller named;
-//! * the axiom mask is exactly the foundational mask `[1,2,3]`;
-//! * the proved theorem has **no undischarged hypotheses** (`hyp = 0`): a theorem
-//!   with hypotheses is a conditional result, not a closed proof of the goal;
-//! * the emitted answer bytes and the compiled object have the expected
-//!   identities.
+//! * the axiom mask is exactly the foundational mask `[1,2,3]`, read from the
+//!   proved theorem's own stamp rather than the session registry;
+//! * the proved theorem has **no undischarged hypotheses** (`hyp = 0`) **and no
+//!   free variables** (`frees = 0`): a theorem with either is a conditional or
+//!   open result, not a closed proof of the goal (T11.3.1);
+//! * the object digest in the verdict equals the expected binding, and that
+//!   digest was computed inside the capture process from the consumed ELF, not
+//!   supplied by the caller (T11.3.2);
+//! * the emitted answer bytes have the expected identity.
 //!
 //! What it does **not** establish:
 //!
 //! * that the pretty-printed conclusion is *semantically* equivalent to the
 //!   spec's prose — the hash binds the printed term, not its meaning;
 //! * that the derivation is dependency-closed across the whole benchmark
-//!   session — only that the reported mask is the foundational one;
-//! * that the capture process is honest — a process that can write its own
-//!   output can also lie about its goal stack.  The honest producer is
-//!   `tools/w1_hol_capture.ml`, which reads the counts and the mask from the
-//!   proved theorem object.
+//!   session — only that the theorem's own stamp is the foundational mask;
+//! * that the capture process is honest against a *malicious candidate*.  The
+//!   candidate tactic is OCaml code evaluated in the same process before the
+//!   verdict is printed, and that process shares stdout with the producer.  A
+//!   candidate can therefore print a forged `===VERDICT===` line.  The kernel
+//!   still protects the *proof evidence* (the theorem is built from primitive
+//!   rules, and `stamp_of` comes from the theorem object), but the *verdict
+//!   line itself* is validation-by-the-candidate.  Process separation inside
+//!   one OCaml runtime is not logical isolation; see the honesty section in
+//!   `research/receipts/xcii103-live-adjudication.md`.
+//!
+//! # Trust boundary after T11.3.3 (T11.2.3 / T11.15.3)
+//!
+//! * **Proof evidence** — validated by the kernel.  `top_thm` returns a theorem
+//!   the kernel built from primitive inference rules; a tactic cannot fabricate
+//!   one.  The verdict is emitted only when `concl th = goal`.
+//! * **Dependencies** — validated by the kernel's per-theorem stamp
+//!   (`stamp_of th`), not by a session-wide registry.  This is stronger than the
+//!   old session mask: it reflects the axioms this derivation actually used.
+//! * **Binary identity** — computed by the producer from the ELF file, but
+//!   **validation-by-the-candidate** against a malicious tactic, because the
+//!   candidate shares the producer's process and output stream.
+//! * **Statement** — bound to the conclusion hash and to `concl th = goal`; not
+//!   yet bound to an independently committed expected-statement digest
+//!   (T11.1.4, tracked separately).
 
 use sha2::{Digest, Sha256};
 
@@ -92,24 +133,34 @@ pub const FOUNDATIONAL_AXIOM_MASK: &[u32] = &[1, 2, 3];
 
 /// The theorem the caller expects the capture to have proved.
 ///
-/// The name and the conclusion hash are mandatory.  The source spec id is
-/// optional and carried into the [`CheckedVerdict`] for the receipt.
+/// The name, the conclusion hash and the object digest are mandatory: a name
+/// alone is not an identity.  The source spec id is optional and carried into
+/// the [`CheckedVerdict`] for the receipt.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExpectedTheorem {
     /// The exact theorem name (e.g. `BIGNUM_ADD_CORRECT`).
     pub name: String,
     /// Lowercase hex SHA-256 of the canonical pretty-printed conclusion term.
     pub conclusion_sha256: String,
+    /// Lowercase hex SHA-256 of the compiled object the proof must consume.  This
+    /// is the *expected* binding (normally `artifact-bindings.csv`); the
+    /// acceptance digest is the one the capture process emits.
+    pub object_sha256: String,
     /// Optional source specification id (e.g. `arm.bignum_add.BIGNUM_ADD_CORRECT`).
     pub source: Option<String>,
 }
 
 impl ExpectedTheorem {
-    /// An expected theorem with a name and a conclusion hash.
-    pub fn new(name: impl Into<String>, conclusion_sha256: impl Into<String>) -> ExpectedTheorem {
+    /// An expected theorem with a name, a conclusion hash and an object digest.
+    pub fn new(
+        name: impl Into<String>,
+        conclusion_sha256: impl Into<String>,
+        object_sha256: impl Into<String>,
+    ) -> ExpectedTheorem {
         ExpectedTheorem {
             name: name.into(),
             conclusion_sha256: conclusion_sha256.into(),
+            object_sha256: object_sha256.into(),
             source: None,
         }
     }
@@ -249,6 +300,21 @@ pub enum Rejection {
         /// The hypothesis count the verdict actually carried.
         count: usize,
     },
+    /// The proved theorem's conclusion contains free variables.  An open result
+    /// is not a closed proof of the goal (T11.3.1).
+    FreeVariables {
+        /// The free-variable count the verdict actually carried.
+        count: usize,
+    },
+    /// The object digest the capture process computed from the consumed ELF does
+    /// not equal the expected binding.  A caller-supplied digest cannot override
+    /// this: the only acceptance digest is the one in the verdict (T11.3.2).
+    ObjectMismatch {
+        /// The expected object digest.
+        expected: String,
+        /// The digest the verdict actually carried.
+        found: String,
+    },
     /// One of the identities the checked verdict must bind was absent.
     MissingIdentity {
         /// The field name (`conclusion_sha256`, `answer_sha256`, `object_sha256`).
@@ -264,6 +330,7 @@ struct StructuredVerdict {
     hypothesis_count: usize,
     free_variable_count: usize,
     axiom_mask: Vec<u32>,
+    object_sha256: String,
 }
 
 /// SHA-256 of `bytes`, lowercase hex.
