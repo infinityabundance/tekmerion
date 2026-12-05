@@ -7,6 +7,31 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Evidence and release engineering
+
+- **Evidence admissibility fails closed (XCII.102 / T11.1).** `tools/evidence_dimensions.py`
+  now derives `currently_admissible` as a three-valued conjunction
+  `valid_proof ∧ artifact_bound ∧ statement_bound ∧ dependencies_valid ∧ ¬revoked`: `yes`
+  only if every conjunct is `yes`, `no` if any is `no`, else `unknown`. It no longer labels
+  every row `yes` and no longer treats `construction = generated` as independent construction.
+  On the 253 accepted answers: `valid_proof`, `artifact_bound`, `dependency_closed`,
+  `currently_reproducible` are `yes=253`; `statement_bound` and `independently_constructed`
+  are `unknown=253` (no adjudication-time conclusion digest and no independent-construction
+  protocol exist yet — the required records are specified); `currently_admissible` is
+  `unknown=253, yes=0`. `currently_reproducible` is backed by
+  `research/axis-a/current-emission.csv`: 253/253 re-emitted and matched (249 via
+  `nonregress.py --mode answer`, 4 ARM `p25519` via the XCII.30 live `inlined_answer` path).
+  A corruption control flips one row to `artifact_bound=no` and `currently_admissible=no`;
+  `tests/admissibility_guard.rs` fails if admissibility is `yes` without artifact binding.
+  Receipt: `research/receipts/xcii102-admissibility.md`.
+- **Scalability ratio corrected (XCII.102 / T11.8.2).** `xcii101-scalability-metric.md` said
+  904 lines is 2.2× the 742-line ARM addition; it is `904/742 = 1.22×`. A dated correction note
+  computes every family ratio (212→0.29×, 692→0.93×, 904→1.22×, Windows 85→0.11×,
+  85+380=465→0.63×).
+- **Five workstreams mapped (XCII.102 / T11.0.1).** `TODO.md` now carries the five-workstream
+  effort split mapped to existing ids, one status line per workstream, and the rule that no new
+  objective is added without naming its workstream.
+
 ### Arithmetic capability
 
 - **Windows x64 arithmetic verified and admitted (XCII.100 / T9.3.2).** Both

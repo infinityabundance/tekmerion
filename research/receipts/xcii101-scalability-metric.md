@@ -31,6 +31,27 @@ delta is small because the add/sub emit path was reused; the 380-line `shape.rs`
 block is new shared surface (verification-region declarations) that every later
 architecture also pays into.
 
+### Correction (5 December 2026) — T11.8.2
+
+The figure `2.2×` in §2 is an arithmetic error: `904 / 742 = 1.218…`, i.e.
+**≈1.22×** the 742-line ARM addition, not 2.2×. The §1 table is unchanged.
+Ratios of each family's `emit.rs` added-lines figure to the ARM-addition
+baseline (742), recomputed from the same `--numstat` values reproduced in §5:
+
+| Family | `emit.rs` added | ÷ 742 |
+|---|---:|---:|
+| ARM addition | 742 | 1.00× |
+| ARM subtraction | 212 | 0.29× |
+| x86 addition | 692 | 0.93× |
+| x86 subtraction | 904 | **1.22×** |
+| Windows add+sub (emit only) | 85 | 0.11× |
+| Windows add+sub (emit + shared `shape.rs`) | 465 | 0.63× |
+
+Other ratios: x86-sub ÷ ARM-sub low = `904 / 212 = 4.26×` (the `4.3×` in §2
+rounds correctly); x86-sub net (`+752`) ÷ ARM-add net (`+742`) = `1.01×`. The
+direction of §2 is unaffected — the raw added-line count still rises after the
+ARM-sub dip — but the x86-sub figure is 1.22× the ARM-add baseline, not 2.2×.
+
 ## 2. Is the number falling?
 
 **No. It is rising, not falling.**
@@ -40,7 +61,8 @@ architecture also pays into.
   reused an existing renderer and the raw insertion count fell.
 - After that the number went **up**, not down: x86 addition `692`, x86
   subtraction `904`. The x86-sub cycle is the **high point** — `4.3×` the ARM-sub
-  low, `2.2×` the ARM-add figure.
+  low, `≈1.22×` the ARM-add figure (`904/742`; the earlier `2.2×` was an
+  arithmetic error — see the correction note in §1).
 - Windows add+sub did not continue the fall either: it added `85` emitter lines
   **and** a `380`-line shared `shape.rs` block, i.e. it grew the shared surface
   rather than shrinking the per-family delta.

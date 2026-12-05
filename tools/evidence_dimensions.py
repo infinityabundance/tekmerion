@@ -1,43 +1,73 @@
 #!/usr/bin/env python3
-"""Generate the six-dimension evidence table for the accepted Axis A answers.
+"""Generate the evidence-dimension table for the accepted Axis A answers.
 
-T10.6.3 (new): six independent evidence dimensions per accepted answer, each
-derived from committed files, none hand-edited.
+T10.6.3 + T11.1.  Every cell is derived from a committed file; none is hand
+edited.  T11.1 makes admissibility **fail closed**: it is the reviewer's
+conjunction, not a label.
 
-    historically_accepted   an official `OK` verdict exists in a frozen
-                            official-eval CSV (the same receipts the ledger
-                            guard scans).
-    currently_reproducible  the audited answer identity is present in the
-                            XCII.22 audit and the XCII.25 replay with the same
-                            `answer_sha256`, and the replay row records that the
-                            identity was reused (`reused-byte-identical`) or
-                            re-run (`re-run`, `rerun-current`), so the current
-                            tree's artefact is bound to that identity.
-                            XCII.87 confirms the four ARM p25519 rows on the
-                            current tree explicitly.
-    dependency_closed       the XCII.25 replay row is PASS with the standard
-                            axiom mask, zero hypotheses, registry 3, axioms 3.
-    artifact_bound          the proof is bound to the exact executable
-                            artefact it is about.  `yes` only when a row in
-                            `research/axis-a/artifact-bindings.csv` names an
-                            object whose recorded SHA-256 equals the current
-                            `sha256sum` on disk.  `no` on a hash mismatch;
-                            `unknown` only when the table row or the object is
-                            absent.  The reason for every non-`yes` is written
-                            to the `artifact_bound_reason` column and in
-                            `research/receipts/xcii90-artifact-binding.md`.
+    historically_accepted    an official `OK` verdict exists in a frozen
+                             official-eval CSV (the same receipts the ledger
+                             guard scans).
+    currently_reproducible   the accepted answer identity was *emitted in the
+                             current run* and the emitted SHA-256 equals the
+                             audit's `answer_sha256`.  The evidence is
+                             `research/axis-a/current-emission.csv`, written by
+                             `.bench/xcii39/nonregress.py` plus the
+                             `tests/xcii30_identity.rs` live path for the four
+                             p25519 rows whose audited artefact is
+                             `inlined_answer` (XCII.87).  Audit/replay
+                             agreement alone is *not* enough.
+    dependency_closed        `dependencies_valid`: the genuine XCII.25 replay
+                             row is PASS with axiom mask `[1,2,3]`, `nhyps = 0`
+                             and `nfrees = 0`.
+    artifact_bound           the proof is bound to the exact executable it is
+                             about: a row in
+                             `research/axis-a/artifact-bindings.csv` names an
+                             object whose recorded SHA-256 equals the live
+                             `sha256sum`.  `no` on a mismatch; `unknown` only
+                             when the row or the object is absent.
     independently_constructed
-                            the coverage ledger's `construction` column says
-                            `generated:<receipt>` (yes) or
-                            `transplanted:<receipt>` (no).  Construction
-                            provenance is the authoritative record.
-    currently_admissible    the current ledger admits the row: status
-                            `official_accepted`, a solver label, a provenance
-                            class, a construction record, and a dependency-closed
-                            replay.  Superseded rows are never admissible.
+                             requires independent-construction *protocol*
+                             evidence.  `construction = generated` is a
+                             provenance label, not evidence of independence, so
+                             it is not used.  With no protocol record the
+                             cell is `unknown` and the reason names what would
+                             establish it.
+    statement_bound          the conclusion digest recorded at adjudication
+                             matches the specification's expected statement
+                             digest.  No per-task conclusion digest is recorded
+                             yet, so the cell is `unknown` with the reason; it
+                             is never defaulted to `yes`.
+    currently_admissible     the reviewer's conjunction, every conjunct
+                             derived:
+                                 valid_proof(e)          official_accepted and
+                                                         dependency-closed
+                                                         replayed;
+                                 artifact_bound(e)       == yes;
+                                 statement_bound(e)      == yes;
+                                 dependencies_valid(e)   == yes;
+                                 not revoked(e)          not in the
+                                                         supersession/revocation
+                                                         events.
+                             A row is admissible only if every conjunct is
+                             `yes`.  An `unknown` conjunct makes the result
+                             `unknown` (never `yes`); a `no` conjunct makes it
+                             `no`.
 
-Usage: python3 tools/evidence_dimensions.py
-Writes: research/axis-a/evidence-dimensions.csv
+Value rule (three-valued AND): `currently_admissible` is `yes` only when every
+conjunct is `yes`; `no` when any conjunct is `no`; otherwise `unknown` with the
+reason list.  An `unknown` conjunct (statement binding, for every row today) is
+an honest `unknown`, never coerced to `yes`.
+
+Usage:
+    python3 tools/evidence_dimensions.py [--out PATH]
+                                         [--artifact-bindings PATH]
+
+`--out` writes the table elsewhere (used for the control runs).
+`--artifact-bindings` points the binding check at an alternate CSV (used by the
+corruption control); it never mutates the committed table.
+
+Writes: research/axis-a/evidence-dimensions.csv (or `--out`).
 """
 
 from __future__ import annotations
@@ -55,6 +85,12 @@ AUDIT = os.path.join(ROOT, "research", "receipts", "xcii22-provenance-audit.json
 REPLAY = os.path.join(ROOT, "research", "receipts", "xcii25-dependency-closed-replay.json")
 EVENTS = os.path.join(ROOT, "research", "receipts", "supersession-events.json")
 ARTIFACTS = os.path.join(ROOT, "research", "axis-a", "artifact-bindings.csv")
+CURRENT_EMISSION = os.path.join(ROOT, "research", "axis-a", "current-emission.csv")
+# Optional future inputs.  Their absence is the current, recorded state, not an
+# error: statement binding and independent construction are `unknown` until a
+# committed per-task record exists.
+EXPECTED_STATEMENTS = os.path.join(ROOT, "research", "axis-a", "expected-statements.csv")
+INDEPENDENCE_PROTOCOL = os.path.join(ROOT, "research", "protocols", "independent-construction.json")
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 
 # The frozen official-eval receipts: the union of their OK rows is the
@@ -103,14 +139,34 @@ VERDICT_RECEIPTS = [
 
 DIMENSIONS = [
     "historically_accepted",
+    "valid_proof",
     "currently_reproducible",
     "dependency_closed",
     "artifact_bound",
     "independently_constructed",
+    "statement_bound",
+    "revoked",
     "currently_admissible",
 ]
 
 REPLAY_IDENTITIES = {"re-run", "reused-byte-identical", "rerun-current"}
+FOUNDATIONAL_MASK = [1, 2, 3]
+
+STATEMENT_ABSENT_REASON = (
+    "no-per-task-expected-statement-digest-recorded: T11.1.4 requires the "
+    "adjudicated conclusion digest to equal the specification's expected "
+    "statement digest, but no committed task->expected-statement-sha256 table "
+    "and no per-task adjudicated conclusion digest exist yet (XCII.93 names the "
+    "requirement only). Establish it with `research/axis-a/expected-statements.csv` "
+    "{task,expected_statement_sha256,adjudicated_conclusion_sha256}."
+)
+INDEPENDENCE_ABSENT_REASON = (
+    "no-independent-construction-protocol-evidence: `construction = generated` "
+    "records who ran the emitter, not that a second constructor worked "
+    "independently. Establish it with a preregistered protocol under "
+    "`research/protocols/` and a receipt in which a second constructor/process "
+    "that did not see the first derives the same answer, compared by identity."
+)
 
 
 def load_json(path: str):
@@ -118,12 +174,16 @@ def load_json(path: str):
         return json.load(handle)
 
 
+def load_csv_map(path: str, key: str = "task") -> dict[str, dict[str, str]]:
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        return {row[key]: row for row in csv.DictReader(handle)}
+
+
 def load_artifact_bindings() -> dict[str, dict[str, str]]:
     """The committed proof-to-object SHA-256 table, keyed by task."""
-    if not os.path.exists(ARTIFACTS):
-        return {}
-    with open(ARTIFACTS, "r", encoding="utf-8", newline="") as handle:
-        return {row["task"]: row for row in csv.DictReader(handle)}
+    return load_csv_map(ARTIFACTS)
 
 
 def file_sha256(path: str) -> str:
@@ -132,6 +192,16 @@ def file_sha256(path: str) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def is_hex64(value: str) -> bool:
+    value = (value or "").strip().lower()
+    return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+# ---------------------------------------------------------------------------
+# Dimensions
+# ---------------------------------------------------------------------------
 
 
 def artifact_binding(task: str, bindings: dict[str, dict[str, str]]):
@@ -147,7 +217,125 @@ def artifact_binding(task: str, bindings: dict[str, dict[str, str]]):
     current = file_sha256(full)
     if current != recorded:
         return "no", f"sha256-mismatch:recorded={recorded}:current={current}"
-    return "yes", "sha256-match"
+    return "yes", ""
+
+
+def current_emission_dimension(
+    task: str,
+    audit_row: dict | None,
+    emission: dict[str, dict[str, str]],
+):
+    """Current emission evidence, not audit/replay agreement.
+
+    Reads `research/axis-a/current-emission.csv`:
+    `task,emitted_sha256,audit_sha256,matches,command`.  `yes` only when the row
+    exists, `matches = yes`, and the emitted hash is a well-formed SHA-256 that
+    equals the audit's `answer_sha256`.
+    """
+    row = emission.get(task)
+    if row is None:
+        return "unknown", "no-current-emission-row"
+    got = (row.get("emitted_sha256") or "").strip().lower()
+    want = (row.get("audit_sha256") or "").strip().lower()
+    marks = (row.get("matches") or "").strip()
+    audit_sha = (audit_row or {}).get("answer_sha256", "").strip().lower()
+    if marks != "yes":
+        return "no", f"current-emission-sha256-mismatch:emitted={got}:audit={want or audit_sha}"
+    if not is_hex64(got):
+        return "no", f"current-emission-sha256-malformed:{got!r}"
+    if not is_hex64(want):
+        return "no", f"current-emission-audit-sha256-malformed:{want!r}"
+    if got != want:
+        return "no", f"current-emission-row-disagrees:emitted={got}:audit={want}"
+    if audit_sha and got != audit_sha:
+        return "no", f"current-emission-row-disagrees-with-audit:row={got}:audit={audit_sha}"
+    return "yes", ""
+
+
+def dependency_dimension(task: str, replay: dict[str, dict]):
+    """`dependencies_valid`: PASS, mask [1,2,3], nhyps 0, nfrees 0."""
+    row = replay.get(task)
+    if row is None:
+        return "unknown", "no-replay-row"
+    problems = []
+    if row.get("status") != "PASS":
+        problems.append(f"status={row.get('status')!r}")
+    mask = row.get("axiom_mask_ids")
+    if mask != FOUNDATIONAL_MASK:
+        problems.append(f"axiom_mask_ids={mask!r}")
+    if row.get("nhyps") != 0:
+        problems.append(f"nhyps={row.get('nhyps')!r}")
+    if row.get("nfrees") != 0:
+        problems.append(f"nfrees={row.get('nfrees')!r}")
+    if problems:
+        return "no", "replay-not-dependency-closed:" + ",".join(problems)
+    return "yes", ""
+
+
+def statement_dimension(task: str, expected: dict[str, dict[str, str]]):
+    """The adjudicated conclusion digest vs the expected statement digest."""
+    if not expected:
+        return "unknown", STATEMENT_ABSENT_REASON
+    row = expected.get(task)
+    if row is None:
+        return "unknown", "no-expected-statement-row"
+    want = (row.get("expected_statement_sha256") or "").strip().lower()
+    got = (row.get("adjudicated_conclusion_sha256") or "").strip().lower()
+    if not is_hex64(want):
+        return "unknown", f"expected-statement-sha256-malformed:{want!r}"
+    if not is_hex64(got):
+        return "unknown", f"adjudicated-conclusion-sha256-malformed:{got!r}"
+    if got != want:
+        return "no", f"conclusion-mismatch:adjudicated={got}:expected={want}"
+    return "yes", ""
+
+
+def independence_dimension(task: str, protocol: dict):
+    """Independent-construction protocol evidence; never `construction`."""
+    if not protocol:
+        return "unknown", INDEPENDENCE_ABSENT_REASON
+    entry = protocol.get("tasks", {}).get(task)
+    if entry is None:
+        return "unknown", "task-not-in-independent-construction-protocol"
+    if entry.get("independent_construction") is True and entry.get("receipt"):
+        return "yes", ""
+    return "no", f"protocol-entry-not-independent:{entry!r}"
+
+
+def and3(conjuncts: list[tuple[str, str]]):
+    """Three-valued AND over (name, value) pairs, value in {yes,no,unknown}.
+
+    `no` if any conjunct is `no`; else `unknown` if any is `unknown`; else
+    `yes`.  This is the admissibility value rule: `yes` demands *every*
+    conjunct `yes`, and an `unknown` conjunct is never promoted to `yes`.
+    """
+    if any(value == "no" for _, value in conjuncts):
+        return "no"
+    if any(value == "unknown" for _, value in conjuncts):
+        return "unknown"
+    return "yes"
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+
+def parse_args(argv: list[str]):
+    out = OUT
+    artifacts = ARTIFACTS
+    i = 0
+    while i < len(argv):
+        key = argv[i]
+        if key == "--out":
+            out = argv[i + 1]
+            i += 2
+        elif key == "--artifact-bindings":
+            artifacts = argv[i + 1]
+            i += 2
+        else:
+            raise SystemExit(f"unknown argument {key!r}")
+    return out, artifacts
 
 
 def official_ok_rows() -> set[str]:
@@ -166,24 +354,23 @@ def official_ok_rows() -> set[str]:
     return ok
 
 
-def main() -> int:
+def main(argv: list[str]) -> int:
+    out_path, artifacts_path = parse_args(argv)
+
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
         coverage = list(csv.DictReader(handle))
 
     accepted = [row for row in coverage if row["status"] == "official_accepted"]
-    superseded = {row["task"] for row in coverage if row["status"] == "superseded"}
     accepted.sort(key=lambda row: row["task"])
 
-    audit = {
-        entry["task"]: entry
-        for entry in load_json(AUDIT)["tasks"]
-    }
-    replay = {
-        row["task"]: row
-        for row in load_json(REPLAY)["rows"]
-    }
+    audit = {entry["task"]: entry for entry in load_json(AUDIT)["tasks"]}
+    replay = {row["task"]: row for row in load_json(REPLAY)["rows"]}
     events = load_json(EVENTS).get("events", [])
-    artifact_bindings = load_artifact_bindings()
+    artifact_bindings = load_csv_map(artifacts_path)
+    emission = load_csv_map(CURRENT_EMISSION)
+    expected = load_csv_map(EXPECTED_STATEMENTS)
+    protocol = load_json(INDEPENDENCE_PROTOCOL) if os.path.exists(INDEPENDENCE_PROTOCOL) else {}
+
     event_tasks = {event["task"] for event in events}
     if event_tasks & {row["task"] for row in accepted}:
         print(
@@ -196,72 +383,81 @@ def main() -> int:
 
     out_rows = []
     counts = {name: {"yes": 0, "no": 0, "unknown": 0} for name in DIMENSIONS}
+    emitted_rows = set()
     for row in accepted:
         task = row["task"]
+        if task in emission:
+            emitted_rows.add(task)
 
         historically = "yes" if task in ok else "no"
+        hist_reason = "" if historically == "yes" else "no-OK-row-in-frozen-verdict-receipts"
 
-        a = audit.get(task)
-        r = replay.get(task)
-        identity_bound = (
-            a is not None
-            and r is not None
-            and a.get("answer_sha256")
-            and a.get("answer_sha256") == r.get("answer_sha256")
-            and r.get("identity") in REPLAY_IDENTITIES
+        reproducible, repro_reason = current_emission_dimension(
+            task, audit.get(task), emission
         )
-        reproducible = "yes" if identity_bound else "unknown"
-
-        dependency_closed = (
-            "yes"
-            if (
-                r is not None
-                and r.get("status") == "PASS"
-                and r.get("axiom_mask_standard") is True
-                and r.get("nhyps") == 0
-                and r.get("session_registry_size") == 3
-                and r.get("session_axioms_count") == 3
-            )
-            else ("no" if r is not None else "unknown")
-        )
-
+        dependency, dep_reason = dependency_dimension(task, replay)
         artifact, artifact_reason = artifact_binding(task, artifact_bindings)
+        independent, indep_reason = independence_dimension(task, protocol)
+        statement, statement_reason = statement_dimension(task, expected)
 
-        construction = row.get("construction", "")
-        if construction.startswith("generated:research/receipts/"):
-            independent = "yes"
-        elif construction.startswith("transplanted:research/receipts/"):
-            independent = "no"
+        revoked_bool = task in event_tasks
+        revoked = "yes" if revoked_bool else "no"
+        revoked_reason = "named-in-supersession-events" if revoked_bool else ""
+
+        # valid_proof: the row is official_accepted AND a dependency-closed
+        # replay row for it has status PASS.
+        replay_row = replay.get(task)
+        proof_ok = (
+            row["status"] == "official_accepted"
+            and replay_row is not None
+            and replay_row.get("status") == "PASS"
+        )
+        valid_proof = "yes" if proof_ok else "no"
+        if proof_ok:
+            proof_reason = ""
+        elif row["status"] != "official_accepted":
+            proof_reason = "not-official_accepted"
+        elif replay_row is None:
+            proof_reason = "no-dependency-closed-replay-row"
         else:
-            independent = "unknown"
+            proof_reason = f"replay-status={replay_row.get('status')!r}"
 
-        labelled = (
-            row["solver"] in {"solver-free", "solver-assisted"}
-            and row["provenance"] in {"structural", "ported", "mixed"}
-            and (
-                construction.startswith("generated:research/receipts/")
-                or construction.startswith("transplanted:research/receipts/")
-                or construction == "unrecorded"
+        # The reviewer's conjunction, three-valued.
+        conjuncts = [
+            ("valid_proof", valid_proof),
+            ("artifact_bound", artifact),
+            ("statement_bound", statement),
+            ("dependencies_valid", dependency),
+            ("not_revoked", "no" if revoked_bool else "yes"),
+        ]
+        admissible = and3(conjuncts)
+        admissible_reason = ""
+        if admissible != "yes":
+            admissible_reason = ";".join(
+                f"{name}={value}" for name, value in conjuncts if value != "yes"
             )
-        )
-        admissible = (
-            "yes"
-            if (
-                row["status"] == "official_accepted"
-                and task not in superseded
-                and labelled
-                and dependency_closed == "yes"
-            )
-            else "no"
-        )
 
         values = {
             "historically_accepted": historically,
+            "valid_proof": valid_proof,
             "currently_reproducible": reproducible,
-            "dependency_closed": dependency_closed,
+            "dependency_closed": dependency,
             "artifact_bound": artifact,
             "independently_constructed": independent,
+            "statement_bound": statement,
+            "revoked": revoked,
             "currently_admissible": admissible,
+        }
+        reasons = {
+            "historically_accepted": hist_reason,
+            "valid_proof": proof_reason,
+            "currently_reproducible": repro_reason,
+            "dependency_closed": dep_reason,
+            "artifact_bound": artifact_reason,
+            "independently_constructed": indep_reason,
+            "statement_bound": statement_reason,
+            "revoked": revoked_reason,
+            "currently_admissible": admissible_reason,
         }
         for name in DIMENSIONS:
             if values[name] not in counts[name]:
@@ -269,16 +465,20 @@ def main() -> int:
                 return 1
             counts[name][values[name]] += 1
         out_rows.append(
-            [task] + [values[name] for name in DIMENSIONS] + [artifact_reason]
+            [task]
+            + [values[name] for name in DIMENSIONS]
+            + [reasons[name] for name in DIMENSIONS]
         )
 
-    with open(OUT, "w", encoding="utf-8", newline="") as handle:
+    header = ["task"] + DIMENSIONS + [f"{name}_reason" for name in DIMENSIONS]
+    with open(out_path, "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["task"] + DIMENSIONS + ["artifact_bound_reason"])
+        writer.writerow(header)
         writer.writerows(out_rows)
 
-    print(f"wrote {OUT}")
+    print(f"wrote {out_path}")
     print(f"rows {len(out_rows)}")
+    print(f"current_emission_rows {len(emitted_rows)}")
     for name in DIMENSIONS:
         c = counts[name]
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")
@@ -286,4 +486,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

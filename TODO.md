@@ -5,6 +5,20 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 Rule: an item is done when its acceptance criterion is met with a receipt, not when it looks finished.
 Every item below came from an external review or from the programme's own audit. Nothing is dropped.
 
+## Workstreams (T11.0.1)
+
+Five executable workstreams with the stated effort split. Every objective in this file belongs to
+exactly one; **no new objective may be added without naming its workstream.** Status is honest:
+`[~]` in progress, `[!]` blocked, `[ ]` not started.
+
+| Workstream | Share | Existing ids | Status |
+|---|---:|---|---|
+| Mathematical synthesis / DSFB | 30% | T6.5; T7.4, T7.8, T7.13, T7.16, T7.17; T9.4; T11.5, T11.6 | `[~]` in progress — decisive vertical slice T11.6.5 not yet run |
+| General arithmetic closure | 30% | T9.2, T9.3; T11.4; T11.7 | `[~]` in progress — 253/898 accepted; T11.4 and T11.7 open |
+| Executable formal soundness | 20% | T11.2, T11.3; T11.6.6 typed boundary | `[!]` blocked — live stamped-kernel adjudication (T11.2) not demonstrated |
+| Experimental validation | 15% | T11.10 (S1–S4), T11.11; E, F | `[ ]` not started — no frontier arm run (no credentials) |
+| Evidence and release engineering | 5% | T11.0, T11.1, T11.8, T11.9 | `[~]` in progress — T11.1 fail-closed lands (XCII.102), T11.8 corrected; T11.9 open |
+
 ---
 
 ## A. Claim corrections — blocking, do before any new claim
@@ -11578,28 +11592,46 @@ Every actionable item from the four later reviews plus the frontier assessment. 
 nothing; where an id already existed, the id is cited and this entry is the audit link.
 
 ### T11.0 Roadmap consolidation (stop expanding the roadmap)
-- [ ] **T11.0.1** Consolidate T7–T10 into **five executable workstreams** with the stated effort
+- [x] **T11.0.1** Consolidate T7–T10 into **five executable workstreams** with the stated effort
   split: mathematical synthesis / DSFB 30%, general arithmetic closure 30%, executable formal
   soundness 20%, experimental validation 15%, evidence and release engineering 5%. Add the
   mapping table at the top of `TODO.md` (which item belongs to which workstream) and a status
   line per workstream. No new objective may be added without naming its workstream.
+  *Done:* the **Workstreams** table at the top of `TODO.md` maps each workstream to existing ids
+  with one status line and records the rule. Receipt XCII.102 §C.
 - [ ] **T11.0.2** Stop horizontal expansion: the next milestone must be a vertical slice that
   exercises one capability end to end (see T11.6.5).
 
 ### T11.1 Evidence admissibility must fail closed (P0)
-- [ ] **T11.1.1** `currently_admissible` must be a **derived conjunction**, not a label:
+- [x] **T11.1.1** `currently_admissible` must be a **derived conjunction**, not a label:
   `Admissible(e) ⇔ ValidProof(e) ∧ ArtifactBound(e) ∧ StatementBound(e) ∧ DependenciesValid(e) ∧ ¬Revoked(e)`.
   Today an object-hash mismatch still yields `currently_admissible = yes`. Implement the
   conjunction and a test with a deliberately wrong artifact hash that flips admissibility to
   `no`.
-- [ ] **T11.1.2** `independently_constructed` must require the independent-construction
+  *Done:* three-valued conjunction in `tools/evidence_dimensions.py` (yes only if all conjuncts
+  yes, no if any no, else unknown); `tests/admissibility_guard.rs` fails if admissibility is
+  `yes` without artifact binding. Control: corrupting one recorded hash yields that row
+  `artifact_bound=no` and `currently_admissible=no`. Receipt XCII.102 §A.1, §A.5.
+- [x] **T11.1.2** `independently_constructed` must require the independent-construction
   protocol evidence, not `construction = generated`. Mark it `unknown`/`no` where the
   protocol evidence is absent, and say which evidence would establish it.
-- [ ] **T11.1.3** `currently_reproducible` must require **current emission** evidence, not just
+  *Done:* `construction = generated` is no longer used; the generator requires
+  `research/protocols/independent-construction.json` with `independent_construction = true` and a
+  receipt. All 253 rows are `unknown`; the required evidence (a second constructor that did not
+  see the first, compared by identity) is stated. Receipt XCII.102 §A.4.
+- [x] **T11.1.3** `currently_reproducible` must require **current emission** evidence, not just
   agreement between an audit row and a historical replay row.
-- [ ] **T11.1.4** Add `statement_bound` explicitly: the conclusion digest recorded at
+  *Done:* the generator reads `research/axis-a/current-emission.csv` and returns `yes` only when
+  the row exists and `matches=yes`. 253/253 emitted and matched: 249 via `nonregress.py --mode
+  answer` and 4 ARM `p25519` via the XCII.30 live `inlined_answer` path; all `matches=yes`.
+  Receipt XCII.102 §A.2.
+- [x] **T11.1.4** Add `statement_bound` explicitly: the conclusion digest recorded at
   adjudication must match the specification's expected statement digest; a row without it is
   not admissible.
+  *Done:* `statement_bound` is a column and a conjunct; it is `unknown` for all 253 because no
+  adjudication-time conclusion digest exists, and is never defaulted to `yes`. The record that
+  makes it `yes` is `research/axis-a/expected-statements.csv`
+  `{task,expected_statement_sha256,adjudicated_conclusion_sha256}`. Receipt XCII.102 §A.3.
 
 ### T11.2 Live stamped-kernel adjudication (P0, highest-priority infrastructure)
 - [ ] **T11.2.1** Integrate the genuine **stamped kernel** into the live capture path. The
@@ -11682,8 +11714,11 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   construction code across all modules, (b) family-specific vs reusable code, (c) new families
   supported with **no source change**, (d) amortised development cost across successive
   families.
-- [ ] **T11.8.2** Correct the arithmetic error in `xcii101-scalability-metric.md`: 904 lines is
+- [x] **T11.8.2** Correct the arithmetic error in `xcii101-scalability-metric.md`: 904 lines is
   ≈**1.22×** the 742-line ARM addition, not 2.2×. Fix in place with a dated note.
+  *Done:* dated correction note added under §1 (table unchanged); ratios computed for every
+  family (212→0.29×, 692→0.93×, 904→1.22×, Windows 85→0.11×, 85+380=465→0.63×). Receipt
+  XCII.102 §B.
 
 ### T11.9 Release acceptance
 - [ ] **T11.9.1** The packaged-crate gate currently exercises `obligations --help`. Add a
