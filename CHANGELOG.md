@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Derived inner operand indices and the `0x38` split for `madd` (T11.26.1 / T11.7.1)
+
+- **The inner operand index relation is derived, not assumed.** `positional.rs` adds a typed
+  `IndexExpr` (`Binder | Register | Const | Add | Sub | Scale`) on `RegisterRole::Limb`, and
+  `inner_operand_indices(&OuterIndexRelation)` builds the pair from the decoded addresses: the
+  post-incremented `x` read (`x14 += 8`) gives index `i`, the counter-indexed `y` read gives
+  `k - i`, so `x[i]*y[k-i]` with `i+j=k`. It checks the decoded `+1/-1` inner-counter
+  coefficients and refuses a non-diagonal pair (`LoweringRefusal::NotADiagonal`). The outer
+  invariant now bounds each diagonal by the decoded `N_k = min(k+1,m) - ((k+1)-n)`.
+- **The `0x38` split is emitted.** `PositionalRelation::outer_body` emits the decoded `b.ls`
+  as `ASM_CASES_TAC` on `N_k = 0` with both branches: the zero-trip branch discharges the empty
+  sum with the kernel-proved `NSUM_0`, and the non-empty branch applies the lowered inner
+  summary (`inner_summary_lowered`, `inner_recursion_lowered`).
+- **A kernel-parse defect is fixed.** `degree_factor` rendered `B^2` as `(2 EXP 64)^2`, which
+  the kernel's `num` parser rejects; it now renders `2 EXP (d * 64)`.
+- **The close still refuses.** A sealed capture applies the loop rule with the derived
+  invariant with no tactic exception (`7 subgoals`) and the split yields both branch hypotheses
+  at `read PC s10 = word (pc + 56)`. The remaining defects are tactic detail, not mathematics:
+  the split is stated in the plan's induction variable rather than the rule's fresh body
+  variable, and the lowered inner recursion fails `Failure("dest_binary")`. No `answer.txt`
+  (emit `rc=1`), no evaluator run, no judge `OK`; both `madd` rows stay `superseded`; ledger
+  untouched at 253. Six anchors byte-identical; `cargo test` 1253 passed, clippy clean. Receipt
+  `research/receipts/xcii147-madd-index.md`.
+
 ### The `madd` outer-body tactic and typed-to-state lowering (T11.26.1 / T11.7.1)
 
 - **The typed positional invariant is lowered into the HOL state.** `positional.rs` adds

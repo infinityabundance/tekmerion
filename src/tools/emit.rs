@@ -14598,7 +14598,16 @@ fn build_short(
                                                             }
                                                             // The inner phase's two loads are the product
                                                             // operands; map them to the two operand arrays in
-                                                            // decoded order.
+                                                            // decoded order.  Their limb indices are the ones the
+                                                            // decoded pointer updates establish: the
+                                                            // post-incremented `x` pointer gives the pass progress
+                                                            // `i`, and the counter-indexed `y` pointer gives
+                                                            // `k - i`, so `i + j = k` (derived by
+                                                            // `OuterIndexRelation::derive`, not assumed).
+                                                            let inner_indices =
+                                                                arith_derive::inner_operand_indices(
+                                                                    &outer.certificate.contract.index,
+                                                                );
                                                             let mut limb_regs: Vec<String> = Vec::new();
                                                             let inner_end = phase.tail_step.min(steps.len());
                                                             for step in &steps
@@ -14613,13 +14622,22 @@ fn build_short(
                                                                     }
                                                                 }
                                                             }
+                                                            let index_of = |i: usize| -> Option<arith_derive::IndexExpr> {
+                                                                inner_indices.as_ref().ok().map(|pair| {
+                                                                    if i == 0 {
+                                                                        pair.0.clone()
+                                                                    } else {
+                                                                        pair.1.clone()
+                                                                    }
+                                                                })
+                                                            };
                                                             if let Some(reg) = limb_regs.first() {
                                                                 roles = roles.with_register(
                                                                     reg.clone(),
                                                                     arith_derive::RegisterRole::Limb {
                                                                         register: hol_reg(reg),
                                                                         array: a_array.clone(),
-                                                                        index: None,
+                                                                        index: index_of(0),
                                                                     },
                                                                 );
                                                             }
@@ -14629,7 +14647,7 @@ fn build_short(
                                                                     arith_derive::RegisterRole::Limb {
                                                                         register: hol_reg(reg),
                                                                         array: b_array.clone(),
-                                                                        index: None,
+                                                                        index: index_of(1),
                                                                     },
                                                                 );
                                                             }
@@ -14657,7 +14675,15 @@ fn build_short(
                                                                 epilogue,
                                                                 accumulate,
                                                             };
-                                                            match rel.outer_body(&kernel, &roles, &body) {
+                                                            // The outer invariant bounds each diagonal
+                                                            // contribution by the decoded per-diagonal
+                                                            // extent `N_k`, so a zero-trip pass has an empty
+                                                            // sum.  The template places `#` at the outer
+                                                            // binder.
+                                                            let mut outer_rel = rel.clone();
+                                                            outer_rel.inner_extent =
+                                                                Some(kernel.diagonal_extent_template());
+                                                            match outer_rel.outer_body(&kernel, &roles, &body) {
                                                                 Ok(text) => message.push_str(&format!(
                                                                     "; the outer-body tactic, lowered from the typed invariant:\n{text}"
                                                                 )),

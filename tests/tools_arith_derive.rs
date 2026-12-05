@@ -32,9 +32,9 @@ use tekmerion::tools::arith_derive::{
     ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
-    entry_words_zeroed, render_kernel_steps, render_positional_relation, ArrayRole,
-    BodyDecomposition, KernelPlan, PositionalRefusal, PositionalRelation, PositionalRole,
-    PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
+    entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
+    ArrayRole, BodyDecomposition, IndexExpr, KernelPlan, PositionalRefusal, PositionalRelation,
+    PositionalRole, PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -4482,7 +4482,7 @@ fn madd_role_map() -> StateRoleMap {
             RegisterRole::Limb {
                 register: "X11".to_string(),
                 array: "x3".to_string(),
-                index: None,
+                index: Some(IndexExpr::Binder),
             },
         )
         .with_register(
@@ -4490,7 +4490,10 @@ fn madd_role_map() -> StateRoleMap {
             RegisterRole::Limb {
                 register: "X12".to_string(),
                 array: "x5".to_string(),
-                index: Some("#".to_string()),
+                index: Some(IndexExpr::Sub(
+                    Box::new(IndexExpr::Register("x9".to_string())),
+                    Box::new(IndexExpr::Binder),
+                )),
             },
         )
 }
@@ -4674,12 +4677,135 @@ fn the_outer_body_uses_the_lowered_invariant_and_the_inner_summary() {
     assert!(text.contains("inner=("), "{text}");
     assert!(text.contains("epilogue=("), "{text}");
     assert!(
-        text.contains("inner summary: the emitted inner recursion"),
-        "{text}"
+        text.contains("b.ls at the decoded branch point"),
+        "the body splits at the decoded branch: {text}"
     );
+    assert!(text.contains("ASM_CASES_TAC"), "{text}");
     assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
+    assert!(
+        text.contains("NSUM_0"),
+        "the zero-trip branch discharges the empty sum: {text}"
+    );
+    // The inner summary is lowered to state reads with the derived indices.
+    assert!(
+        text.contains("memory :> bytes64") && text.contains("val (read X9 s)"),
+        "the inner product operands are lowered at their derived indices: {text}"
+    );
     // The loop index is a parameter, not a fixed word.
     assert!(!text.contains("madd-"), "{text}");
+}
+
+/// The inner operand indices are the decoded ones: the post-incremented `x`
+/// operand is read at the pass progress `i`, and the counter-indexed `y` operand
+/// at `k - i`, so `i + j = k`.  Nothing is assumed row-wise; the sum is the
+/// decoded outer counter.
+#[test]
+fn the_inner_operand_indices_are_derived_from_the_decoded_addresses() {
+    let steps = madd_slice();
+    let relation = OuterIndexRelation::derive(&steps, "arm", "x9", "x10").unwrap();
+    // The decoded operands move oppositely with the inner counter.
+    assert_eq!(relation.operand_left.coefficient("x10"), -1);
+    assert_eq!(relation.operand_right.coefficient("x10"), 1);
+    // Their sum is the outer counter, so the pair is a diagonal of the product.
+    assert_eq!(
+        relation.operand_left.add(&relation.operand_right),
+        LimbIndex::symbol("x9")
+    );
+
+    let (left, right) = inner_operand_indices(&relation).unwrap();
+    assert_eq!(left, IndexExpr::Binder, "the x index is the pass progress");
+    assert_eq!(
+        right,
+        IndexExpr::Sub(
+            Box::new(IndexExpr::Register("x9".to_string())),
+            Box::new(IndexExpr::Binder)
+        ),
+        "the y index is the outer counter minus the progress"
+    );
+
+    // A pair that does not travel a diagonal is refused, not guessed.
+    let mut not_diagonal = relation.clone();
+    not_diagonal.operand_left = LimbIndex::symbol("x10");
+    assert!(matches!(
+        inner_operand_indices(&not_diagonal),
+        Err(tekmerion::tools::arith_derive::LoweringRefusal::NotADiagonal { .. })
+    ));
+}
+
+/// The inner summary lowers its accumulator to state reads and its product
+/// operands to memory reads at the derived indices, over the decoded extent.
+#[test]
+fn the_inner_summary_lowers_the_operands_at_their_derived_indices() {
+    let (relation, steps) = madd_positional_relation();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract).unwrap();
+    let (left, right) = inner_operand_indices(&outer.certificate.contract.index).unwrap();
+    let mut roles = madd_role_map();
+    // Install the derived indices exactly as the emitter does: the decoded
+    // first load gets `left`, the second gets `right`.
+    roles = roles.with_register(
+        "x11",
+        RegisterRole::Limb {
+            register: "X11".to_string(),
+            array: "x3".to_string(),
+            index: Some(left),
+        },
+    );
+    roles = roles.with_register(
+        "x12",
+        RegisterRole::Limb {
+            register: "X12".to_string(),
+            array: "x5".to_string(),
+            index: Some(right),
+        },
+    );
+    let plan = madd_kernel_plan();
+    let text = relation.inner_summary_lowered(&plan, &roles).unwrap();
+    // The accumulator is lowered, not left typed.
+    assert!(
+        text.contains("val (read X6 s)") && !text.contains("x6@"),
+        "the accumulator is state-lowered: {text}"
+    );
+    // The product operands are memory reads at `word x` and `word y`.
+    assert!(
+        text.contains("word_add (word x)") && text.contains("word_add (word y)"),
+        "the operands read the decoded arrays: {text}"
+    );
+    // The `y` index is `read X9 - i`, not the binder, so the order is derived.
+    assert!(
+        text.contains("val (read X9 s)") && text.contains("MIN (k + 1) m"),
+        "the y index and the extent are the decoded ones: {text}"
+    );
+    assert!(
+        text.contains("seq_sum"),
+        "the diagonal contribution is a finite sum: {text}"
+    );
+}
+
+/// The body schedule splits the decoded `b.ls` into the zero-trip branch (empty
+/// sum, `NSUM_0`) and the non-empty branch (the lowered inner summary).
+#[test]
+fn the_body_split_has_both_branches_and_the_empty_sum() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let roles = madd_role_map();
+    let body = BodyDecomposition {
+        prologue: (5, 20),
+        inner: (21, 29),
+        epilogue: (30, 34),
+        accumulate: (5..=34).collect(),
+    };
+    let text = relation.outer_body(&plan, &roles, &body).unwrap();
+    assert!(text.contains("ASM_CASES_TAC"), "{text}");
+    assert!(
+        text.contains("= 0` THENL"),
+        "the split is on the decoded extent: {text}"
+    );
+    // The zero-trip branch discharges the empty sum with the kernel-proved lemma.
+    assert!(text.contains("NSUM_0"), "{text}");
+    // Both branches are present: the inner-summary branch and the zero-trip one.
+    assert!(text.contains("zero-trip"), "{text}");
+    assert!(text.contains("non-empty"), "{text}");
 }
 
 /// An unbound array token is refused, not silently rendered.

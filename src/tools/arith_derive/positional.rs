@@ -40,7 +40,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use super::eliminate::OuterComposition;
+use super::eliminate::{OuterComposition, OuterIndexRelation};
 use super::exact_int::ExactInt;
 use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
 use super::sum::{BoundDirection, LoopBound};
@@ -160,7 +160,12 @@ fn degree_factor(degree: usize, base: Base) -> String {
     match degree {
         0 => String::new(),
         1 => token.to_string(),
-        d => format!("({token})^{d}"),
+        // `^` is not the `num` power operator in the kernel, so render the higher
+        // powers with `EXP`: `(2 EXP 64)^d = 2 EXP (d * 64)`.
+        d => match base {
+            Base::Exp64 => format!("2 EXP ({d} * 64)"),
+            Base::Symbol => format!("{token} EXP {d}"),
+        },
     }
 }
 
@@ -371,6 +376,11 @@ pub struct PositionalRelation {
     /// The semantic identity of the destination array (e.g. `z`), used only in
     /// the rendered exit obligation; falls back to the decoded base register.
     pub destination_name: String,
+    /// The per-diagonal inner extent `N_k`, as a template in which `#` is the
+    /// outer binder (`(MIN (# + 1) m) - ((# + 1) - n)`).  When set, the lowerer
+    /// bounds each diagonal contribution by `N_k` rather than the typed inner
+    /// sum's symbolic `N`, so the zero-trip pass has an empty sum.
+    pub inner_extent: Option<String>,
 }
 
 impl PositionalRelation {
@@ -407,6 +417,7 @@ impl PositionalRelation {
             transition,
             inner_summary,
             destination_name: destination_name.into(),
+            inner_extent: None,
         })
     }
 
@@ -529,6 +540,13 @@ impl PositionalRelation {
     /// names the array it holds.
     pub fn with_destination_name(mut self, name: impl Into<String>) -> PositionalRelation {
         self.destination_name = name.into();
+        self
+    }
+
+    /// Record the per-diagonal inner extent template `N_k`, with `#` the outer
+    /// binder.  The lowerer bounds each diagonal contribution by it.
+    pub fn with_inner_extent(mut self, template: impl Into<String>) -> PositionalRelation {
+        self.inner_extent = Some(template.into());
         self
     }
 
@@ -722,6 +740,96 @@ impl PositionalRelation {
         .join("\n"))
     }
 
+    /// The inner summary lowered into the HOL state, over the pass progress `i`.
+    ///
+    /// The register words are lowered through the role map (`x6@N` becomes
+    /// `val (read X6 s)`, the pre-loop `x6@0` becomes `val (read X6 s0)`), and
+    /// the diagonal contribution is a `seq_sum` over the **decoded** extent
+    /// `N_k = min(k+1,m) - max(0,k+1-n)`.  The two product operands are lowered
+    /// through their limb roles, whose index expressions the decoded pointer
+    /// updates supply: the post-incremented `x` pointer gives index `i`, and the
+    /// counter-indexed `y` pointer gives `k - i`, so `i + j = k` (see
+    /// [`inner_operand_indices`]).
+    pub fn inner_summary_lowered(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        let inner = self
+            .inner_summary
+            .as_ref()
+            .ok_or(LoweringRefusal::NoInnerSummary)?;
+        let mut lhs = Vec::new();
+        let mut rhs = Vec::new();
+        for (quantity, coefficient) in inner.terms() {
+            let (sign, degree) = monomial(coefficient).unwrap_or((1, 0));
+            let factor = degree_factor(degree, Base::Exp64);
+            let body = match quantity {
+                Quantity::Value(ValueTerm::Name(name)) => {
+                    let point = if name.ends_with("@0") {
+                        ProgramPoint::Entry
+                    } else {
+                        ProgramPoint::Current
+                    };
+                    roles.lower_name(name, point)
+                }
+                Quantity::Value(ValueTerm::PartialSum { body, .. }) => {
+                    let binder = body.index().as_str();
+                    let summand = roles.lower_expr(body.body(), ProgramPoint::Current)?;
+                    format!("seq_sum (\\{binder}. {summand}) {}", plan.diagonal_extent())
+                }
+                Quantity::Value(other) => roles.lower_value(other, ProgramPoint::Current)?,
+                other => other.render(),
+            };
+            let text = if factor.is_empty() {
+                body
+            } else {
+                format!("{factor}*{body}")
+            };
+            if sign >= 0 {
+                lhs.push(text);
+            } else {
+                rhs.push(text);
+            }
+        }
+        Ok(format!("{} = {}", lhs.join(" + "), rhs.join(" + ")))
+    }
+
+    /// The inner accumulator recursion with the **lowered** inner summary: the
+    /// partial-range loop rule over the decoded diagonal, with the accumulator
+    /// relation stated in the state vocabulary and the product operands read at
+    /// their derived indices.
+    pub fn inner_recursion_lowered(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
+        let extent = plan.diagonal_extent();
+        let summary = self.inner_summary_lowered(plan, roles)?;
+        let range = match inner.direction {
+            BoundDirection::Down => format!("`{extent}:num` `0`"),
+            BoundDirection::Up => format!(
+                "`{}:num` `{}:num`",
+                plan.diagonal_start(),
+                plan.diagonal_stop()
+            ),
+        };
+        let ctor = match inner.direction {
+            BoundDirection::Down => "ENSURES_WHILE_PADOWN_TAC",
+            BoundDirection::Up => "ENSURES_WHILE_PAUP_TAC",
+        };
+        Ok([
+            format!(
+                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[i], y[k-i] with i + j = k *)"
+            ),
+            format!("{ctor} {range}"),
+            format!("  `{}` `{}`", plan.inner_head, plan.inner_test),
+            format!("  `\\i {}. {}`", plan.state, summary),
+        ]
+        .join("\n"))
+    }
+
     /// The terminal `nsum`/`lowdigits` bridge: the exact exit goal shape and the
     /// setup lemmas that discharge it.  The operands, lengths and destination
     /// are the parsed statement's, not a routine's.
@@ -796,6 +904,13 @@ impl KernelPlan {
     /// The decoded diagonal extent `b - a = N_k`, not a constant.
     pub fn diagonal_extent(&self) -> String {
         format!("({}) - ({})", self.diagonal_stop(), self.diagonal_start())
+    }
+
+    /// The decoded diagonal extent as a template in which `#` is the outer
+    /// binder, so a lowerer can place it inside an outer sum.  `N_# =
+    /// min(# + 1, m) - max(0, # + 1 - n)`.
+    pub fn diagonal_extent_template(&self) -> String {
+        format!("(MIN (# + 1) {}) - ((# + 1) - {})", self.len_m, self.len_n)
     }
 }
 
@@ -918,6 +1033,16 @@ pub enum LoweringRefusal {
         /// The rendered body that is not a sum.
         body: String,
     },
+    /// The decoded inner operands do not walk a diagonal: their inner-counter
+    /// coefficients are not `-1` and `+1`, so the pair is not `x[i], y[k-i]`.
+    NotADiagonal {
+        /// The first operand's inner-counter coefficient.
+        left: i64,
+        /// The second operand's inner-counter coefficient.
+        right: i64,
+    },
+    /// The relation records no inner summary to lower.
+    NoInnerSummary,
 }
 
 impl fmt::Display for LoweringRefusal {
@@ -935,8 +1060,97 @@ impl fmt::Display for LoweringRefusal {
                 f,
                 "the contribution `{body}` has no binder to range its positional weight over"
             ),
+            LoweringRefusal::NotADiagonal { left, right } => write!(
+                f,
+                "the decoded inner operands have inner-counter coefficients {left} and {right}, not the opposite pair (+1/-1) that makes them travel a diagonal"
+            ),
+            LoweringRefusal::NoInnerSummary => write!(
+                f,
+                "the relation records no inner summary to lower"
+            ),
         }
     }
+}
+
+/// A typed limb index inside a lowered summand: the pass binder combined with
+/// decoded value registers and small integer constants.
+///
+/// The decoded addresses establish the index relation of the product operands.
+/// For `madd` the first operand's pointer is post-incremented (`x14 += 8`), so
+/// its limb index is the pass progress `i`; the two decoded operand indices sum
+/// to the outer counter, so the counter-indexed second operand's limb index is
+/// `k - i`.  The AST keeps the derivation typed: nothing hard-codes a
+/// schoolbook order, and a value register is lowered through the role map
+/// (`x9` becomes `val (read X9 s)`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IndexExpr {
+    /// The summand's binder (`i`): the pass progress.
+    Binder,
+    /// A value register token (`x9`), lowered through the role map.
+    Register(String),
+    /// An integer constant.
+    Const(i64),
+    /// `left + right`.
+    Add(Box<IndexExpr>, Box<IndexExpr>),
+    /// `left - right`.
+    Sub(Box<IndexExpr>, Box<IndexExpr>),
+    /// `factor * inner`.
+    Scale(i64, Box<IndexExpr>),
+}
+
+impl IndexExpr {
+    /// Render the index, replacing [`IndexExpr::Binder`] with `binder`, lowering
+    /// value registers through `roles` at `point`, and parenthesising every
+    /// operator so the enclosing `8 * index` cannot re-associate.
+    pub fn render(&self, roles: &StateRoleMap, binder: &str, point: ProgramPoint) -> String {
+        match self {
+            IndexExpr::Binder => binder.to_string(),
+            IndexExpr::Register(token) => roles.lower_name(token, point),
+            IndexExpr::Const(value) => value.to_string(),
+            IndexExpr::Add(left, right) => format!(
+                "({} + {})",
+                left.render(roles, binder, point),
+                right.render(roles, binder, point)
+            ),
+            IndexExpr::Sub(left, right) => format!(
+                "({} - {})",
+                left.render(roles, binder, point),
+                right.render(roles, binder, point)
+            ),
+            IndexExpr::Scale(factor, inner) => {
+                format!("({factor} * {})", inner.render(roles, binder, point))
+            }
+        }
+    }
+}
+
+/// The derived inner operand indices `x[i]`, `y[j]` with `i + j = k`, read from
+/// the decoded outer index relation.
+///
+/// `operand_left` and `operand_right` are the affine limb indices the decoded
+/// loads produce; `OuterIndexRelation::derive` has already established that they
+/// sum to the outer counter.  Those forms mention the inner counter `x10` and
+/// the stop register `x12`, but both are overwritten by the loads inside the
+/// loop, so the state cannot name them.  The *pair* they induce is stable: the
+/// first operand is post-incremented (its index advances by one per pass) so its
+/// index is the pass progress, and the second is `outer - progress`.  The
+/// coefficients on the inner counter must be the opposite pair (`-1`,`+1`);
+/// otherwise the operands are not walking a diagonal and the pair is refused.
+pub fn inner_operand_indices(
+    index: &OuterIndexRelation,
+) -> Result<(IndexExpr, IndexExpr), LoweringRefusal> {
+    let inner = &index.inner_counter;
+    let left = index.operand_left.coefficient(inner);
+    let right = index.operand_right.coefficient(inner);
+    if left >= 0 || right <= 0 {
+        return Err(LoweringRefusal::NotADiagonal { left, right });
+    }
+    let left = IndexExpr::Binder;
+    let right = IndexExpr::Sub(
+        Box::new(IndexExpr::Register(index.outer_counter.clone())),
+        Box::new(IndexExpr::Binder),
+    );
+    Ok((left, right))
 }
 
 /// How a decoded register token is realised in the state.
@@ -965,9 +1179,11 @@ pub enum RegisterRole {
         register: String,
         /// The key of the [`ArrayRole`] the limb belongs to (`x3`).
         array: String,
-        /// The index relation as a template in which `#` is the sum's binder
-        /// (`#` by default, or `(N - 1) - #` for a descending walk).
-        index: Option<String>,
+        /// The index relation as a typed expression in which [`IndexExpr::Binder`]
+        /// is the sum's binder (the pass progress), and value registers are
+        /// lowered through the role map.  `None` means the binder itself (a
+        /// schoolbook `x[k]`/`y[k]` read).
+        index: Option<IndexExpr>,
     },
 }
 
@@ -1127,7 +1343,7 @@ impl StateRoleMap {
         let bits = array.element_bytes * 8;
         let state = self.state_for(point);
         format!(
-            "val (read (memory :> bytes{bits} (word_add ({ptr}) (word ({bytes} * {index})))) {state})",
+            "val (read (memory :> bytes{bits} (word_add ({ptr}) (word ({bytes} * ({index}))))) {state})",
             ptr = array.pointer,
             bytes = array.element_bytes,
         )
@@ -1155,10 +1371,10 @@ impl StateRoleMap {
                             .map_err(|_| LoweringRefusal::UnboundLimb {
                                 register: register.clone(),
                             })?;
-                    let element = transform
-                        .as_deref()
-                        .unwrap_or("#")
-                        .replace('#', index.as_str());
+                    let element = match transform {
+                        Some(expr) => expr.render(self, index.as_str(), point),
+                        None => index.as_str().to_string(),
+                    };
                     return Ok(self.element_read(role, &element, point));
                 }
             }
@@ -1272,6 +1488,19 @@ impl StateRoleMap {
         bound: &str,
         point: ProgramPoint,
     ) -> Result<String, LoweringRefusal> {
+        self.lower_sum_with_extent(sum, bound, point, None)
+    }
+
+    /// [`lower_sum_at`] with a per-diagonal inner extent template (`#` is the
+    /// outer binder).  When given, a contribution's inner `PartialSum` is bounded
+    /// by `N_k` rather than by its typed symbolic bound.
+    fn lower_sum_with_extent(
+        &self,
+        sum: &PositionalSum,
+        bound: &str,
+        point: ProgramPoint,
+        inner_extent: Option<&str>,
+    ) -> Result<String, LoweringRefusal> {
         let (_, degree) = monomial(&sum.coefficient).unwrap_or((1, 0));
         let factor = degree_factor(degree, Base::Exp64);
         let bound = self.renamed(bound);
@@ -1297,7 +1526,15 @@ impl StateRoleMap {
             }
             _ => {
                 let binder = self.renamed(&sum.exponent);
-                let summand = self.lower_value(&sum.body, point)?;
+                let summand = match (&sum.body, inner_extent) {
+                    (ValueTerm::PartialSum { body, .. }, Some(template)) => {
+                        let inner_binder = body.index().as_str();
+                        let inner = self.lower_expr(body.body(), point)?;
+                        let inner_bound = template.replace('#', &binder);
+                        format!("seq_sum (\\{inner_binder}. {inner}) {inner_bound}")
+                    }
+                    _ => self.lower_value(&sum.body, point)?,
+                };
                 format!("seq_sum (\\{binder}. 2 EXP (64 * {binder}) * {summand}) {bound}")
             }
         };
@@ -1390,7 +1627,12 @@ impl StateRoleMap {
             }
         }
         for sum in &relation.contributions {
-            let text = self.lower_sum_at(sum, contribution_bound, point)?;
+            let text = self.lower_sum_with_extent(
+                sum,
+                contribution_bound,
+                point,
+                relation.inner_extent.as_deref(),
+            )?;
             if sum.sign() >= 0 {
                 lhs.push(text);
             } else {
@@ -1505,10 +1747,17 @@ impl PositionalRelation {
             .map(|n| n.to_string())
             .collect::<Vec<_>>()
             .join(";");
-        let inner = match self.inner_recursion(plan) {
-            Ok(text) => text.replace('\n', "\n  "),
+        let inner = match self.inner_recursion_lowered(plan, roles) {
+            Ok(text) => text.replace('\n', "\n   "),
             Err(refusal) => format!("(* the inner summary is unavailable: {refusal} *)"),
         };
+        let extent = plan.diagonal_extent();
+        let epilogue = format!(
+            "ARM_ACCSTEPS_TAC {} [{}] ({}--{})",
+            plan.exec, rel_acc, epi.0, epi.1
+        );
+        let close =
+            "REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]";
         let mut lines = vec![
             format!(
                 "(* outer-body schedule: the loop rule over the decoded counter {} bound {} *)",
@@ -1536,19 +1785,23 @@ impl PositionalRelation {
                 "  ARM_ACCSTEPS_TAC {} [{}] (1--{})",
                 plan.exec, rel_acc, prologue_len
             ),
-            "(* inner summary: the emitted inner recursion, applied once *)".to_string(),
-            format!("  {inner}"),
             format!(
-                "(* epilogue arithmetic: steps {}--{} store the low limb and rotate the carried pair *)",
+                "(* the b.ls at the decoded branch point: split the zero-trip case (extent {extent} = 0) from the inner loop *)"
+            ),
+            format!("ASM_CASES_TAC `{extent} = 0` THENL"),
+            " [ (* zero-trip: the diagonal is empty, so the contribution sum is 0 *)".to_string(),
+            "   REWRITE_TAC[NSUM_0] THEN".to_string(),
+            format!(
+                "   (* epilogue only: steps {}--{} store the low limb and rotate the carried pair *)",
                 body.epilogue.0, body.epilogue.1
             ),
-            format!(
-                "  ARM_ACCSTEPS_TAC {} [{}] ({}--{})",
-                plan.exec, rel_acc, epi.0, epi.1
-            ),
-            "(* close the body against the lowered invariant *)".to_string(),
-            "  REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]"
-                .to_string(),
+            format!("   {epilogue} THEN"),
+            format!("   {close};"),
+            "   (* non-empty: apply the inner summary, then the epilogue *)".to_string(),
+            format!("   {inner} THEN"),
+            format!("   {epilogue} THEN"),
+            format!("   {close}"),
+            " ];".to_string(),
         ];
         lines.push(String::new());
         Ok(lines.join("\n"))
