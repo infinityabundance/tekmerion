@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The x86 trimmed/entry/exit relationship (T11.21.8)
+
+- **The exit is the epilogue entry, not the `ret`.** An x86 s2n-bignum statement's
+  `read RIP s = word (pc + k)` names where simulation stops. For a routine with a callee-saved
+  prologue the proof simulates the body and stops at the first epilogue instruction; the trailing
+  `pop`s and the `ret` are run by `X86_PROMOTE_RETURN_STACK_TAC`. For `bignum_madd` the chain is
+  raw `ret` `0x92` → strip `ENDBR64` (4 bytes) → tmc `0x8e`; entry `pc + 0xa` is tmc `0xa`
+  (`mov rbp,rdx`); the stated exit `pc + 0x84` is the epilogue entry (`pop r15`), and the six pops
+  (`0xa` bytes) end at the decoded `ret` (`0x84 + 0xa = 0x8e`, `+4 = 0x92`).
+- **`shape::resolve_x86_exit` derives the epilogue structurally.** It walks back from the decoded
+  `ret` over a run of `pop`s that must start exactly at the stated exit and restore the registers
+  the pre-entry prologue pushed, in reverse push order; anything else fails closed. No `+ delta`
+  is encoded. `build_short` uses it at the two former direct comparisons; the add/sub path and
+  the Windows `verify_region` remain unchanged.
+- **`bignum_madd` reaches the mathematical path but does not close.** The typed product channel,
+  inner sum and outer composition all run; the defect operator refuses the inner relation (“not
+  a covered accumulator window”), the outer contract refuses (no destination store indexed by
+  `R10`, so `B^(i+j)` is not derived), and the terminal range/kernel instantiation remains.
+- **Non-regression.** `cargo test --offline` green (including the new 5-test
+  `tests/xcii133_exit_mapping.rs`); clippy `--all-targets -D warnings` clean; ledger unchanged at
+  253; all six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); no HOL build. Receipt
+  `research/receipts/xcii133-x86-madd-decode.md`.
+
 ### A certified loop domain, not a caller-supplied extent (T11.22.6)
 
 - **`LoopDomainCertificate` establishes the domain from the decoded region.** The certificate is

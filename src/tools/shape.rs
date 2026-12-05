@@ -6027,6 +6027,141 @@ fn derive_windows_region(
     })
 }
 
+/// The decoded relationship between an x86 statement's exit PC and the `ret`
+/// that actually terminates the routine.
+///
+/// s2n-bignum's x86 statements name, in `read RIP s = word(pc + k)`, the point
+/// at which simulation stops. For a routine with a callee-saved prologue the
+/// proof simulates the directive body and stops at the first epilogue
+/// instruction; `X86_PROMOTE_RETURN_STACK_TAC` runs the trailing `pop`s and the
+/// `ret` afterwards. So `k` names the epilogue *entry*, not the `ret`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExitMapping {
+    /// The statement's stated exit offset (trimmed-code bytes).
+    pub stated: i64,
+    /// Address of the decoded `ret` that terminates the epilogue.
+    pub ret_address: i64,
+    /// Step index of that `ret` in the region slice.
+    pub ret_step: usize,
+    /// Addresses from the stated exit through the `ret`, in execution order.
+    /// The first element is `stated`; the last is the `ret`.
+    pub epilogue: Vec<i64>,
+}
+
+impl ExitMapping {
+    /// Bytes from the stated exit to the `ret` (the epilogue length).
+    pub fn epilogue_len(&self) -> i64 {
+        self.ret_address - self.stated
+    }
+}
+
+/// Map an x86 statement's stated exit to the decoded `ret` that terminates it.
+///
+/// `all_steps` is the full trimmed disassembly (including any prologue before
+/// the statement's entry); `region_steps` is the slice entered at that entry;
+/// `ret_step` indexes the decoded `ret` in `region_steps`.
+///
+/// The mapping is structural and fails closed:
+///
+///  * if the stated exit is the `ret` itself, the epilogue is empty (the
+///    System V add/sub shape, which enters at `pc` and returns directly);
+///  * otherwise the stated exit must be an instruction boundary, every
+///    instruction from there up to the `ret` must be a `pop`, and those pops,
+///    in execution order, must restore exactly the registers the pre-entry
+///    prologue pushed, in reverse push order.
+///
+/// A `+ delta` is never assumed: the epilogue length is read from the decoded
+/// bytes. This is the same structural rule [`derive_windows_region`] applies to
+/// the Microsoft x64 epilogue, stated once so the madd shape (System V register
+/// conventions with a callee-saved prologue/epilogue) can use it too.
+pub fn resolve_x86_exit(
+    all_steps: &[Step],
+    region_steps: &[Step],
+    ret_step: usize,
+    stated: i64,
+) -> Result<ExitMapping, String> {
+    let ret = region_steps
+        .get(ret_step)
+        .ok_or_else(|| format!("ret step {ret_step} is out of range"))?;
+    if !is_ret(&ret.mnemonic) {
+        return Err(format!(
+            "decoded step {ret_step} is {:?}, not a return",
+            ret.mnemonic
+        ));
+    }
+    // The System V add/sub shape returns at the named exit: no epilogue.
+    if stated == ret.address {
+        return Ok(ExitMapping {
+            stated,
+            ret_address: ret.address,
+            ret_step,
+            epilogue: vec![ret.address],
+        });
+    }
+    let exit_idx = region_steps
+        .iter()
+        .position(|s| s.address == stated)
+        .ok_or_else(|| {
+            format!(
+                "stated exit 0x{stated:x} is not an instruction boundary in the decoded slice"
+            )
+        })?;
+    if exit_idx > ret_step {
+        return Err(format!(
+            "stated exit 0x{stated:x} is after the return at 0x{:x}",
+            ret.address
+        ));
+    }
+    // Walk backwards from the `ret` over the trailing epilogue: only `pop`
+    // restores a callee-saved register here. The run must start exactly at the
+    // stated exit and reach the `ret` without a gap.
+    let mut first = ret_step;
+    let mut pops: Vec<String> = Vec::new();
+    while first > exit_idx {
+        let prev = &region_steps[first - 1];
+        if prev.mnemonic != "pop" {
+            return Err(format!(
+                "stated exit 0x{stated:x} is not the epilogue entry: 0x{:x} is {:?}, not a pop",
+                prev.address, prev.mnemonic
+            ));
+        }
+        pops.push(
+            prev.operands
+                .first()
+                .map(|r| r.trim().to_ascii_uppercase())
+                .unwrap_or_default(),
+        );
+        first -= 1;
+    }
+    // The pops, read in execution order, must restore exactly what the pre-entry
+    // prologue pushed, in reverse push order.
+    let entry = region_steps.first().map(|s| s.address).unwrap_or(0);
+    let pushed: Vec<String> = all_steps
+        .iter()
+        .filter(|s| s.address < entry && s.mnemonic == "push")
+        .filter_map(|s| s.operands.first().map(|r| r.trim().to_ascii_uppercase()))
+        .collect();
+    let mut execution = pops.clone();
+    execution.reverse();
+    let mut expected = pushed.clone();
+    expected.reverse();
+    if !pushed.is_empty() && execution != expected {
+        return Err(format!(
+            "epilogue at 0x{stated:x} restores {execution:?}, not the pushed {expected:?}"
+        ));
+    }
+    let epilogue: Vec<i64> = region_steps[first..=ret_step]
+        .iter()
+        .map(|s| s.address)
+        .collect();
+    Ok(ExitMapping {
+        stated,
+        ret_address: ret.address,
+        ret_step,
+        epilogue,
+    })
+}
+
 /// One memory operand inside a loop body.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemoryAccess {

@@ -13745,6 +13745,7 @@ fn build_short(
     // verification region (it establishes the argument map) even though the
     // statement's entry lies after it.
     let decoded = disasm::disassemble(&obj, None, Some(arch))?;
+    let all_steps = decoded.clone();
     let mut steps = decoded.clone();
     if entry > 0 {
         steps = disasm::enter_at(decoded.clone(), entry as i64)?;
@@ -13979,15 +13980,46 @@ fn build_short(
         // verifies the epilogue; the generic `ret` check would compare against
         // the (Windows) epilogue entry rather than the `ret`, so it is skipped.
         let region_arithmetic = matches!(form, VarArith::Add | VarArith::Sub);
-        if form != VarArith::CopyRow && !region_arithmetic && steps[ret_step].address != exit as i64 {
-            println!(
-                "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
-                steps[ret_step].address
-            );
-            return other(format!(
-                "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x}",
-                steps[ret_step].address
-            ));
+        if form != VarArith::CopyRow && !region_arithmetic {
+            // On x86 the statement's exit names where simulation stops. A
+            // routine with a callee-saved prologue stops at the first epilogue
+            // instruction, so the decoded `ret` sits after the trailing pops.
+            // Resolve that mapping structurally from the decoded bytes rather
+            // than assuming a fixed delta (T11.21.8).
+            let mismatch = if arch == "x86" {
+                match shape::resolve_x86_exit(&all_steps, &steps, ret_step, exit as i64) {
+                    Ok(mapping) => {
+                        if mapping.epilogue_len() > 0 {
+                            println!(
+                                "ROUTE_REASON reason=x86-exit-epilogue exit=0x{:x} ret=0x{:x} len=0x{:x} steps={}",
+                                mapping.stated,
+                                mapping.ret_address,
+                                mapping.epilogue_len(),
+                                mapping.epilogue.len()
+                            );
+                        }
+                        None
+                    }
+                    Err(reason) => Some(reason),
+                }
+            } else if steps[ret_step].address != exit as i64 {
+                Some(format!(
+                    "decoded return is at 0x{:x}",
+                    steps[ret_step].address
+                ))
+            } else {
+                None
+            };
+            if let Some(reason) = mismatch {
+                println!(
+                    "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x} detail={reason}",
+                    steps[ret_step].address
+                );
+                return other(format!(
+                    "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x} ({reason})",
+                    steps[ret_step].address
+                ));
+            }
         }
         let tactic = match form {
             VarArith::OptSub => {
@@ -14372,15 +14404,44 @@ fn build_short(
         .ok_or_else(|| EmitError::Other(format!("no return in {task:?}")))?;
     // A comparison slice names one or two exit points; its Windows variant
     // leaves through the ABI epilogue, so the exit need not be the `ret`.
-    if !is_compare && steps[ret_step].address != exit as i64 {
-        println!(
-            "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
-            steps[ret_step].address
-        );
-        return other(format!(
-            "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x}",
-            steps[ret_step].address
-        ));
+    if !is_compare {
+        // As in the variable-arithmetic branch, an x86 statement with a
+        // callee-saved epilogue names the epilogue entry; resolve the decoded
+        // `ret` from the trailing pops (T11.21.8).
+        let mismatch = if arch == "x86" {
+            match shape::resolve_x86_exit(&all_steps, &steps, ret_step, exit as i64) {
+                Ok(mapping) => {
+                    if mapping.epilogue_len() > 0 {
+                        println!(
+                            "ROUTE_REASON reason=x86-exit-epilogue exit=0x{:x} ret=0x{:x} len=0x{:x} steps={}",
+                            mapping.stated,
+                            mapping.ret_address,
+                            mapping.epilogue_len(),
+                            mapping.epilogue.len()
+                        );
+                    }
+                    None
+                }
+                Err(reason) => Some(reason),
+            }
+        } else if steps[ret_step].address != exit as i64 {
+            Some(format!(
+                "decoded return is at 0x{:x}",
+                steps[ret_step].address
+            ))
+        } else {
+            None
+        };
+        if let Some(reason) = mismatch {
+            println!(
+                "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x} detail={reason}",
+                steps[ret_step].address
+            );
+            return other(format!(
+                "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x} ({reason})",
+                steps[ret_step].address
+            ));
+        }
     }
     let plan = shape::analyze_loop(&steps, arch)
         .map_err(|reason| {

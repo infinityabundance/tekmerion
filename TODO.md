@@ -12249,16 +12249,29 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   premises. The schoolbook positional reading is therefore established for `madd`; what remains is
   the terminal range condition and the kernel instantiation (T11.26.1). Receipt
   `research/receipts/xcii130-outer-composition.md`.
-- [ ] **T11.21.8 x86 `madd` decode:** establish the exact relationship between the raw object,
+- [x] **T11.21.8 x86 `madd` decode:** establish the exact relationship between the raw object,
   the trimmed constant, the entry state and the specified exit (decoded `ret` `0x8e` vs stated
-  `pc + 0x84`). No unconditional offset adjustment.
+  `pc + 0x84`). No unconditional offset adjustment. **Done (XCII.133):** the chain is
+  raw `ret` `0x92` → strip `ENDBR64` (4) → tmc `0x8e`; entry `pc + 0xa` is tmc `0xa`
+  (`mov rbp,rdx`); the stated exit `pc + 0x84` is the **epilogue entry** (`pop r15`), and the
+  six pops (`0xa` bytes) end at the decoded `ret` (`0x84 + 0xa = 0x8e`, `+4 = 0x92`).
+  `shape::resolve_x86_exit` derives that epilogue by walking back from the `ret` over the
+  `pop`s that restore the pre-entry pushes; no constant delta. `x86.bignum_madd` now reaches
+  the mathematical path (the typed product channel, inner sum and outer composition all run)
+  but does not close: the defect operator refuses the inner relation (“not a covered
+  accumulator window”), the outer contract refuses (no destination store indexed by `R10`, so
+  `B^(i+j)` is not derived), and the terminal range/instantiation remains. Receipt
+  `research/receipts/xcii133-x86-madd-decode.md`.
 - [ ] **T11.21.9 DSFB-directed equation selection:** the residual must determine which
   quantities to eliminate and which equations to compose. Conventional elimination alone does
   not establish DSFB's novelty (link `T11.13.2`).
 - [~] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
   new large renderer.** Partial (XCII.130): the inner summary composes into the outer loop with the
-  derived weight `B^(i+j)`; ARM still refuses at the terminal range condition / kernel
-  instantiation, x86 at the decode offset.
+  derived weight `B^(i+j)`. Partial (XCII.133): the x86 decode offset is resolved structurally, so
+  x86 no longer refuses at the decode; it now refuses at the same composition facts as ARM (defect
+  operator’s accumulator-window shape, the outer positional-weight contract, and the terminal
+  range/kernel instantiation). ARM still refuses at the terminal range condition / kernel
+  instantiation.
 
 ### T11.22 Correctness of composition and summation (reviews of 5 December, 05:55 and 06:07)
 - [x] **T11.22.1 Explicit overflow channel.** The three-word accumulator relation is
