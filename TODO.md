@@ -11806,9 +11806,23 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   XCII.102 §B.
 
 ### T11.9 Release acceptance
-- [ ] **T11.9.1** The packaged-crate gate currently exercises `obligations --help`. Add a
+- [x] **T11.9.1** The packaged-crate gate currently exercises `obligations --help`. Add a
   complete installed workflow: install from the package, emit one answer, adjudicate it, and
   report the verdict. Keep the library-build gate as a separate, weaker check.
+  **Done (XCII.142), hermetically.** `tools/package_gate.sh` packages offline, unpacks the
+  `.crate`, builds `emit`/`emit_x86`/`adjudicate` from the unpacked crate, emits
+  `arm.bignum_add` and `x86.bignum_add`, checks the emitted bytes against the committed audit
+  hashes (`fec6d538…` 376129, `04a6a56e…` 372319), and admits both through the installed
+  `adjudicate` against the committed expected-statement and object bindings and the genuine
+  sealed kernel transcripts (`CheckedVerdict`, `mask=[1,2,3]`, `hyp=0`, `frees=0`). A one-byte
+  tamper of each answer is refused with `AnswerDigestMismatch`. `.bench` is outside the crate,
+  so the gate assembles an explicit asset root (crate `tools/` + symlinked `.bench`) and fails
+  rather than falling back to `--help`; run from the crate root the installed emitter fails
+  with `.bench/problems.json: No such file or directory`. The gate does **not** re-run the
+  kernel and does not `cargo install` from crates.io (that remains publish-time, XCII.83 for
+  `0.4.1`). `cargo test --offline` 1246 passed / 0 failed / 7 ignored; clippy `-D warnings`
+  clean; six anchors unchanged; ledger 253. Receipt
+  `research/receipts/xcii142-installed-workflow.md`; checklist `research/release-checklist.md`.
 
 ### T11.10 S1–S4 evaluation tiers and sealed transfer
 - [ ] **T11.10.1** Declare the four tiers in `research/protocols/`: **S1** public-corpus
