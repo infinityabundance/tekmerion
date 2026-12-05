@@ -9,6 +9,24 @@ per-answer totals by a constant).
 
 ### Protocol and environment separation
 
+- **Architecture-generic sealed capture and enforced admission (XCII.111 / T11.19.1, T11.19.2).**
+  `tools/sealed_capture.sh` now selects `ARM_MK_EXEC_RULE` for ARM and `X86_MK_EXEC_RULE` for
+  x86, defining the trimmed `<base>_tmc` (or `<base>_windows_tmc`) constant from the raw
+  `<base>_mc` and loading the Windows PE `.obj`; an unsupported architecture is refused
+  explicitly (no ARM fallback). New `src/bin/adjudicate.rs` is a thin wrapper around
+  `tekmerion::tools::verdict::adjudicate`: after the kernel returns, the script hands the
+  transcript, answer bytes, specification-derived statement digest and independent artifact
+  digest to the adjudicator and exits non-zero on a `Rejection`, so a zero kernel exit is no
+  longer an admission. `research/axis-a/expected-statements.csv` gains the six generic-anchor
+  digests, all derived with `--derive-expected` from the specification. All six anchors
+  (`arm.bignum_add`, `arm.bignum_sub`, `x86.bignum_add`, `x86.bignum_sub`, and the two
+  `_WINDOWS_CORRECT` tasks) are sealed-replayed and admitted with `status=checked`, mask
+  `[1,2,3]`, hyp=0, frees=0 and the committed object digest. A flipped expected statement
+  digest is refused with `ConclusionMismatch` (script rc 5). This is a contamination guard, not
+  isolation (T11.19.3 open), and the candidate is the emitter's answer, not synthesis. Ledger
+  unchanged at 253 accepted; no emitter or proof bytes change. Receipt:
+  `research/receipts/xcii111-sealed-portability.md`.
+
 - **Sealed synthesis environment and a hardened withholding validator (XCII.110 / T11.18.1,
   T11.18.3).** New `tools/sealed_capture.sh` builds an environment that does not read the
   target's upstream proof: the machine code is defined with `define_from_elf` from the

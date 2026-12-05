@@ -12012,15 +12012,38 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   general multi-channel mechanism**, not from a new template.
 
 ### T11.19 Sealed-environment and derivation defects (review of 5 December, 03:21)
-- [ ] **T11.19.1 `sealed_capture.sh` is not architecture-generic.** It unconditionally emits
+- [x] **T11.19.1 `sealed_capture.sh` is not architecture-generic.** It unconditionally emits
   `ARM_MK_EXEC_RULE`, even for x86. Select the execution-rule constructor by architecture, with
   the trimmed machine-code definition and the Windows verification regions. **Portability
   gate:** successful sealed replay of all six generic arithmetic anchors.
-- [ ] **T11.19.2 The sealed script loads the expected conclusion but does not enforce it.** It
+  **Done (XCII.111):** `tools/sealed_capture.sh` dispatches on `--arch`: `ARM_MK_EXEC_RULE` for
+  ARM, `X86_MK_EXEC_RULE` for x86; x86 defines `<base>_tmc` (or `<base>_windows_tmc` when the
+  theorem carries `WINDOWS`) with `define_trimmed` from the raw `<base>_mc`, and the Windows
+  shape loads the PE `.obj`. An unsupported architecture is refused explicitly before any
+  library/object is touched (no ARM fallback). All six generic anchors were sealed-replayed and
+  admitted: `arm.bignum_add` (42.9 s), `arm.bignum_sub` (42.0 s), `x86.bignum_add` (67.4 s),
+  `x86.bignum_sub` (66.2 s), `x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT` (67.8 s),
+  `x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT` (67.7 s); every verdict was `status=checked`,
+  `hyp=0`, `frees=0`, mask `[1,2,3]`, and the object digest equalled the committed binding.
+  The candidate is the emitter's existing answer, so this is environment portability, not
+  synthesis. Receipt `research/receipts/xcii111-sealed-portability.md`.
+- [x] **T11.19.2 The sealed script loads the expected conclusion but does not enforce it.** It
   records the digest in the manifest and returns success without comparing the verdict. The
   complete path must be: independently prepared spec and artifact → candidate construction and
   kernel execution → **independent adjudicator** (expected statement, artifact, certificate,
   dependencies) → admitted/refused. A zero exit is not an admission.
+  **Done (XCII.111):** new `src/bin/adjudicate.rs`, a thin wrapper around
+  `tekmerion::tools::verdict::adjudicate` (no duplicated logic). After the kernel returns,
+  `sealed_capture.sh` captures the transcript and exit code and runs the adjudicator with the
+  specification-derived statement digest (`research/axis-a/expected-statements.csv`), the
+  independent artifact digest (`artifact-bindings.csv`), the emitted answer bytes and the
+  producer's mask. It exits `5` on a `Rejection` and only prints `ADMITTED` on a
+  `CheckedVerdict` with mask `[1,2,3]`, `hyp=0`, `frees=0`. Negative control: a flipped expected
+  statement digest gives `Rejection: ConclusionMismatch` and the script exits `5` while the
+  kernel still exits `0`. `tests/adjudicate_bin.rs` (5 tests) covers admit/refuse. **Honest
+  limit:** the verdict line is still produced in the candidate's OCaml process; T11.19.3
+  (isolation) and T11.2.3 (oracle separation) remain open. Receipt
+  `research/receipts/xcii111-sealed-portability.md`.
 - [ ] **T11.19.3 Load-path exclusion is not isolation.** The candidate executes arbitrary OCaml
   with filesystem access. For an external evaluation: an isolated, network-disabled execution
   environment containing only the permitted inputs, with separate filesystem permissions for

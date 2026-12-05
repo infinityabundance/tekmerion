@@ -33,9 +33,14 @@
 #   tools/sealed_capture.sh --task <task> --arch <arm|x86> \
 #       --statement <file> --library-dir <dir> [--answer <file>] \
 #       [--expected-statements <csv>] [--object <path>] \
-#       [--mc-name <name>] [--exec-name <name>] \
+#       [--mc-name <name>] [--exec-name <name>] [--adjudicator <path>] \
 #       [--extra-load-path <dir>]... [--derive-expected] \
 #       [--cap <mem>] [--timeout <secs>] [--workdir <dir>]
+#
+#   --adjudicator       path to the independent verdict adjudicator
+#                       (default: target/debug/adjudicate, or $TEKMERION_ADJUDICATOR).
+#                       A capture is admitted only when this returns a
+#                       CheckedVerdict; a zero kernel exit is not enough.
 #
 #   --derive-expected   parse the specification statement in the sealed
 #                       environment and print its canonical conclusion digest;
@@ -51,6 +56,7 @@ B="$H/_opam/bin"
 S2N="$ROOT/.bench/s2n-bignum"
 CAP="${TEKMERION_CAPTURE_CAP:-12G}"
 CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-1800}"
+ADJUDICATOR="${TEKMERION_ADJUDICATOR:-$ROOT/target/debug/adjudicate}"
 EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
 ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
 
@@ -70,6 +76,7 @@ while [ "$#" -gt 0 ]; do
     --mc-name) mc_name="$2"; shift 2;;
     --exec-name) exec_name="$2"; shift 2;;
     --extra-load-path) extra_load+=("$2"); shift 2;;
+    --adjudicator) ADJUDICATOR="$2"; shift 2;;
     --derive-expected) derive=1; shift;;
     --cap) CAP="$2"; shift 2;;
     --timeout) CAP_TIMEOUT="$2"; shift 2;;
@@ -119,6 +126,14 @@ if [ "$derive" -eq 1 ] && [ -n "$answer" ]; then
   echo "sealed: --derive-expected does not run a candidate; drop --answer" >&2
   exit 2
 fi
+# Validate the architecture before touching any library or object.  Only `arm`
+# and `x86` are supported; there is no default and no ARM fallback (T11.19.1).
+case "$arch" in
+  arm|x86) ;;
+  *)
+    echo "sealed: refused: unsupported architecture '$arch' (supported: arm, x86)" >&2
+    exit 2;;
+esac
 [ -f "$statement" ] || { echo "sealed: statement file not found: $statement" >&2; exit 2; }
 if [ "$derive" -eq 0 ]; then
   [ -f "$answer" ] || { echo "sealed: answer file not found: $answer" >&2; exit 2; }
@@ -133,8 +148,55 @@ done
 theorem="${task##*.}"
 base="$(printf '%s' "$task" | cut -d. -f2)"
 upstream="$S2N/$arch/proofs/$base.ml"
-[ "${mc_name:-}" ] || mc_name="${base}_mc"
-[ "${exec_name:-}" ] || exec_name="$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')_EXEC"
+
+# ---------------------------------------------------------------------------
+# Architecture dispatch (T11.19.1).
+#
+# Three machine-code shapes are supported and nothing else.  The constructor is
+# chosen by architecture; the x86 shapes add a *trimmed* definition because the
+# emitted x86 answers and the x86 goal statements name `<base>_tmc` (or
+# `<base>_windows_tmc` for the Windows ABI), never the raw `define_from_elf`
+# constant:
+#
+#   arm                          `<base>_mc`            ARM_MK_EXEC_RULE
+#   x86                          `<base>_tmc`           X86_MK_EXEC_RULE
+#   x86   theorem *WINDOWS*      `<base>_windows_tmc`   X86_MK_EXEC_RULE
+#
+# `--mc-name` overrides the raw constant; the trimmed name is derived from it
+# (`_mc` -> `_tmc`).  An unknown architecture or an unrecognised x86 shape is an
+# explicit refusal: there is no ARM fallback.
+# ---------------------------------------------------------------------------
+exec_ctor=""
+trim_name=""
+object_const=""
+case "$arch" in
+  arm)
+    [ -n "$mc_name" ] || mc_name="${base}_mc"
+    exec_ctor="ARM_MK_EXEC_RULE"
+    object_const="$mc_name"
+    ;;
+  x86)
+    case "$theorem" in
+      *WINDOWS*)
+        [ -n "$mc_name" ] || mc_name="${base}_windows_mc"
+        ;;
+      *)
+        [ -n "$mc_name" ] || mc_name="${base}_mc"
+        ;;
+    esac
+    case "$mc_name" in
+      *_mc) trim_name="${mc_name%_mc}_tmc";;
+      *) trim_name="${mc_name}_tmc";;
+    esac
+    exec_ctor="X86_MK_EXEC_RULE"
+    # The producer selects the asserted object by the constant the goal names.
+    object_const="$trim_name"
+    ;;
+  *)
+    echo "sealed: refused: unsupported architecture '$arch' (supported: arm, x86)" >&2
+    exit 2;;
+esac
+[ -n "$exec_name" ] || exec_name="$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')_EXEC"
 
 # The object path is an independent committed binding, not a line read from the
 # upstream proof.  `--object` overrides it; otherwise it comes from
@@ -217,6 +279,27 @@ if [ "$derive" -eq 0 ] && [ -z "$expected" ]; then
   exit 4
 fi
 
+# The expected object digest is the *independent* artifact binding, not the
+# manifest's own re-hash of the file the producer read.  The adjudicator compares
+# it to the digest the producer computed inside the capture process.
+expected_object=""
+if [ -f "$ARTIFACTS" ]; then
+  expected_object="$(python3 - "$ARTIFACTS" "$task" <<'PY'
+import csv, sys
+path, task = sys.argv[1], sys.argv[2]
+with open(path, newline="", encoding="utf-8") as handle:
+    for row in csv.DictReader(handle):
+        if row.get("task") == task:
+            print((row.get("object_sha256") or "").strip().lower())
+            break
+PY
+)"
+fi
+if [ "$derive" -eq 0 ] && [ -z "$expected_object" ]; then
+  echo "sealed: refused: no independently prepared expected object digest for $task in $ARTIFACTS" >&2
+  exit 4
+fi
+
 # ---------------------------------------------------------------------------
 # Build one sealed OCaml unit.  It contains no upstream prefix: the machine
 # code is read from the object, the goal from the specification statement, and
@@ -227,12 +310,13 @@ fi
 mkdir -p "$workdir"
 statement_abs="$(realpath -m "$statement")"
 object_abs="$(realpath -m "$object_abs")"
-# The producer selects the ELF path by scanning TEKMERION_CAPTURE_SETUP for a
-# `define_assert_from_elf "<mc>" "<path>"` pair whose name occurs in the goal.
-# This stub is generated from the committed artifact binding; it is not the
-# upstream proof and contains no theorem.
+# The producer selects the asserted object by scanning TEKMERION_CAPTURE_SETUP
+# for a `define_assert_from_elf "<const>" "<path>"` pair whose name occurs in
+# the goal.  The constant here is the one the goal/answer names (the trimmed x86
+# constant, the raw ARM constant).  This stub is generated from the committed
+# artifact binding; it is not the upstream proof and contains no theorem.
 setup_stub="$workdir/setup.stub"
-printf 'define_assert_from_elf "%s" "%s"\n' "$mc_name" "$object_abs" > "$setup_stub"
+printf 'define_assert_from_elf "%s" "%s"\n' "$object_const" "$object_abs" > "$setup_stub"
 
 {
   echo 'open Hol_lib;;'
@@ -241,7 +325,12 @@ printf 'define_assert_from_elf "%s" "%s"\n' "$mc_name" "$object_abs" > "$setup_s
   echo 'open X25_defs;;'
   echo
   echo "let $mc_name = define_from_elf \"$mc_name\" \"$object_abs\";;"
-  echo "let $exec_name = ARM_MK_EXEC_RULE $mc_name;;"
+  if [ -n "$trim_name" ]; then
+    echo "let $trim_name = define_trimmed \"$trim_name\" $mc_name;;"
+    echo "let $exec_name = $exec_ctor $trim_name;;"
+  else
+    echo "let $exec_name = $exec_ctor $mc_name;;"
+  fi
   echo
   echo 'let out = stdout;;'
   awk '/^let report_closed/{exit} /^let canon s =/{f=1} f{print}' \
@@ -304,6 +393,10 @@ export HOLLIGHT_DIR="$H"
   echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
   echo "statement=$(realpath -m "$statement_abs") sha256=$(sha256sum "$statement_abs" | cut -d' ' -f1)"
   echo "expected_statement_sha256=$expected"
+  echo "expected_object_sha256=$expected_object"
+  if [ -n "$ADJUDICATOR" ] && [ -f "$ADJUDICATOR" ]; then
+    echo "adjudicator=$(realpath -m "$ADJUDICATOR") sha256=$(sha256sum "$ADJUDICATOR" | cut -d' ' -f1)"
+  fi
   echo "upstream_proof=$upstream reachable=no read=no"
   if [ -n "$answer" ]; then
     echo "answer=$(realpath -m "$answer") sha256=$(sha256sum "$answer" | cut -d' ' -f1)"
@@ -316,8 +409,43 @@ if [ "$derive" -eq 1 ]; then
   ( cd "$workdir" \
     && TEKMERION_CAPTURE_SETUP="$setup_stub" \
        "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
-else
-  ( cd "$workdir" \
-    && TEKMERION_CAPTURE_SETUP="$setup_stub" \
-       "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
+  exit $?
 fi
+
+# ---------------------------------------------------------------------------
+# T11.19.2 -- a zero kernel exit is NOT an admission.
+#
+# Run the kernel, capture the whole transcript and its exit status, then hand
+# the transcript, the emitted answer bytes, the independently prepared expected
+# statement digest and the independent artifact binding to the separate
+# adjudicator.  The script succeeds only when the adjudicator returns a
+# CheckedVerdict (mask [1,2,3], hyp 0, frees 0).
+# ---------------------------------------------------------------------------
+transcript="$workdir/verdict.transcript"
+( cd "$workdir" \
+  && TEKMERION_CAPTURE_SETUP="$setup_stub" \
+     "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" ) \
+  > "$transcript" 2>&1
+kernel_rc=$?
+cat "$transcript"
+
+if [ ! -x "$ADJUDICATOR" ]; then
+  echo "sealed: REFUSED: adjudicator not found or not executable: $ADJUDICATOR" >&2
+  echo "sealed: build it with: cargo build --offline --bin adjudicate" >&2
+  exit 6
+fi
+
+"$ADJUDICATOR" \
+  --theorem "$theorem" \
+  --conclusion-sha256 "$expected" \
+  --object-sha256 "$expected_object" \
+  --answer "$answer" \
+  --transcript "$transcript" \
+  --exit-code "$kernel_rc" \
+  --source "$task"
+adj_rc=$?
+if [ "$adj_rc" -ne 0 ]; then
+  echo "sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=$adj_rc, kernel rc=$kernel_rc)" >&2
+  exit 5
+fi
+echo "sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0"
