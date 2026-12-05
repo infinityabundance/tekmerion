@@ -13260,6 +13260,43 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Receipt `research/receipts/xcii162-madd-inner2.md`.
 - [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
   verification condition or directly enable the DSFB discovery experiment.
+
+### T11.30 Capture adjudication, canonical library, inner frame (reviews of 5 December, 19:50 and 20:51)
+- [ ] **T11.30.1 The capture harness must be a strict adjudicator.** Typed
+  `CaptureOutcome::{Closed(CheckedTheoremId), Residual(..), TacticFailed(..), ProcessFailed(..),
+  Unobservable}`. `Closed` requires theorem extraction **and** adjudication; an empty-goal print
+  is `Residual`, not acceptance. A non-zero exit or a tactic exception must be
+  `TacticFailed`/`ProcessFailed`, never a countable residual.
+- [ ] **T11.30.2 Bind the whole verification context.** `K = SHA256(binary, specification,
+  candidate, library, kernel, compiler)` with a canonical unambiguous encoding; the same key
+  identifies every residual observation and the final adjudicated result.
+- [ ] **T11.30.3 Validate the final structured tactic, and cover both forms.** The parser looks
+  for `ACCSTEPS_TAC` and misses the emitted `ACCSIM_TAC`; validate both, with their real
+  execution intervals, immediately before serialisation.
+- [ ] **T11.30.4 Derive the returned register** from the carried endpoint and the decoded return
+  transition; do not embed `X6` in the assembler. The x86 transfer must need a semantic backend,
+  not a second proof architecture.
+- [ ] **T11.30.5 One canonical multiplication library.** `madd_library.rs` embeds HOL source
+  alongside `tools/mul_forms_check.ml`; maintain one representation with explicit dependency
+  selection and deterministic inlining, so the two cannot drift.
+- [ ] **T11.30.6 Certify the subtraction/branch relationship.** `N_k = 0 ⇔ U_k ≤ L_k` where
+  `U_k = min(k+1,m)`, `L_k = max(0,k+1−n)`; a reusable conditional-subtraction theorem covering
+  the wrap case. Do **not** prove `counter = N_k` on the empty branch.
+- [ ] **T11.30.7 Complete the inner semantic frame.** For remaining count `r`: `u = U_k − r`,
+  `v = k − U_k + r`; establish that the loaded words are `a_u`, `b_v`, the pointer relations
+  and operand-memory preservation; then `A_{r−1} = A_r + a_u b_v` and the one-term partial-sum
+  extension.
+- [ ] **T11.30.8 Freeze the outer conservation through the inner induction.** `C_k = l0 + B·h0`;
+  the inner invariant must carry `Z_k + B^k(l0+B·h0) = c + S_k` alongside the evolved
+  accumulator, and the epilogue's store/carry propagation must compose back to the outer
+  invariant. Make it a generic nested-conservation rule.
+- [ ] **T11.30.9 Zero-trip reuses the same conservation with `P_k = 0`** — no separate proof.
+- [ ] **T11.30.10 Memory-region containment:** `0 ≤ k < p ⇒ region(z+8k,8) ⊆ region(z,8p)`,
+  derived from the established non-overlap of the destination region; reusable, not a `madd`
+  patch.
+- [ ] **T11.30.11 DSFB must discover missing logical context `J`**, not only coefficients:
+  for `H ∧ T ⇒ Q`, propose `J` such that entry ⇒ `J`, `H ∧ J ∧ T ⇒ J'`, and `H ∧ J ∧ T ⇒ Q`.
+  The four current residuals are the development examples.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
