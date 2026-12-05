@@ -11604,15 +11604,22 @@ fn arith_close_arm(
         b: &b,
         z: &z,
     };
+    // T11.19.5: the zero initial carry is *proved* by the preamble
+    // initialisation obligation, not requested.  The close simulates the
+    // preamble (which clears the carry) before the principal loop, so the
+    // boundary term may be omitted; naming the obligation keeps that explicit.
+    let initial = arith_derive::InitialCarry::ProvedZero {
+        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
+    };
     // T11.6.2 / T11.6.3: weight by B^j, sum over j < i, telescope, render.
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
     let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
     let rel_m = rel(arith_derive::Expr::var(&m));
     let rel_m_i = rel(arith_derive::Expr::add(&m, "i"));
     let post_goal = equation
-        .sum_word(arith_derive::Expr::var(&p), &arrays, &r0)
+        .sum_word(initial.clone(), arith_derive::Expr::var(&p), &arrays, &r0)
         .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = if sub {
         r#"REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_REM;
@@ -11729,6 +11736,7 @@ fn arith_close_arm(
                         name: "carryout".to_string(),
                         negated: true,
                     },
+                    initial.clone(),
                     arith_derive::Expr::add(base, "i"),
                     &arrays,
                 )
@@ -12387,9 +12395,14 @@ fn arith_close_x86(
         b: &b,
         z: &z,
     };
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    // T11.19.5: the zero initial carry is proved by the preamble initialisation
+    // obligation (the close simulates the preamble before the principal loop).
+    let initial = arith_derive::InitialCarry::ProvedZero {
+        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
+    };
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_ret = |idx: arith_derive::Expr| -> String {
-        equation.sum_word(idx, &arrays, &ret).render()
+        equation.sum_word(initial.clone(), idx, &arrays, &ret).render()
     };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
@@ -12500,7 +12513,7 @@ fn arith_close_x86(
         .collect::<Vec<_>>()
         .join(" \\/ ");
     let post_goal = equation
-        .sum_word(arith_derive::Expr::var(&p), &arrays, &ret)
+        .sum_word(initial.clone(), arith_derive::Expr::var(&p), &arrays, &ret)
         .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = format!(
         r#"DISCH_THEN(MP_TAC o AP_TERM `\x. x MOD 2 EXP (64 * {p})`) THEN
@@ -13072,7 +13085,12 @@ fn arith_close_x86_sub(
         b: &b,
         z: &z,
     };
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    // T11.19.5: the zero initial carry is proved by the preamble initialisation
+    // obligation (the close simulates the preamble before the principal loop).
+    let initial = arith_derive::InitialCarry::ProvedZero {
+        obligation: proof_ir::ProofObligation::preamble_initialization_id().to_string(),
+    };
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
     let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
@@ -13178,7 +13196,7 @@ fn arith_close_x86_sub(
         .collect::<Vec<_>>()
         .join(" \\/ ");
     let post_goal = equation
-        .sum_word(arith_derive::Expr::var(&p), &arrays, &ret)
+        .sum_word(initial.clone(), arith_derive::Expr::var(&p), &arrays, &ret)
         .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = r#"REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_REM;
                 GSYM INT_OF_NUM_MUL; GSYM INT_OF_NUM_POW] THEN
@@ -13277,6 +13295,7 @@ fn arith_close_x86_sub(
                 name: "carryout".to_string(),
                 negated: false,
             },
+            initial.clone(),
             arith_derive::Expr::add(base, "i"),
             &arrays,
         );

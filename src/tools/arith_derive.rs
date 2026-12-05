@@ -46,7 +46,7 @@
 //! borrow*, so the borrow is `bitval(~C)`; ARM `ADCS` and both x86 forms store
 //! the carry/borrow directly).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
 use crate::tools::proof_ir::CarryEncoding;
@@ -88,6 +88,11 @@ pub enum LiftRefusal {
     /// More than one independent carry-threading instruction writes the stored
     /// value, so a single recurrence would silently discard one of them.
     AmbiguousCarryWriter { candidates: usize },
+    /// Two or more carry-threading instructions write the *same* destination.
+    /// The earlier definition is consumed by the later one, so a single
+    /// per-iteration recurrence cannot represent the transition: selecting the
+    /// last writer would silently drop the earlier equation (T11.19.4).
+    RepeatedDestination { register: String, writers: usize },
     /// The carry-reading instruction is not a two-operand digit sum.
     UnsupportedShape,
     /// A carry is read but never written, so no loop-carried recurrence exists.
@@ -109,6 +114,11 @@ impl std::fmt::Display for LiftRefusal {
                 f,
                 "the decoded body contains {candidates} independent carry-threading steps, \
                  so no single stored value is determined"
+            ),
+            LiftRefusal::RepeatedDestination { register, writers } => write!(
+                f,
+                "the decoded body writes {register} from {writers} carry-threading steps, \
+                 so the earlier equations cannot be dropped in favour of the last"
             ),
             LiftRefusal::UnsupportedShape => {
                 write!(
@@ -132,11 +142,21 @@ impl std::fmt::Display for LiftRefusal {
 /// current anchors zero the flag before the loop, so their `c_0 = 0` and the
 /// boundary term drops out; until an initialisation obligation establishes that
 /// equality, the term must be retained rather than assumed away (T11.17.3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// The two variants are deliberately not equal: a caller may not assert a zero
+/// initial carry.  It must either name the obligation that establishes it
+/// ([`InitialCarry::ProvedZero`]) or leave the boundary term in place
+/// ([`InitialCarry::Unestablished`]).  There is no convenience default, so a
+/// *requested* zero and a *proved* zero cannot be confused (T11.19.5).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InitialCarry {
-    /// `c_0 = 0` is established; the initial boundary term is omitted.
-    Zero,
-    /// `c_0 = 0` is not established; the boundary term `c_0` is retained.
+    /// `c_0 = 0` is established by the named initialisation obligation; the
+    /// initial boundary term is omitted.  The `obligation` id names the typed
+    /// obligation whose discharge installs the zero carry (the preamble
+    /// initialisation), so the omission is justified by a receipt, not a wish.
+    ProvedZero { obligation: String },
+    /// `c_0 = 0` is not established; the boundary term `c_0` is retained and the
+    /// caller must discharge it.
     Unestablished,
 }
 
@@ -206,38 +226,57 @@ impl StepEquation {
 
     /// The fixed-`k` invariant at `index` (the boundary `i`), summing the step
     /// equation over `j < i` and telescoping the carries.  The surviving
-    /// boundary is `B^i c_i`; the initial `c_0` is omitted on the assumption
-    /// that it is zero, which the caller must have established (the anchors do).
-    /// Use [`StepEquation::sum_with_initial`] when that is not yet proved.
-    pub fn sum(&self, index: Expr, arrays: &Arrays) -> InvariantTerm {
-        self.sum_with(CarryValue::from_term(&self.carry_in), index, arrays)
+    /// boundary is `B^i c_i`; whether the initial `c_0` is omitted is decided by
+    /// `initial`, never assumed.  There is no default: a caller that has not
+    /// established `c_0 = 0` must pass [`InitialCarry::Unestablished`].
+    pub fn sum(&self, initial: InitialCarry, index: Expr, arrays: &Arrays) -> InvariantTerm {
+        self.sum_with(
+            CarryValue::from_term(&self.carry_in),
+            initial,
+            index,
+            arrays,
+        )
     }
 
     /// The same aggregate with the carry held in a 0/1 word register (the
     /// postcondition boundary, where the routine has materialised the value).
-    pub fn sum_word(&self, index: Expr, arrays: &Arrays, word_register: &str) -> InvariantTerm {
+    pub fn sum_word(
+        &self,
+        initial: InitialCarry,
+        index: Expr,
+        arrays: &Arrays,
+        word_register: &str,
+    ) -> InvariantTerm {
         self.sum_with(
             CarryValue::Word {
                 register: word_register.to_string(),
             },
+            initial,
             index,
             arrays,
         )
     }
 
     /// The aggregate with an explicit carry encoding (used by the pad/fill
-    /// invariants, whose carry is a ghost boolean).  The initial carry is taken
-    /// to be established zero, the current anchors' case.
-    pub fn sum_with(&self, carry: CarryValue, index: Expr, arrays: &Arrays) -> InvariantTerm {
-        self.sum_with_initial(carry, InitialCarry::Zero, index, arrays)
+    /// invariants, whose carry is a ghost boolean) and an explicit statement
+    /// about the initial carry.  No zero default: see [`InitialCarry`].
+    pub fn sum_with(
+        &self,
+        carry: CarryValue,
+        initial: InitialCarry,
+        index: Expr,
+        arrays: &Arrays,
+    ) -> InvariantTerm {
+        self.sum_with_initial(carry, initial, index, arrays)
     }
 
     /// The aggregate with explicit carry encoding *and* an explicit statement
     /// about the initial carry.
     ///
     /// The telescoped relation is `Z_i + B^i c_i = A_i + D_i + c_0` (and its
-    /// subtraction counterpart).  When `initial` is [`InitialCarry::Zero`] the
-    /// `c_0` term is omitted, which is the anchor-preserving path; when it is
+    /// subtraction counterpart).  When `initial` is
+    /// [`InitialCarry::ProvedZero`] the `c_0` term is omitted, which is the
+    /// anchor-preserving path justified by the named obligation; when it is
     /// [`InitialCarry::Unestablished`] the term is retained so the caller must
     /// discharge `c_0 = 0` rather than having it silently assumed.
     pub fn sum_with_initial(
@@ -300,9 +339,9 @@ impl StepEquation {
                 Role::CarryIn | Role::CarryOut => None,
             })
             .collect();
-        // T11.17.3: retain the pre-loop boundary term `c_0` unless an
-        // initialisation obligation has established `c_0 = 0`.
-        if initial == InitialCarry::Unestablished {
+        // T11.17.3 / T11.19.5: retain the pre-loop boundary term `c_0` unless a
+        // named initialisation obligation has established `c_0 = 0`.
+        if !matches!(initial, InitialCarry::ProvedZero { .. }) {
             rhs.push(Atom::InitialCarry { carry });
         }
         InvariantTerm { lhs, rhs }
@@ -322,6 +361,13 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
             .copied()
             .unwrap_or(derive::NO_SEMANTICS)
     };
+    // The borrow-mask materialisation (`SBB r,r`) is the carry *encoding*, not a
+    // digit-sum recurrence; it is accounted for as `word` below, so it is not a
+    // recurrence writer.  Recognise it first so it cannot masquerade as a
+    // repeated destination (T11.17.4, T11.19.4).
+    let materialisation = mask_materialisation(arch, body, &sem);
+    let mask_index = materialisation.as_ref().map(|(index, _)| *index);
+    let word = materialisation.map(|(_, term)| term);
 
     let mut candidates = Vec::new();
     let mut writers = Vec::new();
@@ -337,7 +383,7 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
             Form::Add => adds = true,
             Form::Sub => subs = true,
         }
-        if info.writes_carry && info.dest.is_some() {
+        if info.writes_carry && info.dest.is_some() && Some(i) != mask_index {
             writers.push(i);
         }
     }
@@ -346,18 +392,28 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
             candidates: candidates.len(),
         });
     }
-    // T11.17.1: a carry-threading writer is a valid link only if it is the sole
-    // writer of the stored value.  Two writers with distinct destinations are
-    // independent output limbs; collapsing them to one recurrence would
-    // silently drop an equation, so refuse instead of picking the first.
-    let mut destinations = BTreeSet::new();
+    // T11.17.1: two writers with distinct destinations are independent output
+    // limbs; collapsing them to one recurrence would silently drop an equation,
+    // so refuse instead of picking the first.
+    // T11.19.4: two writers of the *same* destination are a chain, not one
+    // transition -- the later consumes the earlier, so selecting the last would
+    // silently drop the earlier equation.  Refuse rather than guess.
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for &i in &writers {
         let info = semantic(&body[i]);
         if let Some(operand) = info.dest.and_then(|dest| body[i].operands.get(dest)) {
-            destinations.insert(hol_register(operand));
+            *counts.entry(hol_register(operand)).or_insert(0) += 1;
         }
     }
-    if destinations.len() > 1 {
+    for (register, &count) in &counts {
+        if count > 1 {
+            return Err(LiftRefusal::RepeatedDestination {
+                register: register.clone(),
+                writers: count,
+            });
+        }
+    }
+    if counts.len() > 1 {
         return Err(LiftRefusal::AmbiguousCarryWriter {
             candidates: writers.len(),
         });
@@ -365,8 +421,7 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
     let Some(first) = candidates.first().copied() else {
         return Err(LiftRefusal::NoArithmeticStep);
     };
-    // Among several writers of the same destination, the last is the reaching
-    // definition; the earlier ones are overwritten.
+    // A single writer of the stored value is the recurrence link.
     let link = writers.last().copied().unwrap_or(first);
     let step = &body[link];
     let info = semantic(step);
@@ -389,9 +444,6 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
     let flag =
         derive::carried_flag_register(arch.as_str(), body).ok_or(LiftRefusal::NoCarryFlag)?;
     let encoding = derive::carry_encoding(arch.as_str(), form == Form::Sub, &flag, Some(&info));
-    // T11.17.4: the metadata only says the form *can* materialise the carry;
-    // the decoded operands decide whether it does (`sbb r,r`, not `sbb r,s`).
-    let word = mask_materialisation(arch, body, &sem);
 
     Ok(StepEquation {
         arch,
@@ -429,7 +481,7 @@ fn mask_materialisation(
     arch: Arch,
     body: &[Step],
     sem: &BTreeMap<&'static str, InstructionSemantics>,
-) -> Option<CarryTerm> {
+) -> Option<(usize, CarryTerm)> {
     let semantic = |step: &Step| {
         sem.get(step.mnemonic.as_str())
             .copied()
@@ -470,10 +522,13 @@ fn mask_materialisation(
     if redefined {
         return None;
     }
-    Some(CarryTerm {
-        register: register.clone(),
-        encoding: derive::carry_encoding(arch.as_str(), true, &register, Some(&info)),
-    })
+    Some((
+        index,
+        CarryTerm {
+            register: register.clone(),
+            encoding: derive::carry_encoding(arch.as_str(), true, &register, Some(&info)),
+        },
+    ))
 }
 
 /// The statement arrays the invariant is stated over.

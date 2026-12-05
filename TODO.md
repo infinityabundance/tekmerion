@@ -11943,6 +11943,8 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `an_unproved_initial_carry_is_retained` (fails before, passes after) and
   `a_proved_zero_initial_carry_is_omitted` (passes both). The establishment flag is still
   caller-supplied; deriving it is part of T11.17.2/T11.17.5. Receipt `xcii109-derive-correctness.md`.
+  **Superseded (XCII.112):** `InitialCarry::Zero` was a convenience default; it is replaced by
+  `ProvedZero { obligation }` / `Unestablished` and the zero defaults are removed (T11.19.5).
 - [x] **T11.17.4 Mask materialisation needs operand equality.** `sbb rax,rax` can materialise a
   borrow mask; `sbb rax,rbx` computes a subtraction. Recognition must depend on operand
   equality plus reaching definitions and certified transition semantics, not on mnemonic
@@ -12049,14 +12051,33 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   environment containing only the permitted inputs, with separate filesystem permissions for
   the construction engine and the trusted checker. Until then, say "accidental-contamination
   guard", never "isolation".
-- [ ] **T11.19.4 Last-writer selection is wrong for repeated destinations.** With
+- [x] **T11.19.4 Last-writer selection is wrong for repeated destinations.** With
   `adcs x4,x4,x8; adcs x4,x4,x9` the earlier definition still feeds the later one; the
   equations must be **composed**, not the earlier one dropped. Test the same-register double
   write; it must compose both equations (or refuse), never silently keep the last.
-- [ ] **T11.19.5 The initial carry is still caller-asserted.** `InitialCarry::Zero` is supplied
+  **Done (XCII.112, refused):** last-writer selection is gone; repeated destinations are a
+  typed refusal `LiftRefusal::RepeatedDestination { register, writers }` (the sanctioned
+  option (b)). The borrow-mask materialisation (`sbb r,r`) is excluded from the recurrence
+  writers because it is the carry encoding (`word`), so `sbb rax,rcx; sbb rax,rax` still
+  lifts. Test `a_repeated_destination_composes_or_refuses` fails on the baseline (which
+  returned one equation) and passes after. Full composition into versioned intermediates
+  (the shape `madd` needs, option (a)) is **not** implemented; it is part of the recurrence
+  certificate (T11.17.5). Receipt `research/receipts/xcii112-derive-composition.md`.
+- [x] **T11.19.5 The initial carry is still caller-asserted.** `InitialCarry::Zero` is supplied
   by convenience constructors. Replace it with an explicit initialisation certificate or an
   unresolved obligation, and make the type distinguish *proved zero* from *requested zero*.
   Tests: a requested-but-unproved zero retains `c_0`; a proved zero omits it.
+  **Done (XCII.112):** `InitialCarry::Zero` is removed. The type is now
+  `ProvedZero { obligation }` (zero only when a named obligation establishes it) or
+  `Unestablished`. The convenience defaults on `sum`/`sum_word`/`sum_with` are removed, so a
+  caller must state the initial-carry status. The three arithmetic renderers pass
+  `ProvedZero { obligation: "initialization/preamble" }`
+  (`proof_ir::ProofObligation::preamble_initialization_id()`), naming the preamble
+  initialisation obligation the close discharges. Tests
+  `a_requested_zero_without_an_obligation_retains_the_initial_boundary` and
+  `a_proved_zero_omits_the_initial_boundary`; the baseline convenience default silently dropped
+  `c_0` (demonstrated), the explicit `Unestablished` path retains it. All six anchors
+  byte-identical. Receipt `research/receipts/xcii112-derive-composition.md`.
 - [ ] **T11.19.6 A receipt hash establishes integrity, not truth.** Any future
   independent-construction record must include evidence that withholding actually occurred
   (independent verifier, environment manifest), not only a matching digest. Record the rule

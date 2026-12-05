@@ -27,6 +27,15 @@ fn arrays() -> Arrays<'static> {
     }
 }
 
+/// The zero initial carry as the anchors establish it: proved by the preamble
+/// initialisation obligation, not requested.
+fn proved_zero() -> InitialCarry {
+    InitialCarry::ProvedZero {
+        obligation: tekmerion::tools::proof_ir::ProofObligation::preamble_initialization_id()
+            .to_string(),
+    }
+}
+
 fn arm_add() -> StepEquation {
     lift_step(Arch::Arm, &[step("adcs", &["x4", "x4", "x8"])]).expect("adcs lifts")
 }
@@ -77,7 +86,7 @@ fn summation_yields_the_weighted_invariant() {
     let equation = arm_add();
     // Sum j = 0,1,2 and telescope: the boundary is B^3 c_3, the initial c_0 = 0
     // is dropped.
-    let sum = equation.sum(Expr::var("3"), &arrays());
+    let sum = equation.sum(proved_zero(), Expr::var("3"), &arrays());
     let expected = InvariantTerm {
         lhs: vec![
             Atom::WeightedCarry {
@@ -124,17 +133,23 @@ fn the_rendered_invariant_is_byte_identical_to_the_previous_text() {
     );
 
     assert_eq!(
-        arm_add().sum(Expr::var(idx), &arrays).render(),
+        arm_add()
+            .sum(proved_zero(), Expr::var(idx), &arrays)
+            .render(),
         old_arm_add,
         "ARM addition close"
     );
     assert_eq!(
-        arm_sub().sum(Expr::var(idx), &arrays).render(),
+        arm_sub()
+            .sum(proved_zero(), Expr::var(idx), &arrays)
+            .render(),
         old_arm_sub,
         "ARM subtraction close"
     );
     assert_eq!(
-        x86_add().sum(Expr::var(idx), &arrays).render(),
+        x86_add()
+            .sum(proved_zero(), Expr::var(idx), &arrays)
+            .render(),
         old_x86_add,
         "x86 addition close"
     );
@@ -179,7 +194,10 @@ fn a_subtraction_chain_lifts_to_the_borrow_form() {
 
     // And the rendered subtraction is the archived borrow orientation.
     let old_arm_sub = "2 EXP (64 * (i)) * bitval(~read CF s) + lowdigits a (i) = bignum_from_memory(z,i) s + lowdigits b (i)".to_string();
-    assert_eq!(arm.sum(Expr::var("i"), &arrays()).render(), old_arm_sub);
+    assert_eq!(
+        arm.sum(proved_zero(), Expr::var("i"), &arrays()).render(),
+        old_arm_sub
+    );
 }
 
 #[test]
@@ -236,11 +254,11 @@ fn two_independent_carry_writers_are_not_reduced_to_one() {
     }
 }
 
-// T11.17.3: the general relation is `Z_i + B^i c_i = A_i + D_i + c_0`.  When no
-// initialisation obligation has established `c_0 = 0`, the boundary term must
-// be retained.
+// T11.19.5: a *requested* zero is not a *proved* zero.  With no establishing
+// obligation (`Unestablished`), the general relation `Z_i + B^i c_i = A_i + D_i
+// + c_0` retains the boundary term.
 #[test]
-fn an_unproved_initial_carry_is_retained() {
+fn a_requested_zero_without_an_obligation_retains_the_initial_boundary() {
     let equation = arm_add();
     let carry = CarryValue::from_term(&equation.carry_in);
     let retained = equation.sum_with_initial(
@@ -252,33 +270,59 @@ fn an_unproved_initial_carry_is_retained() {
     let rendered = retained.render();
     assert!(
         rendered.contains("c_0"),
-        "the unproved initial carry must be retained: {rendered}"
+        "a zero carry with no obligation must retain the boundary term: {rendered}"
     );
     // Retaining the boundary term must not disturb the left side.
     assert_eq!(
         retained.lhs,
-        equation.sum(Expr::var("i"), &arrays()).lhs,
+        equation.sum(proved_zero(), Expr::var("i"), &arrays()).lhs,
         "the retained term belongs on the right side"
     );
 }
 
-// T11.17.3, anchor-preserving path: the six anchors establish `c_0 = 0`, so the
-// term is omitted and the rendered invariant is byte-identical.
+// T11.19.5, anchor-preserving path: the six anchors establish `c_0 = 0` through
+// the preamble initialisation obligation, so the term is omitted and the
+// rendered invariant is byte-identical.
 #[test]
-fn a_proved_zero_initial_carry_is_omitted() {
+fn a_proved_zero_omits_the_initial_boundary() {
     let equation = arm_add();
     let carry = CarryValue::from_term(&equation.carry_in);
-    let proved = equation.sum_with_initial(carry, InitialCarry::Zero, Expr::var("i"), &arrays());
+    let proved = equation.sum_with_initial(carry, proved_zero(), Expr::var("i"), &arrays());
     let rendered = proved.render();
     assert!(
         !rendered.contains("c_0"),
-        "c_0 = 0 is established, so it is omitted: {rendered}"
+        "c_0 = 0 is proved, so it is omitted: {rendered}"
     );
     assert_eq!(
         rendered,
-        equation.sum(Expr::var("i"), &arrays()).render(),
+        equation
+            .sum(proved_zero(), Expr::var("i"), &arrays())
+            .render(),
         "the proved-zero path is the existing anchor rendering"
     );
+}
+
+// T11.19.4: several instructions writing the same destination are not one
+// transition.  In `adcs x4,x4,x8; adcs x4,x4,x9` the first writes `x4` and a
+// carry, and the second consumes both; selecting the last writer silently
+// drops the first equation.  The lift must refuse with a typed reason rather
+// than return a single equation.
+#[test]
+fn a_repeated_destination_composes_or_refuses() {
+    let body = vec![
+        step("adcs", &["x4", "x4", "x8"]),
+        step("adcs", &["x4", "x4", "x9"]),
+    ];
+    match lift_step(Arch::Arm, &body) {
+        Err(LiftRefusal::RepeatedDestination { register, writers }) => {
+            assert_eq!(register, "X4", "the repeated destination is named");
+            assert_eq!(writers, 2, "both writers are counted");
+        }
+        Ok(equation) => panic!(
+            "a repeated destination must not silently return one equation: lifted {equation:?}"
+        ),
+        Err(other) => panic!("expected a typed repeated-destination refusal, got {other:?}"),
+    }
 }
 
 // T11.17.4: `sbb rax,rax` is `-CF`, i.e. the all-ones borrow mask.

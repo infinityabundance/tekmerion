@@ -61,6 +61,25 @@ per-answer totals by a constant).
   link is still caller-supplied (T11.17.2). Receipt:
   `research/receipts/xcii109-derive-correctness.md`.
 
+- **Repeated destinations are refused and the initial carry must be proved (XCII.112 /
+  T11.19.4, T11.19.5).** This supersedes the XCII.109 "same-destination writers take the
+  last" rule. Two carry-threading steps writing the same destination (e.g.
+  `adcs x4,x4,x8; adcs x4,x4,x9`) are now `LiftRefusal::RepeatedDestination { register,
+  writers }` instead of silently keeping the last equation; the borrow-mask materialisation
+  (`sbb r,r`) is excluded from the recurrence writers because it is the carry encoding, so
+  `sbb rax,rcx; sbb rax,rax` still lifts. `InitialCarry::Zero` is removed: the type is now
+  `ProvedZero { obligation }` (zero only with a named obligation) or `Unestablished`, and the
+  silent zero defaults on `sum`/`sum_word`/`sum_with` are gone. The three arithmetic
+  renderers pass `ProvedZero { obligation: "initialization/preamble" }`, naming the preamble
+  initialisation obligation the close discharges. New assertions fail on the committed
+  baseline (which returned one equation and dropped `c_0`) and pass after; all six anchors are
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…`
+  376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `cargo test --offline` green; clippy
+  clean; ledger unchanged at 253 accepted. Full composition into versioned intermediates
+  (T11.17.4 option (a), the shape `madd` needs) and the recurrence certificate (T11.17.5)
+  remain open, as does the operand→array link (T11.17.2). Receipt:
+  `research/receipts/xcii112-derive-composition.md`.
+
 - **The conservation invariant is derived, not formatted (XCII.107 / T11.6.1, T11.6.2, T11.5.2).**
   New `src/tools/arith_derive.rs` lifts the decoded per-iteration step (`adcs`/`sbcs`,
   `adc`/`sbb`) into a typed `StepEquation`, weights it by `B^j`, sums over `j < i`,

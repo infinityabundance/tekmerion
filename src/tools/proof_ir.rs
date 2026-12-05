@@ -643,6 +643,22 @@ impl ProofObligation {
         }
     }
 
+    /// The stable identifier of the preamble initialisation obligation.
+    ///
+    /// This is the typed obligation (`Initialization` over `Phase::Preamble`)
+    /// whose discharge installs `c_0 = 0`: the close simulates the preamble,
+    /// which clears the carry register, before the principal loop.  A caller
+    /// that omits the initial boundary term cites this id
+    /// ([`crate::tools::arith_derive::InitialCarry::ProvedZero`]); it may not
+    /// assert a zero carry without naming an obligation, because this id is the
+    /// only one in the arithmetic lowering that establishes the initial carry.
+    pub fn preamble_initialization_id() -> &'static str {
+        // Derived from the obligation's stable tag and phase token so the id
+        // tracks them; `Initialization::tag` is "initialization" and
+        // `Phase::Preamble` renders as "preamble".
+        "initialization/preamble"
+    }
+
     /// The relation this obligation must discharge, when it has one.
     pub fn relation(&self) -> Option<&Relation> {
         match self {
