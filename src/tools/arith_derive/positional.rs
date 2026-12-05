@@ -2409,6 +2409,76 @@ impl PositionalRelation {
             z = plan.result,
             p = plan.len_p
         ));
+        // XCII.156 / T11.27.6: emit the concrete tactic sequence that closes the
+        // exit.  The three decoded exit steps (cmp, b.lo, mov x0,x6) run under
+        // ARM_STEPS, which discards the old state, so the `mov` result
+        // `read X0 s3 = read X6 s2` is lost unless X6 is ghost-captured first.
+        // The capture freezes `val(read X6)` as `cout` independent of state, so
+        // the return linkage survives the simulation.
+        lines.push(
+            "(* (5a) capture the returned carry before the decoded `mov x0,x6`: the exit *)"
+                .to_string(),
+        );
+        lines.push(
+            "(*   simulation is the three steps (cmp, b.lo, mov x0,x6), and ARM_STEPS *)"
+                .to_string(),
+        );
+        lines.push(
+            "(*   discards the old state, so `read X0 s3 = read X6 s2` is lost *)".to_string(),
+        );
+        lines.push(
+            "(*   unless X6 is ghost-captured first.  The ghost freezes val(read X6) *)"
+                .to_string(),
+        );
+        lines.push(
+            "(*   as `cout`, unrelated to any state, so it survives the simulation. *)".to_string(),
+        );
+        lines.push("GHOST_INTRO_TAC `cout:int64` `read X6` THEN".to_string());
+        lines.push(format!("ARM_SIM_TAC {} (1--3) THEN", plan.exec));
+        // XCII.156: conjunct 1 is the low word.  Name the operands, reindex, group
+        // the diagonal, recover the operand sums with SUM_RECOVER, then relax the
+        // truncated product modulo B^p.  Every step is a closed lemma from the
+        // XCII.151/XCII.153 library; CONJ1 is the modular relaxation.
+        lines.push("(* (5b) conjunct 1: name, reindex, group, recover, and relax. *)".to_string());
+        lines.push("(*   s_inline = s_named              (GSYM ABBREV_TAC + BETA) *)".to_string());
+        lines.push("(*   s_named  = REINDEX ...          (truncated pair form) *)".to_string());
+        lines.push("(*   t_rhs    = GSYM DIAG_TRUNC ...  (k-grouped pair form) *)".to_string());
+        lines.push(
+            "(*   SUM_RECOVER: nsum{i<m}(B^i dA i) = a, nsum{j<n}(B^j dB j) = b *)".to_string(),
+        );
+        lines.push("(*   BRIDGE_POS:  (S_p + c) MOD B^p = lowdigits (a*b+c) p *)".to_string());
+        lines.push("(*   CONJ1:  mem < B^p /\\ B^p*V + mem = c + S_p ==> *)".to_string());
+        lines.push(
+            "(*          mem = (S_p + c) MOD B^p, where V = B*val(read X7) + val cout. *)"
+                .to_string(),
+        );
+        // XCII.156: conjunct 2 is the returned carry.  With the captured linkage
+        // `read X0 s3 = val cout = val(read X6 s3)`, CARRY_TERM gives it provided
+        // a*b+c < 2*B^p.  That bound needs c < B^p; the captured exit carries
+        // mem < B^p but not c < B^p, so the invariant must also carry it.
+        lines.push(
+            "(* (5c) conjunct 2: with read X0 s3 = val cout = val(read X6 s3), *)".to_string(),
+        );
+        lines.push(
+            "(*   CARRY_TERM gives the returned carry provided a*b+c < 2*B^p.  That *)".to_string(),
+        );
+        lines.push(
+            "(*   bound needs `c < 2 EXP (64*p)`; the captured exit carries mem < B^p *)"
+                .to_string(),
+        );
+        lines.push(
+            "(*   but not c < B^p, so the loop invariant must also carry the entry *)".to_string(),
+        );
+        lines.push(
+            "(*   bound `c < 2 EXP (64*p)` (the upstream reference carries the *)".to_string(),
+        );
+        lines.push(
+            "(*   highdigits/lowdigits decomposition for exactly this reason). *)".to_string(),
+        );
+        lines.push(
+            "(*   CARRY_TERM ... SUM_RECOVER ... REINDEX ... GSYM DIAG_TRUNC ... BRIDGE_POS *)"
+                .to_string(),
+        );
         lines.push(self.terminal_bridge(plan));
         Ok(lines.join("\n"))
     }

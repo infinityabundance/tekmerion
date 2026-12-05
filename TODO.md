@@ -12967,8 +12967,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `lowdigits(nsum dA * nsum dB + c) p = lowdigits(a*b+c) p` and assembling it is tactic scheduling.
   `emit --mode answer` still refuses (`rc=1`, no `answer.txt`); no evaluator, no judge `OK`; both
   rows stay `superseded`, ledger untouched at 253. Receipt
-  `research/receipts/xcii155-outer-exit.md`.
-- [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  `research/receipts/xcii155-outer-exit.md`. **XCII.156 corrects the probe and closes conjunct 1 on
+  the *real* exit goal.** XCII.155's probe had stepped the outer body, not the exit (HOL prints the
+  goal stack in reverse and the exit is second); XCII.156 rotates with `r 1` first. With
+  `GHOST_INTRO_TAC `cout:int64` `read X6`` before `ARM_SIM_TAC (1--3)`, the exit now carries both
+  `read X0 s3 = cout` and `read X6 s3 = cout`, so the returned-carry linkage survives the discarded
+  `mov`. Conjunct 1 then closes end-to-end on the exit (naming `dA/dB`, `REINDEX`, `GSYM DIAG_TRUNC`,
+  `SUM_RECOVER`, `BRIDGE_POS`, then the modular relaxation `CONJ1`). Conjunct 2 does **not** close,
+  and the blocker is not the discarded `mov`: the captured exit carries `mem < B^p` but no bound on
+  the input addend `c`, and `CARRY_TERM` needs `a*b+c < 2*B^p`, i.e. `c < B^p`. The fix is to add
+  `c < 2 EXP(64*p)` (or the upstream `highdigits`/`lowdigits` decomposition) to the loop invariant;
+  the two items the ticket named are necessary but not sufficient. `emit --mode answer` still
+  refuses; no evaluator, no judge `OK`; both rows stay `superseded`, ledger untouched at 253.
+  Receipt `research/receipts/xcii156-exit-close.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13023,8 +13034,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   discarded with the old state), and (2) conjunct 1 is reduced to the `BRIDGE_POS` RHS but the
   probe's subgoal focus prevented a single closing chain. `emit --mode answer` refuses and the
   sealed capture still leaves the outer exit and the inner `P*` bundle. Receipt
-  `research/receipts/xcii155-outer-exit.md`.
-- [ ] **T11.27.7 Reuse:** T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
+  `research/receipts/xcii155-outer-exit.md`. **XCII.156** corrects the probe's goal selection and
+  closes conjunct 1 on the actual exit: the ghost capture `GHOST_INTRO_TAC `cout:int64` `read X6``
+  before `ARM_SIM_TAC (1--3)` retains `read X0 s3 = cout = read X6 s3`; naming + `REINDEX` +
+  `GSYM DIAG_TRUNC` + `SUM_RECOVER` + `BRIDGE_POS` + `CONJ1` closes `mem = lowdigits (a*b+c) p`.
+  The remaining item is conjunct 2, blocked because the exit carries no `c < B^p`; the invariant
+  must also carry `c < 2 EXP(64*p)` (or the upstream highdigits decomposition) so `CARRY_TERM`'s
+  `a*b+c < 2*B^p` premise holds. The emitter now emits this sequence and names the requirement; a
+  test pins it. Receipt `research/receipts/xcii156-exit-close.md`. T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
 ### T11.28 Sealed discovery, reproducibility and supersession (strategy memos)

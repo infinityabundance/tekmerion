@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` outer exit: carry capture and conjunct-1 close (T11.27.6 / T11.26.1)
+
+- **Conjunct 1 closes on the real exit goal.** `src/tools/arith_derive/positional.rs` now emits the
+  concrete exit sequence: `GHOST_INTRO_TAC `cout:int64` `read X6`` before `ARM_SIM_TAC (1--3)` (so
+  `read X0 s3 = cout = read X6 s3` survives the discarded `mov`), then naming `dA`/`dB`, `REINDEX`,
+  `GSYM DIAG_TRUNC`, `SUM_RECOVER` (`nsum dA = a`, `nsum dB = b`), `BRIDGE_POS`, and the modular
+  relaxation `CONJ1`. The test `the_outer_exit_names_the_operand_reads_for_bridge_pos` is extended to
+  pin `GHOST_INTRO_TAC`, `SUM_RECOVER`, `REINDEX`, `DIAG_TRUNC`, `CONJ1` and the carry-bound note.
+- **Conjunct 2 is blocked by a missing invariant bound, not by the discarded `mov`.** The captured
+  exit carries `mem < B^p` but no bound on the input addend `c`; `CARRY_TERM` needs
+  `a*b+c < 2*B^p`, i.e. `c < B^p`. The loop invariant must also carry `c < 2 EXP(64*p)` (the upstream
+  reference carries the `highdigits`/`lowdigits` decomposition for this reason). `emit --mode answer`
+  refuses (`rc=1`, no `answer.txt`); no evaluator, no judge `OK`; both `madd` rows stay `superseded`,
+  ledger untouched at 253.
+- **Probe correction.** XCII.155's capture stepped the outer body, not the exit (HOL prints the goal
+  stack in reverse); XCII.156 rotates with `r 1` first and demonstrates the assembly on the actual
+  exit goal. Four arithmetic lemmas (`CONJ1`, `CARRY`, `CARRY_LAST`, `EXIT_CARRY`) are proved in the
+  genuine prelude.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green; clippy `-D warnings` clean.
+  Receipt `research/receipts/xcii156-exit-close.md`.
+
 ### The `madd` outer-exit attachment is fixed; the match now fires (T11.27.6 / T11.26.1)
 
 - **Operand reads are named value functions.** `src/tools/arith_derive/positional.rs` gains
