@@ -12395,9 +12395,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   fails to cancel remains a refusal.
 - [ ] **T11.22.11 `LoopSummary { region, domain, entry, transition, invariant, exit, obligations }`**
   as the certified loop abstraction, conditional until its obligations are discharged.
-- [ ] **T11.22.12 Split `arith_derive.rs` by responsibility** (exact arithmetic, semantic
-  lifting, symbolic expressions, elimination, summation, certificate validation) with a small
-  checker that does not depend on the inference engine.
+- [x] **T11.22.12 Split `arith_derive.rs` by responsibility.** **Done (XCII.134):** the
+  11,045-line module is now `src/tools/arith_derive/{exact_int, expr, lift, eliminate, sum,
+  defect, check}.rs` behind an unchanged `arith_derive` facade (`mod.rs`, `pub use`
+  re-exports, so `use crate::tools::arith_derive::*` and every existing call path still work).
+  `check.rs` holds only the certificate data and `EliminationCertificate::check`; it imports
+  `expr` (and `expr` imports only `exact_int`). A new `tests/checker_independence.rs` asserts,
+  lexically and over the `use super::` module graph, that the checker never names or reaches
+  `lift`, `sum`, `defect`, `eliminate`, or `emit`. Behaviour is unchanged: all six anchors are
+  byte-identical and the full suite (1,217 passed, 0 failed) plus clippy `-D warnings` are
+  green. Receipt `research/receipts/xcii134-module-split.md`. **Still open:** the checker shares
+  `ExactInt` (and `BasePoly`) with the engine rather than proving a separate refinement, and the
+  independence check is lexical/graph-based, not a true dependency-boundary proof. A refinement
+  theorem connecting the checker's replay to the certificate's denotation remains outstanding.
 
 ### T11.23 Research strategy (5 December, frontier memo)
 - [ ] **T11.23.1 Position: residual-directed certified deductive compilation for machine

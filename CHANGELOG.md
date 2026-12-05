@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### `arith_derive` split by responsibility, with an independent checker (T11.22.12)
+
+- **One 11,045-line module becomes seven.** `src/tools/arith_derive.rs` is now the directory
+  `src/tools/arith_derive/` with `exact_int.rs` (arbitrary-precision integers), `expr.rs` (typed
+  expressions, products, indexed sums, substitution), `lift.rs` (machine-state lifter, SSA
+  versions, state effects), `eliminate.rs` (composition, elimination, outer composition),
+  `sum.rs` (loop domain, summation, telescoping), `defect.rs` (transition difference, residual
+  reduction, correction), and `check.rs` (the certificate data and `EliminationCertificate::check`.
+  `mod.rs` keeps the module documentation and `pub use`s every submodule, so
+  `use crate::tools::arith_derive::*` and all existing call sites are unchanged; `emit.rs` was
+  not touched.
+- **The checker does not import the inference engine.** `check.rs` depends only on `expr`
+  (`LinearEquation`, `BasePoly`, `Quantity`, the product types), and `expr` depends only on
+  `exact_int` and the proof IR's `CarryEncoding`. A new `tests/checker_independence.rs` fails if
+  `check.rs` names `lift`, `sum`, `defect`, `eliminate`, or `emit`, or reaches them over the
+  `use super::` module graph. This is a lexical/graph check, not a true dependency-boundary
+  proof, and the checker still shares `ExactInt`/`BasePoly` with the engine.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,217 passed / 0 failed; clippy `--all-targets -D warnings` clean; no HOL build. Receipt
+  `research/receipts/xcii134-module-split.md`.
+
 ### The x86 trimmed/entry/exit relationship (T11.21.8)
 
 - **The exit is the epilogue entry, not the `ret`.** An x86 s2n-bignum statement's
