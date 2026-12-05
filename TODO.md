@@ -13110,6 +13110,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   incorrect variants.
 - [ ] **T11.28.14 Preserve the distinction between checked, automatically discovered,
   independently synthesised, previously unseen, novel and frontier-leading in every claim.**
+
+### T11.29 Harness honesty and the last `madd` steps (review of 5 December, 17:20)
+- [ ] **T11.29.1 The accumulate contract checks a value against itself.** In the `madd` branch
+  both sides of `check_accumulate_contract` are produced by the same
+  `decoded_madd_accumulate` call, so it cannot detect a wrong **emitted** list. Validate the
+  emitted tactic's simulation interval against an independently derived instruction set, and
+  make `emitted_accumulate_sets()` **refuse** malformed syntax instead of silently skipping it.
+- [ ] **T11.29.2 The live capture runs a fixed candidate, not the emitted proof.** Make the
+  sealed capture consume the emitter's actual generated tactic, so the subgoal counts describe
+  the real artifact (XCII.152's reduction is otherwise unmeasured).
+- [ ] **T11.29.3 `REINDEX` on an assumption** needs `RULE_ASSUM_TAC (REWRITE_RULE [BETA_RULE
+  (ISPECL [...] REINDEX)])`, not `REWRITE_TAC` (which does not rewrite assumptions). Record
+  whether the named-operand approach of XCII.155 makes this unnecessary.
+- [ ] **T11.29.4 Memory-to-digit semantic bridge** (`bigdigit a i` separations) so the invariant
+  can be stated in digit form with a separate memory bridge, improving cross-architecture reuse.
+- [ ] **T11.29.5 Clean-checkout reproduction of the kernel library.** `tools/mul_forms_check.ml`
+  is committed; add a script that runs it from a clean checkout and compares every theorem
+  digest to `research/axis-a/kernel-lemmas.json`, failing on drift.
+- [ ] **T11.29.6 Inner-loop frame, preservation and zero-trip** — the last `madd` subgoal.
+- [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
+  verification condition or directly enable the DSFB discovery experiment.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
