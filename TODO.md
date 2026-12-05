@@ -12010,3 +12010,34 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   contracts, not nearest preceding phase.
 - [ ] **T11.18.5 The next milestone is 255/898, but the two `madd` proofs must emerge from the
   general multi-channel mechanism**, not from a new template.
+
+### T11.19 Sealed-environment and derivation defects (review of 5 December, 03:21)
+- [ ] **T11.19.1 `sealed_capture.sh` is not architecture-generic.** It unconditionally emits
+  `ARM_MK_EXEC_RULE`, even for x86. Select the execution-rule constructor by architecture, with
+  the trimmed machine-code definition and the Windows verification regions. **Portability
+  gate:** successful sealed replay of all six generic arithmetic anchors.
+- [ ] **T11.19.2 The sealed script loads the expected conclusion but does not enforce it.** It
+  records the digest in the manifest and returns success without comparing the verdict. The
+  complete path must be: independently prepared spec and artifact → candidate construction and
+  kernel execution → **independent adjudicator** (expected statement, artifact, certificate,
+  dependencies) → admitted/refused. A zero exit is not an admission.
+- [ ] **T11.19.3 Load-path exclusion is not isolation.** The candidate executes arbitrary OCaml
+  with filesystem access. For an external evaluation: an isolated, network-disabled execution
+  environment containing only the permitted inputs, with separate filesystem permissions for
+  the construction engine and the trusted checker. Until then, say "accidental-contamination
+  guard", never "isolation".
+- [ ] **T11.19.4 Last-writer selection is wrong for repeated destinations.** With
+  `adcs x4,x4,x8; adcs x4,x4,x9` the earlier definition still feeds the later one; the
+  equations must be **composed**, not the earlier one dropped. Test the same-register double
+  write; it must compose both equations (or refuse), never silently keep the last.
+- [ ] **T11.19.5 The initial carry is still caller-asserted.** `InitialCarry::Zero` is supplied
+  by convenience constructors. Replace it with an explicit initialisation certificate or an
+  unresolved obligation, and make the type distinguish *proved zero* from *requested zero*.
+  Tests: a requested-but-unproved zero retains `c_0`; a proved zero omits it.
+- [ ] **T11.19.6 A receipt hash establishes integrity, not truth.** Any future
+  independent-construction record must include evidence that withholding actually occurred
+  (independent verifier, environment manifest), not only a matching digest. Record the rule
+  before the first positive record exists.
+- [ ] **T11.19.7 Do not let infrastructure displace the discovery experiment:** the
+  deterministic DSFB ablation needs no external model and must run in parallel with the
+  isolation work.
