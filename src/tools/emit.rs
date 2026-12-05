@@ -14614,9 +14614,13 @@ fn build_short(
                                                             // `i`, and the counter-indexed `y` pointer gives
                                                             // `k - i`, so `i + j = k` (derived by
                                                             // `OuterIndexRelation::derive`, not assumed).
+                                                            // The first operand starts at the decoded
+                                                            // diagonal low limb `a = (i + 1) - n`, so its
+                                                            // index is `a + j`, not `j`.
                                                             let inner_indices =
                                                                 arith_derive::inner_operand_indices(
                                                                     &outer.certificate.contract.index,
+                                                                    &kernel.len_n,
                                                                 );
                                                             let mut limb_regs: Vec<String> = Vec::new();
                                                             let inner_end = phase.tail_step.min(steps.len());
@@ -14701,6 +14705,25 @@ fn build_short(
                                                                     "; the outer-body lowering refuses: {reason}"
                                                                 )),
                                                             }
+                                                            // XCII.149: emit the five remaining obligations
+                                                            // (inner initial, inner body, inner exit,
+                                                            // outer prologue/epilogue, outer exit) from
+                                                            // the typed relation, the decoded plan and the
+                                                            // decoded body ranges.  They are obligations,
+                                                            // not a closed proof: the arithmetic steps are
+                                                            // still to be discharged in the kernel.
+                                                            match outer_rel.discharge_obligations(
+                                                                &kernel,
+                                                                &roles,
+                                                                &body,
+                                                            ) {
+                                                                Ok(text) => message.push_str(&format!(
+                                                                    "; the five remaining madd obligations, emitted from typed terms and the decoded plan:\n{text}"
+                                                                )),
+                                                                Err(reason) => message.push_str(&format!(
+                                                                    "; the obligation lowering refuses: {reason}"
+                                                                )),
+                                                            }
                                                         }
                                                         // The corrected carried-window and the propagated carry are
                                                         // replayed from the typed range fact.
@@ -14723,7 +14746,7 @@ fn build_short(
                                                             None => "the propagated carry is not identified".to_string(),
                                                         };
                                                         message.push_str(&format!(
-                                                            "; {window_note}; {carry_note}. The two kernel steps are now emitted above — the inner accumulator recursion as an `ENSURES_WHILE_P*_TAC` application over the decoded diagonal `b - a`, and the terminal `nsum`/`lowdigits` bridge over the exact goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` — but they are not yet applied: the emitted body that relates the abstract inner index to the decoded descending counter is not produced, and the exit tactic has not been run against the composed relation. The lemmas the bridge cites are genuine (`BIGDIGITSUM_WORKS` is proved upstream in `common/bignum.ml`; `NSUM_NSUM_PRODUCT` and `NSUM_SUPERSET` are genuine HOL Light core in `iterate.ml`), so no cheated shared-library prefix is used. No answer is emitted and no judge OK is claimed"
+                                                            "; {window_note}; {carry_note}. The two kernel steps are now emitted above — the inner accumulator recursion as an `ENSURES_WHILE_P*_TAC` application over the decoded diagonal `b - a`, and the terminal `nsum`/`lowdigits` bridge over the exact goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` — and XCII.149 emits the five remaining obligations (inner initial, per-iteration body, inner exit, outer prologue/epilogue, outer exit) from the typed relation and the decoded plan; a sealed capture applies the partial-range rule with no tactic exception and leaves five residual subgoals (the outer initial, body, back-edge and exit, and the inner-rule bundle). The arithmetic steps are still to be discharged. The lemmas the bridge cites are genuine (`BIGDIGITSUM_WORKS` is proved upstream in `common/bignum.ml`; `NSUM_NSUM_PRODUCT` and `NSUM_SUPERSET` are genuine HOL Light core in `iterate.ml`), so no cheated shared-library prefix is used. No answer is emitted and no judge OK is claimed"
                                                         ));
                                                     }
                                                     Err(reason) => message.push_str(&format!(

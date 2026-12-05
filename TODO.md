@@ -11825,6 +11825,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   still does not complete (outer prologue/epilogue and the inner five obligations), so no
   `answer.txt`, no evaluator `OK`; both rows stay `superseded`, ledger untouched at 253. Receipt
   `research/receipts/xcii148-madd-blockers.md`.
+  **XCII.149 (still superseded).** The five remaining obligations are now emitted from typed
+  data: the inner initial (progress `0`), the per-iteration body (the decoded
+  load/multiply/accumulate slice; `ACCUMULATE_MUL` / `ACCUMULATE_ADC`, not restated), the inner
+  exit (`N = 0` empty sum and the carried full diagonal), the outer prologue/epilogue
+  simulations and the outer exit (the terminal bridge). Four derivation defects are corrected:
+  the inner operand index now includes the diagonal start (`x[a+j]`, `a = (i+1)-n`), the inner
+  entry accumulator is `l0 + B*h0 + z[i]` (not `+B^2*c0`, which the `ldr` overwrites), the
+  partial sum tracks the remaining count (`nsum {j | j < N-p}`), and the `P /\ Q` pair carries
+  the counter in `P` with `Q = (ZF <=> p = 0)`. A sealed capture applies
+  `ENSURES_WHILE_PADOWN_TAC` with no tactic exception and leaves five residual subgoals (the
+  outer initial/body/back-edge/exit and the inner bundle); the arithmetic is emitted, not
+  discharged. No `answer.txt` (emit `rc=1`), no evaluator `OK`; both rows stay `superseded`,
+  ledger untouched at 253. Receipt `research/receipts/xcii149-madd-obligations.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12853,7 +12866,22 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and the inner binder renamed, the inner rule applies with no exception. The body still does
   not close (the outer prologue/epilogue and the inner five obligations are unproved), so emit
   still refuses (`rc=1`), the evaluator is not run, and no judge `OK` is claimed. Receipt
-  `research/receipts/xcii148-madd-blockers.md`.
+  `research/receipts/xcii148-madd-blockers.md`. **XCII.149 emits the five remaining obligations
+  and corrects four derivation defects (still superseded).** The inner initial, the per-iteration
+  body (the decoded load/multiply/accumulate slice, citing `ACCUMULATE_MUL`/`ACCUMULATE_ADC`),
+  the inner exit (`N = 0` and the carried full diagonal), the outer prologue/epilogue simulations
+  and the outer exit (the terminal bridge) are now emitted from the typed relation and decoded
+  plan. Four defects in the XCII.147/148 emission are fixed: the inner operand index dropped the
+  decoded diagonal start (`x[a+j]`, `a = (i+1)-n`, not `x[j]`); the inner entry accumulator named
+  the discarded pre-prologue top word (`l0+B*h0+z[i]`, not `l0+B*h0+B^2*c0`); the inner invariant
+  used the full diagonal at every pass (now `nsum {j | j < N-p}` for the remaining count `p`); and
+  the `P /\ Q` split put the counter in `Q` (now `P` carries the counter and `Q` is
+  `ZF <=> p = 0`). A sealed capture applies `ENSURES_WHILE_PADOWN_TAC` directly to the decoded
+  body with **no tactic exception** and leaves five subgoals (the outer initial/body/back-edge/
+  exit and the inner bundle); the arithmetic is emitted, not discharged. `emit --mode answer`
+  still refuses (`rc=1`, no `answer.txt`), so the evaluator is not run and no judge `OK` is
+  claimed; both rows stay `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii149-madd-obligations.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

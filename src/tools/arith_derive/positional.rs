@@ -764,6 +764,7 @@ impl PositionalRelation {
         &self,
         plan: &KernelPlan,
         roles: &StateRoleMap,
+        over: Option<&str>,
     ) -> Result<String, LoweringRefusal> {
         let inner = self
             .inner_summary
@@ -778,11 +779,41 @@ impl PositionalRelation {
             .map(|sum| sum.exponent.clone())
             .unwrap_or_else(|| plan.outer_index.clone());
         let extent = plan.diagonal_extent_in(&outer_counter);
+        // `over` is the explicit bound of the partial diagonal sum: `0` at the
+        // inner entry (progress zero), `extent - p` while `p` products remain to
+        // be added, and the whole decoded `extent` at the exit.  Omitting the
+        // progress subtraction (XCII.148) stated the *full* diagonal at every
+        // pass, so the entry obligation was unprovable.
+        let bound = match over {
+            None => extent.clone(),
+            Some(bound) => bound.to_string(),
+        };
         let mut lhs = Vec::new();
         let mut rhs = Vec::new();
+        // The typed inner summary's RHS constant is the accumulator at the *inner
+        // loop entry* (`x6@0 + B*x7@0 + B²*x8@0`).  That is not the outer-body
+        // entry (`l0 + B*h0 + B²*c0`): the prologue loads the destination limb
+        // into `x8` (overwriting `c0`) and adds it with carry, so the inner
+        // entry is `V_i + z[i]`, where `V_i = l0 + B*h0` is the carried endpoint.
+        // Lowering the typed `@0` words through the outer-body ghosts (XCII.148)
+        // therefore named a discarded value; the entry constant is derived from
+        // the carried endpoint plus the destination limb below.
+        let mut entry_written = false;
         for (quantity, coefficient) in inner.terms() {
             let (sign, degree) = monomial(coefficient).unwrap_or((1, 0));
             let factor = degree_factor(degree, Base::Exp64);
+            if sign < 0 {
+                if let Quantity::Value(ValueTerm::Name(name)) = quantity {
+                    if name.ends_with("@0") {
+                        // Replaced by the derived inner-entry accumulator.
+                        if !entry_written {
+                            rhs.push(self.inner_entry_accumulator(plan, roles)?);
+                            entry_written = true;
+                        }
+                        continue;
+                    }
+                }
+            }
             let body = match quantity {
                 Quantity::Value(ValueTerm::Name(name)) => {
                     let point = if name.ends_with("@0") {
@@ -798,7 +829,13 @@ impl PositionalRelation {
                     // can be shadowed by the sum's own binder.
                     let binder = super::expr::fresh_binder(
                         "j",
-                        &[&extent, &outer_counter, &diagonal_token, &plan.outer_index],
+                        &[
+                            &bound,
+                            &extent,
+                            &outer_counter,
+                            &diagonal_token,
+                            &plan.outer_index,
+                        ],
                     );
                     let mut inner_roles = roles.clone();
                     inner_roles
@@ -806,7 +843,7 @@ impl PositionalRelation {
                         .insert(diagonal_token.clone(), outer_counter.clone());
                     let summand = inner_roles.lower_expr(body.body(), ProgramPoint::Current)?;
                     let summand = rename_ident(&summand, body.index().as_str(), &binder);
-                    nsum_prefix(&binder, &summand, &extent)
+                    nsum_prefix(&binder, &summand, &bound)
                 }
                 Quantity::Value(other) => roles.lower_value(other, ProgramPoint::Current)?,
                 other => other.render(),
@@ -822,7 +859,58 @@ impl PositionalRelation {
                 rhs.push(text);
             }
         }
+        if !entry_written {
+            // No typed `@0` boundary (a single-loop product): fall back to the
+            // typed entry terms, which are zero or the pre-loop words.
+            if let Some(entry) = &self.entry {
+                if !entry.zero {
+                    rhs.push(entry.render(Base::Exp64));
+                }
+            }
+        }
         Ok(format!("{} = {}", lhs.join(" + "), rhs.join(" + ")))
+    }
+
+    /// The accumulator value at the inner loop entry: the carried endpoint `V`
+    /// (its low/high words ghost-captured at the outer-body entry) plus the
+    /// destination limb the prologue loads and adds with carry.  Derived from the
+    /// decoded prologue (`ldr` the limb; `adds`/`adcs`/`adc` add it to a two-word
+    /// carried value, producing the third word) and the typed carried endpoint;
+    /// no register is named.
+    pub fn inner_entry_accumulator(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        let mut parts: Vec<(usize, String)> = Vec::new();
+        if let Some(carried) = &self.carried {
+            for (word, coefficient) in &carried.terms {
+                let (_, degree) = monomial(coefficient).unwrap_or((1, 0));
+                let factor = degree_factor(degree, Base::Exp64);
+                let lowered = roles.lower_name(word, ProgramPoint::Entry);
+                let text = if factor.is_empty() {
+                    lowered
+                } else {
+                    format!("{factor}*{lowered}")
+                };
+                parts.push((degree, text));
+            }
+        }
+        parts.sort_by_key(|part| std::cmp::Reverse(part.0));
+        let mut terms: Vec<String> = parts.into_iter().map(|(_, text)| text).collect();
+        // The dest limb the prologue adds.  The destination sum's first typed
+        // element names the array; read it at the body's pass index.
+        if let Some(sum) = self.destination.first() {
+            if let ValueTerm::MemoryElement { array, .. } = &sum.body {
+                let element = ValueTerm::MemoryElement {
+                    array: array.clone(),
+                    index: IndexVar::new(plan.body_index.clone()),
+                    fresh: true,
+                };
+                terms.push(roles.lower_value(&element, ProgramPoint::Current)?);
+            }
+        }
+        Ok(terms.join(" + "))
     }
 
     /// The inner accumulator recursion with the **lowered** inner summary: the
@@ -837,23 +925,28 @@ impl PositionalRelation {
         let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
         let index = &plan.body_index;
         let extent = plan.diagonal_extent_in(index);
-        let summary = self.inner_summary_lowered(plan, roles)?;
         // The `P*` partial-range loop rules split their invariant argument with
-        // `dest_conj`, so it must be the pair `P /\ Q`: `P` is the accumulator
-        // relation and `Q` the counter-tracking end conjunct that need not hold
-        // at entry.  A single relation makes `dest_conj` fail with
-        // `Failure("dest_binary")`.
+        // `dest_conj`, so it must be the pair `P /\ Q`.  `P` carries the
+        // accumulator relation *and* the counter (it is what the rule preserves
+        // across the back edge); `Q` is the post-body flag fact the rule exposes
+        // at the test point (`ZF` iff the counter reached zero), which is what
+        // justifies taking the back edge while the counter is positive.  The
+        // XCII.148 emission put the counter in `Q` and the relation alone in
+        // `P`, so the step's precondition never fixed `X10`.
         let counter = &inner.counter;
         let counter_reg = counter.to_ascii_uppercase();
-        let progress = super::expr::fresh_binder("p", &[&summary, index, counter]);
-        let counter_value = match inner.direction {
-            BoundDirection::Down => progress.clone(),
-            BoundDirection::Up => format!("({extent}) - {progress}"),
-        };
-        let invariant = format!(
-            "({summary}) /\\ (read {counter_reg} {} = word {counter_value})",
+        let progress = super::expr::fresh_binder("p", &[index, counter]);
+        // The rule's `progress` is the *remaining* inner count, descending from
+        // `extent` to `0`; the accumulated partial sum therefore has extent
+        // `extent - progress`.
+        let partial = format!("({extent}) - ({progress})");
+        let summary = self.inner_summary_lowered(plan, roles, Some(&partial))?;
+        let carried = format!(
+            "({summary}) /\\ (read {counter_reg} {} = word {progress})",
             plan.state
         );
+        let flag = format!("({} <=> {progress} = 0)", roles.lower_flag("zf"));
+        let invariant = format!("({carried}) /\\ ({flag})");
         let range = match inner.direction {
             BoundDirection::Down => format!("`{extent}:num` `0`"),
             BoundDirection::Up => format!(
@@ -868,7 +961,8 @@ impl PositionalRelation {
         };
         Ok([
             format!(
-                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[j], y[{index}-j] with j summed below; the invariant is the pair `P /\\ Q` the P* rule requires *)"
+                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[a+j], y[{index}-a-j] with a = ({index} + 1) - {} summed below; the invariant is the pair `P /\\ Q` the P* rule requires, with the counter carried in P *)",
+                plan.len_n
             ),
             format!("{ctor} {range}"),
             format!("  `{}` `{}`", plan.inner_head, plan.inner_test),
@@ -1161,6 +1255,12 @@ pub enum IndexExpr {
     Binder,
     /// A value register token (`x9`), lowered through the role map.
     Register(String),
+    /// A raw HOL term in the surrounding variable (`(i + 1) - n`), used for a
+    /// decoded quantity the state cannot name as a register (the diagonal start
+    /// is computed and then subtracted away by a paired `csel`, so no register
+    /// holds it at the loop head).  It is emitted verbatim and must not capture
+    /// the binder.
+    Term(String),
     /// An integer constant.
     Const(i64),
     /// `left + right`.
@@ -1179,6 +1279,7 @@ impl IndexExpr {
         match self {
             IndexExpr::Binder => binder.to_string(),
             IndexExpr::Register(token) => roles.lower_name(token, point),
+            IndexExpr::Term(text) => text.clone(),
             IndexExpr::Const(value) => value.to_string(),
             IndexExpr::Add(left, right) => format!(
                 "({} + {})",
@@ -1197,20 +1298,26 @@ impl IndexExpr {
     }
 }
 
-/// The derived inner operand indices `x[i]`, `y[j]` with `i + j = k`, read from
-/// the decoded outer index relation.
+/// The derived inner operand indices `x[a + i]`, `y[k - a - i]` with
+/// `(a + i) + (k - a - i) = k`, read from the decoded outer index relation and
+/// the decoded diagonal start `a = max(0, k + 1 - n)`.
 ///
 /// `operand_left` and `operand_right` are the affine limb indices the decoded
 /// loads produce; `OuterIndexRelation::derive` has already established that they
 /// sum to the outer counter.  Those forms mention the inner counter `x10` and
 /// the stop register `x12`, but both are overwritten by the loads inside the
 /// loop, so the state cannot name them.  The *pair* they induce is stable: the
-/// first operand is post-incremented (its index advances by one per pass) so its
-/// index is the pass progress, and the second is `outer - progress`.  The
-/// coefficients on the inner counter must be the opposite pair (`-1`,`+1`);
-/// otherwise the operands are not walking a diagonal and the pair is refused.
+/// first operand is post-incremented from `x[a]` (its index advances by one per
+/// pass) so its index is `a + progress`, and the second is
+/// `outer - (a + progress)`.  The lower bound `a = min(k + 1, m) - N_k` is the
+/// decoded diagonal start; dropping it (the XCII.147 emission) read the first
+/// operand at `progress` instead of `a + progress`, which is the wrong limb for
+/// every diagonal with `a > 0`.  The coefficients on the inner counter must be
+/// the opposite pair (`-1`,`+1`); otherwise the operands are not walking a
+/// diagonal and the pair is refused.
 pub fn inner_operand_indices(
     index: &OuterIndexRelation,
+    len_n: &str,
 ) -> Result<(IndexExpr, IndexExpr), LoweringRefusal> {
     let inner = &index.inner_counter;
     let left = index.operand_left.coefficient(inner);
@@ -1218,10 +1325,20 @@ pub fn inner_operand_indices(
     if left >= 0 || right <= 0 {
         return Err(LoweringRefusal::NotADiagonal { left, right });
     }
-    let left = IndexExpr::Binder;
+    // The decoded diagonal start `a = max(0, k + 1 - n)`, expressed in the
+    // surrounding outer-counter variable so it follows the same rename the rest
+    // of the summand does: `i` inside the body, the sum binder outside it.
+    let start = IndexExpr::Sub(
+        Box::new(IndexExpr::Add(
+            Box::new(IndexExpr::Register(index.outer_counter.clone())),
+            Box::new(IndexExpr::Const(1)),
+        )),
+        Box::new(IndexExpr::Term(len_n.to_string())),
+    );
+    let left = IndexExpr::Add(Box::new(start), Box::new(IndexExpr::Binder));
     let right = IndexExpr::Sub(
         Box::new(IndexExpr::Register(index.outer_counter.clone())),
-        Box::new(IndexExpr::Binder),
+        Box::new(left.clone()),
     );
     Ok((left, right))
 }
@@ -1422,6 +1539,15 @@ impl StateRoleMap {
             .get(token)
             .cloned()
             .unwrap_or_else(|| token.to_string())
+    }
+
+    /// Lower a decoded flag token (`zf`) to its state expression, defaulting to
+    /// the architecture flag register when the role map does not rename it.
+    pub fn lower_flag(&self, token: &str) -> String {
+        self.flags
+            .get(&role_key(token))
+            .cloned()
+            .unwrap_or_else(|| format!("read {} {}", token.to_ascii_uppercase(), self.state))
     }
 
     /// Lower a typed value name (`x6@i`, `c`, `z@0`) at `point`.  A register
@@ -1869,6 +1995,192 @@ impl PositionalRelation {
         index: &str,
     ) -> Result<String, LoweringRefusal> {
         roles.lower_invariant_at(self, index, ProgramPoint::Current)
+    }
+
+    /// The accumulated indices of `body.accumulate` that fall inside `range`,
+    /// rebased to the relative count a fresh `ARM_ACCSTEPS_TAC` sees.
+    fn relative_accumulate(body: &BodyDecomposition, range: (usize, usize)) -> String {
+        let mut nums: Vec<usize> = body
+            .accumulate
+            .iter()
+            .copied()
+            .filter(|n| *n >= range.0 && *n <= range.1)
+            .map(|n| n - range.0 + 1)
+            .collect();
+        nums.sort_unstable();
+        nums.dedup();
+        nums.iter()
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(";")
+    }
+
+    /// (1) The inner initial obligation: the decoded prologue establishes the
+    /// inner invariant at remaining count `p = extent`, i.e. progress zero, so
+    /// the partial diagonal sum is empty.  The accumulator constant is the
+    /// derived inner-entry value ([`Self::inner_entry_accumulator`]) from the
+    /// ghost-captured carried words `l0`,`h0` and the destination limb.
+    pub fn inner_initial_obligation(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
+        let index = &plan.body_index;
+        let extent = plan.diagonal_extent_in(index);
+        let counter_reg = inner.counter.to_ascii_uppercase();
+        let relation = self.inner_summary_lowered(plan, roles, Some("0"))?;
+        Ok([
+            "(* (1) inner initial obligation (progress 0): the decoded prologue steps establish *)".to_string(),
+            format!(
+                "(*     ({relation}) /\\ (read {counter_reg} {} = word {extent}) *)",
+                plan.state
+            ),
+            "(* the empty partial sum is core `NSUM_CLAUSES_NUMSEG_LT`; the accumulator constant *)".to_string(),
+            "(* is the derived inner-entry value (carried ``l0 + B*h0`` plus the loaded destination limb). *)".to_string(),
+        ]
+        .join("\n"))
+    }
+
+    /// (2) The per-iteration inner body: the decoded load / multiply / accumulate
+    /// slice, using the setup's genuine `ACCUMULATE_MUL` (the 64x64->128 product)
+    /// and `ACCUMULATE_ADC` (the three-word carry window) lemmas; they are not
+    /// restated here.  The summand is `x[a+j] * y[i-a-j]` at the derived indices,
+    /// and the accumulator relation is preserved from `p` to `p - 1`.
+    pub fn inner_body_obligation(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        body: &BodyDecomposition,
+    ) -> Result<String, LoweringRefusal> {
+        let index = &plan.body_index;
+        let extent = plan.diagonal_extent_in(index);
+        let progress = "p";
+        let next = "p - 1";
+        let before =
+            self.inner_summary_lowered(plan, roles, Some(&format!("({extent}) - ({progress})")))?;
+        let after =
+            self.inner_summary_lowered(plan, roles, Some(&format!("({extent}) - ({next})")))?;
+        let anums = Self::relative_accumulate(body, body.inner);
+        // The arithmetic slice is the inner loop without its back edge.
+        let last = body.inner.1.saturating_sub(1);
+        let len = last.saturating_sub(body.inner.0) + 1;
+        Ok([
+            format!(
+                "(* (2) inner body step, decoded instructions {}--{} (ldr; ldr; mul; umulh; adds; adcs; adc; subs) *)",
+                body.inner.0, last
+            ),
+            format!("(*     before: {before} *)"),
+            format!("(*     after : {after} *)"),
+            format!(
+                "ENSURES_INIT_TAC \"s0\" THEN ARM_ACCSTEPS_TAC {} [{}] (1--{len}) THEN",
+                plan.exec, anums
+            ),
+            "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL]".to_string(),
+            "(* the product and the carry window are the setup's ACCUMULATE_* lemmas; no arithmetic is restated *)".to_string(),
+        ]
+        .join("\n"))
+    }
+
+    /// (3) The inner exit.  The zero-trip case (`N = 0`) is the empty sum
+    /// (`NSUM_CLAUSES_NUMSEG_LT`); the general case is the full diagonal carried
+    /// into the outer invariant at `p = 0`.
+    pub fn inner_exit_obligation(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
+        let index = &plan.body_index;
+        let extent = plan.diagonal_extent_in(index);
+        let counter_reg = inner.counter.to_ascii_uppercase();
+        let empty = self.inner_summary_lowered(plan, roles, Some("0"))?;
+        let full = self.inner_summary_lowered(plan, roles, Some(&extent))?;
+        Ok([
+            "(* (3a) inner exit, zero-trip (N = 0): the diagonal is empty, so the partial sum is 0 *)".to_string(),
+            format!("(*     {empty} *)"),
+            "ASM_REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT]".to_string(),
+            "(* (3b) inner exit, general: the full diagonal accumulator is carried out at p = 0 *)".to_string(),
+            format!(
+                "(*     ({full}) /\\ (read {counter_reg} {} = word 0) -> outer invariant at i + 1 *)",
+                plan.state
+            ),
+        ]
+        .join("\n"))
+    }
+
+    /// (4a) The outer prologue simulation: the decoded prologue steps from the
+    /// body entry (`pc + 0x10`) to the inner head (`pc + 0x50`), accumulating the
+    /// destination limb and the diagonal window.
+    pub fn outer_prologue_obligation(&self, plan: &KernelPlan, body: &BodyDecomposition) -> String {
+        let anums = Self::relative_accumulate(body, body.prologue);
+        let len = body.prologue.1.saturating_sub(body.prologue.0) + 1;
+        [
+            format!(
+                "(* (4a) outer prologue {} -> {}: decoded steps {}--{} consume the destination limb and build the diagonal window *)",
+                plan.outer_head, plan.inner_head, body.prologue.0, body.prologue.1
+            ),
+            format!(
+                "ARM_ACCSTEPS_TAC {} [{}] (1--{len}) THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]",
+                plan.exec, anums
+            ),
+        ]
+        .join("\n")
+    }
+
+    /// (4b) The outer epilogue simulation: from the inner exit (`pc + 0x70`) the
+    /// fall-through `b.ne`, the store of the low limb and the carried-pair
+    /// rotation to the outer test (`pc + 0x84`).
+    pub fn outer_epilogue_obligation(&self, plan: &KernelPlan, body: &BodyDecomposition) -> String {
+        let anums = Self::relative_accumulate(body, body.epilogue);
+        // The fall-through branch is the instruction before the epilogue range;
+        // the epilogue itself ends at the outer test.
+        let len = body.epilogue.1.saturating_sub(body.epilogue.0) + 2;
+        [
+            format!(
+                "(* (4b) outer epilogue {} -> {}: fall-through `b.ne`, store the low limb, rotate the carried pair *)",
+                plan.inner_test, plan.outer_test
+            ),
+            format!(
+                "ARM_ACCSTEPS_TAC {} [{}] (1--{len}) THEN REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]",
+                plan.exec, anums
+            ),
+        ]
+        .join("\n")
+    }
+
+    /// (5) The outer exit at `i = p`: the carried value equals the returned word
+    /// (`C_RETURN = x6`, with the high carried word zero under `m + n <= p`), and
+    /// the terminal `nsum`/`lowdigits` bridge from XCII.140 discharges the
+    /// declared postcondition.
+    pub fn outer_exit_obligation(&self, plan: &KernelPlan) -> String {
+        [
+            format!(
+                "(* (5) outer exit at i = p: at {} the invariant gives C_RETURN = x6 = V_p, with V_p < B under m + n <= p; the terminal bridge follows *)",
+                plan.outer_test
+            ),
+            self.terminal_bridge(plan),
+        ]
+        .join("\n")
+    }
+
+    /// All five obligations, in the order the brief names them, emitted from the
+    /// typed relation, the decoded plan and the decoded body decomposition.
+    pub fn discharge_obligations(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        body: &BodyDecomposition,
+    ) -> Result<String, LoweringRefusal> {
+        Ok([
+            self.inner_initial_obligation(plan, roles)?,
+            self.inner_body_obligation(plan, roles, body)?,
+            self.inner_exit_obligation(plan, roles)?,
+            self.outer_prologue_obligation(plan, body),
+            self.outer_epilogue_obligation(plan, body),
+            self.outer_exit_obligation(plan),
+        ]
+        .join("\n"))
     }
 
     /// The outer-body tactic: the decoded loop rule over the outer counter with
