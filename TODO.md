@@ -13262,17 +13262,42 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   verification condition or directly enable the DSFB discovery experiment.
 
 ### T11.30 Capture adjudication, canonical library, inner frame (reviews of 5 December, 19:50 and 20:51)
-- [ ] **T11.30.1 The capture harness must be a strict adjudicator.** Typed
+- [x] **T11.30.1 The capture harness must be a strict adjudicator.** Typed
   `CaptureOutcome::{Closed(CheckedTheoremId), Residual(..), TacticFailed(..), ProcessFailed(..),
   Unobservable}`. `Closed` requires theorem extraction **and** adjudication; an empty-goal print
   is `Residual`, not acceptance. A non-zero exit or a tactic exception must be
   `TacticFailed`/`ProcessFailed`, never a countable residual.
-- [ ] **T11.30.2 Bind the whole verification context.** `K = SHA256(binary, specification,
+  **Done (XCII.163).** `src/bin/capture_outcome.rs` classifies a transcript (fail closed):
+  non-zero exit → `ProcessFailed`; `===TACTIC EXCEPTION===` → `TacticFailed`; an empty-goal print
+  (`===CLOSED===`, `No subgoals`, empty block) → `Residual` with zero goals; `Closed` only with a
+  structured `===VERDICT=== status=checked theorem=…` line **and** an admitted adjudicator run. A
+  checked verdict without adjudication is `Unobservable`, never `Closed`; unreadable text is
+  `Unobservable`, never zero. The process exits `0` only for `Closed` (residual 20, tactic 21,
+  process 22, unobservable 23). `tools/capture_emitted.sh` now shells out to this classifier and
+  exits with its status, so the old `EMITTED_SUBGOALS=<n>; exit 0` path (which ran after a non-zero
+  exit and after a tactic exception) is gone. Tests `a_nonzero_capture_exit_is_process_failed_not_residual`,
+  `a_tactic_exception_is_tactic_failed`, `an_empty_goal_print_alone_is_residual_not_closed`,
+  `a_closed_outcome_requires_adjudication`. Receipt `research/receipts/xcii163-capture-outcome.md`.
+- [x] **T11.30.2 Bind the whole verification context.** `K = SHA256(binary, specification,
   candidate, library, kernel, compiler)` with a canonical unambiguous encoding; the same key
   identifies every residual observation and the final adjudicated result.
-- [ ] **T11.30.3 Validate the final structured tactic, and cover both forms.** The parser looks
+  **Done (XCII.163).** The encoding is documented in `src/bin/capture_outcome.rs`: a domain tag
+  and, for each of the six components in fixed order, `u64be(label.len) || label ||
+  u64be(bytes.len) || bytes`. The classifier requires `--key` (a 64-hex `K`) and embeds it in every
+  `Closed`/`Residual`/failure record; a record without `K` is a usage error. The wrapper builds
+  deterministic library/kernel/compiler manifests, hashes the object, query and emitted tactic, and
+  prints `CAPTURE_CONTEXT_KEY=$K` before the run. Test
+  `the_context_key_binds_all_six_components` changes each component and requires `K` to change.
+- [x] **T11.30.3 Validate the final structured tactic, and cover both forms.** The parser looks
   for `ACCSTEPS_TAC` and misses the emitted `ACCSIM_TAC`; validate both, with their real
   execution intervals, immediately before serialisation.
+  **Done (XCII.163).** `emitted_accumulate_calls` now finds both `*_ACCSTEPS_TAC` and
+  `*_ACCSIM_TAC`, accepts the upstream `[list]` **and** `(lo--hi)` accumulate-range forms, parses
+  the real `(lo--hi)` execution interval, and refuses missing/non-numeric/`0`/reversed intervals.
+  `emit_arm` and `emit_x86` call it on the structured `info.tactic` immediately before
+  `write_outputs`, not on a diagnostic echo. Test `an_accsim_call_is_validated_like_accsteps`.
+  The six published anchors remain byte-identical: `fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…` (live identity guard, receipt `xcii163`).
 - [ ] **T11.30.4 Derive the returned register** from the carried endpoint and the decoded return
   transition; do not embed `X6` in the assembler. The x86 transfer must need a semantic backend,
   not a second proof architecture.

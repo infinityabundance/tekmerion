@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The capture harness is a strict adjudicator (T11.30.1–T11.30.3)
+
+- **Typed capture outcomes (T11.30.1).** New `src/bin/capture_outcome.rs` classifies a
+  capture transcript as `Closed | Residual | TacticFailed | ProcessFailed | Unobservable`.
+  A non-zero exit is `ProcessFailed` and a `===TACTIC EXCEPTION===` is `TacticFailed`; neither
+  can carry a residual count. An empty-goal print is `Residual` with zero goals, not a close.
+  `Closed` requires a structured `===VERDICT=== status=checked theorem=…` line *and* an admitted
+  `adjudicate` run (a checked verdict without adjudication is `Unobservable`). The process
+  exits `0` only for `Closed`. `tools/capture_emitted.sh` now shells out to this classifier and
+  exits with its status, removing the old tail that returned `EMITTED_SUBGOALS=<n>` after a
+  non-zero exit or a tactic exception. Tests in `tests/capture_outcome.rs`.
+- **Whole-context binding (T11.30.2).** `K = SHA256(binary, specification, candidate, library,
+  kernel, compiler)` over a canonical length-prefixed encoding (domain tag, then for each
+  component in fixed order `u64be(label.len) || label || u64be(bytes.len) || bytes`). Every
+  record carries `K`; a record without it is a usage error. The wrapper prints
+  `CAPTURE_CONTEXT_KEY=$K` and hashes deterministic library/kernel/compiler manifests.
+- **Both accumulate forms are validated before serialisation (T11.30.3).**
+  `emitted_accumulate_calls` now recognises `*_ACCSTEPS_TAC` and the emitted `*_ACCSIM_TAC`,
+  accepts the `[list]` and `(lo--hi)` forms, validates the real execution interval, and refuses
+  degenerate ranges. `emit_arm`/`emit_x86` run it on the structured `info.tactic` immediately
+  before `write_outputs`, not on a diagnostic echo. Six anchors are byte-identical
+  (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); ledger 253.
+  Receipt `research/receipts/xcii163-capture-outcome.md`.
+
 ### The `madd` prologue decode and inner invariant are corrected (T11.29.6 / T11.26.1)
 
 - **The writing top-word carry materialisation is decoded.** `decoded_madd_accumulate`
