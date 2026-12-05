@@ -37,11 +37,12 @@
 //! Nothing here names a routine, theorem or register set beyond the decoded
 //! symbols in the typed terms.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use super::eliminate::OuterComposition;
 use super::exact_int::ExactInt;
-use super::expr::{Base, BasePoly, IndexVar, LinearEquation, Quantity, ValueTerm};
+use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
 use super::sum::{BoundDirection, LoopBound};
 use crate::tools::derive::Step;
 
@@ -761,6 +762,8 @@ pub struct KernelPlan {
     pub state: String,
     /// The outer pass variable (`k`).
     pub outer_index: String,
+    /// The parsed statement's pass count variable (`p`).
+    pub outer_extent: String,
     /// The outer loop head / test offsets (`pc + 0x10`, `pc + 0x84`).
     pub outer_head: String,
     pub outer_test: String,
@@ -852,4 +855,702 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
                 && zeroed_source
         })
     })
+}
+
+// ---------------------------------------------------------------------------
+// XCII.146 -- lowering the typed positional invariant into the HOL state
+// ---------------------------------------------------------------------------
+//
+// The typed relation (destination/source sums, carried endpoint, contribution
+// sums) is stated over quantities such as `x6@i`, `x1[x9]'` and
+// `seq_sum (\k. x11 k * x12 k) N`.  Those are *not* readable state
+// expressions: they name a machine register, a limb of an array held in a
+// pointer register, or a limb loaded from memory inside a nested loop.  The
+// lowering below is the single translation from the typed vocabulary to the
+// HOL state vocabulary `val (read X6 s)`, `bignum_from_memory (word z,p) s`
+// and `val (read (memory :> bytes64 (word_add (word z) (word (8 * i)))) s)` at a
+// chosen program point.
+//
+// It is driven entirely by a [`StateRoleMap`]: the roles are data supplied by
+// the decoder (which register is a counter, which holds a pointer, which is a
+// product operand load, what a limb's index relation is).  Nothing here names a
+// routine or a theorem, so the same lowering serves `mul`, `sqr`, `cmul` and
+// the nested `madd`: only the role map differs.
+
+/// The program point a lowered read denotes.  The entry state is the state at
+/// the loop head (before the region wrote anything); the current state is the
+/// state the invariant is asserted about.  A non-fresh memory read (the value a
+/// pass replaced) is lowered at the entry point, a fresh one at the current
+/// point; a captured value (`ArrayRole::original`) is used instead when the
+/// region overwrites the array and the entry value is not otherwise available.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgramPoint {
+    /// The state before the region ran (`StateRoleMap::entry_state`).
+    Entry,
+    /// The state the invariant is asserted about (`StateRoleMap::state`).
+    Current,
+}
+
+impl ProgramPoint {
+    pub fn token(self) -> &'static str {
+        match self {
+            ProgramPoint::Entry => "entry",
+            ProgramPoint::Current => "current",
+        }
+    }
+}
+
+/// Why a typed term cannot be lowered to a state expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoweringRefusal {
+    /// A typed array token has no recorded role, so its pointer is unknown.
+    UnknownArray {
+        /// The typed array token (`x1`).
+        array: String,
+    },
+    /// A limb read names a register with no array binding.
+    UnboundLimb {
+        /// The typed register token (`x11`).
+        register: String,
+    },
+    /// A contribution has no binder to range the positional weight over.
+    NotSummed {
+        /// The rendered body that is not a sum.
+        body: String,
+    },
+}
+
+impl fmt::Display for LoweringRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LoweringRefusal::UnknownArray { array } => write!(
+                f,
+                "the typed array token `{array}` has no recorded role, so its pointer is unknown"
+            ),
+            LoweringRefusal::UnboundLimb { register } => write!(
+                f,
+                "the limb register `{register}` has no array binding, so its element read is unknown"
+            ),
+            LoweringRefusal::NotSummed { body } => write!(
+                f,
+                "the contribution `{body}` has no binder to range its positional weight over"
+            ),
+        }
+    }
+}
+
+/// How a decoded register token is realised in the state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegisterRole {
+    /// A plain 64-bit value register: `val (read X6 s)`.
+    Word {
+        /// The HOL register (`X6`).
+        register: String,
+    },
+    /// A loop counter, realised like [`RegisterRole::Word`] but tagged so a
+    /// re-indexing caller can find it.
+    Counter {
+        /// The HOL register (`X9`).
+        register: String,
+    },
+    /// A register that holds the base address of a statement array: the
+    /// pointer expression (`word z`).
+    Pointer {
+        /// The pointer expression the register holds.
+        pointer: String,
+    },
+    /// A register whose value inside an indexed sum is one limb of an array.
+    Limb {
+        /// The HOL register (`X11`), used when no index is present.
+        register: String,
+        /// The key of the [`ArrayRole`] the limb belongs to (`x3`).
+        array: String,
+        /// The index relation as a template in which `#` is the sum's binder
+        /// (`#` by default, or `(N - 1) - #` for a descending walk).
+        index: Option<String>,
+    },
+}
+
+/// The realisation of a typed array token (the register that indexes a bignum
+/// array) as a pointer, an element width and -- when the region overwrites it
+/// -- the captured original value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArrayRole {
+    /// The base register token the decoded store/load indexes (`x1`).
+    pub register: String,
+    /// The pointer expression the register holds (`word z`).
+    pub pointer: String,
+    /// The declared limb count (`p`), when the statement names one.
+    pub count: Option<String>,
+    /// The element width in bytes (8 for a 64-bit limb).
+    pub element_bytes: usize,
+    /// The captured original value of the array (`c`), when the region
+    /// overwrites it.  A non-fresh read lowers to this value instead of an
+    /// entry-state read the current invariant cannot name.
+    pub original: Option<String>,
+}
+
+impl ArrayRole {
+    /// A 64-bit limb array held in `register` at `pointer`.
+    pub fn limb(register: impl Into<String>, pointer: impl Into<String>) -> ArrayRole {
+        ArrayRole {
+            register: register.into(),
+            pointer: pointer.into(),
+            count: None,
+            element_bytes: 8,
+            original: None,
+        }
+    }
+
+    /// Record the declared limb count.
+    pub fn with_count(mut self, count: impl Into<String>) -> ArrayRole {
+        self.count = Some(count.into());
+        self
+    }
+
+    /// Record the captured original value.
+    pub fn with_original(mut self, original: impl Into<String>) -> ArrayRole {
+        self.original = Some(original.into());
+        self
+    }
+}
+
+/// The register/flag/memory role map the lowering reads.  It is data, supplied
+/// by the decoder; the lowering itself contains no routine-specific rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateRoleMap {
+    /// The state variable the current invariant is asserted about (`s`).
+    pub state: String,
+    /// The state variable the entry point denotes (`s0`).
+    pub entry_state: String,
+    /// Register token (`x6`) to its role.
+    pub registers: BTreeMap<String, RegisterRole>,
+    /// Array token (`x1`) to its realised pointer and element width.
+    pub arrays: BTreeMap<String, ArrayRole>,
+    /// Flag token (`cf`) to its lowered expression.
+    pub flags: BTreeMap<String, String>,
+    /// Identifier renames applied last (`P` to `p`), so the typed bound and the
+    /// statement's variable can differ without the lowering knowing either.
+    pub renames: BTreeMap<String, String>,
+}
+
+impl StateRoleMap {
+    /// A role map at the current state `state` with entry state `entry_state`.
+    pub fn new(state: impl Into<String>, entry_state: impl Into<String>) -> StateRoleMap {
+        StateRoleMap {
+            state: state.into(),
+            entry_state: entry_state.into(),
+            registers: BTreeMap::new(),
+            arrays: BTreeMap::new(),
+            flags: BTreeMap::new(),
+            renames: BTreeMap::new(),
+        }
+    }
+
+    pub fn with_register(mut self, token: impl Into<String>, role: RegisterRole) -> StateRoleMap {
+        self.registers.insert(role_key(&token.into()), role);
+        self
+    }
+
+    pub fn with_array(mut self, token: impl Into<String>, role: ArrayRole) -> StateRoleMap {
+        self.arrays.insert(role_key(&token.into()), role);
+        self
+    }
+
+    pub fn with_flag(mut self, token: impl Into<String>, expr: impl Into<String>) -> StateRoleMap {
+        self.flags.insert(role_key(&token.into()), expr.into());
+        self
+    }
+
+    pub fn with_rename(mut self, from: impl Into<String>, to: impl Into<String>) -> StateRoleMap {
+        self.renames.insert(from.into(), to.into());
+        self
+    }
+
+    fn state_for(&self, point: ProgramPoint) -> &str {
+        match point {
+            ProgramPoint::Entry => &self.entry_state,
+            ProgramPoint::Current => &self.state,
+        }
+    }
+
+    /// Apply the identifier renames to a bare token.
+    fn renamed(&self, token: &str) -> String {
+        self.renames
+            .get(token)
+            .cloned()
+            .unwrap_or_else(|| token.to_string())
+    }
+
+    /// Lower a typed value name (`x6@i`, `c`, `z@0`) at `point`.  A register
+    /// with a role becomes `val (read REG s)` (or the pointer expression for a
+    /// pointer register); an unbound name is returned with the version suffix
+    /// dropped at the current point and kept at the entry point.
+    pub fn lower_name(&self, name: &str, point: ProgramPoint) -> String {
+        if let Some(renamed) = self.renames.get(name) {
+            return renamed.clone();
+        }
+        let (base, _version) = split_name(name);
+        let key = role_key(base);
+        if let Some(role) = self.registers.get(&key) {
+            return match role {
+                RegisterRole::Word { register } | RegisterRole::Counter { register } => {
+                    format!("val (read {register} {})", self.state_for(point))
+                }
+                RegisterRole::Pointer { pointer } => pointer.clone(),
+                RegisterRole::Limb { register, .. } => {
+                    format!("val (read {register} {})", self.state_for(point))
+                }
+            };
+        }
+        if let Some(expr) = self.flags.get(&key) {
+            return expr.clone();
+        }
+        match point {
+            ProgramPoint::Current => self.renamed(base),
+            ProgramPoint::Entry => self.renamed(name),
+        }
+    }
+
+    /// The array role for a typed array token.
+    fn array_role(&self, token: &str) -> Result<&ArrayRole, LoweringRefusal> {
+        let (base, _) = split_name(token);
+        self.arrays
+            .get(&role_key(base))
+            .ok_or_else(|| LoweringRefusal::UnknownArray {
+                array: token.to_string(),
+            })
+    }
+
+    /// A single array element at `index` in `point`.
+    fn element_read(&self, array: &ArrayRole, index: &str, point: ProgramPoint) -> String {
+        let bits = array.element_bytes * 8;
+        let state = self.state_for(point);
+        format!(
+            "val (read (memory :> bytes{bits} (word_add ({ptr}) (word ({bytes} * {index})))) {state})",
+            ptr = array.pointer,
+            bytes = array.element_bytes,
+        )
+    }
+
+    /// Lower a typed state read.  An indexed [`RegisterRole::Limb`] becomes a
+    /// memory element; any other indexed value is the value read at the index.
+    pub fn lower_state_read(
+        &self,
+        read: &StateRead,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        if let Some(index) = read.index() {
+            if let ValueTerm::Name(name) = read.quantity() {
+                let (base, _) = split_name(name);
+                let key = role_key(base);
+                if let Some(RegisterRole::Limb {
+                    register,
+                    array,
+                    index: transform,
+                }) = self.registers.get(&key)
+                {
+                    let role =
+                        self.array_role(array)
+                            .map_err(|_| LoweringRefusal::UnboundLimb {
+                                register: register.clone(),
+                            })?;
+                    let element = transform
+                        .as_deref()
+                        .unwrap_or("#")
+                        .replace('#', index.as_str());
+                    return Ok(self.element_read(role, &element, point));
+                }
+            }
+            return Ok(format!(
+                "{} {}",
+                self.lower_value(read.quantity(), point)?,
+                index.as_str()
+            ));
+        }
+        self.lower_value(read.quantity(), point)
+    }
+
+    /// Lower a typed expression (the body of an indexed summand).
+    pub fn lower_expr(&self, expr: &Expr, point: ProgramPoint) -> Result<String, LoweringRefusal> {
+        Ok(match expr {
+            Expr::Var(name) => self.lower_name(name, point),
+            Expr::Add(left, right) => format!(
+                "{} + {}",
+                self.lower_expr(left, point)?,
+                self.lower_expr(right, point)?
+            ),
+            Expr::Mul(left, right) => format!(
+                "({} * {})",
+                self.lower_expr(left, point)?,
+                self.lower_expr(right, point)?
+            ),
+            Expr::StateRead(read) => self.lower_state_read(read, point)?,
+            Expr::Bind(var, body) => {
+                format!("\\{}. {}", var.as_str(), self.lower_expr(body, point)?)
+            }
+        })
+    }
+
+    /// Lower one typed value term.
+    pub fn lower_value(
+        &self,
+        value: &ValueTerm,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        Ok(match value {
+            ValueTerm::Name(name) => self.lower_name(name, point),
+            ValueTerm::MemoryElement {
+                array,
+                index,
+                fresh,
+            } => {
+                let role = self.array_role(array)?;
+                let point = if *fresh {
+                    ProgramPoint::Current
+                } else {
+                    ProgramPoint::Entry
+                };
+                self.element_read(role, index.as_str(), point)
+            }
+            ValueTerm::PartialSum { body, bound, outer } => {
+                let binder = body.index().as_str();
+                let summand = self.lower_expr(body.body(), point)?;
+                match outer {
+                    Some(outer) => format!(
+                        "seq_sum (\\{binder}. 2 EXP (64 * ({outer} + {binder})) * {summand}) {bound}"
+                    ),
+                    None => format!("seq_sum (\\{binder}. {summand}) {bound}"),
+                }
+            }
+            ValueTerm::WeightedPartialSum { body, bound } => {
+                let binder = body.index().as_str();
+                let summand = self.lower_expr(body.body(), point)?;
+                format!("seq_sum (\\{binder}. 2 EXP (64 * {binder}) * {summand}) {bound}")
+            }
+            ValueTerm::WeightedBoundary { name, bound } => {
+                format!("2 EXP (64 * {bound}) * {}", self.lower_name(name, point))
+            }
+            ValueTerm::LowDigits { array, count } => {
+                format!("lowdigits {array} ({})", count.bare())
+            }
+            ValueTerm::BignumFromMemory { pointer, count } => format!(
+                "bignum_from_memory({pointer},{}) {}",
+                count.bare(),
+                self.state_for(point)
+            ),
+        })
+    }
+
+    /// Lower one typed quantity.
+    pub fn lower_quantity(
+        &self,
+        quantity: &Quantity,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        match quantity {
+            Quantity::Value(value) => self.lower_value(value, point),
+            Quantity::Product(product) => {
+                let left = self.lower_name(&product.left, point);
+                let right = self.lower_name(&product.right, point);
+                Ok(if product.semantics.is_signed() {
+                    format!("signed({left} * {right})")
+                } else {
+                    format!("{left} * {right}")
+                })
+            }
+            other => Ok(other.render()),
+        }
+    }
+
+    /// Lower one positional sum with an explicit range bound.  A memory sum
+    /// whose binder is its own index is exactly a `bignum_from_memory` read; a
+    /// contribution is the positional sum of its lowered summand.
+    pub fn lower_sum_at(
+        &self,
+        sum: &PositionalSum,
+        bound: &str,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        let (_, degree) = monomial(&sum.coefficient).unwrap_or((1, 0));
+        let factor = degree_factor(degree, Base::Exp64);
+        let bound = self.renamed(bound);
+        let body = match &sum.body {
+            ValueTerm::MemoryElement {
+                array,
+                index,
+                fresh,
+            } if index.as_str() == sum.exponent => {
+                let role = self.array_role(array)?;
+                match (role.original.as_ref(), fresh) {
+                    (Some(original), false) => original.clone(),
+                    _ => format!(
+                        "bignum_from_memory({},{bound}) {}",
+                        role.pointer,
+                        self.state_for(if *fresh {
+                            ProgramPoint::Current
+                        } else {
+                            ProgramPoint::Entry
+                        })
+                    ),
+                }
+            }
+            _ => {
+                let binder = self.renamed(&sum.exponent);
+                let summand = self.lower_value(&sum.body, point)?;
+                format!("seq_sum (\\{binder}. 2 EXP (64 * {binder}) * {summand}) {bound}")
+            }
+        };
+        let text = if factor.is_empty() {
+            body
+        } else {
+            format!("{factor}*{body}")
+        };
+        Ok(text)
+    }
+
+    /// Lower one positional sum at its own recorded bound.
+    pub fn lower_positional_sum(
+        &self,
+        sum: &PositionalSum,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        self.lower_sum_at(sum, &sum.bound, point)
+    }
+
+    /// The carried value `V = Σ coefficient·word`, highest weight first.
+    fn lower_carried(
+        &self,
+        carried: &CarriedEndpoint,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        let mut parts: Vec<(usize, String)> = carried
+            .terms
+            .iter()
+            .map(|(word, coefficient)| {
+                let (_, degree) = monomial(coefficient).unwrap_or((1, 0));
+                let factor = degree_factor(degree, Base::Exp64);
+                let lowered = self.lower_name(word, point);
+                let text = if factor.is_empty() {
+                    lowered
+                } else {
+                    format!("{factor}*{lowered}")
+                };
+                (degree, text)
+            })
+            .collect();
+        parts.sort_by_key(|part| std::cmp::Reverse(part.0));
+        Ok(parts
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect::<Vec<_>>()
+            .join(" + "))
+    }
+
+    /// Lower the invariant at an explicit contribution bound and program point.
+    /// The destination is the whole current array; the source is the captured
+    /// original (or an entry-state read); the carried endpoint and the
+    /// contribution sums range to `contribution_bound`.  This is the loop
+    /// invariant: at the last pass the bound is the extent, while inside the
+    /// loop it is the counter.
+    pub fn lower_invariant_at(
+        &self,
+        relation: &PositionalRelation,
+        contribution_bound: &str,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        let mut lhs = Vec::new();
+        let mut rhs = Vec::new();
+        let bound = self.renamed(contribution_bound);
+        if let Some(carried) = &relation.carried {
+            let text = format!(
+                "2 EXP (64 * {bound}) * ({})",
+                self.lower_carried(carried, point)?
+            );
+            if carried.sign >= 0 {
+                lhs.push(text);
+            } else {
+                rhs.push(text);
+            }
+        }
+        for sum in &relation.destination {
+            let text = self.lower_sum_at(sum, &sum.bound, point)?;
+            if sum.sign() >= 0 {
+                lhs.push(text);
+            } else {
+                rhs.push(text);
+            }
+        }
+        for sum in &relation.source {
+            let text = self.lower_sum_at(sum, &sum.bound, point)?;
+            if sum.sign() >= 0 {
+                lhs.push(text);
+            } else {
+                rhs.push(text);
+            }
+        }
+        for sum in &relation.contributions {
+            let text = self.lower_sum_at(sum, contribution_bound, point)?;
+            if sum.sign() >= 0 {
+                lhs.push(text);
+            } else {
+                rhs.push(text);
+            }
+        }
+        if let Some(entry) = &relation.entry {
+            if !entry.zero {
+                rhs.push(entry.render(Base::Exp64));
+            }
+        }
+        Ok(if rhs.is_empty() {
+            lhs.join(" + ")
+        } else {
+            format!("{} = {}", lhs.join(" + "), rhs.join(" + "))
+        })
+    }
+
+    /// Lower the invariant at the declared extent (the exit relation).
+    pub fn lower_invariant(
+        &self,
+        relation: &PositionalRelation,
+    ) -> Result<String, LoweringRefusal> {
+        self.lower_invariant_at(relation, &relation.outer.extent, ProgramPoint::Current)
+    }
+}
+
+/// Split `base@version` into its base and version, treating the version as an
+/// opaque token (it may be the symbolic bound `P`, not only a numeral).
+fn split_name(name: &str) -> (&str, Option<&str>) {
+    match name.rfind('@') {
+        Some(at) if at > 0 => (&name[..at], Some(&name[at + 1..])),
+        _ => (name, None),
+    }
+}
+
+/// The case-insensitive key a role is stored under.
+fn role_key(token: &str) -> String {
+    token.trim().to_ascii_lowercase()
+}
+
+/// The decoded instruction ranges of one outer body: the prologue arithmetic,
+/// the inner loop, and the epilogue arithmetic, in 1-based instruction numbers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BodyDecomposition {
+    /// The prologue steps (`pc+0x10` up to the inner head).
+    pub prologue: (usize, usize),
+    /// The inner loop steps.
+    pub inner: (usize, usize),
+    /// The epilogue steps (inner exit up to the outer test).
+    pub epilogue: (usize, usize),
+    /// The steps at which the simulator accumulates the arithmetic.
+    pub accumulate: Vec<usize>,
+}
+
+impl BodyDecomposition {
+    fn range(&self) -> String {
+        format!(
+            "prologue=({}--{}), inner=({}--{}), epilogue=({}--{})",
+            self.prologue.0,
+            self.prologue.1,
+            self.inner.0,
+            self.inner.1,
+            self.epilogue.0,
+            self.epilogue.1
+        )
+    }
+}
+
+impl PositionalRelation {
+    /// The outer loop invariant lowered into the HOL state at the loop counter
+    /// `index`: the destination is the whole current array, the carried endpoint
+    /// and the contribution sums range to `index`, and the source is the captured
+    /// original value.
+    pub fn outer_invariant(
+        &self,
+        roles: &StateRoleMap,
+        index: &str,
+    ) -> Result<String, LoweringRefusal> {
+        roles.lower_invariant_at(self, index, ProgramPoint::Current)
+    }
+
+    /// The outer-body tactic: the decoded loop rule over the outer counter with
+    /// the **lowered** positional invariant, and the per-iteration body
+    /// decomposed into the prologue arithmetic, the inner-loop summary and the
+    /// epilogue arithmetic.  The inner summary is referenced (applied once);
+    /// the inner proof is not restated here.
+    pub fn outer_body(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        body: &BodyDecomposition,
+    ) -> Result<String, LoweringRefusal> {
+        let invariant = self.outer_invariant(roles, &plan.outer_index)?;
+        let ctor = match self.outer.direction {
+            BoundDirection::Up => "ENSURES_WHILE_UP_TAC",
+            BoundDirection::Down => "ENSURES_WHILE_DOWN_TAC",
+        };
+        let prologue_len = body.prologue.1.saturating_sub(body.prologue.0) + 1;
+        let epi = (
+            body.epilogue.0.saturating_sub(body.prologue.0) + 1,
+            body.epilogue.1.saturating_sub(body.prologue.0) + 1,
+        );
+        let rel_acc: Vec<usize> = body
+            .accumulate
+            .iter()
+            .filter(|n| **n >= body.prologue.0)
+            .map(|n| n - body.prologue.0 + 1)
+            .collect();
+        let rel_acc = rel_acc
+            .iter()
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(";");
+        let inner = match self.inner_recursion(plan) {
+            Ok(text) => text.replace('\n', "\n  "),
+            Err(refusal) => format!("(* the inner summary is unavailable: {refusal} *)"),
+        };
+        let mut lines = vec![
+            format!(
+                "(* outer-body schedule: the loop rule over the decoded counter {} bound {} *)",
+                plan.outer_index, plan.outer_extent
+            ),
+            format!(
+                "{ctor} `{}:num` `{}` `{}`",
+                plan.outer_extent, plan.outer_head, plan.outer_test
+            ),
+            format!(
+                "  `\\{} {}. {}`",
+                plan.outer_index, plan.state, invariant
+            ),
+            format!(
+                "(* body {} -> {}, decoded instruction ranges {} *)",
+                plan.outer_head,
+                plan.outer_test,
+                body.range()
+            ),
+            format!(
+                "(* prologue arithmetic: steps {}--{} consume the destination limb and establish the diagonal window *)",
+                body.prologue.0, body.prologue.1
+            ),
+            format!(
+                "  ARM_ACCSTEPS_TAC {} [{}] (1--{})",
+                plan.exec, rel_acc, prologue_len
+            ),
+            "(* inner summary: the emitted inner recursion, applied once *)".to_string(),
+            format!("  {inner}"),
+            format!(
+                "(* epilogue arithmetic: steps {}--{} store the low limb and rotate the carried pair *)",
+                body.epilogue.0, body.epilogue.1
+            ),
+            format!(
+                "  ARM_ACCSTEPS_TAC {} [{}] ({}--{})",
+                plan.exec, rel_acc, epi.0, epi.1
+            ),
+            "(* close the body against the lowered invariant *)".to_string(),
+            "  REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]"
+                .to_string(),
+        ];
+        lines.push(String::new());
+        Ok(lines.join("\n"))
+    }
 }

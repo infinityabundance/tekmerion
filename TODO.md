@@ -11799,6 +11799,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   but the steps are not applied (no body simulation / register-state lowering), so no `answer.txt`
   is produced, the evaluator is not run, and both rows stay `superseded`. Receipt
   `research/receipts/xcii140-madd-close.md`.
+  **XCII.146 (still superseded).** The register/state lowering now exists as a general,
+  data-driven function (`StateRoleMap::lower_invariant`), and the outer-body tactic is emitted
+  as `ENSURES_WHILE_UP_TAC` over `p` with that lowered invariant plus a prologue/inner/epilogue
+  decomposition. A sealed capture applies the loop rule with no tactic exception and reaches the
+  `b.ls` at `0x38` after the prologue; the close is blocked by the inner summary's operand index
+  relation and the branch split, not by the arithmetic. No `answer.txt`, no evaluator `OK`, both
+  rows stay `superseded`. Receipt `research/receipts/xcii146-madd-outer.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12770,7 +12777,29 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   register/state lowering of the typed invariant are not emitted, so `emit --mode answer` still
   refuses (`rc=1`, no `answer.txt`); no evaluator ran, no judge `OK` is claimed, both rows stay
   `superseded`, ledger untouched at 253. Receipt
-  `research/receipts/xcii140-madd-close.md`.
+  `research/receipts/xcii140-madd-close.md`. **XCII.146 emits the outer-body tactic and the
+  register/state lowering (still superseded).** `positional.rs` adds `StateRoleMap` /
+  `ArrayRole` / `RegisterRole` / `ProgramPoint` and `lower_{name,value,state_read,quantity,
+  positional_sum,invariant}`: the typed names are lowered to `val (read X6 s)`,
+  `bignum_from_memory(word z,p) s`, and `val (read (memory :> bytes64 (word_add (word x)
+  (word (8 * k)))) s)`, with the destination sum collapsing to the whole current array, the
+  overwritten source to the captured `c`, and the carried/contribution endpoints re-indexed to
+  the loop counter. The lowering is data-driven (roles, not a routine) and is tested on a
+  single-loop `mul`/`sqr`/`cmul` shape. `PositionalRelation::outer_body` emits
+  `ENSURES_WHILE_UP_TAC` over `p` with that **lowered** invariant and decomposes the body into
+  the prologue arithmetic, the inner summary (referenced once) and the epilogue arithmetic at
+  body-relative simulator step numbers. A sealed capture (stamp3 + genuine prelude, no upstream
+  read) applies the loop rule with the lowered invariant in the first branch with **no tactic
+  exception** and leaves the exact four obligations (init, body `pc+16 -> pc+132`, back edge,
+  exit with `lowdigits (a*b+c) p`); a second capture simulates the body prologue's ten
+  instructions and reaches `read PC s10 = word (pc + 56)` (the `b.ls` at `0x38`) with the exact
+  `eventually` goal. The close still does not complete: the extracted blocker is (a) the inner
+  summary's operand index relation (`x11 k * x12 k` -> the diagonal `x[i+j]`/`y[k-(i+j)]`, and
+  the extent `N_k`) is not derived, and (b) after `0x38` the body must be split into the
+  zero-trip and inner-loop paths before the inner summary applies, then the epilogue. The
+  mathematics (the `A < B^3` range replay) is unchanged and still `Proved`. No `answer.txt`
+  (emit `rc=1`), no evaluator run, no judge `OK`; both rows stay `superseded`, ledger untouched
+  at 253. Receipt `research/receipts/xcii146-madd-outer.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
