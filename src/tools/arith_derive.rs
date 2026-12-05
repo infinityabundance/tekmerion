@@ -208,6 +208,14 @@ impl CheckedTheoremId {
         }
     }
 
+    /// Mint an identity from a kernel-checked verdict (T11.22.1).  This is the
+    /// only public way to name a checked theorem: a caller cannot assert an
+    /// identity by supplying a string, so a range condition cannot be marked
+    /// proved without an actual verdict behind it.
+    pub fn from_checked_verdict(verdict: &CheckedVerdict) -> CheckedTheoremId {
+        CheckedTheoremId::from_verdict(verdict)
+    }
+
     /// The theorem identity.
     pub fn theorem(&self) -> &str {
         &self.theorem
@@ -2306,12 +2314,54 @@ impl BasePoly {
         Some(BasePoly::from_exact_coeffs(coeffs))
     }
 
+    /// The monomial `coefficient * B^degree`.
+    fn monomial(degree: usize, coefficient: ExactInt) -> BasePoly {
+        let mut coeffs = vec![ExactInt::zero(); degree + 1];
+        coeffs[degree] = coefficient;
+        BasePoly::from_exact_coeffs(coeffs)
+    }
+
+    /// Exact polynomial division: the quotient `q` such that
+    /// `self = q * divisor`, or `None` when the division is not exact in `Z[B]`.
+    /// Used by the defect operator's correction solver, which must divide by a
+    /// positional weight (a monomial such as `B^3`) exactly.
+    fn div_exact_poly(&self, divisor: &BasePoly) -> Option<BasePoly> {
+        let divisor_degree = divisor.degree()?;
+        let mut remainder = self.clone();
+        let mut quotient = if let Some(degree) = remainder.degree() {
+            if degree >= divisor_degree {
+                vec![ExactInt::zero(); degree - divisor_degree + 1]
+            } else {
+                Vec::new()
+            }
+        } else {
+            Vec::new()
+        };
+        while let Some(degree) = remainder.degree() {
+            if degree < divisor_degree {
+                break;
+            }
+            let shift = degree - divisor_degree;
+            let leading = remainder
+                .coefficient(degree)
+                .div_exact(&divisor.coefficient(divisor_degree))?;
+            quotient[shift] = leading.clone();
+            let term = BasePoly::monomial(shift, leading).mul(divisor);
+            remainder = remainder.add(&term.neg());
+        }
+        if remainder.is_zero() {
+            Some(BasePoly::from_exact_coeffs(quotient))
+        } else {
+            None
+        }
+    }
+
     fn is_one(&self) -> bool {
         self.coeffs.len() == 1 && self.coeffs[0].is_one()
     }
 
     /// `B`, `B-1`, `2*B`, `B^2-1`, ... (compact, no spaces).
-    fn render(&self, base: Base) -> String {
+    pub fn render(&self, base: Base) -> String {
         if self.is_zero() {
             return "0".to_string();
         }
@@ -2372,6 +2422,47 @@ impl BasePoly {
     }
 }
 
+/// An explicit overflow channel beyond the top word of a multi-word
+/// accumulator (T11.22.1).
+///
+/// For a three-word accumulator the exact conservation is
+/// `A' + B^3 * q = A + x*y`, with `q` the overflow past the top word.  AArch64
+/// `ADC` writes no outgoing carry, but that makes the carry *unobservable*, not
+/// nonexistent: `A = B^3 - 1`, `x*y = 1` wraps and a carry leaves the window.  The
+/// channel is therefore typed and survives into the relation unless a proved
+/// range condition (`A + x*y < B^weight`) eliminates it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct OverflowChannel {
+    label: String,
+    /// The positional exponent of the overflow, i.e. the number of words in the
+    /// accumulator (`3` for a three-word window).
+    weight: usize,
+}
+
+impl OverflowChannel {
+    /// A channel named `label` overflowing past `B^weight`.
+    pub fn new(label: impl Into<String>, weight: usize) -> OverflowChannel {
+        OverflowChannel {
+            label: label.into(),
+            weight,
+        }
+    }
+
+    /// The channel's label (its rendered name).
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// The positional exponent of the overflow (`3` for a three-word window).
+    pub fn weight(&self) -> usize {
+        self.weight
+    }
+
+    fn render(&self) -> String {
+        self.label.clone()
+    }
+}
+
 /// A typed quantity in the composed linear system: a named value, a decoded
 /// carry, or a symbolic carry label used while composing (the intermediate
 /// `c1`, the pre-loop `c0`, the outgoing `c2`).
@@ -2381,6 +2472,10 @@ pub enum Quantity {
     Product(ProductTerm),
     Carry(CarryValue),
     CarryLabel(String),
+    /// The overflow beyond the top word of an accumulator window.  It is a free
+    /// channel: the transition carries it, and only a proved range condition may
+    /// drop it (T11.22.1).
+    Overflow(OverflowChannel),
 }
 
 impl Quantity {
@@ -2400,6 +2495,7 @@ impl Quantity {
             Quantity::Product(product) => product.render(),
             Quantity::Carry(carry) => carry.render(),
             Quantity::CarryLabel(name) => name.clone(),
+            Quantity::Overflow(channel) => channel.render(),
         }
     }
 }
@@ -2943,7 +3039,7 @@ fn display_order(
     let mut shared_carries = Vec::new();
     for (quantity, _) in relation.terms() {
         match quantity {
-            Quantity::Value(_) | Quantity::Product(_) => {
+            Quantity::Value(_) | Quantity::Product(_) | Quantity::Overflow(_) => {
                 if quantity != result && !values.contains(quantity) {
                     values.push(quantity.clone());
                 }
@@ -4548,6 +4644,848 @@ pub fn telescope_iterations(iterations: &[LinearEquation]) -> Result<Telescoped,
         relation: total,
         cancelled: interior,
         certificate,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// The overflow channel and the defect operator (T11.22.1, T11.23.4, T11.23.5)
+// ---------------------------------------------------------------------------
+//
+// A three-word accumulator obeys `A' + B^3*q = A + x*y`, not `A' = A + x*y`.
+// AArch64 `ADC` writes no outgoing carry, but the carry is merely unobservable;
+// it is still a real degree of freedom.  The channel `q` is typed below and is
+// eliminated only against a *checked* range condition `A + x*y < B^3`.
+//
+// The defect operator acts on the same typed linear forms:
+//
+//   D_T F = F(s') - F(s)
+//
+// For a conservation expression (a form that is meant to vanish) this is its
+// **residual modulo the certified transition**.  Writing the transition as
+// `R = R_out + R_in = 0`, with `R_out` the part over the post-state outputs, the
+// defect of `F = F_out + F_in` is `F_in - α*R_in`, where `α` is the scalar with
+// `F_out = α*R_out`.  Thus `D_T R = 0`, and the accumulator relation that drops
+// the overflow (`F = R - B^3*q`) has defect `-B^3*q`: exactly the missing channel.
+//
+// The derivation step then solves `D_T F = Σ_j λ_j D_T G_j` exactly in `Z[B]`
+// and forms `I = F - Σ_j λ_j G_j`, which has zero defect by linearity.
+
+/// Why a defect cannot be formed or a correction cannot be solved.  Every
+/// variant is a typed refusal; none is a silent zero.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DefectRefusal {
+    /// The transition names no post-state output, so nothing can be substituted.
+    NoOutputs,
+    /// A declared output does not occur in the transition relation.
+    OutputAbsent { quantity: Quantity },
+    /// The candidate's output part is not a scalar multiple of the transition's
+    /// output part, so `F(s') - F(s)` is not reducible to input quantities.
+    NonUniformOutput { candidate: LinearEquation },
+    /// The correction defects do not span the candidate defect over `Z[B]` with
+    /// exact divisions only.
+    NotExactlySolvable { detail: String },
+    /// The corrected expression still has a nonzero defect.
+    ResidualNotZero { defect: LinearEquation },
+    /// A summation needed to carry the channel over the loop bound refused.
+    Summation(SummationRefusal),
+    /// The relation is not the accumulator-window shape this operator covers.
+    UnsupportedShape { detail: String },
+    /// A range condition names a different positional weight than the channel.
+    OverflowWeightMismatch { expected: usize, found: usize },
+    /// The requested channel does not occur in the transition relation.
+    ChannelAbsent { channel: OverflowChannel },
+}
+
+impl std::fmt::Display for DefectRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DefectRefusal::NoOutputs => {
+                write!(f, "the transition names no post-state output to substitute")
+            }
+            DefectRefusal::OutputAbsent { quantity } => write!(
+                f,
+                "the declared output {} does not occur in the transition relation",
+                quantity.render()
+            ),
+            DefectRefusal::NonUniformOutput { candidate } => write!(
+                f,
+                "the candidate's post-state part is not a scalar multiple of the transition's output part: `{}`",
+                candidate.render_with(Base::Symbol, &[])
+            ),
+            DefectRefusal::NotExactlySolvable { detail } => {
+                write!(f, "the correction system has no exact solution in Z[B]: {detail}")
+            }
+            DefectRefusal::ResidualNotZero { defect } => write!(
+                f,
+                "the corrected invariant still has the nonzero defect `{}`",
+                defect.render_with(Base::Symbol, &[])
+            ),
+            DefectRefusal::Summation(reason) => write!(f, "the loop summation refused: {reason}"),
+            DefectRefusal::UnsupportedShape { detail } => {
+                write!(f, "the relation is not a covered accumulator window: {detail}")
+            }
+            DefectRefusal::OverflowWeightMismatch { expected, found } => write!(
+                f,
+                "the range condition bounds B^{found} but the overflow channel is B^{expected}"
+            ),
+            DefectRefusal::ChannelAbsent { channel } => write!(
+                f,
+                "the overflow channel `{}` does not occur in the transition relation",
+                channel.label()
+            ),
+        }
+    }
+}
+
+/// Split a linear form into its post-state (output) part and the rest.
+fn split_outputs(
+    relation: &LinearEquation,
+    outputs: &[Quantity],
+) -> (LinearEquation, LinearEquation) {
+    let mut output_part = LinearEquation::zero();
+    let mut rest = LinearEquation::zero();
+    for (quantity, coefficient) in relation.terms() {
+        if outputs.contains(quantity) {
+            output_part.add_term(quantity.clone(), coefficient.clone());
+        } else {
+            rest.add_term(quantity.clone(), coefficient.clone());
+        }
+    }
+    (output_part, rest)
+}
+
+/// The exact `α` with `target = α * basis` in `Z[B]`, or `None`.
+fn scalar_multiple(target: &LinearEquation, basis: &LinearEquation) -> Option<BasePoly> {
+    if basis.is_zero() {
+        return if target.is_zero() {
+            Some(BasePoly::zero())
+        } else {
+            None
+        };
+    }
+    let mut alpha: Option<BasePoly> = None;
+    for (quantity, coefficient) in basis.terms() {
+        if coefficient.is_zero() {
+            continue;
+        }
+        let value = target.coefficient(quantity).cloned().unwrap_or_default();
+        alpha = Some(value.div_exact_poly(coefficient)?);
+        break;
+    }
+    let alpha = alpha?;
+    let mut quantities: BTreeSet<Quantity> = BTreeSet::new();
+    for (quantity, _) in target.terms() {
+        quantities.insert(quantity.clone());
+    }
+    for (quantity, _) in basis.terms() {
+        quantities.insert(quantity.clone());
+    }
+    for quantity in quantities {
+        let value = target.coefficient(&quantity).cloned().unwrap_or_default();
+        let expected = alpha.mul(&basis.coefficient(&quantity).cloned().unwrap_or_default());
+        if value != expected {
+            return None;
+        }
+    }
+    Some(alpha)
+}
+
+/// Rename every `base@from` state value to `base@to`; other quantities are
+/// unchanged.  This is the `F(s')` half of the literal `F(s') - F(s)`.
+fn bump_state(relation: &LinearEquation, from: usize, to: usize) -> LinearEquation {
+    let mut out = LinearEquation::zero();
+    for (quantity, coefficient) in relation.terms() {
+        let renamed = match quantity {
+            Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
+                Some((base, version)) if version == from => Quantity::value(format!("{base}@{to}")),
+                _ => quantity.clone(),
+            },
+            _ => quantity.clone(),
+        };
+        out.add_term(renamed, coefficient.clone());
+    }
+    out
+}
+
+/// A certified transition (T11.23.4): the relation that holds between the
+/// pre-state and the post-state, plus the post-state output quantities that the
+/// defect operator substitutes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Transition {
+    relation: LinearEquation,
+    outputs: Vec<Quantity>,
+}
+
+impl Transition {
+    /// Build a transition from its relation and its post-state outputs.
+    pub fn new(
+        relation: LinearEquation,
+        outputs: Vec<Quantity>,
+    ) -> Result<Transition, DefectRefusal> {
+        if outputs.is_empty() {
+            return Err(DefectRefusal::NoOutputs);
+        }
+        for quantity in &outputs {
+            if relation.coefficient(quantity).is_none() {
+                return Err(DefectRefusal::OutputAbsent {
+                    quantity: quantity.clone(),
+                });
+            }
+        }
+        Ok(Transition { relation, outputs })
+    }
+
+    /// The certified relation.
+    pub fn relation(&self) -> &LinearEquation {
+        &self.relation
+    }
+
+    /// The post-state outputs.
+    pub fn outputs(&self) -> &[Quantity] {
+        &self.outputs
+    }
+
+    /// The literal `F(s') - F(s)` for a state expression, as a two-state form.
+    pub fn difference(&self, state: &LinearEquation) -> LinearEquation {
+        let post = bump_state(state, 0, 1);
+        post.add(&state.scale(&BasePoly::constant(-1)))
+    }
+
+    /// The defect `D_T F = F(s') - F(s)` reduced modulo the transition to a
+    /// form over pre-state/input quantities.
+    pub fn defect(&self, candidate: &LinearEquation) -> Result<LinearEquation, DefectRefusal> {
+        if self.outputs.is_empty() {
+            return Err(DefectRefusal::NoOutputs);
+        }
+        let mut output_expr = LinearEquation::zero();
+        for quantity in &self.outputs {
+            let coefficient = self
+                .relation
+                .coefficient(quantity)
+                .cloned()
+                .ok_or_else(|| DefectRefusal::OutputAbsent {
+                    quantity: quantity.clone(),
+                })?;
+            output_expr.add_term(quantity.clone(), coefficient);
+        }
+        // relation = output_expr + rest = 0, so output_expr = -rest.
+        // `rhs` is that solved output expression.
+        let rhs = output_expr.add(&self.relation.scale(&BasePoly::constant(-1)));
+        let (candidate_output, candidate_rest) = split_outputs(candidate, &self.outputs);
+        let alpha = scalar_multiple(&candidate_output, &output_expr).ok_or_else(|| {
+            DefectRefusal::NonUniformOutput {
+                candidate: candidate_output.clone(),
+            }
+        })?;
+        // D_T F = F_in - α * R_in = F_in + α * rhs.
+        Ok(rhs.scale(&alpha).add(&candidate_rest))
+    }
+
+    /// The derivation step: solve `D_T F = Σ_j λ_j D_T G_j` exactly in `Z[B]`,
+    /// form `I = F - Σ_j λ_j G_j`, and certify that `D_T I = 0`.
+    pub fn correct(
+        &self,
+        candidate: &LinearEquation,
+        offered: &[Correction],
+    ) -> Result<CorrectionCertificate, DefectRefusal> {
+        let defect = self.defect(candidate)?;
+        let columns: Vec<LinearEquation> = offered
+            .iter()
+            .map(|correction| correction.defect.clone())
+            .collect();
+        let coefficients = solve_correction(&defect, &columns)?;
+        let mut correction = LinearEquation::zero();
+        for (offered_j, lambda) in offered.iter().zip(&coefficients) {
+            correction = correction.add(&offered_j.expression.scale(lambda));
+        }
+        let invariant = candidate.add(&correction.scale(&BasePoly::constant(-1)));
+        let residual = self.defect(&invariant)?;
+        if !residual.is_zero() {
+            return Err(DefectRefusal::ResidualNotZero { defect: residual });
+        }
+        Ok(CorrectionCertificate {
+            candidate: candidate.clone(),
+            defect,
+            offered: offered.to_vec(),
+            coefficients,
+            correction,
+            invariant,
+            residual,
+        })
+    }
+
+    /// Drop the overflow channel only on *checked* range evidence.  With
+    /// `RangeEvidence::Pending` the channel survives and the relation is
+    /// unchanged; with `RangeEvidence::Checked` the term `B^w*q` is removed.
+    pub fn eliminate_overflow(
+        &self,
+        channel: &OverflowChannel,
+        evidence: RangeEvidence,
+    ) -> Result<(Transition, OverflowElimination), DefectRefusal> {
+        let condition = evidence.condition().clone();
+        if condition.exponent != channel.weight() {
+            return Err(DefectRefusal::OverflowWeightMismatch {
+                expected: channel.weight(),
+                found: condition.exponent,
+            });
+        }
+        let overflow = Quantity::Overflow(channel.clone());
+        match evidence {
+            RangeEvidence::Pending(condition) => Ok((
+                self.clone(),
+                OverflowElimination::Survives {
+                    channel: channel.clone(),
+                    condition,
+                },
+            )),
+            RangeEvidence::Checked(condition, theorem) => {
+                let coefficient =
+                    self.relation
+                        .coefficient(&overflow)
+                        .cloned()
+                        .ok_or_else(|| DefectRefusal::ChannelAbsent {
+                            channel: channel.clone(),
+                        })?;
+                let mut relation = self.relation.clone();
+                relation.add_term(overflow, coefficient.neg());
+                let transition = Transition::new(relation, self.outputs.clone())?;
+                Ok((
+                    transition,
+                    OverflowElimination::Eliminated {
+                        channel: channel.clone(),
+                        condition,
+                        theorem,
+                    },
+                ))
+            }
+        }
+    }
+}
+
+/// A candidate correction quantity `G_j` and its defect `D_T G_j`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Correction {
+    /// Where the candidate came from (a typed label, e.g. the overflow edge).
+    pub source: String,
+    /// The correction expression `G_j`.
+    pub expression: LinearEquation,
+    /// `D_T G_j`.
+    pub defect: LinearEquation,
+}
+
+impl Correction {
+    /// Offer `expression` as a correction, computing its defect under `transition`.
+    pub fn of(
+        transition: &Transition,
+        source: impl Into<String>,
+        expression: LinearEquation,
+    ) -> Result<Correction, DefectRefusal> {
+        let defect = transition.defect(&expression)?;
+        Ok(Correction {
+            source: source.into(),
+            expression,
+            defect,
+        })
+    }
+}
+
+/// The certificate of a derivation step (T11.23.4): the candidate, its defect,
+/// the offered corrections, the exact coefficients, and the corrected invariant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorrectionCertificate {
+    pub candidate: LinearEquation,
+    pub defect: LinearEquation,
+    pub offered: Vec<Correction>,
+    pub coefficients: Vec<BasePoly>,
+    pub correction: LinearEquation,
+    pub invariant: LinearEquation,
+    pub residual: LinearEquation,
+}
+
+impl CorrectionCertificate {
+    /// The corrections actually used (nonzero coefficient), with their λ.
+    pub fn chosen(&self) -> Vec<(&Correction, &BasePoly)> {
+        self.offered
+            .iter()
+            .zip(&self.coefficients)
+            .filter(|(_, coefficient)| !coefficient.is_zero())
+            .collect()
+    }
+
+    /// `true` when the corrected invariant has zero defect.
+    pub fn is_conserved(&self) -> bool {
+        self.residual.is_zero()
+    }
+
+    /// Replay the certificate from its own data.
+    pub fn check(&self, transition: &Transition) -> Result<(), DefectRefusal> {
+        let defect = transition.defect(&self.candidate)?;
+        if !defect.same_as(&self.defect) {
+            return Err(DefectRefusal::ResidualNotZero { defect });
+        }
+        let mut combined = LinearEquation::zero();
+        for (correction, coefficient) in self.offered.iter().zip(&self.coefficients) {
+            combined = combined.add(&correction.defect.scale(coefficient));
+        }
+        if !combined.same_as(&self.defect) {
+            return Err(DefectRefusal::ResidualNotZero { defect: combined });
+        }
+        let mut expected = LinearEquation::zero();
+        for (correction, coefficient) in self.offered.iter().zip(&self.coefficients) {
+            expected = expected.add(&correction.expression.scale(coefficient));
+        }
+        if !expected.same_as(&self.correction) {
+            return Err(DefectRefusal::ResidualNotZero { defect: expected });
+        }
+        let invariant = self
+            .candidate
+            .add(&self.correction.scale(&BasePoly::constant(-1)));
+        if !invariant.same_as(&self.invariant) {
+            return Err(DefectRefusal::ResidualNotZero {
+                defect: self.invariant.clone(),
+            });
+        }
+        let residual = transition.defect(&self.invariant)?;
+        if !residual.is_zero() {
+            return Err(DefectRefusal::ResidualNotZero { defect: residual });
+        }
+        Ok(())
+    }
+}
+
+/// Solve `target = Σ_j λ_j column_j` exactly over `Z[B]` by triangular
+/// back-substitution: each correction is used at a quantity that no other
+/// unused correction touches, so every division is exact or the system is
+/// refused.  The natural basis from the dependency graph (the overflow channel
+/// and the product contribution) is such a triangular basis.
+fn solve_correction(
+    target: &LinearEquation,
+    columns: &[LinearEquation],
+) -> Result<Vec<BasePoly>, DefectRefusal> {
+    let mut lambda = vec![BasePoly::zero(); columns.len()];
+    let mut used = vec![false; columns.len()];
+    let mut remaining = target.clone();
+    loop {
+        if remaining.is_zero() {
+            break;
+        }
+        let mut progress = false;
+        'candidate: for j in 0..columns.len() {
+            if used[j] {
+                continue;
+            }
+            for (quantity, coefficient) in columns[j].terms() {
+                if coefficient.is_zero() {
+                    continue;
+                }
+                let shared = (0..columns.len())
+                    .any(|k| k != j && !used[k] && columns[k].coefficient(quantity).is_some());
+                if shared {
+                    continue;
+                }
+                let residual = remaining.coefficient(quantity).cloned().unwrap_or_default();
+                if residual.is_zero() {
+                    continue;
+                }
+                if let Some(factor) = residual.div_exact_poly(coefficient) {
+                    lambda[j] = factor.clone();
+                    used[j] = true;
+                    remaining = remaining.add(&columns[j].scale(&factor.neg()));
+                    progress = true;
+                    break 'candidate;
+                }
+            }
+        }
+        if !progress {
+            return Err(DefectRefusal::NotExactlySolvable {
+                detail: format!(
+                    "the residual `{}` has no triangular exact match among {} correction defect(s)",
+                    remaining.render_with(Base::Symbol, &[]),
+                    columns.len()
+                ),
+            });
+        }
+    }
+    let mut combined = LinearEquation::zero();
+    for (j, column) in columns.iter().enumerate() {
+        combined = combined.add(&column.scale(&lambda[j]));
+    }
+    if !combined.same_as(target) {
+        return Err(DefectRefusal::NotExactlySolvable {
+            detail: "the solved coefficients do not reproduce the defect".to_string(),
+        });
+    }
+    Ok(lambda)
+}
+
+/// A positional accumulator window: the entry and exit words with their `B`
+/// weights, the per-step contribution, and the overflow channel past the top
+/// word.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccumulatorWindow {
+    pub post: Vec<(BasePoly, Quantity)>,
+    pub pre: Vec<(BasePoly, Quantity)>,
+    pub contribution: Quantity,
+    pub overflow: OverflowChannel,
+}
+
+impl AccumulatorWindow {
+    /// Recover the window from a per-iteration recurrence of the shape
+    /// `A' - A - contribution = 0` (`@0` entry, `@1` exit, contiguous positional
+    /// weights `B^0..B^d`).  Anything else is refused, not guessed.
+    pub fn from_recurrence(relation: &LinearEquation) -> Result<AccumulatorWindow, DefectRefusal> {
+        let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
+        let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
+        for (quantity, coefficient) in relation.terms() {
+            match quantity {
+                Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
+                    Some((base, version)) => groups.entry(base.to_string()).or_default().push((
+                        version,
+                        coefficient.clone(),
+                        quantity.clone(),
+                    )),
+                    None => others.push((coefficient.clone(), quantity.clone())),
+                },
+                _ => others.push((coefficient.clone(), quantity.clone())),
+            }
+        }
+        let mut post: Vec<(BasePoly, Quantity)> = Vec::new();
+        let mut pre: Vec<(BasePoly, Quantity)> = Vec::new();
+        for (base, mut entries) in groups {
+            entries.sort_by_key(|(version, _, _)| *version);
+            if entries.len() != 2 || entries[0].0 != 0 || entries[1].0 != 1 {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: format!("`{base}` is not a single `@0`/`@1` front"),
+                });
+            }
+            let before = entries[0].1.clone();
+            let after = entries[1].1.clone();
+            if !before.add(&after).is_zero() {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: format!("the front `{base}` does not have opposite coefficients"),
+                });
+            }
+            post.push((after, entries[1].2.clone()));
+            pre.push((before, entries[0].2.clone()));
+        }
+        if post.is_empty() {
+            return Err(DefectRefusal::UnsupportedShape {
+                detail: "the recurrence has no accumulator front".to_string(),
+            });
+        }
+        // The exit weights must be exactly B^0, B^1, ..., B^d.
+        let mut degrees: Vec<usize> = Vec::new();
+        for (weight, quantity) in &post {
+            let nonzero: Vec<usize> = weight
+                .coeffs()
+                .iter()
+                .enumerate()
+                .filter(|(_, coefficient)| !coefficient.is_zero())
+                .map(|(degree, _)| degree)
+                .collect();
+            let [degree] = nonzero.as_slice() else {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: format!(
+                        "the weight of {} is not a single positional monomial",
+                        quantity.render()
+                    ),
+                });
+            };
+            if !weight.coefficient(*degree).is_one() {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: format!(
+                        "the weight of {} is not a unit positional monomial",
+                        quantity.render()
+                    ),
+                });
+            }
+            degrees.push(*degree);
+        }
+        degrees.sort_unstable();
+        for (index, degree) in degrees.iter().enumerate() {
+            if *degree != index {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: "the positional weights are not contiguous from B^0".to_string(),
+                });
+            }
+        }
+        let top = *degrees.last().expect("a nonempty window");
+        // Exactly one contribution, with coefficient -1.
+        let contributions: Vec<&(BasePoly, Quantity)> = others
+            .iter()
+            .filter(|(coefficient, _)| coefficient.leading_sign() < 0)
+            .collect();
+        let positives: Vec<&(BasePoly, Quantity)> = others
+            .iter()
+            .filter(|(coefficient, _)| coefficient.leading_sign() > 0)
+            .collect();
+        if contributions.len() != 1 || !positives.is_empty() {
+            return Err(DefectRefusal::UnsupportedShape {
+                detail: "the recurrence must have exactly one negative contribution".to_string(),
+            });
+        }
+        let (coefficient, contribution) = contributions[0];
+        if !matches!(coefficient.as_constant(), Some(value) if value == ExactInt::from_i64(-1)) {
+            return Err(DefectRefusal::UnsupportedShape {
+                detail: "the contribution's coefficient is not -1".to_string(),
+            });
+        }
+        let window = AccumulatorWindow {
+            post,
+            pre,
+            contribution: contribution.clone(),
+            overflow: OverflowChannel::new("q", top + 1),
+        };
+        if !window.naive_relation().same_as(relation) {
+            return Err(DefectRefusal::UnsupportedShape {
+                detail: "the recurrence carries terms the window does not name".to_string(),
+            });
+        }
+        Ok(window)
+    }
+
+    /// `A' = A + contribution` (the relation that drops the overflow).
+    pub fn naive_relation(&self) -> LinearEquation {
+        let mut relation = LinearEquation::zero();
+        for (weight, quantity) in &self.post {
+            relation.add_term(quantity.clone(), weight.clone());
+        }
+        for (weight, quantity) in &self.pre {
+            relation.add_term(quantity.clone(), weight.clone());
+        }
+        relation.add_term(self.contribution.clone(), BasePoly::constant(-1));
+        relation
+    }
+
+    /// `A' + B^w*q = A + contribution` (the exact relation).
+    pub fn true_relation(&self) -> LinearEquation {
+        let mut relation = self.naive_relation();
+        relation.add_term(
+            Quantity::Overflow(self.overflow.clone()),
+            BasePoly::base_pow(self.overflow.weight()),
+        );
+        relation
+    }
+
+    /// The certified transition with the exit words as post-state outputs.
+    pub fn transition(&self) -> Result<Transition, DefectRefusal> {
+        Transition::new(
+            self.true_relation(),
+            self.post
+                .iter()
+                .map(|(_, quantity)| quantity.clone())
+                .collect(),
+        )
+    }
+
+    /// The range obligation that would eliminate the overflow channel:
+    /// `A + contribution < B^w`.
+    pub fn range_condition(&self) -> RangeCondition {
+        let mut lhs = LinearEquation::zero();
+        for (weight, quantity) in &self.pre {
+            lhs.add_term(quantity.clone(), weight.neg());
+        }
+        lhs.add_term(self.contribution.clone(), BasePoly::constant(1));
+        RangeCondition {
+            lhs,
+            exponent: self.overflow.weight(),
+        }
+    }
+
+    /// Render the accumulator `A = Σ_k B^k * word_k` in the exit state.
+    pub fn render_accumulator(&self, base: Base) -> String {
+        self.post
+            .iter()
+            .map(|(weight, quantity)| render_weighted(weight, quantity, base))
+            .collect::<Vec<_>>()
+            .join(" + ")
+    }
+}
+
+/// A range condition `lhs < B^exponent` that would let an overflow channel be
+/// eliminated.  It is a *statement*; whether it is discharged is carried by
+/// [`RangeEvidence`], not by this struct.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RangeCondition {
+    pub lhs: LinearEquation,
+    pub exponent: usize,
+}
+
+impl RangeCondition {
+    pub fn render_with(&self, base: Base) -> String {
+        let lhs = self
+            .lhs
+            .terms()
+            .iter()
+            .map(|(quantity, coefficient)| render_weighted(coefficient, quantity, base))
+            .collect::<Vec<_>>()
+            .join(" + ");
+        format!("{lhs} < {}", BasePoly::base_pow(self.exponent).render(base))
+    }
+
+    /// Whether this condition names the same positional weight as `channel`.
+    pub fn is_well_formed_for(&self, channel: &OverflowChannel) -> bool {
+        self.exponent == channel.weight() && !self.lhs.is_zero()
+    }
+}
+
+/// Evidence for a [`RangeCondition`]: stated only, or discharged by a checked
+/// verdict.  Only `Checked` may eliminate an overflow channel; a `Pending`
+/// condition leaves the channel in the relation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RangeEvidence {
+    Pending(RangeCondition),
+    Checked(RangeCondition, CheckedTheoremId),
+}
+
+impl RangeEvidence {
+    pub fn pending(condition: RangeCondition) -> RangeEvidence {
+        RangeEvidence::Pending(condition)
+    }
+
+    /// Discharge the condition with a kernel-checked verdict.
+    pub fn checked(condition: RangeCondition, verdict: &CheckedVerdict) -> RangeEvidence {
+        RangeEvidence::Checked(condition, CheckedTheoremId::from_checked_verdict(verdict))
+    }
+
+    pub fn condition(&self) -> &RangeCondition {
+        match self {
+            RangeEvidence::Pending(condition) | RangeEvidence::Checked(condition, _) => condition,
+        }
+    }
+
+    pub fn is_checked(&self) -> bool {
+        matches!(self, RangeEvidence::Checked(..))
+    }
+}
+
+/// What happened to an overflow channel under the available range evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OverflowElimination {
+    /// No checked range evidence: the channel survives into the relation.
+    Survives {
+        channel: OverflowChannel,
+        condition: RangeCondition,
+    },
+    /// The range condition is checked, so `q = 0` and the term is dropped.
+    Eliminated {
+        channel: OverflowChannel,
+        condition: RangeCondition,
+        theorem: CheckedTheoremId,
+    },
+}
+
+impl OverflowElimination {
+    pub fn channel(&self) -> &OverflowChannel {
+        match self {
+            OverflowElimination::Survives { channel, .. }
+            | OverflowElimination::Eliminated { channel, .. } => channel,
+        }
+    }
+
+    pub fn is_eliminated(&self) -> bool {
+        matches!(self, OverflowElimination::Eliminated { .. })
+    }
+
+    pub fn condition(&self) -> &RangeCondition {
+        match self {
+            OverflowElimination::Survives { condition, .. }
+            | OverflowElimination::Eliminated { condition, .. } => condition,
+        }
+    }
+}
+
+/// The full derivation for a loop accumulator: the per-step window, the naive
+/// and exact recurrences, both summations over the decoded bound, the transition,
+/// the correction certificate, and the range obligation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverflowDerivation {
+    pub window: AccumulatorWindow,
+    pub step_naive: LinearEquation,
+    pub step_true: LinearEquation,
+    pub summed_naive: Summation,
+    pub summed_true: Summation,
+    pub transition: Transition,
+    pub certificate: CorrectionCertificate,
+    pub range: RangeCondition,
+}
+
+impl OverflowDerivation {
+    /// The defect of the composed (overflow-dropping) relation.
+    pub fn defect(&self) -> &LinearEquation {
+        &self.certificate.defect
+    }
+
+    /// The corrected invariant `I`, with zero defect.
+    pub fn invariant(&self) -> &LinearEquation {
+        &self.certificate.invariant
+    }
+
+    /// The corrections actually used, with their exact coefficients.
+    pub fn chosen(&self) -> Vec<(&Correction, &BasePoly)> {
+        self.certificate.chosen()
+    }
+
+    /// Replay the derivation's correction certificate.
+    pub fn check(&self) -> Result<(), DefectRefusal> {
+        self.certificate.check(&self.transition)
+    }
+}
+
+/// Run the defect operator on a per-iteration accumulator recurrence and sum the
+/// result over the decoded loop bound (T11.23.4/T11.23.5).
+///
+/// The naive recurrence `A' = A + contribution` has defect `-B^w*q` under the
+/// exact transition; the correction solver selects the overflow channel and
+/// forms the exact invariant.  The returned range obligation is *stated*, not
+/// proved: callers must supply checked evidence to drop the channel.
+pub fn derive_overflow_correction(
+    step_naive: &LinearEquation,
+    bound: &LoopBound,
+) -> Result<OverflowDerivation, DefectRefusal> {
+    let window = AccumulatorWindow::from_recurrence(step_naive)?;
+    let step_true = window.true_relation();
+    let summed_naive = sum_over_bound(step_naive, bound).map_err(DefectRefusal::Summation)?;
+    let summed_true = sum_over_bound(&step_true, bound).map_err(DefectRefusal::Summation)?;
+    let outputs: Vec<Quantity> = window
+        .post
+        .iter()
+        .map(|(_, quantity)| match quantity {
+            Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
+                Some((base, _)) => Quantity::value(format!("{base}@{}", bound.extent)),
+                None => quantity.clone(),
+            },
+            _ => quantity.clone(),
+        })
+        .collect();
+    let transition = Transition::new(summed_true.relation.clone(), outputs)?;
+    let mut offered = Vec::new();
+    for (source, term) in [
+        ("overflow", window.overflow.render()),
+        ("contribution", window.contribution.render()),
+    ] {
+        let quantity = Quantity::Value(ValueTerm::PartialSum {
+            term,
+            index: "k".to_string(),
+            bound: bound.extent.clone(),
+            outer: None,
+        });
+        let mut expression = LinearEquation::zero();
+        expression.add_term(quantity, BasePoly::constant(1));
+        offered.push(Correction::of(&transition, source, expression)?);
+    }
+    let certificate = transition.correct(&summed_naive.relation, &offered)?;
+    certificate.check(&transition)?;
+    let range = window.range_condition();
+    Ok(OverflowDerivation {
+        window,
+        step_naive: step_naive.clone(),
+        step_true,
+        summed_naive,
+        summed_true,
+        transition,
+        certificate,
+        range,
     })
 }
 

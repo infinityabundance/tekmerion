@@ -12253,11 +12253,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   new large renderer.
 
 ### T11.22 Correctness of composition and summation (reviews of 5 December, 05:55 and 06:07)
-- [ ] **T11.22.1 Explicit overflow channel.** The three-word accumulator relation is
+- [x] **T11.22.1 Explicit overflow channel.** The three-word accumulator relation is
   `A' + B^3 q = A + x*y`, not `A' = A + x*y`. AArch64 `ADC` writes no outgoing carry, but that
   does not make overflow impossible (`A = B^3-1, x*y = 1` wraps). An unobservable carry must not
   be read as a nonexistent one. Introduce the overflow quantity as a typed channel; eliminate
-  it only against a proved range condition (`A + x*y < B^3`).
+  it only against a proved range condition (`A + x*y < B^3`). **Done (XCII.121):**
+  `Quantity::Overflow(OverflowChannel)` is a typed channel; `AccumulatorWindow` restores the
+  `+B^3 q` term, `Transition::eliminate_overflow` drops it only on `RangeEvidence::Checked`
+  (minted from a `CheckedVerdict`), and a `Pending` condition leaves it in the relation. Tests:
+  `the_three_word_accumulator_carries_an_overflow_channel`,
+  `the_overflow_channel_is_not_dropped_without_a_range_proof`,
+  `a_proved_range_condition_eliminates_the_overflow_channel`. The range condition for the real
+  `madd` is **stated, not proved**; no range obligation has been discharged.
 - [x] **T11.22.2 Signed and unsigned products are not the same.** `umulh` vs `smulh`, and
   x86 `MUL` vs one-operand `IMUL`, now carry a `ProductSemantics { Unsigned { width },
   Signed { width } }` tag.  The pair's signedness is fixed by its high word; it is stored on
@@ -12331,13 +12338,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   CoCo-Prover, ProofCoder, LORIS, TopoVerus. Elimination alone is not novel.
 - [ ] **T11.23.3 Two DSFB channels, never conflated:** machine-time (discrepancy across
   execution/iterations) and proof-time (unresolved obligations across attempts).
-- [ ] **T11.23.4 The defect operator.** `D_T F = F(s') - F(s)`; solve
+- [x] **T11.23.4 The defect operator.** `D_T F = F(s') - F(s)`; solve
   `D_T F = Σ_j λ_j D_T G_j`, set `I = F - Σ_j λ_j G_j` so `D_T I = 0`. The defect determines the
   correction. Record the completeness objective over a finite basis (`Mλ = 0`) and state it as
-  a theorem to prove, not a claim.
+  a theorem to prove, not a claim. **Done (XCII.121):** `Transition::defect` reduces a candidate
+  against the certified transition, `Transition::correct` solves the correction system exactly
+  in `Z[B]` (triangular back-substitution with exact polynomial division; refusal otherwise),
+  and `CorrectionCertificate` records the coefficients, the `G_j`, and the corrected `I`.
+  Tests: `the_defect_of_a_conserved_expression_is_zero`,
+  `the_defect_of_the_accumulator_without_overflow_is_minus_b_cubed_q`,
+  `the_defect_operator_recovers_the_overflow_correction`. The completeness objective
+  (`Mλ = 0` over a finite basis) is recorded in the receipt as a theorem to prove; the solver
+  is exact for the triangular basis, not a completeness proof.
 - [ ] **T11.23.5 Apply the defect operator to `madd`:** `D_T F = -B^3 q` reveals the missing
   overflow channel; the engine must then generate and discharge the range obligation. This is
-  the named decisive DSFB experiment.
+  the named decisive DSFB experiment. **Applied (XCII.121):** on the summed inner relation the
+  operator finds `D_T F = -B^3 q` (rendered `(-2 EXP 64^3)*(SUM k < N. q)`), chooses the overflow
+  channel with exact coefficient `-B^3`, and forms the corrected invariant
+  `A' + B^3*(SUM q) = A + (SUM x*y)`. The range obligation
+  `A + x*y < B^3` is generated and **stated, not proved**; the routine still refuses because the
+  inner sum is not yet composed with the outer loop (schoolbook weight `B^(i+j)`). Remaining:
+  discharge the range obligation and compose the summed inner relation with the outer loop.
 - [ ] **T11.23.6 Residual transport/alignment** so drift and slew are computed only between
   comparable expressions; add the signature table (persistent weighted carry, repeated
   multiplicative term, uncancelled version, oscillating candidates, residual after composition,

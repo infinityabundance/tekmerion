@@ -5,19 +5,20 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, lift_body, lift_step, sum_over_bound, telescope_iterations,
-    widening_products, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
-    BoundRefusal, CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge, ExactInt,
-    Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation, LoopBound,
-    MultiChannelInvariant, ObligationId, ObligationWitness, ProductChannels, ProductSemantics,
-    ProductTerm, ProgramPointId, Quantity, SideCondition, StateVersionId, StepEquation,
-    SummationObligation, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    compose_body, compose_steps, derive_overflow_correction, lift_body, lift_step, sum_over_bound,
+    telescope_iterations, widening_products, AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly,
+    BodyComposition, BoundDirection, BoundRefusal, CarryTerm, CarryValue, CertificateError,
+    CompositionRefusal, Discharge, ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal,
+    LinearEquation, LoopBound, MultiChannelInvariant, ObligationId, ObligationWitness,
+    OverflowElimination, ProductChannels, ProductSemantics, ProductTerm, ProgramPointId, Quantity,
+    RangeEvidence, SideCondition, StateVersionId, StepEquation, SummationObligation, ValueTerm,
+    ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::emit::shape::analyze_loop;
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
-use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem};
+use tekmerion::tools::verdict::{adjudicate, CheckedVerdict, ExpectedTheorem};
 
 fn step(mnemonic: &str, operands: &[&str]) -> Step {
     Step::new(
@@ -1602,5 +1603,266 @@ fn an_interior_accumulator_state_still_telescopes() {
                 .coefficient(&Quantity::value("x1@1"))
                 .is_none(),
         "the interior state is absent from the result"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// T11.22.1 / T11.23.4 / T11.23.5 -- the overflow channel and the defect operator
+// ---------------------------------------------------------------------------
+
+/// A checked verdict used only to exercise the range-evidence gate.  It is a
+/// token of the *mechanism*, not a proof of the `madd` range obligation: the
+/// real obligation is stated and left pending (see the receipt).
+fn checked_range_verdict() -> CheckedVerdict {
+    let transcript = format!(
+        "===VERDICT=== status=checked theorem=MADD_OVERFLOW_RANGE_CHECKED \
+         conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
+         object_sha256={KERNEL_OBJECT}\n"
+    );
+    let expected = ExpectedTheorem::new(
+        "MADD_OVERFLOW_RANGE_CHECKED",
+        KERNEL_CONCLUSION,
+        KERNEL_OBJECT,
+    );
+    adjudicate(Some(0), true, &transcript, &expected, b"range answer")
+        .expect("a checked range verdict")
+}
+
+fn overflow_sum(channel: &tekmerion::tools::arith_derive::OverflowChannel) -> Quantity {
+    Quantity::Value(ValueTerm::PartialSum {
+        term: channel.label().to_string(),
+        index: "k".to_string(),
+        bound: "N".to_string(),
+        outer: None,
+    })
+}
+
+// T11.22.1: the three-word window is `A' + B^3 q = A + x*y`; the overflow is a
+// typed channel, not a dropped carry.  The naive recurrence has no channel and
+// the exact relation carries it with weight `B^3`.
+#[test]
+fn the_three_word_accumulator_carries_an_overflow_channel() {
+    let naive = madd_inner_recurrence();
+    let window = AccumulatorWindow::from_recurrence(&naive)
+        .expect("the madd inner recurrence is a three-word window");
+    assert_eq!(window.post.len(), 3, "three exit words");
+    assert_eq!(window.pre.len(), 3, "three entry words");
+    assert_eq!(window.overflow.weight(), 3, "the overflow is past B^3");
+
+    let channel = Quantity::Overflow(window.overflow.clone());
+    let exact = window.true_relation();
+    assert_eq!(
+        exact.coefficient(&channel),
+        Some(&BasePoly::base_pow(3)),
+        "the exact relation carries the overflow with weight B^3"
+    );
+    assert!(
+        naive.coefficient(&channel).is_none(),
+        "the naive recurrence omitted the overflow channel"
+    );
+    let mut expected = window.naive_relation();
+    expected.add_term(channel, BasePoly::base_pow(3));
+    assert!(exact.same_as(&expected), "A' + B^3 q = A + x*y exactly");
+}
+
+// T11.22.1: an unobservable carry is not a nonexistent carry.  Without checked
+// range evidence the channel survives; only a proved range condition removes it.
+#[test]
+fn the_overflow_channel_is_not_dropped_without_a_range_proof() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let transition = window.transition().expect("the exact transition");
+    let channel = window.overflow.clone();
+    let (kept, outcome) = transition
+        .eliminate_overflow(&channel, RangeEvidence::pending(window.range_condition()))
+        .expect("a pending condition is still a well-formed obligation");
+    assert!(
+        matches!(outcome, OverflowElimination::Survives { .. }),
+        "a stated-but-unproved range condition does not eliminate the channel"
+    );
+    assert!(!outcome.is_eliminated());
+    assert_eq!(
+        kept.relation()
+            .coefficient(&Quantity::Overflow(channel.clone())),
+        Some(&BasePoly::base_pow(3)),
+        "the channel survives into the relation"
+    );
+    let defect = transition
+        .defect(&window.naive_relation())
+        .expect("the defect is computable");
+    assert_eq!(
+        defect.coefficient(&Quantity::Overflow(channel)),
+        Some(&BasePoly::base_pow(3).neg()),
+        "the dropped channel is exactly the defect, not zero"
+    );
+}
+
+// T11.23.4: a conserved expression has zero defect under the certified
+// transition; the exact relation is conserved by construction.
+#[test]
+fn the_defect_of_a_conserved_expression_is_zero() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let transition = window.transition().expect("the exact transition");
+    let defect = transition
+        .defect(transition.relation())
+        .expect("the defect is computable");
+    assert!(
+        defect.is_zero(),
+        "the exact relation is conserved: defect `{}`",
+        defect.render_with(Base::Symbol, &[])
+    );
+    // The literal `F(s') - F(s)` of the accumulator is `A' - A`.
+    let difference = transition.difference(&window.naive_relation());
+    assert!(
+        difference
+            .terms()
+            .iter()
+            .any(|(quantity, _)| matches!(quantity, Quantity::Value(ValueTerm::Name(name)) if name == "x8@1")),
+        "the difference names the post-state window"
+    );
+}
+
+// T11.23.4: the accumulator relation that drops the overflow has defect
+// `-B^3 q`, exactly the missing channel.  The coefficient is an exact `Z[B]`
+// polynomial: `-B^3 = -2^192`, not a wrapped fixed-width value.
+#[test]
+fn the_defect_of_the_accumulator_without_overflow_is_minus_b_cubed_q() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let transition = window.transition().expect("the exact transition");
+    let channel = Quantity::Overflow(window.overflow.clone());
+    let defect = transition
+        .defect(&window.naive_relation())
+        .expect("the defect is computable");
+
+    let mut expected = LinearEquation::zero();
+    expected.add_term(channel.clone(), BasePoly::base_pow(3).neg());
+    assert!(
+        defect.same_as(&expected),
+        "the defect is -B^3 q: `{}`",
+        defect.render_with(Base::Symbol, std::slice::from_ref(&channel))
+    );
+    assert_eq!(
+        defect.coefficient(&channel),
+        Some(&BasePoly::base_pow(3).neg()),
+        "the sign is -B^3"
+    );
+
+    // Evaluate the coefficient at B = 2^64: the exact integer is -2^192.
+    let b = ExactInt::from_u128(1u128 << 64);
+    let b_cubed = b.mul(&b).mul(&b);
+    let coefficient = defect.coefficient(&channel).expect("the coefficient");
+    let mut evaluated = ExactInt::zero();
+    let mut power = ExactInt::one();
+    for term in coefficient.coeffs() {
+        evaluated = evaluated.add(&term.mul(&power));
+        power = power.mul(&b);
+    }
+    assert_eq!(
+        evaluated,
+        b_cubed.neg(),
+        "B^3 evaluated at 2^64 is 2^192, exactly"
+    );
+}
+
+// T11.23.4: the derivation step.  The candidate defect is `-B^3 q`; the chosen
+// correction set includes the overflow channel, the solved coefficient is the
+// exact `-B^3`, and the corrected invariant `I` has zero defect.
+#[test]
+fn the_defect_operator_recovers_the_overflow_correction() {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let derivation = derive_overflow_correction(&madd_inner_recurrence(), &bound)
+        .expect("the defect operator derives the correction");
+    derivation
+        .check()
+        .expect("the correction certificate replays");
+
+    let summed = overflow_sum(&derivation.window.overflow);
+    assert!(
+        !derivation.defect().is_zero(),
+        "the naive relation is not conserved"
+    );
+    assert_eq!(
+        derivation.defect().coefficient(&summed),
+        Some(&BasePoly::base_pow(3).neg()),
+        "the defect is -B^3 times the summed overflow"
+    );
+
+    let chosen = derivation.chosen();
+    assert_eq!(chosen.len(), 1, "exactly one correction is used");
+    assert_eq!(
+        chosen[0].0.source, "overflow",
+        "the overflow channel is chosen"
+    );
+    assert_eq!(
+        chosen[0].1,
+        &BasePoly::base_pow(3).neg(),
+        "the solved coefficient is the exact -B^3"
+    );
+    assert_eq!(
+        chosen[0].1.coeffs(),
+        [
+            ExactInt::zero(),
+            ExactInt::zero(),
+            ExactInt::zero(),
+            ExactInt::from_i64(-1)
+        ],
+        "the coefficient is exact in Z[B]"
+    );
+
+    assert!(derivation.certificate.is_conserved());
+    assert!(
+        derivation
+            .invariant()
+            .same_as(&derivation.summed_true.relation),
+        "I is the exact summed relation"
+    );
+    assert_eq!(
+        derivation.invariant().coefficient(&summed),
+        Some(&BasePoly::base_pow(3)),
+        "the corrected invariant carries +B^3 * (SUM q)"
+    );
+    assert_eq!(derivation.range.exponent, 3);
+    assert!(
+        !derivation.range.lhs.is_zero(),
+        "the range obligation names the accumulator and the contribution"
+    );
+}
+
+// T11.22.1: only checked range evidence eliminates the channel.  The reduced
+// transition is exactly the naive (overflow-dropping) relation.
+#[test]
+fn a_proved_range_condition_eliminates_the_overflow_channel() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let transition = window.transition().expect("the exact transition");
+    let channel = window.overflow.clone();
+    let range = window.range_condition();
+    assert!(range.is_well_formed_for(&channel));
+
+    let evidence = RangeEvidence::checked(range, &checked_range_verdict());
+    assert!(evidence.is_checked());
+    let (reduced, outcome) = transition
+        .eliminate_overflow(&channel, evidence)
+        .expect("checked evidence eliminates the channel");
+    assert!(outcome.is_eliminated());
+    assert!(matches!(
+        outcome,
+        OverflowElimination::Eliminated { ref theorem, .. }
+            if theorem.theorem() == "MADD_OVERFLOW_RANGE_CHECKED"
+    ));
+    assert!(
+        reduced
+            .relation()
+            .coefficient(&Quantity::Overflow(channel))
+            .is_none(),
+        "the eliminated channel is gone"
+    );
+    assert!(
+        reduced.relation().same_as(&window.naive_relation()),
+        "with the range proved, the relation is the naive one"
     );
 }

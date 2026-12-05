@@ -7,6 +7,36 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Overflow channel and the defect operator (T11.22.1, T11.23.4, T11.23.5)
+
+- **An unobservable carry is not a nonexistent carry (XCII.121 / T11.22.1).**
+  `src/tools/arith_derive.rs` gains `Quantity::Overflow(OverflowChannel)`: the exact three-word
+  accumulator is `A' + B^3*q = A + x*y`, and `AccumulatorWindow` restores the `+B^3*q` term that
+  the decoded `ADC` chain cannot observe. `Transition::eliminate_overflow` drops the channel
+  **only** on `RangeEvidence::Checked` (minted from a `CheckedVerdict`); a `Pending` range
+  condition leaves it in the relation. Tests: `the_three_word_accumulator_carries_an_overflow_channel`,
+  `the_overflow_channel_is_not_dropped_without_a_range_proof`,
+  `a_proved_range_condition_eliminates_the_overflow_channel`.
+- **The defect operator and the derivation step (XCII.121 / T11.23.4).** `Transition::defect`
+  computes `D_T F = F(s') - F(s)` reduced modulo the certified transition; `Transition::correct`
+  solves `D_T F = Σ_j λ_j D_T G_j` exactly in `Z[B]` (triangular back-substitution with exact
+  polynomial division) and forms `I = F - Σ_j λ_j G_j`; `CorrectionCertificate` records the
+  coefficients, the `G_j`, and `I`, and replays from its own data. Tests:
+  `the_defect_of_a_conserved_expression_is_zero`,
+  `the_defect_of_the_accumulator_without_overflow_is_minus_b_cubed_q`,
+  `the_defect_operator_recovers_the_overflow_correction`.
+- **Applied to the real arm `madd` inner loop (XCII.121 / T11.23.5).** The defect of the summed
+  inner relation is `-B^3*q` (rendered `(-2 EXP 64^3)*(SUM k < N. q)`); the chosen correction is
+  the overflow channel with exact coefficient `-B^3`; the corrected invariant is
+  `A' + B^3*(SUM q) = A + (SUM x*y)`. The range obligation `A + x*y < B^3` is generated and
+  **stated, not proved**. The routine still refuses (no `answer.txt`), at the next precise fact:
+  the inner sum is not yet composed with the outer loop and the schoolbook weight `B^(i+j)`.
+- **Non-regression.** `cargo test --offline` 1158 passed / 0 failed / 7 ignored; clippy
+  `-D warnings` clean; ledger unchanged at 253 accepted; all six anchors byte-identical
+  (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452,
+  `9e5fe2d5…` 373177, `035e1634…` 377206). No proof ran; no evaluator was run (the `madd`
+  attempt emitted no answer). Receipt: `research/receipts/xcii121-overflow-defect.md`.
+
 ### Certificate correctness: signedness, ancestry, obligations, repeated contributions
 
 - **Four correctness defects in the composition/summation certificates are fixed (XCII.120 /

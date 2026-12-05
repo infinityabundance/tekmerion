@@ -14185,12 +14185,74 @@ fn build_short(
                                     &bound,
                                 ) {
                                     Ok(summation) => {
-                                        inner_detail.push(format!(
+                                        let mut message = format!(
                                             "the inner body (counter {}) composes per iteration to `{rendered}` and sums over its decoded bound to `{}` ({})",
                                             phase.counter,
                                             summation.render_with(arith_derive::Base::Exp64),
                                             summation.scope_note()
-                                        ));
+                                        );
+                                        // T11.23.5: run the defect operator on the
+                                        // composed inner relation.  The naive
+                                        // relation drops the top-word overflow; the
+                                        // operator recovers it as an explicit
+                                        // channel and states the range obligation
+                                        // that would eliminate it.
+                                        match arith_derive::derive_overflow_correction(
+                                            &composed.relation,
+                                            &bound,
+                                        ) {
+                                            Ok(derived) => {
+                                                let defect = derived
+                                                    .defect()
+                                                    .terms()
+                                                    .iter()
+                                                    .map(|(quantity, coefficient)| {
+                                                        format!(
+                                                            "({})*{}",
+                                                            coefficient
+                                                                .render(arith_derive::Base::Exp64),
+                                                            quantity.render()
+                                                        )
+                                                    })
+                                                    .collect::<Vec<_>>()
+                                                    .join(" + ");
+                                                let chosen: Vec<String> = derived
+                                                    .chosen()
+                                                    .iter()
+                                                    .map(|(correction, coefficient)| {
+                                                        format!(
+                                                            "{} with exact coefficient {}",
+                                                            correction.source,
+                                                            coefficient.render(arith_derive::Base::Exp64)
+                                                        )
+                                                    })
+                                                    .collect();
+                                                let chosen = if chosen.is_empty() {
+                                                    "none".to_string()
+                                                } else {
+                                                    chosen.join(", ")
+                                                };
+                                                let order: Vec<_> = derived
+                                                    .invariant()
+                                                    .terms()
+                                                    .iter()
+                                                    .map(|(quantity, _)| quantity.clone())
+                                                    .collect();
+                                                message.push_str(&format!(
+                                                    "; the defect operator finds the missing overflow: defect `{defect}`, chosen correction {chosen}, corrected invariant `{}`, range obligation `{}` (stated, not proved)",
+                                                    derived
+                                                        .invariant()
+                                                        .render_with(arith_derive::Base::Exp64, &order),
+                                                    derived
+                                                        .range
+                                                        .render_with(arith_derive::Base::Exp64)
+                                                ));
+                                            }
+                                            Err(reason) => message.push_str(&format!(
+                                                "; the defect operator refuses: {reason}"
+                                            )),
+                                        }
+                                        inner_detail.push(message);
                                         summed.push(phase.counter.clone());
                                     }
                                     Err(reason) => inner_detail.push(format!(
