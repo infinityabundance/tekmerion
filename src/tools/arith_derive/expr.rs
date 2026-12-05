@@ -590,6 +590,80 @@ pub struct IndexedExpr {
     body: Expr,
 }
 
+/// `true` when `name` occurs in `text` as a whole identifier (not a prefix of a
+/// longer identifier such as `x9` inside `x90`).
+fn contains_ident(text: &str, name: &str) -> bool {
+    let bytes = text.as_bytes();
+    let target = name.as_bytes();
+    if target.is_empty() {
+        return false;
+    }
+    let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let mut i = 0;
+    while i + target.len() <= bytes.len() {
+        if &bytes[i..i + target.len()] == target
+            && (i == 0 || !ident(bytes[i - 1]))
+            && (i + target.len() == bytes.len() || !ident(bytes[i + target.len()]))
+        {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// A binder name derived from `base` that does not occur in any `avoid` string.
+pub fn fresh_binder(base: &str, avoid: &[&str]) -> String {
+    let clashes = |candidate: &str| avoid.iter().any(|text| contains_ident(text, candidate));
+    if !clashes(base) {
+        return base.to_string();
+    }
+    (1..)
+        .map(|i| format!("{base}{i}"))
+        .find(|candidate| !clashes(candidate))
+        .expect("a fresh binder exists")
+}
+
+/// Replace every whole-identifier occurrence of `from` with `to`.
+pub fn rename_ident(text: &str, from: &str, to: &str) -> String {
+    if from == to || from.is_empty() {
+        return text.to_string();
+    }
+    let is_ident = |c: char| c.is_alphanumeric() || c == '_';
+    let chars: Vec<char> = text.chars().collect();
+    let target: Vec<char> = from.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let hit = i + target.len() <= chars.len()
+            && chars[i..i + target.len()] == target[..]
+            && (i == 0 || !is_ident(chars[i - 1]))
+            && (i + target.len() == chars.len() || !is_ident(chars[i + target.len()]));
+        if hit {
+            out.push_str(to);
+            i += target.len();
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Render a prefix sum on the benchmark's core carrier
+/// (`nsum : (A->bool) -> (A->num) -> num`, `iterate.ml`):
+///
+/// ```text
+/// nsum {k | k < bound} (\k. summand)
+/// ```
+///
+/// The project's `seq_sum f bound` is exactly the prefix sum, and core
+/// `NSUM_CLAUSES_NUMSEG_LT` gives the same `0`/`SUC` recursion, so the emitted
+/// text parses in the benchmark's own HOL Light (which has no `seq_sum`).
+pub fn nsum_prefix(binder: &str, summand: &str, bound: &str) -> String {
+    format!("nsum {{{binder} | {binder} < {bound}}} (\\{binder}. {summand})")
+}
+
 impl IndexedExpr {
     pub fn new(var: IndexVar, body: Expr) -> IndexedExpr {
         IndexedExpr { var, body }
@@ -615,38 +689,30 @@ impl IndexedExpr {
         }
     }
 
-    /// Render as the kernel's `num`-indexed finite sum, matching
-    /// `tools/telescope_check.ml`: `seq_sum (\k. body) bound`.
+    /// Render as the benchmark's core `num`-indexed finite sum
+    /// `nsum {k | k < bound} (\k. body)`.
     pub fn render_sum(&self, bound: &str) -> String {
-        format!(
-            "seq_sum (\\{}. {}) {}",
-            self.var.as_str(),
-            self.body.render(),
-            bound
-        )
+        let binder = fresh_binder(self.var.as_str(), &[bound]);
+        let body = rename_ident(&self.body.render(), self.var.as_str(), &binder);
+        nsum_prefix(&binder, &body, bound)
     }
 
     /// Render the weighted (schoolbook positional) sum
-    /// `seq_sum (\k. 2 EXP (64 * (outer + k)) * body) bound`.
+    /// `nsum {k | k < bound} (\k. 2 EXP (64 * (outer + k)) * body)`.
     pub fn render_weighted_sum(&self, bound: &str, outer: &str) -> String {
-        format!(
-            "seq_sum (\\{k}. 2 EXP (64 * ({outer} + {k})) * {body}) {bound}",
-            k = self.var.as_str(),
-            outer = outer,
-            body = self.body.render(),
-            bound = bound
-        )
+        let binder = fresh_binder(self.var.as_str(), &[bound, outer]);
+        let body = rename_ident(&self.body.render(), self.var.as_str(), &binder);
+        let summand = format!("2 EXP (64 * ({outer} + {binder})) * {body}");
+        format!("nsum {{{binder} | {binder} < {bound}}} (\\{binder}. {summand})")
     }
 
     /// Render a sum weighted by the positional base at its own binder:
-    /// `seq_sum (\k. 2 EXP (64 * k) * body) bound` (T11.26.1).
+    /// `nsum {k | k < bound} (\k. 2 EXP (64 * k) * body)` (T11.26.1).
     pub fn render_positional_sum(&self, bound: &str) -> String {
-        format!(
-            "seq_sum (\\{k}. 2 EXP (64 * {k}) * {body}) {bound}",
-            k = self.var.as_str(),
-            body = self.body.render(),
-            bound = bound
-        )
+        let binder = fresh_binder(self.var.as_str(), &[bound]);
+        let body = rename_ident(&self.body.render(), self.var.as_str(), &binder);
+        let summand = format!("2 EXP (64 * {binder}) * {body}");
+        format!("nsum {{{binder} | {binder} < {bound}}} (\\{binder}. {summand})")
     }
 
     /// Every state read in the body, in left-to-right order.

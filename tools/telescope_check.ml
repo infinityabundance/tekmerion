@@ -10,14 +10,19 @@
  * universal induction over N.  This script proves the identities once, for all
  * N, in the HOL Light kernel.
  *
- * Carrier `num` (natural numbers):
+ * Carrier `num` (natural numbers), on the benchmark's own carrier:
  *
- *   NSUM_0              seq_sum f 0 = 0
- *   NSUM_SUC            seq_sum f (SUC n) = seq_sum f n + f n
+ *   NSUM_0              nsum {k | k < 0} f = 0
+ *   NSUM_SUC            nsum {k | k < SUC n} f = nsum {k | k < n} f + f n
  *   TELESCOPE_STEP      (!n. A (SUC n) = A n + p n)
- *                         ==> !N. A N = A 0 + seq_sum p N
+ *                         ==> !N. A N = A 0 + nsum {k | k < N} p
  *   TELESCOPE_WEIGHTED  (!n. A (SUC n) = A n + w n * p n)
- *                         ==> !N. A N = A 0 + seq_sum (\k. w k * p k) N
+ *                         ==> !N. A N = A 0 + nsum {k | k < N} (\k. w k * p k)
+ *
+ * These use core `nsum` (`iterate.ml`) with the prefix set `{k | k < N}`.
+ * The benchmark's HOL Light has no project `seq_sum`; the prefix recursion is
+ * exactly core `NSUM_CLAUSES_NUMSEG_LT`, so the emitted answer parses and the
+ * lemma it names is the one the benchmark can check.
  *
  * Carrier `int` (the IR's Z[B] coefficients; T11.25.5):
  *
@@ -43,20 +48,16 @@
  *)
 
 (* ------------------------------------------------------------------------- *)
-(* A num-indexed finite sum: the carrier the Rust rule renders.               *)
+(* Prefix sums on the benchmark's carrier: core `nsum {k | k < N}`.           *)
 (* ------------------------------------------------------------------------- *)
 
-let seq_sum = define
-  `(seq_sum (f:num->num) 0 = 0) /\
-   (!f n. seq_sum f (SUC n) = seq_sum f n + f n)`;;
-
 let NSUM_0 = prove
-  (`!f:num->num. seq_sum f 0 = 0`,
-   REWRITE_TAC[seq_sum]);;
+  (`!f:num->num. nsum {k | k < 0} f = 0`,
+   REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT]);;
 
 let NSUM_SUC = prove
-  (`!f:num->num n. seq_sum f (SUC n) = seq_sum f n + f n`,
-   REWRITE_TAC[seq_sum]);;
+  (`!f:num->num n. nsum {k | k < SUC n} f = nsum {k | k < n} f + f n`,
+   REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The telescoping identity, by induction on N.                              *)
@@ -67,19 +68,18 @@ let NSUM_SUC = prove
 let TELESCOPE_STEP = prove
   (`!(A:num->num) (p:num->num).
       (!n. A (SUC n) = A n + p n) ==>
-      (!N. A N = A 0 + seq_sum p N)`,
+      (!N. A N = A 0 + nsum {k | k < N} p)`,
    REPEAT GEN_TAC THEN DISCH_TAC THEN INDUCT_TAC THEN
-   ASM_REWRITE_TAC[seq_sum; ADD_CLAUSES; ADD_ASSOC]);;
+   ASM_REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; ADD_CLAUSES; ADD_ASSOC]);;
 
 (* The weighted form is the same identity with the summand `w k * p k`.       *)
 
 let TELESCOPE_WEIGHTED = prove
   (`!(A:num->num) (w:num->num) (p:num->num).
       (!n. A (SUC n) = A n + w n * p n) ==>
-      (!N. A N = A 0 + seq_sum (\k. w k * p k) N)`,
-   REPEAT GEN_TAC THEN DISCH_TAC THEN
-   MATCH_MP_TAC (SPECL [`A:num->num`; `\k:num. w k * p k`] TELESCOPE_STEP) THEN
-   ASM_REWRITE_TAC[BETA_THM]);;
+      (!N. A N = A 0 + nsum {k | k < N} (\k. w k * p k))`,
+   REPEAT GEN_TAC THEN DISCH_TAC THEN INDUCT_TAC THEN
+   ASM_REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; ADD_CLAUSES; ADD_ASSOC; BETA_THM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The integer-valued identity (T11.25.5).                                    *)

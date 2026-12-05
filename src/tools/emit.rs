@@ -14488,6 +14488,9 @@ fn build_short(
                                                                 exec: exec.clone(),
                                                                 state: "s".to_string(),
                                                                 outer_index: "k".to_string(),
+                                                                // The setup's `ENSURES_WHILE_UP_TAC`
+                                                                // freshens the body variable to `i`.
+                                                                body_index: "i".to_string(),
                                                                 outer_extent: bound_of(&c_name, "p"),
                                                                 outer_head: format!(
                                                                     "pc + 0x{:x}",
@@ -14579,11 +14582,18 @@ fn build_short(
                                                                         .with_count(kernel.len_n.clone()),
                                                                     )
                                                                     .with_register(
-                                                                        kernel.outer_index.clone(),
+                                                                        plan.counter.to_ascii_lowercase(),
                                                                         arith_derive::RegisterRole::Counter {
                                                                             register: hol_reg(&plan.counter),
                                                                         },
-                                                                    );
+                                                                    )
+                                                                    // The inner invariant names the
+                                                                    // pre-loop accumulator words; the loop
+                                                                    // rule cannot see the entry state, so
+                                                                    // they are ghost-captured.
+                                                                    .with_entry_ghost("x6", "l0")
+                                                                    .with_entry_ghost("x7", "h0")
+                                                                    .with_entry_ghost("x8", "c0");
                                                             if let Some(carry) = outer.propagated_carry() {
                                                                 for word in
                                                                     [&carry.low, &carry.high, &carry.top]

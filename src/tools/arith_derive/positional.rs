@@ -42,6 +42,7 @@ use std::fmt;
 
 use super::eliminate::{OuterComposition, OuterIndexRelation};
 use super::exact_int::ExactInt;
+use super::expr::{nsum_prefix, rename_ident};
 use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
 use super::sum::{BoundDirection, LoopBound};
 use crate::tools::derive::Step;
@@ -220,12 +221,10 @@ impl PositionalSum {
     /// places it on the side its sign selects).
     pub fn render(&self, base: Base) -> String {
         let (_, degree) = monomial(&self.coefficient).expect("validated at construction");
-        let sum = format!(
-            "seq_sum (\\{e}. 2 EXP (64 * {e}) * {body}) {bound}",
-            e = self.exponent,
-            body = self.body_text(),
-            bound = self.bound
-        );
+        let binder = super::expr::fresh_binder(&self.exponent, &[&self.bound]);
+        let body = rename_ident(&self.body_text(), &self.exponent, &binder);
+        let summand = format!("2 EXP (64 * {binder}) * {body}");
+        let sum = nsum_prefix(&binder, &summand, &self.bound);
         let factor = degree_factor(degree, base);
         if factor.is_empty() {
             sum
@@ -731,11 +730,23 @@ impl PositionalRelation {
             BoundDirection::Down => "ENSURES_WHILE_PADOWN_TAC",
             BoundDirection::Up => "ENSURES_WHILE_PAUP_TAC",
         };
+        // The `P*` rule splits its invariant with `dest_conj`, so the invariant
+        // must be the pair `P /\ Q`; `Q` tracks the decoded counter.
+        let counter_reg = inner.counter.to_ascii_uppercase();
+        let counter_value = match inner.direction {
+            BoundDirection::Down => "i".to_string(),
+            BoundDirection::Up => format!("({extent}) - i"),
+        };
+        let invariant = format!(
+            "({}) /\\ (read {counter_reg} {} = word {counter_value})",
+            self.inner_invariant(plan),
+            plan.state
+        );
         Ok([
             format!("(* inner accumulator recursion over the decoded diagonal b - a = {extent} *)"),
             format!("{ctor} {range}"),
             format!("  `{}` `{}`", plan.inner_head, plan.inner_test),
-            format!("  `\\i {}. {}`", plan.state, self.inner_invariant(plan)),
+            format!("  `\\i {}. {invariant}`", plan.state),
         ]
         .join("\n"))
     }
@@ -743,13 +754,12 @@ impl PositionalRelation {
     /// The inner summary lowered into the HOL state, over the pass progress `i`.
     ///
     /// The register words are lowered through the role map (`x6@N` becomes
-    /// `val (read X6 s)`, the pre-loop `x6@0` becomes `val (read X6 s0)`), and
-    /// the diagonal contribution is a `seq_sum` over the **decoded** extent
-    /// `N_k = min(k+1,m) - max(0,k+1-n)`.  The two product operands are lowered
-    /// through their limb roles, whose index expressions the decoded pointer
-    /// updates supply: the post-incremented `x` pointer gives index `i`, and the
-    /// counter-indexed `y` pointer gives `k - i`, so `i + j = k` (see
-    /// [`inner_operand_indices`]).
+    /// `val (read X6 s)`, the pre-loop `x6@0` becomes its ghost `num` capture),
+    /// and the diagonal contribution is a core `nsum` over the **decoded**
+    /// extent `N_k = min(k+1,m) - max(0,k+1-n)`.  The extent is stated in the
+    /// loop rule's fresh body variable (`i`), never in the invariant binder `k`;
+    /// the inner sum's own binder is freshened so it cannot shadow the outer
+    /// counter, and the `y` index is the outer counter minus that binder.
     pub fn inner_summary_lowered(
         &self,
         plan: &KernelPlan,
@@ -759,6 +769,15 @@ impl PositionalRelation {
             .inner_summary
             .as_ref()
             .ok_or(LoweringRefusal::NoInnerSummary)?;
+        let outer_counter = plan.body_index.clone();
+        // The typed outer-index token is the diagonal index the contribution
+        // records (`x9`); inside the body that value is the rule's counter.
+        let diagonal_token = self
+            .contributions
+            .first()
+            .map(|sum| sum.exponent.clone())
+            .unwrap_or_else(|| plan.outer_index.clone());
+        let extent = plan.diagonal_extent_in(&outer_counter);
         let mut lhs = Vec::new();
         let mut rhs = Vec::new();
         for (quantity, coefficient) in inner.terms() {
@@ -774,9 +793,20 @@ impl PositionalRelation {
                     roles.lower_name(name, point)
                 }
                 Quantity::Value(ValueTerm::PartialSum { body, .. }) => {
-                    let binder = body.index().as_str();
-                    let summand = roles.lower_expr(body.body(), ProgramPoint::Current)?;
-                    format!("seq_sum (\\{binder}. {summand}) {}", plan.diagonal_extent())
+                    // Name the inner binder distinctly from both the invariant's
+                    // binder (`k`) and the rule's body variable (`i`), so neither
+                    // can be shadowed by the sum's own binder.
+                    let binder = super::expr::fresh_binder(
+                        "j",
+                        &[&extent, &outer_counter, &diagonal_token, &plan.outer_index],
+                    );
+                    let mut inner_roles = roles.clone();
+                    inner_roles
+                        .renames
+                        .insert(diagonal_token.clone(), outer_counter.clone());
+                    let summand = inner_roles.lower_expr(body.body(), ProgramPoint::Current)?;
+                    let summand = rename_ident(&summand, body.index().as_str(), &binder);
+                    nsum_prefix(&binder, &summand, &extent)
                 }
                 Quantity::Value(other) => roles.lower_value(other, ProgramPoint::Current)?,
                 other => other.render(),
@@ -805,14 +835,31 @@ impl PositionalRelation {
         roles: &StateRoleMap,
     ) -> Result<String, LoweringRefusal> {
         let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
-        let extent = plan.diagonal_extent();
+        let index = &plan.body_index;
+        let extent = plan.diagonal_extent_in(index);
         let summary = self.inner_summary_lowered(plan, roles)?;
+        // The `P*` partial-range loop rules split their invariant argument with
+        // `dest_conj`, so it must be the pair `P /\ Q`: `P` is the accumulator
+        // relation and `Q` the counter-tracking end conjunct that need not hold
+        // at entry.  A single relation makes `dest_conj` fail with
+        // `Failure("dest_binary")`.
+        let counter = &inner.counter;
+        let counter_reg = counter.to_ascii_uppercase();
+        let progress = super::expr::fresh_binder("p", &[&summary, index, counter]);
+        let counter_value = match inner.direction {
+            BoundDirection::Down => progress.clone(),
+            BoundDirection::Up => format!("({extent}) - {progress}"),
+        };
+        let invariant = format!(
+            "({summary}) /\\ (read {counter_reg} {} = word {counter_value})",
+            plan.state
+        );
         let range = match inner.direction {
             BoundDirection::Down => format!("`{extent}:num` `0`"),
             BoundDirection::Up => format!(
                 "`{}:num` `{}:num`",
-                plan.diagonal_start(),
-                plan.diagonal_stop()
+                plan.diagonal_start_in(index),
+                plan.diagonal_stop_in(index)
             ),
         };
         let ctor = match inner.direction {
@@ -821,11 +868,11 @@ impl PositionalRelation {
         };
         Ok([
             format!(
-                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[i], y[k-i] with i + j = k *)"
+                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[j], y[{index}-j] with j summed below; the invariant is the pair `P /\\ Q` the P* rule requires *)"
             ),
             format!("{ctor} {range}"),
             format!("  `{}` `{}`", plan.inner_head, plan.inner_test),
-            format!("  `\\i {}. {}`", plan.state, summary),
+            format!("  `\\{progress}:num {}. {invariant}`", plan.state),
         ]
         .join("\n"))
     }
@@ -868,8 +915,13 @@ pub struct KernelPlan {
     pub exec: String,
     /// The state variable (`s`).
     pub state: String,
-    /// The outer pass variable (`k`).
+    /// The outer pass variable (`k`), the binder of the loop invariant.
     pub outer_index: String,
+    /// The variable the setup's `ENSURES_WHILE_UP_TAC` generates for the body
+    /// obligation (`i`).  The invariant's literal binder is [`Self::outer_index`],
+    /// but the rule instantiates it at this fresh variable, so any body-level
+    /// expression (`N_i`) must be stated in this variable, not the binder's.
+    pub body_index: String,
     /// The parsed statement's pass count variable (`p`).
     pub outer_extent: String,
     /// The outer loop head / test offsets (`pc + 0x10`, `pc + 0x84`).
@@ -903,7 +955,28 @@ impl KernelPlan {
 
     /// The decoded diagonal extent `b - a = N_k`, not a constant.
     pub fn diagonal_extent(&self) -> String {
-        format!("({}) - ({})", self.diagonal_stop(), self.diagonal_start())
+        self.diagonal_extent_in(&self.outer_index)
+    }
+
+    /// The decoded diagonal extent at an explicit pass variable.  Inside the
+    /// loop body the rule's fresh variable is [`Self::body_index`], not the
+    /// invariant binder, so the body split and the inner extent use this form.
+    pub fn diagonal_extent_in(&self, index: &str) -> String {
+        format!(
+            "({}) - ({})",
+            self.diagonal_stop_in(index),
+            self.diagonal_start_in(index)
+        )
+    }
+
+    /// The decoded diagonal stop `b = min(index + 1, m)`.
+    pub fn diagonal_stop_in(&self, index: &str) -> String {
+        format!("MIN ({index} + 1) {}", self.len_m)
+    }
+
+    /// The decoded diagonal start `a = max(0, index + 1 - n)`.
+    pub fn diagonal_start_in(&self, index: &str) -> String {
+        format!("({index} + 1) - {}", self.len_n)
     }
 
     /// The decoded diagonal extent as a template in which `#` is the outer
@@ -1239,6 +1312,10 @@ pub struct StateRoleMap {
     pub state: String,
     /// The state variable the entry point denotes (`s0`).
     pub entry_state: String,
+    /// Register token (`x6`) to the ghost `num` variable that captures its entry
+    /// value.  A loop invariant may only mention the entry value through such a
+    /// ghost: the entry state itself is not a parameter of the loop rule.
+    pub entry_ghosts: BTreeMap<String, String>,
     /// Register token (`x6`) to its role.
     pub registers: BTreeMap<String, RegisterRole>,
     /// Array token (`x1`) to its realised pointer and element width.
@@ -1256,11 +1333,60 @@ impl StateRoleMap {
         StateRoleMap {
             state: state.into(),
             entry_state: entry_state.into(),
+            entry_ghosts: BTreeMap::new(),
             registers: BTreeMap::new(),
             arrays: BTreeMap::new(),
             flags: BTreeMap::new(),
             renames: BTreeMap::new(),
         }
+    }
+
+    /// Capture a register's entry value as a ghost `num` variable, so a loop
+    /// invariant can name it without depending on the entry state.
+    pub fn with_entry_ghost(
+        mut self,
+        register: impl Into<String>,
+        ghost: impl Into<String>,
+    ) -> StateRoleMap {
+        self.entry_ghosts
+            .insert(role_key(&register.into()), ghost.into());
+        self
+    }
+
+    /// The (ghost, register) pairs to introduce with `GHOST_INTRO_TAC`.
+    pub fn entry_ghost_bindings(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = self
+            .entry_ghosts
+            .iter()
+            .map(|(register, ghost)| (ghost.clone(), register.clone()))
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// The `GHOST_INTRO_TAC` introductions for the captured entry words, in
+    /// deterministic order.  Each ghost is a `num` equal to the register's value
+    /// at the loop entry; the invariant may then mention the ghost instead of the
+    /// entry state.
+    pub fn entry_ghost_intros(&self) -> Vec<String> {
+        let mut out: Vec<(String, String)> = self
+            .entry_ghosts
+            .iter()
+            .map(|(register, ghost)| {
+                let spelling = match self.registers.get(register) {
+                    Some(RegisterRole::Word { register })
+                    | Some(RegisterRole::Counter { register })
+                    | Some(RegisterRole::Limb { register, .. }) => register.clone(),
+                    _ => register.to_ascii_uppercase(),
+                };
+                (
+                    ghost.clone(),
+                    format!("GHOST_INTRO_TAC `{ghost}:num` `\\s. val (read {spelling} s)`"),
+                )
+            })
+            .collect();
+        out.sort();
+        out.into_iter().map(|(_, line)| line).collect()
     }
 
     pub fn with_register(mut self, token: impl Into<String>, role: RegisterRole) -> StateRoleMap {
@@ -1308,6 +1434,11 @@ impl StateRoleMap {
         }
         let (base, _version) = split_name(name);
         let key = role_key(base);
+        if point == ProgramPoint::Entry {
+            if let Some(ghost) = self.entry_ghosts.get(&key) {
+                return ghost.clone();
+            }
+        }
         if let Some(role) = self.registers.get(&key) {
             return match role {
                 RegisterRole::Word { register } | RegisterRole::Counter { register } => {
@@ -1433,16 +1564,24 @@ impl StateRoleMap {
                 let binder = body.index().as_str();
                 let summand = self.lower_expr(body.body(), point)?;
                 match outer {
-                    Some(outer) => format!(
-                        "seq_sum (\\{binder}. 2 EXP (64 * ({outer} + {binder})) * {summand}) {bound}"
-                    ),
-                    None => format!("seq_sum (\\{binder}. {summand}) {bound}"),
+                    Some(outer) => {
+                        let binder = super::expr::fresh_binder(binder, &[bound, outer]);
+                        let summand = rename_ident(&summand, body.index().as_str(), &binder);
+                        let weighted = format!("2 EXP (64 * ({outer} + {binder})) * {summand}");
+                        nsum_prefix(&binder, &weighted, bound)
+                    }
+                    None => nsum_prefix(binder, &summand, bound),
                 }
             }
             ValueTerm::WeightedPartialSum { body, bound } => {
-                let binder = body.index().as_str();
-                let summand = self.lower_expr(body.body(), point)?;
-                format!("seq_sum (\\{binder}. 2 EXP (64 * {binder}) * {summand}) {bound}")
+                let binder = super::expr::fresh_binder(body.index().as_str(), &[bound]);
+                let summand = rename_ident(
+                    &self.lower_expr(body.body(), point)?,
+                    body.index().as_str(),
+                    &binder,
+                );
+                let weighted = format!("2 EXP (64 * {binder}) * {summand}");
+                nsum_prefix(&binder, &weighted, bound)
             }
             ValueTerm::WeightedBoundary { name, bound } => {
                 format!("2 EXP (64 * {bound}) * {}", self.lower_name(name, point))
@@ -1525,17 +1664,34 @@ impl StateRoleMap {
                 }
             }
             _ => {
-                let binder = self.renamed(&sum.exponent);
+                let binder = super::expr::fresh_binder(&self.renamed(&sum.exponent), &[&bound]);
                 let summand = match (&sum.body, inner_extent) {
                     (ValueTerm::PartialSum { body, .. }, Some(template)) => {
-                        let inner_binder = body.index().as_str();
-                        let inner = self.lower_expr(body.body(), point)?;
+                        // The inner index runs over the diagonal; its extreme is
+                        // the decoded per-diagonal extent in the *outer* binder,
+                        // not in the inner binder (which previously shadowed it).
                         let inner_bound = template.replace('#', &binder);
-                        format!("seq_sum (\\{inner_binder}. {inner}) {inner_bound}")
+                        let inner_binder = super::expr::fresh_binder(
+                            body.index().as_str(),
+                            &[&inner_bound, &binder, &bound],
+                        );
+                        // Inside the outer sum the diagonal is the outer binder,
+                        // so the typed outer-index register is the binder here.
+                        let mut inner_roles = self.clone();
+                        inner_roles
+                            .renames
+                            .insert(sum.exponent.clone(), binder.clone());
+                        inner_roles
+                            .renames
+                            .insert(self.renamed(&sum.exponent), binder.clone());
+                        let inner = inner_roles.lower_expr(body.body(), point)?;
+                        let inner = rename_ident(&inner, body.index().as_str(), &inner_binder);
+                        nsum_prefix(&inner_binder, &inner, &inner_bound)
                     }
                     _ => self.lower_value(&sum.body, point)?,
                 };
-                format!("seq_sum (\\{binder}. 2 EXP (64 * {binder}) * {summand}) {bound}")
+                let weighted = format!("2 EXP (64 * {binder}) * {summand}");
+                nsum_prefix(&binder, &weighted, &bound)
             }
         };
         let text = if factor.is_empty() {
@@ -1751,17 +1907,29 @@ impl PositionalRelation {
             Ok(text) => text.replace('\n', "\n   "),
             Err(refusal) => format!("(* the inner summary is unavailable: {refusal} *)"),
         };
-        let extent = plan.diagonal_extent();
+        let extent = plan.diagonal_extent_in(&plan.body_index);
         let epilogue = format!(
             "ARM_ACCSTEPS_TAC {} [{}] ({}--{})",
             plan.exec, rel_acc, epi.0, epi.1
         );
         let close =
             "REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]";
+        let ghosts = roles.entry_ghost_intros().join(" THEN\n   ");
+        let body_intro = if ghosts.is_empty() {
+            format!(
+                "X_GEN_TAC `{}:num` THEN STRIP_TAC THEN\n   ENSURES_INIT_TAC \"{}\"",
+                plan.body_index, roles.entry_state
+            )
+        } else {
+            format!(
+                "X_GEN_TAC `{}:num` THEN STRIP_TAC THEN\n   {}\n   ENSURES_INIT_TAC \"{}\"",
+                plan.body_index, ghosts, roles.entry_state
+            )
+        };
         let mut lines = vec![
             format!(
-                "(* outer-body schedule: the loop rule over the decoded counter {} bound {} *)",
-                plan.outer_index, plan.outer_extent
+                "(* outer-body schedule: the loop rule over the decoded counter {} bound {}; the body's fresh variable is {} *)",
+                plan.outer_index, plan.outer_extent, plan.body_index
             ),
             format!(
                 "{ctor} `{}:num` `{}` `{}`",
@@ -1772,36 +1940,38 @@ impl PositionalRelation {
                 plan.outer_index, plan.state, invariant
             ),
             format!(
-                "(* body {} -> {}, decoded instruction ranges {} *)",
+                "(* body {} -> {}, decoded instruction ranges {}; the entry words are ghost-captured so the inner invariant does not mention the entry state *)",
                 plan.outer_head,
                 plan.outer_test,
                 body.range()
             ),
+            format!("   {body_intro} THEN"),
             format!(
-                "(* prologue arithmetic: steps {}--{} consume the destination limb and establish the diagonal window *)",
+                "   (* prologue arithmetic: steps {}--{} consume the destination limb and establish the diagonal window *)",
                 body.prologue.0, body.prologue.1
             ),
             format!(
-                "  ARM_ACCSTEPS_TAC {} [{}] (1--{})",
+                "   ARM_ACCSTEPS_TAC {} [{}] (1--{})",
                 plan.exec, rel_acc, prologue_len
             ),
             format!(
-                "(* the b.ls at the decoded branch point: split the zero-trip case (extent {extent} = 0) from the inner loop *)"
+                "   (* the b.ls at the decoded branch point: split the zero-trip case (extent {extent} = 0, in the rule's variable {}) from the inner loop *)",
+                plan.body_index
             ),
-            format!("ASM_CASES_TAC `{extent} = 0` THENL"),
-            " [ (* zero-trip: the diagonal is empty, so the contribution sum is 0 *)".to_string(),
-            "   REWRITE_TAC[NSUM_0] THEN".to_string(),
+            format!("   ASM_CASES_TAC `{extent} = 0` THENL"),
+            "    [ (* zero-trip: the diagonal is empty, so the core prefix sum is 0 *)".to_string(),
+            "      ASM_REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT] THEN".to_string(),
             format!(
-                "   (* epilogue only: steps {}--{} store the low limb and rotate the carried pair *)",
+                "      (* epilogue only: steps {}--{} store the low limb and rotate the carried pair *)",
                 body.epilogue.0, body.epilogue.1
             ),
-            format!("   {epilogue} THEN"),
-            format!("   {close};"),
-            "   (* non-empty: apply the inner summary, then the epilogue *)".to_string(),
-            format!("   {inner} THEN"),
-            format!("   {epilogue} THEN"),
-            format!("   {close}"),
-            " ];".to_string(),
+            format!("      {epilogue} THEN"),
+            format!("      {close};"),
+            "      (* non-empty: apply the inner recursion at the ensures level (after an ENSURES_SEQUENCE_TAC split), then the epilogue *)".to_string(),
+            format!("      {inner} THEN"),
+            format!("      {epilogue} THEN"),
+            format!("      {close}"),
+            "    ]".to_string(),
         ];
         lines.push(String::new());
         Ok(lines.join("\n"))

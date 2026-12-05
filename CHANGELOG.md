@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Core `nsum`, the rule's body variable, and the `P*` invariant pair (T11.26.1 / T11.7.1 / T11.25.5)
+
+- **The emitted carrier is core `nsum`.** The benchmark's HOL Light has `nsum` and no
+  `seq_sum`; every emitted finite sum is now `nsum {k | k < BOUND} (\k. ...)`, with a
+  capture-avoiding binder and the empty prefix discharged by core `NSUM_CLAUSES_NUMSEG_LT`.
+- **The telescoping lemmas are re-proved over `nsum`.** `tools/telescope_check.ml` proves
+  `NSUM_0`, `NSUM_SUC`, `TELESCOPE_STEP`, `TELESCOPE_WEIGHTED` over the prefix set `{k | k < N}`
+  with `hyps=0` and mask `[1,2,3]` (`===TELESCOPE_OK===`); `research/axis-a/kernel-lemmas.json`
+  and `KernelLemma::NatTelescope` carry the new digests. The signed `iseq_sum` carrier is
+  unchanged.
+- **The split is scoped to the rule's variable.** `KernelPlan` adds `body_index: "i"`; the
+  `0x38` split and every in-body extent use `i`, so the zero-trip hypothesis is on the pass's
+  own extent, not a free `k`.
+- **`dest_binary` is `dest_conj`, not binder shadowing.** The `P*` partial-range rule splits its
+  invariant argument with `dest_conj`, so it must be the pair `P /\ Q`. The emitter now passes
+  `(<accumulator relation>) /\ (read <counter> s = word p)`, ghost-captures the entry words
+  (`l0`,`h0`,`c0`) and renames the inner binder (`j`); the rule applies with no tactic exception.
+- **The close still refuses.** The outer prologue/epilogue and the inner five obligations are
+  unproved, so `emit --mode answer` refuses (`rc=1`) and the evaluator is not run. Both `madd`
+  rows stay `superseded`; ledger untouched at 253. Six anchors byte-identical; `cargo test`
+  green, clippy clean. Receipt `research/receipts/xcii148-madd-blockers.md`.
+
 ### Derived inner operand indices and the `0x38` split for `madd` (T11.26.1 / T11.7.1)
 
 - **The inner operand index relation is derived, not assumed.** `positional.rs` adds a typed

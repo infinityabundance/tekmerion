@@ -1642,10 +1642,8 @@ fn the_summed_certificate_replays() {
         "the accumulated contribution is one `PartialSum` atom with the step's sign"
     );
     assert!(
-        summation
-            .render_with(Base::Symbol)
-            .contains("seq_sum (\\k."),
-        "the rendered sum is the kernel `seq_sum` form: {}",
+        summation.render_with(Base::Symbol).contains("nsum {k |"),
+        "the rendered sum is the benchmark's core `nsum` form: {}",
         summation.render_with(Base::Symbol)
     );
 }
@@ -1664,7 +1662,7 @@ fn the_summand_of_a_varying_operand_depends_on_the_index() {
 
     let read = IndexedExpr::of_quantity(&Quantity::value("x12@0"), &index, &region);
     let rendered = read.render_sum("N");
-    assert_eq!(rendered, "seq_sum (\\k. x12 k) N");
+    assert_eq!(rendered, "nsum {k | k < N} (\\k. x12 k)");
     assert!(
         rendered.contains("x12 k"),
         "the written operand is applied to the index: {rendered}"
@@ -1711,7 +1709,7 @@ fn a_loop_invariant_operand_may_stay_unindexed_and_records_why() {
         }),
         "the read records why it may stay unindexed"
     );
-    assert_eq!(summand.render_sum("N"), "seq_sum (\\k. x11@0) N");
+    assert_eq!(summand.render_sum("N"), "nsum {k | k < N} (\\k. x11@0)");
 }
 
 // T11.22.7: substitution is capture-avoiding.  Substituting a term whose free
@@ -1775,8 +1773,8 @@ fn the_indexed_sum_renders_to_the_kernel_form() {
     let rendered = summation.render_with(Base::Symbol);
     println!("inner-loop sum: {rendered}");
     assert!(
-        rendered.contains("seq_sum (\\k."),
-        "the summand renders to the kernel's seq_sum form: {rendered}"
+        rendered.contains("nsum {k |"),
+        "the summand renders to the benchmark's core nsum form: {rendered}"
     );
     assert!(
         rendered.contains("x12 k"),
@@ -3558,7 +3556,7 @@ fn the_outer_certificate_records_the_positional_weight() {
     // endpoint at the outer bound.
     let rendered = outer.render_relation(Base::Symbol);
     assert!(
-        rendered.contains("seq_sum (\\x9. 2 EXP (64 * x9)"),
+        rendered.contains("nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9)"),
         "each outer contribution is weighted by B^k: {rendered}"
     );
     assert!(
@@ -4131,7 +4129,9 @@ fn the_composed_relation_carries_the_propagated_top_word() {
     );
     // The inner product sum is weighted by `B^(i+j)`, not a fixed order.
     assert!(
-        rendered.contains("seq_sum (\\x9. 2 EXP (64 * x9) * seq_sum (\\k. (x11 k * x12 k))"),
+        rendered.contains(
+            "nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9) * nsum {k | k < N} (\\k. (x11 k * x12 k))"
+        ),
         "each diagonal product is weighted by B^k: {rendered}"
     );
 }
@@ -4190,9 +4190,9 @@ fn the_positional_relation_renders_from_typed_terms() {
     assert_eq!(
         relation.invariant(Base::Exp64),
         "2 EXP (64 * P) * (2 EXP 64*x7@P + x6@P) \
-         + seq_sum (\\x9. 2 EXP (64 * x9) * x1[x9]') P \
-         = seq_sum (\\x9. 2 EXP (64 * x9) * x1[x9]) P \
-         + seq_sum (\\x9. 2 EXP (64 * x9) * seq_sum (\\k. (x11 k * x12 k)) N) P",
+         + nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9) * x1[x9]') \
+         = nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9) * x1[x9]) \
+         + nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9) * nsum {k | k < N} (\\k. (x11 k * x12 k)))",
         "the invariant is the typed relation in positional normal form"
     );
 
@@ -4332,6 +4332,7 @@ fn madd_kernel_plan() -> KernelPlan {
         exec: "BIGNUM_MADD_EXEC".to_string(),
         state: "s".to_string(),
         outer_index: "k".to_string(),
+        body_index: "i".to_string(),
         outer_extent: "p".to_string(),
         outer_head: "pc + 0x10".to_string(),
         outer_test: "pc + 0x84".to_string(),
@@ -4537,7 +4538,7 @@ fn the_lowering_maps_registers_and_memory_to_state() {
         .lower_positional_sum(contribution, ProgramPoint::Current)
         .unwrap();
     assert!(
-        lowered.contains("seq_sum")
+        lowered.contains("nsum {")
             && lowered.contains("memory :> bytes64")
             && lowered.contains("word_add (word x)")
             && lowered.contains("word_add (word y)"),
@@ -4626,7 +4627,7 @@ fn the_lowering_is_general_over_a_single_loop_product() {
     let invariant = roles.lower_invariant(&relation).unwrap();
     assert!(
         invariant.contains("bignum_from_memory(word z,k) s")
-            && invariant.contains("seq_sum")
+            && invariant.contains("nsum {")
             && invariant.contains("val (read X4 s)")
             && invariant.contains("val (read X5 s)"),
         "the single-loop product lowers generically: {invariant}"
@@ -4670,7 +4671,7 @@ fn the_outer_body_uses_the_lowered_invariant_and_the_inner_summary() {
     assert!(
         text.contains("bignum_from_memory(word z,p) s")
             && text.contains("2 EXP (64 * k)")
-            && text.contains("seq_sum"),
+            && text.contains("nsum {"),
         "the invariant is lowered at the loop counter: {text}"
     );
     assert!(text.contains("prologue=("), "{text}");
@@ -4682,10 +4683,7 @@ fn the_outer_body_uses_the_lowered_invariant_and_the_inner_summary() {
     );
     assert!(text.contains("ASM_CASES_TAC"), "{text}");
     assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
-    assert!(
-        text.contains("NSUM_0"),
-        "the zero-trip branch discharges the empty sum: {text}"
-    );
+    assert!(text.contains("NSUM_CLAUSES_NUMSEG_LT"), "{text}");
     // The inner summary is lowered to state reads with the derived indices.
     assert!(
         text.contains("memory :> bytes64") && text.contains("val (read X9 s)"),
@@ -4771,14 +4769,15 @@ fn the_inner_summary_lowers_the_operands_at_their_derived_indices() {
         text.contains("word_add (word x)") && text.contains("word_add (word y)"),
         "the operands read the decoded arrays: {text}"
     );
-    // The `y` index is `read X9 - i`, not the binder, so the order is derived.
+    // The `y` index is the outer counter minus the inner binder, so the order is
+    // derived; the extent is stated in the rule's body variable `i`.
     assert!(
-        text.contains("val (read X9 s)") && text.contains("MIN (k + 1) m"),
+        text.contains("(i - j)") && text.contains("MIN (i + 1) m"),
         "the y index and the extent are the decoded ones: {text}"
     );
     assert!(
-        text.contains("seq_sum"),
-        "the diagonal contribution is a finite sum: {text}"
+        text.contains("nsum {"),
+        "the diagonal contribution is a core finite sum: {text}"
     );
 }
 
@@ -4801,11 +4800,53 @@ fn the_body_split_has_both_branches_and_the_empty_sum() {
         text.contains("= 0` THENL"),
         "the split is on the decoded extent: {text}"
     );
-    // The zero-trip branch discharges the empty sum with the kernel-proved lemma.
-    assert!(text.contains("NSUM_0"), "{text}");
+    // The zero-trip branch discharges the empty core prefix sum.
+    assert!(text.contains("NSUM_CLAUSES_NUMSEG_LT"), "{text}");
     // Both branches are present: the inner-summary branch and the zero-trip one.
     assert!(text.contains("zero-trip"), "{text}");
     assert!(text.contains("non-empty"), "{text}");
+}
+
+/// XCII.148: the `P*` partial-range rule splits its invariant argument with
+/// `dest_conj`, so a single relation fails with `Failure("dest_binary")`.  The
+/// emitted inner invariant is the required pair `P /\ Q`: the accumulator
+/// relation (with ghost-captured entry words and the inner binder renamed) and
+/// the counter-tracking end conjunct.  The body variable is the rule's `i`.
+#[test]
+fn the_inner_recursion_emits_the_paired_invariant_the_p_rule_requires() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let roles = madd_role_map()
+        .with_entry_ghost("x6", "l0")
+        .with_entry_ghost("x7", "h0")
+        .with_entry_ghost("x8", "c0");
+    let text = relation
+        .inner_recursion_lowered(&plan, &roles)
+        .expect("the inner recursion lowers");
+    assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
+    // The invariant is the `P /\ Q` pair the rule's `dest_conj` requires.
+    assert!(
+        text.contains("/\\ (read X10 s = word p)"),
+        "the counter relation is the second conjunct: {text}"
+    );
+    // Its binder is typed and distinct from the outer body variable `i`.
+    assert!(text.contains("`\\p:num s."), "{text}");
+    // Entry words are ghosts, never the entry state `s0`.
+    assert!(
+        text.contains("l0") && text.contains("h0") && text.contains("c0"),
+        "the entry words are ghost-captured: {text}"
+    );
+    assert!(
+        !text.contains("s0"),
+        "the entry state does not leak: {text}"
+    );
+    // The inner binder is `j` and the `y` index uses the outer counter `i`.
+    assert!(
+        text.contains("(i - j)") && !text.contains("(x9 - k)"),
+        "the inner binder does not shadow the outer counter: {text}"
+    );
+    // The extent is stated in the rule's fresh body variable, not the binder.
+    assert!(text.contains("MIN (i + 1) m"), "{text}");
 }
 
 /// An unbound array token is refused, not silently rendered.

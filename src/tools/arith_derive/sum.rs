@@ -2098,8 +2098,12 @@ fn value_name(quantity: &Quantity) -> Option<&str> {
 ///
 /// ```text
 /// TELESCOPE_STEP:
-///   (!n. A (SUC n) = A n + p n) ==> (!N. A N = A 0 + sum p N)
+///   (!n. A (SUC n) = A n + p n) ==> (!N. A N = A 0 + nsum {k | k < N} p)
 /// ```
+///
+/// The natural-number carrier is the benchmark's own core `nsum` over the prefix
+/// set `{k | k < N}` (`iterate.ml`), not a project-only `seq_sum`, so an emitted
+/// answer parses in the benchmark's HOL Light.
 ///
 /// The certificate's recurrence is exactly the hypothesis, with `p` the signed
 /// (possibly multi-term) contribution, so `TELESCOPE_STEP` is the fact this rule
@@ -2117,13 +2121,13 @@ pub struct KernelLemmaBinding {
 /// The general telescoping identity the summation rule instantiates.
 pub const TELESCOPE_STEP_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
     id: "TELESCOPE_STEP",
-    statement_digest: "4390d2c1d9b7c8f0d9740ee67ea6dfcb9dbaee51d3dbd3cadab3dddba05f66ed",
+    statement_digest: "9812992bd17a1e56aa8785dfdaea10d2bcae2325cc76c573cdb0f1935a4de186",
 };
 
 /// The weighted corollary, recorded in the binding file for completeness.
 pub const TELESCOPE_WEIGHTED_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
     id: "TELESCOPE_WEIGHTED",
-    statement_digest: "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
+    statement_digest: "27c80fedde211e1e4418326f3930a3945172885e3173a0f05b7ca076c541d302",
 };
 
 /// The integer-valued telescoping identity, the committed theorem for a signed
