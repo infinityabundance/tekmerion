@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` close cites the library lemmas at the goals they discharge (T11.27.6 / T11.26.1)
+
+- **Citations wired, not statements changed.** `src/tools/arith_derive/positional.rs` now emits the
+  XCII.153 library lemmas at the exact obligations they own: the inner body cites
+  `EQUAL_FROM_CONGRUENT_REAL` (at `2 EXP 192`) with the `A < B^3` window from `ACC_BOUND_3WORD`;
+  the inner exit cites `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET` for the `nsum` split; the outer
+  exit cites `BRIDGE_POS` and `CARRY_TERM`. The test
+  `the_madd_close_cites_the_library_lemmas_at_their_goals` slices the emission at its section
+  boundaries and pins each citation to the section that owns the goal. No lemma statement was
+  weakened.
+- **The close is still open; honestly reported.** `emit --mode answer` refuses (`rc=1`, no
+  `answer.txt`), so the evaluator is not run. The sealed capture still returns **2 subgoals**: the
+  outer exit (`read(memory…) = lowdigits (a*b+c) p /\ (m+n<=p ==> …)`), a lemma mismatch because
+  the goal carries inline memory reads rather than named operand functions, and the inner `P*`
+  bundle, which needs the matching tactic sequence. No judge `OK`; both `madd` rows stay
+  `superseded`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green (104 suites, ledger untouched
+  at 253), clippy `-D warnings` clean. Receipt `research/receipts/xcii154-madd-library-close.md`.
+
 ### The `madd` algebra is a parameterised kernel library (T11.27.2–T11.27.5)
 
 - **Four library lemmas, not `madd` patches.** `tools/mul_forms_check.ml` proves, for arbitrary

@@ -982,6 +982,14 @@ impl PositionalRelation {
             format!(
                 "(*   bignum_from_memory({z},val {p}) = lowdigits ({a} * {b} + {c}) (val {p}) *)"
             ),
+            // XCII.154: the two library lemmas that discharge this goal, cited at
+            // the exact goal they match (T11.27.4/T11.27.5).
+            "(* citation: BRIDGE_POS (T11.27.5) discharges `lowdigits (a*b+c) p`: for *)".to_string(),
+            "(*   arbitrary m,n,p,c it proves (S_p + c) MOD B^p = lowdigits (a*b+c) p, which is *)".to_string(),
+            "(*   exactly this conjunct after BIGNUM_FROM_MEMORY_EQ_LOWDIGITS. *)".to_string(),
+            "(* citation: CARRY_TERM (T11.27.4) discharges the returned-carry conjunct *)".to_string(),
+            "(*   `2 EXP (64*p) * val(read X0) + mem = a*b+c` with C = (a*b+c) DIV B^p < 2, *)".to_string(),
+            "(*   C DIV 2^64 = 0, C MOD 2^64 = C and Z+S = C*B^p + (Z+S) MOD B^p. *)".to_string(),
             "REWRITE_TAC[BIGNUM_FROM_MEMORY_EQ_LOWDIGITS] THEN".to_string(),
             format!(
                 "MP_TAC(ISPECL [`{a}:num`; `{}:num`] BIGDIGITSUM_WORKS) THEN",
@@ -2163,6 +2171,15 @@ impl PositionalRelation {
                 "ENSURES_INIT_TAC \"s0\" THEN ARM_ACCSTEPS_TAC {} [{}] (1--{len}) THEN",
                 plan.exec, anums
             ),
+            // XCII.154 / T11.27.6: the 192-bit accumulator congruence is the goal
+            // this section discharges, and the library lemma names the window it
+            // needs.  The statement is not weakened: ACC_BOUND_3WORD is used as
+            // proved, with its own premises.
+            "(* citation: the 192-bit accumulator congruence is `EQUAL_FROM_CONGRUENT_REAL` at 2 EXP 192; *)".to_string(),
+            "(*   both the before and after accumulator values lie in `[0, B^3)` and agree mod B^3, *)".to_string(),
+            "(*   so equality follows.  The `A < B^3` window is `ACC_BOUND_3WORD` (T11.27.2): *)".to_string(),
+            "(*   C + z + N * (B-1)^2 <= B^3 - 2B^2 + 4B - 3 < B^3 for C <= B^2-1, z <= B-1, *)".to_string(),
+            "(*   N <= B-1 (no m+n<=p premise). *)".to_string(),
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL]".to_string(),
             "(* the product and the carry window are the setup's ACCUMULATE_* lemmas; no arithmetic is restated *)".to_string(),
         ]
@@ -2192,6 +2209,11 @@ impl PositionalRelation {
                 "(*     ({full}) /\\ (read {counter_reg} {} = word 0) -> outer invariant at i + 1 *)",
                 plan.state
             ),
+            // XCII.154 / T11.27.6: the `nsum` split from the diagonal partial sum
+            // to the truncated pair sum, cited at the goal it discharges.
+            "(* citation: the `nsum` split is `TRUNC_SPLIT` (split at i+j<p) composed with *)".to_string(),
+            "(*   `DIAG_TRUNC` (diagonal grouping equals the truncated double sum); *)".to_string(),
+            "(*   `NSUM_SUPERSET` drops the off-truncation terms, which are 0 mod B^p. *)".to_string(),
         ]
         .join("\n"))
     }
