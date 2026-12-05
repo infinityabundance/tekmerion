@@ -9,6 +9,19 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **x86 generic addition verified and admitted (XCII.96 / T9.3.1).** The XCII.95
+  `x86.bignum_add.BIGNUM_ADD_CORRECT` close was independently reproduced: the
+  unmodified evaluator returns judge `OK` and
+  `PROFILE x86.bignum_add.BIGNUM_ADD_CORRECT 3.722 OK` on the fresh 372319-byte
+  answer (SHA-256 `04a6a56e…`), and that exact answer replays in the genuine x86
+  stamp3 session with axiom mask `[1,2,3]`, zero hypotheses/frees and registry 3 /
+  axioms 3. The row is admitted to the Axis A ledger as `official_accepted`
+  (`x86`/`add`, solver-free, provenance `mixed` at measured `lcs_coverage`
+  0.968780, construction `generated:research/receipts/xcii95-x86-arith-close.md`),
+  taking the ledger to **250 / 898**. `x86.bignum_sub` remains open at
+  `arith_b_coefficient`. Receipt:
+  `research/receipts/xcii96-verification-x86-add.md`.
+
 - **x86 generic addition close; x86 subtraction still open (XCII.95 / T9.3.1 partial).**
   `x86.bignum_add.BIGNUM_ADD_CORRECT` is accepted by the unmodified evaluator
   (`PROFILE x86.bignum_add.BIGNUM_ADD_CORRECT 3.698 OK`, judge `OK`) by a plan-derived

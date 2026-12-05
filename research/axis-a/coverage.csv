@@ -462,7 +462,7 @@
 "arm.word_negmodinv.WORD_NEGMODINV_CORRECT","arm","word","negmodinv","official_accepted","solver-free","mixed","transplanted:research/receipts/xcii35-word-functional.md"
 "arm.word_popcount.WORD_POPCOUNT_CORRECT","arm","word","popcount","official_accepted","solver-free","ported","generated:research/receipts/xcii35-word-functional.md"
 "arm.word_recip.WORD_RECIP_CORRECT","arm","word","recip","unsupported","","",""
-"x86.bignum_add.BIGNUM_ADD_CORRECT","x86","add","","unsupported","","",""
+"x86.bignum_add.BIGNUM_ADD_CORRECT","x86","add","","official_accepted","solver-free","mixed","generated:research/receipts/xcii95-x86-arith-close.md"
 "x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT","x86","add","","unsupported","","",""
 "x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT","x86","add","p25519","official_accepted","solver-assisted","mixed","generated:research/receipts/xcii1-official-eval-48.md"
 "x86.bignum_add_p256.BIGNUM_ADD_P256_CORRECT","x86","add","p256","official_accepted","solver-assisted","structural","generated:research/receipts/xcii1-official-eval-48.md"

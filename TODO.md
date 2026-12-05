@@ -11176,6 +11176,13 @@ reported no advantage on the `arm.bignum_add` data.)*
   (`sbb rax,rax` + `neg rax`, `CarryEncoding::WordMask`), so `lower_arith_close` refuses at
   `arith_b_coefficient` (`arithmetic form disagrees with the decoded carry chain`). The
   Windows variants are untouched. Receipt: `research/receipts/xcii95-x86-arith-close.md`.
+  *XCII.96 (verifier):* re-ran the unmodified evaluator (judge `OK`,
+  `PROFILE x86.bignum_add.BIGNUM_ADD_CORRECT 3.722 OK`) and replayed the exact
+  372319-byte answer in the genuine x86 stamp3 session (mask `[1,2,3]`, 0 hyps,
+  0 frees, registry 3 / axioms 3); the row is admitted to the Axis A ledger
+  (provenance `mixed`, `lcs_coverage` 0.968780; solver-free). The `sub` obstruction
+  stands: `x86.bignum_sub` still refuses at `arith_b_coefficient`. Receipt:
+  `research/receipts/xcii96-verification-x86-add.md`.
 - [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
   exits, frame, ABI assumptions, exact instruction region, compositional interface. No
   per-target offset patches.
