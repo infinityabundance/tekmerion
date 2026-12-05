@@ -11806,6 +11806,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `b.ls` at `0x38` after the prologue; the close is blocked by the inner summary's operand index
   relation and the branch split, not by the arithmetic. No `answer.txt`, no evaluator `OK`, both
   rows stay `superseded`. Receipt `research/receipts/xcii146-madd-outer.md`.
+  **XCII.147 (still superseded).** The two named blockers are now emitted: the inner operand
+  index relation is derived from the decoded pointer updates (`x[i]*y[k-i]`, `i+j=k`, extent
+  `N_k`) and the `0x38` `b.ls` is split into the zero-trip branch (`NSUM_0`, empty sum) and the
+  non-empty branch (the lowered inner summary). The loop rule applies with the derived invariant
+  with no tactic exception. The close is blocked only by tactic detail: the split uses the
+  plan's induction variable rather than the rule's fresh body variable, and the lowered inner
+  recursion fails `Failure("dest_binary")`. No `answer.txt`, no evaluator `OK`; both rows stay
+  `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii147-madd-index.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12799,7 +12807,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   zero-trip and inner-loop paths before the inner summary applies, then the epilogue. The
   mathematics (the `A < B^3` range replay) is unchanged and still `Proved`. No `answer.txt`
   (emit `rc=1`), no evaluator run, no judge `OK`; both rows stay `superseded`, ledger untouched
-  at 253. Receipt `research/receipts/xcii146-madd-outer.md`.
+  at 253. Receipt `research/receipts/xcii146-madd-outer.md`. **XCII.147 derives the index
+  relation and emits the `0x38` split (still superseded).** The inner operand indices are now
+  derived, not assumed: from the decoded pointer updates the post-incremented `x` read
+  (`x14 += 8`) gives index `i`, and the counter-indexed `y` read gives `k - i`, so
+  `x[i]*y[k-i]` with `i+j=k`; `inner_operand_indices(&OuterIndexRelation)` checks the decoded
+  `+1/-1` inner-counter coefficients and refuses a non-diagonal pair. The lowering is typed
+  (`IndexExpr` on `RegisterRole::Limb`), and the outer invariant now bounds each diagonal by
+  the decoded `N_k = min(k+1,m) - ((k+1)-n)`. `outer_body` emits the `b.ls` at `0x38` as an
+  `ASM_CASES_TAC` on `N_k = 0` with both branches; the zero-trip branch discharges the empty
+  sum with `NSUM_0`. A sealed capture applies the loop rule with the derived invariant with no
+  tactic exception (`7 subgoals`), and the split yields both branch hypotheses at
+  `read PC s10 = word (pc + 56)`. The close still does not complete: the two remaining defects
+  are tactic detail, not the mathematics — (1) the split is stated in the plan's induction
+  variable `k`, while the loop rule freshens the body variable to `i`, so the zero-trip
+  hypothesis is `N_k=0` on a free `k` (it should test the decoded `read X10 s10 = word 0`); and
+  (2) the lowered inner recursion `ENSURES_WHILE_PADOWN_TAC` fails `Failure("dest_binary")`
+  (the inner binder shadows the outer counter, and the entry words are not ghost-captured).
+  Also recorded: the emitter's `seq_sum` carrier is absent from the benchmark's `hol-light`, so
+  even a local close would need translation to core `nsum` before the official evaluator. No
+  `answer.txt` (emit `rc=1`), no evaluator run, no judge `OK`; both rows stay `superseded`,
+  ledger untouched at 253. Receipt `research/receipts/xcii147-madd-index.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
