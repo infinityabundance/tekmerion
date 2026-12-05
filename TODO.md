@@ -12446,9 +12446,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   range discrepancy, stable under retries).
 - [ ] **T11.23.7 Compare against A4 (same history, no DSFB transformation).** If A5/A6 cannot beat
   A4, the transformation adds nothing; report it.
-- [ ] **T11.23.8 Coverage lattice:** map each family to required mathematical capabilities and
+- [~] **T11.23.8 Coverage lattice:** map each family to required mathematical capabilities and
   prioritise by unlocked obligations. Derive the invariant from the decoded schedule; do not
-  assume a row-wise schoolbook order.
+  assume a row-wise schoolbook order. **Delivered (XCII.135, planning):**
+  `tools/coverage_lattice.py` derives a capability set for every one of the 643 unsupported
+  targets from the ledger's `op`/`family` columns and a declared twelve-capability vocabulary,
+  and emits `research/axis-a/coverage-lattice.csv` (643 rows) plus
+  `research/axis-a/coverage-lattice.md` (per-op/per-capability counts and the
+  targets/effort priority list). Receipt: `research/receipts/xcii135-coverage-lattice.md`.
+  The priority order is a leverage ordering; the sharper frontier order is quotient-witness 268,
+  nested-induction 254, modular-reduction 101, product-channel 60. No target is claimed closable.
+  The decoded-schedule invariant itself remains with T11.26.1 and is not derived here.
 - [ ] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
   synthesis, generalisation, frontier superiority) with distinct evidence; never let one stand
   in for another.

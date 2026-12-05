@@ -7,6 +7,24 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Coverage lattice and capability priorities (T11.23.8)
+
+- **The 643 unsupported targets are grouped by required proof capability, not treated as
+  independent assignments.** `tools/coverage_lattice.py` derives a capability set from each
+  ledger row's `op` and `family` using a declared twelve-capability vocabulary and a documented
+  op/family mapping, then emits `research/axis-a/coverage-lattice.csv` (one row per unsupported
+  target; `required_capabilities`, `blocked_by`, `est_difficulty`) and
+  `research/axis-a/coverage-lattice.md` (per-op and per-capability counts plus the
+  targets/effort priority list). The CSV has 643 data rows and reconciles exactly with
+  `coverage-by-op.csv`; no ledger or aggregate file changes.
+- **Two orderings, kept distinct.** The requested ratio `targets / estimated effort` ranks
+  `range` (212.67), `carry-conservation` (186.33) and `positional-weight` (139.00) first.
+  The sharper frontier order (rows in which the capability is the hardest requirement) is
+  `quotient-witness` 268, `nested-induction` 254, `modular-reduction` 101,
+  `product-channel` 60. Counts are measured from the CSV; effort weights and `est_difficulty`
+  are declared estimates. No task is claimed closable. Receipt
+  `research/receipts/xcii135-coverage-lattice.md`.
+
 ### `arith_derive` split by responsibility, with an independent checker (T11.22.12)
 
 - **One 11,045-line module becomes seven.** `src/tools/arith_derive.rs` is now the directory
