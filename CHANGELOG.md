@@ -7,6 +7,35 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Indexed summand (T11.22.7)
+
+- **The summand is a typed indexed expression, not a rendered string.** `src/tools/arith_derive.rs`
+  replaces `PartialSum { term: String, index: "k" }` with
+  `PartialSum { body: Box<IndexedExpr>, bound, outer }`, where
+  `IndexedExpr { var: IndexVar, body: Expr }` and a state read is
+  `StateRead { quantity, index: Option<IndexVar>, invariance }`. A value the decoded region writes
+  is read at the binder (`x12 k`); an unwritten value may stay unindexed only with a stored
+  `InvarianceFact::NotWrittenInRegion`. `Expr::subst` is capture-avoiding and alpha-renames a
+  binder whose name occurs free in the substituted term. `RegionWrites` is the SSA summary; an
+  unknown region indexes every read (conservative), a known region licenses the unindexed ones.
+  `SummationCertificate` records the binder (`index`) and the region, and `check()` rebuilds the
+  exact summand. The single renderer emits the kernel form `seq_sum (\k. body) N` proved in
+  `tools/telescope_check.ml`.
+- **The defect is gone.** The decoded inner loop now renders
+  `x6@N + B*x7@N + B^2*x8@N = x6@0 + B*x7@0 + B^2*x8@0 + seq_sum (\k. (x11@0 * x12 k)) N`
+  instead of `Σ_{k<N} x11@0*x12@0`. Tests:
+  `the_summand_of_a_varying_operand_depends_on_the_index`,
+  `a_loop_invariant_operand_may_stay_unindexed_and_records_why`, `substitution_avoids_capture`,
+  `the_indexed_sum_renders_to_the_kernel_form`,
+  `the_certificate_records_the_index_and_the_invariance_fact`. The first would fail against the
+  old representation, which had no `k` dependence.
+- **Non-regression.** `cargo test --offline` (100 suites): **1171 passed / 0 failed / 7 ignored**;
+  clippy `--all-targets -D warnings` clean; ledger unchanged at 253 accepted; all six anchors
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs` untouched; no
+  proof ran. Remaining: outer-loop composition, the schoolbook positional weight `B^(i+j)`, and
+  the range/termination obligations. Receipt `research/receipts/xcii125-indexed-summand.md`.
+
 ### Kernel telescoping identity (T11.22.9)
 
 - **The telescoping theorem is proved once, in the kernel.** `tools/telescope_check.ml` proves

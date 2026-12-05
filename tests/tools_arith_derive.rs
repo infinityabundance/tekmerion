@@ -6,14 +6,15 @@
 
 use tekmerion::tools::arith_derive::{
     compose_body, compose_steps, derive_overflow_correction, lift_body, lift_step, sum_over_bound,
-    telescope_iterations, widening_products, AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly,
-    BodyComposition, BoundDirection, BoundRefusal, CarryTerm, CarryValue, CertificateError,
-    CompositionRefusal, Discharge, DischargedObligation, ExactInt, Expr, InitialCarry,
-    InvariantTerm, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant, ObligationId,
-    ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
-    ProductSemantics, ProductTerm, ProgramPointId, Quantity, RangeEvidence, SemanticContextId,
-    SideCondition, SignedProductSign, StateVersionId, StepEquation, SummationObligation,
-    SummationRefusal, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    sum_over_bound_with_region, telescope_iterations, widening_products, AccumulatorWindow, Arch,
+    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
+    CarryValue, CertificateError, CompositionRefusal, Discharge, DischargedObligation, ExactInt,
+    Expr, IndexVar, IndexedExpr, InitialCarry, InvarianceFact, InvariantTerm, LiftRefusal,
+    LinearEquation, LoopBound, MultiChannelInvariant, ObligationId, ObligationRefusal,
+    OverflowElimination, ProductChannels, ProductReconstruction, ProductSemantics, ProductTerm,
+    ProgramPointId, Quantity, RangeEvidence, RegionWrites, SemanticContextId, SideCondition,
+    SignedProductSign, StateVersionId, StepEquation, SummationObligation, SummationRefusal,
+    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -1491,8 +1492,11 @@ fn the_summed_certificate_replays() {
         Some(&BasePoly::base_pow(2))
     );
     let aggregate = Quantity::Value(ValueTerm::PartialSum {
-        term: "x11@0*x12@0".to_string(),
-        index: "k".to_string(),
+        body: Box::new(IndexedExpr::of_quantity(
+            &Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+            &IndexVar::new("k"),
+            &RegionWrites::unknown(),
+        )),
         bound: "N".to_string(),
         outer: None,
     });
@@ -1502,9 +1506,196 @@ fn the_summed_certificate_replays() {
         "the accumulated contribution is one `PartialSum` atom with the step's sign"
     );
     assert!(
-        summation.render_with(Base::Symbol).contains("SUM k < N"),
-        "the rendered sum names its decoded bound: {}",
+        summation
+            .render_with(Base::Symbol)
+            .contains("seq_sum (\\k."),
+        "the rendered sum is the kernel `seq_sum` form: {}",
         summation.render_with(Base::Symbol)
+    );
+}
+
+// ---------------------------------------------------------------------------
+// T11.22.7 -- the summand is a typed indexed expression, not a rendered string
+// ---------------------------------------------------------------------------
+
+// T11.22.7: a state read the decoded region writes is read at the binder.  The
+// summand therefore renders `x12 k`, not the constant `x12@0`; the old
+// `PartialSum { term: quantity.render(), index: "k" }` could never do this.
+#[test]
+fn the_summand_of_a_varying_operand_depends_on_the_index() {
+    let index = IndexVar::new("k");
+    let region = RegionWrites::of_written(["x12"]);
+
+    let read = IndexedExpr::of_quantity(&Quantity::value("x12@0"), &index, &region);
+    let rendered = read.render_sum("N");
+    assert_eq!(rendered, "seq_sum (\\k. x12 k) N");
+    assert!(
+        rendered.contains("x12 k"),
+        "the written operand is applied to the index: {rendered}"
+    );
+    assert!(
+        !rendered.contains("x12@0"),
+        "it is not the constant versioned symbol: {rendered}"
+    );
+
+    // In the product the changing operand is indexed and the fixed one is not.
+    let product = IndexedExpr::of_quantity(
+        &Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+        &index,
+        &region,
+    );
+    let rendered = product.render_sum("N");
+    assert!(
+        rendered.contains("x12 k"),
+        "the written operand varies per iteration: {rendered}"
+    );
+    assert!(
+        rendered.contains("x11@0"),
+        "the invariant operand stays fixed: {rendered}"
+    );
+}
+
+// T11.22.7: an operand the decoded region never writes stays unindexed, and the
+// fact that licenses the omission is stored on the read.
+#[test]
+fn a_loop_invariant_operand_may_stay_unindexed_and_records_why() {
+    let index = IndexVar::new("k");
+    let region = RegionWrites::of_written(["x12"]);
+    let summand = IndexedExpr::of_quantity(&Quantity::value("x11@0"), &index, &region);
+    let reads = summand.reads();
+    assert_eq!(reads.len(), 1);
+    assert!(
+        reads[0].index().is_none(),
+        "the invariant read is not applied to k"
+    );
+    assert_eq!(
+        reads[0].invariance(),
+        Some(&InvarianceFact::NotWrittenInRegion {
+            base: "x11".to_string()
+        }),
+        "the read records why it may stay unindexed"
+    );
+    assert_eq!(summand.render_sum("N"), "seq_sum (\\k. x11@0) N");
+}
+
+// T11.22.7: substitution is capture-avoiding.  Substituting a term whose free
+// variable is the binder name renames the binder:
+// `(\k. j + k)[j := k]` becomes `\k'. k + k'`.
+#[test]
+fn substitution_avoids_capture() {
+    let binder = IndexVar::new("k");
+    let body = Expr::Add(
+        Box::new(Expr::Var("j".to_string())),
+        Box::new(Expr::Var("k".to_string())),
+    );
+    let expr = Expr::bind(binder.clone(), body);
+    let substituted = expr.subst(&IndexVar::new("j"), &Expr::Var("k".to_string()));
+    let Expr::Bind(new_binder, new_body) = &substituted else {
+        panic!("the binder survives substitution: {substituted:?}");
+    };
+    assert_ne!(
+        new_binder, &binder,
+        "the binder is renamed to avoid capture"
+    );
+    assert!(
+        substituted.free_vars().contains("k"),
+        "the substituted free k is not captured by the binder"
+    );
+    assert!(
+        !substituted.free_vars().contains(new_binder.as_str()),
+        "the renamed variable is bound by the outer binder"
+    );
+    assert_eq!(
+        new_body.as_ref(),
+        &Expr::Add(
+            Box::new(Expr::Var("k".to_string())),
+            Box::new(Expr::Var(new_binder.as_str().to_string())),
+        ),
+        "the substituted term replaces j and the bound k is renamed"
+    );
+}
+
+// T11.22.7: the renderer emits the kernel form `seq_sum (\k. ...) N` (the shape
+// `tools/telescope_check.ml` proves), and the decoded inner loop's loaded
+// operand is indexed while the fixed `a[i]` operand is not.
+#[test]
+fn the_indexed_sum_renders_to_the_kernel_form() {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let region = RegionWrites::from_body(Arch::Arm, &steps);
+    assert!(
+        region.writes("x12"),
+        "the inner loop loads x12 every pass: {:?}",
+        region.written()
+    );
+    assert!(
+        !region.writes("x11"),
+        "x11 is the fixed a[i] operand: {:?}",
+        region.written()
+    );
+    let summation = sum_over_bound_with_region(&madd_inner_recurrence(), &bound, &region)
+        .expect("the window recurrence sums over the decoded bound");
+    let rendered = summation.render_with(Base::Symbol);
+    println!("inner-loop sum: {rendered}");
+    assert!(
+        rendered.contains("seq_sum (\\k."),
+        "the summand renders to the kernel's seq_sum form: {rendered}"
+    );
+    assert!(
+        rendered.contains("x12 k"),
+        "the loaded operand varies per iteration: {rendered}"
+    );
+    assert!(
+        rendered.contains("x11@0"),
+        "the invariant operand stays fixed: {rendered}"
+    );
+}
+
+// T11.22.7: the certificate records the binder and the invariance fact, so a
+// checker can rebuild the summand rather than trusting rendered text.
+#[test]
+fn the_certificate_records_the_index_and_the_invariance_fact() {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let region = RegionWrites::from_body(Arch::Arm, &steps);
+    let summation = sum_over_bound_with_region(&madd_inner_recurrence(), &bound, &region)
+        .expect("the window recurrence sums over the decoded bound");
+    let certificate = &summation.certificate;
+    assert_eq!(
+        certificate.index.as_str(),
+        "k",
+        "the certificate records the sum's binder"
+    );
+    let summand = certificate
+        .result
+        .terms
+        .iter()
+        .find_map(|term| match &term.quantity {
+            Quantity::Value(value) => value.partial_sum(),
+            _ => None,
+        })
+        .expect("the result carries the typed summand");
+    assert_eq!(summand.index().as_str(), "k");
+    let invariant = summand
+        .reads()
+        .into_iter()
+        .find(|read| read.index().is_none())
+        .expect("the loop-invariant operand is present");
+    assert_eq!(
+        invariant.invariance(),
+        Some(&InvarianceFact::NotWrittenInRegion {
+            base: "x11".to_string()
+        }),
+        "the unindexed read stores the SSA fact that licenses it"
+    );
+    assert!(
+        summand
+            .reads()
+            .iter()
+            .any(|read| read.index().map(IndexVar::as_str) == Some("k")),
+        "the changing operand is indexed"
     );
 }
 
@@ -1988,8 +2179,11 @@ fn checked_range_verdict() -> CheckedVerdict {
 
 fn overflow_sum(channel: &tekmerion::tools::arith_derive::OverflowChannel) -> Quantity {
     Quantity::Value(ValueTerm::PartialSum {
-        term: channel.label().to_string(),
-        index: "k".to_string(),
+        body: Box::new(IndexedExpr::of_quantity(
+            &Quantity::Overflow(channel.clone()),
+            &IndexVar::new("k"),
+            &RegionWrites::unknown(),
+        )),
         bound: "N".to_string(),
         outer: None,
     })

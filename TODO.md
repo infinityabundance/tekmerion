@@ -12298,10 +12298,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   termination. Require initial value, the counter transition on every path, the relation to the
   exit predicate, no wraparound, and termination at the claimed bound. A candidate induction
   variable is not a proven bound.
-- [ ] **T11.22.7 The summand must depend on its index.** `PartialSum { term: quantity.render(),
-  index: "k" }` renders the summand before substitution, so the sum has no `k` dependence.
-  Replace with an indexed expression tree with bound variables and capture-avoiding
-  substitution; the operands must be state reads at iteration `k`.
+- [x] **T11.22.7 The summand must depend on its index.** `PartialSum { term: quantity.render(),
+  index: "k" }` rendered the summand before substitution, so the sum had no `k` dependence.
+  **Done (XCII.125):** the summand is now the typed `IndexedExpr { var: IndexVar, body: Expr }`;
+  a state read is `StateRead { quantity, index: Option<IndexVar>, invariance }`, so a value the
+  decoded region writes is read at the binder and renders `x12 k`, never a constant. `Expr::subst`
+  is capture-avoiding (it alpha-renames a binder whose name occurs free in the term). The single
+  renderer emits the kernel form `seq_sum (\k. body) N` proved in `tools/telescope_check.ml`. A
+  `RegionWrites` summary decides indexing: an unknown region indexes every read (conservative),
+  while a known region leaves unwritten bases unindexed only with a stored
+  `InvarianceFact::NotWrittenInRegion`. `SummationCertificate` records the binder (`index`) and
+  the region. Tests: `the_summand_of_a_varying_operand_depends_on_the_index`,
+  `a_loop_invariant_operand_may_stay_unindexed_and_records_why`, `substitution_avoids_capture`,
+  `the_indexed_sum_renders_to_the_kernel_form`, `the_certificate_records_the_index_and_the_invariance_fact`.
+  The decoded inner loop renders
+  `x6@N + B*x7@N + B^2*x8@N = x6@0 + B*x7@0 + B^2*x8@0 + seq_sum (\k. (x11@0 * x12 k)) N`;
+  `x12` is loaded per pass, `x11` is the fixed operand. Still not done: composing this sum with the
+  outer loop, the schoolbook positional weight `B^(i+j)`, and the range/termination obligations
+  (`T11.22.6`, `T11.23.5`). Receipt `research/receipts/xcii125-indexed-summand.md`.
 - [x] **T11.22.8 Summation side conditions must be obligations, not no-ops.**
   `BoundMonotone`/`BoundBounded` are recorded on the certificate as a typed
   `pending: Vec<SummationObligation>` list.  `SummationCertificate::check` returns an

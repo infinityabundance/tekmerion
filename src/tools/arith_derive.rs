@@ -1755,11 +1755,215 @@ pub struct Arrays<'a> {
     pub z: &'a str,
 }
 
-/// A symbolic index or count.
+/// A bound iteration index: the variable a summation's summand ranges over
+/// (`k` in `\k. ...`).  It is a distinct type from [`Expr`] so a state read's
+/// index cannot be confused with an arbitrary index-arithmetic term.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct IndexVar(String);
+
+impl IndexVar {
+    pub fn new(name: impl Into<String>) -> IndexVar {
+        IndexVar(name.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The recorded justification for rendering a state read unindexed (T11.22.7).
+///
+/// A summand may omit the binder from a state read only when the decoded loop
+/// region provably does not write that value.  The fact is stored on the read,
+/// so an unindexed read is never a bare assertion: it names the SSA property
+/// that licenses it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum InvarianceFact {
+    /// The decoded region writes no version of `base`, so the value the read
+    /// denotes is the same on every iteration.
+    NotWrittenInRegion { base: String },
+}
+
+/// One read of a machine-state value inside an indexed summand.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct StateRead {
+    quantity: ValueTerm,
+    index: Option<IndexVar>,
+    invariance: Option<InvarianceFact>,
+}
+
+impl StateRead {
+    /// The value read.
+    pub fn quantity(&self) -> &ValueTerm {
+        &self.quantity
+    }
+
+    /// The iteration variable the value is read at, or `None` when invariant.
+    pub fn index(&self) -> Option<&IndexVar> {
+        self.index.as_ref()
+    }
+
+    /// The justification recorded for an unindexed read.
+    pub fn invariance(&self) -> Option<&InvarianceFact> {
+        self.invariance.as_ref()
+    }
+
+    /// Render the read: `base k` when indexed, the versioned symbol otherwise.
+    pub fn render(&self) -> String {
+        let name = self.quantity.render();
+        match &self.index {
+            Some(var) => {
+                let base = match split_version(&name) {
+                    Some((base, _)) => base.to_string(),
+                    None => name,
+                };
+                format!("{base} {}", var.as_str())
+            }
+            None => name,
+        }
+    }
+
+    /// A read indexed by `var` (the value changes per iteration).
+    fn indexed(quantity: ValueTerm, var: &IndexVar) -> StateRead {
+        StateRead {
+            quantity,
+            index: Some(var.clone()),
+            invariance: None,
+        }
+    }
+
+    /// An unindexed read, with the invariance fact that licenses it.
+    fn invariant(quantity: ValueTerm, base: String) -> StateRead {
+        StateRead {
+            quantity,
+            index: None,
+            invariance: Some(InvarianceFact::NotWrittenInRegion { base }),
+        }
+    }
+}
+
+/// The value bases a decoded loop region writes, used to decide whether a state
+/// read may stay unindexed (T11.22.7).
+///
+/// [`RegionWrites::unknown`] is conservative: with no SSA summary every read is
+/// indexed, so the summand always depends on `k`.  A known region indexes the
+/// bases it writes and leaves the rest unindexed *with a recorded
+/// [`InvarianceFact`]*.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct RegionWrites {
+    known: bool,
+    written: BTreeSet<String>,
+}
+
+impl RegionWrites {
+    /// No SSA summary: every state read is indexed.
+    pub fn unknown() -> RegionWrites {
+        RegionWrites::default()
+    }
+
+    /// A decoded region that writes exactly `bases`.
+    pub fn of_written<I, S>(bases: I) -> RegionWrites
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        RegionWrites {
+            known: true,
+            written: bases.into_iter().map(Into::into).collect(),
+        }
+    }
+
+    /// The bases a decoded step slice writes, from the instruction semantics'
+    /// destination operands plus the widening-multiply and load/move shapes the
+    /// arithmetic lifter recognises.  An unrecognised mnemonic contributes no
+    /// write, so the only possible error is to over-index (never to claim an
+    /// unfounded invariance).
+    pub fn from_body(arch: Arch, body: &[Step]) -> RegionWrites {
+        let sem = arch.semantics();
+        let mut written = BTreeSet::new();
+        for step in body {
+            let mut destinations: Vec<String> = Vec::new();
+            if let Some(info) = sem.get(step.mnemonic.as_str()) {
+                if let Some(dest) = info.dest {
+                    if let Some(operand) = step.operands.get(dest) {
+                        destinations.push(versioned_register(operand));
+                    }
+                }
+            }
+            match widening_shape(arch, step) {
+                WideningShape::Arm { destination, .. } => {
+                    if let Some(operand) = step.operands.get(destination) {
+                        destinations.push(versioned_register(operand));
+                    }
+                }
+                WideningShape::X86Mul { .. } => {
+                    destinations.push("rax".to_string());
+                    destinations.push("rdx".to_string());
+                }
+                WideningShape::X86Mulx => {
+                    for dest in [0usize, 1] {
+                        if let Some(operand) = step.operands.get(dest) {
+                            destinations.push(versioned_register(operand));
+                        }
+                    }
+                }
+                WideningShape::Unsupported | WideningShape::NotWidening => {}
+            }
+            let mnemonic = step.mnemonic.as_str();
+            let load_or_move = mnemonic.starts_with("ldr")
+                || matches!(
+                    mnemonic,
+                    "mov" | "movz" | "movn" | "movk" | "movq" | "movl" | "lea" | "adr" | "adrp"
+                );
+            if load_or_move {
+                if let Some(operand) = step.operands.first() {
+                    destinations.push(versioned_register(operand));
+                }
+            }
+            for destination in destinations {
+                let base = match destination.split('@').next() {
+                    Some(base) => base.to_string(),
+                    None => destination,
+                };
+                if derive::is_general_register(&base) {
+                    written.insert(base);
+                }
+            }
+        }
+        RegionWrites {
+            known: true,
+            written,
+        }
+    }
+
+    /// Whether a value base may change per iteration.  An unknown region answers
+    /// `true` for every base.
+    pub fn writes(&self, base: &str) -> bool {
+        !self.known || self.written.contains(base)
+    }
+
+    /// Whether the summary is known (as opposed to conservative).
+    pub fn is_known(&self) -> bool {
+        self.known
+    }
+
+    /// The written bases, when known.
+    pub fn written(&self) -> &BTreeSet<String> {
+        &self.written
+    }
+}
+
+/// A symbolic index, count, or indexed summand expression.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Expr {
     Var(String),
     Add(Box<Expr>, Box<Expr>),
+    Mul(Box<Expr>, Box<Expr>),
+    StateRead(Box<StateRead>),
+    /// A binder `\var. body`, the only binding form an indexed summand can
+    /// contain.  It exists so substitution is capture-avoiding under a nested
+    /// binder as well as under the sum's own binder.
+    Bind(IndexVar, Box<Expr>),
 }
 
 impl Expr {
@@ -1773,12 +1977,262 @@ impl Expr {
         Expr::Add(Box::new(Expr::var(left)), Box::new(Expr::var(right)))
     }
 
+    /// A binder `\var. body`.
+    pub fn bind(var: IndexVar, body: Expr) -> Expr {
+        Expr::Bind(var, Box::new(body))
+    }
+
     /// The expression without surrounding parentheses.
     pub fn bare(&self) -> String {
         match self {
             Expr::Var(name) => name.clone(),
             Expr::Add(left, right) => format!("{} + {}", left.bare(), right.bare()),
+            other => other.render(),
         }
+    }
+
+    /// Render as a `num` term (schematic HOL text, matching the project's
+    /// existing invariant renderer).
+    pub fn render(&self) -> String {
+        match self {
+            Expr::Var(name) => name.clone(),
+            Expr::Add(left, right) => format!("{} + {}", left.render(), right.render()),
+            Expr::Mul(left, right) => format!("({} * {})", left.render(), right.render()),
+            Expr::StateRead(read) => read.render(),
+            Expr::Bind(var, body) => format!("\\{}. {}", var.as_str(), body.render()),
+        }
+    }
+
+    /// The free variables of the expression.
+    pub fn free_vars(&self) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        self.collect_free(&mut out);
+        out
+    }
+
+    fn collect_free(&self, out: &mut BTreeSet<String>) {
+        match self {
+            Expr::Var(name) => {
+                out.insert(name.clone());
+            }
+            Expr::Add(left, right) | Expr::Mul(left, right) => {
+                left.collect_free(out);
+                right.collect_free(out);
+            }
+            Expr::StateRead(read) => {
+                if let Some(var) = &read.index {
+                    out.insert(var.as_str().to_string());
+                }
+            }
+            Expr::Bind(binder, body) => {
+                let mut inner = BTreeSet::new();
+                body.collect_free(&mut inner);
+                inner.remove(binder.as_str());
+                out.extend(inner);
+            }
+        }
+    }
+
+    fn collect_reads<'a>(&'a self, out: &mut Vec<&'a StateRead>) {
+        match self {
+            Expr::Var(_) => {}
+            Expr::Add(left, right) | Expr::Mul(left, right) => {
+                left.collect_reads(out);
+                right.collect_reads(out);
+            }
+            Expr::StateRead(read) => out.push(read),
+            Expr::Bind(_, body) => body.collect_reads(out),
+        }
+    }
+
+    /// Capture-avoiding substitution of `term` for the free variable `var`.
+    ///
+    /// Substituting under a binder whose name occurs free in `term` renames the
+    /// binder (`\k. j + k` substituted with `j := k` becomes `\k'. k + k'`).
+    pub fn subst(&self, var: &IndexVar, term: &Expr) -> Expr {
+        match self {
+            Expr::Var(name) => {
+                if name == var.as_str() {
+                    term.clone()
+                } else {
+                    self.clone()
+                }
+            }
+            Expr::Add(left, right) => Expr::Add(
+                Box::new(left.subst(var, term)),
+                Box::new(right.subst(var, term)),
+            ),
+            Expr::Mul(left, right) => Expr::Mul(
+                Box::new(left.subst(var, term)),
+                Box::new(right.subst(var, term)),
+            ),
+            Expr::StateRead(read) => {
+                if read.index.as_ref() == Some(var) {
+                    // A state-read index is a variable slot; only a plain
+                    // variable term can replace it.
+                    if let Expr::Var(name) = term {
+                        let mut replaced = (**read).clone();
+                        replaced.index = Some(IndexVar::new(name));
+                        return Expr::StateRead(Box::new(replaced));
+                    }
+                }
+                self.clone()
+            }
+            Expr::Bind(binder, body) => {
+                if binder == var {
+                    // `var` is shadowed here; no free occurrence to replace.
+                    return self.clone();
+                }
+                if term.free_vars().contains(binder.as_str()) {
+                    let mut taken = body.free_vars();
+                    taken.extend(term.free_vars());
+                    taken.insert(var.as_str().to_string());
+                    let fresh = fresh_index_var(binder, &taken);
+                    let renamed = body.subst(binder, &Expr::Var(fresh.as_str().to_string()));
+                    Expr::Bind(fresh, Box::new(renamed.subst(var, term)))
+                } else {
+                    Expr::Bind(binder.clone(), Box::new(body.subst(var, term)))
+                }
+            }
+        }
+    }
+}
+
+/// A binder name not occurring in `taken`.
+fn fresh_index_var(binder: &IndexVar, taken: &BTreeSet<String>) -> IndexVar {
+    let mut suffix = 1usize;
+    loop {
+        let candidate = format!("{}_f{}", binder.as_str(), suffix);
+        if !taken.contains(&candidate) {
+            return IndexVar::new(candidate);
+        }
+        suffix += 1;
+    }
+}
+
+/// A typed indexed summand: the iteration binder and the expression it ranges
+/// over (T11.22.7).  The summand is *not* a rendered string: the state reads it
+/// contains are typed, and each one either carries the binder
+/// ([`StateRead::index`]) or a recorded invariance fact explaining why it may
+/// stay fixed.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct IndexedExpr {
+    var: IndexVar,
+    body: Expr,
+}
+
+impl IndexedExpr {
+    pub fn new(var: IndexVar, body: Expr) -> IndexedExpr {
+        IndexedExpr { var, body }
+    }
+
+    /// The binder.
+    pub fn index(&self) -> &IndexVar {
+        &self.var
+    }
+
+    /// The body the binder ranges over.
+    pub fn body(&self) -> &Expr {
+        &self.body
+    }
+
+    /// The typed indexed form of a per-iteration contribution.  A state read
+    /// whose base the region writes (or whose region is unknown) is indexed by
+    /// `var`; an unindexed read records that the region does not write it.
+    pub fn of_quantity(quantity: &Quantity, var: &IndexVar, region: &RegionWrites) -> IndexedExpr {
+        IndexedExpr {
+            var: var.clone(),
+            body: indexed_body(quantity, var, region),
+        }
+    }
+
+    /// Render as the kernel's `num`-indexed finite sum, matching
+    /// `tools/telescope_check.ml`: `seq_sum (\k. body) bound`.
+    pub fn render_sum(&self, bound: &str) -> String {
+        format!(
+            "seq_sum (\\{}. {}) {}",
+            self.var.as_str(),
+            self.body.render(),
+            bound
+        )
+    }
+
+    /// Render the weighted (schoolbook positional) sum
+    /// `seq_sum (\k. 2 EXP (64 * (outer + k)) * body) bound`.
+    pub fn render_weighted_sum(&self, bound: &str, outer: &str) -> String {
+        format!(
+            "seq_sum (\\{k}. 2 EXP (64 * ({outer} + {k})) * {body}) {bound}",
+            k = self.var.as_str(),
+            outer = outer,
+            body = self.body.render(),
+            bound = bound
+        )
+    }
+
+    /// Every state read in the body, in left-to-right order.
+    pub fn reads(&self) -> Vec<&StateRead> {
+        let mut out = Vec::new();
+        self.body.collect_reads(&mut out);
+        out
+    }
+}
+
+/// Build the typed body for a per-iteration contribution.
+fn indexed_body(quantity: &Quantity, var: &IndexVar, region: &RegionWrites) -> Expr {
+    match quantity {
+        Quantity::Value(ValueTerm::Name(name)) => Expr::StateRead(Box::new(state_read(
+            ValueTerm::Name(name.clone()),
+            var,
+            region,
+        ))),
+        Quantity::Product(product) => Expr::Mul(
+            Box::new(Expr::StateRead(Box::new(state_read(
+                ValueTerm::Name(product.left.clone()),
+                var,
+                region,
+            )))),
+            Box::new(Expr::StateRead(Box::new(state_read(
+                ValueTerm::Name(product.right.clone()),
+                var,
+                region,
+            )))),
+        ),
+        Quantity::CarryLabel(name) => Expr::StateRead(Box::new(state_read(
+            ValueTerm::Name(name.clone()),
+            var,
+            region,
+        ))),
+        Quantity::Overflow(channel) => Expr::StateRead(Box::new(state_read(
+            ValueTerm::Name(channel.label().to_string()),
+            var,
+            region,
+        ))),
+        Quantity::ProductSign(sign) => Expr::StateRead(Box::new(state_read(
+            ValueTerm::Name(sign.render()),
+            var,
+            region,
+        ))),
+        Quantity::Carry(carry) => Expr::StateRead(Box::new(state_read(
+            ValueTerm::Name(carry.render()),
+            var,
+            region,
+        ))),
+        Quantity::Value(other) => Expr::Var(other.render()),
+    }
+}
+
+/// A state read indexed by `var` when the region writes the read's base, and
+/// unindexed with a recorded invariance fact otherwise.
+fn state_read(quantity: ValueTerm, var: &IndexVar, region: &RegionWrites) -> StateRead {
+    let name = quantity.render();
+    let base = match split_version(&name) {
+        Some((base, _)) => base.to_string(),
+        None => name.clone(),
+    };
+    if region.writes(&base) {
+        StateRead::indexed(quantity, var)
+    } else {
+        StateRead::invariant(quantity, base)
     }
 }
 
@@ -2625,15 +3079,14 @@ pub enum ValueTerm {
         pointer: String,
         count: Expr,
     },
-    /// The aggregate `Σ_{index<bound} term` of a per-iteration contribution
-    /// summed over a decoded loop bound (T11.21.7).  It is one atom: the summed
-    /// recurrence is an ordinary linear relation once the contribution is named
-    /// by its sum.  `outer` is the schoolbook positional exponent `i`, present
-    /// only when the caller has established that each pass advances the
-    /// contribution by one limb; absent means the register-level sum.
+    /// The aggregate `Σ_{k<bound} body` of a per-iteration contribution
+    /// summed over a decoded loop bound (T11.21.7).  The summand is a typed
+    /// indexed expression, not a rendered string, so it cannot lose its `k`
+    /// dependence (T11.22.7).  `outer` is the schoolbook positional exponent
+    /// `i`, present only when the caller has established that each pass advances
+    /// the contribution by one limb; absent means the register-level sum.
     PartialSum {
-        term: String,
-        index: String,
+        body: Box<IndexedExpr>,
         bound: String,
         outer: Option<String>,
     },
@@ -2649,17 +3102,18 @@ impl ValueTerm {
             ValueTerm::BignumFromMemory { pointer, count } => {
                 format!("bignum_from_memory({pointer},{}) s", count.bare())
             }
-            ValueTerm::PartialSum {
-                term,
-                index,
-                bound,
-                outer,
-            } => match outer {
-                Some(outer) => {
-                    format!("(SUM {index} < {bound}. 2 EXP (64 * ({outer} + {index})) * {term})")
-                }
-                None => format!("(SUM {index} < {bound}. {term})"),
+            ValueTerm::PartialSum { body, bound, outer } => match outer {
+                Some(outer) => body.render_weighted_sum(bound, outer),
+                None => body.render_sum(bound),
             },
+        }
+    }
+
+    /// The typed indexed summand of a `PartialSum`, if this is one.
+    pub fn partial_sum(&self) -> Option<&IndexedExpr> {
+        match self {
+            ValueTerm::PartialSum { body, .. } => Some(body.as_ref()),
+            _ => None,
         }
     }
 }
@@ -4669,7 +5123,19 @@ fn split_front(relation: &LinearEquation) -> Result<FrontSplit, SummationRefusal
 /// `after_version`, the before-front at `@0`, and the contribution replaced by
 /// its `PartialSum` atom bounded by `sum_bound`.  The algebra stays exact: every
 /// coefficient is a `BasePoly`.
-fn build_summed(split: &FrontSplit, after_version: &str, sum_bound: &str) -> LinearEquation {
+/// Build the summed relation at a given exit version: the after-front at
+/// `after_version`, the before-front at `@0`, and the contribution replaced by
+/// its `PartialSum` atom bounded by `sum_bound`.  Each contribution term becomes
+/// a typed [`IndexedExpr`] under the binder `var`, using `region` to decide which
+/// state reads may stay unindexed.  The algebra stays exact: every coefficient
+/// is a `BasePoly`.
+fn build_summed(
+    split: &FrontSplit,
+    after_version: &str,
+    sum_bound: &str,
+    var: &IndexVar,
+    region: &RegionWrites,
+) -> LinearEquation {
     let mut relation = LinearEquation::zero();
     for front in &split.fronts {
         relation.add_term(
@@ -4684,8 +5150,7 @@ fn build_summed(split: &FrontSplit, after_version: &str, sum_bound: &str) -> Lin
     for (coefficient, quantity) in &split.contribution {
         relation.add_term(
             Quantity::Value(ValueTerm::PartialSum {
-                term: quantity.render(),
-                index: "k".to_string(),
+                body: Box::new(IndexedExpr::of_quantity(quantity, var, region)),
                 bound: sum_bound.to_string(),
                 outer: None,
             }),
@@ -4775,6 +5240,11 @@ pub const TELESCOPE_WEIGHTED_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
 /// concrete instances to confirm the interior state cancels exactly.  The bound
 /// conditions it cannot discharge structurally are recorded as `pending`
 /// obligations and are only cleared by an explicit `witnesses` entry (T11.22.8).
+///
+/// The summand itself is typed: `index` is the binder the contribution ranges
+/// over and `region` is the SSA summary that licenses each unindexed read, so a
+/// checker can rebuild the exact summand rather than trusting rendered text
+/// (T11.22.7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SummationCertificate {
     pub base_bits: u32,
@@ -4782,6 +5252,11 @@ pub struct SummationCertificate {
     pub hypothesis: CertificateEquation,
     pub result: CertificateEquation,
     pub bound: LoopBound,
+    /// The iteration binder of the summand (`k`).
+    pub index: IndexVar,
+    /// The value bases the decoded region writes: the fact that licenses an
+    /// unindexed state read, and the reason every other read is indexed.
+    pub region: RegionWrites,
     /// The kernel theorem the summation rule instantiates (T11.22.9).
     pub lemma: KernelLemmaBinding,
     pub side_conditions: Vec<SummationSideCondition>,
@@ -4893,8 +5368,14 @@ impl SummationCertificate {
         }
         let step = self.step.to_relation();
         let split = split_front(&step)?;
-        let expected_hypothesis = build_summed(&split, "k", "k");
-        let expected_result = build_summed(&split, &self.bound.extent, &self.bound.extent);
+        let expected_hypothesis = build_summed(&split, "k", "k", &self.index, &self.region);
+        let expected_result = build_summed(
+            &split,
+            &self.bound.extent,
+            &self.bound.extent,
+            &self.index,
+            &self.region,
+        );
         if !self.hypothesis.to_relation().same_as(&expected_hypothesis) {
             return Err(SummationRefusal::ShapeNotCovered {
                 detail: "the recorded induction hypothesis is not the summed recurrence at k"
@@ -5022,13 +5503,30 @@ impl Summation {
 /// Sum a per-iteration accumulator recurrence over a decoded loop bound.  The
 /// result is `after_N = before_0 + Σ_{k<N} contribution`; the interior state
 /// telescopes exactly and the certificate replays.
+///
+/// With no SSA summary the summand indexes every state read (the conservative
+/// direction: the sum always depends on `k`).  Callers that know the decoded
+/// region use [`sum_over_bound_with_region`] so a genuinely loop-invariant
+/// operand renders unindexed with a recorded invariance fact (T11.22.7).
 pub fn sum_over_bound(
     recurrence: &LinearEquation,
     bound: &LoopBound,
 ) -> Result<Summation, SummationRefusal> {
+    sum_over_bound_with_region(recurrence, bound, &RegionWrites::unknown())
+}
+
+/// Sum a recurrence with an explicit SSA summary of the decoded region's writes.
+/// Reads of bases the region does not write are rendered unindexed, with the
+/// [`InvarianceFact`] stored on each such read.
+pub fn sum_over_bound_with_region(
+    recurrence: &LinearEquation,
+    bound: &LoopBound,
+    region: &RegionWrites,
+) -> Result<Summation, SummationRefusal> {
+    let index = IndexVar::new("k");
     let split = split_front(recurrence)?;
-    let result_relation = build_summed(&split, &bound.extent, &bound.extent);
-    let hypothesis = build_summed(&split, "k", "k");
+    let result_relation = build_summed(&split, &bound.extent, &bound.extent, &index, region);
+    let hypothesis = build_summed(&split, "k", "k", &index, region);
     let side_conditions = vec![
         SummationSideCondition::LimbBase {
             base_bits: LIMB_BITS,
@@ -5049,6 +5547,8 @@ pub fn sum_over_bound(
         hypothesis: CertificateEquation::from_relation("hypothesis", &hypothesis),
         result: CertificateEquation::from_relation("result", &result_relation),
         bound: bound.clone(),
+        index,
+        region: region.clone(),
         lemma: TELESCOPE_STEP_LEMMA,
         side_conditions,
         pending: Vec::new(),
@@ -6023,14 +6523,17 @@ pub fn derive_overflow_correction(
         })
         .collect();
     let transition = Transition::new(summed_true.relation.clone(), outputs)?;
+    let index = IndexVar::new("k");
+    // The summed relations used the conservative region (every read indexed);
+    // the offered correction atoms must name exactly the same typed summands.
+    let region = RegionWrites::unknown();
     let mut offered = Vec::new();
-    for (source, term) in [
-        ("overflow", window.overflow.render()),
-        ("contribution", window.contribution.render()),
+    for (source, contribution) in [
+        ("overflow", Quantity::Overflow(window.overflow.clone())),
+        ("contribution", window.contribution.clone()),
     ] {
         let quantity = Quantity::Value(ValueTerm::PartialSum {
-            term,
-            index: "k".to_string(),
+            body: Box::new(IndexedExpr::of_quantity(&contribution, &index, &region)),
             bound: bound.extent.clone(),
             outer: None,
         });
