@@ -7,6 +7,24 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The packaged-crate gate emits and adjudicates (T11.9.1)
+
+- **The gate exercises a workflow, not `--help`.** `tools/package_gate.sh` runs
+  `cargo package --offline`, unpacks the `.crate`, builds `emit`, `emit_x86` and `adjudicate`
+  from the unpacked crate, emits one ARM and one x86 answer, checks the bytes against the
+  committed audit hashes (`fec6d538…` 376129, `04a6a56e…` 372319), and admits both with the
+  installed `adjudicate` against the committed expected-statement and object bindings and the
+  genuine sealed kernel transcripts (`CheckedVerdict`, `mask=[1,2,3]`, `hyp=0`, `frees=0`).
+  One-byte tamper controls are refused with `AnswerDigestMismatch`. `.bench` is outside the
+  crate; the gate assembles an explicit asset root and fails rather than degrading to a smoke
+  test. It does not re-run the kernel and does not `cargo install` from crates.io. Receipt
+  `research/receipts/xcii142-installed-workflow.md`; checklist `research/release-checklist.md`.
+- **Non-regression.** `cargo test --offline` 1246 passed / 0 failed / 7 ignored; clippy
+  `--all-targets -D warnings` clean; ledger untouched at 253; all six anchors byte-identical
+  (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452,
+  `9e5fe2d5…` 373177, `035e1634…` 377206). No `src/` change. `.crate` SHA-256
+  `8cbb555cf3dfa316568602d0579043904e49bf86b4092e6b0423cec653c96fe9`, 7,207,372 bytes.
+
 ### The Tekmerion-Sealed harness (T11.23.10)
 
 - **Machinery and protocol, not a result.** `tools/sealed_bench.py` (standard library only)
