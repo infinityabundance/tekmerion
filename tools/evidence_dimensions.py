@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
 """Generate the evidence-dimension table for the accepted Axis A answers.
 
-T10.6.3 + T11.1.  Every cell is derived from a committed file; none is hand
-edited.  T11.1 makes admissibility **fail closed**: it is the reviewer's
-conjunction, not a label.
+T10.6.3 + T11.1 + T11.16.  Every cell is derived from a committed file; none is
+hand edited.  T11.1 makes admissibility **fail closed**: it is the reviewer's
+conjunction, not a label.  T11.16 corrects four schema defects:
+
+* independent construction is a **verified target-proof withholding protocol**,
+  not an identical answer digest and not `construction = generated`;
+* admission is typed by an **evidence key** over
+  `{artifact, statement, certificate, semantics, dependencies}`, not by a task
+  name;
+* current reproducibility is **revision-bound** to the emitter binary digest;
+* the two emission paths (`standard` vs `inlined_answer`) are recorded per row.
 
     historically_accepted    an official `OK` verdict exists in a frozen
                              official-eval CSV (the same receipts the ledger
                              guard scans).
     currently_reproducible   the accepted answer identity was *emitted in the
                              current run* and the emitted SHA-256 equals the
-                             audit's `answer_sha256`.  The evidence is
-                             `research/axis-a/current-emission.csv`, written by
-                             `.bench/xcii39/nonregress.py` plus the
-                             `tests/xcii30_identity.rs` live path for the four
-                             p25519 rows whose audited artefact is
-                             `inlined_answer` (XCII.87).  Audit/replay
-                             agreement alone is *not* enough.
+                             audit's `answer_sha256` **and** the row's recorded
+                             emitter digest equals the current emitter binary.
+                             The evidence is `research/axis-a/current-emission.csv`,
+                             written from `.bench/xcii39/nonregress.py` (standard
+                             path) plus the `tests/xcii30_identity.rs` live path
+                             (the four p25519 rows whose audited artefact is
+                             `inlined_answer`, XCII.87).  A stale emitter digest
+                             makes the cell `unknown`, never `yes`.
     dependency_closed        `dependencies_valid`: the genuine XCII.25 replay
                              row is PASS with axiom mask `[1,2,3]`, `nhyps = 0`
                              and `nfrees = 0`.
@@ -27,12 +36,17 @@ conjunction, not a label.
                              `sha256sum`.  `no` on a mismatch; `unknown` only
                              when the row or the object is absent.
     independently_constructed
-                             requires independent-construction *protocol*
-                             evidence.  `construction = generated` is a
-                             provenance label, not evidence of independence, so
-                             it is not used.  With no protocol record the
-                             cell is `unknown` and the reason names what would
-                             establish it.
+                             a **verified withholding protocol**: an entry in
+                             `research/protocols/withholding.json` names the
+                             protocol, the withheld artifacts (the human target
+                             proof and any pre-proved equivalent theorem) and a
+                             receipt verifying the withholding was in force.
+                             `construction = generated` is a provenance label,
+                             not withholding evidence, and an identical answer
+                             digest is deterministic reproducibility, not
+                             independence, so neither is used.  With no record
+                             the cell is `unknown`; a disclosed
+                             `construction = transplanted:*` row is `no`.
     statement_bound          the conclusion digest recorded at adjudication
                              matches the specification's expected statement
                              digest.  No per-task conclusion digest is recorded
@@ -54,6 +68,25 @@ conjunction, not a label.
                              `unknown` (never `yes`); a `no` conjunct makes it
                              `no`.
 
+Evidence key (T11.16.3).  A row also carries a computed `evidence_key`: the
+SHA-256 of a canonical encoding of five typed components, in the fixed order
+
+    artifact      the compiled-object SHA-256 (only when artifact_bound == yes)
+    statement     the expected/current statement SHA-256 (only when
+                  statement_bound == yes)
+    certificate   the audited emitted-certificate SHA-256 (only when
+                  currently_reproducible == yes)
+    semantics     the ISA model digest, `.bench/s2n-bignum/<arch>/proofs/base.ml`
+                  (the file whose digest is recorded in
+                  `research/receipts/ix76-disassembler-and-identity.md`)
+    dependencies  the canonical dependency-closure digest (only when
+                  dependency_closed == yes)
+
+Any `unknown` component makes the key unavailable.  Admission requires an
+available key that is identical across every observation of one task; a shared
+task name is never sufficient.  The components and keys are also written to
+`research/axis-a/evidence-keys.csv`.
+
 Value rule (three-valued AND): `currently_admissible` is `yes` only when every
 conjunct is `yes`; `no` when any conjunct is `no`; otherwise `unknown` with the
 reason list.  An `unknown` conjunct (statement binding, for every row today) is
@@ -62,12 +95,20 @@ an honest `unknown`, never coerced to `yes`.
 Usage:
     python3 tools/evidence_dimensions.py [--out PATH]
                                          [--artifact-bindings PATH]
+                                         [--evidence-keys-out PATH]
+    python3 tools/evidence_dimensions.py --check-admission PATH
+    python3 tools/evidence_dimensions.py --check-emission PATH
 
 `--out` writes the table elsewhere (used for the control runs).
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
 corruption control); it never mutates the committed table.
+`--check-admission` reads a table of observations and exits non-zero when any
+task's observations do not share one available evidence key (or carry only a
+name).  `--check-emission` reads a current-emission table and exits non-zero
+when any row is not currently reproducible against the built emitter.
 
-Writes: research/axis-a/evidence-dimensions.csv (or `--out`).
+Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
+        research/axis-a/evidence-keys.csv (or `--evidence-keys-out`).
 """
 
 from __future__ import annotations
@@ -87,11 +128,22 @@ EVENTS = os.path.join(ROOT, "research", "receipts", "supersession-events.json")
 ARTIFACTS = os.path.join(ROOT, "research", "axis-a", "artifact-bindings.csv")
 CURRENT_EMISSION = os.path.join(ROOT, "research", "axis-a", "current-emission.csv")
 # Optional future inputs.  Their absence is the current, recorded state, not an
-# error: statement binding and independent construction are `unknown` until a
-# committed per-task record exists.
+# error: statement binding is `unknown` until a committed per-task record
+# exists.
 EXPECTED_STATEMENTS = os.path.join(ROOT, "research", "axis-a", "expected-statements.csv")
-INDEPENDENCE_PROTOCOL = os.path.join(ROOT, "research", "protocols", "independent-construction.json")
+# T11.16.1: independent construction is a verified withholding protocol, not an
+# identical digest.  No protocol run exists today; the file names the protocol
+# and the shape of a valid record.
+WITHHOLDING_PROTOCOL = os.path.join(ROOT, "research", "protocols", "withholding.json")
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
+EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
+
+SEMANTICS_ROOT = os.path.join(ROOT, ".bench", "s2n-bignum")
+SEMANTICS_FILE = {"arm": "arm/proofs/base.ml", "x86": "x86/proofs/base.ml"}
+EMITTER = {
+    "arm": os.path.join(ROOT, "target", "debug", "emit"),
+    "x86": os.path.join(ROOT, "target", "debug", "emit_x86"),
+}
 
 # The frozen official-eval receipts: the union of their OK rows is the
 # historical acceptance record.  Kept in step with tests/axis_a_ledger.rs.
@@ -149,6 +201,16 @@ DIMENSIONS = [
     "currently_admissible",
 ]
 
+EVIDENCE_KEY_COMPONENTS = [
+    "artifact",
+    "statement",
+    "certificate",
+    "semantics",
+    "dependencies",
+]
+
+EMISSION_PATHS = ("standard", "inlined_answer")
+
 REPLAY_IDENTITIES = {"re-run", "reused-byte-identical", "rerun-current"}
 FOUNDATIONAL_MASK = [1, 2, 3]
 
@@ -160,12 +222,20 @@ STATEMENT_ABSENT_REASON = (
     "requirement only). Establish it with `research/axis-a/expected-statements.csv` "
     "{task,expected_statement_sha256,adjudicated_conclusion_sha256}."
 )
-INDEPENDENCE_ABSENT_REASON = (
-    "no-independent-construction-protocol-evidence: `construction = generated` "
-    "records who ran the emitter, not that a second constructor worked "
-    "independently. Establish it with a preregistered protocol under "
-    "`research/protocols/` and a receipt in which a second constructor/process "
-    "that did not see the first derives the same answer, compared by identity."
+WITHHOLDING_ABSENT_REASON = (
+    "no-verified-target-proof-withholding-record: independent construction "
+    "requires a preregistered protocol in `research/protocols/withholding.json` "
+    "naming the withheld artefacts (the human target proof and any pre-proved "
+    "equivalent theorem) and a receipt verifying the withholding was in force "
+    "while the answer was derived. `construction = generated` records who ran "
+    "the emitter, not withholding; an identical answer digest is deterministic "
+    "reproducibility, not independence."
+)
+TRANSPLANTED_REASON = (
+    "disclosed-transplant: the coverage row records "
+    "`construction = transplanted:<receipt>`, so the answer was derived from the "
+    "human target proof body; the target proof was not withheld and the row is "
+    "non-independent by definition."
 )
 
 
@@ -194,9 +264,17 @@ def file_sha256(path: str) -> str:
     return digest.hexdigest()
 
 
+def text_sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def is_hex64(value: str) -> bool:
     value = (value or "").strip().lower()
     return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def arch_of(task: str) -> str:
+    return task.split(".", 1)[0]
 
 
 # ---------------------------------------------------------------------------
@@ -220,21 +298,40 @@ def artifact_binding(task: str, bindings: dict[str, dict[str, str]]):
     return "yes", ""
 
 
+def emitter_digest(task: str):
+    """SHA-256 of the built emitter binary that realises this task's arch."""
+    path = EMITTER.get(arch_of(task))
+    if path is None or not os.path.exists(path):
+        return None
+    return file_sha256(path)
+
+
 def current_emission_dimension(
     task: str,
     audit_row: dict | None,
     emission: dict[str, dict[str, str]],
+    emitter_cache: dict[str, str | None],
 ):
-    """Current emission evidence, not audit/replay agreement.
+    """Current emission evidence, revision-bound to the built emitter.
 
-    Reads `research/axis-a/current-emission.csv`:
-    `task,emitted_sha256,audit_sha256,matches,command`.  `yes` only when the row
-    exists, `matches = yes`, and the emitted hash is a well-formed SHA-256 that
-    equals the audit's `answer_sha256`.
+    Reads `research/axis-a/current-emission.csv` with columns
+    `task, emission_path, emitted_sha256, audit_sha256, matches, command,
+    compiler_revision, emitter_sha256, emitter_bytes_sha256`.
+
+    The recorded observations must be self-consistent (`matches = yes`, the
+    emitted hash well formed and equal to the audit's `answer_sha256`); a
+    disagreement is `no`.  Even when they agree, the cell is `unknown` — not
+    `yes` — unless the row's recorded `emitter_sha256` equals the digest of the
+    currently built emitter binary.  A stale emitter digest means the table was
+    written by a different compiler revision and cannot support a *current*
+    reproducibility claim.
     """
     row = emission.get(task)
     if row is None:
         return "unknown", "no-current-emission-row"
+    path = (row.get("emission_path") or "").strip()
+    if path not in EMISSION_PATHS:
+        return "unknown", f"emission-path-unrecorded:{path!r}"
     got = (row.get("emitted_sha256") or "").strip().lower()
     want = (row.get("audit_sha256") or "").strip().lower()
     marks = (row.get("matches") or "").strip()
@@ -249,6 +346,23 @@ def current_emission_dimension(
         return "no", f"current-emission-row-disagrees:emitted={got}:audit={want}"
     if audit_sha and got != audit_sha:
         return "no", f"current-emission-row-disagrees-with-audit:row={got}:audit={audit_sha}"
+
+    # T11.16.4 revision binding: the recorded emitter identity must be the one
+    # that is built right now.
+    recorded_emitter = (row.get("emitter_sha256") or "").strip().lower()
+    if not is_hex64(recorded_emitter):
+        return "unknown", f"emitter-digest-unrecorded:{recorded_emitter!r}"
+    current_emitter = emitter_cache.get(arch_of(task))
+    if current_emitter is None:
+        return "unknown", "emitter-binary-missing"
+    if recorded_emitter != current_emitter:
+        return (
+            "unknown",
+            f"stale-emitter-digest:recorded={recorded_emitter}:current={current_emitter}",
+        )
+    recorded_bytes = (row.get("emitter_bytes_sha256") or "").strip().lower()
+    if not is_hex64(recorded_bytes):
+        return "unknown", f"emitter-bytes-digest-unrecorded:{recorded_bytes!r}"
     return "yes", ""
 
 
@@ -290,16 +404,33 @@ def statement_dimension(task: str, expected: dict[str, dict[str, str]]):
     return "yes", ""
 
 
-def independence_dimension(task: str, protocol: dict):
-    """Independent-construction protocol evidence; never `construction`."""
-    if not protocol:
-        return "unknown", INDEPENDENCE_ABSENT_REASON
-    entry = protocol.get("tasks", {}).get(task)
+def independence_dimension(task: str, coverage_row: dict, protocol: dict):
+    """Target-proof withholding evidence; never `construction = generated`.
+
+    Order is deliberate and fail-closed:
+
+    1. a disclosed `construction = transplanted:*` row is `no` by definition;
+    2. a verified withholding record makes it `yes`;
+    3. otherwise `unknown`, never `yes`.
+    """
+    construction = (coverage_row.get("construction") or "").strip()
+    if construction.startswith("transplanted:"):
+        return "no", TRANSPLANTED_REASON
+    records = (protocol or {}).get("records", {})
+    entry = records.get(task) if isinstance(records, dict) else None
     if entry is None:
-        return "unknown", "task-not-in-independent-construction-protocol"
-    if entry.get("independent_construction") is True and entry.get("receipt"):
+        if not protocol:
+            return "unknown", WITHHOLDING_ABSENT_REASON
+        return "unknown", "task-not-in-withholding-protocol"
+    withheld = entry.get("withheld") or []
+    if (
+        entry.get("verified") is True
+        and isinstance(withheld, list)
+        and withheld
+        and entry.get("receipt")
+    ):
         return "yes", ""
-    return "no", f"protocol-entry-not-independent:{entry!r}"
+    return "no", f"withholding-record-not-verified:{entry!r}"
 
 
 def and3(conjuncts: list[tuple[str, str]]):
@@ -317,25 +448,190 @@ def and3(conjuncts: list[tuple[str, str]]):
 
 
 # ---------------------------------------------------------------------------
+# Typed evidence key (T11.16.3)
+# ---------------------------------------------------------------------------
+
+KEY_MATERIAL_PREFIX = "evidence-key/v1\n"
+
+
+def evidence_components(
+    task: str,
+    bindings: dict[str, dict[str, str]],
+    artifact: str,
+    expected: dict[str, dict[str, str]],
+    statement: str,
+    audit_row: dict | None,
+    reproducible: str,
+    replay: dict[str, dict],
+    dependency: str,
+):
+    """Return (components dict, reasons dict) for one task.
+
+    Each component is a 64-hex digest or `None` (unavailable).  A component is
+    only populated from the same evidence that made its dimension `yes`, so a
+    key never mixes `unknown` evidence into a hash.
+    """
+    components: dict[str, str | None] = {}
+    reasons: dict[str, str] = {}
+
+    if artifact == "yes":
+        sha = (bindings.get(task, {}).get("object_sha256") or "").strip().lower()
+        if is_hex64(sha):
+            components["artifact"] = sha
+            reasons["artifact"] = ""
+        else:
+            components["artifact"] = None
+            reasons["artifact"] = "artifact-sha256-malformed"
+    else:
+        components["artifact"] = None
+        reasons["artifact"] = f"artifact-unavailable:{artifact}"
+
+    if statement == "yes":
+        sha = (expected.get(task, {}).get("expected_statement_sha256") or "").strip().lower()
+        if is_hex64(sha):
+            components["statement"] = sha
+            reasons["statement"] = ""
+        else:
+            components["statement"] = None
+            reasons["statement"] = "statement-sha256-malformed"
+    else:
+        components["statement"] = None
+        reasons["statement"] = f"statement-unavailable:{statement}"
+
+    if reproducible == "yes":
+        sha = (audit_row or {}).get("answer_sha256", "").strip().lower()
+        if is_hex64(sha):
+            components["certificate"] = sha
+            reasons["certificate"] = ""
+        else:
+            components["certificate"] = None
+            reasons["certificate"] = "certificate-sha256-malformed"
+    else:
+        components["certificate"] = None
+        reasons["certificate"] = f"certificate-unavailable:{reproducible}"
+
+    rel = SEMANTICS_FILE.get(arch_of(task))
+    full = os.path.join(SEMANTICS_ROOT, rel) if rel else None
+    if full and os.path.exists(full):
+        components["semantics"] = file_sha256(full)
+        reasons["semantics"] = ""
+    else:
+        components["semantics"] = None
+        reasons["semantics"] = f"semantics-model-missing:{rel}"
+
+    if dependency == "yes":
+        row = replay.get(task, {})
+        material = (
+            "dependency-closure/v1\n"
+            + json.dumps(
+                {
+                    "axiom_mask_ids": row.get("axiom_mask_ids"),
+                    "nhyps": row.get("nhyps"),
+                    "nfrees": row.get("nfrees"),
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+        components["dependencies"] = text_sha256(material)
+        reasons["dependencies"] = ""
+    else:
+        components["dependencies"] = None
+        reasons["dependencies"] = f"dependencies-unavailable:{dependency}"
+
+    return components, reasons
+
+
+def compute_evidence_key(components: dict[str, str | None]):
+    """SHA-256 over the five typed components, or `unknown` if any is absent."""
+    missing = [
+        name
+        for name in EVIDENCE_KEY_COMPONENTS
+        if not is_hex64(components.get(name) or "")
+    ]
+    if missing:
+        return "unknown", "unavailable-components:" + ",".join(missing)
+    material = KEY_MATERIAL_PREFIX + "".join(
+        f"{name}={components[name]}\n" for name in EVIDENCE_KEY_COMPONENTS
+    )
+    return text_sha256(material), ""
+
+
+def admission_result(rows: list[dict[str, str]]):
+    """Admit a task only when every observation shares one available key.
+
+    `rows` are dicts with `task` and `evidence_key` (and optionally the five
+    components, from which the key is computed if `evidence_key` is absent).
+    A task is admitted only if:
+      * every observation has an available (64-hex) key, and
+      * those keys are identical.
+    A shared task name with an unavailable key is a name-only match and is
+    refused; two observations with different keys are refused.
+    """
+    by_task: dict[str, list[str | None]] = {}
+    for row in rows:
+        task = row.get("task", "")
+        key = (row.get("evidence_key") or "").strip().lower()
+        if not is_hex64(key):
+            components = {name: row.get(name) for name in EVIDENCE_KEY_COMPONENTS}
+            if all(v is not None for v in components.values()):
+                key, _ = compute_evidence_key(components)
+            else:
+                key = "unknown"
+        by_task.setdefault(task, []).append(key if is_hex64(key) else None)
+
+    admitted: list[str] = []
+    refusals: list[tuple[str, str]] = []
+    for task in sorted(by_task):
+        keys = by_task[task]
+        if any(key is None for key in keys):
+            refusals.append((task, "name-only-match:evidence-key-unavailable"))
+            continue
+        unique = sorted(set(keys))
+        if len(unique) != 1:
+            refusals.append(
+                (task, "conflicting-evidence-keys:" + ",".join(unique))
+            )
+            continue
+        admitted.append(task)
+    return admitted, refusals
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
 
 def parse_args(argv: list[str]):
-    out = OUT
-    artifacts = ARTIFACTS
+    opts = {
+        "out": OUT,
+        "artifacts": ARTIFACTS,
+        "evidence_keys_out": EVIDENCE_KEYS,
+        "check_admission": None,
+        "check_emission": None,
+    }
     i = 0
     while i < len(argv):
         key = argv[i]
         if key == "--out":
-            out = argv[i + 1]
+            opts["out"] = argv[i + 1]
             i += 2
         elif key == "--artifact-bindings":
-            artifacts = argv[i + 1]
+            opts["artifacts"] = argv[i + 1]
+            i += 2
+        elif key == "--evidence-keys-out":
+            opts["evidence_keys_out"] = argv[i + 1]
+            i += 2
+        elif key == "--check-admission":
+            opts["check_admission"] = argv[i + 1]
+            i += 2
+        elif key == "--check-emission":
+            opts["check_emission"] = argv[i + 1]
             i += 2
         else:
             raise SystemExit(f"unknown argument {key!r}")
-    return out, artifacts
+    return opts
 
 
 def official_ok_rows() -> set[str]:
@@ -354,8 +650,57 @@ def official_ok_rows() -> set[str]:
     return ok
 
 
+def emitter_cache_for(tasks: set[str]) -> dict[str, str | None]:
+    cache: dict[str, str | None] = {}
+    for task in tasks:
+        arch = arch_of(task)
+        if arch not in cache:
+            cache[arch] = emitter_digest(task)
+    return cache
+
+
+def read_csv_rows(path: str) -> list[dict[str, str]]:
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def check_admission(path: str) -> int:
+    rows = read_csv_rows(path)
+    admitted, refusals = admission_result(rows)
+    print(f"observations {len(rows)}")
+    print(f"admitted {len(admitted)}")
+    for task in admitted:
+        print(f"  admit {task}")
+    print(f"refused {len(refusals)}")
+    for task, reason in refusals:
+        print(f"  refuse {task}: {reason}")
+    return 0 if not refusals else 1
+
+
+def check_emission(path: str) -> int:
+    rows = read_csv_rows(path)
+    tasks = {row.get("task", "") for row in rows}
+    cache = emitter_cache_for(tasks)
+    not_reproducible = 0
+    for row in rows:
+        task = row.get("task", "")
+        value, reason = current_emission_dimension(task, {}, {task: row}, cache)
+        if value != "yes":
+            not_reproducible += 1
+            print(f"  {task}: currently_reproducible={value} reason={reason}")
+    print(f"rows {len(rows)}")
+    print(f"currently_reproducible_yes {len(rows) - not_reproducible}")
+    print(f"currently_reproducible_not_yes {not_reproducible}")
+    return 0 if not_reproducible == 0 else 1
+
+
 def main(argv: list[str]) -> int:
-    out_path, artifacts_path = parse_args(argv)
+    opts = parse_args(argv)
+
+    if opts["check_admission"] is not None:
+        return check_admission(opts["check_admission"])
+    if opts["check_emission"] is not None:
+        return check_emission(opts["check_emission"])
 
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
         coverage = list(csv.DictReader(handle))
@@ -366,13 +711,17 @@ def main(argv: list[str]) -> int:
     audit = {entry["task"]: entry for entry in load_json(AUDIT)["tasks"]}
     replay = {row["task"]: row for row in load_json(REPLAY)["rows"]}
     events = load_json(EVENTS).get("events", [])
-    artifact_bindings = load_csv_map(artifacts_path)
+    artifact_bindings = load_csv_map(opts["artifacts"])
     emission = load_csv_map(CURRENT_EMISSION)
     expected = load_csv_map(EXPECTED_STATEMENTS)
-    protocol = load_json(INDEPENDENCE_PROTOCOL) if os.path.exists(INDEPENDENCE_PROTOCOL) else {}
+    protocol = load_json(WITHHOLDING_PROTOCOL) if os.path.exists(WITHHOLDING_PROTOCOL) else {}
 
     event_tasks = {event["task"] for event in events}
-    if event_tasks & {row["task"] for row in accepted}:
+    accepted_tasks = [row["task"] for row in accepted]
+    if len(set(accepted_tasks)) != len(accepted_tasks):
+        print("refusing: duplicate accepted task", file=sys.stderr)
+        return 1
+    if event_tasks & set(accepted_tasks):
         print(
             "refusing: a superseded task is also marked accepted",
             file=sys.stderr,
@@ -380,9 +729,13 @@ def main(argv: list[str]) -> int:
         return 1
 
     ok = official_ok_rows()
+    emitters = emitter_cache_for(set(accepted_tasks))
 
     out_rows = []
+    key_rows = []
+    key_observations = []
     counts = {name: {"yes": 0, "no": 0, "unknown": 0} for name in DIMENSIONS}
+    key_counts = {"available": 0, "unavailable": 0}
     emitted_rows = set()
     for row in accepted:
         task = row["task"]
@@ -393,11 +746,11 @@ def main(argv: list[str]) -> int:
         hist_reason = "" if historically == "yes" else "no-OK-row-in-frozen-verdict-receipts"
 
         reproducible, repro_reason = current_emission_dimension(
-            task, audit.get(task), emission
+            task, audit.get(task), emission, emitters
         )
         dependency, dep_reason = dependency_dimension(task, replay)
         artifact, artifact_reason = artifact_binding(task, artifact_bindings)
-        independent, indep_reason = independence_dimension(task, protocol)
+        independent, indep_reason = independence_dimension(task, row, protocol)
         statement, statement_reason = statement_dimension(task, expected)
 
         revoked_bool = task in event_tasks
@@ -437,6 +790,20 @@ def main(argv: list[str]) -> int:
                 f"{name}={value}" for name, value in conjuncts if value != "yes"
             )
 
+        components, component_reasons = evidence_components(
+            task,
+            artifact_bindings,
+            artifact,
+            expected,
+            statement,
+            audit.get(task),
+            reproducible,
+            replay,
+            dependency,
+        )
+        evidence_key, key_reason = compute_evidence_key(components)
+        key_observations.append({"task": task, "evidence_key": evidence_key})
+
         values = {
             "historically_accepted": historically,
             "valid_proof": valid_proof,
@@ -465,25 +832,50 @@ def main(argv: list[str]) -> int:
                 return 1
             counts[name][values[name]] += 1
         out_rows.append(
-            [task]
+            [task, evidence_key, key_reason]
             + [values[name] for name in DIMENSIONS]
             + [reasons[name] for name in DIMENSIONS]
         )
+        key_counts["available" if is_hex64(evidence_key) else "unavailable"] += 1
+        key_rows.append(
+            [task]
+            + [(components[name] or "unknown") for name in EVIDENCE_KEY_COMPONENTS]
+            + [evidence_key, key_reason]
+        )
 
-    header = ["task"] + DIMENSIONS + [f"{name}_reason" for name in DIMENSIONS]
-    with open(out_path, "w", encoding="utf-8", newline="") as handle:
+    header = (
+        ["task", "evidence_key", "evidence_key_reason"]
+        + DIMENSIONS
+        + [f"{name}_reason" for name in DIMENSIONS]
+    )
+    with open(opts["out"], "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(header)
         writer.writerows(out_rows)
 
-    print(f"wrote {out_path}")
+    key_header = (
+        ["task"]
+        + EVIDENCE_KEY_COMPONENTS
+        + ["evidence_key", "evidence_key_reason"]
+    )
+    with open(opts["evidence_keys_out"], "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(key_header)
+        writer.writerows(key_rows)
+
+    admitted, refusals = admission_result(key_observations)
+
+    print(f"wrote {opts['out']}")
+    print(f"wrote {opts['evidence_keys_out']}")
     print(f"rows {len(out_rows)}")
     print(f"current_emission_rows {len(emitted_rows)}")
     for name in DIMENSIONS:
         c = counts[name]
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")
+    print(f"evidence_key: available={key_counts['available']} unavailable={key_counts['unavailable']}")
+    print(f"evidence_key_admitted {len(admitted)} refused {len(refusals)}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))

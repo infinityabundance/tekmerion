@@ -9,6 +9,20 @@ per-answer totals by a constant).
 
 ### Evidence and release engineering
 
+- **Evidence schema corrected (XCII.104 / T11.16).** Independent construction is now a
+  verified target-proof **withholding** protocol (`research/protocols/withholding.json`), not an
+  identical answer digest and not `construction = generated`. The 44 disclosed
+  `transplanted:*` accepted rows are `independently_constructed = no`; the 209 generated rows
+  remain `unknown` because no withholding run exists. Admission is typed by a computed
+  `evidence_key` over `{artifact, statement, certificate, semantics, dependencies}` (any
+  `unknown` component makes the key unavailable; components also in
+  `research/axis-a/evidence-keys.csv`), and requires matching keys rather than matching task
+  names. `research/axis-a/current-emission.csv` is revision-bound to `compiler_revision`,
+  `emitter_sha256` and `emitter_bytes_sha256`, and records `emission_path` per row (`standard`
+  249, `inlined_answer` 4). A stale emitter digest makes `currently_reproducible = unknown`.
+  `tests/admissibility_guard.rs` now checks unique task keys and exact set equality against the
+  accepted ledger, not row count. Receipt: `research/receipts/xcii104-evidence-key.md`.
+
 - **Evidence admissibility fails closed (XCII.102 / T11.1).** `tools/evidence_dimensions.py`
   now derives `currently_admissible` as a three-valued conjunction
   `valid_proof ∧ artifact_bound ∧ statement_bound ∧ dependencies_valid ∧ ¬revoked`: `yes`

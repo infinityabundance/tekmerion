@@ -1,0 +1,21 @@
+{
+  "protocol": "target-proof-withholding",
+  "version": 1,
+  "status": "defined-no-runs",
+  "purpose": "Define independent construction as a verified withholding protocol. An identical answer SHA-256 is deterministic reproducibility, not independence; `construction = generated` records who ran the emitter, not what the constructor was allowed to see.",
+  "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol, (2) lists the withheld artifacts, including the human target proof and any pre-proved equivalent theorem, (3) names a committed receipt that verifies the withholding was in force while the answer was derived, and (4) is marked verified = true. With no such record the value is `unknown`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld.",
+  "withheld_artifacts": [
+    "human_target_proof",
+    "preproved_equivalent_theorem"
+  ],
+  "required_record_fields": [
+    "task",
+    "protocol",
+    "withheld",
+    "receipt",
+    "receipt_sha256",
+    "verified",
+    "sealed_at"
+  ],
+  "records": {}
+}

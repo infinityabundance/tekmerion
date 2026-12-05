@@ -11814,7 +11814,7 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   for `madd`, (5) freeze and generalise to independently supplied code, (6) causal comparison.
 
 ### T11.16 Evidence-schema corrections (review of 5 December, 02:07)
-- [ ] **T11.16.1 Independent construction is a withholding protocol, not an identical digest.**
+- [x] **T11.16.1 Independent construction is a withholding protocol, not an identical digest.**
   Two independently constructed proofs may establish the same theorem with different proof
   structure; two runs of one compiler may emit identical bytes without any independence from
   human-proof exposure. Replace the proposed "same answer SHA-256" criterion with a verified
@@ -11822,24 +11822,43 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   reproducibility (identical bytes), mathematical correctness (kernel-checked theorem),
   independent construction (withholding protocol verified), generalisation (frozen compiler on
   unseen targets), proof equivalence (same conclusion under permitted assumptions).
-- [ ] **T11.16.2 The 44 disclosed transplants are `no`, not `unknown`** under the
+  Done (XCII.104): `research/protocols/withholding.json` defines the protocol and its required
+  record; `independently_constructed = yes` now requires a verified record naming the withheld
+  human target proof / pre-proved equivalent theorem and the verifying receipt. Identical bytes
+  and `construction = generated` are not used. Zero withholding runs exist, so the 209 generated
+  rows are honestly `unknown`.
+- [x] **T11.16.2 The 44 disclosed transplants are `no`, not `unknown`** under the
   target-proof-withholding criterion. Reclassify them; they must not be silently pooled with
   pending evidence.
-- [ ] **T11.16.3 A typed `EvidenceKey { artifact, statement, certificate, semantics,
+  Done (XCII.104): `independently_constructed` is `no=44` (the `construction = transplanted:*`
+  accepted rows) and `unknown=209`; the guard fails if a disclosed transplant is not `no`.
+- [x] **T11.16.3 A typed `EvidenceKey { artifact, statement, certificate, semantics,
   dependencies }`.** Admission must require **matching evidence keys**, not matching task
   names, so individually valid historical observations cannot be combined into an invalid
   current assurance claim. Tests: two rows for one task with different artifact digests are
   not admissible; a name-only match is not admissible.
-- [ ] **T11.16.4 Revision binding for current reproducibility.** `current-emission.csv` must
+  Done (XCII.104): computed `evidence_key` column + `research/axis-a/evidence-keys.csv`;
+  `--check-admission` refuses conflicting keys and name-only matches. The key is unavailable
+  for all 253 rows today because `statement` is `unknown`, so no row is admitted by key — the
+  fail-closed result, not a pass.
+- [x] **T11.16.4 Revision binding for current reproducibility.** `current-emission.csv` must
   record, per observation, the compiler revision, the emitter binary digest, the invocation
   configuration and the relevant input digests. Without this, a stale CSV can keep reporting
   "currently reproducible" after the compiler changes. A test must fail when the recorded
   emitter digest differs from the built one.
-- [ ] **T11.16.5 The admissibility guard must test exact set equality, not cardinality.** One
+  Done (XCII.104): the CSV now carries `compiler_revision`, `emitter_sha256`,
+  `emitter_bytes_sha256`; a stale emitter digest makes `currently_reproducible = unknown`.
+  Test `a_stale_emitter_digest_is_not_currently_reproducible` ships in `tests/evidence_key.rs`.
+- [x] **T11.16.5 The admissibility guard must test exact set equality, not cardinality.** One
   duplicate plus one omission can preserve the row count. Use unique task keys and exact set
   equality against the accepted ledger.
-- [ ] **T11.16.6 Keep the two emission paths separate in the schema**: standard `--mode answer`
+  Done (XCII.104): the guard rejects duplicate task keys and requires the evidence task set to
+  equal the `official_accepted` set; `exact_task_set_equality_not_cardinality` feeds it a
+  duplicate-plus-omission table of equal cardinality and requires failure.
+- [x] **T11.16.6 Keep the two emission paths separate in the schema**: standard `--mode answer`
   versus Curve25519 `inlined_answer`. Reproducibility of one serialisation never establishes
   the identity of the other; record the path per row.
+  Done (XCII.104): `emission_path` is recorded per row — `standard` 249, `inlined_answer` 4 —
+  and the receipt states that one path never establishes the other.
 - [ ] **T11.16.7 Enforce the workstream allocation, and run the deterministic DSFB ablations
   without waiting for AI-provider credentials** — they need no external model.
