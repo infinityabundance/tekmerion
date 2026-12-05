@@ -11569,3 +11569,187 @@ item unless the acceptance criterion is genuinely the same.
 - [ ] **T10.11.1 (new)** Do not spend another long cycle on obligation taxonomy without
   discharging an obligation. Every cycle must produce either a new kernel-checked theorem, a
   new evaluator acceptance, or a measured correction — and say which.
+
+---
+
+## T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding)
+
+Every actionable item from the four later reviews plus the frontier assessment. Supersedes
+nothing; where an id already existed, the id is cited and this entry is the audit link.
+
+### T11.0 Roadmap consolidation (stop expanding the roadmap)
+- [ ] **T11.0.1** Consolidate T7–T10 into **five executable workstreams** with the stated effort
+  split: mathematical synthesis / DSFB 30%, general arithmetic closure 30%, executable formal
+  soundness 20%, experimental validation 15%, evidence and release engineering 5%. Add the
+  mapping table at the top of `TODO.md` (which item belongs to which workstream) and a status
+  line per workstream. No new objective may be added without naming its workstream.
+- [ ] **T11.0.2** Stop horizontal expansion: the next milestone must be a vertical slice that
+  exercises one capability end to end (see T11.6.5).
+
+### T11.1 Evidence admissibility must fail closed (P0)
+- [ ] **T11.1.1** `currently_admissible` must be a **derived conjunction**, not a label:
+  `Admissible(e) ⇔ ValidProof(e) ∧ ArtifactBound(e) ∧ StatementBound(e) ∧ DependenciesValid(e) ∧ ¬Revoked(e)`.
+  Today an object-hash mismatch still yields `currently_admissible = yes`. Implement the
+  conjunction and a test with a deliberately wrong artifact hash that flips admissibility to
+  `no`.
+- [ ] **T11.1.2** `independently_constructed` must require the independent-construction
+  protocol evidence, not `construction = generated`. Mark it `unknown`/`no` where the
+  protocol evidence is absent, and say which evidence would establish it.
+- [ ] **T11.1.3** `currently_reproducible` must require **current emission** evidence, not just
+  agreement between an audit row and a historical replay row.
+- [ ] **T11.1.4** Add `statement_bound` explicitly: the conclusion digest recorded at
+  adjudication must match the specification's expected statement digest; a row without it is
+  not admissible.
+
+### T11.2 Live stamped-kernel adjudication (P0, highest-priority infrastructure)
+- [ ] **T11.2.1** Integrate the genuine **stamped kernel** into the live capture path. The
+  plain capture kernel exposes only the session axiom list (2,437 axioms), so
+  `residual_loop` refuses every live verdict at the axiom-mask gate. A live DSFB discovery run
+  must be able to reach `Checked`.
+- [ ] **T11.2.2** Demonstrate one **actual** successful end-to-end live adjudication: emit →
+  capture in the stamped kernel → structured verdict → `CheckedVerdict` with mask `[1,2,3]`,
+  hyp 0, frees 0. Synthetic transcript tests are not sufficient.
+- [ ] **T11.2.3** Isolate the success oracle from candidate construction (a separate process
+  writing the verdict, not a marker the candidate can print).
+
+### T11.3 Adjudication hardening
+- [ ] **T11.3.1** Enforce `frees = 0` (currently recorded, not gated), with a negative test.
+- [ ] **T11.3.2** The object digest must be established from the **actual object consumed by
+  the proof process**, not supplied by the caller or read from the ledger. Record how it is
+  obtained (e.g. the kernel loader's own file digest).
+- [ ] **T11.3.3** Per-theorem axiom dependencies via the stamped kernel (`axioms th`), replacing
+  the session-registry adaptation.
+
+### T11.4 CFG-derived regions, not interval heuristics (P0)
+- [ ] **T11.4.1** `shape::select_principal` prefers the final phase when it is neither padding
+  nor nested; x86 subtraction's plan has overlapping phase intervals and only closed because
+  the renderer encodes the merged fill. Replace the interval heuristic with a real control-flow
+  graph: basic blocks, back edges, loop headers, and shared tails represented **once** with
+  multiple incoming contracts.
+- [ ] **T11.4.2** Regression requirement: after the CFG change, re-emit the six accepted
+  generic answers. They may change bytes only with a recorded identity event and a fresh
+  genuine replay for each; otherwise they must be byte-identical.
+- [ ] **T11.4.3** State plainly whether the x86-sub merged-fill renderer can then be deleted.
+  Deleting it is the success condition for this item, not keeping it working.
+
+### T11.5 Extract the shared mathematical layer (P0)
+- [ ] **T11.5.1** Split the construction into a shared mathematical layer and an
+  architecture-specific semantic layer. Shared: weighted conservation, effective operand
+  lengths, inductive preservation, operand exhaustion, padding recurrence, phase composition.
+  Architecture: flag interpretation, register assignment, instruction transitions, branch
+  predicates, carry materialisation, ABI/frame. Record the actual module split.
+- [ ] **T11.5.2** The invariant is still a formatted string
+  (`format!("2 EXP (64 * ({idx})) * bitval(read {cf} s) + …")`). Remove every fixed invariant
+  string from the three arithmetic renderers; the relation must be built from typed terms.
+- [ ] **T11.5.3** Delete the `arith_close_x86_sub` merged-fill special case once T11.4 lands.
+
+### T11.6 Derive the mathematics (P1)
+- [ ] **T11.6.1** Lift the decoded loop body into its per-iteration step equation from the
+  machine transition (link `T10.1.7`).
+- [ ] **T11.6.2** Form the invariant by **symbolic summation**: weight the step equation by
+  `B^j`, sum over `j < i`, telescope the carries; each `LoopExit` is the invariant at that
+  phase's bound (link `T10.1.8`/`T8.4.3`).
+- [ ] **T11.6.3** Generalise to multi-channel conservation
+  `R_i − Σ_k w_{k,i} q_{k,i} = 0` with `m` and the weights determined from the dependency
+  structure, not from a routine name (link `T10.3.4`).
+- [ ] **T11.6.4** **Certified algebraic inference**: find `R = Σ_j h_j f_j` over the decoded
+  semantic facts by exact linear elimination (polynomial methods for nonlinear), then verify
+  the identity independently; range/bit-vector/memory assumptions stay explicit side
+  conditions. The search is untrusted; the certificate is kernel-checked.
+- [ ] **T11.6.5** The vertical slice: ARM subtraction end to end — decoded transitions →
+  borrow recurrence → symbolic summation → preservation → phase composition → complete proof →
+  independent replay. Then freeze and transfer the *derived* mechanism to x86 without another
+  large renderer. (This is the reviewer's single decisive experiment.)
+- [ ] **T11.6.6** `Observation<T> { Observed(T), Unobservable(CaptureFailure), Checked(CheckedTheoremId) }`
+  and `CertifiedRefinement { obligation, expression, derived_from, side_conditions, certificate }`
+  as the typed boundary; a refinement carries an expression and evidence, never a constructor
+  name.
+- [ ] **T11.6.7** Residual **comparability**: only aligned residuals may be differenced. Add a
+  certified/justified alignment of persistent terms; define drift and slew relative to it
+  (link `T10.4.4`).
+- [ ] **T11.6.8** Trust may regulate search effort, never logical validity. Encode that as a
+  type/API boundary and a test.
+
+### T11.7 Recover the two `madd` targets through vector conservation (P1)
+- [ ] **T11.7.1** Re-emit both superseded `bignum_madd` answers with a **multi-channel**
+  conservation invariant, not a new template. Target 255/898. Acceptance requires evaluator
+  `OK`, genuine replay and ledger admission by a separate verifier; if the mechanism cannot
+  produce them, the rows stay `superseded` and the negative result is recorded.
+
+### T11.8 Scalability measurement, corrected
+- [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
+  subsystem may legitimately cost thousands of lines up front. Measure instead: (a) total
+  construction code across all modules, (b) family-specific vs reusable code, (c) new families
+  supported with **no source change**, (d) amortised development cost across successive
+  families.
+- [ ] **T11.8.2** Correct the arithmetic error in `xcii101-scalability-metric.md`: 904 lines is
+  ≈**1.22×** the 742-line ARM addition, not 2.2×. Fix in place with a dated note.
+
+### T11.9 Release acceptance
+- [ ] **T11.9.1** The packaged-crate gate currently exercises `obligations --help`. Add a
+  complete installed workflow: install from the package, emit one answer, adjudicate it, and
+  report the verdict. Keep the library-build gate as a separate, weaker check.
+
+### T11.10 S1–S4 evaluation tiers and sealed transfer
+- [ ] **T11.10.1** Declare the four tiers in `research/protocols/`: **S1** public-corpus
+  reconstruction 898/898 with all historical exposure disclosed; **S2** sealed family transfer
+  (whole families withheld during development, compiler frozen); **S3** new binaries generated
+  after freeze (renamed registers, rescheduled instructions, novel loop structures); **S4**
+  externally supplied industrial routines with no project-specific source change.
+- [ ] **T11.10.2** Execute S2 on at least one withheld family and record the pass/fail per task.
+- [ ] **T11.10.3** Execute S3: an independent party (or a script written before the freeze)
+  supplies equivalent implementations; prove each equivalent to the original with s2n-bignum's
+  `ensures2`/`equiv.ml` in the genuine session, then run the frozen compiler on the variant's
+  bytes (link `T10.8.1`).
+- [ ] **T11.10.4** State in every claim which tier it belongs to. S1 completion never
+  retroactively makes the public corpus unseen.
+
+### T11.11 The causal experiment, preregistered
+- [ ] **T11.11.1** Register arms **A0** conventional symbolic simulation + HOL tactics; **A1**
+  Tekmerion structural compiler, feedback disabled; **A2** conventional CEGI; **A3** static
+  typed-residual refinement; **A4** A3 + drift/slew; **A5** A4 + adaptive trust; **A6** A5 +
+  certified cross-task reuse; **A7** strong contemporary AI proving agent; **A8** A7 +
+  Tekmerion. Equal library, semantics, candidate grammar and compute budget.
+- [ ] **T11.11.2** The DSFB arms must make **live** search decisions; post-hoc trajectory
+  measurement does not qualify. Include shuffled-residual, disabled-temporal-channel,
+  incorrect-dependency and matched-compute controls.
+- [ ] **T11.11.3** Thresholds, stated as targets: ≥20% relative coverage improvement at equal
+  compute; ≥2× cost reduction at matched coverage; **0** invalid accepted theorems; sealed
+  generalisation required. Report CPU, wall, memory, solver calls, kernel calls, certificate
+  size and human intervention; report development effort and amortised reuse separately.
+- [ ] **T11.11.4** A negative result is a result: if DSFB does not beat conventional
+  refinement, publish that and record it here.
+
+### T11.12 Beyond the benchmark
+- [ ] **T11.12.1 (repair)** Residual-directed, certificate-producing repair of industrial
+  machine-code proofs; target a ~10× repair-cost reduction against full reconstruction and
+  dependency-based reuse; cite Pumpkin Pi and UpProver and state what is new.
+- [ ] **T11.12.2 (relational)** Reason over a paired state `(s^(1), s^(2))` with a relational
+  residual; use Amazon's relational HOL framework rather than reinventing it; constant-time and
+  optimised-vs-reference equivalence (link `T7.12`).
+- [ ] **T11.12.3 (agent substrate)** Position DSFB as a deterministic substrate for an AI
+  proving agent: same agent, same task, with and without Tekmerion; measure attempts, tokens,
+  compute, human intervention and checked coverage.
+- [ ] **T11.12.4 (soundness)** `ExecutableAccepts(c, b, φ, D) ⇒ ValidFor(φ, b, D)` with `c` the
+  certificate, `b` the exact binary, `φ` the statement, `D` the trusted dependencies; reuse
+  Candle and `cake_lpr` rather than rebuilding. Link `T10.10.2`/`IX.16`.
+
+### T11.13 Literature and novelty positioning
+- [ ] **T11.13.1** Cite and compare, in the papers' related-work sections, at minimum:
+  Humenberger–Kovács (algebraic invariant synthesis), Garg et al. ICE, CoqCryptoLine,
+  LFind (goal-directed lemma synthesis), 3D-Prover (diversity-driven search), Jazzline, and
+  Amazon's relational Hoare logic / optimisation-independent verification.
+- [ ] **T11.13.2** State the novelty narrowly and defensibly: DSFB's claim is about
+  *interpreting the structure and evolution of mathematical discrepancies to generate and
+  prioritise certified refinements* — not that feedback, repair or invariant synthesis is new.
+- [ ] **T11.13.3** The independent-synthesis protocol: the human target proof and any
+  pre-proved equivalent theorem are withheld; the system may use general library lemmas,
+  instruction semantics and reusable strategies. Record the protocol in
+  `research/protocols/` and use it for S2/S3/S4.
+
+### T11.14 The six proofs are regression anchors
+- [ ] **T11.14.1** The six generic answers (ARM add/sub, x86 add/sub, Windows add/sub) are
+  anchors, not the architecture. Every refactor must re-emit them; any byte change needs an
+  identity event plus a fresh genuine replay.
+- [ ] **T11.14.2** Report, per cycle, which anchor families were re-verified and whether any
+  specialized renderer was deleted or shortened.
