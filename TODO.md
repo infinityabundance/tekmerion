@@ -11852,6 +11852,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   congruence plus the `nsum` split — algebra, not plumbing. `emit --mode answer` still refuses
   (`rc=1`, no `answer.txt`); the evaluator is not run, no judge `OK`; both rows stay
   `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii150-madd-discharge.md`.
+  **XCII.152–XCII.154 (still superseded).** The accumulate set is decoded (inner body
+  `[3;5;6;7]`, XCII.152); the four obligations are general kernel lemmas with `hyps=0` and
+  mask `[1,2,3]` (XCII.153: `ACC_BOUND_3WORD`, `CONV_TRUNC`/`CONV_TRUNC_ADD`, `CARRY_TERM`,
+  `BRIDGE_POS`). XCII.154 cites them at the exact goals in the shared emitter: the inner
+  body cites `EQUAL_FROM_CONGRUENT_REAL` (at `2 EXP 192`) with the `A < B^3` window from
+  `ACC_BOUND_3WORD`; the inner exit cites `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET`; the
+  outer exit cites `BRIDGE_POS` and `CARRY_TERM`. No statement was weakened. The close is
+  still open: `emit --mode answer` refuses (`rc=1`, no `answer.txt`) and the sealed capture
+  leaves 2 subgoals (the outer exit — a lemma mismatch because its reads are inline, not
+  named `dA dB`; and the inner `P*` bundle — the matching tactic sequence). No evaluator, no
+  judge `OK`; both rows stay `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii154-madd-library-close.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12929,6 +12941,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   register linkage (`read X0 = read X6`, `val X6,X7 < B`, `mem < N`) into `CARRY`. `emit --mode
   answer` still refuses (`rc=1`, no `answer.txt`); no evaluator, no judge `OK`; both rows stay
   `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii151-madd-exit.md`.
+  **XCII.154 wires the library lemmas; the close is still open.** The four XCII.153 lemmas
+  are cited at the exact goals in the shared emitter: `EQUAL_FROM_CONGRUENT_REAL` with the
+  `A < B^3` window from `ACC_BOUND_3WORD` at the 192-bit accumulator congruence;
+  `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET` at the `nsum` split; `BRIDGE_POS` and
+  `CARRY_TERM` at the outer exit. A test pins each citation to its section. The close does
+  not succeed: `emit --mode answer` refuses (`rc=1`, no `answer.txt`), and the sealed
+  capture still returns 2 subgoals — the outer exit
+  (`read(memory…) = lowdigits (a*b+c) p /\ (m+n<=p ==> …)`), a lemma mismatch because the
+  goal carries inline memory reads rather than named `dA dB`, and the inner `P*` bundle,
+  which needs the matching tactic sequence. No evaluator, no judge `OK`; both rows stay
+  `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii154-madd-library-close.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
@@ -12971,9 +12995,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `lowdigits (a*b + c) p`. Proved from the definitions and `CONV_TRUNC_ADD`, not ported from the
   upstream proof. `hyps=0`, mask `[1,2,3]`, cited by digest. Receipt
   `research/receipts/xcii153-mul-library.md`.
-- [ ] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Use
-  `EQUAL_FROM_CONGRUENT_REAL` with the `A < B^3` bound, discharged by the carry-bound
-  certificate (not a decision procedure).
+- [~] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Partial (XCII.154).
+  The citations are wired into the shared emitter at the exact goals: the inner body cites
+  `EQUAL_FROM_CONGRUENT_REAL` at `2 EXP 192` with the `A < B^3` window from
+  `ACC_BOUND_3WORD`; the inner exit cites `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET`; the
+  outer exit cites `BRIDGE_POS` and `CARRY_TERM`. The statements were not weakened. The
+  close does not yet succeed: the emitted goals carry inline memory reads
+  (`val(read(memory :> bytes64 (word_add …)))`) while the lemmas are over named value
+  functions `dA dB`, so the higher-order match is model-to-goal attachment, not an
+  arithmetic gap; `emit --mode answer` refuses and the sealed capture leaves the outer
+  exit and the inner `P*` bundle as the 2 residual subgoals. Receipt
+  `research/receipts/xcii154-madd-library-close.md`.
 - [ ] **T11.27.7 Reuse:** T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 

@@ -5063,6 +5063,91 @@ fn the_five_madd_obligations_are_emitted_from_the_decoded_plan() {
     assert_ne!(left, left2, "the diagonal start tracks the operand length");
 }
 
+/// XCII.154: the `madd` close cites the XCII.153 library lemmas at the exact
+/// goals they discharge.  The 192-bit accumulator congruence cites
+/// `EQUAL_FROM_CONGRUENT_REAL` with the `A < B^3` window from `ACC_BOUND_3WORD`;
+/// the `nsum` split cites `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET`; the outer
+/// exit cites `BRIDGE_POS` and `CARRY_TERM`.  Each citation sits in the section
+/// that owns the goal, so it cannot drift to an unrelated obligation.
+#[test]
+fn the_madd_close_cites_the_library_lemmas_at_their_goals() {
+    let (relation, steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract).unwrap();
+    let (left, right) = inner_operand_indices(&outer.certificate.contract.index, "n").unwrap();
+    let roles = madd_role_map()
+        .with_register(
+            "x11",
+            RegisterRole::Limb {
+                register: "X11".to_string(),
+                array: "x3".to_string(),
+                index: Some(left),
+            },
+        )
+        .with_register(
+            "x12",
+            RegisterRole::Limb {
+                register: "X12".to_string(),
+                array: "x5".to_string(),
+                index: Some(right),
+            },
+        )
+        .with_entry_ghost("x6", "l0")
+        .with_entry_ghost("x7", "h0")
+        .with_entry_ghost("x8", "c0");
+    let body = BodyDecomposition {
+        prologue: (5, 20),
+        inner: (21, 29),
+        epilogue: (30, 34),
+        accumulate: (5..=34).collect(),
+    };
+    let text = relation
+        .discharge_obligations(&plan, &roles, &body)
+        .expect("the obligations are emitted");
+
+    let inner_body = text.find("(2) inner body").expect("inner body section");
+    let inner_exit = text.find("(3b) inner exit").expect("inner exit section");
+    let outer_prologue = text
+        .find("(4a) outer prologue")
+        .expect("outer prologue section");
+    let outer_exit = text.find("(5) outer exit").expect("outer exit section");
+
+    // The inner bundle's congruence: `EQUAL_FROM_CONGRUENT_REAL` at B^3, with the
+    // window proved by `ACC_BOUND_3WORD`.
+    let body_section = &text[inner_body..inner_exit];
+    for lemma in ["EQUAL_FROM_CONGRUENT_REAL", "ACC_BOUND_3WORD"] {
+        assert!(
+            body_section.contains(lemma),
+            "the inner body cites {lemma} at its goal: {body_section}"
+        );
+    }
+    // The `nsum` split owns the inner exit.
+    let exit_section = &text[inner_exit..outer_prologue];
+    for lemma in ["TRUNC_SPLIT", "DIAG_TRUNC", "NSUM_SUPERSET"] {
+        assert!(
+            exit_section.contains(lemma),
+            "the inner exit cites {lemma} at its goal: {exit_section}"
+        );
+    }
+    // The outer exit cites the terminal bridge and the returned carry.
+    let outer_exit_section = &text[outer_exit..];
+    for lemma in ["BRIDGE_POS", "CARRY_TERM"] {
+        assert!(
+            outer_exit_section.contains(lemma),
+            "the outer exit cites {lemma} at its goal: {outer_exit_section}"
+        );
+    }
+    // The citations follow the parsed operands rather than a fixed string.
+    let mut renamed = plan.clone();
+    renamed.operand_a = "u".to_string();
+    let renamed_text = relation.terminal_bridge(&renamed);
+    assert!(
+        renamed_text.contains("lowdigits (u * b + c)"),
+        "the bridge tracks the parsed operand: {renamed_text}"
+    );
+}
+
 /// An unbound array token is refused, not silently rendered.
 #[test]
 fn the_lowering_refuses_an_unbound_array() {
