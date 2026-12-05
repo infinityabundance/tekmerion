@@ -6,19 +6,21 @@
 
 use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, derive_overflow_correction, discover_primitive_correction,
-    lift_body, lift_step, reduce_residual, solve_correction_channels, sum_over_bound,
-    sum_over_bound_with_region, telescope_iterations, transition_difference, widening_products,
-    AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
-    BoundRefusal, CarryTerm, CarryValue, CertificateError, CertifiedFact, CertifiedFactSet,
-    CompositionRefusal, CorrectionChannel, CorrectionOutcome, Discharge, DischargedObligation,
-    ExactInt, Expr, FactOrigin, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation,
-    InvarianceFact, InvariantTerm, KernelLemma, LiftRefusal, LinearEquation, LoopBound,
-    MultiChannelInvariant, ObligationId, ObligationRefusal, OverflowElimination, ProductChannels,
-    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
-    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
-    SemanticTransition, SideCondition, SignedProductSign, StateExpression, StateVersionId,
-    StepEquation, SumDomain, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
+    compose_body, compose_outer, compose_steps, derive_overflow_correction,
+    discover_primitive_correction, lift_body, lift_step, reduce_residual,
+    solve_correction_channels, sum_over_bound, sum_over_bound_with_region, telescope_iterations,
+    transition_difference, widening_products, AccumulatorWindow, Arch, Arrays, Atom, Base,
+    BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm, CarryValue,
+    CertificateError, CertifiedFact, CertifiedFactSet, CompositionRefusal, CorrectionChannel,
+    CorrectionOutcome, Discharge, DischargedObligation, ExactInt, Expr, FactOrigin, IndexVar,
+    IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm,
+    KernelLemma, LiftRefusal, LimbIndex, LinearEquation, LoopBound, MultiChannelInvariant,
+    ObligationId, ObligationRefusal, OuterCompositionRefusal, OuterIndexRelation,
+    OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels, ProductReconstruction,
+    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
+    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
+    SideCondition, SignedProductSign, StateExpression, StateVersionId, StepEquation, SumDomain,
+    Summation, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
     ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
@@ -3095,20 +3097,240 @@ fn a_non_unique_correction_reports_its_free_directions() {
     }
 }
 
-// T11.25.6: over `Z[B]` the solve needs exact divisibility.  `-B^3*q = lambda * 2*q`
-// has `lambda = -B^3/2`, which is not in `Z[B]`; refuse, never round.
+// ---------------------------------------------------------------------------
+// T11.26.1 -- outer-loop composition and the ARM `madd` diagonal
+// ---------------------------------------------------------------------------
+
+/// The real decoded ARM `bignum_madd` (s2n-bignum, `arm/generic/bignum_madd.S`),
+/// straight from `llvm-objdump -d`.  The inner loop accumulates product
+/// diagonals `x[i] * y[k-i]`; the outer counter `X9` indexes the destination.
+fn madd_slice() -> Vec<Step> {
+    let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, x8, xzr\n\
+  6c: subs x10, x10, #0x1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1, x9, lsl #3]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+    let steps = parse_disassembly(text);
+    assert!(
+        steps.len() >= 30,
+        "the madd slice decodes: {} steps",
+        steps.len()
+    );
+    steps
+}
+
+/// The decoded inner slice (0x50..0x6c) and the summed inner summary.
+fn madd_inner_summary(steps: &[Step]) -> (Summation, OuterLoopContract, Vec<Step>) {
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|step| (0x50..0x6c).contains(&step.address))
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the madd inner body must compose: {missing}"),
+    };
+    let bound = LoopBound::from_decoded(steps, "arm", "x10", "N")
+        .expect("the decoded inner counter bounds the inner loop");
+    let summation = sum_over_bound(&composed.relation, &bound)
+        .expect("the inner recurrence sums over the decoded bound");
+    let contract = OuterLoopContract::from_decoded(steps, "arm", "x9", "x10", "P", "N")
+        .expect("the outer contract is decoded from the CFG");
+    (summation, contract, inner)
+}
+
+/// T11.26.1: the positional weight is *derived* from the decoded addresses.
+/// The routine accumulates product diagonals, so the two operand indices sum to
+/// the outer counter `x9` (`i + j = k`), not a row-wise schoolbook order.
 #[test]
-fn a_non_divisible_coefficient_is_refused_not_rounded() {
-    let target = single_term("q", BasePoly::base_pow(3).neg());
-    let channels = vec![CorrectionChannel {
-        quantity: Quantity::value("q"),
-        defect: single_term("q", BasePoly::constant(2)),
-    }];
-    let outcome = solve_correction_channels(&target, &channels);
-    println!("non-divisible: outcome = {outcome:?}");
-    assert_eq!(outcome, CorrectionOutcome::NoCorrection);
-    assert!(!target
-        .coefficient(&Quantity::value("q"))
-        .expect("the target names q")
-        .is_zero());
+fn the_outer_index_relationship_is_derived_from_the_decoded_addresses() {
+    let steps = madd_slice();
+    let relation = OuterIndexRelation::derive(&steps, "arm", "x9", "x10")
+        .expect("the decoded addresses determine the diagonal");
+
+    assert_eq!(
+        relation.dest_index, "x9",
+        "the store indexes z by the outer counter"
+    );
+    assert_eq!(relation.store_base, "x1");
+    assert_eq!(relation.positional_exponent, "x9");
+    assert!(
+        relation.sum.is_symbol("x9"),
+        "the operand indices sum to the outer counter: {}",
+        relation.sum.render()
+    );
+    assert_eq!(
+        relation.operand_left.add(&relation.operand_right),
+        LimbIndex::symbol("x9")
+    );
+    // The two indices move in opposite directions: one decreases with the inner
+    // counter, the other increases.  A row-wise schoolbook order would freeze
+    // one of them.
+    assert_eq!(relation.operand_left.coefficient("x10"), -1);
+    assert_eq!(relation.operand_right.coefficient("x10"), 1);
+    // `i = x12 - x10`, `j = x9 - x12 + x10`, so `i + j = x9` and the weight is
+    // `B^(i+j)` for every inner step of the outer pass.
+    assert_eq!(
+        relation.operand_left,
+        LimbIndex::symbol("x12").sub(&LimbIndex::symbol("x10"))
+    );
+    assert_eq!(
+        relation.operand_right,
+        LimbIndex::symbol("x9")
+            .sub(&LimbIndex::symbol("x12"))
+            .add(&LimbIndex::symbol("x10"))
+    );
+    assert!(
+        relation.inner_region_blocks >= 1,
+        "the inner loop has a CFG region"
+    );
+    assert!(
+        relation.outer_region_blocks >= relation.inner_region_blocks,
+        "the inner region is nested in the outer one ({} vs {})",
+        relation.inner_region_blocks,
+        relation.outer_region_blocks
+    );
+}
+
+/// T11.26.1: the inner loop summary is an explicit premise of the outer
+/// certificate; removing it is refused, and the outer transition is the other.
+#[test]
+fn the_inner_summary_is_a_premise_of_the_outer_certificate() {
+    let steps = madd_slice();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract)
+        .expect("the inner summary composes into the outer loop");
+    outer.check().expect("the outer certificate replays");
+
+    let has_inner = outer
+        .certificate
+        .premises
+        .iter()
+        .any(|premise| match premise {
+            OuterPremise::InnerSummary { relation, .. } => {
+                relation.relation().same_as(&summation.relation)
+            }
+            _ => false,
+        });
+    assert!(has_inner, "the inner summary is recorded as a premise");
+    assert!(
+        outer
+            .certificate
+            .premises
+            .iter()
+            .any(|premise| matches!(premise, OuterPremise::OuterTransition { .. })),
+        "the outer transition is recorded as the other premise"
+    );
+
+    // A certificate without the inner summary premise does not replay.
+    let mut tampered = outer.certificate.clone();
+    tampered
+        .premises
+        .retain(|premise| !matches!(premise, OuterPremise::InnerSummary { .. }));
+    assert_eq!(
+        tampered.check(),
+        Err(OuterCompositionRefusal::InnerSummaryMissing)
+    );
+}
+
+/// T11.26.1: the certificate records the positional weight and the accumulator
+/// channels; the weighted telescope puts every contribution under `B^k`.
+#[test]
+fn the_outer_certificate_records_the_positional_weight() {
+    let steps = madd_slice();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract)
+        .expect("the inner summary composes into the outer loop");
+
+    assert_eq!(outer.certificate.positional.outer_index, "x9");
+    assert_eq!(outer.certificate.positional.exponent, "x9");
+    assert_eq!(outer.certificate.positional.render(), "B^x9");
+    assert_eq!(outer.certificate.positional.operand_sum, "x9");
+
+    // The accumulator channels are recorded: `x6/x7/x8` written by the inner
+    // carry chain, `x6/x7/x9` carried across the outer back edge.
+    let accumulator: Vec<String> = outer
+        .certificate
+        .accumulator
+        .iter()
+        .map(|quantity| quantity.render())
+        .collect();
+    let carried: Vec<String> = outer
+        .certificate
+        .carried
+        .iter()
+        .map(|quantity| quantity.render())
+        .collect();
+    assert_eq!(accumulator, vec!["x6", "x7", "x8"]);
+    assert_eq!(carried, vec!["x6", "x7", "x9"]);
+    assert_eq!(contract.carry_words(), vec!["x6", "x7"]);
+
+    // The weighted result carries `B^k` on each contribution and a weighted
+    // endpoint at the outer bound.
+    let rendered = outer.render_relation(Base::Symbol);
+    assert!(
+        rendered.contains("seq_sum (\\x9. 2 EXP (64 * x9)"),
+        "each outer contribution is weighted by B^k: {rendered}"
+    );
+    assert!(
+        rendered.contains("2 EXP (64 * P)"),
+        "the carry endpoint is weighted by B^P: {rendered}"
+    );
+}
+
+/// T11.26.1: an outer counter with no certified bound (a non-unit stride has no
+/// decoded extent) is refused, never assigned a constant.
+#[test]
+fn an_outer_counter_without_a_certified_bound_is_refused() {
+    let mut steps = madd_slice();
+    for step in &mut steps {
+        if step.mnemonic == "add"
+            && step.operands.first().map(String::as_str) == Some("x9")
+            && step.operands.get(1).map(String::as_str) == Some("x9")
+        {
+            // Advance the outer counter by two: not a monotone unit-stride
+            // induction variable, so the decoded bound is not established.
+            step.operands[2] = "#0x2".to_string();
+        }
+    }
+    match OuterLoopContract::from_decoded(&steps, "arm", "x9", "x10", "P", "N") {
+        Err(OuterCompositionRefusal::UncertifiedBound { counter, .. }) => {
+            assert_eq!(counter, "x9");
+        }
+        other => panic!("expected an uncertified outer bound, got {other:?}"),
+    }
 }

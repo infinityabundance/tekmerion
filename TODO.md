@@ -12243,14 +12243,22 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   schoolbook positional reading `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`, nor compose the sum with the
   outer loop; `PartialSum::outer` is left `None`, and those remain the T11.21.10 obstruction. Receipt
   `research/receipts/xcii119-inner-sum.md`.
+  **Extension (XCII.130):** the outer composition is now done. `compose_outer` sums the per-pass
+  transition over the outer loop with the **derived** weight `B^x9` (`i + j = k`, from the decoded
+  addresses, not a row-wise assumption); the inner summary and the outer transition are its two
+  premises. The schoolbook positional reading is therefore established for `madd`; what remains is
+  the terminal range condition and the kernel instantiation (T11.26.1). Receipt
+  `research/receipts/xcii130-outer-composition.md`.
 - [ ] **T11.21.8 x86 `madd` decode:** establish the exact relationship between the raw object,
   the trimmed constant, the entry state and the specified exit (decoded `ret` `0x8e` vs stated
   `pc + 0x84`). No unconditional offset adjustment.
 - [ ] **T11.21.9 DSFB-directed equation selection:** the residual must determine which
   quantities to eliminate and which equations to compose. Conventional elimination alone does
   not establish DSFB's novelty (link `T11.13.2`).
-- [ ] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
-  new large renderer.
+- [~] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
+  new large renderer.** Partial (XCII.130): the inner summary composes into the outer loop with the
+  derived weight `B^(i+j)`; ARM still refuses at the terminal range condition / kernel
+  instantiation, x86 at the decode offset.
 
 ### T11.22 Correctness of composition and summation (reviews of 5 December, 05:55 and 06:07)
 - [x] **T11.22.1 Explicit overflow channel.** The three-word accumulator relation is
@@ -12515,10 +12523,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   instruction semantics imply the transition equation), then bind it to the defect operator.
 
 ### T11.26 The first complete certified discovery (the named objective)
-- [ ] **T11.26.1** Chain, end to end, on ARM `madd`: actual instructions → kernel-certified
+- [~] **T11.26.1** Chain, end to end, on ARM `madd`: actual instructions → kernel-certified
   transition equations → a genuinely unresolved residual → a correction the higher-level
   constructor did not supply → checked range and induction theorems → a complete
   `BIGNUM_MADD_CORRECT` proof. No step may be satisfied by a pre-built correction.
+  **Partial (XCII.130).** The inner summary now composes into the outer loop. From the CFG the outer
+  loop is header `0x10`, latch `0x88`, counter `X9` (bound `P`); the inner loop is header `0x50`,
+  latch `0x70`, counter `X10` (bound `N`), nested in the outer region. The index relationship is
+  **derived from the decoded addresses**: `bignum_madd` accumulates product diagonals, so
+  `x` index `= x12 - x10`, `y` index `= x9 - x12 + x10`, and their sum is the outer counter `x9`
+  (`i + j = k`); the positional weight is `B^x9`, not an assumed row-wise order. The outer
+  certificate's premises are (a) the inner summary and (b) the per-pass transition
+  `B*C_{k+1} - C_k - z_old[k] - P_k + z_new[k] = 0` with `C = x6 + B*x7`; it records the
+  accumulator `[x6,x7,x8]` and carried `[x6,x7,x9]` channels and a weighted telescope
+  `B^P*C_P + Σ B^k z_new = C_0 + Σ B^k z_old + Σ B^k P`. `madd` still refuses: the **next missing
+  fact** is the terminal range condition (the top overflow `c_{p-1}=0`, which is what turns
+  `B^P*C_P` into `B^P*C_RETURN`), the per-pass instantiation of the inner extent `b-a`, and the
+  kernel instantiation against the stated postcondition. No judge `OK` is claimed. Receipt
+  `research/receipts/xcii130-outer-composition.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
@@ -12528,10 +12550,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
   sums that recurrence over the decoded inner counter `X10` (down, 4 CFG blocks) to
   `B^2*x8@N + x6@N + B*x7@N = x11@0*x12@0 summed over k < N + x6@0 + B*x7@0 + B^2*x8@0`, and the
-  summation certificate replays. `madd` still refuses: the **next precise missing fact** is the
-  composition of that register-level sum with the outer loop — the register-carried accumulator
-  words as channels across the two loops, plus the schoolbook positional weight `B^(i+j)` that the
-  register sum does not itself carry. x86 still refuses earlier at the trimmed-constant exit offset
-  (`ret` at `0x8e`, stated `pc + 0x84`, T11.21.8). The ARM and x86 `bignum_madd` rows stay
-  `superseded`; no answer was emitted and no judge `OK` is claimed. Receipt
-  `research/receipts/xcii119-inner-sum.md`.
+  summation certificate replays. **XCII.130** composes that sum into the outer loop `X9` with the
+  **derived** positional weight `B^x9` (`i + j = k`): the inner summary is a premise and the outer
+  transition is the other, with accumulator `[x6,x7,x8]` and carried `[x6,x7,x9]`. `madd` still
+  refuses: the **next precise missing fact** is the terminal range condition (top overflow zero)
+  and the kernel instantiation of the composed relation against the postcondition. x86 still
+  refuses earlier at the trimmed-constant exit offset (`ret` at `0x8e`, stated `pc + 0x84`,
+  T11.21.8). The ARM and x86 `bignum_madd` rows stay `superseded`; no answer was emitted and no
+  judge `OK` is claimed. Receipts `research/receipts/xcii119-inner-sum.md`,
+  `research/receipts/xcii130-outer-composition.md`.

@@ -2175,6 +2175,17 @@ impl IndexedExpr {
         )
     }
 
+    /// Render a sum weighted by the positional base at its own binder:
+    /// `seq_sum (\k. 2 EXP (64 * k) * body) bound` (T11.26.1).
+    pub fn render_positional_sum(&self, bound: &str) -> String {
+        format!(
+            "seq_sum (\\{k}. 2 EXP (64 * {k}) * {body}) {bound}",
+            k = self.var.as_str(),
+            body = self.body.render(),
+            bound = bound
+        )
+    }
+
     /// Every state read in the body, in left-to-right order.
     pub fn reads(&self) -> Vec<&StateRead> {
         let mut out = Vec::new();
@@ -3096,6 +3107,28 @@ pub enum ValueTerm {
         bound: String,
         outer: Option<String>,
     },
+    /// A contribution summed with the positional weight of its own outer index:
+    /// `Σ_{k<bound} B^k * body`.  This is the weight an **outer** loop applies
+    /// when it walks product diagonals (`madd`): the exponent is the sum's own
+    /// binder, not a schoolbook row offset (T11.26.1).
+    WeightedPartialSum {
+        body: Box<IndexedExpr>,
+        bound: String,
+    },
+    /// The weighted endpoint `B^bound * name` of a weighted telescope.  The
+    /// bound is symbolic, so `B^bound` cannot be a constant `Z[B]` coefficient;
+    /// it is carried as a typed atom instead of a fabricated polynomial.
+    WeightedBoundary {
+        name: String,
+        bound: String,
+    },
+    /// One limb of a decoded array: `array[index]`, with `fresh` distinguishing
+    /// the value stored by a pass from the value it replaced.
+    MemoryElement {
+        array: String,
+        index: IndexVar,
+        fresh: bool,
+    },
 }
 
 impl ValueTerm {
@@ -3112,13 +3145,28 @@ impl ValueTerm {
                 Some(outer) => body.render_weighted_sum(bound, outer),
                 None => body.render_sum(bound),
             },
+            ValueTerm::WeightedPartialSum { body, bound } => body.render_positional_sum(bound),
+            ValueTerm::WeightedBoundary { name, bound } => {
+                format!("2 EXP (64 * {bound}) * {name}")
+            }
+            ValueTerm::MemoryElement {
+                array,
+                index,
+                fresh,
+            } => format!(
+                "{array}[{}]{}",
+                index.as_str(),
+                if *fresh { "'" } else { "" }
+            ),
         }
     }
 
-    /// The typed indexed summand of a `PartialSum`, if this is one.
+    /// The typed indexed summand of a sum, if this is one.
     pub fn partial_sum(&self) -> Option<&IndexedExpr> {
         match self {
-            ValueTerm::PartialSum { body, .. } => Some(body.as_ref()),
+            ValueTerm::PartialSum { body, .. } | ValueTerm::WeightedPartialSum { body, .. } => {
+                Some(body.as_ref())
+            }
             _ => None,
         }
     }
@@ -3260,6 +3308,12 @@ impl CertificateEquation {
             relation.add_term(term.quantity.clone(), term.coefficient.clone());
         }
         relation
+    }
+
+    /// The recorded terms as a linear relation (a public replay for checkers
+    /// outside this module).
+    pub fn relation(&self) -> LinearEquation {
+        self.to_relation()
     }
 }
 
@@ -7888,6 +7942,1302 @@ pub fn derive_overflow_correction(
         certificate,
         range,
     })
+}
+
+// ---------------------------------------------------------------------------
+// Outer-loop composition: the inner summary inside its enclosing loop (T11.26.1)
+// ---------------------------------------------------------------------------
+//
+// The inner loop of `madd` sums one product diagonal per outer pass.  Composing
+// the inner summary into the outer loop needs three decoded facts, none of them
+// assumed:
+//
+//  1. the **outer bound** is the outer counter's CFG cycle (a [`LoopBound`]);
+//  2. the **index relationship**: the outer store indexes the destination by the
+//     outer counter, and the two inner operand indices sum to that counter
+//     (the diagonal `x[i] * y[k-i]`, so the positional weight is `B^k = B^(i+j)`);
+//  3. the **outer transition**: between passes the carry `C = lo + B*hi` shifts,
+//     `B*C_{k+1} - C_k = z_old[k] + P_k - z_new[k]`.
+//
+// Weighting that transition by `B^k` and telescoping gives
+//
+//     B^P * C_P + Σ_{k<P} B^k z_new[k] = C_0 + Σ_{k<P} B^k z_old[k] + Σ_{k<P} B^k P_k,
+//
+// which is the positional (schoolbook) composition.  The weight `B^k` is carried
+// as a typed atom, not a fabricated `Z[B]` polynomial, because the bound is
+// symbolic.  Everything that cannot be derived is a typed refusal.
+
+/// An affine limb index `constant + Σ coeff * symbol`.  Used to derive the
+/// decoded address relationship without evaluating the symbolic counters.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LimbIndex {
+    constant: i64,
+    terms: BTreeMap<String, i64>,
+}
+
+impl LimbIndex {
+    pub fn zero() -> LimbIndex {
+        LimbIndex::default()
+    }
+
+    pub fn constant(value: i64) -> LimbIndex {
+        LimbIndex {
+            constant: value,
+            terms: BTreeMap::new(),
+        }
+    }
+
+    pub fn symbol(name: impl Into<String>) -> LimbIndex {
+        let mut terms = BTreeMap::new();
+        terms.insert(name.into().to_ascii_lowercase(), 1);
+        LimbIndex { constant: 0, terms }
+    }
+
+    pub fn add(&self, other: &LimbIndex) -> LimbIndex {
+        let mut terms = self.terms.clone();
+        for (symbol, coefficient) in &other.terms {
+            *terms.entry(symbol.clone()).or_insert(0) += coefficient;
+        }
+        terms.retain(|_, coefficient| *coefficient != 0);
+        LimbIndex {
+            constant: self.constant + other.constant,
+            terms,
+        }
+    }
+
+    pub fn sub(&self, other: &LimbIndex) -> LimbIndex {
+        self.add(&other.scale(-1))
+    }
+
+    pub fn scale(&self, factor: i64) -> LimbIndex {
+        if factor == 0 {
+            return LimbIndex::zero();
+        }
+        LimbIndex {
+            constant: self.constant * factor,
+            terms: self
+                .terms
+                .iter()
+                .map(|(symbol, coefficient)| (symbol.clone(), coefficient * factor))
+                .collect(),
+        }
+    }
+
+    /// The index is exactly this symbol (coefficient one, no constant).
+    pub fn is_symbol(&self, name: &str) -> bool {
+        self.constant == 0
+            && self.terms.len() == 1
+            && self.terms.get(&name.to_ascii_lowercase()).copied() == Some(1)
+    }
+
+    /// The coefficient on `name` (zero when absent).
+    pub fn coefficient(&self, name: &str) -> i64 {
+        self.terms
+            .get(&name.to_ascii_lowercase())
+            .copied()
+            .unwrap_or(0)
+    }
+
+    pub fn render(&self) -> String {
+        let mut parts = Vec::new();
+        if self.constant != 0 {
+            parts.push(self.constant.to_string());
+        }
+        for (symbol, coefficient) in &self.terms {
+            let rendered = match *coefficient {
+                1 => symbol.clone(),
+                -1 => format!("-{symbol}"),
+                c => format!("{c}*{symbol}"),
+            };
+            if parts.is_empty() {
+                parts.push(rendered);
+            } else if let Some(rest) = rendered.strip_prefix('-') {
+                parts.push(format!("- {rest}"));
+            } else {
+                parts.push(format!("+ {rendered}"));
+            }
+        }
+        if parts.is_empty() {
+            "0".to_string()
+        } else {
+            parts.join(" ")
+        }
+    }
+}
+
+/// Why an outer composition cannot be formed.  Every refusal names the missing
+/// decoded fact; none is a generic "unsupported".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OuterCompositionRefusal {
+    /// The decoded slice has no loop containing the outer counter's update.
+    NoOuterLoop { counter: String },
+    /// The decoded slice has no loop containing the inner counter's update.
+    NoInnerLoop { counter: String },
+    /// The inner loop is not contained in the outer loop's CFG region.
+    InnerNotNested { outer: String, inner: String },
+    /// No store indexes the destination by the outer counter.
+    NoIndexedStore { counter: String },
+    /// The two inner operand indices do not have a constant sum.
+    IndexSumNotConstant { detail: String },
+    /// Their constant sum is not the outer counter.
+    IndexSumDoesNotMatchOuter { sum: String, outer: String },
+    /// The outer bound cannot be recovered from the decoded counter and CFG.
+    UncertifiedBound { counter: String, reason: String },
+    /// The inner summary does not describe the outer contract's inner loop.
+    InnerSummaryMismatch { detail: String },
+    /// The recorded inner summary certificate does not replay.
+    InnerSummaryRefused { reason: String },
+    /// The outer certificate does not carry the inner summary as a premise.
+    InnerSummaryMissing,
+    /// The outer certificate does not carry the outer transition as a premise.
+    OuterTransitionMissing,
+    /// The per-pass outer transition is not the carry recurrence this rule
+    /// covers.
+    OuterTransitionShape { detail: String },
+    /// The positional weight is not the derived outer index.
+    PositionalWeightNotDerived { detail: String },
+    /// No accumulator or carried channel was recorded.
+    ChannelsUnrecorded,
+    /// The weighted telescope does not replay.
+    WeightedShape { detail: String },
+}
+
+impl std::fmt::Display for OuterCompositionRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            OuterCompositionRefusal::NoOuterLoop { counter } => write!(
+                f,
+                "the decoded slice has no CFG loop containing the update of outer counter {counter}"
+            ),
+            OuterCompositionRefusal::NoInnerLoop { counter } => write!(
+                f,
+                "the decoded slice has no CFG loop containing the update of inner counter {counter}"
+            ),
+            OuterCompositionRefusal::InnerNotNested { outer, inner } => write!(
+                f,
+                "the {inner} loop is not contained in the {outer} loop's CFG region"
+            ),
+            OuterCompositionRefusal::NoIndexedStore { counter } => write!(
+                f,
+                "no destination store is indexed by the outer counter {counter}; the positional weight is not derived"
+            ),
+            OuterCompositionRefusal::IndexSumNotConstant { detail } => write!(
+                f,
+                "the two inner operand indices do not have a constant sum: {detail}"
+            ),
+            OuterCompositionRefusal::IndexSumDoesNotMatchOuter { sum, outer } => write!(
+                f,
+                "the inner operand indices sum to `{sum}`, not the outer counter `{outer}`, so the weight is not B^(i+j)"
+            ),
+            OuterCompositionRefusal::UncertifiedBound { counter, reason } => write!(
+                f,
+                "the bound of counter {counter} is not certified from the decoded CFG: {reason}"
+            ),
+            OuterCompositionRefusal::InnerSummaryMismatch { detail } => {
+                write!(f, "the inner summary does not match the contract: {detail}")
+            }
+            OuterCompositionRefusal::InnerSummaryRefused { reason } => {
+                write!(f, "the inner summary certificate does not replay: {reason}")
+            }
+            OuterCompositionRefusal::InnerSummaryMissing => write!(
+                f,
+                "the outer certificate has no inner-summary premise"
+            ),
+            OuterCompositionRefusal::OuterTransitionMissing => write!(
+                f,
+                "the outer certificate has no outer-transition premise"
+            ),
+            OuterCompositionRefusal::OuterTransitionShape { detail } => {
+                write!(f, "the per-pass outer transition is not covered: {detail}")
+            }
+            OuterCompositionRefusal::PositionalWeightNotDerived { detail } => {
+                write!(f, "the positional weight is not the derived outer index: {detail}")
+            }
+            OuterCompositionRefusal::ChannelsUnrecorded => write!(
+                f,
+                "the outer certificate records no accumulator or carried channel"
+            ),
+            OuterCompositionRefusal::WeightedShape { detail } => {
+                write!(f, "the weighted telescope does not replay: {detail}")
+            }
+        }
+    }
+}
+
+/// A memory operand decoded from a load or store: `[base]`, `[base, index]` or
+/// `[base, index, lsl #3]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MemoryOperand {
+    base: String,
+    index: Option<String>,
+    scaled: bool,
+}
+
+fn parse_memory_operand(text: &str) -> Option<MemoryOperand> {
+    let inner = text.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+    let base = parts.first()?.to_ascii_lowercase();
+    if base.is_empty() {
+        return None;
+    }
+    let (index, scaled) = match parts.get(1) {
+        Some(candidate) if !candidate.starts_with('#') && !candidate.is_empty() => (
+            Some(candidate.to_ascii_lowercase()),
+            parts
+                .iter()
+                .skip(2)
+                .any(|part| part.trim_start().starts_with("lsl")),
+        ),
+        _ => (None, false),
+    };
+    Some(MemoryOperand {
+        base,
+        index,
+        scaled,
+    })
+}
+
+fn register_token(operand: &str) -> Option<String> {
+    let token = operand.trim().to_ascii_lowercase();
+    if derive::is_general_register(&token) {
+        Some(token)
+    } else {
+        None
+    }
+}
+
+fn loop_of_counter<'a>(
+    graph: &'a cfg::Cfg,
+    steps: &[Step],
+    arch: &str,
+    counter: &str,
+) -> Option<&'a cfg::Loop> {
+    let update = steps.iter().position(|step| {
+        classify_counter_update(step, arch)
+            .map(|(register, _, _)| register.eq_ignore_ascii_case(counter))
+            .unwrap_or(false)
+    })?;
+    let block = graph.block_of_step(update);
+    // A counter update can lie in several nested regions; the loop it belongs to
+    // is the innermost (smallest body) that contains it.
+    graph
+        .loops
+        .iter()
+        .filter(|lp| lp.body.contains(&block))
+        .min_by_key(|lp| lp.body.len())
+}
+
+/// The derived index relationship of the outer loop: the destination is indexed
+/// by the outer counter, and the two inner operand indices sum to it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterIndexRelation {
+    /// The outer induction counter (`x9`).
+    pub outer_counter: String,
+    /// The inner induction counter (`x10`).
+    pub inner_counter: String,
+    /// The register that indexes the destination at the outer store (`x9`).
+    pub dest_index: String,
+    /// The destination array base register (`x1`).
+    pub store_base: String,
+    /// The first inner operand index, in limbs (`x12 - x10`).
+    pub operand_left: LimbIndex,
+    /// The second inner operand index, in limbs (`x9 - x12 + x10`).
+    pub operand_right: LimbIndex,
+    /// Their sum: the outer counter (the diagonal `i + j = k`).
+    pub sum: LimbIndex,
+    /// The positional exponent the weight is taken at (`x9`, i.e. `B^9`).
+    pub positional_exponent: String,
+    /// The number of CFG blocks in the outer and inner cycles.
+    pub outer_region_blocks: usize,
+    pub inner_region_blocks: usize,
+}
+
+impl OuterIndexRelation {
+    /// Derive the relationship from the decoded addresses.  The outer store must
+    /// index the destination by the outer counter; the two inner loads must read
+    /// the operands whose indices sum to that counter.  No order is assumed.
+    pub fn derive(
+        steps: &[Step],
+        arch: &str,
+        outer_counter: &str,
+        inner_counter: &str,
+    ) -> Result<OuterIndexRelation, OuterCompositionRefusal> {
+        let outer_counter = outer_counter.to_ascii_lowercase();
+        let inner_counter = inner_counter.to_ascii_lowercase();
+        let graph = cfg::build(steps, arch);
+        let outer_loop = loop_of_counter(&graph, steps, arch, &outer_counter).ok_or(
+            OuterCompositionRefusal::NoOuterLoop {
+                counter: outer_counter.clone(),
+            },
+        )?;
+        let inner_loop = loop_of_counter(&graph, steps, arch, &inner_counter).ok_or(
+            OuterCompositionRefusal::NoInnerLoop {
+                counter: inner_counter.clone(),
+            },
+        )?;
+        if outer_loop.header == inner_loop.header || !inner_loop.body.is_subset(&outer_loop.body) {
+            return Err(OuterCompositionRefusal::InnerNotNested {
+                outer: outer_counter,
+                inner: inner_counter,
+            });
+        }
+        // The outer store: `str data, [base, <outer>, lsl #3]` outside the inner
+        // region.  The positional weight comes from the store's index, never from
+        // an assumed schoolbook order.
+        let store = steps
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| {
+                outer_loop.body.contains(&graph.block_of_step(*index))
+                    && !inner_loop.body.contains(&graph.block_of_step(*index))
+            })
+            .find_map(|(_, step)| {
+                if !step.mnemonic.starts_with("str") {
+                    return None;
+                }
+                let memory = parse_memory_operand(step.operands.get(1)?)?;
+                if memory.index.as_deref() == Some(outer_counter.as_str()) && memory.scaled {
+                    Some(memory)
+                } else {
+                    None
+                }
+            })
+            .ok_or(OuterCompositionRefusal::NoIndexedStore {
+                counter: outer_counter.clone(),
+            })?;
+
+        let inner_header = graph.blocks[inner_loop.header].start;
+        let outer_header = graph.blocks[outer_loop.header].start;
+
+        // Straight-line setup between the outer header and the inner header.
+        let mut tracker = IndexTracker::default();
+        tracker.indices.insert(
+            outer_counter.clone(),
+            LimbIndex::symbol(outer_counter.clone()),
+        );
+        for step in &steps[outer_header..inner_header] {
+            tracker.apply_setup(step);
+        }
+        let inner_entry = tracker.index_of(&inner_counter);
+        let pointers = tracker.pointers.clone();
+
+        // The inner loop: two operands, one post-incremented pointer and one
+        // indexed by the inner counter.  The index at counter `t` is the entry
+        // base plus the accumulated post-increment, plus the indexed term.
+        let inner_start = inner_loop
+            .body
+            .iter()
+            .map(|&block| graph.blocks[block].start)
+            .min()
+            .unwrap_or(inner_header);
+        let inner_end = inner_loop
+            .body
+            .iter()
+            .map(|&block| graph.blocks[block].end)
+            .max()
+            .unwrap_or(inner_header);
+        let inner_body = &steps[inner_start..inner_end];
+        let mut loads: Vec<InnerIndexLoad> = Vec::new();
+        for step in inner_body {
+            if !step.mnemonic.starts_with("ldr") {
+                continue;
+            }
+            let Some(memory) = step.operands.get(1).and_then(|op| parse_memory_operand(op)) else {
+                continue;
+            };
+            let Some((_, pointer_limb)) = pointers.get(&memory.base) else {
+                continue;
+            };
+            let post_increment = step
+                .operands
+                .get(2)
+                .map(|op| op.trim_start().starts_with('#'))
+                .unwrap_or(false);
+            let indexed_term = match &memory.index {
+                // The inner counter is the loop variable: inside the body it is
+                // the binder, not the value it held at loop entry.
+                Some(index) if index.eq_ignore_ascii_case(&inner_counter) => {
+                    LimbIndex::symbol(inner_counter.clone())
+                }
+                Some(index) => tracker.index_of(index),
+                None => LimbIndex::zero(),
+            };
+            let mut base_limb = pointer_limb.clone();
+            let mut inner_coefficient = indexed_term.coefficient(&inner_counter);
+            let without_inner = indexed_term
+                .sub(&LimbIndex::symbol(inner_counter.clone()).scale(inner_coefficient));
+            if post_increment {
+                // The pointer advances by one limb per pass.  With a downward
+                // counter the passes so far are `entry - t`, so the index is
+                // `base + (entry - t)`.
+                let stride = 1i64;
+                base_limb = base_limb.add(&inner_entry.scale(stride));
+                inner_coefficient -= stride;
+            }
+            loads.push(InnerIndexLoad {
+                base_limb,
+                other_terms: without_inner,
+                inner_coefficient,
+                post_increment,
+            });
+        }
+        let loads: Vec<InnerIndexLoad> = loads
+            .into_iter()
+            .filter(|load| {
+                load.post_increment
+                    || load.other_terms != LimbIndex::zero()
+                    || load.inner_coefficient != 0
+            })
+            .collect();
+        if loads.len() != 2 {
+            return Err(OuterCompositionRefusal::IndexSumNotConstant {
+                detail: format!("expected two inner operand loads, decoded {}", loads.len()),
+            });
+        }
+        let coefficient_sum: i64 = loads.iter().map(|load| load.inner_coefficient).sum();
+        if coefficient_sum != 0 {
+            return Err(OuterCompositionRefusal::IndexSumNotConstant {
+                detail: format!(
+                    "the inner counter coefficient does not cancel (sum {coefficient_sum})"
+                ),
+            });
+        }
+        let base_sum = loads
+            .iter()
+            .fold(LimbIndex::zero(), |acc, load| acc.add(&load.base_limb));
+        if !base_sum.is_symbol(&outer_counter) {
+            return Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter {
+                sum: base_sum.render(),
+                outer: outer_counter,
+            });
+        }
+        let operand_left = loads[0]
+            .base_limb
+            .add(&LimbIndex::symbol(inner_counter.clone()).scale(loads[0].inner_coefficient))
+            .add(&loads[0].other_terms);
+        let operand_right = loads[1]
+            .base_limb
+            .add(&LimbIndex::symbol(inner_counter.clone()).scale(loads[1].inner_coefficient))
+            .add(&loads[1].other_terms);
+        let sum = operand_left.add(&operand_right);
+        if !sum.is_symbol(&outer_counter) {
+            return Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter {
+                sum: sum.render(),
+                outer: outer_counter,
+            });
+        }
+        Ok(OuterIndexRelation {
+            positional_exponent: outer_counter.clone(),
+            outer_counter,
+            inner_counter,
+            dest_index: store.index.unwrap_or_default(),
+            store_base: store.base,
+            operand_left,
+            operand_right,
+            sum,
+            outer_region_blocks: outer_loop.body.len(),
+            inner_region_blocks: inner_loop.body.len(),
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct InnerIndexLoad {
+    base_limb: LimbIndex,
+    other_terms: LimbIndex,
+    inner_coefficient: i64,
+    post_increment: bool,
+}
+
+/// A minimal affine tracker over the straight-line setup and the inner body.
+#[derive(Debug, Clone, Default)]
+struct IndexTracker {
+    indices: BTreeMap<String, LimbIndex>,
+    scaled: BTreeMap<String, LimbIndex>,
+    pointers: BTreeMap<String, (String, LimbIndex)>,
+}
+
+impl IndexTracker {
+    fn index_of(&self, register: &str) -> LimbIndex {
+        let register = register.to_ascii_lowercase();
+        self.indices
+            .get(&register)
+            .cloned()
+            .unwrap_or_else(|| LimbIndex::symbol(register))
+    }
+
+    fn apply_setup(&mut self, step: &Step) {
+        let mnemonic = step.mnemonic.as_str();
+        let operands = &step.operands;
+        match mnemonic {
+            "lsl" => {
+                if operands.len() >= 3 {
+                    let dest = operands[0].to_ascii_lowercase();
+                    self.scaled.insert(dest, self.index_of(&operands[1]));
+                }
+            }
+            "sub" | "subs" => {
+                if operands.len() != 3 {
+                    self.clobber(operands.first());
+                    return;
+                }
+                let dest = operands[0].to_ascii_lowercase();
+                let value = match parse_immediate(&operands[2]) {
+                    Some(immediate) => self
+                        .index_of(&operands[1])
+                        .sub(&LimbIndex::constant(immediate)),
+                    None => self
+                        .index_of(&operands[1])
+                        .sub(&self.index_of(&operands[2])),
+                };
+                self.scaled.remove(&dest);
+                self.pointers.remove(&dest);
+                self.indices.insert(dest, value);
+            }
+            "add" | "adds" => {
+                if operands.len() != 3 {
+                    self.clobber(operands.first());
+                    return;
+                }
+                let dest = operands[0].to_ascii_lowercase();
+                match parse_immediate(&operands[2]) {
+                    Some(immediate) => {
+                        self.scaled.remove(&dest);
+                        self.pointers.remove(&dest);
+                        self.indices.insert(
+                            dest,
+                            self.index_of(&operands[1])
+                                .add(&LimbIndex::constant(immediate)),
+                        );
+                    }
+                    None => {
+                        let left = operands[1].to_ascii_lowercase();
+                        let right = operands[2].to_ascii_lowercase();
+                        if let Some(offset) = self.scaled.get(&left).cloned() {
+                            self.pointers.insert(dest.clone(), (right, offset));
+                            self.indices.insert(dest, LimbIndex::zero());
+                        } else {
+                            self.scaled.remove(&dest);
+                            self.pointers.remove(&dest);
+                            self.indices
+                                .insert(dest, self.index_of(&left).add(&self.index_of(&right)));
+                        }
+                    }
+                }
+            }
+            "mov" => {
+                if operands.len() >= 2 {
+                    let dest = operands[0].to_ascii_lowercase();
+                    if let Some(source) = register_token(&operands[1]) {
+                        self.scaled.remove(&dest);
+                        self.pointers.remove(&dest);
+                        self.indices.insert(dest, self.index_of(&source));
+                    } else if operands[1].trim().eq_ignore_ascii_case("xzr") {
+                        self.indices.insert(dest, LimbIndex::zero());
+                    }
+                }
+            }
+            // A conditional select discards the incoming value: keep an opaque
+            // symbol for the destination, which is exactly what the decoded
+            // value is.
+            "csel" | "csinc" | "csinv" | "csneg" => {
+                self.clobber(operands.first());
+            }
+            "cmp" | "cmn" | "tst" => {}
+            _ => {
+                if !mnemonic.starts_with("ldr") && !mnemonic.starts_with("str") {
+                    self.clobber(operands.first());
+                }
+            }
+        }
+    }
+
+    fn clobber(&mut self, operand: Option<&String>) {
+        if let Some(register) = operand.and_then(|op| register_token(op)) {
+            self.scaled.remove(&register);
+            self.pointers.remove(&register);
+            self.indices.remove(&register);
+        }
+    }
+}
+
+/// The decoded outer-loop contract: bounds, index relationship and the state
+/// carried across the outer back edge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterLoopContract {
+    /// The outer loop's decoded bound.
+    pub outer: LoopBound,
+    /// The inner loop's decoded bound.
+    pub inner: LoopBound,
+    /// The derived index relationship (positional weight `B^outer`).
+    pub index: OuterIndexRelation,
+    /// The accumulator words the inner carry chain writes (`x6`, `x7`, `x8`).
+    pub accumulator: Vec<String>,
+    /// The state read before being written across one outer pass (`x6`, `x7`,
+    /// `x9`): the accumulator carry and the outer index.
+    pub carried: Vec<String>,
+}
+
+impl OuterLoopContract {
+    /// Recover the outer contract from the decoded slice.  Both bounds come from
+    /// the decoded counters and their CFG cycles; the index relationship comes
+    /// from the decoded addresses.  If any is unavailable, refuse.
+    pub fn from_decoded(
+        steps: &[Step],
+        arch: &str,
+        outer_counter: &str,
+        inner_counter: &str,
+        outer_extent: impl Into<String>,
+        inner_extent: impl Into<String>,
+    ) -> Result<OuterLoopContract, OuterCompositionRefusal> {
+        let outer_counter = outer_counter.to_ascii_lowercase();
+        let inner_counter = inner_counter.to_ascii_lowercase();
+        let outer = LoopBound::from_decoded(steps, arch, &outer_counter, outer_extent).map_err(
+            |reason| OuterCompositionRefusal::UncertifiedBound {
+                counter: outer_counter.clone(),
+                reason: reason.to_string(),
+            },
+        )?;
+        let inner = LoopBound::from_decoded(steps, arch, &inner_counter, inner_extent).map_err(
+            |reason| OuterCompositionRefusal::UncertifiedBound {
+                counter: inner_counter.clone(),
+                reason: reason.to_string(),
+            },
+        )?;
+        let index = OuterIndexRelation::derive(steps, arch, &outer_counter, &inner_counter)?;
+        let (accumulator, carried) = carried_state(steps, arch, &outer_counter, &inner_counter)?;
+        Ok(OuterLoopContract {
+            outer,
+            inner,
+            index,
+            accumulator,
+            carried,
+        })
+    }
+
+    /// The accumulator words carried across the outer back edge (the carry
+    /// pair), in accumulator order.
+    pub fn carry_words(&self) -> Vec<String> {
+        self.accumulator
+            .iter()
+            .filter(|word| self.carried.contains(word))
+            .cloned()
+            .collect()
+    }
+}
+
+/// The accumulator words (inner carry-chain destinations) and the state read
+/// before it is written over one outer pass.
+fn carried_state(
+    steps: &[Step],
+    arch: &str,
+    outer_counter: &str,
+    inner_counter: &str,
+) -> Result<(Vec<String>, Vec<String>), OuterCompositionRefusal> {
+    let graph = cfg::build(steps, arch);
+    let outer_loop = loop_of_counter(&graph, steps, arch, outer_counter).ok_or(
+        OuterCompositionRefusal::NoOuterLoop {
+            counter: outer_counter.to_string(),
+        },
+    )?;
+    let inner_loop = loop_of_counter(&graph, steps, arch, inner_counter).ok_or(
+        OuterCompositionRefusal::NoInnerLoop {
+            counter: inner_counter.to_string(),
+        },
+    )?;
+    // Program order over the outer region.
+    let mut outer_steps: Vec<(usize, &Step)> = steps
+        .iter()
+        .enumerate()
+        .filter(|(position, _)| {
+            let block = graph.block_of_step(*position);
+            outer_loop.body.contains(&block)
+        })
+        .collect();
+    outer_steps.sort_by_key(|(_, step)| step.address);
+
+    // Accumulator words: the destination of every carry-threading instruction in
+    // the inner region.
+    let mut accumulator: Vec<String> = Vec::new();
+    for (position, step) in steps.iter().enumerate() {
+        let block = graph.block_of_step(position);
+        if !inner_loop.body.contains(&block) {
+            continue;
+        }
+        let carries = matches!(
+            step.mnemonic.as_str(),
+            "adds" | "adcs" | "adc" | "adcx" | "adox"
+        );
+        if carries {
+            if let Some(register) = step.operands.first().and_then(|op| register_token(op)) {
+                if !accumulator.contains(&register) {
+                    accumulator.push(register);
+                }
+            }
+        }
+    }
+
+    // Read before first write within one outer pass, and written somewhere in
+    // the pass: the loop-carried state.
+    let mut written: BTreeSet<String> = BTreeSet::new();
+    let mut read_first: Vec<String> = Vec::new();
+    let mut read_before_write: BTreeSet<String> = BTreeSet::new();
+    for (_, step) in &outer_steps {
+        let mnemonic = step.mnemonic.as_str();
+        let is_store = mnemonic.starts_with("str");
+        let is_load = mnemonic.starts_with("ldr");
+        let is_branch = mnemonic == "ret" || mnemonic.starts_with('b') || mnemonic.starts_with('j');
+        if is_branch {
+            continue;
+        }
+        let mut reads: Vec<String> = Vec::new();
+        let mut write: Option<String> = None;
+        let sources: Vec<String> = step
+            .operands
+            .iter()
+            .skip(1)
+            .filter_map(|operand| register_token(operand))
+            .collect();
+        for (position, operand) in step.operands.iter().enumerate() {
+            if let Some(register) = register_token(operand) {
+                if position == 0 && !is_store {
+                    write = Some(register.clone());
+                    // A destination is a read of the previous value only when it
+                    // is also a source (a read-modify-write): `adds x6, x6, x8`.
+                    // `add x11, x9, #1` writes x11 without reading it.
+                    if !is_load && sources.contains(&register) {
+                        reads.push(register);
+                    }
+                } else {
+                    reads.push(register);
+                }
+            }
+        }
+        for register in reads {
+            if !read_before_write.contains(&register) {
+                if !read_first.contains(&register) {
+                    read_first.push(register.clone());
+                }
+                if !written.contains(&register) {
+                    read_before_write.insert(register);
+                }
+            }
+        }
+        if let Some(register) = write {
+            written.insert(register);
+        }
+    }
+    let mut carried: Vec<String> = Vec::new();
+    for word in &accumulator {
+        if read_before_write.contains(word) && written.contains(word) && !carried.contains(word) {
+            carried.push(word.clone());
+        }
+    }
+    for register in read_first {
+        if read_before_write.contains(&register)
+            && written.contains(&register)
+            && !carried.contains(&register)
+        {
+            carried.push(register);
+        }
+    }
+    Ok((accumulator, carried))
+}
+
+/// A per-pass weighted front: `c_self * q@0` and `c_next * q@1` with
+/// `c_next + B*c_self = 0`, so `Σ_k B^k (c_next q@(k+1) + c_self q@k)` telescopes
+/// to `c_self q@0 - c_self B^N q@N`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WeightedFront {
+    base: String,
+    self_quantity: Quantity,
+    self_coefficient: BasePoly,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WeightedSplit {
+    fronts: Vec<WeightedFront>,
+    contribution: Vec<(BasePoly, Quantity)>,
+}
+
+fn split_weighted_front(
+    relation: &LinearEquation,
+) -> Result<WeightedSplit, OuterCompositionRefusal> {
+    let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
+    let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
+    for (quantity, coefficient) in relation.terms() {
+        match quantity {
+            Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
+                Some((base, version)) if version <= 1 => groups
+                    .entry(base.to_string())
+                    .or_default()
+                    .push((version, coefficient.clone(), quantity.clone())),
+                _ => others.push((coefficient.clone(), quantity.clone())),
+            },
+            _ => others.push((coefficient.clone(), quantity.clone())),
+        }
+    }
+    let base_factor = BasePoly::base_pow(1);
+    let mut fronts = Vec::new();
+    for (base, entries) in groups {
+        if entries.len() == 2 {
+            let has_zero = entries.iter().any(|(version, _, _)| *version == 0);
+            let has_one = entries.iter().any(|(version, _, _)| *version == 1);
+            if has_zero && has_one {
+                let (_, self_coefficient, self_quantity) = entries
+                    .iter()
+                    .find(|(version, _, _)| *version == 0)
+                    .cloned()
+                    .expect("the zero version");
+                let (_, next_coefficient, _next_quantity) = entries
+                    .iter()
+                    .find(|(version, _, _)| *version == 1)
+                    .cloned()
+                    .expect("the one version");
+                // The weighted telescope needs `c_next + B*c_self = 0`.
+                if next_coefficient
+                    .add(&self_coefficient.mul(&base_factor))
+                    .is_zero()
+                {
+                    fronts.push(WeightedFront {
+                        base,
+                        self_quantity,
+                        self_coefficient,
+                    });
+                    continue;
+                }
+            }
+        }
+        for (_, coefficient, quantity) in entries {
+            others.push((coefficient, quantity));
+        }
+    }
+    if fronts.is_empty() {
+        return Err(OuterCompositionRefusal::OuterTransitionShape {
+            detail: "the transition has no weighted carry front".to_string(),
+        });
+    }
+    if others.is_empty() {
+        return Err(OuterCompositionRefusal::OuterTransitionShape {
+            detail: "the transition has no contributing term".to_string(),
+        });
+    }
+    Ok(WeightedSplit {
+        fronts,
+        contribution: others,
+    })
+}
+
+fn build_weighted_summed(
+    split: &WeightedSplit,
+    extent: &str,
+    index: &IndexVar,
+    region: &RegionWrites,
+) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    for front in &split.fronts {
+        relation.add_term(front.self_quantity.clone(), front.self_coefficient.clone());
+        let boundary = Quantity::Value(ValueTerm::WeightedBoundary {
+            name: format!("{}@{extent}", front.base),
+            bound: extent.to_string(),
+        });
+        relation.add_term(boundary, front.self_coefficient.neg());
+    }
+    for (coefficient, quantity) in &split.contribution {
+        let atom = Quantity::Value(ValueTerm::WeightedPartialSum {
+            body: Box::new(IndexedExpr::of_quantity(quantity, index, region)),
+            bound: extent.to_string(),
+        });
+        relation.add_term(atom, coefficient.clone());
+    }
+    relation
+}
+
+/// The checkable record of a weighted (positional) telescope over an outer loop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeightedSummationCertificate {
+    pub base_bits: u32,
+    pub step: CertificateEquation,
+    pub result: CertificateEquation,
+    pub bound: LoopBound,
+    pub index: IndexVar,
+    /// The carry bases that telescope (`x6`, `x7`).
+    pub fronts: Vec<String>,
+    /// The weighted contribution atoms.
+    pub contributions: Vec<Quantity>,
+    /// The positional exponent the weight is taken at.
+    pub positional_exponent: String,
+    pub lemma: KernelLemmaBinding,
+}
+
+impl WeightedSummationCertificate {
+    pub fn check(&self) -> Result<(), OuterCompositionRefusal> {
+        if self.base_bits == 0 {
+            return Err(OuterCompositionRefusal::WeightedShape {
+                detail: "the certificate records a zero limb base".to_string(),
+            });
+        }
+        if self.bound.region_blocks == 0 || self.bound.extent.is_empty() {
+            return Err(OuterCompositionRefusal::WeightedShape {
+                detail: "the outer bound names no CFG region or extent".to_string(),
+            });
+        }
+        let split = split_weighted_front(&self.step.to_relation())?;
+        let expected = build_weighted_summed(
+            &split,
+            &self.bound.extent,
+            &self.index,
+            &RegionWrites::unknown(),
+        );
+        if !self.result.to_relation().same_as(&expected) {
+            return Err(OuterCompositionRefusal::WeightedShape {
+                detail: "the recorded result is not the weighted telescope of the step".to_string(),
+            });
+        }
+        let mut recorded = self.fronts.clone();
+        recorded.sort();
+        let mut derived: Vec<String> = split
+            .fronts
+            .iter()
+            .map(|front| front.base.clone())
+            .collect();
+        derived.sort();
+        if recorded != derived {
+            return Err(OuterCompositionRefusal::WeightedShape {
+                detail: format!("recorded fronts {recorded:?} but derived {derived:?}"),
+            });
+        }
+        if self.positional_exponent != self.bound.counter {
+            return Err(OuterCompositionRefusal::PositionalWeightNotDerived {
+                detail: format!(
+                    "the weight exponent {} is not the bound counter {}",
+                    self.positional_exponent, self.bound.counter
+                ),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// A weighted (positional) telescope over an outer bound, analogous to
+/// [`Summation`] for the inner register sum.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeightedSummation {
+    pub relation: LinearEquation,
+    pub order: Vec<Quantity>,
+    pub bound: LoopBound,
+    pub certificate: WeightedSummationCertificate,
+}
+
+impl WeightedSummation {
+    pub fn render_with(&self, base: Base) -> String {
+        self.relation.render_with(base, &self.order)
+    }
+}
+
+fn sum_weighted_bound(
+    relation: &LinearEquation,
+    bound: &LoopBound,
+    index: &IndexVar,
+) -> Result<WeightedSummation, OuterCompositionRefusal> {
+    let split = split_weighted_front(relation)?;
+    let region = RegionWrites::unknown();
+    let result = build_weighted_summed(&split, &bound.extent, index, &region);
+    let order: Vec<Quantity> = result
+        .terms()
+        .iter()
+        .map(|(quantity, _)| quantity.clone())
+        .collect();
+    let certificate = WeightedSummationCertificate {
+        base_bits: LIMB_BITS,
+        step: CertificateEquation::from_relation("outer-step", relation),
+        result: CertificateEquation::from_relation("outer-result", &result),
+        bound: bound.clone(),
+        index: index.clone(),
+        fronts: split
+            .fronts
+            .iter()
+            .map(|front| front.base.clone())
+            .collect(),
+        contributions: split
+            .contribution
+            .iter()
+            .map(|(_, quantity)| quantity.clone())
+            .collect(),
+        positional_exponent: bound.counter.clone(),
+        lemma: KernelLemma::IntTelescope.binding(),
+    };
+    certificate.check()?;
+    Ok(WeightedSummation {
+        relation: result,
+        order,
+        bound: bound.clone(),
+        certificate,
+    })
+}
+
+/// The positional weight the outer loop applies: `B^exponent`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PositionalWeight {
+    /// The outer index register the weight is taken at (`x9`).
+    pub outer_index: String,
+    /// The exponent (`x9`), so the weight is `B^x9` (`B^(i+j)`).
+    pub exponent: String,
+    /// The rendered sum of the two operand indices (the diagonal).
+    pub operand_sum: String,
+}
+
+impl PositionalWeight {
+    pub fn render(&self) -> String {
+        format!("B^{}", self.exponent)
+    }
+}
+
+/// A premise of the outer certificate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OuterPremise {
+    /// (a) the inner loop summary, summed over the inner counter.
+    InnerSummary {
+        counter: String,
+        extent: String,
+        relation: CertificateEquation,
+    },
+    /// (b) the per-pass outer transition.
+    OuterTransition {
+        counter: String,
+        extent: String,
+        relation: CertificateEquation,
+    },
+}
+
+/// The outer certificate: its premises are the inner summary and the outer
+/// transition; it records the positional weight and the accumulator channels.
+/// `check` replays the premises and the weighted telescope.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterCompositionCertificate {
+    pub base_bits: u32,
+    pub contract: OuterLoopContract,
+    pub inner_summary: SummationCertificate,
+    pub inner_relation: LinearEquation,
+    pub transition_relation: LinearEquation,
+    pub weighted: WeightedSummationCertificate,
+    pub premises: Vec<OuterPremise>,
+    pub positional: PositionalWeight,
+    /// The accumulator words the inner chain writes (`x6`, `x7`, `x8`).
+    pub accumulator: Vec<Quantity>,
+    /// The state carried across the outer back edge (`x6`, `x7`, `x9`).
+    pub carried: Vec<Quantity>,
+}
+
+impl OuterCompositionCertificate {
+    pub fn check(&self) -> Result<(), OuterCompositionRefusal> {
+        // (a) the inner summary must replay and be recorded as a premise.
+        self.inner_summary.check().map_err(|reason| {
+            OuterCompositionRefusal::InnerSummaryRefused {
+                reason: reason.to_string(),
+            }
+        })?;
+        if !self
+            .inner_relation
+            .same_as(&self.inner_summary.result.to_relation())
+        {
+            return Err(OuterCompositionRefusal::InnerSummaryMismatch {
+                detail: "the recorded inner relation is not the summary's result".to_string(),
+            });
+        }
+        let inner_present = self.premises.iter().any(|premise| match premise {
+            OuterPremise::InnerSummary { relation, .. } => {
+                relation.to_relation().same_as(&self.inner_relation)
+            }
+            _ => false,
+        });
+        if !inner_present {
+            return Err(OuterCompositionRefusal::InnerSummaryMissing);
+        }
+        // (b) the outer transition must be recorded as a premise.
+        let outer_present = self.premises.iter().any(|premise| match premise {
+            OuterPremise::OuterTransition { relation, .. } => {
+                relation.to_relation().same_as(&self.transition_relation)
+            }
+            _ => false,
+        });
+        if !outer_present {
+            return Err(OuterCompositionRefusal::OuterTransitionMissing);
+        }
+        // The weighted telescope replays, and its weight is the derived index.
+        self.weighted.check()?;
+        if !self
+            .contract
+            .index
+            .sum
+            .is_symbol(&self.contract.outer.counter)
+        {
+            return Err(OuterCompositionRefusal::PositionalWeightNotDerived {
+                detail: format!(
+                    "the operand indices sum to `{}`, not the outer counter `{}`",
+                    self.contract.index.sum.render(),
+                    self.contract.outer.counter
+                ),
+            });
+        }
+        if self.positional.exponent != self.contract.index.positional_exponent {
+            return Err(OuterCompositionRefusal::PositionalWeightNotDerived {
+                detail: format!(
+                    "the recorded exponent {} is not the derived {}",
+                    self.positional.exponent, self.contract.index.positional_exponent
+                ),
+            });
+        }
+        if self.accumulator.is_empty() || self.carried.is_empty() {
+            return Err(OuterCompositionRefusal::ChannelsUnrecorded);
+        }
+        Ok(())
+    }
+}
+
+/// The composed outer relation: the inner summary, the per-pass transition, the
+/// weighted telescope, and the certificate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterComposition {
+    pub inner: Summation,
+    pub transition: LinearEquation,
+    pub weighted: WeightedSummation,
+    pub certificate: OuterCompositionCertificate,
+}
+
+impl OuterComposition {
+    pub fn render_relation(&self, base: Base) -> String {
+        self.weighted.render_with(base)
+    }
+
+    pub fn check(&self) -> Result<(), OuterCompositionRefusal> {
+        self.certificate.check()
+    }
+}
+
+/// Compose an inner loop summary into its enclosing outer loop.
+///
+/// The outer transition is the decoded carry recurrence
+/// `B*C_{k+1} - C_k - z_old[k] - P_k + z_new[k] = 0` with `C = lo + B*hi`; the
+/// inner summary supplies `P_k`; the index relationship supplies the weight
+/// `B^k`.  Weighting by `B^k` and telescoping gives the positional composition.
+/// If the contract's carry pair or the inner contribution cannot be identified,
+/// refuse rather than fabricate a transition.
+pub fn compose_outer(
+    inner: &Summation,
+    contract: &OuterLoopContract,
+) -> Result<OuterComposition, OuterCompositionRefusal> {
+    if !inner
+        .bound
+        .counter
+        .eq_ignore_ascii_case(&contract.inner.counter)
+    {
+        return Err(OuterCompositionRefusal::InnerSummaryMismatch {
+            detail: format!(
+                "the summary is summed over {} but the contract's inner counter is {}",
+                inner.bound.counter, contract.inner.counter
+            ),
+        });
+    }
+    let carry = contract.carry_words();
+    if carry.len() != 2 {
+        return Err(OuterCompositionRefusal::OuterTransitionShape {
+            detail: format!(
+                "expected two carried accumulator words, decoded accumulator {:?} carried {:?}",
+                contract.accumulator, contract.carried
+            ),
+        });
+    }
+    let (lo, hi) = (carry[0].clone(), carry[1].clone());
+    let contribution = inner
+        .relation
+        .terms()
+        .iter()
+        .find_map(|(quantity, _)| match quantity {
+            Quantity::Value(ValueTerm::PartialSum { .. }) => Some(quantity.clone()),
+            _ => None,
+        })
+        .ok_or_else(|| OuterCompositionRefusal::InnerSummaryMismatch {
+            detail: "the inner summary has no summed contribution atom".to_string(),
+        })?;
+    let index = IndexVar::new(contract.outer.counter.to_ascii_lowercase());
+    let mut transition = LinearEquation::zero();
+    // -C_k
+    transition.add_term(Quantity::value(format!("{lo}@0")), BasePoly::constant(-1));
+    transition.add_term(
+        Quantity::value(format!("{hi}@0")),
+        BasePoly::base_pow(1).neg(),
+    );
+    // +B*C_{k+1}
+    transition.add_term(Quantity::value(format!("{lo}@1")), BasePoly::base_pow(1));
+    transition.add_term(Quantity::value(format!("{hi}@1")), BasePoly::base_pow(2));
+    // -z_old[k] + z_new[k]
+    transition.add_term(
+        Quantity::Value(ValueTerm::MemoryElement {
+            array: contract.index.store_base.clone(),
+            index: index.clone(),
+            fresh: false,
+        }),
+        BasePoly::constant(-1),
+    );
+    transition.add_term(
+        Quantity::Value(ValueTerm::MemoryElement {
+            array: contract.index.store_base.clone(),
+            index: index.clone(),
+            fresh: true,
+        }),
+        BasePoly::constant(1),
+    );
+    // -P_k (the inner summary's contribution)
+    transition.add_term(contribution, BasePoly::constant(-1));
+
+    let weighted = sum_weighted_bound(&transition, &contract.outer, &index)?;
+    let positional = PositionalWeight {
+        outer_index: contract.outer.counter.clone(),
+        exponent: contract.outer.counter.clone(),
+        operand_sum: contract.index.sum.render(),
+    };
+    let inner_relation = inner.relation.clone();
+    let premises = vec![
+        OuterPremise::InnerSummary {
+            counter: inner.bound.counter.clone(),
+            extent: inner.bound.extent.clone(),
+            relation: CertificateEquation::from_relation("inner-summary", &inner_relation),
+        },
+        OuterPremise::OuterTransition {
+            counter: contract.outer.counter.clone(),
+            extent: contract.outer.extent.clone(),
+            relation: CertificateEquation::from_relation("outer-transition", &transition),
+        },
+    ];
+    let certificate = OuterCompositionCertificate {
+        base_bits: LIMB_BITS,
+        contract: contract.clone(),
+        inner_summary: inner.certificate.clone(),
+        inner_relation,
+        transition_relation: transition.clone(),
+        weighted: weighted.certificate.clone(),
+        premises,
+        positional,
+        accumulator: contract
+            .accumulator
+            .iter()
+            .map(|word| Quantity::value(word.clone()))
+            .collect(),
+        carried: contract
+            .carried
+            .iter()
+            .map(|word| Quantity::value(word.clone()))
+            .collect(),
+    };
+    let composition = OuterComposition {
+        inner: inner.clone(),
+        transition,
+        weighted,
+        certificate,
+    };
+    composition.check()?;
+    Ok(composition)
 }
 
 #[cfg(test)]

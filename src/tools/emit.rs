@@ -14165,6 +14165,7 @@ fn build_short(
                 // `B^(i+j)`, which the register sum does not itself carry.
                 let mut inner_detail: Vec<String> = Vec::new();
                 let mut summed: Vec<String> = Vec::new();
+                let mut outer_composed = false;
                 for pair in &plan.nested {
                     let Some(phase) = plan.phases.get(pair.inner) else {
                         inner_detail.push("the inner phase is not decoded".to_string());
@@ -14252,6 +14253,58 @@ fn build_short(
                                                 "; the defect operator refuses: {reason}"
                                             )),
                                         }
+                                        // T11.26.1: compose the inner summary
+                                        // into the enclosing outer loop.  The
+                                        // contract comes from the CFG and the
+                                        // decoded addresses, so the positional
+                                        // weight is derived, never assumed.
+                                        if let Some(outer_phase) = plan.phases.get(pair.outer) {
+                                            match arith_derive::OuterLoopContract::from_decoded(
+                                                &steps,
+                                                arch,
+                                                &outer_phase.counter,
+                                                &phase.counter,
+                                                "P",
+                                                "N",
+                                            ) {
+                                                Ok(contract) => match arith_derive::compose_outer(
+                                                    &summation, &contract,
+                                                ) {
+                                                    Ok(outer) => {
+                                                        let accumulator: Vec<String> = outer
+                                                            .certificate
+                                                            .accumulator
+                                                            .iter()
+                                                            .map(|quantity| quantity.render())
+                                                            .collect();
+                                                        let carried: Vec<String> = outer
+                                                            .certificate
+                                                            .carried
+                                                            .iter()
+                                                            .map(|quantity| quantity.render())
+                                                            .collect();
+                                                        message.push_str(&format!(
+                                                            "; the inner summary composes into the outer loop (counter {}) with the derived positional weight B^{} (operand indices `{}`, so `B^(i+j)`): `{}`; accumulator channels [{}], carried [{}]; the inner summary is a premise of the outer certificate and the outer transition is the other (T11.26.1)",
+                                                            outer_phase.counter,
+                                                            outer.certificate.positional.exponent,
+                                                            outer.certificate.positional.operand_sum,
+                                                            outer.render_relation(
+                                                                arith_derive::Base::Exp64
+                                                            ),
+                                                            accumulator.join(", "),
+                                                            carried.join(", ")
+                                                        ));
+                                                        outer_composed = true;
+                                                    }
+                                                    Err(reason) => message.push_str(&format!(
+                                                        "; the outer composition refuses: {reason}"
+                                                    )),
+                                                },
+                                                Err(reason) => message.push_str(&format!(
+                                                    "; the outer contract refuses: {reason}"
+                                                )),
+                                            }
+                                        }
                                         inner_detail.push(message);
                                         summed.push(phase.counter.clone());
                                     }
@@ -14279,9 +14332,14 @@ fn build_short(
                 };
                 let remaining = if summed.is_empty() {
                     "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
+                } else if outer_composed {
+                    format!(
+                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other. What remains is the terminal range condition that sets the top overflow to zero and the kernel instantiation of the composed relation against the stated postcondition. The 64x64->128 product is not the blocker.",
+                        summed.join(", ")
+                    )
                 } else {
                     format!(
-                        "The inner recurrence (counter {}) is now summed over its own decoded bound (T11.21.7); the missing composed fact is the composition of that sum with the outer loop: the register-carried accumulator words as channels across the two loops and the schoolbook positional weight B^(i+j), which the register-level sum does not itself carry. The 64x64->128 product is not the blocker.",
+                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7); the outer composition is reported above (or its precise refusal). The 64x64->128 product is not the blocker.",
                         summed.join(", ")
                     )
                 };

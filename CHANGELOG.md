@@ -7,6 +7,39 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Outer-loop composition and the `madd` diagonal (T11.26.1, T11.21.7 extension)
+
+- **The inner summary composes into the outer loop.** `OuterLoopContract::from_decoded` takes the
+  outer and inner bounds from the decoded counters and their CFG cycles, and `compose_outer`
+  composes the inner `Summation` into the outer loop. The outer certificate's premises are (a) the
+  inner summary and (b) the per-pass transition
+  `B*C_{k+1} - C_k - z_old[k] - P_k + z_new[k] = 0` with `C = x6 + B*x7`; it records the
+  accumulator `[x6,x7,x8]` and carried `[x6,x7,x9]` channels.
+- **The positional weight is derived, not assumed.** `OuterIndexRelation::derive` tracks the decoded
+  addresses. `bignum_madd` accumulates product **diagonals**: the inner `x` index is `x12 - x10`,
+  the `y` index is `x9 - x12 + x10`, and their sum is the outer counter `x9` (`i + j = k`), while
+  `str x6,[x1,x9,lsl #3]` fixes the destination index. The weight is therefore `B^x9`, not a
+  row-wise schoolbook order.
+- **Weighted telescope.** `WeightedSummationCertificate` checks the weighted carry fronts
+  (`c_next + B*c_self = 0`) and re-derives
+  `B^P*C_P + Σ_{k<P} B^k z_new[k] = C_0 + Σ_{k<P} B^k z_old[k] + Σ_{k<P} B^k P_k`.
+  `B^k` is a typed atom (`WeightedPartialSum`/`WeightedBoundary`), not a fabricated polynomial.
+- **`madd` still refuses.** The composed relation is reported by the `VarArith::Madd` branch of
+  `src/tools/emit.rs` (shared path only; no new renderer), but ARM `bignum_madd` refuses at the
+  terminal range condition (top overflow zero) and the kernel instantiation against the stated
+  postcondition; x86 still refuses earlier at the trimmed-constant exit offset (T11.21.8). No
+  answer was emitted and no judge `OK` is claimed.
+- **Tests.** `the_outer_index_relationship_is_derived_from_the_decoded_addresses`,
+  `the_inner_summary_is_a_premise_of_the_outer_certificate`,
+  `the_outer_certificate_records_the_positional_weight`,
+  `an_outer_counter_without_a_certified_bound_is_refused`.
+- **Non-regression.** `cargo test --offline` **1192 passed / 0 failed / 7 ignored** (previous 1189 +
+  3 net; `tools_arith_derive` 74 → 78); clippy `--all-targets -D warnings` clean; ledger unchanged
+  at 253; all six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…`
+  372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); no HOL build, no evaluator.
+  Receipt `research/receipts/xcii130-outer-composition.md`. Remaining: the terminal range condition
+  and the kernel instantiation of the composed relation (T11.26.1).
+
 ### Defect operator split and correction discovered from primitive facts (T11.25.1, T11.25.2, T11.25.6)
 
 - **Difference and reduction are separate.** `transition_difference(&StateExpression,
