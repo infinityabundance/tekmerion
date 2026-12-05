@@ -2291,17 +2291,27 @@ impl PositionalRelation {
             body.epilogue.0.saturating_sub(body.prologue.0) + 1,
             body.epilogue.1.saturating_sub(body.prologue.0) + 1,
         );
-        let rel_acc: Vec<usize> = body
-            .accumulate
-            .iter()
-            .filter(|n| **n >= body.prologue.0)
-            .map(|n| n - body.prologue.0 + 1)
-            .collect();
-        let rel_acc = rel_acc
-            .iter()
-            .map(|n| n.to_string())
-            .collect::<Vec<_>>()
-            .join(";");
+        // Each simulation sees only the accumulate steps inside its own decoded
+        // range, rebased to the relative count it simulates.  Filtering only
+        // `n >= prologue.0` leaked the inner and epilogue steps into both lists
+        // (T11.27.1).
+        let relative_accumulate = |range: (usize, usize)| -> String {
+            let mut nums: Vec<usize> = body
+                .accumulate
+                .iter()
+                .copied()
+                .filter(|n| *n >= range.0 && *n <= range.1)
+                .map(|n| n - body.prologue.0 + 1)
+                .collect();
+            nums.sort_unstable();
+            nums.dedup();
+            nums.iter()
+                .map(|n| n.to_string())
+                .collect::<Vec<_>>()
+                .join(";")
+        };
+        let rel_acc = relative_accumulate(body.prologue);
+        let rel_acc_epilogue = relative_accumulate(body.epilogue);
         let inner = match self.inner_recursion_lowered(plan, roles) {
             Ok(text) => text.replace('\n', "\n   "),
             Err(refusal) => format!("(* the inner summary is unavailable: {refusal} *)"),
@@ -2309,7 +2319,7 @@ impl PositionalRelation {
         let extent = plan.diagonal_extent_in(&plan.body_index);
         let epilogue = format!(
             "ARM_ACCSTEPS_TAC {} [{}] ({}--{})",
-            plan.exec, rel_acc, epi.0, epi.1
+            plan.exec, rel_acc_epilogue, epi.0, epi.1
         );
         let close =
             "REWRITE_TAC[LOWDIGITS_CLAUSES; BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[]";
