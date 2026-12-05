@@ -12438,6 +12438,54 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (link `T11.23.5`, `T11.22.9`).
 - [ ] **T11.24.5 Stop expanding `TODO.md`; convert existing items into demonstrated results.**
   No new objective without a matching receipt or a named blocking dependency.
+
+### T11.25 Defect operator and evidence identity (review of 5 December, 07:13)
+- [ ] **T11.25.1 The correction is pre-constructed, not discovered.**
+  `derive_overflow_correction()` builds the true relation (with the overflow channel already in
+  it), then offers that channel as a correction and recovers its coefficient. Add a path where
+  the higher-level correction is **not** pre-built: start from primitive instruction semantics,
+  compute the defect of the naive invariant, and derive the *relevance, position and
+  accumulated weight* of the overflow quantity from the defect map. Test: starting from a
+  transition that contains only primitive per-instruction facts, the solver selects the
+  overflow channel itself.
+- [ ] **T11.25.2 Separate transition difference from residual reduction.** Provide
+  `transition_difference(invariant, transition) -> TwoStateExpression` (the literal
+  `F(s') − F(s)`) and `reduce_residual(two_state, facts) -> AlgebraicResidual` (reduction modulo
+  certified facts) as distinct operations with separate tests. The current `defect()` conflates
+  them.
+- [ ] **T11.25.3 Range evidence must bind the exact proposition.**
+  `RangeEvidence::checked(condition, verdict)` does not compare the theorem's conclusion with
+  the condition, so an unrelated checked theorem can eliminate overflow. Reuse
+  `DischargedObligation`; one unified evidence model for initialisation, range, loop bound,
+  semantic lifting and induction. Test: a verdict for a different proposition cannot discharge
+  a range condition.
+- [ ] **T11.25.4 `SemanticContextId` must identify the program, not a shape.** It currently
+  hashes base width, counter, direction, extent and block count — two binaries can share all
+  five. Include binary digest, verification region, entry assumptions, ISA model, dependency
+  identities and the state mapping; and make the proposition digest a canonical formal
+  statement, not a descriptive string like `termination_at_bound(X13,N)`.
+- [ ] **T11.25.5 Validate and instantiate the telescoping lemma.** `check()` does not validate
+  the `lemma` field nor instantiate the theorem. Also: the theorem is over `num` while the IR
+  has signed coefficients — prove an integer-valued telescoping theorem (or establish the
+  exact conditions under which the natural-number one applies). Test: a certificate naming a
+  different lemma, or a signed sum outside the theorem's scope, is refused.
+- [ ] **T11.25.6 Characterise the correction problem precisely:** existence (`d ∈ im M`),
+  uniqueness (`ker M = {0}`), completeness (image spans the defect space). Over ℤ[B], exact
+  solvability involves divisibility, not field elimination. State a restricted completeness
+  theorem for the admitted triangular systems, and define how the basis expands when the
+  residual lies outside the image.
+- [ ] **T11.25.7 Certify the actual ARM accumulator transition in HOL Light** (the primitive
+  instruction semantics imply the transition equation), then bind it to the defect operator.
+
+### T11.26 The first complete certified discovery (the named objective)
+- [ ] **T11.26.1** Chain, end to end, on ARM `madd`: actual instructions → kernel-certified
+  transition equations → a genuinely unresolved residual → a correction the higher-level
+  constructor did not supply → checked range and induction theorems → a complete
+  `BIGNUM_MADD_CORRECT` proof. No step may be satisfied by a pre-built correction.
+- [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
+- [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
+  budgets and name which information DSFB had that the baseline did not (link T11.15.4).
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
