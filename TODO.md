@@ -12317,11 +12317,21 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `ExactInt` implements mathematical integers remains outstanding. The checker still shares the
   `ExactInt` implementation with the constructor; the independent reference tests the cases
   exercised, not all inputs. Receipt `research/receipts/xcii131-state-effects.md`.
-- [ ] **T11.22.6 Loop bounds must be certified, not supplied.** `LoopBound::from_decoded` takes
-  the extent from the caller; `sub x10,x10,#1; b loop` has a unit update and a cycle but no
-  termination. Require initial value, the counter transition on every path, the relation to the
-  exit predicate, no wraparound, and termination at the claimed bound. A candidate induction
-  variable is not a proven bound.
+- [~] **T11.22.6 Loop bounds must be certified, not supplied.** `LoopDomainCertificate`
+  (XCII.132) now establishes the domain from the CFG region and the decoded steps: the
+  counter's entry value (a preamble constant or the symbolic entry value `N`), exactly one
+  monotone unit update that dominates the latch, a conditional exit that tests the counter (or a
+  `mov`-copy) against its bound, no provable wraparound, and the iteration relation as the
+  distance from initial to exit. It refuses `NoConditionalExit` (`sub x10,x10,#1; b loop`),
+  `OpposingUpdates` (two unit updates), `ExitPredicateUnrelatedToCounter` (`cmp x5,x0; b.ne`) and
+  `PossibleWraparound` (an increasing counter exiting at zero). The five conditions are recorded
+  as pending `SummationObligation`s through the same `derived_bound_obligations` helper the
+  summation rule uses; no discharge is minted, so `is_fully_checked()` is false.
+  `LoopBound::from_decoded` now validates through the certificate, but `emit.rs` still passes a
+  symbolic label (`N`/`P`) for rendering, so that path is not yet migrated to `derived_bound()`.
+  **Still open:** kernel discharge of the five conditions, the `cbz`/`tbz`/`tst`/`cmn` predicate
+  forms, multi-latch loops, and the full `LoopSummary` (T11.22.11). Receipt
+  `research/receipts/xcii132-loop-domain.md`.
 - [x] **T11.22.7 The summand must depend on its index.** `PartialSum { term: quantity.render(),
   index: "k" }` rendered the summand before substitution, so the sum had no `k` dependence.
   **Done (XCII.125):** the summand is now the typed `IndexedExpr { var: IndexVar, body: Expr }`;

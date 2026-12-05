@@ -114,6 +114,74 @@ impl Cfg {
             .collect()
     }
 
+    /// Whether every path from `root` to `block` that stays inside `region`
+    /// passes through `dominator`.
+    ///
+    /// This is the "on every path" predicate a loop-domain certificate needs:
+    /// an induction update is a per-pass transition only if it dominates the
+    /// latch of the cycle. The walk is restricted to `region`, so an entry edge
+    /// from outside the loop cannot manufacture a path that bypasses the update.
+    /// `root`, `dominator` and `block` must belong to `region`; a `block` not
+    /// reachable from `root` inside the region returns `false`.
+    pub fn dominates_in(
+        &self,
+        region: &BTreeSet<usize>,
+        root: usize,
+        dominator: usize,
+        block: usize,
+    ) -> bool {
+        if !region.contains(&root) || !region.contains(&block) {
+            return false;
+        }
+        // Forward reachability from `root`, restricted to `region`.
+        let mut reach = BTreeSet::new();
+        let mut stack = vec![root];
+        while let Some(node) = stack.pop() {
+            if region.contains(&node) && reach.insert(node) {
+                stack.extend(self.blocks[node].succs.iter().copied());
+            }
+        }
+        if !reach.contains(&block) {
+            return false;
+        }
+        // Iterative dominator sets over the region.
+        let mut dom: Vec<Option<BTreeSet<usize>>> = vec![None; self.blocks.len()];
+        dom[root] = Some(BTreeSet::from([root]));
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for &node in &reach {
+                if node == root {
+                    continue;
+                }
+                let preds: Vec<usize> = self.blocks[node]
+                    .preds
+                    .iter()
+                    .copied()
+                    .filter(|pred| reach.contains(pred))
+                    .collect();
+                let mut next: Option<BTreeSet<usize>> = None;
+                for pred in preds {
+                    let pred_dom = dom[pred].clone().unwrap_or_else(|| reach.clone());
+                    next = Some(match next {
+                        None => pred_dom,
+                        Some(current) => current.intersection(&pred_dom).copied().collect(),
+                    });
+                }
+                let mut next = next.unwrap_or_else(|| reach.clone());
+                next.insert(node);
+                if dom[node].as_ref() != Some(&next) {
+                    dom[node] = Some(next);
+                    changed = true;
+                }
+            }
+        }
+        dom[block]
+            .as_ref()
+            .map(|set| set.contains(&dominator))
+            .unwrap_or(false)
+    }
+
     /// Every address-backward branch as `(tail_step, head_step)`, in increasing
     /// address order. This includes both real loop latches and a branch into a
     /// loop header from another arm; callers that need only cycles use

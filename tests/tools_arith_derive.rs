@@ -12,16 +12,17 @@ use tekmerion::tools::arith_derive::{
     telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
     Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
     CarryValue, CertificateError, CertifiedFact, CertifiedFactSet, CompositionRefusal,
-    CorrectionChannel, CorrectionOutcome, Discharge, DischargedObligation, ExactInt, Expr,
-    FactOrigin, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact,
-    InvariantTerm, KernelLemma, LiftRefusal, LimbIndex, LinearEquation, LoopBound,
-    MultiChannelInvariant, ObligationId, ObligationRefusal, OuterCompositionRefusal,
-    OuterIndexRelation, OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels,
-    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
-    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
-    SemanticTransition, SideCondition, SignedProductSign, StateEffectKind, StateExpression,
-    StateVersionId, StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal,
-    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    CorrectionChannel, CorrectionOutcome, CounterInitial, Discharge, DischargedObligation,
+    ExactInt, ExitBound, Expr, FactOrigin, IndexVar, IndexedExpr, InitialCarry,
+    InitialisationObligation, InvarianceFact, InvariantTerm, KernelLemma, LiftRefusal, LimbIndex,
+    LinearEquation, LoopBound, LoopDomainCertificate, LoopDomainRefusal, MultiChannelInvariant,
+    ObligationId, ObligationRefusal, OuterCompositionRefusal, OuterIndexRelation,
+    OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels, ProductReconstruction,
+    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
+    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
+    SideCondition, SignedProductSign, StateEffectKind, StateExpression, StateVersionId,
+    StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm,
+    ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -1851,6 +1852,145 @@ fn an_unbounded_or_non_monotone_counter_is_refused() {
         LoopBound::from_decoded(&never, "arm", "X13", "N"),
         Err(BoundRefusal::CounterNotAdvanced { .. })
     ));
+}
+
+// ---------------------------------------------------------------------------
+// T11.22.6 -- a certified loop domain, not a caller-supplied extent
+// ---------------------------------------------------------------------------
+
+// A terminating countdown loop has a certified domain: the initial value is
+// symbolic (`N`), the exit is zero, and the iteration count is the distance from
+// the initial value down to zero.  The five conditions are pending obligations.
+#[test]
+fn a_terminating_countdown_loop_yields_a_certificate() {
+    let steps = decoded_inner_loop();
+    let certificate = LoopDomainCertificate::from_decoded(&steps, "arm", "X13")
+        .expect("the countdown loop has a certified domain");
+    assert_eq!(certificate.counter, "X13");
+    assert_eq!(certificate.direction, BoundDirection::Down);
+    assert_eq!(certificate.exit, ExitBound::Zero);
+    assert_eq!(certificate.exit_relation, "nonzero");
+    assert_eq!(certificate.test_register, "X13");
+    assert_eq!(certificate.region_blocks, 1);
+    assert_eq!(certificate.update_offset, 0x14);
+    assert_eq!(certificate.exit_offset, 0x18);
+    assert_eq!(certificate.iterations, "N", "the distance from N down to 0");
+    assert_eq!(certificate.pending_obligations().len(), 5);
+    assert!(
+        !certificate.is_fully_checked(),
+        "the five conditions are pending kernel obligations"
+    );
+}
+
+// `sub x10,x10,#1; b loop` has a unit update on a cycle but no conditional
+// exit, so it never terminates and must be refused.
+#[test]
+fn a_loop_with_no_conditional_exit_is_refused() {
+    let steps = addressed(&[
+        (0x0, "sub", "x10 x10 #1"),
+        (0x4, "b", "0x0"),
+        (0x8, "ret", ""),
+    ]);
+    match LoopDomainCertificate::from_decoded(&steps, "arm", "X10") {
+        Err(LoopDomainRefusal::NoConditionalExit { counter, .. }) => assert_eq!(counter, "X10"),
+        other => {
+            panic!("a loop with only an unconditional back edge must be refused, got {other:?}")
+        }
+    }
+}
+
+// Two opposing unit updates used to pass because the first was kept.  The
+// transition on every path is not single, so the domain is refused.
+#[test]
+fn two_opposing_updates_are_refused() {
+    let steps = addressed(&[
+        (0x0, "sub", "x10 x10 #1"),
+        (0x4, "add", "x10 x10 #1"),
+        (0x8, "cbnz", "x10 0x0"),
+        (0xc, "ret", ""),
+    ]);
+    match LoopDomainCertificate::from_decoded(&steps, "arm", "X10") {
+        Err(LoopDomainRefusal::OpposingUpdates { counter, up, down }) => {
+            assert_eq!(counter, "X10");
+            assert_eq!(up, 1);
+            assert_eq!(down, 1);
+        }
+        other => panic!("opposing updates must be refused, got {other:?}"),
+    }
+}
+
+// The exit predicate must test the counter (or a copy of it), not an unrelated
+// register: `cmp x5,x0; b.ne` leaves the counter `X10` untested.
+#[test]
+fn an_exit_predicate_on_an_unrelated_register_is_refused() {
+    let steps = addressed(&[
+        (0x0, "sub", "x10 x10 #1"),
+        (0x4, "cmp", "x5 x0"),
+        (0x8, "b.ne", "0x0"),
+        (0xc, "ret", ""),
+    ]);
+    match LoopDomainCertificate::from_decoded(&steps, "arm", "X10") {
+        Err(LoopDomainRefusal::ExitPredicateUnrelatedToCounter { counter, tested }) => {
+            assert_eq!(counter, "X10");
+            assert_eq!(tested, "X5");
+        }
+        other => panic!("an exit on an unrelated register must be refused, got {other:?}"),
+    }
+}
+
+// An increasing counter that exits at zero can only reach zero by wrapping, so
+// the direction, initial value and bound admit a wraparound.
+#[test]
+fn a_wraparound_risk_is_refused() {
+    let steps = addressed(&[
+        (0x0, "add", "x10 x10 #1"),
+        (0x4, "cbnz", "x10 0x0"),
+        (0x8, "ret", ""),
+    ]);
+    match LoopDomainCertificate::from_decoded(&steps, "arm", "X10") {
+        Err(LoopDomainRefusal::PossibleWraparound { counter, .. }) => assert_eq!(counter, "X10"),
+        other => {
+            panic!("an increasing counter that exits at zero is a wraparound risk, got {other:?}")
+        }
+    }
+}
+
+// The certificate records the initial value, the exit value and the direction,
+// and its derived obligation set is exactly the summation rule's.
+#[test]
+fn the_bound_certificate_records_initial_exit_and_direction() {
+    let steps = decoded_inner_loop();
+    let certificate = LoopDomainCertificate::from_decoded(&steps, "arm", "X13")
+        .expect("the countdown loop has a certified domain");
+    assert_eq!(
+        certificate.initial,
+        CounterInitial::Symbolic("N".to_string())
+    );
+    assert_eq!(certificate.exit, ExitBound::Zero);
+    assert_eq!(certificate.direction, BoundDirection::Down);
+    assert_eq!(certificate.extent(), "N");
+    let required = certificate.required_obligations();
+    assert_eq!(required.len(), 5, "five termination conditions");
+    assert_eq!(
+        certificate.pending_obligations(),
+        required,
+        "nothing is discharged without a kernel verdict"
+    );
+
+    // The summation certificate derives the same five obligations for the same
+    // loop shape, so the two views cannot drift.
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the certified domain backs the bound");
+    let summation = sum_over_bound(&madd_inner_recurrence(), &bound)
+        .expect("the window recurrence sums over the decoded bound");
+    assert_eq!(
+        required,
+        summation
+            .certificate
+            .required_obligations()
+            .expect("the summation rule derives its obligations"),
+        "the loop-domain and summation obligation sets agree"
+    );
 }
 
 // T11.22.8: the bound side conditions are pending obligations, not no-ops.  The

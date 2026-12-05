@@ -5269,6 +5269,44 @@ pub enum BoundRefusal {
     NonMonotone { counter: String, detail: String },
     /// The counter is never advanced in the decoded slice.
     CounterNotAdvanced { counter: String },
+    /// The loop has no conditional exit that tests a bound (T11.22.6).
+    NoConditionalExit { counter: String, detail: String },
+    /// The counter is advanced in both directions (T11.22.6).
+    OpposingUpdates {
+        counter: String,
+        up: usize,
+        down: usize,
+    },
+    /// The conditional exit tests an unrelated register (T11.22.6).
+    ExitPredicateUnrelatedToCounter { counter: String, tested: String },
+    /// The loop can terminate only by wraparound (T11.22.6).
+    PossibleWraparound { counter: String, detail: String },
+}
+
+impl From<LoopDomainRefusal> for BoundRefusal {
+    fn from(refusal: LoopDomainRefusal) -> BoundRefusal {
+        match refusal {
+            LoopDomainRefusal::NoLoop { counter } => BoundRefusal::NoLoop { counter },
+            LoopDomainRefusal::CounterNotAdvanced { counter } => {
+                BoundRefusal::CounterNotAdvanced { counter }
+            }
+            LoopDomainRefusal::NonMonotone { counter, detail } => {
+                BoundRefusal::NonMonotone { counter, detail }
+            }
+            LoopDomainRefusal::NoConditionalExit { counter, detail } => {
+                BoundRefusal::NoConditionalExit { counter, detail }
+            }
+            LoopDomainRefusal::OpposingUpdates { counter, up, down } => {
+                BoundRefusal::OpposingUpdates { counter, up, down }
+            }
+            LoopDomainRefusal::ExitPredicateUnrelatedToCounter { counter, tested } => {
+                BoundRefusal::ExitPredicateUnrelatedToCounter { counter, tested }
+            }
+            LoopDomainRefusal::PossibleWraparound { counter, detail } => {
+                BoundRefusal::PossibleWraparound { counter, detail }
+            }
+        }
+    }
 }
 
 impl std::fmt::Display for BoundRefusal {
@@ -5285,6 +5323,22 @@ impl std::fmt::Display for BoundRefusal {
             BoundRefusal::CounterNotAdvanced { counter } => write!(
                 f,
                 "the counter {counter} is never advanced in the decoded slice"
+            ),
+            BoundRefusal::NoConditionalExit { counter, detail } => write!(
+                f,
+                "the loop on {counter} has no conditional exit that tests a bound: {detail}"
+            ),
+            BoundRefusal::OpposingUpdates { counter, up, down } => write!(
+                f,
+                "the counter {counter} is advanced in both directions ({up} upward update(s), {down} downward update(s))"
+            ),
+            BoundRefusal::ExitPredicateUnrelatedToCounter { counter, tested } => write!(
+                f,
+                "the exit predicate tests {tested}, not the counter {counter} (or a copy of it)"
+            ),
+            BoundRefusal::PossibleWraparound { counter, detail } => write!(
+                f,
+                "the loop on {counter} may terminate by wraparound rather than at its bound: {detail}"
             ),
         }
     }
@@ -5368,64 +5422,824 @@ impl LoopBound {
     /// basic blocks on the loop's cycle.  A slice with no loop, or a counter that
     /// is not advanced monotonically by one per pass, is refused rather than
     /// assigned a constant.
+    ///
+    /// The bound is no longer established here: the loop domain is certified by
+    /// [`LoopDomainCertificate::from_decoded`], which requires a conditional exit
+    /// that tests the counter, a transition on every path and the absence of a
+    /// provable wraparound.  The caller's `extent` is only the *name* of the
+    /// symbolic bound used by the renderers; it cannot make a non-terminating
+    /// loop terminate, because a loop the certificate refuses is refused here.
     pub fn from_decoded(
         steps: &[Step],
         arch: &str,
         counter: &str,
         extent: impl Into<String>,
     ) -> Result<LoopBound, BoundRefusal> {
-        let counter = counter.to_string();
+        let certificate = LoopDomainCertificate::from_decoded(steps, arch, counter)?;
+        Ok(certificate.bound_with(extent))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// A certified loop domain (T11.22.6)
+// ---------------------------------------------------------------------------
+//
+// `LoopBound` used to take the iteration count from its caller and check only
+// that a unit update lay on a CFG cycle.  That accepts `sub x10,x10,#1; b loop`
+// (a unit update on a cycle with no termination) and two opposing unit updates
+// (the first is kept).  The certificate below establishes the domain from the
+// decoded region instead:
+//
+//   1. the counter's initial value at region entry (a constant from the
+//      preamble, or the symbolic entry value `N`);
+//   2. the transition on every path (exactly one monotone unit update that
+//      dominates the latch, else refuse);
+//   3. the exit predicate tests the counter (or a copy of it) against a bound;
+//   4. no wraparound (direction against the exit relation and the concrete
+//      initial/bound when both are known);
+//   5. termination: the iteration count is the distance from the initial value
+//      to the exit value, symbolic only when the relation is recorded.
+//
+// The five conditions are recorded as pending kernel obligations in the same
+// `SummationObligation` vocabulary the summation certificate derives.  No
+// discharge is minted: only a kernel-checked verdict could clear one, and none
+// is available here.
+
+/// The value of the loop counter at region entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CounterInitial {
+    /// The preamble establishes a constant entry value.
+    Concrete(i64),
+    /// The entry value is a free parameter of the decoded region.
+    Symbolic(String),
+}
+
+impl CounterInitial {
+    /// The canonical token used in the termination relation and the context.
+    pub fn token(&self) -> String {
+        match self {
+            CounterInitial::Concrete(value) => value.to_string(),
+            CounterInitial::Symbolic(name) => name.clone(),
+        }
+    }
+}
+
+/// The value the exit predicate tests the counter against.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExitBound {
+    /// Exit when the counter reaches zero (`cbnz`/`b.ne` on the update flags).
+    Zero,
+    /// Exit when the counter reaches an immediate.
+    Immediate(i64),
+    /// Exit when the counter reaches the value in another register.
+    Register(String),
+}
+
+impl ExitBound {
+    /// The canonical token used in the termination relation and the context.
+    pub fn token(&self) -> String {
+        match self {
+            ExitBound::Zero => "0".to_string(),
+            ExitBound::Immediate(value) => value.to_string(),
+            ExitBound::Register(name) => name.clone(),
+        }
+    }
+}
+
+/// The relation the latch's conditional branch expresses, read as "continue
+/// while ..." (the branch returns to the header and the fallthrough is the
+/// exit).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ExitTest {
+    /// Continue while the counter is nonzero (exit at zero).
+    NonZero,
+    /// Continue while the tested value is below the bound.
+    Below,
+    /// Continue while the tested value is at most the bound.
+    AtMost,
+    /// Continue while the tested value is above the bound.
+    Above,
+    /// Continue while the tested value is at least the bound.
+    AtLeast,
+    /// Continue while the tested value differs from the bound.
+    NotEqual,
+}
+
+impl ExitTest {
+    fn token(self) -> &'static str {
+        match self {
+            ExitTest::NonZero => "nonzero",
+            ExitTest::Below => "below",
+            ExitTest::AtMost => "at_most",
+            ExitTest::Above => "above",
+            ExitTest::AtLeast => "at_least",
+            ExitTest::NotEqual => "not_equal",
+        }
+    }
+}
+
+/// Why a loop domain cannot be certified.  The refusals are typed: a loop with
+/// no conditional exit, opposing updates, an exit on an unrelated register, or
+/// a provable wraparound is refused rather than assigned a bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoopDomainRefusal {
+    /// No loop region contains the counter's update.
+    NoLoop { counter: String },
+    /// The counter is never advanced in the decoded slice.
+    CounterNotAdvanced { counter: String },
+    /// The counter is advanced by a non-unit step or more than once per pass.
+    NonMonotone { counter: String, detail: String },
+    /// The latch has no conditional exit that tests a bound.
+    NoConditionalExit { counter: String, detail: String },
+    /// The counter is advanced in both directions.
+    OpposingUpdates {
+        counter: String,
+        up: usize,
+        down: usize,
+    },
+    /// The conditional exit tests a register that is neither the counter nor a
+    /// copy of it.
+    ExitPredicateUnrelatedToCounter { counter: String, tested: String },
+    /// The direction, initial value and bound admit a wraparound.
+    PossibleWraparound { counter: String, detail: String },
+}
+
+impl std::fmt::Display for LoopDomainRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoopDomainRefusal::NoLoop { counter } => write!(
+                f,
+                "no decoded loop region contains the update of counter {counter}"
+            ),
+            LoopDomainRefusal::CounterNotAdvanced { counter } => write!(
+                f,
+                "the counter {counter} is never advanced in the decoded slice"
+            ),
+            LoopDomainRefusal::NonMonotone { counter, detail } => write!(
+                f,
+                "the counter {counter} is not a single monotone unit-stride induction variable: {detail}"
+            ),
+            LoopDomainRefusal::NoConditionalExit { counter, detail } => write!(
+                f,
+                "the loop on {counter} has no conditional exit that tests a bound: {detail}"
+            ),
+            LoopDomainRefusal::OpposingUpdates { counter, up, down } => write!(
+                f,
+                "the counter {counter} is advanced in both directions ({up} upward update(s), {down} downward update(s))"
+            ),
+            LoopDomainRefusal::ExitPredicateUnrelatedToCounter { counter, tested } => write!(
+                f,
+                "the exit predicate tests {tested}, not the counter {counter} (or a copy of it)"
+            ),
+            LoopDomainRefusal::PossibleWraparound { counter, detail } => write!(
+                f,
+                "the loop on {counter} may terminate by wraparound rather than at its bound: {detail}"
+            ),
+        }
+    }
+}
+
+/// A loop domain established from the decoded CFG region and the decoded steps
+/// (T11.22.6).
+///
+/// This is the certified replacement for a caller-supplied extent.  It records
+/// the counter's initial value, the direction and transition, the exit predicate
+/// and bound, the iteration relation, and the CFG region.  The five termination
+/// conditions are derived as [`SummationObligation`]s and remain pending: this
+/// type mints no [`DischargedObligation`], so `is_fully_checked` is false until a
+/// kernel verdict discharges each one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopDomainCertificate {
+    /// The decoded counter register, in the casing the caller supplied.
+    pub counter: String,
+    /// The direction the counter moves each pass.
+    pub direction: BoundDirection,
+    /// The counter's value at region entry (a preamble constant or symbolic).
+    pub initial: CounterInitial,
+    /// The value the exit predicate tests the counter against.
+    pub exit: ExitBound,
+    /// The exit relation, read as "continue while ..." (the branch returns to
+    /// the header and the fallthrough exits).
+    pub exit_relation: String,
+    /// The register the exit predicate actually tests (the counter or a copy).
+    pub test_register: String,
+    /// The derived iteration relation: the distance from `initial` to `exit`.
+    /// Symbolic (`N`) only when the relation is recorded, never a caller value.
+    pub iterations: String,
+    /// The number of CFG basic blocks on the loop's cycle.
+    pub region_blocks: usize,
+    /// Byte offset of the decoded induction update.
+    pub update_offset: i64,
+    /// Byte offset of the conditional exit test.
+    pub exit_offset: i64,
+    /// The counter word width (64 for `x`/`r` registers, 32 for `w`/`e`).
+    pub width: u32,
+    /// The five termination conditions, recorded as pending obligations.  This
+    /// is a producer record; the required set is recomputed from the fields.
+    pub pending: Vec<SummationObligation>,
+    /// Evidence that could clear a pending obligation.  Empty: no condition is
+    /// discharged here, and only a kernel-checked witness could clear one.
+    pub witnesses: Vec<DischargedObligation>,
+}
+
+impl LoopDomainCertificate {
+    /// Establish the loop domain of `counter` from the decoded steps and the
+    /// CFG region.  The extent is derived from the exit relation, never supplied.
+    pub fn from_decoded(
+        steps: &[Step],
+        arch: &str,
+        counter: &str,
+    ) -> Result<LoopDomainCertificate, LoopDomainRefusal> {
+        let counter_text = counter.to_string();
         let graph = cfg::build(steps, arch);
-        let mut unit_update: Option<(usize, BoundDirection)> = None;
-        let mut saw_nonunit = false;
-        let mut saw_update = false;
+
+        // (2) The counter transition: exactly one monotone unit update.
+        let mut updates: Vec<(usize, BoundDirection)> = Vec::new();
         for (index, step) in steps.iter().enumerate() {
             if let Some((register, direction, unit)) = classify_counter_update(step, arch) {
-                if register.eq_ignore_ascii_case(&counter) {
-                    saw_update = true;
-                    if unit {
-                        if unit_update.is_none() {
-                            unit_update = Some((index, direction));
-                        }
-                    } else {
-                        saw_nonunit = true;
-                    }
+                if !register.eq_ignore_ascii_case(counter) {
+                    continue;
                 }
+                if !unit {
+                    return Err(LoopDomainRefusal::NonMonotone {
+                        counter: counter_text,
+                        detail: "the counter is advanced by a non-unit or non-constant step"
+                            .to_string(),
+                    });
+                }
+                updates.push((index, direction));
             }
         }
-        if saw_nonunit {
-            return Err(BoundRefusal::NonMonotone {
-                counter,
-                detail: "the counter is advanced by a non-unit or non-constant step".to_string(),
+        if updates.is_empty() {
+            return Err(LoopDomainRefusal::CounterNotAdvanced {
+                counter: counter_text,
             });
         }
-        let Some((update_step, direction)) = unit_update else {
-            if saw_update {
-                return Err(BoundRefusal::NonMonotone {
-                    counter,
-                    detail: "no monotone unit update was found".to_string(),
-                });
-            }
-            return Err(BoundRefusal::CounterNotAdvanced { counter });
-        };
-        let Some(loop_) = graph.loops.iter().find(|lp| {
-            lp.body.iter().any(|&block| {
-                graph.blocks[block].start <= update_step && update_step < graph.blocks[block].end
-            })
-        }) else {
-            return Err(BoundRefusal::NoLoop { counter });
-        };
-        if loop_.latches.is_empty() {
-            return Err(BoundRefusal::NoLoop { counter });
+        let up = updates
+            .iter()
+            .filter(|(_, direction)| *direction == BoundDirection::Up)
+            .count();
+        let down = updates.len() - up;
+        if up > 0 && down > 0 {
+            return Err(LoopDomainRefusal::OpposingUpdates {
+                counter: counter_text,
+                up,
+                down,
+            });
         }
-        Ok(LoopBound {
-            counter,
+        if updates.len() > 1 {
+            return Err(LoopDomainRefusal::NonMonotone {
+                counter: counter_text,
+                detail: format!(
+                    "the counter is updated {} times in the decoded slice; one update per pass is required",
+                    updates.len()
+                ),
+            });
+        }
+        let (update_step, direction) = updates[0];
+        let update_block = graph.block_of_step(update_step);
+
+        // The innermost CFG region that contains the update.
+        let Some(loop_) = graph
+            .loops
+            .iter()
+            .filter(|loop_| loop_.body.contains(&update_block))
+            .min_by_key(|loop_| loop_.body.len())
+        else {
+            return Err(LoopDomainRefusal::NoLoop {
+                counter: counter_text,
+            });
+        };
+        if loop_.latches.len() != 1 {
+            return Err(LoopDomainRefusal::NonMonotone {
+                counter: counter_text,
+                detail: format!(
+                    "the loop has {} latches; a single conditional exit is required",
+                    loop_.latches.len()
+                ),
+            });
+        }
+        let latch = loop_.latches[0];
+        // The update must be on every path from the header to the latch.
+        if !graph.dominates_in(&loop_.body, loop_.header, update_block, latch) {
+            return Err(LoopDomainRefusal::NonMonotone {
+                counter: counter_text,
+                detail: "the counter update is not on every path to the latch".to_string(),
+            });
+        }
+        let latch_block = &graph.blocks[latch];
+        let term = &steps[latch_block.end - 1];
+        // The latch's conditional branch must return to the header, so the
+        // fallthrough is the exit and the branch condition is "continue while".
+        if !is_conditional_exit_branch(&term.mnemonic) {
+            return Err(LoopDomainRefusal::NoConditionalExit {
+                counter: counter_text,
+                detail: format!(
+                    "the latch terminator `{}` is not a conditional exit test",
+                    term.mnemonic
+                ),
+            });
+        }
+        if !graph.edges.iter().any(|edge| {
+            edge.from == latch && edge.to == loop_.header && edge.kind == cfg::EdgeKind::BackEdge
+        }) {
+            return Err(LoopDomainRefusal::NoConditionalExit {
+                counter: counter_text,
+                detail: "the latch branch does not return to the loop header".to_string(),
+            });
+        }
+
+        // (3) The exit predicate tests the counter (or a copy) against a bound.
+        let (test_register, exit, test) =
+            exit_predicate(steps, &graph, loop_, latch, counter, arch)?;
+
+        // (1) The counter's initial value at region entry.
+        let header_address = steps[graph.blocks[loop_.header].start].address;
+        let initial = initial_value(steps, arch, counter, header_address);
+
+        // (4) No wraparound.
+        if let Some(detail) = wraparound(direction, &initial, &exit, test) {
+            return Err(LoopDomainRefusal::PossibleWraparound {
+                counter: counter_text,
+                detail,
+            });
+        }
+
+        // (5) Termination: the distance from the initial value to the exit value.
+        let iterations = iteration_extent(direction, &initial, &exit);
+        let width = counter_width(arch, counter);
+        let region_blocks = loop_.body.len();
+        let update_offset = steps[update_step].address;
+        let exit_offset = term.address;
+        let pending =
+            derived_bound_obligations(&counter_text, direction, region_blocks, width, &iterations);
+        Ok(LoopDomainCertificate {
+            counter: counter_text,
             direction,
-            extent: extent.into(),
-            region_blocks: loop_.body.len(),
-            update_offset: steps[update_step].address,
+            initial,
+            exit,
+            exit_relation: test.token().to_string(),
+            test_register,
+            iterations,
+            region_blocks,
+            update_offset,
+            exit_offset,
+            width,
+            pending,
+            witnesses: Vec::new(),
         })
     }
+
+    /// The derived symbolic (or concrete) extent of the loop.
+    pub fn extent(&self) -> &str {
+        &self.iterations
+    }
+
+    /// The five conditions the rule requires, derived from the certificate's
+    /// fields.  This is the same set [`SummationCertificate::required_obligations`]
+    /// derives for the same loop shape.
+    pub fn required_obligations(&self) -> Vec<SummationObligation> {
+        derived_bound_obligations(
+            &self.counter,
+            self.direction,
+            self.region_blocks,
+            self.width,
+            &self.iterations,
+        )
+    }
+
+    /// The context the obligations are stated in.  A discharge must be checked
+    /// in this context; it cannot move between loop domains.
+    pub fn semantic_context(&self) -> SemanticContextId {
+        SemanticContextId::of_loop_domain(self)
+    }
+
+    /// The required obligations with no matching discharge.  No discharge is
+    /// minted here, so every required obligation is pending.
+    pub fn pending_obligations(&self) -> Vec<SummationObligation> {
+        let context = self.semantic_context();
+        self.required_obligations()
+            .into_iter()
+            .filter(|obligation| {
+                !self
+                    .witnesses
+                    .iter()
+                    .any(|witness| witness.matches(obligation, &context))
+            })
+            .collect()
+    }
+
+    /// `true` only when every required obligation is discharged by matching
+    /// kernel-checked evidence.  A freshly certified domain is never checked.
+    pub fn is_fully_checked(&self) -> bool {
+        self.pending_obligations().is_empty()
+    }
+
+    /// Present this certified domain as a [`LoopBound`], using `extent` only as
+    /// the symbolic label the renderers print.  The relation itself is the
+    /// certified `iterations`, not the label.
+    pub fn bound_with(&self, extent: impl Into<String>) -> LoopBound {
+        LoopBound {
+            counter: self.counter.clone(),
+            direction: self.direction,
+            extent: extent.into(),
+            region_blocks: self.region_blocks,
+            update_offset: self.update_offset,
+        }
+    }
+
+    /// Present this certified domain as a [`LoopBound`] whose extent is the
+    /// derived iteration relation.
+    pub fn derived_bound(&self) -> LoopBound {
+        self.bound_with(self.iterations.clone())
+    }
+}
+
+/// Whether `mnemonic` is a conditional branch with an exit value (ARM `b.<cond>`,
+/// `cbz`/`cbnz`; x86 `j<cc>`).  Unconditional `b`/`jmp`, the `loop` macro and the
+/// bit tests are excluded.
+fn is_conditional_exit_branch(mnemonic: &str) -> bool {
+    mnemonic.starts_with("b.")
+        || matches!(mnemonic, "cbz" | "cbnz")
+        || (mnemonic.starts_with('j') && mnemonic != "jmp")
+}
+
+/// Whether `mnemonic` is a magnitude compare (`cmp`/`cmpq`); bit tests and the
+/// add-compare `cmn` are not bounds.
+fn is_bound_compare(mnemonic: &str) -> bool {
+    matches!(mnemonic, "cmp" | "cmpq")
+}
+
+/// The canonical register spelling: no `%` prefix, upper case.
+fn register_upper(name: &str) -> String {
+    name.trim().trim_start_matches('%').to_ascii_uppercase()
+}
+
+/// The exit relation a compare branch expresses, read as "continue while".
+fn compare_condition(mnemonic: &str) -> Option<ExitTest> {
+    let cond = if let Some(suffix) = mnemonic.strip_prefix("b.") {
+        suffix
+    } else if mnemonic.starts_with('j') && mnemonic.len() > 1 {
+        &mnemonic[1..]
+    } else {
+        return None;
+    };
+    match cond {
+        "ne" | "nz" => Some(ExitTest::NotEqual),
+        "lo" | "cc" | "c" | "b" | "lt" | "nae" | "nge" => Some(ExitTest::Below),
+        "ls" | "le" | "na" | "ng" => Some(ExitTest::AtMost),
+        "hs" | "cs" | "ae" | "ge" | "nb" | "nc" | "nl" => Some(ExitTest::AtLeast),
+        "hi" | "gt" | "nbe" | "nle" => Some(ExitTest::Above),
+        _ => None,
+    }
+}
+
+/// The exit relation a branch on the update's own flags expresses: only the
+/// nonzero test (`b.ne`/`b.nz`) is a single bound (zero).
+fn zero_condition(mnemonic: &str) -> Option<ExitTest> {
+    let cond = if let Some(suffix) = mnemonic.strip_prefix("b.") {
+        suffix
+    } else if mnemonic.starts_with('j') && mnemonic.len() > 1 {
+        &mnemonic[1..]
+    } else {
+        return None;
+    };
+    match cond {
+        "ne" | "nz" => Some(ExitTest::NonZero),
+        _ => None,
+    }
+}
+
+/// Parse the bound operand of a compare: an immediate or a register.
+fn parse_exit_bound(operand: &str) -> ExitBound {
+    match parse_immediate(operand) {
+        Some(value) => ExitBound::Immediate(value),
+        None => ExitBound::Register(register_upper(operand)),
+    }
+}
+
+/// Whether `step` is the counter's own unit update, whose flags the latch branch
+/// tests (the `subs x10,x10,#1; b.ne` shape).
+fn is_zero_test_update(step: &Step, arch: &str, counter: &str) -> bool {
+    classify_counter_update(step, arch)
+        .map(|(register, _, unit)| unit && register.eq_ignore_ascii_case(counter))
+        .unwrap_or(false)
+}
+
+/// Extract the tested register, exit bound and exit relation from the latch's
+/// conditional branch.  The branch returns to the header, so its condition is
+/// "continue while" and the fallthrough is the exit.
+fn exit_predicate(
+    steps: &[Step],
+    graph: &cfg::Cfg,
+    region: &cfg::Loop,
+    latch: usize,
+    counter: &str,
+    arch: &str,
+) -> Result<(String, ExitBound, ExitTest), LoopDomainRefusal> {
+    let block = &graph.blocks[latch];
+    let term_index = block.end - 1;
+    let term = &steps[term_index];
+    let counter_upper = register_upper(counter);
+
+    // Registers that hold a copy of the counter inside the region.
+    let mut copies: BTreeSet<String> = BTreeSet::new();
+    let mut indices: Vec<usize> = Vec::new();
+    for &body_block in &region.body {
+        indices.extend(graph.blocks[body_block].start..graph.blocks[body_block].end);
+    }
+    indices.sort_unstable();
+    for &index in &indices {
+        let step = &steps[index];
+        if step.mnemonic == "mov" && step.operands.len() >= 2 {
+            let dest = register_upper(&step.operands[0]);
+            let source = register_upper(&step.operands[1]);
+            if source == counter_upper || copies.contains(&source) {
+                copies.insert(dest);
+            }
+        }
+    }
+    let related = |register: &str| {
+        let upper = register_upper(register);
+        upper == counter_upper || copies.contains(&upper)
+    };
+
+    if matches!(term.mnemonic.as_str(), "cbz" | "cbnz") {
+        let tested = term
+            .operands
+            .first()
+            .ok_or_else(|| LoopDomainRefusal::NoConditionalExit {
+                counter: counter.to_string(),
+                detail: "the conditional branch names no tested register".to_string(),
+            })?;
+        if term.mnemonic == "cbz" {
+            return Err(LoopDomainRefusal::NoConditionalExit {
+                counter: counter.to_string(),
+                detail: "a branch taken while the counter is zero has no single exit value"
+                    .to_string(),
+            });
+        }
+        if !related(tested) {
+            return Err(LoopDomainRefusal::ExitPredicateUnrelatedToCounter {
+                counter: counter.to_string(),
+                tested: register_upper(tested),
+            });
+        }
+        return Ok((register_upper(tested), ExitBound::Zero, ExitTest::NonZero));
+    }
+
+    // A magnitude test: the last flag-setting step before the branch names the
+    // tested value and its bound.
+    let mut found: Option<(String, ExitBound, ExitTest)> = None;
+    if term_index > block.start {
+        let previous = &steps[term_index - 1];
+        if is_bound_compare(&previous.mnemonic) {
+            let tested =
+                previous
+                    .operands
+                    .first()
+                    .ok_or_else(|| LoopDomainRefusal::NoConditionalExit {
+                        counter: counter.to_string(),
+                        detail: "the compare names no tested register".to_string(),
+                    })?;
+            let Some(bound_operand) = previous.operands.get(1) else {
+                return Err(LoopDomainRefusal::NoConditionalExit {
+                    counter: counter.to_string(),
+                    detail: "the compare names no bound".to_string(),
+                });
+            };
+            let Some(test) = compare_condition(&term.mnemonic) else {
+                return Err(LoopDomainRefusal::NoConditionalExit {
+                    counter: counter.to_string(),
+                    detail: format!(
+                        "the conditional `{}` is not a magnitude bound test",
+                        term.mnemonic
+                    ),
+                });
+            };
+            found = Some((
+                register_upper(tested),
+                parse_exit_bound(bound_operand),
+                test,
+            ));
+        } else if is_zero_test_update(previous, arch, counter) {
+            let Some(test) = zero_condition(&term.mnemonic) else {
+                return Err(LoopDomainRefusal::NoConditionalExit {
+                    counter: counter.to_string(),
+                    detail: format!(
+                        "the conditional `{}` does not test the updated counter against zero",
+                        term.mnemonic
+                    ),
+                });
+            };
+            found = Some((counter_upper.clone(), ExitBound::Zero, test));
+        }
+    }
+    let Some((tested, bound, test)) = found else {
+        return Err(LoopDomainRefusal::NoConditionalExit {
+            counter: counter.to_string(),
+            detail: format!(
+                "the conditional `{}` does not compare the counter against a bound",
+                term.mnemonic
+            ),
+        });
+    };
+    if !related(&tested) {
+        return Err(LoopDomainRefusal::ExitPredicateUnrelatedToCounter {
+            counter: counter.to_string(),
+            tested,
+        });
+    }
+    if let ExitBound::Register(register) = &bound {
+        if register.eq_ignore_ascii_case(&tested) {
+            return Err(LoopDomainRefusal::NoConditionalExit {
+                counter: counter.to_string(),
+                detail: "the exit test compares the counter with itself".to_string(),
+            });
+        }
+    }
+    Ok((tested, bound, test))
+}
+
+/// The counter's value at region entry: the last constant assignment before the
+/// header, or the symbolic entry value `N` when the preamble does not establish
+/// one.  A preamble load or arithmetic is symbolic, never assumed.
+fn initial_value(steps: &[Step], arch: &str, counter: &str, header_address: i64) -> CounterInitial {
+    let mut value = CounterInitial::Symbolic("N".to_string());
+    for step in steps.iter().filter(|step| step.address < header_address) {
+        if let Some(next) = assignment_value(step, arch, counter) {
+            value = next;
+        }
+    }
+    value
+}
+
+/// A constant assignment to the counter, if `step` is one.
+fn assignment_value(step: &Step, arch: &str, counter: &str) -> Option<CounterInitial> {
+    let dest = step.operands.first()?;
+    if !dest.eq_ignore_ascii_case(counter) {
+        return None;
+    }
+    match step.mnemonic.as_str() {
+        "mov" => {
+            let source = step.operands.get(1)?;
+            if source.trim().eq_ignore_ascii_case("xzr")
+                || source.trim() == "0"
+                || source.trim() == "0x0"
+            {
+                Some(CounterInitial::Concrete(0))
+            } else if let Some(immediate) = parse_immediate(source) {
+                Some(CounterInitial::Concrete(immediate))
+            } else {
+                Some(CounterInitial::Symbolic("N".to_string()))
+            }
+        }
+        "add"
+            if arch == "arm"
+                && step.operands.len() == 3
+                && step.operands[1].trim().eq_ignore_ascii_case("xzr") =>
+        {
+            Some(
+                parse_immediate(&step.operands[2])
+                    .map(CounterInitial::Concrete)
+                    .unwrap_or(CounterInitial::Symbolic("N".to_string())),
+            )
+        }
+        "xor"
+            if arch == "x86"
+                && step.operands.len() >= 2
+                && step.operands[0].eq_ignore_ascii_case(&step.operands[1]) =>
+        {
+            Some(CounterInitial::Concrete(0))
+        }
+        "ldr" | "adr" => Some(CounterInitial::Symbolic("N".to_string())),
+        _ => None,
+    }
+}
+
+/// The iteration relation: the distance from the initial value to the exit
+/// value.  Symbolic only when one endpoint is symbolic; the relation is always
+/// recorded in the certificate.
+fn iteration_extent(
+    direction: BoundDirection,
+    initial: &CounterInitial,
+    exit: &ExitBound,
+) -> String {
+    let start = initial.token();
+    match direction {
+        BoundDirection::Down => match exit {
+            ExitBound::Zero => start,
+            bound => format!("({start} - {})", bound.token()),
+        },
+        BoundDirection::Up => match exit {
+            ExitBound::Zero => start,
+            bound => {
+                let end = bound.token();
+                if matches!(initial, CounterInitial::Concrete(0)) {
+                    end
+                } else {
+                    format!("({end} - {start})")
+                }
+            }
+        },
+    }
+}
+
+/// A provable wraparound, from the direction against the exit relation and from
+/// a known initial value against a known immediate bound.  A symbolic endpoint
+/// is not refused here: the relation is recorded as an obligation instead.
+fn wraparound(
+    direction: BoundDirection,
+    initial: &CounterInitial,
+    exit: &ExitBound,
+    test: ExitTest,
+) -> Option<String> {
+    match test {
+        ExitTest::Below | ExitTest::AtMost if direction == BoundDirection::Down => {
+            return Some(
+                "the counter decreases while the test keeps it below the bound".to_string(),
+            )
+        }
+        ExitTest::Above | ExitTest::AtLeast if direction == BoundDirection::Up => {
+            return Some(
+                "the counter increases while the test keeps it above the bound".to_string(),
+            )
+        }
+        _ => {}
+    }
+    if direction == BoundDirection::Up && matches!(exit, ExitBound::Zero) {
+        return Some("an increasing counter reaches zero only by wrapping".to_string());
+    }
+    match (direction, initial, exit) {
+        (BoundDirection::Down, CounterInitial::Concrete(value), ExitBound::Zero) if *value < 0 => {
+            Some("a negative initial counter decreases away from zero".to_string())
+        }
+        (BoundDirection::Down, CounterInitial::Concrete(value), ExitBound::Immediate(bound))
+            if value < bound =>
+        {
+            Some(format!(
+                "the counter starts at {value} below the exit bound {bound} and decreases"
+            ))
+        }
+        (BoundDirection::Up, CounterInitial::Concrete(value), ExitBound::Immediate(bound))
+            if value > bound =>
+        {
+            Some(format!(
+                "the counter starts at {value} above the exit bound {bound} and increases"
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// The decoded counter width: 32 for `w`/`e`-named registers, 64 otherwise.
+fn counter_width(arch: &str, counter: &str) -> u32 {
+    let lower = register_upper(counter).to_ascii_lowercase();
+    if arch == "arm" {
+        if lower.starts_with('w') {
+            32
+        } else {
+            64
+        }
+    } else if lower.starts_with('e') || (lower.starts_with('r') && lower.ends_with('d')) {
+        32
+    } else {
+        64
+    }
+}
+
+/// The five obligations the loop-bound rule requires, derived from the loop's
+/// shape.  Shared by [`LoopDomainCertificate`] and [`SummationCertificate`] so
+/// the two cannot drift.
+fn derived_bound_obligations(
+    counter: &str,
+    direction: BoundDirection,
+    region_blocks: usize,
+    width: u32,
+    extent: &str,
+) -> Vec<SummationObligation> {
+    let counter = counter.to_string();
+    vec![
+        SummationObligation::BoundMonotone {
+            counter: counter.clone(),
+            direction,
+        },
+        SummationObligation::BoundBounded {
+            counter: counter.clone(),
+            region_blocks,
+        },
+        SummationObligation::CounterAdvanced {
+            counter: counter.clone(),
+        },
+        SummationObligation::NoWraparound {
+            counter: counter.clone(),
+            width,
+        },
+        SummationObligation::TerminationAtBound {
+            counter,
+            extent: extent.to_string(),
+        },
+    ]
 }
 
 /// Why a symbolic summation cannot be formed.
@@ -5921,6 +6735,26 @@ impl SemanticContextId {
             obligation.obligation_id().as_str(),
             obligation.boundary.as_str(),
             obligation.state.as_str()
+        ))
+    }
+
+    /// The context of a certified loop domain (T11.22.6).  Every field that
+    /// defines the domain is serialized, so evidence for one loop cannot
+    /// discharge the same-shaped obligation of another.
+    pub fn of_loop_domain(certificate: &LoopDomainCertificate) -> SemanticContextId {
+        SemanticContextId(format!(
+            "loop-domain.v1{{counter={};direction={};initial={};exit={};exit_test={};test_register={};iterations={};region_blocks={};update={};exit_at={};width={}}}",
+            certificate.counter,
+            certificate.direction.token(),
+            certificate.initial.token(),
+            certificate.exit.token(),
+            certificate.exit_relation,
+            certificate.test_register,
+            certificate.iterations,
+            certificate.region_blocks,
+            certificate.update_offset,
+            certificate.exit_offset,
+            certificate.width
         ))
     }
 
@@ -6569,28 +7403,13 @@ impl SummationCertificate {
         // and a contribution; an input of another shape is not summed.
         let step = self.step.to_relation();
         split_front(&step)?;
-        let counter = self.bound.counter.clone();
-        Ok(vec![
-            SummationObligation::BoundMonotone {
-                counter: counter.clone(),
-                direction: self.bound.direction,
-            },
-            SummationObligation::BoundBounded {
-                counter: counter.clone(),
-                region_blocks: self.bound.region_blocks,
-            },
-            SummationObligation::CounterAdvanced {
-                counter: counter.clone(),
-            },
-            SummationObligation::NoWraparound {
-                counter: counter.clone(),
-                width: self.base_bits,
-            },
-            SummationObligation::TerminationAtBound {
-                counter,
-                extent: self.bound.extent.clone(),
-            },
-        ])
+        Ok(derived_bound_obligations(
+            &self.bound.counter,
+            self.bound.direction,
+            self.bound.region_blocks,
+            self.base_bits,
+            &self.bound.extent,
+        ))
     }
 
     /// The semantic context the obligations are stated in.  A discharge must be

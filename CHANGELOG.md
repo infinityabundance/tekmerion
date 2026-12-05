@@ -7,6 +7,37 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### A certified loop domain, not a caller-supplied extent (T11.22.6)
+
+- **`LoopDomainCertificate` establishes the domain from the decoded region.** The certificate is
+  built from the CFG region and the decoded steps, not from a caller's extent: the counter's
+  entry value (a preamble constant, or the symbolic entry value `N`), exactly one monotone unit
+  update that dominates the latch, a conditional exit that tests the counter (or a `mov`-copy)
+  against its bound, the absence of a provable wraparound, and the iteration relation as the
+  distance from the initial value to the exit value. `LoopBound::from_decoded` now validates
+  through the certificate, so `sub x10,x10,#1; b loop` and two opposing unit updates are refused
+  instead of given a bound.
+- **Typed refusals.** `NoConditionalExit`, `OpposingUpdates`,
+  `ExitPredicateUnrelatedToCounter` and `PossibleWraparound` are added to `BoundRefusal` and the
+  certificate's own `LoopDomainRefusal`; `NoLoop`, `CounterNotAdvanced` and `NonMonotone` are
+  retained. Tests: `a_terminating_countdown_loop_yields_a_certificate`,
+  `a_loop_with_no_conditional_exit_is_refused`, `two_opposing_updates_are_refused`,
+  `an_exit_predicate_on_an_unrelated_register_is_refused`, `a_wraparound_risk_is_refused`,
+  `the_bound_certificate_records_initial_exit_and_direction`.
+- **The five conditions are pending kernel obligations.** They are derived as
+  `SummationObligation`s through the same helper `SummationCertificate::required_obligations` now
+  uses, so the loop-domain and summation obligation sets cannot drift. No `DischargedObligation`
+  is minted; `pending_obligations()` returns all five and `is_fully_checked()` is false until a
+  kernel verdict clears each one.
+- **Non-regression.** `cargo test --offline` **1208 passed / 0 failed / 7 ignored** across 101
+  suites (previous 1202 + 6 `tools_arith_derive`); release-mode `tools_arith_derive` **89
+  passed**; clippy `--all-targets -D warnings` clean; ledger unchanged at 253; all six anchors
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452,
+  `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs` untouched; no HOL build. Receipt
+  `research/receipts/xcii132-loop-domain.md`. Remaining: kernel discharge of the five conditions,
+  the `cbz`/`tbz`/`tst`/`cmn` predicate forms, multi-latch loops, migrating the emit path to
+  `derived_bound()`, and the full `LoopSummary` (T11.22.11).
+
 ### Complete state effects and independent `ExactInt` (T11.22.3, T11.22.5)
 
 - **Every instruction has a typed effect or invalidates its writes.** `lift_body_events` is now
