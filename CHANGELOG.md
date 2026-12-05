@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Five claims, four tiers (T11.23.9 / T11.10.1)
+
+- **The five claims are separated.** `research/CLAIMS.md` states, for (i) retrospective
+  coverage, (ii) dependency-closed assurance, (iii) independent synthesis under a verified
+  withholding protocol, (iv) generalisation to unseen code with a frozen compiler, and (v)
+  frontier superiority under matched budgets, the precise assertion, the required evidence, the
+  current status from committed files, and what would move it to established. Current status:
+  coverage **253/898** (`research/axis-a/coverage-summary.json`); dependency-closed **253/253**
+  of the accepted answers, not 898/898 (`xcii25-dependency-closed-replay.json`);
+  `independently_constructed` **yes=0, no=44, unknown=209** (`evidence-dimensions.csv`); the
+  sealed harness is built but no evaluation has run (`tekmerion-sealed.md`); no causal result
+  (`TODO.md` T11.11).
+- **The four tiers are declared.** `research/protocols/evaluation-tiers.md` defines S1
+  public-corpus reconstruction, S2 sealed family transfer, S3 post-freeze new binaries, and S4
+  external industrial routines, each with admission conditions. The current 253 accepted answers
+  are **S1, partial (253/898), with disclosed exposure**; no S2–S4 result is claimed.
+- **No number moved.** `README.md` gains only a "what is not claimed" paragraph and a link; every
+  existing number and caveat is retained, and the README count guard still passes. Ledger
+  untouched at 253. **Non-regression:** `cargo test --offline` 1246 passed / 0 failed /
+  7 ignored; clippy `--all-targets -D warnings` clean. Receipt
+  `research/receipts/xcii143-claims.md`.
+
 ### The packaged-crate gate emits and adjudicates (T11.9.1)
 
 - **The gate exercises a workflow, not `--help`.** `tools/package_gate.sh` runs

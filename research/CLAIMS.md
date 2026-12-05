@@ -1,0 +1,313 @@
+# The five claims, separated
+
+This file separates five claims that the programme has sometimes allowed to blur
+together. They are **not** five ways of saying the same result, and no one of them
+may stand in for another. Each entry states what is asserted, what evidence it
+requires, its current status derived from committed files (with the file and the
+number quoted), and what would move it to *established*.
+
+The public-corpus work described here is **S1** in the tier scheme of
+[`protocols/evaluation-tiers.md`](protocols/evaluation-tiers.md): reconstruction of
+a corpus that was visible during development, with the exposure disclosed. It is
+not sealed transfer (S2), not post-freeze new binaries (S3), and not external
+industrial code (S4). A claim must name its tier; completing S1 never retroactively
+makes the public corpus unseen.
+
+> **Rule.** A result at one claim's status is not evidence for another claim. In
+> particular: coverage does not imply dependency closure, dependency closure does
+> not imply independent synthesis, independent synthesis does not imply
+> generalisation, and none of the four implies frontier superiority.
+
+## Summary
+
+| # | Claim | Current status | Primary evidence (file → number) |
+|---|---|---|---|
+| i | **898/898 retrospective coverage** | **253 / 898** accepted; **643** unsupported; **0** recorded failures | `research/axis-a/coverage-summary.json` → `official_accepted: 253`, `total: 898`, `unsupported: 643`, `official_failure: 0` |
+| ii | **898/898 dependency-closed assurance** | **253 / 253** of the accepted answers replay dependency-closed in the genuine upstream session; **not** 898/898, because 643 tasks have no answer | `research/receipts/xcii25-dependency-closed-replay.json` → `foundational_closure.current_artefact_closure: {closed: 253, total: 253}` |
+| iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 209** (253 rows) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 209 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
+| iv | **Generalisation to unseen code with a frozen compiler** | **No evaluation.** The sealed harness is built and self-tested on synthetic targets only | `research/protocols/tekmerion-sealed.md` §"Status"; `research/axis-a/sealed-results.csv` → all rows `synthetic=true`; `tests/sealed_bench.rs` → six self-tests |
+| v | **Frontier superiority under matched budgets** | **No causal result.** Only scoped, in-sample, same-engine cost comparisons on three ARM Curve25519 routines | `README.md` Results table → add 740,901 vs 1,576,920 (0.4698×), sub 683,597 vs 991,532 (0.6894×), neg 688,058 vs 562,053 (1.2242×); `TODO.md` T11.11 → arms registered, none run |
+
+---
+
+## (i) 898/898 retrospective coverage
+
+### The claim, precisely
+
+**Asserted:** every one of the 898 functional-correctness tasks in the pinned
+`s2n-bignum-bench v1.1` corpus is answered by one frozen compiler revision and
+accepted by the unmodified official evaluator, with no task skipped, no
+task-specific hand edit, and no denominator change. Coverage here is *retrospective*:
+the corpus and its reference proofs were visible during development, so this is a
+public-corpus reconstruction, not a held-out result.
+
+**Not asserted:** that the answers were constructed without seeing the reference
+proofs (that is claim iii), that every answer is dependency-closed (claim ii), that
+the compiler generalises to targets it has not seen (claim iv), or that the cost is
+competitive (claim v).
+
+### Required evidence
+
+- An official-evaluator run over **all 898** tasks at one pinned corpus revision and
+  one frozen compiler revision, with the per-task verdicts committed.
+- **0** `unsupported`, **0** official failures/timeouts, and **0** `CHEATED`
+  verdicts; every accepted row bound to its object bytes.
+- A coverage ledger whose accepted set equals the union of the frozen verdict CSVs.
+
+### Current status
+
+`research/axis-a/coverage-summary.json` records:
+
+```
+"total": 898,
+"official_accepted": 253,
+"official_failure": 0,
+"unsupported": 643,
+```
+
+with per-architecture accepted counts `arm: 119` of `463` and `x86: 134` of `435`.
+`README.md` states the same figure as **28.17 % corpus coverage (253/898)** and
+**643** unsupported. So the claim is at **253/898**, not 898/898.
+
+### What would make it established
+
+Close the remaining **643** tasks under a single frozen compiler, with the
+official evaluator returning `OK` for each and no unsupported rows, and publish the
+per-task verdict CSV plus a ledger whose accepted set equals those verdicts. The
+843 additional closures must not change the denominator or the corpus pin.
+
+---
+
+## (ii) 898/898 dependency-closed assurance
+
+### The claim, precisely
+
+**Asserted:** every accepted answer is *dependency-closed* — replayed in a
+**genuine** pinned s2n-bignum session (not the benchmark's `CHEAT_TAC` context),
+the derived theorem uses exactly the three standard HOL axioms
+`{ETA_AX, SELECT_AX, INFINITY_AX}`, with zero hypotheses and zero free variables.
+At full scope this would hold for all 898 tasks.
+
+**Not asserted:** that coverage is 898/898 (claim i), that the answers are
+independent (claim iii), or that the evaluator's `OK` alone establishes this. An
+official `OK` is "valid under the benchmark's declared environment"; it is not a
+dependency-closed result (`README.md`: "`OK` therefore means 'valid under the
+benchmark's declared environment', not 'valid from an empty base'").
+
+### Required evidence
+
+- A genuine-session replay for every accepted answer, recording the exact axiom
+  mask, hypotheses and free variables, with the upstream session's own
+  `CHEAT_TAC`-free status demonstrated.
+- A statement and object identity binding per row, so a replay of yesterday's
+  answer cannot be credited to today's bytes.
+- At 898 scope, the same replay over all 898 accepted answers.
+
+### Current status
+
+`research/receipts/xcii25-dependency-closed-replay.json` records:
+
+```
+"foundational_closure": {
+  "closed": 253,
+  "total": 253,
+  "distinct_masks": [[1, 2, 3]],
+  "current_artefact_closure": { "closed": 253, "total": 253, "reused": 101, "re_run": 152 }
+}
+```
+
+and every one of its `rows` is `status: PASS` with `axiom_mask_ids [1,2,3]` and
+`nhyps 0`. (The 255 raw rows include the two now-`superseded` `madd` rows; the
+current-artefact set excludes them, which is why the closure total is 253.)
+`README.md` states: "**253/253** are dependency-closed when replayed in the genuine
+pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` …)".
+
+So the claim is established **conditionally on the 253 accepted answers**, and is
+**not** established at 898/898: 643 tasks have no answer to replay. It is a
+statement about the accepted set, not about the corpus.
+
+### What would make it established
+
+Provide dependency-closed replays for all 898 tasks, which requires first closing
+claim (i) for the missing 643 and then replaying each through the genuine session
+with the same axiom mask, zero hypotheses and bound identities. Replaying the same
+253 twice does not advance the 898 denominator.
+
+---
+
+## (iii) Independent synthesis under a verified withholding protocol
+
+### The claim, precisely
+
+**Asserted:** each answer was **constructed** without the constructor having access
+to the human target proof (or a pre-proved equivalent theorem), and that
+withholding was verified under a preregistered protocol — not merely
+"construction = generated" and not "two runs produced identical bytes".
+
+**Not asserted:** that the answer is correct (claims i/ii), that the compiler was
+frozen (claim iv), or that textual similarity to the upstream proof measures
+independence. Identical output from one compiler proves *deterministic
+reproducibility*, not independence; a `transplanted:*` row used the human proof
+body and is `no` by definition.
+
+### Required evidence
+
+- A verified record per task under
+  [`protocols/withholding.json`](protocols/withholding.json): the withheld artefact
+  names and their SHA-256 digests (human target proof and any pre-proved
+  equivalent), the verifier, the run id, and a receipt whose digest is recomputed.
+- `tools/evidence_dimensions.py --check-withholding` passing on that record.
+- No such record means `unknown`; an invalid record means `no`.
+
+### Current status
+
+`research/axis-a/evidence-dimensions.csv` gives, over the 253 accepted rows:
+
+```
+independently_constructed: yes = 0, no = 44, unknown = 209
+```
+
+The 44 `no` rows are the disclosed `construction = transplanted:*` answers. The 209
+`unknown` rows are generated rows for which no withholding run exists.
+`research/protocols/withholding.json` is explicitly `"status": "defined-no-runs"`.
+`README.md` records the origin split as **209 generated / 44 transplanted / 0
+unrecorded** and states that this is a supported-surface evaluation, not blind
+generalisation. The XCII.104 receipt (`research/receipts/xcii104-evidence-key.md`)
+records the same `yes=0, no=44, unknown=209`.
+
+So **zero** answers are currently established as independently synthesised.
+
+### What would make it established
+
+Run the withholding protocol for each task: an external party (or a process that
+has not seen the target proof) supplies the object and specification, the human
+proof and any pre-proved equivalent are hashed and kept out of the construction
+path for the whole run, a verifier records the result, and the receipt digest is
+recomputed. `independently_constructed = yes` only when that record is valid. The
+209 generated rows would each need such a record; the 44 transplants cannot become
+`yes` under this protocol, because they used the human proof body.
+
+---
+
+## (iv) Generalisation to unseen code with a frozen compiler
+
+### The claim, precisely
+
+**Asserted:** a compiler **frozen before** the target is seen (tag and digest
+recorded) constructs accepted proofs for targets it was not developed against —
+withheld families (S2), post-freeze new binaries (S3), and ultimately externally
+supplied industrial routines (S4), under the admission conditions in
+[`protocols/evaluation-tiers.md`](protocols/evaluation-tiers.md).
+
+**Not asserted:** that success on the public corpus (S1), even at 898/898, is
+generalisation. The public corpus was read during development, so re-running it is
+reconstruction, not transfer. A frozen run on a family whose proofs the developer
+has already read is development data, not a sealed result.
+
+### Required evidence
+
+- A freeze tag and engine digest pushed **before** the run, plus the manifest and
+  environment digests.
+- Targets not used during development, including deliberately wrong binaries and
+  specifications; validation proofs withheld from the construction engine.
+- Per-task `proved` / `refused` / `crashed` outcomes, with "cannot prove"
+  distinguished from "counterexample found", and independent adjudication of any
+  emitted answer.
+- The S2, S3 and S4 admission conditions in the tier protocol, each with the
+  supplier identity and transfer record.
+
+### Current status
+
+- The **harness is built**: `tools/sealed_bench.py`, protocol
+  [`protocols/tekmerion-sealed.md`](protocols/tekmerion-sealed.md), synthetic
+  self-test corpus under `tests/fixtures/sealed/`, and six tests in
+  `tests/sealed_bench.rs`.
+- The protocol states its own status: "machinery and protocol only. No sealed
+  evaluation has been run and no sealed result is claimed."
+- `research/axis-a/sealed-results.csv` contains **three** rows, all
+  `synthetic=true`; no real withheld family exists in the repository.
+- `TODO.md` T11.23.10 records "**Harness built, evaluation not run (XCII.141)**"
+  and lists what is still missing: an external supplier, a frozen engine that
+  consumes the supplied object and specification, real withheld proofs, a real
+  sealed family, and independent adjudication.
+- The 253 accepted answers are **S1 with disclosed exposure**, not S2–S4.
+
+So there is **no** generalisation result at any tier beyond S1.
+
+### What would make it established
+
+Execute S2 first: withhold at least one whole family during development, freeze the
+engine by tag and digest, run once, and record per-task pass/fail with independent
+adjudication. Then S3 (equal implementations supplied after the freeze, equivalence
+to the original proved via `ensures2`/`equiv.ml`, then the frozen compiler on the
+variant bytes) and S4 (externally supplied industrial routines with no
+project-specific source change). A refusal or a crash is a reportable result, not a
+failure to hide.
+
+---
+
+## (v) Frontier superiority under matched budgets
+
+### The claim, precisely
+
+**Asserted:** under a preregistered, matched-budget comparison against strong
+contemporary baselines, Tekmerion achieves a defined superiority — the programme's
+targets are ≥20 % relative coverage improvement at equal compute, ≥2× cost
+reduction at matched coverage, and **0** invalid accepted theorems — with sealed
+generalisation required.
+
+**Not asserted:** superiority from a single-routine, in-sample cost comparison; a
+same-engine comparison is a *structural* result, not a frontier result; and
+inference counts are not wall-clock speedups. A cost win on three routines that
+were developed against does not establish frontier superiority.
+
+### Required evidence
+
+- Preregistered arms A0–A8 (`TODO.md` T11.11.1) with equal library, semantics,
+  candidate grammar and compute budget.
+- Live search decisions for the DSFB arms (not post-hoc trajectory measurement),
+  with shuffled-residual, disabled-temporal-channel, incorrect-dependency and
+  matched-compute controls.
+- CPU, wall, memory, solver calls, kernel calls, certificate size and human
+  intervention, with development effort and amortised reuse reported separately.
+- Sealed generalisation (claim iv) before any frontier claim.
+- A negative result published as a result if DSFB does not beat conventional
+  refinement.
+
+### Current status
+
+- No causal experiment has been run. `TODO.md` T11.11 lists every arm and control
+  as open; the workstream table records "Experimental validation … `[ ]` not
+  started — no frontier arm run (no credentials)".
+- The only cost evidence is scoped and **in-sample**: `README.md` reports ARM
+  Curve25519 add 740,901 vs 1,576,920 (human on Tekmerion's engine, 0.4698×),
+  subtraction 683,597 vs 991,532 (0.6894×), and negation 688,058 vs 562,053
+  (1.2242×, i.e. a loss). These are task-only primitive-inference counts on one
+  simulation engine, for three routines used during development; they are not a
+  comparison against a frontier system at a matched budget.
+- There is no receipt for a causal result.
+
+So the claim is **not established**; the current status is "some scoped structural
+cost advantages on three in-sample routines; no frontier or causal result".
+
+### What would make it established
+
+Run the preregistered causal experiment under matched budgets with the required
+controls, publish every metric separately, require sealed generalisation, and adopt
+the stated thresholds *before* seeing the outcome. If no arm clears the published
+bar, the result is "stop", not a reframed null.
+
+---
+
+## Standing non-claims
+
+These sentences must not be inferred from any file in this repository:
+
+- "898/898" is a **target**, not a current result. The current coverage is 253/898.
+- "253/253 dependency-closed" is scoped to the accepted answers; it is not
+  898/898 assurance.
+- No answer is currently `independently_constructed = yes`.
+- The sealed harness is machinery; no sealed evaluation has been run.
+- No causal or frontier-superiority result exists.
+- Coverage, dependency closure, deterministic reproducibility, and textual
+  similarity are four different properties and none implies another.
