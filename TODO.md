@@ -11753,3 +11753,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   identity event plus a fresh genuine replay.
 - [ ] **T11.14.2** Report, per cycle, which anchor families were re-verified and whether any
   specialized renderer was deleted or shortened.
+
+### T11.15 Refinements to T11 (review of 5 December, 01:56)
+- [ ] **T11.15.1** Split the S3 experiment into **two reported categories**: (i)
+  internally-developed variant generator (shares assumptions with the prover, weaker evidence)
+  and (ii) **externally generated** binaries supplied by an independent party (stronger). Never
+  merge the two into one number.
+- [ ] **T11.15.2** The equivalence certificates that license an S3 variant must be
+  **inaccessible to the synthesis engine**. Otherwise the certificate can supply the very
+  mathematical structure the experiment is meant to test. Record the access control and the
+  test that the compiler cannot read them.
+- [ ] **T11.15.3** Process isolation is not logical isolation: the verdict producer being a
+  separate process (T11.2.3) does not by itself create a trust boundary. The checker must
+  validate the **actual proof evidence, the statement, the binary identity and the
+  dependencies**; state explicitly which of these the separate process and the kernel each
+  validate.
+- [ ] **T11.15.4** For the causal experiment, name **which information DSFB supplied that the
+  strongest conventional arm did not have, and how that information changed the outcome**.
+  Coverage/cost deltas alone do not establish a new inference principle. Record this as a
+  required section of every causal result.
+- [ ] **T11.15.5** Adopt the reviewer's critical path as the execution order and do not let
+  supporting work interrupt it: (1) trusted live adjudication, (2) machine-semantic
+  representation (CFG + versioned state + certified transition equations), (3) reconstruct the
+  six arithmetic proofs by symbolic synthesis, (4) DSFB discovers the multi-channel relation
+  for `madd`, (5) freeze and generalise to independently supplied code, (6) causal comparison.
