@@ -7,6 +7,29 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Harness honesty: real emitted lists, real emitted tactic, clean-checkout library (T11.29)
+
+- **The accumulate contract checks the emitted list, not itself.** `src/tools/emit.rs`
+  `emitted_accumulate_calls()` strictly parses each rendered
+  `ACCSTEPS_TAC <exec> [<list>] (<lo>--<hi>)` (interval included) and refuses malformed or
+  unrecognised syntax; `check_rendered_accumulate()` compares the parsed calls with calls
+  derived from the decoded set and the decoded body ranges, and the `madd` arm runs it on the
+  rendered `outer_body` and five-obligation text. Negative controls reject a corrupted
+  `[1;2;…;9]` inner list (step 9 outside the `1--8` interval) and every malformed form.
+- **The live capture consumes the emitted tactic.** New `tools/capture_emitted.sh` runs
+  `emit` for the target and feeds its output into the stamp3 kernel. `madd --mode answer`
+  refuses before producing a tactic, so the complete artifact's subgoal count is **unknown**
+  (the XCII.151/152 handwritten-candidate count is withdrawn); the emitted `--mode partial`
+  skeleton (`sha256=2c45be31…`) leaves **2** subgoals and contains no `ACCSTEPS_TAC`.
+- **Clean-checkout library reproduction.** New `tools/check_kernel_library.sh` runs
+  `telescope_check.ml` and `mul_forms_check.ml` and compares every theorem digest/hyps/mask to
+  `research/axis-a/kernel-lemmas.json`; from a `git archive` of the staged tree it reports
+  8/8 + 13/13 OK, no drift.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green (104 suites); clippy
+  `-D warnings` clean; ledger untouched at 253. Receipt
+  `research/receipts/xcii158-artifact-harness.md`.
+
 ### The `madd` addend bound and the conjunct-2 close (T11.27.6 / T11.26.1)
 
 - **The addend bound `c < B^p` is derived, not assumed.** `src/tools/arith_derive/positional.rs`

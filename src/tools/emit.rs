@@ -14709,25 +14709,21 @@ fn build_short(
                                                             // (T11.27.1).
                                                             let accumulator_registers =
                                                                 loop_accumulator_registers(&plan);
-                                                            let accumulate = decoded_madd_accumulate(
+                                                            let decoded = decoded_madd_accumulate(
                                                                 arch,
                                                                 &steps,
                                                                 &accumulator_registers,
                                                             );
-                                                            check_accumulate_contract(
-                                                                "madd-body",
-                                                                &accumulate,
-                                                                &decoded_madd_accumulate(
-                                                                    arch,
-                                                                    &steps,
-                                                                    &accumulator_registers,
-                                                                ),
-                                                            )?;
+                                                            // The contract below checks the
+                                                            // *rendered* obligations (parsed from
+                                                            // their text) against this decoded set,
+                                                            // not the decoded set against itself
+                                                            // (T11.29.1).
                                                             let body = arith_derive::BodyDecomposition {
                                                                 prologue,
                                                                 inner: inner_range,
                                                                 epilogue,
-                                                                accumulate,
+                                                                accumulate: decoded,
                                                             };
                                                             // The outer invariant bounds each diagonal
                                                             // contribution by the decoded per-diagonal
@@ -14738,9 +14734,16 @@ fn build_short(
                                                             outer_rel.inner_extent =
                                                                 Some(kernel.diagonal_extent_template());
                                                             match outer_rel.outer_body(&kernel, &roles, &body) {
-                                                                Ok(text) => message.push_str(&format!(
-                                                                    "; the outer-body tactic, lowered from the typed invariant:\n{text}"
-                                                                )),
+                                                                Ok(text) => {
+                                                                    check_rendered_accumulate(
+                                                                        "madd-outer-body",
+                                                                        &text,
+                                                                        &expected_outer_body_accumulate(&body),
+                                                                    )?;
+                                                                    message.push_str(&format!(
+                                                                        "; the outer-body tactic, lowered from the typed invariant:\n{text}"
+                                                                    ));
+                                                                }
                                                                 Err(reason) => message.push_str(&format!(
                                                                     "; the outer-body lowering refuses: {reason}"
                                                                 )),
@@ -14757,9 +14760,16 @@ fn build_short(
                                                                 &roles,
                                                                 &body,
                                                             ) {
-                                                                Ok(text) => message.push_str(&format!(
-                                                                    "; the five remaining madd obligations, emitted from typed terms and the decoded plan:\n{text}"
-                                                                )),
+                                                                Ok(text) => {
+                                                                    check_rendered_accumulate(
+                                                                        "madd-obligations",
+                                                                        &text,
+                                                                        &expected_obligation_accumulate(&body),
+                                                                    )?;
+                                                                    message.push_str(&format!(
+                                                                        "; the five remaining madd obligations, emitted from typed terms and the decoded plan:\n{text}"
+                                                                    ));
+                                                                }
                                                                 Err(reason) => message.push_str(&format!(
                                                                     "; the obligation lowering refuses: {reason}"
                                                                 )),
@@ -21808,7 +21818,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             // typed relation (`*_STEPS_TAC`), so it decodes no accumulator step
             // and must emit no accumulator list.  The contract is therefore
             // `emitted == decoded == []` (T11.27.1).
-            let emitted = emitted_accumulate_sets(&tactic).concat();
+            let emitted = emitted_accumulate_sets(&tactic)?.concat();
             check_accumulate_contract("arm-short", &emitted, &[])?;
         }
         return Ok(ArmInfo {
@@ -22950,34 +22960,116 @@ pub fn plan_accumulator_registers(plan: &shape::LoopPlan) -> BTreeSet<String> {
     loop_accumulator_registers(plan)
 }
 
+/// One `*_ACCSTEPS_TAC <exec> [<list>] (<lo>--<hi>)` site parsed from rendered
+/// tactic text: the simulation interval the call runs and the step numbers it
+/// names, in the rebased coordinates that interval sees.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct EmittedAccumulate {
+    /// The simulation interval `(lo, hi)` the call runs.
+    pub interval: (usize, usize),
+    /// The accumulate steps the call names, relative to `interval.0`.
+    pub steps: Vec<usize>,
+}
+
+/// Parse every `*_ACCSTEPS_TAC` call in a rendered tactic.
+///
+/// The recognised syntax is exactly `<mnemonic> <exec> [<steps>] (<lo>--<hi>)`,
+/// with numeric step numbers and a numeric interval.  Anything else is *refused*:
+/// a missing execution constant, a missing or unterminated `[` list, a non-numeric
+/// list token, or a missing/non-numeric `(lo--hi)` interval.  The old lenient
+/// reader silently skipped unparseable sites, so a corrupted emission could be
+/// measured as an empty/absent list (T11.29.1); this one fails closed.
+///
+/// A tactic with no `*_ACCSTEPS_TAC` call is not an error: it returns an empty
+/// vector (a lift-based close legitimately emits no accumulate call).
+pub fn emitted_accumulate_calls(
+    tactic: &str,
+) -> std::result::Result<Vec<EmittedAccumulate>, String> {
+    const NEEDLE: &str = "ACCSTEPS_TAC";
+    let mut out = Vec::new();
+    let mut rest = tactic;
+    while let Some(at) = rest.find(NEEDLE) {
+        let after = &rest[at + NEEDLE.len()..];
+        let trimmed = after.trim_start();
+        if trimmed.len() == after.len() {
+            return Err(
+                "malformed ACCSTEPS_TAC call: no whitespace before the execution constant"
+                    .to_string(),
+            );
+        }
+        let exec_end = trimmed
+            .find(|c: char| c.is_whitespace() || c == '[')
+            .unwrap_or(trimmed.len());
+        let exec = &trimmed[..exec_end];
+        if exec.is_empty()
+            || !exec
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+        {
+            return Err(format!(
+                "unrecognised ACCSTEPS_TAC execution constant {exec:?}"
+            ));
+        }
+        let after_exec = trimmed[exec_end..].trim_start();
+        let list_body = after_exec.strip_prefix('[').ok_or_else(|| {
+            format!("malformed ACCSTEPS_TAC {exec}: missing '[' before the accumulate list")
+        })?;
+        let close = list_body.find(']').ok_or_else(|| {
+            format!("malformed ACCSTEPS_TAC {exec}: unterminated accumulate list")
+        })?;
+        let steps = parse_accumulate_list(&list_body[..close])?;
+        let after_list = &list_body[close + 1..];
+        let interval = parse_simulation_interval(after_list.trim_start()).ok_or_else(|| {
+            format!(
+                "malformed ACCSTEPS_TAC {exec}: no numeric '(lo--hi)' simulation interval after the list"
+            )
+        })?;
+        out.push(EmittedAccumulate { interval, steps });
+        rest = &list_body[close + 1..];
+    }
+    Ok(out)
+}
+
+/// Parse a `[a;b;c]`-style step list body.  An empty body is an empty set; a
+/// token that is not a step number is a hard error, never a skipped entry.
+fn parse_accumulate_list(text: &str) -> std::result::Result<Vec<usize>, String> {
+    let mut out = Vec::new();
+    for token in text.split(|c: char| c == ';' || c == ',' || c.is_whitespace()) {
+        if token.is_empty() {
+            continue;
+        }
+        let step = token.parse::<usize>().map_err(|_| {
+            format!("malformed ACCSTEPS_TAC accumulate list: {token:?} is not a step number")
+        })?;
+        out.push(step);
+    }
+    Ok(out)
+}
+
+/// Parse a `(lo--hi)` simulation interval.  Non-numeric bounds are `None` so the
+/// caller can refuse them; a symbolic interval is not silently accepted.
+fn parse_simulation_interval(text: &str) -> Option<(usize, usize)> {
+    let inner = text.strip_prefix('(')?;
+    let close = inner.find(')')?;
+    let (lo, hi) = inner[..close].split_once("--")?;
+    let lo = lo.trim().parse().ok()?;
+    let hi = hi.trim().parse().ok()?;
+    Some((lo, hi))
+}
+
 /// The accumulate lists a tactic actually emits, one per `*_ACCSTEPS_TAC` call.
 ///
 /// The emitter prints the list between `[` and `]` after the execution constant;
 /// a close that proves the arithmetic from the typed relation uses `*_STEPS_TAC`
-/// and therefore contributes no list at all.
-pub fn emitted_accumulate_sets(tactic: &str) -> Vec<Vec<usize>> {
-    let mut out = Vec::new();
-    let mut rest = tactic;
-    while let Some(at) = rest.find("ACCSTEPS_TAC") {
-        let after = &rest[at + "ACCSTEPS_TAC".len()..];
-        let Some(open) = after.find('[') else {
-            break;
-        };
-        let Some(rel_close) = after[open..].find(']') else {
-            break;
-        };
-        let close = open + rel_close;
-        let nums: std::result::Result<Vec<usize>, _> = after[open + 1..close]
-            .split([';', ',', ' '])
-            .filter(|token| !token.is_empty())
-            .map(str::parse::<usize>)
-            .collect();
-        if let Ok(nums) = nums {
-            out.push(nums);
-        }
-        rest = &after[close + 1..];
-    }
-    out
+/// and therefore contributes no list at all.  Unrecognised or malformed syntax is
+/// refused rather than skipped (T11.29.1).
+pub fn emitted_accumulate_sets(
+    tactic: &str,
+) -> std::result::Result<Vec<Vec<usize>>, String> {
+    Ok(emitted_accumulate_calls(tactic)?
+        .into_iter()
+        .map(|call| call.steps)
+        .collect())
 }
 
 /// Lever contract: an emitted accumulate set must equal the set decoded from the
@@ -23001,6 +23093,107 @@ pub fn check_accumulate_contract(
     } else {
         Err(format!(
             "accumulate-set drift ({label}): emitted {emitted:?} != decoded {decoded:?}"
+        ))
+    }
+}
+
+/// The accumulate steps of a decoded absolute set that fall inside `range`,
+/// rebased to the relative count a simulation over `origin` sees.
+fn relative_accumulate_steps(
+    decoded: &[usize],
+    range: (usize, usize),
+    origin: usize,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = decoded
+        .iter()
+        .copied()
+        .filter(|n| *n >= range.0 && *n <= range.1)
+        .map(|n| n - origin + 1)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The accumulate calls the outer-body schedule must render, derived from the
+/// decoded absolute set and the decoded body ranges.  It reproduces the schedule
+/// exactly: a prologue simulation, and an epilogue simulation in each of the two
+/// `ASM_CASES` branches (`outer_body` in `arith_derive/positional.rs`).
+fn expected_outer_body_accumulate(
+    body: &arith_derive::BodyDecomposition,
+) -> Vec<EmittedAccumulate> {
+    let p = body.prologue;
+    let e = body.epilogue;
+    let prologue_len = p.1.saturating_sub(p.0) + 1;
+    let epi_interval = (
+        e.0.saturating_sub(p.0) + 1,
+        e.1.saturating_sub(p.0) + 1,
+    );
+    let epi_steps = relative_accumulate_steps(&body.accumulate, e, p.0);
+    vec![
+        EmittedAccumulate {
+            interval: (1, prologue_len),
+            steps: relative_accumulate_steps(&body.accumulate, p, p.0),
+        },
+        EmittedAccumulate {
+            interval: epi_interval,
+            steps: epi_steps.clone(),
+        },
+        EmittedAccumulate {
+            interval: epi_interval,
+            steps: epi_steps,
+        },
+    ]
+}
+
+/// The accumulate calls the five-obligation block must render, in decoded range
+/// order: the inner body, the outer prologue, and the outer epilogue
+/// (`discharge_obligations` in `arith_derive/positional.rs`).
+fn expected_obligation_accumulate(
+    body: &arith_derive::BodyDecomposition,
+) -> Vec<EmittedAccumulate> {
+    let p = body.prologue;
+    let i = body.inner;
+    let e = body.epilogue;
+    let prologue_len = p.1.saturating_sub(p.0) + 1;
+    let inner_last = i.1.saturating_sub(1);
+    let inner_len = inner_last.saturating_sub(i.0) + 1;
+    let epilogue_len = e.1.saturating_sub(e.0) + 2;
+    vec![
+        EmittedAccumulate {
+            interval: (1, inner_len),
+            steps: relative_accumulate_steps(&body.accumulate, i, i.0),
+        },
+        EmittedAccumulate {
+            interval: (1, prologue_len),
+            steps: relative_accumulate_steps(&body.accumulate, p, p.0),
+        },
+        EmittedAccumulate {
+            interval: (1, epilogue_len),
+            steps: relative_accumulate_steps(&body.accumulate, e, e.0),
+        },
+    ]
+}
+
+/// Contract for a *rendered* madd obligation block: parse every emitted
+/// `ACCSTEPS_TAC` call out of the text and require it to equal the calls derived
+/// independently from the decoded set and the decoded body ranges.  Both sides
+/// are sorted, so only a genuine drift fails.  This closes the T11.29.1 hole: the
+/// left side is the artifact's own text, not a second decode.
+fn check_rendered_accumulate(
+    label: &str,
+    rendered: &str,
+    expected: &[EmittedAccumulate],
+) -> std::result::Result<(), String> {
+    let mut emitted = emitted_accumulate_calls(rendered)?;
+    emitted.sort();
+    let mut expected = expected.to_vec();
+    expected.sort();
+    if emitted == expected {
+        Ok(())
+    } else {
+        Err(format!(
+            "accumulate-set drift ({label}): emitted calls {emitted:?} != decoded calls {expected:?}"
         ))
     }
 }
@@ -23072,7 +23265,7 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             // typed relation (`*_STEPS_TAC`), so it decodes no accumulator step
             // and must emit no accumulator list.  The contract is therefore
             // `emitted == decoded == []` (T11.27.1).
-            let emitted = emitted_accumulate_sets(&tactic).concat();
+            let emitted = emitted_accumulate_sets(&tactic)?.concat();
             check_accumulate_contract("x86-short", &emitted, &[])?;
         }
         return Ok(X86Info {
@@ -24597,6 +24790,96 @@ mod backend_tests {
             dstep(2, "add", &["rbx", "rbx"]),
         ];
         assert_eq!(triple_rotation_seed(&no_adox), None);
+    }
+
+    fn decoded_body_fixture() -> arith_derive::BodyDecomposition {
+        // The decoded `bignum_madd` body: prologue 5--20, inner 21--29,
+        // epilogue 30--34, decoded accumulate set [6;7;23;25;26;27].
+        arith_derive::BodyDecomposition {
+            prologue: (5, 20),
+            inner: (21, 29),
+            epilogue: (30, 34),
+            accumulate: vec![6, 7, 23, 25, 26, 27],
+        }
+    }
+
+    #[test]
+    fn a_well_formed_accumulate_call_is_parsed_with_its_interval() {
+        let calls = emitted_accumulate_calls("ARM_ACCSTEPS_TAC EXEC [3;5;6;7] (1--8)")
+            .expect("well-formed call");
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].interval, (1, 8));
+        assert_eq!(calls[0].steps, vec![3, 5, 6, 7]);
+        // A tactic with no accumulate call is an empty vector, not an error.
+        assert!(emitted_accumulate_calls("ARM_STEPS_TAC EXEC (1--7)")
+            .expect("lift close")
+            .is_empty());
+    }
+
+    #[test]
+    fn a_deliberately_corrupted_rendered_list_is_rejected() {
+        let body = decoded_body_fixture();
+        let outer_body = "ARM_ACCSTEPS_TAC EXEC [2;3] (1--16)\n\
+                          ARM_ACCSTEPS_TAC EXEC [] (26--30)\n\
+                          ARM_ACCSTEPS_TAC EXEC [] (26--30)";
+        let obligations = "ARM_ACCSTEPS_TAC EXEC [3;5;6;7] (1--8)\n\
+                           ARM_ACCSTEPS_TAC EXEC [2;3] (1--16)\n\
+                           ARM_ACCSTEPS_TAC EXEC [] (1--6)";
+        check_rendered_accumulate(
+            "outer-body",
+            outer_body,
+            &expected_outer_body_accumulate(&body),
+        )
+        .expect("the correct outer-body schedule matches the decoded set");
+        check_rendered_accumulate(
+            "obligations",
+            obligations,
+            &expected_obligation_accumulate(&body),
+        )
+        .expect("the correct obligation block matches the decoded set");
+
+        // The over-broad literal the drift class produced: step 9 lies outside
+        // the `1--8` interval and `1;2;4` are not accumulator writers.
+        let corrupted = obligations.replace("[3;5;6;7]", "[1;2;3;4;5;6;7;8;9]");
+        let error = check_rendered_accumulate(
+            "obligations",
+            &corrupted,
+            &expected_obligation_accumulate(&body),
+        )
+        .expect_err("the corrupted inner list must be refused");
+        assert!(
+            error.contains("emitted calls") && error.contains("decoded calls"),
+            "the refusal must name both sides: {error}"
+        );
+
+        // A single dropped step is also drift, not a tolerated subset.
+        let dropped = obligations.replace("[3;5;6;7]", "[3;5;6]");
+        assert!(
+            check_rendered_accumulate(
+                "obligations",
+                &dropped,
+                &expected_obligation_accumulate(&body),
+            )
+            .is_err(),
+            "a dropped accumulator step must be refused"
+        );
+    }
+
+    #[test]
+    fn a_malformed_accumulate_call_is_refused_not_skipped() {
+        for malformed in [
+            "ARM_ACCSTEPS_TAC EXEC [3;5;6;7",
+            "ARM_ACCSTEPS_TAC EXEC 3;5;6;7 (1--8)",
+            "ARM_ACCSTEPS_TAC EXEC [3;x;7] (1--8)",
+            "ARM_ACCSTEPS_TAC EXEC [3;5] ",
+            "ARM_ACCSTEPS_TAC EXEC [3;5] (1--N)",
+            "ARM_ACCSTEPS_TAC <exec> [3] (1--8)",
+        ] {
+            assert!(
+                emitted_accumulate_calls(malformed).is_err(),
+                "malformed call was accepted: {malformed:?}"
+            );
+        }
     }
 }
 

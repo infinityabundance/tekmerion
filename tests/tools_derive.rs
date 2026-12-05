@@ -549,7 +549,8 @@ fn the_emitted_accumulate_set_equals_the_decoded_set() {
             accumulate.is_empty(),
             "{task}: lift close emitted an accumulate set {accumulate:?}"
         );
-        let emitted = emit::emitted_accumulate_sets(&tactic);
+        let emitted = emit::emitted_accumulate_sets(&tactic)
+            .expect("the lift close's rendered tactic parses");
         assert!(
             emitted.iter().all(|set| set.is_empty()),
             "{task}: lift close emitted an accumulator list {emitted:?}"
@@ -620,4 +621,34 @@ fn a_deliberately_wrong_accumulate_literal_is_rejected() {
         emit::check_accumulate_contract("madd", &[7, 6, 5, 3], &decoded).is_ok(),
         "the comparison is over the set, not the order"
     );
+}
+
+/// T11.29.1: the rendered-text parser must fail closed on malformed syntax
+/// instead of returning an empty/absent list.
+#[test]
+fn a_malformed_emitted_accumulate_call_is_refused() {
+    // A well-formed call parses, including the simulation interval.
+    let ok = emit::emitted_accumulate_calls("ARM_ACCSTEPS_TAC EXEC [3;5;6;7] (1--8)")
+        .expect("well-formed call");
+    assert_eq!(ok.len(), 1);
+    assert_eq!(ok[0].interval, (1, 8));
+    assert_eq!(ok[0].steps, vec![3, 5, 6, 7]);
+
+    for malformed in [
+        "ARM_ACCSTEPS_TAC EXEC [3;5;6;7",       // unterminated list
+        "ARM_ACCSTEPS_TAC EXEC 3;5;6;7 (1--8)", // missing '['
+        "ARM_ACCSTEPS_TAC EXEC [3;x;7] (1--8)", // non-numeric token
+        "ARM_ACCSTEPS_TAC EXEC [3;5] ",         // missing interval
+        "ARM_ACCSTEPS_TAC EXEC [3;5] (1--N)",   // symbolic interval
+        "ARM_ACCSTEPS_TAC <exec> [3] (1--8)",   // unrecognised exec constant
+    ] {
+        assert!(
+            emit::emitted_accumulate_calls(malformed).is_err(),
+            "malformed call was accepted: {malformed:?}"
+        );
+        assert!(
+            emit::emitted_accumulate_sets(malformed).is_err(),
+            "malformed call was accepted by emitted_accumulate_sets: {malformed:?}"
+        );
+    }
 }
