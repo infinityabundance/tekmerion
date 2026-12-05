@@ -11668,16 +11668,35 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   reports `axiom_mask=1,2,3`.
 
 ### T11.4 CFG-derived regions, not interval heuristics (P0)
-- [ ] **T11.4.1** `shape::select_principal` prefers the final phase when it is neither padding
+- [x] **T11.4.1** `shape::select_principal` prefers the final phase when it is neither padding
   nor nested; x86 subtraction's plan has overlapping phase intervals and only closed because
   the renderer encodes the merged fill. Replace the interval heuristic with a real control-flow
   graph: basic blocks, back edges, loop headers, and shared tails represented **once** with
   multiple incoming contracts.
-- [ ] **T11.4.2** Regression requirement: after the CFG change, re-emit the six accepted
+  **Done (XCII.106):** new `src/tools/cfg.rs` builds leaders, basic blocks, edges, reachability,
+  back edges (`reach(target) ∋ source`, not merely a lower address), loop bodies, exits and
+  entries. A shared tail is one block with several predecessors and one loop with several entry
+  edges. `collect_phases`, nesting and `select_principal` are now CFG-derived; the interval
+  overlap test and the "final non-padding phase" preference are deleted. Real `bignum_sub`
+  decode: **5 loops**, fill at `0x56` with one latch (`0x60`) and two entries (`0x4e` fallthrough,
+  `0x9a` `LoopEntry`). Six synthetic CFG tests. Receipt:
+  `research/receipts/xcii106-cfg-regions.md`.
+- [x] **T11.4.2** Regression requirement: after the CFG change, re-emit the six accepted
   generic answers. They may change bytes only with a recorded identity event and a fresh
   genuine replay for each; otherwise they must be byte-identical.
+  **Done (XCII.106):** all six are byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206). Ten further
+  accepted families were spot-checked and are identical too. No identity event.
 - [ ] **T11.4.3** State plainly whether the x86-sub merged-fill renderer can then be deleted.
   Deleting it is the success condition for this item, not keeping it working.
+  **NEGATIVE — not deleted (XCII.106).** `arith_close_x86_sub` remains (688 lines, delta 0).
+  The CFG expresses the whole control flow (one fill region, one back edge, two entry
+  contracts, three predecessors), but the shared path cannot consume it: `arith_close_x86`
+  refuses subtraction outright, `arith_close_arm` is positional and ARM-only, the fill is
+  entry-dependent (`base = m` vs `n`) and writes the live borrow mask (`sbb`/`neg`, `B-1`) not
+  zero, and the renderer guards on a six-phase flat plan. What is missing is a value/phase
+  **contract per entry edge** (bound, stored value, carry encoding, induction), which is
+  T11.5/T11.6 work, not control flow. See T11.5.3; the obstruction is now precise.
 
 ### T11.5 Extract the shared mathematical layer (P0)
 - [ ] **T11.5.1** Split the construction into a shared mathematical layer and an

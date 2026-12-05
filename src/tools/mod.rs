@@ -7,6 +7,7 @@
 pub mod attempt_id;
 pub mod attempt_lifecycle;
 pub mod cegis;
+pub mod cfg;
 pub mod challenge;
 pub mod closed_loop;
 pub mod config;
@@ -39,8 +40,8 @@ pub mod residual;
 pub mod run_traces_inject;
 pub mod script_gate;
 pub mod sealed_court;
-pub mod shift_ir;
 pub mod sha256;
+pub mod shift_ir;
 pub mod todo_inventory;
 pub mod trace_conformance;
 pub mod trust_cutset;

@@ -10,6 +10,7 @@
 //! A class with no entry is refused with the class it computed; nothing is
 //! inferred from a routine or field name.
 
+use crate::tools::cfg;
 use crate::tools::derive::Step;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6053,19 +6054,6 @@ fn is_branch(mnemonic: &str) -> bool {
         || mnemonic == "loop"
 }
 
-/// Parse a branch target operand.  objdump prints ARM targets with a `0x`
-/// prefix and x86 targets as bare hex; both are hex.  The `<label>` suffix is
-/// discarded.
-fn branch_target(operand: &str) -> Option<i64> {
-    let head = operand.split_whitespace().next()?.trim();
-    let body = head.strip_prefix("0x").unwrap_or(head);
-    i64::from_str_radix(body, 16).ok()
-}
-
-/// The x86 disassembler trims the leading 4-byte `endbr64` and rebases step
-/// addresses, but branch-target operands keep their pre-trim value.
-const X86_TRIM_BYTES: i64 = 4;
-
 fn imm_is_one(op: &str) -> bool {
     let t = op.trim();
     let t = t.strip_prefix('#').or_else(|| t.strip_prefix('$')).unwrap_or(t);
@@ -6676,18 +6664,35 @@ fn test_register(steps: &[Step], arch: &str, head: usize, tail: usize) -> Option
     None
 }
 
-/// Whether phase `a` strictly contains phase `b` (a nested loop).
+/// Whether phase `a` strictly contains phase `b` (a nested loop).  This is the
+/// interval test used only as a fallback for a backward branch whose target is
+/// not a loop header; the CFG supplies the region containment for real loops.
 fn phase_contains(a: &LoopPhase, b: &LoopPhase) -> bool {
     a.head_step <= b.head_step
         && b.tail_step <= a.tail_step
         && (a.head_step < b.head_step || b.tail_step < a.tail_step)
 }
 
-fn phase_is_nested(phases: &[LoopPhase], idx: usize) -> bool {
-    phases
-        .iter()
-        .enumerate()
-        .any(|(j, q)| j != idx && phase_contains(q, &phases[idx]))
+/// The CFG region a phase's header belongs to.  A shared-entry contract and the
+/// loop's latch contract resolve to the same region, because the region is
+/// represented once even when several arms enter it.
+fn phase_loop_body<'a>(cfg: &'a cfg::Cfg, phase: &LoopPhase) -> Option<&'a BTreeSet<usize>> {
+    cfg.loop_at_step(phase.head_step).map(|l| &l.body)
+}
+
+fn phase_is_nested(cfg: &cfg::Cfg, phases: &[LoopPhase], idx: usize) -> bool {
+    let Some(body) = phase_loop_body(cfg, &phases[idx]) else {
+        return phases
+            .iter()
+            .enumerate()
+            .any(|(j, q)| j != idx && phase_contains(q, &phases[idx]));
+    };
+    phases.iter().enumerate().any(|(j, other)| {
+        j != idx
+            && phase_loop_body(cfg, other)
+                .map(|b| b != body && body.is_subset(b))
+                .unwrap_or(false)
+    })
 }
 
 /// A padding phase: its body stores but reads no source region (the tail
@@ -6699,29 +6704,70 @@ fn phase_is_padding(steps: &[Step], arch: &str, phase: &LoopPhase) -> bool {
     stores && phase.source_loads == 0
 }
 
-/// The principal loop: the destination-writing loop, never a padding tail and
-/// never an inner loop enclosed by another phase.
-fn select_principal(steps: &[Step], arch: &str, phases: &[LoopPhase]) -> usize {
+/// The add/sub/carry instructions: a value on the arithmetic chain.
+fn is_arith_mnemonic(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "add" | "adds" | "adc" | "adcs" | "sub" | "subs" | "sbc" | "sbcs" | "sbb" | "neg"
+            | "negs"
+    )
+}
+
+/// Whether the contract's body anchors the arithmetic chain: a store whose
+/// stored register is defined by an add/sub/carry step in the same body.  This
+/// is the destination limb the induction obligation writes, not a load or a
+/// loop-control update.
+fn phase_has_arith_anchor(steps: &[Step], arch: &str, phase: &LoopPhase) -> bool {
+    let body = &steps[phase.head_step..phase.tail_step];
+    let mut defined: BTreeSet<String> = BTreeSet::new();
+    for step in body {
+        if is_arith_mnemonic(&step.mnemonic) {
+            if let Some(dst) = step.operands.first().and_then(|o| canon_reg(arch, o)) {
+                defined.insert(dst);
+            }
+        }
+    }
+    if defined.is_empty() {
+        return false;
+    }
+    body.iter().any(|step| {
+        if !step_is_store(step, arch) {
+            return false;
+        }
+        let value = if arch == "x86" {
+            step.operands.get(1)
+        } else {
+            step.operands.first()
+        };
+        value
+            .and_then(|v| canon_reg(arch, v))
+            .map(|v| defined.contains(&v))
+            .unwrap_or(false)
+    })
+}
+
+/// The principal contract: the destination-writing cycle that contains the
+/// arithmetic chain anchor, never a padding tail and never an inner loop.  The
+/// CFG supplies both the region nesting and the shared-entry contracts; among
+/// the eligible contracts the widest value dataflow wins, then the longest
+/// cycle, then the latest latch.  A branch order or a "final phase" preference
+/// plays no part.
+fn select_principal(cfg: &cfg::Cfg, steps: &[Step], arch: &str, phases: &[LoopPhase]) -> usize {
     if phases.is_empty() {
         return 0;
     }
-    let last = phases.len() - 1;
-    if !phase_is_padding(steps, arch, &phases[last]) && !phase_is_nested(phases, last) {
-        return last;
-    }
-    // Otherwise the last branch was a trailing zero-fill or an inner loop.  Pick
-    // the outermost non-padding phase with the widest value dataflow.
-    let mut best: Option<(usize, usize, usize)> = None;
+    let mut best: Option<((usize, usize, usize, usize), usize)> = None;
     for (i, p) in phases.iter().enumerate() {
-        if phase_is_padding(steps, arch, p) || phase_is_nested(phases, i) {
+        if phase_is_padding(steps, arch, p) || phase_is_nested(cfg, phases, i) {
             continue;
         }
-        let key = (p.source_loads, p.tail_step - p.head_step, i);
-        if best.map_or(true, |b| key > b) {
-            best = Some(key);
+        let anchor = usize::from(phase_has_arith_anchor(steps, arch, p));
+        let key = (anchor, p.source_loads, p.tail_step - p.head_step, p.tail_step);
+        if best.map_or(true, |(k, _)| key > k) {
+            best = Some((key, i));
         }
     }
-    best.map(|(_, _, i)| i).unwrap_or(last)
+    best.map(|(_, i)| i).unwrap_or(phases.len() - 1)
 }
 
 /// The registers a phase carries across its back edge, excluding its own
@@ -6824,20 +6870,47 @@ fn detect_carry(
     })
 }
 
-/// Every (outer, inner) pair among the phases, each with the inner loop's own
-/// carried register.
-fn detect_nested(steps: &[Step], arch: &str, phases: &[LoopPhase]) -> Vec<NestedLoops> {
+/// The phase contract whose head is `lp`'s header and whose tail is one of its
+/// latches; for a shared tail this is the latch contract, not the separate
+/// entry contract.
+fn phase_for_loop(cfg: &cfg::Cfg, phases: &[LoopPhase], lp: &cfg::Loop) -> Option<usize> {
+    let header = cfg.blocks[lp.header].start;
+    let latch = lp.latches.first().map(|&l| cfg.blocks[l].end - 1);
+    latch
+        .and_then(|tail| {
+            phases
+                .iter()
+                .position(|p| p.head_step == header && p.tail_step == tail)
+        })
+        .or_else(|| phases.iter().position(|p| p.head_step == header))
+}
+
+/// Every (outer, inner) pair of CFG regions, each with the inner loop's own
+/// carried register.  Nesting is region containment, not interval overlap, so
+/// the two contracts of a shared tail are never taken for a nested pair.
+fn detect_nested(
+    cfg: &cfg::Cfg,
+    steps: &[Step],
+    arch: &str,
+    phases: &[LoopPhase],
+) -> Vec<NestedLoops> {
     let mut out = Vec::new();
-    for (i, inner) in phases.iter().enumerate() {
-        for (j, outer) in phases.iter().enumerate() {
-            if i == j || !phase_contains(outer, inner) {
+    for inner_loop in &cfg.loops {
+        let Some(inner) = phase_for_loop(cfg, phases, inner_loop) else {
+            continue;
+        };
+        for outer_loop in &cfg.loops {
+            if inner_loop.body == outer_loop.body || !inner_loop.body.is_subset(&outer_loop.body) {
                 continue;
             }
-            let excluded = vec![inner.counter.clone()];
-            let inner_carry = detect_carry(steps, arch, inner, &excluded);
+            let Some(outer) = phase_for_loop(cfg, phases, outer_loop) else {
+                continue;
+            };
+            let excluded = vec![phases[inner].counter.clone()];
+            let inner_carry = detect_carry(steps, arch, &phases[inner], &excluded);
             out.push(NestedLoops {
-                outer: j,
-                inner: i,
+                outer,
+                inner,
                 inner_carry,
             });
         }
@@ -6905,38 +6978,13 @@ fn derive_phase(
     })
 }
 
-/// Every backward branch before the return, each paired with its head step, in
-/// increasing address order.
-fn backward_branches(steps: &[Step], arch: &str, ret_step: usize) -> Vec<(usize, usize)> {
-    let mut out: Vec<(usize, usize)> = Vec::new();
-    for i in 0..ret_step {
-        if !is_branch(&steps[i].mnemonic) {
-            continue;
-        }
-        let Some(raw_target) = steps[i].operands.last().and_then(|o| branch_target(o)) else {
-            continue;
-        };
-        let target = if arch == "x86" {
-            raw_target - X86_TRIM_BYTES
-        } else {
-            raw_target
-        };
-        if target >= steps[i].address {
-            continue;
-        }
-        if let Some(head) = steps.iter().position(|s| s.address == target) {
-            if head < i {
-                out.push((i, head));
-            }
-        }
-    }
-    out.sort_unstable();
-    out
-}
-
-/// The ordered list of loop phases of a decoded slice.
-fn collect_phases(steps: &[Step], arch: &str, ret_step: usize) -> Vec<LoopPhase> {
-    backward_branches(steps, arch, ret_step)
+/// The ordered list of loop phase contracts of a decoded slice.  Each
+/// address-backward branch contributes one contract; the CFG distinguishes a
+/// loop latch (a back edge) from a branch into a shared tail from another arm
+/// (a loop entry), but both remain contracts because the renderers take a flat
+/// ordered list.
+fn collect_phases(cfg: &cfg::Cfg, steps: &[Step], arch: &str) -> Vec<LoopPhase> {
+    cfg.backward_branches(steps)
         .into_iter()
         .filter_map(|(tail, head)| derive_phase(steps, arch, head, tail))
         .collect()
@@ -7005,16 +7053,16 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     if ret_step + 1 != steps.len() {
         return Err("loop-code-after-return");
     }
-    // Every backward branch is a phase.  The principal loop is chosen by
-    // decoded criterion, not branch order: the destination-writing loop that
-    // is neither a padding tail nor an inner loop.  A trailing zero-fill tail
-    // therefore cannot displace the shift/product loop, and a nested inner
-    // loop cannot displace its outer walk.
-    let phases = collect_phases(steps, arch, ret_step);
+    // The CFG is the single source of loop structure: its back edges are the
+    // real cycles, and its entry edges are the shared-tail contracts.  Every
+    // backward branch still yields one phase contract, because the renderers
+    // consume a flat ordered list; the CFG says which contracts are latches.
+    let cfg = cfg::build(steps, arch);
+    let phases = collect_phases(&cfg, steps, arch);
     if phases.is_empty() {
         return Ok(None);
     }
-    let principal = select_principal(steps, arch, &phases);
+    let principal = select_principal(&cfg, steps, arch, &phases);
     let pp = &phases[principal];
     let head_step = pp.head_step;
     let tail_step = pp.tail_step;
@@ -7077,7 +7125,7 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);
     let preloop_zero = detect_preloop_zero(steps, head_step, arch);
     let exits = collect_exits(steps, ret_step, &phases);
-    let nested = detect_nested(steps, arch, &phases);
+    let nested = detect_nested(&cfg, steps, arch, &phases);
     // The principal loop's carried registers, excluding its own counters and
     // the counters of any loops nested inside it.
     let mut excluded = vec![counter.clone()];

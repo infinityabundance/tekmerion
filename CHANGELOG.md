@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Structural analysis
+
+- **CFG-derived loop regions; the six anchors are unchanged (XCII.106 / T11.4.1, T11.4.2).**
+  New `src/tools/cfg.rs` builds leaders, basic blocks, edges, reachability, back edges, loop
+  bodies, exits and entries from the decoded slice alone. A back edge is now an address-backward
+  branch that lies on a cycle, not merely a lower address: x86 subtraction's second arm jumps
+  back to the shared fill, but the fill cannot reach that arm, so the edge is a `LoopEntry`.
+  The shared fill at `0x56` is one region with one latch (`0x60`) and two entries (`0x4e`
+  fallthrough, `0x9a` entry); the real decode has **5 loops**, not the 6 flat phase contracts.
+  `collect_phases`, `phase_is_nested`, `detect_nested` and `select_principal` are CFG-derived;
+  the interval overlap test and the "final non-padding phase" preference are deleted. The
+  principal is chosen by the arithmetic-chain anchor (a store of a register defined by
+  add/sub/carry in the contract), then dataflow, span and latch. All six anchors are
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…`
+  376452, `9e5fe2d5…` 373177, `035e1634…` 377206); ten more accepted families were spot-checked
+  unchanged. Tests 1088 passed / 0 failed; clippy clean; ledger unchanged at 253 accepted.
+  Receipt: `research/receipts/xcii106-cfg-regions.md`.
+- **x86-subtraction merged-fill special case: NOT deleted (XCII.106 / T11.4.3).** The CFG
+  expresses the control flow, but no shared renderer consumes it: `arith_close_x86` refuses
+  subtraction, `arith_close_arm` is positional and ARM-only, the fill is entry-dependent and
+  writes the live borrow mask (`B-1`) rather than zero. The missing piece is a per-entry phase
+  contract (bound, stored value, carry encoding, induction), which is T11.5/T11.6 work.
+  `arith_close_x86_sub` remains at 688 lines; T11.5.3 stays open.
+
 ### Trusted live adjudication
 
 - **Stamp3 live capture, `frees` gate, producer-computed object digest (XCII.105 / T11.2.1,
