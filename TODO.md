@@ -12227,9 +12227,22 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `the_product_is_linear_in_its_decomposition`, `an_unpaired_widening_multiply_is_refused`,
   `the_product_certificate_replays`. Receipt
   `research/receipts/xcii118-widening-product.md`.
-- [ ] **T11.21.7 Symbolic inner-loop summation:** derive `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`
-  from the inner-loop transitions and use the resulting induction theorem in the outer
-  composition.
+- [x] **T11.21.7 Symbolic inner-loop summation (register-level, scoped):** sum a per-iteration
+  accumulator-window recurrence `after = before + contribution` over a decoded loop bound.
+  `LoopBound::from_decoded` takes the bound from the decoded counter **and its CFG cycle region**
+  (never a constant); it refuses a slice with no loop (`NoLoop`), a non-unit-stride counter
+  (`NonMonotone`) and a counter that is never advanced (`CounterNotAdvanced`). `sum_over_bound`
+  splits the recurrence into telescoping fronts (a value base with two consecutive SSA versions of
+  opposite exact `Z[B]` coefficient) and the contribution, and yields
+  `after_N = before_0 + Σ_{k<N} contribution_k`; the interior state cancels exactly and the
+  certificate replays (`SummationCertificate::check`, including a two-instance telescope).
+  `telescope_iterations` sums an explicit finite list with the same exact cancellation. Tests
+  `summation_telescopes_the_intermediate_accumulator`, `the_inner_loop_bound_is_the_decoded_counter`,
+  `the_summed_certificate_replays`, `an_unbounded_or_non_monotone_counter_is_refused`.
+  **Scope, stated honestly:** this is the *register-level* sum. It does **not** establish the
+  schoolbook positional reading `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`, nor compose the sum with the
+  outer loop; `PartialSum::outer` is left `None`, and those remain the T11.21.10 obstruction. Receipt
+  `research/receipts/xcii119-inner-sum.md`.
 - [ ] **T11.21.8 x86 `madd` decode:** establish the exact relationship between the raw object,
   the trimmed constant, the entry state and the specified exit (decoded `ret` `0x8e` vs stated
   `pc + 0x84`). No unconditional offset adjustment.
@@ -12238,15 +12251,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   not establish DSFB's novelty (link `T11.13.2`).
 - [ ] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
   new large renderer.
-  **Blocked (XCII.118), typed refusal — not closed; the product channel is no longer the blocker.**
-  The typed product channel (T11.21.6) is established. `compose_body` pairs `mul x13,x11,x12`
-  with `umulh x11,x11,x12` from their decoded SSA operands, decomposes `x*y = ℓ + B*h`, and
-  composes the inner per-iteration body to
-  `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). The
-  principal body still refuses (`NestedRecurrenceNotSummed`) because the inner loop (counter
-  `X10`) must be summed over its own bound (T11.21.7) before it can compose with the outer loop;
-  the outer register-carried accumulator words must also be channels across the two loops. x86
-  still refuses earlier at the trimmed-constant exit offset (`ret` at `0x8e`, stated
-  `pc + 0x84`, T11.21.8). The ARM and x86 `bignum_madd` rows stay `superseded`; no answer was
-  emitted and no judge `OK` is claimed. Receipt
-  `research/receipts/xcii118-widening-product.md`.
+  **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
+  The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
+  `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
+  sums that recurrence over the decoded inner counter `X10` (down, 4 CFG blocks) to
+  `B^2*x8@N + x6@N + B*x7@N = x11@0*x12@0 summed over k < N + x6@0 + B*x7@0 + B^2*x8@0`, and the
+  summation certificate replays. `madd` still refuses: the **next precise missing fact** is the
+  composition of that register-level sum with the outer loop — the register-carried accumulator
+  words as channels across the two loops, plus the schoolbook positional weight `B^(i+j)` that the
+  register sum does not itself carry. x86 still refuses earlier at the trimmed-constant exit offset
+  (`ret` at `0x8e`, stated `pc + 0x84`, T11.21.8). The ARM and x86 `bignum_madd` rows stay
+  `superseded`; no answer was emitted and no judge `OK` is claimed. Receipt
+  `research/receipts/xcii119-inner-sum.md`.

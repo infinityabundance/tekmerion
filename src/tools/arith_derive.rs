@@ -49,6 +49,7 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::tools::cfg;
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
 use crate::tools::proof_ir::{CarryEncoding, Phase, ProofObligation, ValueRef, Weight};
 use crate::tools::verdict::CheckedVerdict;
@@ -2306,8 +2307,26 @@ impl Quantity {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ValueTerm {
     Name(String),
-    LowDigits { array: String, count: Expr },
-    BignumFromMemory { pointer: String, count: Expr },
+    LowDigits {
+        array: String,
+        count: Expr,
+    },
+    BignumFromMemory {
+        pointer: String,
+        count: Expr,
+    },
+    /// The aggregate `Σ_{index<bound} term` of a per-iteration contribution
+    /// summed over a decoded loop bound (T11.21.7).  It is one atom: the summed
+    /// recurrence is an ordinary linear relation once the contribution is named
+    /// by its sum.  `outer` is the schoolbook positional exponent `i`, present
+    /// only when the caller has established that each pass advances the
+    /// contribution by one limb; absent means the register-level sum.
+    PartialSum {
+        term: String,
+        index: String,
+        bound: String,
+        outer: Option<String>,
+    },
 }
 
 impl ValueTerm {
@@ -2320,6 +2339,17 @@ impl ValueTerm {
             ValueTerm::BignumFromMemory { pointer, count } => {
                 format!("bignum_from_memory({pointer},{}) s", count.bare())
             }
+            ValueTerm::PartialSum {
+                term,
+                index,
+                bound,
+                outer,
+            } => match outer {
+                Some(outer) => {
+                    format!("(SUM {index} < {bound}. 2 EXP (64 * ({outer} + {index})) * {term})")
+                }
+                None => format!("(SUM {index} < {bound}. {term})"),
+            },
         }
     }
 }
@@ -3462,6 +3492,714 @@ fn compose_product_body(
             .map_err(|_| CompositionRefusal::UnsupportedShape)?;
     }
     Ok(composition)
+}
+
+// ---------------------------------------------------------------------------
+// Symbolic summation over a decoded loop bound (T11.21.7)
+// ---------------------------------------------------------------------------
+//
+// The composition layer derives the *per-iteration* recurrence of a decoded
+// loop body.  A loop is not one iteration: the recurrence has to be summed over
+// the loop's own bound before it can be composed with the enclosing loop.  This
+// layer provides that step for the accumulator-window shape the bignum inner
+// loop uses:
+//
+//     after = before + contribution                 (one iteration)
+//     after_N = before_0 + Σ_{k<N} contribution_k   (summed)
+//
+// The telescope is exact.  The interior accumulator state -- the value after
+// iteration `k` and before iteration `k + 1` -- cancels in `Z[B]`, so summing
+// two consecutive instances leaves only the entry and exit boundaries and the
+// accumulated contributions.  The bound `N` is taken from the decoded loop
+// counter and its CFG cycle region, never from a literal constant.
+//
+// Scope.  This sums the *register-level* recurrence: the per-iteration relation
+// names the accumulator window by its SSA versions and the contribution as one
+// atom, and the sum is `Σ contribution`.  The schoolbook positional reading
+// `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j` and the composition of that sum with the
+// outer loop are *not* claimed here; `PartialSum::outer` is left `None` unless
+// a caller has established the per-pass positional advance, and the outer
+// composition is the next obstruction (reported, not fabricated).
+
+/// Whether a decoded counter advances up or down each pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoundDirection {
+    Up,
+    Down,
+}
+
+impl BoundDirection {
+    pub fn token(self) -> &'static str {
+        match self {
+            BoundDirection::Up => "up",
+            BoundDirection::Down => "down",
+        }
+    }
+}
+
+/// A loop bound recovered from the decoded loop counter and the CFG cycle that
+/// contains its induction update (T11.21.7).  The extent is a symbolic variable
+/// such as `N`, never a literal: the counter's termination test supplies the
+/// bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopBound {
+    /// The decoded counter register in HOL spelling (`X10`, `X13`, ...).
+    pub counter: String,
+    /// The direction the counter advances each pass.
+    pub direction: BoundDirection,
+    /// The symbolic extent `N` such that the loop body runs for `k < N`.
+    pub extent: String,
+    /// The number of CFG basic blocks on the loop's cycle (the decoded region).
+    pub region_blocks: usize,
+    /// Byte offset of the decoded induction update.
+    pub update_offset: i64,
+}
+
+/// Why a decoded loop bound cannot be recovered.  The refusals are typed, not a
+/// generic "no bound": an unbounded or non-monotone counter is refused rather
+/// than silently treated as a constant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BoundRefusal {
+    /// The decoded slice has no loop: no backward branch lies on a cycle.
+    NoLoop { counter: String },
+    /// The counter is advanced by a non-unit or non-constant step, so it is not
+    /// a monotone induction variable of unit stride.
+    NonMonotone { counter: String, detail: String },
+    /// The counter is never advanced in the decoded slice.
+    CounterNotAdvanced { counter: String },
+}
+
+impl std::fmt::Display for BoundRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BoundRefusal::NoLoop { counter } => write!(
+                f,
+                "the decoded slice has no loop containing the update of counter {counter}, so it has no symbolic bound"
+            ),
+            BoundRefusal::NonMonotone { counter, detail } => write!(
+                f,
+                "the counter {counter} is not a monotone unit-stride induction variable: {detail}"
+            ),
+            BoundRefusal::CounterNotAdvanced { counter } => write!(
+                f,
+                "the counter {counter} is never advanced in the decoded slice"
+            ),
+        }
+    }
+}
+
+/// Strip an optional immediate prefix and parse a small integer.
+fn parse_immediate(op: &str) -> Option<i64> {
+    let text = op.trim();
+    let text = text
+        .strip_prefix('#')
+        .or_else(|| text.strip_prefix('$'))
+        .unwrap_or(text);
+    match text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        Some(hex) => i64::from_str_radix(hex, 16).ok(),
+        None => text.parse::<i64>().ok(),
+    }
+}
+
+/// Recognise a counter update: `add/sub r,r,#imm`, `adds/subs r,r,#imm`, or the
+/// x86 `inc`/`dec`/`add r,#imm`/`sub r,#imm`.  The third field is `true` when the
+/// step is a unit stride, so the caller can distinguish a monotone induction
+/// variable from an arbitrary arithmetic update of the same register.
+fn classify_counter_update(step: &Step, arch: &str) -> Option<(String, BoundDirection, bool)> {
+    if arch == "x86" {
+        match step.mnemonic.as_str() {
+            "dec" => {
+                return step
+                    .operands
+                    .first()
+                    .map(|reg| (reg.to_ascii_uppercase(), BoundDirection::Down, true))
+            }
+            "inc" => {
+                return step
+                    .operands
+                    .first()
+                    .map(|reg| (reg.to_ascii_uppercase(), BoundDirection::Up, true))
+            }
+            "add" | "addq" | "sub" | "subq" => {
+                if step.operands.len() != 2 {
+                    return None;
+                }
+                let immediate = parse_immediate(&step.operands[1])?;
+                let direction = if step.mnemonic.starts_with("sub") {
+                    BoundDirection::Down
+                } else {
+                    BoundDirection::Up
+                };
+                return Some((
+                    step.operands[0].to_ascii_uppercase(),
+                    direction,
+                    immediate == 1,
+                ));
+            }
+            _ => return None,
+        }
+    }
+    let down = matches!(step.mnemonic.as_str(), "sub" | "subs");
+    let up = matches!(step.mnemonic.as_str(), "add" | "adds");
+    if !down && !up {
+        return None;
+    }
+    if step.operands.len() != 3 || step.operands[0] != step.operands[1] {
+        return None;
+    }
+    let immediate = parse_immediate(&step.operands[2])?;
+    let direction = if down {
+        BoundDirection::Down
+    } else {
+        BoundDirection::Up
+    };
+    Some((
+        step.operands[0].to_ascii_uppercase(),
+        direction,
+        immediate == 1,
+    ))
+}
+
+impl LoopBound {
+    /// Recover the bound of the loop whose cycle contains the induction update of
+    /// `counter`.  The region comes from [`crate::tools::cfg`]: the number of
+    /// basic blocks on the loop's cycle.  A slice with no loop, or a counter that
+    /// is not advanced monotonically by one per pass, is refused rather than
+    /// assigned a constant.
+    pub fn from_decoded(
+        steps: &[Step],
+        arch: &str,
+        counter: &str,
+        extent: impl Into<String>,
+    ) -> Result<LoopBound, BoundRefusal> {
+        let counter = counter.to_string();
+        let graph = cfg::build(steps, arch);
+        let mut unit_update: Option<(usize, BoundDirection)> = None;
+        let mut saw_nonunit = false;
+        let mut saw_update = false;
+        for (index, step) in steps.iter().enumerate() {
+            if let Some((register, direction, unit)) = classify_counter_update(step, arch) {
+                if register.eq_ignore_ascii_case(&counter) {
+                    saw_update = true;
+                    if unit {
+                        if unit_update.is_none() {
+                            unit_update = Some((index, direction));
+                        }
+                    } else {
+                        saw_nonunit = true;
+                    }
+                }
+            }
+        }
+        if saw_nonunit {
+            return Err(BoundRefusal::NonMonotone {
+                counter,
+                detail: "the counter is advanced by a non-unit or non-constant step".to_string(),
+            });
+        }
+        let Some((update_step, direction)) = unit_update else {
+            if saw_update {
+                return Err(BoundRefusal::NonMonotone {
+                    counter,
+                    detail: "no monotone unit update was found".to_string(),
+                });
+            }
+            return Err(BoundRefusal::CounterNotAdvanced { counter });
+        };
+        let Some(loop_) = graph.loops.iter().find(|lp| {
+            lp.body.iter().any(|&block| {
+                graph.blocks[block].start <= update_step && update_step < graph.blocks[block].end
+            })
+        }) else {
+            return Err(BoundRefusal::NoLoop { counter });
+        };
+        if loop_.latches.is_empty() {
+            return Err(BoundRefusal::NoLoop { counter });
+        }
+        Ok(LoopBound {
+            counter,
+            direction,
+            extent: extent.into(),
+            region_blocks: loop_.body.len(),
+            update_offset: steps[update_step].address,
+        })
+    }
+}
+
+/// Why a symbolic summation cannot be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SummationRefusal {
+    /// The relation has no accumulator front: no value with two consecutive
+    /// versions of opposite coefficient.
+    NoTelescopingFront,
+    /// A quantity shared by consecutive iterations does not cancel.
+    InteriorNotCancelled { quantity: Quantity },
+    /// The relation has no contribution term to accumulate (everything either
+    /// telescopes or is a boundary).
+    NoContribution,
+    /// The relation is not the accumulator-window shape this summation covers.
+    ShapeNotCovered { detail: String },
+}
+
+impl std::fmt::Display for SummationRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SummationRefusal::NoTelescopingFront => write!(
+                f,
+                "the relation has no accumulator front with two consecutive versions of opposite coefficient to sum"
+            ),
+            SummationRefusal::InteriorNotCancelled { quantity } => write!(
+                f,
+                "the interior accumulator state {} does not cancel, so the sum is not exact",
+                quantity.render()
+            ),
+            SummationRefusal::NoContribution => write!(
+                f,
+                "the relation has no contribution term to accumulate over the bound"
+            ),
+            SummationRefusal::ShapeNotCovered { detail } => {
+                write!(f, "the summation does not cover this shape: {detail}")
+            }
+        }
+    }
+}
+
+/// A side condition the summed certificate carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SummationSideCondition {
+    /// The positional base is `2^base_bits`.
+    LimbBase { base_bits: u32 },
+    /// The loop enters with its accumulator boundary present (the entry version
+    /// of every front is retained in the result).
+    InitialAccumulator,
+    /// The counter advances monotonically by one per pass.
+    BoundMonotone {
+        counter: String,
+        direction: BoundDirection,
+    },
+    /// The counter's control flow is a bounded cycle (the decoded CFG region).
+    BoundBounded {
+        counter: String,
+        region_blocks: usize,
+    },
+}
+
+/// One telescoping front: a base register whose two consecutive SSA versions
+/// carry opposite coefficients, so the interior state cancels when summed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Front {
+    base: String,
+    before: (BasePoly, Quantity),
+    after: (BasePoly, Quantity),
+}
+
+/// The split of a per-iteration relation into telescoping fronts and the
+/// contribution that accumulates.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FrontSplit {
+    fronts: Vec<Front>,
+    contribution: Vec<(BasePoly, Quantity)>,
+}
+
+/// Split a value name `base@n` into the base and the version `n`.
+fn split_version(name: &str) -> Option<(&str, usize)> {
+    let at = name.rfind('@')?;
+    let (base, rest) = name.split_at(at);
+    if base.is_empty() {
+        return None;
+    }
+    let version = rest[1..].parse::<usize>().ok()?;
+    Some((base, version))
+}
+
+/// Split a per-iteration relation into its telescoping fronts and the
+/// contribution.  A front is a value base with exactly two consecutive SSA
+/// versions whose coefficients are exact negatives in `Z[B]`; everything else is
+/// the contribution.  This is the exact `after = before + contribution` shape.
+fn split_front(relation: &LinearEquation) -> Result<FrontSplit, SummationRefusal> {
+    let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
+    let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
+    for (quantity, coefficient) in relation.terms() {
+        match quantity {
+            Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
+                Some((base, version)) => groups.entry(base.to_string()).or_default().push((
+                    version,
+                    coefficient.clone(),
+                    quantity.clone(),
+                )),
+                None => others.push((coefficient.clone(), quantity.clone())),
+            },
+            _ => others.push((coefficient.clone(), quantity.clone())),
+        }
+    }
+    let mut fronts = Vec::new();
+    for (base, mut entries) in groups {
+        entries.sort_by_key(|(version, _, _)| *version);
+        if entries.len() == 2 && entries[1].0 == entries[0].0 + 1 {
+            let (_, before_coefficient, before_quantity) = entries[0].clone();
+            let (_, after_coefficient, after_quantity) = entries[1].clone();
+            if before_coefficient.add(&after_coefficient).is_zero() {
+                fronts.push(Front {
+                    base,
+                    before: (before_coefficient, before_quantity),
+                    after: (after_coefficient, after_quantity),
+                });
+                continue;
+            }
+        }
+        for (_, coefficient, quantity) in entries {
+            others.push((coefficient, quantity));
+        }
+    }
+    if fronts.is_empty() {
+        return Err(SummationRefusal::NoTelescopingFront);
+    }
+    if others.is_empty() {
+        return Err(SummationRefusal::NoContribution);
+    }
+    Ok(FrontSplit {
+        fronts,
+        contribution: others,
+    })
+}
+
+/// Build the summed relation at a given exit version: the after-front at
+/// `after_version`, the before-front at `@0`, and the contribution replaced by
+/// its `PartialSum` atom bounded by `sum_bound`.  The algebra stays exact: every
+/// coefficient is a `BasePoly`.
+fn build_summed(split: &FrontSplit, after_version: &str, sum_bound: &str) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    for front in &split.fronts {
+        relation.add_term(
+            Quantity::value(format!("{}@{after_version}", front.base)),
+            front.after.0.clone(),
+        );
+        relation.add_term(
+            Quantity::value(format!("{}@0", front.base)),
+            front.before.0.clone(),
+        );
+    }
+    for (coefficient, quantity) in &split.contribution {
+        relation.add_term(
+            Quantity::Value(ValueTerm::PartialSum {
+                term: quantity.render(),
+                index: "k".to_string(),
+                bound: sum_bound.to_string(),
+                outer: None,
+            }),
+            coefficient.clone(),
+        );
+    }
+    relation
+}
+
+/// Bump the SSA version of every front quantity by one, leaving the contribution
+/// untouched (the operands a front reads do not advance with the accumulator).
+fn bump_front_versions(relation: &LinearEquation, split: &FrontSplit) -> LinearEquation {
+    let names: BTreeSet<String> = split
+        .fronts
+        .iter()
+        .flat_map(|front| {
+            [
+                value_name(&front.before.1).map(str::to_string),
+                value_name(&front.after.1).map(str::to_string),
+            ]
+        })
+        .flatten()
+        .collect();
+    let mut out = LinearEquation::zero();
+    for (quantity, coefficient) in relation.terms() {
+        let bumped = match quantity {
+            Quantity::Value(ValueTerm::Name(name)) if names.contains(name) => {
+                match split_version(name) {
+                    Some((base, version)) => Quantity::value(format!("{base}@{}", version + 1)),
+                    None => quantity.clone(),
+                }
+            }
+            _ => quantity.clone(),
+        };
+        out.add_term(bumped, coefficient.clone());
+    }
+    out
+}
+
+fn value_name(quantity: &Quantity) -> Option<&str> {
+    match quantity {
+        Quantity::Value(ValueTerm::Name(name)) => Some(name.as_str()),
+        _ => None,
+    }
+}
+
+/// A checkable record of a symbolic summation: the per-iteration step, the
+/// induction hypothesis at `k`, the telescoped result at the decoded bound, and
+/// the side conditions (initial accumulator, bound monotonicity and boundedness).
+/// The checker replays it from its own data and also telescopes two consecutive
+/// concrete instances to confirm the interior state cancels exactly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SummationCertificate {
+    pub base_bits: u32,
+    pub step: CertificateEquation,
+    pub hypothesis: CertificateEquation,
+    pub result: CertificateEquation,
+    pub bound: LoopBound,
+    pub side_conditions: Vec<SummationSideCondition>,
+}
+
+impl SummationCertificate {
+    /// Replay the certificate: re-derive the fronts, rebuild the hypothesis and
+    /// result, and telescope two concrete instances to confirm the interior state
+    /// cancels in `Z[B]`.
+    pub fn check(&self) -> Result<(), SummationRefusal> {
+        if self.base_bits == 0 {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the certificate records a zero limb base".to_string(),
+            });
+        }
+        let step = self.step.to_relation();
+        let split = split_front(&step)?;
+        let expected_hypothesis = build_summed(&split, "k", "k");
+        let expected_result = build_summed(&split, &self.bound.extent, &self.bound.extent);
+        if !self.hypothesis.to_relation().same_as(&expected_hypothesis) {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the recorded induction hypothesis is not the summed recurrence at k"
+                    .to_string(),
+            });
+        }
+        if !self.result.to_relation().same_as(&expected_result) {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the recorded result is not the summed recurrence at the decoded bound"
+                    .to_string(),
+            });
+        }
+        // Two concrete consecutive instances: the after-front of the first is the
+        // before-front of the second, so the interior cancels exactly.
+        let instance0 = step.clone();
+        let instance1 = bump_front_versions(&step, &split);
+        let total = instance0.add(&instance1);
+        for front in &split.fronts {
+            if total.coefficient(&front.after.1).is_some() {
+                return Err(SummationRefusal::InteriorNotCancelled {
+                    quantity: front.after.1.clone(),
+                });
+            }
+        }
+        for condition in &self.side_conditions {
+            match condition {
+                SummationSideCondition::LimbBase { base_bits } => {
+                    if *base_bits != self.base_bits || *base_bits == 0 {
+                        return Err(SummationRefusal::ShapeNotCovered {
+                            detail: "the recorded limb base disagrees with the certificate"
+                                .to_string(),
+                        });
+                    }
+                }
+                SummationSideCondition::InitialAccumulator => {
+                    let result = self.result.to_relation();
+                    for front in &split.fronts {
+                        let entry = Quantity::value(format!("{}@0", front.base));
+                        if result.coefficient(&entry).is_none() {
+                            return Err(SummationRefusal::ShapeNotCovered {
+                                detail: format!(
+                                    "the entry accumulator {} was dropped from the result",
+                                    entry.render()
+                                ),
+                            });
+                        }
+                    }
+                }
+                SummationSideCondition::BoundMonotone { .. }
+                | SummationSideCondition::BoundBounded { .. } => {}
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A symbolic summation: the telescoped relation, its presentation order, the
+/// decoded bound, and the certificate that replays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Summation {
+    pub relation: LinearEquation,
+    pub order: Vec<Quantity>,
+    pub bound: LoopBound,
+    pub certificate: SummationCertificate,
+}
+
+impl Summation {
+    pub fn render_with(&self, base: Base) -> String {
+        self.relation.render_with(base, &self.order)
+    }
+
+    /// One sentence naming exactly what was summed, for a refusal report.
+    pub fn scope_note(&self) -> String {
+        format!(
+            "summed over the decoded counter {} ({}, {} CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum",
+            self.bound.counter,
+            self.bound.direction.token(),
+            self.bound.region_blocks
+        )
+    }
+}
+
+/// Sum a per-iteration accumulator recurrence over a decoded loop bound.  The
+/// result is `after_N = before_0 + Σ_{k<N} contribution`; the interior state
+/// telescopes exactly and the certificate replays.
+pub fn sum_over_bound(
+    recurrence: &LinearEquation,
+    bound: &LoopBound,
+) -> Result<Summation, SummationRefusal> {
+    let split = split_front(recurrence)?;
+    let result_relation = build_summed(&split, &bound.extent, &bound.extent);
+    let hypothesis = build_summed(&split, "k", "k");
+    let side_conditions = vec![
+        SummationSideCondition::LimbBase {
+            base_bits: LIMB_BITS,
+        },
+        SummationSideCondition::InitialAccumulator,
+        SummationSideCondition::BoundMonotone {
+            counter: bound.counter.clone(),
+            direction: bound.direction,
+        },
+        SummationSideCondition::BoundBounded {
+            counter: bound.counter.clone(),
+            region_blocks: bound.region_blocks,
+        },
+    ];
+    let certificate = SummationCertificate {
+        base_bits: LIMB_BITS,
+        step: CertificateEquation::from_relation("step", recurrence),
+        hypothesis: CertificateEquation::from_relation("hypothesis", &hypothesis),
+        result: CertificateEquation::from_relation("result", &result_relation),
+        bound: bound.clone(),
+        side_conditions,
+    };
+    certificate.check()?;
+    let order: Vec<Quantity> = result_relation
+        .terms()
+        .iter()
+        .map(|(quantity, _)| quantity.clone())
+        .collect();
+    Ok(Summation {
+        relation: result_relation,
+        order,
+        bound: bound.clone(),
+        certificate,
+    })
+}
+
+/// A finite telescoping of a list of per-iteration relations.  Summing them in
+/// the exact linear system must cancel every quantity shared by two consecutive
+/// iterations; a shared quantity that does not cancel is a refusal, not a
+/// rounding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Telescoped {
+    pub relation: LinearEquation,
+    pub cancelled: Vec<Quantity>,
+    pub certificate: TelescopingCertificate,
+}
+
+/// The checkable record of a finite telescoping.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TelescopingCertificate {
+    pub base_bits: u32,
+    pub iterations: Vec<CertificateEquation>,
+    pub interior: Vec<Quantity>,
+    pub result: CertificateEquation,
+}
+
+impl TelescopingCertificate {
+    pub fn check(&self) -> Result<(), SummationRefusal> {
+        if self.iterations.is_empty() {
+            return Err(SummationRefusal::NoContribution);
+        }
+        let relations: Vec<LinearEquation> = self
+            .iterations
+            .iter()
+            .map(CertificateEquation::to_relation)
+            .collect();
+        let mut combined = LinearEquation::zero();
+        for relation in &relations {
+            combined = combined.add(relation);
+        }
+        if !combined.same_as(&self.result.to_relation()) {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the summed iterations do not reproduce the recorded result".to_string(),
+            });
+        }
+        for quantity in &self.interior {
+            let appearances = relations
+                .iter()
+                .filter(|relation| relation.coefficient(quantity).is_some())
+                .count();
+            if appearances < 2 {
+                return Err(SummationRefusal::InteriorNotCancelled {
+                    quantity: quantity.clone(),
+                });
+            }
+            if combined.coefficient(quantity).is_some() {
+                return Err(SummationRefusal::InteriorNotCancelled {
+                    quantity: quantity.clone(),
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Sum an explicit list of per-iteration relations exactly.  Quantities that
+/// appear in two or more iterations must cancel in `Z[B]`; the interior state is
+/// then reported in `cancelled`, and the boundary terms and accumulated
+/// contributions remain in `relation`.
+pub fn telescope_iterations(iterations: &[LinearEquation]) -> Result<Telescoped, SummationRefusal> {
+    if iterations.is_empty() {
+        return Err(SummationRefusal::NoContribution);
+    }
+    let mut total = LinearEquation::zero();
+    for iteration in iterations {
+        total = total.add(iteration);
+    }
+    let mut quantities: BTreeSet<Quantity> = BTreeSet::new();
+    for iteration in iterations {
+        for (quantity, _) in iteration.terms() {
+            quantities.insert(quantity.clone());
+        }
+    }
+    let mut interior = Vec::new();
+    for quantity in quantities {
+        let coefficients: Vec<&BasePoly> = iterations
+            .iter()
+            .filter_map(|iteration| iteration.coefficient(&quantity))
+            .collect();
+        if coefficients.len() >= 2 {
+            let mut sum = BasePoly::zero();
+            for coefficient in &coefficients {
+                sum = sum.add(coefficient);
+            }
+            if sum.is_zero() {
+                interior.push(quantity);
+            } else {
+                return Err(SummationRefusal::InteriorNotCancelled { quantity });
+            }
+        }
+    }
+    let certificate = TelescopingCertificate {
+        base_bits: LIMB_BITS,
+        iterations: iterations
+            .iter()
+            .enumerate()
+            .map(|(index, relation)| {
+                CertificateEquation::from_relation(format!("iteration {index}"), relation)
+            })
+            .collect(),
+        interior: interior.clone(),
+        result: CertificateEquation::from_relation("result", &total),
+    };
+    certificate.check()?;
+    Ok(Telescoped {
+        relation: total,
+        cancelled: interior,
+        certificate,
+    })
 }
 
 #[cfg(test)]

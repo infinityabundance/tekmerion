@@ -5,14 +5,16 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, lift_body, lift_step, widening_products, Arch, Arrays, Atom, Base,
-    BasePoly, BodyComposition, CarryTerm, CarryValue, CertificateError, CompositionRefusal,
-    Discharge, ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation,
+    compose_body, compose_steps, lift_body, lift_step, sum_over_bound, telescope_iterations,
+    widening_products, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
+    BoundRefusal, CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge, ExactInt,
+    Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation, LoopBound,
     MultiChannelInvariant, ObligationId, ProductChannels, ProductTerm, ProgramPointId, Quantity,
-    SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
+    SideCondition, StateVersionId, StepEquation, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
+use tekmerion::tools::emit::shape::analyze_loop;
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
 use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem};
 
@@ -96,9 +98,20 @@ fn the_lift_of_an_adcs_step_is_the_carry_recurrence() {
     assert_eq!(equation.result, "x4");
     assert_eq!(equation.left, "x4");
     assert_eq!(equation.right, "x8");
-    assert_eq!(equation.carry_in.as_ref().expect("the recurrence reads a carry").register, "CF");
     assert_eq!(
-        equation.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
+        equation
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .register,
+        "CF"
+    );
+    assert_eq!(
+        equation
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .encoding,
         CarryEncoding::BooleanFlag,
         "ARM ADCS stores the carry directly, so the mathematical carry is the flag"
     );
@@ -201,7 +214,10 @@ fn a_subtraction_chain_lifts_to_the_borrow_form() {
     let arm = arm_sub();
     assert_eq!(arm.form, Form::Sub);
     assert_eq!(
-        arm.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
+        arm.carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .encoding,
         CarryEncoding::InvertedBooleanFlag,
         "ARM SBCS stores no-borrow, so the mathematical borrow is bitval(~C)"
     );
@@ -209,12 +225,22 @@ fn a_subtraction_chain_lifts_to_the_borrow_form() {
     let x86 = lift_step(Arch::X86, &[step("sbb", &["rax", "rcx"])]).expect("sbb lifts");
     assert_eq!(x86.form, Form::Sub);
     assert_eq!(
-        x86.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
+        x86.carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .encoding,
         CarryEncoding::BooleanFlag,
         "x86 CF after SBB is the borrow itself"
     );
     assert_ne!(
-        arm.carry_in.as_ref().expect("the recurrence reads a carry").encoding, x86.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
+        arm.carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .encoding,
+        x86.carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .encoding,
         "the two architectures encode the borrow differently"
     );
 
@@ -301,7 +327,12 @@ fn two_independent_carry_writers_are_not_reduced_to_one() {
 #[test]
 fn an_unvalidated_obligation_retains_the_initial_boundary() {
     let equation = arm_add();
-    let carry = CarryValue::from_term(equation.carry_in.as_ref().expect("the recurrence reads a carry"));
+    let carry = CarryValue::from_term(
+        equation
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry"),
+    );
     let retained = equation.sum_with_initial(
         carry,
         InitialCarry::Unestablished,
@@ -327,7 +358,12 @@ fn an_unvalidated_obligation_retains_the_initial_boundary() {
 #[test]
 fn a_validated_witness_omits_the_initial_boundary() {
     let equation = arm_add();
-    let carry = CarryValue::from_term(equation.carry_in.as_ref().expect("the recurrence reads a carry"));
+    let carry = CarryValue::from_term(
+        equation
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry"),
+    );
     let proved = equation.sum_with_initial(carry, proved_zero(), Expr::var("i"), &arrays());
     let rendered = proved.render();
     assert!(
@@ -853,10 +889,38 @@ fn two_writes_to_one_register_get_distinct_versions() {
     assert_ne!(equations[0].result, equations[1].result);
 
     // Two carry writes are two carry versions, threaded through the chain.
-    assert_eq!(equations[0].carry_in.as_ref().expect("the recurrence reads a carry").register, "c0");
-    assert_eq!(equations[0].carry_out.as_ref().expect("the recurrence writes a carry").register, "c1");
-    assert_eq!(equations[1].carry_in.as_ref().expect("the recurrence reads a carry").register, "c1");
-    assert_eq!(equations[1].carry_out.as_ref().expect("the recurrence writes a carry").register, "c2");
+    assert_eq!(
+        equations[0]
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .register,
+        "c0"
+    );
+    assert_eq!(
+        equations[0]
+            .carry_out
+            .as_ref()
+            .expect("the recurrence writes a carry")
+            .register,
+        "c1"
+    );
+    assert_eq!(
+        equations[1]
+            .carry_in
+            .as_ref()
+            .expect("the recurrence reads a carry")
+            .register,
+        "c1"
+    );
+    assert_eq!(
+        equations[1]
+            .carry_out
+            .as_ref()
+            .expect("the recurrence writes a carry")
+            .register,
+        "c2"
+    );
 
     let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
         panic!("a versioned chain must compose");
@@ -963,5 +1027,229 @@ fn the_certificate_checks_its_side_conditions() {
     assert!(matches!(
         claimed_zero.check(),
         Err(CertificateError::SideCondition { .. })
+    ));
+}
+
+// ---------------------------------------------------------------------------
+// T11.21.7 -- symbolic summation over a decoded loop bound
+// ---------------------------------------------------------------------------
+
+/// A decoded step with an explicit programme counter, so the CFG's branch
+/// targets resolve.
+fn addressed(rows: &[(i64, &str, &str)]) -> Vec<Step> {
+    rows.iter()
+        .enumerate()
+        .map(|(index, (address, mnemonic, operands))| Step {
+            index: index + 1,
+            mnemonic: (*mnemonic).to_string(),
+            operands: operands.split_whitespace().map(|o| o.to_string()).collect(),
+            raw: String::new(),
+            address: *address,
+        })
+        .collect()
+}
+
+/// A decoded inner accumulate loop: load `b[j]`, multiply by the fixed `a[i]`,
+/// accumulate into the three-word window `x6/x7/x8`, step the counter `X13` down.
+fn decoded_inner_loop() -> Vec<Step> {
+    addressed(&[
+        (0x0, "ldr", "x12 [x3,x13,lsl#3]"),
+        (0x4, "mul", "x14 x11 x12"),
+        (0x8, "adds", "x6 x6 x14"),
+        (0xc, "adcs", "x7 x7 xzr"),
+        (0x10, "adc", "x8 x8 xzr"),
+        (0x14, "sub", "x13 x13 #1"),
+        (0x18, "cbnz", "x13 0x0"),
+        (0x1c, "ret", ""),
+    ])
+}
+
+/// The per-iteration relation `compose_body` derives for the madd inner body:
+/// `B^2*x8@1 + x6@1 + B*x7@1 - (a_i*b_j) - x6@0 - B*x7@0 - B^2*x8@0 = 0`.
+fn madd_inner_recurrence() -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(Quantity::value("x8@1"), BasePoly::base_pow(2));
+    relation.add_term(Quantity::value("x6@1"), BasePoly::constant(1));
+    relation.add_term(Quantity::value("x7@1"), BasePoly::base_pow(1));
+    relation.add_term(
+        Quantity::Product(ProductTerm::new("x11@0", "x12@0")),
+        BasePoly::constant(-1),
+    );
+    relation.add_term(Quantity::value("x6@0"), BasePoly::constant(-1));
+    relation.add_term(Quantity::value("x7@0"), BasePoly::base_pow(1).neg());
+    relation.add_term(Quantity::value("x8@0"), BasePoly::base_pow(2).neg());
+    relation
+}
+
+/// Two explicit iterations of the two-word accumulate recurrence.  The after
+/// version of iteration 0 is the before version of iteration 1.
+fn two_iteration_accumulation() -> Vec<LinearEquation> {
+    let mut first = LinearEquation::zero();
+    first.add_term(Quantity::value("x1@1"), BasePoly::base_pow(1));
+    first.add_term(Quantity::value("x0@1"), BasePoly::constant(1));
+    first.add_term(Quantity::value("p0"), BasePoly::constant(-1));
+    first.add_term(Quantity::value("x0@0"), BasePoly::constant(-1));
+    first.add_term(Quantity::value("x1@0"), BasePoly::base_pow(1).neg());
+
+    let mut second = LinearEquation::zero();
+    second.add_term(Quantity::value("x1@2"), BasePoly::base_pow(1));
+    second.add_term(Quantity::value("x0@2"), BasePoly::constant(1));
+    second.add_term(Quantity::value("p1"), BasePoly::constant(-1));
+    second.add_term(Quantity::value("x0@1"), BasePoly::constant(-1));
+    second.add_term(Quantity::value("x1@1"), BasePoly::base_pow(1).neg());
+    vec![first, second]
+}
+
+// T11.21.7: summing two explicit iterations cancels the intermediate accumulator
+// exactly.  `x0@1` and `x1@1` are gone; only the `@0` and `@2` boundaries and the
+// two contributions survive, with their exact `Z[B]` coefficients.
+#[test]
+fn summation_telescopes_the_intermediate_accumulator() {
+    let telescoped = telescope_iterations(&two_iteration_accumulation())
+        .expect("the two iterations telescope exactly");
+    assert!(
+        telescoped
+            .relation
+            .coefficient(&Quantity::value("x0@1"))
+            .is_none(),
+        "the intermediate low word cancels"
+    );
+    assert!(
+        telescoped
+            .relation
+            .coefficient(&Quantity::value("x1@1"))
+            .is_none(),
+        "the intermediate high word cancels"
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("x0@2")),
+        Some(&BasePoly::constant(1)),
+        "the exit low word survives with weight B^0"
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("x1@2")),
+        Some(&BasePoly::base_pow(1)),
+        "the exit high word survives with weight B^1"
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("p0")),
+        Some(&BasePoly::constant(-1))
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("p1")),
+        Some(&BasePoly::constant(-1))
+    );
+    assert_eq!(
+        telescoped.cancelled.len(),
+        2,
+        "exactly the two intermediate versions cancel"
+    );
+    telescoped
+        .certificate
+        .check()
+        .expect("the telescoping certificate replays over its own iterations");
+}
+
+// T11.21.7: the bound is the decoded counter, not a constant.  The counter comes
+// from the loop plan, the region from the CFG cycle, and the extent is symbolic.
+#[test]
+fn the_inner_loop_bound_is_the_decoded_counter() {
+    let steps = decoded_inner_loop();
+    let plan = analyze_loop(&steps, "arm")
+        .expect("the slice decodes")
+        .expect("the slice has a loop");
+    assert_eq!(plan.counter, "X13", "the decoded induction counter");
+    let bound = LoopBound::from_decoded(&steps, "arm", &plan.counter, "N")
+        .expect("the decoded counter bounds the loop");
+    assert_eq!(bound.counter, "X13");
+    assert_eq!(bound.direction, BoundDirection::Down);
+    assert_eq!(bound.extent, "N", "the extent is symbolic, not a literal");
+    assert!(
+        bound.region_blocks >= 1,
+        "the CFG cycle has at least one block: {}",
+        bound.region_blocks
+    );
+    assert_eq!(bound.update_offset, 0x14, "the decoded `sub` update");
+}
+
+// T11.21.7: the summed certificate replays.  The interior `@1` window is gone and
+// the exit window is at the decoded bound; the contribution is the `PartialSum`
+// atom, with its coefficient preserved.
+#[test]
+fn the_summed_certificate_replays() {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let summation = sum_over_bound(&madd_inner_recurrence(), &bound)
+        .expect("the window recurrence sums over the decoded bound");
+    summation
+        .certificate
+        .check()
+        .expect("the summed certificate replays");
+    assert!(
+        summation
+            .relation
+            .coefficient(&Quantity::value("x6@1"))
+            .is_none(),
+        "the interior window version is eliminated"
+    );
+    assert_eq!(
+        summation.relation.coefficient(&Quantity::value("x6@N")),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(
+        summation.relation.coefficient(&Quantity::value("x7@N")),
+        Some(&BasePoly::base_pow(1))
+    );
+    assert_eq!(
+        summation.relation.coefficient(&Quantity::value("x8@N")),
+        Some(&BasePoly::base_pow(2))
+    );
+    let aggregate = Quantity::Value(ValueTerm::PartialSum {
+        term: "x11@0*x12@0".to_string(),
+        index: "k".to_string(),
+        bound: "N".to_string(),
+        outer: None,
+    });
+    assert_eq!(
+        summation.relation.coefficient(&aggregate),
+        Some(&BasePoly::constant(-1)),
+        "the accumulated contribution is one `PartialSum` atom with the step's sign"
+    );
+    assert!(
+        summation.render_with(Base::Symbol).contains("SUM k < N"),
+        "the rendered sum names its decoded bound: {}",
+        summation.render_with(Base::Symbol)
+    );
+}
+
+// T11.21.7 negative: a counter with no loop, or a non-unit stride, is refused
+// rather than treated as a constant bound.
+#[test]
+fn an_unbounded_or_non_monotone_counter_is_refused() {
+    // A counter update with no backward branch: no decoded loop, so no bound.
+    let straight = addressed(&[(0x0, "sub", "x13 x13 #1"), (0x4, "ret", "")]);
+    assert!(matches!(
+        LoopBound::from_decoded(&straight, "arm", "X13", "N"),
+        Err(BoundRefusal::NoLoop { .. })
+    ));
+
+    // A loop whose counter advances by two: not a monotone unit stride.
+    let non_monotone = addressed(&[
+        (0x0, "adds", "x6 x6 x14"),
+        (0x4, "sub", "x13 x13 #2"),
+        (0x8, "cbnz", "x13 0x0"),
+        (0xc, "ret", ""),
+    ]);
+    match LoopBound::from_decoded(&non_monotone, "arm", "X13", "N") {
+        Err(BoundRefusal::NonMonotone { counter, .. }) => assert_eq!(counter, "X13"),
+        other => panic!("a non-unit stride must be refused, got {other:?}"),
+    }
+
+    // A counter that is never advanced also has no bound.
+    let never = addressed(&[(0x0, "adds", "x6 x6 x14"), (0x4, "ret", "")]);
+    assert!(matches!(
+        LoopBound::from_decoded(&never, "arm", "X13", "N"),
+        Err(BoundRefusal::CounterNotAdvanced { .. })
     ));
 }

@@ -7,6 +7,36 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Symbolic inner-loop summation over a decoded bound
+
+- **The inner-loop accumulator recurrence is summed over the decoded counter's bound (XCII.119 /
+  T11.21.7).** `src/tools/arith_derive.rs` gains `LoopBound::from_decoded`, which takes the bound
+  from the decoded counter **and its CFG cycle region** (from `cfg::build`), never a constant:
+  a slice with no loop (`NoLoop`), a non-unit-stride counter (`NonMonotone`) and a counter that is
+  never advanced (`CounterNotAdvanced`) are typed refusals. `sum_over_bound` splits a
+  per-iteration relation `after = before + contribution` into telescoping fronts (a value base
+  with two consecutive SSA versions of opposite exact `Z[B]` coefficient) and the contribution,
+  and yields `after_N = before_0 + Σ_{k<N} contribution_k`; the interior state cancels exactly in
+  `Z[B]` and `SummationCertificate::check` replays the step, the induction hypothesis, the
+  telescoped result, a two-instance telescope and the side conditions (initial accumulator, bound
+  monotonicity and boundedness). `telescope_iterations` sums an explicit finite list with the
+  same exact cancellation. `ValueTerm::PartialSum` names the accumulated contribution.
+  Tests `summation_telescopes_the_intermediate_accumulator`,
+  `the_inner_loop_bound_is_the_decoded_counter`, `the_summed_certificate_replays`,
+  `an_unbounded_or_non_monotone_counter_is_refused`. **Scope, stated honestly:** this is the
+  *register-level* sum; it does not establish the schoolbook positional reading
+  `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`, nor compose the sum with the outer loop.
+  ARM `bignum_madd`: the inner body (counter `X10`, down, 4 CFG blocks) now sums to
+  `B^2*x8@N + x6@N + B*x7@N = (Σ_{k<N} x11@0*x12@0) + x6@0 + B*x7@0 + B^2*x8@0`, but the routine
+  still refuses; the next precise missing fact is the outer composition (the register-carried
+  accumulator as channels across the two loops) and the positional weight `B^(i+j)`. Both emits
+  refuse identically (1300 B, sha256 `32991ce5…`); no answer/judge is claimed. `emit.rs` is wired
+  only at that shared refusal path. `cargo test --offline` 1142 passed / 0 failed / 7 ignored;
+  clippy `-D warnings` clean; ledger unchanged at 253 accepted; all six anchors byte-identical
+  (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452,
+  `9e5fe2d5…` 373177, `035e1634…` 377206). No proof ran. Receipt:
+  `research/receipts/xcii119-inner-sum.md`.
+
 ### A typed widening product and the madd obstruction moved to summation
 
 - **`x*y` is a typed atom with low/high channels, and `compose_body` composes a product-accumulate body

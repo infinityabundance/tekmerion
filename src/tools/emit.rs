@@ -14148,16 +14148,6 @@ fn build_short(
                     .get(plan.principal)
                     .map(|phase| &steps[phase.head_step..phase.tail_step])
                     .unwrap_or(&steps[..]);
-                let nested: Vec<String> = plan
-                    .nested
-                    .iter()
-                    .map(|pair| {
-                        plan.phases
-                            .get(pair.inner)
-                            .map(|phase| phase.counter.clone())
-                            .unwrap_or_else(|| "?".to_string())
-                    })
-                    .collect();
                 let detail = match arith_derive::compose_body(arch_kind, principal) {
                     arith_derive::BodyComposition::Missing(missing) => missing.to_string(),
                     arith_derive::BodyComposition::Composed(composed) => format!(
@@ -14165,46 +14155,76 @@ fn build_short(
                         composed.render_with(arith_derive::Base::Exp64)
                     ),
                 };
-                // T11.21.6: the product channel is typed now.  Show what the
-                // shared mechanism makes of the inner per-iteration body; the
-                // remaining obstruction is summing that recurrence over its own
-                // bound (T11.21.7), not the product itself.
-                let inner_detail: Vec<String> = plan
-                    .nested
-                    .iter()
-                    .map(|pair| {
-                        let Some(phase) = plan.phases.get(pair.inner) else {
-                            return "the inner phase is not decoded".to_string();
-                        };
-                        let slice = &steps[phase.head_step..phase.tail_step];
-                        match arith_derive::compose_body(arch_kind, slice) {
-                            arith_derive::BodyComposition::Composed(composed) => format!(
-                                "the inner body (counter {}) composes per iteration to `{}`",
-                                phase.counter,
-                                composed.render_with(arith_derive::Base::Exp64)
-                            ),
-                            arith_derive::BodyComposition::Missing(missing) => format!(
-                                "the inner body (counter {}) still refuses: {missing}",
-                                phase.counter
-                            ),
+                // T11.21.6/T11.21.7: the product channel is typed, and the inner
+                // per-iteration recurrence is now summed over the decoded
+                // counter's own bound.  The sum is at the register level: the
+                // accumulator-window front telescopes and the per-iteration
+                // contribution accumulates as one atom.  What remains is
+                // composing that sum with the outer loop -- the register-carried
+                // words as channels and the schoolbook positional weight
+                // `B^(i+j)`, which the register sum does not itself carry.
+                let mut inner_detail: Vec<String> = Vec::new();
+                let mut summed: Vec<String> = Vec::new();
+                for pair in &plan.nested {
+                    let Some(phase) = plan.phases.get(pair.inner) else {
+                        inner_detail.push("the inner phase is not decoded".to_string());
+                        continue;
+                    };
+                    let slice = &steps[phase.head_step..phase.tail_step];
+                    match arith_derive::compose_body(arch_kind, slice) {
+                        arith_derive::BodyComposition::Composed(composed) => {
+                            let rendered = composed.render_with(arith_derive::Base::Exp64);
+                            match arith_derive::LoopBound::from_decoded(
+                                &steps,
+                                arch,
+                                &phase.counter,
+                                "N",
+                            ) {
+                                Ok(bound) => match arith_derive::sum_over_bound(
+                                    &composed.relation,
+                                    &bound,
+                                ) {
+                                    Ok(summation) => {
+                                        inner_detail.push(format!(
+                                            "the inner body (counter {}) composes per iteration to `{rendered}` and sums over its decoded bound to `{}` ({})",
+                                            phase.counter,
+                                            summation.render_with(arith_derive::Base::Exp64),
+                                            summation.scope_note()
+                                        ));
+                                        summed.push(phase.counter.clone());
+                                    }
+                                    Err(reason) => inner_detail.push(format!(
+                                        "the inner body (counter {}) composes per iteration to `{rendered}` but the symbolic summation refuses: {reason}",
+                                        phase.counter
+                                    )),
+                                },
+                                Err(reason) => inner_detail.push(format!(
+                                    "the inner body (counter {}) composes per iteration to `{rendered}` but its decoded bound refuses: {reason}",
+                                    phase.counter
+                                )),
+                            }
                         }
-                    })
-                    .collect();
+                        arith_derive::BodyComposition::Missing(missing) => inner_detail.push(format!(
+                            "the inner body (counter {}) still refuses: {missing}",
+                            phase.counter
+                        )),
+                    }
+                }
                 let inner_detail = if inner_detail.is_empty() {
                     "no inner phase is decoded".to_string()
                 } else {
                     inner_detail.join("; ")
                 };
-                let nested_detail = if nested.is_empty() {
-                    "no inner loop is decoded".to_string()
+                let remaining = if summed.is_empty() {
+                    "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
                 } else {
                     format!(
-                        "the inner recurrence (counter {}) must be summed over its own bound before it can compose with the outer loop",
-                        nested.join(", ")
+                        "The inner recurrence (counter {}) is now summed over its own decoded bound (T11.21.7); the missing composed fact is the composition of that sum with the outer loop: the register-carried accumulator words as channels across the two loops and the schoolbook positional weight B^(i+j), which the register-level sum does not itself carry. The 64x64->128 product is not the blocker.",
+                        summed.join(", ")
                     )
                 };
                 return other(format!(
-                    "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}; {nested_detail}. The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker. Target rows stay superseded (T11.7.1, T11.20.6)."
+                    "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}. {remaining} Target rows stay superseded (T11.7.1, T11.20.6)."
                 ));
             }
             _ => {
