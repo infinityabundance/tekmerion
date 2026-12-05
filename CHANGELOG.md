@@ -136,6 +136,8 @@ per-answer totals by a constant).
   subtraction single-limb transitions in both orientations and the four operand-availability cases, plus the
   `CarryEncoding` identities: 14 theorems, every one with zero hypotheses under the three standard axioms
   (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`). Receipt: `research/receipts/xcii84-single-limb.md`.
+  *Correction (2026-12-05):* the script now proves **16** theorems, all `hyps=0` — XCII.97 added
+  `SINGLE_LIMB_SUB_MASK` and `SINGLE_LIMB_SUB_MASK_NEGATE`, and XCII.98 re-ran and confirmed 16.
 
 ### Correctness fixes
 
@@ -189,6 +191,38 @@ per-answer totals by a constant).
   neutral `tekmerion-core` and the `guard`/`freeze`/`config` cycle in `tekmerion-policy`) is
   planned, not performed, in `research/receipts/xcii94-provenance-independence.md` §6;
   `T10.7.3` remains `[~]`. Receipt: `research/receipts/xcii94-provenance-independence.md`.
+
+- **Adjudication gates `hyp = 0`; one verdict producer (XCII.101 / T10.5.1).**
+  `verdict::adjudicate` now refuses a checked verdict whose proved theorem still
+  carries undischarged hypotheses (`Rejection::UndischargedHypotheses`), tested by
+  `a_verdict_with_hypotheses_is_refused` (the test fails when the gate is removed).
+  The gate is in the single `adjudicate` function, whose only caller is
+  `residual_loop`, so every path is gated. `tools/residual_capture.sh` now emits the
+  structured `===VERDICT===` line by extracting the producer block from
+  `tools/w1_hol_capture.ml`, so there is one producer of the line, not two. Under the
+  plain kernel the extracted `axioms` is the session registry, so that driver's mask
+  is the session axiom set and the adjudicator refuses it at the axiom-mask check
+  (fail closed); the `hyp = 0` gate is independent of that mask caveat. Receipts:
+  `research/receipts/xcii93-adjudication.md`, `research/receipts/xcii101-*.md`.
+
+### Scalability and release engineering
+
+- **Scalability metric recorded: rising, not falling (XCII.101 / T9.2.3).** Added
+  emitter lines per newly supported family, from `git show --numstat`: ARM add 742
+  (XCII.85), ARM sub 212 added / 206 removed, net +6 (XCII.88), x86 add 692 (XCII.95),
+  x86 sub 904 added / 152 removed, net +752 (XCII.97), Windows add+sub 85 added / 14
+  removed in `emit.rs` plus a 380-line shared `shape.rs` block (XCII.99). The number
+  is rising, not falling: the ARM-sub dip was the one family that reused an existing
+  renderer; x86's different flag/carry model forced a new renderer, and Windows grew
+  the shared surface. Receipt: `research/receipts/xcii101-scalability-metric.md`.
+
+- **Hermetic packaged-crate gate (XCII.101 / T10.9.1).** With no network, a clean-tree
+  `cargo package --offline` produced a `.crate`; the tarball was unpacked into a
+  throwaway crate under `/tmp` that depends on it by path, its library tests were run
+  and the distributed binary invoked. This is the hermetic equivalent, for the current
+  tree, of the crates.io install gate already exercised for the published `0.4.1` in
+  XCII.83. Nothing was published. Receipt:
+  `research/receipts/xcii101-packaging-gate.md`.
 
 ### Ledger
 

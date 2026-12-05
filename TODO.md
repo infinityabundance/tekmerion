@@ -10989,6 +10989,9 @@ reported no advantage on the `arm.bignum_add` data.)*
   the four operand-availability cases (both / first only / second only / neither).
   Landed in XCII.84, `tools/single_limb_check.ml`: 14 theorems, all `hyps=0` (the two
   orientations, the four cases each, and the `CarryEncoding` identities).
+  *Correction (2026-12-05):* the count is now **16**, all `hyps=0` — XCII.97 added
+  `SINGLE_LIMB_SUB_MASK` and `SINGLE_LIMB_SUB_MASK_NEGATE`, and XCII.98 re-ran the kernel
+  script and confirmed 16. The 14 in XCII.84 was correct at that time.
 - [x] **T8.2.2 Kernel-prove principal-loop invariant preservation** from that transition.
   **Landed in XCII.85:** `src/tools/emit.rs::arith_add_close_arm` renders the
   plan-derived principal close (clamp preamble, `n ≤ m` case split, the six-step
@@ -11166,6 +11169,12 @@ reported no advantage on the `arm.bignum_add` data.)*
   *Recorded (XCII.90):* addition renderer **742** added lines; subtraction family **212 added /
   206 removed in `src/tools/emit.rs` (net +6)**. Receipt
   `research/receipts/xcii90-artifact-binding.md` §7.
+  *Updated (XCII.101):* across all five families so far the raw added emitter lines are
+  **742 (ARM add) → 212 (ARM sub) → 692 (x86 add) → 904 (x86 sub) → 85 + 380 shared `shape.rs`
+  (Windows add+sub)** — **rising, not falling** (ARM sub was the one low point; x86's different
+  flag/carry model forced a new renderer). Receipt
+  `research/receipts/xcii101-scalability-metric.md`. No close-receipt template exists yet, so
+  that receipt records the requirement that the metric accompany every future close.
 
 ### T9.3 Cross-architecture and regions
 - [~] **T9.3.1** Close x86 `add` and `sub` on the shared IR.
@@ -11328,9 +11337,11 @@ item unless the acceptance criterion is genuinely the same.
 - [ ] **T10.1.8** Link `T8.4.3` (form the invariant by symbolic summation over the lifted
   body, weighted by `B^j`, telescoping the carries; delete the fixed invariant string).
 - [ ] **T10.1.9 (new) Per-limb transition is not yet an instruction-transition theorem.** The
-  14 single-limb lemmas are word-arithmetic theorems; binding them to actual machine state at
+  16 single-limb lemmas are word-arithmetic theorems; binding them to actual machine state at
   each program point is still the construction layer's job. Record that seam explicitly in
   `research/` and do not describe them as instruction-transition theorems.
+  *(Count corrected 2026-12-05 from 14 to 16: XCII.97 added `SINGLE_LIMB_SUB_MASK` and
+  `SINGLE_LIMB_SUB_MASK_NEGATE`; XCII.98 confirmed 16, all `hyps=0`.)*
 
 ### T10.2 Dependency analysis and machine-state SSA
 - [x] **T10.2.1 (new)** The backward slice in `derive::arith_chain_form` must follow carry-flag
@@ -11422,17 +11433,27 @@ item unless the acceptance criterion is genuinely the same.
   decision, and the causal ablation must rerun the real kernel search, not a simulation.
 
 ### T10.5 Adjudication and theorem objects
-- [ ] **T10.5.1** Link `T8.5.1`: extract the actual theorem object and check conclusion,
+- [x] **T10.5.1** Link `T8.5.1`: extract the actual theorem object and check conclusion,
   hypotheses and axiom mask; bind theorem, binary and certificate identity.
   **Mostly done (XCII.93):** `adjudicate` now takes an `ExpectedTheorem` and
   refuses a wrong name, a wrong conclusion hash, a missing axiom mask, or a mask
   other than the foundational `[1,2,3]`. `CheckedVerdict` binds the theorem name,
   conclusion hash, emitted-answer SHA-256 and compiled-object SHA-256.
   `tools/w1_hol_capture.ml` reads the conclusion hash, hypothesis count,
-  free-variable count and axiom mask from the proved `thm`. **Open:** the
-  hypothesis count is extracted and reported, but a nonzero count is not yet
-  refused; whether to gate `hyp = 0` is a separate decision. Receipt:
-  `research/receipts/xcii93-adjudication.md`.
+  free-variable count and axiom mask from the proved `thm`. **Done (XCII.101):**
+  `adjudicate` now refuses any nonzero hypothesis count
+  (`Rejection::UndischargedHypotheses`), tested by
+  `a_verdict_with_hypotheses_is_refused` (fail→pass verified). The gate lives in the
+  single `adjudicate` function, whose only caller is
+  `src/bin/residual_loop.rs`, so **every** path is gated. `tools/residual_capture.sh`
+  now emits the structured `===VERDICT===` line by extracting the producer block from
+  `tools/w1_hol_capture.ml` (one producer, no second implementation); a live run on
+  `arm.bignum_mux.BIGNUM_MUX_CORRECT` emitted `status=checked … hyp=0 …`. **Known
+  limitation (honest):** under the plain kernel the extracted `axioms` is the session
+  registry, so the emitted mask is the whole bench session's axiom set, not `[1,2,3]`;
+  the adjudicator therefore refuses that line at the axiom-mask check (fail closed). The
+  `hyp = 0` gate itself is real, independent of that mask caveat, and tested. Receipts:
+  `research/receipts/xcii93-adjudication.md`, `research/receipts/xcii101-*.md`.
 - [x] **T10.5.2 (new)** `adjudicate` must take the **expected** theorem identity as a parameter
   and refuse any other name. A tactic that prints a valid-looking name must not authorise
   itself. *Acceptance:* negative test where the tactic prints the right verdict marker but the
@@ -11516,9 +11537,15 @@ item unless the acceptance criterion is genuinely the same.
   certificate; a disassembler diff is not evidence.
 
 ### T10.9 Release engineering
-- [ ] **T10.9.1 (new)** The published-crate gate currently proves the *library* builds. Extend
+- [~] **T10.9.1 (new)** The published-crate gate currently proves the *library* builds. Extend
   it: `cargo install --version =X.Y.Z tekmerion` from crates.io and invoke the distributed
   CLI tools end to end (one emit, one adjudicate) on a scratch task.
+  **Partial (XCII.101):** the hermetic equivalent for the current tree is done offline —
+  clean-tree `cargo package --offline`, the produced `.crate` unpacked into a throwaway crate
+  under `/tmp`, its library tests run, and the distributed binary invoked. The crates.io
+  install itself is not re-run here (no network; the published `0.4.1` gate was XCII.83) and
+  the end-to-end `adjudicate` CLI run still relies on a stamped kernel. Receipt:
+  `research/receipts/xcii101-packaging-gate.md`.
 - [ ] **T10.9.2** Link `T8.10.4` (gate procedure, already in `xcii79` §4) — apply to every
   release, including the next one.
 

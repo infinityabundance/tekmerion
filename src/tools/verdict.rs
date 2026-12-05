@@ -62,6 +62,8 @@
 //! * the SHA-256 of the reported conclusion term is the expected hash, so the
 //!   accepted object is bound to the statement the caller named;
 //! * the axiom mask is exactly the foundational mask `[1,2,3]`;
+//! * the proved theorem has **no undischarged hypotheses** (`hyp = 0`): a theorem
+//!   with hypotheses is a conditional result, not a closed proof of the goal;
 //! * the emitted answer bytes and the compiled object have the expected
 //!   identities.
 //!
@@ -241,6 +243,12 @@ pub enum Rejection {
         /// The mask the verdict actually carried.
         found: Vec<u32>,
     },
+    /// The proved theorem still carries undischarged hypotheses.  A theorem with
+    /// hypotheses is conditional: it does not close the goal it was posed for.
+    UndischargedHypotheses {
+        /// The hypothesis count the verdict actually carried.
+        count: usize,
+    },
     /// One of the identities the checked verdict must bind was absent.
     MissingIdentity {
         /// The field name (`conclusion_sha256`, `answer_sha256`, `object_sha256`).
@@ -413,7 +421,9 @@ fn structured_verdict(transcript: &str) -> Result<Option<StructuredVerdict>, Rej
 /// 3. an explicit structured verdict line whose theorem name is `expected.name`,
 ///    whose conclusion hash is `expected.conclusion_sha256`, and whose axiom
 ///    mask is exactly [`FOUNDATIONAL_AXIOM_MASK`],
-/// 4. non-empty emitted answer bytes and a 64-character hex object digest.
+/// 4. a hypothesis count of **zero** on the proved theorem (`hyp = 0`): a theorem
+///    with undischarged hypotheses is conditional and is not a closed proof,
+/// 5. non-empty emitted answer bytes and a 64-character hex object digest.
 ///
 /// Prose is never consulted: `No subgoals`, `===CLOSED===` and any other string
 /// are diagnostics only and cannot produce a [`CheckedVerdict`].  A marker that
@@ -460,6 +470,14 @@ pub fn adjudicate(
     if verdict.axiom_mask.as_slice() != FOUNDATIONAL_AXIOM_MASK {
         return Err(Rejection::NonFoundationalAxiomMask {
             found: verdict.axiom_mask,
+        });
+    }
+    // A theorem with undischarged hypotheses is a conditional result, not a
+    // closed proof.  The capture reports `hyp = List.length (hyp th)` from the
+    // proved object; a nonzero count means the attempt did not close the goal.
+    if verdict.hypothesis_count != 0 {
+        return Err(Rejection::UndischargedHypotheses {
+            count: verdict.hypothesis_count,
         });
     }
     if answer_bytes.is_empty() {
@@ -651,6 +669,28 @@ mod tests {
         assert!(matches!(
             r,
             Err(Rejection::NonFoundationalAxiomMask { found }) if found == vec![1, 2, 3, 4]
+        ));
+    }
+
+    /// A theorem with an undischarged hypothesis is conditional, not a closed
+    /// proof, so it is refused even when every other field is valid (T10.5.1).
+    #[test]
+    fn a_verdict_with_hypotheses_is_refused() {
+        let transcript = format!(
+            "===CLOSED===\n===VERDICT=== status=checked theorem=BIGNUM_ADD_CORRECT \
+             conclusion_sha256={CONCLUSION_ADD} hyp=1 frees=0 axiom_mask=1,2,3\n"
+        );
+        let r = adjudicate(
+            Some(0),
+            true,
+            &transcript,
+            &expected_add(),
+            ANSWER,
+            OBJECT_ADD,
+        );
+        assert!(matches!(
+            r,
+            Err(Rejection::UndischargedHypotheses { count: 1 })
         ));
     }
 
