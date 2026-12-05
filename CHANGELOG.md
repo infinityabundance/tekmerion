@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Re-emission against the current emitter (T11.16.4 refresh)
+
+- **Current-emission evidence is rebuilt for commit `73cf2b8`.** After the emitter changed in
+  XCII.130–XCII.140, the revision-bound digest in `research/axis-a/current-emission.csv` was
+  stale, so `currently_reproducible` had read `unknown=253`. `emit`/`emit_x86` were rebuilt
+  and all 253 accepted answers re-emitted: 249 via the standard non-regression harness and the
+  4 `inlined_answer` p25519 rows via the live XCII.30 path. **No accepted answer changed
+  bytes** — every emitted SHA-256 equals the audit's — so no identity event was needed. The
+  CSV now records arm emitter `83c5fde5…` / x86 `f680284c…` and `.text` digests
+  `a12d2ae2…` / `8b6632ce…`. `currently_reproducible` is `yes=253` and the typed
+  `evidence_key` is now available for all 253 rows (previously unavailable for all, because
+  its `certificate` component depends on current reproducibility). `statement_bound` and
+  `currently_admissible` remain `yes=253`; `independently_constructed` is unchanged
+  (`yes=0, no=44, unknown=209`). Ledger untouched at 253; six anchors byte-identical;
+  `cargo test --offline` and clippy `-D warnings` green. Receipt
+  `research/receipts/xcii145-reemission.md`.
+
 ### Specification-derived statement binding for the accepted set (T11.1.4 / T11.24.4 support)
 
 - **Every accepted task is bound to its specification.** `tools/sealed_capture.sh
