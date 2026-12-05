@@ -11960,6 +11960,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Done (XCII.104): the CSV now carries `compiler_revision`, `emitter_sha256`,
   `emitter_bytes_sha256`; a stale emitter digest makes `currently_reproducible = unknown`.
   Test `a_stale_emitter_digest_is_not_currently_reproducible` ships in `tests/evidence_key.rs`.
+  Refreshed (XCII.145, T11.16.4): rebuilt `emit`/`emit_x86` from `73cf2b8` and re-emitted the
+  253 accepted answers — 249 `standard` (non-regression harness) + 4 `inlined_answer` (live
+  XCII.30 path). No accepted answer changed bytes; the CSV is rebound to the new digests
+  (arm `83c5fde5…` / x86 `f680284c…`), so `currently_reproducible` is `yes=253` again and the
+  typed `evidence_key` is available for all 253 rows. Receipt
+  `research/receipts/xcii145-reemission.md`.
 - [x] **T11.16.5 The admissibility guard must test exact set equality, not cardinality.** One
   duplicate plus one omission can preserve the row count. Use unique task keys and exact set
   equality against the accepted ledger.
