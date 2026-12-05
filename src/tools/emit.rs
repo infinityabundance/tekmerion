@@ -11631,6 +11631,90 @@ CONJ_TAC THENL
     out
 }
 
+/// XCII.161: the closing tactics for the inner `P*` antecedent.
+///
+/// `ENSURES_WHILE_PADOWN_TAC` leaves the side condition `0 < N_i` and the four
+/// ensures.  The extent can be zero on a pass whose diagonal is empty, so the
+/// rule's `a < b` premise is only true after a zero-trip split.  This renders,
+/// from the decoded [`arith_derive::BodyDecomposition`], that split and a
+/// simulation per ensure over the decoded offsets and accumulate sets: the
+/// prologue (`pc+0x10 -> pc+0x50`, accumulate `[2;3;4]`), the inner body
+/// (`pc+0x50 -> pc+0x70`, accumulate `[3;5;6;7]`), the back edge (`b.ne`), and
+/// the exit (`pc+0x70 -> pc+0x84`).  Every count, range and accumulate set is
+/// read from the decomposition; nothing is keyed to the routine name or the
+/// theorem.  The arithmetic the simulations leave is the residual the receipt
+/// names -- this does not mint a lemma and does not restate the setup's.
+fn inner_padown_close(
+    exec: &str,
+    kernel: &arith_derive::KernelPlan,
+    body: &arith_derive::BodyDecomposition,
+    inner: &str,
+) -> String {
+    let extent = kernel.diagonal_extent_in(&kernel.body_index);
+    let relative = |range: (usize, usize)| -> String {
+        let mut nums: Vec<usize> = body
+            .accumulate
+            .iter()
+            .copied()
+            .filter(|n| *n >= range.0 && *n <= range.1)
+            .map(|n| n - range.0 + 1)
+            .collect();
+        nums.sort_unstable();
+        nums.dedup();
+        nums.iter()
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(";")
+    };
+    let prologue_len = body.inner.0.saturating_sub(body.prologue.0);
+    let body_last = body.inner.1.saturating_sub(1);
+    let body_len = body_last.saturating_sub(body.inner.0) + 1;
+    let exit_len = body.epilogue.1.saturating_sub(body.inner.1);
+    let prologue_acc = relative(body.prologue);
+    let inner_acc = relative((body.inner.0, body_last));
+    let rw_empty = "NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES";
+    let initial = format!(
+        "(* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
+         ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+         ASM_REWRITE_TAC[{rw_empty}]",
+        kernel.outer_head, kernel.inner_head,
+    );
+    let body_step = format!(
+        "(* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{}]; \
+         the source product is the setup's ACCUMULATE_MUL/ACCUMULATE_ADC, not restated *) \
+         X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
+         ARM_ACCSIM_TAC {exec} [{inner_acc}] (1--{body_len}) THEN \
+         ASM_REWRITE_TAC[{rw_empty}] THEN \
+         ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]",
+        inner_acc,
+    );
+    let back_step = format!(
+        "(* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) \
+         X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
+         ARM_SIM_TAC {exec} (1--1) THEN ASM_REWRITE_TAC[]",
+    );
+    let exit_step = format!(
+        "(* (3.4) inner exit: the decoded b.ne is not taken and the low limb is stored; \
+         the carried relation must become the outer invariant at i+1 *) \
+         ARM_SIM_TAC {exec} (1--{exit_len}) THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
+         ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
+    );
+    format!(
+        "(* XCII.161: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
+         ASM_CASES_TAC `{extent}:num = 0` THENL \
+         [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; left as a named residual *) ALL_TAC; \
+           (* non-empty diagonal: the rule's a < b premise holds.  Each ensure is \
+              attempted best-effort so a residual is reported, not swallowed. *) \
+           {inner} THEN REPEAT CONJ_TAC THENL \
+           [ TRY (ASM_ARITH_TAC); \
+             TRY ({initial}); \
+             TRY ({body_step}); \
+             TRY ({back_step}); \
+             TRY ({exit_step}) ] ]"
+    )
+}
+
 /// XCII.159: assemble the emitter's full `madd` candidate from the typed
 /// positional relation, the decoded plan and the role map.
 ///
@@ -11657,6 +11741,7 @@ fn assemble_madd_candidate(
     relation: &arith_derive::PositionalRelation,
     kernel: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
+    decomposition: &arith_derive::BodyDecomposition,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
     let intro = generalise_short(spec, &word_vars);
@@ -11675,10 +11760,15 @@ fn assemble_madd_candidate(
         kernel.body_index, kernel.body_index
     );
     let ghosts = roles.entry_ghost_intros();
+    // XCII.161: the outer body establishes the inner `P*` invariant.  The inner
+    // rule's antecedent carries the side condition and four ensures; the close
+    // adds the zero-trip split and a simulation per ensure over the decoded
+    // ranges.  The PADOWN application is the `inner` text; the close wraps it.
+    let padown = inner_padown_close(exec, kernel, decomposition, &inner);
     let body = if ghosts.is_empty() {
-        format!("{body_intro} THEN {inner}")
+        format!("{body_intro} THEN {padown}")
     } else {
-        format!("{body_intro} THEN {} THEN {inner}", ghosts.join(" THEN "))
+        format!("{body_intro} THEN {} THEN {padown}", ghosts.join(" THEN "))
     };
     // The outer back edge runs the decoded test's compare and the taken branch.
     let back_len = plan.tail_step.saturating_sub(plan.test_step) + 1;
@@ -15004,6 +15094,7 @@ fn build_short(
                                                                     &outer_rel,
                                                                     &kernel,
                                                                     &roles,
+                                                                    &body,
                                                                 ) {
                                                                     Ok(text) => {
                                                                         println!(
