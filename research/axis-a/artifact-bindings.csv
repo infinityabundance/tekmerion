@@ -249,3 +249,4 @@ x86.word_min.WORD_MIN_CORRECT,.bench/s2n-bignum/x86/generic/word_min.o,107706980
 x86.word_negmodinv.WORD_NEGMODINV_CORRECT,.bench/s2n-bignum/x86/generic/word_negmodinv.o,38cad03082e11244f27cc412c6d251b5580da475430c9473d49d84069dbe946a,sha256sum .bench/s2n-bignum/x86/generic/word_negmodinv.o
 x86.word_popcount.WORD_POPCOUNT_CORRECT,.bench/s2n-bignum/x86/generic/word_popcount.o,f1dbc64cf3e5d677252381d15679b1c3fc64079a4e2742c57a113304c868a1d3,sha256sum .bench/s2n-bignum/x86/generic/word_popcount.o
 x86.bignum_add.BIGNUM_ADD_CORRECT,.bench/s2n-bignum/x86/generic/bignum_add.o,b43f124749a231d992a08ca9f770cf166ff86f10d409d57a832a08091ee24490,sha256sum .bench/s2n-bignum/x86/generic/bignum_add.o
+x86.bignum_sub.BIGNUM_SUB_CORRECT,.bench/s2n-bignum/x86/generic/bignum_sub.o,183ac77193e0804bd561ca25da0bae88feb6c1df372af6bb0ecbac1941dd5df4,sha256sum .bench/s2n-bignum/x86/generic/bignum_sub.o

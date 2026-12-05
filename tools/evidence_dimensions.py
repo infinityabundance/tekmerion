@@ -97,6 +97,7 @@ VERDICT_RECEIPTS = [
     "xcii85-official-eval-add.csv",
     "xcii89-official-eval-sub.csv",
     "xcii96-official-eval-x86add.csv",
+    "xcii98-official-eval-x86sub.csv",
 ]
 
 DIMENSIONS = [

@@ -11196,6 +11196,18 @@ reported no advantage on the `arm.bignum_add` data.)*
   add body is), so the item stays `[~]` under its "shared IR" wording. The Windows
   variants remain untouched (T9.3.2). Receipt:
   `research/receipts/xcii97-x86-sub-close.md`.
+  *XCII.98 (verifier):* re-ran the unmodified evaluator (judge `OK`,
+  `PROFILE x86.bignum_sub.BIGNUM_SUB_CORRECT 2.926 OK`) on a fresh emission
+  (376452 bytes, SHA-256 `674d3ed9…`, byte-identical across two emissions) and
+  replayed the exact answer in the genuine x86 stamp3 session (mask `[1,2,3]`,
+  0 hyps, 0 frees, registry 3 / axioms 3). Re-ran `tools/single_limb_check.ml`:
+  all 16 theorems `hyps=0` (including `SINGLE_LIMB_SUB_MASK`/
+  `SINGLE_LIMB_SUB_MASK_NEGATE`) and `===SINGLE_LIMB_OK===`. The four byte
+  anchors (`arm.bignum_add` `fec6d538…`, `arm.bignum_sub` `74f29f03…`,
+  `x86.bignum_add` `04a6a56e…`, `x86.bignum_sub` `674d3ed9…`) are unchanged;
+  the row is admitted to the Axis A ledger (provenance `mixed`, `lcs_coverage`
+  0.970266; solver-free, applied tactic). Receipt:
+  `research/receipts/xcii98-verification-x86-sub.md`.
 - [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
   exits, frame, ABI assumptions, exact instruction region, compositional interface. No
   per-target offset patches.

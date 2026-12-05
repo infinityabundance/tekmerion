@@ -9,6 +9,23 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **x86 generic subtraction verified and admitted (XCII.98 / T9.3.1).** The
+  XCII.97 `x86.bignum_sub.BIGNUM_SUB_CORRECT` close was independently
+  reproduced on the unmodified evaluator: judge `OK`,
+  `PROFILE x86.bignum_sub.BIGNUM_SUB_CORRECT 2.926 OK`, answer 376452 bytes,
+  SHA-256 `674d3ed9c2c34b770994dc41a374a99ca57d3190627571fed3f78fbb95773355`
+  (two emissions byte-identical). The exact bytes replay in the genuine x86
+  stamp3 session with mask `[1,2,3]`, zero hypotheses, zero frees, registry 3 /
+  axioms 3. `tools/single_limb_check.ml` re-run: all 16 theorems `hyps=0`
+  (including `SINGLE_LIMB_SUB_MASK`/`SINGLE_LIMB_SUB_MASK_NEGATE`),
+  `===SINGLE_LIMB_OK===`. The four anchors are unchanged (`arm.bignum_add`
+  `fec6d538…`, `arm.bignum_sub` `74f29f03…`, `x86.bignum_add` `04a6a56e…`,
+  `x86.bignum_sub` `674d3ed9…`). The row is admitted: solver-free (verified
+  from the applied tactic), provenance `mixed` (`lcs_coverage` 0.970266),
+  construction `generated`, bound to `bignum_sub.o` (`183ac771…`). Ledger
+  **251/898**; evidence dimensions **251** rows, `artifact_bound=yes`. Receipt:
+  `research/receipts/xcii98-verification-x86-sub.md`.
+
 - **x86 generic subtraction close (XCII.97 / T9.3.1, T10.1.6).**
   `x86.bignum_sub.BIGNUM_SUB_CORRECT` is accepted by the unmodified evaluator:
   judge `OK`, `PROFILE x86.bignum_sub.BIGNUM_SUB_CORRECT 2.880 OK`, answer

@@ -225,6 +225,7 @@ x86.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
+x86.bignum_sub.BIGNUM_SUB_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
