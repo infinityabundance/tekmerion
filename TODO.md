@@ -11814,6 +11814,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   plan's induction variable rather than the rule's fresh body variable, and the lowered inner
   recursion fails `Failure("dest_binary")`. No `answer.txt`, no evaluator `OK`; both rows stay
   `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii147-madd-index.md`.
+  **XCII.148 (still superseded).** The three named blockers are removed: the emitted carrier is
+  the benchmark's own core `nsum {k | k < N}` (the telescoping lemmas were re-proved over it
+  with `hyps=0`, mask `[1,2,3]`), the `0x38` split and the inner extent are scoped to the loop
+  rule's fresh body variable `i`, and the inner `P*` rule now receives the two-part invariant it
+  requires (`P /\ Q`). The `dest_binary` was **not** binder shadowing: the backtrace is
+  `dest_conj` on the rule's invariant argument, so a single relation always fails; with
+  `(<accumulator relation>) /\ (read X10 s = word p)`, ghost-captured entry words and the
+  renamed inner binder, `ENSURES_WHILE_PADOWN_TAC` applies with no tactic exception. The close
+  still does not complete (outer prologue/epilogue and the inner five obligations), so no
+  `answer.txt`, no evaluator `OK`; both rows stay `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii148-madd-blockers.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12698,7 +12709,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`A(SUC n) = A n + w n * p n`) is still the decoded recurrence, not a kernel-checked
   machine transition (T11.25.7); and the `Natural` domain's symbolic nonnegativity is a
   recorded claim, with only the weights checked structurally — so the IR-to-kernel bridge is
-  conditional, not fully instantiated.
+  conditional, not fully instantiated. **XCII.148** re-proves the natural lemmas over the
+  benchmark's core carrier `nsum {k | k < N}` (not the project `seq_sum`): `NSUM_0`, `NSUM_SUC`,
+  `TELESCOPE_STEP`, `TELESCOPE_WEIGHTED` all close with `hyps=0` and mask `[1,2,3]`, and
+  `research/axis-a/kernel-lemmas.json` plus `KernelLemma::NatTelescope` were updated to the new
+  digests together. The signed `iseq_sum` carrier is unchanged (internal certificate only).
+  Receipt `research/receipts/xcii148-madd-blockers.md` §2.
 - [~] **T11.25.6 Characterise the correction problem precisely.** Partial (XCII.129).
   `solve_correction_channels` reports existence/uniqueness distinctly over `Z[B]`:
   `CorrectionOutcome::{NoCorrection, NonUnique { free }, Discovered { coefficients, corrections }}`.
@@ -12827,7 +12843,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Also recorded: the emitter's `seq_sum` carrier is absent from the benchmark's `hol-light`, so
   even a local close would need translation to core `nsum` before the official evaluator. No
   `answer.txt` (emit `rc=1`), no evaluator run, no judge `OK`; both rows stay `superseded`,
-  ledger untouched at 253. Receipt `research/receipts/xcii147-madd-index.md`.
+  ledger untouched at 253. Receipt `research/receipts/xcii147-madd-index.md`. **XCII.148 removes
+  the three named blockers (still superseded).** (i) The emitted sum is the benchmark's core
+  `nsum {k | k < N}`, not the project `seq_sum`; the natural telescoping lemmas are re-proved
+  over that carrier (`hyps=0`, mask `[1,2,3]`). (ii) The `0x38` split and the inner extent are
+  in the rule's fresh body variable `i`; captured branch hypotheses are on `i`, not a free `k`.
+  (iii) The `dest_binary` is `dest_conj` on the `P*` rule's invariant, so the invariant must be
+  the pair `P /\ Q`; with the counter conjunct `read X10 s = word p`, ghost-captured entry words
+  and the inner binder renamed, the inner rule applies with no exception. The body still does
+  not close (the outer prologue/epilogue and the inner five obligations are unproved), so emit
+  still refuses (`rc=1`), the evaluator is not run, and no judge `OK` is claimed. Receipt
+  `research/receipts/xcii148-madd-blockers.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

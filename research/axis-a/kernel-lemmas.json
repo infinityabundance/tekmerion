@@ -11,12 +11,12 @@
     "3": "INFINITY_AX"
   },
   "digest_convention": "SHA-256 (FIPS 180-4) of the canonical printed statement: `string_of_term (concl th)` with runs of whitespace collapsed to one space and trimmed (the tools/w1_hol_capture.ml convention). Computed in the proving session.",
-  "domain_rule": "The natural-number lemmas (`seq_sum`, carrier num) apply only when the weights and the per-iteration contributions are nonnegative. The IR's coefficients are exact integers in Z[B] and a contribution coefficient can be negative; a signed sum must use the integer lemmas (`iseq_sum`, carrier int). `SummationCertificate::check()` requires the certificate's `domain` to agree with the structural signs of the contribution and requires its `lemma` id and SHA-256 to be exactly the committed binding for that domain, so a natural-number lemma on a signed sum is refused.",
+  "domain_rule": "The natural-number lemmas (`nsum` on the benchmark's own carrier, carrier num) apply only when the weights and the per-iteration contributions are nonnegative. The IR's coefficients are exact integers in Z[B] and a contribution coefficient can be negative; a signed sum must use the integer lemmas (`iseq_sum`, carrier int). `SummationCertificate::check()` requires the certificate's `domain` to agree with the structural signs of the contribution and requires its `lemma` id and SHA-256 to be exactly the committed binding for that domain, so a natural-number lemma on a signed sum is refused.",
   "lemmas": [
     {
       "id": "NSUM_0",
-      "statement": "forall f. seq_sum f 0 = 0",
-      "statement_sha256": "f530c23c00c1c2cb1979fd4c9e24191951a8cac95f111ed93f9ef1d06f31aedd",
+      "statement": "forall f. nsum {k | k < 0} f = 0",
+      "statement_sha256": "daafce4eea3e363fa7de47129989ea69337688970d8111e38261b0caceb554d8",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
       "carrier": "num",
@@ -26,8 +26,8 @@
     },
     {
       "id": "NSUM_SUC",
-      "statement": "forall f n. seq_sum f (SUC n) = seq_sum f n + f n",
-      "statement_sha256": "d102094626489a6f9c2cdcbef6f29e116da892840542e2fca9e0b40a2988df54",
+      "statement": "forall f n. nsum {k | k < SUC n} f = nsum {k | k < n} f + f n",
+      "statement_sha256": "a4233558681afb07ecef13a90e073853f688b4abf39a41fba675138d22c1da5c",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
       "carrier": "num",
@@ -37,8 +37,8 @@
     },
     {
       "id": "TELESCOPE_STEP",
-      "statement": "forall A p. (forall n. A (SUC n) = A n + p n) ==> (forall N. A N = A 0 + seq_sum p N)",
-      "statement_sha256": "4390d2c1d9b7c8f0d9740ee67ea6dfcb9dbaee51d3dbd3cadab3dddba05f66ed",
+      "statement": "forall A p. (forall n. A (SUC n) = A n + p n) ==> (forall N. A N = A 0 + nsum {k | k < N} p)",
+      "statement_sha256": "9812992bd17a1e56aa8785dfdaea10d2bcae2325cc76c573cdb0f1935a4de186",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
       "carrier": "num",
@@ -48,8 +48,8 @@
     },
     {
       "id": "TELESCOPE_WEIGHTED",
-      "statement": "forall A w p. (forall n. A (SUC n) = A n + w n * p n) ==> (forall N. A N = A 0 + seq_sum (\\k. w k * p k) N)",
-      "statement_sha256": "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
+      "statement": "forall A w p. (forall n. A (SUC n) = A n + w n * p n) ==> (forall N. A N = A 0 + nsum {k | k < N} (\\k. w k * p k))",
+      "statement_sha256": "27c80fedde211e1e4418326f3930a3945172885e3173a0f05b7ca076c541d302",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
       "carrier": "num",
@@ -106,5 +106,5 @@
       "instantiates": "SummationCertificate.result (A := accumulator, w := positional weight in Z[B], p := signed contribution)"
     }
   ],
-  "scope": "The general telescoping identities (natural and integer) and their seq_sum recursions are kernel-proved with zero hypotheses and mask [1,2,3]. The per-iteration premise, the loop bound, and the indexed summand are NOT: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence. The natural-number identity is scoped to nonnegative weights/contributions; the integer identity covers the signed IR."
+  "scope": "The general telescoping identities (natural and integer) and their recursions are kernel-proved with zero hypotheses and mask [1,2,3]. The natural carrier is the benchmark's own core `nsum` over the prefix set `{k | k < N}` (`iterate.ml`, `NSUM_CLAUSES_NUMSEG_LT`), so an emitted answer uses no project-only constant. The per-iteration premise, the loop bound, and the indexed summand are NOT proved: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence. The natural-number identity is scoped to nonnegative weights/contributions; the integer identity covers the signed IR and uses the project carrier `iseq_sum` (the signed certificate is internal metadata, not emitted into the benchmark answer)."
 }
