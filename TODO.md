@@ -12949,16 +12949,28 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `ACCUMULATEX_ARITH_TAC` is `TRY`-wrapped, so the over-broad entries were no-ops; the
   reduction is in the emitted set (30 -> 6 step claims), not the capture's subgoal count.
   Receipt `research/receipts/xcii152-accumulate-set.md`.
-- [ ] **T11.27.2 Uniform three-word accumulator bound, without `m+n<=p`.**
-  `A_k <= (B^2-1) + (B-1) + (B-1)^3 = B^3 - 2B^2 + 4B - 3 < B^3`. Prove it as a kernel theorem
-  and use it for both the full and truncated multiplication cases.
-- [ ] **T11.27.3 Truncated convolution theorem.** `S_p = sum_{k<p} B^k P_k ≡ a*b (mod B^p)`,
-  hence `Z' = (Z + a*b) mod B^p`. Parameterised, `hyps=0`, mask `[1,2,3]`, cited by digest.
-- [ ] **T11.27.4 Terminal carry theorem.** With `m+n<=p`, `S_p = a*b`, `Z+a*b < 2B^p`, so
-  `C_p ∈ {0,1}`; the high word is zero and the low word is the returned value.
-- [ ] **T11.27.5 Terminal bridge as library.** A lemma relating a positional `nsum` plus carry
-  to `lowdigits` of the full product-plus-addend, for any length — derived from the
-  definitions, not ported from the upstream proof. Cite by digest.
+- [x] **T11.27.2 Uniform three-word accumulator bound, without `m+n<=p`.** Done XCII.153 as the
+  parameterised kernel theorem `ACC_BOUND_3WORD` (`hyps=0`, mask `[1,2,3]`): with `B=2^64`,
+  `C<=B^2-1`, `z<=B-1`, `N<=B-1`, `C + z + N(B-1)^2 <= B^3 - 2B^2 + 4B - 3 < B^3`, with **no**
+  `m+n<=p` premise. It is proved from the arithmetic definitions, not instantiated to one object.
+  Digest in `research/axis-a/kernel-lemmas.json` (`mul_library`), receipt
+  `research/receipts/xcii153-mul-library.md`. **Honest limit:** this is the library lemma; wiring it
+  into the full/truncated emitter closes is T11.27.6/T11.27.7.
+- [x] **T11.27.3 Truncated convolution theorem.** Done XCII.153: `CONV_TRUNC` proves
+  `S_p = sum_{k<p} B^k P_k ≡ a*b (mod B^p)` for arbitrary limb counts and destination length, and
+  `CONV_TRUNC_ADD` proves the `Z' = (Z + a*b) mod B^p` form. Both `hyps=0`, mask `[1,2,3]`, cited by
+  digest. Supporting lemmas `DIAG_TRUNC`, `TRUNC_SPLIT`, `TRUNC_TERM_ZERO`, `MOD_NSUM_MOD_PAIR`
+  are recorded too. Receipt `research/receipts/xcii153-mul-library.md`.
+- [x] **T11.27.4 Terminal carry theorem.** Done XCII.153 as `CARRY_TERM`: if `S = a*b` and
+  `Z + S < 2B^p` then `C = (Z+S) div B^p < 2` (`C ∈ {0,1}`), `C div 2^64 = 0`, `C mod 2^64 = C`, the
+  two-word decomposition holds, and the returned low word is `lowdigits (Z+S) p = (Z+S) mod B^p`.
+  The statement is **stronger** than the ticket text: it does **not** need `m+n<=p`, only
+  `S = a*b` and the window bound. `hyps=0`, mask `[1,2,3]`.
+- [x] **T11.27.5 Terminal bridge as library.** Done XCII.153 as `BRIDGE_POS`: for arbitrary `m`, `n`,
+  `p` and addend `c`, the positional `nsum` plus `c`, reduced mod `B^p`, equals
+  `lowdigits (a*b + c) p`. Proved from the definitions and `CONV_TRUNC_ADD`, not ported from the
+  upstream proof. `hyps=0`, mask `[1,2,3]`, cited by digest. Receipt
+  `research/receipts/xcii153-mul-library.md`.
 - [ ] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Use
   `EQUAL_FROM_CONGRUENT_REAL` with the `A < B^3` bound, discharged by the carry-bound
   certificate (not a decision procedure).
