@@ -15,7 +15,9 @@
 //!
 //!  * the instruction must read at least one real register: one whose sources
 //!    are all zero registers or immediates is a carry *materialisation*
-//!    (`ADC Xd, XZR, XZR`), not a digit sum;
+//!    (`ADC Xd, XZR, XZR`), not a digit sum.  A multiply-accumulate body that
+//!    uses the materialisation as its high word re-admits it through
+//!    [`is_top_word_carry_materialisation`] and its known accumulator set;
 //!  * the instruction must either write a general-purpose register or be a
 //!    *flag-only* add/sub form (`CMP`/`CMN`, or `ADCS`/`SBCS` to `XZR`), and a
 //!    flag-only form is a link only if its carry-out is read as a carry-*in* by
@@ -376,6 +378,30 @@ fn is_self_carry_materialisation(step: &Step, sem: &InstructionSemantics) -> boo
     };
     let sources = source_operands(step, sem);
     !sources.is_empty() && sources.iter().all(|o| *o == dest)
+}
+
+/// Is the step the top-word carry materialisation `adc d, xzr, xzr`?
+///
+/// It writes a general register from the incoming carry alone (both value
+/// sources are zero registers) and consumes the carry, so it belongs to a
+/// multi-word carry chain even though it has no ordinary register source.  The
+/// generic [`derive_accumulate`] still drops it (a lone materialisation whose
+/// destination is never consumed is not a digit sum); a multiply-accumulate
+/// body re-admits it when its destination is one of the accumulator words, via
+/// [`crate::tools::emit::decoded_madd_accumulate`].  On `bignum_madd` this is
+/// the `adc x8,xzr,xzr` at `pc+0x1c` that the old set silently dropped, giving
+/// `[2;3]` where the decoded prologue is `[2;3;4]` (T11.29.6).
+pub fn is_top_word_carry_materialisation(step: &Step) -> bool {
+    let sem = default_semantics();
+    let s = match sem.get(step.mnemonic.as_str()) {
+        Some(s) => s,
+        None => return false,
+    };
+    if !s.reads_carry || !writes_value(step, s) {
+        return false;
+    }
+    let sources = source_operands(step, s);
+    !sources.is_empty() && sources.iter().all(|o| ZERO_REGISTERS.contains(o))
 }
 
 /// Is the incoming flag of step `i` produced by an earlier flag write?

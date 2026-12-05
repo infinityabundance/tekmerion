@@ -11649,6 +11649,8 @@ fn inner_padown_close(
     kernel: &arith_derive::KernelPlan,
     body: &arith_derive::BodyDecomposition,
     inner: &str,
+    steps: &[derive::Step],
+    roles: &arith_derive::StateRoleMap,
 ) -> String {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let relative = |range: (usize, usize)| -> String {
@@ -11684,7 +11686,7 @@ fn inner_padown_close(
          the source product is the setup's ACCUMULATE_MUL/ACCUMULATE_ADC, not restated *) \
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          ARM_ACCSIM_TAC {exec} [{inner_acc}] (1--{body_len}) THEN \
-         ASM_REWRITE_TAC[{rw_empty}] THEN \
+         ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; {rw_empty}] THEN \
          ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]",
         inner_acc,
     );
@@ -11693,10 +11695,53 @@ fn inner_padown_close(
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          ARM_SIM_TAC {exec} (1--1) THEN ASM_REWRITE_TAC[]",
     );
+    // T11.29.6: the exit stores one destination limb (`str x6,[z,8*i]`).  The
+    // statement only gives non-overlap for the whole destination array, so before
+    // the simulation record that the stored sub-block is contained in it and
+    // transfer the array's non-overlap to the sub-block.  Without this the
+    // update tactic refuses with "could not prove that updates will not modify
+    // the program code".
+    let code_len = steps.iter().map(|s| s.address).max().unwrap_or(0) + 4;
+    // The word type must be pinned to `int64`: a fresh subgoal whose `word` stays
+    // polymorphic is not matched by the `int64` library lemma.
+    let store = format!(
+        "(word_add (word {}) (word (8 * {}))):int64,8",
+        kernel.result, kernel.body_index
+    );
+    let contain = format!("(word {}):int64,8 * {}", kernel.result, kernel.len_p);
+    // The non-overlap list is the statement's: the code region followed by each
+    // preserved source array, in the source-array register order the decoded
+    // role map records.  The destination is the containing region, not a list
+    // member.  Using the operand *values* (`a`,`b`) here instead of the array
+    // pointers (`word x`,`word y`) is the bug that made the sub-block lemma fail
+    // to match (T11.29.6).
+    let mut region_list: Vec<String> = vec![format!("(word pc):int64,{code_len}")];
+    for role in roles.arrays.values() {
+        if role.source_value.is_some() {
+            if let Some(count) = &role.count {
+                region_list.push(format!(
+                    "({}):int64,8 * {}",
+                    role.pointer,
+                    roles.renamed_token(count)
+                ));
+            }
+        }
+    }
+    let regions = format!("[{}]", region_list.join("; "));
+    let nonoverlap = format!(
+        "SUBGOAL_THEN `contained ({store}) ({contain})` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `ALL (nonoverlapping ({store})) {regions}` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC SUBBLOCK_NONOVERLAPPING THEN \
+           MAP_EVERY EXISTS_TAC [`(word {}):int64`; `8 * {}:num`] THEN ASM_REWRITE_TAC[]; \
+           ALL_TAC ] THEN \
+         RULE_ASSUM_TAC(REWRITE_RULE[ALL]) THEN ",
+        kernel.result, kernel.len_p
+    );
     let exit_step = format!(
         "(* (3.4) inner exit: the decoded b.ne is not taken and the low limb is stored; \
          the carried relation must become the outer invariant at i+1 *) \
-         ARM_SIM_TAC {exec} (1--{exit_len}) THEN \
+         {nonoverlap}ARM_SIM_TAC {exec} (1--{exit_len}) THEN \
          REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
          ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
     );
@@ -11742,6 +11787,7 @@ fn assemble_madd_candidate(
     kernel: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
     decomposition: &arith_derive::BodyDecomposition,
+    steps: &[derive::Step],
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
     let intro = generalise_short(spec, &word_vars);
@@ -11764,7 +11810,7 @@ fn assemble_madd_candidate(
     // rule's antecedent carries the side condition and four ensures; the close
     // adds the zero-trip split and a simulation per ensure over the decoded
     // ranges.  The PADOWN application is the `inner` text; the close wraps it.
-    let padown = inner_padown_close(exec, kernel, decomposition, &inner);
+    let padown = inner_padown_close(exec, kernel, decomposition, &inner, steps, roles);
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
     } else {
@@ -15095,6 +15141,7 @@ fn build_short(
                                                                     &kernel,
                                                                     &roles,
                                                                     &body,
+                                                                    &steps,
                                                                 ) {
                                                                     Ok(text) => {
                                                                         println!(
@@ -23283,6 +23330,14 @@ fn loop_accumulator_registers(plan: &shape::LoopPlan) -> BTreeSet<String> {
 /// though a downstream flag reader keeps `derive` conservative about them.  On
 /// the measured `madd` inner body this is `[3;5;6;7]` (mul, adds, adcs, adc), not
 /// the contiguous `[1..9]` that inflated the obligations (T11.27.1).
+///
+/// T11.29.6: the generic derive drops a bare `adc d, xzr, xzr` (a materialisation
+/// whose source is not a real register).  Inside a multiply-accumulate body that
+/// step *is* the high word of the carry chain when `d` is one of the accumulator
+/// registers, so it is re-admitted here: dropping it left the decoded `madd`
+/// prologue as `[2;3]` where the instruction stream is `[2;3;4]` (the
+/// `adc x8,xzr,xzr` at `pc+0x1c`).  The guard is the known accumulator set, so a
+/// dead materialisation outside it is still excluded.
 pub fn decoded_madd_accumulate(
     arch: &str,
     steps: &[derive::Step],
@@ -23297,7 +23352,9 @@ pub fn decoded_madd_accumulate(
             .first()
             .map(|dest| accumulator.contains(&dest.trim().to_ascii_lowercase()))
             .unwrap_or(false);
-        if product || (derived.contains(&step.index) && writes_accumulator) {
+        let top_word =
+            writes_accumulator && derive::is_top_word_carry_materialisation(step);
+        if product || top_word || (derived.contains(&step.index) && writes_accumulator) {
             out.push(step.index);
         }
     }

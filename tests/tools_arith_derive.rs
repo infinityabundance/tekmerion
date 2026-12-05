@@ -4982,13 +4982,32 @@ fn the_inner_recursion_emits_the_paired_invariant_the_p_rule_requires() {
         .inner_recursion_lowered(&plan, &roles)
         .expect("the inner recursion lowers");
     assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
+    // The progress binder is typed and fresh.  It must avoid the outer body
+    // variable `i` *and* the statement's pass count `p` (the threaded outer
+    // relation names `p`, so a binder called `p` would capture it).
+    let binder = text
+        .split("`\\")
+        .nth(1)
+        .and_then(|rest| rest.split(":num s.").next())
+        .expect("the invariant has a typed binder")
+        .to_string();
+    assert!(
+        !binder.is_empty() && binder != "i" && binder != "p",
+        "binder {binder}: {text}"
+    );
     // `P` carries the accumulator relation and the counter; `Q` is the flag.
     assert!(
-        text.contains("/\\ (read X10 s = word p))") && text.contains("(read ZF s <=> p = 0)"),
+        text.contains(&format!("/\\ (read X10 s = word {binder}))"))
+            && text.contains(&format!("(read ZF s <=> {binder} = 0)")),
         "the pair is `(relation /\\ counter) /\\ flag`: {text}"
     );
-    // Its binder is typed and distinct from the outer body variable `i`.
-    assert!(text.contains("`\\p:num s."), "{text}");
+    // The outer additive relation (with the entry ghosts) is threaded through
+    // `P` so the exit can derive the recurrence at `i + 1`.
+    assert!(
+        text.contains("bignum_from_memory(word z,p)")
+            && text.contains("2 EXP (64 * i) * (2 EXP 64*h0 + l0)"),
+        "the outer relation is threaded through the inner invariant: {text}"
+    );
     // The carried words are ghosts; the discarded pre-prologue top word `c0`
     // does not appear in the invariant.
     assert!(
@@ -5012,7 +5031,7 @@ fn the_inner_recursion_emits_the_paired_invariant_the_p_rule_requires() {
     assert!(text.contains("MIN (i + 1) m"), "{text}");
     // The partial sum depends on the remaining count `p`.
     assert!(
-        text.contains(") - (p)}"),
+        text.contains(&format!(") - ({binder})}}")),
         "the partial sum tracks the loop progress: {text}"
     );
 }
