@@ -14571,7 +14571,8 @@ fn build_short(
                                                                             a_array.clone(),
                                                                             format!("word {a_ptr}"),
                                                                         )
-                                                                        .with_count(kernel.len_m.clone()),
+                                                                        .with_count(kernel.len_m.clone())
+                                                                        .with_source_value(a_name.clone()),
                                                                     )
                                                                     .with_array(
                                                                         b_array.clone(),
@@ -14579,12 +14580,38 @@ fn build_short(
                                                                             b_array.clone(),
                                                                             format!("word {b_ptr}"),
                                                                         )
-                                                                        .with_count(kernel.len_n.clone()),
+                                                                        .with_count(kernel.len_n.clone())
+                                                                        .with_source_value(b_name.clone()),
                                                                     )
                                                                     .with_register(
                                                                         plan.counter.to_ascii_lowercase(),
                                                                         arith_derive::RegisterRole::Counter {
                                                                             register: hol_reg(&plan.counter),
+                                                                        },
+                                                                    )
+                                                                    // The bound registers are read by the
+                                                                    // prologue and the outer test; the body
+                                                                    // never writes them, so they belong to the
+                                                                    // invariant frame.
+                                                                    .with_register(
+                                                                        "x0",
+                                                                        arith_derive::RegisterRole::Bound {
+                                                                            register: "X0".to_string(),
+                                                                            value: format!("word {}", kernel.len_p),
+                                                                        },
+                                                                    )
+                                                                    .with_register(
+                                                                        "x2",
+                                                                        arith_derive::RegisterRole::Bound {
+                                                                            register: "X2".to_string(),
+                                                                            value: format!("word {}", kernel.len_m),
+                                                                        },
+                                                                    )
+                                                                    .with_register(
+                                                                        "x4",
+                                                                        arith_derive::RegisterRole::Bound {
+                                                                            register: "X4".to_string(),
+                                                                            value: format!("word {}", kernel.len_n),
                                                                         },
                                                                     )
                                                                     // The inner invariant names the

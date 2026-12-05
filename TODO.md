@@ -11838,6 +11838,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   outer initial/body/back-edge/exit and the inner bundle); the arithmetic is emitted, not
   discharged. No `answer.txt` (emit `rc=1`), no evaluator `OK`; both rows stay `superseded`,
   ledger untouched at 253. Receipt `research/receipts/xcii149-madd-obligations.md`.
+  **XCII.150 (still superseded).** The per-subgoal tactic script is composed from the decoded
+  plan, and the outer invariant now carries the register/source frame the per-pass simulations
+  read (`read X0..X5`, `read X9 = word k`, `bignum_from_memory(word x,m) = a`,
+  `bignum_from_memory(word y,n) = b`). In the sealed capture the **outer initial**
+  (`ARM_SIM_TAC (1--4)` + `NSUM`/`EXP` rewrites), the **outer back edge**
+  (`X_GEN/STRIP/VAL_INT64` + `ARM_SIM_TAC (1--2)`) and the **`p = 0` case**
+  (`ARM_SIM_TAC [1]` + `ADD_EQ_0`/`BIGNUM_FROM_MEMORY_TRIVIAL`/`LOWDIGITS_0` + substitution)
+  are discharged with no tactic exception (5 → 2 residual subgoals). The remaining two are
+  open: the **outer exit** reduces to `read(z) = lowdigits(a*b+c)p /\ (m+n <= p ==> B^p*val X0
+  + read(z) = a*b+c)`, and the **inner `P*` bundle** to its five-part antecedent. The missing
+  pieces are the terminal `nsum`/`lowdigits`/carry bridge and the 192-bit inner accumulator
+  congruence plus the `nsum` split — algebra, not plumbing. `emit --mode answer` still refuses
+  (`rc=1`, no `answer.txt`); the evaluator is not run, no judge `OK`; both rows stay
+  `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii150-madd-discharge.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12881,7 +12895,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   exit and the inner bundle); the arithmetic is emitted, not discharged. `emit --mode answer`
   still refuses (`rc=1`, no `answer.txt`), so the evaluator is not run and no judge `OK` is
   claimed; both rows stay `superseded`, ledger untouched at 253. Receipt
-  `research/receipts/xcii149-madd-obligations.md`.
+  `research/receipts/xcii149-madd-obligations.md`. **XCII.150 discharges 3 of the 5 residual
+  subgoals (still superseded).** From the decoded plan the script is composed and the outer
+  invariant is given the register/source frame (`read X0..X5`, `read X9 = word k`,
+  `bignum_from_memory(word x,m) = a`, `bignum_from_memory(word y,n) = b`); the emitter now
+  derives that frame (`StateRoleMap::lower_outer_frame`, `RegisterRole::Bound`,
+  `ArrayRole::source_value`). The sealed capture discharges the **outer initial**, the **outer
+  back edge** and the **`p = 0` case** with no tactic exception (5 → 2 residual subgoals). The
+  **outer exit** reduces to `read(z) = lowdigits(a*b+c)p /\ (m+n <= p ==> B^p*val X0 + read(z)
+  = a*b+c)` and the **inner `P*` bundle** to its five-part antecedent; both remain unproved.
+  What remains is algebra, not plumbing: the terminal `nsum`/`lowdigits`/carry bridge (raw
+  diagonal sum -> `BIGDIGITSUM_WORKS`/`NSUM_NSUM_PRODUCT`/`NSUM_SUPERSET`, eliminating the
+  carried `B^p*(B*X7+X6)`), and the inner body's 192-bit accumulator congruence
+  (`EQUAL_FROM_CONGRUENT_REAL` with the `A < B^3` window) plus the exit `nsum` split. Two
+  obligation-tactic defects are recorded, not fixed: the inner-body accumulate set is over-broad
+  (`[1..9]` vs decoded `[3;5;6;7]`), and the body needs an `ASM_CASES_TAC` on the zero-trip
+  extent before `ENSURES_WHILE_PADOWN_TAC`. `emit --mode answer` still refuses (`rc=1`, no
+  `answer.txt`); the evaluator is not run, no judge `OK`; both rows stay `superseded`, ledger
+  untouched at 253. Receipt `research/receipts/xcii150-madd-discharge.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

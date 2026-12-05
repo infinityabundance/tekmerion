@@ -1357,6 +1357,16 @@ pub enum RegisterRole {
         /// The HOL register (`X9`).
         register: String,
     },
+    /// A register held at a fixed word-valued term across the loop (`X0` holds
+    /// the outer extent).  Unlike [`RegisterRole::Pointer`] this is a value, so
+    /// the invariant must carry `read REG s = <value>` for the simulation to
+    /// know it; the loop body never writes it.
+    Bound {
+        /// The HOL register (`X0`).
+        register: String,
+        /// The term it holds (`word p`).
+        value: String,
+    },
     /// A register that holds the base address of a statement array: the
     /// pointer expression (`word z`).
     Pointer {
@@ -1394,6 +1404,12 @@ pub struct ArrayRole {
     /// overwrites it.  A non-fresh read lowers to this value instead of an
     /// entry-state read the current invariant cannot name.
     pub original: Option<String>,
+    /// The preserved value of a *read-only* source array (`a`), which the outer
+    /// loop invariant carries as `bignum_from_memory(pointer,count) s = value`
+    /// so the terminal and inner algebra can recover its digits.  Distinct from
+    /// [`Self::original`], which the lowering substitutes for an overwritten
+    /// region: a source array is never overwritten, so both facts may coexist.
+    pub source_value: Option<String>,
 }
 
 impl ArrayRole {
@@ -1405,6 +1421,7 @@ impl ArrayRole {
             count: None,
             element_bytes: 8,
             original: None,
+            source_value: None,
         }
     }
 
@@ -1417,6 +1434,12 @@ impl ArrayRole {
     /// Record the captured original value.
     pub fn with_original(mut self, original: impl Into<String>) -> ArrayRole {
         self.original = Some(original.into());
+        self
+    }
+
+    /// Record the preserved value of a read-only source array.
+    pub fn with_source_value(mut self, value: impl Into<String>) -> ArrayRole {
+        self.source_value = Some(value.into());
         self
     }
 }
@@ -1567,7 +1590,9 @@ impl StateRoleMap {
         }
         if let Some(role) = self.registers.get(&key) {
             return match role {
-                RegisterRole::Word { register } | RegisterRole::Counter { register } => {
+                RegisterRole::Word { register }
+                | RegisterRole::Counter { register }
+                | RegisterRole::Bound { register, .. } => {
                     format!("val (read {register} {})", self.state_for(point))
                 }
                 RegisterRole::Pointer { pointer } => pointer.clone(),
@@ -1940,6 +1965,62 @@ impl StateRoleMap {
     ) -> Result<String, LoweringRefusal> {
         self.lower_invariant_at(relation, &relation.outer.extent, ProgramPoint::Current)
     }
+
+    /// The register/memory frame the outer loop invariant carries, so each
+    /// per-pass prologue, epilogue and exit simulation can execute.  It names
+    /// the registers the body reads but never writes -- the bound registers
+    /// (`read X0 s = word p`), the array pointers (`read X1 s = word z`), the
+    /// loop counter (`read X9 s = word k`) -- and the preserved source arrays
+    /// (`bignum_from_memory(word x,m) s = a`).  The destination array is
+    /// excluded: it is overwritten as the loop advances.
+    pub fn lower_outer_frame(&self, index: &str) -> String {
+        let mut reads: Vec<(String, String)> = Vec::new();
+        for role in self.registers.values() {
+            match role {
+                RegisterRole::Counter { register } => reads.push((
+                    register.clone(),
+                    format!(
+                        "read {register} {} = word {}",
+                        self.state,
+                        self.renamed(index)
+                    ),
+                )),
+                RegisterRole::Bound { register, value } => reads.push((
+                    register.clone(),
+                    format!("read {register} {} = {value}", self.state),
+                )),
+                _ => {}
+            }
+        }
+        for role in self.arrays.values() {
+            let register = role.register.to_ascii_uppercase();
+            reads.push((
+                register.clone(),
+                format!("read {register} {} = {}", self.state, role.pointer),
+            ));
+        }
+        reads.sort();
+        let mut parts: Vec<String> = reads.into_iter().map(|(_, text)| text).collect();
+        let mut facts: Vec<(String, String)> = Vec::new();
+        for role in self.arrays.values() {
+            if let (Some(value), Some(count)) = (&role.source_value, &role.count) {
+                let register = role.register.to_ascii_uppercase();
+                facts.push((
+                    register,
+                    format!(
+                        "bignum_from_memory({},{}) {} = {}",
+                        role.pointer,
+                        self.renamed(count),
+                        self.state,
+                        self.renamed(value)
+                    ),
+                ));
+            }
+        }
+        facts.sort();
+        parts.extend(facts.into_iter().map(|(_, text)| text));
+        parts.join(" /\\ ")
+    }
 }
 
 /// Split `base@version` into its base and version, treating the version as an
@@ -1994,7 +2075,13 @@ impl PositionalRelation {
         roles: &StateRoleMap,
         index: &str,
     ) -> Result<String, LoweringRefusal> {
-        roles.lower_invariant_at(self, index, ProgramPoint::Current)
+        let relation = roles.lower_invariant_at(self, index, ProgramPoint::Current)?;
+        let frame = roles.lower_outer_frame(index);
+        Ok(if frame.is_empty() {
+            relation
+        } else {
+            format!("{frame} /\\ {relation}")
+        })
     }
 
     /// The accumulated indices of `body.accumulate` that fall inside `range`,

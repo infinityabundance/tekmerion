@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Discharging the residual `madd` subgoals: 3 of 5 (T11.26.1 / T11.7.1)
+
+- **The outer invariant carries the register/source frame.** `positional.rs` adds
+  `RegisterRole::Bound { register, value }`, `ArrayRole::source_value` and
+  `StateRoleMap::lower_outer_frame(index)`, and `PositionalRelation::outer_invariant` prepends the
+  frame (`read X0 = word p`, …, `read X9 = word k`, `bignum_from_memory(word x,m) = a`,
+  `bignum_from_memory(word y,n) = b`) to the lowered carried/positional relation. The destination
+  is excluded (it advances). `emit`'s `VarArith::Madd` arm registers `X0/X2/X4` and marks the two
+  operand arrays; the change is 29 insertions in the arm, and no anchor path reaches it.
+- **Three subgoals are discharged, two remain.** In the sealed capture the outer initial
+  (`ARM_SIM_TAC (1--4)` + empty-sum rewrites), the outer back edge (`VAL_INT64_TAC` +
+  `ARM_SIM_TAC (1--2)`), and the `p = 0` case (`ARM_SIM_TAC [1]` + `ADD_EQ_0`/
+  `BIGNUM_FROM_MEMORY_TRIVIAL`/`LOWDIGITS_0` + substitution) close with no tactic exception
+  (5 → 2 residual). The outer exit reduces to the terminal `lowdigits`/carry bridge, and the
+  inner `P*` bundle to its five-part antecedent; both are algebra, not plumbing, and stay open.
+- **No answer.** `emit --mode answer` still refuses (`rc=1`, no `answer.txt`), so the evaluator is
+  not run and no judge `OK` is claimed. Both `madd` rows stay `superseded`; ledger untouched at
+  253. Six anchors byte-identical; `cargo test` green, clippy clean. Receipt
+  `research/receipts/xcii150-madd-discharge.md`.
+
 ### The five remaining `madd` obligations, emitted and attempted (T11.26.1 / T11.7.1)
 
 - **The five obligations are emitted from typed data.** `positional.rs` emits the inner initial
