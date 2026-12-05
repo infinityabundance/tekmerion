@@ -11729,9 +11729,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `B^i c_i` with `c_0 = 0`, and return a typed `InvariantTerm`. The telescoping is encoded in
   the constructor, not a general algebraic simplifier; T11.6.3/T11.6.5 remain open. Receipt
   `research/receipts/xcii107-derived-invariant.md`.
-- [ ] **T11.6.3** Generalise to multi-channel conservation
+- [x] **T11.6.3** Generalise to multi-channel conservation
   `R_i − Σ_k w_{k,i} q_{k,i} = 0` with `m` and the weights determined from the dependency
   structure, not from a routine name (link `T10.3.4`).
+  **Done (XCII.115, typed form):** `MultiChannelInvariant::read_from(&LinearEquation, residual)`
+  takes `m` and every weight from the composed relation itself (no routine name, no fixed
+  template). The residual's coefficient must be `±1`; each other term becomes a channel whose
+  coefficient polynomial in `B` is its weight. Test
+  `multi_channel_reads_the_weights_from_the_composed_system` reads the `B^0`/`B^1` low/high
+  channels of a 64x64->128 accumulate and the six channels of the composed two-write relation.
+  This is the typed form; binding it to an emitted `madd` proof still needs the product channel
+  and inner summation recorded under T11.20.6. Receipt
+  `research/receipts/xcii115-composition-madd.md`.
 - [ ] **T11.6.4** **Certified algebraic inference**: find `R = Σ_j h_j f_j` over the decoded
   semantic facts by exact linear elimination (polynomial methods for nonlinear), then verify
   the identity independently; range/bit-vector/memory assumptions stay explicit side
@@ -12117,15 +12126,30 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `omitting_the_exit_code_is_refused`,
   `a_recorded_answer_digest_that_differs_from_the_file_is_refused`. The sealed
   `arm.bignum_iszero` capture is **ADMITTED** (`answer_sha256=63f588ae…`).
-- [ ] **T11.20.3 Composition must yield a new boundary structure, not a refusal.** For
+- [x] **T11.20.3 Composition must yield a new boundary structure, not a refusal.** For
   `t + B*c1 = x + y + c0` and `z + B*c2 = t + w + c1`, substitution gives
   `z + B*c2 + (B−1)*c1 = x + y + w + c0` — a weighted carry contribution that the
   single-recurrence constructor cannot express. Implement the composition/elimination and
   emit that form; the refusal from XCII.112 was a correct interim step, not the goal.
-- [ ] **T11.20.4 Generate an exact algebraic elimination certificate** for each composition:
+  **Done (XCII.115):** `arith_derive::{LinearEquation, Quantity, BasePoly, compose}` performs
+  exact elimination in `Z[B]` over typed quantities; the multipliers are polynomials in
+  `B = 2^64`, so the shared carry's `+B` and `-1` contributions combine to `B-1` instead of
+  being dropped. `compose_steps` bridges two typed `StepEquation`s. Test
+  `composing_two_writes_eliminates_the_intermediate_and_keeps_the_weighted_carry` asserts the
+  rendered boxed form and the absence of `t`, plus an exact 64-bit numeric check. Receipt
+  `research/receipts/xcii115-composition-madd.md`.
+- [x] **T11.20.4 Generate an exact algebraic elimination certificate** for each composition:
   the list of substituted equations, the coefficient vector, and the resulting identity, with
   the side conditions explicit. The search may be heuristic; the certificate must be
   checkable.
+  **Done (XCII.115):** every `compose` returns an `EliminationCertificate` recording the
+  ordered substituted equations, the polynomial coefficient vector, the eliminated quantities,
+  the result, and the limb-base/operand-width/initial-carry side conditions.
+  `EliminationCertificate::check()` replays the combination from the certificate's own data;
+  a changed result, multiplier, equation term or elimination set is refused. Tests
+  `a_certificate_replays_to_the_same_identity`, `a_tampered_certificate_is_refused` and
+  `the_certificate_checks_its_side_conditions`. Receipt
+  `research/receipts/xcii115-composition-madd.md`.
 - [x] **T11.20.5 The verdict producer and the candidate still share one OCaml process.** The
   adjudicator validates a reported verdict, not an independently replayed proof object. State
   the residual trust boundary plainly; do not describe it as independent logical authority.
@@ -12134,7 +12158,21 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   are independently validated by the kernel; the statement and binary identity are **not**
   (they are produced in the candidate's process). The adjudicator is not independent logical
   authority; moving the oracle out of process remains T11.2.3.
-- [ ] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
+- [!] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
   responsible for the multi-channel invariant** (link `T11.7.1`). If the invariant is chosen by
   a hard-coded rule rather than inferred from the residual/system structure, the result does
   not meet this item.
+  **Blocked (XCII.115), typed refusal — not closed.** Both targets were attempted with the
+  composed mechanism (`emit` / `emit_x86`, one at a time, capped). ARM reaches the shared
+  composition path and refuses because the decoded principal body contains the widening product
+  `mul x13 x11 x12` whose 64x64->128 low/high words are not quantities in the linear system,
+  and the inner loop (counter `X10`) is not summed over its own bound before composing with the
+  outer loop. x86 refuses earlier at the trimmed-constant exit offset (`ret` at `0x8e`, stated
+  `pc + 0x84`) before composition is reached. The exact missing composed facts are: (1) a typed
+  `ProductChannel` for `MUL`/`UMULH` (and x86 `MUL2`/`IMUL2`) low/high words; (2) the inner
+  recurrence summed over its own bound; (3) register-carried words (`X6/X7`, `R13/R14`) as
+  channels, since the loop carries values across the back edge as well as the flag. The ARM and
+  x86 `bignum_madd` rows stay `superseded`; no answer was emitted and no judge `OK` is claimed.
+  The new `compose_body` returns the typed `WideningProductUnchanneled` refusal; test
+  `a_widening_product_is_a_typed_refusal`. Receipt
+  `research/receipts/xcii115-composition-madd.md`.

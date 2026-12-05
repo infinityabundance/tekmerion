@@ -14108,6 +14108,53 @@ fn build_short(
                     pointer_desc
                 ));
             }
+            VarArith::Madd => {
+                // T11.20.6 / T11.7.1: try the shared composition mechanism on
+                // the decoded principal body.  The exact missing fact is
+                // reported from the typed refusal, not a generic "needs a
+                // template": the linear system composes add/sub-with-carry
+                // transitions, but the inner loop's 64x64->128 product has no
+                // channel and the inner recurrence is not summed over its own
+                // bound before composing with the outer loop.
+                let arch_kind = if arch == "arm" {
+                    arith_derive::Arch::Arm
+                } else {
+                    arith_derive::Arch::X86
+                };
+                let principal = plan
+                    .phases
+                    .get(plan.principal)
+                    .map(|phase| &steps[phase.head_step..phase.tail_step])
+                    .unwrap_or(&steps[..]);
+                let nested: Vec<String> = plan
+                    .nested
+                    .iter()
+                    .map(|pair| {
+                        plan.phases
+                            .get(pair.inner)
+                            .map(|phase| phase.counter.clone())
+                            .unwrap_or_else(|| "?".to_string())
+                    })
+                    .collect();
+                let detail = match arith_derive::compose_body(arch_kind, principal) {
+                    arith_derive::BodyComposition::Missing(missing) => missing.to_string(),
+                    arith_derive::BodyComposition::Composed(composed) => format!(
+                        "the flat carry chain composes to `{}`, but the product channel is still absent",
+                        composed.render_with(arith_derive::Base::Exp64)
+                    ),
+                };
+                let nested_detail = if nested.is_empty() {
+                    "no inner loop is decoded".to_string()
+                } else {
+                    format!(
+                        "the inner recurrence (counter {}) is not summed over its own bound",
+                        nested.join(", ")
+                    )
+                };
+                return other(format!(
+                    "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the composed multi-channel mechanism cannot express it: {detail}; {nested_detail}; the missing composed facts are a typed 64x64->128 product channel (low/high words), the inner-loop recurrence summed over its own bound, and the register-carried words as channels. Target rows stay superseded (T11.7.1, T11.20.6)."
+                ));
+            }
             _ => {
                 let tail_detail = if tails.is_empty() {
                     String::new()

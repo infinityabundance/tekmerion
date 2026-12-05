@@ -240,7 +240,7 @@ pub enum RelationKind {
 /// * `WordMask` -- a general-purpose word holds the borrow as an all-ones
 ///   mask: x86 `SBB r,r` materialises `-CF` (`0` or `2^64 - 1`).  This is
 ///   *not* the value `1`, so it cannot be rendered as `val(read r s)`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CarryEncoding {
     /// A one-bit flag that is the mathematical carry/borrow.
     BooleanFlag,

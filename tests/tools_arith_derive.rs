@@ -5,8 +5,10 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    lift_step, Arch, Arrays, Atom, CarryValue, Expr, InitialCarry, InvariantTerm, LiftRefusal,
-    ObligationId, ProgramPointId, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
+    compose_body, compose_steps, lift_step, Arch, Arrays, Atom, Base, BasePoly, BodyComposition,
+    CarryTerm, CarryValue, CertificateError, CompositionRefusal, Expr, InitialCarry, InvariantTerm,
+    LiftRefusal, LinearEquation, MultiChannelInvariant, ObligationId, ProgramPointId, Quantity,
+    SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
@@ -480,4 +482,220 @@ fn a_kernel_checked_witness_binds_the_verdict() {
     assert_eq!(witness.theorem().theorem(), "PREAMBLE_ZERO_CONFIRMED");
     assert_eq!(witness.theorem().conclusion_sha256(), Some(CONCLUSION));
     assert_eq!(witness.obligation().as_str(), "initialization/preamble");
+}
+
+// T11.20.3: two consecutive writes compose by substituting the first into the
+// second.  `t` (the first destination) is the intermediate; the shared carry
+// `c1` is *not* dropped.  Its `+B` contribution from the first equation and
+// `-1` from the second combine in `Z[B]` to `(B-1)`, the new weighted term.
+fn two_write_chain() -> (StepEquation, StepEquation) {
+    let carry = |name: &str| CarryTerm {
+        register: name.to_string(),
+        encoding: CarryEncoding::BooleanFlag,
+    };
+    let first = StepEquation {
+        arch: Arch::Arm,
+        form: Form::Add,
+        result: "t".to_string(),
+        left: "x".to_string(),
+        right: "y".to_string(),
+        carry_in: carry("c0"),
+        carry_out: carry("c1"),
+        word: None,
+    };
+    let second = StepEquation {
+        arch: Arch::Arm,
+        form: Form::Add,
+        result: "z".to_string(),
+        left: "t".to_string(),
+        right: "w".to_string(),
+        carry_in: carry("c1"),
+        carry_out: carry("c2"),
+        word: None,
+    };
+    (first, second)
+}
+
+#[test]
+fn composing_two_writes_eliminates_the_intermediate_and_keeps_the_weighted_carry() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let rendered = composed.render_with(Base::Symbol);
+    assert_eq!(
+        rendered, "z + B*c2 + (B-1)*c1 = x + y + w + c0",
+        "the composed relation is the boxed form"
+    );
+    assert!(
+        !rendered.contains('t'),
+        "the intermediate value must be eliminated: {rendered}"
+    );
+
+    // Exact 64-bit check of the substitution, modulo the limb base.
+    let base: u128 = 1u128 << 64;
+    let x = base - 10;
+    let y = base - 20;
+    let c0 = 5u128;
+    let t = (x + y + c0) % base;
+    let c1 = (x + y + c0) / base;
+    assert_eq!(c1, 1, "the synthetic case overflows the low word");
+    let w = 100u128;
+    let z = (t + w + c1) % base;
+    let c2 = (t + w + c1) / base;
+    let lhs = z + base * c2 + (base - 1) * c1;
+    let rhs = x + y + w + c0;
+    assert_eq!(lhs, rhs, "the composed identity holds exactly");
+    assert!(c1 < base && c2 < base);
+}
+
+// T11.20.4: the certificate is data.  Replaying it over its own equations with
+// its own multipliers reproduces the recorded identity.
+#[test]
+fn a_certificate_replays_to_the_same_identity() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    composed
+        .certificate
+        .check()
+        .expect("the certificate replays over its equations");
+    assert_eq!(
+        composed.certificate.multipliers,
+        vec![BasePoly::constant(1), BasePoly::constant(1)],
+        "the eliminated value has coefficient +1/-1, so the multipliers are 1 and 1"
+    );
+    assert_eq!(
+        composed.certificate.eliminated,
+        vec![Quantity::value("t")],
+        "the intermediate value is the only eliminated quantity"
+    );
+    assert_eq!(
+        composed.render_with(Base::Symbol),
+        "z + B*c2 + (B-1)*c1 = x + y + w + c0"
+    );
+}
+
+// T11.20.4: a tampered certificate is refused.  Changing the result, a
+// multiplier, an equation term, or the eliminated set all break the replay.
+#[test]
+fn a_tampered_certificate_is_refused() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+
+    let mut changed_result = composed.certificate.clone();
+    changed_result.result.terms[0].coefficient = BasePoly::constant(2);
+    assert_eq!(
+        changed_result.check(),
+        Err(CertificateError::ResultMismatch),
+        "a changed result coefficient must not replay"
+    );
+
+    let mut changed_multiplier = composed.certificate.clone();
+    changed_multiplier.multipliers[0] = BasePoly::constant(2);
+    assert_eq!(
+        changed_multiplier.check(),
+        Err(CertificateError::EliminatedNotCancelled {
+            quantity: Quantity::value("t")
+        }),
+        "a changed multiplier no longer cancels the intermediate"
+    );
+
+    let mut changed_equation = composed.certificate.clone();
+    changed_equation.equations[0]
+        .terms
+        .retain(|term| term.quantity != Quantity::carry_label("c1"));
+    assert_eq!(
+        changed_equation.check(),
+        Err(CertificateError::ResultMismatch),
+        "a changed equation must not replay"
+    );
+
+    let mut changed_elimination = composed.certificate.clone();
+    changed_elimination.eliminated.push(Quantity::value("x"));
+    assert_eq!(
+        changed_elimination.check(),
+        Err(CertificateError::EliminatedNotShared {
+            quantity: Quantity::value("x")
+        }),
+        "an elimination that only touches one equation is refused"
+    );
+}
+
+// T11.6.3: the channel count and weights are read from the composed system.
+// The low word is the `B^0` channel, the high word the `B^1` channel.
+#[test]
+fn multi_channel_reads_the_weights_from_the_composed_system() {
+    let residual = Quantity::value("R");
+    let mut relation = LinearEquation::zero();
+    relation.add_term(residual.clone(), BasePoly::constant(1));
+    relation.add_term(Quantity::value("low"), BasePoly::constant(-1));
+    relation.add_term(Quantity::value("high"), BasePoly::base_pow(1).neg());
+    let invariant =
+        MultiChannelInvariant::read_from(&relation, &residual).expect("two channels are read");
+    assert_eq!(invariant.m(), 2, "low and high words are two channels");
+    assert_eq!(
+        invariant.weights(),
+        vec![BasePoly::constant(1), BasePoly::base_pow(1)],
+        "the weights are B^0 and B^1"
+    );
+    assert_eq!(invariant.render_with(Base::Symbol), "R = low + B*high");
+
+    // The multi-channel form of the composed two-write relation is also read
+    // from the system: the residual is the output `z`, and the carries are
+    // channels of weights B and B-1.
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let from_composed = MultiChannelInvariant::read_from(&composed.relation, &Quantity::value("z"))
+        .expect("the composed relation reads as channels");
+    assert_eq!(
+        from_composed.m(),
+        6,
+        "every non-residual term is a channel: four operands and two carries"
+    );
+}
+
+// T11.20.6 boundary: a widening product has no channel in the linear system.
+// The refusal names the decoded instruction instead of pretending to close.
+#[test]
+fn a_widening_product_is_a_typed_refusal() {
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("umulh", &["x11", "x11", "x12"]),
+    ];
+    match compose_body(Arch::Arm, &body) {
+        BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
+            mnemonic,
+            operands,
+        }) => {
+            assert_eq!(mnemonic, "mul");
+            assert_eq!(operands, vec!["x13", "x11", "x12"]);
+        }
+        other => panic!("expected a typed widening-product refusal, got {other:?}"),
+    }
+}
+
+#[test]
+fn the_certificate_checks_its_side_conditions() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+
+    let mut wrong_base = composed.certificate.clone();
+    for condition in &mut wrong_base.side_conditions {
+        if let SideCondition::LimbBase { base_bits } = condition {
+            *base_bits = 32;
+        }
+    }
+    assert!(matches!(
+        wrong_base.check(),
+        Err(CertificateError::SideCondition { .. })
+    ));
+
+    let mut claimed_zero = composed.certificate.clone();
+    for condition in &mut claimed_zero.side_conditions {
+        if let SideCondition::InitialCarry { established, .. } = condition {
+            *established = true;
+        }
+    }
+    assert!(matches!(
+        claimed_zero.check(),
+        Err(CertificateError::SideCondition { .. })
+    ));
 }

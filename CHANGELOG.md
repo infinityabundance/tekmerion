@@ -7,6 +7,33 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Composition and multi-channel conservation
+
+- **Two writes now compose, and the composition carries a checkable certificate (XCII.115 /
+  T11.20.3, T11.20.4, T11.6.3, T11.20.6).** `src/tools/arith_derive.rs` gains an exact linear
+  system over typed quantities with coefficients in `Z[B]` (`B = 2^64`):
+  `BasePoly`, `Quantity`, `LinearEquation`, `compose` and `compose_steps`. Eliminating the
+  intermediate `t` from `t + B*c1 = x + y + c0` and `z + B*c2 = t + w + c1` yields the boxed
+  `z + B*c2 + (B-1)*c1 = x + y + w + c0`; the shared carry is not dropped, its `+B` and `-1`
+  coefficients combine. Every composition returns an `EliminationCertificate` (ordered
+  substituted equations, polynomial coefficient vector, eliminated quantities, result, and
+  limb-base/operand-width/initial-carry side conditions) that `check()` replays from its own
+  data; a changed result, multiplier, equation term or elimination set is refused.
+  `MultiChannelInvariant::read_from` reads `m` and the weights from the composed relation, so
+  the low/high words of a 64x64->128 accumulate are the `B^0`/`B^1` channels. Tests:
+  `composing_two_writes_eliminates_the_intermediate_and_keeps_the_weighted_carry`,
+  `a_certificate_replays_to_the_same_identity`, `a_tampered_certificate_is_refused`,
+  `the_certificate_checks_its_side_conditions`,
+  `multi_channel_reads_the_weights_from_the_composed_system`, and
+  `a_widening_product_is_a_typed_refusal`. Both `bignum_madd` targets were attempted: ARM
+  reaches the shared path and refuses with `WideningProductUnchanneled` (the `mul`/`umulh`
+  low/high words have no channel, and the inner loop is not summed over its own bound); x86
+  refuses earlier at the trimmed-constant exit offset. The rows stay `superseded`; no judge
+  `OK` is claimed. All six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206).
+  `cargo test --offline` 1124 passed / 0 failed; clippy `-D warnings` clean; ledger unchanged
+  at 253 accepted. Receipt: `research/receipts/xcii115-composition-madd.md`.
+
 ### Type and trust-boundary fixes
 
 - **The zero carry carries a checked witness, the adjudicator requires an exit code, and the

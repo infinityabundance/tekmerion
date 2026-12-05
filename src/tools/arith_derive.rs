@@ -852,7 +852,7 @@ pub struct Arrays<'a> {
 }
 
 /// A symbolic index or count.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Expr {
     Var(String),
     Add(Box<Expr>, Box<Expr>),
@@ -901,7 +901,7 @@ pub enum Atom {
 }
 
 /// The value a weighted term multiplies.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CarryValue {
     /// The mathematical carry the machine flag encodes (`bitval(read CF s)`,
     /// `bitval(~read CF s)`).
@@ -1026,6 +1026,1060 @@ impl Atom {
             Atom::InitialCarry { .. } => "c_0".to_string(),
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Composition and exact elimination (T11.20.3, T11.20.4, T11.6.3)
+// ---------------------------------------------------------------------------
+//
+// A single `InvariantTerm` states one conservation law with non-negative atoms.
+// Composing two consecutive writes needs more: the first write's destination
+// becomes an intermediate that is *substituted* into the second, and the shared
+// carry is folded into a new coefficient.  In a 64-bit limb the shared carry's
+// coefficient can be `B - 1`, which is not an integer but a polynomial in the
+// positional base `B = 2^64`.
+//
+// The types below therefore carry a small exact linear system over typed
+// quantities with coefficients in `Z[B]`:
+//
+// ```text
+//   t + B*c1 = x + y + c0        (first write)
+//   z + B*c2 = t + w + c1        (second write, consumes t and c1)
+//   -----------------------------------------------------------
+//   z + B*c2 + (B-1)*c1 = x + y + w + c0
+// ```
+//
+// The elimination is exact: the multipliers applied to the two equations are
+// polynomials chosen so the eliminated quantity's coefficient cancels.  The
+// rendered strings are produced only at the end; the algebra never parses text
+// and never uses a fixed template.
+
+/// The positional base as it is printed in a certificate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Base {
+    /// The literal token `B` (synthetic certificates).
+    Symbol,
+    /// `2 EXP 64` (a decoded 64-bit limb).
+    Exp64,
+}
+
+impl Base {
+    fn render(self) -> &'static str {
+        match self {
+            Base::Symbol => "B",
+            Base::Exp64 => "2 EXP 64",
+        }
+    }
+}
+
+fn poly_gcd(a: i64, b: i64) -> i64 {
+    let (mut a, mut b) = (a.abs(), b.abs());
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}
+
+/// A coefficient polynomial in the limb base `B`, lowest degree first.
+///
+/// `B` is `2^64`; the coefficient of `B^k` records a positional weight.  The
+/// zero polynomial has no coefficients.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BasePoly {
+    coeffs: Vec<i64>,
+}
+
+impl BasePoly {
+    pub fn zero() -> BasePoly {
+        BasePoly::default()
+    }
+
+    pub fn constant(c: i64) -> BasePoly {
+        if c == 0 {
+            BasePoly::zero()
+        } else {
+            BasePoly { coeffs: vec![c] }
+        }
+    }
+
+    /// `B^degree`.
+    pub fn base_pow(degree: usize) -> BasePoly {
+        let mut coeffs = vec![0; degree + 1];
+        coeffs[degree] = 1;
+        BasePoly { coeffs }
+    }
+
+    pub fn from_coeffs(mut coeffs: Vec<i64>) -> BasePoly {
+        while coeffs.last() == Some(&0) {
+            coeffs.pop();
+        }
+        BasePoly { coeffs }
+    }
+
+    pub fn coeffs(&self) -> &[i64] {
+        &self.coeffs
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.coeffs.is_empty()
+    }
+
+    pub fn degree(&self) -> Option<usize> {
+        if self.coeffs.is_empty() {
+            None
+        } else {
+            Some(self.coeffs.len() - 1)
+        }
+    }
+
+    pub fn coefficient(&self, degree: usize) -> i64 {
+        self.coeffs.get(degree).copied().unwrap_or(0)
+    }
+
+    /// The constant value, if the polynomial has degree zero (including zero).
+    pub fn as_constant(&self) -> Option<i64> {
+        match self.coeffs.as_slice() {
+            [] => Some(0),
+            [c] => Some(*c),
+            _ => None,
+        }
+    }
+
+    /// The sign of the highest-degree nonzero coefficient (0 for zero).
+    pub fn leading_sign(&self) -> i8 {
+        match self.coeffs.iter().rev().find(|c| **c != 0) {
+            Some(c) if *c > 0 => 1,
+            Some(_) => -1,
+            None => 0,
+        }
+    }
+
+    pub fn add(&self, other: &BasePoly) -> BasePoly {
+        let n = self.coeffs.len().max(other.coeffs.len());
+        let mut coeffs = vec![0; n];
+        for (i, c) in self.coeffs.iter().enumerate() {
+            coeffs[i] += c;
+        }
+        for (i, c) in other.coeffs.iter().enumerate() {
+            coeffs[i] += c;
+        }
+        BasePoly::from_coeffs(coeffs)
+    }
+
+    pub fn neg(&self) -> BasePoly {
+        BasePoly::from_coeffs(self.coeffs.iter().map(|c| -c).collect())
+    }
+
+    pub fn scale(&self, k: i64) -> BasePoly {
+        if k == 0 {
+            return BasePoly::zero();
+        }
+        BasePoly::from_coeffs(self.coeffs.iter().map(|c| c * k).collect())
+    }
+
+    pub fn mul(&self, other: &BasePoly) -> BasePoly {
+        if self.is_zero() || other.is_zero() {
+            return BasePoly::zero();
+        }
+        let mut coeffs = vec![0; self.coeffs.len() + other.coeffs.len() - 1];
+        for (i, a) in self.coeffs.iter().enumerate() {
+            for (j, b) in other.coeffs.iter().enumerate() {
+                coeffs[i + j] += a * b;
+            }
+        }
+        BasePoly::from_coeffs(coeffs)
+    }
+
+    /// The positive gcd of the coefficients (0 for the zero polynomial).
+    pub fn content(&self) -> i64 {
+        self.coeffs.iter().fold(0, |g, c| poly_gcd(g, *c))
+    }
+
+    fn divide_exact(&self, divisor: i64) -> Option<BasePoly> {
+        if divisor == 0 || self.coeffs.iter().any(|c| c % divisor != 0) {
+            return None;
+        }
+        Some(BasePoly::from_coeffs(
+            self.coeffs.iter().map(|c| c / divisor).collect(),
+        ))
+    }
+
+    fn is_one(&self) -> bool {
+        self.coeffs.as_slice() == [1]
+    }
+
+    /// `B`, `B-1`, `2*B`, `B^2-1`, ... (compact, no spaces).
+    fn render(&self, base: Base) -> String {
+        if self.is_zero() {
+            return "0".to_string();
+        }
+        let b = base.render();
+        let mut out = String::new();
+        for (degree, coeff) in self.coeffs.iter().enumerate().rev() {
+            if *coeff == 0 {
+                continue;
+            }
+            let magnitude = coeff.abs();
+            let body = match degree {
+                0 => magnitude.to_string(),
+                1 if magnitude == 1 => b.to_string(),
+                1 => format!("{magnitude}*{b}"),
+                d if magnitude == 1 => format!("{b}^{d}"),
+                d => format!("{magnitude}*{b}^{d}"),
+            };
+            if out.is_empty() {
+                if *coeff < 0 {
+                    out.push('-');
+                }
+                out.push_str(&body);
+            } else {
+                out.push(if *coeff < 0 { '-' } else { '+' });
+                out.push_str(&body);
+            }
+        }
+        out
+    }
+
+    /// The multiplicative factor in front of a quantity, or `None` when the
+    /// quantity is written bare (coefficient 1).
+    fn render_factor(&self, base: Base) -> Option<String> {
+        if self.is_one() {
+            return None;
+        }
+        if let Some(c) = self.as_constant() {
+            return Some(c.to_string());
+        }
+        let nonzero: Vec<usize> = self
+            .coeffs
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| **c != 0)
+            .map(|(d, _)| d)
+            .collect();
+        if let [degree] = nonzero.as_slice() {
+            if self.coefficient(*degree) == 1 {
+                let b = base.render();
+                return Some(match degree {
+                    0 => String::new(),
+                    1 => b.to_string(),
+                    d => format!("{b}^{d}"),
+                });
+            }
+        }
+        Some(format!("({})", self.render(base)))
+    }
+}
+
+/// A typed quantity in the composed linear system: a named value, a decoded
+/// carry, or a symbolic carry label used while composing (the intermediate
+/// `c1`, the pre-loop `c0`, the outgoing `c2`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Quantity {
+    Value(ValueTerm),
+    Carry(CarryValue),
+    CarryLabel(String),
+}
+
+impl Quantity {
+    /// A named value (`t`, `x`, ...).
+    pub fn value(name: impl Into<String>) -> Quantity {
+        Quantity::Value(ValueTerm::Name(name.into()))
+    }
+
+    /// A symbolic carry named by its decoded register.
+    pub fn carry_label(name: impl Into<String>) -> Quantity {
+        Quantity::CarryLabel(name.into())
+    }
+
+    pub fn render(&self) -> String {
+        match self {
+            Quantity::Value(value) => value.render(),
+            Quantity::Carry(carry) => carry.render(),
+            Quantity::CarryLabel(name) => name.clone(),
+        }
+    }
+}
+
+/// A value reference in the linear system, kept typed rather than rendered.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ValueTerm {
+    Name(String),
+    LowDigits { array: String, count: Expr },
+    BignumFromMemory { pointer: String, count: Expr },
+}
+
+impl ValueTerm {
+    fn render(&self) -> String {
+        match self {
+            ValueTerm::Name(name) => name.clone(),
+            ValueTerm::LowDigits { array, count } => {
+                format!("lowdigits {array} ({})", count.bare())
+            }
+            ValueTerm::BignumFromMemory { pointer, count } => {
+                format!("bignum_from_memory({pointer},{}) s", count.bare())
+            }
+        }
+    }
+}
+
+fn render_weighted(poly: &BasePoly, quantity: &Quantity, base: Base) -> String {
+    match poly.render_factor(base) {
+        None => quantity.render(),
+        Some(factor) => format!("{factor}*{}", quantity.render()),
+    }
+}
+
+/// A linear form `Σ coefficient(quantity) * quantity = 0` with coefficients in
+/// `Z[B]`, preserving first-insertion order for deterministic rendering.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LinearEquation {
+    terms: Vec<(Quantity, BasePoly)>,
+}
+
+impl LinearEquation {
+    pub fn zero() -> LinearEquation {
+        LinearEquation::default()
+    }
+
+    pub fn add_term(&mut self, quantity: Quantity, coefficient: BasePoly) {
+        if coefficient.is_zero() {
+            return;
+        }
+        if let Some((_, existing)) = self.terms.iter_mut().find(|(q, _)| *q == quantity) {
+            let updated = existing.add(&coefficient);
+            *existing = updated;
+            if existing.is_zero() {
+                self.terms.retain(|(q, _)| *q != quantity);
+            }
+        } else {
+            self.terms.push((quantity, coefficient));
+        }
+    }
+
+    pub fn coefficient(&self, quantity: &Quantity) -> Option<&BasePoly> {
+        self.terms
+            .iter()
+            .find(|(q, _)| q == quantity)
+            .map(|(_, p)| p)
+    }
+
+    pub fn terms(&self) -> &[(Quantity, BasePoly)] {
+        &self.terms
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.terms.is_empty()
+    }
+
+    pub fn add(&self, other: &LinearEquation) -> LinearEquation {
+        let mut result = self.clone();
+        for (quantity, coefficient) in &other.terms {
+            result.add_term(quantity.clone(), coefficient.clone());
+        }
+        result
+    }
+
+    pub fn scale(&self, factor: &BasePoly) -> LinearEquation {
+        let mut result = LinearEquation::zero();
+        for (quantity, coefficient) in &self.terms {
+            result.add_term(quantity.clone(), coefficient.mul(factor));
+        }
+        result
+    }
+
+    /// A canonical quantity -> coefficient map, independent of insertion order.
+    pub fn canonical(&self) -> BTreeMap<Quantity, BasePoly> {
+        let mut map: BTreeMap<Quantity, BasePoly> = BTreeMap::new();
+        for (quantity, coefficient) in &self.terms {
+            let entry = map.entry(quantity.clone()).or_default();
+            let updated = entry.add(coefficient);
+            *entry = updated;
+        }
+        map.retain(|_, coefficient| !coefficient.is_zero());
+        map
+    }
+
+    pub fn same_as(&self, other: &LinearEquation) -> bool {
+        self.canonical() == other.canonical()
+    }
+
+    /// Render as `lhs = rhs`.  The leading coefficient of each quantity decides
+    /// its side; `order` decides the presentation sequence.
+    pub fn render_with(&self, base: Base, order: &[Quantity]) -> String {
+        let mut lhs = Vec::new();
+        let mut rhs = Vec::new();
+        for quantity in order {
+            let Some(coefficient) = self.coefficient(quantity) else {
+                continue;
+            };
+            match coefficient.leading_sign() {
+                1 => lhs.push(render_weighted(coefficient, quantity, base)),
+                -1 => rhs.push(render_weighted(&coefficient.neg(), quantity, base)),
+                _ => {}
+            }
+        }
+        format!("{} = {}", lhs.join(" + "), rhs.join(" + "))
+    }
+}
+
+/// The equations that were substituted, in order, followed by the multiplier
+/// applied to each and the resulting identity.  A certificate is data: the
+/// checker replays it and never trusts the constructor that produced it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertificateEquation {
+    pub label: String,
+    pub terms: Vec<CertificateTerm>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertificateTerm {
+    pub quantity: Quantity,
+    pub coefficient: BasePoly,
+}
+
+impl CertificateEquation {
+    fn from_relation(label: impl Into<String>, relation: &LinearEquation) -> CertificateEquation {
+        CertificateEquation {
+            label: label.into(),
+            terms: relation
+                .terms()
+                .iter()
+                .map(|(quantity, coefficient)| CertificateTerm {
+                    quantity: quantity.clone(),
+                    coefficient: coefficient.clone(),
+                })
+                .collect(),
+        }
+    }
+
+    fn to_relation(&self) -> LinearEquation {
+        let mut relation = LinearEquation::zero();
+        for term in &self.terms {
+            relation.add_term(term.quantity.clone(), term.coefficient.clone());
+        }
+        relation
+    }
+}
+
+/// A side condition the composition carries.  The checker validates each one;
+/// an omitted or contradicted condition is a refused certificate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SideCondition {
+    /// The positional base is `2^base_bits`.
+    LimbBase { base_bits: u32 },
+    /// An operand is a `width`-bit word (so its limb sum fits the base).
+    OperandWidth { quantity: Quantity, width: u32 },
+    /// Whether the pre-loop carry is established to be zero.  If it is, the
+    /// term must be absent from the result; if it is not, it must be retained.
+    InitialCarry { carry: Quantity, established: bool },
+}
+
+/// Why a certificate does not replay.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CertificateError {
+    Empty,
+    ArityMismatch {
+        equations: usize,
+        multipliers: usize,
+    },
+    EliminatedNotShared {
+        quantity: Quantity,
+    },
+    EliminatedNotCancelled {
+        quantity: Quantity,
+    },
+    EliminatedStillInResult {
+        quantity: Quantity,
+    },
+    ResultMismatch,
+    SideCondition {
+        detail: String,
+    },
+}
+
+impl std::fmt::Display for CertificateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CertificateError::Empty => write!(f, "the certificate has no equations"),
+            CertificateError::ArityMismatch {
+                equations,
+                multipliers,
+            } => write!(f, "{equations} equation(s) but {multipliers} multiplier(s)"),
+            CertificateError::EliminatedNotShared { quantity } => write!(
+                f,
+                "{} is claimed eliminated but appears in fewer than two equations",
+                quantity.render()
+            ),
+            CertificateError::EliminatedNotCancelled { quantity } => write!(
+                f,
+                "the coefficient of {} does not cancel",
+                quantity.render()
+            ),
+            CertificateError::EliminatedStillInResult { quantity } => write!(
+                f,
+                "the eliminated {} still appears in the result",
+                quantity.render()
+            ),
+            CertificateError::ResultMismatch => write!(
+                f,
+                "the substituted equations do not reproduce the stated result"
+            ),
+            CertificateError::SideCondition { detail } => {
+                write!(f, "side condition failed: {detail}")
+            }
+        }
+    }
+}
+
+/// A checkable elimination record (T11.20.4): the substituted equations, the
+/// coefficient vector (polynomial multipliers in `B`), the eliminated
+/// quantities, the resulting identity, and the side conditions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EliminationCertificate {
+    pub base_bits: u32,
+    pub equations: Vec<CertificateEquation>,
+    pub multipliers: Vec<BasePoly>,
+    pub eliminated: Vec<Quantity>,
+    pub result: CertificateEquation,
+    pub side_conditions: Vec<SideCondition>,
+}
+
+impl EliminationCertificate {
+    /// Replay the certificate from its own data.  The search that produced it
+    /// is untrusted; this check is the boundary.
+    pub fn check(&self) -> Result<(), CertificateError> {
+        if self.equations.is_empty() {
+            return Err(CertificateError::Empty);
+        }
+        if self.equations.len() != self.multipliers.len() {
+            return Err(CertificateError::ArityMismatch {
+                equations: self.equations.len(),
+                multipliers: self.multipliers.len(),
+            });
+        }
+        let relations: Vec<LinearEquation> = self
+            .equations
+            .iter()
+            .map(CertificateEquation::to_relation)
+            .collect();
+        let mut combined = LinearEquation::zero();
+        for (relation, multiplier) in relations.iter().zip(&self.multipliers) {
+            combined = combined.add(&relation.scale(multiplier));
+        }
+        let result = self.result.to_relation();
+        for quantity in &self.eliminated {
+            let appearances = relations
+                .iter()
+                .filter(|relation| relation.coefficient(quantity).is_some())
+                .count();
+            if appearances < 2 {
+                return Err(CertificateError::EliminatedNotShared {
+                    quantity: quantity.clone(),
+                });
+            }
+            if combined.coefficient(quantity).is_some() {
+                return Err(CertificateError::EliminatedNotCancelled {
+                    quantity: quantity.clone(),
+                });
+            }
+            if result.coefficient(quantity).is_some() {
+                return Err(CertificateError::EliminatedStillInResult {
+                    quantity: quantity.clone(),
+                });
+            }
+        }
+        if !combined.same_as(&result) {
+            return Err(CertificateError::ResultMismatch);
+        }
+        for condition in &self.side_conditions {
+            match condition {
+                SideCondition::LimbBase { base_bits } => {
+                    if *base_bits != self.base_bits || *base_bits == 0 {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "limb base records {base_bits} bits but the certificate asserts {} bits",
+                                self.base_bits
+                            ),
+                        });
+                    }
+                }
+                SideCondition::OperandWidth { quantity, width } => {
+                    if *width != self.base_bits {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "{} has width {width} but the base is {} bits",
+                                quantity.render(),
+                                self.base_bits
+                            ),
+                        });
+                    }
+                }
+                SideCondition::InitialCarry { carry, established } => {
+                    let present = result.coefficient(carry).is_some();
+                    if *established && present {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "{} is established zero but still appears in the result",
+                                carry.render()
+                            ),
+                        });
+                    }
+                    if !*established && !present {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "{} is not established but was dropped from the result",
+                                carry.render()
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Why a composition cannot be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompositionRefusal {
+    /// The quantity to eliminate is absent from one of the equations.
+    SymbolAbsent {
+        quantity: Quantity,
+        equation: usize,
+    },
+    /// The quantity is not consumed by the second equation.
+    NotAnIntermediate {
+        quantity: Quantity,
+    },
+    /// The proposed multipliers do not cancel the quantity.
+    InconsistentElimination {
+        quantity: Quantity,
+    },
+    /// A widening multiply produces a low and a high word; neither has a typed
+    /// channel in the linear system yet.
+    WideningProductUnchanneled {
+        mnemonic: String,
+        operands: Vec<String>,
+    },
+    /// The body contains an inner loop whose recurrence must be summed over its
+    /// own bound before it can compose with the outer loop.
+    NestedRecurrenceNotSummed {
+        inner_counter: Option<String>,
+    },
+    UnsupportedShape,
+}
+
+impl std::fmt::Display for CompositionRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CompositionRefusal::SymbolAbsent { quantity, equation } => write!(
+                f,
+                "{} is absent from equation {equation}",
+                quantity.render()
+            ),
+            CompositionRefusal::NotAnIntermediate { quantity } => write!(
+                f,
+                "{} is not consumed by the second write, so it is not an intermediate",
+                quantity.render()
+            ),
+            CompositionRefusal::InconsistentElimination { quantity } => write!(
+                f,
+                "the multipliers do not cancel {} in both equations",
+                quantity.render()
+            ),
+            CompositionRefusal::WideningProductUnchanneled {
+                mnemonic,
+                operands,
+            } => write!(
+                f,
+                "the widening product `{mnemonic} {}` has no typed channel: the linear system composes add/sub-with-carry transitions only, and the 64x64->128 low/high words are not quantities in it",
+                operands.join(" ")
+            ),
+            CompositionRefusal::NestedRecurrenceNotSummed { inner_counter } => write!(
+                f,
+                "the inner loop recurrence (counter {}) must be summed over its own bound before it can compose with the outer loop",
+                inner_counter.as_deref().unwrap_or("?")
+            ),
+            CompositionRefusal::UnsupportedShape => {
+                write!(f, "the decoded body is not a composable carry chain")
+            }
+        }
+    }
+}
+
+/// The result of a composition: the relation, its presentation order, and the
+/// certificate that replays to exactly that relation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Composition {
+    pub relation: LinearEquation,
+    pub order: Vec<Quantity>,
+    pub certificate: EliminationCertificate,
+}
+
+impl Composition {
+    pub fn render_with(&self, base: Base) -> String {
+        self.relation.render_with(base, &self.order)
+    }
+}
+
+/// The inputs to one elimination.
+pub struct ComposeSpec {
+    pub eliminate: Vec<Quantity>,
+    pub result: Quantity,
+    pub base_bits: u32,
+    pub side_conditions: Vec<SideCondition>,
+}
+
+/// The presentation order: values (the composed result first, then first
+/// appearance), then carries that are not shared between the equations, then
+/// the shared carries that folded into a weighted coefficient.
+fn display_order(
+    relation: &LinearEquation,
+    result: &Quantity,
+    shared: &[Quantity],
+) -> Vec<Quantity> {
+    let mut values = Vec::new();
+    let mut plain_carries = Vec::new();
+    let mut shared_carries = Vec::new();
+    for (quantity, _) in relation.terms() {
+        match quantity {
+            Quantity::Value(_) => {
+                if quantity != result && !values.contains(quantity) {
+                    values.push(quantity.clone());
+                }
+            }
+            Quantity::Carry(_) | Quantity::CarryLabel(_) => {
+                if shared.contains(quantity) {
+                    if !shared_carries.contains(quantity) {
+                        shared_carries.push(quantity.clone());
+                    }
+                } else if !plain_carries.contains(quantity) {
+                    plain_carries.push(quantity.clone());
+                }
+            }
+        }
+    }
+    let mut order = Vec::new();
+    if relation.coefficient(result).is_some() {
+        order.push(result.clone());
+    }
+    order.extend(values);
+    order.extend(plain_carries);
+    order.extend(shared_carries);
+    for (quantity, _) in relation.terms() {
+        if !order.contains(quantity) {
+            order.push(quantity.clone());
+        }
+    }
+    order
+}
+
+/// Compose two equations by exact linear elimination of `spec.eliminate`.
+/// The multipliers are polynomials in `B`; content is removed and the sign is
+/// normalized so the first multiplier is positive.
+pub fn compose(
+    first: &LinearEquation,
+    second: &LinearEquation,
+    spec: &ComposeSpec,
+) -> Result<Composition, CompositionRefusal> {
+    let Some(anchor) = spec.eliminate.first() else {
+        return Err(CompositionRefusal::UnsupportedShape);
+    };
+    let c_first =
+        first
+            .coefficient(anchor)
+            .cloned()
+            .ok_or_else(|| CompositionRefusal::SymbolAbsent {
+                quantity: anchor.clone(),
+                equation: 0,
+            })?;
+    let c_second =
+        second
+            .coefficient(anchor)
+            .cloned()
+            .ok_or_else(|| CompositionRefusal::SymbolAbsent {
+                quantity: anchor.clone(),
+                equation: 1,
+            })?;
+    if c_first.is_zero() || c_second.is_zero() {
+        return Err(CompositionRefusal::NotAnIntermediate {
+            quantity: anchor.clone(),
+        });
+    }
+    // m1 = c_second, m2 = -c_first makes m1*c_first + m2*c_second = 0.
+    let mut m_first = c_second.clone();
+    let mut m_second = c_first.neg();
+    for quantity in &spec.eliminate {
+        let a = first.coefficient(quantity).cloned().unwrap_or_default();
+        let b = second.coefficient(quantity).cloned().unwrap_or_default();
+        let combined = m_first.mul(&a).add(&m_second.mul(&b));
+        if !combined.is_zero() {
+            return Err(CompositionRefusal::InconsistentElimination {
+                quantity: quantity.clone(),
+            });
+        }
+    }
+    let content = poly_gcd(m_first.content(), m_second.content());
+    if content > 1 {
+        if let (Some(a), Some(b)) = (
+            m_first.divide_exact(content),
+            m_second.divide_exact(content),
+        ) {
+            m_first = a;
+            m_second = b;
+        }
+    }
+    if m_first.leading_sign() < 0 || (m_first.is_zero() && m_second.leading_sign() < 0) {
+        m_first = m_first.neg();
+        m_second = m_second.neg();
+    }
+    let relation = first.scale(&m_first).add(&second.scale(&m_second));
+    for quantity in &spec.eliminate {
+        if relation.coefficient(quantity).is_some() {
+            return Err(CompositionRefusal::InconsistentElimination {
+                quantity: quantity.clone(),
+            });
+        }
+    }
+    let shared: Vec<Quantity> = first
+        .terms()
+        .iter()
+        .filter(|(quantity, _)| second.coefficient(quantity).is_some())
+        .map(|(quantity, _)| quantity.clone())
+        .collect();
+    let order = display_order(&relation, &spec.result, &shared);
+    let certificate = EliminationCertificate {
+        base_bits: spec.base_bits,
+        equations: vec![
+            CertificateEquation::from_relation("first", first),
+            CertificateEquation::from_relation("second", second),
+        ],
+        multipliers: vec![m_first, m_second],
+        eliminated: spec.eliminate.clone(),
+        result: CertificateEquation::from_relation("result", &relation),
+        side_conditions: spec.side_conditions.clone(),
+    };
+    certificate
+        .check()
+        .map_err(|_| CompositionRefusal::UnsupportedShape)?;
+    Ok(Composition {
+        relation,
+        order,
+        certificate,
+    })
+}
+
+impl StepEquation {
+    /// The per-iteration equation as a signed linear form over the decoded
+    /// operands and *symbolic* carries named by their registers.
+    pub fn linear_over_labels(&self) -> LinearEquation {
+        self.linear_with(|term| Quantity::CarryLabel(term.register.clone()))
+    }
+
+    /// The same linear form with carries typed by their decoded encoding
+    /// (`bitval(read CF s)`, ...).
+    pub fn linear(&self) -> LinearEquation {
+        self.linear_with(|term| Quantity::Carry(CarryValue::from_term(term)))
+    }
+
+    fn linear_with(&self, carry: impl Fn(&CarryTerm) -> Quantity) -> LinearEquation {
+        let mut relation = LinearEquation::zero();
+        let recurrence = self.recurrence();
+        for role in &recurrence.lhs {
+            match role {
+                Role::Result => {
+                    relation.add_term(Quantity::value(&self.result), BasePoly::constant(1))
+                }
+                Role::Left => relation.add_term(Quantity::value(&self.left), BasePoly::constant(1)),
+                Role::Right => {
+                    relation.add_term(Quantity::value(&self.right), BasePoly::constant(1))
+                }
+                Role::CarryOut => relation.add_term(carry(&self.carry_out), BasePoly::base_pow(1)),
+                Role::CarryIn => {}
+            }
+        }
+        for role in &recurrence.rhs {
+            match role {
+                Role::Result => {
+                    relation.add_term(Quantity::value(&self.result), BasePoly::constant(-1))
+                }
+                Role::Left => {
+                    relation.add_term(Quantity::value(&self.left), BasePoly::constant(-1))
+                }
+                Role::Right => {
+                    relation.add_term(Quantity::value(&self.right), BasePoly::constant(-1))
+                }
+                Role::CarryIn => relation.add_term(carry(&self.carry_in), BasePoly::constant(-1)),
+                Role::CarryOut => {}
+            }
+        }
+        relation
+    }
+}
+
+/// Compose two consecutive writes.  The first write's destination must be
+/// consumed by the second; it is the eliminated intermediate.  The shared
+/// carry is not dropped: the two surviving coefficients combine in `Z[B]`,
+/// which is what produces the `(B-1)*c1` term.
+pub fn compose_steps(
+    first: &StepEquation,
+    second: &StepEquation,
+    base_bits: u32,
+    initial_established: bool,
+) -> Result<Composition, CompositionRefusal> {
+    let first_linear = first.linear_over_labels();
+    let second_linear = second.linear_over_labels();
+    let intermediate = Quantity::value(&first.result);
+    if second_linear.coefficient(&intermediate).is_none() {
+        return Err(CompositionRefusal::NotAnIntermediate {
+            quantity: intermediate,
+        });
+    }
+    let result = Quantity::value(&second.result);
+    let initial = Quantity::carry_label(&first.carry_in.register);
+    let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
+    for (quantity, _) in first_linear.terms().iter().chain(second_linear.terms()) {
+        if matches!(quantity, Quantity::Value(_))
+            && !side_conditions.iter().any(|condition| {
+                matches!(condition,
+                    SideCondition::OperandWidth { quantity: known, .. } if known == quantity)
+            })
+        {
+            side_conditions.push(SideCondition::OperandWidth {
+                quantity: quantity.clone(),
+                width: base_bits,
+            });
+        }
+    }
+    side_conditions.push(SideCondition::InitialCarry {
+        carry: initial,
+        established: initial_established,
+    });
+    let spec = ComposeSpec {
+        eliminate: vec![intermediate],
+        result,
+        base_bits,
+        side_conditions,
+    };
+    compose(&first_linear, &second_linear, &spec)
+}
+
+/// A multi-channel conservation `R = Σ_k w_k * q_k`, with `m` and the weights
+/// read from a composed relation rather than chosen by a routine name
+/// (T11.6.3).  The low-word and high-word boundaries of a 64x64->128 accumulate
+/// are the `B^0` and `B^1` channels.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MultiChannelInvariant {
+    pub residual: Quantity,
+    pub channels: Vec<(BasePoly, Quantity)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MultiChannelRefusal {
+    ResidualAbsent {
+        residual: Quantity,
+    },
+    ResidualNotUnit {
+        residual: Quantity,
+        coefficient: BasePoly,
+    },
+    Empty,
+}
+
+impl MultiChannelInvariant {
+    /// Read the channel count and weights directly from `relation`.  The
+    /// residual's coefficient must be `+1` or `-1`; every other term becomes a
+    /// channel whose coefficient is its weight.
+    pub fn read_from(
+        relation: &LinearEquation,
+        residual: &Quantity,
+    ) -> Result<MultiChannelInvariant, MultiChannelRefusal> {
+        let coefficient = relation.coefficient(residual).cloned().ok_or_else(|| {
+            MultiChannelRefusal::ResidualAbsent {
+                residual: residual.clone(),
+            }
+        })?;
+        let unit = coefficient
+            .as_constant()
+            .filter(|c| *c == 1 || *c == -1)
+            .ok_or_else(|| MultiChannelRefusal::ResidualNotUnit {
+                residual: residual.clone(),
+                coefficient: coefficient.clone(),
+            })?;
+        let channels: Vec<(BasePoly, Quantity)> = relation
+            .terms()
+            .iter()
+            .filter(|(quantity, _)| quantity != residual)
+            .map(|(quantity, weight)| (weight.scale(-unit), quantity.clone()))
+            .filter(|(weight, _)| !weight.is_zero())
+            .collect();
+        if channels.is_empty() {
+            return Err(MultiChannelRefusal::Empty);
+        }
+        Ok(MultiChannelInvariant {
+            residual: residual.clone(),
+            channels,
+        })
+    }
+
+    pub fn m(&self) -> usize {
+        self.channels.len()
+    }
+
+    pub fn weights(&self) -> Vec<BasePoly> {
+        self.channels
+            .iter()
+            .map(|(weight, _)| weight.clone())
+            .collect()
+    }
+
+    pub fn render_with(&self, base: Base) -> String {
+        let rhs: Vec<String> = self
+            .channels
+            .iter()
+            .map(|(weight, quantity)| render_weighted(weight, quantity, base))
+            .collect();
+        format!("{} = {}", self.residual.render(), rhs.join(" + "))
+    }
+}
+
+/// What attempting to compose a decoded loop body found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BodyComposition {
+    Composed(Composition),
+    Missing(CompositionRefusal),
+}
+
+/// Mnemonics whose result is a two-word product.  The linear system has no
+/// channel type for the low/high words, so a body containing one cannot be
+/// composed into a conservation relation yet.
+fn is_widening_multiply(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "mul" | "imul" | "umulh" | "umull" | "smull" | "smulh" | "mulx" | "madd" | "msub"
+    )
+}
+
+/// Attempt to compose the arithmetic transitions of a decoded body.
+///
+/// The function is deliberately honest about its boundary: it composes flat
+/// add/sub-with-carry chains only.  A widening multiply is refused with the
+/// exact missing quantity, and an inner loop is refused because its recurrence
+/// has not been summed over its own bound.  This is the T11.20.6 boundary, not a
+/// fabricated close.
+pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
+    for step in body {
+        if is_widening_multiply(&step.mnemonic) {
+            return BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
+                mnemonic: step.mnemonic.clone(),
+                operands: step.operands.clone(),
+            });
+        }
+    }
+    let _ = arch;
+    BodyComposition::Missing(CompositionRefusal::UnsupportedShape)
 }
 
 #[cfg(test)]
