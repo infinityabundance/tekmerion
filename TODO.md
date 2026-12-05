@@ -11911,3 +11911,52 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and the receipt states that one path never establishes the other.
 - [ ] **T11.16.7 Enforce the workstream allocation, and run the deterministic DSFB ablations
   without waiting for AI-provider credentials** — they need no external model.
+
+### T11.17 Correctness of the new derivation layer (review of 5 December, 03:03)
+- [ ] **T11.17.1 `lift_step` must not pick the first suitable instruction.** With
+  `adcs x4,x4,x8; adcs x5,x5,x9` both instructions have the same form; selecting the first is
+  an unflagged ambiguity, and the true transition may involve two output limbs and several
+  carries. Either derive a **system** of equations from the whole relevant dependency graph or
+  refuse with a typed ambiguity error. Test: the two-`adcs` case is refused (or yields both
+  equations), never silently reduced to one.
+- [ ] **T11.17.2 Decoded operands must determine the invariant's operands.** `sum_with` uses a
+  caller-supplied `Arrays` mapping; nothing establishes that the decoded registers came from
+  those arrays. Add the link memory-load → versioned register → arithmetic transition →
+  destination store (SSA, `T10.2.3`), or refuse when the link is not established. A swapped
+  operand mapping is especially dangerous for subtraction: add a test that a swapped mapping
+  is refused.
+- [ ] **T11.17.3 Do not drop the initial carry unconditionally.** The general relation is
+  `Z_i + B^i c_i = A_i + D_i + c_0`. Keep the initial boundary term in the IR until an
+  initialisation obligation discharges it; emit `c_0` when it is not proved zero. Test both
+  paths.
+- [ ] **T11.17.4 Mask materialisation needs operand equality.** `sbb rax,rax` can materialise a
+  borrow mask; `sbb rax,rbx` computes a subtraction. Recognition must depend on operand
+  equality plus reaching definitions and certified transition semantics, not on mnemonic
+  metadata. Tests for both forms.
+- [ ] **T11.17.5 The recurrence needs a derivation certificate.** Record, and check, that:
+  (a) the decoded instructions imply the recurrence, (b) the weighted sum follows, (c) the
+  intermediate boundary terms cancel, (d) initialisation and range side conditions hold,
+  (e) the final relation implies the specification. Until then, say plainly that the new
+  intermediate construction is not independently certified (only the final HOL proof is).
+
+### T11.18 Protocol and environment separation (review of 5 December, 02:57 + 03:03)
+- [ ] **T11.18.1 Two capture environments.** Retrospective replay may use the existing proof
+  infrastructure; **independent synthesis may not** — the capture script currently reads the
+  upstream proof file and retains every theorem preceding the target, which can supply exactly
+  the structure the experiment must withhold. The expected conclusion hash for the `iszero`
+  run was also bootstrapped from the same capture. Build the sealed environment: machine-code
+  definition, expected statement and approved general-purpose library prepared independently
+  of the candidate, consumed by the trusted checker.
+- [ ] **T11.18.2 Strengthen the evidence key.** `base.ml` and the axiom mask are fingerprints,
+  not the transitive semantic/dependency environment. Include the loaded definitions, kernel
+  configuration, semantic model and checked dependencies.
+- [ ] **T11.18.3 Strengthen the withholding validator** before the first positive record: it
+  currently accepts a verified Boolean, a non-empty withheld list and a receipt reference. It
+  must enforce every field of the protocol and validate the receipt digest independently.
+- [ ] **T11.18.4 CFG refinements:** dominator/SCC-based natural loops (an address-backward
+  edge on a cycle is not enough); unresolved branch targets must become explicit unknown
+  edges or a refusal; typed path predicates on branch/fallthrough edges; reaching-definition
+  for the arithmetic anchor rather than "defined anywhere in the interval"; exits from CFG
+  contracts, not nearest preceding phase.
+- [ ] **T11.18.5 The next milestone is 255/898, but the two `madd` proofs must emerge from the
+  general multi-channel mechanism**, not from a new template.
