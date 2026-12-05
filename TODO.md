@@ -11812,3 +11812,34 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   representation (CFG + versioned state + certified transition equations), (3) reconstruct the
   six arithmetic proofs by symbolic synthesis, (4) DSFB discovers the multi-channel relation
   for `madd`, (5) freeze and generalise to independently supplied code, (6) causal comparison.
+
+### T11.16 Evidence-schema corrections (review of 5 December, 02:07)
+- [ ] **T11.16.1 Independent construction is a withholding protocol, not an identical digest.**
+  Two independently constructed proofs may establish the same theorem with different proof
+  structure; two runs of one compiler may emit identical bytes without any independence from
+  human-proof exposure. Replace the proposed "same answer SHA-256" criterion with a verified
+  **withholding** protocol, and separate the five properties explicitly: deterministic
+  reproducibility (identical bytes), mathematical correctness (kernel-checked theorem),
+  independent construction (withholding protocol verified), generalisation (frozen compiler on
+  unseen targets), proof equivalence (same conclusion under permitted assumptions).
+- [ ] **T11.16.2 The 44 disclosed transplants are `no`, not `unknown`** under the
+  target-proof-withholding criterion. Reclassify them; they must not be silently pooled with
+  pending evidence.
+- [ ] **T11.16.3 A typed `EvidenceKey { artifact, statement, certificate, semantics,
+  dependencies }`.** Admission must require **matching evidence keys**, not matching task
+  names, so individually valid historical observations cannot be combined into an invalid
+  current assurance claim. Tests: two rows for one task with different artifact digests are
+  not admissible; a name-only match is not admissible.
+- [ ] **T11.16.4 Revision binding for current reproducibility.** `current-emission.csv` must
+  record, per observation, the compiler revision, the emitter binary digest, the invocation
+  configuration and the relevant input digests. Without this, a stale CSV can keep reporting
+  "currently reproducible" after the compiler changes. A test must fail when the recorded
+  emitter digest differs from the built one.
+- [ ] **T11.16.5 The admissibility guard must test exact set equality, not cardinality.** One
+  duplicate plus one omission can preserve the row count. Use unique task keys and exact set
+  equality against the accepted ledger.
+- [ ] **T11.16.6 Keep the two emission paths separate in the schema**: standard `--mode answer`
+  versus Curve25519 `inlined_answer`. Reproducibility of one serialisation never establishes
+  the identity of the other; record the path per row.
+- [ ] **T11.16.7 Enforce the workstream allocation, and run the deterministic DSFB ablations
+  without waiting for AI-provider credentials** — they need no external model.
