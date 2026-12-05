@@ -13112,22 +13112,37 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   independently synthesised, previously unseen, novel and frontier-leading in every claim.**
 
 ### T11.29 Harness honesty and the last `madd` steps (review of 5 December, 17:20)
-- [ ] **T11.29.1 The accumulate contract checks a value against itself.** In the `madd` branch
-  both sides of `check_accumulate_contract` are produced by the same
-  `decoded_madd_accumulate` call, so it cannot detect a wrong **emitted** list. Validate the
-  emitted tactic's simulation interval against an independently derived instruction set, and
-  make `emitted_accumulate_sets()` **refuse** malformed syntax instead of silently skipping it.
-- [ ] **T11.29.2 The live capture runs a fixed candidate, not the emitted proof.** Make the
-  sealed capture consume the emitter's actual generated tactic, so the subgoal counts describe
-  the real artifact (XCII.152's reduction is otherwise unmeasured).
+- [x] **T11.29.1 The accumulate contract checks a value against itself.** In the `madd` branch
+  both sides of `check_accumulate_contract` were produced by the same
+  `decoded_madd_accumulate` call, so it could not detect a wrong **emitted** list.
+  **Done:** `emitted_accumulate_calls()` now parses each rendered
+  `ACCSTEPS_TAC <exec> [<list>] (<lo>--<hi>)` site (interval included) and **refuses**
+  malformed or unrecognised syntax; `check_rendered_accumulate()` compares the
+  parsed calls with calls derived independently from the decoded set and the
+  decoded body ranges. In the `madd` arm the rendered `outer_body` and five-obligation
+  blocks are checked before they are printed. Negative controls
+  `a_deliberately_corrupted_rendered_list_is_rejected`,
+  `a_malformed_accumulate_call_is_refused_not_skipped` and
+  `a_malformed_emitted_accumulate_call_is_refused` pass. Receipt
+  `research/receipts/xcii158-artifact-harness.md`.
+- [x] **T11.29.2 The live capture runs a fixed candidate, not the emitted proof.**
+  **Done:** `tools/capture_emitted.sh` runs `emit` for the target and feeds *its*
+  tactic into the stamp3 kernel. For `arm.bignum_madd`, `--mode answer` refuses before
+  producing a tactic, so the complete artifact's subgoal count is **unknown** (the old
+  XCII.151/152 candidate count is withdrawn). The emitted `--mode partial` skeleton
+  (`sha256=2c45be31…`) leaves **2** subgoals; it contains no `ACCSTEPS_TAC`, so that
+  number does not measure the accumulate-set reduction. Receipt `xcii158`.
 - [ ] **T11.29.3 `REINDEX` on an assumption** needs `RULE_ASSUM_TAC (REWRITE_RULE [BETA_RULE
   (ISPECL [...] REINDEX)])`, not `REWRITE_TAC` (which does not rewrite assumptions). Record
   whether the named-operand approach of XCII.155 makes this unnecessary.
 - [ ] **T11.29.4 Memory-to-digit semantic bridge** (`bigdigit a i` separations) so the invariant
   can be stated in digit form with a separate memory bridge, improving cross-architecture reuse.
-- [ ] **T11.29.5 Clean-checkout reproduction of the kernel library.** `tools/mul_forms_check.ml`
-  is committed; add a script that runs it from a clean checkout and compares every theorem
-  digest to `research/axis-a/kernel-lemmas.json`, failing on drift.
+- [x] **T11.29.5 Clean-checkout reproduction of the kernel library.**
+  **Done:** `tools/check_kernel_library.sh` runs `tools/telescope_check.ml` and
+  `tools/mul_forms_check.ml` against the stamped image, extracts each theorem's
+  digest/hyps/mask and compares with `research/axis-a/kernel-lemmas.json`. From a
+  `git archive` of the staged tree (only committed files; `.bench` symlinked) it
+  reports 8/8 and 13/13 `OK` and `===KERNEL_LIBRARY_OK=== (no drift)`. Receipt `xcii158`.
 - [ ] **T11.29.6 Inner-loop frame, preservation and zero-trip** — the last `madd` subgoal.
 - [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
   verification condition or directly enable the DSFB discovery experiment.
