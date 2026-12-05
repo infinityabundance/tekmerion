@@ -11315,11 +11315,15 @@ item unless the acceptance criterion is genuinely the same.
   operand-free recurrence, including a carry of 1 and a surviving borrow of `B-1`).
 - [ ] **T10.1.4** Link `T8.1.6` (`TAIL_EXHAUSTION_USE` must instantiate the theorem for the
   actual operand and branch condition, not log a flag).
-- [ ] **T10.1.5** Link `T9.1.2` (subtraction-free invariant `Z_i + B_i = A_i + B^i*beta_i`
-  everywhere in the IR; no truncated natural subtraction).
+- [x] **T10.1.5** Link `T9.1.2` (subtraction-free invariant `Z_i + B_i = A_i + B^i*beta_i`
+  everywhere in the IR; no truncated natural subtraction). **Done:** `T9.1.2` landed in
+  XCII.88 (`proof_ir::TailStep::conservation` renders the subtraction-free equality; test
+  rejects truncated natural subtraction).
 - [x] **T10.1.6** Link `T9.1.3` (`CarryEncoding` distinguishes borrow *value* 1 from the
   all-ones *mask*, ARM inverted carry, x86 `sbb r,r`, `RAX` word; decoding derived from the
-  decoded form, with tests).
+  decoded form, with tests). **Done:** `T9.1.3` landed in XCII.88 and was extended in XCII.97
+  with `CarryEncoding::MaskThenNegate` plus the zero-hypothesis lemmas
+  `SINGLE_LIMB_SUB_MASK` / `_MASK_NEGATE` (16 lemmas total, XCII.98 re-ran them).
   **Done (XCII.97).** `CarryEncoding` gains `MaskThenNegate { width }` (renders the
   borrow as `val(word_neg(read r s))`, the mask before the routine's final `NEG`); it is
   derived from the decoded writer in `derive::carry_encoding` (a `self_carry_materialisation`
@@ -11336,10 +11340,11 @@ item unless the acceptance criterion is genuinely the same.
   name or mnemonic table enters the lift.
 - [ ] **T10.1.8** Link `T8.4.3` (form the invariant by symbolic summation over the lifted
   body, weighted by `B^j`, telescoping the carries; delete the fixed invariant string).
-- [ ] **T10.1.9 (new) Per-limb transition is not yet an instruction-transition theorem.** The
-  16 single-limb lemmas are word-arithmetic theorems; binding them to actual machine state at
-  each program point is still the construction layer's job. Record that seam explicitly in
-  `research/` and do not describe them as instruction-transition theorems.
+- [~] **T10.1.9 (new) Per-limb transition is not yet an instruction-transition theorem.** The
+  single-limb lemmas (now 16, all `hyps=0`) are word-arithmetic theorems; binding them to
+  actual machine state at each program point is still the construction layer's job. The count
+  was corrected 14 → 16 in XCII.101; the required *statement* in `research/` that they are not
+  instruction-transition theorems is still to be written.
   *(Count corrected 2026-12-05 from 14 to 16: XCII.97 added `SINGLE_LIMB_SUB_MASK` and
   `SINGLE_LIMB_SUB_MASK_NEGATE`; XCII.98 confirmed 16, all `hyps=0`.)*
 
