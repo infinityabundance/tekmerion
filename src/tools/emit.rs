@@ -14488,6 +14488,7 @@ fn build_short(
                                                                 exec: exec.clone(),
                                                                 state: "s".to_string(),
                                                                 outer_index: "k".to_string(),
+                                                                outer_extent: bound_of(&c_name, "p"),
                                                                 outer_head: format!(
                                                                     "pc + 0x{:x}",
                                                                     outer_phase.head_offset
@@ -14504,7 +14505,7 @@ fn build_short(
                                                                     "pc + 0x{:x}",
                                                                     phase.test_offset
                                                                 ),
-                                                                result: madd_result,
+                                                                result: madd_result.clone(),
                                                                 operand_a: a_name.clone(),
                                                                 operand_b: b_name.clone(),
                                                                 operand_c: c_name.clone(),
@@ -14516,6 +14517,154 @@ fn build_short(
                                                                 "; the two missing kernel steps, emitted from the decoded plan and the typed relation:\n{}",
                                                                 arith_derive::render_kernel_steps(rel, &kernel)
                                                             ));
+                                                            // XCII.146: lower the typed invariant into the HOL
+                                                            // state and emit the outer-body schedule.  The role
+                                                            // map is built from the decoded statement and plan;
+                                                            // the lowering is routine-independent.
+                                                            let ptr_of = |value: &str| -> String {
+                                                                refs.iter()
+                                                                    .find(|r| r.2 == value)
+                                                                    .map(|r| r.0.clone())
+                                                                    .unwrap_or_else(|| value.to_string())
+                                                            };
+                                                            let reg_of = |ptr: &str| -> String {
+                                                                regs.get(ptr)
+                                                                    .map(|r| hol_reg(r))
+                                                                    .unwrap_or_else(|| hol_reg(ptr))
+                                                            };
+                                                            let a_ptr = ptr_of(&a_name);
+                                                            let b_ptr = ptr_of(&b_name);
+                                                            let dest_array = rel
+                                                                .destination
+                                                                .iter()
+                                                                .find_map(|s| match &s.body {
+                                                                    arith_derive::ValueTerm::MemoryElement {
+                                                                        array,
+                                                                        ..
+                                                                    } => Some(array.clone()),
+                                                                    _ => None,
+                                                                })
+                                                                .unwrap_or_else(|| "x1".to_string());
+                                                            let a_array = reg_of(&a_ptr).to_ascii_lowercase();
+                                                            let b_array = reg_of(&b_ptr).to_ascii_lowercase();
+                                                            let mut roles =
+                                                                arith_derive::StateRoleMap::new("s", "s0")
+                                                                    .with_rename(
+                                                                        "P",
+                                                                        kernel.outer_extent.clone(),
+                                                                    )
+                                                                    .with_array(
+                                                                        dest_array.clone(),
+                                                                        arith_derive::ArrayRole::limb(
+                                                                            dest_array.clone(),
+                                                                            format!("word {madd_result}"),
+                                                                        )
+                                                                        .with_count(kernel.len_p.clone())
+                                                                        .with_original(c_name.clone()),
+                                                                    )
+                                                                    .with_array(
+                                                                        a_array.clone(),
+                                                                        arith_derive::ArrayRole::limb(
+                                                                            a_array.clone(),
+                                                                            format!("word {a_ptr}"),
+                                                                        )
+                                                                        .with_count(kernel.len_m.clone()),
+                                                                    )
+                                                                    .with_array(
+                                                                        b_array.clone(),
+                                                                        arith_derive::ArrayRole::limb(
+                                                                            b_array.clone(),
+                                                                            format!("word {b_ptr}"),
+                                                                        )
+                                                                        .with_count(kernel.len_n.clone()),
+                                                                    )
+                                                                    .with_register(
+                                                                        kernel.outer_index.clone(),
+                                                                        arith_derive::RegisterRole::Counter {
+                                                                            register: hol_reg(&plan.counter),
+                                                                        },
+                                                                    );
+                                                            if let Some(carry) = outer.propagated_carry() {
+                                                                for word in
+                                                                    [&carry.low, &carry.high, &carry.top]
+                                                                {
+                                                                    roles = roles.with_register(
+                                                                        word.clone(),
+                                                                        arith_derive::RegisterRole::Word {
+                                                                            register: hol_reg(word),
+                                                                        },
+                                                                    );
+                                                                }
+                                                            }
+                                                            // The inner phase's two loads are the product
+                                                            // operands; map them to the two operand arrays in
+                                                            // decoded order.
+                                                            let mut limb_regs: Vec<String> = Vec::new();
+                                                            let inner_end = phase.tail_step.min(steps.len());
+                                                            for step in &steps
+                                                                [phase.head_step.min(inner_end)..inner_end]
+                                                            {
+                                                                if step.mnemonic.eq_ignore_ascii_case("ldr") {
+                                                                    if let Some(dest) = step.operands.first() {
+                                                                        let dest = dest.to_ascii_lowercase();
+                                                                        if !limb_regs.contains(&dest) {
+                                                                            limb_regs.push(dest);
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                            if let Some(reg) = limb_regs.first() {
+                                                                roles = roles.with_register(
+                                                                    reg.clone(),
+                                                                    arith_derive::RegisterRole::Limb {
+                                                                        register: hol_reg(reg),
+                                                                        array: a_array.clone(),
+                                                                        index: None,
+                                                                    },
+                                                                );
+                                                            }
+                                                            if let Some(reg) = limb_regs.get(1) {
+                                                                roles = roles.with_register(
+                                                                    reg.clone(),
+                                                                    arith_derive::RegisterRole::Limb {
+                                                                        register: hol_reg(reg),
+                                                                        array: b_array.clone(),
+                                                                        index: None,
+                                                                    },
+                                                                );
+                                                            }
+                                                            let prologue =
+                                                                (outer_phase.head_step + 1, phase.head_step);
+                                                            let inner_range =
+                                                                (phase.head_step + 1, phase.tail_step + 1);
+                                                            let epilogue = (
+                                                                phase.tail_step + 2,
+                                                                outer_phase.test_step + 1,
+                                                            );
+                                                            let mut accumulate = Vec::new();
+                                                            for range in
+                                                                [prologue, inner_range, epilogue]
+                                                            {
+                                                                for n in range.0..=range.1 {
+                                                                    if !accumulate.contains(&n) {
+                                                                        accumulate.push(n);
+                                                                    }
+                                                                }
+                                                            }
+                                                            let body = arith_derive::BodyDecomposition {
+                                                                prologue,
+                                                                inner: inner_range,
+                                                                epilogue,
+                                                                accumulate,
+                                                            };
+                                                            match rel.outer_body(&kernel, &roles, &body) {
+                                                                Ok(text) => message.push_str(&format!(
+                                                                    "; the outer-body tactic, lowered from the typed invariant:\n{text}"
+                                                                )),
+                                                                Err(reason) => message.push_str(&format!(
+                                                                    "; the outer-body lowering refuses: {reason}"
+                                                                )),
+                                                            }
                                                         }
                                                         // The corrected carried-window and the propagated carry are
                                                         // replayed from the typed range fact.

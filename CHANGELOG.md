@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` outer-body tactic and typed-to-state lowering (T11.26.1 / T11.7.1)
+
+- **The typed positional invariant is lowered into the HOL state.** `positional.rs` adds
+  `StateRoleMap` with `ArrayRole`/`RegisterRole`, `ProgramPoint`, and the
+  `lower_{name,value,state_read,quantity,positional_sum,invariant}` family. Register
+  quantities lower to `val (read X6 s)`, memory sums whose binder is their own index to
+  `bignum_from_memory(word z,p) s`, and inner product loads to
+  `val (read (memory :> bytes64 (word_add (word x) (word (8 * k)))) s)`. The destination is
+  the whole current array, the overwritten source is the captured original, and the
+  carried/contribution endpoints are re-indexed to the loop counter. The lowering is
+  data-driven (roles, not a routine) and is tested on a single-loop `mul`/`sqr`/`cmul`
+  shape as well as the nested `madd`.
+- **The outer-body tactic is emitted.** `PositionalRelation::outer_body` renders
+  `ENSURES_WHILE_UP_TAC` over `p` with the lowered invariant and decomposes the body into
+  the prologue arithmetic, the inner summary (applied once, not restated) and the epilogue
+  arithmetic at body-relative simulator step numbers.
+- **The close still refuses.** A sealed capture applies the loop rule with the lowered
+  invariant with no tactic exception and reaches the `b.ls` at `0x38` after the prologue;
+  the residual blockers are the inner summary's operand index relation and the branch
+  split, not the arithmetic. No `answer.txt` (emit `rc=1`), no evaluator run, no judge
+  `OK`; both `madd` rows stay `superseded`; ledger untouched at 253. Six anchors
+  byte-identical; `cargo test --offline` and clippy `-D warnings` green. Receipt
+  `research/receipts/xcii146-madd-outer.md`.
+
 ### Re-emission against the current emitter (T11.16.4 refresh)
 
 - **Current-emission evidence is rebuilt for commit `73cf2b8`.** After the emitter changed in

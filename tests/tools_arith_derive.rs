@@ -32,8 +32,9 @@ use tekmerion::tools::arith_derive::{
     ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
-    entry_words_zeroed, render_kernel_steps, render_positional_relation, KernelPlan,
-    PositionalRefusal, PositionalRelation, PositionalRole, PositionalSum,
+    entry_words_zeroed, render_kernel_steps, render_positional_relation, ArrayRole,
+    BodyDecomposition, KernelPlan, PositionalRefusal, PositionalRelation, PositionalRole,
+    PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -4331,6 +4332,7 @@ fn madd_kernel_plan() -> KernelPlan {
         exec: "BIGNUM_MADD_EXEC".to_string(),
         state: "s".to_string(),
         outer_index: "k".to_string(),
+        outer_extent: "p".to_string(),
         outer_head: "pc + 0x10".to_string(),
         outer_test: "pc + 0x84".to_string(),
         inner_head: "pc + 0x50".to_string(),
@@ -4430,4 +4432,273 @@ fn the_kernel_steps_are_both_emitted() {
     assert!(text.contains("terminal bridge:"), "{text}");
     assert!(text.contains("ENSURES_WHILE_P"), "{text}");
     assert!(text.contains("NSUM_NSUM_PRODUCT"), "{text}");
+}
+
+// ---------------------------------------------------------------------------
+// XCII.146 -- the lowering of the typed invariant into the HOL state
+// ---------------------------------------------------------------------------
+
+/// The role map the `madd` decode supplies: the destination and the two operand
+/// arrays, the carried pair and its promoted top word, the outer counter, and
+/// the two inner product-load registers.  Nothing here is routine-specific; the
+/// lowering reads only these roles.
+fn madd_role_map() -> StateRoleMap {
+    StateRoleMap::new("s", "s0")
+        .with_rename("P", "p")
+        .with_array(
+            "x1",
+            ArrayRole::limb("x1", "word z")
+                .with_count("p")
+                .with_original("c"),
+        )
+        .with_array("x3", ArrayRole::limb("x3", "word x").with_count("m"))
+        .with_array("x5", ArrayRole::limb("x5", "word y").with_count("n"))
+        .with_register(
+            "x9",
+            RegisterRole::Counter {
+                register: "X9".to_string(),
+            },
+        )
+        .with_register(
+            "x6",
+            RegisterRole::Word {
+                register: "X6".to_string(),
+            },
+        )
+        .with_register(
+            "x7",
+            RegisterRole::Word {
+                register: "X7".to_string(),
+            },
+        )
+        .with_register(
+            "x8",
+            RegisterRole::Word {
+                register: "X8".to_string(),
+            },
+        )
+        .with_register(
+            "x11",
+            RegisterRole::Limb {
+                register: "X11".to_string(),
+                array: "x3".to_string(),
+                index: None,
+            },
+        )
+        .with_register(
+            "x12",
+            RegisterRole::Limb {
+                register: "X12".to_string(),
+                array: "x5".to_string(),
+                index: Some("#".to_string()),
+            },
+        )
+}
+
+/// The lowering maps a versioned register to a readable state expression at the
+/// right point, and a memory sum whose binder is its own index to `bignum`.
+#[test]
+fn the_lowering_maps_registers_and_memory_to_state() {
+    let (relation, _steps) = madd_positional_relation();
+    let roles = madd_role_map();
+
+    assert_eq!(
+        roles.lower_name("x6@P", ProgramPoint::Current),
+        "val (read X6 s)"
+    );
+    assert_eq!(
+        roles.lower_name("x6@0", ProgramPoint::Entry),
+        "val (read X6 s0)"
+    );
+    // A captured value is used for the overwritten source at the current point.
+    assert_eq!(roles.lower_name("c", ProgramPoint::Current), "c");
+
+    let destination = &relation.destination[0];
+    assert_eq!(
+        roles
+            .lower_positional_sum(destination, ProgramPoint::Current)
+            .unwrap(),
+        "bignum_from_memory(word z,p) s",
+        "the destination sum is the current array value"
+    );
+    let source = &relation.source[0];
+    assert_eq!(
+        roles
+            .lower_positional_sum(source, ProgramPoint::Current)
+            .unwrap(),
+        "c",
+        "the overwritten source is the captured original"
+    );
+    let contribution = &relation.contributions[0];
+    let lowered = roles
+        .lower_positional_sum(contribution, ProgramPoint::Current)
+        .unwrap();
+    assert!(
+        lowered.contains("seq_sum")
+            && lowered.contains("memory :> bytes64")
+            && lowered.contains("word_add (word x)")
+            && lowered.contains("word_add (word y)"),
+        "the inner product loads become memory reads: {lowered}"
+    );
+}
+
+/// The lowering is over the typed shape, not the routine: a single-loop product
+/// (`mul`/`sqr`/`cmul`) lowers with the same rules, and changing a role changes
+/// the text.
+#[test]
+fn the_lowering_is_general_over_a_single_loop_product() {
+    let index = IndexVar::new("t");
+    let destination = PositionalSum::new(
+        PositionalRole::Destination,
+        ValueTerm::MemoryElement {
+            array: "x2".to_string(),
+            index: index.clone(),
+            fresh: true,
+        },
+        "t",
+        "k",
+        BasePoly::constant(1),
+    )
+    .unwrap();
+    let source = PositionalSum::new(
+        PositionalRole::Source,
+        ValueTerm::MemoryElement {
+            array: "x2".to_string(),
+            index: index.clone(),
+            fresh: false,
+        },
+        "t",
+        "k",
+        BasePoly::constant(1),
+    )
+    .unwrap();
+    let product_body = IndexedExpr::new(
+        index.clone(),
+        Expr::Mul(Box::new(Expr::var("x4")), Box::new(Expr::var("x5"))),
+    );
+    let contribution = PositionalSum::new(
+        PositionalRole::Contribution,
+        ValueTerm::WeightedPartialSum {
+            body: Box::new(product_body),
+            bound: "k".to_string(),
+        },
+        "t",
+        "k",
+        BasePoly::constant(1),
+    )
+    .unwrap();
+    let relation = PositionalRelation::new(
+        vec![destination],
+        vec![source],
+        vec![contribution],
+        None,
+        None,
+        LoopBound {
+            counter: "X0".to_string(),
+            direction: BoundDirection::Up,
+            extent: "k".to_string(),
+            region_blocks: 1,
+            update_offset: 0,
+        },
+        None,
+        None,
+        None,
+        "z",
+    )
+    .unwrap();
+    let roles = StateRoleMap::new("s", "s0")
+        .with_array("x2", ArrayRole::limb("x2", "word z"))
+        .with_register(
+            "x4",
+            RegisterRole::Word {
+                register: "X4".to_string(),
+            },
+        )
+        .with_register(
+            "x5",
+            RegisterRole::Word {
+                register: "X5".to_string(),
+            },
+        );
+    let invariant = roles.lower_invariant(&relation).unwrap();
+    assert!(
+        invariant.contains("bignum_from_memory(word z,k) s")
+            && invariant.contains("seq_sum")
+            && invariant.contains("val (read X4 s)")
+            && invariant.contains("val (read X5 s)"),
+        "the single-loop product lowers generically: {invariant}"
+    );
+    // A different pointer changes the lowered text, so it is not a template.
+    let renamed = StateRoleMap::new("s", "s0")
+        .with_array("x2", ArrayRole::limb("x2", "word q"))
+        .with_register(
+            "x4",
+            RegisterRole::Word {
+                register: "X4".to_string(),
+            },
+        )
+        .with_register(
+            "x5",
+            RegisterRole::Word {
+                register: "X5".to_string(),
+            },
+        );
+    assert_ne!(renamed.lower_invariant(&relation).unwrap(), invariant);
+}
+
+/// The outer-body tactic uses the lowered invariant and decomposes the body into
+/// the prologue arithmetic, the inner summary and the epilogue arithmetic.
+#[test]
+fn the_outer_body_uses_the_lowered_invariant_and_the_inner_summary() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let roles = madd_role_map();
+    let body = BodyDecomposition {
+        prologue: (5, 20),
+        inner: (21, 29),
+        epilogue: (30, 34),
+        accumulate: (5..=34).collect(),
+    };
+    let text = relation.outer_body(&plan, &roles, &body).unwrap();
+    assert!(
+        text.contains("ENSURES_WHILE_UP_TAC `p:num` `pc + 0x10` `pc + 0x84`"),
+        "{text}"
+    );
+    assert!(
+        text.contains("bignum_from_memory(word z,p) s")
+            && text.contains("2 EXP (64 * k)")
+            && text.contains("seq_sum"),
+        "the invariant is lowered at the loop counter: {text}"
+    );
+    assert!(text.contains("prologue=("), "{text}");
+    assert!(text.contains("inner=("), "{text}");
+    assert!(text.contains("epilogue=("), "{text}");
+    assert!(
+        text.contains("inner summary: the emitted inner recursion"),
+        "{text}"
+    );
+    assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
+    // The loop index is a parameter, not a fixed word.
+    assert!(!text.contains("madd-"), "{text}");
+}
+
+/// An unbound array token is refused, not silently rendered.
+#[test]
+fn the_lowering_refuses_an_unbound_array() {
+    let roles = StateRoleMap::new("s", "s0");
+    let sum = PositionalSum::new(
+        PositionalRole::Destination,
+        ValueTerm::MemoryElement {
+            array: "q".to_string(),
+            index: IndexVar::new("t"),
+            fresh: true,
+        },
+        "t",
+        "P",
+        BasePoly::constant(1),
+    )
+    .unwrap();
+    assert!(roles
+        .lower_positional_sum(&sum, ProgramPoint::Current)
+        .is_err());
 }
