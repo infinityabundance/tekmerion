@@ -4710,22 +4710,37 @@ fn the_inner_operand_indices_are_derived_from_the_decoded_addresses() {
         LimbIndex::symbol("x9")
     );
 
-    let (left, right) = inner_operand_indices(&relation).unwrap();
-    assert_eq!(left, IndexExpr::Binder, "the x index is the pass progress");
+    let (left, right) = inner_operand_indices(&relation, "n").unwrap();
+    // The first operand starts at the decoded diagonal low limb `a = (k+1)-n`,
+    // so its index is `a + progress`; the second is `k - (a + progress)`.
+    assert_eq!(
+        left,
+        IndexExpr::Add(
+            Box::new(IndexExpr::Sub(
+                Box::new(IndexExpr::Add(
+                    Box::new(IndexExpr::Register("x9".to_string())),
+                    Box::new(IndexExpr::Const(1)),
+                )),
+                Box::new(IndexExpr::Term("n".to_string())),
+            )),
+            Box::new(IndexExpr::Binder)
+        ),
+        "the x index is the diagonal start plus the pass progress"
+    );
     assert_eq!(
         right,
         IndexExpr::Sub(
             Box::new(IndexExpr::Register("x9".to_string())),
-            Box::new(IndexExpr::Binder)
+            Box::new(left.clone())
         ),
-        "the y index is the outer counter minus the progress"
+        "the y index is the outer counter minus the x index"
     );
 
     // A pair that does not travel a diagonal is refused, not guessed.
     let mut not_diagonal = relation.clone();
     not_diagonal.operand_left = LimbIndex::symbol("x10");
     assert!(matches!(
-        inner_operand_indices(&not_diagonal),
+        inner_operand_indices(&not_diagonal, "n"),
         Err(tekmerion::tools::arith_derive::LoweringRefusal::NotADiagonal { .. })
     ));
 }
@@ -4737,7 +4752,7 @@ fn the_inner_summary_lowers_the_operands_at_their_derived_indices() {
     let (relation, steps) = madd_positional_relation();
     let (summation, contract, _inner) = madd_inner_summary(&steps);
     let outer = compose_outer(&summation, &contract).unwrap();
-    let (left, right) = inner_operand_indices(&outer.certificate.contract.index).unwrap();
+    let (left, right) = inner_operand_indices(&outer.certificate.contract.index, "n").unwrap();
     let mut roles = madd_role_map();
     // Install the derived indices exactly as the emitter does: the decoded
     // first load gets `left`, the second gets `right`.
@@ -4758,7 +4773,7 @@ fn the_inner_summary_lowers_the_operands_at_their_derived_indices() {
         },
     );
     let plan = madd_kernel_plan();
-    let text = relation.inner_summary_lowered(&plan, &roles).unwrap();
+    let text = relation.inner_summary_lowered(&plan, &roles, None).unwrap();
     // The accumulator is lowered, not left typed.
     assert!(
         text.contains("val (read X6 s)") && !text.contains("x6@"),
@@ -4769,11 +4784,22 @@ fn the_inner_summary_lowers_the_operands_at_their_derived_indices() {
         text.contains("word_add (word x)") && text.contains("word_add (word y)"),
         "the operands read the decoded arrays: {text}"
     );
-    // The `y` index is the outer counter minus the inner binder, so the order is
-    // derived; the extent is stated in the rule's body variable `i`.
+    // The `y` index is the outer counter minus `(a + j)`, where `a = (i + 1) - n`
+    // is the decoded diagonal start; the extent is stated in the rule's body
+    // variable `i`.
     assert!(
-        text.contains("(i - j)") && text.contains("MIN (i + 1) m"),
-        "the y index and the extent are the decoded ones: {text}"
+        text.contains("(i + 1) - n") && text.contains("(i - "),
+        "the y index subtracts the diagonal start from the outer counter: {text}"
+    );
+    assert!(
+        text.contains("MIN (i + 1) m"),
+        "the extent is the decoded one: {text}"
+    );
+    // The inner-entry accumulator is the derived carried value plus the loaded
+    // destination limb, not the discarded pre-prologue top word.
+    assert!(
+        text.contains("(word z)") && text.contains("(8 * (i))"),
+        "the destination limb is read at the pass index: {text}"
     );
     assert!(
         text.contains("nsum {"),
@@ -4807,16 +4833,36 @@ fn the_body_split_has_both_branches_and_the_empty_sum() {
     assert!(text.contains("non-empty"), "{text}");
 }
 
-/// XCII.148: the `P*` partial-range rule splits its invariant argument with
-/// `dest_conj`, so a single relation fails with `Failure("dest_binary")`.  The
-/// emitted inner invariant is the required pair `P /\ Q`: the accumulator
-/// relation (with ghost-captured entry words and the inner binder renamed) and
-/// the counter-tracking end conjunct.  The body variable is the rule's `i`.
+/// XCII.148/XCII.149: the `P*` partial-range rule splits its invariant argument
+/// with `dest_conj`, so a single relation fails with `Failure("dest_binary")`.
+/// The emitted inner invariant is the required pair `P /\ Q`: `P` carries the
+/// accumulator relation (with the ghost-captured carried words and the inner
+/// binder renamed) *and* the loop counter; `Q` is the `ZF` fact the test point
+/// exposes.  The body variable is the rule's `i`.
 #[test]
 fn the_inner_recursion_emits_the_paired_invariant_the_p_rule_requires() {
-    let (relation, _steps) = madd_positional_relation();
+    let (relation, steps) = madd_positional_relation();
     let plan = madd_kernel_plan();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract).unwrap();
+    let (left, right) = inner_operand_indices(&outer.certificate.contract.index, "n").unwrap();
     let roles = madd_role_map()
+        .with_register(
+            "x11",
+            RegisterRole::Limb {
+                register: "X11".to_string(),
+                array: "x3".to_string(),
+                index: Some(left),
+            },
+        )
+        .with_register(
+            "x12",
+            RegisterRole::Limb {
+                register: "X12".to_string(),
+                array: "x5".to_string(),
+                index: Some(right),
+            },
+        )
         .with_entry_ghost("x6", "l0")
         .with_entry_ghost("x7", "h0")
         .with_entry_ghost("x8", "c0");
@@ -4824,29 +4870,131 @@ fn the_inner_recursion_emits_the_paired_invariant_the_p_rule_requires() {
         .inner_recursion_lowered(&plan, &roles)
         .expect("the inner recursion lowers");
     assert!(text.contains("ENSURES_WHILE_PADOWN_TAC"), "{text}");
-    // The invariant is the `P /\ Q` pair the rule's `dest_conj` requires.
+    // `P` carries the accumulator relation and the counter; `Q` is the flag.
     assert!(
-        text.contains("/\\ (read X10 s = word p)"),
-        "the counter relation is the second conjunct: {text}"
+        text.contains("/\\ (read X10 s = word p))") && text.contains("(read ZF s <=> p = 0)"),
+        "the pair is `(relation /\\ counter) /\\ flag`: {text}"
     );
     // Its binder is typed and distinct from the outer body variable `i`.
     assert!(text.contains("`\\p:num s."), "{text}");
-    // Entry words are ghosts, never the entry state `s0`.
+    // The carried words are ghosts; the discarded pre-prologue top word `c0`
+    // does not appear in the invariant.
     assert!(
-        text.contains("l0") && text.contains("h0") && text.contains("c0"),
-        "the entry words are ghost-captured: {text}"
+        text.contains("l0") && text.contains("h0"),
+        "the carried entry words are ghost-captured: {text}"
+    );
+    assert!(
+        !text.contains("c0"),
+        "the pre-prologue top word is not part of the inner entry: {text}"
     );
     assert!(
         !text.contains("s0"),
         "the entry state does not leak: {text}"
     );
-    // The inner binder is `j` and the `y` index uses the outer counter `i`.
+    // The operands read the diagonal start `a = (i + 1) - n` plus the binder.
     assert!(
-        text.contains("(i - j)") && !text.contains("(x9 - k)"),
-        "the inner binder does not shadow the outer counter: {text}"
+        text.contains("(i + 1) - n") && text.contains("(i - "),
+        "the operands are indexed at the derived diagonal limbs: {text}"
     );
     // The extent is stated in the rule's fresh body variable, not the binder.
     assert!(text.contains("MIN (i + 1) m"), "{text}");
+    // The partial sum depends on the remaining count `p`.
+    assert!(
+        text.contains(") - (p)}"),
+        "the partial sum tracks the loop progress: {text}"
+    );
+}
+
+/// XCII.149: the five remaining `madd` obligations are emitted from the typed
+/// relation, the decoded plan and the decoded body ranges.  The inner body uses
+/// the setup's genuine `ACCUMULATE_*` lemmas without restating the arithmetic,
+/// the operands are read at the derived diagonal limbs, and the exit carries the
+/// full diagonal into the outer invariant.
+#[test]
+fn the_five_madd_obligations_are_emitted_from_the_decoded_plan() {
+    let (relation, steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract).unwrap();
+    let (left, right) = inner_operand_indices(&outer.certificate.contract.index, "n").unwrap();
+    let roles = madd_role_map()
+        .with_register(
+            "x11",
+            RegisterRole::Limb {
+                register: "X11".to_string(),
+                array: "x3".to_string(),
+                index: Some(left.clone()),
+            },
+        )
+        .with_register(
+            "x12",
+            RegisterRole::Limb {
+                register: "X12".to_string(),
+                array: "x5".to_string(),
+                index: Some(right),
+            },
+        )
+        .with_entry_ghost("x6", "l0")
+        .with_entry_ghost("x7", "h0")
+        .with_entry_ghost("x8", "c0");
+    let body = BodyDecomposition {
+        prologue: (5, 20),
+        inner: (21, 29),
+        epilogue: (30, 34),
+        accumulate: (5..=34).collect(),
+    };
+    let text = relation
+        .discharge_obligations(&plan, &roles, &body)
+        .expect("the obligations are emitted");
+
+    for section in [
+        "(1) inner initial",
+        "(2) inner body",
+        "(3a) inner exit",
+        "(3b) inner exit",
+        "(4a) outer prologue",
+        "(4b) outer epilogue",
+        "(5) outer exit",
+    ] {
+        assert!(text.contains(section), "missing {section}: {text}");
+    }
+    // The inner body cites the setup's accumulator lemmas, never restating them.
+    assert!(
+        text.contains("ACCUMULATE_MUL") && text.contains("ACCUMULATE_ADC"),
+        "{text}"
+    );
+    assert!(text.contains("ARM_ACCSTEPS_TAC"), "{text}");
+    // The zero-trip exit is the core empty prefix sum.
+    assert!(text.contains("NSUM_CLAUSES_NUMSEG_LT"), "{text}");
+    // The operands are read at the derived diagonal limbs `a + j` / `i - (a + j)`.
+    assert!(
+        text.contains("(i + 1) - n") && text.contains("(i - "),
+        "the operands use the derived diagonal indices: {text}"
+    );
+    // The inner-entry accumulator is the carried value plus the destination limb.
+    assert!(
+        text.contains("(word z)") && text.contains("(8 * (i))"),
+        "the destination limb is read at the pass index: {text}"
+    );
+    // The outer exit still names the terminal bridge lemmas.
+    for lemma in ["BIGDIGITSUM_WORKS", "NSUM_NSUM_PRODUCT", "NSUM_SUPERSET"] {
+        assert!(text.contains(lemma), "the outer exit cites {lemma}: {text}");
+    }
+
+    // The emission follows the decoded ranges, not a fixed string.
+    let mut moved = body.clone();
+    moved.epilogue = (31, 37);
+    let moved_text = relation
+        .discharge_obligations(&plan, &roles, &moved)
+        .unwrap();
+    assert_ne!(text, moved_text, "the epilogue range is decoded, not fixed");
+    assert!(moved_text.contains("(1--8)"), "{moved_text}");
+
+    // Renaming the right operand length changes the derived indices.
+    let mut renamed = plan.clone();
+    renamed.len_n = "n2".to_string();
+    let (left2, _) = inner_operand_indices(&outer.certificate.contract.index, "n2").unwrap();
+    assert_ne!(left, left2, "the diagonal start tracks the operand length");
 }
 
 /// An unbound array token is refused, not silently rendered.

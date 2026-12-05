@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The five remaining `madd` obligations, emitted and attempted (T11.26.1 / T11.7.1)
+
+- **The five obligations are emitted from typed data.** `positional.rs` emits the inner initial
+  (progress `0`), the per-iteration body (the decoded load/multiply/accumulate slice, citing
+  `ACCUMULATE_MUL`/`ACCUMULATE_ADC`), the inner exit (`N = 0` empty sum and the carried full
+  diagonal), the outer prologue/epilogue simulations, and the outer exit (the terminal bridge);
+  `emit`'s madd arm includes them. `discharge_obligations` and the per-section methods are
+  driven by the typed relation, the decoded `KernelPlan` and `BodyDecomposition`.
+- **Four derivation defects are corrected.** (i) The inner operand index includes the decoded
+  diagonal start: `x[a+j]`, `a = (i+1)-n`, not `x[j]` (wrong for every diagonal with `a > 0`).
+  (ii) The inner entry accumulator is `l0 + B*h0 + z[i]`, not `l0 + B*h0 + B^2*c0` (the prologue
+  `ldr` overwrites `x8`). (iii) The partial sum tracks the remaining count: `nsum {j | j < N-p}`
+  (empty at entry, full at exit), not the full diagonal at every pass. (iv) The `P /\ Q` pair
+  carries the counter in `P` (`(relation /\ read X10 = word p) /\ (ZF <=> p = 0)`), so the rule's
+  step precondition fixes `X10`.
+- **The rule applies; the arithmetic is not discharged.** A sealed capture applies
+  `ENSURES_WHILE_PADOWN_TAC` directly to the decoded body with no tactic exception and leaves
+  five residual subgoals (the outer initial/body/back-edge/exit and the inner-rule bundle).
+  `emit --mode answer` refuses (`rc=1`), so the evaluator is not run. Both `madd` rows stay
+  `superseded`; ledger untouched at 253. Six anchors byte-identical; `cargo test` green, clippy
+  clean. Receipt `research/receipts/xcii149-madd-obligations.md`.
+
 ### Core `nsum`, the rule's body variable, and the `P*` invariant pair (T11.26.1 / T11.7.1 / T11.25.5)
 
 - **The emitted carrier is core `nsum`.** The benchmark's HOL Light has `nsum` and no
