@@ -11886,6 +11886,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the artifact but the close does not complete, so the evaluator is not run, no judge
   `OK` is claimed, and both rows stay `superseded` (ledger 253). Receipt
   `research/receipts/xcii160-madd-stitch.md`.
+  **XCII.161 (still superseded).** The inner `P*` antecedent is now split and
+  simulated per ensure. The emitted artifact applies `ENSURES_WHILE_PADOWN_TAC`
+  under an `ASM_CASES_TAC` on the decoded extent `N_i = 0` (zero-trip case named
+  as a residual) and attempts the four ensures over the decoded ranges (prologue
+  `[2;3]`, inner body `[3;5;6;7]`). Captured from the emitted artifact
+  (`answer.txt` 378194 B, `sha256=f6f0b232…`) the residual is **4**: the side
+  condition `0 < N_i` and the inner back edge now close; the initial ensure is
+  blocked at the decoded `b.ls` (`ARM_CONV` cannot resolve the symbolic PC), the
+  body leaves the accumulator-relation + `nsum`-append algebra, the exit is
+  refused as a self-modification store and still needs the outer relation, and
+  the zero-trip pass is a named residual. The close does not complete, so no
+  evaluator run, no judge `OK`, both rows `superseded`, ledger 253. Receipt
+  `research/receipts/xcii161-madd-inner.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -13007,7 +13020,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   shared positional machinery, re-discharges the initial and body obligations, and closes the
   terminal carry (conjunct 2) on the real exit via `EXIT_CARRY`/`CARRY_TERM`. The only
   remaining residual is the outer body / inner-`P*` bundle; `madd` still refuses and no judge
-  `OK` is claimed. Receipt `research/receipts/xcii157-addend-bound.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  `OK` is claimed. Receipt `research/receipts/xcii157-addend-bound.md`. **XCII.161
+  decomposes the last inner-`P*` antecedent:** the emitted artifact applies the
+  rule under a zero-trip split and a decoded simulation per ensure; the side
+  condition and the back edge close, while the initial ensure (symbolic `b.ls`),
+  the body (accumulator + `nsum` append) and the exit (store self-modification +
+  the outer relation) remain as precise subgoals. `madd` still emits but does not
+  close, so no judge `OK` and both rows stay `superseded` (ledger 253). Receipt
+  `research/receipts/xcii161-madd-inner.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13099,6 +13119,11 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   close still does not complete, so no evaluator run and no judge `OK`; both rows stay
   `superseded`, ledger 253. Receipt `research/receipts/xcii160-madd-stitch.md`.
   Receipt `research/receipts/xcii159-madd-emit-path.md`.
+  **XCII.161** emits the inner antecedent's close structure (zero-trip split +
+  per-ensure simulation over the decoded ranges/accumulate sets); side condition
+  and back edge close, four subgoals remain (initial branch resolution, body
+  192-bit congruence + `nsum` append, exit store/outer relation, zero-trip).
+  Receipt `research/receipts/xcii161-madd-inner.md`.
   T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
@@ -13197,6 +13222,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and stepping outside an `ensures` frame fails with `mk_comb`. The inner bundle is
   therefore emitted and reported, not closed. Receipt
   `research/receipts/xcii160-madd-stitch.md`.
+  **XCII.161 progress.** The emitted artifact now applies the rule under an
+  `ASM_CASES_TAC` on `N_i = 0` and attempts each ensure over the decoded ranges
+  (prologue `[2;3]`, inner body `[3;5;6;7]`, back edge, exit). The side condition
+  and the back edge close in the sealed kernel (residual 4). The exact remaining
+  obstacles are: (a) the initial ensure's `b.ls` at `pc+0x38` cannot be resolved
+  (`ARM_CONV` sees a conditional PC at `s11`; the decoded prologue set also omits
+  the top `adc x8,xzr,xzr`, rendering `[2;3]`), (b) the body leaves the
+  accumulator-relation plus one-term `nsum` append, (c) the exit store is refused
+  as a self-modification update and its target needs the outer relation threaded
+  through the inner invariant, and (d) the zero-trip pass is a named residual.
+  Receipt `research/receipts/xcii161-madd-inner.md`.
 - [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
   verification condition or directly enable the DSFB discovery experiment.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**

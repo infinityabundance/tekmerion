@@ -7,6 +7,29 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` inner `P*` antecedent is decomposed (T11.29.6 / T11.26.1)
+
+- **The inner rule is applied with its close structure.** `src/tools/emit.rs`
+  gains a generic `inner_padown_close` that splits the decoded extent
+  `N_i = MIN (i+1) m - ((i+1)-n)` on zero (`ASM_CASES_TAC`) and simulates each
+  `ENSURES_WHILE_PADOWN_TAC` ensure over the decoded ranges and accumulate sets
+  (prologue `[2;3]`, inner body `[3;5;6;7]`, back edge, exit). Every count and set
+  is read from the decoded `BodyDecomposition`; the helper is not keyed to the
+  routine name.
+- **Two of five conjuncts close.** Captured from the emitter's own artifact
+  (`answer.txt` 378194 B, `sha256=f6f0b232…`) the residual is **4**: the side
+  condition `0 < N_i` and the inner back edge close; the initial ensure is blocked
+  at the decoded `b.ls` (`ARM_CONV` sees a conditional PC), the body leaves the
+  accumulator-relation + one-term `nsum` append, the exit store is refused as a
+  self-modification update and still needs the outer relation, and the zero-trip
+  pass is a named residual.
+- **No close, no evaluator.** The residual is not 0, so the evaluator is not run
+  and no judge `OK` is claimed; both `madd` rows stay `superseded`, ledger 253.
+  Receipt `research/receipts/xcii161-madd-inner.md`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`,
+  `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline`
+  green (104 suites); clippy `-D warnings` clean; ledger untouched at 253.
+
 ### The `madd` exit closes in the emitted answer (T11.29.6 / T11.26.1)
 
 - **The answer carries its own lemma library.** New
