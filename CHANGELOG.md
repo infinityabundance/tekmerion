@@ -7,6 +7,34 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The two missing `madd` kernel steps are emitted (T11.26.1 / T11.7.1)
+
+- **The inner accumulator recursion and the terminal bridge are emitted from typed data.**
+  `src/tools/arith_derive/positional.rs` adds `KernelPlan` and
+  `PositionalRelation::{inner_recursion, terminal_bridge}`. The `madd` arm of `emit` now renders
+  `ENSURES_WHILE_PADOWN_TAC` over the **decoded** diagonal `(MIN (k + 1) m) - ((k + 1) - n)`
+  (`b - a`, not a constant) at the decoded `pc + 0x50`/`pc + 0x70`, and the terminal bridge over
+  the exact goal `bignum_from_memory(z,val p) = lowdigits (a*b+c) (val p)` with
+  `BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`, `NSUM_SUPERSET`, `BIGNUM_FROM_MEMORY_EQ_LOWDIGITS`.
+  The change is 162 insertions / 1 deletion confined to the arm and a new helper; no reformatting.
+- **The lemmas are verified genuine.** `BIGDIGITSUM_WORKS` exists in the retrieve output but is
+  proved there with `CHEAT_TAC` (the cheated shared-library prefix); its genuine proof is upstream
+  `common/bignum.ml` and is un-cheated in the approved prelude `.bench/xcii34/gen`. The two `NSUM`
+  lemmas are genuine HOL Light core. The bridge does not add a `CHEAT_TAC` prefix.
+- **The close is attempted in the sealed environment and still refuses.** `emit --mode answer`
+  refuses (`rc=1`, no `answer.txt`), so no evaluator ran and no judge `OK` is claimed. A sealed
+  capture (stamp3 kernel + genuine prelude, no upstream proof read) applies the generated
+  outer-loop candidate and leaves the exact residual: `2 subgoals`, the `pc+16 -> pc+132` body
+  (where the inner loop lies) and the `pc+132 -> pc+144` exit with `lowdigits (a*b+c) p`. The steps
+  are rendered but not applied (no outer-body simulation or register/state lowering). Both `madd`
+  rows stay `superseded`; ledger untouched at 253.
+- **Tests.** `the_inner_recursion_uses_the_decoded_diagonal`,
+  `the_terminal_bridge_names_the_genuine_lemmas_and_goal`, `the_kernel_steps_are_both_emitted`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,240 passed / 0 failed / 7 ignored; clippy `--all-targets -D warnings` clean; ledger untouched
+  at 253. No proof ran to completion. Receipt `research/receipts/xcii140-madd-close.md`.
+
 ### A shared emitter for memory-summed positional relations (T11.26.1 / T11.7.1)
 
 - **One renderer, from typed terms.** `src/tools/arith_derive/positional.rs` adds

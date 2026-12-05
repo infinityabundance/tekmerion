@@ -63,6 +63,9 @@ pub enum PositionalRefusal {
     NoBound,
     /// The carried endpoint needs at least one word.
     EmptyCarried,
+    /// The relation records no inner loop, so there is no diagonal recursion to
+    /// emit.
+    NoInner,
 }
 
 impl fmt::Display for PositionalRefusal {
@@ -86,6 +89,10 @@ impl fmt::Display for PositionalRefusal {
             PositionalRefusal::EmptyCarried => write!(
                 f,
                 "the carried endpoint names no word"
+            ),
+            PositionalRefusal::NoInner => write!(
+                f,
+                "the relation records no inner loop, so it has no diagonal recursion to emit"
             ),
         }
     }
@@ -669,6 +676,140 @@ impl PositionalRelation {
         );
         steps.join("\n")
     }
+
+    /// The inner invariant as a function of the remaining inner count `i`:
+    /// the typed inner summary at the loop's exit (`@N`) re-indexed to `@i`.
+    /// The register/state lowering of the typed names is the emitted body's
+    /// obligation, not this renderer's; the relation itself is never re-spelled
+    /// from a routine name.
+    pub fn inner_invariant(&self, _plan: &KernelPlan) -> String {
+        let Some(inner) = &self.inner_summary else {
+            return "T".to_string();
+        };
+        let rendered = inner.render_with(Base::Exp64, &Self::order_of(inner));
+        match &self.inner {
+            Some(bound) => rendered.replace(&format!("@{}", bound.extent), "@i"),
+            None => rendered,
+        }
+    }
+
+    /// The inner accumulator recursion over the **decoded** diagonal extent
+    /// `b - a = min(k+1,m) - max(0,k+1-n)`, as an application of the setup's
+    /// partial-range loop tactic.  The variant follows the decoded inner
+    /// direction; the extent is the decoded `b - a`, never a constant.
+    pub fn inner_recursion(&self, plan: &KernelPlan) -> Result<String, PositionalRefusal> {
+        let inner = self.inner.as_ref().ok_or(PositionalRefusal::NoInner)?;
+        let extent = plan.diagonal_extent();
+        let range = match inner.direction {
+            BoundDirection::Down => format!("`{extent}:num` `0`"),
+            BoundDirection::Up => format!(
+                "`{}:num` `{}:num`",
+                plan.diagonal_start(),
+                plan.diagonal_stop()
+            ),
+        };
+        let ctor = match inner.direction {
+            BoundDirection::Down => "ENSURES_WHILE_PADOWN_TAC",
+            BoundDirection::Up => "ENSURES_WHILE_PAUP_TAC",
+        };
+        Ok([
+            format!("(* inner accumulator recursion over the decoded diagonal b - a = {extent} *)"),
+            format!("{ctor} {range}"),
+            format!("  `{}` `{}`", plan.inner_head, plan.inner_test),
+            format!("  `\\i {}. {}`", plan.state, self.inner_invariant(plan)),
+        ]
+        .join("\n"))
+    }
+
+    /// The terminal `nsum`/`lowdigits` bridge: the exact exit goal shape and the
+    /// setup lemmas that discharge it.  The operands, lengths and destination
+    /// are the parsed statement's, not a routine's.
+    pub fn terminal_bridge(&self, plan: &KernelPlan) -> String {
+        let (z, p) = (&plan.result, &plan.len_p);
+        let (a, b, c) = (&plan.operand_a, &plan.operand_b, &plan.operand_c);
+        [
+            "(* terminal bridge: the exact exit goal shape *)".to_string(),
+            format!(
+                "(*   bignum_from_memory({z},val {p}) = lowdigits ({a} * {b} + {c}) (val {p}) *)"
+            ),
+            "REWRITE_TAC[BIGNUM_FROM_MEMORY_EQ_LOWDIGITS] THEN".to_string(),
+            format!(
+                "MP_TAC(ISPECL [`{a}:num`; `{}:num`] BIGDIGITSUM_WORKS) THEN",
+                plan.len_m
+            ),
+            format!(
+                "MP_TAC(ISPECL [`{b}:num`; `{}:num`] BIGDIGITSUM_WORKS) THEN",
+                plan.len_n
+            ),
+            "REWRITE_TAC[NSUM_NSUM_PRODUCT; FINITE_NUMSEG_LT] THEN".to_string(),
+            "MATCH_MP_TAC NSUM_SUPERSET THEN".to_string(),
+            "REWRITE_TAC[SUBSET; LOWDIGITS_CLAUSES; FINITE_NUMSEG_LT] THEN".to_string(),
+            "REPEAT STRIP_TAC THEN ASM_ARITH_TAC".to_string(),
+        ]
+        .join("\n")
+    }
+}
+
+/// The decoded loop geometry the two kernel steps need.  Every field is read
+/// from the CFG plan or the parsed statement; no routine or theorem name
+/// participates.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KernelPlan {
+    /// The execution rule (`BIGNUM_MADD_EXEC`).
+    pub exec: String,
+    /// The state variable (`s`).
+    pub state: String,
+    /// The outer pass variable (`k`).
+    pub outer_index: String,
+    /// The outer loop head / test offsets (`pc + 0x10`, `pc + 0x84`).
+    pub outer_head: String,
+    pub outer_test: String,
+    /// The inner loop head / test offsets (`pc + 0x50`, `pc + 0x70`).
+    pub inner_head: String,
+    pub inner_test: String,
+    /// The parsed statement's destination and operands.
+    pub result: String,
+    pub operand_a: String,
+    pub operand_b: String,
+    pub operand_c: String,
+    /// The parsed limb counts (`m`, `n`) and pass count (`p`).
+    pub len_m: String,
+    pub len_n: String,
+    pub len_p: String,
+}
+
+impl KernelPlan {
+    /// The decoded diagonal stop `b = min(k + 1, m)`.
+    pub fn diagonal_stop(&self) -> String {
+        format!("MIN ({} + 1) {}", self.outer_index, self.len_m)
+    }
+
+    /// The decoded diagonal start `a = max(0, k + 1 - n)`, which in `num` is the
+    /// truncated subtraction `(k + 1) - n`.
+    pub fn diagonal_start(&self) -> String {
+        format!("({} + 1) - {}", self.outer_index, self.len_n)
+    }
+
+    /// The decoded diagonal extent `b - a = N_k`, not a constant.
+    pub fn diagonal_extent(&self) -> String {
+        format!("({}) - ({})", self.diagonal_stop(), self.diagonal_start())
+    }
+}
+
+/// Render both missing kernel steps from the typed relation and the decoded
+/// plan: the inner accumulator recursion and the terminal `nsum`/`lowdigits`
+/// bridge.
+pub fn render_kernel_steps(rel: &PositionalRelation, plan: &KernelPlan) -> String {
+    let inner = match rel.inner_recursion(plan) {
+        Ok(text) => text,
+        Err(refusal) => format!("inner recursion refused: {refusal}"),
+    };
+    let bridge = rel.terminal_bridge(plan);
+    format!(
+        "inner recursion:\n  {}\nterminal bridge:\n  {}",
+        inner.replace('\n', "\n  "),
+        bridge.replace('\n', "\n  ")
+    )
 }
 
 /// One renderer for the memory-summed positional relation: the invariant and the

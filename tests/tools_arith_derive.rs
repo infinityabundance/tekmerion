@@ -32,8 +32,8 @@ use tekmerion::tools::arith_derive::{
     ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
-    entry_words_zeroed, render_positional_relation, PositionalRefusal, PositionalRelation,
-    PositionalRole, PositionalSum,
+    entry_words_zeroed, render_kernel_steps, render_positional_relation, KernelPlan,
+    PositionalRefusal, PositionalRelation, PositionalRole, PositionalSum,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -4321,4 +4321,113 @@ fn the_emit_path_uses_the_shared_close() {
         !source.contains("fn madd_"),
         "the emitter has no madd-specific close function"
     );
+}
+
+/// The decoded loop geometry for the `madd` kernel steps.  The operand lengths
+/// and the offsets are the decoded plan's; the test fixes them so the rendered
+/// text can be read, and mutating a field must change the emission.
+fn madd_kernel_plan() -> KernelPlan {
+    KernelPlan {
+        exec: "BIGNUM_MADD_EXEC".to_string(),
+        state: "s".to_string(),
+        outer_index: "k".to_string(),
+        outer_head: "pc + 0x10".to_string(),
+        outer_test: "pc + 0x84".to_string(),
+        inner_head: "pc + 0x50".to_string(),
+        inner_test: "pc + 0x70".to_string(),
+        result: "z".to_string(),
+        operand_a: "a".to_string(),
+        operand_b: "b".to_string(),
+        operand_c: "c".to_string(),
+        len_m: "m".to_string(),
+        len_n: "n".to_string(),
+        len_p: "p".to_string(),
+    }
+}
+
+/// XCII.140: the inner accumulator recursion is emitted as a setup loop tactic
+/// over the *decoded* diagonal `b - a = min(k+1,m) - max(0,k+1-n)`, not a
+/// constant, and the rendered extent follows the decoded operand lengths.
+#[test]
+fn the_inner_recursion_uses_the_decoded_diagonal() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    assert_eq!(
+        plan.diagonal_extent(),
+        "(MIN (k + 1) m) - ((k + 1) - n)",
+        "the extent is the decoded diagonal b - a"
+    );
+    let text = relation
+        .inner_recursion(&plan)
+        .expect("the inner recursion is emitted");
+    assert!(
+        text.contains("ENSURES_WHILE_P"),
+        "the setup's partial-range loop tactic is named: {text}"
+    );
+    assert!(
+        text.contains("b - a = (MIN (k + 1) m) - ((k + 1) - n)"),
+        "the extent is the decoded diagonal, not a constant: {text}"
+    );
+    assert!(
+        text.contains("pc + 0x50") && text.contains("pc + 0x70"),
+        "the decoded inner head and test are used: {text}"
+    );
+    assert!(
+        !text.contains("<start>") && !text.contains("<stop>"),
+        "no placeholder remains: {text}"
+    );
+    // The extent is derived from the statement: renaming the right operand
+    // changes it, so it cannot be a fixed string.
+    let mut renamed = plan.clone();
+    renamed.len_n = "n2".to_string();
+    let renamed_text = relation.inner_recursion(&renamed).unwrap();
+    assert_ne!(text, renamed_text, "the extent tracks the typed operand");
+    assert!(renamed_text.contains("((k + 1) - n2)"));
+    // Without a recorded inner loop there is no recursion to emit.
+    let mut no_inner = relation.clone();
+    no_inner.inner = None;
+    assert_eq!(
+        no_inner.inner_recursion(&plan),
+        Err(PositionalRefusal::NoInner)
+    );
+}
+
+/// XCII.140: the terminal bridge names the exact goal shape and the genuine
+/// setup lemmas (`BIGDIGITSUM_WORKS` upstream in `common/bignum.ml`, and the
+/// core `NSUM_NSUM_PRODUCT` / `NSUM_SUPERSET`), and follows the parsed operands.
+#[test]
+fn the_terminal_bridge_names_the_genuine_lemmas_and_goal() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let text = relation.terminal_bridge(&plan);
+    assert!(
+        text.contains("bignum_from_memory(z,val p) = lowdigits (a * b + c) (val p)"),
+        "the bridge states the exact exit goal: {text}"
+    );
+    for lemma in [
+        "BIGDIGITSUM_WORKS",
+        "NSUM_NSUM_PRODUCT",
+        "NSUM_SUPERSET",
+        "BIGNUM_FROM_MEMORY_EQ_LOWDIGITS",
+    ] {
+        assert!(text.contains(lemma), "the bridge cites {lemma}: {text}");
+    }
+    // General over the parsed operands.
+    let mut renamed = plan.clone();
+    renamed.operand_a = "u".to_string();
+    let renamed_text = relation.terminal_bridge(&renamed);
+    assert_ne!(text, renamed_text);
+    assert!(renamed_text.contains("lowdigits (u * b + c)"));
+}
+
+/// Both kernel steps are emitted together from the same typed relation.
+#[test]
+fn the_kernel_steps_are_both_emitted() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let text = render_kernel_steps(&relation, &plan);
+    assert!(text.contains("inner recursion:"), "{text}");
+    assert!(text.contains("terminal bridge:"), "{text}");
+    assert!(text.contains("ENSURES_WHILE_P"), "{text}");
+    assert!(text.contains("NSUM_NSUM_PRODUCT"), "{text}");
 }
