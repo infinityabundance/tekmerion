@@ -1,0 +1,55 @@
+{
+  "schema": "tekmerion.kernel-lemmas.v1",
+  "ticket": "T11.22.9",
+  "script": "tools/telescope_check.ml",
+  "harness": "HOL Light, stamped kernel (.bench/hol-light-stamp3); no rebuild",
+  "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
+  "carrier": "num",
+  "axiom_ids": {
+    "1": "ETA_AX",
+    "2": "SELECT_AX",
+    "3": "INFINITY_AX"
+  },
+  "digest_convention": "SHA-256 (FIPS 180-4) of the canonical printed statement: `string_of_term (concl th)` with runs of whitespace collapsed to one space and trimmed (the tools/w1_hol_capture.ml convention). Computed in the proving session.",
+  "lemmas": [
+    {
+      "id": "NSUM_0",
+      "statement": "forall f. seq_sum f 0 = 0",
+      "statement_sha256": "f530c23c00c1c2cb1979fd4c9e24191951a8cac95f111ed93f9ef1d06f31aedd",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "NSUM_SUC",
+      "statement": "forall f n. seq_sum f (SUC n) = seq_sum f n + f n",
+      "statement_sha256": "d102094626489a6f9c2cdcbef6f29e116da892840542e2fca9e0b40a2988df54",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "TELESCOPE_STEP",
+      "statement": "forall A p. (forall n. A (SUC n) = A n + p n) ==> (forall N. A N = A 0 + seq_sum p N)",
+      "statement_sha256": "4390d2c1d9b7c8f0d9740ee67ea6dfcb9dbaee51d3dbd3cadab3dddba05f66ed",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "instantiates": "SummationCertificate.step (A := accumulator, p := signed contribution)"
+    },
+    {
+      "id": "TELESCOPE_WEIGHTED",
+      "statement": "forall A w p. (forall n. A (SUC n) = A n + w n * p n) ==> (forall N. A N = A 0 + seq_sum (\\k. w k * p k) N)",
+      "statement_sha256": "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "derived_from": "TELESCOPE_STEP"
+    }
+  ],
+  "scope": "The general telescoping identity and the seq_sum recursion are kernel-proved. The per-iteration premise, the loop bound, and the indexed summand are NOT: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence."
+}

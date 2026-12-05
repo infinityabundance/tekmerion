@@ -4732,6 +4732,42 @@ fn value_name(quantity: &Quantity) -> Option<&str> {
     }
 }
 
+/// The kernel theorem a summation certificate instantiates (T11.22.9).
+///
+/// This is not a prose assertion of the summation rule: it names the theorem
+/// proved once in `tools/telescope_check.ml` and the SHA-256 of that theorem's
+/// kernel statement.  The general identity is
+///
+/// ```text
+/// TELESCOPE_STEP:
+///   (!n. A (SUC n) = A n + p n) ==> (!N. A N = A 0 + sum p N)
+/// ```
+///
+/// The certificate's recurrence is exactly the hypothesis, with `p` the signed
+/// (possibly multi-term) contribution, so `TELESCOPE_STEP` is the fact this rule
+/// instantiates.  `TELESCOPE_WEIGHTED` (the same identity with `p := \k. w k * p k`)
+/// is a corollary of it and is recorded alongside it in
+/// `research/axis-a/kernel-lemmas.json`; the certificate carries the general one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KernelLemmaBinding {
+    /// The theorem id in `tools/telescope_check.ml`.
+    pub id: &'static str,
+    /// SHA-256 of the canonical printed statement (the project's statement digest).
+    pub statement_digest: &'static str,
+}
+
+/// The general telescoping identity the summation rule instantiates.
+pub const TELESCOPE_STEP_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "TELESCOPE_STEP",
+    statement_digest: "4390d2c1d9b7c8f0d9740ee67ea6dfcb9dbaee51d3dbd3cadab3dddba05f66ed",
+};
+
+/// The weighted corollary, recorded in the binding file for completeness.
+pub const TELESCOPE_WEIGHTED_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "TELESCOPE_WEIGHTED",
+    statement_digest: "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
+};
+
 /// A checkable record of a symbolic summation: the per-iteration step, the
 /// induction hypothesis at `k`, the telescoped result at the decoded bound, and
 /// the side conditions (initial accumulator, bound monotonicity and boundedness).
@@ -4746,6 +4782,8 @@ pub struct SummationCertificate {
     pub hypothesis: CertificateEquation,
     pub result: CertificateEquation,
     pub bound: LoopBound,
+    /// The kernel theorem the summation rule instantiates (T11.22.9).
+    pub lemma: KernelLemmaBinding,
     pub side_conditions: Vec<SummationSideCondition>,
     /// The bound obligations the producer records as not yet discharged.  This is
     /// a proposal: the checker derives the required set itself.
@@ -5011,6 +5049,7 @@ pub fn sum_over_bound(
         hypothesis: CertificateEquation::from_relation("hypothesis", &hypothesis),
         result: CertificateEquation::from_relation("result", &result_relation),
         bound: bound.clone(),
+        lemma: TELESCOPE_STEP_LEMMA,
         side_conditions,
         pending: Vec::new(),
         witnesses: Vec::new(),

@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Kernel telescoping identity (T11.22.9)
+
+- **The telescoping theorem is proved once, in the kernel.** `tools/telescope_check.ml` proves
+  `NSUM_0`, `NSUM_SUC`, `TELESCOPE_STEP` and `TELESCOPE_WEIGHTED` with no hypotheses and the
+  standard axiom mask `[ETA_AX, SELECT_AX, INFINITY_AX]` (`stamp_of` ids `[1,2,3]`,
+  `===TELESCOPE_OK===`). `TELESCOPE_STEP` is the general identity
+  `(!n. A (SUC n) = A n + p n) ==> !N. A N = A 0 + seq_sum p N`, by induction on `N` using only
+  the recurrence. `research/axis-a/kernel-lemmas.json` records each theorem id, statement
+  SHA-256, hypothesis count, axiom mask, script path and run command.
+- **The summation rule names the fact it instantiates.** `SummationCertificate` carries
+  `lemma: KernelLemmaBinding { id: "TELESCOPE_STEP", statement_digest: … }`; `sum_over_bound`
+  sets it, and `a_summation_certificate_names_the_kernel_telescoping_lemma` checks the committed
+  binding file matches. Emission does not depend on the kernel at build time.
+- **Still not kernel-proved.** That the per-iteration premise is the real machine transition, that
+  the decoded bound is the loop's, and that the summand is indexed by the iteration (T11.22.6,
+  T11.22.7). The two-instance replay is replaced by the general identity; the instantiation with
+  certified transition premises is not.
+- **Non-regression.** `cargo test --offline` 1166 passed / 0 failed / 7 ignored; clippy
+  `-D warnings` clean; ledger unchanged at 253 accepted; all six anchors byte-identical
+  (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`). Receipt:
+  `research/receipts/xcii124-telescope-kernel.md`.
+
 ### Obligation trust boundary (T11.24.1, T11.24.2, T11.24.3)
 
 - **The discharge is unforgeable (XCII.123 / T11.24.1).** `src/tools/arith_derive.rs` replaces

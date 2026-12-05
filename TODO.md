@@ -12312,9 +12312,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `a_discharged_bound_condition_clears_the_obligation`.  The witness records that a discharge
   was supplied; it does not itself prove the predicate, and `LoopBound` still takes the extent
   from the caller (T11.22.6).
-- [ ] **T11.22.9 Prove the telescoping theorem once.** Two-instance cancellation is not a universal
-  induction. Prove the general telescoping identity once in HOL Light and instantiate it with
-  certified transition premises.
+- [~] **T11.22.9 Prove the telescoping theorem once.** The general identity is now
+  kernel-proved in `tools/telescope_check.ml`: `NSUM_0`, `NSUM_SUC`, `TELESCOPE_STEP`
+  (`(!n. A (SUC n) = A n + p n) ==> !N. A N = A 0 + seq_sum p N`, by induction on `N`) and
+  `TELESCOPE_WEIGHTED`, all `hyps=0` with axiom mask `[1,2,3]` (`ETA_AX`, `SELECT_AX`,
+  `INFINITY_AX`) and `===TELESCOPE_OK===`. `research/axis-a/kernel-lemmas.json` records each
+  theorem id, statement SHA-256, hypothesis count, axiom mask, script path and run command.
+  `SummationCertificate` now carries the justifying lemma (`TELESCOPE_STEP`) and its statement
+  digest, so the rule names the kernel fact it instantiates; emission does not depend on the
+  kernel at build time. **Still not kernel-proved:** that the per-iteration premise is the actual
+  machine transition, that the decoded bound is the loop's, and that the summand is indexed by
+  the iteration (`T11.22.6`, `T11.22.7`). The original acceptance ("instantiate it with certified
+  transition premises") is therefore incomplete; the general identity half is done. Receipt
+  `research/receipts/xcii124-telescope-kernel.md`.
 - [x] **T11.22.10 Repeated contributions are not interior state.** `telescope_iterations`
   distinguishes a persistent contribution (a repeated quantity with one sign throughout) from
   interior accumulator state (a quantity taking both signs).  `A1-A0=p`, `A2-A1=p` now yields

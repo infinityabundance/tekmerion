@@ -1655,6 +1655,96 @@ fn removing_a_required_bound_condition_from_both_lists_is_still_refused() {
     );
 }
 
+// T11.22.9: the summation rule names the kernel theorem it instantiates, and
+// the committed binding file carries the same statement digest.  The rule is
+// not asserted in prose: `TELESCOPE_STEP` is proved once in
+// `tools/telescope_check.ml` and the certificate names it.
+#[test]
+fn a_summation_certificate_names_the_kernel_telescoping_lemma() {
+    use tekmerion::tools::arith_derive::{TELESCOPE_STEP_LEMMA, TELESCOPE_WEIGHTED_LEMMA};
+    use tekmerion::tools::json::{self, Json};
+
+    fn entry<'a>(lemmas: &'a [Json], id: &str) -> &'a Json {
+        lemmas
+            .iter()
+            .find(|entry| entry.get("id").and_then(Json::as_str) == Some(id))
+            .unwrap_or_else(|| panic!("the {id} binding is recorded"))
+    }
+
+    let certificate = summation_certificate();
+    assert_eq!(certificate.lemma, TELESCOPE_STEP_LEMMA);
+    assert_eq!(certificate.lemma.id, "TELESCOPE_STEP");
+    assert_eq!(certificate.lemma.statement_digest.len(), 64);
+    assert!(certificate
+        .lemma
+        .statement_digest
+        .chars()
+        .all(|c| c.is_ascii_hexdigit()));
+
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    assert!(
+        root.join("tools/telescope_check.ml").is_file(),
+        "the bound proof script is committed"
+    );
+    let path = root.join("research/axis-a/kernel-lemmas.json");
+    let bytes = std::fs::read(&path).expect("the committed kernel-lemma binding is readable");
+    let document = json::parse(&bytes).expect("the binding file parses");
+    assert_eq!(
+        document.get("script").and_then(Json::as_str),
+        Some("tools/telescope_check.ml")
+    );
+    let lemmas = document
+        .get("lemmas")
+        .and_then(Json::as_array)
+        .expect("the binding file lists its lemmas");
+
+    for (id, binding) in [
+        ("TELESCOPE_STEP", TELESCOPE_STEP_LEMMA),
+        ("TELESCOPE_WEIGHTED", TELESCOPE_WEIGHTED_LEMMA),
+    ] {
+        let recorded = entry(lemmas, id);
+        assert_eq!(
+            recorded.get("statement_sha256").and_then(Json::as_str),
+            Some(binding.statement_digest),
+            "{id}: the committed digest is the one the certificate carries"
+        );
+        assert!(
+            matches!(recorded.get("hyps"), Some(Json::Num(n)) if *n == 0.0),
+            "{id}: the theorem has zero hypotheses"
+        );
+        match recorded.get("axiom_mask") {
+            Some(Json::Arr(mask)) => {
+                let ids: Vec<i64> = mask
+                    .iter()
+                    .map(|entry| match entry {
+                        Json::Num(n) => *n as i64,
+                        other => panic!("{id}: a mask entry must be a number, got {other:?}"),
+                    })
+                    .collect();
+                assert_eq!(
+                    ids,
+                    vec![1, 2, 3],
+                    "{id}: the standard ETA/SELECT/INFINITY mask"
+                );
+            }
+            other => panic!("{id}: axiom_mask must be an array, got {other:?}"),
+        }
+        assert_eq!(
+            recorded.get("script").and_then(Json::as_str),
+            Some("tools/telescope_check.ml")
+        );
+    }
+
+    // The recursion equations the identity is built on are recorded as well.
+    for id in ["NSUM_0", "NSUM_SUC"] {
+        let recorded = entry(lemmas, id);
+        assert!(
+            matches!(recorded.get("hyps"), Some(Json::Num(n)) if *n == 0.0),
+            "{id}: the recursion lemma has zero hypotheses"
+        );
+    }
+}
+
 #[test]
 fn is_fully_checked_is_false_without_evidence() {
     let certificate = summation_certificate();
