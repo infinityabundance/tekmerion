@@ -11,6 +11,7 @@
 //! inferred from a routine or field name.
 
 use crate::tools::derive::Step;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The structural class of a straight-line arithmetic slice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -5644,6 +5645,385 @@ impl LoopPlan {
     pub fn postamble_len(&self) -> usize {
         self.ret_step - self.tail_step
     }
+}
+
+/// Which platform ABI a decoded slice is a verification region of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallingConvention {
+    /// System V AMD64: the statement enters at `pc`, and every permitted exit
+    /// is a `ret`.
+    SysV,
+    /// Microsoft x64: the statement enters a core after an argument-shuffling
+    /// prologue, and every permitted exit is the first instruction of the
+    /// epilogue that restores the registers that prologue pushed.
+    Win64,
+}
+
+impl CallingConvention {
+    pub fn token(self) -> &'static str {
+        match self {
+            CallingConvention::SysV => "sysv",
+            CallingConvention::Win64 => "win64",
+        }
+    }
+}
+
+/// The System V integer argument registers: the roles the shared arithmetic
+/// close renders.
+pub const SYSTV_ARG_REGISTERS: [&str; 6] = ["RDI", "RSI", "RDX", "RCX", "R8", "R9"];
+
+/// The Microsoft x64 integer argument registers (the first four; later
+/// arguments are passed on the stack).
+pub const WINDOWS_ARG_REGISTERS: [&str; 4] = ["RCX", "RDX", "R8", "R9"];
+
+/// One permitted exit of a verification region.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegionExit {
+    /// PC offset (trimmed code) at which the region ends and the epilogue
+    /// begins.
+    pub offset: i64,
+    /// Step index of the `ret` that terminates the epilogue.
+    pub ret_step: usize,
+    /// PC offsets of the instructions after the region, in execution order
+    /// (the callee-saved restores and the `ret`).  Empty when the region ends
+    /// at the `ret` itself (System V).
+    pub epilogue: Vec<i64>,
+    /// The phase whose exhaustion reaches this exit.
+    pub phase: Option<usize>,
+}
+
+/// The declared verification region of a decoded slice.
+///
+/// Every field is derived from the decoded instructions, the parsed statement
+/// and the named ABI. It is a value, not a rendering choice: the arithmetic
+/// close reads its exits from here instead of re-deriving them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifyRegion {
+    pub convention: CallingConvention,
+    /// PC offset (trimmed code) of the region entry.
+    pub entry: i64,
+    /// Argument variable -> core register that holds it at the entry.
+    pub arguments: BTreeMap<String, String>,
+    /// Stack-passed argument -> offset from the entry `rsp` to the slot the
+    /// prologue read it from.
+    pub stack_arguments: Vec<(String, i64)>,
+    /// Callee-saved registers the prologue pushes and the epilogue restores,
+    /// in push order.
+    pub preserved: Vec<String>,
+    /// Every permitted exit.
+    pub exits: Vec<RegionExit>,
+    /// `true` when no instruction inside the region writes `rsp`.
+    pub rsp_constant: bool,
+    /// The instruction span the region draws from: `[start, end)` in trimmed
+    /// bytes.  No instruction at or after `end` is on any proved path.
+    pub span: (i64, i64),
+}
+
+/// Parse an x86 memory operand `[base+0xNN]` into its base register and
+/// displacement.  Used only for the Windows prologue's stack reads; other
+/// operands return `None`.
+fn x86_stack_slot(operand: &str) -> Option<(String, i64)> {
+    let open = operand.find('[')?;
+    let close = operand.rfind(']')?;
+    if close <= open + 1 {
+        return None;
+    }
+    let inner = operand[open + 1..close].trim();
+    let split = inner
+        .char_indices()
+        .find(|(_, c)| *c == '+' || *c == '-')
+        .map(|(i, _)| i)
+        .unwrap_or(inner.len());
+    let base = inner[..split].trim().to_ascii_uppercase();
+    let rest = inner[split..].trim();
+    let offset = if rest.is_empty() {
+        0
+    } else {
+        let sign = if rest.starts_with('-') { -1 } else { 1 };
+        let digits = rest.trim_start_matches(['+', '-']).trim();
+        let value = if let Some(hex) = digits.strip_prefix("0x") {
+            i64::from_str_radix(hex, 16).ok()?
+        } else {
+            digits.parse::<i64>().ok()?
+        };
+        sign * value
+    };
+    Some((base, offset))
+}
+
+/// Whether a step writes the stack pointer.  A store to stack memory is not a
+/// write to `rsp`; a push/pop/return and any rsp destination are.
+fn x86_writes_rsp(step: &Step) -> bool {
+    if matches!(
+        step.mnemonic.as_str(),
+        "push" | "pop" | "call" | "ret" | "retq"
+    ) {
+        return true;
+    }
+    let dst = match step.operands.first() {
+        Some(d) => d.trim(),
+        None => return false,
+    };
+    if dst.contains('[') {
+        return false;
+    }
+    dst.eq_ignore_ascii_case("rsp") || dst.eq_ignore_ascii_case("esp")
+}
+
+/// Derive the verification region of a decoded slice.
+///
+/// `entry` is the PC offset the statement's precondition names; `all_steps` is
+/// the trimmed disassembly before entry trimming and `region_steps` is the same
+/// slice entered at `entry` (the input to the loop plan). `arg_vars` is the
+/// statement's `C_ARGUMENTS` list.  The derivation is structural: the argument
+/// map is recovered from the prologue's moves, the exits from the decoded
+/// returns and the epilogue pops, not from a routine or call-site identifier.
+pub fn verify_region(
+    convention: CallingConvention,
+    entry: i64,
+    all_steps: &[Step],
+    region_steps: &[Step],
+    plan: &LoopPlan,
+    arg_vars: &[String],
+) -> Result<VerifyRegion, String> {
+    match convention {
+        CallingConvention::SysV => {
+            if entry != 0 {
+                return Err(format!(
+                    "System V region must enter at pc (found pc + 0x{entry:x})"
+                ));
+            }
+            if arg_vars.len() > SYSTV_ARG_REGISTERS.len() {
+                return Err(format!(
+                    "{} arguments exceed the {} System V integer registers",
+                    arg_vars.len(),
+                    SYSTV_ARG_REGISTERS.len()
+                ));
+            }
+            let arguments = arg_vars
+                .iter()
+                .zip(SYSTV_ARG_REGISTERS.iter())
+                .map(|(v, r)| (v.clone(), (*r).to_string()))
+                .collect();
+            let exits: Vec<RegionExit> = plan
+                .exits
+                .iter()
+                .map(|e| RegionExit {
+                    offset: e.offset,
+                    ret_step: e.ret_step,
+                    epilogue: Vec::new(),
+                    phase: e.phase,
+                })
+                .collect();
+            let end = exits.iter().map(|e| e.offset).max().unwrap_or(0);
+            let mut boundary: BTreeSet<i64> = BTreeSet::new();
+            for e in &exits {
+                boundary.insert(e.offset);
+            }
+            let rsp_constant = region_steps
+                .iter()
+                .filter(|s| s.address >= entry && s.address < end && !boundary.contains(&s.address))
+                .all(|s| !x86_writes_rsp(s));
+            Ok(VerifyRegion {
+                convention,
+                entry,
+                arguments,
+                stack_arguments: Vec::new(),
+                preserved: Vec::new(),
+                exits,
+                rsp_constant,
+                span: (entry, end),
+            })
+        }
+        CallingConvention::Win64 => {
+            derive_windows_region(entry, all_steps, region_steps, plan, arg_vars)
+        }
+    }
+}
+
+fn derive_windows_region(
+    entry: i64,
+    all_steps: &[Step],
+    region_steps: &[Step],
+    plan: &LoopPlan,
+    arg_vars: &[String],
+) -> Result<VerifyRegion, String> {
+    if entry <= 0 {
+        return Err("Microsoft x64 region must enter after a prologue (entry is pc)".into());
+    }
+    if region_steps.first().map(|s| s.address) != Some(entry) {
+        return Err(format!(
+            "Microsoft x64 entry 0x{entry:x} is not an instruction boundary"
+        ));
+    }
+    if arg_vars.len() > WINDOWS_ARG_REGISTERS.len() + 2 {
+        return Err(format!(
+            "{} arguments exceed the {} Microsoft x64 integer argument slots this region models",
+            arg_vars.len(),
+            WINDOWS_ARG_REGISTERS.len() + 2
+        ));
+    }
+    let prologue: Vec<&Step> = all_steps.iter().filter(|s| s.address < entry).collect();
+    if prologue.is_empty() {
+        return Err("Microsoft x64 region has no prologue before its entry".into());
+    }
+    let mut pushed: Vec<String> = Vec::new();
+    let mut reg_moves: Vec<(String, String)> = Vec::new();
+    let mut stack_moves: Vec<(String, i64)> = Vec::new();
+    for step in &prologue {
+        match step.mnemonic.as_str() {
+            "push" => {
+                let reg = step
+                    .operands
+                    .first()
+                    .ok_or("Microsoft x64 push names no register")?;
+                pushed.push(reg.trim().to_ascii_uppercase());
+            }
+            "mov" | "movq" if step.operands.len() >= 2 => {
+                let dst = step.operands[0].trim();
+                if dst.contains('[') {
+                    return Err("Microsoft x64 prologue stores to memory".into());
+                }
+                let src = step.operands[1].trim();
+                if src.contains('[') {
+                    let (base, offset) = x86_stack_slot(src).ok_or_else(|| {
+                        format!("Microsoft x64 prologue has an unparsed memory source {src:?}")
+                    })?;
+                    if base != "RSP" {
+                        return Err(format!(
+                            "Microsoft x64 prologue reads a non-rsp stack slot {src:?}"
+                        ));
+                    }
+                    stack_moves.push((dst.to_ascii_uppercase(), offset));
+                } else {
+                    reg_moves.push((
+                        dst.to_ascii_uppercase(),
+                        src.trim_start_matches('%').to_ascii_uppercase(),
+                    ));
+                }
+            }
+            "nop" | "endbr64" => {}
+            other => {
+                return Err(format!(
+                    "Microsoft x64 prologue contains an unsupported instruction {other:?}"
+                ))
+            }
+        }
+    }
+    let pushes = pushed.len() as i64;
+    let mut arguments = BTreeMap::new();
+    let mut stack_arguments = Vec::new();
+    for (i, var) in arg_vars.iter().enumerate() {
+        if i < WINDOWS_ARG_REGISTERS.len() {
+            let incoming = WINDOWS_ARG_REGISTERS[i];
+            let dst = reg_moves
+                .iter()
+                .find(|(_, src)| src == incoming)
+                .map(|(dst, _)| dst.clone())
+                .ok_or_else(|| {
+                    format!("Microsoft x64 prologue never loads argument {var:?} from {incoming}")
+                })?;
+            arguments.insert(var.clone(), dst);
+        } else {
+            let slot = 0x28 + 8 * (i as i64 - WINDOWS_ARG_REGISTERS.len() as i64) + 8 * pushes;
+            let dst = stack_moves
+                .iter()
+                .find(|(_, offset)| *offset == slot)
+                .map(|(dst, _)| dst.clone())
+                .ok_or_else(|| {
+                    format!(
+                        "Microsoft x64 prologue never loads argument {var:?} from [rsp+0x{slot:x}]"
+                    )
+                })?;
+            arguments.insert(var.clone(), dst);
+            stack_arguments.push((var.clone(), slot));
+        }
+    }
+    // The shared arithmetic close renders the System V register roles, so the
+    // prologue must have reconstructed exactly that map.
+    for (i, var) in arg_vars.iter().enumerate() {
+        if let Some(expected) = SYSTV_ARG_REGISTERS.get(i) {
+            if arguments.get(var).map(String::as_str) != Some(*expected) {
+                return Err(format!(
+                    "Microsoft x64 prologue maps argument {var:?} to {:?}, not the System V role {expected}",
+                    arguments.get(var)
+                ));
+            }
+        }
+    }
+    // Every exit's epilogue must restore exactly the pushed set in reverse
+    // push order; its first instruction is the region exit.
+    let mut exits = Vec::new();
+    let mut end = entry;
+    for exit in &plan.exits {
+        let ret = region_steps.get(exit.ret_step).ok_or_else(|| {
+            format!(
+                "Microsoft x64 exit ret_step {} is out of range",
+                exit.ret_step
+            )
+        })?;
+        if !is_ret(&ret.mnemonic) {
+            return Err("Microsoft x64 exit step is not a return".into());
+        }
+        let mut first = exit.ret_step;
+        let mut walked: Vec<String> = Vec::new();
+        while first > 0 {
+            let prev = &region_steps[first - 1];
+            if prev.mnemonic != "pop" {
+                break;
+            }
+            let reg = prev
+                .operands
+                .first()
+                .ok_or("Microsoft x64 pop names no register")?;
+            walked.push(reg.trim().to_ascii_uppercase());
+            first -= 1;
+        }
+        let mut execution = walked.clone();
+        execution.reverse();
+        let mut expected = pushed.clone();
+        expected.reverse();
+        if execution != expected {
+            return Err(format!(
+                "Microsoft x64 epilogue at 0x{:x} restores {:?}, not the pushed {:?}",
+                ret.address, execution, expected
+            ));
+        }
+        let epilogue: Vec<i64> = region_steps[first..=exit.ret_step]
+            .iter()
+            .map(|s| s.address)
+            .collect();
+        let offset = region_steps[first].address;
+        end = end.max(offset);
+        exits.push(RegionExit {
+            offset,
+            ret_step: exit.ret_step,
+            epilogue,
+            phase: exit.phase,
+        });
+    }
+    if exits.is_empty() {
+        return Err("Microsoft x64 region has no permitted exit".into());
+    }
+    let mut boundary: BTreeSet<i64> = BTreeSet::new();
+    for e in &exits {
+        boundary.insert(e.offset);
+        boundary.extend(e.epilogue.iter().copied());
+    }
+    let rsp_constant = region_steps
+        .iter()
+        .filter(|s| s.address >= entry && s.address < end && !boundary.contains(&s.address))
+        .all(|s| !x86_writes_rsp(s));
+    Ok(VerifyRegion {
+        convention: CallingConvention::Win64,
+        entry,
+        arguments,
+        stack_arguments,
+        preserved: pushed,
+        exits,
+        rsp_constant,
+        span: (entry, end),
+    })
 }
 
 /// One memory operand inside a loop body.

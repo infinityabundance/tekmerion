@@ -12234,6 +12234,7 @@ ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN
 /// `ACCUMULATE_ADC*` lemmas, so no second accumulator is introduced.
 #[allow(clippy::too_many_arguments)]
 fn arith_close_x86(
+    region: &shape::VerifyRegion,
     subtracts: bool,
     spec: &Spec,
     exec: &str,
@@ -12475,7 +12476,9 @@ fn arith_close_x86(
     let (m2h, m2t) = (main_b.head_offset, main_b.tail_offset);
     let (t2h, t2t) = (tail_b.head_offset, tail_b.tail_offset);
     let (pah, pat) = (pad.head_offset, pad.tail_offset);
-    let exit_post = plan
+    // The region's exits, not the raw `ret` offsets: a Windows slice ends at
+    // the epilogue entry and must not claim the callee-saved restores.
+    let exit_post = region
         .exits
         .iter()
         .map(|e| format!("read RIP s = word(pc + 0x{:x})", e.offset))
@@ -12886,6 +12889,7 @@ REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{p} < 2 EXP 64` THEN ARITH_TAC"#,
 /// (`pc + 0x65`/`pc + 0xa5`, both `ret`) as the statement states.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn arith_close_x86_sub(
+    region: &shape::VerifyRegion,
     spec: &Spec,
     exec: &str,
     plan: &shape::LoopPlan,
@@ -13146,7 +13150,7 @@ fn arith_close_x86_sub(
     let (m2h, m2t) = (main_b.head_offset, main_b.tail_offset);
     let (t2h, t2t) = (tail_b.head_offset, tail_b.tail_offset);
     let (fh, ft) = (fill.head_offset, fill.tail_offset);
-    let exit_post = plan
+    let exit_post = region
         .exits
         .iter()
         .map(|e| format!("read RIP s = word(pc + 0x{:x})", e.offset))
@@ -13561,7 +13565,8 @@ fn arith_close_x86_sub(
         plan.phases.len(),
         fh,
         ft,
-        plan.exits
+        region
+            .exits
             .iter()
             .map(|e| format!("0x{:x}", e.offset))
             .collect::<Vec<_>>()
@@ -13628,9 +13633,13 @@ fn build_short(
     };
     let obj = word_object(repo, arch, &base)?;
     policy.check_object(&obj, Some(&s2n(repo)))?;
-    let mut steps = disasm::disassemble(&obj, None, Some(arch))?;
+    // Keep the pre-entry slice: the Windows prologue is a declared part of the
+    // verification region (it establishes the argument map) even though the
+    // statement's entry lies after it.
+    let decoded = disasm::disassemble(&obj, None, Some(arch))?;
+    let mut steps = decoded.clone();
     if entry > 0 {
-        steps = disasm::enter_at(steps, entry as i64)?;
+        steps = disasm::enter_at(decoded.clone(), entry as i64)?;
     }
     // A variable-length arithmetic statement parses into a typed conclusion and
     // reaches the close selection here.  The decoded loop is analysed (the same
@@ -13707,14 +13716,69 @@ fn build_short(
                 form.token()
             ))
         })?;
-        // The statement's own disjunctive PC set is the decoded exit set.  Each
+        // A Windows slice enters after its prologue and its template defines the
+        // trimmed constant (`<base>_tmc`) but not a `<THEOREM>_EXEC` binding, so
+        // the execution rule is built from that constant.  Every other slice
+        // uses the template's `<THEOREM>_EXEC` definition.
+        let exec = if entry > 0 {
+            format!("(X86_MK_EXEC_RULE {base}_tmc)")
+        } else {
+            exec_name(theorem)
+        };
+        let regs = argument_registers(arch, &query)
+            .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
+        // T9.3.2: the verification region is a declared value derived from the
+        // decoded prologue/plan and the named ABI.  A Windows slice enters
+        // after a prologue and leaves at the first instruction of the epilogue
+        // that restores the registers the prologue pushed; every other slice
+        // enters at `pc` and leaves at its `ret`.
+        let region = if matches!(form, VarArith::Add | VarArith::Sub) {
+            let convention = if entry > 0 {
+                shape::CallingConvention::Win64
+            } else {
+                shape::CallingConvention::SysV
+            };
+            let arg_vars = c_arguments(&query).unwrap_or_default();
+            let r = shape::verify_region(convention, entry as i64, &decoded, &steps, &plan, &arg_vars)
+                .map_err(|reason| {
+                    println!("ROUTE_REASON reason=verify-region-refused detail={reason}");
+                    EmitError::Other(format!(
+                        "REFUSED by structure: {task:?} ({}) has no verifiable region (reason={reason})",
+                        form.token()
+                    ))
+                })?;
+            let exits: Vec<String> = r
+                .exits
+                .iter()
+                .map(|e| format!("0x{:x}", e.offset))
+                .collect();
+            println!(
+                "ROUTE_REASON reason=verify-region convention={} entry=0x{:x} args={:?} stack={:?} preserved={:?} exits={} span=0x{:x}..0x{:x} rsp_constant={}",
+                r.convention.token(),
+                r.entry,
+                r.arguments,
+                r.stack_arguments,
+                r.preserved,
+                exits.join(","),
+                r.span.0,
+                r.span.1,
+                r.rsp_constant
+            );
+            Some(r)
+        } else {
+            None
+        };
+        // The statement's own disjunctive PC set is the region's exit set.  Each
         // exit carries its own tail obligation; a multi-tail arithmetic slice
         // has one per operand-exhaustion case.
         let stated: Vec<i64> = stated_exit_offsets(&query)
             .into_iter()
             .map(|n| n as i64)
             .collect();
-        let decoded: Vec<i64> = plan.exits.iter().map(|e| e.offset).collect();
+        let decoded: Vec<i64> = match &region {
+            Some(r) => r.exits.iter().map(|e| e.offset).collect(),
+            None => plan.exits.iter().map(|e| e.offset).collect(),
+        };
         println!(
             "ROUTE_REASON reason=multitail-exits form={} stated={} decoded={}",
             form.token(),
@@ -13803,7 +13867,11 @@ fn build_short(
             .iter()
             .position(|s| matches!(s.mnemonic.as_str(), "ret" | "retq"))
             .ok_or_else(|| EmitError::Other(format!("no return in {task:?}")))?;
-        if form != VarArith::CopyRow && steps[ret_step].address != exit as i64 {
+        // For the arithmetic forms the region already pins each exit and
+        // verifies the epilogue; the generic `ret` check would compare against
+        // the (Windows) epilogue entry rather than the `ret`, so it is skipped.
+        let region_arithmetic = matches!(form, VarArith::Add | VarArith::Sub);
+        if form != VarArith::CopyRow && !region_arithmetic && steps[ret_step].address != exit as i64 {
             println!(
                 "ROUTE_REASON reason=short-exit-mismatch decoded=0x{:x} stated=0x{exit:x}",
                 steps[ret_step].address
@@ -13813,10 +13881,6 @@ fn build_short(
                 steps[ret_step].address
             ));
         }
-        let exec = exec_name(theorem);
-        let regs = argument_registers(arch, &query).ok_or_else(|| {
-            EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-        })?;
         let tactic = match form {
             VarArith::OptSub => {
                 opt_sub_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?
@@ -13884,8 +13948,11 @@ fn build_short(
                     return Ok((spec, obj, tactic, ret_step));
                 }
                 if arch == "x86" && form == VarArith::Add {
+                    let region = region.as_ref().ok_or_else(|| {
+                        EmitError::Other("x86 add close has no verification region".into())
+                    })?;
                     let tactic =
-                        arith_close_x86(false, &spec, &exec, &plan, &steps, &regs, &query)?;
+                        arith_close_x86(region, false, &spec, &exec, &plan, &steps, &regs, &query)?;
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=x86 body=plan-derived phases={} principal_bound=MIN(m,n) branch=a|b shared=arith_close_x86",
                         form.token(),
@@ -13894,7 +13961,11 @@ fn build_short(
                     return Ok((spec, obj, tactic, ret_step));
                 }
                 if arch == "x86" && form == VarArith::Sub {
-                    let tactic = arith_close_x86_sub(&spec, &exec, &plan, &steps, &regs, &query)?;
+                    let region = region.as_ref().ok_or_else(|| {
+                        EmitError::Other("x86 sub close has no verification region".into())
+                    })?;
+                    let tactic =
+                        arith_close_x86_sub(region, &spec, &exec, &plan, &steps, &regs, &query)?;
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=x86 body=plan-derived phases={} fill_merged=true branch=a|b shared=arith_close_x86_sub",
                         form.token(),

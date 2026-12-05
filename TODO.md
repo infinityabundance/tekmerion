@@ -11208,9 +11208,25 @@ reported no advantage on the `arm.bignum_add` data.)*
   the row is admitted to the Axis A ledger (provenance `mixed`, `lcs_coverage`
   0.970266; solver-free, applied tactic). Receipt:
   `research/receipts/xcii98-verification-x86-sub.md`.
-- [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
+- [x] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
   exits, frame, ABI assumptions, exact instruction region, compositional interface. No
   per-target offset patches.
+  **Done (XCII.99), both tasks close.** `x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT`
+  (judge `OK`, `PROFILE … 4.394 OK`, 373177 bytes, SHA-256 `9e5fe2d5…`) and
+  `x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT` (judge `OK`, `PROFILE … 3.482 OK`,
+  377206 bytes, SHA-256 `035e1634…`). The region is a declared `shape::VerifyRegion`
+  value derived from the decoded prologue and `LoopPlan`, not an offset patch. The
+  prologue maps `RCX,RDX,R8,R9` and the stack slots `[rsp0+0x28]/[rsp0+0x30]` onto the
+  core roles `p=RDI,z=RSI,m=RDX,x=RCX,n=R8,y=R9` (derived, and checked equal to the
+  System V roles the shared close renders). The permitted exits are the epilogue
+  entries (`pop rsi`) `0x74/0xb8/0xd0` (add) and `0x7d/0xbf` (sub), not the `ret`s
+  (two bytes later); `rsp_constant=true` over the region span `0x18..0xd0` /
+  `0x18..0xbf`, the prologue's `push rdi; push rsi` cancels against the epilogue's
+  `pop rsi; pop rdi`, and the epilogue is checked to restore exactly the pushed set.
+  The renderer is `emit.rs` **+85 lines** (0.115 of the 742 addition lines); the
+  380-line `shape.rs` declaration/derivation is reused by both routines. The four
+  anchors are unchanged (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`).
+  Receipt: `research/receipts/xcii99-windows-regions.md`.
 
 ### T9.4 DSFB on the successful path (P1)
 - [ ] **T9.4.1** The construction path that succeeds must consume DSFB-derived expressions

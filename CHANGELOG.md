@@ -9,6 +9,26 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **Windows x64 verification regions for generic add/sub (XCII.99 / T9.3.2).**
+  `x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT` and
+  `x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT` both close on the unmodified
+  evaluator: judge `OK`, `PROFILE x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT
+  4.394 OK` (373177 bytes, SHA-256 `9e5fe2d5…`) and `PROFILE
+  x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT 3.482 OK` (377206 bytes, SHA-256
+  `035e1634…`); two emissions byte-identical. The region is a declared
+  `shape::VerifyRegion` derived from the decoded prologue and `LoopPlan`: the
+  prologue's moves establish `p=RDI,z=RSI,m=RDX,x=RCX,n=R8,y=R9` from the
+  Microsoft x64 incoming registers and the `[rsp0+0x28]/[rsp0+0x30]` stack
+  slots; the permitted exits are the epilogue entries (`pop rsi`) `0x74/0xb8/
+  0xd0` (add) and `0x7d/0xbf` (sub), not the `ret`s; `rsp_constant=true` over
+  `0x18..0xd0` / `0x18..0xbf`; the prologue's `push rdi; push rsi` is checked
+  to cancel against the epilogue's `pop rsi; pop rdi`. Both tasks reuse the
+  existing `arith_close_x86`/`_sub` body; `emit.rs` grows by 85 added lines
+  (0.115 of the 742 addition lines), with the 380-line region declaration in
+  `shape.rs`. The four anchors are unchanged (`fec6d538…`, `74f29f03…`,
+  `04a6a56e…`, `674d3ed9…`). Receipt:
+  `research/receipts/xcii99-windows-regions.md`.
+
 - **x86 generic subtraction verified and admitted (XCII.98 / T9.3.1).** The
   XCII.97 `x86.bignum_sub.BIGNUM_SUB_CORRECT` close was independently
   reproduced on the unmodified evaluator: judge `OK`,
