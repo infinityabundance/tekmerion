@@ -12085,3 +12085,35 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [ ] **T11.19.7 Do not let infrastructure displace the discovery experiment:** the
   deterministic DSFB ablation needs no external model and must run in parallel with the
   isolation work.
+
+### T11.20 Type and trust-boundary defects (review of 5 December, 04:35)
+- [ ] **T11.20.1 `InitialCarry::ProvedZero` is not a proof.** It is a publicly constructible
+  variant carrying an arbitrary string; the boundary term is dropped whenever it is present,
+  without checking that the obligation was discharged. "Naming a proof obligation is not
+  equivalent to proving it." Replace it with an opaque witness
+  `ZeroCarryWitness { obligation: ObligationId, theorem: CheckedTheoremId,
+  boundary: ProgramPointId, state: StateVersionId }`, constructible only through successful
+  validation, or retain the initialisation condition as an explicit pending obligation in the
+  generated proof. Tests: a hand-constructed variant cannot be passed; an unvalidated
+  obligation keeps `c_0`.
+- [ ] **T11.20.2 The standalone adjudicator must not default the exit code.** `--exit-code`
+  omitted currently defaults to 0; make it mandatory so an omitted argument cannot look like
+  success. Also bind the **answer bytes that were actually compiled and executed**, not a
+  re-hash of the file after the fact (record the digest at the point the answer is fed to the
+  kernel).
+- [ ] **T11.20.3 Composition must yield a new boundary structure, not a refusal.** For
+  `t + B*c1 = x + y + c0` and `z + B*c2 = t + w + c1`, substitution gives
+  `z + B*c2 + (B−1)*c1 = x + y + w + c0` — a weighted carry contribution that the
+  single-recurrence constructor cannot express. Implement the composition/elimination and
+  emit that form; the refusal from XCII.112 was a correct interim step, not the goal.
+- [ ] **T11.20.4 Generate an exact algebraic elimination certificate** for each composition:
+  the list of substituted equations, the coefficient vector, and the resulting identity, with
+  the side conditions explicit. The search may be heuristic; the certificate must be
+  checkable.
+- [ ] **T11.20.5 The verdict producer and the candidate still share one OCaml process.** The
+  adjudicator validates a reported verdict, not an independently replayed proof object. State
+  the residual trust boundary plainly; do not describe it as independent logical authority.
+- [ ] **T11.20.6 The next milestone is `madd` through certified composition, with DSFB
+  responsible for the multi-channel invariant** (link `T11.7.1`). If the invariant is chosen by
+  a hard-coded rule rather than inferred from the residual/system structure, the result does
+  not meet this item.
