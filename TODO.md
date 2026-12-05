@@ -12933,6 +12933,75 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
+
+### T11.27 `madd` algebra as library, not patches (reviews of 5 December, 15:53)
+- [ ] **T11.27.1 Fix the accumulate set first.** The emitter uses `[1..9]` where the decoded set
+  is `[3;5;6;7]`, inflating the obligations. Use the decoded set, and make the lever contract
+  assert `accumulate_set == decoded_set` (the same drift class as the old trailing-`ret`/`bt`
+  bugs).
+- [ ] **T11.27.2 Uniform three-word accumulator bound, without `m+n<=p`.**
+  `A_k <= (B^2-1) + (B-1) + (B-1)^3 = B^3 - 2B^2 + 4B - 3 < B^3`. Prove it as a kernel theorem
+  and use it for both the full and truncated multiplication cases.
+- [ ] **T11.27.3 Truncated convolution theorem.** `S_p = sum_{k<p} B^k P_k ≡ a*b (mod B^p)`,
+  hence `Z' = (Z + a*b) mod B^p`. Parameterised, `hyps=0`, mask `[1,2,3]`, cited by digest.
+- [ ] **T11.27.4 Terminal carry theorem.** With `m+n<=p`, `S_p = a*b`, `Z+a*b < 2B^p`, so
+  `C_p ∈ {0,1}`; the high word is zero and the low word is the returned value.
+- [ ] **T11.27.5 Terminal bridge as library.** A lemma relating a positional `nsum` plus carry
+  to `lowdigits` of the full product-plus-addend, for any length — derived from the
+  definitions, not ported from the upstream proof. Cite by digest.
+- [ ] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Use
+  `EQUAL_FROM_CONGRUENT_REAL` with the `A < B^3` bound, discharged by the carry-bound
+  certificate (not a decision procedure).
+- [ ] **T11.27.7 Reuse:** T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
+  (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
+
+### T11.28 Sealed discovery, reproducibility and supersession (strategy memos)
+- [ ] **T11.28.1 Sealed split, mechanically enforced.** Choose families whose upstream proof
+  files no agent or human has opened (access logs are the evidence), make them physically
+  absent, disable network egress, publish the split hash before running, freeze the compiler,
+  run the official evaluator, and report **sealed Pass@1** separately from development
+  acceptance.
+- [ ] **T11.28.2 Sealed outcome taxonomy** in `tools/sealed_bench.py`:
+  `KernelAccepted`, `CounterexampleValidated`, `CandidateEmitted`, `SearchExhausted`,
+  `Unsupported`, `InfrastructureFailure`. "Emitted" is not "proved"; refusing an invalid
+  program is not proving it invalid.
+- [ ] **T11.28.3 Statement binding in three parts.**
+  `expected_statement_derived`, `checked_conclusion_captured`, `statement_identity_verified`;
+  only the third satisfies strict binding. Record that XCII.144 implemented the first.
+- [ ] **T11.28.4 Attribute corpus-wide evidence to the revision that ran it.** The 253/253
+  re-emission is XCII.145's; five source-changing commits followed.
+- [ ] **T11.28.5 Prove code nobody has proved.** SLOTHY-rescheduled variants and
+  LLVM-compiled bignum routines inside the modelled instruction subset — contamination is
+  impossible by construction (S3/S4 taken to the limit).
+- [ ] **T11.28.6 The premise-selection DSFB experiment** (the benchmark authors' own open
+  problem): select from `setup.ml`'s 2,400–6,600 lemmas, sealed tasks, no templates, kernel
+  acceptance to the three axioms, pre-registered ablations at equal budget (uniform search,
+  BM25/embedding retrieval, DSFB with shuffled residuals), several tasks, effect size fixed in
+  advance. A miss is reported as a miss.
+- [ ] **T11.28.7 Bug-finding, not only confirmation.** Feed subtly wrong variants (off-by-one
+  limb counts, dropped carry, wrong modulus); require a clean refusal naming the failing
+  obligation or a validated counterexample.
+- [ ] **T11.28.8 One-command reproduction** from a clean machine, printing the four-axis table
+  (acceptance, dependency-closed, provenance, sealed).
+- [ ] **T11.28.9 One-page legibility:** one claim, one table, one command to check it, one
+  honest limitation — replacing internal numbering in the public summary.
+- [ ] **T11.28.10 G2 (s2n-bignum C1): re-check their corpus.** Export every upstream theorem as
+  a content-addressed proof object and check it in the Tekmerion kernel, differentially against
+  HOL Light (and HOLTrace/Candle where available). Reading their proofs is legitimate for this
+  gate. Deliverable: "every s2n-bignum theorem independently re-checked by a second kernel",
+  with the TCB enumerated against theirs, OCaml runtime included.
+- [ ] **T11.28.11 G3: own the ISA semantics.** Import s2n-bignum's model as a statement-identical
+  guest, prove the executable semantics bisimilar to it, and match their hardware co-simulation
+  regime (30 min / 8 cores per CI run). Disagreements are findings.
+- [ ] **T11.28.12 G4: close their planned gaps.** Precondition contracts at real call sites
+  (openssl-rs, AWS-LC), downstream `.S` bound to the verified bytes, one end-to-end chain
+  (API → assembly → spec, e.g. X25519), and constant-time/memory-safety coverage for the
+  routines they leave uncovered.
+- [ ] **T11.28.13 G5: what they do not have.** Automatic proofs for new code (SLOTHY
+  reschedules, new microarchitectures, proof repair) and validated counterexamples for
+  incorrect variants.
+- [ ] **T11.28.14 Preserve the distinction between checked, automatically discovered,
+  independently synthesised, previously unseen, novel and frontier-leading in every claim.**
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
