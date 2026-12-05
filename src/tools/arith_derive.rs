@@ -46,6 +46,7 @@
 //! borrow*, so the borrow is `bitval(~C)`; ARM `ADCS` and both x86 forms store
 //! the carry/borrow directly).
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
@@ -187,17 +188,15 @@ impl StateVersionId {
     }
 }
 
-/// The identity of a theorem.  It is minted from a [`CheckedVerdict`] (the
-/// kernel-checked path) or from the typed preamble obligation the emitted proof
-/// discharges (the renderer path).  Its fields are private and there is no
-/// public raw constructor, so an identity cannot be asserted by naming it.
-/// `kernel_checked` records the provenance: a structural establishment is never
-/// mistaken for a reported verdict.
+/// The identity of a theorem that a [`CheckedVerdict`] has established.  It is
+/// minted only from a `CheckedVerdict`; its fields are private and there is no
+/// public raw constructor, so an identity cannot be asserted by naming it.  A
+/// typed obligation that the emitted proof carries is **not** a theorem
+/// identity: it is represented by [`Discharge::PendingInProof`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CheckedTheoremId {
     theorem: String,
     conclusion_sha256: String,
-    kernel_checked: bool,
 }
 
 impl CheckedTheoremId {
@@ -205,39 +204,37 @@ impl CheckedTheoremId {
         CheckedTheoremId {
             theorem: verdict.theorem().to_string(),
             conclusion_sha256: verdict.conclusion_sha256().to_string(),
-            kernel_checked: true,
         }
     }
 
-    fn from_typed_obligation(obligation: &ProofObligation) -> CheckedTheoremId {
-        CheckedTheoremId {
-            theorem: obligation.tag().to_string(),
-            // A typed obligation is not a kernel verdict; the digest is empty
-            // so the provenance is unambiguous.
-            conclusion_sha256: String::new(),
-            kernel_checked: false,
-        }
-    }
-
-    /// The theorem (or typed obligation) identity.
+    /// The theorem identity.
     pub fn theorem(&self) -> &str {
         &self.theorem
     }
 
-    /// The conclusion digest, present only for a kernel-checked identity.
-    pub fn conclusion_sha256(&self) -> Option<&str> {
-        if self.kernel_checked {
-            Some(&self.conclusion_sha256)
-        } else {
-            None
-        }
+    /// The checked conclusion digest.
+    pub fn conclusion_sha256(&self) -> &str {
+        &self.conclusion_sha256
     }
+}
 
-    /// Whether this identity came from a [`CheckedVerdict`] rather than a typed
-    /// preamble obligation.
-    pub fn is_kernel_checked(&self) -> bool {
-        self.kernel_checked
-    }
+/// How the initial-carry obligation is discharged.
+///
+/// The distinction is structural, not a boolean: a witness either names a
+/// kernel-checked theorem (a [`CheckedVerdict`] exists) or names the typed
+/// obligation the emitted proof carries.  The latter is not a checked verdict
+/// and can never be mistaken for one.
+///
+/// Both payloads are opaque (`CheckedTheoremId` and `ObligationId` have private
+/// constructors), so a caller cannot mint a discharge by naming a string; it
+/// must go through [`ZeroCarryWitness::from_checked_verdict`] or
+/// [`ZeroCarryWitness::from_preamble_obligation`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Discharge {
+    /// A `CheckedVerdict` exists, so the kernel has checked the theorem.
+    CheckedByKernel(CheckedTheoremId),
+    /// The emitted proof carries this obligation; there is no verdict yet.
+    PendingInProof(ObligationId),
 }
 
 /// Why a zero-carry witness was refused.
@@ -302,7 +299,7 @@ impl std::fmt::Display for ZeroCarryRefusal {
 /// // The fields are private; a witness cannot be hand-constructed.
 /// let _ = ZeroCarryWitness {
 ///     obligation: todo!(),
-///     theorem: todo!(),
+///     discharge: todo!(),
 ///     boundary: todo!(),
 ///     state: todo!(),
 /// };
@@ -310,7 +307,7 @@ impl std::fmt::Display for ZeroCarryRefusal {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZeroCarryWitness {
     obligation: ObligationId,
-    theorem: CheckedTheoremId,
+    discharge: Discharge,
     boundary: ProgramPointId,
     state: StateVersionId,
 }
@@ -353,7 +350,7 @@ impl ZeroCarryWitness {
         }
         Ok(ZeroCarryWitness {
             obligation,
-            theorem: CheckedTheoremId::from_verdict(verdict),
+            discharge: Discharge::CheckedByKernel(CheckedTheoremId::from_verdict(verdict)),
             boundary,
             state,
         })
@@ -401,9 +398,10 @@ impl ZeroCarryWitness {
                 found: boundary.as_str().to_string(),
             });
         }
+        let obligation_id = ObligationId(ProofObligation::preamble_initialization_id().to_string());
         Ok(ZeroCarryWitness {
-            obligation: ObligationId(ProofObligation::preamble_initialization_id().to_string()),
-            theorem: CheckedTheoremId::from_typed_obligation(obligation),
+            obligation: obligation_id.clone(),
+            discharge: Discharge::PendingInProof(obligation_id),
             boundary,
             state,
         })
@@ -414,9 +412,19 @@ impl ZeroCarryWitness {
         &self.obligation
     }
 
-    /// The theorem (or typed obligation) identity.
-    pub fn theorem(&self) -> &CheckedTheoremId {
-        &self.theorem
+    /// How the obligation is discharged: a kernel-checked theorem or the
+    /// obligation carried by the emitted proof.
+    pub fn discharge(&self) -> &Discharge {
+        &self.discharge
+    }
+
+    /// The kernel-checked theorem identity, present only for
+    /// [`Discharge::CheckedByKernel`].
+    pub fn theorem(&self) -> Option<&CheckedTheoremId> {
+        match &self.discharge {
+            Discharge::CheckedByKernel(id) => Some(id),
+            Discharge::PendingInProof(_) => None,
+        }
     }
 
     /// The program point of the establishment.
@@ -430,9 +438,9 @@ impl ZeroCarryWitness {
     }
 
     /// Whether the witness came from a kernel-checked verdict rather than the
-    /// typed preamble obligation.
+    /// typed preamble obligation the proof carries.
     pub fn is_kernel_checked(&self) -> bool {
-        self.theorem.is_kernel_checked()
+        matches!(self.discharge, Discharge::CheckedByKernel(_))
     }
 }
 
@@ -456,11 +464,15 @@ fn is_hex64(value: &str) -> bool {
 /// (T11.19.5, T11.20.1).
 ///
 /// ```compile_fail
-/// use tekmerion::tools::arith_derive::InitialCarry;
-/// // Naming an obligation string no longer drops the initial boundary.
-/// let _ = InitialCarry::ProvedZero {
-///     obligation: "initialization/preamble".to_string(),
-/// };
+/// use tekmerion::tools::arith_derive::{InitialCarry, ZeroCarryWitness};
+/// // `Established` needs a `ZeroCarryWitness`, whose fields are private and
+/// // whose constructors name a discharge: it cannot be forged by naming one.
+/// let _ = InitialCarry::Established(ZeroCarryWitness {
+///     obligation: todo!(),
+///     discharge: todo!(),
+///     boundary: todo!(),
+///     state: todo!(),
+/// });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InitialCarry {
@@ -1072,23 +1084,328 @@ impl Base {
     }
 }
 
-fn poly_gcd(a: i64, b: i64) -> i64 {
-    let (mut a, mut b) = (a.abs(), b.abs());
-    while b != 0 {
-        let r = a % b;
-        a = b;
-        b = r;
+/// A signed arbitrary-precision integer, little-endian `u64` limbs.
+///
+/// The representation is canonical: `limbs` has no trailing zero limb and a
+/// zero value has no limbs and is never negative.  Every operation is exact —
+/// there is no wrapping or checked-width path — so a certificate cannot accept
+/// an identity that holds only modulo `2^64`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ExactInt {
+    negative: bool,
+    limbs: Vec<u64>,
+}
+
+impl ExactInt {
+    /// Zero.
+    pub fn zero() -> ExactInt {
+        ExactInt::default()
     }
-    a
+
+    /// One.
+    pub fn one() -> ExactInt {
+        ExactInt::from_i64(1)
+    }
+
+    /// The exact integer equal to `value`.
+    pub fn from_i64(value: i64) -> ExactInt {
+        ExactInt::new(value < 0, vec![value.unsigned_abs()])
+    }
+
+    /// The exact integer equal to `value`.
+    pub fn from_u128(value: u128) -> ExactInt {
+        ExactInt::new(false, vec![value as u64, (value >> 64) as u64])
+    }
+
+    fn new(negative: bool, limbs: Vec<u64>) -> ExactInt {
+        let limbs = normalize_limbs(limbs);
+        ExactInt {
+            negative: negative && !limbs.is_empty(),
+            limbs,
+        }
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.limbs.is_empty()
+    }
+
+    /// `-1`, `0` or `1`.
+    pub fn sign(&self) -> i8 {
+        if self.limbs.is_empty() {
+            0
+        } else if self.negative {
+            -1
+        } else {
+            1
+        }
+    }
+
+    pub fn is_negative(&self) -> bool {
+        self.negative
+    }
+
+    fn is_one(&self) -> bool {
+        !self.negative && self.limbs.as_slice() == [1]
+    }
+
+    fn is_minus_one(&self) -> bool {
+        self.negative && self.limbs.as_slice() == [1]
+    }
+
+    /// The magnitude.
+    pub fn abs(&self) -> ExactInt {
+        ExactInt {
+            negative: false,
+            limbs: self.limbs.clone(),
+        }
+    }
+
+    pub fn neg(&self) -> ExactInt {
+        ExactInt {
+            negative: !self.negative && !self.limbs.is_empty(),
+            limbs: self.limbs.clone(),
+        }
+    }
+
+    pub fn add(&self, other: &ExactInt) -> ExactInt {
+        if self.negative == other.negative {
+            ExactInt::new(self.negative, add_mag(&self.limbs, &other.limbs))
+        } else {
+            match cmp_mag(&self.limbs, &other.limbs) {
+                Ordering::Equal => ExactInt::zero(),
+                Ordering::Greater => {
+                    ExactInt::new(self.negative, sub_mag(&self.limbs, &other.limbs))
+                }
+                Ordering::Less => ExactInt::new(other.negative, sub_mag(&other.limbs, &self.limbs)),
+            }
+        }
+    }
+
+    pub fn sub(&self, other: &ExactInt) -> ExactInt {
+        self.add(&other.neg())
+    }
+
+    pub fn mul(&self, other: &ExactInt) -> ExactInt {
+        if self.is_zero() || other.is_zero() {
+            return ExactInt::zero();
+        }
+        ExactInt::new(
+            self.negative != other.negative,
+            mul_mag(&self.limbs, &other.limbs),
+        )
+    }
+
+    /// The exact quotient, or `None` when `divisor` does not divide `self`.
+    fn div_exact(&self, divisor: &ExactInt) -> Option<ExactInt> {
+        if divisor.is_zero() {
+            return None;
+        }
+        let (quotient, remainder) = div_rem_mag(&self.limbs, &divisor.limbs);
+        if !remainder.is_empty() {
+            return None;
+        }
+        Some(ExactInt::new(self.negative != divisor.negative, quotient))
+    }
+
+    /// The positive greatest common divisor (`0` when both are zero).
+    fn gcd(&self, other: &ExactInt) -> ExactInt {
+        let mut a = self.abs();
+        let mut b = other.abs();
+        while !b.is_zero() {
+            let (_, remainder) = div_rem_mag(&a.limbs, &b.limbs);
+            a = b;
+            b = ExactInt::new(false, remainder);
+        }
+        a
+    }
+}
+
+impl Ord for ExactInt {
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self.sign(), other.sign()) {
+            (a, b) if a != b => a.cmp(&b),
+            (1, 1) => cmp_mag(&self.limbs, &other.limbs),
+            (-1, -1) => cmp_mag(&other.limbs, &self.limbs),
+            _ => Ordering::Equal,
+        }
+    }
+}
+
+impl PartialOrd for ExactInt {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl std::fmt::Display for ExactInt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.limbs.is_empty() {
+            return f.write_str("0");
+        }
+        const CHUNK: u64 = 10_000_000_000_000_000_000;
+        let mut limbs = self.limbs.clone();
+        let mut chunks = Vec::new();
+        while !limbs.is_empty() {
+            let (quotient, remainder) = div_rem_u64(&limbs, CHUNK);
+            chunks.push(remainder);
+            limbs = quotient;
+        }
+        let mut out = String::new();
+        if self.negative {
+            out.push('-');
+        }
+        if let Some((&most, rest)) = chunks.split_last() {
+            out.push_str(&most.to_string());
+            for chunk in rest.iter().rev() {
+                out.push_str(&format!("{chunk:019}"));
+            }
+        }
+        f.write_str(&out)
+    }
+}
+
+fn stripped(limbs: &[u64]) -> &[u64] {
+    let mut len = limbs.len();
+    while len > 0 && limbs[len - 1] == 0 {
+        len -= 1;
+    }
+    &limbs[..len]
+}
+
+fn normalize_limbs(mut limbs: Vec<u64>) -> Vec<u64> {
+    while limbs.last() == Some(&0) {
+        limbs.pop();
+    }
+    limbs
+}
+
+fn cmp_mag(a: &[u64], b: &[u64]) -> Ordering {
+    let (a, b) = (stripped(a), stripped(b));
+    if a.len() != b.len() {
+        return a.len().cmp(&b.len());
+    }
+    for i in (0..a.len()).rev() {
+        if a[i] != b[i] {
+            return a[i].cmp(&b[i]);
+        }
+    }
+    Ordering::Equal
+}
+
+fn add_mag(a: &[u64], b: &[u64]) -> Vec<u64> {
+    let n = a.len().max(b.len());
+    let mut out = Vec::with_capacity(n + 1);
+    let mut carry = 0u128;
+    for i in 0..n {
+        let sum =
+            a.get(i).copied().unwrap_or(0) as u128 + b.get(i).copied().unwrap_or(0) as u128 + carry;
+        out.push(sum as u64);
+        carry = sum >> 64;
+    }
+    if carry != 0 {
+        out.push(carry as u64);
+    }
+    normalize_limbs(out)
+}
+
+/// `a - b`, requiring `a >= b`.
+fn sub_mag(a: &[u64], b: &[u64]) -> Vec<u64> {
+    let mut out = Vec::with_capacity(a.len());
+    let mut borrow = 0i128;
+    for (i, &limb) in a.iter().enumerate() {
+        let difference = limb as i128 - b.get(i).copied().unwrap_or(0) as i128 - borrow;
+        if difference < 0 {
+            out.push((difference + (1i128 << 64)) as u64);
+            borrow = 1;
+        } else {
+            out.push(difference as u64);
+            borrow = 0;
+        }
+    }
+    debug_assert_eq!(borrow, 0, "sub_mag requires a >= b");
+    normalize_limbs(out)
+}
+
+fn mul_mag(a: &[u64], b: &[u64]) -> Vec<u64> {
+    let (a, b) = (stripped(a), stripped(b));
+    if a.is_empty() || b.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![0u64; a.len() + b.len() + 1];
+    for (i, &left) in a.iter().enumerate() {
+        let mut carry = 0u128;
+        for (j, &right) in b.iter().enumerate() {
+            let sum = out[i + j] as u128 + left as u128 * right as u128 + carry;
+            out[i + j] = sum as u64;
+            carry = sum >> 64;
+        }
+        let mut k = i + b.len();
+        while carry != 0 {
+            let sum = out[k] as u128 + carry;
+            out[k] = sum as u64;
+            carry = sum >> 64;
+            k += 1;
+        }
+    }
+    normalize_limbs(out)
+}
+
+/// Divide magnitudes, returning `(quotient, remainder)`.
+fn div_rem_mag(a: &[u64], b: &[u64]) -> (Vec<u64>, Vec<u64>) {
+    let a = stripped(a);
+    let b = stripped(b);
+    assert!(!b.is_empty(), "division by zero");
+    if cmp_mag(a, b) == Ordering::Less {
+        return (Vec::new(), a.to_vec());
+    }
+    let mut quotient = vec![0u64; a.len()];
+    let mut remainder: Vec<u64> = Vec::new();
+    for bit in (0..a.len() * 64).rev() {
+        // remainder = 2 * remainder + bit(a, bit)
+        let mut carry = 0u64;
+        for limb in remainder.iter_mut() {
+            let high = *limb >> 63;
+            *limb = (*limb << 1) | carry;
+            carry = high;
+        }
+        if carry != 0 {
+            remainder.push(carry);
+        }
+        if (a[bit / 64] >> (bit % 64)) & 1 == 1 {
+            if remainder.is_empty() {
+                remainder.push(1);
+            } else {
+                remainder[0] |= 1;
+            }
+        }
+        if cmp_mag(&remainder, b) != Ordering::Less {
+            remainder = sub_mag(&remainder, b);
+            quotient[bit / 64] |= 1u64 << (bit % 64);
+        }
+    }
+    (normalize_limbs(quotient), normalize_limbs(remainder))
+}
+
+/// Divide a magnitude by a single `u64`, returning `(quotient, remainder)`.
+fn div_rem_u64(limbs: &[u64], divisor: u64) -> (Vec<u64>, u64) {
+    let mut quotient = vec![0u64; limbs.len()];
+    let mut remainder = 0u128;
+    for (i, &limb) in limbs.iter().enumerate().rev() {
+        let current = (remainder << 64) | limb as u128;
+        quotient[i] = (current / divisor as u128) as u64;
+        remainder = current % divisor as u128;
+    }
+    (normalize_limbs(quotient), remainder as u64)
 }
 
 /// A coefficient polynomial in the limb base `B`, lowest degree first.
 ///
 /// `B` is `2^64`; the coefficient of `B^k` records a positional weight.  The
-/// zero polynomial has no coefficients.
+/// zero polynomial has no coefficients.  Coefficients are [`ExactInt`]s, so a
+/// polynomial such as `B^2 = 2^128` is represented exactly.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BasePoly {
-    coeffs: Vec<i64>,
+    coeffs: Vec<ExactInt>,
 }
 
 impl BasePoly {
@@ -1097,28 +1414,30 @@ impl BasePoly {
     }
 
     pub fn constant(c: i64) -> BasePoly {
-        if c == 0 {
-            BasePoly::zero()
-        } else {
-            BasePoly { coeffs: vec![c] }
-        }
+        BasePoly::from_exact_coeffs(vec![ExactInt::from_i64(c)])
     }
 
     /// `B^degree`.
     pub fn base_pow(degree: usize) -> BasePoly {
-        let mut coeffs = vec![0; degree + 1];
-        coeffs[degree] = 1;
-        BasePoly { coeffs }
+        let mut coeffs = vec![ExactInt::zero(); degree + 1];
+        coeffs[degree] = ExactInt::one();
+        BasePoly::from_exact_coeffs(coeffs)
     }
 
-    pub fn from_coeffs(mut coeffs: Vec<i64>) -> BasePoly {
-        while coeffs.last() == Some(&0) {
+    pub fn from_coeffs(coeffs: Vec<i64>) -> BasePoly {
+        BasePoly::from_exact_coeffs(coeffs.into_iter().map(ExactInt::from_i64).collect())
+    }
+
+    /// The exact-coefficient constructor.
+    pub fn from_exact_coeffs(coeffs: Vec<ExactInt>) -> BasePoly {
+        let mut coeffs = coeffs;
+        while matches!(coeffs.last(), Some(c) if c.is_zero()) {
             coeffs.pop();
         }
         BasePoly { coeffs }
     }
 
-    pub fn coeffs(&self) -> &[i64] {
+    pub fn coeffs(&self) -> &[ExactInt] {
         &self.coeffs
     }
 
@@ -1134,80 +1453,85 @@ impl BasePoly {
         }
     }
 
-    pub fn coefficient(&self, degree: usize) -> i64 {
-        self.coeffs.get(degree).copied().unwrap_or(0)
+    pub fn coefficient(&self, degree: usize) -> ExactInt {
+        self.coeffs.get(degree).cloned().unwrap_or_default()
     }
 
     /// The constant value, if the polynomial has degree zero (including zero).
-    pub fn as_constant(&self) -> Option<i64> {
+    pub fn as_constant(&self) -> Option<ExactInt> {
         match self.coeffs.as_slice() {
-            [] => Some(0),
-            [c] => Some(*c),
+            [] => Some(ExactInt::zero()),
+            [c] => Some(c.clone()),
             _ => None,
         }
     }
 
     /// The sign of the highest-degree nonzero coefficient (0 for zero).
     pub fn leading_sign(&self) -> i8 {
-        match self.coeffs.iter().rev().find(|c| **c != 0) {
-            Some(c) if *c > 0 => 1,
-            Some(_) => -1,
+        match self.coeffs.iter().rev().find(|c| !c.is_zero()) {
+            Some(c) => c.sign(),
             None => 0,
         }
     }
 
     pub fn add(&self, other: &BasePoly) -> BasePoly {
         let n = self.coeffs.len().max(other.coeffs.len());
-        let mut coeffs = vec![0; n];
+        let mut coeffs = vec![ExactInt::zero(); n];
         for (i, c) in self.coeffs.iter().enumerate() {
-            coeffs[i] += c;
+            coeffs[i] = coeffs[i].add(c);
         }
         for (i, c) in other.coeffs.iter().enumerate() {
-            coeffs[i] += c;
+            coeffs[i] = coeffs[i].add(c);
         }
-        BasePoly::from_coeffs(coeffs)
+        BasePoly::from_exact_coeffs(coeffs)
     }
 
     pub fn neg(&self) -> BasePoly {
-        BasePoly::from_coeffs(self.coeffs.iter().map(|c| -c).collect())
+        BasePoly::from_exact_coeffs(self.coeffs.iter().map(ExactInt::neg).collect())
     }
 
     pub fn scale(&self, k: i64) -> BasePoly {
-        if k == 0 {
+        self.scale_int(&ExactInt::from_i64(k))
+    }
+
+    fn scale_int(&self, k: &ExactInt) -> BasePoly {
+        if k.is_zero() {
             return BasePoly::zero();
         }
-        BasePoly::from_coeffs(self.coeffs.iter().map(|c| c * k).collect())
+        BasePoly::from_exact_coeffs(self.coeffs.iter().map(|c| c.mul(k)).collect())
     }
 
     pub fn mul(&self, other: &BasePoly) -> BasePoly {
         if self.is_zero() || other.is_zero() {
             return BasePoly::zero();
         }
-        let mut coeffs = vec![0; self.coeffs.len() + other.coeffs.len() - 1];
+        let mut coeffs = vec![ExactInt::zero(); self.coeffs.len() + other.coeffs.len() - 1];
         for (i, a) in self.coeffs.iter().enumerate() {
             for (j, b) in other.coeffs.iter().enumerate() {
-                coeffs[i + j] += a * b;
+                coeffs[i + j] = coeffs[i + j].add(&a.mul(b));
             }
         }
-        BasePoly::from_coeffs(coeffs)
+        BasePoly::from_exact_coeffs(coeffs)
     }
 
     /// The positive gcd of the coefficients (0 for the zero polynomial).
-    pub fn content(&self) -> i64 {
-        self.coeffs.iter().fold(0, |g, c| poly_gcd(g, *c))
+    pub fn content(&self) -> ExactInt {
+        self.coeffs.iter().fold(ExactInt::zero(), |g, c| g.gcd(c))
     }
 
-    fn divide_exact(&self, divisor: i64) -> Option<BasePoly> {
-        if divisor == 0 || self.coeffs.iter().any(|c| c % divisor != 0) {
+    fn divide_exact(&self, divisor: &ExactInt) -> Option<BasePoly> {
+        if divisor.is_zero() {
             return None;
         }
-        Some(BasePoly::from_coeffs(
-            self.coeffs.iter().map(|c| c / divisor).collect(),
-        ))
+        let mut coeffs = Vec::with_capacity(self.coeffs.len());
+        for c in &self.coeffs {
+            coeffs.push(c.div_exact(divisor)?);
+        }
+        Some(BasePoly::from_exact_coeffs(coeffs))
     }
 
     fn is_one(&self) -> bool {
-        self.coeffs.as_slice() == [1]
+        self.coeffs.len() == 1 && self.coeffs[0].is_one()
     }
 
     /// `B`, `B-1`, `2*B`, `B^2-1`, ... (compact, no spaces).
@@ -1218,24 +1542,24 @@ impl BasePoly {
         let b = base.render();
         let mut out = String::new();
         for (degree, coeff) in self.coeffs.iter().enumerate().rev() {
-            if *coeff == 0 {
+            if coeff.is_zero() {
                 continue;
             }
             let magnitude = coeff.abs();
             let body = match degree {
                 0 => magnitude.to_string(),
-                1 if magnitude == 1 => b.to_string(),
+                1 if magnitude.is_one() => b.to_string(),
                 1 => format!("{magnitude}*{b}"),
-                d if magnitude == 1 => format!("{b}^{d}"),
+                d if magnitude.is_one() => format!("{b}^{d}"),
                 d => format!("{magnitude}*{b}^{d}"),
             };
             if out.is_empty() {
-                if *coeff < 0 {
+                if coeff.is_negative() {
                     out.push('-');
                 }
                 out.push_str(&body);
             } else {
-                out.push(if *coeff < 0 { '-' } else { '+' });
+                out.push(if coeff.is_negative() { '-' } else { '+' });
                 out.push_str(&body);
             }
         }
@@ -1255,11 +1579,11 @@ impl BasePoly {
             .coeffs
             .iter()
             .enumerate()
-            .filter(|(_, c)| **c != 0)
+            .filter(|(_, c)| !c.is_zero())
             .map(|(d, _)| d)
             .collect();
         if let [degree] = nonzero.as_slice() {
-            if self.coefficient(*degree) == 1 {
+            if self.coeffs[*degree].is_one() {
                 let b = base.render();
                 return Some(match degree {
                     0 => String::new(),
@@ -1821,11 +2145,11 @@ pub fn compose(
             });
         }
     }
-    let content = poly_gcd(m_first.content(), m_second.content());
-    if content > 1 {
+    let content = m_first.content().gcd(&m_second.content());
+    if content > ExactInt::one() {
         if let (Some(a), Some(b)) = (
-            m_first.divide_exact(content),
-            m_second.divide_exact(content),
+            m_first.divide_exact(&content),
+            m_second.divide_exact(&content),
         ) {
             m_first = a;
             m_second = b;
@@ -2003,16 +2327,17 @@ impl MultiChannelInvariant {
         })?;
         let unit = coefficient
             .as_constant()
-            .filter(|c| *c == 1 || *c == -1)
+            .filter(|c| c.is_one() || c.is_minus_one())
             .ok_or_else(|| MultiChannelRefusal::ResidualNotUnit {
                 residual: residual.clone(),
                 coefficient: coefficient.clone(),
             })?;
+        let unit_negated = unit.neg();
         let channels: Vec<(BasePoly, Quantity)> = relation
             .terms()
             .iter()
             .filter(|(quantity, _)| quantity != residual)
-            .map(|(quantity, weight)| (weight.scale(-unit), quantity.clone()))
+            .map(|(quantity, weight)| (weight.scale_int(&unit_negated), quantity.clone()))
             .filter(|(weight, _)| !weight.is_zero())
             .collect();
         if channels.is_empty() {
@@ -2085,6 +2410,8 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tools::proof_ir::{Bound, MemoryRegion};
+    use crate::tools::verdict::{adjudicate, ExpectedTheorem};
 
     fn step(mnemonic: &str, operands: &[&str]) -> Step {
         Step::new(
@@ -2092,6 +2419,85 @@ mod tests {
             mnemonic,
             operands.iter().map(|operand| operand.to_string()).collect(),
         )
+    }
+
+    fn arrays() -> Arrays<'static> {
+        Arrays {
+            a: "a",
+            b: "b",
+            z: "z",
+        }
+    }
+
+    fn preamble_witness() -> ZeroCarryWitness {
+        let obligation =
+            ProofObligation::preamble_zero_carry("CF", 1, MemoryRegion::limbs("z", Bound::Zero));
+        ZeroCarryWitness::from_preamble_obligation(
+            &obligation,
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        )
+        .expect("the typed preamble obligation establishes c_0 = 0")
+    }
+
+    const KERNEL_CONCLUSION: &str =
+        "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
+    const KERNEL_OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
+
+    fn kernel_witness() -> ZeroCarryWitness {
+        let boundary = ProgramPointId::preamble();
+        let state = StateVersionId::initial();
+        let obligation = ObligationId::preamble_initialization();
+        let source = format!(
+            "{}/{}@{}",
+            obligation.as_str(),
+            boundary.as_str(),
+            state.as_str()
+        );
+        let transcript = format!(
+            "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
+             conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
+             object_sha256={KERNEL_OBJECT}\n"
+        );
+        let expected =
+            ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", KERNEL_CONCLUSION, KERNEL_OBJECT)
+                .with_source(&source);
+        let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
+            .expect("a checked verdict");
+        ZeroCarryWitness::from_checked_verdict(&verdict, obligation, boundary, state)
+            .expect("the verdict binds the declared obligation/boundary/state")
+    }
+
+    fn arm_add() -> StepEquation {
+        lift_step(Arch::Arm, &[step("adcs", &["x4", "x4", "x8"])]).expect("adcs lifts")
+    }
+
+    fn two_write_chain() -> (StepEquation, StepEquation) {
+        let carry = |name: &str| CarryTerm {
+            register: name.to_string(),
+            encoding: CarryEncoding::BooleanFlag,
+        };
+        let first = StepEquation {
+            arch: Arch::Arm,
+            form: Form::Add,
+            result: "t".to_string(),
+            left: "x".to_string(),
+            right: "y".to_string(),
+            carry_in: carry("c0"),
+            carry_out: carry("c1"),
+            word: None,
+        };
+        let second = StepEquation {
+            arch: Arch::Arm,
+            form: Form::Add,
+            result: "z".to_string(),
+            left: "t".to_string(),
+            right: "w".to_string(),
+            carry_in: carry("c1"),
+            carry_out: carry("c2"),
+            word: None,
+        };
+        (first, second)
     }
 
     #[test]
@@ -2129,6 +2535,186 @@ mod tests {
         assert_eq!(
             lift_step(Arch::Arm, &body),
             Err(LiftRefusal::AmbiguousForm { candidates: 2 })
+        );
+    }
+
+    // T11.21.1: a 32-bit operand squared is 2^64, exactly.  In `i64` this is the
+    // wrapping zero; the exact coefficient must be neither zero nor negative.
+    #[test]
+    fn the_square_of_two_to_the_thirty_two_is_exact() {
+        let root = BasePoly::constant(1 << 32);
+        let square = root.mul(&root);
+        assert!(!square.is_zero(), "2^32 squared must not wrap to zero");
+        assert_eq!(square.leading_sign(), 1, "the square is positive");
+        assert_eq!(
+            square.coefficient(0).to_string(),
+            "18446744073709551616",
+            "2^64 is 18446744073709551616, not 0 and not negative"
+        );
+    }
+
+    // T11.21.1: `B = 2^64`, so `B^2 = 2^128`.  The coefficient type must
+    // represent it exactly; `madd`'s product channel needs coefficients this
+    // large.
+    #[test]
+    fn b_squared_is_two_to_the_128() {
+        let b = ExactInt::from_u128(1u128 << 64);
+        let b_squared = b.mul(&b);
+        assert_eq!(
+            b_squared.to_string(),
+            "340282366920938463463374607431768211456",
+            "B^2 = 2^128 must be exact"
+        );
+        let polynomial = BasePoly::from_exact_coeffs(vec![b_squared.clone()]);
+        assert_eq!(polynomial.coefficient(0), b_squared);
+        assert_eq!(polynomial.leading_sign(), 1);
+        // The same representation handles signs and comparison exactly.
+        assert_eq!(
+            ExactInt::from_i64(5)
+                .sub(&ExactInt::from_i64(7))
+                .to_string(),
+            "-2"
+        );
+        assert!(ExactInt::from_i64(-3) < ExactInt::from_i64(2));
+    }
+
+    // T11.21.1: the two-write composition's `B-1` coefficient is the polynomial
+    // `[-1, +1]`; evaluated at `B = 2^64` it is `2^64 - 1`, which is larger than
+    // `i64::MAX`, so it cannot be a wrapped fixed-width value.
+    #[test]
+    fn the_composed_coefficient_b_minus_one_is_exact() {
+        let (first, second) = two_write_chain();
+        let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+        let coefficient = composed
+            .relation
+            .coefficient(&Quantity::carry_label("c1"))
+            .expect("the shared carry has a combined coefficient");
+        assert_eq!(
+            coefficient.coeffs(),
+            [ExactInt::from_i64(-1), ExactInt::from_i64(1)],
+            "the coefficient is the polynomial B-1"
+        );
+        let b = ExactInt::from_u128(1u128 << 64);
+        let evaluated = coefficient.coeffs()[0].add(&coefficient.coeffs()[1].mul(&b));
+        assert_eq!(
+            evaluated.to_string(),
+            "18446744073709551615",
+            "(B-1) = 2^64 - 1 is exact"
+        );
+        assert_eq!(coefficient.leading_sign(), 1);
+        assert!(!coefficient.is_zero());
+    }
+
+    // T11.21.1: a coefficient larger than `i64::MAX` round-trips through the
+    // certificate.  The checker recomputes with the exact integers and accepts
+    // only when the large value is reproduced exactly.
+    #[test]
+    fn a_polynomial_larger_than_i64_round_trips_through_the_certificate() {
+        let b = ExactInt::from_u128(1u128 << 64);
+        let huge = b.mul(&b); // 2^128 > i64::MAX
+        let quantity = Quantity::value("x");
+        let equation = CertificateEquation {
+            label: "first".to_string(),
+            terms: vec![CertificateTerm {
+                quantity: quantity.clone(),
+                coefficient: BasePoly::from_exact_coeffs(vec![huge.clone()]),
+            }],
+        };
+        let multiplier = BasePoly::constant(2);
+        let result = CertificateEquation {
+            label: "result".to_string(),
+            terms: vec![CertificateTerm {
+                quantity,
+                coefficient: BasePoly::from_exact_coeffs(vec![huge.mul(&ExactInt::from_i64(2))]),
+            }],
+        };
+        let certificate = EliminationCertificate {
+            base_bits: 64,
+            equations: vec![equation],
+            multipliers: vec![multiplier],
+            eliminated: Vec::new(),
+            result,
+            side_conditions: vec![SideCondition::LimbBase { base_bits: 64 }],
+        };
+        certificate
+            .check()
+            .expect("the exact coefficient replays through the certificate");
+        assert_eq!(
+            certificate.result.terms[0]
+                .coefficient
+                .coefficient(0)
+                .to_string(),
+            "680564733841876926926749214863536422912",
+            "2^129 round-trips exactly"
+        );
+    }
+
+    // T11.21.5: pending in the proof and checked by the kernel are distinct
+    // variants, not a `kernel_checked = false` field on one witness.
+    #[test]
+    fn a_pending_in_proof_witness_is_distinguishable_from_a_checked_by_kernel_witness() {
+        let pending = preamble_witness();
+        assert!(!pending.is_kernel_checked());
+        assert!(pending.theorem().is_none());
+        match pending.discharge() {
+            Discharge::PendingInProof(obligation) => {
+                assert_eq!(obligation.as_str(), "initialization/preamble")
+            }
+            other => panic!("expected a pending obligation, got {other:?}"),
+        }
+
+        let checked = kernel_witness();
+        assert!(checked.is_kernel_checked());
+        assert!(matches!(checked.discharge(), Discharge::CheckedByKernel(_)));
+        assert_eq!(
+            checked
+                .theorem()
+                .expect("the verdict mints a theorem identity")
+                .theorem(),
+            "PREAMBLE_ZERO_CONFIRMED"
+        );
+        assert_ne!(pending.discharge(), checked.discharge());
+    }
+
+    // T11.21.5: `Established` takes the opaque witness, which names its
+    // discharge; the negative half (a hand-built `Established` is a compile
+    // error) is pinned by the `compile_fail` doctest on `InitialCarry`.  The
+    // positive half omits `c_0`, exactly like the anchor path.
+    #[test]
+    fn an_established_carry_names_its_discharge_and_omits_c_0() {
+        let witness = preamble_witness();
+        assert!(matches!(witness.discharge(), Discharge::PendingInProof(_)));
+        let equation = arm_add();
+        let rendered = equation
+            .sum_with_initial(
+                CarryValue::from_term(&equation.carry_in),
+                InitialCarry::Established(witness),
+                Expr::var("i"),
+                &arrays(),
+            )
+            .render();
+        assert!(
+            !rendered.contains("c_0"),
+            "the discharge omits c_0: {rendered}"
+        );
+    }
+
+    // T11.21.5: `Unestablished` names no discharge, so the boundary term stays
+    // and has to be discharged by the caller.
+    #[test]
+    fn unestablished_retains_c_0() {
+        let equation = arm_add();
+        let rendered = equation
+            .sum_with_initial(
+                CarryValue::from_term(&equation.carry_in),
+                InitialCarry::Unestablished,
+                Expr::var("i"),
+                &arrays(),
+            )
+            .render();
+        assert!(
+            rendered.contains("c_0"),
+            "an unestablished initial carry must retain c_0: {rendered}"
         );
     }
 }

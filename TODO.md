@@ -12164,12 +12164,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   not meet this item.
 
 ### T11.21 Composition-engine correctness and the decode gate (review of 5 December, 05:06)
-- [ ] **T11.21.1 (P0) `BasePoly` is not exact.** Coefficients are `Vec<i64>` with ordinary
-  arithmetic; `2^32` squared overflows. A checker that overflows like its constructor can
-  accept an identity true mod `2^64` but false over ℤ. Use arbitrary-precision integers, or
-  checked arithmetic with explicit overflow refusal. Adversarial tests in **both** debug and
-  release profiles (e.g. `(2^32)^2`, `B^2`, and a coefficient that must be refused rather than
-  wrapped).
+- [x] **T11.21.1 (P0) `BasePoly` is exact.** Coefficients are now `ExactInt` (sign + little-endian
+  `Vec<u64>` limbs) with exact `add`, `sub`, `neg`, `mul`, `cmp`, `is_zero` and decimal
+  `Display`; `content`, `gcd` and exact division are exact too, and `BasePoly::add/mul/neg/scale`
+  and `EliminationCertificate::check` use them. Arbitrary precision was chosen, so there is no
+  wrapping or checked-width path and no overflow-refusal branch: `(2^32)^2 = 2^64` and `madd`'s
+  `B^2 = 2^128` are representable exactly. Tests (lib unit tests, both profiles)
+  `the_square_of_two_to_the_thirty_two_is_exact`, `b_squared_is_two_to_the_128`,
+  `the_composed_coefficient_b_minus_one_is_exact`,
+  `a_polynomial_larger_than_i64_round_trips_through_the_certificate`; debug and release each
+  10 passed / 0 failed. All six anchors byte-identical. Receipt
+  `research/receipts/xcii116-exact-poly.md`.
 - [ ] **T11.21.2 (P0) Version every machine-state quantity.** `compose_steps` uses register names
   and carry labels as identities, so two reads of `CF` and two writes to `X4` are conflated.
   Assign SSA versions on the real lifting path; the synthetic example already distinguishes
@@ -12184,8 +12189,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   implies the equation), algebraic composition (equations imply the identity), inductive step
   (the identity is preserved across iterations). The checker must establish the required side
   conditions, not merely agree with a declared width.
-- [ ] **T11.21.5 Distinguish pending from discharged initialisation in the type**
-  (`Established` vs `Pending`), not one variant carrying `kernel_checked = false`.
+- [x] **T11.21.5 Distinguish pending from discharged initialisation in the type.** `ZeroCarryWitness`
+  now carries `Discharge::{CheckedByKernel(CheckedTheoremId), PendingInProof(ObligationId)}`
+  instead of `kernel_checked: bool`; `discharge()` exposes it and `is_kernel_checked()` is
+  structural. `InitialCarry::Established(witness)` may omit `c_0` only with a witness naming a
+  discharge (a hand-built `Established` is a `compile_fail` doctest), and `Unestablished` keeps
+  `c_0`. Tests
+  `a_pending_in_proof_witness_is_distinguishable_from_a_checked_by_kernel_witness`,
+  `an_established_carry_names_its_discharge_and_omits_c_0`, `unestablished_retains_c_0`.
+  `src/tools/emit.rs` was not touched; all six anchors byte-identical. Receipt
+  `research/receipts/xcii116-exact-poly.md`.
 - [ ] **T11.21.6 Widening product as a typed quantity:** `x*y = ℓ + B*h` with the product
   expression typed and its low/high channel decomposition certified separately (linear in the
   product quantity, nonlinear only in the operands).

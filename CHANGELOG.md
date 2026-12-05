@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Exact coefficients and a structural discharge
+
+- **`BasePoly` coefficients are exact, and a pending discharge is a distinct type (XCII.116 /
+  T11.21.1, T11.21.5).** `src/tools/arith_derive.rs` replaces `Vec<i64>` coefficients with
+  `ExactInt` (sign + little-endian `u64` limbs, exact `add`/`sub`/`neg`/`mul`/`cmp`/`is_zero`
+  and decimal `Display`); `BasePoly` arithmetic, `content`, `gcd`, exact division and
+  `EliminationCertificate::check` use it, so `(2^32)^2 = 2^64` and `B^2 = 2^128` are exact and
+  nothing wraps. `ZeroCarryWitness` now records
+  `Discharge::{CheckedByKernel(CheckedTheoremId), PendingInProof(ObligationId)}` instead of a
+  `kernel_checked` flag; `Established(witness)` omits `c_0` only for a witness naming a
+  discharge, `Unestablished` retains it, and a hand-built `Established` is a `compile_fail`
+  doctest. Tests: `the_square_of_two_to_the_thirty_two_is_exact`, `b_squared_is_two_to_the_128`,
+  `the_composed_coefficient_b_minus_one_is_exact`,
+  `a_polynomial_larger_than_i64_round_trips_through_the_certificate`,
+  `a_pending_in_proof_witness_is_distinguishable_from_a_checked_by_kernel_witness`,
+  `an_established_carry_names_its_discharge_and_omits_c_0`, `unestablished_retains_c_0`; the four
+  arithmetic tests run in debug and release (10/10 each). `cargo test --offline` 1131 passed /
+  0 failed / 7 ignored; clippy `-D warnings` clean; ledger unchanged at 253 accepted; all six
+  anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206). `src/tools/emit.rs` untouched; no
+  proof ran. Receipt: `research/receipts/xcii116-exact-poly.md`.
+
 ### Composition and multi-channel conservation
 
 - **Two writes now compose, and the composition carries a checkable certificate (XCII.115 /

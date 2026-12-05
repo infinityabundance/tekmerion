@@ -6,9 +6,10 @@
 
 use tekmerion::tools::arith_derive::{
     compose_body, compose_steps, lift_step, Arch, Arrays, Atom, Base, BasePoly, BodyComposition,
-    CarryTerm, CarryValue, CertificateError, CompositionRefusal, Expr, InitialCarry, InvariantTerm,
-    LiftRefusal, LinearEquation, MultiChannelInvariant, ObligationId, ProgramPointId, Quantity,
-    SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
+    CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge, Expr, InitialCarry,
+    InvariantTerm, LiftRefusal, LinearEquation, MultiChannelInvariant, ObligationId,
+    ProgramPointId, Quantity, SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal,
+    ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
@@ -45,6 +46,34 @@ fn preamble_witness() -> ZeroCarryWitness {
         StateVersionId::initial(),
     )
     .expect("the typed preamble obligation establishes c_0 = 0")
+}
+
+const KERNEL_CONCLUSION: &str = "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
+const KERNEL_OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
+
+/// A witness minted from a real `CheckedVerdict` (the kernel-checked path).
+fn kernel_witness() -> ZeroCarryWitness {
+    let boundary = ProgramPointId::preamble();
+    let state = StateVersionId::initial();
+    let obligation = ObligationId::preamble_initialization();
+    let source = format!(
+        "{}/{}@{}",
+        obligation.as_str(),
+        boundary.as_str(),
+        state.as_str()
+    );
+    let transcript = format!(
+        "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
+         conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
+         object_sha256={KERNEL_OBJECT}\n"
+    );
+    let expected =
+        ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", KERNEL_CONCLUSION, KERNEL_OBJECT)
+            .with_source(&source);
+    let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
+        .expect("a checked verdict");
+    ZeroCarryWitness::from_checked_verdict(&verdict, obligation, boundary, state)
+        .expect("the verdict binds the declared obligation/boundary/state")
 }
 
 fn arm_add() -> StepEquation {
@@ -450,37 +479,14 @@ fn sbb_r_other_is_a_subtraction_not_a_mask() {
 // witness naming a different obligation is refused.
 #[test]
 fn a_kernel_checked_witness_binds_the_verdict() {
-    const CONCLUSION: &str = "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
-    const OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
-    let boundary = ProgramPointId::preamble();
-    let state = StateVersionId::initial();
-    let obligation = ObligationId::preamble_initialization();
-    let source = format!(
-        "{}/{}@{}",
-        obligation.as_str(),
-        boundary.as_str(),
-        state.as_str()
-    );
-    let transcript = format!(
-        "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
-         conclusion_sha256={CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
-         object_sha256={OBJECT}\n"
-    );
-    let expected =
-        ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", CONCLUSION, OBJECT).with_source(&source);
-    let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
-        .expect("a checked verdict");
-
-    let witness = ZeroCarryWitness::from_checked_verdict(
-        &verdict,
-        obligation.clone(),
-        boundary.clone(),
-        state.clone(),
-    )
-    .expect("the verdict binds the declared obligation/boundary/state");
+    let witness = kernel_witness();
     assert!(witness.is_kernel_checked());
-    assert_eq!(witness.theorem().theorem(), "PREAMBLE_ZERO_CONFIRMED");
-    assert_eq!(witness.theorem().conclusion_sha256(), Some(CONCLUSION));
+    assert!(matches!(witness.discharge(), Discharge::CheckedByKernel(_)));
+    let theorem = witness
+        .theorem()
+        .expect("a kernel-checked witness carries a theorem identity");
+    assert_eq!(theorem.theorem(), "PREAMBLE_ZERO_CONFIRMED");
+    assert_eq!(theorem.conclusion_sha256(), KERNEL_CONCLUSION);
     assert_eq!(witness.obligation().as_str(), "initialization/preamble");
 }
 
