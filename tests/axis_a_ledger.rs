@@ -48,7 +48,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 251, "exactly 251 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 253, "exactly 253 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt, minus
     // the rows the current tree can no longer emit. `superseded` is the only
@@ -95,6 +95,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii89-official-eval-sub.csv",
         "research/receipts/xcii96-official-eval-x86add.csv",
         "research/receipts/xcii98-official-eval-x86sub.csv",
+        "research/receipts/xcii100-official-eval-windows.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -104,8 +105,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        253,
-        "the verdict CSVs have 253 OK rows in total"
+        255,
+        "the verdict CSVs have 255 OK rows in total"
     );
     let expected_superseded: BTreeSet<String> = [
         "arm.bignum_madd.BIGNUM_MADD_CORRECT",
@@ -143,7 +144,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 251.0;
+    let accepted = 253.0;
     let failed = 0.0;
     let superseded = 2.0;
     assert_eq!(num("total"), total, "summary total");
@@ -260,6 +261,8 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_sub.BIGNUM_SUB_CORRECT",
             "x86.bignum_add.BIGNUM_ADD_CORRECT",
             "x86.bignum_sub.BIGNUM_SUB_CORRECT",
+            "x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT",
+            "x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT",
             "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
             "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
             "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
@@ -467,8 +470,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        251,
-        "all 251 accepted rows are labelled"
+        253,
+        "all 253 accepted rows are labelled"
     );
 }
 
@@ -551,13 +554,15 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // mixed 62 -> 63, totals 249.  XCII.96 adds the x86.bignum_add generic close
     // as mixed (lcs_coverage 0.968780): mixed 63 -> 64, totals 250.  XCII.98 adds
     // the x86.bignum_sub generic close as mixed (lcs_coverage 0.970266):
-    // mixed 64 -> 65, totals 251.
+    // mixed 64 -> 65, totals 251.  XCII.100 adds the two Windows x64 generic
+    // closes as mixed (lcs_coverage 0.952871 / 0.957343): mixed 65 -> 67,
+    // totals 253.
     assert_eq!(counts.get("structural"), Some(&115), "structural count");
     assert_eq!(counts.get("ported"), Some(&71), "ported count");
-    assert_eq!(counts.get("mixed"), Some(&65), "mixed count");
+    assert_eq!(counts.get("mixed"), Some(&67), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        251,
+        253,
         "all accepted rows counted"
     );
 
@@ -743,7 +748,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // XCII.89 adds the generic arm.bignum_sub close (generated): 204 -> 205.
     // XCII.96 adds the x86.bignum_add generic close (generated): 205 -> 206.
     // XCII.98 adds the x86.bignum_sub generic close (generated): 206 -> 207.
-    assert_eq!(generated, 207, "generated construction count");
+    // XCII.100 adds the two Windows x64 generic closes (generated): 207 -> 209.
+    assert_eq!(generated, 209, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,

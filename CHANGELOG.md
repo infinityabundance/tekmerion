@@ -9,6 +9,27 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **Windows x64 arithmetic verified and admitted (XCII.100 / T9.3.2).** Both
+  Windows ABI variants were independently reproduced on the unmodified
+  evaluator: `x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT` (judge `OK`,
+  `PROFILE … 4.434 OK`, 373177 bytes, SHA-256
+  `9e5fe2d5c03704eb01297454de009e1dfc4c86a8800d3999a6f3f501f6119ddc`) and
+  `x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT` (judge `OK`, `PROFILE … 3.589 OK`,
+  377206 bytes, SHA-256
+  `035e163430df0a3871269e97823b3c1d31a66fa9b0f14f7cc6237b54ec3328fc`); two
+  emissions per task are byte-identical. Each exact answer replays one at a
+  time in the genuine x86 stamp3 session with mask `[1,2,3]`, zero hypotheses,
+  zero frees, registry 3 / axioms 3. Direct disassembly of the two Windows
+  objects confirms the declared regions: `push rdi; push rsi` prologue, exits
+  at the `pop rsi` epilogue entries (`0x74/0xb8/0xd0` add, `0x7d/0xbf` sub)
+  each followed by `pop rdi; ret`, no region-executed instruction writing
+  `rsp`, and `rsi` never written inside the region. Both rows are admitted to
+  the Axis A ledger (provenance `mixed`, `lcs_coverage` 0.952871 / 0.957343;
+  solver-free from the applied tactic; construction
+  `generated:research/receipts/xcii99-windows-regions.md`). The four byte
+  anchors are unchanged (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`).
+  Receipt: `research/receipts/xcii100-verification-windows.md`.
+
 - **Windows x64 verification regions for generic add/sub (XCII.99 / T9.3.2).**
   `x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT` and
   `x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT` both close on the unmodified

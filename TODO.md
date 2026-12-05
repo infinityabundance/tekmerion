@@ -11227,6 +11227,18 @@ reported no advantage on the `arm.bignum_add` data.)*
   380-line `shape.rs` declaration/derivation is reused by both routines. The four
   anchors are unchanged (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`).
   Receipt: `research/receipts/xcii99-windows-regions.md`.
+  *XCII.100 (verifier):* re-ran the unmodified evaluator for both Windows tasks
+  (judge `OK`; `PROFILE x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT 4.434 OK`,
+  373177 bytes, SHA-256 `9e5fe2d5…`; `PROFILE x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT
+  3.589 OK`, 377206 bytes, SHA-256 `035e1634…`), each emitted twice
+  byte-identically, and replayed both exact answers one at a time in the genuine
+  x86 stamp3 session (mask `[1,2,3]`, 0 hyps, 0 frees, registry 3 / axioms 3
+  each). Independently disassembled both Windows objects: `push rdi; push rsi`
+  prologue, every declared exit is `pop rsi; pop rdi; ret`, no region-executed
+  instruction writes `rsp`, and `rsi` is never a region destination. The four
+  byte anchors are unchanged. Both rows are admitted to the Axis A ledger
+  (provenance `mixed`, `lcs_coverage` 0.952871 / 0.957343; solver-free, applied
+  tactic). Receipt: `research/receipts/xcii100-verification-windows.md`.
 
 ### T9.4 DSFB on the successful path (P1)
 - [ ] **T9.4.1** The construction path that succeeds must consume DSFB-derived expressions

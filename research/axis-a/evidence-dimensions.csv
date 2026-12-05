@@ -119,6 +119,7 @@ arm.word_min.WORD_MIN_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 arm.word_negmodinv.WORD_NEGMODINV_CORRECT,yes,yes,yes,yes,no,yes,sha256-match
 arm.word_popcount.WORD_POPCOUNT_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_add.BIGNUM_ADD_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
+x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_add_p256.BIGNUM_ADD_P256_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
@@ -226,6 +227,7 @@ x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT,yes,yes,yes,yes,yes,yes,sha2
 x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub.BIGNUM_SUB_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
+x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match
 x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT,yes,yes,yes,yes,yes,yes,sha256-match

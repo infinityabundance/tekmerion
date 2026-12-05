@@ -1,5 +1,5 @@
 op,total,accepted,superseded,unsupported
-add,15,14,0,1
+add,15,15,0,0
 aes,13,0,0,13
 amontifier,2,0,0,2
 amontmul,2,0,0,2
@@ -83,7 +83,7 @@ shr,2,2,0,0
 sm2,16,0,0,16
 sqr,32,13,0,19
 sqrt,12,0,0,12
-sub,15,14,0,1
+sub,15,15,0,0
 tolebytes,2,2,0,0
 tomont,13,0,0,13
 triple,15,15,0,0
