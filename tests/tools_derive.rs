@@ -612,6 +612,36 @@ fn the_emitted_accumulate_set_equals_the_decoded_set() {
         !tactic.contains("[1;2;3;4;5;6;7;8;9]"),
         "the over-broad contiguous [1..9] literal is not emitted: {tactic}"
     );
+
+    // XCII.160: the exit branch stitches the in-answer library algebra instead
+    // of stopping at the decoded simulation. The marker makes `emit` inline the
+    // proved lemmas; the answer must carry them (proved from the prelude) and
+    // reference no artifact.
+    assert!(
+        tactic.contains("TEKMERION_MADD_STITCH")
+            && tactic.contains("BRIDGE_POS")
+            && tactic.contains("CONJ1")
+            && tactic.contains("PROD_BOUND")
+            && tactic.contains("EXIT_CARRY_S"),
+        "the outer exit applies the in-answer library lemmas: {tactic}"
+    );
+    let answer =
+        emit::inlined_answer(tactic, &repo()).expect("the madd answer inlines its lemma library");
+    for lemma in [
+        "let BRIDGE_POS = prove",
+        "let CONJ1 = prove",
+        "let EXIT_CARRY_S = prove",
+        "let REINDEX = prove",
+        "let DIAG_TRUNC = prove",
+        "let SUM_RECOVER = prove",
+        "let ACC_BOUND_3WORD = prove",
+    ] {
+        assert!(answer.contains(lemma), "the answer proves {lemma}");
+    }
+    assert!(
+        !tekmerion::tools::arith_derive::MADD_LIBRARY.contains(".bench"),
+        "the in-answer lemma library names no artifact path"
+    );
 }
 
 /// Negative control: the contract must reject the over-broad literal that
