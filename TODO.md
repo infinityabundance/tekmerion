@@ -12251,6 +12251,95 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   not establish DSFB's novelty (link `T11.13.2`).
 - [ ] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
   new large renderer.
+
+### T11.22 Correctness of composition and summation (reviews of 5 December, 05:55 and 06:07)
+- [ ] **T11.22.1 Explicit overflow channel.** The three-word accumulator relation is
+  `A' + B^3 q = A + x*y`, not `A' = A + x*y`. AArch64 `ADC` writes no outgoing carry, but that
+  does not make overflow impossible (`A = B^3-1, x*y = 1` wraps). An unobservable carry must not
+  be read as a nonexistent one. Introduce the overflow quantity as a typed channel; eliminate
+  it only against a proved range condition (`A + x*y < B^3`).
+- [ ] **T11.22.2 Signed and unsigned products are not the same.** `umulh` vs `smulh`, and
+  x86 `MUL` vs one-operand `IMUL`, currently share a recogniser. Add
+  `ProductSemantics { Unsigned { width }, Signed { width } }`, derived from the instruction
+  semantics and carried into the decomposition certificate. Test: the high word of
+  `(-1)*1` differs between the two.
+- [ ] **T11.22.3 Every instruction must have a state effect or invalidate its outputs.**
+  `lift_body_events()` skips instructions with no arithmetic form, so a `mov` between `mul` and
+  `umulh` can let two different `X11` values be paired as one product. Consolidate the two body
+  lifters into one machine-state lifter that either models an instruction or invalidates the
+  registers/flags/memory it writes. Test: `mul x13,x11,x12; mov x11,x15; umulh x14,x11,x12`
+  is refused as an unpaired product.
+- [ ] **T11.22.4 Certificates must keep their ancestry.** Chained composition currently returns
+  only the last step. Either build a certificate DAG (machine facts at the leaves) or propagate
+  the multiplier vector so the final relation is `R = Σ_j λ_j E_j` over the original equations.
+  Test: a three-equation chain checks against the original equations, not just the last pair.
+- [ ] **T11.22.5 Validate `ExactInt` independently.** The certificate subsystem now contains its
+  own big-integer arithmetic. Add differential tests against an independent implementation,
+  property-based tests (associativity, distributivity, signed multi-limb carry/borrow),
+  adversarial limb-boundary cases, and record that a refinement theorem is still outstanding.
+  The checker must not share an undetected arithmetic error with the constructor.
+- [ ] **T11.22.6 Loop bounds must be certified, not supplied.** `LoopBound::from_decoded` takes
+  the extent from the caller; `sub x10,x10,#1; b loop` has a unit update and a cycle but no
+  termination. Require initial value, the counter transition on every path, the relation to the
+  exit predicate, no wraparound, and termination at the claimed bound. A candidate induction
+  variable is not a proven bound.
+- [ ] **T11.22.7 The summand must depend on its index.** `PartialSum { term: quantity.render(),
+  index: "k" }` renders the summand before substitution, so the sum has no `k` dependence.
+  Replace with an indexed expression tree with bound variables and capture-avoiding
+  substitution; the operands must be state reads at iteration `k`.
+- [ ] **T11.22.8 Summation side conditions must be obligations, not no-ops.**
+  `BoundMonotone`/`BoundBounded` are currently matched and ignored. Record them as pending
+  obligations until discharged.
+- [ ] **T11.22.9 Prove the telescoping theorem once.** Two-instance cancellation is not a universal
+  induction. Prove the general telescoping identity once in HOL Light and instantiate it with
+  certified transition premises.
+- [ ] **T11.22.10 Repeated contributions are not interior state.** `A1-A0=p`, `A2-A1=p` must
+  telescope to `2p`, not be refused for "uncancelled p". Distinguish accumulator boundaries
+  from persistent parameters.
+- [ ] **T11.22.11 `LoopSummary { region, domain, entry, transition, invariant, exit, obligations }`**
+  as the certified loop abstraction, conditional until its obligations are discharged.
+- [ ] **T11.22.12 Split `arith_derive.rs` by responsibility** (exact arithmetic, semantic
+  lifting, symbolic expressions, elimination, summation, certificate validation) with a small
+  checker that does not depend on the inference engine.
+
+### T11.23 Research strategy (5 December, frontier memo)
+- [ ] **T11.23.1 Position: residual-directed certified deductive compilation for machine
+  code.** Keep two evaluation tracks (official benchmark context vs dependency-closed
+  assurance) and never merge their numbers.
+- [ ] **T11.23.2 Cite the actual precedents and say what is new:** Karr / Müller-Olm–Seidl
+  (affine invariants), Humenberger–Kovács (recurrence invariants), Ireland–Bundy (productive
+  use of failure), ICE, CoqCryptoLine, HolBA, LFind, unsolvable-loop invariant generation,
+  CoCo-Prover, ProofCoder, LORIS, TopoVerus. Elimination alone is not novel.
+- [ ] **T11.23.3 Two DSFB channels, never conflated:** machine-time (discrepancy across
+  execution/iterations) and proof-time (unresolved obligations across attempts).
+- [ ] **T11.23.4 The defect operator.** `D_T F = F(s') - F(s)`; solve
+  `D_T F = Σ_j λ_j D_T G_j`, set `I = F - Σ_j λ_j G_j` so `D_T I = 0`. The defect determines the
+  correction. Record the completeness objective over a finite basis (`Mλ = 0`) and state it as
+  a theorem to prove, not a claim.
+- [ ] **T11.23.5 Apply the defect operator to `madd`:** `D_T F = -B^3 q` reveals the missing
+  overflow channel; the engine must then generate and discharge the range obligation. This is
+  the named decisive DSFB experiment.
+- [ ] **T11.23.6 Residual transport/alignment** so drift and slew are computed only between
+  comparable expressions; add the signature table (persistent weighted carry, repeated
+  multiplicative term, uncancelled version, oscillating candidates, residual after composition,
+  range discrepancy, stable under retries).
+- [ ] **T11.23.7 Compare against A4 (same history, no DSFB transformation).** If A5/A6 cannot beat
+  A4, the transformation adds nothing; report it.
+- [ ] **T11.23.8 Coverage lattice:** map each family to required mathematical capabilities and
+  prioritise by unlocked obligations. Derive the invariant from the decoded schedule; do not
+  assume a row-wise schoolbook order.
+- [ ] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
+  synthesis, generalisation, frontier superiority) with distinct evidence; never let one stand
+  in for another.
+- [ ] **T11.23.10 Tekmerion-Sealed benchmark:** independently supplied binaries and specs,
+  mutated schedules/register allocation/carry representations, deliberately wrong binaries and
+  specs, validation proofs withheld from the construction engine, inability-to-prove
+  distinguished from counterexample.
+- [ ] **T11.23.11 Effort allocation 35/25/20/15/5** (certified inference, coverage, checker
+  soundness, independent+causal experiments, release/evidence) and the ten-stage critical path
+  from sound transitions to frontier extension. Update `T11.0.1`/`T11.15.5` accordingly.
+- [ ] **T11.23.12 Require a live, kernel-checked result from every major milestone**, not just a
+  new abstraction.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
