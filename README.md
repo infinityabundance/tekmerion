@@ -93,6 +93,10 @@ These measurements describe particular proof objects on the recorded host. Small
 
 **Evidence:** [fresh object and replay measurements](research/receipts/liii-kf00-fresh-objects.md).
 
+### What is not claimed
+
+The results above are one claim: **retrospective coverage of the public corpus (tier S1, with disclosed exposure)**. They do not establish independent synthesis, generalisation to unseen code, or frontier superiority, and coverage does not stand in for any of them. At this commit the 253 accepted answers are S1; `independently_constructed` is **yes = 0, no = 44, unknown = 209**; the Tekmerion-Sealed harness exists but no sealed evaluation has been run; and no causal experiment has a result. The five claims, the evidence each requires, its current status, and its tier are separated in [research/CLAIMS.md](research/CLAIMS.md).
+
 ## Architecture
 
 Tekmerion has two distinct verification substrates and a shared evidence lifecycle. Soundness established for one substrate does not transfer to the other.
@@ -238,6 +242,7 @@ Tekmerion treats negative results, failed controls and unresolved assumptions as
 | [Research verdict](research/00-VERDICT.md) | The programme, corrected claims and research questions |
 | [Prior art](research/01-PRIOR-ART.md) and [novelty register](research/04-NOVELTY-REGISTER.md) | What is established elsewhere and what remains a hypothesis |
 | [Experiments](research/02-EXPERIMENTS.md) and [receipts](research/receipts/) | Methods, comparators, controls and observed results |
+| [Five claims, separated](research/CLAIMS.md) and [evaluation tiers](research/protocols/evaluation-tiers.md) | What is asserted, what evidence it needs, its current status, and its tier |
 | [Assurance frontier](research/07-ASSURANCE-FRONTIER.md) | Comparative dimensions and evidence still needed |
 | [Logical core](research/08-TNPS-SEMANTICS.md) and [formal development](verification/tnps/) | Definitions, proof rules and metatheory |
 | [Issuance gates](research/15-issuance-gates.md) | The fifteen conditions required before a result may carry the certified label |

@@ -11825,11 +11825,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `research/receipts/xcii142-installed-workflow.md`; checklist `research/release-checklist.md`.
 
 ### T11.10 S1–S4 evaluation tiers and sealed transfer
-- [ ] **T11.10.1** Declare the four tiers in `research/protocols/`: **S1** public-corpus
+- [x] **T11.10.1** Declare the four tiers in `research/protocols/`: **S1** public-corpus
   reconstruction 898/898 with all historical exposure disclosed; **S2** sealed family transfer
   (whole families withheld during development, compiler frozen); **S3** new binaries generated
   after freeze (renamed registers, rescheduled instructions, novel loop structures); **S4**
   externally supplied industrial routines with no project-specific source change.
+  **Done (XCII.143):** `research/protocols/evaluation-tiers.md` declares S1–S4 with admission
+  conditions, evidence requirements and current status, and states that the current 253 accepted
+  answers are **S1, partial (253/898), with disclosed exposure**; no S2–S4 evaluation is claimed.
+  Receipt `research/receipts/xcii143-claims.md`.
 - [ ] **T11.10.2** Execute S2 on at least one withheld family and record the pass/fail per task.
 - [ ] **T11.10.3** Execute S3: an independent party (or a script written before the freeze)
   supplies equivalent implementations; prove each equivalent to the original with s2n-bignum's
@@ -12547,9 +12551,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the terminal `nsum`/`lowdigits` kernel bridge and the inner accumulator recursion
   remain open, so no newly unlocked target is claimed.  Receipt
   `research/receipts/xcii139-positional-emitter.md`.
-- [ ] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
+- [x] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
   synthesis, generalisation, frontier superiority) with distinct evidence; never let one stand
-  in for another.
+  in for another. **Done (XCII.143):** `research/CLAIMS.md` separates the five claims, each with
+  the precise assertion, required evidence, current status from committed files, and what would
+  move it to established. Current status: coverage **253/898**; dependency-closed **253/253** of
+  the accepted answers (not 898/898); `independently_constructed` **yes=0 / no=44 /
+  unknown=209**; sealed harness built, evaluation not run; no causal result. `README.md` links
+  the file and states what is not claimed. Receipt `research/receipts/xcii143-claims.md`.
 - [~] **T11.23.10 Tekmerion-Sealed benchmark:** independently supplied binaries and specs,
   mutated schedules/register allocation/carry representations, deliberately wrong binaries and
   specs, validation proofs withheld from the construction engine, inability-to-prove
