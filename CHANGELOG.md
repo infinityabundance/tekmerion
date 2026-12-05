@@ -7,6 +7,37 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Telescoping lemma validated and integer-valued (T11.25.5)
+
+- **The lemma field is checked, not trusted.** `SummationCertificate` now carries
+  `domain : SumDomain::{Natural, Signed}`. `check()` refuses a `Natural` declaration that a
+  negative contribution coefficient contradicts (`NaturalDomainWithSignedContribution`), a
+  signed sum naming the natural-number theorem (`NaturalLemmaForSignedSum`), and any lemma
+  whose id or SHA-256 is not the committed binding for the domain (`LemmaMismatch`).
+  `sum_over_bound_with_region` derives the domain from the contribution's structural signs and
+  binds the matching theorem. `KernelLemma::{NatTelescope, IntTelescope}` maps to
+  `TELESCOPE_WEIGHTED` and the new `INT_TELESCOPE_WEIGHTED`.
+- **The integer theorem.** `tools/telescope_check.ml` now proves `INT_NSUM_0`,
+  `INT_NSUM_SUC`, `INT_TELESCOPE_STEP` and `INT_TELESCOPE_WEIGHTED` over `int`, in addition to
+  the four natural-number theorems. All eight close with zero hypotheses and axiom mask
+  `[1,2,3]`; the integer carrier is `num->int` (natural iteration index, integer values).
+  `research/axis-a/kernel-lemmas.json` records the new statements, digests, `carrier` and
+  `domain`; `INT_TELESCOPE_WEIGHTED` has SHA-256
+  `4232502923f6e843745e3e44696b2f17cdbce12c327f32cc715463320a506da0`.
+- **Tests.** `a_certificate_with_a_wrong_lemma_id_is_refused`,
+  `a_signed_sum_cannot_use_the_natural_number_lemma`,
+  `a_signed_sum_uses_the_integer_telescope`,
+  `the_committed_lemma_digest_matches_the_script`. The `madd` inner sum (coefficient `-1`) is
+  signed and names `INT_TELESCOPE_WEIGHTED`.
+- **Non-regression.** `cargo test --offline` **1182 passed / 0 failed / 7 ignored**; clippy
+  `--all-targets -D warnings` clean; ledger unchanged at 253 accepted; all six anchors
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs` untouched; no
+  proof build beyond the reused stamp3 image. Receipt
+  `research/receipts/xcii128-int-telescope.md`. Remaining: instantiate the premise against a
+  kernel-checked machine transition (T11.25.7); the `Natural` domain's symbolic nonnegativity is
+  a recorded claim, so the bridge is conditional.
+
 ### Evidence identity: one proposition, one program (T11.25.3, T11.25.4)
 
 - **Range evidence now binds the exact proposition.** `RangeEvidence::checked(condition, verdict,

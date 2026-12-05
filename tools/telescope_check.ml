@@ -1,4 +1,5 @@
-(* tools/telescope_check.ml -- the general telescoping identity (T11.22.9).
+(* tools/telescope_check.ml -- the general telescoping identity (T11.22.9, *)
+ * T11.25.5).                                                                 *)
  *
  * The Rust summation in `src/tools/arith_derive.rs` constructs
  *
@@ -6,8 +7,10 @@
  *
  * by adding two consecutive concrete instances and observing that the
  * interior SSA state cancels.  That is a two-instance algebraic replay, not a
- * universal induction over N.  This script proves the identity once, for all N,
- * in the HOL Light kernel:
+ * universal induction over N.  This script proves the identities once, for all
+ * N, in the HOL Light kernel.
+ *
+ * Carrier `num` (natural numbers):
  *
  *   NSUM_0              seq_sum f 0 = 0
  *   NSUM_SUC            seq_sum f (SUC n) = seq_sum f n + f n
@@ -16,12 +19,19 @@
  *   TELESCOPE_WEIGHTED  (!n. A (SUC n) = A n + w n * p n)
  *                         ==> !N. A N = A 0 + seq_sum (\k. w k * p k) N
  *
- * The carrier is `num` (natural numbers): the simplest carrier that matches
- * how the Rust side renders the sum.  HOL Light's built-in `nsum` is set-based
- * (`nsum {i | i < k} f`), so `seq_sum` is a separate num-indexed recursion,
- * defined with the kernel's recursive-definition rule.  TELESCOPE_WEIGHTED is
- * a derived instance of TELESCOPE_STEP (`p := \k. w k * p k`); it is proved
- * so a certificate can name the weighted shape directly.
+ * Carrier `int` (the IR's Z[B] coefficients; T11.25.5):
+ *
+ *   INT_NSUM_0              iseq_sum f 0 = &0
+ *   INT_NSUM_SUC            iseq_sum f (SUC n) = iseq_sum f n + f n
+ *   INT_TELESCOPE_STEP      (!n. A (SUC n) = A n + p n)
+ *                             ==> !N. A N = A 0 + iseq_sum p N
+ *   INT_TELESCOPE_WEIGHTED  (!n. A (SUC n) = A n + w n * p n)
+ *                             ==> !N. A N = A 0 + iseq_sum (\k. w k * p k) N
+ *
+ * The natural-number theorems apply only when the weights and contributions
+ * are nonnegative.  The IR's coefficients are exact integers in Z[B], so a
+ * sum with a negative contribution coefficient must use the integer identity;
+ * `SummationCertificate::check` enforces that binding (T11.25.5).
  *
  * Run (the existing stamped HOL Light image; no rebuild):
  *
@@ -70,6 +80,43 @@ let TELESCOPE_WEIGHTED = prove
    REPEAT GEN_TAC THEN DISCH_TAC THEN
    MATCH_MP_TAC (SPECL [`A:num->num`; `\k:num. w k * p k`] TELESCOPE_STEP) THEN
    ASM_REWRITE_TAC[BETA_THM]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integer-valued identity (T11.25.5).                                    *)
+(*                                                                           *)
+(* The IR's coefficients live in Z[B], so an accumulator and its per-step    *)
+(* contribution can be negative; the natural-number identity above does not   *)
+(* apply to such a sum.  The same iteration index (num) carries integer       *)
+(* values here: `A`, `w` and `p` are `num->int`, and both the recurrence and  *)
+(* the telescoped result are equalities in `int`.  The proof is the same       *)
+(* induction, with the integer ring's associativity and right identity.       *)
+(* ------------------------------------------------------------------------- *)
+
+let iseq_sum = define
+  `(iseq_sum (f:num->int) 0 = &0) /\
+   (!f n. iseq_sum f (SUC n) = iseq_sum f n + f n)`;;
+
+let INT_NSUM_0 = prove
+  (`!f:num->int. iseq_sum f 0 = &0`,
+   REWRITE_TAC[iseq_sum]);;
+
+let INT_NSUM_SUC = prove
+  (`!f:num->int n. iseq_sum f (SUC n) = iseq_sum f n + f n`,
+   REWRITE_TAC[iseq_sum]);;
+
+let INT_TELESCOPE_STEP = prove
+  (`!(A:num->int) (p:num->int).
+      (!n. A (SUC n) = A n + p n) ==>
+      (!N. A N = A 0 + iseq_sum p N)`,
+   REPEAT GEN_TAC THEN DISCH_TAC THEN INDUCT_TAC THEN
+   ASM_REWRITE_TAC[iseq_sum; INT_ADD_RID; INT_ADD_ASSOC]);;
+
+let INT_TELESCOPE_WEIGHTED = prove
+  (`!(A:num->int) (w:num->int) (p:num->int).
+      (!n. A (SUC n) = A n + w n * p n) ==>
+      (!N. A N = A 0 + iseq_sum (\k. w k * p k) N)`,
+   REPEAT GEN_TAC THEN DISCH_TAC THEN INDUCT_TAC THEN
+   ASM_REWRITE_TAC[iseq_sum; INT_ADD_RID; INT_ADD_ASSOC; BETA_THM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Statement digest: the project convention.                                 *)
@@ -185,6 +232,10 @@ let telescope_theorems = [
   ("NSUM_SUC", NSUM_SUC);
   ("TELESCOPE_STEP", TELESCOPE_STEP);
   ("TELESCOPE_WEIGHTED", TELESCOPE_WEIGHTED);
+  ("INT_NSUM_0", INT_NSUM_0);
+  ("INT_NSUM_SUC", INT_NSUM_SUC);
+  ("INT_TELESCOPE_STEP", INT_TELESCOPE_STEP);
+  ("INT_TELESCOPE_WEIGHTED", INT_TELESCOPE_WEIGHTED);
 ];;
 
 List.iter (fun (name, th) ->

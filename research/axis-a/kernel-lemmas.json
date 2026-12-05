@@ -1,16 +1,17 @@
 {
   "schema": "tekmerion.kernel-lemmas.v1",
-  "ticket": "T11.22.9",
+  "ticket": "T11.25.5",
   "script": "tools/telescope_check.ml",
   "harness": "HOL Light, stamped kernel (.bench/hol-light-stamp3); no rebuild",
   "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
-  "carrier": "num",
+  "carriers": ["num", "int"],
   "axiom_ids": {
     "1": "ETA_AX",
     "2": "SELECT_AX",
     "3": "INFINITY_AX"
   },
   "digest_convention": "SHA-256 (FIPS 180-4) of the canonical printed statement: `string_of_term (concl th)` with runs of whitespace collapsed to one space and trimmed (the tools/w1_hol_capture.ml convention). Computed in the proving session.",
+  "domain_rule": "The natural-number lemmas (`seq_sum`, carrier num) apply only when the weights and the per-iteration contributions are nonnegative. The IR's coefficients are exact integers in Z[B] and a contribution coefficient can be negative; a signed sum must use the integer lemmas (`iseq_sum`, carrier int). `SummationCertificate::check()` requires the certificate's `domain` to agree with the structural signs of the contribution and requires its `lemma` id and SHA-256 to be exactly the committed binding for that domain, so a natural-number lemma on a signed sum is refused.",
   "lemmas": [
     {
       "id": "NSUM_0",
@@ -18,6 +19,8 @@
       "statement_sha256": "f530c23c00c1c2cb1979fd4c9e24191951a8cac95f111ed93f9ef1d06f31aedd",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "domain": "natural",
       "script": "tools/telescope_check.ml",
       "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
     },
@@ -27,6 +30,8 @@
       "statement_sha256": "d102094626489a6f9c2cdcbef6f29e116da892840542e2fca9e0b40a2988df54",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "domain": "natural",
       "script": "tools/telescope_check.ml",
       "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
     },
@@ -36,9 +41,10 @@
       "statement_sha256": "4390d2c1d9b7c8f0d9740ee67ea6dfcb9dbaee51d3dbd3cadab3dddba05f66ed",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "domain": "natural",
       "script": "tools/telescope_check.ml",
-      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
-      "instantiates": "SummationCertificate.step (A := accumulator, p := signed contribution)"
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
     },
     {
       "id": "TELESCOPE_WEIGHTED",
@@ -46,10 +52,59 @@
       "statement_sha256": "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
       "hyps": 0,
       "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "domain": "natural",
       "script": "tools/telescope_check.ml",
       "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
       "derived_from": "TELESCOPE_STEP"
+    },
+    {
+      "id": "INT_NSUM_0",
+      "statement": "forall f. iseq_sum f 0 = &0",
+      "statement_sha256": "18aba12ad804fff66a7271d41d173b7b8e303bb21be7a90c04be4a2cd1638d87",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "int",
+      "domain": "signed",
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "INT_NSUM_SUC",
+      "statement": "forall f n. iseq_sum f (SUC n) = iseq_sum f n + f n",
+      "statement_sha256": "4979b58e4a2eb8742346e4876f0721f5b862e1b6a1e8bf59d83cccf52b5e0267",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "int",
+      "domain": "signed",
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "INT_TELESCOPE_STEP",
+      "statement": "forall A p. (forall n. A (SUC n) = A n + p n) ==> (forall N. A N = A 0 + iseq_sum p N)",
+      "statement_sha256": "c2874b5e36f8d3cf84adca5ada475f14e64458da2a1bc564faeafef7b5b7aec1",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "int",
+      "domain": "signed",
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "instantiates": "SummationCertificate.step (A := accumulator : num->int, p := signed contribution : num->int)"
+    },
+    {
+      "id": "INT_TELESCOPE_WEIGHTED",
+      "statement": "forall A w p. (forall n. A (SUC n) = A n + w n * p n) ==> (forall N. A N = A 0 + iseq_sum (\\k. w k * p k) N)",
+      "statement_sha256": "4232502923f6e843745e3e44696b2f17cdbce12c327f32cc715463320a506da0",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "int",
+      "domain": "signed",
+      "script": "tools/telescope_check.ml",
+      "run_command": "cat tools/telescope_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "derived_from": "INT_TELESCOPE_STEP",
+      "instantiates": "SummationCertificate.result (A := accumulator, w := positional weight in Z[B], p := signed contribution)"
     }
   ],
-  "scope": "The general telescoping identity and the seq_sum recursion are kernel-proved. The per-iteration premise, the loop bound, and the indexed summand are NOT: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence."
+  "scope": "The general telescoping identities (natural and integer) and their seq_sum recursions are kernel-proved with zero hypotheses and mask [1,2,3]. The per-iteration premise, the loop bound, and the indexed summand are NOT: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence. The natural-number identity is scoped to nonnegative weights/contributions; the integer identity covers the signed IR."
 }

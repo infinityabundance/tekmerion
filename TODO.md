@@ -12474,11 +12474,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `a_context_mismatch_is_refused`. Remaining descriptive: the schema-v1 statement is not yet a
   HOL term, and the production path still binds `ProgramIdentity::unknown()` until a caller
   supplies the binary.
-- [ ] **T11.25.5 Validate and instantiate the telescoping lemma.** `check()` does not validate
-  the `lemma` field nor instantiate the theorem. Also: the theorem is over `num` while the IR
-  has signed coefficients — prove an integer-valued telescoping theorem (or establish the
-  exact conditions under which the natural-number one applies). Test: a certificate naming a
-  different lemma, or a signed sum outside the theorem's scope, is refused.
+- [~] **T11.25.5 Validate and instantiate the telescoping lemma.** Partial (XCII.128).
+  `SummationCertificate::check()` now refuses a `lemma` id or SHA-256 that is not the
+  committed binding in `research/axis-a/kernel-lemmas.json` for the certificate's carrier,
+  and the certificate records `domain: SumDomain::{Natural, Signed}`. A `Natural` declaration
+  contradicted by a negative contribution coefficient, and a `Signed` sum naming the
+  natural-number lemma, are both refused. `tools/telescope_check.ml` now proves the
+  integer-valued identity over `int` (`INT_TELESCOPE_STEP`, `INT_TELESCOPE_WEIGHTED`) with
+  zero hypotheses and mask `[1,2,3]`; `KernelLemma::{NatTelescope, IntTelescope}` binds it.
+  The `madd` inner sum (coefficient `-1`) is signed and names `INT_TELESCOPE_WEIGHTED`.
+  Tests: `a_certificate_with_a_wrong_lemma_id_is_refused`,
+  `a_signed_sum_cannot_use_the_natural_number_lemma`,
+  `a_signed_sum_uses_the_integer_telescope`,
+  `the_committed_lemma_digest_matches_the_script`. Receipt
+  `research/receipts/xcii128-int-telescope.md`. What remains: the lemma's premise
+  (`A(SUC n) = A n + w n * p n`) is still the decoded recurrence, not a kernel-checked
+  machine transition (T11.25.7); and the `Natural` domain's symbolic nonnegativity is a
+  recorded claim, with only the weights checked structurally — so the IR-to-kernel bridge is
+  conditional, not fully instantiated.
 - [ ] **T11.25.6 Characterise the correction problem precisely:** existence (`d ∈ im M`),
   uniqueness (`ker M = {0}`), completeness (image spans the defect space). Over ℤ[B], exact
   solvability involves divisibility, not field elimination. State a restricted completeness

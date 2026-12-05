@@ -4735,6 +4735,19 @@ pub enum SummationRefusal {
     /// The certificate records a pending obligation the summation rule does not
     /// require.
     UnexpectedObligation { obligation: SummationObligation },
+    /// The certificate calls the sum natural although a contribution coefficient
+    /// is structurally negative (T11.25.5).
+    NaturalDomainWithSignedContribution { quantity: Option<Quantity> },
+    /// A signed sum named the natural-number telescoping lemma (T11.25.5).
+    NaturalLemmaForSignedSum { lemma: &'static str },
+    /// The certificate's lemma id/digest is not the committed theorem for the
+    /// rule and domain it runs (T11.25.5).
+    LemmaMismatch {
+        expected: &'static str,
+        expected_digest: &'static str,
+        found: &'static str,
+        found_digest: &'static str,
+    },
 }
 
 impl std::fmt::Display for SummationRefusal {
@@ -4765,6 +4778,29 @@ impl std::fmt::Display for SummationRefusal {
                 f,
                 "the certificate records an obligation the rule does not require: {}",
                 obligation.render()
+            ),
+            SummationRefusal::NaturalDomainWithSignedContribution { quantity } => {
+                let which = quantity
+                    .as_ref()
+                    .map(|quantity| quantity.render())
+                    .unwrap_or_else(|| "a contribution".to_string());
+                write!(
+                    f,
+                    "the certificate calls the sum natural, but {which} has a negative coefficient; a signed sum must use the integer telescoping lemma"
+                )
+            }
+            SummationRefusal::NaturalLemmaForSignedSum { lemma } => write!(
+                f,
+                "a signed sum cannot use the natural-number telescoping lemma `{lemma}`; it must use the integer-valued theorem"
+            ),
+            SummationRefusal::LemmaMismatch {
+                expected,
+                expected_digest,
+                found,
+                found_digest,
+            } => write!(
+                f,
+                "the certificate names lemma `{found}` ({found_digest}), but the rule requires the committed `{expected}` ({expected_digest})"
             ),
         }
     }
@@ -5648,6 +5684,104 @@ pub const TELESCOPE_WEIGHTED_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
     statement_digest: "f781f654b1af17fa35087c30966f426d29e73a261e216d9c2b8e9059b661066a",
 };
 
+/// The integer-valued telescoping identity, the committed theorem for a signed
+/// sum (T11.25.5).  The statement is `forall A w p. (!n. A (SUC n) = A n + w n *
+/// p n) ==> (!N. A N = A 0 + iseq_sum (\k. w k * p k) N)` over `int`.
+pub const INT_TELESCOPE_WEIGHTED_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "INT_TELESCOPE_WEIGHTED",
+    statement_digest: "4232502923f6e843745e3e44696b2f17cdbce12c327f32cc715463320a506da0",
+};
+
+/// The unweighted integer identity `INT_TELESCOPE_STEP`, recorded so a
+/// certificate or checker can name it directly.
+pub const INT_TELESCOPE_STEP_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "INT_TELESCOPE_STEP",
+    statement_digest: "c2874b5e36f8d3cf84adca5ada475f14e64458da2a1bc564faeafef7b5b7aec1",
+};
+
+/// The carrier a summation lives on (T11.25.5).
+///
+/// The IR's coefficients are exact integers in `Z[B]`, so a summand may be
+/// negative even though the natural-number telescoping theorem is proved over
+/// `num`.  The certificate records which carrier it is summing on, and
+/// [`SummationCertificate::check`] refuses a natural-number lemma for a signed
+/// sum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SumDomain {
+    /// Nonnegative weights and nonnegative contributions: the natural-number
+    /// identity applies.
+    Natural,
+    /// Signed integer weights or contributions: the integer-valued identity
+    /// applies.
+    Signed,
+}
+
+impl SumDomain {
+    /// The domain implied by the structural signs of the summed contribution.
+    ///
+    /// A negative coefficient anywhere makes the sum signed.  Only an
+    /// all-nonnegative contribution may be called natural; the symbolic
+    /// quantities themselves are not proved nonnegative here, so the natural
+    /// declaration is the producer's claim that they are.
+    pub fn of_contribution(contribution: &[(BasePoly, Quantity)]) -> SumDomain {
+        let nonnegative = contribution
+            .iter()
+            .all(|(coefficient, _)| coefficient.coeffs().iter().all(|c| c.sign() >= 0));
+        if nonnegative {
+            SumDomain::Natural
+        } else {
+            SumDomain::Signed
+        }
+    }
+
+    pub fn token(self) -> &'static str {
+        match self {
+            SumDomain::Natural => "natural",
+            SumDomain::Signed => "signed",
+        }
+    }
+}
+
+/// The committed kernel theorem a summation certificate instantiates
+/// (T11.25.5).  Each variant is bound to the exact statement proved in
+/// `tools/telescope_check.ml` and recorded in
+/// `research/axis-a/kernel-lemmas.json`.  The binding is checked in
+/// [`SummationCertificate::check`]: the id and the statement digest must be the
+/// committed ones for the certificate's domain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KernelLemma {
+    /// The natural-number weighted identity `TELESCOPE_WEIGHTED` (carrier `num`).
+    NatTelescope,
+    /// The integer-valued weighted identity `INT_TELESCOPE_WEIGHTED` (carrier `int`).
+    IntTelescope,
+}
+
+impl KernelLemma {
+    /// The committed binding (id and statement digest) of this theorem.
+    pub fn binding(self) -> KernelLemmaBinding {
+        match self {
+            KernelLemma::NatTelescope => TELESCOPE_WEIGHTED_LEMMA,
+            KernelLemma::IntTelescope => INT_TELESCOPE_WEIGHTED_LEMMA,
+        }
+    }
+
+    /// The theorem that is valid for a sum over `domain`.
+    pub fn for_domain(domain: SumDomain) -> KernelLemma {
+        match domain {
+            SumDomain::Natural => KernelLemma::NatTelescope,
+            SumDomain::Signed => KernelLemma::IntTelescope,
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        self.binding().id
+    }
+
+    pub fn statement_digest(self) -> &'static str {
+        self.binding().statement_digest
+    }
+}
+
 /// A checkable record of a symbolic summation: the per-iteration step, the
 /// induction hypothesis at `k`, the telescoped result at the decoded bound, and
 /// the side conditions (initial accumulator, bound monotonicity and boundedness).
@@ -5678,6 +5812,9 @@ pub struct SummationCertificate {
     pub program: ProgramIdentity,
     /// The kernel theorem the summation rule instantiates (T11.22.9).
     pub lemma: KernelLemmaBinding,
+    /// Whether the sum is over naturals or signed integers (T11.25.5).  The
+    /// checker refuses a natural-number lemma for a signed sum.
+    pub domain: SumDomain,
     pub side_conditions: Vec<SummationSideCondition>,
     /// The bound obligations the producer records as not yet discharged.  This is
     /// a proposal: the checker derives the required set itself.
@@ -5797,6 +5934,34 @@ impl SummationCertificate {
         }
         let step = self.step.to_relation();
         let split = split_front(&step)?;
+        // T11.25.5: the lemma is not metadata.  The declared domain must agree
+        // with the structural signs of the contribution, and the named theorem
+        // must be exactly the committed one for that domain -- id and digest.
+        let inferred = SumDomain::of_contribution(&split.contribution);
+        if self.domain == SumDomain::Natural && inferred == SumDomain::Signed {
+            let quantity = split
+                .contribution
+                .iter()
+                .find(|(coefficient, _)| coefficient.coeffs().iter().any(|c| c.sign() < 0))
+                .map(|(_, quantity)| quantity.clone());
+            return Err(SummationRefusal::NaturalDomainWithSignedContribution { quantity });
+        }
+        if self.domain == SumDomain::Signed && self.lemma.id == KernelLemma::NatTelescope.id() {
+            return Err(SummationRefusal::NaturalLemmaForSignedSum {
+                lemma: self.lemma.id,
+            });
+        }
+        let required_lemma = KernelLemma::for_domain(self.domain);
+        if self.lemma.id != required_lemma.id()
+            || self.lemma.statement_digest != required_lemma.statement_digest()
+        {
+            return Err(SummationRefusal::LemmaMismatch {
+                expected: required_lemma.id(),
+                expected_digest: required_lemma.statement_digest(),
+                found: self.lemma.id,
+                found_digest: self.lemma.statement_digest,
+            });
+        }
         let expected_hypothesis = build_summed(&split, "k", "k", &self.index, &self.region);
         let expected_result = build_summed(
             &split,
@@ -5954,6 +6119,11 @@ pub fn sum_over_bound_with_region(
 ) -> Result<Summation, SummationRefusal> {
     let index = IndexVar::new("k");
     let split = split_front(recurrence)?;
+    // The carrier is decided by the structural signs of the contribution: a
+    // negative coefficient makes the sum signed, and a signed sum must name the
+    // integer-valued theorem (T11.25.5).
+    let domain = SumDomain::of_contribution(&split.contribution);
+    let lemma = KernelLemma::for_domain(domain).binding();
     let result_relation = build_summed(&split, &bound.extent, &bound.extent, &index, region);
     let hypothesis = build_summed(&split, "k", "k", &index, region);
     let side_conditions = vec![
@@ -5979,7 +6149,8 @@ pub fn sum_over_bound_with_region(
         index,
         region: region.clone(),
         program: ProgramIdentity::unknown(),
-        lemma: TELESCOPE_STEP_LEMMA,
+        lemma,
+        domain,
         side_conditions,
         pending: Vec::new(),
         witnesses: Vec::new(),

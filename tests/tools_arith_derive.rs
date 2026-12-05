@@ -11,12 +11,12 @@ use tekmerion::tools::arith_derive::{
     Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
     CarryValue, CertificateError, CompositionRefusal, Discharge, DischargedObligation, ExactInt,
     Expr, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact,
-    InvariantTerm, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant, ObligationId,
-    ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
+    InvariantTerm, KernelLemma, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant,
+    ObligationId, ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
     ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
     RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SideCondition,
-    SignedProductSign, StateVersionId, StepEquation, SummationObligation, SummationRefusal,
-    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    SignedProductSign, StateVersionId, StepEquation, SumDomain, SummationObligation,
+    SummationRefusal, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -1867,7 +1867,10 @@ fn removing_a_required_bound_condition_from_both_lists_is_still_refused() {
 // `tools/telescope_check.ml` and the certificate names it.
 #[test]
 fn a_summation_certificate_names_the_kernel_telescoping_lemma() {
-    use tekmerion::tools::arith_derive::{TELESCOPE_STEP_LEMMA, TELESCOPE_WEIGHTED_LEMMA};
+    use tekmerion::tools::arith_derive::{
+        INT_TELESCOPE_STEP_LEMMA, INT_TELESCOPE_WEIGHTED_LEMMA, TELESCOPE_STEP_LEMMA,
+        TELESCOPE_WEIGHTED_LEMMA,
+    };
     use tekmerion::tools::json::{self, Json};
 
     fn entry<'a>(lemmas: &'a [Json], id: &str) -> &'a Json {
@@ -1878,8 +1881,16 @@ fn a_summation_certificate_names_the_kernel_telescoping_lemma() {
     }
 
     let certificate = summation_certificate();
-    assert_eq!(certificate.lemma, TELESCOPE_STEP_LEMMA);
-    assert_eq!(certificate.lemma.id, "TELESCOPE_STEP");
+    // The `madd` inner recurrence sums a product with coefficient -1, so it is a
+    // signed sum and must name the integer-valued theorem (T11.25.5).
+    assert_eq!(
+        certificate.domain,
+        SumDomain::Signed,
+        "the contribution has a negative coefficient"
+    );
+    assert_eq!(certificate.lemma, INT_TELESCOPE_WEIGHTED_LEMMA);
+    assert_eq!(certificate.lemma, KernelLemma::IntTelescope.binding());
+    assert_eq!(certificate.lemma.id, "INT_TELESCOPE_WEIGHTED");
     assert_eq!(certificate.lemma.statement_digest.len(), 64);
     assert!(certificate
         .lemma
@@ -1907,6 +1918,8 @@ fn a_summation_certificate_names_the_kernel_telescoping_lemma() {
     for (id, binding) in [
         ("TELESCOPE_STEP", TELESCOPE_STEP_LEMMA),
         ("TELESCOPE_WEIGHTED", TELESCOPE_WEIGHTED_LEMMA),
+        ("INT_TELESCOPE_STEP", INT_TELESCOPE_STEP_LEMMA),
+        ("INT_TELESCOPE_WEIGHTED", INT_TELESCOPE_WEIGHTED_LEMMA),
     ] {
         let recorded = entry(lemmas, id);
         assert_eq!(
@@ -1942,7 +1955,7 @@ fn a_summation_certificate_names_the_kernel_telescoping_lemma() {
     }
 
     // The recursion equations the identity is built on are recorded as well.
-    for id in ["NSUM_0", "NSUM_SUC"] {
+    for id in ["NSUM_0", "NSUM_SUC", "INT_NSUM_0", "INT_NSUM_SUC"] {
         let recorded = entry(lemmas, id);
         assert!(
             matches!(recorded.get("hyps"), Some(Json::Num(n)) if *n == 0.0),
@@ -1965,6 +1978,133 @@ fn is_fully_checked_is_false_without_evidence() {
         5,
         "the rule requires five obligations: monotone, bounded, advanced, no-wrap, terminates"
     );
+}
+
+// T11.25.5: the certificate's `lemma` field is checked, not trusted.  A lemma
+// id or digest that is not the committed one for the rule is refused.
+#[test]
+fn a_certificate_with_a_wrong_lemma_id_is_refused() {
+    // The signed `madd` certificate legitimately names the integer theorem.
+    // Changing only the id (leaving the digest) is refused.
+    let mut certificate = summation_certificate();
+    certificate.lemma.id = "TELESCOPE_STEP";
+    match certificate.check() {
+        Err(SummationRefusal::LemmaMismatch {
+            expected, found, ..
+        }) => {
+            assert_eq!(expected, "INT_TELESCOPE_WEIGHTED");
+            assert_eq!(found, "TELESCOPE_STEP");
+        }
+        other => panic!("a certificate naming the wrong lemma must be refused, got {other:?}"),
+    }
+
+    // A forged digest under the correct id is also refused.
+    let mut certificate = summation_certificate();
+    certificate.lemma.statement_digest =
+        "0000000000000000000000000000000000000000000000000000000000000000";
+    match certificate.check() {
+        Err(SummationRefusal::LemmaMismatch {
+            expected, found, ..
+        }) => {
+            assert_eq!(expected, certificate.lemma.id);
+            assert_eq!(found, certificate.lemma.id);
+        }
+        other => panic!("a certificate with a forged lemma digest must be refused, got {other:?}"),
+    }
+}
+
+// T11.25.5: a signed sum cannot use the natural-number telescoping theorem.
+#[test]
+fn a_signed_sum_cannot_use_the_natural_number_lemma() {
+    use tekmerion::tools::arith_derive::TELESCOPE_WEIGHTED_LEMMA;
+
+    let mut certificate = summation_certificate();
+    assert_eq!(
+        certificate.domain,
+        SumDomain::Signed,
+        "the `madd` contribution has a negative coefficient"
+    );
+    certificate.lemma = TELESCOPE_WEIGHTED_LEMMA;
+    match certificate.check() {
+        Err(SummationRefusal::NaturalLemmaForSignedSum { lemma }) => {
+            assert_eq!(lemma, "TELESCOPE_WEIGHTED");
+        }
+        other => panic!("a signed sum must refuse the natural-number lemma, got {other:?}"),
+    }
+}
+
+// T11.25.5: a signed sum names the integer-valued telescope.
+#[test]
+fn a_signed_sum_uses_the_integer_telescope() {
+    let certificate = summation_certificate();
+    assert_eq!(certificate.domain, SumDomain::Signed);
+    assert_eq!(certificate.lemma, KernelLemma::IntTelescope.binding());
+    assert_eq!(certificate.lemma.id, "INT_TELESCOPE_WEIGHTED");
+    assert_eq!(
+        certificate.lemma.statement_digest,
+        KernelLemma::IntTelescope.statement_digest()
+    );
+    certificate
+        .check()
+        .expect("a signed certificate naming the integer theorem replays");
+}
+
+// T11.25.5: the committed digest is the one the script proves.  Parse the
+// binding file and compare both kernels' id, digest, hypotheses and mask.
+#[test]
+fn the_committed_lemma_digest_matches_the_script() {
+    use tekmerion::tools::json::{self, Json};
+
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script = root.join("tools/telescope_check.ml");
+    assert!(script.is_file(), "the bound proof script is committed");
+    let script_text = std::fs::read_to_string(&script).expect("the proof script is readable");
+    let bytes = std::fs::read(root.join("research/axis-a/kernel-lemmas.json")).expect("readable");
+    let document = json::parse(&bytes).expect("the binding file parses");
+    let lemmas = document
+        .get("lemmas")
+        .and_then(Json::as_array)
+        .expect("the binding file lists its lemmas");
+
+    for lemma in [KernelLemma::NatTelescope, KernelLemma::IntTelescope] {
+        let binding = lemma.binding();
+        assert!(
+            script_text.contains(&format!("let {} =", binding.id)),
+            "{} is defined in the proof script",
+            binding.id
+        );
+        let recorded = lemmas
+            .iter()
+            .find(|entry| entry.get("id").and_then(Json::as_str) == Some(binding.id))
+            .unwrap_or_else(|| panic!("the {} binding is recorded", binding.id));
+        assert_eq!(
+            recorded.get("statement_sha256").and_then(Json::as_str),
+            Some(binding.statement_digest),
+            "{}: the committed digest is the one the certificate carries",
+            binding.id
+        );
+        assert!(
+            matches!(recorded.get("hyps"), Some(Json::Num(n)) if *n == 0.0),
+            "{}: the theorem has zero hypotheses",
+            binding.id
+        );
+        match recorded.get("axiom_mask") {
+            Some(Json::Arr(mask)) => {
+                let ids: Vec<i64> = mask
+                    .iter()
+                    .map(|entry| match entry {
+                        Json::Num(n) => *n as i64,
+                        other => panic!(
+                            "{}: a mask entry must be a number, got {other:?}",
+                            binding.id
+                        ),
+                    })
+                    .collect();
+                assert_eq!(ids, vec![1, 2, 3], "{}: the standard mask", binding.id);
+            }
+            other => panic!("{}: axiom_mask must be an array, got {other:?}", binding.id),
+        }
+    }
 }
 
 fn obligation_verdict(
