@@ -127,6 +127,25 @@
     "CARRY_TERM": "T11.27.4",
     "BRIDGE_POS": "T11.27.5"
   },
+  "canonical_library": {
+    "ticket": "T11.30.5",
+    "core_script": "tools/mul_forms_check.ml",
+    "prelude_script": "tools/madd_prelude_check.ml",
+    "selection": "explicit roots (MADD_ROOTS) plus their transitive dependency closure, emitted in source order",
+    "note": "The emitter parses the two scripts and inlines the closure verbatim; there is no Rust-side copy of the proof text. The prelude lemmas need the word/memory prelude and are recorded from the XCII.160 capture (hyps=0, mask=[1,2,3]); the plain stamped image cannot prove them, so their statement digests are not recomputed here."
+  },
+  "prelude_library": {
+    "ticket": "T11.30.5",
+    "script": "tools/madd_prelude_check.ml",
+    "harness": "genuine word/memory/ARM prelude (the madd answer environment); not the plain stamp",
+    "recording": "research/receipts/xcii160-madd-stitch.md",
+    "lemmas": [
+      { "id": "SUM_RECOVER", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "SUBBLOCK_CONTAINED", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "CONTAINED_SELF", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "SUBBLOCK_NONOVERLAPPING", "hyps": 0, "axiom_mask": [1, 2, 3] }
+    ]
+  },
   "lemmas": [
     {
       "id": "LEVEL2G",
@@ -314,6 +333,146 @@
       "script": "tools/mul_forms_check.ml",
       "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
       "ticket": "T11.27.5"
+    },
+    {
+      "id": "LEVELF",
+      "statement": "forall m n s X Y. nsum {k1 | k1 < MIN (s + 1) m - ((s + 1) - n)} (\\k1. 2 EXP (64 * s) * X ((s + 1) - n + k1) * Y (s - ((s + 1) - n + k1))) = nsum {i,j | i < m /\\ j < n /\\ i + j = s} (\\(i,j). 2 EXP (64 * (i + j)) * X i * Y j)",
+      "statement_sha256": "5d374d10f326b5db7e64526b6209dac874230acb7862f051826d8566b212cd6e",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "REINDEX",
+      "statement": "forall m n p X Y. nsum {x9 | x9 < p} (\\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) m - ((x9 + 1) - n)} (\\k1. X ((x9 + 1) - n + k1) * Y (x9 - ((x9 + 1) - n + k1)))) = nsum {i,j | i < m /\\ j < n /\\ i + j < p} (\\(i,j). 2 EXP (64 * (i + j)) * X i * Y j)",
+      "statement_sha256": "bdf820be9743d483e875008837a93002f45ab40eb467a1d14410105a5f772439",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "TRUNCEQ",
+      "statement": "forall m n p dA dB. m + n <= p ==> nsum {i,j | i < m /\\ j < n /\\ i + j < p} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j) = nsum {i,j | i < m /\\ j < n} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j)",
+      "statement_sha256": "00b85b7015637f076c48a9b0183eef2c8a81576c9c35e8b2ba89b3a18f5362d6",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CARRY",
+      "statement": "forall N a b c mem H. 0 < N /\\ a * b < N /\\ c < N /\\ N * H + mem = c + a * b /\\ mem = (a * b + c) MOD N ==> H = (a * b + c) DIV N /\\ H < 2",
+      "statement_sha256": "7944efb98087d83b43f144b5771a418fda0cb2c5614a04b5a64f2511267e8333",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CARRY_LAST",
+      "statement": "forall N a b c mem h l. h = 0 /\\ N * (2 EXP 64 * h + l) + mem = c + a * b ==> N * l + mem = a * b + c",
+      "statement_sha256": "6497e1508d630a362b3c5abd08502fecc9c98adebaf62b4e1bd8b13bcbc9d3ae",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "EXIT_CARRY",
+      "statement": "forall p a b c mem h l. 0 < p /\\ a * b < 2 EXP (64 * p) /\\ c < 2 EXP (64 * p) /\\ mem = (a * b + c) MOD 2 EXP (64 * p) /\\ 2 EXP (64 * p) * (2 EXP 64 * h + l) + mem = c + a * b ==> h = 0 /\\ l = (a * b + c) DIV 2 EXP (64 * p) /\\ 2 EXP (64 * p) * l + mem = a * b + c",
+      "statement_sha256": "8df27bdcb89d441b6050c1ed0c0336e626a37119cbeb2d448ebbadd129f63876",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "EXP2_LE",
+      "statement": "forall A B. A <= B ==> 2 EXP A <= 2 EXP B",
+      "statement_sha256": "1fa493bea01d186b7b647ff660d9111c46efcd884268d7b69f63fee88d82e301",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "PROD_BOUND",
+      "statement": "forall a b m n p. a < 2 EXP (64 * m) /\\ b < 2 EXP (64 * n) /\\ m + n <= p ==> a * b < 2 EXP (64 * p)",
+      "statement_sha256": "02d1abee9b72687706f141a1ab5c26e1032590ff51737933eda47b6eb66171f8",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "EXIT_CARRY_S",
+      "statement": "forall p a b c S mem h l. 0 < p /\\ a * b < 2 EXP (64 * p) /\\ c < 2 EXP (64 * p) /\\ S = a * b /\\ mem = (a * b + c) MOD 2 EXP (64 * p) /\\ 2 EXP (64 * p) * (2 EXP 64 * h + l) + mem = c + S ==> 2 EXP (64 * p) * l + mem = a * b + c",
+      "statement_sha256": "9b350ee0d15d00620102895ee01d452487558ffb3542bc47c485658e67718fac",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CONJ1",
+      "statement": "forall N c S V mem. mem < N /\\ N * V + mem = c + S ==> mem = (S + c) MOD N",
+      "statement_sha256": "e9e9336c292c7de4f7b8caa4a629f6a012707db0fa10b214e984fcd8e7b803e8",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
     }
   ]
 },

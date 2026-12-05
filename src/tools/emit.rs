@@ -4401,7 +4401,7 @@ pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
     if tactic.contains("TEKMERION_MADD_STITCH") {
         sources.push((
             "tekmerion/madd_library.ml".to_string(),
-            arith_derive::MADD_LIBRARY.to_string(),
+            arith_derive::madd_library_from_repo(repo)?,
         ));
     }
     let refs: Vec<(&str, &str)> = sources
@@ -4468,7 +4468,7 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
     if tactic.contains("TEKMERION_MADD_STITCH") {
         sources.push((
             "tekmerion/madd_library.ml".to_string(),
-            arith_derive::MADD_LIBRARY.to_string(),
+            arith_derive::madd_library_from_repo(repo)?,
         ));
     }
     let refs: Vec<(&str, &str)> = sources
@@ -11528,7 +11528,7 @@ fn outer_loop_partial_tactic(
 ///
 /// The emitted exit branch stops after the decoded simulation; this sequence
 /// attaches the library algebra (inlined in the answer by
-/// [`arith_derive::MADD_LIBRARY`]) to the actual exit goal: it names the operand
+/// [`arith_derive::madd_library_from_repo`]) to the actual exit goal: it names the operand
 /// reads as value functions, reindexes the diagonal, recovers the operand sums,
 /// applies `BRIDGE_POS`/`CONJ1` for conjunct 1, and `PROD_BOUND`/`EXIT_CARRY_S`
 /// for the returned carry (conjunct 2).  Every term is built from the parsed
@@ -11537,7 +11537,9 @@ fn outer_loop_partial_tactic(
 fn terminal_exit_stitch(
     kernel: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
+    carried_high: &str,
 ) -> String {
+    let carried_high = carried_high.to_string();
     let ptr_of_value = |value: &str| {
         roles
             .arrays
@@ -11584,7 +11586,7 @@ SUBGOAL_THEN bridge_tm ASSUME_TAC THENL
  [REWRITE_TAC[BRIDGE_POS] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
 CONJ_TAC THENL
  [MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
-   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read X7 @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
+   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read @H@ @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
     ASM_REWRITE_TAC[]];
   DISCH_TAC THEN
   SUBGOAL_THEN `@A@ < 2 EXP (64 * @M@)` ASSUME_TAC THENL
@@ -11607,12 +11609,12 @@ CONJ_TAC THENL
     ALL_TAC] THEN
   SUBGOAL_THEN `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate) = (@A@ * @B@ + @C@) MOD (2 EXP (64 * @P@))` ASSUME_TAC THENL
    [MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
-     [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read X7 @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
+     [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read @H@ @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
       ASM_REWRITE_TAC[lowdigits]];
     ALL_TAC] THEN
   SUBGOAL_THEN `0 < @P@` ASSUME_TAC THENL
    [SUBGOAL_THEN `~(@P@ = 0)` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; UNDISCH_TAC `~(@P@ = 0)` THEN ARITH_TAC]; ALL_TAC] THEN
-  MATCH_MP_TAC (ISPECL [`@P@:num`; `@A@:num`; `@B@:num`; `@C@:num`; d_rhs; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`; `val (read X7 @S@):num`; `val (cout:int64):num`] EXIT_CARRY_S) THEN ASM_REWRITE_TAC[]])"#,
+  MATCH_MP_TAC (ISPECL [`@P@:num`; `@A@:num`; `@B@:num`; `@C@:num`; d_rhs; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`; `val (read @H@ @S@):num`; `val (cout:int64):num`] EXIT_CARRY_S) THEN ASM_REWRITE_TAC[]])"#,
     );
     for (key, value) in [
         ("@XP@", &xp),
@@ -11624,6 +11626,7 @@ CONJ_TAC THENL
         ("@M@", m),
         ("@N@", n),
         ("@P@", p),
+        ("@H@", &carried_high),
         ("@S@", &s),
     ] {
         out = out.replace(key, value);
@@ -11780,6 +11783,7 @@ fn inner_padown_close(
 #[allow(clippy::too_many_arguments)]
 fn assemble_madd_candidate(
     spec: &Spec,
+    arch: &str,
     query: &str,
     exec: &str,
     plan: &shape::LoopPlan,
@@ -11825,9 +11829,25 @@ fn assemble_madd_candidate(
     // linkage survives the simulation (XCII.156). The arithmetic that closes the
     // exit is the residual, not emitted here.
     let exit_len = plan.ret_step.saturating_sub(plan.test_step);
+    // T11.30.4: derive the returned register from the carried endpoint and the
+    // decoded return transition instead of embedding `read X6`.  The terminal
+    // register move's source is the carried low word and its destination is the
+    // backend's ABI return register; its source gives the high word.  An x86
+    // transfer therefore needs only the x86 backend, not a second architecture.
+    let backend = if arch == "x86" {
+        arith_derive::Arch::X86
+    } else {
+        arith_derive::Arch::Arm
+    };
+    let transition = arith_derive::derive_return_transition(steps, plan.ret_step, backend)
+        .ok_or_else(|| "the decoded return transition is not a register move".to_string())?;
+    let carried_high = transition.endpoint_high.clone().ok_or_else(|| {
+        "the carried high word is not derivable from the decoded return transition".to_string()
+    })?;
     let exit = format!(
-        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read X6` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN {}",
-        terminal_exit_stitch(kernel, roles)
+        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN {stitch}",
+        endpoint = transition.endpoint,
+        stitch = terminal_exit_stitch(kernel, roles, &carried_high),
     );
     // The zero-trip branch: the decoded early return. Under `m + n <= p` with
     // `p = 0` both operand lengths collapse and the two sums are empty.
@@ -15134,6 +15154,7 @@ fn build_short(
                                                             if answer_tactic.is_none() {
                                                                 match assemble_madd_candidate(
                                                                     &spec,
+                                                                    arch,
                                                                     &query,
                                                                     &exec,
                                                                     &plan,

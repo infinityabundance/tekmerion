@@ -13298,12 +13298,33 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `write_outputs`, not on a diagnostic echo. Test `an_accsim_call_is_validated_like_accsteps`.
   The six published anchors remain byte-identical: `fec6d538…`, `74f29f03…`, `04a6a56e…`,
   `674d3ed9…`, `9e5fe2d5…`, `035e1634…` (live identity guard, receipt `xcii163`).
-- [ ] **T11.30.4 Derive the returned register** from the carried endpoint and the decoded return
+- [x] **T11.30.4 Derive the returned register** from the carried endpoint and the decoded return
   transition; do not embed `X6` in the assembler. The x86 transfer must need a semantic backend,
   not a second proof architecture.
-- [ ] **T11.30.5 One canonical multiplication library.** `madd_library.rs` embeds HOL source
+  **Done (XCII.164).** `arith_derive::derive_return_transition` (`src/tools/arith_derive/returned.rs`)
+  reads the terminal register move before the (possibly epilogue-padded) `ret`: its destination is
+  the ABI return register (`X0`/`RAX`), its source is the carried endpoint's low word (`X6`/`R13`),
+  and the most recent move into that word gives the carried high word (`X7`/`R14`).
+  `emit::assemble_madd_candidate` now captures `read {endpoint}` and substitutes the derived high
+  word instead of the literals. `the_returned_register_is_derived_from_the_endpoint` and
+  `a_different_abi_register_is_supported_without_a_new_architecture` pass; the derived registers
+  are `X0`/`X6`/`X7`, so the emitted `madd` tactic text is unchanged (12169 B).
+- [x] **T11.30.5 One canonical multiplication library.** `madd_library.rs` embeds HOL source
   alongside `tools/mul_forms_check.ml`; maintain one representation with explicit dependency
   selection and deterministic inlining, so the two cannot drift.
+  **Done (XCII.164).** `madd_library.rs` holds no proof text. It parses the canonical
+  `tools/mul_forms_check.ml` (23 pure lemmas) and `tools/madd_prelude_check.ml` (4 word/memory
+  lemmas), computes the closure of the explicit `MADD_ROOTS` set, and emits the selected blocks
+  verbatim in source order. `madd_library_from_repo` is what the emitter inlines; the generation is
+  a pure function of the script bytes (byte-stable, no Rust table to go stale).
+  `tools/check_kernel_library.sh` now reports 23/23 core theorems with matching statement digest,
+  hyps and mask against `research/axis-a/kernel-lemmas.json`, and a generation-agreement section
+  (`roots=13 selected=27 core=23 prelude=4 bytes=20469 sha256=b582feee…`).
+  `the_inlined_library_is_generated_from_the_canonical_scripts` pins the block-for-block extraction.
+  **Honest limit:** the plain stamped image defines no word/memory constants (probed: `contained`,
+  `read`, `bignum_from_memory` all absent), so the four prelude lemmas cannot be re-proved there;
+  their `hyps=0`, `mask=[1,2,3]` are recorded from the XCII.160 genuine-prelude capture, and the
+  check verifies their canonical blocks and recorded facts rather than recomputing their digests.
 - [ ] **T11.30.6 Certify the subtraction/branch relationship.** `N_k = 0 ⇔ U_k ≤ L_k` where
   `U_k = min(k+1,m)`, `L_k = max(0,k+1−n)`; a reusable conditional-subtraction theorem covering
   the wrap case. Do **not** prove `counter = N_k` on the empty branch.

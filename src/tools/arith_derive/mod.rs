@@ -55,6 +55,7 @@ mod lift;
 mod madd_library;
 mod positional;
 mod range;
+mod returned;
 mod sum;
 
 pub use check::*;
@@ -63,13 +64,17 @@ pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
 pub use lift::*;
-pub use madd_library::MADD_LIBRARY;
+pub use madd_library::{
+    madd_library_from_repo, madd_library_from_sources, parse_blocks, LemmaBlock, MADD_CORE_SCRIPT,
+    MADD_PRELUDE_SCRIPT, MADD_ROOTS,
+};
 pub use positional::*;
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
     RangeFact, RangeObligation, RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr,
     WindowAssessment, WindowVerdict, LIMB_BASE_BITS,
 };
+pub use returned::{derive_return_transition, ReturnTransition};
 pub use sum::*;
 
 #[cfg(test)]

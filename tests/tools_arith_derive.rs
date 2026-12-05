@@ -29,7 +29,7 @@ use tekmerion::tools::arith_derive::{
     RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
     SideCondition, SignedProductSign, StateEffectKind, StateExpression, StateVersionId,
     StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm,
-    ZeroCarryRefusal, ZeroCarryWitness,
+    ZeroCarryRefusal, ZeroCarryWitness, derive_return_transition,
 };
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
@@ -3404,6 +3404,95 @@ fn madd_slice() -> Vec<Step> {
         steps.len()
     );
     steps
+}
+
+/// T11.30.4: the returned register is derived from the carried endpoint and the
+/// decoded return transition (`mov x0,x6`), not embedded as a literal.
+#[test]
+fn the_returned_register_is_derived_from_the_endpoint() {
+    let steps = madd_slice();
+    let ret = steps
+        .iter()
+        .position(|s| s.mnemonic == "ret")
+        .expect("the decoded slice returns");
+    let transition = derive_return_transition(&steps, ret, Arch::Arm)
+        .expect("the terminal move is decoded");
+    assert_eq!(transition.returned, "X0", "x0 is the ABI return register");
+    assert_eq!(transition.endpoint, "X6", "the carried low word is x6");
+    assert_eq!(
+        transition.endpoint_high.as_deref(),
+        Some("X7"),
+        "the carried high word is the register moved into x6"
+    );
+
+    // The register is read from the instruction, not fixed: change the return
+    // move's destination and the derived returned register follows it.
+    let mut moved = madd_slice();
+    for step in &mut moved {
+        if step.mnemonic == "mov"
+            && step.operands.len() == 2
+            && step.operands[0] == "x0"
+            && step.operands[1] == "x6"
+        {
+            step.operands[0] = "x5".to_string();
+        }
+    }
+    let ret = moved
+        .iter()
+        .position(|s| s.mnemonic == "ret")
+        .expect("the mutated slice returns");
+    let moved_transition = derive_return_transition(&moved, ret, Arch::Arm)
+        .expect("the mutated terminal move is decoded");
+    assert_eq!(moved_transition.returned, "X5");
+    assert_eq!(moved_transition.endpoint, "X6");
+}
+
+/// T11.30.4: the same derivation runs on the x86 backend.  A different ABI
+/// register (`RAX` rather than `X0`) and different register names need only the
+/// x86 backend, not a second proof architecture.
+#[test]
+fn a_different_abi_register_is_supported_without_a_new_architecture() {
+    let step = |address: i64, mnemonic: &str, operands: &[&str]| Step {
+        index: 0,
+        mnemonic: mnemonic.to_string(),
+        operands: operands.iter().map(|o| o.to_string()).collect(),
+        raw: String::new(),
+        address,
+    };
+    // The decoded x86 epilogue: `mov r13,r14` rotates the carried pair and
+    // `mov rax,r13` returns the low word.  The pops are the ABI epilogue.
+    let steps = vec![
+        step(0x76, "mov", &["r13", "r14"]),
+        step(0x79, "mov", &["r14", "r15"]),
+        step(0x85, "mov", &["rax", "r13"]),
+        step(0x88, "pop", &["r15"]),
+        step(0x8a, "pop", &["r14"]),
+        step(0x92, "ret", &[]),
+    ];
+    let ret = steps.iter().position(|s| s.mnemonic == "ret").unwrap();
+    let transition = derive_return_transition(&steps, ret, Arch::X86)
+        .expect("the x86 terminal move is decoded");
+    assert_eq!(transition.returned, "RAX");
+    assert_eq!(transition.endpoint, "R13");
+    assert_eq!(transition.endpoint_high.as_deref(), Some("R14"));
+
+    // A different ABI return register is read from the decoded move; no new
+    // architecture is involved.
+    let mut other = steps.clone();
+    for step in &mut other {
+        if step.mnemonic == "mov"
+            && step.operands.len() == 2
+            && step.operands[0] == "rax"
+            && step.operands[1] == "r13"
+        {
+            step.operands[0] = "rbx".to_string();
+        }
+    }
+    let ret = other.iter().position(|s| s.mnemonic == "ret").unwrap();
+    let other_transition = derive_return_transition(&other, ret, Arch::X86)
+        .expect("the mutated x86 terminal move is decoded");
+    assert_eq!(other_transition.returned, "RBX");
+    assert_eq!(other_transition.endpoint, "R13");
 }
 
 /// The decoded inner slice (0x50..0x6c) and the summed inner summary.
