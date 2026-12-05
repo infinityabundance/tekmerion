@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` exit-bridge algebra, derived and verified (T11.26.1 / T11.7.1)
+
+- **The whole exit-bridge algebra is proved in the genuine prelude.** Six lemmas close in one
+  `stamp3` + approved-prelude session: `REINDEX` reindexes the raw diagonal `nsum` to the truncated
+  pair sum for arbitrary operand-read functions (`X,Y`), composed from `LEVELF`
+  (`NSUM_EQ_GENERAL_INVERSES`: the decoded diagonal window is the level set) and `LEVEL2G`
+  (`NSUM_GROUP` over `(i,j) ↦ i+j`); `PROD2`+`BIGPROD` give `a*b` as the full pair sum via
+  `BIGDIGITSUM_WORKS`/`NSUM_NSUM_PRODUCT`; `TRUNCEQ` gives truncation `=` full under `m+n<=p` and
+  `TRUNCCONG` gives `TRUNC ≡ FULL (mod 2^(64p))` (`MOD_NSUM_MOD`+`NSUM_SUPERSET`+
+  `DIVIDES_EXP_LE_IMP`); `CARRY` gives `H = (a*b+c) DIV N`, `H < 2`. No `CHEAT_TAC`/`mk_thm`.
+- **The exit subgoal is still not closed.** The sealed capture still returns **2 subgoals**.
+  `REWRITE_TAC[REINDEX]` does not fire on the emitted exit invariant because the operand reads are
+  inline (`val(read(… word(8*…)))`), not named `X`/`Y`, so the index functions cannot be abstracted;
+  the residual is byte-for-byte XCII.150's. The remaining work is model-to-goal attachment (name the
+  reads in the invariant, carry `MEM2BIG` = `val(read…8*i) = bigdigit a i`, and the register linkage
+  `read X0 = read X6`, `val X6,X7 < B`, `mem < N`), not mathematics.
+- **No answer.** `emit --mode answer` still refuses (`rc=1`, no `answer.txt`); the evaluator is not
+  run and no judge `OK` is claimed. Both `madd` rows stay `superseded`; ledger untouched at 253.
+  No source under `src/` changed, so the six anchors are byte-identical; `cargo test` green, clippy
+  clean. Receipt `research/receipts/xcii151-madd-exit.md`.
+
 ### Discharging the residual `madd` subgoals: 3 of 5 (T11.26.1 / T11.7.1)
 
 - **The outer invariant carries the register/source frame.** `positional.rs` adds
