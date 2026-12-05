@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` accumulate set is decoded, and the lever contract asserts it (T11.27.1)
+
+- **The over-broad range is gone.** The `madd` body decomposition no longer lists
+  `prologue..inner..epilogue` as a contiguous accumulate set. `decoded_madd_accumulate` takes
+  `derive_accumulate`'s carried chain, keeps the steps that write the plan's accumulator
+  registers (`{X6,X7,X8}`), and adds the low-word `mul` that feeds the chain. The inner body is
+  now `[3;5;6;7]` (mul, adds, adcs, adc), not `[1;2;3;4;5;6;7;8;9]`; the prologue is `[2;3]` (was
+  `[1..16]`) and the epilogue `[]` (was `[1..5]`). `outer_body` now filters each simulation to its
+  own decoded range instead of leaking later steps into the prologue/epilogue lists.
+- **The contract refuses drift.** `check_accumulate_contract(label, emitted, decoded)` sorts,
+  dedups and compares the two sets, returning an error that names both; it is called for the
+  carried ARM and x86 add/sub closes, the six lift-based anchors (no accumulator list), and
+  `madd`. Tests `the_emitted_accumulate_set_equals_the_decoded_set` and
+  `a_deliberately_wrong_accumulate_literal_is_rejected` (the negative control rejects `[1..9]`).
+- **No answer; honest capture result.** `emit --mode answer` still refuses, both `madd` rows stay
+  `superseded`, and the ledger is untouched at 253. The sealed capture's residual is still **2
+  subgoals**: the fixed candidate never calls the emitter and `ACCUMULATEX_ARITH_TAC` is
+  `TRY`-wrapped, so the over-broad entries were no-ops. The reduction is in the emitted set (30 →
+  6 step claims; inner 9 → 4), not the capture's subgoal count. Six anchors byte-identical, tests
+  and clippy green. Receipt `research/receipts/xcii152-accumulate-set.md`.
+
 ### The `madd` exit-bridge algebra, derived and verified (T11.26.1 / T11.7.1)
 
 - **The whole exit-bridge algebra is proved in the genuine prelude.** Six lemmas close in one

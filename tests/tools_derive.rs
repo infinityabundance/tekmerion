@@ -487,3 +487,137 @@ fn x86_emitter_refuses_heldout() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// T11.27.1: the emitted accumulate set is the decoded set
+// ---------------------------------------------------------------------------
+
+/// The six published anchors.  Each is a variable-length add/sub whose close is
+/// lift-based: it simulates with `*_STEPS_TAC` and must emit no accumulator list.
+const ARITHMETIC_ANCHORS: [(&str, &str, &str); 6] = [
+    ("arm", "add", "arm.bignum_add.BIGNUM_ADD_CORRECT"),
+    ("arm", "sub", "arm.bignum_sub.BIGNUM_SUB_CORRECT"),
+    ("x86", "add", "x86.bignum_add.BIGNUM_ADD_CORRECT"),
+    ("x86", "sub", "x86.bignum_sub.BIGNUM_SUB_CORRECT"),
+    ("x86", "add", "x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT"),
+    ("x86", "sub", "x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT"),
+];
+
+fn build_info(arch: &str, op: &str, task: &str) -> (Vec<usize>, String, String) {
+    let policy = guard::develop_policy();
+    if arch == "x86" {
+        let info = emit::build_x86(op, task, &policy, &repo()).expect("x86 build");
+        (info.accumulate, info.tactic, info.objrel)
+    } else {
+        let info = emit::build_arm(op, task, &policy, &repo()).expect("arm build");
+        (info.accumulate, info.tactic, info.objrel)
+    }
+}
+
+#[test]
+fn the_emitted_accumulate_set_equals_the_decoded_set() {
+    if !s2n().join("arm/p256").is_dir() || !s2n().join("x86/p384").is_dir() {
+        eprintln!("skipping: the s2n-bignum bench is not checked in");
+        return;
+    }
+
+    // Fixed-width carried add/sub: the close passes the decoded carry chain to
+    // the accumulator tactic, so the emitted set must be exactly the decoded set.
+    for (arch, op, task) in [
+        ("arm", "add", "arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT"),
+        ("arm", "sub", "arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT"),
+        ("x86", "add", "x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT"),
+        ("x86", "sub", "x86.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT"),
+    ] {
+        let (accumulate, _tactic, objrel) = build_info(arch, op, task);
+        let object = s2n().join(&objrel);
+        let steps = disasm::disassemble(&object, None, None).expect("disassembly");
+        let decoded = emit::decoded_accumulate_set(arch, &steps);
+        assert!(
+            !accumulate.is_empty(),
+            "{task}: a carried close emitted no accumulate set"
+        );
+        emit::check_accumulate_contract(task, &accumulate, &decoded)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    // The six anchors are lift-based: no accumulator list is emitted, and the
+    // decoded set for such a close is empty.
+    for (arch, op, task) in ARITHMETIC_ANCHORS {
+        let (accumulate, tactic, _objrel) = build_info(arch, op, task);
+        assert!(
+            accumulate.is_empty(),
+            "{task}: lift close emitted an accumulate set {accumulate:?}"
+        );
+        let emitted = emit::emitted_accumulate_sets(&tactic);
+        assert!(
+            emitted.iter().all(|set| set.is_empty()),
+            "{task}: lift close emitted an accumulator list {emitted:?}"
+        );
+        emit::check_accumulate_contract(task, &emitted.concat(), &[])
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    // The madd inner body: decoded `[3;5;6;7]` (mul, adds, adcs, adc), not the
+    // contiguous `[1..9]` the old body decomposition emitted.
+    let object = s2n().join("arm/generic/bignum_madd.o");
+    let steps = disasm::disassemble(&object, None, None).expect("madd disassembly");
+    let plan = emit::shape::analyze_loop(&steps, "arm")
+        .expect("plan")
+        .expect("madd has a loop plan");
+    let registers = emit::plan_accumulator_registers(&plan);
+    let decoded = emit::decoded_madd_accumulate("arm", &steps, &registers);
+    let pair = plan.nested.first().expect("madd has a nested loop");
+    let inner = &plan.phases[pair.inner];
+    let from = inner.head_step + 1;
+    let inner_set: Vec<usize> = decoded
+        .iter()
+        .copied()
+        .filter(|n| *n >= from && *n <= inner.tail_step)
+        .map(|n| n - from + 1)
+        .collect();
+    assert_eq!(inner_set, vec![3, 5, 6, 7], "madd inner accumulate set");
+    emit::check_accumulate_contract("madd-inner", &inner_set, &[3, 5, 6, 7])
+        .expect("madd inner set is the decoded set");
+
+    // The obligation the emitter actually prints must carry the decoded set, not
+    // the old contiguous `[1..9]`.
+    let error = emit::build_arm(
+        "madd",
+        "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+        &guard::develop_policy(),
+        &repo(),
+    )
+    .expect_err("madd is still a partial close and refuses")
+    .to_string();
+    assert!(
+        error.contains("ARM_ACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7] (1--8)"),
+        "the emitted inner-body set is not [3;5;6;7]: {error}"
+    );
+    assert!(
+        !error.contains("[1;2;3;4;5;6;7;8;9]"),
+        "the emitted inner-body set is still the contiguous [1..9]: {error}"
+    );
+}
+
+/// Negative control: the contract must reject the over-broad literal that
+/// inflated the `madd` obligations.
+#[test]
+fn a_deliberately_wrong_accumulate_literal_is_rejected() {
+    let decoded = [3usize, 5, 6, 7];
+    let over_broad: Vec<usize> = (1..=9).collect();
+    let error = emit::check_accumulate_contract("madd", &over_broad, &decoded)
+        .expect_err("the [1..9] literal must be refused against [3;5;6;7]");
+    assert!(
+        error.contains("emitted") && error.contains("decoded"),
+        "the refusal must name both sets: {error}"
+    );
+    assert!(
+        emit::check_accumulate_contract("madd", &[3, 5, 6, 7, 8], &decoded).is_err(),
+        "an extra step must be refused"
+    );
+    assert!(
+        emit::check_accumulate_contract("madd", &[7, 6, 5, 3], &decoded).is_ok(),
+        "the comparison is over the set, not the order"
+    );
+}

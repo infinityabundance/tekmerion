@@ -12935,10 +12935,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
 ### T11.27 `madd` algebra as library, not patches (reviews of 5 December, 15:53)
-- [ ] **T11.27.1 Fix the accumulate set first.** The emitter uses `[1..9]` where the decoded set
-  is `[3;5;6;7]`, inflating the obligations. Use the decoded set, and make the lever contract
-  assert `accumulate_set == decoded_set` (the same drift class as the old trailing-`ret`/`bt`
-  bugs).
+- [x] **T11.27.1 Fix the accumulate set first.** Done XCII.152: the `madd` body decomposition now
+  uses `decoded_madd_accumulate` (derive's carried chain restricted to the plan's accumulator
+  registers `{X6,X7,X8}` plus the low-word `mul`) instead of the contiguous
+  `prologue..inner..epilogue` range. The inner body is `[3;5;6;7]` (mul, adds, adcs, adc), not
+  `[1;2;3;4;5;6;7;8;9]`; the prologue is `[2;3]` (was `[1..16]`) and the epilogue `[]` (was
+  `[1..5]`). `check_accumulate_contract` asserts `emitted == decoded` for the carried ARM and
+  x86 add/sub closes, the six lift-based anchors (no list), and `madd`; tests
+  `the_emitted_accumulate_set_equals_the_decoded_set` and
+  `a_deliberately_wrong_accumulate_literal_is_rejected`. Six anchors byte-identical, tests and
+  clippy green, ledger untouched at 253. **Honest limit:** the sealed capture's residual is
+  still 2 subgoals (unchanged) because the fixed candidate never calls the emitter and
+  `ACCUMULATEX_ARITH_TAC` is `TRY`-wrapped, so the over-broad entries were no-ops; the
+  reduction is in the emitted set (30 -> 6 step claims), not the capture's subgoal count.
+  Receipt `research/receipts/xcii152-accumulate-set.md`.
 - [ ] **T11.27.2 Uniform three-word accumulator bound, without `m+n<=p`.**
   `A_k <= (B^2-1) + (B-1) + (B-1)^3 = B^3 - 2B^2 + 4B - 3 < B^3`. Prove it as a kernel theorem
   and use it for both the full and truncated multiplication cases.

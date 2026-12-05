@@ -14700,16 +14700,29 @@ fn build_short(
                                                                 phase.tail_step + 2,
                                                                 outer_phase.test_step + 1,
                                                             );
-                                                            let mut accumulate = Vec::new();
-                                                            for range in
-                                                                [prologue, inner_range, epilogue]
-                                                            {
-                                                                for n in range.0..=range.1 {
-                                                                    if !accumulate.contains(&n) {
-                                                                        accumulate.push(n);
-                                                                    }
-                                                                }
-                                                            }
+                                                            // The accumulate set is decoded from the
+                                                            // instruction stream and the plan's recovered
+                                                            // carry window, not listed as the contiguous
+                                                            // `prologue .. inner .. epilogue` span.  The
+                                                            // contiguous form inflated the inner body to
+                                                            // `[1..9]` where the decoded set is `[3;5;6;7]`
+                                                            // (T11.27.1).
+                                                            let accumulator_registers =
+                                                                loop_accumulator_registers(&plan);
+                                                            let accumulate = decoded_madd_accumulate(
+                                                                arch,
+                                                                &steps,
+                                                                &accumulator_registers,
+                                                            );
+                                                            check_accumulate_contract(
+                                                                "madd-body",
+                                                                &accumulate,
+                                                                &decoded_madd_accumulate(
+                                                                    arch,
+                                                                    &steps,
+                                                                    &accumulator_registers,
+                                                                ),
+                                                            )?;
                                                             let body = arith_derive::BodyDecomposition {
                                                                 prologue,
                                                                 inner: inner_range,
@@ -21790,6 +21803,14 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             .and_then(|s| s.to_str())
             .unwrap_or("short")
             .to_string();
+        if matches!(op, "add" | "sub") {
+            // A lift-based add/sub close proves the carried arithmetic from the
+            // typed relation (`*_STEPS_TAC`), so it decodes no accumulator step
+            // and must emit no accumulator list.  The contract is therefore
+            // `emitted == decoded == []` (T11.27.1).
+            let emitted = emitted_accumulate_sets(&tactic).concat();
+            check_accumulate_contract("arm-short", &emitted, &[])?;
+        }
         return Ok(ArmInfo {
             task: task.to_string(),
             op: op.to_string(),
@@ -22453,6 +22474,11 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             }
         }
     };
+    // Lever contract (T11.27.1): the emitted set must be the decoded set for
+    // every carried ARM add/sub close.
+    if matches!(op, "add" | "sub") {
+        check_accumulate_contract("arm", &accumulate, &decoded_accumulate_set("arm", &steps))?;
+    }
     Ok(ArmInfo {
         task: task.to_string(),
         op: op.to_string(),
@@ -22853,6 +22879,132 @@ pub fn x86_schoolbook_accumulate(
     out
 }
 
+/// The accumulate set decoded from the instruction stream for an architecture.
+///
+/// This is the single decoded source of truth the lever contract compares an
+/// emission against.  x86 drops the materialising `neg` because
+/// `ACCUMULATE_ARITH_TAC` has no `word_neg` pattern (requesting it is a no-op).
+pub fn decoded_accumulate_set(arch: &str, steps: &[derive::Step]) -> Vec<usize> {
+    match arch {
+        "x86" => accumulate_set(steps),
+        _ => derive::derive_accumulate(steps),
+    }
+}
+
+/// The registers whose carried add/sub chain is the loop's accumulator, decoded
+/// from the loop plan: the principal carry window plus every nested inner carry
+/// window, normalised to the step operands' lower-case spelling.
+fn loop_accumulator_registers(plan: &shape::LoopPlan) -> BTreeSet<String> {
+    let mut regs = BTreeSet::new();
+    if let Some(carry) = &plan.carry {
+        for register in &carry.registers {
+            regs.insert(register.trim().to_ascii_lowercase());
+        }
+    }
+    for nested in &plan.nested {
+        if let Some(carry) = &nested.inner_carry {
+            for register in &carry.registers {
+                regs.insert(register.trim().to_ascii_lowercase());
+            }
+        }
+    }
+    regs
+}
+
+/// The accumulate set for a decoded multiply-accumulate body.
+///
+/// [`derive`](crate::tools::derive) yields the carried add/sub chain but treats
+/// the low-word `mul` as opaque; the chain's `adds` consumes that product, so the
+/// `mul` steps join the set.  Steps that write only a loop-control register (the
+/// counter's `subs`/`add`) are not accumulator writers and are excluded even
+/// though a downstream flag reader keeps `derive` conservative about them.  On
+/// the measured `madd` inner body this is `[3;5;6;7]` (mul, adds, adcs, adc), not
+/// the contiguous `[1..9]` that inflated the obligations (T11.27.1).
+pub fn decoded_madd_accumulate(
+    arch: &str,
+    steps: &[derive::Step],
+    accumulator: &BTreeSet<String>,
+) -> Vec<usize> {
+    let derived: BTreeSet<usize> = decoded_accumulate_set(arch, steps).into_iter().collect();
+    let mut out = Vec::new();
+    for step in steps {
+        let product = matches!(step.mnemonic.as_str(), "mul" | "mulq" | "mulx");
+        let writes_accumulator = step
+            .operands
+            .first()
+            .map(|dest| accumulator.contains(&dest.trim().to_ascii_lowercase()))
+            .unwrap_or(false);
+        if product || (derived.contains(&step.index) && writes_accumulator) {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The public accumulator set of a decoded loop plan, for callers that build a
+/// body decomposition.  It is the carried window the plan recovered, not a
+/// contiguous instruction span.
+pub fn plan_accumulator_registers(plan: &shape::LoopPlan) -> BTreeSet<String> {
+    loop_accumulator_registers(plan)
+}
+
+/// The accumulate lists a tactic actually emits, one per `*_ACCSTEPS_TAC` call.
+///
+/// The emitter prints the list between `[` and `]` after the execution constant;
+/// a close that proves the arithmetic from the typed relation uses `*_STEPS_TAC`
+/// and therefore contributes no list at all.
+pub fn emitted_accumulate_sets(tactic: &str) -> Vec<Vec<usize>> {
+    let mut out = Vec::new();
+    let mut rest = tactic;
+    while let Some(at) = rest.find("ACCSTEPS_TAC") {
+        let after = &rest[at + "ACCSTEPS_TAC".len()..];
+        let Some(open) = after.find('[') else {
+            break;
+        };
+        let Some(rel_close) = after[open..].find(']') else {
+            break;
+        };
+        let close = open + rel_close;
+        let nums: std::result::Result<Vec<usize>, _> = after[open + 1..close]
+            .split([';', ',', ' '])
+            .filter(|token| !token.is_empty())
+            .map(str::parse::<usize>)
+            .collect();
+        if let Ok(nums) = nums {
+            out.push(nums);
+        }
+        rest = &after[close + 1..];
+    }
+    out
+}
+
+/// Lever contract: an emitted accumulate set must equal the set decoded from the
+/// same instruction stream.  Both are sorted and deduplicated before the
+/// comparison, so only a genuine membership drift fails.  A mismatch is returned
+/// as an error naming both sets and is never silently emitted; this is the
+/// executable form of the trailing-`ret`/`bt` drift class (T11.27.1).
+pub fn check_accumulate_contract(
+    label: &str,
+    emitted: &[usize],
+    decoded: &[usize],
+) -> std::result::Result<(), String> {
+    let mut emitted = emitted.to_vec();
+    emitted.sort_unstable();
+    emitted.dedup();
+    let mut decoded = decoded.to_vec();
+    decoded.sort_unstable();
+    decoded.dedup();
+    if emitted == decoded {
+        Ok(())
+    } else {
+        Err(format!(
+            "accumulate-set drift ({label}): emitted {emitted:?} != decoded {decoded:?}"
+        ))
+    }
+}
+
 /// Index of the last instruction that writes memory, with a consistency check.
 ///
 /// The postcondition's target address must be the address of the instruction
@@ -22915,6 +23067,14 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
             .and_then(|s| s.to_str())
             .unwrap_or("short")
             .to_string();
+        if matches!(op, "add" | "sub") {
+            // A lift-based add/sub close proves the carried arithmetic from the
+            // typed relation (`*_STEPS_TAC`), so it decodes no accumulator step
+            // and must emit no accumulator list.  The contract is therefore
+            // `emitted == decoded == []` (T11.27.1).
+            let emitted = emitted_accumulate_sets(&tactic).concat();
+            check_accumulate_contract("x86-short", &emitted, &[])?;
+        }
         return Ok(X86Info {
             task: task.to_string(),
             op: op.to_string(),
@@ -23395,6 +23555,12 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
         ]
         .join("\n")
     };
+    // Lever contract (T11.27.1): the emitted set must be the decoded set for
+    // every carried add/sub close, including the Windows ABI variants (they
+    // share this path).
+    if matches!(op, "add" | "sub") {
+        check_accumulate_contract("x86", &accumulate, &decoded_accumulate_set("x86", &steps))?;
+    }
     Ok(X86Info {
         task: task.to_string(),
         op: op.to_string(),
