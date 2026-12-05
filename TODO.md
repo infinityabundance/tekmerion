@@ -12282,12 +12282,21 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `the_signed_high_word_of_minus_one_times_one_differs_from_unsigned` (unsigned high `0`,
   signed high `0xffff_ffff_ffff_ffff`), `the_product_certificate_records_its_semantics`.  The
   recogniser is 64x64->128, so both widths are 64; a narrower widening form is still refused.
-- [ ] **T11.22.3 Every instruction must have a state effect or invalidate its outputs.**
-  `lift_body_events()` skips instructions with no arithmetic form, so a `mov` between `mul` and
-  `umulh` can let two different `X11` values be paired as one product. Consolidate the two body
-  lifters into one machine-state lifter that either models an instruction or invalidates the
-  registers/flags/memory it writes. Test: `mul x13,x11,x12; mov x11,x15; umulh x14,x11,x12`
-  is refused as an unpaired product.
+- [x] **T11.22.3 Every instruction must have a state effect or invalidate its outputs.**
+  **Done (XCII.131):** `lift_body_events` is now the complete machine-state lifter and returns one
+  typed `StateEffect` per instruction (`Arithmetic`, `Widening`, `FlagWrite`, `Load`, `Store`,
+  `Move`, `Control`, or `Unmodelled` plus an `Invalidation`). An instruction with no arithmetic
+  form is no longer skipped: its written registers/flags/memory are classified, a clobbered live
+  register is version-bumped, and the invalidation makes pairing and elimination refuse across it.
+  `lift_body` is a projection of the same lifter (it keeps carry-consuming equations), so there
+  is one lifter, not two. `state_effects(arch, body)` exposes the effect stream. Tests:
+  `a_move_between_a_mul_and_an_umulh_invalidates_the_pairing`,
+  `a_load_between_a_pair_invalidates_the_pairing`,
+  `a_move_that_does_not_touch_the_operands_does_not_invalidate`,
+  `the_consolidated_lifter_still_composes_the_two_adcs_body`,
+  `every_instruction_contributes_a_typed_state_effect`. Refusals are the typed
+  `CompositionRefusal::{WideningProductInvalidated, RegisterInvalidated, FlagInvalidated}`.
+  Receipt `research/receipts/xcii131-state-effects.md`.
 - [x] **T11.22.4 Certificates must keep their ancestry.** Chained composition now uses option
   (b): `compose_preserving_ancestry` propagates the multiplier vector, so the final certificate
   is `R = Σ_j λ_j E_j` over the original per-instruction equations (`equations.len()` grows with
@@ -12296,11 +12305,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `a_three_equation_chain_checks_against_the_original_equations`,
   `a_tampered_intermediate_premise_is_refused`.  The check is the exact algebraic replay; it is
   not yet a kernel-checked theorem (T11.22.9).
-- [ ] **T11.22.5 Validate `ExactInt` independently.** The certificate subsystem now contains its
-  own big-integer arithmetic. Add differential tests against an independent implementation,
-  property-based tests (associativity, distributivity, signed multi-limb carry/borrow),
-  adversarial limb-boundary cases, and record that a refinement theorem is still outstanding.
-  The checker must not share an undetected arithmetic error with the constructor.
+- [x] **T11.22.5 Validate `ExactInt` independently.** **Done (XCII.131):** `tests/exact_int.rs`
+  adds a base-10 signed reference implementation that shares no code with `ExactInt`. It runs
+  differential tests over 2000 deterministic random pairs (seed `0x5eed0badf00d1234`) and every
+  pair of 21 limb-boundary values (`2^63`, `2^64-1`, `2^64`, `2^64+1`, `2^128`, negatives, zero,
+  mixed signs); 500 algebraic triples check associativity, both distributivity directions,
+  negation, `a-a=0` and `cmp` antisymmetry; adversarial tests cover all-ones limbs, single-limb
+  overflow and 40-step alternating-sign carry/borrow chains; and a `B^4 = 2^256` coefficient is
+  checked between `BasePoly` construction and `EliminationCertificate::check` replay. These are
+  differential/example/property evidence, **not** a refinement proof: a general theorem that
+  `ExactInt` implements mathematical integers remains outstanding. The checker still shares the
+  `ExactInt` implementation with the constructor; the independent reference tests the cases
+  exercised, not all inputs. Receipt `research/receipts/xcii131-state-effects.md`.
 - [ ] **T11.22.6 Loop bounds must be certified, not supplied.** `LoopBound::from_decoded` takes
   the extent from the caller; `sub x10,x10,#1; b loop` has a unit update and a cycle but no
   termination. Require initial value, the counter transition on every path, the relation to the

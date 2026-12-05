@@ -8,20 +8,20 @@ use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, compose_steps, derive_overflow_correction,
     discover_primitive_correction, lift_body, lift_step, reduce_residual,
-    solve_correction_channels, sum_over_bound, sum_over_bound_with_region, telescope_iterations,
-    transition_difference, widening_products, AccumulatorWindow, Arch, Arrays, Atom, Base,
-    BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm, CarryValue,
-    CertificateError, CertifiedFact, CertifiedFactSet, CompositionRefusal, CorrectionChannel,
-    CorrectionOutcome, Discharge, DischargedObligation, ExactInt, Expr, FactOrigin, IndexVar,
-    IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm,
-    KernelLemma, LiftRefusal, LimbIndex, LinearEquation, LoopBound, MultiChannelInvariant,
-    ObligationId, ObligationRefusal, OuterCompositionRefusal, OuterIndexRelation,
-    OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels, ProductReconstruction,
-    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
-    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
-    SideCondition, SignedProductSign, StateExpression, StateVersionId, StepEquation, SumDomain,
-    Summation, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
-    ZeroCarryWitness,
+    solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
+    telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
+    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
+    CarryValue, CertificateError, CertifiedFact, CertifiedFactSet, CompositionRefusal,
+    CorrectionChannel, CorrectionOutcome, Discharge, DischargedObligation, ExactInt, Expr,
+    FactOrigin, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact,
+    InvariantTerm, KernelLemma, LiftRefusal, LimbIndex, LinearEquation, LoopBound,
+    MultiChannelInvariant, ObligationId, ObligationRefusal, OuterCompositionRefusal,
+    OuterIndexRelation, OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels,
+    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
+    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
+    SemanticTransition, SideCondition, SignedProductSign, StateEffectKind, StateExpression,
+    StateVersionId, StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal,
+    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -848,6 +848,109 @@ fn an_unpaired_widening_multiply_is_refused() {
         widening_products(Arch::Arm, &mismatched),
         Err(CompositionRefusal::WideningProductUnpaired { .. })
     ));
+}
+
+// T11.22.3: an unmodelled write between the two halves of a widening pair is
+// not invisible.  `mov x11,x15` overwrites a product operand, so the two halves
+// no longer read one value and the pair is refused rather than composed.
+#[test]
+fn a_move_between_a_mul_and_an_umulh_invalidates_the_pairing() {
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("mov", &["x11", "x15"]),
+        step("umulh", &["x14", "x11", "x12"]),
+    ];
+    match widening_products(Arch::Arm, &body) {
+        Err(CompositionRefusal::WideningProductInvalidated { register, .. }) => {
+            assert_eq!(register, "x11", "the overwritten operand is named");
+        }
+        other => panic!("a move between the halves must invalidate the pair, got {other:?}"),
+    }
+    assert!(matches!(
+        compose_body(Arch::Arm, &body),
+        BodyComposition::Missing(CompositionRefusal::WideningProductInvalidated { .. })
+    ));
+}
+
+// T11.22.3: a load writes its destination.  A load of a product operand between
+// the two halves changes the later half's value, so the pair is refused.
+#[test]
+fn a_load_between_a_pair_invalidates_the_pairing() {
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("ldr", &["x11", "[x0]"]),
+        step("umulh", &["x14", "x11", "x12"]),
+    ];
+    match widening_products(Arch::Arm, &body) {
+        Err(CompositionRefusal::WideningProductInvalidated { register, .. }) => {
+            assert_eq!(register, "x11");
+        }
+        other => panic!("a load between the halves must invalidate the pair, got {other:?}"),
+    }
+}
+
+// T11.22.3: an unmodelled write that does not touch a product operand does not
+// invalidate the pair.
+#[test]
+fn a_move_that_does_not_touch_the_operands_does_not_invalidate() {
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("mov", &["x15", "x16"]),
+        step("umulh", &["x11", "x11", "x12"]),
+    ];
+    let pairs = widening_products(Arch::Arm, &body).expect("the pair is still established");
+    assert_eq!(pairs.len(), 1);
+    assert_eq!(
+        pairs[0].product,
+        ProductTerm::new("x11@0", "x12@0"),
+        "both halves still read the same values"
+    );
+}
+
+// T11.22.3: consolidating the lifters must not change the composition of the
+// plain two-`adcs` body.
+#[test]
+fn the_consolidated_lifter_still_composes_the_two_adcs_body() {
+    let body = decoded_two_adcs();
+    let equations =
+        lift_body(Arch::Arm, &body).expect("the projected carry lift accepts the chain");
+    assert_eq!(equations.len(), 2, "one carry equation per adcs");
+    assert_eq!(equations[0].result, "x4@1");
+    assert_eq!(equations[1].result, "x4@2");
+    match compose_body(Arch::Arm, &body) {
+        BodyComposition::Composed(composed) => assert_eq!(
+            composed.render_with(Base::Symbol),
+            "x4@2 + B*c2 + (B-1)*c1 = x4@0 + x8@0 + x9@0 + c0",
+            "the complete lifter gives the same composition as before"
+        ),
+        BodyComposition::Missing(refusal) => panic!("expected Composed, got {refusal}"),
+    }
+}
+
+// T11.22.3: the complete lifter gives every instruction an effect, and an
+// unmodelled write to a live product operand carries an invalidation.
+#[test]
+fn every_instruction_contributes_a_typed_state_effect() {
+    let body = vec![
+        step("ldr", &["x11", "[x14]"]),
+        step("mul", &["x13", "x11", "x12"]),
+        step("umulh", &["x11", "x11", "x12"]),
+        step("mov", &["x11", "x15"]),
+        step("str", &["x13", "[x0]"]),
+        step("b.ne", &["0x0"]),
+    ];
+    let effects = state_effects(Arch::Arm, &body).expect("every instruction is accounted for");
+    assert_eq!(effects.len(), body.len(), "one effect per instruction");
+    assert!(matches!(effects[0].kind, StateEffectKind::Load { .. }));
+    assert!(matches!(effects[1].kind, StateEffectKind::Widening { .. }));
+    assert!(matches!(effects[2].kind, StateEffectKind::Widening { .. }));
+    assert!(matches!(effects[3].kind, StateEffectKind::Move { .. }));
+    assert!(
+        effects[3].invalidation.is_some(),
+        "the move overwrites x11, which the product read"
+    );
+    assert!(matches!(effects[4].kind, StateEffectKind::Store));
+    assert!(matches!(effects[5].kind, StateEffectKind::Control));
 }
 
 // T11.22.2: `umulh` and `smulh` are not the same high-word operation.  The low

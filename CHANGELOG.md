@@ -7,6 +7,37 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Complete state effects and independent `ExactInt` (T11.22.3, T11.22.5)
+
+- **Every instruction has a typed effect or invalidates its writes.** `lift_body_events` is now
+  the single machine-state lifter: each instruction contributes an `Arithmetic`, `Widening`,
+  `FlagWrite`, `Load`, `Store`, `Move` or `Control` effect, or an `Unmodelled` effect carrying an
+  `Invalidation` for the registers/flags/memory it overwrites. An unmodelled write to a live
+  register is version-bumped, and pairing/elimination refuse across it with
+  `CompositionRefusal::{WideningProductInvalidated, RegisterInvalidated, FlagInvalidated}`.
+  `lift_body` is now a projection of the same lifter (carry-consuming equations only), not a
+  second implementation. `state_effects(arch, body)` exposes the stream.
+- **Tests.** `a_move_between_a_mul_and_an_umulh_invalidates_the_pairing`,
+  `a_load_between_a_pair_invalidates_the_pairing`,
+  `a_move_that_does_not_touch_the_operands_does_not_invalidate`,
+  `the_consolidated_lifter_still_composes_the_two_adcs_body`,
+  `every_instruction_contributes_a_typed_state_effect`.
+- **`ExactInt` validated independently.** `tests/exact_int.rs` adds a base-10 signed reference
+  implementation that shares no code with `ExactInt`: 2000 deterministic random differential
+  pairs (seed `0x5eed0badf00d1234`), all pairs of 21 limb-boundary values, 500 algebraic triples
+  (associativity, both distributivity directions, negation, `a-a=0`, `cmp` antisymmetry),
+  adversarial all-ones/overflow/alternating-sign chains, and a `B^4 = 2^256` coefficient checked
+  between `BasePoly` construction and certificate replay. These are differential evidence, not a
+  refinement proof.
+- **Non-regression.** `cargo test --offline` **1202 passed / 0 failed / 7 ignored** across 101
+  suites (previous 1192 + 5 `tools_arith_derive` + 5 `exact_int`); release-mode arith tests
+  **83 + 5 passed**; clippy `--all-targets -D warnings` clean; ledger unchanged at 253; all six
+  anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs` untouched; no
+  HOL build. Receipt `research/receipts/xcii131-state-effects.md`. Remaining: a general refinement
+  theorem for `ExactInt`, and an independent checker implementation (the property tests do not
+  cover all inputs).
+
 ### Outer-loop composition and the `madd` diagonal (T11.26.1, T11.21.7 extension)
 
 - **The inner summary composes into the outer loop.** `OuterLoopContract::from_decoded` takes the

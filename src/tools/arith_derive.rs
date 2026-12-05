@@ -854,110 +854,17 @@ fn versioned_register(operand: &str) -> String {
 /// represent the chain.  [`lift_body`] returns the whole chain so the
 /// composition path can eliminate the intermediate version instead.
 pub fn lift_body(arch: Arch, body: &[Step]) -> Result<Vec<StepEquation>, LiftRefusal> {
-    let sem = arch.semantics();
-    let semantic = |step: &Step| {
-        sem.get(step.mnemonic.as_str())
-            .copied()
-            .unwrap_or(derive::NO_SEMANTICS)
-    };
-
-    // Conflicting add/sub forms cannot share one conservation relation.
-    let (mut adds, mut subs, mut candidates) = (false, false, 0usize);
-    for step in body {
-        let info = semantic(step);
-        if info.form.is_none() || !info.reads_carry {
-            continue;
-        }
-        candidates += 1;
-        match info.form {
-            Some(Form::Add) => adds = true,
-            Some(Form::Sub) => subs = true,
-            None => {}
-        }
-    }
-    if adds && subs {
-        return Err(LiftRefusal::AmbiguousForm { candidates });
-    }
-
-    let flag = derive::carried_flag_register(arch.as_str(), body);
-    let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
-    let mut carry_version: usize = 0;
-    let mut equations = Vec::new();
-
-    for step in body {
-        let info = semantic(step);
-        if info.form.is_none() {
-            continue;
-        }
-        // A borrow-mask materialisation (`SBB r,r`) is a carry *encoding*, not a
-        // digit-sum recurrence, so it stays out of the linear system.  Its write
-        // still advances the register's version so a later read is not conflated
-        // with the pre-mask value.
-        if info.self_carry_materialisation || !info.reads_carry {
-            if let Some(dest) = info.dest.and_then(|idx| step.operands.get(idx)) {
-                let register = versioned_register(dest);
-                let next = register_version.get(&register).copied().unwrap_or(0) + 1;
-                register_version.insert(register, next);
-            }
-            continue;
-        }
-
-        let dest = info.dest.ok_or(LiftRefusal::UnsupportedShape)?;
-        let (left_ix, right_ix) = match info.sources {
-            [left, right] => (*left, *right),
-            _ => return Err(LiftRefusal::UnsupportedShape),
-        };
-        let operand = |idx: usize| {
-            step.operands
-                .get(idx)
-                .cloned()
-                .ok_or(LiftRefusal::UnsupportedShape)
-        };
-        // Resolve the reads *before* the write bumps the destination: on x86 the
-        // destination is also a source, and `adc r,s` reads the old `r`.
-        let read = |operand: String| -> String {
-            let register = versioned_register(&operand);
-            let version = register_version.get(&register).copied().unwrap_or(0);
-            format!("{register}@{version}")
-        };
-        let left = read(operand(left_ix)?);
-        let right = read(operand(right_ix)?);
-        let dest_operand = operand(dest)?;
-        if !derive::is_general_register(&dest_operand) {
-            return Err(LiftRefusal::UnsupportedShape);
-        }
-        let dest_register = versioned_register(&dest_operand);
-        let next = register_version.get(&dest_register).copied().unwrap_or(0) + 1;
-        register_version.insert(dest_register.clone(), next);
-        let result = format!("{dest_register}@{next}");
-
-        let encoding = derive::carry_encoding(
-            arch.as_str(),
-            info.form == Some(Form::Sub),
-            flag.as_deref().ok_or(LiftRefusal::NoCarryFlag)?,
-            Some(&info),
-        );
-        let carry_in = format!("c{carry_version}");
-        carry_version += 1;
-        let carry_out = format!("c{carry_version}");
-        equations.push(StepEquation {
-            arch,
-            form: info.form.expect("checked above"),
-            result,
-            left,
-            right,
-            carry_in: Some(CarryTerm {
-                register: carry_in,
-                encoding,
-            }),
-            carry_out: Some(CarryTerm {
-                register: carry_out,
-                encoding,
-            }),
-            word: None,
-        });
-    }
-
+    let lifted = lift_body_events(arch, body)?;
+    // The complete lifter records an effect for every instruction.  `lift_body`
+    // remains the carry-chain projection: it keeps the equations that consume a
+    // carry, drops loop-control arithmetic (recorded by the complete lifter as
+    // `Arithmetic { equation: None }`), and leaves product-consuming adds to the
+    // widening path.
+    let equations: Vec<StepEquation> = lifted
+        .equations
+        .into_iter()
+        .filter(|equation| equation.carry_in.is_some())
+        .collect();
     if equations.is_empty() {
         return Err(LiftRefusal::NoArithmeticStep);
     }
@@ -1226,17 +1133,79 @@ pub struct WideningWrite {
     pub product: ProductTerm,
     pub destination: String,
     pub operands: Vec<String>,
+    /// Index of the decoded instruction that produced this write (T11.22.3).
+    pub instruction: usize,
+}
+
+/// A typed machine-state effect contributed by one decoded instruction
+/// (T11.22.3).
+///
+/// The complete lifter gives **every** instruction exactly one effect.  An
+/// arithmetic or widening write is modelled directly; a load, store, move or
+/// flag write is typed but its value is not added to the linear system; an
+/// instruction whose write is not modelled carries an [`Invalidation`] for the
+/// live registers/flags/memory it overwrites.  Pairing and elimination refuse
+/// across an invalidation instead of silently reading the old value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateEffect {
+    /// Index of the instruction in the decoded body.
+    pub instruction: usize,
+    /// What the instruction does to the modelled machine state.
+    pub kind: StateEffectKind,
+    /// The live quantities the instruction overwrites without modelling them.
+    pub invalidation: Option<Invalidation>,
+}
+
+/// The modelled part of one instruction's state change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StateEffectKind {
+    /// An add/sub equation.  `None` when the form is loop-control arithmetic
+    /// that is deliberately kept out of the chain.
+    Arithmetic { equation: Option<usize> },
+    /// One or more widening-multiply writes (the indices into the write list).
+    Widening { writes: Vec<usize> },
+    /// A flag/carry write whose value is copied, not summed.
+    FlagWrite,
+    /// A load; the destinations are the registers it defines.
+    Load { destinations: Vec<String> },
+    /// A store; it writes memory but no modelled register value.
+    Store,
+    /// A register move or equivalent value copy.
+    Move { destination: String, source: String },
+    /// Control flow: no value or flag is written.
+    Control,
+    /// An instruction whose write is only known through its invalidation.
+    Unmodelled,
+}
+
+/// The live state an instruction overwrites without contributing a modelled
+/// equation (T11.22.3).  Register names are canonical bases (`x11`, `rax`),
+/// not SSA versions, because the invalidation is about the architectural value.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Invalidation {
+    pub registers: Vec<String>,
+    pub flags: bool,
+    pub memory: bool,
+}
+
+impl Invalidation {
+    fn is_empty(&self) -> bool {
+        self.registers.is_empty() && !self.flags && !self.memory
+    }
 }
 
 /// The SSA-versioned event stream of a decoded body: the carry equations, the
-/// widening writes, and any multiplier-like instruction that is not a
-/// 64x64->128 low/high pair.
+/// widening writes, the typed per-instruction effects, and any multiplier-like
+/// instruction that is not a 64x64->128 low/high pair.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct BodyLift {
     equations: Vec<StepEquation>,
+    /// Parallel to `equations`: the decoded instruction index of each equation.
+    equation_instructions: Vec<usize>,
     widening: Vec<WideningWrite>,
     unsupported: Vec<(String, Vec<String>)>,
     flag: Option<String>,
+    effects: Vec<StateEffect>,
 }
 
 enum WideningShape {
@@ -1335,14 +1304,436 @@ fn source_symbol(versions: &BTreeMap<String, usize>, operand: &str) -> String {
     }
 }
 
-/// The versioned counterpart of [`lift_body`] that also records widening
-/// multiplies and the non-carry add/sub that consumes their words.
+/// Canonical architectural base of a register operand (`%X11` -> `x11`), or
+/// `None` for a memory/immediate operand.
+fn operand_base(operand: &str) -> Option<String> {
+    let trimmed = operand.trim().trim_start_matches('%').to_ascii_lowercase();
+    if derive::is_general_register(&trimmed) {
+        Some(versioned_register(&trimmed))
+    } else {
+        None
+    }
+}
+
+/// The base register of an SSA-versioned name (`x11@2` -> `x11`).
+fn base_register(name: &str) -> &str {
+    name.split('@').next().unwrap_or(name)
+}
+
+/// Record that `name` has appeared in the body, so an unmodelled write to it
+/// is recognised as overwriting a live value.
+fn mention(mentioned: &mut BTreeSet<String>, name: &str) {
+    mentioned.insert(base_register(name).to_string());
+}
+
+/// The general registers named inside a memory operand (`[x15, x10, lsl #3]`).
+fn address_registers(operand: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut token = String::new();
+    let flush = |token: &mut String, out: &mut Vec<String>| {
+        if !token.is_empty() {
+            if let Some(register) = operand_base(token) {
+                if !out.contains(&register) {
+                    out.push(register);
+                }
+            }
+            token.clear();
+        }
+    };
+    for ch in operand.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            token.push(ch.to_ascii_lowercase());
+        } else {
+            flush(&mut token, &mut out);
+        }
+    }
+    flush(&mut token, &mut out);
+    out
+}
+
+/// The base register of a bracketed memory operand, if it names one.
+fn memory_base(operand: &str) -> Option<String> {
+    let lower = operand.to_ascii_lowercase();
+    let inner = &lower[lower.find('[')? + 1..];
+    let end = inner
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(inner.len());
+    operand_base(&inner[..end])
+}
+
+/// The register a load/store writes back to (pre-index `]!` or a post-index
+/// operand following the memory operand).
+fn memory_writeback_base(operands: &[String], index: usize) -> Option<String> {
+    let operand = operands.get(index)?;
+    if !operand.contains('[') {
+        return None;
+    }
+    let pre_index = operand.contains("]!");
+    let post_index = operands.len() > index + 1;
+    if pre_index || post_index {
+        memory_base(operand)
+    } else {
+        None
+    }
+}
+
+/// How an instruction without an arithmetic form is classified.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum OperandClass {
+    Load,
+    Store,
+    Move,
+    FlagWrite,
+    Control,
+    #[default]
+    Unknown,
+}
+
+/// The register/flag/memory footprint inferred for one unmodelled instruction.
+#[derive(Debug, Default)]
+struct OperandAction {
+    reads: Vec<String>,
+    writes: Vec<String>,
+    writes_flags: bool,
+    reads_flags: bool,
+    writes_memory: bool,
+    class: OperandClass,
+}
+
+impl OperandAction {
+    fn read(&mut self, operand: &str) {
+        if operand.contains('[') {
+            for register in address_registers(operand) {
+                if !self.reads.contains(&register) {
+                    self.reads.push(register);
+                }
+            }
+        } else if let Some(register) = operand_base(operand) {
+            if !self.reads.contains(&register) {
+                self.reads.push(register);
+            }
+        }
+    }
+
+    fn write(&mut self, operand: &str) {
+        if let Some(register) = operand_base(operand) {
+            if !self.writes.contains(&register) {
+                self.writes.push(register);
+            }
+        }
+    }
+}
+
+/// Infer the state footprint of an instruction that has no arithmetic form.
 ///
-/// The register/carry versioning is the same scheme as [`lift_body`].  A
-/// widening multiply bumps its destination version, so a later read of that
+/// The classification is deliberately conservative: an unknown mnemonic is
+/// assumed to write its destination (operand 0 on both supported syntaxes) and
+/// to write the flags.  The point is never to let an unmodelled write be
+/// invisible; a false invalidation is a refusal, not a wrong pairing.
+fn classify_unmodelled(arch: Arch, step: &Step) -> OperandAction {
+    let mnemonic = step.mnemonic.as_str();
+    let operands = &step.operands;
+    let mut action = OperandAction::default();
+
+    match arch {
+        Arch::Arm => {
+            if mnemonic.starts_with("ld") {
+                action.class = OperandClass::Load;
+                let destinations = usize::from(mnemonic == "ldp" || mnemonic == "ldnp") + 1;
+                for operand in operands.iter().take(destinations) {
+                    action.write(operand);
+                }
+                for (index, operand) in operands.iter().enumerate() {
+                    if operand.contains('[') {
+                        action.read(operand);
+                        if let Some(base) = memory_writeback_base(operands, index) {
+                            action.write(&base);
+                        }
+                    }
+                }
+                return action;
+            }
+            if mnemonic.starts_with("st") {
+                action.class = OperandClass::Store;
+                action.writes_memory = true;
+                let values = usize::from(mnemonic == "stp" || mnemonic == "stnp") + 1;
+                for operand in operands.iter().take(values) {
+                    action.read(operand);
+                }
+                let mut memory_index = None;
+                for (index, operand) in operands.iter().enumerate() {
+                    if operand.contains('[') {
+                        memory_index = Some(index);
+                        action.read(operand);
+                    }
+                }
+                if let Some(index) = memory_index {
+                    if let Some(base) = memory_writeback_base(operands, index) {
+                        action.write(&base);
+                    }
+                    for operand in operands.iter().skip(index + 1) {
+                        action.read(operand);
+                    }
+                }
+                if mnemonic.starts_with("stxr") || mnemonic.starts_with("stlxr") {
+                    if let Some(status) = operands.first() {
+                        action.write(status);
+                    }
+                }
+                return action;
+            }
+            if mnemonic == "mov"
+                || mnemonic.starts_with("mov")
+                || mnemonic == "mvn"
+                || mnemonic == "adr"
+                || mnemonic == "adrp"
+            {
+                action.class = OperandClass::Move;
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                if let Some(source) = operands.get(1) {
+                    action.read(source);
+                }
+                return action;
+            }
+            if matches!(mnemonic, "cmp" | "cmn" | "tst" | "fcmp" | "fccmp") {
+                action.class = OperandClass::FlagWrite;
+                action.writes_flags = true;
+                for operand in operands {
+                    action.read(operand);
+                }
+                return action;
+            }
+            if matches!(
+                mnemonic,
+                "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg"
+            ) {
+                // Reads flags, writes a value: a conditional move, not a
+                // flag writer.
+                action.class = OperandClass::Move;
+                action.reads_flags = true;
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                for operand in operands.iter().skip(1) {
+                    action.read(operand);
+                }
+                return action;
+            }
+            if mnemonic == "b"
+                || mnemonic.starts_with("b.")
+                || matches!(
+                    mnemonic,
+                    "cbz"
+                        | "cbnz"
+                        | "tbz"
+                        | "tbnz"
+                        | "ret"
+                        | "br"
+                        | "blr"
+                        | "bl"
+                        | "nop"
+                        | "hint"
+                        | "svc"
+                        | "eret"
+                        | "brk"
+                        | "udf"
+                )
+            {
+                action.class = OperandClass::Control;
+                if matches!(mnemonic, "bl" | "blr") {
+                    action.write("x30");
+                }
+                for operand in operands {
+                    action.read(operand);
+                }
+                return action;
+            }
+        }
+        Arch::X86 => {
+            if mnemonic == "mov" {
+                let dest_memory = operands.first().is_some_and(|op| op.contains('['));
+                let source_memory = operands.get(1).is_some_and(|op| op.contains('['));
+                if dest_memory {
+                    action.class = OperandClass::Store;
+                    action.writes_memory = true;
+                    if let Some(dest) = operands.first() {
+                        action.read(dest);
+                    }
+                    if let Some(source) = operands.get(1) {
+                        action.read(source);
+                    }
+                } else if source_memory {
+                    action.class = OperandClass::Load;
+                    if let Some(dest) = operands.first() {
+                        action.write(dest);
+                    }
+                    if let Some(source) = operands.get(1) {
+                        action.read(source);
+                    }
+                } else {
+                    action.class = OperandClass::Move;
+                    if let Some(dest) = operands.first() {
+                        action.write(dest);
+                    }
+                    if let Some(source) = operands.get(1) {
+                        action.read(source);
+                    }
+                }
+                return action;
+            }
+            if matches!(mnemonic, "movzx" | "movsx" | "movsxd" | "lea") {
+                action.class = OperandClass::Load;
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                if let Some(source) = operands.get(1) {
+                    action.read(source);
+                }
+                return action;
+            }
+            if mnemonic == "pop" {
+                action.class = OperandClass::Load;
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                return action;
+            }
+            if mnemonic == "push" {
+                action.class = OperandClass::Store;
+                action.writes_memory = true;
+                if let Some(source) = operands.first() {
+                    action.read(source);
+                }
+                return action;
+            }
+            if mnemonic.starts_with("cmov") || mnemonic.starts_with("set") {
+                action.class = OperandClass::Move;
+                action.reads_flags = true;
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                for operand in operands.iter().skip(1) {
+                    action.read(operand);
+                }
+                return action;
+            }
+            if matches!(mnemonic, "cmp" | "test") {
+                action.class = OperandClass::FlagWrite;
+                action.writes_flags = true;
+                for operand in operands {
+                    action.read(operand);
+                }
+                return action;
+            }
+            if matches!(
+                mnemonic,
+                "inc"
+                    | "dec"
+                    | "neg"
+                    | "not"
+                    | "xor"
+                    | "and"
+                    | "or"
+                    | "shl"
+                    | "shr"
+                    | "sal"
+                    | "sar"
+                    | "rol"
+                    | "ror"
+            ) {
+                action.class = OperandClass::FlagWrite;
+                action.writes_flags = mnemonic != "not";
+                if let Some(dest) = operands.first() {
+                    action.write(dest);
+                }
+                for operand in operands {
+                    action.read(operand);
+                }
+                return action;
+            }
+            if mnemonic == "jmp"
+                || (mnemonic.starts_with('j') && mnemonic.len() > 1)
+                || matches!(
+                    mnemonic,
+                    "call" | "ret" | "nop" | "syscall" | "int3" | "loop"
+                )
+            {
+                action.class = OperandClass::Control;
+                for operand in operands {
+                    action.read(operand);
+                }
+                return action;
+            }
+        }
+    }
+
+    // Conservative fallback: destination-first on both architectures, assume
+    // the flags are written, and treat a bracketed operand as a memory write.
+    action.class = OperandClass::Unknown;
+    if let Some(dest) = operands.first() {
+        action.write(dest);
+    }
+    for operand in operands.iter().skip(1) {
+        action.read(operand);
+    }
+    action.writes_flags = true;
+    if operands.iter().any(|operand| operand.contains('[')) {
+        action.writes_memory = true;
+    }
+    action
+}
+
+/// Version every live register an unmodelled instruction overwrites and
+/// return the typed invalidation, if it overwrote anything that was live.
+fn apply_unmodelled_writes(
+    register_version: &mut BTreeMap<String, usize>,
+    mentioned: &mut BTreeSet<String>,
+    writes: &[String],
+    action: &OperandAction,
+    flags_mentioned: &mut bool,
+) -> Option<Invalidation> {
+    let mut invalidation = Invalidation::default();
+    for register in writes {
+        if mentioned.contains(register) || register_version.contains_key(register) {
+            let next = register_version.get(register).copied().unwrap_or(0) + 1;
+            register_version.insert(register.clone(), next);
+            if !invalidation.registers.contains(register) {
+                invalidation.registers.push(register.clone());
+            }
+        }
+        mentioned.insert(register.clone());
+    }
+    if action.writes_flags {
+        if *flags_mentioned {
+            invalidation.flags = true;
+        }
+        *flags_mentioned = true;
+    }
+    if action.writes_memory {
+        invalidation.memory = true;
+    }
+    if invalidation.is_empty() {
+        None
+    } else {
+        Some(invalidation)
+    }
+}
+
+/// The complete machine-state lifter: carry equations, widening multiplies,
+/// the non-carry add/sub that consumes their words, and a typed effect for
+/// **every** other instruction (T11.22.3).
+///
+/// The register/carry versioning is the same scheme the old body lifter used.
+/// A widening multiply bumps its destination version, so a later read of that
 /// register denotes the written word while the multiply itself reads the old
 /// version.  A non-carry-reading `adds`/`subs` is included as an equation only
-/// when it consumes a product word; loop-control arithmetic is left out.
+/// when it consumes a product word; loop-control arithmetic is recorded as
+/// `Arithmetic { equation: None }`.  An instruction with no arithmetic form is
+/// classified (load/store/move/flag/control), its live writes are versioned,
+/// and its overwrite of a live register/flag is recorded as an [`Invalidation`]
+/// for pairing and elimination to refuse across.
 fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> {
     let sem = arch.semantics();
     let semantic = |step: &Step| {
@@ -1373,10 +1764,18 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
     let mut carry_writes: usize = 0;
     let mut product_words: BTreeSet<String> = BTreeSet::new();
     let mut equations = Vec::new();
+    let mut equation_instructions = Vec::new();
     let mut widening = Vec::new();
     let mut unsupported = Vec::new();
+    // T11.22.3: every instruction contributes exactly one effect.  `mentioned`
+    // records the architectural registers that have appeared (read or written)
+    // so an unmodelled write can be recognised as overwriting a live value;
+    // `flags_mentioned` does the same for the carry chain.
+    let mut effects: Vec<StateEffect> = Vec::new();
+    let mut mentioned: BTreeSet<String> = BTreeSet::new();
+    let mut flags_mentioned = false;
 
-    for step in body {
+    for (instruction, step) in body.iter().enumerate() {
         match widening_shape(arch, step) {
             WideningShape::Arm {
                 slot,
@@ -1403,13 +1802,25 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 let left = source_symbol(&register_version, left_operand);
                 let right = source_symbol(&register_version, right_operand);
                 let written = versioned_write(&mut register_version, &dest);
+                mention(&mut mentioned, &left);
+                mention(&mut mentioned, &right);
+                mention(&mut mentioned, &written);
                 product_words.insert(written.clone());
+                let write = widening.len();
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot,
                     product: ProductTerm::with_semantics(left, right, semantics),
                     destination: written,
                     operands: step.operands.clone(),
+                    instruction,
+                });
+                effects.push(StateEffect {
+                    instruction,
+                    kind: StateEffectKind::Widening {
+                        writes: vec![write],
+                    },
+                    invalidation: None,
                 });
                 continue;
             }
@@ -1423,8 +1834,13 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 let source = source_symbol(&register_version, &source_operand);
                 let low = versioned_write(&mut register_version, "rax");
                 let high = versioned_write(&mut register_version, "rdx");
+                mention(&mut mentioned, &accumulation);
+                mention(&mut mentioned, &source);
+                mention(&mut mentioned, &low);
+                mention(&mut mentioned, &high);
                 product_words.insert(low.clone());
                 product_words.insert(high.clone());
+                let low_write = widening.len();
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot: WordSlot::Low,
@@ -1435,6 +1851,7 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                     ),
                     destination: low,
                     operands: step.operands.clone(),
+                    instruction,
                 });
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
@@ -1442,6 +1859,14 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                     product: ProductTerm::with_semantics(accumulation, source, semantics),
                     destination: high,
                     operands: step.operands.clone(),
+                    instruction,
+                });
+                effects.push(StateEffect {
+                    instruction,
+                    kind: StateEffectKind::Widening {
+                        writes: vec![low_write, low_write + 1],
+                    },
+                    invalidation: None,
                 });
                 continue;
             }
@@ -1470,14 +1895,20 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 let source = source_symbol(&register_version, &source_operand);
                 let high = versioned_write(&mut register_version, &high_operand);
                 let low = versioned_write(&mut register_version, &low_operand);
+                mention(&mut mentioned, &implicit);
+                mention(&mut mentioned, &source);
+                mention(&mut mentioned, &high);
+                mention(&mut mentioned, &low);
                 product_words.insert(low.clone());
                 product_words.insert(high.clone());
+                let low_write = widening.len();
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot: WordSlot::Low,
                     product: ProductTerm::new(implicit.clone(), source.clone()),
                     destination: low,
                     operands: step.operands.clone(),
+                    instruction,
                 });
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
@@ -1485,11 +1916,24 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                     product: ProductTerm::new(implicit, source),
                     destination: high,
                     operands: step.operands.clone(),
+                    instruction,
+                });
+                effects.push(StateEffect {
+                    instruction,
+                    kind: StateEffectKind::Widening {
+                        writes: vec![low_write, low_write + 1],
+                    },
+                    invalidation: None,
                 });
                 continue;
             }
             WideningShape::Unsupported => {
                 unsupported.push((step.mnemonic.clone(), step.operands.clone()));
+                effects.push(StateEffect {
+                    instruction,
+                    kind: StateEffectKind::Unmodelled,
+                    invalidation: None,
+                });
                 continue;
             }
             WideningShape::NotWidening => {}
@@ -1497,14 +1941,57 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
 
         let info = semantic(step);
         if info.form.is_none() {
+            // T11.22.3: an instruction with no arithmetic form is not skipped.
+            // Classify what it writes, version any live register it clobbers,
+            // and record a typed invalidation for pairing/elimination to refuse
+            // across.
+            let action = classify_unmodelled(arch, step);
+            for read in &action.reads {
+                mentioned.insert(read.clone());
+            }
+            let invalidation = apply_unmodelled_writes(
+                &mut register_version,
+                &mut mentioned,
+                &action.writes,
+                &action,
+                &mut flags_mentioned,
+            );
+            let kind = match action.class {
+                OperandClass::Load => StateEffectKind::Load {
+                    destinations: action.writes.clone(),
+                },
+                OperandClass::Store => StateEffectKind::Store,
+                OperandClass::Move => StateEffectKind::Move {
+                    destination: action.writes.first().cloned().unwrap_or_default(),
+                    source: action.reads.first().cloned().unwrap_or_default(),
+                },
+                OperandClass::FlagWrite => StateEffectKind::FlagWrite,
+                OperandClass::Control => StateEffectKind::Control,
+                OperandClass::Unknown => StateEffectKind::Unmodelled,
+            };
+            if action.reads_flags || action.writes_flags {
+                flags_mentioned = true;
+            }
+            effects.push(StateEffect {
+                instruction,
+                kind,
+                invalidation,
+            });
             continue;
         }
         if info.self_carry_materialisation {
             if let Some(dest) = info.dest.and_then(|idx| step.operands.get(idx)) {
                 let register = versioned_register(dest);
                 let next = register_version.get(&register).copied().unwrap_or(0) + 1;
-                register_version.insert(register, next);
+                register_version.insert(register.clone(), next);
+                mentioned.insert(register);
             }
+            flags_mentioned = true;
+            effects.push(StateEffect {
+                instruction,
+                kind: StateEffectKind::FlagWrite,
+                invalidation: None,
+            });
             continue;
         }
 
@@ -1544,9 +2031,20 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
             carry_writes += 1;
         }
         let carry_out_index = carry_writes;
+        mention(&mut mentioned, &left);
+        mention(&mut mentioned, &right);
         let written = versioned_write(&mut register_version, &dest_operand);
+        mention(&mut mentioned, &written);
+        if reads_carry || writes_carry {
+            flags_mentioned = true;
+        }
 
         if !reads_carry && !consumes_product {
+            effects.push(StateEffect {
+                instruction,
+                kind: StateEffectKind::Arithmetic { equation: None },
+                invalidation: None,
+            });
             continue;
         }
 
@@ -1572,6 +2070,7 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
         } else {
             None
         };
+        let equation = equations.len();
         equations.push(StepEquation {
             arch,
             form: info.form.expect("checked above"),
@@ -1582,29 +2081,91 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
             carry_out,
             word: None,
         });
+        equation_instructions.push(instruction);
+        effects.push(StateEffect {
+            instruction,
+            kind: StateEffectKind::Arithmetic {
+                equation: Some(equation),
+            },
+            invalidation: None,
+        });
     }
 
     Ok(BodyLift {
         equations,
+        equation_instructions,
         widening,
         unsupported,
         flag,
+        effects,
     })
+}
+
+/// The typed machine-state effect of every instruction in `body` (T11.22.3).
+///
+/// The returned vector is the same length as `body` and in program order.  It
+/// is the complete lifter's account of the body: no instruction is skipped.
+pub fn state_effects(arch: Arch, body: &[Step]) -> Result<Vec<StateEffect>, LiftRefusal> {
+    Ok(lift_body_events(arch, body)?.effects)
+}
+
+/// A register in `low`'s product that an invalidation overwrites between the
+/// two halves of the pair (T11.22.3).
+fn invalidation_between(
+    effects: &[StateEffect],
+    low: &WideningWrite,
+    high: &WideningWrite,
+) -> Option<String> {
+    let first = low.instruction.min(high.instruction);
+    let last = low.instruction.max(high.instruction);
+    let operands = [
+        base_register(&low.product.left),
+        base_register(&low.product.right),
+    ];
+    for effect in effects {
+        if effect.instruction <= first || effect.instruction >= last {
+            continue;
+        }
+        let Some(invalidation) = &effect.invalidation else {
+            continue;
+        };
+        for register in &invalidation.registers {
+            if operands.contains(&register.as_str()) {
+                return Some(register.clone());
+            }
+        }
+    }
+    None
 }
 
 /// Pair the widening writes into low/high channels.
 ///
 /// Two writes pair only when they read the same (versioned) product and write
 /// distinct destinations.  A low word without a high word, or a high word
-/// without a low word, is refused; it is never completed by guessing.
+/// without a low word, is refused; it is never completed by guessing.  An
+/// invalidation of a product operand between the two writes is a typed refusal:
+/// the later half would read a different value than the earlier half
+/// (T11.22.3).
 fn pair_widening_writes(
     writes: &[WideningWrite],
+    effects: &[StateEffect],
 ) -> Result<Vec<ProductChannels>, CompositionRefusal> {
     let mut used = vec![false; writes.len()];
     let mut pairs = Vec::new();
     for (i, low) in writes.iter().enumerate() {
         if used[i] || low.slot != WordSlot::Low {
             continue;
+        }
+        // An intervening write to a product operand means the two halves do
+        // not read one value.  Check it before matching, so the refusal names
+        // the invalidation rather than merely "unpaired".
+        for high in writes.iter().filter(|write| write.slot == WordSlot::High) {
+            if let Some(register) = invalidation_between(effects, low, high) {
+                return Err(CompositionRefusal::WideningProductInvalidated {
+                    register,
+                    mnemonic: low.mnemonic.clone(),
+                });
+            }
         }
         let matches: Vec<usize> = writes
             .iter()
@@ -1686,7 +2247,7 @@ pub fn widening_products(
             operands: operands.clone(),
         });
     }
-    pair_widening_writes(&lifted.widening)
+    pair_widening_writes(&lifted.widening, &lifted.effects)
 }
 
 /// The borrow-mask materialisation `SBB r,r` in `body`, if it is the reaching
@@ -3594,6 +4155,23 @@ pub enum CompositionRefusal {
     ProductWordUnconsumed {
         word: Quantity,
     },
+    /// A product operand is overwritten between the two halves of the widening
+    /// pair, so the halves do not read one value (T11.22.3).
+    WideningProductInvalidated {
+        register: String,
+        mnemonic: String,
+    },
+    /// An unmodelled write clobbers a register between two equations that read
+    /// it, so the elimination would join two different values (T11.22.3).
+    RegisterInvalidated {
+        register: String,
+        instruction: usize,
+    },
+    /// A flag write that is not part of the chain falls between two carry
+    /// equations (T11.22.3).
+    FlagInvalidated {
+        instruction: usize,
+    },
     /// A carry read by a composed equation is not produced by any composed
     /// equation (it comes from an instruction outside the chain).
     CarryProducerNotModeled {
@@ -3664,6 +4242,24 @@ impl std::fmt::Display for CompositionRefusal {
                 f,
                 "the typed product word {} is produced but no composed equation consumes it",
                 word.render()
+            ),
+            CompositionRefusal::WideningProductInvalidated {
+                register,
+                mnemonic,
+            } => write!(
+                f,
+                "the widening product `{mnemonic}` reads {register} on both halves, but an intervening instruction overwrites it, so the two halves do not read one value"
+            ),
+            CompositionRefusal::RegisterInvalidated {
+                register,
+                instruction,
+            } => write!(
+                f,
+                "instruction {instruction} overwrites {register} between two equations that read it, so elimination would join two different values"
+            ),
+            CompositionRefusal::FlagInvalidated { instruction } => write!(
+                f,
+                "instruction {instruction} overwrites the flags between two carry equations, so the carry chain is not contiguous"
             ),
             CompositionRefusal::CarryProducerNotModeled { carry, consumer } => write!(
                 f,
@@ -4212,6 +4808,67 @@ fn compose_chain(
     Ok(composed)
 }
 
+fn equation_mentions(equation: &StepEquation, register: &str) -> bool {
+    [&equation.result, &equation.left, &equation.right]
+        .iter()
+        .any(|name| base_register(name) == register)
+}
+
+/// An unmodelled write that falls between an equation reading a register and a
+/// later equation reading it again (T11.22.3).
+///
+/// The versioned lift already gives the later read a fresh SSA name, so the
+/// wrong value cannot be substituted silently.  This check makes the refusal
+/// explicit: the two equations are separated by a definition the linear system
+/// does not model, so eliminating across it would be an unsound continuity
+/// assumption.
+fn invalidated_across_equations(lifted: &BodyLift) -> Option<CompositionRefusal> {
+    for effect in &lifted.effects {
+        let Some(invalidation) = &effect.invalidation else {
+            continue;
+        };
+        let position = effect.instruction;
+        for register in &invalidation.registers {
+            let before = lifted
+                .equations
+                .iter()
+                .zip(&lifted.equation_instructions)
+                .any(|(equation, &at)| at < position && equation_mentions(equation, register));
+            let after = lifted
+                .equations
+                .iter()
+                .zip(&lifted.equation_instructions)
+                .any(|(equation, &at)| at > position && equation_mentions(equation, register));
+            if before && after {
+                return Some(CompositionRefusal::RegisterInvalidated {
+                    register: register.clone(),
+                    instruction: position,
+                });
+            }
+        }
+        if invalidation.flags {
+            let carries_before = lifted
+                .equations
+                .iter()
+                .zip(&lifted.equation_instructions)
+                .any(|(equation, &at)| {
+                    at < position && (equation.carry_in.is_some() || equation.carry_out.is_some())
+                });
+            let carries_after = lifted
+                .equations
+                .iter()
+                .zip(&lifted.equation_instructions)
+                .any(|(equation, &at)| at > position && equation.carry_in.is_some());
+            if carries_before && carries_after {
+                return Some(CompositionRefusal::FlagInvalidated {
+                    instruction: position,
+                });
+            }
+        }
+    }
+    None
+}
+
 /// Attempt to compose the arithmetic transitions of a decoded body.
 ///
 /// The path is decoded `Step`s -> SSA-versioned equations ([`lift_body_events`])
@@ -4237,6 +4894,9 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
         Ok(lifted) => lifted,
         Err(reason) => return BodyComposition::Missing(CompositionRefusal::LiftRefused { reason }),
     };
+    if let Some(refusal) = invalidated_across_equations(&lifted) {
+        return BodyComposition::Missing(refusal);
+    }
     if let Some((mnemonic, operands)) = lifted.unsupported.first() {
         return BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
             mnemonic: mnemonic.clone(),
@@ -4259,7 +4919,7 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
             Err(refusal) => BodyComposition::Missing(refusal),
         };
     }
-    let pairs = match pair_widening_writes(&lifted.widening) {
+    let pairs = match pair_widening_writes(&lifted.widening, &lifted.effects) {
         Ok(pairs) => pairs,
         Err(refusal) => return BodyComposition::Missing(refusal),
     };
