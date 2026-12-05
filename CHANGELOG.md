@@ -9,6 +9,26 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **x86 generic subtraction close (XCII.97 / T9.3.1, T10.1.6).**
+  `x86.bignum_sub.BIGNUM_SUB_CORRECT` is accepted by the unmodified evaluator:
+  judge `OK`, `PROFILE x86.bignum_sub.BIGNUM_SUB_CORRECT 2.880 OK`, answer
+  376452 bytes, SHA-256
+  `674d3ed9c2c34b770994dc41a374a99ca57d3190627571fed3f78fbb95773355` (two
+  emissions byte-identical). The six-phase merged-fill plan is handled by
+  `arith_close_x86_sub`: the five real loops are recovered from the plan by load
+  count and counter (not fixed indices), the borrow is the typed
+  `CarryEncoding::MaskThenNegate` (`sbb rax,rax`; kernel lemmas
+  `SINGLE_LIMB_SUB_MASK`/`_MASK_NEGATE`, `hyps=0`), the shared fill writes a
+  surviving borrow as `B - 1` rather than zero, and both exits `0x65`/`0xa5` are
+  covered. The renderer shares the addition close's preamble (extracted
+  `x86_arith_preamble`) and its plan/branch/pointer-difference derivation; the
+  body remains x86-specific, so T9.3.1's "shared IR" criterion stays `[~]`. The
+  ARM anchors are unchanged (`fec6d538…`, `74f29f03…`) and x86 add is unchanged
+  (`04a6a56e…`). `emit.rs` diff (patience): 805 insertions / 53 deletions; this
+  exceeds the 300-line target because the sub body is genuinely distinct (a
+  shared mask-fill loop entered from two exits) and the two branch arms are
+  rendered explicitly. Receipt: `research/receipts/xcii97-x86-sub-close.md`.
+
 - **x86 generic addition verified and admitted (XCII.96 / T9.3.1).** The XCII.95
   `x86.bignum_add.BIGNUM_ADD_CORRECT` close was independently reproduced: the
   unmodified evaluator returns judge `OK` and

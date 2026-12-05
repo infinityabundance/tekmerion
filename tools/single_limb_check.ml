@@ -202,6 +202,31 @@ let CARRY_ENCODING_X86_SBB = prove
   REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
+(* The x86 mask encoding (MaskThenNegate).                                     *)
+(*                                                                            *)
+(* `SBB r,r` leaves 0 or `2^64 - 1` (the all-ones mask) in `r`; the routine's  *)
+(* final `NEG r` turns that mask into the 0/1 borrow value.  `MASK` gives the *)
+(* value of the live mask (so a surviving borrow fills a limb with `B - 1`,   *)
+(* not zero), and `MASK_NEGATE` is the mask->value identity the return relies  *)
+(* on.  Both are stated as the closing of `NEG` on the mask, so the emitted   *)
+(* fill-loop invariant `read RAX = word_neg(word(bitval carryout))` and the   *)
+(* post-loop `val(read RAX) = bitval carryout` rest on kernel steps.          *)
+(* ------------------------------------------------------------------------- *)
+
+let SINGLE_LIMB_SUB_MASK = prove
+ (`!c:bool.
+     val(word_neg (word (bitval c)):int64) =
+     (2 EXP 64 - 1) * bitval c`,
+  GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_0; VAL_WORD_0;
+                  VAL_WORD_NEG; VAL_WORD_1; DIMINDEX_64] THEN
+  ARITH_TAC);;
+
+let SINGLE_LIMB_SUB_MASK_NEGATE = prove
+ (`!c:bool. val(word_neg(word_neg(word(bitval c))):int64) = bitval c`,
+  GEN_TAC THEN REWRITE_TAC[WORD_NEG_NEG; VAL_WORD_BITVAL]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with an empty hypothesis list.            *)
 (* ------------------------------------------------------------------------- *)
 
@@ -220,6 +245,8 @@ let single_limb_theorems = [
   ("CARRY_ENCODING_WORD_VALUE", CARRY_ENCODING_WORD_VALUE);
   ("CARRY_ENCODING_ARM_SBCS", CARRY_ENCODING_ARM_SBCS);
   ("CARRY_ENCODING_X86_SBB", CARRY_ENCODING_X86_SBB);
+  ("SINGLE_LIMB_SUB_MASK", SINGLE_LIMB_SUB_MASK);
+  ("SINGLE_LIMB_SUB_MASK_NEGATE", SINGLE_LIMB_SUB_MASK_NEGATE);
 ];;
 
 List.iter (fun (name, th) ->

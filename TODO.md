@@ -11181,8 +11181,21 @@ reported no advantage on the `arm.bignum_add` data.)*
   372319-byte answer in the genuine x86 stamp3 session (mask `[1,2,3]`, 0 hyps,
   0 frees, registry 3 / axioms 3); the row is admitted to the Axis A ledger
   (provenance `mixed`, `lcs_coverage` 0.968780; solver-free). The `sub` obstruction
-  stands: `x86.bignum_sub` still refuses at `arith_b_coefficient`. Receipt:
-  `research/receipts/xcii96-verification-x86-add.md`.
+  stood at that point. Receipt: `research/receipts/xcii96-verification-x86-add.md`.
+  *XCII.97:* `x86.bignum_sub.BIGNUM_SUB_CORRECT` **now closes** (judge `OK`,
+  `PROFILE x86.bignum_sub.BIGNUM_SUB_CORRECT 2.880 OK`, SHA-256 `674d3ed9…`,
+  376452 bytes) through a plan-derived x86 subtraction renderer
+  (`arith_close_x86_sub`). The six-phase merged-fill plan is accepted: the five real
+  loops (two walks, two one-source top loops, one shared zero-load fill) are
+  recovered by load count and counter, not fixed indices; the borrow is the typed
+  `CarryEncoding::MaskThenNegate` (`sbb rax,rax`, kernel lemmas
+  `SINGLE_LIMB_SUB_MASK`/`_MASK_NEGATE`, both `hyps=0`); the shared fill writes the
+  surviving borrow as `B - 1` (not zero-fill); both exits `0x65`/`0xa5` are covered.
+  The renderer shares the add close's preamble (extracted helper) and its
+  plan/branch/pointer-difference derivation; the body is still x86-specific (as the
+  add body is), so the item stays `[~]` under its "shared IR" wording. The Windows
+  variants remain untouched (T9.3.2). Receipt:
+  `research/receipts/xcii97-x86-sub-close.md`.
 - [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
   exits, frame, ABI assumptions, exact instruction region, compositional interface. No
   per-target offset patches.
@@ -11255,9 +11268,17 @@ item unless the acceptance criterion is genuinely the same.
   actual operand and branch condition, not log a flag).
 - [ ] **T10.1.5** Link `T9.1.2` (subtraction-free invariant `Z_i + B_i = A_i + B^i*beta_i`
   everywhere in the IR; no truncated natural subtraction).
-- [ ] **T10.1.6** Link `T9.1.3` (`CarryEncoding` distinguishes borrow *value* 1 from the
+- [x] **T10.1.6** Link `T9.1.3` (`CarryEncoding` distinguishes borrow *value* 1 from the
   all-ones *mask*, ARM inverted carry, x86 `sbb r,r`, `RAX` word; decoding derived from the
   decoded form, with tests).
+  **Done (XCII.97).** `CarryEncoding` gains `MaskThenNegate { width }` (renders the
+  borrow as `val(word_neg(read r s))`, the mask before the routine's final `NEG`); it is
+  derived from the decoded writer in `derive::carry_encoding` (a `self_carry_materialisation`
+  step such as `sbb r,r` yields it, any other word stays `WordValue`), with updated unit
+  tests. The mask→value identities are kernel lemmas `SINGLE_LIMB_SUB_MASK` and
+  `SINGLE_LIMB_SUB_MASK_NEGATE` in `tools/single_limb_check.ml`, both proved with `hyps=0`
+  (`===SINGLE_LIMB_OK===`). The live x86 sub close checks the derived encoding is
+  `MaskThenNegate` and refuses otherwise. Receipt `research/receipts/xcii97-x86-sub-close.md`.
 - [ ] **T10.1.7 (new) Certified recurrence extraction.** Lift the decoded loop body's
   arithmetic instruction (`adcs`/`sbb`/`adc`) into its per-iteration step equation by the
   same Pass-1 lift used for straight-line code, i.e. the relation is read off the decoded

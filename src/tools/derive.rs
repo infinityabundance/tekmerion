@@ -1099,7 +1099,8 @@ pub fn carried_flag_register(arch: &str, body: &[Step]) -> Option<String> {
 ///  * the architectural flag is a one-bit boolean, inverted after ARM `SBCS`
 ///    (which stores *no borrow* in `C`);
 ///  * a word produced by a self-carry-materialisation (`SBB r,r`) holds the
-///    all-ones *mask* (`0` or `2^64 - 1`), not the value;
+///    all-ones *mask* (`0` or `2^64 - 1`), which the routine's final `NEG`
+///    turns into the 0/1 borrow value (`MaskThenNegate`);
 ///  * any other word holds the 0/1 *value*.
 pub fn carry_encoding(
     arch: &str,
@@ -1116,7 +1117,7 @@ pub fn carry_encoding(
             CarryEncoding::BooleanFlag
         }
     } else if writer.is_some_and(|w| w.self_carry_materialisation) {
-        CarryEncoding::WordMask { width: 64 }
+        CarryEncoding::MaskThenNegate { width: 64 }
     } else {
         CarryEncoding::WordValue { width: 64 }
     }
@@ -1153,7 +1154,7 @@ mod carry_encoding_tests {
         assert!(sem["sbb"].self_carry_materialisation);
         assert_eq!(
             carry_encoding("x86", true, "RAX", Some(&sem["sbb"])),
-            CarryEncoding::WordMask { width: 64 }
+            CarryEncoding::MaskThenNegate { width: 64 }
         );
         // The value case (e.g. `NEG` leaving 0/1 in RAX) is a different word.
         assert_eq!(
@@ -1161,7 +1162,7 @@ mod carry_encoding_tests {
             CarryEncoding::WordValue { width: 64 }
         );
         assert_ne!(
-            CarryEncoding::WordMask { width: 64 },
+            CarryEncoding::MaskThenNegate { width: 64 },
             CarryEncoding::WordValue { width: 64 }
         );
     }

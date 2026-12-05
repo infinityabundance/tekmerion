@@ -251,6 +251,12 @@ pub enum CarryEncoding {
     /// A word that holds the borrow as an all-ones mask (`width` bits): it is
     /// `2^width - 1` for a borrow and `0` otherwise.
     WordMask { width: usize },
+    /// A word that holds the borrow as an all-ones mask *that the routine then
+    /// negates* to obtain the 0/1 value: x86 `SBB r,r; ...; NEG r`.  Unlike
+    /// [`CarryEncoding::WordValue`] the register is not the value `1` while the
+    /// mask is live, so the mathematical borrow at the mask stage is
+    /// `val(word_neg(read r s))`, not `val(read r s)`.
+    MaskThenNegate { width: usize },
 }
 
 impl CarryEncoding {
@@ -265,6 +271,9 @@ impl CarryEncoding {
             CarryEncoding::WordValue { .. } => format!("val(read {register} {state})"),
             CarryEncoding::WordMask { width } => {
                 format!("bitval(val(read {register} {state}) = 2 EXP {width} - 1)")
+            }
+            CarryEncoding::MaskThenNegate { .. } => {
+                format!("val(word_neg(read {register} {state}))")
             }
         }
     }
@@ -370,7 +379,11 @@ impl PhaseSum {
             ValueRef::Limb { array, .. } => Some(array.clone()),
             _ => None,
         })?;
-        let exhausted = if longer == a { b.to_string() } else { a.to_string() };
+        let exhausted = if longer == a {
+            b.to_string()
+        } else {
+            a.to_string()
+        };
         let carry = self
             .relation
             .terms
@@ -834,11 +847,14 @@ mod tests {
         let mut a = Relation::new(RelationKind::AdditiveConservation);
         a.boundary.push(signed_carried(-1, "CF", "j"));
         let mut b = Relation::new(RelationKind::AdditiveConservation);
-        b.initial
-            .push(LimbTerm::new(1, Weight::Pow64(3), ValueRef::Carried {
+        b.initial.push(LimbTerm::new(
+            1,
+            Weight::Pow64(3),
+            ValueRef::Carried {
                 register: "CF".into(),
                 index: "j".into(),
-            }));
+            },
+        ));
         let sums = vec![
             PhaseSum {
                 phase: Phase::Main,
@@ -1006,7 +1022,9 @@ mod tests {
             upper: Bound::var("m"),
             relation: r,
         };
-        let t = sum.tail_step("a", "b").expect("a tail phase has a tail step");
+        let t = sum
+            .tail_step("a", "b")
+            .expect("a tail phase has a tail step");
         // The local count is `to - from`; the global index is `from + i`.
         assert_eq!(t.count.to_hol(), "(m) - (MIN (m) (n))");
         assert_eq!(t.while_count(), "(m) - (MIN (m) (n))");
@@ -1023,8 +1041,7 @@ mod tests {
             t.memory_suffix("x")
         );
         assert!(
-            t.memory_suffix("x")
-                .contains("m - ((MIN (m) (n)) + (i))"),
+            t.memory_suffix("x").contains("m - ((MIN (m) (n)) + (i))"),
             "{}",
             t.memory_suffix("x")
         );
@@ -1096,12 +1113,7 @@ mod tests {
             carry: "CF".into(),
             add: false,
         };
-        let term = ts.conservation(
-            CarryEncoding::InvertedBooleanFlag,
-            "z",
-            "a",
-            "b",
-        );
+        let term = ts.conservation(CarryEncoding::InvertedBooleanFlag, "z", "a", "b");
         let (left, right) = term.split_once(" = ").expect("an equation");
         assert!(left.contains("bignum_from_memory"), "{term}");
         assert!(left.contains("lowdigits b"), "{term}");
@@ -1109,7 +1121,10 @@ mod tests {
         assert!(right.contains("bitval(~read CF s)"), "{term}");
         // No truncated natural subtraction may survive anywhere in the term.
         assert!(!term.contains(" - "), "subtraction leaked: {term}");
-        assert!(!term.contains("- lowdigits"), "truncated -lowdigits: {term}");
+        assert!(
+            !term.contains("- lowdigits"),
+            "truncated -lowdigits: {term}"
+        );
     }
 
     #[test]
@@ -1129,6 +1144,10 @@ mod tests {
         assert_eq!(
             CarryEncoding::WordMask { width: 64 }.to_hol_in("RAX", "s"),
             "bitval(val(read RAX s) = 2 EXP 64 - 1)"
+        );
+        assert_eq!(
+            CarryEncoding::MaskThenNegate { width: 64 }.to_hol_in("RAX", "s"),
+            "val(word_neg(read RAX s))"
         );
     }
 
