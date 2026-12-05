@@ -12408,6 +12408,28 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `ExactInt` (and `BasePoly`) with the engine rather than proving a separate refinement, and the
   independence check is lexical/graph-based, not a true dependency-boundary proof. A refinement
   theorem connecting the checker's replay to the certificate's denotation remains outstanding.
+- [~] **T11.22.13 Typed range capability (the `madd` window bound).** **Delivered
+  (XCII.136):** `src/tools/arith_derive/range.rs` adds `Bound { Const, Symbolic,
+  Between }`, `RangeFact { quantity, upper, lower }`, and the accumulator rule
+  `A_k <= A_0 + N*P` for `A_{k+1} = A_k + P_k`. A `RangeObligation` records the
+  premises and the rule; `replay` recomputes the derived bound in exact integers
+  and returns `Proved`/`Refuted`/`Unresolved` with the residue, but mints **no**
+  witness — a `DischargedObligation` comes only from a checked verdict through
+  `RangeObligation::discharge`. For `madd` (`P <= B^2`, `A_0 < B^3`, inner extent
+  `N < B`) the sufficient condition is `A_0 + N*B^2 < B^3`; the loose premises
+  give `derived_max = 2*B^3 - B^2 - 1 > B^3 - 1`, so it is **not provable** from
+  the stated widths: the extra assumption is the **top-carry-zero invariant**
+  (`A + P < B^3` at every inner step; the carry `q` out of the top word is zero),
+  which `m + n <= p` does not supply. Tests:
+  `a_limb_is_bounded_by_the_base`,
+  `the_accumulator_bound_is_initial_plus_n_times_the_product_bound`,
+  `the_window_overflow_condition_is_derived_from_the_bound`,
+  `an_insufficient_bound_is_not_reported_as_proved`,
+  `the_range_certificate_replays_exactly`,
+  `the_madd_window_is_not_provable_from_the_stated_widths`,
+  `the_range_replay_is_not_a_witness_but_a_checked_verdict_is`. **Still open:**
+  the range obligation is not kernel-discharged; it remains pending. Receipt
+  `research/receipts/xcii136-range.md`.
 
 ### T11.23 Research strategy (5 December, frontier memo)
 - [ ] **T11.23.1 Position: residual-directed certified deductive compilation for machine
@@ -12597,7 +12619,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   fact** is the terminal range condition (the top overflow `c_{p-1}=0`, which is what turns
   `B^P*C_P` into `B^P*C_RETURN`), the per-pass instantiation of the inner extent `b-a`, and the
   kernel instantiation against the stated postcondition. No judge `OK` is claimed. Receipt
-  `research/receipts/xcii130-outer-composition.md`.
+  `research/receipts/xcii130-outer-composition.md`. **XCII.136** adds the typed range capability
+  that states and tests that condition: `A_0 + N*B^2 < B^3` is derived from `P < B^2` and
+  `A_0 < B^3`, but `N < B` and the `m + n <= p` width bound do not imply it (the loose maximum is
+  `2*B^3 - B^2 - 1 > B^3 - 1`); the missing fact is the top-carry-zero invariant at every inner
+  step, which remains unproved. `madd` therefore still refuses and no judge `OK` is claimed.
+  Receipt `research/receipts/xcii136-range.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

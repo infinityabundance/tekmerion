@@ -52,6 +52,7 @@ mod eliminate;
 mod exact_int;
 mod expr;
 mod lift;
+mod range;
 mod sum;
 
 pub use check::*;
@@ -60,6 +61,11 @@ pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
 pub use lift::*;
+pub use range::{
+    assess_window, AccumulatorDerivation, Bound as RangeBound, RangeFact, RangeObligation,
+    RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
+    LIMB_BASE_BITS,
+};
 pub use sum::*;
 
 #[cfg(test)]

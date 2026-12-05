@@ -4,7 +4,14 @@
 //! the three arithmetic renderers.  The archived text is kept here, in the
 //! test, as the fixture the renderer must reproduce byte for byte.
 
+use std::collections::BTreeMap;
+
 use sha2::{Digest, Sha256};
+use tekmerion::tools::arith_derive::RangeBound;
+use tekmerion::tools::arith_derive::{
+    assess_window, RangeFact, RangeObligation, RangeReplay, SymbolTable, SymbolicExpr,
+    WindowVerdict,
+};
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, compose_steps, derive_overflow_correction,
     discover_primitive_correction, lift_body, lift_step, reduce_residual,
@@ -3576,4 +3583,212 @@ fn an_outer_counter_without_a_certified_bound_is_refused() {
         }
         other => panic!("expected an uncertified outer bound, got {other:?}"),
     }
+}
+
+// ---------------------------------------------------------------------------
+// T11.22 / T11.23.5 -- typed range analysis for the `madd` window bound
+// ---------------------------------------------------------------------------
+
+/// The exact base `B = 2^bits`.
+fn power_of_two_test(bits: u32) -> ExactInt {
+    let two = ExactInt::from_i64(2);
+    let mut value = ExactInt::one();
+    for _ in 0..bits {
+        value = value.mul(&two);
+    }
+    value
+}
+
+/// The `madd`-shaped window obligation `A < B^3`, with the accumulator rule
+/// `A_k <= A_0 + N*B^2`.  Returns the obligation, the two symbol ids, `B^2` and
+/// `B^3`.
+fn window_obligation(base_bits: u32) -> (RangeObligation, u64, u64, ExactInt, ExactInt) {
+    let mut symbols = SymbolTable::new();
+    let a0_id = symbols.declare("A_0");
+    let n_id = symbols.declare("N");
+    let base = power_of_two_test(base_bits);
+    let b2 = base.mul(&base);
+    let b3 = b2.mul(&base);
+    let initial = RangeFact::bounded_above(Quantity::value("A"), RangeBound::Symbolic(a0_id));
+    let product = RangeFact::bounded_above(Quantity::value("P"), RangeBound::Const(b2.clone()));
+    let iterations = RangeFact::bounded_above(Quantity::value("N"), RangeBound::Symbolic(n_id));
+    let obligation = RangeObligation::accumulator(
+        Quantity::value("A"),
+        3,
+        Quantity::value("A"),
+        Quantity::value("P"),
+        Quantity::value("N"),
+        vec![initial, product, iterations],
+        symbols,
+    );
+    (obligation, a0_id, n_id, b2, b3)
+}
+
+// Every operand limb is `< B`, so its derived range fact has upper bound `B - 1`
+// (and lower `0`), not `B`.
+#[test]
+fn a_limb_is_bounded_by_the_base() {
+    let base = power_of_two_test(64);
+    let fact = RangeFact::limb(Quantity::value("a"), 64);
+    let ceiling = fact
+        .upper
+        .as_ref()
+        .expect("a limb has an upper bound")
+        .upper_value()
+        .cloned();
+    assert_eq!(ceiling, Some(base.sub(&ExactInt::one())));
+    assert_eq!(fact.lower, Some(RangeBound::Const(ExactInt::zero())));
+    assert!(
+        base.sub(&ExactInt::one()) < base,
+        "the upper bound is B-1, strictly below B"
+    );
+}
+
+// `A_{k+1} = A_k + P_k` with `P_k <= P` gives `A_k <= A_0 + k*P`, so the derived
+// window bound is exactly `A_0 + N*B^2` for the `madd` product.
+#[test]
+fn the_accumulator_bound_is_initial_plus_n_times_the_product_bound() {
+    let (obligation, a0_id, n_id, b2, _b3) = window_obligation(64);
+    let derived = obligation
+        .derived_upper()
+        .expect("the rule derives A_0 + N*P");
+    let expected = SymbolicExpr::symbol(a0_id).add(&SymbolicExpr::symbol(n_id).scale(&b2));
+    assert_eq!(derived, expected, "the bound is A_0 + N*B^2");
+
+    let mut values = BTreeMap::new();
+    values.insert(a0_id, ExactInt::from_i64(5));
+    values.insert(n_id, ExactInt::from_i64(3));
+    assert_eq!(
+        derived.evaluate(&values),
+        Some(ExactInt::from_i64(5).add(&ExactInt::from_i64(3).mul(&b2))),
+        "concretely A_0 + N*B^2 with A_0 = 5, N = 3"
+    );
+}
+
+// The sufficient condition for the top word not to overflow is
+// `A_0 + N*B^2 < B^3`; the claim is exactly the `A < B^3` range proposition.
+#[test]
+fn the_window_overflow_condition_is_derived_from_the_bound() {
+    let (obligation, a0_id, n_id, b2, b3) = window_obligation(64);
+    let mut values = BTreeMap::new();
+    values.insert(a0_id, ExactInt::zero());
+    values.insert(n_id, ExactInt::from_i64(3));
+    match obligation.replay(&values) {
+        RangeReplay::Proved { residue } => {
+            let derived = ExactInt::from_i64(3).mul(&b2);
+            assert_eq!(residue, b3.sub(&ExactInt::one()).sub(&derived));
+        }
+        other => panic!("the window condition should hold under A_0 = 0, N = 3: {other:?}"),
+    }
+    let condition = obligation.condition();
+    assert_eq!(condition.exponent, 3, "the claim is A < B^3");
+    assert!(
+        condition.is_well_formed_for(&tekmerion::tools::arith_derive::OverflowChannel::new(
+            "q", 3
+        )),
+        "the claim states the top-word overflow channel"
+    );
+}
+
+// A bound that does not clear the window is refuted, never silently proved.
+#[test]
+fn an_insufficient_bound_is_not_reported_as_proved() {
+    let (obligation, a0_id, n_id, _b2, b3) = window_obligation(64);
+    let mut values = BTreeMap::new();
+    values.insert(a0_id, b3.sub(&ExactInt::one()));
+    values.insert(n_id, ExactInt::one());
+    match obligation.replay(&values) {
+        RangeReplay::Refuted { shortfall } => {
+            assert!(
+                shortfall > ExactInt::zero(),
+                "the derived bound exceeds the window by a positive amount"
+            );
+        }
+        other => panic!("an insufficient bound must not be reported as proved: {other:?}"),
+    }
+}
+
+// The replay recomputes the derivation in exact integers and returns the exact
+// residue `(B^3 - 1) - (A_0 + N*B^2)`.
+#[test]
+fn the_range_certificate_replays_exactly() {
+    let (obligation, a0_id, n_id, b2, b3) = window_obligation(64);
+    let mut values = BTreeMap::new();
+    values.insert(a0_id, ExactInt::from_i64(7));
+    values.insert(n_id, ExactInt::from_i64(5));
+    match obligation.replay(&values) {
+        RangeReplay::Proved { residue } => {
+            let derived = ExactInt::from_i64(7).add(&ExactInt::from_i64(5).mul(&b2));
+            assert_eq!(residue, b3.sub(&ExactInt::one()).sub(&derived));
+        }
+        other => panic!("the certificate should replay to a proved claim: {other:?}"),
+    }
+}
+
+// Applying the rule to the `madd` widths: `A_0 < B^3`, `N < B`, `P <= B^2` do
+// not imply `A_0 + N*B^2 < B^3`.  The shortfall is `B^3 - B^2`, and the missing
+// assumption is the top-carry-zero invariant, not the `m + n <= p` width bound.
+#[test]
+fn the_madd_window_is_not_provable_from_the_stated_widths() {
+    let base = power_of_two_test(64);
+    let b2 = base.mul(&base);
+    let b3 = b2.mul(&base);
+    let initial_upper = b3.sub(&ExactInt::one());
+    let iterations_upper = base.sub(&ExactInt::one());
+    let assessment = assess_window(&initial_upper, &iterations_upper, &b2, 3);
+    println!("madd window: {}", assessment.sufficient_condition);
+    println!("madd window: derived_max = {}", assessment.derived_max);
+    println!("madd window: B^3 = {}", assessment.window);
+    match assessment.verdict {
+        WindowVerdict::RequiresAssumption {
+            assumption,
+            shortfall,
+        } => {
+            assert!(
+                assumption.contains("top-carry-zero"),
+                "the missing assumption is named: {assumption}"
+            );
+            assert_eq!(
+                shortfall,
+                b3.sub(&b2),
+                "the loose bound exceeds B^3 - 1 by B^3 - B^2"
+            );
+        }
+        other => panic!("the stated widths do not prove the window: {other:?}"),
+    }
+}
+
+// The replay is a consistency check, not a proof.  Only a kernel-checked verdict
+// discharges the obligation, and only for exactly its canonical proposition.
+#[test]
+fn the_range_replay_is_not_a_witness_but_a_checked_verdict_is() {
+    let (obligation, a0_id, n_id, _b2, _b3) = window_obligation(64);
+    let mut values = BTreeMap::new();
+    values.insert(a0_id, ExactInt::zero());
+    values.insert(n_id, ExactInt::from_i64(3));
+    assert!(
+        obligation.replay(&values).is_proved(),
+        "the arithmetic replay succeeds"
+    );
+
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let range = obligation.condition();
+    let verdict = range_verdict(&range, &context);
+    let discharge = obligation
+        .discharge(&verdict, context.clone())
+        .expect("a checked verdict discharges the condition");
+    assert_eq!(discharge.proposition(), &range.proposition_digest());
+    assert_eq!(discharge.context(), &context);
+
+    let other = RangeCondition {
+        lhs: range.lhs.clone(),
+        exponent: range.exponent + 1,
+    };
+    let unrelated = range_verdict(&other, &context);
+    assert!(matches!(
+        obligation.discharge(&unrelated, context),
+        Err(ObligationRefusal::PropositionMismatch { .. })
+    ));
 }

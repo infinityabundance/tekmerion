@@ -7,6 +7,36 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Typed range analysis for the `madd` window bound (T11.22.13)
+
+- **A typed range layer, aimed at the one obstruction the coverage lattice ranks first.**
+  `src/tools/arith_derive/range.rs` adds `Bound { Const(ExactInt), Symbolic(u64), Between(...) }`
+  and `RangeFact { quantity, upper, lower }`, with derivation rules for a limb (`0 <= limb < B`),
+  a widening product (`0 <= product < B^2`), and the accumulator `A_k <= A_0 + N*P` for
+  `A_{k+1} = A_k + P_k`. A `RangeObligation` records the premise facts and the rule; its replay
+  **recomputes** the derived bound in exact integer arithmetic and returns `Proved`/`Refuted`/
+  `Unresolved` with the residue. The replay mints no witness: a `DischargedObligation` comes only
+  from a kernel-checked verdict through `RangeObligation::discharge`, over the claim's canonical
+  `RangeCondition` proposition.
+- **The `madd` verdict is honest.** For the three-word inner accumulator `P <= B^2`, `A_0 < B^3`
+  and the inner extent `N < B`, the sufficient condition for the top word not to overflow is
+  `A_0 + N*B^2 < B^3`. The loose premises give `derived_max = 2*B^3 - B^2 - 1 > B^3 - 1`, so the
+  condition is **not provable** from `m + n <= p` and the operand widths; the missing fact is the
+  **top-carry-zero invariant** (`A + P < B^3` at every inner step, i.e. the carry out of the top
+  word is zero). This is a cut on the accumulator, not an input precondition. `madd` still refuses
+  and no judge `OK` is claimed.
+- **Tests.** `a_limb_is_bounded_by_the_base`,
+  `the_accumulator_bound_is_initial_plus_n_times_the_product_bound`,
+  `the_window_overflow_condition_is_derived_from_the_bound`,
+  `an_insufficient_bound_is_not_reported_as_proved`, `the_range_certificate_replays_exactly`,
+  plus `the_madd_window_is_not_provable_from_the_stated_widths` and
+  `the_range_replay_is_not_a_witness_but_a_checked_verdict_is`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,224 passed / 0 failed / 7 ignored; clippy `--all-targets -D warnings` clean; ledger untouched
+  at 253. `emit.rs` was not touched and no proof ran. Receipt
+  `research/receipts/xcii136-range.md`.
+
 ### Coverage lattice and capability priorities (T11.23.8)
 
 - **The 643 unsupported targets are grouped by required proof capability, not treated as
