@@ -14316,23 +14316,48 @@ fn build_short(
                                                             .map(|quantity| quantity.render())
                                                             .collect();
                                                         message.push_str(&format!(
-                                                            "; the inner summary composes into the outer loop (counter {}) with the derived positional weight B^{} (operand indices `{}`, so `B^(i+j)`): `{}`; accumulator channels [{}], carried [{}]; the inner summary is a premise of the outer certificate and the outer transition is the other (T11.26.1)",
+                                                            "; the inner summary composes into the outer loop (counter {}) with the derived positional weight B^{} (operand indices `{}`, so `B^(i+j)`); accumulator channels [{}], carried [{}]; the inner summary is a premise of the outer certificate and the outer transition is the other (T11.26.1)",
                                                             outer_phase.counter,
                                                             outer.certificate.positional.exponent,
                                                             outer.certificate.positional.operand_sum,
-                                                            outer.render_relation(
-                                                                arith_derive::Base::Exp64
-                                                            ),
                                                             accumulator.join(", "),
                                                             carried.join(", ")
                                                         ));
                                                         outer_composed = true;
-                                                        // XCII.138: the range fact and the propagated invariant are formed.
-                                                        // Attempt the terminal close: replay the corrected carried-window
-                                                        // obligation and identify `V_k = c*B + h`.  The shared path has no
-                                                        // kernel emitter for a memory-summed positional relation, so the
-                                                        // attempt reports the exact remaining step rather than fabricating an
-                                                        // answer.
+                                                        // XCII.139: render the composed memory-summed positional
+                                                        // relation and its obligations through the one shared
+                                                        // emitter.  It reads the typed terms (destination/source
+                                                        // sums, the carried endpoint, the typed transition and the
+                                                        // inner summary), not a string template; the entry boundary
+                                                        // is omitted only when the decoded preamble zeroes it.
+                                                        let positional = match arith_derive::PositionalRelation::from_outer(&outer) {
+                                                            Ok(rel) => {
+                                                                let words = rel.entry_words();
+                                                                let zero = !words.is_empty()
+                                                                    && arith_derive::entry_words_zeroed(&steps, &words);
+                                                                let rel = rel.with_zero_entry(zero);
+                                                                let rel = if let Conclusion::VariableArith { result, .. } = &spec.conclusion {
+                                                                    rel.with_destination_name(result.clone())
+                                                                } else {
+                                                                    rel
+                                                                };
+                                                                Some(rel)
+                                                            }
+                                                            Err(reason) => {
+                                                                message.push_str(&format!(
+                                                                    "; the shared positional emitter refuses: {reason}"
+                                                                ));
+                                                                None
+                                                            }
+                                                        };
+                                                        if let Some(rel) = &positional {
+                                                            message.push_str(&format!(
+                                                                "; the shared positional emitter renders the accumulated relation and its obligations from typed terms:\n{}",
+                                                                arith_derive::render_positional_relation(rel)
+                                                            ));
+                                                        }
+                                                        // The corrected carried-window and the propagated carry are
+                                                        // replayed from the typed range fact.
                                                         let window = arith_derive::RangeObligation::madd_carried_window(
                                                             arith_derive::LIMB_BASE_BITS,
                                                         );
@@ -14352,7 +14377,7 @@ fn build_short(
                                                             None => "the propagated carry is not identified".to_string(),
                                                         };
                                                         message.push_str(&format!(
-                                                            "; {window_note}; {carry_note}. The close still refuses at the kernel instantiation: the shared path emits the composed relation but has no kernel emitter for the memory-summed positional relation, so it cannot yet instantiate it against `lowdigits (a*b+c) p`. The blocker is proof plumbing, not the mathematics: the range and the accumulated relation are derived"
+                                                            "; {window_note}; {carry_note}. The close still refuses at the kernel instantiation: the emitter renders the invariant `sum_t B^t*z'[t] + B^p*V_(p-1) = sum_t B^t*z[t] + sum_(i,j) x_i*y_j*B^(i+j)` and its induction/exit obligations, but the shared path has no kernel step that (a) closes the inner accumulator recursion (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or (b) proves the terminal `nsum`/`lowdigits` bridge `sum_(i<m,j<n) B^(i+j)*x_i*y_j = a*b` and `sum_t B^t*z[t] = lowdigits c p` needed for `lowdigits (a*b+c) p`. The missing kernel lemmas are `BIGDIGITSUM_WORKS` (operand to digit sum) and `NSUM_NSUM_PRODUCT` (diagonal to product); the arithmetic is proved, the plumbing is not. No answer is emitted and no judge OK is claimed"
                                                         ));
                                                     }
                                                     Err(reason) => message.push_str(&format!(
@@ -14393,7 +14418,7 @@ fn build_short(
                     "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
                 } else if outer_composed {
                     format!(
-                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other. What remains is the kernel instantiation of the composed relation against the stated postcondition `lowdigits (a*b+c) p` with the binary terminal carry: the corrected carried window `A < B^3` is derived (XCII.137/XCII.138), so the top word is propagated, not zero. The 64x64->128 product is not the blocker; the blocker is proof plumbing (no shared kernel emitter for the memory-summed positional relation), not the mathematics.",
+                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other, and the shared positional emitter now renders the invariant and its induction/exit obligations from the typed terms. What remains is the kernel instantiation of the composed relation against the stated postcondition `lowdigits (a*b+c) p` with the binary terminal carry: the corrected carried window `A < B^3` is derived (XCII.137/XCII.138), so the top word is propagated, not zero. The 64x64->128 product is not the blocker; the missing kernel step is the terminal `nsum`/`lowdigits` bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`) and the inner accumulator recursion, which is proof plumbing, not the mathematics.",
                         summed.join(", ")
                     )
                 } else {

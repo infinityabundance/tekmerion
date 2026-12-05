@@ -11769,6 +11769,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`V_k = c*B + h`), but the shared mechanism still has no kernel emitter for the
   memory-summed positional relation, so no answer is produced and no evaluator `OK` is
   claimed. Both rows stay `superseded`. Receipt `research/receipts/xcii138-madd-close.md`.
+  **XCII.139 (still superseded).** The shared emitter now exists:
+  `arith_derive::render_positional_relation` renders the typed relation
+  `Σ_t B^t·z'[t] + B^p·V_{p-1} = Σ_t B^t·z[t] + Σ_{i,j} x_i·y_j·B^{i+j}` and its
+  induction/exit obligations from `PositionalSum`/`CarriedEndpoint`/`PositionalRelation`,
+  and the `madd` arm of `emit` routes through it (no target-specific template).  The
+  close still refuses at the kernel instantiation: there is no emitted step for the
+  inner accumulator recursion (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or the
+  terminal `nsum`/`lowdigits` bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`).  No
+  `answer.txt` is produced, the evaluator is not run, and both rows stay `superseded`.
+  Receipt `research/receipts/xcii139-positional-emitter.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12500,6 +12510,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   The priority order is a leverage ordering; the sharper frontier order is quotient-witness 268,
   nested-induction 254, modular-reduction 101, product-channel 60. No target is claimed closable.
   The decoded-schedule invariant itself remains with T11.26.1 and is not derived here.
+  **XCII.139: the `positional-weight` capability has a shared emitter.**
+  `arith_derive::render_positional_relation` turns the typed relation
+  (`PositionalSum` destination/source/contribution sums, `CarriedEndpoint`,
+  `EntryBoundary`, `PositionalRelation`) into the invariant
+  `Σ_t B^t·z'[t] + B^p·V_{p-1} = Σ_t B^t·z[t] + Σ_{i,j} x_i·y_j·B^{i+j}` plus its
+  induction/exit obligations; a non-monomial coefficient is refused.  The `madd` arm
+  of `emit` uses it.  This delivers the *relation rendering* half of the capability;
+  the terminal `nsum`/`lowdigits` kernel bridge and the inner accumulator recursion
+  remain open, so no newly unlocked target is claimed.  Receipt
+  `research/receipts/xcii139-positional-emitter.md`.
 - [ ] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
   synthesis, generalisation, frontier superiority) with distinct evidence; never let one stand
   in for another.
@@ -12662,7 +12682,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   emitter for the memory-summed positional relation, so `emit` refuses at the instantiation
   against `lowdigits (a*b+c) p`. The blocker is **proof plumbing**, not the mathematics;
   `madd` still refuses and no judge `OK` is claimed. Receipt
-  `research/receipts/xcii138-madd-close.md`.
+  `research/receipts/xcii138-madd-close.md`. **XCII.139 builds the shared emitter:**
+  `src/tools/arith_derive/positional.rs` renders the typed relation
+  `Σ_t B^t·z'[t] + B^p·V_{p-1} = Σ_t B^t·z[t] + Σ_{i,j} x_i·y_j·B^{i+j}` and its
+  induction/exit obligations from `PositionalSum`/`CarriedEndpoint`/`PositionalRelation`
+  (`render_positional_relation`), and the `VarArith::Madd` arm of `emit` uses it instead of
+  the hand-rolled text. The emitter is general for the memory-summed positional shape
+  (destination/source/contribution sums + carried endpoint + entry boundary), so `cmul`,
+  `sqr` and the schoolbook `mul`/`montmul` can reuse it; only the promoted-carry
+  identification and the inner partial-range choice are two-loop special cases. The close
+  still refuses: no emitted kernel step discharges the inner accumulator recursion
+  (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or the terminal `nsum`/`lowdigits`
+  bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`), so no `answer.txt` is produced and no
+  judge `OK` is claimed. Receipt `research/receipts/xcii139-positional-emitter.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

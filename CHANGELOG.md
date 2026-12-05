@@ -7,6 +7,39 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### A shared emitter for memory-summed positional relations (T11.26.1 / T11.7.1)
+
+- **One renderer, from typed terms.** `src/tools/arith_derive/positional.rs` adds
+  `PositionalSum` (a weighted `Σ_t B^t·body` with a validated `±B^k` coefficient),
+  `CarriedEndpoint` (`B^p·V`), `EntryBoundary` (the pre-loop words), `PositionalRelation`
+  and `render_positional_relation`. The renderer emits the invariant
+  `Σ_t B^t·z'[t] + B^p·V_{p-1} = Σ_t B^t·z[t] + Σ_{i,j} x_i·y_j·B^{i+j}` and the
+  induction/exit obligations by grouping typed sums by coefficient sign; it is not a
+  string template. `PositionalRelation::from_outer` recovers it from `OuterComposition`
+  (destination/source from the typed `MemoryElement`s, the contribution from the inner
+  summary, the carried endpoint from `propagated_carry()`), and `entry_words_zeroed`
+  reads the decoded preamble.
+- **General enough for the product families.** The classification, weight validation,
+  normal form, induction schema and boundary exit depend only on the typed sums and loop
+  bounds, so `cmul`, `sqr`, the schoolbook `mul` and `montmul` can reuse them. The
+  promoted-carry identification and the inner partial-range choice are the two-loop
+  special cases.
+- **The `madd` close is attempted through the shared path and still refuses.** The
+  `VarArith::Madd` arm of `emit` now builds the shared relation and renders the invariant
+  and obligations (37 insertions / 12 deletions confined to that arm). `answer.txt` is not
+  produced: the shared path has no emitted kernel step for the inner accumulator recursion
+  (`ENSURES_WHILE_P*_TAC` over the diagonal extent) or the terminal `nsum`/`lowdigits`
+  bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`), so no judge `OK` is claimed and both
+  `madd` rows stay `superseded`.
+- **Tests.** `the_positional_relation_renders_from_typed_terms`,
+  `the_relation_covers_the_carried_top_word`,
+  `the_general_shape_rejects_a_non_positional_weight`,
+  `the_emit_path_uses_the_shared_close`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,237 passed / 0 failed / 7 ignored; clippy `--all-targets -D warnings` clean; ledger
+  untouched at 253. No proof ran. Receipt `research/receipts/xcii139-positional-emitter.md`.
+
 ### The `madd` extent is threaded and the close is attempted (T11.26.1 / T11.7.1)
 
 - **The decoded inner extent replaces the loose `N < B`.** The inner pass runs from the decoded

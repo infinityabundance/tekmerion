@@ -31,6 +31,10 @@ use tekmerion::tools::arith_derive::{
     StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm,
     ZeroCarryRefusal, ZeroCarryWitness,
 };
+use tekmerion::tools::arith_derive::{
+    entry_words_zeroed, render_positional_relation, PositionalRefusal, PositionalRelation,
+    PositionalRole, PositionalSum,
+};
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::emit::shape::analyze_loop;
@@ -4128,5 +4132,193 @@ fn the_composed_relation_carries_the_propagated_top_word() {
     assert!(
         rendered.contains("seq_sum (\\x9. 2 EXP (64 * x9) * seq_sum (\\k. (x11 k * x12 k))"),
         "each diagonal product is weighted by B^k: {rendered}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// XCII.139 -- the shared memory-summed positional relation emitter
+// ---------------------------------------------------------------------------
+
+/// The typed positional relation for the decoded `madd` outer composition, with
+/// the entry boundary marked zero from the decoded preamble.
+fn madd_positional_relation() -> (PositionalRelation, Vec<Step>) {
+    let steps = madd_slice();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract)
+        .expect("the inner summary composes into the outer loop");
+    let relation =
+        PositionalRelation::from_outer(&outer).expect("the composed relation is positional");
+    let words = relation.entry_words();
+    assert!(
+        entry_words_zeroed(&steps, &words),
+        "the decoded preamble zeroes the entry words {words:?}"
+    );
+    (
+        relation.with_zero_entry(true).with_destination_name("z"),
+        steps,
+    )
+}
+
+/// The emitter renders the invariant and its obligations from the typed terms.
+/// Mutating a typed summand changes the rendered text, so the output is not a
+/// string template keyed on the routine.
+#[test]
+fn the_positional_relation_renders_from_typed_terms() {
+    let (relation, _steps) = madd_positional_relation();
+    let rendered = render_positional_relation(&relation);
+
+    assert!(
+        rendered.contains("invariant:"),
+        "the emission names the invariant: {rendered}"
+    );
+    assert!(
+        rendered.contains("induction:"),
+        "the emission names the induction obligation: {rendered}"
+    );
+    assert!(
+        rendered.contains("exit:"),
+        "the emission names the exit obligation: {rendered}"
+    );
+    assert!(
+        rendered.contains("bignum_from_memory(z,P)"),
+        "the exit uses the statement's destination name: {rendered}"
+    );
+
+    // The exact normal form: the carried endpoint, the destination sum, the
+    // source sum and the weighted diagonal contribution.
+    assert_eq!(
+        relation.invariant(Base::Exp64),
+        "2 EXP (64 * P) * (2 EXP 64*x7@P + x6@P) \
+         + seq_sum (\\x9. 2 EXP (64 * x9) * x1[x9]') P \
+         = seq_sum (\\x9. 2 EXP (64 * x9) * x1[x9]) P \
+         + seq_sum (\\x9. 2 EXP (64 * x9) * seq_sum (\\k. (x11 k * x12 k)) N) P",
+        "the invariant is the typed relation in positional normal form"
+    );
+
+    // Change a typed summand and the rendered text must follow.  This is what
+    // distinguishes an emitter over `PositionalSum` from a fixed template.
+    let mut mutated = relation.clone();
+    if let ValueTerm::MemoryElement { array, .. } = &mut mutated.destination[0].body {
+        *array = "q7".to_string();
+    } else {
+        panic!("the destination summand is a typed memory element");
+    }
+    let mutated_text = mutated.invariant(Base::Exp64);
+    assert!(
+        mutated_text.contains("q7[x9]'"),
+        "the mutated destination array is rendered: {mutated_text}"
+    );
+    assert!(
+        !mutated_text.contains("x1[x9]'"),
+        "the original destination array is gone: {mutated_text}"
+    );
+}
+
+/// The carried endpoint is `B^P * (x6@P + B*x7@P)`, and the promoted top word
+/// `x8` is recorded as the exit obligation's high word.
+#[test]
+fn the_relation_covers_the_carried_top_word() {
+    let (relation, _steps) = madd_positional_relation();
+    let carried = relation
+        .carried
+        .as_ref()
+        .expect("the two-loop shape identifies the carried endpoint");
+    assert_eq!(carried.bound, "P");
+    assert_eq!(carried.top.as_deref(), Some("x8"));
+    assert_eq!(
+        carried.value(Base::Exp64),
+        "2 EXP 64*x7@P + x6@P",
+        "the carried value is the promoted pair"
+    );
+    assert_eq!(
+        carried.render(Base::Exp64),
+        "2 EXP (64 * P) * (2 EXP 64*x7@P + x6@P)"
+    );
+
+    let rendered = render_positional_relation(&relation);
+    assert!(
+        rendered.contains("2 EXP (64 * P) * (2 EXP 64*x7@P + x6@P)"),
+        "the invariant carries the top word: {rendered}"
+    );
+    assert!(
+        rendered.contains("promoted top word: x8"),
+        "the exit names the promoted top word: {rendered}"
+    );
+}
+
+/// A coefficient that is not a monomial `±B^k` cannot be a positional weight.
+#[test]
+fn the_general_shape_rejects_a_non_positional_weight() {
+    let body = ValueTerm::MemoryElement {
+        array: "z".to_string(),
+        index: IndexVar::new("t"),
+        fresh: true,
+    };
+    match PositionalSum::new(
+        PositionalRole::Destination,
+        body.clone(),
+        "t",
+        "P",
+        BasePoly::constant(2),
+    ) {
+        Err(PositionalRefusal::NonPositionalWeight { coefficient, .. }) => {
+            assert_eq!(coefficient, "2", "the offending weight is reported");
+        }
+        other => panic!("a constant weight of 2 is not positional: {other:?}"),
+    }
+    // `B + 1` is a sum of degrees, not a monomial either.
+    assert!(matches!(
+        PositionalSum::new(
+            PositionalRole::Contribution,
+            body,
+            "t",
+            "P",
+            BasePoly::from_coeffs(vec![1, 1]),
+        ),
+        Err(PositionalRefusal::NonPositionalWeight { .. })
+    ));
+    // `B` itself is positional.
+    assert!(PositionalSum::new(
+        PositionalRole::Source,
+        ValueTerm::Name("z@0".to_string()),
+        "t",
+        "P",
+        BasePoly::base_pow(1),
+    )
+    .is_ok());
+}
+
+/// The `madd` route goes through the one shared emitter; no target-specific
+/// proof body or named close was added to `emit.rs`.
+#[test]
+fn the_emit_path_uses_the_shared_close() {
+    let source = include_str!("../src/tools/emit.rs");
+    let arm_start = source
+        .find("VarArith::Madd => {")
+        .expect("the emitter has a madd arm");
+    let builds = source
+        .find("PositionalRelation::from_outer")
+        .expect("the madd arm builds the shared typed relation");
+    let renders = source
+        .find("render_positional_relation(")
+        .expect("the madd arm renders through the shared emitter");
+    assert!(
+        arm_start < builds && builds < renders,
+        "the shared relation and renderer are used inside the madd arm"
+    );
+    // One renderer call in the whole emitter: no second proof body.
+    assert_eq!(
+        source.matches("render_positional_relation(").count(),
+        1,
+        "there is exactly one positional-relation renderer call"
+    );
+    // No target-specific close: no routine name, no per-target function.
+    assert!(
+        !source.contains("BIGNUM_MADD"),
+        "the emitter names no madd task"
+    );
+    assert!(
+        !source.contains("fn madd_"),
+        "the emitter has no madd-specific close function"
     );
 }
