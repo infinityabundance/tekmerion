@@ -12952,7 +12952,22 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   goal carries inline memory reads rather than named `dA dB`, and the inner `P*` bundle,
   which needs the matching tactic sequence. No evaluator, no judge `OK`; both rows stay
   `superseded`, ledger untouched at 253. Receipt
-  `research/receipts/xcii154-madd-library-close.md`.
+  `research/receipts/xcii154-madd-library-close.md`. **XCII.155 fixes the attachment; the match now
+  fires; the exit is not fully closed.** The shared emitter names the operand reads as value
+  functions over the exit state (`dA = \u. val(read(memory :> bytes64 (word_add (word x) (word (8*u)))))
+  s3`, `dB` likewise), restates the relation over them, and carries the inlined `MEM2BIG` fact
+  (`dA i = bigdigit a i`, from `BIGDIGIT_BIGNUM_FROM_MEMORY`) and the returned-carry register
+  linkage (`read X0 s3 = read X6 s3`, `val X6/X7 < 2 EXP 64`, `mem < 2 EXP(64*p)`) in the emitted
+  exit. In the sealed capture `REINDEX` and `BRIDGE_POS` now fire on the real exit subgoal with no
+  tactic exception (`rw_re_prove`, `bridge_prove`); the inline→named conversion is proved by
+  `GSYM(abbrev)+BETA`; the operand sums reduce with the proved `SUM_RECOVER` and the MOD transport
+  with `mod_relax`. The outer exit still does not close: **conjunct 2 needs the linkage captured by
+  the exit simulation, not only emitted** — the `mov x0,x6` result is discarded by
+  `DISCARD_OLDSTATE_TAC`, so `read X0 s3` has no value in the residual; conjunct 1 is reduced to
+  `lowdigits(nsum dA * nsum dB + c) p = lowdigits(a*b+c) p` and assembling it is tactic scheduling.
+  `emit --mode answer` still refuses (`rc=1`, no `answer.txt`); no evaluator, no judge `OK`; both
+  rows stay `superseded`, ledger untouched at 253. Receipt
+  `research/receipts/xcii155-outer-exit.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
@@ -12995,17 +13010,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `lowdigits (a*b + c) p`. Proved from the definitions and `CONV_TRUNC_ADD`, not ported from the
   upstream proof. `hyps=0`, mask `[1,2,3]`, cited by digest. Receipt
   `research/receipts/xcii153-mul-library.md`.
-- [~] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Partial (XCII.154).
+- [~] **T11.27.6 Inner bundle: 192-bit congruence + `nsum` split.** Partial (XCII.155).
   The citations are wired into the shared emitter at the exact goals: the inner body cites
   `EQUAL_FROM_CONGRUENT_REAL` at `2 EXP 192` with the `A < B^3` window from
   `ACC_BOUND_3WORD`; the inner exit cites `TRUNC_SPLIT`/`DIAG_TRUNC`/`NSUM_SUPERSET`; the
-  outer exit cites `BRIDGE_POS` and `CARRY_TERM`. The statements were not weakened. The
-  close does not yet succeed: the emitted goals carry inline memory reads
-  (`val(read(memory :> bytes64 (word_add …)))`) while the lemmas are over named value
-  functions `dA dB`, so the higher-order match is model-to-goal attachment, not an
-  arithmetic gap; `emit --mode answer` refuses and the sealed capture leaves the outer
-  exit and the inner `P*` bundle as the 2 residual subgoals. Receipt
-  `research/receipts/xcii154-madd-library-close.md`.
+  outer exit cites `BRIDGE_POS` and `CARRY_TERM`. The statements were not weakened. **XCII.155
+  fixes the model-to-goal attachment:** the outer-exit emission now names the operand reads as
+  value functions `dA dB` over the exit state (so `REINDEX` and `BRIDGE_POS` fire syntactically)
+  and carries the inlined `MEM2BIG` and the returned-carry linkage; a test pins the naming to the
+  outer-exit section. The close still does not succeed for two named reasons: (1) conjunct 2 needs
+  `read X0 s3 = read X6 s3`, which the exit simulation does not retain (the `mov x0,x6` result is
+  discarded with the old state), and (2) conjunct 1 is reduced to the `BRIDGE_POS` RHS but the
+  probe's subgoal focus prevented a single closing chain. `emit --mode answer` refuses and the
+  sealed capture still leaves the outer exit and the inner `P*` bundle. Receipt
+  `research/receipts/xcii155-outer-exit.md`.
 - [ ] **T11.27.7 Reuse:** T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
