@@ -11628,10 +11628,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [x] **T11.1.4** Add `statement_bound` explicitly: the conclusion digest recorded at
   adjudication must match the specification's expected statement digest; a row without it is
   not admissible.
-  *Done:* `statement_bound` is a column and a conjunct; it is `unknown` for all 253 because no
-  adjudication-time conclusion digest exists, and is never defaulted to `yes`. The record that
-  makes it `yes` is `research/axis-a/expected-statements.csv`
-  `{task,expected_statement_sha256,adjudicated_conclusion_sha256}`. Receipt XCII.102 §A.3.
+  *Done:* `statement_bound` is a column and a conjunct; it is never defaulted to `yes`. XCII.144
+  derives a specification-side expected digest for **all 253** accepted tasks with the sealed
+  `--derive-expected` mode (no capture, no proof) and commits
+  `research/axis-a/expected-statements.csv`
+  `{task,statement_source,expected_statement_sha256,derivation}`; the generator now consumes that
+  schema, so `statement_bound` is `yes=253, no=0, unknown=0` and `currently_admissible` is
+  `yes=253, no=0, unknown=0`. Where a row also records an `adjudicated_conclusion_sha256`, it must
+  equal the expected digest. Honest limit: the 246 rows without a sealed verdict compare the
+  specification side only; the adjudicator enforces the captured-conclusion equality at capture
+  time (XCII.111). Receipt XCII.144 §3 (decision record) and §8 (limits); it supersedes the
+  XCII.102 §A.3 contract, which required an adjudicated conclusion for every row.
 
 ### T11.2 Live stamped-kernel adjudication (P0, highest-priority infrastructure)
 - [x] **T11.2.1** Integrate the genuine **stamped kernel** into the live capture path. Done

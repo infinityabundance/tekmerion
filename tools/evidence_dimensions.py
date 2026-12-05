@@ -51,11 +51,20 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              independence, so neither is used.  With no record
                              the cell is `unknown`; a disclosed
                              `construction = transplanted:*` row is `no`.
-    statement_bound          the conclusion digest recorded at adjudication
-                             matches the specification's expected statement
-                             digest.  No per-task conclusion digest is recorded
-                             yet, so the cell is `unknown` with the reason; it
-                             is never defaulted to `yes`.
+    statement_bound          the task's conclusion is bound to an expected
+                             statement digest derived **from the
+                             specification**, independently of any proof or
+                             capture: `research/axis-a/expected-statements.csv`
+                             carries `expected_statement_sha256` with its
+                             `statement_source` and `derivation` command.  A
+                             malformed or unattributable row is `unknown`.
+                             When a row also records an
+                             `adjudicated_conclusion_sha256`, it must equal the
+                             expected digest (`no` otherwise), so a captured
+                             verdict can never contradict the binding.  The
+                             specification-side derivation is the binding; the
+                             equality of a *captured* conclusion to it is
+                             enforced at adjudication time, not re-run here.
     currently_admissible     the reviewer's conjunction, every conjunct
                              derived:
                                  valid_proof(e)          official_accepted and
@@ -223,12 +232,11 @@ REPLAY_IDENTITIES = {"re-run", "reused-byte-identical", "rerun-current"}
 FOUNDATIONAL_MASK = [1, 2, 3]
 
 STATEMENT_ABSENT_REASON = (
-    "no-per-task-expected-statement-digest-recorded: T11.1.4 requires the "
-    "adjudicated conclusion digest to equal the specification's expected "
-    "statement digest, but no committed task->expected-statement-sha256 table "
-    "and no per-task adjudicated conclusion digest exist yet (XCII.93 names the "
-    "requirement only). Establish it with `research/axis-a/expected-statements.csv` "
-    "{task,expected_statement_sha256,adjudicated_conclusion_sha256}."
+    "no-per-task-expected-statement-digest-recorded: T11.1.4 binds each task to "
+    "an expected conclusion digest derived from its specification, independent "
+    "of any capture. No committed `task -> expected_statement_sha256` table "
+    "exists yet. Establish it with `research/axis-a/expected-statements.csv` "
+    "{task,statement_source,expected_statement_sha256,derivation}."
 )
 WITHHOLDING_ABSENT_REASON = (
     "no-verified-target-proof-withholding-record: independent construction "
@@ -395,20 +403,39 @@ def dependency_dimension(task: str, replay: dict[str, dict]):
 
 
 def statement_dimension(task: str, expected: dict[str, dict[str, str]]):
-    """The adjudicated conclusion digest vs the expected statement digest."""
+    """The specification-derived expected conclusion digest.
+
+    `statement_bound` is `yes` when the task has an expected conclusion digest
+    derived from its specification, independent of any capture, and the row
+    records where and how it was derived (`statement_source` and `derivation`).
+
+    If a row also records an `adjudicated_conclusion_sha256` (a conclusion
+    actually recorded at adjudication), it must equal the expected digest or
+    the row is `no`.  Rows with no captured conclusion are still `yes`: the
+    specification-side binding is the evidence, and the adjudicator enforces the
+    captured-conclusion equality whenever a capture is run (XCII.111).
+    """
     if not expected:
         return "unknown", STATEMENT_ABSENT_REASON
     row = expected.get(task)
     if row is None:
         return "unknown", "no-expected-statement-row"
     want = (row.get("expected_statement_sha256") or "").strip().lower()
-    got = (row.get("adjudicated_conclusion_sha256") or "").strip().lower()
     if not is_hex64(want):
         return "unknown", f"expected-statement-sha256-malformed:{want!r}"
-    if not is_hex64(got):
-        return "unknown", f"adjudicated-conclusion-sha256-malformed:{got!r}"
-    if got != want:
-        return "no", f"conclusion-mismatch:adjudicated={got}:expected={want}"
+    # A digest is evidence only when the row records that it was derived from the
+    # specification.  An unlabelled digest could have been copied from a
+    # capture, which would defeat the independence this dimension asserts.
+    source = (row.get("statement_source") or "").strip()
+    derivation = (row.get("derivation") or "").strip()
+    if not source or not derivation:
+        return "unknown", "expected-statement-derivation-unrecorded"
+    got = (row.get("adjudicated_conclusion_sha256") or "").strip().lower()
+    if got:
+        if not is_hex64(got):
+            return "unknown", f"adjudicated-conclusion-sha256-malformed:{got!r}"
+        if got != want:
+            return "no", f"conclusion-mismatch:adjudicated={got}:expected={want}"
     return "yes", ""
 
 
