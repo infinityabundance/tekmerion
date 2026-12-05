@@ -9,6 +9,21 @@ per-answer totals by a constant).
 
 ### Arithmetic capability
 
+- **x86 generic addition close; x86 subtraction still open (XCII.95 / T9.3.1 partial).**
+  `x86.bignum_add.BIGNUM_ADD_CORRECT` is accepted by the unmodified evaluator
+  (`PROFILE x86.bignum_add.BIGNUM_ADD_CORRECT 3.698 OK`, judge `OK`) by a plan-derived
+  `arith_close_x86`: the five phases, the clamp split, the loop landings, the three exit PCs
+  (`0x5c/0x9e/0xb4`), the counter roles and the return register are all read from
+  `shape::LoopPlan` and the decoded steps; the x86-specific parts are `X86_SIM_TAC`,
+  `ENSURES_WHILE_PUP_TAC` with `read ZF s <=> i = k`, and the `RAX` carry materialisation.
+  `x86.bignum_sub.BIGNUM_SUB_CORRECT` remains open: it decodes six phases with `principal=5`
+  (the merged pad loop) and a `sbb rax,rax` all-ones borrow mask, so `lower_arith_close`
+  refuses at `arith_b_coefficient`; the Windows variants are untouched. `emit.rs` diff:
+  692 insertions / 0 deletions (reported honestly: this exceeds the 300-line target, because
+  the ARM tactic body is not byte-compatible with the x86 PUP/`RAX` control flow). The ARM
+  anchors are unchanged (`fec6d538…`, `74f29f03…`). Receipt:
+  `research/receipts/xcii95-x86-arith-close.md`; addition answer SHA-256
+  `04a6a56ed3df3d94123e7afb803b709d0168a7550b38047f79daf1cb80612479`.
 - **Generic variable-length addition close (XCII.85).** `arm.bignum_add.BIGNUM_ADD_CORRECT` now emits a
   kernel-checked answer generated from the decoded plan: the principal walk is induced at `MIN(m,n)`
   (branch-resolved), the body decomposition is read from the decoded phases, and the transition lemma

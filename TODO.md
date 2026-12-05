@@ -11168,7 +11168,14 @@ reported no advantage on the `arm.bignum_add` data.)*
   `research/receipts/xcii90-artifact-binding.md` §7.
 
 ### T9.3 Cross-architecture and regions
-- [ ] **T9.3.1** Close x86 `add` and `sub` on the shared IR.
+- [~] **T9.3.1** Close x86 `add` and `sub` on the shared IR.
+  *XCII.95:* `x86.bignum_add.BIGNUM_ADD_CORRECT` **closes** (judge `OK`,
+  `PROFILE … 3.698 OK`) through a plan-derived x86 adapter (`arith_close_x86`).
+  `x86.bignum_sub.BIGNUM_SUB_CORRECT` **does not close**: it decodes six phases with
+  `principal=5` (the merged pad loop) and materialises the borrow as an all-ones mask
+  (`sbb rax,rax` + `neg rax`, `CarryEncoding::WordMask`), so `lower_arith_close` refuses at
+  `arith_b_coefficient` (`arithmetic form disagrees with the decoded carry chain`). The
+  Windows variants are untouched. Receipt: `research/receipts/xcii95-x86-arith-close.md`.
 - [ ] **T9.3.2** Verification regions for the Windows ABI variants: entry predicate, permitted
   exits, frame, ABI assumptions, exact instruction region, compositional interface. No
   per-target offset patches.

@@ -12145,6 +12145,688 @@ let SINGLE_LIMB_ACCUM =
     Ok(format!("{lemma} {pre} {b1} {b2}"))
 }
 
+/// The plan-derived close for the generic x86 addition.
+///
+/// This is the x86 adapter of the shared arithmetic close: the phase split,
+/// branch layout, counters and exit set are read from [`shape::LoopPlan`] and
+/// the decoded steps, and the register roles (`p z m x n y`, the index, the
+/// carry flag and the return register) are read from the parsed statement and
+/// the decoded materialisation step.  The arithmetic rewrites are the shared
+/// `ACCUMULATE_ADC*` lemmas, so no second accumulator is introduced.
+#[allow(clippy::too_many_arguments)]
+fn arith_close_x86(
+    subtracts: bool,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    if subtracts {
+        return other("REFUSED by structure: the x86 subtraction close is not implemented");
+    }
+    let (result, count, operands) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            result,
+            count,
+            operands,
+            ..
+        } => (result.clone(), count.clone(), operands.clone()),
+        _ => return other("the arithmetic close needs a variable-length conclusion"),
+    };
+    let refs = parse_val_refs(query);
+    let src: Vec<(String, String, String)> = operands
+        .iter()
+        .filter_map(|v| refs.iter().find(|r| &r.2 == v).cloned())
+        .collect();
+    if src.len() < 2 {
+        return other("REFUSED by structure: the x86 add statement does not read two operands");
+    }
+    let (x, m, a) = src[0].clone();
+    let (y, n, b) = src[1].clone();
+    let p = count;
+    let z = result;
+    let get = |v: &str| {
+        regs.get(v).cloned().ok_or_else(|| {
+            EmitError::Other(format!("x86 arith: {v:?} is not an argument register"))
+        })
+    };
+    let r0 = get(&p)?;
+    let r1 = get(&z)?;
+    let r2 = get(&m)?;
+    let r3 = get(&x)?;
+    let r4 = get(&n)?;
+    let r5 = get(&y)?;
+    if plan.phases.len() != 5 {
+        return other("REFUSED by structure: the x86 add slice does not decode five phases");
+    }
+    let ph = &plan.phases;
+    let (main_a, tail_a, main_b, tail_b, pad) = (&ph[0], &ph[1], &ph[2], &ph[3], &ph[4]);
+    if !(main_a.source_loads == 2
+        && tail_a.source_loads == 1
+        && main_b.source_loads == 2
+        && tail_b.source_loads == 1
+        && pad.source_loads == 0)
+    {
+        return other("REFUSED by structure: the five x86 phases are not two common walks, two one-source tails and a zero-fill pad");
+    }
+    if !(main_a.counter == r4
+        && tail_a.counter == r2
+        && main_b.counter == r2
+        && tail_b.counter == r4
+        && pad.counter == r0)
+    {
+        return other("REFUSED by structure: the x86 phase counters do not match the clamped operand registers");
+    }
+    let ri = first_dest(&steps[main_a.head_step..main_a.tail_step], "inc")
+        .ok_or_else(|| EmitError::Other("x86 add: no index increment in the common walk".into()))?;
+    let principal = &steps[main_b.head_step..main_b.tail_step];
+    let cf = derive::carried_flag_register("x86", principal).ok_or_else(|| {
+        EmitError::Other("x86 add: the principal loop threads no carry flag".into())
+    })?;
+    let ret = hol_reg(
+        steps
+            .get(tail_a.tail_step + 2)
+            .and_then(|s| s.operands.first())
+            .ok_or_else(|| {
+                EmitError::Other("x86 add: no carry materialisation after the first tail".into())
+            })?,
+    );
+    let first_branch = steps
+        .iter()
+        .position(|s| is_switch(&s.mnemonic))
+        .ok_or_else(|| EmitError::Other("x86 add: no clamp branch in the preamble".into()))?;
+    if first_branch == 0 {
+        return other("REFUSED by structure: the x86 clamp has no compare before its branch");
+    }
+    let split_clamp = steps[first_branch - 1].address;
+    let b2_pre = branch_target_index(steps, first_branch, "x86")
+        .ok_or_else(|| EmitError::Other("x86 add: unresolvable clamp branch target".into()))?;
+    let split_main1 = after_loop_landing(steps, "x86", main_a.tail_step)
+        .ok_or_else(|| EmitError::Other("x86 add: unresolvable first main-loop landing".into()))?;
+    let split_tail1 = steps
+        .get(tail_a.tail_step + 3)
+        .map(|s| s.address)
+        .ok_or_else(|| EmitError::Other("x86 add: no first tail materialisation".into()))?;
+    let split_main2 = after_loop_landing(steps, "x86", main_b.tail_step)
+        .ok_or_else(|| EmitError::Other("x86 add: unresolvable second main-loop landing".into()))?;
+    let split_tail2 = steps
+        .get(tail_b.tail_step + 3)
+        .map(|s| s.address)
+        .ok_or_else(|| EmitError::Other("x86 add: no second tail materialisation".into()))?;
+    let split_pad = steps
+        .get(pad.head_step + 1)
+        .map(|s| s.address)
+        .ok_or_else(|| EmitError::Other("x86 add: no zero-fill entry".into()))?;
+    let clamp_idx = step_index_at(steps, split_clamp).unwrap_or(0);
+    let c_m1pre = main_a.head_step - clamp_idx;
+    let c_m2pre = (first_branch - clamp_idx + 1) + (main_b.head_step - 1 - b2_pre + 1);
+    let c_padbody = pad.tail_step - pad.head_step;
+    let c_padsp = pad.tail_step - pad.head_step;
+    let st1 = step_index_at(steps, split_tail1).unwrap_or(0);
+    let pad_jne = (st1..steps.len())
+        .find(|&i| is_switch(&steps[i].mnemonic))
+        .ok_or_else(|| EmitError::Other("x86 add: no materialisation branch".into()))?;
+    let pad_tgt = branch_target_index(steps, pad_jne, "x86")
+        .ok_or_else(|| EmitError::Other("x86 add: unresolvable materialisation target".into()))?;
+    let pad_sp = step_index_at(steps, split_pad).unwrap_or(0);
+    let pad_jmp = (pad_tgt..pad_sp)
+        .find(|&i| is_unconditional(&steps[i].mnemonic))
+        .ok_or_else(|| EmitError::Other("x86 add: no branch into the zero-fill entry".into()))?;
+    let c_padseq = (pad_jne - st1) + 1 + (pad_jmp - pad_tgt + 1);
+    let sim = |nc: usize| -> String {
+        if nc == 1 {
+            format!("X86_SIM_TAC {exec} [1]")
+        } else {
+            format!("X86_SIM_TAC {exec} (1--{nc})")
+        }
+    };
+    let body = |nc: usize| -> String {
+        let arg = if nc == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{nc})")
+        };
+        format!("X86_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
+    };
+    let rel = |idx: &str| -> String {
+        format!("2 EXP (64 * ({idx})) * bitval(read {cf} s) + bignum_from_memory({z},{idx}) s = lowdigits {a} ({idx}) + lowdigits {b} ({idx})")
+    };
+    let rel_ret = |idx: &str| -> String {
+        format!("2 EXP (64 * ({idx})) * val(read {ret} s) + bignum_from_memory({z},{idx}) s = lowdigits {a} ({idx}) + lowdigits {b} ({idx})")
+    };
+    let rel_n = rel(&n);
+    let rel_i = rel("i");
+    let rel_n_i = rel(&format!("{n} + i"));
+    let rel_m = rel(&m);
+    let rel_m_i = rel(&format!("{m} + i"));
+    let main1_inv0 = format!(
+        r#"\s. read {r0} s = word({p} - {m}) /\
+        read {r1} s = {z} /\
+        read {r2} s = word({m} - {n} + 1) /\
+        read {r3} s = {x} /\
+        read {r5} s = {y} /\
+        read {ri} s = word {n} /\
+        bignum_from_memory (word_add {x} (word(8 * {n})),{m} - {n}) s =
+        highdigits {a} {n} /\
+        {rel_n}"#
+    );
+    let main1_inv = format!(
+        r#"\i s. (read {r0} s = word({p} - {m}) /\
+        read {r1} s = {z} /\
+        read {r2} s = word({m} - {n} + 1) /\
+        read {r3} s = {x} /\
+        read {r5} s = {y} /\
+        read {r4} s = word({n} - i) /\
+        read {ri} s = word i /\
+        bignum_from_memory (word_add {x} (word(8 * i)),{m} - i) s =
+        highdigits {a} i /\
+        bignum_from_memory (word_add {y} (word(8 * i)),{n} - i) s =
+        highdigits {b} i /\
+        {rel_i}) /\
+        (read ZF s <=> i = {n})"#
+    );
+    let tail1_post = format!(
+        r#"\s. read {r0} s = word({p} - {m}) /\
+        read {r1} s = {z} /\
+        read {ri} s = word {m} /\
+        {rel_ret_m}"#,
+        rel_ret_m = rel_ret(&m)
+    );
+    let tail1_inv = format!(
+        r#"\i s. (read {r0} s = word({p} - {m}) /\
+        read {r1} s = {z} /\
+        read {r3} s = {x} /\
+        read {r2} s = word({m} - {n} - i) /\
+        read {ri} s = word({n} + i) /\
+        bignum_from_memory(word_add {x} (word(8 * ({n} + i))),
+                           {m} - ({n} + i)) s =
+        highdigits {a} ({n} + i) /\
+        {rel_n_i}) /\
+        (read ZF s <=> i = {m} - {n})"#
+    );
+    let main2_inv0 = format!(
+        r#"\s. read {r0} s = word({p} - {n}) /\
+        read {r1} s = {z} /\
+        read {r4} s = word({n} - {m}) /\
+        read {r5} s = {y} /\
+        read {r3} s = {x} /\
+        read {ri} s = word {m} /\
+        bignum_from_memory (word_add {y} (word(8 * {m})),{n} - {m}) s =
+        highdigits {b} {m} /\
+        {rel_m}"#
+    );
+    let main2_inv = format!(
+        r#"\i s. (read {r0} s = word({p} - {n}) /\
+        read {r1} s = {z} /\
+        read {r4} s = word({n} - {m}) /\
+        read {r5} s = {y} /\
+        read {r3} s = {x} /\
+        read {r2} s = word({m} - i) /\
+        read {ri} s = word i /\
+        bignum_from_memory (word_add {y} (word(8 * i)),{n} - i) s =
+        highdigits {b} i /\
+        bignum_from_memory (word_add {x} (word(8 * i)),{m} - i) s =
+        highdigits {a} i /\
+        {rel_i}) /\
+        (read ZF s <=> i = {m})"#
+    );
+    let tail2_post = format!(
+        r#"\s. read {r0} s = word({p} - {n}) /\
+        read {r1} s = {z} /\
+        read {ri} s = word {n} /\
+        {rel_ret_n}"#,
+        rel_ret_n = rel_ret(&n)
+    );
+    let tail2_inv = format!(
+        r#"\i s. (read {r0} s = word({p} - {n}) /\
+        read {r1} s = {z} /\
+        read {r5} s = {y} /\
+        read {r4} s = word({n} - {m} - i) /\
+        read {ri} s = word({m} + i) /\
+        bignum_from_memory(word_add {y} (word(8 * ({m} + i))),
+                           {n} - ({m} + i)) s =
+        highdigits {b} ({m} + i) /\
+        {rel_m_i}) /\
+        (read ZF s <=> i = {n} - {m})"#
+    );
+    let (m1h, m1t) = (main_a.head_offset, main_a.tail_offset);
+    let (t1h, t1t) = (tail_a.head_offset, tail_a.tail_offset);
+    let (m2h, m2t) = (main_b.head_offset, main_b.tail_offset);
+    let (t2h, t2t) = (tail_b.head_offset, tail_b.tail_offset);
+    let (pah, pat) = (pad.head_offset, pad.tail_offset);
+    let exit_post = plan
+        .exits
+        .iter()
+        .map(|e| format!("read RIP s = word(pc + 0x{:x})", e.offset))
+        .collect::<Vec<_>>()
+        .join(" \\/ ");
+    let post_goal = format!(
+        "2 EXP (64 * {p}) * val(read {ret} s) + bignum_from_memory ({z},{p}) s = lowdigits {a} {p} + lowdigits {b} {p}"
+    );
+    let post_reduce = format!(
+        r#"DISCH_THEN(MP_TAC o AP_TERM `\x. x MOD 2 EXP (64 * {p})`) THEN
+  SIMP_TAC[MOD_MULT_ADD; MOD_LT; BIGNUM_FROM_MEMORY_BOUND] THEN
+  CONV_TAC MOD_DOWN_CONV THEN REWRITE_TAC[];"#
+    );
+    let clamp_inv = format!(
+        r#"\s. read {r0} s = word {p} /\
+        read {r1} s = {z} /\
+        read {r2} s = word(MIN {m} {p}) /\
+        read {r3} s = {x} /\
+        read {r4} s = word(MIN {n} {p}) /\
+        read {r5} s = {y} /\
+        read {ri} s = word 0 /\
+        bignum_from_memory({x},MIN {m} {p}) s = lowdigits {a} {p} /\
+        bignum_from_memory({y},MIN {n} {p}) s = lowdigits {b} {p}"#
+    );
+    let word_vars: BTreeSet<String> = [p.clone(), m.clone(), n.clone()].into_iter().collect();
+    let intro = generalise_short(spec, &word_vars);
+    let pre = format!(
+        r#"{intro} THEN
+REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN DISCH_TAC THEN
+ENSURES_POSTCONDITION_TAC
+ `\s. ({exit_post}) /\
+      {post_goal}` THEN
+REWRITE_TAC[] THEN CONJ_TAC THENL
+ [X_GEN_TAC `s:x86state` THEN MATCH_MP_TAC MONO_AND THEN REWRITE_TAC[] THEN
+  ASM_SIMP_TAC[lowdigits; MOD_LT] THEN
+  {post_reduce}
+  ALL_TAC] THEN
+ENSURES_SEQUENCE_TAC `pc + 0x{split_clamp:x}`
+ `{clamp_inv}` THEN
+CONJ_TAC THENL
+ [ {sim_clamp} THEN
+  ASM_REWRITE_TAC[lowdigits; REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+      (GSYM BIGNUM_FROM_MEMORY_MOD)] THEN
+  GEN_REWRITE_TAC (BINOP_CONV o LAND_CONV) [GSYM COND_RAND] THEN
+  CONJ_TAC THEN AP_TERM_TAC THEN ARITH_TAC;
+  FIRST_X_ASSUM(CONJUNCTS_THEN MP_TAC)] THEN
+SUBGOAL_THEN
+ `lowdigits ({a} + {b}) {p} = lowdigits (lowdigits {a} {p} + lowdigits {b} {p}) {p}`
+ SUBST1_TAC THENL
+ [REWRITE_TAC[lowdigits] THEN CONV_TAC MOD_DOWN_CONV THEN REFL_TAC;
+  ALL_TAC] THEN
+SUBGOAL_THEN
+ `!w n. w = {z} \/
+        nonoverlapping_modulo (2 EXP 64) (val w,8 * n) (val {z},8 * {p})
+        ==> w:int64 = {z} \/
+            nonoverlapping_modulo (2 EXP 64)
+               (val w,8 * MIN n {p}) (val {z},8 * {p})`
+ (fun th -> DISCH_THEN(CONJUNCTS_THEN(MP_TAC o MATCH_MP th)))
+THENL
+ [POP_ASSUM_LIST(K ALL_TAC) THEN REPEAT GEN_TAC THEN
+  MATCH_MP_TAC MONO_OR THEN REWRITE_TAC[] THEN
+  DISCH_TAC THEN NONOVERLAPPING_TAC;
+  ALL_TAC] THEN
+MAP_EVERY UNDISCH_TAC [`{p} < 2 EXP 64`; `val(word {p}:int64) = {p}`] THEN
+SUBGOAL_THEN `MIN {m} {p} < 2 EXP 64 /\ MIN {n} {p} < 2 EXP 64` MP_TAC THENL
+ [ASM_ARITH_TAC; POP_ASSUM_LIST(K ALL_TAC)] THEN
+MP_TAC(ARITH_RULE `MIN {m} {p} <= {p} /\ MIN {n} {p} <= {p}`) THEN
+MAP_EVERY SPEC_TAC
+ [`lowdigits {a} {p}`,`{a}:num`; `lowdigits {b} {p}`,`{b}:num`;
+  `MIN {m} {p}`,`{m}:num`; `MIN {n} {p}`,`{n}:num`] THEN
+REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN REPEAT DISCH_TAC THEN
+MAP_EVERY VAL_INT64_TAC [`{m}:num`; `{n}:num`] THEN
+BIGNUM_RANGE_TAC "{m}" "{a}" THEN BIGNUM_RANGE_TAC "{n}" "{b}" THEN
+FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]
+  NONOVERLAPPING_IMP_SMALL_RIGHT_ALT)) THEN
+ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV; DISCH_TAC] THEN
+"#,
+        sim_clamp = sim(clamp_idx)
+    );
+    let arith_m1 = r#"REWRITE_TAC[GSYM ACCUMULATE_ADC; ARITH_RULE
+     `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN
+    ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
+    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#;
+    let arith_m2 = r#"REWRITE_TAC[GSYM ACCUMULATE_ADC; ARITH_RULE
+     `(t * e) * y + z + t * x:num = t * (e * y + x) + z`] THEN
+    ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
+    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#;
+    let arith_t1 = format!(
+        r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
+     `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN
+    ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
+    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+    REWRITE_TAC[LOWDIGITS_CLAUSES; GSYM ADD_ASSOC; EQ_ADD_LCANCEL] THEN
+    MATCH_MP_TAC(NUM_RING `b = 0 ==> x = e * b + x`) THEN
+    MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {n})` THEN
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#
+    );
+    let arith_t2 = format!(
+        r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
+     `(t * e) * y + z + t * x:num = t * (e * y + x) + z`] THEN
+    ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
+    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+    REWRITE_TAC[LOWDIGITS_CLAUSES; GSYM ADD_ASSOC; EQ_ADD_LCANCEL] THEN
+    MATCH_MP_TAC(NUM_RING `a = 0 ==> x + y + z = e * a + y + x + z`) THEN
+    MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {m})` THEN
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#
+    );
+    let lowzero = r#"ASM_REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; BITVAL_CLAUSES] THEN
+      REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
+      REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL] THEN
+      ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES; WORD_ADD_0] THEN
+      ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#;
+    let stateread = |idx: &str| {
+        format!("X_GEN_TAC `{idx}:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{idx}:num` THEN ASM_REWRITE_TAC[] THEN {s1}", s1 = sim(1))
+    };
+    let b1 = format!(
+        r#"ASM_CASES_TAC `{n}:num <= {m}` THENL
+ [SUBGOAL_THEN `~({m}:num < {n})` ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[NOT_LT]; ALL_TAC] THEN
+  SUBGOAL_THEN `{b} < 2 EXP (64 * {m})` ASSUME_TAC THENL
+   [TRANS_TAC LTE_TRANS `2 EXP (64 * {n})` THEN
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];
+    ALL_TAC] THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x{split_main1:x}`
+   `{main1_inv0}` THEN
+  CONJ_TAC THENL
+   [ASM_CASES_TAC `{n} = 0` THENL
+     [UNDISCH_THEN `{n} = 0` SUBST_ALL_TAC THEN ASM_REWRITE_TAC[SUB_0] THEN
+      {sim_m1pre} THEN
+      {lowzero} THEN
+      ASM_REWRITE_TAC[WORD_SUB] THEN CONV_TAC WORD_RULE;
+      ALL_TAC] THEN
+    ENSURES_WHILE_PUP_TAC `{n}:num` `pc + 0x{m1h:x}` `pc + 0x{m1t:x}`
+     `{main1_inv}` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [REWRITE_TAC[SUB_0] THEN {sim_m1pre} THEN
+      {lowzero} THEN
+      ASM_REWRITE_TAC[WORD_ADD; WORD_SUB];
+      ALL_TAC;
+      {b1_back};
+      {sim_exit1} ] THEN
+    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    SUBGOAL_THEN `i:num < {m}` ASSUME_TAC THENL
+     [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+    VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN ENSURES_INIT_TAC "s0" THEN
+    REPEAT(FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+     [ONCE_REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+     BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS])) THEN
+    ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN STRIP_TAC THEN STRIP_TAC THEN
+    {body_m1} THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `{n} - (i + 1) = {n} - i - 1`] THEN
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+      ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> 1 <= {n} - i`];
+      DISCH_THEN SUBST1_TAC] THEN
+    CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN
+    ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> (i + 1 = {n} <=> {n} - i - 1 = 0)`] THEN
+    CONJ_TAC THENL
+     [ALL_TAC; VAL_INT64_TAC `{n} - i - 1` THEN ASM_REWRITE_TAC[]] THEN
+    REWRITE_TAC[ARITH_RULE `64 * (i + 1) = 64 * i + 64`; EXP_ADD] THEN
+    {arith_m1}
+    ALL_TAC] THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x{split_tail1:x}`
+   `{tail1_post}` THEN
+  CONJ_TAC THENL
+   [ASM_CASES_TAC `{m}:num = {n}` THENL
+     [UNDISCH_THEN `{m}:num = {n}` SUBST_ALL_TAC THEN ASM_REWRITE_TAC[] THEN
+      GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN
+      {sim_tail1_eq} THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `{n} < {m} /\ 0 < {m} - {n} /\ ~({m} - {n} = 0)` STRIP_ASSUME_TAC THENL
+     [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+    VAL_INT64_TAC `{m} - {n}:num` THEN
+    ENSURES_WHILE_PUP_TAC `{m} - {n}:num` `pc + 0x{t1h:x}` `pc + 0x{t1t:x}`
+     `{tail1_inv}` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [REWRITE_TAC[SUB_0] THEN {sim_tail1_init} THEN
+      ASM_REWRITE_TAC[ADD_CLAUSES] THEN
+      REWRITE_TAC[VAL_EQ; WORD_RULE
+       `word(a + 1):int64 = word 1 <=> word a:int64 = word 0`] THEN
+      CONJ_TAC THENL [ALL_TAC; CONV_TAC WORD_RULE] THEN
+      ASM_REWRITE_TAC[GSYM VAL_EQ_0];
+      ALL_TAC;
+      {t1_back};
+      ASM_SIMP_TAC[ARITH_RULE `{n}:num <= {m} ==> {n} + {m} - {n} = {m}`] THEN
+      GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN
+      {sim_tail1_exit} THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL]] THEN
+    ASM_SIMP_TAC[ARITH_RULE
+     `{n}:num < {m}
+      ==> (i < {m} - {n} <=> {n} + i < {m}) /\ (i = {m} - {n} <=> {n} + i = {m})`] THEN
+    REWRITE_TAC[ARITH_RULE `{m} - {n} - i:num = {m} - ({n} + i)`] THEN
+    REWRITE_TAC[ARITH_RULE `{n} + i + 1 = ({n} + i) + 1`] THEN
+    X_GEN_TAC `j:num` THEN MP_TAC(ARITH_RULE `{n} <= {n} + j`) THEN
+    SPEC_TAC(`{n} + j:num`,`i:num`) THEN REPEAT STRIP_TAC THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN ENSURES_INIT_TAC "s0" THEN
+    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+     [ONCE_REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+     BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS]) THEN
+    ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN STRIP_TAC THEN
+    {body_t1} THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `{n} - (i + 1) = {n} - i - 1`] THEN
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+      ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> 1 <= {n} - i`];
+      DISCH_THEN SUBST1_TAC] THEN
+    CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN
+    ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> (i + 1 = {n} <=> {n} - i - 1 = 0)`] THEN
+    CONJ_TAC THENL
+     [ALL_TAC; VAL_INT64_TAC `{m} - i - 1` THEN ASM_REWRITE_TAC[]] THEN
+    REWRITE_TAC[ARITH_RULE `64 * (i + 1) = 64 * i + 64`; EXP_ADD] THEN
+    {arith_t1}
+    ALL_TAC] THEN"#,
+        sim_m1pre = sim(c_m1pre),
+        b1_back = stateread("i"),
+        sim_exit1 = sim(2),
+        body_m1 = body(main_a.tail_step - main_a.head_step),
+        sim_tail1_eq = sim(4),
+        sim_tail1_init = sim(2),
+        t1_back = stateread("i"),
+        sim_tail1_exit = sim(3),
+        body_t1 = body(tail_a.tail_step - tail_a.head_step)
+    );
+    let pad_block = |base: &str, other: &str| -> String {
+        format!(
+            r#"ASM_CASES_TAC `{base}:num = {p}` THENL
+ [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN ASM_REWRITE_TAC[] THEN
+  {sim_padsp} THEN ASM_REWRITE_TAC[] THEN
+  BINOP_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[];
+  ALL_TAC] THEN
+SUBGOAL_THEN `0 < {p} - {base} /\ ~({p} - {base} = 0)` STRIP_ASSUME_TAC THENL
+ [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+VAL_INT64_TAC `{p} - {base}:num` THEN
+ENSURES_SEQUENCE_TAC `pc + 0x{split_pad:x}`
+ `\s. read {r0} s = word({p} - {base}) /\
+      read {r1} s = {z} /\
+      read {ri} s = word {base} /\
+      read {ret} s = word 0 /\
+      bignum_from_memory({z},{base} + 1) s = {a} + {b}` THEN
+CONJ_TAC THENL
+ [REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN ASM_REWRITE_TAC[] THEN
+  GHOST_INTRO_TAC `d:int64` `read {ret}` THEN
+  {sim_padseq} THEN
+  GEN_REWRITE_TAC LAND_CONV [ADD_SYM] THEN ASM_REWRITE_TAC[] THEN
+  BINOP_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[];
+  ALL_TAC] THEN
+ASM_CASES_TAC `{p} = {base} + 1` THENL
+ [UNDISCH_THEN `{p} = {base} + 1` SUBST_ALL_TAC THEN REWRITE_TAC[ADD_SUB2] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ADD_SUB2]) THEN
+  {sim_padsp2} THEN
+  REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES];
+  ALL_TAC] THEN
+SUBGOAL_THEN
+ `0 < {p} - ({base} + 1) /\ ~({p} - ({base} + 1) = 0) /\ ~({p} - {base} = 1) /\ {base} + 1 <= {p}`
+STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+ENSURES_WHILE_PUP_TAC `{p} - ({base} + 1):num` `pc + 0x{pah:x}` `pc + 0x{pat:x}`
+ `\i s. (read {r0} s = word({p} - ({base} + 1) - i) /\
+         read {ri} s = word(({base} + 1) + i) /\
+         read {r1} s = {z} /\
+         read {ret} s = word 0 /\
+         bignum_from_memory({z},({base} + 1) + i) s = {a} + {b}) /\
+        (read ZF s <=> i = {p} - ({base} + 1))` THEN
+ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+ [REWRITE_TAC[SUB_0] THEN {sim_padbody} THEN
+  ASM_REWRITE_TAC[ADD_CLAUSES; VAL_WORD_1] THEN
+  CONJ_TAC THENL [ALL_TAC; CONV_TAC WORD_RULE] THEN
+  REWRITE_TAC[ARITH_RULE `{p} - ({base} + 1) = {p} - {base} - 1`] THEN
+  GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN SIMPLE_ARITH_TAC;
+  ALL_TAC;
+  {pad_back};
+  ASM_SIMP_TAC[ARITH_RULE `0 < {base} - {other} ==> {other} + {base} - {other} = {base}`] THEN
+  {sim_one_pad} THEN
+  REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]] THEN
+X_GEN_TAC `j:num` THEN MP_TAC(ARITH_RULE `{base} + 1 <= ({base} + 1) + j`) THEN
+REWRITE_TAC[ARITH_RULE
+ `{p} - ({base} + 1) - (j + 1) = {p} - (({base} + 1) + (j + 1))`] THEN
+REWRITE_TAC[ARITH_RULE `{p} - ({base} + 1) - j = {p} - (({base} + 1) + j)`] THEN
+REWRITE_TAC[ARITH_RULE `({base} + 1) + (j + 1) = (({base} + 1) + j) + 1`] THEN
+ASM_SIMP_TAC[ARITH_RULE
+ `0 < {p} - ({base} + 1)
+  ==> (j + 1 = {p} - ({base} + 1) <=> (({base} + 1) + j) + 1 = {p}) /\
+      (j < {p} - ({base} + 1) <=> ({base} + 1) + j < {p}) /\
+      (j = {p} - ({base} + 1) <=> ({base} + 1) + j = {p})`] THEN
+SPEC_TAC(`({base} + 1) + j:num`,`i:num`) THEN REPEAT STRIP_TAC THEN
+VAL_INT64_TAC `i:num` THEN
+REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+{sim_padbody} THEN
+REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES] THEN
+REWRITE_TAC[ARITH_RULE `{p} - (i + 1) = {p} - i - 1`] THEN
+MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+ [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+  ASM_SIMP_TAC[ARITH_RULE `i < {other} ==> 1 <= {other} - i`];
+  DISCH_THEN SUBST1_TAC] THEN
+CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN
+ASM_SIMP_TAC[ARITH_RULE `i < {p} ==> (i + 1 = {p} <=> {p} - i = 1)`] THEN
+REWRITE_TAC[VAL_EQ] THEN MATCH_MP_TAC WORD_EQ_IMP THEN
+REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{p} < 2 EXP 64` THEN ARITH_TAC"#,
+            sim_padsp = sim(2),
+            sim_padseq = sim(c_padseq),
+            sim_padsp2 = sim(c_padsp),
+            sim_padbody = sim(c_padbody),
+            pad_back = stateread("i"),
+            sim_one_pad = sim(1)
+        )
+    };
+    let pad_m = pad_block(&m, &n);
+    let pad_n = pad_block(&n, &m);
+    let b2 = format!(
+        r#"RULE_ASSUM_TAC(REWRITE_RULE[NOT_LE]) THEN
+  SUBGOAL_THEN `{m}:num <= {n}` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[LT_IMP_LE]; ALL_TAC] THEN
+  SUBGOAL_THEN `{a} < 2 EXP (64 * {n})` ASSUME_TAC THENL
+   [TRANS_TAC LTE_TRANS `2 EXP (64 * {m})` THEN
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];
+    ALL_TAC] THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x{split_main2:x}`
+   `{main2_inv0}` THEN
+  CONJ_TAC THENL
+   [ASM_CASES_TAC `{m} = 0` THENL
+     [UNDISCH_THEN `{m} = 0` SUBST_ALL_TAC THEN
+      ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_0] THEN
+      {sim_m2pre} THEN
+      {lowzero} THEN
+      ASM_REWRITE_TAC[WORD_SUB] THEN CONV_TAC WORD_RULE;
+      ALL_TAC] THEN
+    ENSURES_WHILE_PUP_TAC `{m}:num` `pc + 0x{m2h:x}` `pc + 0x{m2t:x}`
+     `{main2_inv}` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [REWRITE_TAC[SUB_0] THEN {sim_m2pre} THEN
+      {lowzero} THEN
+      ASM_REWRITE_TAC[WORD_ADD; WORD_SUB];
+      ALL_TAC;
+      {m2_back};
+      {sim_exit2} ] THEN
+    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    SUBGOAL_THEN `i:num < {n}` ASSUME_TAC THENL
+     [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+    VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN ENSURES_INIT_TAC "s0" THEN
+    REPEAT(FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+     [ONCE_REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+     BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS])) THEN
+    ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN STRIP_TAC THEN STRIP_TAC THEN
+    {body_m2} THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `{m} - (i + 1) = {m} - i - 1`] THEN
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+      ASM_SIMP_TAC[ARITH_RULE `i < {m} ==> 1 <= {m} - i`];
+      DISCH_THEN SUBST1_TAC] THEN
+    CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN
+    ASM_SIMP_TAC[ARITH_RULE `i < {m} ==> (i + 1 = {m} <=> {m} - i - 1 = 0)`] THEN
+    CONJ_TAC THENL
+     [ALL_TAC; VAL_INT64_TAC `{m} - i - 1` THEN ASM_REWRITE_TAC[]] THEN
+    REWRITE_TAC[ARITH_RULE `64 * (i + 1) = 64 * i + 64`; EXP_ADD] THEN
+    {arith_m2}
+    ALL_TAC] THEN
+  ENSURES_SEQUENCE_TAC `pc + 0x{split_tail2:x}`
+   `{tail2_post}` THEN
+  CONJ_TAC THENL
+   [SUBGOAL_THEN `~({m} = {n}) /\ 0 < {n} - {m} /\ ~({n} - {m} = 0)`
+    STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN
+    VAL_INT64_TAC `{n} - {m}:num` THEN
+    ENSURES_WHILE_PUP_TAC `{n} - {m}:num` `pc + 0x{t2h:x}` `pc + 0x{t2t:x}`
+     `{tail2_inv}` THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_0] THEN
+      ENSURES_INIT_TAC "s0" THEN ENSURES_FINAL_STATE_TAC THEN
+      ASM_REWRITE_TAC[ADD_CLAUSES] THEN
+      ASM_REWRITE_TAC[WORD_RULE `word_sub (word({m} + 1)) (word 1) = word {m}`];
+      ALL_TAC;
+      {t2_back};
+      ASM_SIMP_TAC[ARITH_RULE `{m}:num <= {n} ==> {m} + {n} - {m} = {n}`] THEN
+      GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN
+      ASM_REWRITE_TAC[] THEN
+      {sim_tail2_exit} THEN
+      ASM_REWRITE_TAC[VAL_WORD_BITVAL]] THEN
+    ASM_SIMP_TAC[ARITH_RULE
+     `{m}:num < {n}
+      ==> (i < {n} - {m} <=> {m} + i < {n}) /\ (i = {n} - {m} <=> {m} + i = {n})`] THEN
+    REWRITE_TAC[ARITH_RULE `{n} - {m} - i:num = {n} - ({m} + i)`] THEN
+    REWRITE_TAC[ARITH_RULE `{m} + i + 1 = ({m} + i) + 1`] THEN
+    X_GEN_TAC `j:num` THEN MP_TAC(ARITH_RULE `{m} <= {m} + j`) THEN
+    SPEC_TAC(`{m} + j:num`,`i:num`) THEN REPEAT STRIP_TAC THEN
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN
+    VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+    GHOST_INTRO_TAC `cin:bool` `read {cf}` THEN ENSURES_INIT_TAC "s0" THEN
+    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+     [ONCE_REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]
+     BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS]) THEN
+    ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN STRIP_TAC THEN
+    {body_t2} THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[ARITH_RULE `{m} - (i + 1) = {m} - i - 1`] THEN
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN
+      ASM_SIMP_TAC[ARITH_RULE `i < {m} ==> 1 <= {m} - i`];
+      DISCH_THEN SUBST1_TAC] THEN
+    CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN
+    ASM_SIMP_TAC[ARITH_RULE `i < {m} ==> (i + 1 = {m} <=> {m} - i - 1 = 0)`] THEN
+    CONJ_TAC THENL
+     [ALL_TAC; VAL_INT64_TAC `{n} - i - 1` THEN ASM_REWRITE_TAC[]] THEN
+    REWRITE_TAC[ARITH_RULE `64 * (i + 1) = 64 * i + 64`; EXP_ADD] THEN
+    {arith_t2}
+    ALL_TAC] THEN
+  {pad_n}]"#,
+        sim_m2pre = sim(c_m2pre),
+        m2_back = stateread("i"),
+        sim_exit2 = sim(1),
+        body_m2 = body(main_b.tail_step - main_b.head_step),
+        t2_back = stateread("i"),
+        sim_tail2_exit = sim(3),
+        body_t2 = body(tail_b.tail_step - tail_b.head_step),
+        pad_n = pad_n
+    );
+    Ok(format!("{pre} {b1} {pad_m}; {b2}"))
+}
+
 /// The upper-case HOL spelling of a decoded operand register.
 pub(crate) fn hol_reg(op: &str) -> String {
     op.trim().trim_start_matches('%').to_ascii_uppercase()
@@ -12453,6 +13135,16 @@ fn build_short(
                     )?;
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=arm body=plan-derived phases={} principal_bound=MIN(m,n) branch=a|b shared=arith_close_arm",
+                        form.token(),
+                        plan.phases.len()
+                    );
+                    return Ok((spec, obj, tactic, ret_step));
+                }
+                if arch == "x86" && form == VarArith::Add {
+                    let tactic =
+                        arith_close_x86(false, &spec, &exec, &plan, &steps, &regs, &query)?;
+                    println!(
+                        "ROUTE_REASON reason=arith-close form={} arch=x86 body=plan-derived phases={} principal_bound=MIN(m,n) branch=a|b shared=arith_close_x86",
                         form.token(),
                         plan.phases.len()
                     );
