@@ -4452,8 +4452,39 @@ fn madd_role_map() -> StateRoleMap {
                 .with_count("p")
                 .with_original("c"),
         )
-        .with_array("x3", ArrayRole::limb("x3", "word x").with_count("m"))
-        .with_array("x5", ArrayRole::limb("x5", "word y").with_count("n"))
+        .with_array(
+            "x3",
+            ArrayRole::limb("x3", "word x")
+                .with_count("m")
+                .with_source_value("a"),
+        )
+        .with_array(
+            "x5",
+            ArrayRole::limb("x5", "word y")
+                .with_count("n")
+                .with_source_value("b"),
+        )
+        .with_register(
+            "x0",
+            RegisterRole::Bound {
+                register: "X0".to_string(),
+                value: "word p".to_string(),
+            },
+        )
+        .with_register(
+            "x2",
+            RegisterRole::Bound {
+                register: "X2".to_string(),
+                value: "word m".to_string(),
+            },
+        )
+        .with_register(
+            "x4",
+            RegisterRole::Bound {
+                register: "X4".to_string(),
+                value: "word n".to_string(),
+            },
+        )
         .with_register(
             "x9",
             RegisterRole::Counter {
@@ -4648,6 +4679,41 @@ fn the_lowering_is_general_over_a_single_loop_product() {
             },
         );
     assert_ne!(renamed.lower_invariant(&relation).unwrap(), invariant);
+}
+
+/// The outer invariant carries the register and source-array frame the pass
+/// simulations read: the bound registers, the array pointers, the counter, and
+/// the preserved source arrays.  The destination is deliberately not named
+/// (it advances), so it is not part of the frame.
+#[test]
+fn the_outer_invariant_carries_the_register_frame() {
+    let (relation, _steps) = madd_positional_relation();
+    let roles = madd_role_map();
+    let text = relation.outer_invariant(&roles, "k").unwrap();
+    assert!(text.contains("read X0 s = word p"), "{text}");
+    assert!(text.contains("read X1 s = word z"), "{text}");
+    assert!(text.contains("read X2 s = word m"), "{text}");
+    assert!(text.contains("read X3 s = word x"), "{text}");
+    assert!(text.contains("read X4 s = word n"), "{text}");
+    assert!(text.contains("read X5 s = word y"), "{text}");
+    assert!(text.contains("read X9 s = word k"), "{text}");
+    assert!(
+        text.contains("bignum_from_memory(word x,m) s = a"),
+        "{text}"
+    );
+    assert!(
+        text.contains("bignum_from_memory(word y,n) s = b"),
+        "{text}"
+    );
+    // The destination advances, so it contributes no *source* frame fact: it
+    // appears only once, as the relation's destination term.
+    assert_eq!(
+        text.matches("bignum_from_memory(word z,p) s = c").count(),
+        1,
+        "{text}"
+    );
+    // The positional relation itself is still present.
+    assert!(text.contains("2 EXP (64 * k)"), "{text}");
 }
 
 /// The outer-body tactic uses the lowered invariant and decomposes the body into
