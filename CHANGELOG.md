@@ -7,6 +7,36 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` prologue decode and inner invariant are corrected (T11.29.6 / T11.26.1)
+
+- **The writing top-word carry materialisation is decoded.** `decoded_madd_accumulate`
+  re-admits `adc d,xzr,xzr` when `d` is one of the decoded accumulator words
+  (`derive::is_top_word_carry_materialisation`), so the `madd` prologue set is
+  `[2;3;4]` (was `[2;3]`). The generic `derive_accumulate` still drops a dead
+  materialisation, so the six anchors and the `add`/`sub` reference sets are
+  unchanged. `tests/tools_derive.rs` asserts the prologue set and that the lever
+  contract (`check_accumulate_contract`) refuses the omitted-top-word set.
+- **The outer additive relation is threaded through the inner `P`.**
+  `PositionalRelation::outer_invariant_ghosted` lowers the outer relation with the
+  entry ghosts `l0`,`h0` in place of the overwritten live words, and
+  `inner_recursion_lowered` conjoins it; the progress binder is freshened against
+  the statement's `p`/`m`/`n` so it cannot capture `bignum_from_memory(z,p)`.
+  The guest relation is frame-preserved by the inner loop and now appears in the
+  exit precondition.
+- **The exit store's sub-block non-overlap is emitted.** Three general lemmas
+  (`SUBBLOCK_CONTAINED`, `CONTAINED_SELF`, `SUBBLOCK_NONOVERLAPPING`) are added to
+  the in-answer library, and the exit branch records `contained (z+8*i,8) (z,8*p)`
+  and transfers the array's non-overlap to the stored limb before the simulation.
+- **Still not closed.** Captured from the emitter's own artifact (`answer.txt`
+  380694 B, `sha256=073c4d19…`) the residual is **4**: side condition and back
+  edge close; the initial `b.ls` symbolic PC, the body accumulator/`nsum` algebra,
+  the exit store self-modification, and the zero-trip pass remain. No evaluator
+  run, no judge `OK`; both `madd` rows stay `superseded`, ledger 253.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`,
+  `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline`
+  green; clippy `-D warnings` clean; ledger untouched at 253. Receipt
+  `research/receipts/xcii162-madd-inner2.md`.
+
 ### The `madd` inner `P*` antecedent is decomposed (T11.29.6 / T11.26.1)
 
 - **The inner rule is applied with its close structure.** `src/tools/emit.rs`

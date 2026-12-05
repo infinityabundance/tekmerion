@@ -11899,6 +11899,18 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the zero-trip pass is a named residual. The close does not complete, so no
   evaluator run, no judge `OK`, both rows `superseded`, ledger 253. Receipt
   `research/receipts/xcii161-madd-inner.md`.
+  **XCII.162 (still superseded).** The accumulate-set derivation now re-admits
+  the writing top-word carry materialisation `adc d,xzr,xzr` when `d` is a
+  decoded accumulator word, so the `madd` prologue is `[2;3;4]` (was `[2;3]`);
+  the lever-contract test refuses the omitted-top-word set. The outer additive
+  relation (with the entry ghosts `l0`,`h0`) is threaded through the inner `P`
+  invariant, and the destination sub-block non-overlap is emitted before the
+  exit store. Captured from the emitted artifact (`answer.txt` 380694 B,
+  `sha256=073c4d19…`) the residual is still **4**: side condition and back edge
+  close; the initial `b.ls` symbolic PC, the body accumulator/`nsum` algebra, the
+  exit store self-modification, and the zero-trip pass remain. No evaluator run,
+  no judge `OK`; both rows `superseded`, ledger 253. Receipt
+  `research/receipts/xcii162-madd-inner2.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -13124,6 +13136,10 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and back edge close, four subgoals remain (initial branch resolution, body
   192-bit congruence + `nsum` append, exit store/outer relation, zero-trip).
   Receipt `research/receipts/xcii161-madd-inner.md`.
+  **XCII.162** fixes the prologue decode (`[2;3;4]`) and threads the ghost outer
+  additive relation through the inner invariant; the residual stays 4 (initial
+  branch, body algebra, exit store, zero-trip). Receipt
+  `research/receipts/xcii162-madd-inner2.md`.
   T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
@@ -13233,6 +13249,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   as a self-modification update and its target needs the outer relation threaded
   through the inner invariant, and (d) the zero-trip pass is a named residual.
   Receipt `research/receipts/xcii161-madd-inner.md`.
+  **XCII.162 progress.** (a) is fixed on the derivation side: `decoded_madd_accumulate`
+  re-admits the writing top-word `adc d,xzr,xzr` when `d` is an accumulator word,
+  so the prologue renders `[2;3;4]` and the lever contract refuses `[2;3]`; the
+  symbolic `b.ls` resolution itself still needs a mid-simulation split. (c) is
+  half-fixed: the outer additive relation is threaded through the inner `P`
+  (with ghosts), and the stored sub-block non-overlap is emitted before the
+  store, but the exit still fails at the store/address canonicalization. (b) and
+  (d) remain. Captured residual is still **4**; no evaluator run, ledger 253.
+  Receipt `research/receipts/xcii162-madd-inner2.md`.
 - [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
   verification condition or directly enable the DSFB discovery experiment.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**

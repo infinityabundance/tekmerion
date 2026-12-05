@@ -581,6 +581,33 @@ fn the_emitted_accumulate_set_equals_the_decoded_set() {
     emit::check_accumulate_contract("madd-inner", &inner_set, &[3, 5, 6, 7])
         .expect("madd inner set is the decoded set");
 
+    // T11.29.6: the madd prologue carries the top-word `adc x8,xzr,xzr` at
+    // `pc+0x1c`, so its decoded set is `[2;3;4]` (adds, adcs, adc), not `[2;3]`.
+    // The old download filtered the materialisation out and left the initial
+    // `ARM_ACCSIM_TAC` without the third accumulator word.
+    let outer = &plan.phases[pair.outer];
+    let pro_from = outer.head_step + 1;
+    let pro_to = inner.head_step;
+    let prologue_set: Vec<usize> = decoded
+        .iter()
+        .copied()
+        .filter(|n| *n >= pro_from && *n <= pro_to)
+        .map(|n| n - pro_from + 1)
+        .collect();
+    assert_eq!(
+        prologue_set,
+        vec![2, 3, 4],
+        "madd prologue accumulate set includes the top-word adc"
+    );
+    // The lever contract must catch the class this defect belongs to: an emitted
+    // set that omits the top word is drift against the decoded `[2;3;4]`.
+    emit::check_accumulate_contract("madd-prologue", &prologue_set, &[2, 3, 4])
+        .expect("madd prologue set is the decoded set");
+    assert!(
+        emit::check_accumulate_contract("madd-prologue", &[2, 3], &prologue_set).is_err(),
+        "the lever refuses a prologue set missing the top-word adc"
+    );
+
     // XCII.159: the madd arm now emits the generated shared candidate instead
     // of refusing. The candidate is the outer-loop rule over the lowered
     // positional invariant (with the addend bound) plus the inner `P*` recursion;

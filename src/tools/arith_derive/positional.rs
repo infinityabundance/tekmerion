@@ -935,14 +935,39 @@ impl PositionalRelation {
         // `P`, so the step's precondition never fixed `X10`.
         let counter = &inner.counter;
         let counter_reg = counter.to_ascii_uppercase();
-        let progress = super::expr::fresh_binder("p", &[index, counter]);
+        // The threaded outer relation names the statement's pass count `p`, the
+        // limb counts `m`/`n`, the pointers and the addend, so the progress
+        // binder must avoid all of them (T11.29.6).  With `p` in scope a binder
+        // called `p` captured `bignum_from_memory(z,p)` and turned it into
+        // `bignum_from_memory(z,0)` at the exit.
+        let progress = super::expr::fresh_binder(
+            "p",
+            &[
+                index,
+                counter,
+                &plan.outer_extent,
+                &plan.len_m,
+                &plan.len_n,
+                &plan.result,
+                &plan.operand_a,
+                &plan.operand_b,
+                &plan.operand_c,
+            ],
+        );
         // The rule's `progress` is the *remaining* inner count, descending from
         // `extent` to `0`; the accumulated partial sum therefore has extent
         // `extent - progress`.
         let partial = format!("({extent}) - ({progress})");
         let summary = self.inner_summary_lowered(plan, roles, Some(&partial))?;
+        // T11.29.6: thread the outer additive relation (with the entry ghosts in
+        // place of the overwritten live words) through the inner `P`.  The inner
+        // loop does not write `z`, `x`, `y` or `X0..X5,X9`, so this conjunct is
+        // frame-preserved, and the exit can erase the destination limb it stores
+        // against the `nsum` recurrence.  Without it the exit target at `i + 1`
+        // has no relation the simulation could reach.
+        let threaded = self.outer_invariant_ghosted(roles, index)?;
         let carried = format!(
-            "({summary}) /\\ (read {counter_reg} {} = word {progress})",
+            "({threaded}) /\\ ({summary}) /\\ (read {counter_reg} {} = word {progress})",
             plan.state
         );
         let flag = format!("({} <=> {progress} = 0)", roles.lower_flag("zf"));
@@ -1514,6 +1539,11 @@ impl StateRoleMap {
         self
     }
 
+    /// The ghost `num` variable that captured `register`'s entry value, if any.
+    pub fn entry_ghost(&self, register: &str) -> Option<String> {
+        self.entry_ghosts.get(&role_key(register)).cloned()
+    }
+
     /// The (ghost, register) pairs to introduce with `GHOST_INTRO_TAC`.
     pub fn entry_ghost_bindings(&self) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = self
@@ -1642,6 +1672,11 @@ impl StateRoleMap {
             ProgramPoint::Entry => &self.entry_state,
             ProgramPoint::Current => &self.state,
         }
+    }
+
+    /// The public spelling of a typed token after the role renames.
+    pub fn renamed_token(&self, token: &str) -> String {
+        self.renamed(token)
     }
 
     /// Apply the identifier renames to a bare token.
@@ -2220,6 +2255,35 @@ impl PositionalRelation {
         } else {
             format!("{frame} /\\ {relation}")
         })
+    }
+
+    /// The outer loop invariant with the carried endpoint words replaced by the
+    /// entry ghosts (`l0`,`h0`) that captured them before the inner pass ran.
+    ///
+    /// The inner loop overwrites the live carried words (`X6`,`X7`), so their
+    /// live reads cannot be a fixed conjunct of the inner invariant.  Their
+    /// *entry* values are the ghosts `GHOST_INTRO_TAC` captured at the outer
+    /// body entry, and those are constant across the inner pass.  Threading this
+    /// ghost form through the inner `P` is what lets the exit derive the outer
+    /// additive recurrence at `i + 1` (T11.29.6).
+    pub fn outer_invariant_ghosted(
+        &self,
+        roles: &StateRoleMap,
+        index: &str,
+    ) -> Result<String, LoweringRefusal> {
+        let mut text = self.outer_invariant(roles, index)?;
+        if let Some(carried) = &self.carried {
+            for (word, _coefficient) in &carried.terms {
+                let (base, _) = split_name(word);
+                if let Some(ghost) = roles.entry_ghost(base) {
+                    let live = roles.lower_name(word, ProgramPoint::Current);
+                    if !live.is_empty() {
+                        text = text.replace(&live, &ghost);
+                    }
+                }
+            }
+        }
+        Ok(text)
     }
 
     /// (0) The outer initial obligation.  The decoded loop entry satisfies the

@@ -491,4 +491,31 @@ let ACC_BOUND_3WORD = prove
     EXISTS_TAC `(2 EXP 128 - 1) + (2 EXP 64 - 1) +
                 (2 EXP 64 - 1) * (2 EXP 64 - 1) EXP 2` THEN
     CONJ_TAC THENL [ASM_REWRITE_TAC[]; CONV_TAC NUM_REDUCE_CONV]]);;
+
+(* XCII.162: the destination sub-block the exit store writes is contained in
+   the whole destination array, so the array's non-overlap with the code and
+   source arrays transfers to the single stored limb. *)
+let SUBBLOCK_CONTAINED = prove
+ (`!z:num p i:num.
+     i < p
+     ==> contained (word_add (word z) (word (8 * i)),8) (word z,8 * p)`,
+  REWRITE_TAC[CONTAINED] THEN REPEAT GEN_TAC THEN DISCH_TAC THEN
+  X_GEN_TAC `q:num` THEN DISCH_TAC THEN
+  EXISTS_TAC `8 * i + q` THEN CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC);;
+let CONTAINED_SELF = prove
+ (`!r:int64#num. contained r r`,
+  REWRITE_TAC[CONTAINED; FORALL_PAIR_THM] THEN MESON_TAC[]);;
+let SUBBLOCK_NONOVERLAPPING = prove
+ (`!regions (a:int64) l (a':int64) l'.
+     contained (a',l') (a,l) /\ ALL (nonoverlapping (a,l)) regions
+     ==> ALL (nonoverlapping (a',l')) regions`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC ALL_IMP THEN
+  EXISTS_TAC `nonoverlapping (a:int64,l)` THEN ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`b1:int64`; `b2:num`] THEN STRIP_TAC THEN
+  MATCH_MP_TAC NONOVERLAPPING_SUBREGIONS THEN
+  MAP_EVERY EXISTS_TAC [`a:int64`; `l:num`; `b1:int64`; `b2:num`] THEN
+  ASM_REWRITE_TAC[CONTAINED_SELF]);;
 "##;
