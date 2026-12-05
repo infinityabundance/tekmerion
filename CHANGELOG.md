@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Specification-derived statement binding for the accepted set (T11.1.4 / T11.24.4 support)
+
+- **Every accepted task is bound to its specification.** `tools/sealed_capture.sh
+  --derive-expected` derives the canonical conclusion digest for all 253 accepted tasks from
+  the benchmark problem set's `query` field — no capture, no upstream proof on the load path —
+  and `research/axis-a/expected-statements.csv` now records all 253 rows with
+  `task,statement_source,expected_statement_sha256,derivation`. Zero derivations failed; the
+  seven sealed-verdict anchors reproduce exactly.
+- **The generator finally consumes its own schema.** XCII.110 replaced the CSV columns but
+  `statement_dimension` still demanded `adjudicated_conclusion_sha256`; it now reads the
+  committed `statement_source`/`derivation` (and still enforces equality when an adjudicated
+  conclusion is present). `statement_bound` moves from `unknown=253` to `yes=253, no=0,
+  unknown=0`, and `currently_admissible` from `unknown=253` to `yes=253, no=0, unknown=0`.
+- **What is not claimed.** The 246 rows without a sealed verdict compare the specification
+  side only; the adjudicator enforces the captured-conclusion equality at capture time, and the
+  six XCII.111 anchors plus `iszero` demonstrate it end-to-end. Regeneration also surfaced that
+  `currently_reproducible` is stale (the emitter changed in XCII.130–XCII.140), so it reads
+  `unknown=253` and the typed evidence key stays unavailable; re-emission is a separate task.
+  Ledger untouched at 253; six anchors unchanged. Receipt
+  `research/receipts/xcii144-statement-binding.md`.
+
 ### Five claims, four tiers (T11.23.9 / T11.10.1)
 
 - **The five claims are separated.** `research/CLAIMS.md` states, for (i) retrospective
