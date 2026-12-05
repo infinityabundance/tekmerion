@@ -5148,6 +5148,77 @@ fn the_madd_close_cites_the_library_lemmas_at_their_goals() {
     );
 }
 
+/// XCII.155 / T11.27.6: the outer exit names the operand reads as value functions
+/// over the exit state before `BRIDGE_POS` is applied, so the higher-order
+/// matcher can abstract the index function.  The inline memory read defeats the
+/// matcher because its argument is a compound term, not a variable.  The emitted
+/// exit also carries the inlined MEM2BIG fact and the register linkage the
+/// returned carry needs (`read X0 s3 = read X6 s3`).
+#[test]
+fn the_outer_exit_names_the_operand_reads_for_bridge_pos() {
+    let (relation, _steps) = madd_positional_relation();
+    let plan = madd_kernel_plan();
+    let roles = madd_role_map();
+    let text = relation
+        .outer_exit_attachment(&plan, &roles, "s3")
+        .expect("the exit attachment is emitted");
+
+    // The two source operands are named `dA`, `dB` over the exit state.  The body
+    // is the inline read with the index replaced by the bound `u`.
+    assert!(
+        text.contains("ABBREV_TAC `dA = \\u:num. val (read (memory :> bytes64 (word_add (word x) (word (8 * (u))))) s3)`"),
+        "the x operand is named dA over s3: {text}"
+    );
+    assert!(
+        text.contains("ABBREV_TAC `dB = \\u:num. val (read (memory :> bytes64 (word_add (word y) (word (8 * (u))))) s3)`"),
+        "the y operand is named dB over s3: {text}"
+    );
+
+    // The restated relation applies the value functions, so the operand read is
+    // no longer inline inside the sum (it survives only in the ABBREV bodies).
+    let relation_section = text
+        .find("the exit relation, restated")
+        .map(|at| &text[at..])
+        .expect("the restated relation is emitted");
+    assert!(
+        relation_section.contains("dA ("),
+        "the relation applies dA: {relation_section}"
+    );
+    assert!(
+        relation_section.contains("dB ("),
+        "the relation applies dB: {relation_section}"
+    );
+
+    // MEM2BIG is carried inline (the standalone ISPECL fails on the polymorphic
+    // state type) and the returned-carry register linkage is named.
+    assert!(text.contains("bigdigit"), "MEM2BIG is carried: {text}");
+    assert!(
+        text.contains("read X0 s3 = read X6 s3"),
+        "the decoded mov linkage is carried: {text}"
+    );
+    assert!(
+        text.contains("< 2 EXP (64 * p)"),
+        "the destination bound mem < B^p is carried: {text}"
+    );
+
+    // The two library lemmas are applied at the exit.
+    for lemma in ["BRIDGE_POS", "CARRY_TERM"] {
+        assert!(text.contains(lemma), "the exit applies {lemma}: {text}");
+    }
+
+    // The naming is data-driven: renaming one operand array changes the source
+    // value and hence the emitted direction, staying general over the family.
+    let mut renamed = plan.clone();
+    renamed.operand_a = "u".to_string();
+    let renamed_text = relation
+        .outer_exit_attachment(&renamed, &roles, "s3")
+        .expect("the renamed exit attachment is emitted");
+    assert_ne!(
+        text, renamed_text,
+        "the attachment tracks the parsed operands"
+    );
+}
+
 /// An unbound array token is refused, not silently rendered.
 #[test]
 fn the_lowering_refuses_an_unbound_array() {

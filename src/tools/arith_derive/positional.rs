@@ -984,11 +984,15 @@ impl PositionalRelation {
             ),
             // XCII.154: the two library lemmas that discharge this goal, cited at
             // the exact goal they match (T11.27.4/T11.27.5).
-            "(* citation: BRIDGE_POS (T11.27.5) discharges `lowdigits (a*b+c) p`: for *)".to_string(),
-            "(*   arbitrary m,n,p,c it proves (S_p + c) MOD B^p = lowdigits (a*b+c) p, which is *)".to_string(),
+            "(* citation: BRIDGE_POS (T11.27.5) discharges `lowdigits (a*b+c) p`: for *)"
+                .to_string(),
+            "(*   arbitrary m,n,p,c it proves (S_p + c) MOD B^p = lowdigits (a*b+c) p, which is *)"
+                .to_string(),
             "(*   exactly this conjunct after BIGNUM_FROM_MEMORY_EQ_LOWDIGITS. *)".to_string(),
-            "(* citation: CARRY_TERM (T11.27.4) discharges the returned-carry conjunct *)".to_string(),
-            "(*   `2 EXP (64*p) * val(read X0) + mem = a*b+c` with C = (a*b+c) DIV B^p < 2, *)".to_string(),
+            "(* citation: CARRY_TERM (T11.27.4) discharges the returned-carry conjunct *)"
+                .to_string(),
+            "(*   `2 EXP (64*p) * val(read X0) + mem = a*b+c` with C = (a*b+c) DIV B^p < 2, *)"
+                .to_string(),
             "(*   C DIV 2^64 = 0, C MOD 2^64 = C and Z+S = C*B^p + (Z+S) MOD B^p. *)".to_string(),
             "REWRITE_TAC[BIGNUM_FROM_MEMORY_EQ_LOWDIGITS] THEN".to_string(),
             format!(
@@ -1470,6 +1474,14 @@ pub struct StateRoleMap {
     pub arrays: BTreeMap<String, ArrayRole>,
     /// Flag token (`cf`) to its lowered expression.
     pub flags: BTreeMap<String, String>,
+    /// Array token (`x3`) to the value-function name (`dA`) that names its limb
+    /// reads at the *current* point.  Naming the operand read as `dA (index)`
+    /// lets the higher-order matcher of `BRIDGE_POS`/`REINDEX` abstract the
+    /// index function; the inline read `val(read(...word(8*index)))` defeats that
+    /// matcher because its argument is a compound term, not a variable
+    /// (T11.27.6, XCII.155).  The entry point is never named: a loop invariant
+    /// cannot mention the entry state through a value function.
+    pub operand_functions: BTreeMap<String, String>,
     /// Identifier renames applied last (`P` to `p`), so the typed bound and the
     /// statement's variable can differ without the lowering knowing either.
     pub renames: BTreeMap<String, String>,
@@ -1485,6 +1497,7 @@ impl StateRoleMap {
             registers: BTreeMap::new(),
             arrays: BTreeMap::new(),
             flags: BTreeMap::new(),
+            operand_functions: BTreeMap::new(),
             renames: BTreeMap::new(),
         }
     }
@@ -1550,6 +1563,73 @@ impl StateRoleMap {
     pub fn with_flag(mut self, token: impl Into<String>, expr: impl Into<String>) -> StateRoleMap {
         self.flags.insert(role_key(&token.into()), expr.into());
         self
+    }
+
+    /// Name an array's limb reads at the current point as the value function
+    /// `name`, so `lower_state_read` emits `name (index)` rather than the inline
+    /// memory read (T11.27.6).
+    pub fn with_operand_function(
+        mut self,
+        array: impl Into<String>,
+        name: impl Into<String>,
+    ) -> StateRoleMap {
+        self.operand_functions
+            .insert(role_key(&array.into()), name.into());
+        self
+    }
+
+    /// The `(array token, function name)` pairs the exit attachment assigns to
+    /// the *source* arrays (the ones the region preserves), in register order.
+    /// A destination array is never an operand, so it is never named.  The names
+    /// follow the lemma's own metavariables (`dA`, `dB`, ...).
+    pub fn operand_function_names(&self) -> Vec<(String, String)> {
+        const NAMES: [&str; 4] = ["dA", "dB", "dC", "dD"];
+        self.arrays
+            .values()
+            .filter(|role| role.source_value.is_some())
+            .enumerate()
+            .filter_map(|(index, role)| {
+                NAMES
+                    .get(index)
+                    .map(|name| (role.register.clone(), (*name).to_string()))
+            })
+            .collect()
+    }
+
+    /// The `ABBREV_TAC` lines that name each source array's value function over
+    /// `state`.  The defining body is exactly the inline element read with the
+    /// index replaced by the bound variable `u`, so `name e` beta-reduces to the
+    /// inline read at `e`.
+    ///
+    /// The body is built directly rather than through [`Self::element_read`]: the
+    /// element read would itself name the operand once a function is registered,
+    /// producing a self-referential definition.
+    pub fn operand_function_abbrevs(&self, state: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for (token, name) in self.operand_function_names() {
+            let Some(role) = self.arrays.get(&role_key(&token)) else {
+                continue;
+            };
+            let bits = role.element_bytes * 8;
+            out.push(format!(
+                "ABBREV_TAC `{name} = \\u:num. val (read (memory :> bytes{bits} (word_add ({ptr}) (word ({bytes} * (u))))) {state})`",
+                ptr = role.pointer,
+                bytes = role.element_bytes,
+            ));
+        }
+        out
+    }
+
+    /// A copy of this role map asserted about `state`, with every source array's
+    /// limb reads named by [`Self::operand_function_names`].  Used to lower the
+    /// exit relation with named operands (T11.27.6).
+    pub fn with_operand_functions_at(&self, state: &str) -> StateRoleMap {
+        let mut map = self.clone();
+        map.state = state.to_string();
+        for (token, name) in self.operand_function_names() {
+            map.operand_functions.insert(role_key(&token), name);
+        }
+        map
     }
 
     pub fn with_rename(mut self, from: impl Into<String>, to: impl Into<String>) -> StateRoleMap {
@@ -1632,6 +1712,11 @@ impl StateRoleMap {
     fn element_read(&self, array: &ArrayRole, index: &str, point: ProgramPoint) -> String {
         let bits = array.element_bytes * 8;
         let state = self.state_for(point);
+        if point == ProgramPoint::Current {
+            if let Some(name) = self.operand_functions.get(&role_key(&array.register)) {
+                return format!("{name} ({index})");
+            }
+        }
         format!(
             "val (read (memory :> bytes{bits} (word_add ({ptr}) (word ({bytes} * ({index}))))) {state})",
             ptr = array.pointer,
@@ -2258,19 +2343,88 @@ impl PositionalRelation {
         .join("\n")
     }
 
-    /// (5) The outer exit at `i = p`: the carried value equals the returned word
-    /// (`C_RETURN = x6`, with the high carried word zero under `m + n <= p`), and
-    /// the terminal `nsum`/`lowdigits` bridge from XCII.140 discharges the
-    /// declared postcondition.
-    pub fn outer_exit_obligation(&self, plan: &KernelPlan) -> String {
-        [
-            format!(
-                "(* (5) outer exit at i = p: at {} the invariant gives C_RETURN = x6 = V_p, with V_p < B under m + n <= p; the terminal bridge follows *)",
-                plan.outer_test
+    /// (5) The outer-exit attachment (T11.27.6): name the operand reads as value
+    /// functions over the exit state, state the MEM2BIG and register linkage the
+    /// terminal carry needs, and apply `BRIDGE_POS`/`CARRY_TERM`.
+    ///
+    /// `BRIDGE_POS` and `CARRY_TERM` are stated over value functions `dA dB` and
+    /// a positional `nsum`; the loop invariant carries raw-memory reads
+    /// `val(read(memory :> bytes64 (word_add (word x) (word (8*…))))) s`.  The
+    /// higher-order matcher cannot abstract the index function out of that
+    /// compound read, so the operands are named first (`dA = \u. …`) and the
+    /// relation is restated over them; `dA e` beta-reduces to the inline read.
+    pub fn outer_exit_attachment(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        exit_state: &str,
+    ) -> Result<String, LoweringRefusal> {
+        let named = roles.with_operand_functions_at(exit_state);
+        let relation = named.lower_invariant_at(self, &plan.outer_extent, ProgramPoint::Current)?;
+        let mut lines = vec![format!(
+            "(* (5) outer exit at i = p: at {} the invariant gives C_RETURN = x6 = V_p, with V_p < B under m + n <= p; the terminal bridge follows *)",
+            plan.outer_test
+        )];
+        lines.push(
+            "(* T11.27.6: name the operand reads as value functions over the exit state so the *)"
+                .to_string(),
+        );
+        lines.push(
+            "(*   higher-order matcher of BRIDGE_POS can abstract the index function; the inline *)".to_string(),
+        );
+        lines.push(
+            "(*   read `val(read(memory :> bytes64 (word_add … (word (8*…))))) s` defeats it. *)"
+                .to_string(),
+        );
+        for abbrev in named.operand_function_abbrevs(exit_state) {
+            lines.push(format!("{abbrev} THEN"));
+        }
+        lines.push("(* the exit relation, restated over the named operands (beta-equal to the invariant): *)".to_string());
+        lines.push(format!("(*   {relation} *)"));
+        for (token, name) in named.operand_function_names() {
+            if let Some(role) = named.arrays.get(&role_key(&token)) {
+                if let Some(value) = &role.source_value {
+                    lines.push(
+                        "(* MEM2BIG (inlined; the standalone ISPECL fails on the polymorphic state type): *)"
+                            .to_string(),
+                    );
+                    lines.push(format!(
+                        "(*   {name} i = bigdigit {value} i  for  {name} i = val(read(memory :> bytes64 (word_add ({ptr}) (word (8*i))))) {exit_state} *)",
+                        ptr = role.pointer
+                    ));
+                }
+            }
+        }
+        lines.push(
+            "(*   from BIGDIGIT_BIGNUM_FROM_MEMORY with each operand equal to its preserved array value. *)".to_string(),
+        );
+        lines.push(
+            "(* register linkage the returned carry needs: `read X0 s3 = read X6 s3` (the decoded *)".to_string(),
+        );
+        lines.push(
+            "(*   `mov x0,x6`), `val (read X6 s3) < 2 EXP 64`, `val (read X7 s3) < 2 EXP 64`, and *)".to_string(),
+        );
+        lines.push(format!(
+            "(*   `read (memory :> bytes (word {z},8 * {p})) {exit_state} < 2 EXP (64 * {p})` (BIGNUM_FROM_MEMORY_BOUND). *)",
+            z = plan.result,
+            p = plan.len_p
+        ));
+        lines.push(self.terminal_bridge(plan));
+        Ok(lines.join("\n"))
+    }
+
+    /// The outer-exit obligation with the roles the lowering needs.  The exit
+    /// state is the post-simulation state the capture names `s3` (three decoded
+    /// instructions from the loop test `pc + 0x84`: `cmp`, `b.lo`, `mov x0,x6`).
+    pub fn outer_exit_obligation(&self, plan: &KernelPlan, roles: &StateRoleMap) -> String {
+        let exit_state = format!("{}3", plan.state);
+        match self.outer_exit_attachment(plan, roles, &exit_state) {
+            Ok(text) => text,
+            Err(reason) => format!(
+                "(* (5) outer exit at i = p: the attachment refuses: {reason} *)\n{}",
+                self.terminal_bridge(plan)
             ),
-            self.terminal_bridge(plan),
-        ]
-        .join("\n")
+        }
     }
 
     /// All five obligations, in the order the brief names them, emitted from the
@@ -2287,7 +2441,7 @@ impl PositionalRelation {
             self.inner_exit_obligation(plan, roles)?,
             self.outer_prologue_obligation(plan, body),
             self.outer_epilogue_obligation(plan, body),
-            self.outer_exit_obligation(plan),
+            self.outer_exit_obligation(plan, roles),
         ]
         .join("\n"))
     }

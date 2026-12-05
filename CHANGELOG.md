@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` outer-exit attachment is fixed; the match now fires (T11.27.6 / T11.26.1)
+
+- **Operand reads are named value functions.** `src/tools/arith_derive/positional.rs` gains
+  `StateRoleMap::operand_functions` / `with_operand_function`, so a source array's limb reads lower
+  to `dA (index)` at the current point instead of the inline
+  `val(read(memory :> bytes64 (word_add …)))`. `operand_function_abbrevs` emits the matching
+  `ABBREV_TAC \`dA = \u. … s3\`` definitions, and `PositionalRelation::outer_exit_attachment`
+  restates the exit relation over them, carries the inlined `MEM2BIG` (`dA i = bigdigit a i`, from
+  `BIGDIGIT_BIGNUM_FROM_MEMORY`) and the returned-carry linkage (`read X0 s3 = read X6 s3`,
+  `val X6/X7 < 2 EXP 64`, `mem < 2 EXP(64*p)`). The naming is data-driven: a destination array is
+  never named; `dA`/`dB` follow the lemma's metavariables.
+- **The higher-order match fires; the exit is not yet closed.** In the sealed capture `REINDEX` and
+  `BRIDGE_POS` now match the named relation with no tactic exception, and the operand sums reduce
+  with the proved `SUM_RECOVER`/`mod_relax`. Conjunct 2 still needs `read X0 s3 = read X6 s3` to be
+  *captured* by the exit simulation (the `mov x0,x6` result is discarded with the old state), and
+  conjunct 1's assembly is tactic scheduling. `emit --mode answer` refuses (`rc=1`, no
+  `answer.txt`); no evaluator, no judge `OK`; both `madd` rows stay `superseded`, ledger untouched
+  at 253.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green (104 suites), clippy
+  `-D warnings` clean. Receipt `research/receipts/xcii155-outer-exit.md`.
+
 ### The `madd` close cites the library lemmas at the goals they discharge (T11.27.6 / T11.26.1)
 
 - **Citations wired, not statements changed.** `src/tools/arith_derive/positional.rs` now emits the
