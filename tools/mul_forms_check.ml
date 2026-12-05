@@ -687,6 +687,113 @@ let sha256_hex (message : string) =
        [!h0; !h1; !h2; !h3; !h4; !h5; !h6; !h7]);;
 
 (* ------------------------------------------------------------------------- *)
+(* T11.30.6  Conditional subtraction and the decoded branch.                  *)
+(*                                                                            *)
+(* `U = MIN (k+1) m`, `L = (k+1)-n` (natural subtraction is already `max 0`).  *)
+(* The machine's `subs` computes `U - L` in nat; `b.ls` is taken exactly when  *)
+(* `U <= L`, i.e. when the result is zero.  This is the wrap case `U < L`: the *)
+(* natural result is 0 and the branch is taken, but the counter is NOT claimed *)
+(* to equal `N` there -- only the empty/positive dichotomy is.  The rule is    *)
+(* general in `k m n`; it is not a `madd` instance.                           *)
+(* ------------------------------------------------------------------------- *)
+
+let COND_SUB_BRANCH = prove
+ (`!U L:num.
+     ((U - L = 0) <=> U <= L) /\
+     (U <= L ==> U - L = 0) /\
+     (L < U ==> 0 < U - L)`,
+  REPEAT GEN_TAC THEN ARITH_TAC);;
+
+let COND_SUB_MINMAX = prove
+ (`!k m n:num.
+     (((MIN (k + 1) m) - ((k + 1) - n) = 0) <=>
+      (MIN (k + 1) m) <= ((k + 1) - n)) /\
+     ((MIN (k + 1) m) <= ((k + 1) - n) ==>
+      (MIN (k + 1) m) - ((k + 1) - n) = 0) /\
+     (((k + 1) - n) < (MIN (k + 1) m) ==>
+      0 < (MIN (k + 1) m) - ((k + 1) - n))`,
+  REPEAT GEN_TAC THEN
+  MATCH_ACCEPT_TAC (ISPECL [`MIN (k + 1) m:num`; `(k + 1) - n:num`] COND_SUB_BRANCH));;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.30.7  The one-term partial-sum extension.                              *)
+(*                                                                            *)
+(* Core `NSUM_CLAUSES_NUMSEG_LT` read as an append: extending the prefix      *)
+(* `{k | k < n}` by the single new index `n`.  The inner body's partial sum    *)
+(* grows by exactly one operand product; this is the summand extension, not a  *)
+(* `madd` instance.                                                           *)
+(* ------------------------------------------------------------------------- *)
+
+let NSUM_APPEND_ONE = prove
+ (`!f:num->num n. nsum {k | k < SUC n} f = nsum {k | k < n} f + f n`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT]);;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.30.8  Generic nested conservation.                                     *)
+(*                                                                            *)
+(* An outer invariant `Z + B^i*C = c + S` with carried value `C`, and an inner *)
+(* accumulator `A = C + Zi + D` (`Zi` the destination limb the pass reads, `D` *)
+(* the pass contribution).  The epilogue stores the low word (`A MOD B`) into  *)
+(* the limb and carries `A DIV B`, i.e. rewrites the limb `Zi` to `znew` with  *)
+(* `A = B*C' + znew`, `Z = B^i*Zi + rest`.  Then the outer invariant advances   *)
+(* with the weighted contribution `B^i*D`.  This is a pure `num` rule about    *)
+(* any radix `B`, index `i`, and decomposition; it names no routine.           *)
+(* ------------------------------------------------------------------------- *)
+
+let CONSERV_STORE_FACTOR = prove
+ (`!B C C' Zi znew rest D i:num.
+     B*C' + znew = C + Zi + D
+     ==> B EXP i * (B*C') + (B EXP i*znew + rest) = B EXP i*(C+Zi+D)+rest`,
+  REPEAT GEN_TAC THEN DISCH_THEN(fun h ->
+    REWRITE_TAC[ADD_ASSOC] THEN REWRITE_TAC[GSYM LEFT_ADD_DISTRIB] THEN
+    REWRITE_TAC[h] THEN REWRITE_TAC[ADD_ASSOC]));;
+
+let CONSERV_CARRY_EXPAND = prove
+ (`!B C Zi rest D c S i:num.
+     B EXP i*C + (B EXP i*Zi + rest) = c + S
+     ==> B EXP i*(C+Zi+D)+rest = c+(S+B EXP i*D)`,
+  REPEAT GEN_TAC THEN DISCH_THEN(fun h ->
+    REWRITE_TAC[ADD_ASSOC] THEN SUBST1_TAC (GSYM h) THEN
+    REWRITE_TAC[LEFT_ADD_DISTRIB; ADD_ASSOC] THEN
+    ABBREV_TAC `x = B EXP i * C` THEN ABBREV_TAC `y = B EXP i * Zi` THEN
+    ABBREV_TAC `z = B EXP i * D` THEN ARITH_TAC));;
+
+let NESTED_CONSERVATION = prove
+ (`!A B C C' c S D Zi znew rest i:num.
+     A = C + Zi + D /\ A = B * C' + znew /\
+     B EXP i * C + (B EXP i * Zi + rest) = c + S
+     ==> B EXP (i + 1) * C' + (B EXP i * znew + rest) =
+         c + (S + B EXP i * D)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `B * C' + znew = C + Zi + D` ASSUME_TAC THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `B EXP (i + 1) = B EXP i * B` SUBST1_TAC THENL
+   [REWRITE_TAC[EXP_ADD; EXP_1]; ALL_TAC] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `B EXP i * (C + Zi + D) + rest` THEN CONJ_TAC THENL
+   [REWRITE_TAC[GSYM MULT_ASSOC] THEN
+    MATCH_MP_TAC CONSERV_STORE_FACTOR THEN ASM_MESON_TAC[];
+    MATCH_MP_TAC CONSERV_CARRY_EXPAND THEN ASM_MESON_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.30.9  Zero-trip is the same conservation with `D = 0`.                 *)
+(* ------------------------------------------------------------------------- *)
+
+let CONSERV_ZERO = prove
+ (`!A B C C' c S Zi znew rest i:num.
+     A = C + Zi /\ A = B * C' + znew /\
+     B EXP i * C + (B EXP i * Zi + rest) = c + S
+     ==> B EXP (i + 1) * C' + (B EXP i * znew + rest) = c + S`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `c + (S + B EXP i * (0:num))` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC (ISPECL
+      [`A:num`; `B:num`; `C:num`; `C':num`; `c:num`; `S:num`; `0:num`;
+       `Zi:num`; `znew:num`; `rest:num`; `i:num`] NESTED_CONSERVATION) THEN
+    ASM_MESON_TAC[ADD_CLAUSES; MULT_CLAUSES];
+    REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: zero hypotheses and the standard mask for every theorem.           *)
 (* ------------------------------------------------------------------------- *)
 
@@ -714,6 +821,13 @@ let mul_form_theorems = [
   ("PROD_BOUND", PROD_BOUND);
   ("EXIT_CARRY_S", EXIT_CARRY_S);
   ("CONJ1", CONJ1);
+  ("COND_SUB_BRANCH", COND_SUB_BRANCH);
+  ("COND_SUB_MINMAX", COND_SUB_MINMAX);
+  ("NSUM_APPEND_ONE", NSUM_APPEND_ONE);
+  ("CONSERV_STORE_FACTOR", CONSERV_STORE_FACTOR);
+  ("CONSERV_CARRY_EXPAND", CONSERV_CARRY_EXPAND);
+  ("NESTED_CONSERVATION", NESTED_CONSERVATION);
+  ("CONSERV_ZERO", CONSERV_ZERO);
 ];;
 
 List.iter (fun (name, th) ->

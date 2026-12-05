@@ -47,6 +47,13 @@ pub const MADD_ROOTS: &[&str] = &[
     "SUM_RECOVER",
     "SUBBLOCK_CONTAINED",
     "SUBBLOCK_NONOVERLAPPING",
+    // T11.30.6-T11.30.10: the four inner obligations as general mechanisms.
+    "COND_SUB_MINMAX",
+    "WORD_SUB_WORD",
+    "NSUM_APPEND_ONE",
+    "NESTED_CONSERVATION",
+    "CONSERV_ZERO",
+    "REGION_SUBBLOCK_CONTAINED",
 ];
 
 /// One `let <id> = prove ... ;;` block, verbatim.

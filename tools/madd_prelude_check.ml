@@ -41,6 +41,20 @@ let SUBBLOCK_CONTAINED = prove
   EXISTS_TAC `8 * i + q` THEN CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
   REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC);;
 
+(* T11.30.10: the same containment for an arbitrary base and stride -- the
+   region `[base+8*k, base+8*k+8)` is contained in `[base, base+8*p)` for any
+   `k < p`.  This is the general memory-region reasoning the store's
+   non-modification condition needs; `SUBBLOCK_CONTAINED` is its `base = z`
+   specialization. *)
+let REGION_SUBBLOCK_CONTAINED = prove
+ (`!base:num p k:num.
+     k < p
+     ==> contained (word_add (word base) (word (8 * k)),8) (word base,8 * p)`,
+  REWRITE_TAC[CONTAINED] THEN REPEAT GEN_TAC THEN DISCH_TAC THEN
+  X_GEN_TAC `q:num` THEN DISCH_TAC THEN
+  EXISTS_TAC `8 * k + q` THEN CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC);;
+
 let CONTAINED_SELF = prove
  (`!r:int64#num. contained r r`,
   REWRITE_TAC[CONTAINED; FORALL_PAIR_THM] THEN MESON_TAC[]);;
@@ -57,3 +71,15 @@ let SUBBLOCK_NONOVERLAPPING = prove
   MATCH_MP_TAC NONOVERLAPPING_SUBREGIONS THEN
   MAP_EVERY EXISTS_TAC [`a:int64`; `l:num`; `b1:int64`; `b2:num`] THEN
   ASM_REWRITE_TAC[CONTAINED_SELF]);;
+
+(* T11.30.6 (machine form).  The decoded `subs x10, x10, #1` from an in-range
+   `a` with `b <= a` computes `word_sub (word a) (word b) = word (a - b)`.
+   Instantiating `b = 1` gives the inner body's counter decrement `word (i+1)`
+   to `word i`; the zero flag is then `i = 0` by `VAL_WORD` and `i < 2 EXP 64`.
+   The branch half (`b.ls` taken iff the result is zero) is the pure
+   `COND_SUB_BRANCH`/`COND_SUB_MINMAX` in the core script, not restated here. *)
+let WORD_SUB_WORD = prove
+ (`!a b:num. b <= a ==> word_sub (word a:int64) (word b) = word (a - b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word (a - b):int64 = word_sub (word a) (word b)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[WORD_SUB]; ASM_REWRITE_TAC[]]);;

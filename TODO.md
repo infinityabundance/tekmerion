@@ -13039,7 +13039,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the body (accumulator + `nsum` append) and the exit (store self-modification +
   the outer relation) remain as precise subgoals. `madd` still emits but does not
   close, so no judge `OK` and both rows stay `superseded` (ledger 253). Receipt
-  `research/receipts/xcii161-madd-inner.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  `research/receipts/xcii161-madd-inner.md`. **XCII.165 captures the four inner
+  obligations as general mechanisms** (`COND_SUB_{BRANCH,MINMAX}`, `WORD_SUB_WORD`,
+  `NSUM_APPEND_ONE`, `NESTED_CONSERVATION`/`CONSERV_ZERO`,
+  `REGION_SUBBLOCK_CONTAINED`), all kernel/prelude `hyps=0`, inlined into the
+  emitted answer (T11.30.6–T11.30.10). The sealed capture is still `Residual` at
+  **4 subgoals** (inner initial, inner body, inner exit, zero-trip; snapshot
+  `d666a74a…`), so the evaluator is not run and no judge `OK`/`PROFILE` is
+  claimed; both rows stay `superseded`, ledger 253. Receipt
+  `research/receipts/xcii165-inner-frame.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13328,18 +13336,47 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [ ] **T11.30.6 Certify the subtraction/branch relationship.** `N_k = 0 ⇔ U_k ≤ L_k` where
   `U_k = min(k+1,m)`, `L_k = max(0,k+1−n)`; a reusable conditional-subtraction theorem covering
   the wrap case. Do **not** prove `counter = N_k` on the empty branch.
+  **XCII.165: mechanism proved, goal 3 not discharged.** `COND_SUB_BRANCH` and
+  `COND_SUB_MINMAX` (`tools/mul_forms_check.ml`, core, `hyps=0 mask=[1,2,3]`,
+  sha256 `bdcb7fff…`/`a24f837f…`) state `(U-L=0 ⇔ U≤L)` with the wrap case and
+  no `counter=N` claim; `WORD_SUB_WORD` (prelude, `hyps=0`) gives the decrement.
+  They are inlined and cited in `inner_initial_obligation`/`inner_body_obligation`.
+  The inner-initial `b.ls` split at `pc+0x38` is still not emitted, so the sealed
+  capture leaves goal 3 (receipt `research/receipts/xcii165-inner-frame.md`).
 - [ ] **T11.30.7 Complete the inner semantic frame.** For remaining count `r`: `u = U_k − r`,
   `v = k − U_k + r`; establish that the loaded words are `a_u`, `b_v`, the pointer relations
   and operand-memory preservation; then `A_{r−1} = A_r + a_u b_v` and the one-term partial-sum
   extension.
+  **XCII.165: append proved, goal 2 not discharged.** `NSUM_APPEND_ONE` (core,
+  `hyps=0`, sha256 `a4233558…`) is the one-term append; the 192-bit congruence
+  stays `EQUAL_FROM_CONGRUENT_REAL` + `ACC_BOUND_3WORD`, all cited in
+  `inner_body_obligation`. The exact body goal (three conjuncts) is in the
+  receipt; the `z`-witness that turns the simulated modulus into the equality is
+  still missing.
 - [ ] **T11.30.8 Freeze the outer conservation through the inner induction.** `C_k = l0 + B·h0`;
   the inner invariant must carry `Z_k + B^k(l0+B·h0) = c + S_k` alongside the evolved
   accumulator, and the epilogue's store/carry propagation must compose back to the outer
   invariant. Make it a generic nested-conservation rule.
-- [ ] **T11.30.9 Zero-trip reuses the same conservation with `P_k = 0`** — no separate proof.
-- [ ] **T11.30.10 Memory-region containment:** `0 ≤ k < p ⇒ region(z+8k,8) ⊆ region(z,8p)`,
+  **XCII.165: rule proved, goal 1 not discharged.** `NESTED_CONSERVATION` (core,
+  `hyps=0`, sha256 `9b3628bf…`) is generic in radix/index/decomposition, with
+  sub-rules `CONSERV_STORE_FACTOR`/`CONSERV_CARRY_EXPAND`; it is inlined and
+  cited in `inner_exit_obligation`. The exit store/carry arithmetic is not yet
+  composed against it, so goal 1 (and goal 4) remain residual.
+- [x] **T11.30.9 Zero-trip reuses the same conservation with `P_k = 0`** — no separate proof.
+  **Done (XCII.165) as the mechanism.** `CONSERV_ZERO` (core, `hyps=0`, sha256
+  `fe512ab6…`) is derived from `NESTED_CONSERVATION` by instantiating `D = 0`, so
+  there is no separate conservation proof. The zero-trip *goal* (goal 4) is still
+  not discharged, however — the same residual as goals 1–3 (receipt
+  `xcii165-inner-frame.md` §4.1).
+- [x] **T11.30.10 Memory-region containment:** `0 ≤ k < p ⇒ region(z+8k,8) ⊆ region(z,8p)`,
   derived from the established non-overlap of the destination region; reusable, not a `madd`
   patch.
+  **Done (XCII.165).** `REGION_SUBBLOCK_CONTAINED` (prelude, `hyps=0 mask=[1,2,3]`)
+  proves `k < p ⇒ contained (base + 8k, 8) (base, 8p)` for an arbitrary base; the
+  emitter now uses it (not the `z`-specialised `SUBBLOCK_CONTAINED`) in the exit
+  store's containment subgoal. The store step is supplied in the general form;
+  the exit goal is still blocked on the arithmetic (§4.1 goal 1), not on the
+  containment.
 - [ ] **T11.30.11 DSFB must discover missing logical context `J`**, not only coefficients:
   for `H ∧ T ⇒ Q`, propose `J` such that entry ⇒ `J`, `H ∧ J ∧ T ⇒ J'`, and `H ∧ J ∧ T ⇒ Q`.
   The four current residuals are the development examples.
