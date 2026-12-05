@@ -7,6 +7,10 @@ conjunction, not a label.  T11.16 corrects four schema defects:
 
 * independent construction is a **verified target-proof withholding protocol**,
   not an identical answer digest and not `construction = generated`;
+* T11.18.3 hardens that protocol: a record must name the protocol id and
+  version, bind every withheld artifact to a digest, name the verifier and the
+  run, and carry a **recomputed** receipt digest.  `verified = true` alone is
+  never sufficient.
 * admission is typed by an **evidence key** over
   `{artifact, statement, certificate, semantics, dependencies}`, not by a task
   name;
@@ -98,6 +102,7 @@ Usage:
                                          [--evidence-keys-out PATH]
     python3 tools/evidence_dimensions.py --check-admission PATH
     python3 tools/evidence_dimensions.py --check-emission PATH
+    python3 tools/evidence_dimensions.py --check-withholding PATH
 
 `--out` writes the table elsewhere (used for the control runs).
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
@@ -106,6 +111,9 @@ corruption control); it never mutates the committed table.
 task's observations do not share one available evidence key (or carry only a
 name).  `--check-emission` reads a current-emission table and exits non-zero
 when any row is not currently reproducible against the built emitter.
+`--check-withholding` validates a withholding protocol document (the committed
+one, or a synthetic fixture): every record must satisfy the hardened schema and
+its receipt digest is recomputed from the receipt file.
 
 Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
         research/axis-a/evidence-keys.csv (or `--evidence-keys-out`).
@@ -404,14 +412,117 @@ def statement_dimension(task: str, expected: dict[str, dict[str, str]]):
     return "yes", ""
 
 
-def independence_dimension(task: str, coverage_row: dict, protocol: dict):
+def _resolve_receipt(protocol_path: str, receipt: str) -> str:
+    """Resolve a record's receipt path.
+
+    Relative paths resolve against the protocol file's own directory first (so
+    a synthetic fixture and its receipt can live together in `/tmp`), then the
+    repository root (the committed protocol names a repo-relative receipt).
+    """
+    if os.path.isabs(receipt):
+        return receipt
+    protocol_dir = os.path.dirname(os.path.abspath(protocol_path))
+    for base in (protocol_dir, ROOT):
+        candidate = os.path.join(base, receipt)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(ROOT, receipt)
+
+
+def validate_withholding_record(
+    record, protocol: dict, protocol_path: str = WITHHOLDING_PROTOCOL
+):
+    """Enforce every field of the withholding protocol (T11.18.3).
+
+    Returns `(ok, reason)`.  A record is accepted only when it:
+
+    * names the protocol id and version recorded in the protocol document;
+    * names the task, verifier, run id and sealed-at time;
+    * carries a non-empty `withheld` list whose items each bind an artifact
+      name to a 64-hex SHA-256, and which covers every artifact the protocol
+      declares (`withheld_artifacts`);
+    * is marked `verified = true`; and
+    * names a receipt file whose SHA-256, recomputed here, equals
+      `receipt_sha256`.
+
+    A Boolean `verified` flag alone is never sufficient.
+    """
+    if not isinstance(record, dict):
+        return False, "record-not-an-object"
+    protocol_id = protocol.get("protocol")
+    if not isinstance(protocol_id, str) or not protocol_id:
+        return False, "protocol-id-missing"
+    version = protocol.get("version")
+    if not isinstance(version, int):
+        return False, "protocol-version-missing"
+
+    for field in (
+        "task",
+        "protocol",
+        "protocol_version",
+        "withheld",
+        "verifier",
+        "run_id",
+        "receipt",
+        "receipt_sha256",
+        "sealed_at",
+    ):
+        if field not in record or record[field] in (None, "", [], {}):
+            return False, f"missing-field:{field}"
+    if record["protocol"] != protocol_id:
+        return False, f"protocol-mismatch:{record['protocol']!r}"
+    if record["protocol_version"] != version:
+        return False, f"protocol-version-mismatch:{record['protocol_version']!r}"
+    if record.get("verified") is not True:
+        return False, "not-verified"
+
+    withheld = record["withheld"]
+    if not isinstance(withheld, list):
+        return False, "withheld-not-a-list"
+    if not withheld:
+        return False, "withheld-empty"
+    required = set(protocol.get("withheld_artifacts") or [])
+    named: set[str] = set()
+    for item in withheld:
+        if not isinstance(item, dict):
+            return False, "withheld-item-not-an-object"
+        artifact = item.get("artifact")
+        digest = item.get("sha256")
+        if not isinstance(artifact, str) or not artifact:
+            return False, "withheld-item-missing-artifact"
+        if not is_hex64(digest or ""):
+            return False, f"withheld-item-bad-digest:{artifact}"
+        named.add(artifact)
+    missing = required - named
+    if missing:
+        return False, "withheld-artifacts-incomplete:" + ",".join(sorted(missing))
+
+    claimed = str(record["receipt_sha256"]).strip().lower()
+    if not is_hex64(claimed):
+        return False, f"receipt-sha256-malformed:{claimed!r}"
+    receipt_path = _resolve_receipt(protocol_path, str(record["receipt"]))
+    if not os.path.isfile(receipt_path):
+        return False, f"receipt-missing:{record['receipt']}"
+    actual = file_sha256(receipt_path)
+    if actual != claimed:
+        return False, f"receipt-sha256-mismatch:claimed={claimed}:actual={actual}"
+    return True, ""
+
+
+def independence_dimension(
+    task: str,
+    coverage_row: dict,
+    protocol: dict,
+    protocol_path: str = WITHHOLDING_PROTOCOL,
+):
     """Target-proof withholding evidence; never `construction = generated`.
 
     Order is deliberate and fail-closed:
 
     1. a disclosed `construction = transplanted:*` row is `no` by definition;
-    2. a verified withholding record makes it `yes`;
-    3. otherwise `unknown`, never `yes`.
+    2. a record that passes the hardened validator (T11.18.3) makes it `yes`;
+    3. otherwise `unknown` if there is no record, and `no` if there is an
+       invalid record.  A Boolean `verified = true` alone is never enough.
     """
     construction = (coverage_row.get("construction") or "").strip()
     if construction.startswith("transplanted:"):
@@ -422,15 +533,10 @@ def independence_dimension(task: str, coverage_row: dict, protocol: dict):
         if not protocol:
             return "unknown", WITHHOLDING_ABSENT_REASON
         return "unknown", "task-not-in-withholding-protocol"
-    withheld = entry.get("withheld") or []
-    if (
-        entry.get("verified") is True
-        and isinstance(withheld, list)
-        and withheld
-        and entry.get("receipt")
-    ):
+    ok, reason = validate_withholding_record(entry, protocol, protocol_path)
+    if ok:
         return "yes", ""
-    return "no", f"withholding-record-not-verified:{entry!r}"
+    return "no", f"withholding-record-invalid:{reason}"
 
 
 def and3(conjuncts: list[tuple[str, str]]):
@@ -610,6 +716,7 @@ def parse_args(argv: list[str]):
         "evidence_keys_out": EVIDENCE_KEYS,
         "check_admission": None,
         "check_emission": None,
+        "check_withholding": None,
     }
     i = 0
     while i < len(argv):
@@ -628,6 +735,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--check-emission":
             opts["check_emission"] = argv[i + 1]
+            i += 2
+        elif key == "--check-withholding":
+            opts["check_withholding"] = argv[i + 1]
             i += 2
         else:
             raise SystemExit(f"unknown argument {key!r}")
@@ -694,6 +804,47 @@ def check_emission(path: str) -> int:
     return 0 if not_reproducible == 0 else 1
 
 
+def check_withholding(path: str) -> int:
+    """Validate a withholding protocol document and every record in it."""
+    if not os.path.exists(path):
+        print(f"withholding protocol not found: {path}")
+        return 1
+    protocol = load_json(path)
+    problems: list[str] = []
+    if not isinstance(protocol.get("protocol"), str) or not protocol["protocol"]:
+        problems.append("protocol-id-missing")
+    if not isinstance(protocol.get("version"), int):
+        problems.append("protocol-version-missing")
+    declared = protocol.get("withheld_artifacts")
+    if not isinstance(declared, list) or not declared:
+        problems.append("withheld-artifacts-missing")
+    records = protocol.get("records")
+    if not isinstance(records, dict):
+        problems.append("records-not-an-object")
+        records = {}
+
+    accepted = 0
+    for task in sorted(records):
+        record = records[task]
+        if isinstance(record, dict) and record.get("task") != task:
+            problems.append(f"{task}:task-key-mismatch:{record.get('task')!r}")
+            print(f"  refuse {task}: task-key-mismatch")
+            continue
+        ok, reason = validate_withholding_record(record, protocol, path)
+        if ok:
+            accepted += 1
+            print(f"  accept {task}")
+        else:
+            problems.append(f"{task}:{reason}")
+            print(f"  refuse {task}: {reason}")
+    print(f"records {len(records)}")
+    print(f"accepted {accepted}")
+    if problems:
+        print("refused " + "; ".join(problems))
+        return 1
+    return 0
+
+
 def main(argv: list[str]) -> int:
     opts = parse_args(argv)
 
@@ -701,6 +852,8 @@ def main(argv: list[str]) -> int:
         return check_admission(opts["check_admission"])
     if opts["check_emission"] is not None:
         return check_emission(opts["check_emission"])
+    if opts["check_withholding"] is not None:
+        return check_withholding(opts["check_withholding"])
 
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
         coverage = list(csv.DictReader(handle))

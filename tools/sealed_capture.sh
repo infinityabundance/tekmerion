@@ -1,0 +1,323 @@
+#!/bin/bash
+# XCII.110 -- sealed synthesis capture (T11.18.1).
+#
+# TWO ENVIRONMENTS, EXPLICITLY SEPARATED
+# --------------------------------------
+# retrospective (tools/residual_capture.sh)
+#   Loads the upstream proof file and keeps every theorem preceding the target.
+#   Permitted for: replaying a known proof, checking the checker, measuring the
+#   residual stack of a candidate against the human prefix.
+#   Forbidden for: any claim of independent synthesis.  The preceding theorems
+#   can supply exactly the structure the synthesis experiment must withhold.
+#
+# sealed (this script)
+#   * the upstream proof file for the target is NOT on any load path and is not
+#     read -- not even its preceding theorems (there is no prefix stage here);
+#   * the machine-code definition is built from the ELF/object only
+#     (`define_from_elf`, which reads the object's `.text` section);
+#   * the goal statement comes from a specification text supplied with
+#     `--statement` or `--statement-from-problems` (the retrieved problem
+#     statement, not the capture);
+#   * the expected conclusion digest comes from
+#     `research/axis-a/expected-statements.csv`, an input prepared independently
+#     of the candidate;
+#   * the approved general-purpose library is passed explicitly with
+#     `--library-dir` and its file digests are recorded;
+#   * the tool refuses when the target's upstream proof file is reachable on the
+#     effective load path.
+#
+# This script proves the environment.  It does NOT claim that any answer was
+# independently synthesised: the candidate is whatever `--answer` names.
+#
+# Usage:
+#   tools/sealed_capture.sh --task <task> --arch <arm|x86> \
+#       --statement <file> --library-dir <dir> [--answer <file>] \
+#       [--expected-statements <csv>] [--object <path>] \
+#       [--mc-name <name>] [--exec-name <name>] \
+#       [--extra-load-path <dir>]... [--derive-expected] \
+#       [--cap <mem>] [--timeout <secs>] [--workdir <dir>]
+#
+#   --derive-expected   parse the specification statement in the sealed
+#                       environment and print its canonical conclusion digest;
+#                       does not run the candidate.  Used once to populate
+#                       `research/axis-a/expected-statements.csv`.
+#
+# `--library-dir` is required.  The approved library is never located by a
+# hidden default: the invocation names it, and its digests are recorded.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+H="$ROOT/.bench/hol-light-stamp3"
+B="$H/_opam/bin"
+S2N="$ROOT/.bench/s2n-bignum"
+CAP="${TEKMERION_CAPTURE_CAP:-12G}"
+CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-1800}"
+EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
+ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
+
+task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
+problems_json=""
+derive=0 workdir="" extra_load=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --task) task="$2"; shift 2;;
+    --arch) arch="$2"; shift 2;;
+    --statement) statement="$2"; shift 2;;
+    --statement-from-problems) problems_json="$2"; shift 2;;
+    --library-dir) library_dir="$2"; shift 2;;
+    --answer) answer="$2"; shift 2;;
+    --expected-statements) EXPECTED_CSV="$2"; shift 2;;
+    --object) object="$2"; shift 2;;
+    --mc-name) mc_name="$2"; shift 2;;
+    --exec-name) exec_name="$2"; shift 2;;
+    --extra-load-path) extra_load+=("$2"); shift 2;;
+    --derive-expected) derive=1; shift;;
+    --cap) CAP="$2"; shift 2;;
+    --timeout) CAP_TIMEOUT="$2"; shift 2;;
+    --workdir) workdir="$2"; shift 2;;
+    -h|--help) sed -n '2,60p' "$0"; exit 0;;
+    *) echo "sealed: unknown argument $1" >&2; exit 2;;
+  esac
+done
+
+for required in task arch library_dir; do
+  eval "value=\${$required}"
+  [ -n "$value" ] || { echo "sealed: --$required is required" >&2; exit 2; }
+done
+# The specification statement can be named directly or extracted from the
+# benchmark problem set (`.bench/problems.json`, field `query`).  Extraction is
+# deferred until `--task` is known.
+if [ -n "$problems_json" ]; then
+  [ -z "$statement" ] || { echo "sealed: use --statement or --statement-from-problems, not both" >&2; exit 2; }
+  [ -f "$problems_json" ] || { echo "sealed: problem set not found: $problems_json" >&2; exit 2; }
+  tmp="$ROOT/.bench/sealed_capture/_statement.$task"
+  mkdir -p "$(dirname "$tmp")"
+  if ! python3 - "$problems_json" "$task" "$tmp" <<'PY'
+import json, sys
+problems, task, out = sys.argv[1], sys.argv[2], sys.argv[3]
+data = json.load(open(problems, "r", encoding="utf-8"))
+entry = data.get(task)
+if not isinstance(entry, dict) or "query" not in entry:
+    sys.exit("sealed: no query field for %s in %s" % (task, problems))
+with open(out, "w", encoding="utf-8") as handle:
+    handle.write(entry["query"])
+PY
+  then
+    echo "sealed: failed to extract specification statement" >&2
+    exit 2
+  fi
+  statement="$tmp"
+fi
+[ -n "$statement" ] || { echo "sealed: --statement or --statement-from-problems is required" >&2; exit 2; }
+# Resolve the library directory now: the compile/link steps run from the
+# work directory, so a relative --library-dir would otherwise stop resolving.
+library_dir="$(realpath -m "$library_dir")"
+if [ "$derive" -eq 0 ] && [ -z "$answer" ]; then
+  echo "sealed: --answer is required unless --derive-expected is set" >&2
+  exit 2
+fi
+if [ "$derive" -eq 1 ] && [ -n "$answer" ]; then
+  echo "sealed: --derive-expected does not run a candidate; drop --answer" >&2
+  exit 2
+fi
+[ -f "$statement" ] || { echo "sealed: statement file not found: $statement" >&2; exit 2; }
+if [ "$derive" -eq 0 ]; then
+  [ -f "$answer" ] || { echo "sealed: answer file not found: $answer" >&2; exit 2; }
+fi
+lib_prelude="$library_dir/x25_prelude_$arch.cmx"
+lib_defs="$library_dir/x25_defs.cmx"
+for lib in "$lib_prelude" "$lib_defs"; do
+  [ -f "$lib" ] || { echo "sealed: approved library missing: $lib" >&2; exit 2; }
+done
+[ -d "$H" ] || { echo "sealed: stamp3 kernel missing: $H" >&2; exit 2; }
+
+theorem="${task##*.}"
+base="$(printf '%s' "$task" | cut -d. -f2)"
+upstream="$S2N/$arch/proofs/$base.ml"
+[ "${mc_name:-}" ] || mc_name="${base}_mc"
+[ "${exec_name:-}" ] || exec_name="$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')_EXEC"
+
+# The object path is an independent committed binding, not a line read from the
+# upstream proof.  `--object` overrides it; otherwise it comes from
+# `research/axis-a/artifact-bindings.csv`.
+if [ -z "$object" ]; then
+  object="$(python3 - "$ARTIFACTS" "$task" <<'PY'
+import csv, sys
+path, task = sys.argv[1], sys.argv[2]
+with open(path, newline="", encoding="utf-8") as handle:
+    for row in csv.DictReader(handle):
+        if row.get("task") == task:
+            print(row.get("object_path") or row.get("object") or "")
+            break
+PY
+)"
+fi
+[ -n "$object" ] || { echo "sealed: no artifact binding for $task; pass --object" >&2; exit 2; }
+case "$object" in
+  /*) object_abs="$object";;
+  *) object_abs="$ROOT/$object";;
+esac
+[ -f "$object_abs" ] || { echo "sealed: object not found: $object_abs" >&2; exit 2; }
+
+# ---------------------------------------------------------------------------
+# Refuse when the target's upstream proof is reachable on the load path.
+#
+# The effective include path is the stamp3 kernel, the explicitly approved
+# library directory, OCAMLPATH, and any caller-added --extra-load-path.  A file
+# is reachable if one of those directories is an ancestor of it, or if it
+# contains the target proof module (`<base>.ml`, `.cmx`, `.cmi`) at the
+# top level, under `proofs/`, or under `<arch>/proofs/`.
+# ---------------------------------------------------------------------------
+refuse_if_reachable() {
+  local up rd d cand
+  up="$(realpath -m "$upstream")"
+  local dirs=("$H" "$lib_dir" "$H/_opam/lib")
+  local d2
+  for d2 in "${extra_load[@]:-}"; do
+    [ -n "$d2" ] && dirs+=("$d2")
+  done
+  for d in "${dirs[@]}"; do
+    [ -n "$d" ] || continue
+    rd="$(realpath -m "$d")"
+    case "$up" in
+      "$rd"/*)
+        echo "sealed: refused: upstream proof file reachable on load path: $up under $rd" >&2
+        exit 3;;
+    esac
+    for cand in "$d/$base.ml" "$d/$base.cmx" "$d/$base.cmi" \
+                "$d/proofs/$base.ml" "$d/proofs/$base.cmx" \
+                "$d/$arch/proofs/$base.ml" "$d/$arch/proofs/$base.cmx"; do
+      if [ -e "$cand" ]; then
+        echo "sealed: refused: upstream proof module reachable on load path: $cand" >&2
+        exit 3
+      fi
+    done
+  done
+}
+lib_dir="$library_dir"
+refuse_if_reachable
+
+# The expected conclusion digest is an input prepared independently of the
+# candidate.  Sealed capture refuses without it; `--derive-expected` computes
+# the same value from the specification statement and reports it.
+expected=""
+if [ -f "$EXPECTED_CSV" ]; then
+  expected="$(python3 - "$EXPECTED_CSV" "$task" <<'PY'
+import csv, sys
+path, task = sys.argv[1], sys.argv[2]
+with open(path, newline="", encoding="utf-8") as handle:
+    for row in csv.DictReader(handle):
+        if row.get("task") == task:
+            print((row.get("expected_statement_sha256") or "").strip().lower())
+            break
+PY
+)"
+fi
+if [ "$derive" -eq 0 ] && [ -z "$expected" ]; then
+  echo "sealed: refused: no independently prepared expected statement digest for $task in $EXPECTED_CSV" >&2
+  exit 4
+fi
+
+# ---------------------------------------------------------------------------
+# Build one sealed OCaml unit.  It contains no upstream prefix: the machine
+# code is read from the object, the goal from the specification statement, and
+# the candidate is applied to that goal.  The structured verdict producer is
+# extracted verbatim from tools/w1_hol_capture.ml (one producer, no drift).
+# ---------------------------------------------------------------------------
+[ -n "$workdir" ] || workdir="$ROOT/.bench/sealed_capture/$task"
+mkdir -p "$workdir"
+statement_abs="$(realpath -m "$statement")"
+object_abs="$(realpath -m "$object_abs")"
+# The producer selects the ELF path by scanning TEKMERION_CAPTURE_SETUP for a
+# `define_assert_from_elf "<mc>" "<path>"` pair whose name occurs in the goal.
+# This stub is generated from the committed artifact binding; it is not the
+# upstream proof and contains no theorem.
+setup_stub="$workdir/setup.stub"
+printf 'define_assert_from_elf "%s" "%s"\n' "$mc_name" "$object_abs" > "$setup_stub"
+
+{
+  echo 'open Hol_lib;;'
+  echo 'open Hol_loader;;'
+  echo "open X25_prelude_$arch;;"
+  echo 'open X25_defs;;'
+  echo
+  echo "let $mc_name = define_from_elf \"$mc_name\" \"$object_abs\";;"
+  echo "let $exec_name = ARM_MK_EXEC_RULE $mc_name;;"
+  echo
+  echo 'let out = stdout;;'
+  awk '/^let report_closed/{exit} /^let canon s =/{f=1} f{print}' \
+    "$ROOT/tools/w1_hol_capture.ml"
+  echo
+  echo 'let capture_goal : term ='
+  cat "$statement_abs"
+  echo ';;'
+  if [ "$derive" -eq 1 ]; then
+    echo 'Printf.printf "===EXPECTED=== %s\n" (sha256_hex (canon (string_of_term capture_goal)));;'
+    echo 'Printf.printf "===GOAL=== %s\n" (canon (string_of_term capture_goal));;'
+  else
+    echo 'g capture_goal;;'
+    echo '(try e ('
+    cat "$answer"
+    echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
+    echo 'print_string "===RESIDUAL===\n";;'
+    echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'
+    echo 'print_string "===END===\n";;'
+  fi
+} > "$workdir/sealed.ml"
+: > "$workdir/sealed.mli"
+
+PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
+export PATH="$B:/usr/bin:/bin"
+export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"
+export LD_LIBRARY_PATH="$H/_opam/lib/stublibs:/usr/lib/x86_64-linux-gnu"
+export OCAMLPATH="$H/_opam/lib"
+export HOLLIGHT_DIR="$H"
+( cd "$workdir" \
+  && { "$B/ocamlc" -pp "$PP" -I "$H" -I "$lib_dir" -I +unix -c sealed.mli \
+       && OCAMLRUNPARAM=l=2000000000 "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlopt.byte" -pp "$PP" \
+            -I "$H" -I "$lib_dir" -I +unix \
+            -c "$H/hol_lib.cmxa" sealed.ml -w -a ; } > sealed.compile.log 2>&1 ) \
+  || { echo "sealed: COMPILE FAILED"; tail -30 "$workdir/sealed.compile.log"; exit 1; }
+( cd "$workdir" \
+  && "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
+       "$H/hol_lib.cmxa" -I "$H" -I "$lib_dir" \
+       "$lib_prelude" "$lib_defs" sealed.cmx -o sealed.exe \
+       >/dev/null 2>&1 ) \
+  || { echo "sealed: LINK FAILED"; exit 1; }
+
+# The manifest records every input and the approved library digests.
+{
+  echo "===SEALED MANIFEST==="
+  echo "mode=sealed"
+  echo "task=$task"
+  echo "arch=$arch"
+  echo "kernel=$H"
+  echo "library_dir=$(realpath -m "$lib_dir")"
+  for lib in "$lib_prelude" "$lib_defs"; do
+    if [ -f "$lib" ]; then
+      echo "library=$(realpath -m "$lib") sha256=$(sha256sum "$lib" | cut -d' ' -f1)"
+    fi
+    src="${lib%.cmx}.ml"
+    if [ -f "$src" ]; then
+      echo "library_source=$(realpath -m "$src") sha256=$(sha256sum "$src" | cut -d' ' -f1)"
+    fi
+  done
+  echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
+  echo "statement=$(realpath -m "$statement_abs") sha256=$(sha256sum "$statement_abs" | cut -d' ' -f1)"
+  echo "expected_statement_sha256=$expected"
+  echo "upstream_proof=$upstream reachable=no read=no"
+  if [ -n "$answer" ]; then
+    echo "answer=$(realpath -m "$answer") sha256=$(sha256sum "$answer" | cut -d' ' -f1)"
+  fi
+  echo "===END MANIFEST==="
+} > "$workdir/manifest.txt"
+cat "$workdir/manifest.txt"
+
+if [ "$derive" -eq 1 ]; then
+  ( cd "$workdir" \
+    && TEKMERION_CAPTURE_SETUP="$setup_stub" \
+       "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
+else
+  ( cd "$workdir" \
+    && TEKMERION_CAPTURE_SETUP="$setup_stub" \
+       "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
+fi

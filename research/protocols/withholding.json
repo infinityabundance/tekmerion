@@ -3,7 +3,7 @@
   "version": 1,
   "status": "defined-no-runs",
   "purpose": "Define independent construction as a verified withholding protocol. An identical answer SHA-256 is deterministic reproducibility, not independence; `construction = generated` records who ran the emitter, not what the constructor was allowed to see.",
-  "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol, (2) lists the withheld artifacts, including the human target proof and any pre-proved equivalent theorem, (3) names a committed receipt that verifies the withholding was in force while the answer was derived, and (4) is marked verified = true. With no such record the value is `unknown`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld.",
+  "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol id and version, (2) lists every withheld artifact with its 64-hex SHA-256, including the human target proof and any pre-proved equivalent theorem, (3) names the verifier and the run id, (4) names a receipt whose SHA-256 is recomputed from the receipt file and matches the recorded `receipt_sha256`, (5) is marked verified = true, and (6) passes `tools/evidence_dimensions.py --check-withholding`. With no such record the value is `unknown`; an invalid record is `no`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld. A Boolean `verified = true` alone is never accepted.",
   "withheld_artifacts": [
     "human_target_proof",
     "preproved_equivalent_theorem"
@@ -11,11 +11,27 @@
   "required_record_fields": [
     "task",
     "protocol",
+    "protocol_version",
     "withheld",
+    "verifier",
+    "run_id",
     "receipt",
     "receipt_sha256",
-    "verified",
-    "sealed_at"
+    "sealed_at",
+    "verified"
   ],
+  "record_schema": {
+    "task": "non-empty string; must equal the key under `records`",
+    "protocol": "must equal this file's `protocol`",
+    "protocol_version": "must equal this file's `version`",
+    "withheld": "non-empty list of {artifact, sha256}; the set of artifact names must cover `withheld_artifacts`; sha256 is 64 lowercase hex",
+    "verifier": "non-empty string identifying who verified the withholding",
+    "run_id": "non-empty string identifying the preregistered run",
+    "receipt": "path to the verifying receipt; a relative path resolves against this file's directory, then the repository root",
+    "receipt_sha256": "64 lowercase hex, recomputed from the receipt file and compared; a mismatch is refused",
+    "sealed_at": "ISO-8601 timestamp",
+    "verified": "must be true; the validator still recomputes the receipt digest"
+  },
+  "validator": "tools/evidence_dimensions.py --check-withholding <protocol.json>",
   "records": {}
 }

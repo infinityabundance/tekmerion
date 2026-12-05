@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Protocol and environment separation
+
+- **Sealed synthesis environment and a hardened withholding validator (XCII.110 / T11.18.1,
+  T11.18.3).** New `tools/sealed_capture.sh` builds an environment that does not read the
+  target's upstream proof: the machine code is defined with `define_from_elf` from the
+  object's `.text`, the goal comes from the benchmark specification text, the expected
+  conclusion digest comes from `research/axis-a/expected-statements.csv`, and the approved X25
+  prelude is named explicitly and digested. It refuses when the upstream proof is reachable
+  on the load path. A sealed run of `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT` with the
+  XCII.105 emitter answer reaches `status=checked`, mask `[1,2,3]`, hyp=0, frees=0, and the
+  same object digest; the specification-derived conclusion digest `dc7e912a…` equals the
+  genuine proof's. `tools/evidence_dimensions.py` now enforces every withholding-protocol
+  field and recomputes the receipt digest (`--check-withholding`), with three tests in
+  `tests/withholding_protocol.rs`. No independent-synthesis claim is made, no real withholding
+  record exists (`records: {}`), the ledger is unchanged at 253 accepted, and no proof bytes
+  change. Receipt: `research/receipts/xcii110-sealed-synthesis.md`.
+
 ### Deriving the mathematics
 
 - **The derived recurrence is now a correct inference step (XCII.109 / T11.17.1, T11.17.3, T11.17.4).**

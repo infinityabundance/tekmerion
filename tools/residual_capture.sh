@@ -9,6 +9,15 @@
 # This is the reproducible read-out the residual-directed discovery rests on.
 # It uses the same HOL switch and `cap.sh` memory cap as the official evaluator.
 #
+# RETROSPECTIVE MODE ONLY (T11.18.1).  This driver reads the upstream proof file
+# and retains every theorem preceding the target.  That is correct for replay
+# and forbidden for independent synthesis: those earlier theorems can supply
+# exactly the structure the experiment must withhold.  Independent synthesis
+# uses `tools/sealed_capture.sh`, which does not read the upstream proof: the
+# machine code comes from the ELF, the goal from the specification text, and
+# the expected conclusion digest from
+# `research/axis-a/expected-statements.csv`.
+#
 # The kernel is the **stamp3** build under `.bench/hol-light-stamp3`, and the
 # preamble is the genuine XCII.34 replay harness under `.bench/xcii34/gen`:
 # `x25_prelude_<arch>` (the real HOL Light library proofs, no `CHEAT_TAC`

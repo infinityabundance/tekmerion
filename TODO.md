@@ -11964,19 +11964,45 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Not attempted in XCII.109.
 
 ### T11.18 Protocol and environment separation (review of 5 December, 02:57 + 03:03)
-- [ ] **T11.18.1 Two capture environments.** Retrospective replay may use the existing proof
+- [x] **T11.18.1 Two capture environments.** Retrospective replay may use the existing proof
   infrastructure; **independent synthesis may not** — the capture script currently reads the
   upstream proof file and retains every theorem preceding the target, which can supply exactly
   the structure the experiment must withhold. The expected conclusion hash for the `iszero`
   run was also bootstrapped from the same capture. Build the sealed environment: machine-code
   definition, expected statement and approved general-purpose library prepared independently
   of the candidate, consumed by the trusted checker.
+  **Done (XCII.110):** new `tools/sealed_capture.sh`. The target's upstream proof file is not
+  read and is not on any load path; the tool refuses (exit 3) when it is reachable, with two
+  negative runs shown. The machine-code constant is defined with `define_from_elf` from the
+  object's `.text` (for `bignum_iszero`, the 9 words match the proof's literal list); the goal
+  comes from the benchmark specification text (`.bench/problems.json` field `query`); the
+  expected conclusion digest comes from the new `research/axis-a/expected-statements.csv`; the
+  approved X25 prelude is named explicitly and its `.cmx`/`.ml` digests recorded. A live
+  sealed run of `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT` with the XCII.105 emitter answer
+  reaches `status=checked`, `axiom_mask=1,2,3`, `hyp=0`, `frees=0`, and the same object digest.
+  The expected conclusion derived from the specification (`dc7e912a…`) equals the digest the
+  genuine proof produces. **Honest limits:** `bignum_iszero.ml` has no theorem before the
+  target, so the structural-withholding difference is shown by construction (there is no
+  prefix stage), not by a theorem-rich prefix; the candidate is the emitter's answer, so this
+  demonstrates the environment, **not** independent synthesis. The retrospective path stays
+  `tools/residual_capture.sh` and is documented as replay-only. Receipt
+  `research/receipts/xcii110-sealed-synthesis.md`.
 - [ ] **T11.18.2 Strengthen the evidence key.** `base.ml` and the axiom mask are fingerprints,
   not the transitive semantic/dependency environment. Include the loaded definitions, kernel
   configuration, semantic model and checked dependencies.
-- [ ] **T11.18.3 Strengthen the withholding validator** before the first positive record: it
+- [x] **T11.18.3 Strengthen the withholding validator** before the first positive record: it
   currently accepts a verified Boolean, a non-empty withheld list and a receipt reference. It
   must enforce every field of the protocol and validate the receipt digest independently.
+  **Done (XCII.110):** `tools/evidence_dimensions.py` now has
+  `validate_withholding_record` and `--check-withholding`. A record must name the protocol id
+  and version, task, verifier, run id and sealed-at time; carry a non-empty `withheld` list
+  binding every declared artifact to a 64-hex SHA-256; be `verified = true`; and carry
+  `receipt_sha256` that is recomputed from the receipt file (a mismatch is refused).
+  `independence_dimension` uses the same validator. Three tests in
+  `tests/withholding_protocol.rs`: missing field refused, wrong receipt digest refused,
+  complete synthetic record accepted. The committed `withholding.json` still has
+  `records: {}`, so no real positive record exists and the 209 generated rows remain
+  `unknown`. Receipt `research/receipts/xcii110-sealed-synthesis.md`.
 - [ ] **T11.18.4 CFG refinements:** dominator/SCC-based natural loops (an address-backward
   edge on a cycle is not enough); unresolved branch targets must become explicit unknown
   edges or a refusal; typed path predicates on branch/fallthrough edges; reaching-definition

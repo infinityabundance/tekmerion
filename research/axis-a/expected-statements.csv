@@ -1,0 +1,2 @@
+task,statement_source,expected_statement_sha256,derivation
+arm.bignum_iszero.BIGNUM_ISZERO_CORRECT,.bench/problems.json#arm.bignum_iszero.BIGNUM_ISZERO_CORRECT.query,dc7e912a431836cc10bd07f688fb5535837cfc9d15f973435899f797832f3c40,"specification text: the benchmark problem set's `query` field; tools/sealed_capture.sh --derive-expected loads the approved X25 prelude, parses that statement with no upstream proof file, and prints sha256(canon(string_of_term goal))"
