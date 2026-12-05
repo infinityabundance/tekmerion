@@ -665,10 +665,65 @@ fn the_emitted_accumulate_set_equals_the_decoded_set() {
     ] {
         assert!(answer.contains(lemma), "the answer proves {lemma}");
     }
+    let library = tekmerion::tools::arith_derive::madd_library_from_repo(&repo())
+        .expect("the canonical scripts generate the in-answer library");
     assert!(
-        !tekmerion::tools::arith_derive::MADD_LIBRARY.contains(".bench"),
+        !library.contains(".bench"),
         "the in-answer lemma library names no artifact path"
     );
+}
+
+/// T11.30.5: the in-answer library is generated from the committed canonical
+/// scripts, block for block.  There is no Rust-side proof text to drift.
+#[test]
+fn the_inlined_library_is_generated_from_the_canonical_scripts() {
+    use tekmerion::tools::arith_derive::{
+        madd_library_from_repo, madd_library_from_sources, parse_blocks, MADD_CORE_SCRIPT,
+        MADD_PRELUDE_SCRIPT, MADD_ROOTS,
+    };
+    let core = std::fs::read_to_string(repo().join(MADD_CORE_SCRIPT))
+        .expect("the core script is tracked");
+    let prelude = std::fs::read_to_string(repo().join(MADD_PRELUDE_SCRIPT))
+        .expect("the prelude script is tracked");
+    let generated = madd_library_from_sources(&[&core, &prelude])
+        .expect("the canonical scripts generate the library");
+    assert_eq!(
+        generated,
+        madd_library_from_repo(&repo()).expect("the repo generation agrees")
+    );
+
+    // Every selected block is byte-identical to its canonical script block and
+    // every id is defined exactly once across the two scripts.
+    let mut canonical = std::collections::BTreeMap::new();
+    for source in [&core, &prelude] {
+        for block in parse_blocks(source) {
+            let previous = canonical.insert(block.id.clone(), block.text);
+            assert!(previous.is_none(), "{} is defined twice", block.id);
+        }
+    }
+    let selected: Vec<String> = parse_blocks(&generated)
+        .into_iter()
+        .map(|block| block.id)
+        .collect();
+    for root in MADD_ROOTS {
+        assert!(
+            selected.iter().any(|id| id == root),
+            "the root {root} is selected"
+        );
+    }
+    for id in &selected {
+        let text = canonical
+            .get(id)
+            .unwrap_or_else(|| panic!("{id} is not canonical"));
+        assert!(generated.contains(text.as_str()), "{id} is emitted verbatim");
+    }
+
+    // Deterministic and artifact-free.
+    assert_eq!(
+        generated,
+        madd_library_from_sources(&[&core, &prelude]).expect("generation is deterministic")
+    );
+    assert!(!generated.contains(".bench"), "the library names no artifact path");
 }
 
 /// Negative control: the contract must reject the over-broad literal that

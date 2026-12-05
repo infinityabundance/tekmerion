@@ -25,13 +25,22 @@
  *                                 for C<=B^2-1, z<=B-1, N<=B-1.  No m+n<=p.
  *   DIAG_TRUNC                   the diagonal grouping of a truncated convolution
  *                                 equals the truncated double sum.
- *   CONV_TRUNC       (T11.27.3)  S_p = sum_{k<p} B^k P_k  satisfies
+ *   CONV_TRUNC       (T11.27.3)  S_p = sum_{k<p} B^k P_k satisfies
  *                                 S_p = a*b (mod B^p).
  *   CONV_TRUNC_ADD               hence (Z + S_p) = (Z + a*b) (mod B^p).
  *   CARRY_TERM       (T11.27.4)  if S=a*b and Z+S < 2B^p, the carry C=(Z+S) div B^p
  *                                 is 0 or 1, its high word is 0, its low word is C,
  *                                 and the returned low word is (Z+S) mod B^p.
  *   BRIDGE_POS       (T11.27.5)  (S_p + c) = lowdigits (a*b + c) p, any lengths.
+ *
+ * XCII.164 (T11.30.5) makes this script the canonical source of the in-answer
+ * `madd` library.  The reindex/carry lemmas the exit stitch cites are added
+ * here (`LEVELF`, `REINDEX`, `TRUNCEQ`, `CARRY`, `CARRY_LAST`, `EXIT_CARRY`,
+ * `EXP2_LE`, `PROD_BOUND`, `EXIT_CARRY_S`).  `tools/madd_prelude_check.ml`
+ * holds the word/memory lemmas (`SUM_RECOVER`, `SUBBLOCK_*`) that need the
+ * benchmark prelude.  Neither script is embedded in Rust: the emitter parses
+ * these scripts, computes the dependency closure of an explicit root set, and
+ * inlines the selected blocks verbatim (deterministic, byte-stable).
  *
  * Reused (re-stated, re-proved here so the receipt is reproducible from the
  * tree) from the XCII.151 session (`.bench/xcii151/algebra-run.log`, which is
@@ -54,6 +63,30 @@ let lowdigits = new_definition
 (* ------------------------------------------------------------------------- *)
 (* Reused XCII.151 machinery: diagonal grouping and product expansion.        *)
 (* ------------------------------------------------------------------------- *)
+
+(* Reindex the inner diagonal sum onto the truncated product set.             *)
+let LEVELF = prove
+ (`!m n s (X:num->num) (Y:num->num).
+     nsum {k1 | k1 < (MIN (s + 1) m) - ((s + 1) - n)}
+          (\k1. 2 EXP (64 * s) * (X ((s + 1) - n + k1) *
+                                  Y (s - ((s + 1) - n + k1))))
+     = nsum {i,j | i < m /\ j < n /\ i + j = s}
+            (\(i,j). 2 EXP (64 * (i + j)) * (X i * Y j))`,
+  REPEAT GEN_TAC THEN
+  MATCH_MP_TAC NSUM_EQ_GENERAL_INVERSES THEN
+  MAP_EVERY EXISTS_TAC
+   [`\k1:num. ((s + 1) - n + k1, s - ((s + 1) - n + k1)):num#num`;
+    `\(i:num,j:num). i - ((s + 1) - n)`] THEN
+  REWRITE_TAC[FORALL_PAIR_THM; IN_ELIM_PAIR_THM; IN_ELIM_THM; PAIR_EQ] THEN
+  CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN ASM_ARITH_TAC;
+    X_GEN_TAC `x:num` THEN STRIP_TAC THEN
+    REPEAT CONJ_TAC THENL
+     [MAP_EVERY EXISTS_TAC [`(s + 1) - n + x`; `s - ((s + 1) - n + x)`] THEN
+      ASM_ARITH_TAC;
+      ASM_ARITH_TAC;
+      SUBGOAL_THEN `((s + 1) - n + x) + s - ((s + 1) - n + x) = s`
+       (fun th -> REWRITE_TAC[th]) THEN ASM_ARITH_TAC]]);;
 
 (* Partition a sum over the truncated product set by the diagonal i+j.        *)
 let LEVEL2G = prove
@@ -88,6 +121,20 @@ let LEVEL2G = prove
       THEN ASM_ARITH_TAC;
       REWRITE_TAC[IN_ELIM_THM]]]);;
 
+(* Reindex the positional sum onto the truncated product set (XCII.151).     *)
+let REINDEX = prove
+ (`!m n p (X:num->num) (Y:num->num).
+     nsum {x9 | x9 < p}
+       (\x9. 2 EXP (64 * x9) *
+             nsum {k1 | k1 < (MIN (x9 + 1) m) - ((x9 + 1) - n)}
+                  (\k1. X ((x9 + 1) - n + k1) * Y (x9 - ((x9 + 1) - n + k1))))
+     = nsum {i,j | i < m /\ j < n /\ i + j < p}
+            (\(i,j). 2 EXP (64 * (i + j)) * (X i * Y j))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM NSUM_LMUL] THEN
+  REWRITE_TAC[LEVELF] THEN
+  REWRITE_TAC[LEVEL2G]);;
+
 (* Uncurry a nested sum into a sum over the product set.                      *)
 let PROD2 = prove
  (`!m n (g:num->num->num).
@@ -118,6 +165,20 @@ let BIGPROD = prove
   MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN REPEAT STRIP_TAC THEN
   REWRITE_TAC[ARITH_RULE `64 * (i + j) = 64 * i + 64 * j`; EXP_ADD] THEN
   ARITH_TAC);;
+
+(* Deliver the product sum under the truncation premise `m + n <= p`.         *)
+let TRUNCEQ = prove
+ (`!m n p (dA:num->num) (dB:num->num). m + n <= p ==>
+    nsum {i,j | i < m /\ j < n /\ i + j < p}
+         (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j)) =
+    nsum {i,j | i < m /\ j < n}
+         (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `{i,j | i < m /\ j < n /\ i + j < p} = {i,j | i < m /\ j < n}`
+   (fun th -> REWRITE_TAC[th]) THEN
+  REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_PAIR_THM] THEN
+  ASM_ARITH_TAC);;
 
 (* Reduce a sum modulo B^p termwise, for a pair-indexed function atom.        *)
 let MOD_NSUM_MOD_PAIR = prove
@@ -200,6 +261,80 @@ let TRUNCCONG = prove
   MATCH_MP_TAC (SPECL [`i:num`; `j:num`; `p:num`; `(dA i) * (dB j)`]
                  TRUNC_TERM_ZERO) THEN
   ASM_REWRITE_TAC[]);;
+
+(* Recover the carried high word from the division identity (XCII.156).      *)
+let CARRY = prove
+ (`!N a b c mem H.
+     0 < N /\ a * b < N /\ c < N /\
+     N * H + mem = c + a * b /\ mem = (a * b + c) MOD N
+     ==> H = (a * b + c) DIV N /\ H < 2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `mem < N` ASSUME_TAC THENL
+   [UNDISCH_TAC `mem = (a * b + c) MOD N` THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC[MOD_LT_EQ_LT] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `a * b + c = H * N + mem` ASSUME_TAC THENL
+   [UNDISCH_TAC `N * H + mem = c + a * b` THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `(a * b + c) DIV N = H` ASSUME_TAC THENL
+   [MP_TAC (ISPECL [`a * b + c`; `N:num`; `H:num`; `mem:num`] DIV_UNIQ) THEN
+    ANTS_TAC THENL
+     [CONJ_TAC THENL [ASM_METIS_TAC[]; ASM_METIS_TAC[]];
+      DISCH_THEN ACCEPT_TAC];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [ASM_METIS_TAC[];
+    SUBGOAL_THEN `H * N < 2 * N` ASSUME_TAC THENL
+     [UNDISCH_TAC `a * b + c = H * N + mem` THEN
+      UNDISCH_TAC `a * b < N` THEN UNDISCH_TAC `c < N` THEN
+      UNDISCH_TAC `mem < N` THEN ARITH_TAC;
+      ASM_METIS_TAC[LT_MULT_RCANCEL]]]);;
+
+(* Drop the zero high word after the carry has been recovered.               *)
+let CARRY_LAST = prove
+ (`!N a b c mem h l:num.
+     h = 0 /\ N * (2 EXP 64 * h + l) + mem = c + a * b
+     ==> N * l + mem = a * b + c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `N * (2 EXP 64 * h + l) + mem = c + a * b` THEN
+  UNDISCH_TAC `h = 0` THEN DISCH_THEN SUBST1_TAC THEN
+  SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; ARITH_RULE `c + a * b:num = a * b + c`]);;
+
+(* The terminal carry as the quotient of the pair sum (XCII.156).            *)
+let EXIT_CARRY = prove
+ (`!p a b c mem h l:num.
+     0 < p /\ a * b < 2 EXP (64 * p) /\ c < 2 EXP (64 * p) /\
+     mem = (a * b + c) MOD (2 EXP (64 * p)) /\
+     2 EXP (64 * p) * (2 EXP 64 * h + l) + mem = c + a * b
+     ==> h = 0 /\
+         l = (a * b + c) DIV (2 EXP (64 * p)) /\
+         2 EXP (64 * p) * l + mem = a * b + c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `0 < 2 EXP (64 * p)` ASSUME_TAC THENL
+   [REWRITE_TAC[EXP_LT_0] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `2 EXP 64 * h + l = (a * b + c) DIV (2 EXP (64 * p)) /\
+                2 EXP 64 * h + l < 2` ASSUME_TAC THENL
+   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * p):num`; `a:num`; `b:num`; `c:num`;
+                          `mem:num`; `2 EXP 64 * h + l:num`] CARRY) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `2 EXP 64 * h + l < 2` ASSUME_TAC THENL
+   [FIRST_ASSUM (ACCEPT_TAC o CONJUNCT2); ALL_TAC] THEN
+  SUBGOAL_THEN `2 EXP 64 * h + l = (a * b + c) DIV (2 EXP (64 * p))`
+    ASSUME_TAC THENL
+   [FIRST_ASSUM (ACCEPT_TAC o CONJUNCT1); ALL_TAC] THEN
+  SUBGOAL_THEN `h = 0` ASSUME_TAC THENL
+   [MP_TAC (ARITH_RULE `2 EXP 64 * h + l < 2 ==> h = 0`) THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `l = (a * b + c) DIV (2 EXP (64 * p))` ASSUME_TAC THENL
+   [UNDISCH_TAC `2 EXP 64 * h + l = (a * b + c) DIV (2 EXP (64 * p))` THEN
+    UNDISCH_TAC `h = 0` THEN ARITH_TAC;
+    ALL_TAC] THEN
+  CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  MATCH_MP_TAC (ISPECL [`2 EXP (64 * p):num`; `a:num`; `b:num`; `c:num`;
+                        `mem:num`; `h:num`; `l:num`] CARRY_LAST) THEN
+  CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* T11.27.2  Uniform three-word accumulator bound.                            *)
@@ -401,7 +536,57 @@ let BRIDGE_POS = prove
   REWRITE_TAC[lowdigits] THEN
   MATCH_ACCEPT_TAC (SPEC_ALL CONV_TRUNC_ADD));;
 
+(* Monotonicity of `2 EXP` (XCII.157).                                       *)
+let EXP2_LE = prove
+ (`!A B:num. A <= B ==> 2 EXP A <= 2 EXP B`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[LE_EXP] THEN
+  COND_CASES_TAC THENL
+   [POP_ASSUM MP_TAC THEN ARITH_TAC;
+    DISJ2_TAC THEN ASM_REWRITE_TAC[]]);;
+
+(* The product of two bounded operands fits the destination (XCII.157).      *)
+let PROD_BOUND = prove
+ (`!a b m n p:num.
+     a < 2 EXP (64*m) /\ b < 2 EXP (64*n) /\ m + n <= p
+     ==> a * b < 2 EXP (64*p)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC LTE_TRANS THEN
+  EXISTS_TAC `2 EXP (64*m) * 2 EXP (64*n)` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC LT_MULT2 THEN ASM_REWRITE_TAC[];
+    REWRITE_TAC[GSYM EXP_ADD] THEN
+    MATCH_MP_TAC EXP2_LE THEN
+    UNDISCH_TAC `m + n <= p` THEN ARITH_TAC]);;
+
+(* XCII.157: EXIT_CARRY with the truncated pair sum S (not syntactically a*b). *)
+let EXIT_CARRY_S = prove
+ (`!p a b c S mem h l:num.
+     0 < p /\ a*b < 2 EXP(64*p) /\ c < 2 EXP(64*p) /\ S = a*b /\
+     mem = (a*b+c) MOD 2 EXP(64*p) /\
+     2 EXP(64*p)*(2 EXP 64*h + l) + mem = c + S
+     ==> 2 EXP(64*p) * l + mem = a*b + c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `S = a*b:num`) THEN
+  MP_TAC (ISPECL [`p:num`;`a:num`;`b:num`;`c:num`;`mem:num`;`h:num`;`l:num`] EXIT_CARRY) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN (REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* Conjoin a recovered division identity with the stored low word (XCII.156). *)
+let CONJ1 = prove
+ (`!N c S V mem:num.
+     mem < N /\ N * V + mem = c + S
+     ==> mem = (S + c) MOD N`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(S + c) MOD N = (N * V + mem) MOD N` SUBST1_TAC THENL
+   [ASM_REWRITE_TAC[ADD_SYM]; ALL_TAC] THEN
+  ONCE_REWRITE_TAC[MULT_SYM] THEN
+  REWRITE_TAC[MOD_MULT_ADD] THEN
+  CONV_TAC SYM_CONV THEN
+  MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]);;
+
 (* ------------------------------------------------------------------------- *)
+(* Report: zero hypotheses and the standard mask for every theorem.           *)
 (* Statement digest: the project convention (tools/w1_hol_capture.ml).        *)
 (* ------------------------------------------------------------------------- *)
 
@@ -506,19 +691,29 @@ let sha256_hex (message : string) =
 (* ------------------------------------------------------------------------- *)
 
 let mul_form_theorems = [
+  ("LEVELF", LEVELF);
   ("LEVEL2G", LEVEL2G);
+  ("REINDEX", REINDEX);
   ("PROD2", PROD2);
   ("BIGPROD", BIGPROD);
+  ("TRUNCEQ", TRUNCEQ);
   ("MOD_NSUM_MOD_PAIR", MOD_NSUM_MOD_PAIR);
   ("TRUNC_TERM_ZERO", TRUNC_TERM_ZERO);
   ("TRUNC_SPLIT", TRUNC_SPLIT);
   ("TRUNCCONG", TRUNCCONG);
+  ("CARRY", CARRY);
+  ("CARRY_LAST", CARRY_LAST);
+  ("EXIT_CARRY", EXIT_CARRY);
   ("ACC_BOUND_3WORD", ACC_BOUND_3WORD);
   ("DIAG_TRUNC", DIAG_TRUNC);
   ("CONV_TRUNC", CONV_TRUNC);
   ("CONV_TRUNC_ADD", CONV_TRUNC_ADD);
   ("CARRY_TERM", CARRY_TERM);
   ("BRIDGE_POS", BRIDGE_POS);
+  ("EXP2_LE", EXP2_LE);
+  ("PROD_BOUND", PROD_BOUND);
+  ("EXIT_CARRY_S", EXIT_CARRY_S);
+  ("CONJ1", CONJ1);
 ];;
 
 List.iter (fun (name, th) ->

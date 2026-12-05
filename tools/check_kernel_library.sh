@@ -8,7 +8,14 @@
 #   2. extracts every theorem's `hyps`, axiom `mask` and canonical statement
 #      `sha256` from the report the proof session prints;
 #   3. compares them with research/axis-a/kernel-lemmas.json, failing on any
-#      missing theorem, changed digest, changed hypothesis count or changed mask.
+#      missing theorem, changed digest, changed hypothesis count or changed mask;
+#   4. re-derives the inlined `madd` library from the same scripts and checks
+#      theorem-for-theorem agreement: every selected block is the canonical
+#      script block, every core lemma has a matched kernel report, and every
+#      prelude lemma has the recorded hyps/mask (T11.30.5).  The prelude
+#      lemmas are word/memory theorems the plain stamp cannot prove; their
+#      digests are recorded by the genuine-prelude capture
+#      (research/receipts/xcii160-madd-stitch.md).
 #
 # The only untracked prerequisite is the stamped kernel image under `.bench/`
 # (git-ignored, reused as-is; no HOL rebuild).  Everything else -- the two proof
@@ -38,7 +45,7 @@ while [ "$#" -gt 0 ]; do
     --cap) CAP="$2"; shift 2;;
     --timeout) TIMEOUT="$2"; shift 2;;
     --log-dir) LOG_DIR="$2"; shift 2;;
-    -h|--help) sed -n '2,32p' "$0"; exit 0;;
+    -h|--help) sed -n '2,40p' "$0"; exit 0;;
     *) echo "check_kernel_library: unknown argument $1" >&2; exit 2;;
   esac
 done
@@ -131,6 +138,107 @@ sys.exit(1 if drift else 0)
 PY
 }
 
+# Re-derive the inlined `madd` library from the canonical scripts and check the
+# theorem-for-theorem agreement the emitter relies on.  The selection algorithm
+# mirrors src/tools/arith_derive/madd_library.rs; MADD_ROOTS is read from that
+# source so the check follows the Rust constant rather than a second copy.
+check_generation() {
+  python3 - "$ROOT" <<'PY'
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+rust = (root / "src/tools/arith_derive/madd_library.rs").read_text(encoding="utf-8")
+match = re.search(r"MADD_ROOTS:\s*&\[&str\]\s*=\s*&\[(.*?)\];", rust, re.S)
+if match is None:
+    sys.exit("generation: cannot read MADD_ROOTS")
+roots = re.findall(r'"([A-Z][A-Z0-9_]*)"', match.group(1))
+if not roots:
+    sys.exit("generation: MADD_ROOTS is empty")
+
+def blocks(text):
+    lines = text.splitlines()
+    out = []
+    i = 0
+    while i < len(lines):
+        head = re.match(r"let ([A-Z][A-Z0-9_]*) = prove", lines[i])
+        if head is None:
+            i += 1
+            continue
+        j = i
+        while j < len(lines) and not lines[j].rstrip().endswith(";;"):
+            j += 1
+        j = min(j, len(lines) - 1)
+        out.append((head.group(1), "\n".join(lines[i:j + 1])))
+        i = j + 1
+    return out
+
+scripts = ["tools/mul_forms_check.ml", "tools/madd_prelude_check.ml"]
+canonical = {}
+order = []
+for rel in scripts:
+    for ident, text in blocks((root / rel).read_text(encoding="utf-8")):
+        if ident in canonical:
+            sys.exit(f"generation: {ident} is defined twice")
+        canonical[ident] = text
+        order.append(ident)
+
+def is_ident(c):
+    return c.isalnum() or c == "_"
+
+def mentions(text, ident):
+    start = 0
+    while True:
+        at = text.find(ident, start)
+        if at < 0:
+            return False
+        end = at + len(ident)
+        if (at == 0 or not is_ident(text[at - 1])) and (
+            end == len(text) or not is_ident(text[end])
+        ):
+            return True
+        start = end
+
+selected = set()
+pending = list(roots)
+while pending:
+    ident = pending.pop()
+    if ident in selected:
+        continue
+    if ident not in canonical:
+        sys.exit(f"generation: required lemma {ident} is absent from the scripts")
+    selected.add(ident)
+    for candidate in order:
+        if candidate != ident and mentions(canonical[ident], candidate):
+            pending.append(candidate)
+
+generated = "\n\n".join(canonical[i] for i in order if i in selected) + "\n"
+data = json.loads((root / "research/axis-a/kernel-lemmas.json").read_text(encoding="utf-8"))
+core = {lemma["id"]: lemma for lemma in data["mul_library"]["lemmas"]}
+prelude = {
+    lemma["id"]: lemma
+    for lemma in data["mul_library"].get("prelude_library", {}).get("lemmas", [])
+}
+unknown = selected - set(core) - set(prelude)
+if unknown:
+    sys.exit(f"generation: selected lemmas have no recorded facts: {sorted(unknown)}")
+for ident in sorted(set(core) & selected):
+    if core[ident]["hyps"] != 0 or list(core[ident]["axiom_mask"]) != [1, 2, 3]:
+        sys.exit(f"generation: core {ident} is not hyps=0 mask=1,2,3")
+for ident in sorted(set(prelude) & selected):
+    if prelude[ident]["hyps"] != 0 or list(prelude[ident]["axiom_mask"]) != [1, 2, 3]:
+        sys.exit(f"generation: prelude {ident} is not hyps=0 mask=1,2,3")
+sha = hashlib.sha256(generated.encode("utf-8")).hexdigest()
+print(f"  roots={len(roots)} selected={len(selected)} "
+      f"core={len(set(core) & selected)} prelude={len(set(prelude) & selected)} "
+      f"bytes={len(generated)} sha256={sha}")
+print("  selected: " + ", ".join(i for i in order if i in selected))
+PY
+}
+
 status=0
 run_script telescope_check.ml telescope || status=1
 if [ "$status" -eq 0 ]; then
@@ -142,7 +250,12 @@ if [ "$status" -eq 0 ]; then
 fi
 
 if [ "$status" -eq 0 ]; then
-  echo "===KERNEL_LIBRARY_OK=== (no drift)"
+  echo "=== generation agreement ==="
+  check_generation || status=1
+fi
+
+if [ "$status" -eq 0 ]; then
+  echo "===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)"
 else
   echo "===KERNEL_LIBRARY_DRIFT==="
 fi
