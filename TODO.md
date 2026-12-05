@@ -12380,6 +12380,31 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   from sound transitions to frontier extension. Update `T11.0.1`/`T11.15.5` accordingly.
 - [ ] **T11.23.12 Require a live, kernel-checked result from every major milestone**, not just a
   new abstraction.
+
+### T11.24 Certificate trust boundary (review of 5 December, 06:31)
+- [ ] **T11.24.1 (P0) The obligation witness is freely constructible.**
+  `ObligationWitness::new` accepts any obligation, so `is_fully_checked()` returns true for an
+  unproved assertion. Replace with an opaque, proposition-bound witness
+  `DischargedObligation { obligation, proposition: PropositionDigest, evidence: CheckedTheoremId,
+  context: SemanticContextId }`, constructible only by validating that the checked theorem
+  proves exactly that proposition in that context. Test: a hand-built witness is refused /
+  cannot be constructed; `is_fully_checked()` is false without evidence.
+- [ ] **T11.24.2 (P0) The required-obligation set must be derived, not supplied.** The checker
+  compares the pending list with the certificate's recorded side conditions; deleting a
+  required condition from both satisfies the check. The untrusted constructor may propose how
+  to discharge obligations, but must not decide which obligations are required. Derive the
+  complete necessary set from the inference rule and its inputs, then require every one to be
+  discharged. Test: removing a required bound condition from both lists is still refused.
+- [ ] **T11.24.3 (P0) Signed product decomposition is wrong, not just mistyped.** The type tag
+  prevents conflation but `decomposition()` still emits `xy = l + B*h` for both. For signed
+  products the exact identity is `xy = l + B*h - B^2*sigma` (or `l + B*signed(h)`). Test with
+  −1×1: low `B-1`, unsigned high `B-1`, naive reconstruction `B^2-1`, correct value `-1`.
+  The certificate must record which interpretation it uses.
+- [ ] **T11.24.4 Close the loop:** the defect operator (XCII.121) and the corrected overflow
+  channel must be used to obtain one kernel-checked theorem, not only a printed invariant
+  (link `T11.23.5`, `T11.22.9`).
+- [ ] **T11.24.5 Stop expanding `TODO.md`; convert existing items into demonstrated results.**
+  No new objective without a matching receipt or a named blocking dependency.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
