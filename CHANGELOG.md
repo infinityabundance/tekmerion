@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` exit closes in the emitted answer (T11.29.6 / T11.26.1)
+
+- **The answer carries its own lemma library.** New
+  `src/tools/arith_derive/madd_library.rs` embeds the `madd` exit/bridge algebra
+  (`REINDEX`/`LEVEL2G`/`PROD2`, `DIAG_TRUNC`, `CONV_TRUNC`, `BRIDGE_POS`,
+  `CARRY_TERM`, `TRUNC_SPLIT`, `SUM_RECOVER`, `CONJ1`, `EXIT_CARRY(_S)`,
+  `PROD_BOUND`, `ACC_BOUND_3WORD`, and dependencies). `emit --mode answer`
+  inlines it only for a tactic carrying `TEKMERION_MADD_STITCH`; every lemma is
+  `prove`d from the prelude inside the answer (`hyps=0`, mask `1,2,3`), so the
+  artifact references no `.bench` file and uses no `CHEAT_TAC`.
+- **The outer exit is stitched.** `terminal_exit_stitch` composes the XCII.156/
+  157 sequence (name the operand reads `dA`/`dB`, `REINDEX`, `GSYM DIAG_TRUNC`,
+  `SUM_RECOVER` twice, `BRIDGE_POS`, `CONJ1`, then `PROD_BOUND` and
+  `EXIT_CARRY_S`) into the emitted exit branch. Captured from the emitter's own
+  artifact (`answer.txt` 376546 B, `sha256=3355dda8…`) the residual drops from
+  **2 to 1**: both exit conjuncts close, including the returned carry.
+- **The inner `P*` bundle remains.** The single residual is the
+  `ENSURES_WHILE_PADOWN_TAC` antecedent (side condition plus its four ensures).
+  The close does not reach 0, so the evaluator is not run and both rows stay
+  `superseded`, ledger 253. Receipt `research/receipts/xcii160-madd-stitch.md`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`,
+  `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline`
+  green (104 suites); clippy `-D warnings` clean; ledger untouched at 253.
+
 ### The `madd` answer path emits its candidate (T11.29.2 follow-up / T11.26.1)
 
 - **`emit --mode answer` now produces the `arm.bignum_madd` tactic.** New

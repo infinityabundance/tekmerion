@@ -11871,10 +11871,21 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`answer.txt` `sha256=97880bcf…`; bare tactic 3995 B). Captured from the emitter's
   own artifact it leaves **2** subgoals (the exit `nsum`/`lowdigits` arithmetic and the
   inner `P*` bundle); it does not close, so the evaluator is not run and both rows stay
-  `superseded`, ledger 253. The `dA`/`dB` + `BRIDGE_POS`/`CARRY_TERM` terminal bridge is
+  superseded`, ledger 253. The `dA`/`dB` + `BRIDGE_POS`/`CARRY_TERM` terminal bridge is
   rendered and cited but not yet stitched into the runnable exit branch (needs the
   XCII.153/156/157 library in the answer; T11.29.6). Receipt
   `research/receipts/xcii159-madd-emit-path.md`.
+  **XCII.160 (still superseded).** The library is now *in the answer*: new
+  `src/tools/arith_derive/madd_library.rs` embeds 21 lemmas (proved from the prelude,
+  `hyps=0`, mask `1,2,3`), inlined by `emit --mode answer` for a tactic carrying the
+  `TEKMERION_MADD_STITCH` marker. The outer exit is stitched with the XCII.156/157
+  sequence (`dA`/`dB`, `REINDEX`, `GSYM DIAG_TRUNC`, `SUM_RECOVER` twice, `BRIDGE_POS`,
+  `CONJ1`, `PROD_BOUND`, `EXIT_CARRY_S`). Captured from the emitted artifact
+  (`answer.txt` 376546 B, `sha256=3355dda8…`) the residual is **1** — both exit
+  conjuncts close; only the inner `P*` antecedent remains. `emit --mode answer` writes
+  the artifact but the close does not complete, so the evaluator is not run, no judge
+  `OK` is claimed, and both rows stay `superseded` (ledger 253). Receipt
+  `research/receipts/xcii160-madd-stitch.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -13080,6 +13091,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and the inner `P*` bundle — so the close still does not complete, the evaluator is not
   run, and both rows stay `superseded` (ledger 253). The `dA`/`dB` terminal bridge is
   rendered and cited but not yet stitched into the runnable exit branch (T11.29.6).
+  **XCII.160 closes the exit in the artifact.** The emitted answer now inlines the
+  XCII.151/153/156/157 lemma library (21 lemmas, `hyps=0`, mask `1,2,3`, proved from
+  the prelude) and its exit branch applies the full stitch: both the `lowdigits`
+  conjunct and the returned-carry conjunct close. Captured from the emitter's own
+  artifact (`sha256=3355dda8…`) the residual is **1**, the inner `P*` antecedent; the
+  close still does not complete, so no evaluator run and no judge `OK`; both rows stay
+  `superseded`, ledger 253. Receipt `research/receipts/xcii160-madd-stitch.md`.
   Receipt `research/receipts/xcii159-madd-emit-path.md`.
   T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
@@ -13169,6 +13187,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `git archive` of the staged tree (only committed files; `.bench` symlinked) it
   reports 8/8 and 13/13 `OK` and `===KERNEL_LIBRARY_OK=== (no drift)`. Receipt `xcii158`.
 - [ ] **T11.29.6 Inner-loop frame, preservation and zero-trip** — the last `madd` subgoal.
+  **XCII.160 progress.** The outer exit is now stitched in the emitted answer (both
+  conjuncts close; residual 2 → 1). The remaining subgoal is the
+  `ENSURES_WHILE_PADOWN_TAC` antecedent: the side condition
+  `0 < MIN (i+1) m - ((i+1)-n)` (which needs the outer-body zero-trip split) and its
+  four ensures (initial, per-iteration body, back edge, exit). Attempts to split at
+  `pc+0x38` and resolve the `b.ls` branch were made; the first simulation reaches
+  `s10`, but the second fails with `ARM_CONV: can't find \`read PC .. = ..\` from ths`,
+  and stepping outside an `ensures` frame fails with `mk_comb`. The inner bundle is
+  therefore emitted and reported, not closed. Receipt
+  `research/receipts/xcii160-madd-stitch.md`.
 - [ ] **T11.29.7 Discipline:** every new theorem must either discharge an actual machine-code
   verification condition or directly enable the DSFB discovery experiment.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**

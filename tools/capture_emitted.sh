@@ -205,7 +205,7 @@ if grep -q '===CLOSED===' "$console"; then
   echo "EMITTED_SUBGOALS=0 (closed)"
   exit 0
 fi
-count="$(sed -n 's/^\([0-9][0-9]*\) subgoals.*/\1/p' "$console" | tail -n 1)"
+count="$(sed -n 's/^\([0-9][0-9]*\) subgoals\?.*/\1/p' "$console" | tail -n 1)"
 if [ -n "$count" ]; then
   grep '===RESIDUAL===' -A3 "$console" | tail -n 4
   echo "EMITTED_SUBGOALS=$count"

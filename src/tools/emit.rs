@@ -4398,6 +4398,12 @@ pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
         let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         sources.push((rel.to_string(), src));
     }
+    if tactic.contains("TEKMERION_MADD_STITCH") {
+        sources.push((
+            "tekmerion/madd_library.ml".to_string(),
+            arith_derive::MADD_LIBRARY.to_string(),
+        ));
+    }
     let refs: Vec<(&str, &str)> = sources
         .iter()
         .map(|(rel, src)| (rel.as_str(), src.as_str()))
@@ -4458,6 +4464,12 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
         let path = repo.join(rel);
         let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         sources.push((rel.to_string(), src));
+    }
+    if tactic.contains("TEKMERION_MADD_STITCH") {
+        sources.push((
+            "tekmerion/madd_library.ml".to_string(),
+            arith_derive::MADD_LIBRARY.to_string(),
+        ));
     }
     let refs: Vec<(&str, &str)> = sources
         .iter()
@@ -11512,6 +11524,113 @@ fn outer_loop_partial_tactic(
     ))
 }
 
+/// XCII.160: the terminal exit stitch, as one OCaml tactic expression.
+///
+/// The emitted exit branch stops after the decoded simulation; this sequence
+/// attaches the library algebra (inlined in the answer by
+/// [`arith_derive::MADD_LIBRARY`]) to the actual exit goal: it names the operand
+/// reads as value functions, reindexes the diagonal, recovers the operand sums,
+/// applies `BRIDGE_POS`/`CONJ1` for conjunct 1, and `PROD_BOUND`/`EXIT_CARRY_S`
+/// for the returned carry (conjunct 2).  Every term is built from the parsed
+/// statement's variables and the exit state, and every lemma is proved in the
+/// answer; the tactic references no artifact.
+fn terminal_exit_stitch(
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+) -> String {
+    let ptr_of_value = |value: &str| {
+        roles
+            .arrays
+            .values()
+            .find(|role| role.source_value.as_deref() == Some(value))
+            .map(|role| role.pointer.clone())
+            .unwrap_or_else(|| format!("word {value}"))
+    };
+    let (xp, yp, z) = (
+        ptr_of_value(&kernel.operand_a),
+        ptr_of_value(&kernel.operand_b),
+        &kernel.result,
+    );
+    let (a, b, c) = (&kernel.operand_a, &kernel.operand_b, &kernel.operand_c);
+    let (m, n, p) = (&kernel.len_m, &kernel.len_n, &kernel.len_p);
+    let s = format!("{}3", kernel.state);
+    let mut out = String::from(
+        r#"(let dA_def : term = `dA = \u:num. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * u)))) (@S@:armstate))` in
+let dB_def : term = `dB = \u:num. val (read (memory :> bytes64 (word_add (@YP@) (word (8 * u)))) (@S@:armstate))` in
+let s_named : term = `nsum {x9 | x9 < @P@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. dA ((x9 + 1) - @N@ + k1) * dB (x9 - ((x9 + 1) - @N@ + k1))))` in
+let t_rhs : term = `nsum {i,j | i < @M@ /\ j < @N@ /\ i + j < @P@} (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j))` in
+let d_rhs : term = `nsum {k | k < @P@} (\k. 2 EXP (64 * k) * nsum {i,j | i < @M@ /\ j < @N@ /\ i + j = k} (\(i,j). dA i * dB j))` in
+let s_inline : term = `nsum {x9 | x9 < @P@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @S@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @S@)))` in
+let eqA : term = `(\u:num. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * u)))) (@S@:armstate))) = dA` in
+let eqB : term = `(\u:num. val (read (memory :> bytes64 (word_add (@YP@) (word (8 * u)))) (@S@:armstate))) = dB` in
+let sA : term = `nsum {i | i < @M@} (\i. 2 EXP (64 * i) * dA i)` in
+let sB : term = `nsum {j | j < @N@} (\j. 2 EXP (64 * j) * dB j)` in
+let bridge_lhs : term = vsubst [d_rhs, `dr:num`] `(dr + @C@) MOD (2 EXP (64 * @P@))` in
+let bridge_tm : term = mk_eq (bridge_lhs, `lowdigits (@A@ * @B@ + @C@) @P@`) in
+ABBREV_TAC dA_def THEN ABBREV_TAC dB_def THEN
+SUBGOAL_THEN (mk_eq (s_inline, s_named)) (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+ [REWRITE_TAC[GSYM (ASSUME eqA); GSYM (ASSUME eqB); BETA_THM]; ALL_TAC] THEN
+SUBGOAL_THEN (mk_eq (s_named, t_rhs)) (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+ [REWRITE_TAC[REINDEX]; ALL_TAC] THEN
+SUBGOAL_THEN (mk_eq (t_rhs, d_rhs)) (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+ [REWRITE_TAC[GSYM DIAG_TRUNC]; ALL_TAC] THEN
+SUBGOAL_THEN `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate) < 2 EXP (64 * @P@)` ASSUME_TAC THENL
+ [REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`@P@:num`; `word @Z@:int64`; `@S@:armstate`] BIGNUM_FROM_MEMORY_BOUND); ALL_TAC] THEN
+SUBGOAL_THEN (mk_eq (sA, `@A@:num`)) ASSUME_TAC THENL
+ [MATCH_MP_TAC (ISPECL [`@XP@:int64`; `dA:num->num`; `@M@:num`; `@A@:num`; `@S@:armstate`] SUM_RECOVER) THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+SUBGOAL_THEN (mk_eq (sB, `@B@:num`)) ASSUME_TAC THENL
+ [MATCH_MP_TAC (ISPECL [`@YP@:int64`; `dB:num->num`; `@N@:num`; `@B@:num`; `@S@:armstate`] SUM_RECOVER) THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+SUBGOAL_THEN bridge_tm ASSUME_TAC THENL
+ [REWRITE_TAC[BRIDGE_POS] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+CONJ_TAC THENL
+ [MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
+   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read X7 @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
+    ASM_REWRITE_TAC[]];
+  DISCH_TAC THEN
+  SUBGOAL_THEN `@A@ < 2 EXP (64 * @M@)` ASSUME_TAC THENL
+   [SUBGOAL_THEN `@A@ = read (memory :> bytes (@XP@,8 * @M@)) (@S@:armstate)` (fun th -> REWRITE_TAC[th]) THENL
+     [ASM_REWRITE_TAC[]; REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`@M@:num`; `@XP@:int64`; `@S@:armstate`] BIGNUM_FROM_MEMORY_BOUND)];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `@B@ < 2 EXP (64 * @N@)` ASSUME_TAC THENL
+   [SUBGOAL_THEN `@B@ = read (memory :> bytes (@YP@,8 * @N@)) (@S@:armstate)` (fun th -> REWRITE_TAC[th]) THENL
+     [ASM_REWRITE_TAC[]; REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`@N@:num`; `@YP@:int64`; `@S@:armstate`] BIGNUM_FROM_MEMORY_BOUND)];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `@A@ * @B@ < 2 EXP (64 * @P@)` ASSUME_TAC THENL
+   [MATCH_MP_TAC (ISPECL [`@A@:num`; `@B@:num`; `@M@:num`; `@N@:num`; `@P@:num`] PROD_BOUND) THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN (mk_eq (d_rhs, `@A@ * @B@:num`)) ASSUME_TAC THENL
+   [MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC t_rhs THEN CONJ_TAC THENL
+     [REWRITE_TAC[DIAG_TRUNC];
+      MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `nsum {i,j | i < @M@ /\ j < @N@} (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j))` THEN CONJ_TAC THENL
+       [MATCH_MP_TAC TRUNCEQ THEN ASM_REWRITE_TAC[];
+        SUBGOAL_THEN `@A@ * @B@ = nsum {i,j | i < @M@ /\ j < @N@} (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j))` ASSUME_TAC THENL
+         [MATCH_MP_TAC BIGPROD THEN ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate) = (@A@ * @B@ + @C@) MOD (2 EXP (64 * @P@))` ASSUME_TAC THENL
+   [MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
+     [MATCH_MP_TAC (ISPECL [`2 EXP (64 * @P@):num`; `@C@:num`; d_rhs; `2 EXP 64 * val (read X7 @S@) + val (cout:int64):num`; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`] CONJ1) THEN ASM_REWRITE_TAC[];
+      ASM_REWRITE_TAC[lowdigits]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `0 < @P@` ASSUME_TAC THENL
+   [SUBGOAL_THEN `~(@P@ = 0)` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; UNDISCH_TAC `~(@P@ = 0)` THEN ARITH_TAC]; ALL_TAC] THEN
+  MATCH_MP_TAC (ISPECL [`@P@:num`; `@A@:num`; `@B@:num`; `@C@:num`; d_rhs; `read (memory :> bytes (word @Z@,8 * @P@)) (@S@:armstate):num`; `val (read X7 @S@):num`; `val (cout:int64):num`] EXIT_CARRY_S) THEN ASM_REWRITE_TAC[]])"#,
+    );
+    for (key, value) in [
+        ("@XP@", &xp),
+        ("@YP@", &yp),
+        ("@Z@", z),
+        ("@A@", a),
+        ("@B@", b),
+        ("@C@", c),
+        ("@M@", m),
+        ("@N@", n),
+        ("@P@", p),
+        ("@S@", &s),
+    ] {
+        out = out.replace(key, value);
+    }
+    out
+}
+
 /// XCII.159: assemble the emitter's full `madd` candidate from the typed
 /// positional relation, the decoded plan and the role map.
 ///
@@ -11571,7 +11690,8 @@ fn assemble_madd_candidate(
     // exit is the residual, not emitted here.
     let exit_len = plan.ret_step.saturating_sub(plan.test_step);
     let exit = format!(
-        "GHOST_INTRO_TAC `cout:int64` `read X6` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN ALL_TAC"
+        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read X6` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN {}",
+        terminal_exit_stitch(kernel, roles)
     );
     // The zero-trip branch: the decoded early return. Under `m + n <= p` with
     // `p = 0` both operand lengths collapse and the two sums are empty.

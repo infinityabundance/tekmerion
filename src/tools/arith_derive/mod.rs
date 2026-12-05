@@ -52,6 +52,7 @@ mod eliminate;
 mod exact_int;
 mod expr;
 mod lift;
+mod madd_library;
 mod positional;
 mod range;
 mod sum;
@@ -62,6 +63,7 @@ pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
 pub use lift::*;
+pub use madd_library::MADD_LIBRARY;
 pub use positional::*;
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
