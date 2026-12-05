@@ -12536,10 +12536,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [ ] **T11.23.9 Five separate claims** (retrospective coverage, dependency-closed, independent
   synthesis, generalisation, frontier superiority) with distinct evidence; never let one stand
   in for another.
-- [ ] **T11.23.10 Tekmerion-Sealed benchmark:** independently supplied binaries and specs,
+- [~] **T11.23.10 Tekmerion-Sealed benchmark:** independently supplied binaries and specs,
   mutated schedules/register allocation/carry representations, deliberately wrong binaries and
   specs, validation proofs withheld from the construction engine, inability-to-prove
-  distinguished from counterexample.
+  distinguished from counterexample. **Harness built, evaluation not run (XCII.141).**
+  `tools/sealed_bench.py` verifies object/specification digests before running, enforces that the
+  construction working directory and declared load paths contain no validation proof and no
+  upstream `.ml`, classifies each run `proved`/`refused`/`crashed`, marks `invalid_binary` and
+  `invalid_spec` targets as expected-refused, and emits `research/axis-a/sealed-results.csv`
+  with per-category summaries that never merge statuses. Protocol
+  `research/protocols/tekmerion-sealed.md`; synthetic self-test corpus `tests/fixtures/sealed/`
+  (labelled `synthetic` throughout); six tests in `tests/sealed_bench.rs` pass; receipt
+  `research/receipts/xcii141-sealed-harness.md`. **Still open:** an external supplier, a frozen
+  engine that consumes the supplied object and specification, real withheld proofs, a real
+  sealed family, and independent adjudication. No sealed result is claimed.
 - [ ] **T11.23.11 Effort allocation 35/25/20/15/5** (certified inference, coverage, checker
   soundness, independent+causal experiments, release/evidence) and the ten-stage critical path
   from sound transitions to frontier extension. Update `T11.0.1`/`T11.15.5` accordingly.

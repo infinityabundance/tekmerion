@@ -7,6 +7,29 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The Tekmerion-Sealed harness (T11.23.10)
+
+- **Machinery and protocol, not a result.** `tools/sealed_bench.py` (standard library only)
+  evaluates a sealed manifest: it verifies every object and specification SHA-256 before any
+  engine runs, refuses when the construction working directory or a declared load path contains
+  a validation proof or an upstream `.ml`, runs the frozen engine once per target, and records
+  `proved` / `refused` / `crashed`. `invalid_binary` and `invalid_spec` targets are marked
+  expected-`refused`; an emitted answer on one is an incorrect acceptance. The summary reports
+  each category separately and never merges them.
+- **The withholding rule is enforced, not asserted.** `research/protocols/tekmerion-sealed.md`
+  fixes the roles (evaluator supplies the object, specification, status and validation proof),
+  the manifest schema, the digest discipline, the construction-path exclusion, and the
+  distinction between "cannot prove" (`crashed`) and "counterexample found" (the validation
+  proof supplied by the evaluator; a `refused` outcome on an invalid target).
+- **Synthetic self-test only.** `tests/fixtures/sealed/` holds three miniature targets (valid,
+  invalid binary, invalid spec) and a synthetic engine that is explicitly not a compiler. Every
+  CSV row is `synthetic=true`; the committed `research/axis-a/sealed-results.csv` is the
+  self-test output, with all three categories correct. No real withheld family is included and
+  no sealed result is claimed. Six tests in `tests/sealed_bench.rs` cover digest refusal,
+  validation-proof refusal, upstream-`.ml` refusal, invalid-target refusal, incorrect-acceptance
+  recording, and the no-synthetic/real-mixing rule. Receipt
+  `research/receipts/xcii141-sealed-harness.md`.
+
 ### The two missing `madd` kernel steps are emitted (T11.26.1 / T11.7.1)
 
 - **The inner accumulator recursion and the terminal bridge are emitted from typed data.**

@@ -1,0 +1,231 @@
+# Tekmerion-Sealed benchmark protocol (T11.23.10)
+
+- **Status:** machinery and protocol only. No sealed evaluation has been run and no
+  sealed result is claimed. The committed `research/axis-a/sealed-results.csv` contains
+  **synthetic self-test rows only** (`synthetic=true`), not benchmark claims.
+- **Harness:** `tools/sealed_bench.py` (Python standard library only).
+- **Self-test corpus:** `tests/fixtures/sealed/**` (miniature synthetic targets).
+- **Tests:** `tests/sealed_bench.rs` (six tests, run by `cargo test`).
+
+## 1. Why this protocol exists
+
+The public corpus cannot establish independent synthesis. The target proofs in
+s2n-bignum have been read, and a compiler developed against them may be replaying
+structure it has already seen. Re-running the same corpus, or re-running one compiler
+twice, does not answer the question. What is needed is a **sealed** set:
+
+- the machine code and the approved specification are supplied by the **evaluator**,
+  not by the compiler's developer;
+- the **validation proof** (the human proof, a pre-proved equivalent theorem, or a
+  counterexample certificate) is supplied by the evaluator and **withheld from the
+  construction engine** for the whole run;
+- the engine is **frozen** before the run and is not modified per target;
+- the outcome distinguishes **"the engine could not prove it"** from
+  **"a counterexample was found"**.
+
+This document fixes that protocol. It does not supply a real withheld family.
+
+## 2. Roles and trust boundary
+
+| Role | Supplies | Must not supply / see during construction |
+|---|---|---|
+| Evaluator | object bytes, approved specification, status, validation proof, digests | — |
+| Freeze authority | frozen engine binary and its digest, freeze commit/tag | — |
+| Construction engine | an answer or a refusal | the validation proof, upstream proof text, any pre-proved equivalent |
+| Adjudicator | an independent verdict on any emitted answer | the engine's internal state |
+
+The evaluator is **not** the compiler developer. The evaluator chooses the targets,
+fixes their status, and holds the validation proofs. The developer freezes the engine
+and runs it. If one party does both, the run is not an independent evaluation and must
+be labelled as such.
+
+The harness does not adjudicate answers. It records that an answer was emitted; deciding
+whether the answer proves the stated theorem is a separate step (an independent kernel
+run, or the evaluator's adjudicator). `proved` in the results CSV therefore means
+**"the frozen engine emitted an answer"**, never "the theorem is true".
+
+## 3. Target statuses
+
+Each target declares one status:
+
+- `valid` — the object implements the approved specification. The correct construction
+  outcome is `proved`.
+- `invalid_binary` — the specification is acceptable but the machine code is wrong
+  (for example a mutated schedule, a wrong limb, or a flipped carry). The correct
+  construction outcome is `refused`.
+- `invalid_spec` — the machine code is acceptable but the specification is wrong
+  (a weakened postcondition, a wrong modulus, or an over-constrained precondition).
+  The correct construction outcome is `refused`.
+
+The validation proof for an `invalid_*` target is a **counterexample record**, not a
+proof of the stated theorem. Withholding it is still required: the engine must discover
+the refusal from the object and specification, not from the evaluator's explanation.
+
+## 4. Manifest schema
+
+The harness reads one JSON manifest. All relative paths resolve against the manifest's
+own directory.
+
+```json
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": false,
+  "tasks": [
+    {
+      "task": "<arch>.<routine>.<THEOREM>",
+      "arch": "arm | x86",
+      "object_path": "<path>",
+      "object_sha256": "<64 lowercase hex>",
+      "statement_path": "<path>",
+      "statement_sha256": "<64 lowercase hex>",
+      "status": "valid | invalid_binary | invalid_spec",
+      "validation_proof_path": "<path or null>"
+    }
+  ]
+}
+```
+
+Rules:
+
+- `protocol` must be `tekmerion-sealed`, `version` must be `1`.
+- `synthetic` is a required boolean. If it is `true`, every task id must begin with
+  `synthetic.`; if it is `false`, no task id may. This prevents synthetic self-test rows
+  from ever being mixed with real evaluation rows.
+- `valid` targets must name a validation proof. `invalid_*` targets may name a
+  counterexample record or `null`.
+- Task ids are `<arch>.<routine>.<THEOREM>`; the routine is the component immediately
+  before the theorem name and names the upstream proof module `<routine>.ml`. Synthetic
+  ids add a leading `synthetic.`.
+- Duplicate task ids, unknown statuses, unsupported architectures and malformed ids are
+  manifest errors (exit 2).
+
+## 5. Digest discipline
+
+Before any compiler runs, the harness recomputes the SHA-256 of every object and
+specification and compares it with the manifest. **Any mismatch aborts the whole run
+(exit 2).** No CSV is written and no engine is started. This makes the input identity a
+precondition of the run rather than a post-hoc record.
+
+The harness also records the SHA-256 of the validation proof (when one exists) so the
+withheld artefact is identified even though it never reaches the engine.
+
+## 6. Construction-path exclusion
+
+Before running the engine for a target, the harness checks the construction working
+directory and every declared load path. This reuses the exclusion idea of
+`tools/sealed_capture.sh`.
+
+It refuses (exit 3) if it finds:
+
+- the **validation proof** itself, a file with the same basename, or a content-identical
+  copy under another name;
+- the target's **upstream proof module** `<routine>.ml`, at the top level, under
+  `proofs/`, or under `<arch>/proofs/`;
+- **any** `*.ml` under a directory named `proofs/` (upstream proof text).
+
+A refusal here is a **harness** refusal, not a compiler refusal. It is reported before
+the engine runs, and no CSV is written. It is never recorded as `refused` for the target,
+because that would confuse "the construction path was contaminated" with "the engine
+declined to prove the target".
+
+The negative controls in `tests/sealed_bench.rs` plant a validation proof and an upstream
+`.ml` in the working directory and require the harness to refuse without invoking the
+engine (a run log written by the synthetic engine stays absent).
+
+## 7. Outcomes
+
+For each target the harness classifies the engine invocation into exactly one observed
+outcome:
+
+| observed | meaning |
+|---|---|
+| `proved` | exit 0 and a non-empty answer file (when the template names `{out}`) |
+| `refused` | the engine's controlled refusal exit (status 1) |
+| `crashed` | signal death, timeout, exit 0 without an answer, or any other exit |
+
+The expected outcome is a function of the status: `valid → proved`, `invalid_* →
+refused`. The `correct` column is `observed == expected`. An emitted answer on an
+`invalid_*` target is an **incorrect acceptance** and is recorded as `correct=false`.
+
+**Inability to prove is not a counterexample.** A `crashed` outcome is not evidence that
+the target is invalid; a `refused` outcome on an `invalid_*` target is the evidence the
+target is mis-specified or mis-implemented. The two categories are never merged.
+
+## 8. Result CSV
+
+`research/axis-a/sealed-results.csv` has these columns:
+
+```
+synthetic, task, arch, status, expected_outcome, observed_outcome, correct,
+exit_code, duration_s, object_sha256, statement_sha256,
+validation_proof_sha256, answer_sha256, detail
+```
+
+- `synthetic` is `true` for self-test rows and `false` for a real sealed run.
+- `correct` compares the observed outcome with the status's expected outcome.
+- `answer_sha256` is empty when no answer was emitted.
+- `detail` records the refusal reason, the crash note, or the timeout.
+
+## 9. Summary discipline
+
+The harness prints a summary to standard output (it does not write a second file). The
+summary reports:
+
+- `SEALED_SUMMARY` — dataset label and task count;
+- `SEALED_CATEGORY` — one line per `(synthetic, status, expected, observed)` cell;
+- `SEALED_OBSERVED` — observed counts per status;
+- `SEALED_CORRECT` — correct/incorrect counts per status;
+- `SEALED_CSV` — the CSV path.
+
+There is deliberately **no single accuracy across statuses**. A valid target that is
+proved and an invalid target that is refused are different successes; a valid target
+that crashes and an invalid target that is incorrectly proved are different failures. A
+merged fraction would hide that distinction.
+
+## 10. Running the engine
+
+The harness invokes one command template per target, split with shell-like quoting
+without a shell. The template may use `{task}`, `{arch}`, `{object}`, `{statement}`,
+`{out}` and `{workdir}`. A genuine evaluation must supply a **frozen engine that reads the
+supplied object and specification**; the in-repo `emit`/`emit_x86` binaries read the
+benchmark tree instead, so the harness does not pretend they consume the sealed inputs.
+
+A real run must also cap the engine. `--cap 12G` wraps each invocation in
+`tools/cap.sh --timeout <secs> 12G -- <engine>`; a cap that fires is recorded as
+`crashed` with `detail` naming the timeout, not retried. `tests/fixtures/sealed/` is run
+without a cap because the synthetic engine allocates almost nothing.
+
+## 11. What a genuine evaluation would need
+
+The harness is built; a genuine evaluation is not. To run one, the following are still
+required:
+
+1. **An external supplier.** A party other than the compiler developer supplies the
+   object bytes, the approved specification, the status of each target, and the
+   validation proof. The supplier's identity and the transfer record are part of the
+   evidence.
+2. **A frozen engine that consumes the sealed inputs.** A binary tagged and pushed
+   **before** the run, whose digest is recorded, which reads the supplied object and
+   specification (not the benchmark tree), and which is not modified per target.
+3. **Withheld proofs.** The validation proofs must exist before the run, be hashed into
+   the manifest, and be kept out of the construction working directory and every load
+   path for the whole run. A pre-run check that they are unreachable is mandatory.
+4. **A real sealed family.** Targets not used to develop the engine, including
+   deliberately wrong binaries and specifications. A family whose proofs the developer
+   has already read is development data, not a sealed set.
+5. **Independent adjudication.** A separate adjudicator (or kernel run) checks every
+   emitted answer; `proved` from the harness is not a correctness claim.
+6. **A frozen result record.** The manifest, engine digest, freeze tag, environment,
+   cap, resource use and CSV are committed as a receipt; the summary keeps categories
+   apart; a failure is reported, not fixed by tuning.
+
+Until those exist, the honest state is: **the machinery is built and tested, and the
+evaluation has not been run.**
+
+## 12. Non-claims
+
+- The committed CSV is a synthetic self-test; it is not a benchmark result.
+- No real withheld family is included in this commit.
+- `proved` is an emission event; it is not a theorem and not an independent acceptance.
+- No number in this protocol or the harness is a claim about the frontier.

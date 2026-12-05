@@ -1,0 +1,6 @@
+SEALED-SYNTHETIC-OBJECT v1
+NOTE: synthetic self-test artefact; the object sentinel is well formed.
+arch=arm
+op=add
+limbs=4
+schedule=synthetic

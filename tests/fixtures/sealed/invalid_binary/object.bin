@@ -1,0 +1,6 @@
+SEALED-SYNTHETIC-OBJECT v1
+NOTE: synthetic self-test artefact; deliberately the wrong limb count (3).
+arch=arm
+op=add
+limbs=3
+schedule=synthetic

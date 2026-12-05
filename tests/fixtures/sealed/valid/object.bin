@@ -1,0 +1,6 @@
+SEALED-SYNTHETIC-OBJECT v1
+NOTE: synthetic self-test artefact; not machine code and not a benchmark claim.
+arch=arm
+op=add
+limbs=4
+schedule=synthetic
