@@ -23370,9 +23370,9 @@ pub fn plan_accumulator_registers(plan: &shape::LoopPlan) -> BTreeSet<String> {
     loop_accumulator_registers(plan)
 }
 
-/// One `*_ACCSTEPS_TAC <exec> [<list>] (<lo>--<hi>)` site parsed from rendered
-/// tactic text: the simulation interval the call runs and the step numbers it
-/// names, in the rebased coordinates that interval sees.
+/// One `*_ACCSTEPS_TAC` / `*_ACCSIM_TAC` site parsed from rendered tactic text:
+/// the simulation interval the call runs and the step numbers it names, in the
+/// rebased coordinates that interval sees.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EmittedAccumulate {
     /// The simulation interval `(lo, hi)` the call runs.
@@ -23381,34 +23381,50 @@ pub struct EmittedAccumulate {
     pub steps: Vec<usize>,
 }
 
-/// Parse every `*_ACCSTEPS_TAC` call in a rendered tactic.
+/// Parse every `*_ACCSTEPS_TAC` **and** `*_ACCSIM_TAC` call in a rendered
+/// tactic (T11.30.3).
 ///
-/// The recognised syntax is exactly `<mnemonic> <exec> [<steps>] (<lo>--<hi>)`,
-/// with numeric step numbers and a numeric interval.  Anything else is *refused*:
-/// a missing execution constant, a missing or unterminated `[` list, a non-numeric
-/// list token, or a missing/non-numeric `(lo--hi)` interval.  The old lenient
-/// reader silently skipped unparseable sites, so a corrupted emission could be
-/// measured as an empty/absent list (T11.29.1); this one fails closed.
+/// The two families share the upstream signature `<tactic> <exec> <anums>
+/// <snums>`; `<anums>` is either a `[<steps>]` list or a `(<lo>--<hi>)` range,
+/// and `<snums>` is the real `(<lo>--<hi>)` execution interval.  Earlier this
+/// reader looked only for `ACCSTEPS_TAC`, so an emitted `ACCSIM_TAC` call was
+/// invisible to the contract, and it required a `[` list, so the legitimate
+/// range form `ARM_ACCSTEPS_TAC EXEC (1--13) (1--13)` was refused.  Both forms
+/// are now parsed and validated.
 ///
-/// A tactic with no `*_ACCSTEPS_TAC` call is not an error: it returns an empty
-/// vector (a lift-based close legitimately emits no accumulate call).
+/// Anything else is *refused*: a missing execution constant, a missing or
+/// unterminated `[` list, a non-numeric list token, a non-numeric/`0`/reversed
+/// interval, or a missing simulation interval.  The old lenient reader silently
+/// skipped unparseable sites, so a corrupted emission could be measured as an
+/// empty/absent list (T11.29.1); this one fails closed.
+///
+/// A tactic with no such call is not an error: it returns an empty vector (a
+/// lift-based close legitimately emits no accumulate/simulation call).
 pub fn emitted_accumulate_calls(
     tactic: &str,
 ) -> std::result::Result<Vec<EmittedAccumulate>, String> {
-    const NEEDLE: &str = "ACCSTEPS_TAC";
+    const NEEDLES: [&str; 2] = ["ACCSTEPS_TAC", "ACCSIM_TAC"];
     let mut out = Vec::new();
     let mut rest = tactic;
-    while let Some(at) = rest.find(NEEDLE) {
-        let after = &rest[at + NEEDLE.len()..];
+    loop {
+        let mut next: Option<(usize, &str)> = None;
+        for needle in NEEDLES {
+            if let Some(at) = rest.find(needle) {
+                if next.map_or(true, |(best, _)| at < best) {
+                    next = Some((at, needle));
+                }
+            }
+        }
+        let Some((at, needle)) = next else { break };
+        let after = &rest[at + needle.len()..];
         let trimmed = after.trim_start();
         if trimmed.len() == after.len() {
-            return Err(
-                "malformed ACCSTEPS_TAC call: no whitespace before the execution constant"
-                    .to_string(),
-            );
+            return Err(format!(
+                "malformed {needle} call: no whitespace before the execution constant"
+            ));
         }
         let exec_end = trimmed
-            .find(|c: char| c.is_whitespace() || c == '[')
+            .find(|c: char| c.is_whitespace() || c == '[' || c == '(')
             .unwrap_or(trimmed.len());
         let exec = &trimmed[..exec_end];
         if exec.is_empty()
@@ -23417,27 +23433,58 @@ pub fn emitted_accumulate_calls(
                 .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
         {
             return Err(format!(
-                "unrecognised ACCSTEPS_TAC execution constant {exec:?}"
+                "unrecognised {needle} execution constant {exec:?}"
             ));
         }
         let after_exec = trimmed[exec_end..].trim_start();
-        let list_body = after_exec.strip_prefix('[').ok_or_else(|| {
-            format!("malformed ACCSTEPS_TAC {exec}: missing '[' before the accumulate list")
-        })?;
-        let close = list_body.find(']').ok_or_else(|| {
-            format!("malformed ACCSTEPS_TAC {exec}: unterminated accumulate list")
-        })?;
-        let steps = parse_accumulate_list(&list_body[..close])?;
-        let after_list = &list_body[close + 1..];
-        let interval = parse_simulation_interval(after_list.trim_start()).ok_or_else(|| {
+        let (steps, after_accumulate) = if let Some(list_body) = after_exec.strip_prefix('[') {
+            let close = list_body.find(']').ok_or_else(|| {
+                format!("malformed {needle} {exec}: unterminated accumulate list")
+            })?;
+            let steps = parse_accumulate_list(&list_body[..close])?;
+            (steps, &list_body[close + 1..])
+        } else if after_exec.starts_with('(') {
+            // The upstream tactic also accepts a `(lo--hi)` accumulate range.  It
+            // names every step in the closed range.
+            let (range, consumed) = parse_interval_prefix(after_exec).ok_or_else(|| {
+                format!("malformed {needle} {exec}: no numeric '(lo--hi)' accumulate range")
+            })?;
+            validate_interval(needle, exec, "accumulate", range)?;
+            ((range.0..=range.1).collect(), consumed)
+        } else {
+            return Err(format!(
+                "malformed {needle} {exec}: missing '[' list or '(lo--hi)' accumulate range"
+            ));
+        };
+        let interval = parse_simulation_interval(after_accumulate.trim_start()).ok_or_else(|| {
             format!(
-                "malformed ACCSTEPS_TAC {exec}: no numeric '(lo--hi)' simulation interval after the list"
+                "malformed {needle} {exec}: no numeric '(lo--hi)' simulation interval after the accumulate set"
             )
         })?;
+        validate_interval(needle, exec, "simulation", interval)?;
         out.push(EmittedAccumulate { interval, steps });
-        rest = &list_body[close + 1..];
+        // Continue after the accumulate set; the simulation interval contains no
+        // needle, so the next call is found without rescanning this one.
+        rest = after_accumulate;
     }
     Ok(out)
+}
+
+/// Reject a degenerate or reversed interval.  An interval is 1-based; `(0--n)`
+/// or `(5--3)` is not a real execution range.
+fn validate_interval(
+    needle: &str,
+    exec: &str,
+    kind: &str,
+    interval: (usize, usize),
+) -> std::result::Result<(), String> {
+    if interval.0 == 0 || interval.0 > interval.1 {
+        return Err(format!(
+            "malformed {needle} {exec}: {kind} interval ({}--{}) is not a 1-based non-empty range",
+            interval.0, interval.1
+        ));
+    }
+    Ok(())
 }
 
 /// Parse a `[a;b;c]`-style step list body.  An empty body is an empty set; a
@@ -23456,15 +23503,21 @@ fn parse_accumulate_list(text: &str) -> std::result::Result<Vec<usize>, String> 
     Ok(out)
 }
 
-/// Parse a `(lo--hi)` simulation interval.  Non-numeric bounds are `None` so the
-/// caller can refuse them; a symbolic interval is not silently accepted.
-fn parse_simulation_interval(text: &str) -> Option<(usize, usize)> {
+/// Parse a `(lo--hi)` interval at the start of `text`, returning the interval
+/// and the unconsumed remainder.
+fn parse_interval_prefix(text: &str) -> Option<((usize, usize), &str)> {
     let inner = text.strip_prefix('(')?;
     let close = inner.find(')')?;
     let (lo, hi) = inner[..close].split_once("--")?;
     let lo = lo.trim().parse().ok()?;
     let hi = hi.trim().parse().ok()?;
-    Some((lo, hi))
+    Some(((lo, hi), &inner[close + 1..]))
+}
+
+/// Parse a `(lo--hi)` simulation interval.  Non-numeric bounds are `None` so the
+/// caller can refuse them; a symbolic interval is not silently accepted.
+fn parse_simulation_interval(text: &str) -> Option<(usize, usize)> {
+    parse_interval_prefix(text).map(|(interval, _)| interval)
 }
 
 /// The accumulate lists a tactic actually emits, one per `*_ACCSTEPS_TAC` call.
@@ -24635,6 +24688,11 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     } else {
         dev_script_arm(&info, &policy, repo)?
     };
+    // T11.30.3: validate the structured tactic's `*_ACCSTEPS_TAC` and
+    // `*_ACCSIM_TAC` calls, with their real execution intervals, immediately
+    // before it is serialised.  This runs on the artifact itself, not on a
+    // diagnostic echo.
+    emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
     write_outputs(
         &args.out,
         &text,
@@ -24687,6 +24745,10 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     } else {
         dev_script_x86(&info, &policy, repo)?
     };
+    // T11.30.3: validate the structured tactic's `*_ACCSTEPS_TAC` and
+    // `*_ACCSIM_TAC` calls, with their real execution intervals, immediately
+    // before it is serialised.
+    emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
     write_outputs(
         &args.out,
         &text,

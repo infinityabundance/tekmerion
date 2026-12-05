@@ -19,14 +19,24 @@
 #
 # Every process is memory-capped through tools/cap.sh; one capture at a time.
 #
+# The measurement is classified by `capture_outcome`, a strict typed adjudicator
+# (T11.30.1/T11.30.2).  It returns Closed only for a structured checked verdict
+# *and* an admitted adjudication; a non-zero exit or a tactic exception is
+# ProcessFailed/TacticFailed and is never a countable residual.  Every record
+# carries the context key K = SHA256(binary, specification, candidate, library,
+# kernel, compiler) over a canonical length-prefixed encoding (T11.30.2).
+#
 # Usage:
 #   tools/capture_emitted.sh --task <task> --arch <arm|x86> \
 #       --object <file> --query <file> [--mode answer|partial] \
 #       [--prelude <dir>] [--lemmas <file>]... [--cap 12G] [--timeout 2400] \
 #       [--workdir <dir>] [--mc-name <name>] [--exec-name <name>] \
-#       [--emit-bin <path>]
+#       [--emit-bin <path>] [--outcome-bin <path>] \
+#       [--conclusion-sha256 <hex>] [--object-sha256 <hex>] \
+#       [--answer <file>] [--adjudicator <path>]
 #
-# Exit status: 0 when the emitted tactic ran and left a countable residual,
+# Exit status: 0 only when the outcome is `Closed`.  A residual is 20, a tactic
+# failure 21, a process failure 22, an unobservable capture 23 (always non-zero);
 # 3 when `emit` refused before producing a tactic, 1 on a capture/build failure,
 # 2 on bad arguments or missing inputs.
 set -u
@@ -42,6 +52,8 @@ prelude="$ROOT/.bench/xcii34/gen"
 lemmas=()
 workdir="" mc_name="" exec_name=""
 emit_bin="$ROOT/target/debug/emit"
+outcome_bin="$ROOT/target/debug/capture_outcome"
+conclusion_sha="" object_sha="" answer_file="" adjudicator="$ROOT/target/debug/adjudicate"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -58,7 +70,12 @@ while [ "$#" -gt 0 ]; do
     --mc-name) mc_name="$2"; shift 2;;
     --exec-name) exec_name="$2"; shift 2;;
     --emit-bin) emit_bin="$2"; shift 2;;
-    -h|--help) sed -n '2,40p' "$0"; exit 0;;
+    --outcome-bin) outcome_bin="$2"; shift 2;;
+    --conclusion-sha256) conclusion_sha="$2"; shift 2;;
+    --object-sha256) object_sha="$2"; shift 2;;
+    --answer) answer_file="$2"; shift 2;;
+    --adjudicator) adjudicator="$2"; shift 2;;
+    -h|--help) sed -n '2,60p' "$0"; exit 0;;
     *) echo "capture_emitted: unknown argument $1" >&2; exit 2;;
   esac
 done
@@ -77,6 +94,7 @@ case "$mode" in
 esac
 [ -x "$H/hol.sh" ] || { echo "capture_emitted: stamp3 kernel missing: $H" >&2; exit 2; }
 [ -x "$emit_bin" ] || { echo "capture_emitted: emitter missing: $emit_bin (cargo build --offline --bin emit)" >&2; exit 2; }
+[ -x "$outcome_bin" ] || { echo "capture_emitted: outcome adjudicator missing: $outcome_bin (cargo build --offline --bin capture_outcome)" >&2; exit 2; }
 [ -f "$object" ] || { echo "capture_emitted: object not found: $object" >&2; exit 2; }
 [ -f "$query" ] || { echo "capture_emitted: query not found: $query" >&2; exit 2; }
 [ -f "$prelude/x25_prelude_$arch.cmx" ] || { echo "capture_emitted: prelude missing: $prelude" >&2; exit 2; }
@@ -141,6 +159,40 @@ if [ ! -s "$tactic_file" ]; then
 fi
 echo "emitted tactic: $tactic_file bytes=$(wc -c < "$tactic_file") sha256=$(sha256sum "$tactic_file" | cut -d' ' -f1)"
 
+# --- 1b. Bind the whole verification context (T11.30.2) ----------------------
+# K = SHA256(binary, specification, candidate, library, kernel, compiler).  The
+# library, kernel and compiler are represented by deterministic manifests so
+# the key is reproducible without hashing directories.
+context_dir="$workdir/context-key"
+mkdir -p "$context_dir"
+library_manifest="$context_dir/library.manifest"
+kernel_manifest="$context_dir/kernel.manifest"
+compiler_manifest="$context_dir/compiler.manifest"
+{
+  for f in "$prelude/x25_prelude_$arch.cmx" "$prelude/x25_defs.cmx" "${lemmas[@]:-}"; do
+    [ -z "$f" ] || [ ! -f "$f" ] || sha256sum "$f"
+  done
+} | LC_ALL=C sort > "$library_manifest"
+{
+  for f in "$H/hol.sh" "$H/hol_lib.cmxa" "$H/hol_lib.cmi"; do
+    [ ! -f "$f" ] || sha256sum "$f"
+  done
+} | LC_ALL=C sort > "$kernel_manifest"
+{
+  sha256sum "$B/ocamlopt.byte" 2>/dev/null || true
+  "$B/ocamlopt.byte" -version 2>/dev/null || true
+} > "$compiler_manifest"
+context_line="$("$outcome_bin" context-key \
+  --binary "$object_abs" --specification "$query_abs" --candidate "$tactic_file" \
+  --library "$library_manifest" --kernel "$kernel_manifest" --compiler "$compiler_manifest")" \
+  || { echo "capture_emitted: could not compute the context key" >&2; exit 1; }
+context_key="${context_line#K=}"
+case "$context_key" in
+  ''|*[!0-9a-fA-F]*) echo "capture_emitted: bad context key '$context_key'" >&2; exit 1;;
+esac
+[ "${#context_key}" -eq 64 ] || { echo "capture_emitted: context key is not a SHA-256 digest" >&2; exit 1; }
+echo "CAPTURE_CONTEXT_KEY=$context_key"
+
 # --- 2. Build the sealed capture around the emitted tactic --------------------
 {
   echo 'open Hol_lib;;'
@@ -191,7 +243,10 @@ export HOLLIGHT_DIR="$H"
        >/dev/null 2>&1 ) \
   || { echo "LINK FAILED"; exit 1; }
 
-# --- 3. Run it and count the residual ---------------------------------------
+# --- 3. Run it and classify the outcome (T11.30.1) ---------------------------
+# The decision is made by `capture_outcome`, not here.  The old tail returned a
+# residual count even after a non-zero exit and printed tactic exceptions without
+# rejecting the measurement; both are now typed failures.
 console="$workdir/emitted.console"
 ( cd "$workdir" && "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/capture.exe" ) \
   > "$console" 2>&1
@@ -202,14 +257,44 @@ if grep -q '===TACTIC EXCEPTION===' "$console"; then
 fi
 if grep -q '===CLOSED===' "$console"; then
   grep '===RESIDUAL===' -A3 "$console" | tail -n 4
-  echo "EMITTED_SUBGOALS=0 (closed)"
-  exit 0
 fi
-count="$(sed -n 's/^\([0-9][0-9]*\) subgoals\?.*/\1/p' "$console" | tail -n 1)"
-if [ -n "$count" ]; then
-  grep '===RESIDUAL===' -A3 "$console" | tail -n 4
-  echo "EMITTED_SUBGOALS=$count"
-  exit 0
+
+# An adjudication is required before anything may be called Closed.  It is opt-in
+# because the emitted-capture flow normally carries no structured verdict: the
+# tactic is applied directly and usually leaves a residual.  When a verdict and
+# the independently prepared digests are supplied, run the adjudicator and let
+# `capture_outcome` require its admission.
+adjudicate_args=""
+if grep -q '===VERDICT===' "$console"; then
+  if [ -n "$conclusion_sha" ] && [ -n "$object_sha" ] && [ -x "$adjudicator" ]; then
+    [ -n "$answer_file" ] || answer_file="$tactic_file"
+    "$adjudicator" --theorem "$theorem" \
+      --conclusion-sha256 "$conclusion_sha" --object-sha256 "$object_sha" \
+      --answer "$answer_file" --transcript "$console" --exit-code "$run_rc" \
+      --source "$task" > "$workdir/adjudicate.log" 2>&1
+    adjudicate_rc=$?
+    adjudicate_args="--adjudicate-exit $adjudicate_rc --adjudicator-log $workdir/adjudicate.log"
+  else
+    echo "capture_emitted: a verdict was printed but no adjudication was supplied; not closable" >&2
+  fi
 fi
-echo "EMITTED_SUBGOALS=unknown reason=the emitted tactic did not reach a countable residual (see $console)"
-exit 1
+
+outcome_line="$("$outcome_bin" classify --transcript "$console" --exit-code "$run_rc" \
+  --key "$context_key" $adjudicate_args)"
+outcome_rc=$?
+echo "CAPTURE_OUTCOME=$outcome_line"
+case "$outcome_line" in
+  *'"outcome":"Closed"'*)
+    echo "EMITTED_SUBGOALS=0 (closed)";;
+  *'"outcome":"Residual"'*)
+    count="$(printf '%s\n' "$outcome_line" | sed -n 's/.*"subgoals":\([0-9][0-9]*\).*/\1/p')"
+    echo "EMITTED_SUBGOALS=$count";;
+  *'"outcome":"TacticFailed"'*)
+    echo "EMITTED_SUBGOALS=unknown reason=the emitted tactic raised (TacticFailed)";;
+  *'"outcome":"ProcessFailed"'*)
+    echo "EMITTED_SUBGOALS=unknown reason=the capture process failed (ProcessFailed)";;
+  *)
+    echo "EMITTED_SUBGOALS=unknown reason=the capture was unobservable (see $console)";;
+esac
+# 0 only for Closed; every other outcome is a non-zero exit by construction.
+exit "$outcome_rc"
