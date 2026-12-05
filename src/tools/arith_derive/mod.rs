@@ -62,9 +62,9 @@ pub use exact_int::*;
 pub use expr::*;
 pub use lift::*;
 pub use range::{
-    assess_window, AccumulatorDerivation, Bound as RangeBound, RangeFact, RangeObligation,
-    RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
-    LIMB_BASE_BITS,
+    assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
+    RangeFact, RangeObligation, RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr,
+    WindowAssessment, WindowVerdict, LIMB_BASE_BITS,
 };
 pub use sum::*;
 

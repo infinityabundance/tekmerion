@@ -11764,6 +11764,11 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   conservation invariant, not a new template. Target 255/898. Acceptance requires evaluator
   `OK`, genuine replay and ledger admission by a separate verifier; if the mechanism cannot
   produce them, the rows stay `superseded` and the negative result is recorded.
+  **XCII.138 (still superseded).** The invariant now threads the decoded inner extent
+  (`N_k = min(k+1,m) - max(0,k+1-n) <= min(m,n)`) and the propagated carry
+  (`V_k = c*B + h`), but the shared mechanism still has no kernel emitter for the
+  memory-summed positional relation, so no answer is produced and no evaluator `OK` is
+  claimed. Both rows stay `superseded`. Receipt `research/receipts/xcii138-madd-close.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -12648,7 +12653,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `V_{p-1} = floor(R/B^p) in {0,1}` is exactly the returned word (the archived HOL
   postcondition). What remains for T11.26.1 is the **kernel instantiation** of this relation
   against the postcondition, not the range fact itself; `madd` still refuses and no judge `OK`
-  is claimed. Receipt `research/receipts/xcii137-madd-carry.md`.
+  is claimed. Receipt `research/receipts/xcii137-madd-carry.md`. **XCII.138 threads the
+  decoded extent and attempts the close:** the range rule now consumes
+  `N_k = min(k+1,m) - max(0,k+1-n) <= min(m,n) <= (m+n)/2 <= (B-1)/2` (via `DiagonalExtent`
+  and `RangeObligation::madd_decoded_window`, not the loose `N < B`), and the composed
+  invariant identifies the propagated carry `V_k = c*B + h = 2 EXP 64*x7 + x6` with
+  `V_{p-1} in {0,1}`. The close still does not complete: the shared path has no kernel
+  emitter for the memory-summed positional relation, so `emit` refuses at the instantiation
+  against `lowdigits (a*b+c) p`. The blocker is **proof plumbing**, not the mathematics;
+  `madd` still refuses and no judge `OK` is claimed. Receipt
+  `research/receipts/xcii138-madd-close.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

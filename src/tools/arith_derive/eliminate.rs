@@ -2100,6 +2100,30 @@ pub struct OuterComposition {
     pub certificate: OuterCompositionCertificate,
 }
 
+/// The propagated carried value of the `madd` outer loop.
+///
+/// After each pass the destination word is stored and the pair of moves
+/// `mov x6,x7; mov x7,x8` promotes the inner accumulator's top word `c` to the
+/// high word of the pair.  The carried value is therefore
+/// `V_k = c*B + h = A_k div B`, consumed by the next pass rather than required
+/// to be zero.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropagatedCarry {
+    /// The low word `h` at the outer back edge (`x6`).
+    pub low: String,
+    /// The high word `c` at the outer back edge (`x7`, promoted from `top`).
+    pub high: String,
+    /// The inner accumulator's top word (`x8`) that the moves promote.
+    pub top: String,
+}
+
+impl PropagatedCarry {
+    /// `V_k = c*B + h`, rendered in the `2 EXP 64` base.
+    pub fn render(&self) -> String {
+        format!("2 EXP 64*{} + {}", self.high, self.low)
+    }
+}
+
 impl OuterComposition {
     pub fn render_relation(&self, base: Base) -> String {
         self.weighted.render_with(base)
@@ -2107,6 +2131,28 @@ impl OuterComposition {
 
     pub fn check(&self) -> Result<(), OuterCompositionRefusal> {
         self.certificate.check()
+    }
+
+    /// The propagated carry, when the contract carries exactly two accumulator
+    /// words (`x6`, `x7`) and the inner chain writes one further top word
+    /// (`x8`).  This is the promotion `mov l,h; mov h,c`, recovered from the
+    /// decoded register roles rather than assumed.  The weighted relation then
+    /// contains `B^P * V_{p-1}` as its carried endpoint.
+    pub fn propagated_carry(&self) -> Option<PropagatedCarry> {
+        let carried = self.certificate.contract.carry_words();
+        let accumulator = &self.certificate.contract.accumulator;
+        if carried.len() != 2 {
+            return None;
+        }
+        let top = accumulator
+            .iter()
+            .find(|word| !carried.iter().any(|carried_word| carried_word == *word))?
+            .clone();
+        Some(PropagatedCarry {
+            low: carried[0].clone(),
+            high: carried[1].clone(),
+            top,
+        })
     }
 }
 

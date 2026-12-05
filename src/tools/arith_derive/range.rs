@@ -142,6 +142,83 @@ impl SymbolTable {
     }
 }
 
+/// The decoded diagonal extent of a `bignum_madd` inner loop.
+///
+/// On outer pass `k` the inner loop runs from `start = max(0, k + 1 - n)` to
+/// `stop = min(k + 1, m)`, so it accumulates `N_k = stop - start` products on
+/// the diagonal `i + j = k`.  These start/stop values are the decoded indices
+/// (`csel x12, x11, x2, lo` and `csel x11, x11, xzr, hs`), not an assumed
+/// row-wise order.  The bound the range rule consumes is
+/// `N_k <= min(m, n)`, and `m + n <= p` gives
+/// `min(m, n) <= (m + n)/2 <= p/2 <= (B - 1)/2`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiagonalExtent {
+    /// The length `m` of the first operand.
+    pub left_limbs: u64,
+    /// The length `n` of the second operand.
+    pub right_limbs: u64,
+}
+
+impl DiagonalExtent {
+    /// The extent of two operands of `left_limbs` and `right_limbs` limbs.
+    pub fn new(left_limbs: u64, right_limbs: u64) -> DiagonalExtent {
+        DiagonalExtent {
+            left_limbs,
+            right_limbs,
+        }
+    }
+
+    /// `max(0, k + 1 - n)`: the first `x` index on the diagonal of pass `k`.
+    pub fn start(&self, k: u64) -> u64 {
+        (k + 1).saturating_sub(self.right_limbs)
+    }
+
+    /// `min(k + 1, m)`: one past the last `x` index on the diagonal of pass `k`.
+    pub fn stop(&self, k: u64) -> u64 {
+        (k + 1).min(self.left_limbs)
+    }
+
+    /// `N_k = stop - start`: the number of products on the diagonal of pass `k`.
+    pub fn products(&self, k: u64) -> u64 {
+        self.stop(k).saturating_sub(self.start(k))
+    }
+
+    /// `min(m, n)`: the maximum diagonal length.
+    pub fn bound(&self) -> u64 {
+        self.left_limbs.min(self.right_limbs)
+    }
+
+    /// The widest of the first `passes` diagonals.  Beyond `m + n - 1` every
+    /// diagonal is empty, so the search stops there.
+    pub fn widest(&self, passes: u64) -> u64 {
+        let span = passes.min(self.left_limbs.saturating_add(self.right_limbs));
+        (0..span).map(|k| self.products(k)).max().unwrap_or(0)
+    }
+
+    /// The result width: the routine is exact only when `m + n <= p`.
+    pub fn fits(&self, passes: u64) -> bool {
+        self.left_limbs.saturating_add(self.right_limbs) <= passes
+    }
+
+    /// Check `N_k <= min(m, n) <= (m + n)/2` over the first `passes` diagonals.
+    /// This is the premise the range rule consumes, recomputed from the decoded
+    /// indices rather than asserted.
+    pub fn respects_bound(&self, passes: u64) -> bool {
+        let bound = self.bound();
+        let half_sum = self.left_limbs.saturating_add(self.right_limbs) / 2;
+        let span = passes.min(self.left_limbs.saturating_add(self.right_limbs));
+        (0..span).all(|k| self.products(k) <= bound) && bound <= half_sum
+    }
+
+    /// The largest admissible `min(m, n)` when `m + n <= p <= B - 1`:
+    /// `(B - 1)/2`.  This is the uniform bound used when the concrete operand
+    /// lengths are not fixed.
+    pub fn uniform_bound(base_bits: u32) -> ExactInt {
+        assert!(base_bits > 0, "a limb is at least one bit wide");
+        power_of_two(base_bits - 1).sub(&ExactInt::one())
+    }
+}
+
 /// A nonnegative exact expression `constant + Σ coefficient_i * symbol_i`, used
 /// to state a derived bound such as `A_0 + N*B^2` before the symbols are
 /// instantiated.  Coefficients are exact integers; `B^2 = 2^128` is representable.
@@ -309,6 +386,26 @@ impl RangeFact {
         RangeFact::carried_words(quantity, base_bits, exponent - 1)
     }
 
+    /// The per-pass product count `N_k` bounded by the *decoded* diagonal
+    /// extent: `N_k <= min(m, n)`.  This threads the real inner extent into the
+    /// range rule instead of the loose `N < B`.
+    pub fn diagonal_extent(quantity: Quantity, extent: DiagonalExtent) -> RangeFact {
+        RangeFact::bounded_above(
+            quantity,
+            Bound::Const(ExactInt::from_u128(u128::from(extent.bound()))),
+        )
+    }
+
+    /// The uniform diagonal bound `(B - 1)/2`, derived from
+    /// `N_k <= min(m, n) <= (m + n)/2 <= p/2 <= (B - 1)/2` without fixing the
+    /// concrete operand lengths.
+    pub fn uniform_diagonal(quantity: Quantity, base_bits: u32) -> RangeFact {
+        RangeFact::bounded_above(
+            quantity,
+            Bound::Const(DiagonalExtent::uniform_bound(base_bits)),
+        )
+    }
+
     /// A fact with only an upper bound.
     pub fn bounded_above(quantity: Quantity, upper: Bound) -> RangeFact {
         RangeFact {
@@ -340,6 +437,9 @@ pub enum RangeRefusal {
     MissingPremise { quantity: String },
     /// The per-step product bound is symbolic; `A_0 + N*P` needs a concrete `P`.
     ProductBoundNotConcrete { quantity: String },
+    /// The decoded diagonal extent is not admissible for the claimed pass count:
+    /// `m + n > p`, so the routine does not compute the full product.
+    ExtentExceedsWidth { left: u64, right: u64, passes: u64 },
 }
 
 impl std::fmt::Display for RangeRefusal {
@@ -354,6 +454,14 @@ impl std::fmt::Display for RangeRefusal {
             RangeRefusal::ProductBoundNotConcrete { quantity } => write!(
                 f,
                 "the product bound for {quantity} is symbolic; the accumulator rule needs a concrete per-step product bound"
+            ),
+            RangeRefusal::ExtentExceedsWidth {
+                left,
+                right,
+                passes,
+            } => write!(
+                f,
+                "the decoded diagonal extent m = {left}, n = {right} does not fit the result width p = {passes}"
             ),
         }
     }
@@ -456,11 +564,13 @@ impl RangeObligation {
         let carried = base.mul(&base).sub(&one); // B^2 - 1, two words
         let input = base.sub(&one); // B - 1, one limb
         let product = base.mul(&base).sub(&one); // B^2 - 1
-        let diagonal = power_of_two(base_bits - 1).sub(&one); // (B - 1)/2
         let initial =
             RangeFact::bounded_above(Quantity::value("A"), Bound::Const(carried.add(&input)));
         let product_fact = RangeFact::bounded_above(Quantity::value("P"), Bound::Const(product));
-        let iterations = RangeFact::bounded_above(Quantity::value("N"), Bound::Const(diagonal));
+        // `N <= (B - 1)/2`, derived from the decoded diagonal extent
+        // `N_k = min(k+1,m) - max(0,k+1-n) <= min(m,n) <= (m+n)/2 <= p/2`, with
+        // `p` a word count so `p <= B - 1`.
+        let iterations = RangeFact::uniform_diagonal(Quantity::value("N"), base_bits);
         RangeObligation::accumulator(
             Quantity::value("A"),
             3,
@@ -470,6 +580,44 @@ impl RangeObligation {
             vec![initial, product_fact, iterations],
             SymbolTable::new(),
         )
+    }
+
+    /// The same `A < B^3` window with the concrete decoded diagonal extent
+    /// threaded in: the iteration premise is `N <= min(m, n)` (not the uniform
+    /// `(B - 1)/2`), recomputed from `N_k = min(k+1,m) - max(0,k+1-n)` over the
+    /// `p` outer passes.  Refuses when the extent does not fit the result width
+    /// (`m + n > p`), because the routine then ignores the high diagonals.
+    pub fn madd_decoded_window(
+        base_bits: u32,
+        extent: DiagonalExtent,
+        passes: u64,
+    ) -> Result<RangeObligation, RangeRefusal> {
+        assert!(base_bits > 0, "a limb is at least one bit wide");
+        if !extent.fits(passes) || !extent.respects_bound(passes) {
+            return Err(RangeRefusal::ExtentExceedsWidth {
+                left: extent.left_limbs,
+                right: extent.right_limbs,
+                passes,
+            });
+        }
+        let base = power_of_two(base_bits);
+        let one = ExactInt::one();
+        let carried = base.mul(&base).sub(&one); // B^2 - 1, two words
+        let input = base.sub(&one); // B - 1, one limb
+        let product = base.mul(&base).sub(&one); // B^2 - 1
+        let initial =
+            RangeFact::bounded_above(Quantity::value("A"), Bound::Const(carried.add(&input)));
+        let product_fact = RangeFact::bounded_above(Quantity::value("P"), Bound::Const(product));
+        let iterations = RangeFact::diagonal_extent(Quantity::value("N"), extent);
+        Ok(RangeObligation::accumulator(
+            Quantity::value("A"),
+            3,
+            Quantity::value("A"),
+            Quantity::value("P"),
+            Quantity::value("N"),
+            vec![initial, product_fact, iterations],
+            SymbolTable::new(),
+        ))
     }
 
     fn premise(&self, quantity: &Quantity) -> Result<&RangeFact, RangeRefusal> {
@@ -638,6 +786,38 @@ impl WindowAssessment {
             verdict,
         }
     }
+}
+
+/// The terminal propagated carry `V_{p-1} = floor(R / B^p)` for the exact
+/// result `R = a*b + z`, with `a < B^m`, `b < B^n` and `z < B^p`.  Under
+/// `m + n <= p` this is at most `1` (the result is `< B^p + B^{m+n} <= 2 B^p`),
+/// so the returned word is the whole carry and fits a single limb.  Refuses when
+/// the decoded extent does not fit the result width.
+pub fn terminal_carry_max(
+    extent: DiagonalExtent,
+    passes: u64,
+    base_bits: u32,
+) -> Result<ExactInt, RangeRefusal> {
+    assert!(base_bits > 0, "a limb is at least one bit wide");
+    if !extent.fits(passes) {
+        return Err(RangeRefusal::ExtentExceedsWidth {
+            left: extent.left_limbs,
+            right: extent.right_limbs,
+            passes,
+        });
+    }
+    let one = ExactInt::one();
+    let a_max = base_pow(base_bits, extent.left_limbs as usize).sub(&one);
+    let b_max = base_pow(base_bits, extent.right_limbs as usize).sub(&one);
+    let z_max = base_pow(base_bits, passes as usize).sub(&one);
+    let r_max = a_max.mul(&b_max).add(&z_max);
+    r_max
+        .div_floor(&base_pow(base_bits, passes as usize))
+        .ok_or(RangeRefusal::ExtentExceedsWidth {
+            left: extent.left_limbs,
+            right: extent.right_limbs,
+            passes,
+        })
 }
 
 /// Assess whether the per-step bound `A_0 + N*P < B^exponent` follows from the

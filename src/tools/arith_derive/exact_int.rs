@@ -128,6 +128,17 @@ impl ExactInt {
         Some(ExactInt::new(self.negative != divisor.negative, quotient))
     }
 
+    /// Floor division of two nonnegative values: `Some(self div divisor)` with the
+    /// remainder discarded, or `None` for a negative operand or a zero divisor.
+    /// Used to compute an exact `floor(R / B^p)` terminal carry.
+    pub(crate) fn div_floor(&self, divisor: &ExactInt) -> Option<ExactInt> {
+        if self.negative || divisor.negative || divisor.is_zero() {
+            return None;
+        }
+        let (quotient, _) = div_rem_mag(&self.limbs, &divisor.limbs);
+        Some(ExactInt::new(false, quotient))
+    }
+
     /// The positive greatest common divisor (`0` when both are zero).
     pub(crate) fn gcd(&self, other: &ExactInt) -> ExactInt {
         let mut a = self.abs();

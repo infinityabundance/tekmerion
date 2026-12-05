@@ -14327,6 +14327,33 @@ fn build_short(
                                                             carried.join(", ")
                                                         ));
                                                         outer_composed = true;
+                                                        // XCII.138: the range fact and the propagated invariant are formed.
+                                                        // Attempt the terminal close: replay the corrected carried-window
+                                                        // obligation and identify `V_k = c*B + h`.  The shared path has no
+                                                        // kernel emitter for a memory-summed positional relation, so the
+                                                        // attempt reports the exact remaining step rather than fabricating an
+                                                        // answer.
+                                                        let window = arith_derive::RangeObligation::madd_carried_window(
+                                                            arith_derive::LIMB_BASE_BITS,
+                                                        );
+                                                        let window_note = match window.replay(&std::collections::BTreeMap::new()) {
+                                                            arith_derive::RangeReplay::Proved { residue } => format!(
+                                                                "the corrected carried-window `A < B^3` replays Proved (residue {residue}) under V < B^2, z < B, N <= min(m,n) <= (B-1)/2 and P < B^2"
+                                                            ),
+                                                            other => format!("the carried-window replay did not prove: {other:?}"),
+                                                        };
+                                                        let carry_note = match outer.propagated_carry() {
+                                                            Some(carry) => format!(
+                                                                "the propagated carry is `V_k = {}` (`{}` promoted from `{}`); under `m + n <= p` the terminal `V_(p-1) = floor(R/B^p)` is in {{0,1}}",
+                                                                carry.render(),
+                                                                carry.high,
+                                                                carry.top
+                                                            ),
+                                                            None => "the propagated carry is not identified".to_string(),
+                                                        };
+                                                        message.push_str(&format!(
+                                                            "; {window_note}; {carry_note}. The close still refuses at the kernel instantiation: the shared path emits the composed relation but has no kernel emitter for the memory-summed positional relation, so it cannot yet instantiate it against `lowdigits (a*b+c) p`. The blocker is proof plumbing, not the mathematics: the range and the accumulated relation are derived"
+                                                        ));
                                                     }
                                                     Err(reason) => message.push_str(&format!(
                                                         "; the outer composition refuses: {reason}"
@@ -14366,7 +14393,7 @@ fn build_short(
                     "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
                 } else if outer_composed {
                     format!(
-                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other. What remains is the terminal range condition that sets the top overflow to zero and the kernel instantiation of the composed relation against the stated postcondition. The 64x64->128 product is not the blocker.",
+                        "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other. What remains is the kernel instantiation of the composed relation against the stated postcondition `lowdigits (a*b+c) p` with the binary terminal carry: the corrected carried window `A < B^3` is derived (XCII.137/XCII.138), so the top word is propagated, not zero. The 64x64->128 product is not the blocker; the blocker is proof plumbing (no shared kernel emitter for the memory-summed positional relation), not the mathematics.",
                         summed.join(", ")
                     )
                 } else {

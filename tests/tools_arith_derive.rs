@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::RangeBound;
 use tekmerion::tools::arith_derive::{
-    assess_window, RangeFact, RangeObligation, RangeReplay, SymbolTable, SymbolicExpr,
-    WindowAssessment, WindowVerdict,
+    assess_window, terminal_carry_max, DiagonalExtent, RangeFact, RangeObligation, RangeReplay,
+    SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
 };
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, compose_steps, derive_overflow_correction,
@@ -3960,4 +3960,173 @@ fn the_range_replay_is_not_a_witness_but_a_checked_verdict_is() {
         obligation.discharge(&unrelated, context),
         Err(ObligationRefusal::PropositionMismatch { .. })
     ));
+}
+
+// ---------------------------------------------------------------------------
+// T11.26.1 / XCII.138 -- the decoded diagonal extent and the propagated carry
+// ---------------------------------------------------------------------------
+
+// The inner extent is `N_k = min(k+1,m) - max(0,k+1-n)`, decoded from the
+// `csel` start/stop indices.  Its maximum over the passes is `min(m, n)`, and
+// `m + n <= p` gives `min(m, n) <= (m + n)/2`; this is the premise the range
+// rule consumes, not the loose `N < B`.
+#[test]
+fn the_decoded_diagonal_extent_is_bounded_by_min_m_n() {
+    for (m, n, p) in [(1u64, 1u64, 2u64), (2, 3, 5), (4, 4, 8), (6, 2, 8)] {
+        let extent = DiagonalExtent::new(m, n);
+        assert_eq!(extent.bound(), m.min(n));
+        assert_eq!(
+            extent.widest(p),
+            m.min(n),
+            "the widest diagonal over the {p} passes is min(m,n) for m={m}, n={n}"
+        );
+        assert!(extent.fits(p), "m + n <= p");
+        assert!(
+            extent.respects_bound(p),
+            "N_k <= min(m,n) <= (m+n)/2 for m={m}, n={n}, p={p}"
+        );
+        // The decoded start/stop reproduce the diagonal: a pair (i, j) has
+        // i + j = k, i < m, j < n, and the count is stop - start.
+        for k in 0..p {
+            let start = extent.start(k);
+            let stop = extent.stop(k);
+            let count = (0..m)
+                .filter(|&i| {
+                    let j = k as i128 - i as i128;
+                    j >= 0 && (j as u64) < n
+                })
+                .count() as u64;
+            assert_eq!(stop.saturating_sub(start), count, "diagonal k={k}");
+            assert!(count <= m.min(n));
+        }
+    }
+}
+
+// Threading the concrete extent into the range rule gives the same `A < B^3`
+// conclusion with the tighter `N <= min(m,n)` premise (not `(B-1)/2`), and the
+// derivation replays as proved.
+#[test]
+fn the_madd_decoded_window_threads_the_real_extent() {
+    let base = power_of_two_test(64);
+    let one = ExactInt::one();
+    let b2 = base.mul(&base);
+    let b3 = b2.mul(&base);
+
+    let (m, n, p) = (2u64, 3u64, 5u64);
+    let extent = DiagonalExtent::new(m, n);
+    let obligation = RangeObligation::madd_decoded_window(64, extent, p)
+        .expect("the decoded extent fits the result width");
+    let derived = obligation
+        .derived_upper()
+        .expect("the decoded-window premises are concrete")
+        .constant_value()
+        .clone();
+    // (B^2-1) + (B-1) + min(m,n)*(B^2-1) with min(2,3) = 2.
+    let expected = b2
+        .sub(&one)
+        .add(&base.sub(&one))
+        .add(&ExactInt::from_i64(2).mul(&b2.sub(&one)));
+    assert_eq!(derived, expected);
+    assert!(derived < b3);
+    assert!(matches!(
+        obligation.replay(&BTreeMap::new()),
+        RangeReplay::Proved { .. }
+    ));
+
+    // The uniform (worst-case) premise is strictly looser, and still proved.
+    let uniform = RangeObligation::madd_carried_window(64);
+    let uniform_derived = uniform
+        .derived_upper()
+        .expect("the uniform premises are concrete")
+        .constant_value()
+        .clone();
+    assert!(derived < uniform_derived, "the decoded extent is tighter");
+    assert!(matches!(
+        uniform.replay(&BTreeMap::new()),
+        RangeReplay::Proved { .. }
+    ));
+}
+
+// A decoded extent that does not fit the result width (`m + n > p`) is refused:
+// the routine intentionally ignores the high diagonals, so the window argument
+// does not apply.
+#[test]
+fn an_extent_wider_than_the_result_is_refused() {
+    let extent = DiagonalExtent::new(3, 3);
+    assert!(!extent.fits(5));
+    assert!(matches!(
+        RangeObligation::madd_decoded_window(64, extent, 5),
+        Err(
+            tekmerion::tools::arith_derive::RangeRefusal::ExtentExceedsWidth {
+                left: 3,
+                right: 3,
+                passes: 5,
+            }
+        )
+    ));
+    assert!(matches!(
+        terminal_carry_max(extent, 5, 64),
+        Err(tekmerion::tools::arith_derive::RangeRefusal::ExtentExceedsWidth { .. })
+    ));
+}
+
+// The terminal propagated carry `V_{p-1} = floor(R/B^p)` is 0 or 1 under
+// `m + n <= p`, so the returned word is the whole carry; it is at most one and
+// therefore fits a single base-`B` limb.
+#[test]
+fn the_terminal_carry_is_binary_under_the_width_guard() {
+    let base = power_of_two_test(64);
+    let one = ExactInt::one();
+    for (m, n, p) in [(1u64, 1u64, 2u64), (2, 2, 4), (2, 3, 5), (0, 1, 2)] {
+        let value = terminal_carry_max(DiagonalExtent::new(m, n), p, 64)
+            .expect("the extent fits the result width");
+        assert!(
+            value <= one,
+            "V_{{p-1}} in {{0,1}} for m={m}, n={n}, p={p}: got {value}"
+        );
+        assert!(value < base, "the returned carry is one word");
+    }
+    // The maximal `m = n = 1, p = 2` instance does return `1`.
+    assert_eq!(
+        terminal_carry_max(DiagonalExtent::new(1, 1), 2, 64).unwrap(),
+        one
+    );
+}
+
+// The composed relation identifies the propagated carry `V_k = c*B + h`: the
+// carried pair at the outer back edge is (`x6`, `x7`) with `x8` promoted into
+// `x7`, so `V = 2 EXP 64*x7 + x6`, and the weighted relation carries
+// `B^P * V_{p-1}` as its endpoint.  This is the accumulated relation
+// `sum_t z'[t] B^t + B^P V_{p-1} = sum_t z[t] B^t + sum_{i,j} x_i y_j B^{i+j}`.
+#[test]
+fn the_composed_relation_carries_the_propagated_top_word() {
+    let steps = madd_slice();
+    let (summation, contract, _inner) = madd_inner_summary(&steps);
+    let outer = compose_outer(&summation, &contract)
+        .expect("the inner summary composes into the outer loop");
+
+    let carry = outer
+        .propagated_carry()
+        .expect("the composed relation records the promoted top word");
+    assert_eq!(carry.low, "x6");
+    assert_eq!(carry.high, "x7");
+    assert_eq!(carry.top, "x8");
+    assert_eq!(carry.render(), "2 EXP 64*x7 + x6");
+
+    let rendered = outer.render_relation(Base::Symbol);
+    // The carried endpoint is `B^P*(x6@P + B*x7@P) = B^P*V_{p-1}`.
+    assert!(
+        rendered.contains("2 EXP (64 * P) * x6@P") && rendered.contains("B*2 EXP (64 * P) * x7@P"),
+        "the propagated carry is the weighted endpoint: {rendered}"
+    );
+    // The destination memory sums on both sides give the low digits.
+    assert!(
+        rendered.contains("x1[x9]'") && rendered.contains("x1[x9]"),
+        "the written and original destination arrays both appear: {rendered}"
+    );
+    // The inner product sum is weighted by `B^(i+j)`, not a fixed order.
+    assert!(
+        rendered.contains("seq_sum (\\x9. 2 EXP (64 * x9) * seq_sum (\\k. (x11 k * x12 k))"),
+        "each diagonal product is weighted by B^k: {rendered}"
+    );
 }

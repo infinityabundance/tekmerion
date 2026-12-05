@@ -7,6 +7,37 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` extent is threaded and the close is attempted (T11.26.1 / T11.7.1)
+
+- **The decoded inner extent replaces the loose `N < B`.** The inner pass runs from the decoded
+  `csel` start/stop `max(0,k+1-n)` to `min(k+1,m)`, so `N_k = stop - start` and
+  `N_k ≤ min(m,n) ≤ (m+n)/2 ≤ p/2 ≤ (B-1)/2`. `src/tools/arith_derive/range.rs` adds
+  `DiagonalExtent` (with `start`/`stop`/`products`/`widest`/`respects_bound`),
+  `RangeFact::diagonal_extent`/`uniform_diagonal`, `RangeObligation::madd_decoded_window`
+  (refusing `m+n > p`), and `terminal_carry_max`. `madd_carried_window` now derives its
+  iteration premise through `uniform_diagonal`, so the `(B-1)/2` bound is the tail of the
+  decoded chain, not a bare constant.
+- **The propagated carry is a typed property of the composed relation.**
+  `src/tools/arith_derive/eliminate.rs` adds `PropagatedCarry` and
+  `OuterComposition::propagated_carry()`: the back-edge pair is `(x6,x7)` and `x8` is promoted
+  into `x7`, so `V_k = x7·B + x6`; the weighted relation carries `B^P·(x6 + B·x7) = B^P·V_{p-1}`.
+  With `R = a*b+z < B^{m+n}+B^p ≤ 2·B^p`, `floor(R/B^p) ∈ {0,1}`, matching the archived
+  postcondition's carry return. `exact_int::div_floor` computes the terminal carry exactly.
+- **The close is attempted through the shared path and refuses honestly.** The
+  `VarArith::Madd` arm replays the corrected window (`Proved`, residue `(B³-B)/2`) and identifies
+  the propagated carry, then refuses at the kernel instantiation against
+  `lowdigits (a*b+c) p`: there is no shared kernel emitter for a memory-summed positional
+  relation. The blocker is proof plumbing, not mathematics; `answer.txt` is not produced, so
+  the evaluator is not run and no judge `OK` is claimed. Both `madd` rows stay `superseded`.
+- **Tests.** `the_decoded_diagonal_extent_is_bounded_by_min_m_n`,
+  `the_madd_decoded_window_threads_the_real_extent`, `an_extent_wider_than_the_result_is_refused`,
+  `the_terminal_carry_is_binary_under_the_width_guard`,
+  `the_composed_relation_carries_the_propagated_top_word`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,233 passed / 0 failed / 7 ignored; clippy `--all-targets -D warnings` clean; ledger untouched
+  at 253. No proof ran. Receipt `research/receipts/xcii138-madd-close.md`.
+
 ### The `madd` top carry is propagated, not zero (T11.26.1 / T11.22.13)
 
 - **A source study of the ARM `bignum_madd` object settles the window question.** The inner pass
