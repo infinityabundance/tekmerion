@@ -106,5 +106,216 @@
       "instantiates": "SummationCertificate.result (A := accumulator, w := positional weight in Z[B], p := signed contribution)"
     }
   ],
+  "mul_library": {
+  "ticket": "T11.27.2-T11.27.5",
+  "script": "tools/mul_forms_check.ml",
+  "harness": "HOL Light, stamped kernel (.bench/hol-light-stamp3); no rebuild",
+  "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+  "carrier": "num",
+  "radix": "2 EXP 64",
+  "lowdigits_binding": "The plain stamped image does not preload common/bignum.ml; the script re-declares lowdigits from its identical prelude equation `lowdigits n i = n MOD (2 EXP (64 * i))`. The printed form (and therefore the digest) is unchanged.",
+  "reused_from_xcii151": [
+    "LEVEL2G",
+    "PROD2",
+    "BIGPROD",
+    "TRUNCCONG"
+  ],
+  "targets": {
+    "ACC_BOUND_3WORD": "T11.27.2",
+    "CONV_TRUNC": "T11.27.3",
+    "CONV_TRUNC_ADD": "T11.27.3",
+    "CARRY_TERM": "T11.27.4",
+    "BRIDGE_POS": "T11.27.5"
+  },
+  "lemmas": [
+    {
+      "id": "LEVEL2G",
+      "statement": "forall m n p g. nsum {s | s < p} (\\s. nsum {i,j | i < m /\\ j < n /\\ i + j = s} g) = nsum {i,j | i < m /\\ j < n /\\ i + j < p} g",
+      "statement_sha256": "ed7a9134dd3c57ed50592aef11042d43fa4c85057c30c0c6c58e47f9006ab6d7",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "PROD2",
+      "statement": "forall m n g. nsum {i | i < m} (\\i. nsum {j | j < n} (\\j. g i j)) = nsum {i,j | i < m /\\ j < n} (\\p. g (FST p) (SND p))",
+      "statement_sha256": "edae3a2c55f4bad07c71c6cf9be2ea18748f9f71ef1ec7c6cc450252f558ae91",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "BIGPROD",
+      "statement": "forall m n a b dA dB. a = nsum {i | i < m} (\\i. 2 EXP (64 * i) * dA i) /\\ b = nsum {j | j < n} (\\j. 2 EXP (64 * j) * dB j) ==> a * b = nsum {i,j | i < m /\\ j < n} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j)",
+      "statement_sha256": "26cb7f5bac5848dee8d84471deefb8429134a5d84fdb0c077e0909e91b73ac71",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "MOD_NSUM_MOD_PAIR",
+      "statement": "forall s ff n. FINITE s ==> nsum s ff MOD n = nsum s (\\x. ff x MOD n) MOD n",
+      "statement_sha256": "0fd3134f9e17914d6b3b2ed967b4112a2211a611d1f4393b619cb0e72885e997",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "TRUNC_TERM_ZERO",
+      "statement": "forall i j p v. p <= i + j ==> (2 EXP (64 * (i + j)) * v) MOD 2 EXP (64 * p) = 0",
+      "statement_sha256": "12a9654cd5f865d963b629a9ccb52d909e6f01392cf91701a9b4b83cc331d874",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "TRUNC_SPLIT",
+      "statement": "forall m n p ff. (forall i j. i < m /\\ j < n /\\ ~(i + j < p) ==> ff (i,j) MOD 2 EXP (64 * p) = 0) ==> nsum {i,j | i < m /\\ j < n} ff MOD 2 EXP (64 * p) = nsum {i,j | i < m /\\ j < n /\\ i + j < p} ff MOD 2 EXP (64 * p)",
+      "statement_sha256": "c2f0f61a62275927ab7a1b125ee60b77b6ff9c00f0c050472769310a50d9a0ba",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "TRUNCCONG",
+      "statement": "forall m n p dA dB. nsum {i,j | i < m /\\ j < n} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j) MOD 2 EXP (64 * p) = nsum {i,j | i < m /\\ j < n /\\ i + j < p} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j) MOD 2 EXP (64 * p)",
+      "statement_sha256": "aef97d570b59958cde7f0cbd90c9bbb6e51cdc8584e8e5a58ab20f1c990ae571",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "ACC_BOUND_3WORD",
+      "statement": "forall C z N. C <= 2 EXP 128 - 1 /\\ z <= 2 EXP 64 - 1 /\\ N <= 2 EXP 64 - 1 ==> C + z + N * (2 EXP 64 - 1) EXP 2 <= 2 EXP 192 - 2 * 2 EXP 128 + 4 * 2 EXP 64 - 3 /\\ C + z + N * (2 EXP 64 - 1) EXP 2 < 2 EXP 192",
+      "statement_sha256": "a9d32901402137af4d81292f744be21626482a8ca7a29c63b44c4a1976bf5b0f",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "ticket": "T11.27.2"
+    },
+    {
+      "id": "DIAG_TRUNC",
+      "statement": "forall m n p dA dB. nsum {k | k < p} (\\k. 2 EXP (64 * k) * nsum {i,j | i < m /\\ j < n /\\ i + j = k} (\\(i,j). dA i * dB j)) = nsum {i,j | i < m /\\ j < n /\\ i + j < p} (\\(i,j). 2 EXP (64 * (i + j)) * dA i * dB j)",
+      "statement_sha256": "a6c6176f18d8fefc365aacb4cc5fd13f56f6c8aed184efe0c899b9dcc0efe745",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CONV_TRUNC",
+      "statement": "forall m n p dA dB. nsum {k | k < p} (\\k. 2 EXP (64 * k) * nsum {i,j | i < m /\\ j < n /\\ i + j = k} (\\(i,j). dA i * dB j)) MOD 2 EXP (64 * p) = (nsum {i | i < m} (\\i. 2 EXP (64 * i) * dA i) * nsum {j | j < n} (\\j. 2 EXP (64 * j) * dB j)) MOD 2 EXP (64 * p)",
+      "statement_sha256": "2c478f6fc49f6ffed54ca6b4d66804adc48f0a3d509773bfbcc31897af8d31fa",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "ticket": "T11.27.3"
+    },
+    {
+      "id": "CONV_TRUNC_ADD",
+      "statement": "forall m n p Z dA dB. (nsum {k | k < p} (\\k. 2 EXP (64 * k) * nsum {i,j | i < m /\\ j < n /\\ i + j = k} (\\(i,j). dA i * dB j)) + Z) MOD 2 EXP (64 * p) = (nsum {i | i < m} (\\i. 2 EXP (64 * i) * dA i) * nsum {j | j < n} (\\j. 2 EXP (64 * j) * dB j) + Z) MOD 2 EXP (64 * p)",
+      "statement_sha256": "b9b56c09a325eda28fdc7c8555ea350dd513fd38444e9f7be55af2c91a0bdc16",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "ticket": "T11.27.3"
+    },
+    {
+      "id": "CARRY_TERM",
+      "statement": "forall S a b Z p. S = a * b /\\ Z + S < 2 * 2 EXP (64 * p) ==> (Z + S) DIV 2 EXP (64 * p) < 2 /\\ (Z + S) DIV 2 EXP (64 * p) DIV 2 EXP 64 = 0 /\\ ((Z + S) DIV 2 EXP (64 * p)) MOD 2 EXP 64 = (Z + S) DIV 2 EXP (64 * p) /\\ Z + S = (Z + S) DIV 2 EXP (64 * p) * 2 EXP (64 * p) + (Z + S) MOD 2 EXP (64 * p) /\\ lowdigits (Z + S) p = (Z + S) MOD 2 EXP (64 * p)",
+      "statement_sha256": "7d3d88b5ae265b6fee42b1f6f664e003d2a431f8ccecbe6ef53a5435a30a865d",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "ticket": "T11.27.4"
+    },
+    {
+      "id": "BRIDGE_POS",
+      "statement": "forall m n p c dA dB. (nsum {k | k < p} (\\k. 2 EXP (64 * k) * nsum {i,j | i < m /\\ j < n /\\ i + j = k} (\\(i,j). dA i * dB j)) + c) MOD 2 EXP (64 * p) = lowdigits (nsum {i | i < m} (\\i. 2 EXP (64 * i) * dA i) * nsum {j | j < n} (\\j. 2 EXP (64 * j) * dB j) + c) p",
+      "statement_sha256": "01275bad533b921e4cd486810e03128c5eef1d4fe23ff04806193d29e2d2ba25",
+      "hyps": 0,
+      "axiom_mask": [
+        1,
+        2,
+        3
+      ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh",
+      "ticket": "T11.27.5"
+    }
+  ]
+},
   "scope": "The general telescoping identities (natural and integer) and their recursions are kernel-proved with zero hypotheses and mask [1,2,3]. The natural carrier is the benchmark's own core `nsum` over the prefix set `{k | k < N}` (`iterate.ml`, `NSUM_CLAUSES_NUMSEG_LT`), so an emitted answer uses no project-only constant. The per-iteration premise, the loop bound, and the indexed summand are NOT proved: this file binds the identity the Rust rule instantiates, not the machine-transition correspondence. The natural-number identity is scoped to nonnegative weights/contributions; the integer identity covers the signed IR and uses the project carrier `iseq_sum` (the signed certificate is internal metadata, not emitted into the benchmark answer)."
 }

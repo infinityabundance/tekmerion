@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` algebra is a parameterised kernel library (T11.27.2–T11.27.5)
+
+- **Four library lemmas, not `madd` patches.** `tools/mul_forms_check.ml` proves, for arbitrary
+  limb counts and destination length, `ACC_BOUND_3WORD` (`C + z + N(B-1)^2 <= B^3-2B^2+4B-3 < B^3`
+  with no `m+n<=p`), `CONV_TRUNC` (and `CONV_TRUNC_ADD`, the `Z'` form), `CARRY_TERM`, and
+  `BRIDGE_POS` (positional `nsum` plus addend `= lowdigits (a*b+c) p`). Each has `hyps=0` and the
+  standard mask `[1,2,3]`, is proved from the definitions (no porting, no `CHEAT_TAC`/`mk_thm`), and
+  is cited by SHA-256 digest under `mul_library` in `research/axis-a/kernel-lemmas.json`.
+- **Reused and re-stated.** `LEVEL2G`, `PROD2`, `BIGPROD` and `TRUNCCONG` from the XCII.151 session
+  are re-proved in `tools/mul_forms_check.ml` so the receipt is reproducible from the tree. The
+  XCII.151 `TRUNCCONG` used `DIVIDES_RMUL`/`DIVIDES_EXP_LE_IMP`, which the plain stamped image does
+  not load; it is re-proved with a `MOD_MULT` argument plus `TRUNC_SPLIT`/`TRUNC_TERM_ZERO`.
+  `REINDEX`/`LEVELF`/`TRUNCEQ` are not needed by these statements; `CARRY` is subsumed by
+  `CARRY_TERM`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `cargo test
+  --offline` green (104 suites, ledger untouched at 253), clippy `-D warnings` clean. No `src/`
+  change, no HOL rebuild. Receipt `research/receipts/xcii153-mul-library.md`.
+- **Honest limit.** These are the lemmas; consuming them in the emitter's full/truncated `madd`
+  closes (T11.27.6) and restating the family for `cmadd`/`mul`/`sqr`/Montgomery (T11.27.7) remain
+  open. The `madd` close is still partial, so the ledger is untouched at 253.
+
 ### The `madd` accumulate set is decoded, and the lever contract asserts it (T11.27.1)
 
 - **The over-broad range is gone.** The `madd` body decomposition no longer lists
