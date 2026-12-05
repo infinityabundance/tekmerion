@@ -263,6 +263,8 @@ pub enum Discharge {
 pub enum ZeroCarryRefusal {
     /// The declared obligation is not the preamble initialisation.
     ObligationMismatch { expected: String, found: String },
+    /// The verdict's conclusion is not the initialisation proposition.
+    PropositionMismatch { expected: String, found: String },
     /// The verdict's source does not bind the declared obligation, boundary and
     /// state.
     SourceMismatch { expected: String, found: String },
@@ -284,6 +286,10 @@ impl std::fmt::Display for ZeroCarryRefusal {
             ZeroCarryRefusal::ObligationMismatch { expected, found } => write!(
                 f,
                 "the declared obligation {found:?} is not the preamble initialisation {expected:?}"
+            ),
+            ZeroCarryRefusal::PropositionMismatch { expected, found } => write!(
+                f,
+                "the verdict proves conclusion {found:?}, not the initialisation proposition {expected:?}"
             ),
             ZeroCarryRefusal::SourceMismatch { expected, found } => {
                 write!(f, "the verdict source {found:?} does not bind {expected:?}")
@@ -312,32 +318,34 @@ impl std::fmt::Display for ZeroCarryRefusal {
 /// The fields are private and there is no public raw constructor: the only way
 /// to obtain one is [`ZeroCarryWitness::from_checked_verdict`] (a
 /// [`CheckedVerdict`]) or [`ZeroCarryWitness::from_preamble_obligation`] (the
-/// typed preamble obligation the emitted proof discharges).  A caller cannot
-/// drop the initial boundary term by naming an obligation string.
+/// typed preamble obligation the emitted proof discharges).  Both paths mint the
+/// unified [`Evidence`] model over the initialisation proposition, so the
+/// initialisation, range and loop-bound obligations share one evidence identity
+/// (T11.25.3).  A caller cannot drop the initial boundary term by naming an
+/// obligation string.
 ///
 /// ```compile_fail
 /// use tekmerion::tools::arith_derive::ZeroCarryWitness;
 /// // The fields are private; a witness cannot be hand-constructed.
 /// let _ = ZeroCarryWitness {
-///     obligation: todo!(),
-///     discharge: todo!(),
+///     evidence: todo!(),
 ///     boundary: todo!(),
 ///     state: todo!(),
 /// };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZeroCarryWitness {
-    obligation: ObligationId,
-    discharge: Discharge,
+    evidence: Evidence,
     boundary: ProgramPointId,
     state: StateVersionId,
 }
 
 impl ZeroCarryWitness {
-    /// Mint a witness from a kernel-checked verdict (T11.20.1).  The verdict is
-    /// a [`CheckedVerdict`] by type; the declared obligation must be the
-    /// preamble initialisation, and the verdict's source must bind the declared
-    /// obligation, boundary and state.
+    /// Mint a witness from a kernel-checked verdict (T11.20.1, T11.25.3).  The
+    /// verdict is a [`CheckedVerdict`] by type; the declared obligation must be
+    /// the preamble initialisation, the verdict must prove the initialisation
+    /// proposition, and its source must bind the declared obligation, boundary
+    /// and state.
     pub fn from_checked_verdict(
         verdict: &CheckedVerdict,
         obligation: ObligationId,
@@ -354,24 +362,19 @@ impl ZeroCarryWitness {
         if verdict.theorem().is_empty() || !is_hex64(verdict.conclusion_sha256()) {
             return Err(ZeroCarryRefusal::NotACheckedTheorem);
         }
-        let expected_source = format!(
-            "{}/{}@{}",
-            obligation.as_str(),
-            boundary.as_str(),
-            state.as_str()
-        );
-        match verdict.source() {
-            Some(source) if source == expected_source => {}
-            other => {
-                return Err(ZeroCarryRefusal::SourceMismatch {
-                    expected: expected_source,
-                    found: other.unwrap_or("-").to_string(),
-                });
-            }
-        }
+        let init = InitialisationObligation::new(boundary.clone(), state.clone());
+        let context = SemanticContextId::of_initialisation(&init);
+        let evidence =
+            Evidence::checked(verdict, &init, context).map_err(|refusal| match refusal {
+                ObligationRefusal::PropositionMismatch { expected, found } => {
+                    ZeroCarryRefusal::PropositionMismatch { expected, found }
+                }
+                ObligationRefusal::ContextMismatch { expected, found } => {
+                    ZeroCarryRefusal::SourceMismatch { expected, found }
+                }
+            })?;
         Ok(ZeroCarryWitness {
-            obligation,
-            discharge: Discharge::CheckedByKernel(CheckedTheoremId::from_verdict(verdict)),
+            evidence,
             boundary,
             state,
         })
@@ -419,10 +422,12 @@ impl ZeroCarryWitness {
                 found: boundary.as_str().to_string(),
             });
         }
+        let init = InitialisationObligation::new(boundary.clone(), state.clone());
+        let context = SemanticContextId::of_initialisation(&init);
         let obligation_id = ObligationId(ProofObligation::preamble_initialization_id().to_string());
+        let evidence = Evidence::pending_in_proof(&init, obligation_id, context);
         Ok(ZeroCarryWitness {
-            obligation: obligation_id.clone(),
-            discharge: Discharge::PendingInProof(obligation_id),
+            evidence,
             boundary,
             state,
         })
@@ -430,22 +435,24 @@ impl ZeroCarryWitness {
 
     /// The obligation this witness names.
     pub fn obligation(&self) -> &ObligationId {
-        &self.obligation
+        self.evidence.obligation()
     }
 
     /// How the obligation is discharged: a kernel-checked theorem or the
     /// obligation carried by the emitted proof.
     pub fn discharge(&self) -> &Discharge {
-        &self.discharge
+        self.evidence.discharge()
+    }
+
+    /// The unified evidence behind this witness.
+    pub fn evidence(&self) -> &Evidence {
+        &self.evidence
     }
 
     /// The kernel-checked theorem identity, present only for
     /// [`Discharge::CheckedByKernel`].
     pub fn theorem(&self) -> Option<&CheckedTheoremId> {
-        match &self.discharge {
-            Discharge::CheckedByKernel(id) => Some(id),
-            Discharge::PendingInProof(_) => None,
-        }
+        self.evidence.checked_theorem()
     }
 
     /// The program point of the establishment.
@@ -461,7 +468,7 @@ impl ZeroCarryWitness {
     /// Whether the witness came from a kernel-checked verdict rather than the
     /// typed preamble obligation the proof carries.
     pub fn is_kernel_checked(&self) -> bool {
-        matches!(self.discharge, Discharge::CheckedByKernel(_))
+        self.evidence.is_checked()
     }
 }
 
@@ -489,8 +496,7 @@ fn is_hex64(value: &str) -> bool {
 /// // `Established` needs a `ZeroCarryWitness`, whose fields are private and
 /// // whose constructors name a discharge: it cannot be forged by naming one.
 /// let _ = InitialCarry::Established(ZeroCarryWitness {
-///     obligation: todo!(),
-///     discharge: todo!(),
+///     evidence: todo!(),
 ///     boundary: todo!(),
 ///     state: todo!(),
 /// });
@@ -4455,6 +4461,88 @@ pub struct LoopBound {
     pub update_offset: i64,
 }
 
+/// The identity of the program an obligation is stated about (T11.25.4).
+///
+/// A loop *shape* -- base width, counter, direction, extent and block count --
+/// is shared by many binaries.  The semantic context therefore also binds the
+/// binary/object digest, the verification region (span and entry), the entry
+/// assumptions, the ISA model and version, the dependency identities, and the
+/// state mapping (the role of each register, flag and memory region).  Two
+/// programs that differ in any of these have different contexts, so evidence
+/// for one cannot discharge an obligation of the other.
+///
+/// The fields are data, not prose: `canonical()` is the deterministic
+/// serialization the [`SemanticContextId`] hashes.  Set-like fields are sorted
+/// so insertion order cannot change the context.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProgramIdentity {
+    /// SHA-256 of the binary or object being verified, lowercase hex.
+    pub binary_digest: String,
+    /// Start byte offset of the verification region.
+    pub region_start: u64,
+    /// Exclusive end byte offset of the verification region.
+    pub region_end: u64,
+    /// Entry byte offset of the verification region.
+    pub region_entry: u64,
+    /// The entry assumptions (preconditions) the proof is allowed to assume.
+    pub entry_assumptions: Vec<String>,
+    /// The ISA model id the machine semantics were decoded under.
+    pub isa_model: String,
+    /// The ISA model version.
+    pub isa_version: String,
+    /// The dependency identities (lemma/decode ids and their digests).
+    pub dependencies: Vec<String>,
+    /// The register/flag/memory role map: `(role, symbol)` pairs.
+    pub state_mapping: Vec<(String, String)>,
+}
+
+impl ProgramIdentity {
+    /// An identity with no program bound yet.  This is the conservative
+    /// placeholder used when the caller has not supplied a binary; it is
+    /// explicitly named, never silently treated as a real program.
+    pub fn unknown() -> ProgramIdentity {
+        ProgramIdentity {
+            binary_digest: "unknown".to_string(),
+            ..ProgramIdentity::default()
+        }
+    }
+
+    /// The identity of `binary_digest` with no other binding recorded.
+    pub fn of_binary(binary_digest: impl Into<String>) -> ProgramIdentity {
+        ProgramIdentity {
+            binary_digest: binary_digest.into(),
+            ..ProgramIdentity::default()
+        }
+    }
+
+    /// The deterministic serialization that identifies the program.
+    pub fn canonical(&self) -> String {
+        let mut assumptions = self.entry_assumptions.clone();
+        assumptions.sort();
+        let mut dependencies = self.dependencies.clone();
+        dependencies.sort();
+        let mut mapping = self.state_mapping.clone();
+        mapping.sort();
+        let state = mapping
+            .iter()
+            .map(|(role, symbol)| format!("{role}:{symbol}"))
+            .collect::<Vec<_>>()
+            .join("|");
+        format!(
+            "binary={};region={}..{}@{};assumptions={};isa={}/{};deps={};state={}",
+            self.binary_digest,
+            self.region_start,
+            self.region_end,
+            self.region_entry,
+            assumptions.join("|"),
+            self.isa_model,
+            self.isa_version,
+            dependencies.join("|"),
+            state
+        )
+    }
+}
+
 /// Why a decoded loop bound cannot be recovered.  The refusals are typed, not a
 /// generic "no bound": an unbounded or non-monotone counter is refused rather
 /// than silently treated as a constant.
@@ -4702,6 +4790,198 @@ pub enum SummationSideCondition {
     },
 }
 
+/// A canonical typed formal statement of one obligation proposition
+/// (T11.25.4).  The digest is the SHA-256 of [`Self::canonical_statement`],
+/// never of [`Self::render`].
+///
+/// The serialization is a schema-versioned record whose fields are named and
+/// whose set-like parts are canonically ordered.  The human sentence in
+/// `render` is descriptive and is **not** hashed, so changing prose cannot
+/// change a proposition identity and changing a typed field must.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FormalProposition {
+    /// The counter advances monotonically by one per pass.
+    BoundMonotone {
+        counter: String,
+        direction: BoundDirection,
+    },
+    /// The counter's control flow is a bounded cycle.
+    BoundBounded {
+        counter: String,
+        region_blocks: usize,
+    },
+    /// The counter is advanced on every pass.
+    CounterAdvanced { counter: String },
+    /// The counter's arithmetic does not wrap within the word width.
+    NoWraparound { counter: String, width: u32 },
+    /// The loop terminates exactly at the decoded extent.
+    TerminationAtBound { counter: String, extent: String },
+    /// The accumulator `lhs` stays below `B^exponent` in the loop region.
+    RangeWithin {
+        lhs: BTreeMap<Quantity, BasePoly>,
+        exponent: usize,
+    },
+    /// The preamble establishes the initial carry `c_0 = 0`.
+    InitialCarryZero { boundary: String, state: String },
+}
+
+impl FormalProposition {
+    /// The canonical, versioned serialization that is hashed.
+    pub fn canonical_statement(&self) -> String {
+        match self {
+            FormalProposition::BoundMonotone { counter, direction } => format!(
+                "ob.monotone.v1{{counter={counter},direction={}}}",
+                direction.token()
+            ),
+            FormalProposition::BoundBounded {
+                counter,
+                region_blocks,
+            } => format!("ob.bounded.v1{{counter={counter},blocks={region_blocks}}}"),
+            FormalProposition::CounterAdvanced { counter } => {
+                format!("ob.advanced.v1{{counter={counter}}}")
+            }
+            FormalProposition::NoWraparound { counter, width } => {
+                format!("ob.no_wrap.v1{{counter={counter},width={width}}}")
+            }
+            FormalProposition::TerminationAtBound { counter, extent } => {
+                format!("ob.terminates.v1{{counter={counter},extent={extent}}}")
+            }
+            FormalProposition::RangeWithin { lhs, exponent } => {
+                let terms = lhs
+                    .iter()
+                    .map(|(quantity, coefficient)| {
+                        let poly = coefficient
+                            .coeffs()
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(",");
+                        format!("[{}]({poly})", canonical_quantity(quantity))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(";");
+                format!("ob.range.v1{{lhs={{{terms}}},exponent={exponent}}}")
+            }
+            FormalProposition::InitialCarryZero { boundary, state } => {
+                format!("ob.init_zero.v1{{boundary={boundary},state={state}}}")
+            }
+        }
+    }
+
+    /// The digest of the canonical formal statement.
+    pub fn proposition_digest(&self) -> PropositionDigest {
+        PropositionDigest::of_statement(&self.canonical_statement())
+    }
+
+    /// The descriptive human rendering.  It is intentionally not part of the
+    /// digest.
+    pub fn render(&self) -> String {
+        match self {
+            FormalProposition::BoundMonotone { counter, direction } => format!(
+                "the counter {counter} advances monotonically ({}) by one per pass",
+                direction.token()
+            ),
+            FormalProposition::BoundBounded {
+                counter,
+                region_blocks,
+            } => format!("the counter {counter}'s cycle is bounded ({region_blocks} CFG block(s))"),
+            FormalProposition::CounterAdvanced { counter } => {
+                format!("the counter {counter} is advanced by one every pass")
+            }
+            FormalProposition::NoWraparound { counter, width } => {
+                format!("the counter {counter}'s arithmetic does not wrap in a {width}-bit word")
+            }
+            FormalProposition::TerminationAtBound { counter, extent } => {
+                format!("the loop on {counter} terminates exactly after {extent} pass(es)")
+            }
+            FormalProposition::RangeWithin { lhs, exponent } => {
+                let terms = lhs
+                    .iter()
+                    .map(|(quantity, coefficient)| {
+                        let poly = coefficient
+                            .coeffs()
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(",");
+                        format!("{poly}*{}", canonical_quantity(quantity))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" + ");
+                format!("the range condition {terms} < B^{exponent} holds")
+            }
+            FormalProposition::InitialCarryZero { boundary, state } => {
+                format!("at {boundary} in state {state} the initial carry is zero")
+            }
+        }
+    }
+}
+
+/// A typed obligation that can be the proposition behind evidence.
+///
+/// The trait is the single bridge between an obligation's typed data and the
+/// unified [`Evidence`] model: every obligation kind (initialisation, range,
+/// loop bound, semantic lifting and induction) mints evidence through the same
+/// proposition digest and semantic context.
+pub trait PropositionSource {
+    /// The canonical typed formal statement of this obligation.
+    fn formal_proposition(&self) -> FormalProposition;
+
+    /// The stable identity of the obligation.  It is derived from the typed
+    /// statement, never named by a caller.
+    fn obligation_id(&self) -> ObligationId {
+        ObligationId(format!(
+            "proposition:{}",
+            self.formal_proposition().canonical_statement()
+        ))
+    }
+}
+
+/// The canonical serialization of a linear-system quantity.  It uses the
+/// existing typed renderer, which is deterministic for a given typed value.
+fn canonical_quantity(quantity: &Quantity) -> String {
+    quantity.render()
+}
+
+/// The typed proposition of the preamble initialisation obligation
+/// (`c_0 = 0`) (T11.25.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InitialisationObligation {
+    /// The program point where the initial carry is established.
+    pub boundary: ProgramPointId,
+    /// The state version the establishment is stated at.
+    pub state: StateVersionId,
+}
+
+impl InitialisationObligation {
+    pub fn new(boundary: ProgramPointId, state: StateVersionId) -> InitialisationObligation {
+        InitialisationObligation { boundary, state }
+    }
+
+    /// The canonical typed formal statement of the initialisation obligation.
+    pub fn formal_proposition(&self) -> FormalProposition {
+        FormalProposition::InitialCarryZero {
+            boundary: self.boundary.as_str().to_string(),
+            state: self.state.as_str().to_string(),
+        }
+    }
+
+    /// The digest of the canonical formal statement.
+    pub fn proposition_digest(&self) -> PropositionDigest {
+        self.formal_proposition().proposition_digest()
+    }
+}
+
+impl PropositionSource for InitialisationObligation {
+    fn formal_proposition(&self) -> FormalProposition {
+        InitialisationObligation::formal_proposition(self)
+    }
+
+    fn obligation_id(&self) -> ObligationId {
+        ObligationId(ProofObligation::preamble_initialization_id().to_string())
+    }
+}
+
 /// A summation side condition that structural replay cannot establish by
 /// itself: that the counter advances monotonically by one, that its control
 /// flow is a bounded cycle, that the counter is advanced, that its arithmetic
@@ -4757,33 +5037,17 @@ impl SummationObligation {
         }
     }
 
-    /// The canonical statement of the obligation.  This is the proposition a
-    /// kernel verdict must prove; its SHA-256 is the
-    /// [`PropositionDigest`].
+    /// The canonical formal statement of the obligation.  This is the
+    /// proposition a kernel verdict must prove; its SHA-256 is the
+    /// [`PropositionDigest`].  The descriptive sentence is [`Self::render`]
+    /// and is not hashed.
     pub fn statement(&self) -> String {
-        match self {
-            SummationObligation::BoundMonotone { counter, direction } => {
-                format!("bound_monotone({counter},{})", direction.token())
-            }
-            SummationObligation::BoundBounded {
-                counter,
-                region_blocks,
-            } => format!("bound_bounded({counter},{region_blocks})"),
-            SummationObligation::CounterAdvanced { counter } => {
-                format!("counter_advanced({counter})")
-            }
-            SummationObligation::NoWraparound { counter, width } => {
-                format!("no_wraparound({counter},{width})")
-            }
-            SummationObligation::TerminationAtBound { counter, extent } => {
-                format!("termination_at_bound({counter},{extent})")
-            }
-        }
+        self.formal_proposition().canonical_statement()
     }
 
-    /// The digest of the obligation's canonical statement.
+    /// The digest of the obligation's canonical formal statement.
     pub fn proposition_digest(&self) -> PropositionDigest {
-        PropositionDigest::of_statement(&self.statement())
+        self.formal_proposition().proposition_digest()
     }
 
     /// The stable identity of the obligation.  It is derived from the typed
@@ -4793,35 +5057,58 @@ impl SummationObligation {
         ObligationId(format!("summation:{}", self.statement()))
     }
 
+    /// The descriptive human rendering, kept separate from the digest.
     pub fn render(&self) -> String {
-        match self {
-            SummationObligation::BoundMonotone { counter, direction } => format!(
-                "the counter {counter} advances monotonically ({}) by one per pass",
-                direction.token()
-            ),
-            SummationObligation::BoundBounded {
-                counter,
-                region_blocks,
-            } => {
-                format!("the counter {counter}'s cycle is bounded ({region_blocks} CFG block(s))")
-            }
-            SummationObligation::CounterAdvanced { counter } => {
-                format!("the counter {counter} is advanced by one every pass")
-            }
-            SummationObligation::NoWraparound { counter, width } => {
-                format!("the counter {counter}'s arithmetic does not wrap in a {width}-bit word")
-            }
-            SummationObligation::TerminationAtBound { counter, extent } => {
-                format!("the loop on {counter} terminates exactly after {extent} pass(es)")
-            }
-        }
+        self.formal_proposition().render()
     }
 }
 
-/// The digest identity of the proposition a summation obligation states.  It is
-/// opaque: a caller cannot assert a proposition by naming a string, and the
-/// only public way to obtain one is from a typed
-/// [`SummationObligation::proposition_digest`].
+impl PropositionSource for SummationObligation {
+    fn formal_proposition(&self) -> FormalProposition {
+        match self {
+            SummationObligation::BoundMonotone { counter, direction } => {
+                FormalProposition::BoundMonotone {
+                    counter: counter.clone(),
+                    direction: *direction,
+                }
+            }
+            SummationObligation::BoundBounded {
+                counter,
+                region_blocks,
+            } => FormalProposition::BoundBounded {
+                counter: counter.clone(),
+                region_blocks: *region_blocks,
+            },
+            SummationObligation::CounterAdvanced { counter } => {
+                FormalProposition::CounterAdvanced {
+                    counter: counter.clone(),
+                }
+            }
+            SummationObligation::NoWraparound { counter, width } => {
+                FormalProposition::NoWraparound {
+                    counter: counter.clone(),
+                    width: *width,
+                }
+            }
+            SummationObligation::TerminationAtBound { counter, extent } => {
+                FormalProposition::TerminationAtBound {
+                    counter: counter.clone(),
+                    extent: extent.clone(),
+                }
+            }
+        }
+    }
+
+    fn obligation_id(&self) -> ObligationId {
+        ObligationId(format!("summation:{}", self.statement()))
+    }
+}
+
+/// The digest identity of a proposition.  It is opaque: a caller cannot assert
+/// a proposition by naming a string, and the only public ways to obtain one are
+/// the typed [`FormalProposition::proposition_digest`],
+/// [`SummationObligation::proposition_digest`] and
+/// [`RangeCondition::proposition_digest`].
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PropositionDigest(String);
 
@@ -4844,22 +5131,46 @@ impl PropositionDigest {
     }
 }
 
-/// The semantic context an obligation is stated in: the limb base, the decoded
-/// counter, its direction, the symbolic extent and the CFG region.  A verdict
-/// binds this context through its source, so a theorem for the same conclusion
-/// in a different context does not discharge the obligation.
+/// The semantic context an obligation is stated in (T11.25.4): the limb base,
+/// the decoded loop shape, and the identity of the program.  A verdict binds
+/// this context through its source, so a theorem for the same conclusion in a
+/// different context does not discharge the obligation.
+///
+/// The program identity is not optional: two binaries can share a base width,
+/// counter, direction, extent and block count.  The context also records the
+/// binary/object digest, the verification region (span and entry), the entry
+/// assumptions, the ISA model and version, the dependency identities and the
+/// state mapping, so evidence cannot move between distinct programs.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SemanticContextId(String);
 
 impl SemanticContextId {
-    /// The context of a summation over `bound` in a `base_bits`-bit limb base.
-    pub fn of_bound(base_bits: u32, bound: &LoopBound) -> SemanticContextId {
+    /// The context of a summation over `bound` in a `base_bits`-bit limb base
+    /// for the program described by `program`.
+    pub fn of_bound(
+        base_bits: u32,
+        bound: &LoopBound,
+        program: &ProgramIdentity,
+    ) -> SemanticContextId {
         SemanticContextId(format!(
-            "base={base_bits};counter={};direction={};extent={};region={}",
+            "base={base_bits};counter={};direction={};extent={};region_blocks={};update={};{}",
             bound.counter,
             bound.direction.token(),
             bound.extent,
-            bound.region_blocks
+            bound.region_blocks,
+            bound.update_offset,
+            program.canonical()
+        ))
+    }
+
+    /// The context of a preamble initialisation at `boundary` in `state`.  It is
+    /// exactly the source convention `obligation/boundary@state`.
+    pub fn of_initialisation(obligation: &InitialisationObligation) -> SemanticContextId {
+        SemanticContextId(format!(
+            "{}/{}@{}",
+            obligation.obligation_id().as_str(),
+            obligation.boundary.as_str(),
+            obligation.state.as_str()
         ))
     }
 
@@ -4869,7 +5180,7 @@ impl SemanticContextId {
     }
 }
 
-/// Why a [`DischargedObligation`] could not be minted.
+/// Why a [`DischargedObligation`] or [`Evidence`] could not be minted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ObligationRefusal {
     /// The verdict's theorem does not prove the obligation's proposition.
@@ -4893,42 +5204,42 @@ impl std::fmt::Display for ObligationRefusal {
     }
 }
 
-/// An unforgeable discharge of one summation obligation (T11.24.1).
+/// The single evidence model (T11.25.3): a canonical proposition digest, the
+/// semantic context it was established in, and how it was established.
 ///
-/// The fields are private and there is no raw constructor: the only ways to
-/// obtain one are [`DischargedObligation::from_checked_verdict`] and
-/// [`DischargedObligation::from_checked_theorem`], both of which verify that the
-/// evidence proves exactly the obligation's proposition in the given semantic
-/// context.  A caller cannot mark an obligation discharged by naming it.
+/// Initialisation, range, loop-bound, semantic-lifting and induction evidence
+/// all use this record.  The fields are private and the only constructors
+/// verify the proposition and the context, so a caller cannot assert a
+/// discharge by naming one.
 ///
 /// ```compile_fail
-/// use tekmerion::tools::arith_derive::DischargedObligation;
-/// // The fields are private; a discharge cannot be hand-constructed.
-/// let _ = DischargedObligation {
+/// use tekmerion::tools::arith_derive::Evidence;
+/// // The fields are private; evidence cannot be hand-constructed.
+/// let _ = Evidence {
 ///     obligation: todo!(),
 ///     proposition: todo!(),
-///     evidence: todo!(),
 ///     context: todo!(),
+///     discharge: todo!(),
 /// };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DischargedObligation {
+pub struct Evidence {
     obligation: ObligationId,
     proposition: PropositionDigest,
-    evidence: CheckedTheoremId,
     context: SemanticContextId,
+    discharge: Discharge,
 }
 
-impl DischargedObligation {
-    /// Mint a discharge from a kernel-checked verdict.  The verdict's conclusion
-    /// digest must be exactly the obligation's proposition digest, and its
-    /// source must bind the obligation's semantic context.
-    pub fn from_checked_verdict(
+impl Evidence {
+    /// Mint evidence from a kernel-checked verdict.  The verdict's conclusion
+    /// digest must be exactly the obligation's canonical proposition digest and
+    /// its source must bind the obligation's semantic context.
+    pub fn checked<P: PropositionSource>(
         verdict: &CheckedVerdict,
-        obligation: SummationObligation,
+        obligation: &P,
         context: SemanticContextId,
-    ) -> Result<DischargedObligation, ObligationRefusal> {
-        let proposition = obligation.proposition_digest();
+    ) -> Result<Evidence, ObligationRefusal> {
+        let proposition = obligation.formal_proposition().proposition_digest();
         if verdict.conclusion_sha256() != proposition.as_str() {
             return Err(ObligationRefusal::PropositionMismatch {
                 expected: proposition.as_str().to_string(),
@@ -4944,29 +5255,27 @@ impl DischargedObligation {
                 });
             }
         }
-        Ok(DischargedObligation {
+        Ok(Evidence {
             obligation: obligation.obligation_id(),
             proposition,
-            evidence: CheckedTheoremId::from_checked_verdict(verdict),
             context,
+            discharge: Discharge::CheckedByKernel(CheckedTheoremId::from_checked_verdict(verdict)),
         })
     }
 
-    /// Mint a discharge from an already-minted theorem identity plus the proven
-    /// proposition.  The proposition must be the obligation's proposition and
-    /// must equal the theorem's checked conclusion; the theorem's source must
-    /// bind the context.
-    pub fn from_checked_theorem(
+    /// Mint evidence from an already-minted theorem identity.  The theorem's
+    /// checked conclusion must be the obligation's canonical proposition digest
+    /// and its source must bind the context.
+    pub fn from_checked_theorem<P: PropositionSource>(
         theorem: &CheckedTheoremId,
-        obligation: SummationObligation,
-        proposition: &PropositionDigest,
+        obligation: &P,
         context: SemanticContextId,
-    ) -> Result<DischargedObligation, ObligationRefusal> {
-        let expected = obligation.proposition_digest();
-        if proposition != &expected || theorem.conclusion_sha256() != expected.as_str() {
+    ) -> Result<Evidence, ObligationRefusal> {
+        let proposition = obligation.formal_proposition().proposition_digest();
+        if theorem.conclusion_sha256() != proposition.as_str() {
             return Err(ObligationRefusal::PropositionMismatch {
-                expected: expected.as_str().to_string(),
-                found: proposition.as_str().to_string(),
+                expected: proposition.as_str().to_string(),
+                found: theorem.conclusion_sha256().to_string(),
             });
         }
         match theorem.source() {
@@ -4978,39 +5287,145 @@ impl DischargedObligation {
                 });
             }
         }
-        Ok(DischargedObligation {
+        Ok(Evidence {
             obligation: obligation.obligation_id(),
-            proposition: expected,
-            evidence: theorem.clone(),
+            proposition,
             context,
+            discharge: Discharge::CheckedByKernel(theorem.clone()),
         })
     }
 
-    /// The obligation identity this discharge covers.
+    /// Record an obligation that the emitted proof carries but that has no
+    /// kernel verdict yet.  This is the pending half of the same model: it is
+    /// structurally distinct from checked evidence and cannot eliminate
+    /// anything that requires a checked verdict.
+    pub fn pending_in_proof<P: PropositionSource>(
+        obligation: &P,
+        proof_obligation: ObligationId,
+        context: SemanticContextId,
+    ) -> Evidence {
+        Evidence {
+            obligation: obligation.obligation_id(),
+            proposition: obligation.formal_proposition().proposition_digest(),
+            context,
+            discharge: Discharge::PendingInProof(proof_obligation),
+        }
+    }
+
+    /// The obligation identity this evidence covers.
     pub fn obligation(&self) -> &ObligationId {
         &self.obligation
     }
 
-    /// The proposition the evidence proves.
+    /// The canonical proposition the evidence establishes.
     pub fn proposition(&self) -> &PropositionDigest {
         &self.proposition
     }
 
-    /// The checked theorem behind the discharge.
-    pub fn evidence(&self) -> &CheckedTheoremId {
-        &self.evidence
-    }
-
-    /// The semantic context the evidence was checked in.
+    /// The semantic context the evidence was established in.
     pub fn context(&self) -> &SemanticContextId {
         &self.context
     }
 
-    /// Whether this discharge covers exactly `obligation` in `context`.
-    fn matches(&self, obligation: &SummationObligation, context: &SemanticContextId) -> bool {
+    /// How the obligation is discharged.
+    pub fn discharge(&self) -> &Discharge {
+        &self.discharge
+    }
+
+    /// The checked theorem, present only for [`Discharge::CheckedByKernel`].
+    pub fn checked_theorem(&self) -> Option<&CheckedTheoremId> {
+        match &self.discharge {
+            Discharge::CheckedByKernel(id) => Some(id),
+            Discharge::PendingInProof(_) => None,
+        }
+    }
+
+    /// Whether the evidence is kernel-checked.
+    pub fn is_checked(&self) -> bool {
+        matches!(self.discharge, Discharge::CheckedByKernel(_))
+    }
+
+    /// Whether this evidence establishes exactly `obligation`'s canonical
+    /// proposition in `context`.
+    fn matches<P: PropositionSource>(&self, obligation: &P, context: &SemanticContextId) -> bool {
         self.obligation == obligation.obligation_id()
-            && self.proposition == obligation.proposition_digest()
+            && self.proposition == obligation.formal_proposition().proposition_digest()
             && &self.context == context
+    }
+}
+
+/// An unforgeable, kernel-checked discharge of one obligation (T11.24.1,
+/// T11.25.3).
+///
+/// The fields are private and there is no raw constructor: the only ways to
+/// obtain one are [`DischargedObligation::from_checked_verdict`] and
+/// [`DischargedObligation::from_checked_theorem`], both of which verify that the
+/// evidence proves exactly the obligation's canonical proposition in the given
+/// semantic context.  A caller cannot mark an obligation discharged by naming
+/// it.
+///
+/// ```compile_fail
+/// use tekmerion::tools::arith_derive::DischargedObligation;
+/// // The fields are private; a discharge cannot be hand-constructed.
+/// let _ = DischargedObligation {
+///     evidence: todo!(),
+/// };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DischargedObligation {
+    evidence: Evidence,
+}
+
+impl DischargedObligation {
+    /// Mint a discharge from a kernel-checked verdict.  The verdict's conclusion
+    /// digest must be exactly the obligation's canonical proposition digest, and
+    /// its source must bind the obligation's semantic context.
+    pub fn from_checked_verdict<P: PropositionSource>(
+        verdict: &CheckedVerdict,
+        obligation: &P,
+        context: SemanticContextId,
+    ) -> Result<DischargedObligation, ObligationRefusal> {
+        let evidence = Evidence::checked(verdict, obligation, context)?;
+        Ok(DischargedObligation { evidence })
+    }
+
+    /// Mint a discharge from an already-minted theorem identity.  The theorem's
+    /// checked conclusion must be the obligation's canonical proposition digest
+    /// and its source must bind the context.
+    pub fn from_checked_theorem<P: PropositionSource>(
+        theorem: &CheckedTheoremId,
+        obligation: &P,
+        context: SemanticContextId,
+    ) -> Result<DischargedObligation, ObligationRefusal> {
+        let evidence = Evidence::from_checked_theorem(theorem, obligation, context)?;
+        Ok(DischargedObligation { evidence })
+    }
+
+    /// The obligation identity this discharge covers.
+    pub fn obligation(&self) -> &ObligationId {
+        self.evidence.obligation()
+    }
+
+    /// The canonical proposition the evidence proves.
+    pub fn proposition(&self) -> &PropositionDigest {
+        self.evidence.proposition()
+    }
+
+    /// The checked theorem behind the discharge.
+    pub fn evidence(&self) -> &CheckedTheoremId {
+        self.evidence
+            .checked_theorem()
+            .expect("a discharge is minted only from a checked theorem")
+    }
+
+    /// The semantic context the evidence was checked in.
+    pub fn context(&self) -> &SemanticContextId {
+        self.evidence.context()
+    }
+
+    /// Whether this discharge covers exactly `obligation` in `context`.
+    fn matches<P: PropositionSource>(&self, obligation: &P, context: &SemanticContextId) -> bool {
+        self.evidence.matches(obligation, context)
     }
 }
 
@@ -5257,6 +5672,10 @@ pub struct SummationCertificate {
     /// The value bases the decoded region writes: the fact that licenses an
     /// unindexed state read, and the reason every other read is indexed.
     pub region: RegionWrites,
+    /// The identity of the program the recurrence was decoded from (T11.25.4).
+    /// It is part of the semantic context, so evidence for an obligation of one
+    /// binary does not discharge the same-shaped obligation of another.
+    pub program: ProgramIdentity,
     /// The kernel theorem the summation rule instantiates (T11.22.9).
     pub lemma: KernelLemmaBinding,
     pub side_conditions: Vec<SummationSideCondition>,
@@ -5324,9 +5743,19 @@ impl SummationCertificate {
     }
 
     /// The semantic context the obligations are stated in.  A discharge must be
-    /// checked in this context, not merely of the same conclusion.
+    /// checked in this context, not merely of the same conclusion.  The context
+    /// includes the program identity, not only the loop shape (T11.25.4).
     pub fn semantic_context(&self) -> SemanticContextId {
-        SemanticContextId::of_bound(self.base_bits, &self.bound)
+        SemanticContextId::of_bound(self.base_bits, &self.bound, &self.program)
+    }
+
+    /// Bind the certificate to the program it was decoded from.  Consumers that
+    /// hold the binary/object digest, region, entry assumptions, ISA model,
+    /// dependencies and state mapping set it here; until they do, the context
+    /// carries the explicit `unknown` program marker.
+    pub fn with_program(mut self, program: ProgramIdentity) -> SummationCertificate {
+        self.program = program;
+        self
     }
 
     /// The obligations still outstanding: every required obligation for which no
@@ -5549,6 +5978,7 @@ pub fn sum_over_bound_with_region(
         bound: bound.clone(),
         index,
         region: region.clone(),
+        program: ProgramIdentity::unknown(),
         lemma: TELESCOPE_STEP_LEMMA,
         side_conditions,
         pending: Vec::new(),
@@ -5756,6 +6186,9 @@ pub enum DefectRefusal {
     UnsupportedShape { detail: String },
     /// A range condition names a different positional weight than the channel.
     OverflowWeightMismatch { expected: usize, found: usize },
+    /// The range evidence does not establish the condition's canonical
+    /// proposition (an unrelated checked theorem cannot eliminate overflow).
+    RangeEvidenceMismatch { expected: String, found: String },
     /// The requested channel does not occur in the transition relation.
     ChannelAbsent { channel: OverflowChannel },
 }
@@ -5791,6 +6224,10 @@ impl std::fmt::Display for DefectRefusal {
             DefectRefusal::OverflowWeightMismatch { expected, found } => write!(
                 f,
                 "the range condition bounds B^{found} but the overflow channel is B^{expected}"
+            ),
+            DefectRefusal::RangeEvidenceMismatch { expected, found } => write!(
+                f,
+                "the range evidence establishes proposition {found:?}, not the range condition {expected:?}"
             ),
             DefectRefusal::ChannelAbsent { channel } => write!(
                 f,
@@ -5978,9 +6415,14 @@ impl Transition {
         })
     }
 
-    /// Drop the overflow channel only on *checked* range evidence.  With
-    /// `RangeEvidence::Pending` the channel survives and the relation is
-    /// unchanged; with `RangeEvidence::Checked` the term `B^w*q` is removed.
+    /// Drop the overflow channel only on *checked* range evidence whose
+    /// proposition is the range condition's canonical proposition.  With a
+    /// pending condition the channel survives and the relation is unchanged;
+    /// with checked evidence the term `B^w*q` is removed.
+    ///
+    /// The evidence is re-checked here: a discharge for an unrelated
+    /// proposition (even a valid checked theorem) is refused with
+    /// [`DefectRefusal::RangeEvidenceMismatch`] (T11.25.3).
     pub fn eliminate_overflow(
         &self,
         channel: &OverflowChannel,
@@ -5994,35 +6436,34 @@ impl Transition {
             });
         }
         let overflow = Quantity::Overflow(channel.clone());
-        match evidence {
-            RangeEvidence::Pending(condition) => Ok((
+        if !evidence.is_checked() {
+            return Ok((
                 self.clone(),
                 OverflowElimination::Survives {
                     channel: channel.clone(),
                     condition,
                 },
-            )),
-            RangeEvidence::Checked(condition, theorem) => {
-                let coefficient =
-                    self.relation
-                        .coefficient(&overflow)
-                        .cloned()
-                        .ok_or_else(|| DefectRefusal::ChannelAbsent {
-                            channel: channel.clone(),
-                        })?;
-                let mut relation = self.relation.clone();
-                relation.add_term(overflow, coefficient.neg());
-                let transition = Transition::new(relation, self.outputs.clone())?;
-                Ok((
-                    transition,
-                    OverflowElimination::Eliminated {
-                        channel: channel.clone(),
-                        condition,
-                        theorem,
-                    },
-                ))
-            }
+            ));
         }
+        let theorem = evidence.checked_discharge()?.evidence().clone();
+        let coefficient = self
+            .relation
+            .coefficient(&overflow)
+            .cloned()
+            .ok_or_else(|| DefectRefusal::ChannelAbsent {
+                channel: channel.clone(),
+            })?;
+        let mut relation = self.relation.clone();
+        relation.add_term(overflow, coefficient.neg());
+        let transition = Transition::new(relation, self.outputs.clone())?;
+        Ok((
+            transition,
+            OverflowElimination::Eliminated {
+                channel: channel.clone(),
+                condition,
+                theorem,
+            },
+        ))
     }
 }
 
@@ -6387,39 +6828,131 @@ impl RangeCondition {
         format!("{lhs} < {}", BasePoly::base_pow(self.exponent).render(base))
     }
 
+    /// The canonical typed formal statement of the range proposition.  It is
+    /// the normal form of `lhs < B^exponent`: the left-hand side is reduced to
+    /// a typed map and the terms are ordered by [`Quantity`]'s total order, so
+    /// insertion order cannot change the proposition.
+    pub fn formal_proposition(&self) -> FormalProposition {
+        FormalProposition::RangeWithin {
+            lhs: self.lhs.canonical(),
+            exponent: self.exponent,
+        }
+    }
+
+    /// The digest of the canonical formal statement.
+    pub fn proposition_digest(&self) -> PropositionDigest {
+        self.formal_proposition().proposition_digest()
+    }
+
     /// Whether this condition names the same positional weight as `channel`.
     pub fn is_well_formed_for(&self, channel: &OverflowChannel) -> bool {
         self.exponent == channel.weight() && !self.lhs.is_zero()
     }
 }
 
-/// Evidence for a [`RangeCondition`]: stated only, or discharged by a checked
-/// verdict.  Only `Checked` may eliminate an overflow channel; a `Pending`
-/// condition leaves the channel in the relation.
+impl PropositionSource for RangeCondition {
+    fn formal_proposition(&self) -> FormalProposition {
+        RangeCondition::formal_proposition(self)
+    }
+
+    fn obligation_id(&self) -> ObligationId {
+        ObligationId(format!(
+            "range:{}",
+            self.formal_proposition().canonical_statement()
+        ))
+    }
+}
+
+/// Evidence for a [`RangeCondition`], using the unified evidence model.
+///
+/// `Pending` records only the stated condition; `Checked` holds a
+/// [`DischargedObligation`] minted over the condition's canonical proposition.
+/// Only `Checked` may eliminate an overflow channel, and only when the
+/// discharge's proposition digest is exactly the condition's.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RangeEvidence {
-    Pending(RangeCondition),
-    Checked(RangeCondition, CheckedTheoremId),
+pub struct RangeEvidence {
+    condition: RangeCondition,
+    discharge: Option<DischargedObligation>,
 }
 
 impl RangeEvidence {
     pub fn pending(condition: RangeCondition) -> RangeEvidence {
-        RangeEvidence::Pending(condition)
-    }
-
-    /// Discharge the condition with a kernel-checked verdict.
-    pub fn checked(condition: RangeCondition, verdict: &CheckedVerdict) -> RangeEvidence {
-        RangeEvidence::Checked(condition, CheckedTheoremId::from_checked_verdict(verdict))
-    }
-
-    pub fn condition(&self) -> &RangeCondition {
-        match self {
-            RangeEvidence::Pending(condition) | RangeEvidence::Checked(condition, _) => condition,
+        RangeEvidence {
+            condition,
+            discharge: None,
         }
     }
 
+    /// Discharge the condition with a kernel-checked verdict.  The verdict's
+    /// conclusion must be the condition's canonical proposition digest and its
+    /// source must bind `context`; otherwise the evidence is refused.
+    pub fn checked(
+        condition: RangeCondition,
+        verdict: &CheckedVerdict,
+        context: SemanticContextId,
+    ) -> Result<RangeEvidence, ObligationRefusal> {
+        let discharge = DischargedObligation::from_checked_verdict(verdict, &condition, context)?;
+        Ok(RangeEvidence {
+            condition,
+            discharge: Some(discharge),
+        })
+    }
+
+    /// Attach an already-minted discharge, rejecting one whose proposition is
+    /// not the condition's.  This is the only way to combine a separately minted
+    /// discharge with a condition, and it re-checks the proposition digest.
+    pub fn from_discharge(
+        condition: RangeCondition,
+        discharge: DischargedObligation,
+    ) -> Result<RangeEvidence, ObligationRefusal> {
+        let expected = condition.proposition_digest();
+        if discharge.proposition() != &expected
+            || discharge.obligation() != &condition.obligation_id()
+        {
+            return Err(ObligationRefusal::PropositionMismatch {
+                expected: expected.as_str().to_string(),
+                found: discharge.proposition().as_str().to_string(),
+            });
+        }
+        Ok(RangeEvidence {
+            condition,
+            discharge: Some(discharge),
+        })
+    }
+
+    pub fn condition(&self) -> &RangeCondition {
+        &self.condition
+    }
+
     pub fn is_checked(&self) -> bool {
-        matches!(self, RangeEvidence::Checked(..))
+        self.discharge.is_some()
+    }
+
+    /// The checked discharge, when present.
+    pub fn discharge(&self) -> Option<&DischargedObligation> {
+        self.discharge.as_ref()
+    }
+
+    /// The checked discharge, refusing evidence whose proposition is not the
+    /// condition's canonical proposition.
+    fn checked_discharge(&self) -> Result<&DischargedObligation, DefectRefusal> {
+        let discharge = self
+            .discharge
+            .as_ref()
+            .ok_or(DefectRefusal::RangeEvidenceMismatch {
+                expected: self.condition.proposition_digest().as_str().to_string(),
+                found: "pending".to_string(),
+            })?;
+        let expected = self.condition.proposition_digest();
+        if discharge.proposition() != &expected
+            || discharge.obligation() != &self.condition.obligation_id()
+        {
+            return Err(DefectRefusal::RangeEvidenceMismatch {
+                expected: expected.as_str().to_string(),
+                found: discharge.proposition().as_str().to_string(),
+            });
+        }
+        Ok(discharge)
     }
 }
 
@@ -6589,28 +7122,27 @@ mod tests {
         .expect("the typed preamble obligation establishes c_0 = 0")
     }
 
-    const KERNEL_CONCLUSION: &str =
-        "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
     const KERNEL_OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
 
     fn kernel_witness() -> ZeroCarryWitness {
         let boundary = ProgramPointId::preamble();
         let state = StateVersionId::initial();
         let obligation = ObligationId::preamble_initialization();
-        let source = format!(
-            "{}/{}@{}",
-            obligation.as_str(),
-            boundary.as_str(),
-            state.as_str()
-        );
+        let init = InitialisationObligation::new(boundary.clone(), state.clone());
+        let source = SemanticContextId::of_initialisation(&init);
+        let conclusion = init.proposition_digest();
         let transcript = format!(
             "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
-             conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
-             object_sha256={KERNEL_OBJECT}\n"
+             conclusion_sha256={} hyp=0 frees=0 axiom_mask=1,2,3 \
+             object_sha256={KERNEL_OBJECT}\n",
+            conclusion.as_str()
         );
-        let expected =
-            ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", KERNEL_CONCLUSION, KERNEL_OBJECT)
-                .with_source(&source);
+        let expected = ExpectedTheorem::new(
+            "PREAMBLE_ZERO_CONFIRMED",
+            conclusion.as_str(),
+            KERNEL_OBJECT,
+        )
+        .with_source(source.as_str());
         let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
             .expect("a checked verdict");
         ZeroCarryWitness::from_checked_verdict(&verdict, obligation, boundary, state)

@@ -12453,17 +12453,27 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `F(s') − F(s)`) and `reduce_residual(two_state, facts) -> AlgebraicResidual` (reduction modulo
   certified facts) as distinct operations with separate tests. The current `defect()` conflates
   them.
-- [ ] **T11.25.3 Range evidence must bind the exact proposition.**
-  `RangeEvidence::checked(condition, verdict)` does not compare the theorem's conclusion with
-  the condition, so an unrelated checked theorem can eliminate overflow. Reuse
-  `DischargedObligation`; one unified evidence model for initialisation, range, loop bound,
-  semantic lifting and induction. Test: a verdict for a different proposition cannot discharge
-  a range condition.
-- [ ] **T11.25.4 `SemanticContextId` must identify the program, not a shape.** It currently
-  hashes base width, counter, direction, extent and block count — two binaries can share all
-  five. Include binary digest, verification region, entry assumptions, ISA model, dependency
-  identities and the state mapping; and make the proposition digest a canonical formal
-  statement, not a descriptive string like `termination_at_bound(X13,N)`.
+- [x] **T11.25.3 Range evidence must bind the exact proposition.** Done (XCII.127).
+  `RangeEvidence::checked(condition, verdict, context)` mints a `DischargedObligation` over the
+  condition's canonical proposition and refuses a verdict for any other proposition
+  (`ObligationRefusal::PropositionMismatch`) or a different context (`ContextMismatch`);
+  `eliminate_overflow` re-checks the proposition and obligation id before dropping the channel.
+  One `Evidence` record now backs initialisation (`ZeroCarryWitness`), range and loop bound.
+  Tests: `a_verdict_for_a_different_proposition_cannot_discharge_a_range_condition`,
+  `a_matching_verdict_discharges_the_range_condition`,
+  `one_evidence_model_is_used_for_range_and_initialisation`. Semantic lifting and induction have
+  no separate checked obligation yet; they will mint the same `Evidence`.
+- [x] **T11.25.4 `SemanticContextId` must identify the program, not a shape.** Done (XCII.127).
+  `SemanticContextId::of_bound` now takes a `ProgramIdentity` and binds the binary/object digest,
+  verification region (span and entry), entry assumptions, ISA model/version, dependency
+  identities and the state mapping in addition to the loop shape. Proposition digests are over a
+  canonical typed `FormalProposition` (schema-v1, ordered terms); `render()` is descriptive and
+  not hashed. `SummationCertificate` carries `program` and `with_program`. Tests:
+  `two_different_binaries_with_the_same_bound_shape_have_different_contexts`,
+  `a_statement_digest_changes_when_the_formal_statement_changes_not_when_prose_changes`,
+  `a_context_mismatch_is_refused`. Remaining descriptive: the schema-v1 statement is not yet a
+  HOL term, and the production path still binds `ProgramIdentity::unknown()` until a caller
+  supplies the binary.
 - [ ] **T11.25.5 Validate and instantiate the telescoping lemma.** `check()` does not validate
   the `lemma` field nor instantiate the theorem. Also: the theorem is over `num` while the IR
   has signed coefficients — prove an integer-valued telescoping theorem (or establish the

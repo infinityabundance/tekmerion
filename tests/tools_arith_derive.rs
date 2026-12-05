@@ -4,15 +4,17 @@
 //! the three arithmetic renderers.  The archived text is kept here, in the
 //! test, as the fixture the renderer must reproduce byte for byte.
 
+use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::{
     compose_body, compose_steps, derive_overflow_correction, lift_body, lift_step, sum_over_bound,
     sum_over_bound_with_region, telescope_iterations, widening_products, AccumulatorWindow, Arch,
     Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
     CarryValue, CertificateError, CompositionRefusal, Discharge, DischargedObligation, ExactInt,
-    Expr, IndexVar, IndexedExpr, InitialCarry, InvarianceFact, InvariantTerm, LiftRefusal,
-    LinearEquation, LoopBound, MultiChannelInvariant, ObligationId, ObligationRefusal,
-    OverflowElimination, ProductChannels, ProductReconstruction, ProductSemantics, ProductTerm,
-    ProgramPointId, Quantity, RangeEvidence, RegionWrites, SemanticContextId, SideCondition,
+    Expr, IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact,
+    InvariantTerm, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant, ObligationId,
+    ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
+    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
+    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SideCondition,
     SignedProductSign, StateVersionId, StepEquation, SummationObligation, SummationRefusal,
     ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
@@ -21,6 +23,11 @@ use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::emit::shape::analyze_loop;
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
 use tekmerion::tools::verdict::{adjudicate, CheckedVerdict, ExpectedTheorem};
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
 
 fn step(mnemonic: &str, operands: &[&str]) -> Step {
     Step::new(
@@ -55,30 +62,35 @@ fn preamble_witness() -> ZeroCarryWitness {
     .expect("the typed preamble obligation establishes c_0 = 0")
 }
 
-const KERNEL_CONCLUSION: &str = "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36";
 const KERNEL_OBJECT: &str = "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1";
+
+/// A checked verdict for the initialisation obligation's canonical proposition.
+fn initialisation_verdict(init: &InitialisationObligation) -> CheckedVerdict {
+    let conclusion = init.proposition_digest();
+    let context = SemanticContextId::of_initialisation(init);
+    let transcript = format!(
+        "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
+         conclusion_sha256={} hyp=0 frees=0 axiom_mask=1,2,3 \
+         object_sha256={KERNEL_OBJECT}\n",
+        conclusion.as_str()
+    );
+    let expected = ExpectedTheorem::new(
+        "PREAMBLE_ZERO_CONFIRMED",
+        conclusion.as_str(),
+        KERNEL_OBJECT,
+    )
+    .with_source(context.as_str());
+    adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
+        .expect("a checked verdict")
+}
 
 /// A witness minted from a real `CheckedVerdict` (the kernel-checked path).
 fn kernel_witness() -> ZeroCarryWitness {
     let boundary = ProgramPointId::preamble();
     let state = StateVersionId::initial();
     let obligation = ObligationId::preamble_initialization();
-    let source = format!(
-        "{}/{}@{}",
-        obligation.as_str(),
-        boundary.as_str(),
-        state.as_str()
-    );
-    let transcript = format!(
-        "===VERDICT=== status=checked theorem=PREAMBLE_ZERO_CONFIRMED \
-         conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
-         object_sha256={KERNEL_OBJECT}\n"
-    );
-    let expected =
-        ExpectedTheorem::new("PREAMBLE_ZERO_CONFIRMED", KERNEL_CONCLUSION, KERNEL_OBJECT)
-            .with_source(&source);
-    let verdict = adjudicate(Some(0), true, &transcript, &expected, b"preamble answer")
-        .expect("a checked verdict");
+    let init = InitialisationObligation::new(boundary.clone(), state.clone());
+    let verdict = initialisation_verdict(&init);
     ZeroCarryWitness::from_checked_verdict(&verdict, obligation, boundary, state)
         .expect("the verdict binds the declared obligation/boundary/state")
 }
@@ -527,7 +539,10 @@ fn a_kernel_checked_witness_binds_the_verdict() {
         .theorem()
         .expect("a kernel-checked witness carries a theorem identity");
     assert_eq!(theorem.theorem(), "PREAMBLE_ZERO_CONFIRMED");
-    assert_eq!(theorem.conclusion_sha256(), KERNEL_CONCLUSION);
+    let expected =
+        InitialisationObligation::new(ProgramPointId::preamble(), StateVersionId::initial())
+            .proposition_digest();
+    assert_eq!(theorem.conclusion_sha256(), expected.as_str());
     assert_eq!(witness.obligation().as_str(), "initialization/preamble");
 }
 
@@ -1980,7 +1995,7 @@ fn discharge(
     context: &SemanticContextId,
 ) -> DischargedObligation {
     let verdict = obligation_verdict(obligation, context);
-    DischargedObligation::from_checked_verdict(&verdict, obligation.clone(), context.clone())
+    DischargedObligation::from_checked_verdict(&verdict, obligation, context.clone())
         .expect("the verdict proves the obligation in its context")
 }
 
@@ -2000,10 +2015,10 @@ fn a_hand_constructed_obligation_witness_is_rejected() {
         region_blocks: 1,
         update_offset: 0,
     };
-    let wrong_context = SemanticContextId::of_bound(64, &wrong_bound);
+    let wrong_context = SemanticContextId::of_bound(64, &wrong_bound, &certificate.program);
     let forged = obligation_verdict(&obligation, &wrong_context);
     assert!(matches!(
-        DischargedObligation::from_checked_verdict(&forged, obligation, context),
+        DischargedObligation::from_checked_verdict(&forged, &obligation, context),
         Err(ObligationRefusal::ContextMismatch { .. })
     ));
 }
@@ -2018,7 +2033,7 @@ fn a_verdict_for_a_different_proposition_does_not_discharge_it() {
     let obligation = required[0].clone();
     let other = obligation_verdict(&required[1], &context);
     assert!(matches!(
-        DischargedObligation::from_checked_verdict(&other, obligation, context),
+        DischargedObligation::from_checked_verdict(&other, &obligation, context),
         Err(ObligationRefusal::PropositionMismatch { .. })
     ));
 }
@@ -2159,20 +2174,23 @@ fn an_interior_accumulator_state_still_telescopes() {
 // T11.22.1 / T11.23.4 / T11.23.5 -- the overflow channel and the defect operator
 // ---------------------------------------------------------------------------
 
-/// A checked verdict used only to exercise the range-evidence gate.  It is a
-/// token of the *mechanism*, not a proof of the `madd` range obligation: the
-/// real obligation is stated and left pending (see the receipt).
-fn checked_range_verdict() -> CheckedVerdict {
+/// A checked verdict for a range condition's canonical proposition, checked in
+/// `context`.  It is a token of the *mechanism*: the `madd` range obligation is
+/// stated and left pending in production (see the receipt).
+fn range_verdict(range: &RangeCondition, context: &SemanticContextId) -> CheckedVerdict {
+    let conclusion = range.proposition_digest();
     let transcript = format!(
         "===VERDICT=== status=checked theorem=MADD_OVERFLOW_RANGE_CHECKED \
-         conclusion_sha256={KERNEL_CONCLUSION} hyp=0 frees=0 axiom_mask=1,2,3 \
-         object_sha256={KERNEL_OBJECT}\n"
+         conclusion_sha256={} hyp=0 frees=0 axiom_mask=1,2,3 \
+         object_sha256={KERNEL_OBJECT}\n",
+        conclusion.as_str()
     );
     let expected = ExpectedTheorem::new(
         "MADD_OVERFLOW_RANGE_CHECKED",
-        KERNEL_CONCLUSION,
+        conclusion.as_str(),
         KERNEL_OBJECT,
-    );
+    )
+    .with_source(context.as_str());
     adjudicate(Some(0), true, &transcript, &expected, b"range answer")
         .expect("a checked range verdict")
 }
@@ -2395,7 +2413,12 @@ fn a_proved_range_condition_eliminates_the_overflow_channel() {
     let range = window.range_condition();
     assert!(range.is_well_formed_for(&channel));
 
-    let evidence = RangeEvidence::checked(range, &checked_range_verdict());
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let verdict = range_verdict(&range, &context);
+    let evidence = RangeEvidence::checked(range, &verdict, context)
+        .expect("the verdict proves the range condition's proposition");
     assert!(evidence.is_checked());
     let (reduced, outcome) = transition
         .eliminate_overflow(&channel, evidence)
@@ -2417,4 +2440,196 @@ fn a_proved_range_condition_eliminates_the_overflow_channel() {
         reduced.relation().same_as(&window.naive_relation()),
         "with the range proved, the relation is the naive one"
     );
+}
+
+// T11.25.3: a checked verdict for an unrelated proposition must not discharge
+// the range condition.  Before the fix, `RangeEvidence::checked` accepted any
+// `CheckedVerdict`, so an unrelated theorem could eliminate the overflow.
+#[test]
+fn a_verdict_for_a_different_proposition_cannot_discharge_a_range_condition() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let range = window.range_condition();
+    let other = RangeCondition {
+        lhs: range.lhs.clone(),
+        exponent: range.exponent + 1,
+    };
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let unrelated = range_verdict(&other, &context);
+    assert!(matches!(
+        RangeEvidence::checked(range, &unrelated, context),
+        Err(ObligationRefusal::PropositionMismatch { .. })
+    ));
+}
+
+// T11.25.3: a verdict that proves exactly the range condition's canonical
+// proposition, in the same context, discharges it.
+#[test]
+fn a_matching_verdict_discharges_the_range_condition() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let range = window.range_condition();
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let verdict = range_verdict(&range, &context);
+    let evidence = RangeEvidence::checked(range.clone(), &verdict, context.clone())
+        .expect("the verdict proves the range condition");
+    assert!(evidence.is_checked(), "matching evidence is checked");
+    let discharge = evidence
+        .discharge()
+        .expect("matching evidence carries a discharge");
+    assert_eq!(discharge.proposition(), &range.proposition_digest());
+    assert_eq!(discharge.context(), &context);
+}
+
+// T11.25.3: range evidence and initialisation evidence are constructed through
+// the same type (`DischargedObligation` over the unified `Evidence` record).
+#[test]
+fn one_evidence_model_is_used_for_range_and_initialisation() {
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let range = window.range_condition();
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let range_context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let range_verdict = range_verdict(&range, &range_context);
+    let range_discharge =
+        DischargedObligation::from_checked_verdict(&range_verdict, &range, range_context)
+            .expect("the range proposition is discharged");
+
+    let init = InitialisationObligation::new(ProgramPointId::preamble(), StateVersionId::initial());
+    let init_context = SemanticContextId::of_initialisation(&init);
+    let init_verdict = initialisation_verdict(&init);
+    let init_discharge =
+        DischargedObligation::from_checked_verdict(&init_verdict, &init, init_context)
+            .expect("the initialisation proposition is discharged");
+
+    // Both are the same evidence type and expose the same proposition/context
+    // identity fields.
+    assert_eq!(range_discharge.proposition(), &range.proposition_digest());
+    assert_eq!(init_discharge.proposition(), &init.proposition_digest());
+    assert_eq!(
+        range_discharge.obligation(),
+        &range.obligation_id(),
+        "the range obligation id is derived from the same formal statement"
+    );
+    assert_eq!(
+        init_discharge.obligation(),
+        &ObligationId::preamble_initialization()
+    );
+}
+
+// T11.25.4: two binaries that share the entire loop shape still have different
+// semantic contexts, because the context binds the program identity.
+#[test]
+fn two_different_binaries_with_the_same_bound_shape_have_different_contexts() {
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let binary_a = ProgramIdentity::of_binary("aa".repeat(32));
+    let binary_b = ProgramIdentity::of_binary("bb".repeat(32));
+    let context_a = SemanticContextId::of_bound(64, &bound, &binary_a);
+    let context_b = SemanticContextId::of_bound(64, &bound, &binary_b);
+    assert_ne!(
+        context_a, context_b,
+        "a shared loop shape does not make two programs the same context"
+    );
+    assert_eq!(
+        context_a,
+        SemanticContextId::of_bound(64, &bound, &binary_a),
+        "the same identity gives the same context"
+    );
+    // The verification region, ISA model, dependencies and state mapping are
+    // part of the identity too, so changing any of them changes the context.
+    let mut moved = binary_a.clone();
+    moved.region_entry = 0x10;
+    assert_ne!(context_a, SemanticContextId::of_bound(64, &bound, &moved));
+    let mut mapped = binary_a.clone();
+    mapped
+        .state_mapping
+        .push(("carry".to_string(), "CF".to_string()));
+    assert_ne!(context_a, SemanticContextId::of_bound(64, &bound, &mapped));
+}
+
+// T11.25.4: the proposition digest is over the canonical typed formal
+// statement, not over the descriptive sentence.  The sentence differs from the
+// canonical form; the digest equals the SHA-256 of the canonical form, and a
+// change of a typed field changes it.
+#[test]
+fn a_statement_digest_changes_when_the_formal_statement_changes_not_when_prose_changes() {
+    let a = SummationObligation::TerminationAtBound {
+        counter: "X13".to_string(),
+        extent: "N".to_string(),
+    };
+    let b = SummationObligation::TerminationAtBound {
+        counter: "X13".to_string(),
+        extent: "N".to_string(),
+    };
+    assert_eq!(
+        a.proposition_digest(),
+        b.proposition_digest(),
+        "the same formal statement has the same digest"
+    );
+    assert_ne!(
+        a.statement(),
+        a.render(),
+        "the canonical statement and the descriptive sentence are distinct"
+    );
+    assert_eq!(
+        a.proposition_digest().as_str(),
+        sha256_hex(a.statement().as_bytes()),
+        "the digest is the SHA-256 of the canonical statement"
+    );
+    assert_ne!(
+        a.proposition_digest().as_str(),
+        sha256_hex(a.render().as_bytes()),
+        "the descriptive sentence is not what is hashed"
+    );
+    let changed = SummationObligation::TerminationAtBound {
+        counter: "X13".to_string(),
+        extent: "M".to_string(),
+    };
+    assert_ne!(
+        a.proposition_digest(),
+        changed.proposition_digest(),
+        "changing the extent is a different formal statement"
+    );
+}
+
+// T11.25.4: evidence checked in one context cannot discharge an obligation in
+// another.  The refusal is at the evidence boundary, not at elimination.
+#[test]
+fn a_context_mismatch_is_refused() {
+    let certificate = summation_certificate();
+    let obligation = certificate.required_obligations().expect("derived")[0].clone();
+    let context_a = certificate.semantic_context();
+
+    let mut other_bound = certificate.bound.clone();
+    other_bound.region_blocks += 1;
+    let mut other_program = certificate.program.clone();
+    other_program.binary_digest = "cc".repeat(32);
+    let context_b =
+        SemanticContextId::of_bound(certificate.base_bits, &other_bound, &other_program);
+    let verdict = obligation_verdict(&obligation, &context_a);
+    assert!(matches!(
+        DischargedObligation::from_checked_verdict(&verdict, &obligation, context_b),
+        Err(ObligationRefusal::ContextMismatch { .. })
+    ));
+
+    let window =
+        AccumulatorWindow::from_recurrence(&madd_inner_recurrence()).expect("a three-word window");
+    let range = window.range_condition();
+    let bound = LoopBound::from_decoded(&decoded_inner_loop(), "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let range_context = SemanticContextId::of_bound(64, &bound, &ProgramIdentity::unknown());
+    let mut wrong_program = ProgramIdentity::unknown();
+    wrong_program.binary_digest = "dd".repeat(32);
+    let wrong_context = SemanticContextId::of_bound(64, &bound, &wrong_program);
+    let range_verdict = range_verdict(&range, &range_context);
+    assert!(matches!(
+        RangeEvidence::checked(range, &range_verdict, wrong_context),
+        Err(ObligationRefusal::ContextMismatch { .. })
+    ));
 }

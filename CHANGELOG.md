@@ -7,6 +7,43 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Evidence identity: one proposition, one program (T11.25.3, T11.25.4)
+
+- **Range evidence now binds the exact proposition.** `RangeEvidence::checked(condition, verdict,
+  context)` mints a `DischargedObligation` over the range condition's canonical proposition,
+  refusing a verdict whose conclusion digest is not that proposition
+  (`ObligationRefusal::PropositionMismatch`) or whose source is not the given context
+  (`ContextMismatch`). `Transition::eliminate_overflow` re-checks the proposition and obligation
+  id before dropping the overflow channel, so an unrelated checked theorem can no longer
+  eliminate it. One `Evidence` record (canonical proposition digest + semantic context +
+  `Discharge`) now backs initialisation (`ZeroCarryWitness`), range and loop bound. Tests:
+  `a_verdict_for_a_different_proposition_cannot_discharge_a_range_condition`,
+  `a_matching_verdict_discharges_the_range_condition`,
+  `one_evidence_model_is_used_for_range_and_initialisation`.
+- **The semantic context identifies the program.** `SemanticContextId::of_bound` takes a
+  `ProgramIdentity` and binds the binary/object digest, verification region (span and entry),
+  entry assumptions, ISA model/version, dependency identities and the state mapping in addition to
+  the loop shape. The proposition digest is now over a canonical typed `FormalProposition`
+  (schema-v1, canonically ordered terms); `render()` remains descriptive and is not hashed.
+  `SummationCertificate` carries `program` and `with_program`. Tests:
+  `two_different_binaries_with_the_same_bound_shape_have_different_contexts`,
+  `a_statement_digest_changes_when_the_formal_statement_changes_not_when_prose_changes`,
+  `a_context_mismatch_is_refused`.
+- **Still descriptive.** The schema-v1 statement is a canonical typed serialization, not yet a
+  HOL term, and the five predicates' formal semantics are not translated or kernel-checked here.
+  The production summation path binds `ProgramIdentity::unknown()` until a caller supplies the
+  binary; `with_program` is the hook. Semantic lifting and induction have no separate checked
+  obligation yet; when they do, they mint the same `Evidence`.
+- **Fail→pass.** On `be5cfdc` the baseline assertion `an unrelated checked verdict must not
+  discharge a range condition` fails (`RangeEvidence::checked` returned `Checked`), and
+  `the semantic context must name the program` fails with
+  `base=64;counter=X13;direction=up;extent=N;region=5`. The new tests above pass.
+- **Non-regression.** `cargo test --offline` **1178 passed / 0 failed / 7 ignored**; clippy
+  `--all-targets -D warnings` clean; ledger unchanged at 253 accepted; all six anchors
+  byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `src/tools/emit.rs` untouched; no
+  proof ran. Receipt `research/receipts/xcii127-evidence-identity.md`.
+
 ### Indexed summand (T11.22.7)
 
 - **The summand is a typed indexed expression, not a rendered string.** `src/tools/arith_derive.rs`
