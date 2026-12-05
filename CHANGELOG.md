@@ -7,6 +7,33 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### A typed widening product and the madd obstruction moved to summation
+
+- **`x*y` is a typed atom with low/high channels, and `compose_body` composes a product-accumulate body
+  (XCII.118 / T11.21.6, first half of T11.21.10).** `src/tools/arith_derive.rs` gains
+  `ProductTerm`, `Quantity::Product`, and `ProductChannels` with the certified decomposition
+  `low + B*high - product = 0` (`x*y = ℓ + B*h`, channels of weights `B^0` and `B^1`). The
+  `mul`/`umulh` (and x86 `mul`/`mulx`) pairing is established from the decoded SSA operands
+  (same versioned source pair, distinct destination pair), never from the mnemonic alone; an
+  unpaired, ambiguous, or non-64x64 pair is a typed refusal. `compose_body` composes the
+  decomposition with the consuming carry equations by exact elimination, protecting the product
+  atom, so the relation stays linear in `x*y` and never expands the operands. `StepEquation`
+  carries became optional (`adds` has no carry-in, AArch64 `adc` no carry-out) and zero registers
+  are omitted from the linear form. Tests
+  `a_mul_umulh_pair_yields_low_and_high_channels`,
+  `the_product_is_linear_in_its_decomposition`,
+  `an_unpaired_widening_multiply_is_refused`, `the_product_certificate_replays`.
+  ARM `bignum_madd` still refuses, but now for a precise reason: the inner body (counter `X10`)
+  composes per iteration to
+  `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0`, and the remaining fact
+  is summing that recurrence over its own bound (T11.21.7) plus the outer register-carried
+  words; `emit.rs` is wired only at that shared refusal path. `cargo test --offline` 1138
+  passed / 0 failed / 7 ignored; clippy `-D warnings` clean; ledger unchanged at 253 accepted;
+  all six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206). No proof ran. Receipt:
+  `research/receipts/xcii118-widening-product.md`. Inner-loop summation (T11.21.7) and
+  DSFB-directed selection (T11.21.9) remain; the ARM and x86 `madd` rows stay `superseded`.
+
 ### SSA-versioned composition and a real `compose_body`
 
 - **Every machine-state quantity is versioned, and `compose_body` composes a real decoded body

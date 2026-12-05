@@ -47,7 +47,7 @@
 //! the carry/borrow directly).
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
 use crate::tools::proof_ir::{CarryEncoding, Phase, ProofObligation, ValueRef, Weight};
@@ -495,6 +495,12 @@ pub struct CarryTerm {
 ///
 /// Addition: `z + B*c_out = x + y + c_in`.
 /// Subtraction: `x + B*b_out = z + y + b_in`.
+///
+/// `carry_in` is `None` for a fresh accumulating add (`ADDS`) that starts a
+/// carry chain instead of consuming one; `carry_out` is `None` for an
+/// instruction that consumes the carry but does not write it (`ADC` without the
+/// `S` suffix on AArch64).  The recurrence is omitted term-for-term, so a
+/// carry-less add is exactly `z = x + y`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepEquation {
     pub arch: Arch,
@@ -505,10 +511,10 @@ pub struct StepEquation {
     pub left: String,
     /// The decoded second source operand.
     pub right: String,
-    /// The carry entering the digit sum.
-    pub carry_in: CarryTerm,
-    /// The carry leaving the digit sum.
-    pub carry_out: CarryTerm,
+    /// The carry entering the digit sum, when the step reads one.
+    pub carry_in: Option<CarryTerm>,
+    /// The carry leaving the digit sum, when the step writes one.
+    pub carry_out: Option<CarryTerm>,
     /// The mask word when the body contains a self-carry materialisation
     /// (`SBB r,r`), whose mathematical borrow is `MaskThenNegate`.
     pub word: Option<CarryTerm>,
@@ -536,16 +542,27 @@ impl StepEquation {
     /// transition: the destination is on the left for addition, the minuend for
     /// subtraction.  Carry-out is a term of the left side, carry-in of the right.
     pub fn recurrence(&self) -> Recurrence {
+        let mut lhs = Vec::new();
+        let mut rhs = Vec::new();
         match self.form {
-            Form::Add => Recurrence {
-                lhs: vec![Role::Result, Role::CarryOut],
-                rhs: vec![Role::Left, Role::Right, Role::CarryIn],
-            },
-            Form::Sub => Recurrence {
-                lhs: vec![Role::Left, Role::CarryOut],
-                rhs: vec![Role::Result, Role::Right, Role::CarryIn],
-            },
+            Form::Add => {
+                lhs.push(Role::Result);
+                rhs.push(Role::Left);
+                rhs.push(Role::Right);
+            }
+            Form::Sub => {
+                lhs.push(Role::Left);
+                rhs.push(Role::Result);
+                rhs.push(Role::Right);
+            }
         }
+        if self.carry_out.is_some() {
+            lhs.push(Role::CarryOut);
+        }
+        if self.carry_in.is_some() {
+            rhs.push(Role::CarryIn);
+        }
+        Recurrence { lhs, rhs }
     }
 
     /// The fixed-`k` invariant at `index` (the boundary `i`), summing the step
@@ -554,12 +571,11 @@ impl StepEquation {
     /// `initial`, never assumed.  There is no default: a caller that has not
     /// established `c_0 = 0` must pass [`InitialCarry::Unestablished`].
     pub fn sum(&self, initial: InitialCarry, index: Expr, arrays: &Arrays) -> InvariantTerm {
-        self.sum_with(
-            CarryValue::from_term(&self.carry_in),
-            initial,
-            index,
-            arrays,
-        )
+        let carry_in = self
+            .carry_in
+            .as_ref()
+            .expect("sum() is the per-limb recurrence and needs a carry input");
+        self.sum_with(CarryValue::from_term(carry_in), initial, index, arrays)
     }
 
     /// The same aggregate with the carry held in a 0/1 word register (the
@@ -775,14 +791,14 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
         result,
         left,
         right,
-        carry_in: CarryTerm {
+        carry_in: Some(CarryTerm {
             register: flag.clone(),
             encoding,
-        },
-        carry_out: CarryTerm {
+        }),
+        carry_out: Some(CarryTerm {
             register: flag,
             encoding,
-        },
+        }),
         word,
     })
 }
@@ -903,14 +919,14 @@ pub fn lift_body(arch: Arch, body: &[Step]) -> Result<Vec<StepEquation>, LiftRef
             result,
             left,
             right,
-            carry_in: CarryTerm {
+            carry_in: Some(CarryTerm {
                 register: carry_in,
                 encoding,
-            },
-            carry_out: CarryTerm {
+            }),
+            carry_out: Some(CarryTerm {
                 register: carry_out,
                 encoding,
-            },
+            }),
             word: None,
         });
     }
@@ -919,6 +935,534 @@ pub fn lift_body(arch: Arch, body: &[Step]) -> Result<Vec<StepEquation>, LiftRef
         return Err(LiftRefusal::NoArithmeticStep);
     }
     Ok(equations)
+}
+
+/// Which word of a widening product a multiply writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WordSlot {
+    Low,
+    High,
+}
+
+impl WordSlot {
+    pub fn name(self) -> &'static str {
+        match self {
+            WordSlot::Low => "low",
+            WordSlot::High => "high",
+        }
+    }
+}
+
+/// The typed product atom `left * right`.
+///
+/// The product is one quantity in the linear system; the operands are not
+/// expanded into cross terms.  Its two machine words are the separate channels
+/// [`ProductChannels::low`] and [`ProductChannels::high`], related by
+/// `left * right = low + B * high`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ProductTerm {
+    pub left: String,
+    pub right: String,
+}
+
+impl ProductTerm {
+    pub fn new(left: impl Into<String>, right: impl Into<String>) -> ProductTerm {
+        ProductTerm {
+            left: left.into(),
+            right: right.into(),
+        }
+    }
+
+    pub fn render(&self) -> String {
+        format!("{}*{}", self.left, self.right)
+    }
+
+    pub fn operands(&self) -> [&str; 2] {
+        [&self.left, &self.right]
+    }
+}
+
+/// A paired widening multiply: the product atom and the two words the decoded
+/// instruction pair writes.
+///
+/// The pairing is established from the operands (the two multiply instructions
+/// read the *same* source values) and from the destination pair; it is never
+/// inferred from the mnemonic alone.  `low` and `high` are versioned quantity
+/// names such as `x13@1` / `x11@1`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProductChannels {
+    pub product: ProductTerm,
+    pub low: String,
+    pub high: String,
+}
+
+impl ProductChannels {
+    pub fn low_quantity(&self) -> Quantity {
+        Quantity::value(self.low.clone())
+    }
+
+    pub fn high_quantity(&self) -> Quantity {
+        Quantity::value(self.high.clone())
+    }
+
+    pub fn product_quantity(&self) -> Quantity {
+        Quantity::Product(self.product.clone())
+    }
+
+    /// `low + B*high - product = 0`, i.e. `product = low + B*high`.
+    ///
+    /// This is the certified low/high decomposition.  It is linear in the
+    /// product atom and in the two channels; it never expands the operands.
+    pub fn decomposition(&self) -> LinearEquation {
+        let mut relation = LinearEquation::zero();
+        relation.add_term(self.low_quantity(), BasePoly::constant(1));
+        relation.add_term(self.high_quantity(), BasePoly::base_pow(1));
+        relation.add_term(self.product_quantity(), BasePoly::constant(-1));
+        relation
+    }
+
+    /// The same decomposition read as a multi-channel conservation: residual
+    /// `product`, channels `low` (weight `B^0`) and `high` (weight `B^1`).
+    pub fn invariant(&self) -> MultiChannelInvariant {
+        MultiChannelInvariant {
+            residual: self.product_quantity(),
+            channels: vec![
+                (BasePoly::constant(1), self.low_quantity()),
+                (BasePoly::base_pow(1), self.high_quantity()),
+            ],
+        }
+    }
+}
+
+/// One decoded widening-multiply write, before pairing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WideningWrite {
+    pub mnemonic: String,
+    pub slot: WordSlot,
+    pub product: ProductTerm,
+    pub destination: String,
+    pub operands: Vec<String>,
+}
+
+/// The SSA-versioned event stream of a decoded body: the carry equations, the
+/// widening writes, and any multiplier-like instruction that is not a
+/// 64x64->128 low/high pair.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct BodyLift {
+    equations: Vec<StepEquation>,
+    widening: Vec<WideningWrite>,
+    unsupported: Vec<(String, Vec<String>)>,
+    flag: Option<String>,
+}
+
+enum WideningShape {
+    Arm {
+        slot: WordSlot,
+        destination: usize,
+        sources: [usize; 2],
+    },
+    X86Mul,
+    X86Mulx,
+    Unsupported,
+    NotWidening,
+}
+
+/// Recognise the instruction shapes that can yield a 64x64->128 product.
+///
+/// AArch64: `mul` is the low word, `umulh`/`smulh` the high word, both over the
+/// same two source operands.  x86: one-operand `mul`/`imul` writes `rdx:rax`;
+/// `mulx` names its two destinations.  Every other multiply-like mnemonic
+/// (`madd`, `msub`, the 32x32 widening forms, multi-operand `imul`) is not a
+/// 64x64->128 low/high pair and is refused rather than guessed.
+fn widening_shape(arch: Arch, step: &Step) -> WideningShape {
+    let n = step.operands.len();
+    match arch {
+        Arch::Arm => match step.mnemonic.as_str() {
+            "mul" if n == 3 => WideningShape::Arm {
+                slot: WordSlot::Low,
+                destination: 0,
+                sources: [1, 2],
+            },
+            "umulh" | "smulh" if n == 3 => WideningShape::Arm {
+                slot: WordSlot::High,
+                destination: 0,
+                sources: [1, 2],
+            },
+            "mul" | "umulh" | "smulh" | "madd" | "msub" | "umull" | "smull" | "umaddl"
+            | "smaddl" | "umlal" | "smlal" | "umsub" => WideningShape::Unsupported,
+            _ => WideningShape::NotWidening,
+        },
+        Arch::X86 => match step.mnemonic.as_str() {
+            "mul" | "imul" if n == 1 => WideningShape::X86Mul,
+            "mulx" if n == 3 => WideningShape::X86Mulx,
+            "mulx" | "imul" | "mul" => WideningShape::Unsupported,
+            _ => WideningShape::NotWidening,
+        },
+    }
+}
+
+/// `true` when a versioned quantity name denotes an architectural zero register.
+fn is_zero_operand(name: &str) -> bool {
+    let base = name.split('@').next().unwrap_or(name);
+    matches!(base, "xzr" | "wzr")
+}
+
+fn versioned_read(versions: &BTreeMap<String, usize>, operand: &str) -> String {
+    let register = versioned_register(operand);
+    let version = versions.get(&register).copied().unwrap_or(0);
+    format!("{register}@{version}")
+}
+
+fn versioned_write(versions: &mut BTreeMap<String, usize>, operand: &str) -> String {
+    let register = versioned_register(operand);
+    let next = versions.get(&register).copied().unwrap_or(0) + 1;
+    versions.insert(register.clone(), next);
+    format!("{register}@{next}")
+}
+
+/// The symbol a read operand denotes.  A general register is resolved to its
+/// current SSA version; a memory or immediate operand keeps its decoded text.
+fn source_symbol(versions: &BTreeMap<String, usize>, operand: &str) -> String {
+    if derive::is_general_register(operand) {
+        versioned_read(versions, operand)
+    } else {
+        operand.trim().trim_start_matches('%').to_ascii_lowercase()
+    }
+}
+
+/// The versioned counterpart of [`lift_body`] that also records widening
+/// multiplies and the non-carry add/sub that consumes their words.
+///
+/// The register/carry versioning is the same scheme as [`lift_body`].  A
+/// widening multiply bumps its destination version, so a later read of that
+/// register denotes the written word while the multiply itself reads the old
+/// version.  A non-carry-reading `adds`/`subs` is included as an equation only
+/// when it consumes a product word; loop-control arithmetic is left out.
+fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> {
+    let sem = arch.semantics();
+    let semantic = |step: &Step| {
+        sem.get(step.mnemonic.as_str())
+            .copied()
+            .unwrap_or(derive::NO_SEMANTICS)
+    };
+
+    let (mut adds, mut subs, mut candidates) = (false, false, 0usize);
+    for step in body {
+        let info = semantic(step);
+        if info.form.is_none() || !info.reads_carry {
+            continue;
+        }
+        candidates += 1;
+        match info.form {
+            Some(Form::Add) => adds = true,
+            Some(Form::Sub) => subs = true,
+            None => {}
+        }
+    }
+    if adds && subs {
+        return Err(LiftRefusal::AmbiguousForm { candidates });
+    }
+
+    let flag = derive::carried_flag_register(arch.as_str(), body);
+    let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
+    let mut carry_writes: usize = 0;
+    let mut product_words: BTreeSet<String> = BTreeSet::new();
+    let mut equations = Vec::new();
+    let mut widening = Vec::new();
+    let mut unsupported = Vec::new();
+
+    for step in body {
+        match widening_shape(arch, step) {
+            WideningShape::Arm {
+                slot,
+                destination,
+                sources,
+            } => {
+                let dest = step
+                    .operands
+                    .get(destination)
+                    .cloned()
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                if !derive::is_general_register(&dest) {
+                    return Err(LiftRefusal::UnsupportedShape);
+                }
+                let left_operand = step
+                    .operands
+                    .get(sources[0])
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                let right_operand = step
+                    .operands
+                    .get(sources[1])
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                let left = source_symbol(&register_version, left_operand);
+                let right = source_symbol(&register_version, right_operand);
+                let written = versioned_write(&mut register_version, &dest);
+                product_words.insert(written.clone());
+                widening.push(WideningWrite {
+                    mnemonic: step.mnemonic.clone(),
+                    slot,
+                    product: ProductTerm::new(left, right),
+                    destination: written,
+                    operands: step.operands.clone(),
+                });
+                continue;
+            }
+            WideningShape::X86Mul => {
+                let source_operand = step
+                    .operands
+                    .first()
+                    .cloned()
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                let accumulation = versioned_read(&register_version, "rax");
+                let source = source_symbol(&register_version, &source_operand);
+                let low = versioned_write(&mut register_version, "rax");
+                let high = versioned_write(&mut register_version, "rdx");
+                product_words.insert(low.clone());
+                product_words.insert(high.clone());
+                widening.push(WideningWrite {
+                    mnemonic: step.mnemonic.clone(),
+                    slot: WordSlot::Low,
+                    product: ProductTerm::new(accumulation.clone(), source.clone()),
+                    destination: low,
+                    operands: step.operands.clone(),
+                });
+                widening.push(WideningWrite {
+                    mnemonic: step.mnemonic.clone(),
+                    slot: WordSlot::High,
+                    product: ProductTerm::new(accumulation, source),
+                    destination: high,
+                    operands: step.operands.clone(),
+                });
+                continue;
+            }
+            WideningShape::X86Mulx => {
+                let high_operand = step
+                    .operands
+                    .first()
+                    .cloned()
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                let low_operand = step
+                    .operands
+                    .get(1)
+                    .cloned()
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                let source_operand = step
+                    .operands
+                    .get(2)
+                    .cloned()
+                    .ok_or(LiftRefusal::UnsupportedShape)?;
+                if !derive::is_general_register(&high_operand)
+                    || !derive::is_general_register(&low_operand)
+                {
+                    return Err(LiftRefusal::UnsupportedShape);
+                }
+                let implicit = versioned_read(&register_version, "rdx");
+                let source = source_symbol(&register_version, &source_operand);
+                let high = versioned_write(&mut register_version, &high_operand);
+                let low = versioned_write(&mut register_version, &low_operand);
+                product_words.insert(low.clone());
+                product_words.insert(high.clone());
+                widening.push(WideningWrite {
+                    mnemonic: step.mnemonic.clone(),
+                    slot: WordSlot::Low,
+                    product: ProductTerm::new(implicit.clone(), source.clone()),
+                    destination: low,
+                    operands: step.operands.clone(),
+                });
+                widening.push(WideningWrite {
+                    mnemonic: step.mnemonic.clone(),
+                    slot: WordSlot::High,
+                    product: ProductTerm::new(implicit, source),
+                    destination: high,
+                    operands: step.operands.clone(),
+                });
+                continue;
+            }
+            WideningShape::Unsupported => {
+                unsupported.push((step.mnemonic.clone(), step.operands.clone()));
+                continue;
+            }
+            WideningShape::NotWidening => {}
+        }
+
+        let info = semantic(step);
+        if info.form.is_none() {
+            continue;
+        }
+        if info.self_carry_materialisation {
+            if let Some(dest) = info.dest.and_then(|idx| step.operands.get(idx)) {
+                let register = versioned_register(dest);
+                let next = register_version.get(&register).copied().unwrap_or(0) + 1;
+                register_version.insert(register, next);
+            }
+            continue;
+        }
+
+        let dest = info.dest.ok_or(LiftRefusal::UnsupportedShape)?;
+        let (left_ix, right_ix) = match info.sources {
+            [left, right] => (*left, *right),
+            _ => return Err(LiftRefusal::UnsupportedShape),
+        };
+        let dest_operand = step
+            .operands
+            .get(dest)
+            .cloned()
+            .ok_or(LiftRefusal::UnsupportedShape)?;
+        if !derive::is_general_register(&dest_operand) {
+            return Err(LiftRefusal::UnsupportedShape);
+        }
+        let left_operand = step
+            .operands
+            .get(left_ix)
+            .cloned()
+            .ok_or(LiftRefusal::UnsupportedShape)?;
+        let right_operand = step
+            .operands
+            .get(right_ix)
+            .cloned()
+            .ok_or(LiftRefusal::UnsupportedShape)?;
+        let left = source_symbol(&register_version, &left_operand);
+        let right = source_symbol(&register_version, &right_operand);
+        let left_is_zero = is_zero_operand(&left);
+        let right_is_zero = is_zero_operand(&right);
+        let consumes_product = (!left_is_zero && product_words.contains(&left))
+            || (!right_is_zero && product_words.contains(&right));
+        let reads_carry = info.reads_carry;
+        let writes_carry = info.writes_carry;
+        let carry_in_index = carry_writes;
+        if writes_carry {
+            carry_writes += 1;
+        }
+        let carry_out_index = carry_writes;
+        let written = versioned_write(&mut register_version, &dest_operand);
+
+        if !reads_carry && !consumes_product {
+            continue;
+        }
+
+        let encoding = derive::carry_encoding(
+            arch.as_str(),
+            info.form == Some(Form::Sub),
+            flag.as_deref().unwrap_or("CF"),
+            Some(&info),
+        );
+        let carry_in = if reads_carry {
+            Some(CarryTerm {
+                register: format!("c{carry_in_index}"),
+                encoding,
+            })
+        } else {
+            None
+        };
+        let carry_out = if writes_carry {
+            Some(CarryTerm {
+                register: format!("c{carry_out_index}"),
+                encoding,
+            })
+        } else {
+            None
+        };
+        equations.push(StepEquation {
+            arch,
+            form: info.form.expect("checked above"),
+            result: written,
+            left,
+            right,
+            carry_in,
+            carry_out,
+            word: None,
+        });
+    }
+
+    Ok(BodyLift {
+        equations,
+        widening,
+        unsupported,
+        flag,
+    })
+}
+
+/// Pair the widening writes into low/high channels.
+///
+/// Two writes pair only when they read the same (versioned) product and write
+/// distinct destinations.  A low word without a high word, or a high word
+/// without a low word, is refused; it is never completed by guessing.
+fn pair_widening_writes(
+    writes: &[WideningWrite],
+) -> Result<Vec<ProductChannels>, CompositionRefusal> {
+    let mut used = vec![false; writes.len()];
+    let mut pairs = Vec::new();
+    for (i, low) in writes.iter().enumerate() {
+        if used[i] || low.slot != WordSlot::Low {
+            continue;
+        }
+        let matches: Vec<usize> = writes
+            .iter()
+            .enumerate()
+            .filter(|(j, high)| {
+                !used[*j] && high.slot == WordSlot::High && high.product == low.product
+            })
+            .map(|(j, _)| j)
+            .collect();
+        match matches.as_slice() {
+            [] => {
+                return Err(CompositionRefusal::WideningProductUnpaired {
+                    mnemonic: low.mnemonic.clone(),
+                    operands: low.operands.clone(),
+                    slot: low.slot.name().to_string(),
+                });
+            }
+            [high_index] => {
+                let high = &writes[*high_index];
+                if high.destination == low.destination {
+                    return Err(CompositionRefusal::WideningProductAmbiguous {
+                        product: low.product.render(),
+                        slot: low.slot.name().to_string(),
+                        candidates: 2,
+                    });
+                }
+                used[i] = true;
+                used[*high_index] = true;
+                pairs.push(ProductChannels {
+                    product: low.product.clone(),
+                    low: low.destination.clone(),
+                    high: high.destination.clone(),
+                });
+            }
+            _ => {
+                return Err(CompositionRefusal::WideningProductAmbiguous {
+                    product: low.product.render(),
+                    slot: low.slot.name().to_string(),
+                    candidates: matches.len(),
+                });
+            }
+        }
+    }
+    if let Some((_, write)) = writes.iter().enumerate().find(|(index, _)| !used[*index]) {
+        return Err(CompositionRefusal::WideningProductUnpaired {
+            mnemonic: write.mnemonic.clone(),
+            operands: write.operands.clone(),
+            slot: write.slot.name().to_string(),
+        });
+    }
+    Ok(pairs)
+}
+
+/// The product channels of a decoded body, or the exact reason the pair is not
+/// established.
+pub fn widening_products(
+    arch: Arch,
+    body: &[Step],
+) -> Result<Vec<ProductChannels>, CompositionRefusal> {
+    let lifted = lift_body_events(arch, body)
+        .map_err(|reason| CompositionRefusal::LiftRefused { reason })?;
+    if let Some((mnemonic, operands)) = lifted.unsupported.first() {
+        return Err(CompositionRefusal::WideningProductUnchanneled {
+            mnemonic: mnemonic.clone(),
+            operands: operands.clone(),
+        });
+    }
+    pair_widening_writes(&lifted.widening)
 }
 
 /// The borrow-mask materialisation `SBB r,r` in `body`, if it is the reaching
@@ -1732,6 +2276,7 @@ impl BasePoly {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Quantity {
     Value(ValueTerm),
+    Product(ProductTerm),
     Carry(CarryValue),
     CarryLabel(String),
 }
@@ -1750,6 +2295,7 @@ impl Quantity {
     pub fn render(&self) -> String {
         match self {
             Quantity::Value(value) => value.render(),
+            Quantity::Product(product) => product.render(),
             Quantity::Carry(carry) => carry.render(),
             Quantity::CarryLabel(name) => name.clone(),
         }
@@ -2111,11 +2657,35 @@ pub enum CompositionRefusal {
     InconsistentElimination {
         quantity: Quantity,
     },
-    /// A widening multiply produces a low and a high word; neither has a typed
-    /// channel in the linear system yet.
+    /// A multiplier-like instruction is not a 64x64->128 low/high pair (`madd`,
+    /// `msub`, the 32x32 widening forms, multi-operand `imul`).
     WideningProductUnchanneled {
         mnemonic: String,
         operands: Vec<String>,
+    },
+    /// A low or high word was decoded but no partner reading the same operands
+    /// and writing the other word was found.
+    WideningProductUnpaired {
+        mnemonic: String,
+        operands: Vec<String>,
+        slot: String,
+    },
+    /// More than one candidate partner (or an overlapping destination pair):
+    /// the pairing is not determined by the decoded operands.
+    WideningProductAmbiguous {
+        product: String,
+        slot: String,
+        candidates: usize,
+    },
+    /// A typed product word was produced but no composed equation consumes it.
+    ProductWordUnconsumed {
+        word: Quantity,
+    },
+    /// A carry read by a composed equation is not produced by any composed
+    /// equation (it comes from an instruction outside the chain).
+    CarryProducerNotModeled {
+        carry: Quantity,
+        consumer: String,
     },
     /// The body contains an inner loop whose recurrence must be summed over its
     /// own bound before it can compose with the outer loop.
@@ -2157,8 +2727,35 @@ impl std::fmt::Display for CompositionRefusal {
                 operands,
             } => write!(
                 f,
-                "the widening product `{mnemonic} {}` has no typed channel: the linear system composes add/sub-with-carry transitions only, and the 64x64->128 low/high words are not quantities in it",
+                "the multiplier `{mnemonic} {}` is not a 64x64->128 low/high pair, so it has no typed low/high channels",
                 operands.join(" ")
+            ),
+            CompositionRefusal::WideningProductUnpaired {
+                mnemonic,
+                operands,
+                slot,
+            } => write!(
+                f,
+                "the widening product `{mnemonic} {}` writes the {slot} word but no partner writing the other word over the same operands was decoded",
+                operands.join(" ")
+            ),
+            CompositionRefusal::WideningProductAmbiguous {
+                product,
+                slot,
+                candidates,
+            } => write!(
+                f,
+                "the {slot} word of `{product}` has {candidates} candidate partner(s); the destination pair is not determined by the operands"
+            ),
+            CompositionRefusal::ProductWordUnconsumed { word } => write!(
+                f,
+                "the typed product word {} is produced but no composed equation consumes it",
+                word.render()
+            ),
+            CompositionRefusal::CarryProducerNotModeled { carry, consumer } => write!(
+                f,
+                "the carry {} entering `{consumer}` is produced by an instruction outside the composed chain",
+                carry.render()
             ),
             CompositionRefusal::NestedRecurrenceNotSummed { inner_counter } => write!(
                 f,
@@ -2215,7 +2812,7 @@ fn display_order(
     let mut shared_carries = Vec::new();
     for (quantity, _) in relation.terms() {
         match quantity {
-            Quantity::Value(_) => {
+            Quantity::Value(_) | Quantity::Product(_) => {
                 if quantity != result && !values.contains(quantity) {
                     values.push(quantity.clone());
                 }
@@ -2357,16 +2954,33 @@ impl StepEquation {
     fn linear_with(&self, carry: impl Fn(&CarryTerm) -> Quantity) -> LinearEquation {
         let mut relation = LinearEquation::zero();
         let recurrence = self.recurrence();
+        let value = |name: &str, sign: i64| -> Option<(Quantity, BasePoly)> {
+            if is_zero_operand(name) {
+                None
+            } else {
+                Some((Quantity::value(name), BasePoly::constant(sign)))
+            }
+        };
         for role in &recurrence.lhs {
             match role {
                 Role::Result => {
                     relation.add_term(Quantity::value(&self.result), BasePoly::constant(1))
                 }
-                Role::Left => relation.add_term(Quantity::value(&self.left), BasePoly::constant(1)),
-                Role::Right => {
-                    relation.add_term(Quantity::value(&self.right), BasePoly::constant(1))
+                Role::Left => {
+                    if let Some((quantity, coefficient)) = value(&self.left, 1) {
+                        relation.add_term(quantity, coefficient);
+                    }
                 }
-                Role::CarryOut => relation.add_term(carry(&self.carry_out), BasePoly::base_pow(1)),
+                Role::Right => {
+                    if let Some((quantity, coefficient)) = value(&self.right, 1) {
+                        relation.add_term(quantity, coefficient);
+                    }
+                }
+                Role::CarryOut => {
+                    if let Some(carry_out) = &self.carry_out {
+                        relation.add_term(carry(carry_out), BasePoly::base_pow(1));
+                    }
+                }
                 Role::CarryIn => {}
             }
         }
@@ -2376,12 +2990,20 @@ impl StepEquation {
                     relation.add_term(Quantity::value(&self.result), BasePoly::constant(-1))
                 }
                 Role::Left => {
-                    relation.add_term(Quantity::value(&self.left), BasePoly::constant(-1))
+                    if let Some((quantity, coefficient)) = value(&self.left, -1) {
+                        relation.add_term(quantity, coefficient);
+                    }
                 }
                 Role::Right => {
-                    relation.add_term(Quantity::value(&self.right), BasePoly::constant(-1))
+                    if let Some((quantity, coefficient)) = value(&self.right, -1) {
+                        relation.add_term(quantity, coefficient);
+                    }
                 }
-                Role::CarryIn => relation.add_term(carry(&self.carry_in), BasePoly::constant(-1)),
+                Role::CarryIn => {
+                    if let Some(carry_in) = &self.carry_in {
+                        relation.add_term(carry(carry_in), BasePoly::constant(-1));
+                    }
+                }
                 Role::CarryOut => {}
             }
         }
@@ -2408,7 +3030,10 @@ pub fn compose_steps(
         });
     }
     let result = Quantity::value(&second.result);
-    let initial = Quantity::carry_label(&first.carry_in.register);
+    let initial = first
+        .carry_in
+        .as_ref()
+        .map(|carry_in| Quantity::carry_label(&carry_in.register));
     let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
     for (quantity, _) in first_linear.terms().iter().chain(second_linear.terms()) {
         if matches!(quantity, Quantity::Value(_))
@@ -2423,10 +3048,12 @@ pub fn compose_steps(
             });
         }
     }
-    side_conditions.push(SideCondition::InitialCarry {
-        carry: initial,
-        established: initial_established,
-    });
+    if let Some(initial) = initial {
+        side_conditions.push(SideCondition::InitialCarry {
+            carry: initial,
+            established: initial_established,
+        });
+    }
     let spec = ComposeSpec {
         eliminate: vec![intermediate],
         result,
@@ -2523,16 +3150,6 @@ pub enum BodyComposition {
     Missing(CompositionRefusal),
 }
 
-/// Mnemonics whose result is a two-word product.  The linear system has no
-/// channel type for the low/high words, so a body containing one cannot be
-/// composed into a conservation relation yet.
-fn is_widening_multiply(mnemonic: &str) -> bool {
-    matches!(
-        mnemonic,
-        "mul" | "imul" | "umulh" | "umull" | "smull" | "smulh" | "mulx" | "madd" | "msub"
-    )
-}
-
 /// Compose the SSA-versioned equations of a straight-line chain by eliminating
 /// each interior version in turn.
 ///
@@ -2559,7 +3176,10 @@ fn compose_chain(
 
     // Side conditions live on the certificate, so they name every value quantity
     // in the whole chain and the pre-body carry, not just the first pair.
-    let initial = Quantity::carry_label(&equations[0].carry_in.register);
+    let initial = equations[0]
+        .carry_in
+        .as_ref()
+        .map(|carry_in| Quantity::carry_label(&carry_in.register));
     let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
     for linear in &linears {
         for (quantity, _) in linear.terms() {
@@ -2576,10 +3196,12 @@ fn compose_chain(
             }
         }
     }
-    side_conditions.push(SideCondition::InitialCarry {
-        carry: initial,
-        established: false,
-    });
+    if let Some(initial) = initial {
+        side_conditions.push(SideCondition::InitialCarry {
+            carry: initial,
+            established: false,
+        });
+    }
 
     let intermediate = Quantity::value(&equations[0].result);
     if linears[1].coefficient(&intermediate).is_none() {
@@ -2615,33 +3237,231 @@ fn compose_chain(
 
 /// Attempt to compose the arithmetic transitions of a decoded body.
 ///
-/// The path is decoded `Step`s -> SSA-versioned per-step equations ([`lift_body`])
-/// -> exact elimination over the chain ([`compose_chain`]).  A straight-line
-/// carry chain such as two consecutive `adcs` therefore returns
-/// [`BodyComposition::Composed`] with a relation and a replayable certificate.
+/// The path is decoded `Step`s -> SSA-versioned equations ([`lift_body_events`])
+/// -> exact elimination.  A straight-line carry chain such as two consecutive
+/// `adcs` returns [`BodyComposition::Composed`].  A body that contains a paired
+/// widening multiply is composed through the typed product channel: the product
+/// `x*y` is one atom, its low and high words are separate channels certified by
+/// [`ProductChannels::decomposition`], and the consuming carry equations are
+/// eliminated against the decomposition.
 ///
-/// The function stays honest about its boundary.  A widening multiply is refused
-/// with the exact missing quantity, the versioned lift's refusal is carried
-/// unchanged, and a body with fewer than two carry-threading equations has no
-/// chain to compose.  This is the T11.20.6/T11.21.3 boundary, not a fabricated
-/// close.
+/// The function stays honest about its boundary.  A loop body that carries an
+/// inner recurrence is refused because that recurrence must first be summed
+/// over its own bound (T11.21.7); an unpaired widening multiply is refused; the
+/// versioned lift's refusal is carried unchanged.  This is the
+/// T11.21.3/T11.21.6 boundary, not a fabricated close.
 pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
-    for step in body {
-        if is_widening_multiply(&step.mnemonic) {
-            return BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
-                mnemonic: step.mnemonic.clone(),
-                operands: step.operands.clone(),
-            });
-        }
+    if has_backward_branch(body) {
+        return BodyComposition::Missing(CompositionRefusal::NestedRecurrenceNotSummed {
+            inner_counter: None,
+        });
     }
-    let equations = match lift_body(arch, body) {
-        Ok(equations) => equations,
+    let lifted = match lift_body_events(arch, body) {
+        Ok(lifted) => lifted,
         Err(reason) => return BodyComposition::Missing(CompositionRefusal::LiftRefused { reason }),
     };
-    match compose_chain(&equations, LIMB_BITS) {
+    if let Some((mnemonic, operands)) = lifted.unsupported.first() {
+        return BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
+            mnemonic: mnemonic.clone(),
+            operands: operands.clone(),
+        });
+    }
+    if lifted.flag.is_none()
+        && lifted
+            .equations
+            .iter()
+            .any(|equation| equation.carry_in.is_some())
+    {
+        return BodyComposition::Missing(CompositionRefusal::LiftRefused {
+            reason: LiftRefusal::NoCarryFlag,
+        });
+    }
+    if lifted.widening.is_empty() {
+        return match compose_chain(&lifted.equations, LIMB_BITS) {
+            Ok(composition) => BodyComposition::Composed(composition),
+            Err(refusal) => BodyComposition::Missing(refusal),
+        };
+    }
+    let pairs = match pair_widening_writes(&lifted.widening) {
+        Ok(pairs) => pairs,
+        Err(refusal) => return BodyComposition::Missing(refusal),
+    };
+    match compose_product_body(&lifted.equations, &pairs, LIMB_BITS) {
         Ok(composition) => BodyComposition::Composed(composition),
         Err(refusal) => BodyComposition::Missing(refusal),
     }
+}
+
+/// A backward branch inside the slice means the slice contains an inner loop;
+/// composing one iteration of it as if it were the whole loop would be wrong.
+fn has_backward_branch(body: &[Step]) -> bool {
+    body.iter().any(|step| {
+        let mnemonic = step.mnemonic.as_str();
+        let target_operand = if matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz") {
+            step.operands.get(1)
+        } else if mnemonic == "b"
+            || mnemonic.starts_with("b.")
+            || mnemonic == "jmp"
+            || (mnemonic.starts_with('j') && mnemonic.len() > 1)
+        {
+            step.operands.first()
+        } else {
+            return false;
+        };
+        let Some(token) = target_operand.and_then(|operand| operand.split_whitespace().next())
+        else {
+            return false;
+        };
+        i64::from_str_radix(token.trim_start_matches("0x"), 16)
+            .map(|target| target <= step.address)
+            .unwrap_or(false)
+    })
+}
+
+/// Compose a body that contains typed widening products.
+///
+/// The equations are the product decompositions `low + B*high - product = 0`
+/// plus the carry equations, in program order.  Starting from the first
+/// decomposition, the accumulator is composed with every equation that shares
+/// an eliminable quantity with it (one whose coefficient has the opposite sign);
+/// the product atom and the boundary words have only one sign, so they are
+/// never eliminated.  The result therefore treats `x*y` as one atom and never
+/// expands it into operand cross terms.
+fn compose_product_body(
+    equations: &[StepEquation],
+    pairs: &[ProductChannels],
+    base_bits: u32,
+) -> Result<Composition, CompositionRefusal> {
+    if pairs.is_empty() {
+        return Err(CompositionRefusal::UnsupportedShape);
+    }
+    let linears: Vec<LinearEquation> = equations
+        .iter()
+        .map(|equation| equation.linear_over_labels())
+        .collect();
+
+    for pair in pairs {
+        for word in [pair.low_quantity(), pair.high_quantity()] {
+            if !linears
+                .iter()
+                .any(|linear| linear.coefficient(&word).is_some())
+            {
+                return Err(CompositionRefusal::ProductWordUnconsumed { word });
+            }
+        }
+    }
+
+    let produced: BTreeSet<String> = equations
+        .iter()
+        .filter_map(|equation| {
+            equation
+                .carry_out
+                .as_ref()
+                .map(|carry| carry.register.clone())
+        })
+        .collect();
+    for equation in equations {
+        if let Some(carry_in) = &equation.carry_in {
+            if carry_in.register != "c0" && !produced.contains(&carry_in.register) {
+                return Err(CompositionRefusal::CarryProducerNotModeled {
+                    carry: Quantity::carry_label(&carry_in.register),
+                    consumer: equation.result.clone(),
+                });
+            }
+        }
+    }
+
+    let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
+    let mut seen: BTreeSet<Quantity> = BTreeSet::new();
+    let decompositions: Vec<LinearEquation> =
+        pairs.iter().map(ProductChannels::decomposition).collect();
+    for linear in decompositions.iter().chain(linears.iter()) {
+        for (quantity, _) in linear.terms() {
+            if matches!(quantity, Quantity::Value(_)) && seen.insert(quantity.clone()) {
+                side_conditions.push(SideCondition::OperandWidth {
+                    quantity: quantity.clone(),
+                    width: base_bits,
+                });
+            }
+        }
+    }
+    for pair in pairs {
+        for operand in pair.product.operands() {
+            let base = operand.split('@').next().unwrap_or(operand);
+            if derive::is_general_register(base) {
+                let quantity = Quantity::value(operand);
+                if seen.insert(quantity.clone()) {
+                    side_conditions.push(SideCondition::OperandWidth {
+                        quantity,
+                        width: base_bits,
+                    });
+                }
+            }
+        }
+    }
+
+    let result = equations
+        .last()
+        .map(|equation| Quantity::value(&equation.result))
+        .or_else(|| pairs.first().map(ProductChannels::product_quantity))
+        .unwrap_or_else(|| Quantity::value("R"));
+    let protected: BTreeSet<Quantity> = pairs
+        .iter()
+        .map(ProductChannels::product_quantity)
+        .collect();
+
+    let mut pool: Vec<LinearEquation> = decompositions;
+    pool.extend(linears);
+    let mut accumulator = pool.remove(0);
+    let mut last: Option<Composition> = None;
+    loop {
+        let mut found: Option<(usize, Quantity)> = None;
+        'search: for (index, equation) in pool.iter().enumerate() {
+            for (quantity, coefficient) in accumulator.terms() {
+                if protected.contains(quantity) {
+                    continue;
+                }
+                if let Some(other) = equation.coefficient(quantity) {
+                    if coefficient.leading_sign() * other.leading_sign() < 0 {
+                        found = Some((index, quantity.clone()));
+                        break 'search;
+                    }
+                }
+            }
+        }
+        let Some((index, quantity)) = found else {
+            break;
+        };
+        let spec = ComposeSpec {
+            eliminate: vec![quantity],
+            result: result.clone(),
+            base_bits,
+            side_conditions: side_conditions.clone(),
+        };
+        let composed = compose(&accumulator, &pool[index], &spec)?;
+        accumulator = composed.relation.clone();
+        pool.remove(index);
+        last = Some(composed);
+    }
+    if !pool.is_empty() {
+        return Err(CompositionRefusal::UnsupportedShape);
+    }
+    let mut composition = last.ok_or(CompositionRefusal::UnsupportedShape)?;
+    let initial = Quantity::carry_label("c0");
+    if accumulator.coefficient(&initial).is_some() {
+        composition
+            .certificate
+            .side_conditions
+            .push(SideCondition::InitialCarry {
+                carry: initial,
+                established: false,
+            });
+        composition
+            .certificate
+            .check()
+            .map_err(|_| CompositionRefusal::UnsupportedShape)?;
+    }
+    Ok(composition)
 }
 
 #[cfg(test)]
@@ -2720,8 +3540,8 @@ mod tests {
             result: "t".to_string(),
             left: "x".to_string(),
             right: "y".to_string(),
-            carry_in: carry("c0"),
-            carry_out: carry("c1"),
+            carry_in: Some(carry("c0")),
+            carry_out: Some(carry("c1")),
             word: None,
         };
         let second = StepEquation {
@@ -2730,8 +3550,8 @@ mod tests {
             result: "z".to_string(),
             left: "t".to_string(),
             right: "w".to_string(),
-            carry_in: carry("c1"),
-            carry_out: carry("c2"),
+            carry_in: Some(carry("c1")),
+            carry_out: Some(carry("c2")),
             word: None,
         };
         (first, second)
@@ -2750,8 +3570,12 @@ mod tests {
             equation.recurrence().rhs,
             vec![Role::Left, Role::Right, Role::CarryIn]
         );
-        assert_eq!(equation.carry_in.register, "CF");
-        assert_eq!(equation.carry_in.encoding, CarryEncoding::BooleanFlag);
+        let carry_in = equation
+            .carry_in
+            .as_ref()
+            .expect("adcs reads and writes CF");
+        assert_eq!(carry_in.register, "CF");
+        assert_eq!(carry_in.encoding, CarryEncoding::BooleanFlag);
     }
 
     #[test]
@@ -2924,7 +3748,12 @@ mod tests {
         let equation = arm_add();
         let rendered = equation
             .sum_with_initial(
-                CarryValue::from_term(&equation.carry_in),
+                CarryValue::from_term(
+                    equation
+                        .carry_in
+                        .as_ref()
+                        .expect("the recurrence reads a carry"),
+                ),
                 InitialCarry::Established(witness),
                 Expr::var("i"),
                 &arrays(),
@@ -2943,7 +3772,12 @@ mod tests {
         let equation = arm_add();
         let rendered = equation
             .sum_with_initial(
-                CarryValue::from_term(&equation.carry_in),
+                CarryValue::from_term(
+                    equation
+                        .carry_in
+                        .as_ref()
+                        .expect("the recurrence reads a carry"),
+                ),
                 InitialCarry::Unestablished,
                 Expr::var("i"),
                 &arrays(),

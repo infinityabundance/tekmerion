@@ -12217,9 +12217,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `an_established_carry_names_its_discharge_and_omits_c_0`, `unestablished_retains_c_0`.
   `src/tools/emit.rs` was not touched; all six anchors byte-identical. Receipt
   `research/receipts/xcii116-exact-poly.md`.
-- [ ] **T11.21.6 Widening product as a typed quantity:** `x*y = ℓ + B*h` with the product
-  expression typed and its low/high channel decomposition certified separately (linear in the
-  product quantity, nonlinear only in the operands).
+- [x] **T11.21.6 Widening product as a typed quantity:** `x*y = ℓ + B*h`. `Quantity::Product`
+  is one atom in the linear system; `ProductChannels` pairs the low/high writes from the decoded
+  operands (same SSA source values, distinct destination pair) and certifies the decomposition
+  `ℓ + B*h - x*y = 0`. A `mul` without its `umulh`, or the reverse, is refused
+  (`WideningProductUnpaired`); an overlapping or ambiguous destination pair is refused. The
+  composition eliminates the product channels but never expands the operands, so the relation is
+  linear in the product. Tests `a_mul_umulh_pair_yields_low_and_high_channels`,
+  `the_product_is_linear_in_its_decomposition`, `an_unpaired_widening_multiply_is_refused`,
+  `the_product_certificate_replays`. Receipt
+  `research/receipts/xcii118-widening-product.md`.
 - [ ] **T11.21.7 Symbolic inner-loop summation:** derive `P_{i,k} = Σ_{j<k} B^{i+j} a_i b_j`
   from the inner-loop transitions and use the resulting induction theorem in the outer
   composition.
@@ -12231,17 +12238,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   not establish DSFB's novelty (link `T11.13.2`).
 - [ ] **T11.21.10 Close ARM `madd` (254) then x86 `madd` (255) through this mechanism, with no
   new large renderer.
-  **Blocked (XCII.115), typed refusal — not closed.** Both targets were attempted with the
-  composed mechanism (`emit` / `emit_x86`, one at a time, capped). ARM reaches the shared
-  composition path and refuses because the decoded principal body contains the widening product
-  `mul x13 x11 x12` whose 64x64->128 low/high words are not quantities in the linear system,
-  and the inner loop (counter `X10`) is not summed over its own bound before composing with the
-  outer loop. x86 refuses earlier at the trimmed-constant exit offset (`ret` at `0x8e`, stated
-  `pc + 0x84`) before composition is reached. The exact missing composed facts are: (1) a typed
-  `ProductChannel` for `MUL`/`UMULH` (and x86 `MUL2`/`IMUL2`) low/high words; (2) the inner
-  recurrence summed over its own bound; (3) register-carried words (`X6/X7`, `R13/R14`) as
-  channels, since the loop carries values across the back edge as well as the flag. The ARM and
-  x86 `bignum_madd` rows stay `superseded`; no answer was emitted and no judge `OK` is claimed.
-  The new `compose_body` returns the typed `WideningProductUnchanneled` refusal; test
-  `a_widening_product_is_a_typed_refusal`. Receipt
-  `research/receipts/xcii115-composition-madd.md`.
+  **Blocked (XCII.118), typed refusal — not closed; the product channel is no longer the blocker.**
+  The typed product channel (T11.21.6) is established. `compose_body` pairs `mul x13,x11,x12`
+  with `umulh x11,x11,x12` from their decoded SSA operands, decomposes `x*y = ℓ + B*h`, and
+  composes the inner per-iteration body to
+  `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). The
+  principal body still refuses (`NestedRecurrenceNotSummed`) because the inner loop (counter
+  `X10`) must be summed over its own bound (T11.21.7) before it can compose with the outer loop;
+  the outer register-carried accumulator words must also be channels across the two loops. x86
+  still refuses earlier at the trimmed-constant exit offset (`ret` at `0x8e`, stated
+  `pc + 0x84`, T11.21.8). The ARM and x86 `bignum_madd` rows stay `superseded`; no answer was
+  emitted and no judge `OK` is claimed. Receipt
+  `research/receipts/xcii118-widening-product.md`.

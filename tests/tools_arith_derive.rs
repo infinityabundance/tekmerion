@@ -5,11 +5,11 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, lift_body, lift_step, Arch, Arrays, Atom, Base, BasePoly,
-    BodyComposition, CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge,
-    ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation,
-    MultiChannelInvariant, ObligationId, ProgramPointId, Quantity, SideCondition, StateVersionId,
-    StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
+    compose_body, compose_steps, lift_body, lift_step, widening_products, Arch, Arrays, Atom, Base,
+    BasePoly, BodyComposition, CarryTerm, CarryValue, CertificateError, CompositionRefusal,
+    Discharge, ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation,
+    MultiChannelInvariant, ObligationId, ProductChannels, ProductTerm, ProgramPointId, Quantity,
+    SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -96,9 +96,9 @@ fn the_lift_of_an_adcs_step_is_the_carry_recurrence() {
     assert_eq!(equation.result, "x4");
     assert_eq!(equation.left, "x4");
     assert_eq!(equation.right, "x8");
-    assert_eq!(equation.carry_in.register, "CF");
+    assert_eq!(equation.carry_in.as_ref().expect("the recurrence reads a carry").register, "CF");
     assert_eq!(
-        equation.carry_in.encoding,
+        equation.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
         CarryEncoding::BooleanFlag,
         "ARM ADCS stores the carry directly, so the mathematical carry is the flag"
     );
@@ -201,7 +201,7 @@ fn a_subtraction_chain_lifts_to_the_borrow_form() {
     let arm = arm_sub();
     assert_eq!(arm.form, Form::Sub);
     assert_eq!(
-        arm.carry_in.encoding,
+        arm.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
         CarryEncoding::InvertedBooleanFlag,
         "ARM SBCS stores no-borrow, so the mathematical borrow is bitval(~C)"
     );
@@ -209,12 +209,12 @@ fn a_subtraction_chain_lifts_to_the_borrow_form() {
     let x86 = lift_step(Arch::X86, &[step("sbb", &["rax", "rcx"])]).expect("sbb lifts");
     assert_eq!(x86.form, Form::Sub);
     assert_eq!(
-        x86.carry_in.encoding,
+        x86.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
         CarryEncoding::BooleanFlag,
         "x86 CF after SBB is the borrow itself"
     );
     assert_ne!(
-        arm.carry_in.encoding, x86.carry_in.encoding,
+        arm.carry_in.as_ref().expect("the recurrence reads a carry").encoding, x86.carry_in.as_ref().expect("the recurrence reads a carry").encoding,
         "the two architectures encode the borrow differently"
     );
 
@@ -301,7 +301,7 @@ fn two_independent_carry_writers_are_not_reduced_to_one() {
 #[test]
 fn an_unvalidated_obligation_retains_the_initial_boundary() {
     let equation = arm_add();
-    let carry = CarryValue::from_term(&equation.carry_in);
+    let carry = CarryValue::from_term(equation.carry_in.as_ref().expect("the recurrence reads a carry"));
     let retained = equation.sum_with_initial(
         carry,
         InitialCarry::Unestablished,
@@ -327,7 +327,7 @@ fn an_unvalidated_obligation_retains_the_initial_boundary() {
 #[test]
 fn a_validated_witness_omits_the_initial_boundary() {
     let equation = arm_add();
-    let carry = CarryValue::from_term(&equation.carry_in);
+    let carry = CarryValue::from_term(equation.carry_in.as_ref().expect("the recurrence reads a carry"));
     let proved = equation.sum_with_initial(carry, proved_zero(), Expr::var("i"), &arrays());
     let rendered = proved.render();
     assert!(
@@ -506,8 +506,8 @@ fn two_write_chain() -> (StepEquation, StepEquation) {
         result: "t".to_string(),
         left: "x".to_string(),
         right: "y".to_string(),
-        carry_in: carry("c0"),
-        carry_out: carry("c1"),
+        carry_in: Some(carry("c0")),
+        carry_out: Some(carry("c1")),
         word: None,
     };
     let second = StepEquation {
@@ -516,8 +516,8 @@ fn two_write_chain() -> (StepEquation, StepEquation) {
         result: "z".to_string(),
         left: "t".to_string(),
         right: "w".to_string(),
-        carry_in: carry("c1"),
-        carry_out: carry("c2"),
+        carry_in: Some(carry("c1")),
+        carry_out: Some(carry("c2")),
         word: None,
     };
     (first, second)
@@ -659,24 +659,158 @@ fn multi_channel_reads_the_weights_from_the_composed_system() {
     );
 }
 
-// T11.20.6 boundary: a widening product has no channel in the linear system.
-// The refusal names the decoded instruction instead of pretending to close.
-#[test]
-fn a_widening_product_is_a_typed_refusal() {
-    let body = vec![
+// T11.21.6: the decoded operands determine the low/high pairing.  `mul` gives
+// the low word, `umulh` the high word, and both read the same two SSA values.
+// The product is one typed atom with two channels, not an expanded polynomial.
+fn arm_product_body() -> Vec<Step> {
+    vec![
         step("mul", &["x13", "x11", "x12"]),
         step("umulh", &["x11", "x11", "x12"]),
-    ];
-    match compose_body(Arch::Arm, &body) {
-        BodyComposition::Missing(CompositionRefusal::WideningProductUnchanneled {
-            mnemonic,
-            operands,
-        }) => {
+        step("adcs", &["x6", "x6", "x13"]),
+        step("adcs", &["x7", "x7", "x11"]),
+    ]
+}
+
+#[test]
+fn a_mul_umulh_pair_yields_low_and_high_channels() {
+    let body = arm_product_body();
+    let pairs: Vec<ProductChannels> =
+        widening_products(Arch::Arm, &body).expect("the mul/umulh pair is established");
+    assert_eq!(pairs.len(), 1, "one product pair");
+    assert_eq!(
+        pairs[0].product,
+        ProductTerm::new("x11@0", "x12@0"),
+        "both instructions read the same versioned operands"
+    );
+    assert_eq!(pairs[0].low, "x13@1", "mul writes the low word");
+    assert_eq!(pairs[0].high, "x11@1", "umulh writes the high word");
+
+    let invariant = pairs[0].invariant();
+    assert_eq!(invariant.m(), 2, "the low and high words are two channels");
+    assert_eq!(
+        invariant.weights(),
+        vec![BasePoly::constant(1), BasePoly::base_pow(1)],
+        "the channels carry weights B^0 and B^1"
+    );
+    assert_eq!(
+        invariant.render_with(Base::Symbol),
+        "x11@0*x12@0 = x13@1 + B*x11@1"
+    );
+}
+
+// T11.21.6: the composition treats `x*y` as one atom.  It is linear in the
+// product and in the two channels; it does not introduce `x11@0` or `x12@0` as
+// separate terms (which would be the operand cross-terms).
+#[test]
+fn the_product_is_linear_in_its_decomposition() {
+    let body = arm_product_body();
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("the product body must compose");
+    };
+    let product = Quantity::Product(ProductTerm::new("x11@0", "x12@0"));
+    assert_eq!(
+        composed.relation.coefficient(&product),
+        Some(&BasePoly::constant(-1)),
+        "the product is exactly one atom"
+    );
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x11@0"))
+            .is_none(),
+        "the operand is not expanded into the relation"
+    );
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x12@0"))
+            .is_none(),
+        "the operand is not expanded into the relation"
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::value("x6@1")),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::value("x7@1")),
+        Some(&BasePoly::base_pow(1))
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::value("x7@0")),
+        Some(&BasePoly::base_pow(1).neg())
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::value("x6@0")),
+        Some(&BasePoly::constant(-1))
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::carry_label("c2")),
+        Some(&BasePoly::base_pow(2))
+    );
+    assert_eq!(
+        composed.relation.coefficient(&Quantity::carry_label("c0")),
+        Some(&BasePoly::constant(-1))
+    );
+    let rendered = composed.render_with(Base::Symbol);
+    assert!(
+        rendered.contains("x11@0*x12@0"),
+        "the rendered relation carries the product atom: {rendered}"
+    );
+}
+
+// T11.21.6: a widening write with no partner is refused, in both directions.
+#[test]
+fn an_unpaired_widening_multiply_is_refused() {
+    let low_only = vec![step("mul", &["x13", "x11", "x12"])];
+    match widening_products(Arch::Arm, &low_only) {
+        Err(CompositionRefusal::WideningProductUnpaired { mnemonic, slot, .. }) => {
             assert_eq!(mnemonic, "mul");
-            assert_eq!(operands, vec!["x13", "x11", "x12"]);
+            assert_eq!(slot, "low");
         }
-        other => panic!("expected a typed widening-product refusal, got {other:?}"),
+        other => panic!("a low word alone must be refused, got {other:?}"),
     }
+
+    let high_only = vec![step("umulh", &["x11", "x11", "x12"])];
+    match widening_products(Arch::Arm, &high_only) {
+        Err(CompositionRefusal::WideningProductUnpaired { mnemonic, slot, .. }) => {
+            assert_eq!(mnemonic, "umulh");
+            assert_eq!(slot, "high");
+        }
+        other => panic!("a high word alone must be refused, got {other:?}"),
+    }
+
+    // Same mnemonics but different decoded operands do not pair.
+    let mismatched = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("umulh", &["x14", "x11", "x13"]),
+    ];
+    assert!(matches!(
+        widening_products(Arch::Arm, &mismatched),
+        Err(CompositionRefusal::WideningProductUnpaired { .. })
+    ));
+}
+
+// T11.21.6: the decomposition certificate is data and replays from its own
+// equations; the composedrelation is the boxed 128-bit accumulate form.
+#[test]
+fn the_product_certificate_replays() {
+    let body = arm_product_body();
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("the product body must compose");
+    };
+    composed
+        .certificate
+        .check()
+        .expect("the product certificate replays over its own equations");
+    assert!(
+        !composed.certificate.eliminated.is_empty(),
+        "the composition eliminates at least one product channel"
+    );
+    assert_eq!(
+        composed.render_with(Base::Symbol),
+        "B*x7@1 + x6@1 + B^2*c2 = x11@0*x12@0 + x6@0 + B*x7@0 + c0",
+        "the composed relation is the boxed 128-bit accumulate form"
+    );
 }
 
 // A real straight-line slice, decoded through the project's own disassembler
@@ -719,10 +853,10 @@ fn two_writes_to_one_register_get_distinct_versions() {
     assert_ne!(equations[0].result, equations[1].result);
 
     // Two carry writes are two carry versions, threaded through the chain.
-    assert_eq!(equations[0].carry_in.register, "c0");
-    assert_eq!(equations[0].carry_out.register, "c1");
-    assert_eq!(equations[1].carry_in.register, "c1");
-    assert_eq!(equations[1].carry_out.register, "c2");
+    assert_eq!(equations[0].carry_in.as_ref().expect("the recurrence reads a carry").register, "c0");
+    assert_eq!(equations[0].carry_out.as_ref().expect("the recurrence writes a carry").register, "c1");
+    assert_eq!(equations[1].carry_in.as_ref().expect("the recurrence reads a carry").register, "c1");
+    assert_eq!(equations[1].carry_out.as_ref().expect("the recurrence writes a carry").register, "c2");
 
     let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
         panic!("a versioned chain must compose");

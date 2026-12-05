@@ -11636,7 +11636,11 @@ fn arith_close_arm(
     let initial = preamble_zero_carry(
         nom,
         proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
-        &equation.carry_in.register,
+        &equation
+            .carry_in
+            .as_ref()
+            .expect("the lifted recurrence reads a carry")
+            .register,
         if sub { -1 } else { 1 },
     )?;
     // T11.6.2 / T11.6.3: weight by B^j, sum over j < i, telescope, render.
@@ -12352,7 +12356,12 @@ fn arith_close_x86(
             "REFUSED by structure: the x86 add statement and the decoded transition disagree on the form",
         );
     }
-    let cf = equation.carry_in.register.clone();
+    let cf = equation
+        .carry_in
+        .as_ref()
+        .expect("the lifted recurrence reads a carry")
+        .register
+        .clone();
     let ret = hol_reg(
         steps
             .get(tail_a.tail_step + 2)
@@ -12429,7 +12438,11 @@ fn arith_close_x86(
     let initial = preamble_zero_carry(
         "add",
         proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
-        &equation.carry_in.register,
+        &equation
+            .carry_in
+            .as_ref()
+            .expect("the lifted recurrence reads a carry")
+            .register,
         1,
     )?;
     let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
@@ -13044,7 +13057,12 @@ fn arith_close_x86_sub(
             "REFUSED by structure: the x86 sub statement and the decoded transition disagree on the form",
         );
     }
-    let cf = equation.carry_in.register.clone();
+    let cf = equation
+        .carry_in
+        .as_ref()
+        .expect("the lifted recurrence reads a carry")
+        .register
+        .clone();
     let sem = derive::x86_semantics();
     let is_mask = |s: &derive::Step| {
         sem.get(s.mnemonic.as_str())
@@ -13123,7 +13141,11 @@ fn arith_close_x86_sub(
     let initial = preamble_zero_carry(
         "sub",
         proof_ir::MemoryRegion::limbs(z.to_string(), proof_ir::Bound::var(p.to_string())),
-        &equation.carry_in.register,
+        &equation
+            .carry_in
+            .as_ref()
+            .expect("the lifted recurrence reads a carry")
+            .register,
         -1,
     )?;
     let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
@@ -14139,20 +14161,50 @@ fn build_short(
                 let detail = match arith_derive::compose_body(arch_kind, principal) {
                     arith_derive::BodyComposition::Missing(missing) => missing.to_string(),
                     arith_derive::BodyComposition::Composed(composed) => format!(
-                        "the flat carry chain composes to `{}`, but the product channel is still absent",
+                        "the principal body composes to `{}`",
                         composed.render_with(arith_derive::Base::Exp64)
                     ),
+                };
+                // T11.21.6: the product channel is typed now.  Show what the
+                // shared mechanism makes of the inner per-iteration body; the
+                // remaining obstruction is summing that recurrence over its own
+                // bound (T11.21.7), not the product itself.
+                let inner_detail: Vec<String> = plan
+                    .nested
+                    .iter()
+                    .map(|pair| {
+                        let Some(phase) = plan.phases.get(pair.inner) else {
+                            return "the inner phase is not decoded".to_string();
+                        };
+                        let slice = &steps[phase.head_step..phase.tail_step];
+                        match arith_derive::compose_body(arch_kind, slice) {
+                            arith_derive::BodyComposition::Composed(composed) => format!(
+                                "the inner body (counter {}) composes per iteration to `{}`",
+                                phase.counter,
+                                composed.render_with(arith_derive::Base::Exp64)
+                            ),
+                            arith_derive::BodyComposition::Missing(missing) => format!(
+                                "the inner body (counter {}) still refuses: {missing}",
+                                phase.counter
+                            ),
+                        }
+                    })
+                    .collect();
+                let inner_detail = if inner_detail.is_empty() {
+                    "no inner phase is decoded".to_string()
+                } else {
+                    inner_detail.join("; ")
                 };
                 let nested_detail = if nested.is_empty() {
                     "no inner loop is decoded".to_string()
                 } else {
                     format!(
-                        "the inner recurrence (counter {}) is not summed over its own bound",
+                        "the inner recurrence (counter {}) must be summed over its own bound before it can compose with the outer loop",
                         nested.join(", ")
                     )
                 };
                 return other(format!(
-                    "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the composed multi-channel mechanism cannot express it: {detail}; {nested_detail}; the missing composed facts are a typed 64x64->128 product channel (low/high words), the inner-loop recurrence summed over its own bound, and the register-carried words as channels. Target rows stay superseded (T11.7.1, T11.20.6)."
+                    "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}; {nested_detail}. The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker. Target rows stay superseded (T11.7.1, T11.20.6)."
                 ));
             }
             _ => {
