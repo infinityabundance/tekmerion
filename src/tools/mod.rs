@@ -4,6 +4,7 @@
 //! receipts. They are ordinary Rust with no new dependencies, and
 //! `native::check` never calls them.
 
+pub mod arith_derive;
 pub mod attempt_id;
 pub mod attempt_lifecycle;
 pub mod cegis;

@@ -26,6 +26,7 @@
 //! writes memory. Neither route interprets the carry flag, which matters on x86
 //! because its CF is a *borrow* (see [`crate::tools::derive::x86_cf_meaning`]).
 
+use crate::tools::arith_derive;
 use crate::tools::derive;
 use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
@@ -11587,36 +11588,32 @@ fn arith_close_arm(
     } else {
         s(c_padbody)
     };
-    // T9.1.4: derive the carried flag from the decoded principal loop and
-    // refuse when the loop threads none, rather than naming `CF` by hand.
+    // T9.1.4 / T11.6.1: lift the per-iteration carry recurrence out of the
+    // decoded principal loop.  The lift refuses a loop that threads no carry
+    // flag rather than naming `CF` by hand.
     let principal = &steps[main_b.head_step..main_b.tail_step];
-    let carried_reg = derive::carried_flag_register("arm", principal).ok_or_else(|| {
-        EmitError::Other(format!("{nom}: the principal loop threads no carry flag"))
-    })?;
-    // T9.1.3: the encoding is decoded from the instruction semantics.  ARM
-    // `SBCS` stores no-borrow in `C`, so the mathematical borrow is `bitval(~C)`.
-    let encoding = derive::carry_encoding("arm", sub, &carried_reg, None);
-    let carried = encoding.to_hol_in(&carried_reg, "s");
-    // T9.1.2: one subtraction-free relation `Z + B = A + B^i*beta` for both
-    // forms; the addition form reorders the same non-negative terms.
-    let rel = |idx: &str| -> String {
-        let w = format!("2 EXP (64 * ({idx}))");
-        if sub {
-            format!("{w} * {carried} + lowdigits {a} ({idx}) = bignum_from_memory({z},{idx}) s + lowdigits {b} ({idx})")
-        } else {
-            format!("{w} * {carried} + bignum_from_memory({z},{idx}) s = lowdigits {a} ({idx}) + lowdigits {b} ({idx})")
-        }
+    let equation = arith_derive::lift_step(arith_derive::Arch::Arm, principal)
+        .map_err(|why| EmitError::Other(format!("{nom}: {why}")))?;
+    if (equation.form == derive::Form::Sub) != sub {
+        return other(format!(
+            "REFUSED by structure: the {nom} statement and the decoded transition disagree on the form"
+        ));
+    }
+    let arrays = arith_derive::Arrays {
+        a: &a,
+        b: &b,
+        z: &z,
     };
-    let rel_n = rel(&n);
-    let rel_i = rel("i");
-    let rel_n_i = rel(&format!("{n} + i"));
-    let rel_m = rel(&m);
-    let rel_m_i = rel(&format!("{m} + i"));
-    let post_goal = if sub {
-        format!("2 EXP (64 * {p}) * val(read {r0} s) + lowdigits {a} {p} = bignum_from_memory ({z},{p}) s + lowdigits {b} {p}")
-    } else {
-        format!("2 EXP (64 * {p}) * val(read {r0} s) + bignum_from_memory ({z},{p}) s = lowdigits {a} {p} + lowdigits {b} {p}")
-    };
+    // T11.6.2 / T11.6.3: weight by B^j, sum over j < i, telescope, render.
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    let rel_n = rel(arith_derive::Expr::var(&n));
+    let rel_i = rel(arith_derive::Expr::var("i"));
+    let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
+    let rel_m = rel(arith_derive::Expr::var(&m));
+    let rel_m_i = rel(arith_derive::Expr::add(&m, "i"));
+    let post_goal = equation
+        .sum_word(arith_derive::Expr::var(&p), &arrays, &r0)
+        .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = if sub {
         r#"REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_REM;
               GSYM INT_OF_NUM_MUL; GSYM INT_OF_NUM_POW] THEN
@@ -11726,9 +11723,19 @@ fn arith_close_arm(
     let (pah, pat) = (pad.head_offset, pad.tail_offset);
     let pad_block = |base: &str, other: &str| -> String {
         if sub {
+            let pad_inv = equation
+                .sum_with(
+                    arith_derive::CarryValue::Bool {
+                        name: "carryout".to_string(),
+                        negated: true,
+                    },
+                    arith_derive::Expr::add(base, "i"),
+                    &arrays,
+                )
+                .render();
             format!(r##"GHOST_INTRO_TAC `carryout:bool` `read CF` THEN ASM_CASES_TAC `{base}:num = {p}` THENL [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {sim_two} THEN ONCE_REWRITE_TAC[GSYM COND_SWAP] THEN ASM_REWRITE_TAC[GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING `e * c + a':num
 = m + b' ==> a' = a /\ b' = b ==> e * c + a = m + b`)) THEN CONJ_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN SUBGOAL_THEN `0 < {p} - {base} /\ ~({p} - {base} = 0)` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN VAL_INT64_TAC `{p} - {base}:num` THEN ENSURES_WHILE_PUP_TAC `{p} - {base}:num` `pc + 0x{pah:x}` `pc + 0x{pat:x}` `\i s. (read {r0} s = word({p} -
-{base} - i) /\ read {ri} s = word({base} + i) /\ read {r1} s = {z} /\ read X7 s = word_neg(word(bitval(~carryout))) /\ 2 EXP (64 * ({base} + i)) * bitval(~carryout) + lowdigits {a} ({base} + i) = bignum_from_memory({z},{base} + i) s + lowdigits {b} ({base} + i)) /\ (read ZF s <=> i = {p} - {base})` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_0] THEN
+{base} - i) /\ read {ri} s = word({base} + i) /\ read {r1} s = {z} /\ read X7 s = word_neg(word(bitval(~carryout))) /\ {pad_inv}) /\ (read ZF s <=> i = {p} - {base})` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_0] THEN
 {sim_two} THEN ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0; GSYM VAL_EQ_1] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_REDUCE_CONV; ALL_TAC; X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{p} - {base} - i:num` THEN GHOST_INTRO_TAC `z:num` `bignum_from_memory({z},{base} + i)` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
 {sim_one}; ASM_SIMP_TAC[ARITH_RULE `0 < {m} - {n} ==> {n} + {m} - {n} = {m}`] THEN {sim_two} THEN REWRITE_TAC[WORD_SUB_LZERO; WORD_NEG_NEG; VAL_WORD_BITVAL] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING `e * c + a':num = m + b' ==> a' = a /\ b' = b ==> e * c + a = m + b`)) THEN CONJ_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[] THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {base})`
 THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL]] THEN X_GEN_TAC `j:num` THEN MP_TAC(ARITH_RULE `{base} <= {base} + j`) THEN REWRITE_TAC[ARITH_RULE `{p} - {base} - (j + 1) = {p} - ({base} + (j + 1))`] THEN REWRITE_TAC[ARITH_RULE `{p} - {base} - j = {p} - ({base} + j)`] THEN REWRITE_TAC[ARITH_RULE `{base} + (j + 1) = ({base} + j) + 1`] THEN ASM_SIMP_TAC[ARITH_RULE `0 < {p} - {base} ==> (j +
@@ -12302,9 +12309,14 @@ fn arith_close_x86(
     let ri = first_dest(&steps[main_a.head_step..main_a.tail_step], "inc")
         .ok_or_else(|| EmitError::Other("x86 add: no index increment in the common walk".into()))?;
     let principal = &steps[main_b.head_step..main_b.tail_step];
-    let cf = derive::carried_flag_register("x86", principal).ok_or_else(|| {
-        EmitError::Other("x86 add: the principal loop threads no carry flag".into())
-    })?;
+    let equation = arith_derive::lift_step(arith_derive::Arch::X86, principal)
+        .map_err(|why| EmitError::Other(format!("x86 add: {why}")))?;
+    if equation.form != derive::Form::Add {
+        return other(
+            "REFUSED by structure: the x86 add statement and the decoded transition disagree on the form",
+        );
+    }
+    let cf = equation.carry_in.register.clone();
     let ret = hol_reg(
         steps
             .get(tail_a.tail_step + 2)
@@ -12370,17 +12382,20 @@ fn arith_close_x86(
         };
         format!("X86_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
     };
-    let rel = |idx: &str| -> String {
-        format!("2 EXP (64 * ({idx})) * bitval(read {cf} s) + bignum_from_memory({z},{idx}) s = lowdigits {a} ({idx}) + lowdigits {b} ({idx})")
+    let arrays = arith_derive::Arrays {
+        a: &a,
+        b: &b,
+        z: &z,
     };
-    let rel_ret = |idx: &str| -> String {
-        format!("2 EXP (64 * ({idx})) * val(read {ret} s) + bignum_from_memory({z},{idx}) s = lowdigits {a} ({idx}) + lowdigits {b} ({idx})")
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    let rel_ret = |idx: arith_derive::Expr| -> String {
+        equation.sum_word(idx, &arrays, &ret).render()
     };
-    let rel_n = rel(&n);
-    let rel_i = rel("i");
-    let rel_n_i = rel(&format!("{n} + i"));
-    let rel_m = rel(&m);
-    let rel_m_i = rel(&format!("{m} + i"));
+    let rel_n = rel(arith_derive::Expr::var(&n));
+    let rel_i = rel(arith_derive::Expr::var("i"));
+    let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
+    let rel_m = rel(arith_derive::Expr::var(&m));
+    let rel_m_i = rel(arith_derive::Expr::add(&m, "i"));
     let main1_inv0 = format!(
         r#"\s. read {r0} s = word({p} - {m}) /\
         read {r1} s = {z} /\
@@ -12412,7 +12427,7 @@ fn arith_close_x86(
         read {r1} s = {z} /\
         read {ri} s = word {m} /\
         {rel_ret_m}"#,
-        rel_ret_m = rel_ret(&m)
+        rel_ret_m = rel_ret(arith_derive::Expr::var(&m))
     );
     let tail1_inv = format!(
         r#"\i s. (read {r0} s = word({p} - {m}) /\
@@ -12457,7 +12472,7 @@ fn arith_close_x86(
         read {r1} s = {z} /\
         read {ri} s = word {n} /\
         {rel_ret_n}"#,
-        rel_ret_n = rel_ret(&n)
+        rel_ret_n = rel_ret(arith_derive::Expr::var(&n))
     );
     let tail2_inv = format!(
         r#"\i s. (read {r0} s = word({p} - {n}) /\
@@ -12484,9 +12499,9 @@ fn arith_close_x86(
         .map(|e| format!("read RIP s = word(pc + 0x{:x})", e.offset))
         .collect::<Vec<_>>()
         .join(" \\/ ");
-    let post_goal = format!(
-        "2 EXP (64 * {p}) * val(read {ret} s) + bignum_from_memory ({z},{p}) s = lowdigits {a} {p} + lowdigits {b} {p}"
-    );
+    let post_goal = equation
+        .sum_word(arith_derive::Expr::var(&p), &arrays, &ret)
+        .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = format!(
         r#"DISCH_THEN(MP_TAC o AP_TERM `\x. x MOD 2 EXP (64 * {p})`) THEN
   SIMP_TAC[MOD_MULT_ADD; MOD_LT; BIGNUM_FROM_MEMORY_BOUND] THEN
@@ -12976,10 +12991,15 @@ fn arith_close_x86_sub(
     }
     let ri = first_dest(&steps[main_a.head_step..main_a.tail_step], "inc")
         .ok_or_else(|| EmitError::Other("x86 sub: no index increment in the common walk".into()))?;
-    let cf = derive::carried_flag_register("x86", &steps[main_a.head_step..main_a.tail_step])
-        .ok_or_else(|| {
-            EmitError::Other("x86 sub: the principal loop threads no carry flag".into())
-        })?;
+    let principal = &steps[main_a.head_step..main_a.tail_step];
+    let equation = arith_derive::lift_step(arith_derive::Arch::X86, principal)
+        .map_err(|why| EmitError::Other(format!("x86 sub: {why}")))?;
+    if equation.form != derive::Form::Sub {
+        return other(
+            "REFUSED by structure: the x86 sub statement and the decoded transition disagree on the form",
+        );
+    }
+    let cf = equation.carry_in.register.clone();
     let sem = derive::x86_semantics();
     let is_mask = |s: &derive::Step| {
         sem.get(s.mnemonic.as_str())
@@ -13047,16 +13067,17 @@ fn arith_close_x86_sub(
         };
         format!("X86_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
     };
-    let rel = |idx: &str| -> String {
-        format!(
-            "2 EXP (64 * ({idx})) * bitval(read {cf} s) + lowdigits {a} ({idx}) = bignum_from_memory({z},{idx}) s + lowdigits {b} ({idx})"
-        )
+    let arrays = arith_derive::Arrays {
+        a: &a,
+        b: &b,
+        z: &z,
     };
-    let rel_n = rel(&n);
-    let rel_i = rel("i");
-    let rel_n_i = rel(&format!("{n} + i"));
-    let rel_m = rel(&m);
-    let rel_m_i = rel(&format!("{m} + i"));
+    let rel = |idx: arith_derive::Expr| -> String { equation.sum(idx, &arrays).render() };
+    let rel_n = rel(arith_derive::Expr::var(&n));
+    let rel_i = rel(arith_derive::Expr::var("i"));
+    let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
+    let rel_m = rel(arith_derive::Expr::var(&m));
+    let rel_m_i = rel(arith_derive::Expr::add(&m, "i"));
     let main1_inv0 = format!(
         r#"\s. read {r0} s = word({p} - {m}) /\
         read {r1} s = {z} /\
@@ -13156,9 +13177,9 @@ fn arith_close_x86_sub(
         .map(|e| format!("read RIP s = word(pc + 0x{:x})", e.offset))
         .collect::<Vec<_>>()
         .join(" \\/ ");
-    let post_goal = format!(
-        "2 EXP (64 * {p}) * val(read {ret} s) + lowdigits {a} {p} = bignum_from_memory ({z},{p}) s + lowdigits {b} {p}"
-    );
+    let post_goal = equation
+        .sum_word(arith_derive::Expr::var(&p), &arrays, &ret)
+        .render_with(arith_derive::RenderStyle::POSTCONDITION);
     let post_reduce = r#"REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_REM;
                 GSYM INT_OF_NUM_MUL; GSYM INT_OF_NUM_POW] THEN
     DISCH_THEN(MP_TAC o MATCH_MP (INTEGER_RULE
@@ -13251,13 +13272,23 @@ fn arith_close_x86_sub(
     );
     // The shared fill loop: write the live borrow mask to `p - base` limbs.
     let fill_block = |base: &str| -> String {
+        let fill_term = equation.sum_with(
+            arith_derive::CarryValue::Bool {
+                name: "carryout".to_string(),
+                negated: false,
+            },
+            arith_derive::Expr::add(base, "i"),
+            &arrays,
+        );
+        let fill_lhs = fill_term.render_lhs(arith_derive::RenderStyle::GHOST_FILL);
+        let fill_rhs = fill_term.render_rhs(arith_derive::RenderStyle::GHOST_FILL);
         let inv = format!(
             r#"\i s. (read {r0} s = word({p} - {base} - i) /\
              read {ri} s = word({base} + i) /\
              read {r1} s = {z} /\
              read {ret} s = word_neg(word(bitval carryout)) /\
-             2 EXP (64 * ({base} + i)) * bitval carryout + lowdigits {a} ({base} + i) =
-             bignum_from_memory ({z},{base} + i) s + lowdigits {b} ({base} + i)) /\
+             {fill_lhs} =
+             {fill_rhs}) /\
             (read ZF s <=> i = {p} - {base})"#
         );
         format!(

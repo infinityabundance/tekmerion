@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Deriving the mathematics
+
+- **The conservation invariant is derived, not formatted (XCII.107 / T11.6.1, T11.6.2, T11.5.2).**
+  New `src/tools/arith_derive.rs` lifts the decoded per-iteration step (`adcs`/`sbcs`,
+  `adc`/`sbb`) into a typed `StepEquation`, weights it by `B^j`, sums over `j < i`,
+  telescopes the carry to `B^i c_i` with `c_0 = 0`, and returns a typed `InvariantTerm`
+  (sums, `B`-powers, `lowdigits`, `bignum_from_memory`, `bitval`). One renderer turns it into
+  HOL text. All nine fixed conservation strings in `arith_close_arm`, `arith_close_x86`
+  and `arith_close_x86_sub` are replaced; the old text lives only in the tests. The
+  orientation comes from the decoded `Form` and the carry value from `CarryEncoding`
+  (ARM `SBCS` inverted, x86 mask-then-negate), not from an `if sub` branch. All six anchors
+  are byte-identical (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
+  `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `cargo test --offline`
+  green; clippy clean. The operand-to-array map and the clamp/frame hypotheses remain
+  templates (stated in the receipt). Receipt:
+  `research/receipts/xcii107-derived-invariant.md`.
+
 ### Structural analysis
 
 - **CFG-derived loop regions; the six anchors are unchanged (XCII.106 / T11.4.1, T11.4.2).**

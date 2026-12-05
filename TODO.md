@@ -11704,17 +11704,31 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   lengths, inductive preservation, operand exhaustion, padding recurrence, phase composition.
   Architecture: flag interpretation, register assignment, instruction transitions, branch
   predicates, carry materialisation, ABI/frame. Record the actual module split.
-- [ ] **T11.5.2** The invariant is still a formatted string
+- [x] **T11.5.2** The invariant is still a formatted string
   (`format!("2 EXP (64 * ({idx})) * bitval(read {cf} s) + …")`). Remove every fixed invariant
   string from the three arithmetic renderers; the relation must be built from typed terms.
+  **Done (XCII.107).** All nine conservation formulas in `arith_close_arm`,
+  `arith_close_x86` and `arith_close_x86_sub` are rendered from
+  `arith_derive::InvariantTerm`; the old strings survive only as tests. The
+  clamp/`highdigits`/`word_neg` hypotheses are not the weighted invariant and remain
+  template text. Receipt `research/receipts/xcii107-derived-invariant.md`.
 - [ ] **T11.5.3** Delete the `arith_close_x86_sub` merged-fill special case once T11.4 lands.
 
 ### T11.6 Derive the mathematics (P1)
-- [ ] **T11.6.1** Lift the decoded loop body into its per-iteration step equation from the
+- [x] **T11.6.1** Lift the decoded loop body into its per-iteration step equation from the
   machine transition (link `T10.1.7`).
-- [ ] **T11.6.2** Form the invariant by **symbolic summation**: weight the step equation by
+  **Done (XCII.107).** `arith_derive::lift_step` reads the decoded link
+  (`adcs`/`sbcs`, `adc`/`sbb`), takes the operands from the instruction and the encoding
+  from `derive::carry_encoding`/`CarryEncoding`. Empty, ambiguous and carry-less bodies are
+  typed `LiftRefusal`s. The statement-array assignment is still caller-selected. Receipt
+  `research/receipts/xcii107-derived-invariant.md`.
+- [x] **T11.6.2** Form the invariant by **symbolic summation**: weight the step equation by
   `B^j`, sum over `j < i`, telescope the carries; each `LoopExit` is the invariant at that
   phase's bound (link `T10.1.8`/`T8.4.3`).
+  **Done (XCII.107).** `StepEquation::sum`/`sum_with` weight by `B^j`, telescope to
+  `B^i c_i` with `c_0 = 0`, and return a typed `InvariantTerm`. The telescoping is encoded in
+  the constructor, not a general algebraic simplifier; T11.6.3/T11.6.5 remain open. Receipt
+  `research/receipts/xcii107-derived-invariant.md`.
 - [ ] **T11.6.3** Generalise to multi-channel conservation
   `R_i − Σ_k w_{k,i} q_{k,i} = 0` with `m` and the weights determined from the dependency
   structure, not from a routine name (link `T10.3.4`).
