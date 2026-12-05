@@ -581,23 +581,36 @@ fn the_emitted_accumulate_set_equals_the_decoded_set() {
     emit::check_accumulate_contract("madd-inner", &inner_set, &[3, 5, 6, 7])
         .expect("madd inner set is the decoded set");
 
-    // The obligation the emitter actually prints must carry the decoded set, not
-    // the old contiguous `[1..9]`.
-    let error = emit::build_arm(
+    // XCII.159: the madd arm now emits the generated shared candidate instead
+    // of refusing. The candidate is the outer-loop rule over the lowered
+    // positional invariant (with the addend bound) plus the inner `P*` recursion;
+    // it is not a routine-specific proof. The decoded inner set `[3;5;6;7]`
+    // asserted above is also the set the emitter's rendered obligation block
+    // carries: `check_rendered_accumulate` rejects any drift before the arm
+    // returns, so a successful build is the contract's success.
+    let info = emit::build_arm(
         "madd",
         "arm.bignum_madd.BIGNUM_MADD_CORRECT",
         &guard::develop_policy(),
         &repo(),
     )
-    .expect_err("madd is still a partial close and refuses")
-    .to_string();
+    .expect("madd emits the generated shared candidate");
+    let tactic = &info.tactic;
     assert!(
-        error.contains("ARM_ACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7] (1--8)"),
-        "the emitted inner-body set is not [3;5;6;7]: {error}"
+        tactic.contains("ENSURES_WHILE_UP_TAC `p:num` `pc + 0x10` `pc + 0x84`"),
+        "the outer loop rule is emitted over the decoded geometry: {tactic}"
     );
     assert!(
-        !error.contains("[1;2;3;4;5;6;7;8;9]"),
-        "the emitted inner-body set is still the contiguous [1..9]: {error}"
+        tactic.contains("ENSURES_WHILE_PADOWN_TAC") && tactic.contains("read X10 s = word p"),
+        "the inner `P*` recursion is emitted: {tactic}"
+    );
+    assert!(
+        tactic.contains("c < 2 EXP (64 * p)"),
+        "the addend bound is an invariant conjunct: {tactic}"
+    );
+    assert!(
+        !tactic.contains("[1;2;3;4;5;6;7;8;9]"),
+        "the over-broad contiguous [1..9] literal is not emitted: {tactic}"
     );
 }
 

@@ -11512,6 +11512,100 @@ fn outer_loop_partial_tactic(
     ))
 }
 
+/// XCII.159: assemble the emitter's full `madd` candidate from the typed
+/// positional relation, the decoded plan and the role map.
+///
+/// The artifact matches the one the sealed captures exercised
+/// (XCII.151/152/157): the statement intro and open, the decoded `p = 0`
+/// split, the outer `ENSURES_WHILE_UP_TAC` over the lowered positional
+/// invariant (frame + relation + addend bound), and its four obligations —
+/// the outer initial step (the addend bound derived by
+/// `BIGNUM_FROM_MEMORY_BOUND`), the inner partial-range `P*` recursion over the
+/// decoded diagonal, the outer back edge, and the outer exit simulation. Every
+/// offset, register, invariant, bound and accumulate set is rendered from the
+/// typed relation and the decoded plan; nothing is keyed to the routine name.
+///
+/// The terminal `nsum`/`lowdigits` arithmetic beyond the exit simulation is
+/// left as the residual the [`arith_derive::PositionalRelation::discharge_obligations`]
+/// block names (the exit branch stops after the decoded simulation), so this is
+/// a generated candidate, not a complete proof, and is never judged `OK`.
+#[allow(clippy::too_many_arguments)]
+fn assemble_madd_candidate(
+    spec: &Spec,
+    query: &str,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    relation: &arith_derive::PositionalRelation,
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+) -> std::result::Result<String, String> {
+    let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
+    let intro = generalise_short(spec, &word_vars);
+    let invariant = relation
+        .outer_invariant(roles, &kernel.outer_index)
+        .map_err(|refusal| format!("the outer invariant lowering refuses: {refusal:?}"))?;
+    let initial = relation.outer_initial_obligation(kernel, roles);
+    let inner = relation
+        .inner_recursion_lowered(kernel, roles)
+        .map_err(|refusal| format!("the inner recursion lowering refuses: {refusal:?}"))?;
+    // The body branch introduces the loop rule's fresh pass variable and captures
+    // the entry accumulator words (so the inner invariant can name the carried
+    // value without mentioning the entry state), then applies the inner `P*` rule.
+    let body_intro = format!(
+        "X_GEN_TAC `{}:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{}:num`",
+        kernel.body_index, kernel.body_index
+    );
+    let ghosts = roles.entry_ghost_intros();
+    let body = if ghosts.is_empty() {
+        format!("{body_intro} THEN {inner}")
+    } else {
+        format!("{body_intro} THEN {} THEN {inner}", ghosts.join(" THEN "))
+    };
+    // The outer back edge runs the decoded test's compare and the taken branch.
+    let back_len = plan.tail_step.saturating_sub(plan.test_step) + 1;
+    let back =
+        format!("{body_intro} THEN ARM_SIM_TAC {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
+    // The exit runs the decoded test compare, the untaken branch and the
+    // returned-carry move; the `mov` value is ghost-captured first so the
+    // linkage survives the simulation (XCII.156). The arithmetic that closes the
+    // exit is the residual, not emitted here.
+    let exit_len = plan.ret_step.saturating_sub(plan.test_step);
+    let exit = format!(
+        "GHOST_INTRO_TAC `cout:int64` `read X6` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN ALL_TAC"
+    );
+    // The zero-trip branch: the decoded early return. Under `m + n <= p` with
+    // `p = 0` both operand lengths collapse and the two sums are empty.
+    let count = &kernel.outer_extent;
+    let zero_trip = format!(
+        "ARM_SIM_TAC {exec} [1] THEN \
+         REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN \
+         RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
+         ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN \
+         REPEAT STRIP_TAC THEN \
+         SUBST_ALL_TAC (ASSUME `{count} = 0`) THEN \
+         SUBST_ALL_TAC (ASSUME `{} = 0`) THEN \
+         SUBST_ALL_TAC (ASSUME `{} = 0`) THEN \
+         RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN \
+         ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]",
+        kernel.len_m, kernel.len_n
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         ASM_CASES_TAC `{count}:num = 0` THENL \
+         [ {zero_trip}; \
+           ENSURES_WHILE_UP_TAC `{count}:num` `{head}` `{test}` `\\{k} {state}. {invariant}` THEN \
+           ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+           [ {initial}; {body}; {back}; {exit} ] ]",
+        head = kernel.outer_head,
+        test = kernel.outer_test,
+        k = kernel.outer_index,
+        state = kernel.state,
+    ))
+}
+
 /// T11.20.1: establish `c_0 = 0` from the typed preamble obligation.
 ///
 /// The renderer cannot mint a kernel verdict — the emitted proof has not run
@@ -14296,6 +14390,7 @@ fn build_short(
                 let mut inner_detail: Vec<String> = Vec::new();
                 let mut summed: Vec<String> = Vec::new();
                 let mut outer_composed = false;
+                let mut answer_tactic: Option<String> = None;
                 for pair in &plan.nested {
                     let Some(phase) = plan.phases.get(pair.inner) else {
                         inner_detail.push("the inner phase is not decoded".to_string());
@@ -14774,6 +14869,40 @@ fn build_short(
                                                                     "; the obligation lowering refuses: {reason}"
                                                                 )),
                                                             }
+                                                            // XCII.159: assemble the full candidate from the typed
+                                                            // relation and the decoded plan, so the answer path emits
+                                                            // the artifact the captures exercised instead of refusing
+                                                            // after building it.  The assembly reuses the same
+                                                            // `outer_rel`, `kernel`, `roles` and `body` the
+                                                            // obligations were rendered from.
+                                                            if answer_tactic.is_none() {
+                                                                match assemble_madd_candidate(
+                                                                    &spec,
+                                                                    &query,
+                                                                    &exec,
+                                                                    &plan,
+                                                                    &outer_rel,
+                                                                    &kernel,
+                                                                    &roles,
+                                                                ) {
+                                                                    Ok(text) => {
+                                                                        println!(
+                                                                            "ROUTE_REASON reason=madd-answer bytes={} count={} outer_head={} outer_test={} inner_head={} inner_test={} ret=0x{:x}",
+                                                                            text.len(),
+                                                                            kernel.outer_extent,
+                                                                            kernel.outer_head,
+                                                                            kernel.outer_test,
+                                                                            kernel.inner_head,
+                                                                            kernel.inner_test,
+                                                                            steps[ret_step].address
+                                                                        );
+                                                                        answer_tactic = Some(text);
+                                                                    }
+                                                                    Err(reason) => message.push_str(&format!(
+                                                                        "; the answer assembly refuses: {reason}"
+                                                                    )),
+                                                                }
+                                                            }
                                                         }
                                                         // The corrected carried-window and the propagated carry are
                                                         // replayed from the typed range fact.
@@ -14846,6 +14975,19 @@ fn build_short(
                         summed.join(", ")
                     )
                 };
+                // XCII.159: a generated candidate now exists, so return it as the
+                // tactic instead of the typed refusal.  The artifact is the one the
+                // sealed captures exercised; it is not a complete proof and is never
+                // judged `OK`.
+                if let Some(tactic) = answer_tactic {
+                    println!(
+                        "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes={} outer_composed={} summed={:?}",
+                        tactic.len(),
+                        outer_composed,
+                        summed
+                    );
+                    return Ok((spec, obj, tactic, ret_step));
+                }
                 return other(format!(
                     "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}. {remaining} Target rows stay superseded (T11.7.1, T11.20.6)."
                 ));

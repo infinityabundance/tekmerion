@@ -11864,6 +11864,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   named `dA dB`; and the inner `P*` bundle — the matching tactic sequence). No evaluator, no
   judge `OK`; both rows stay `superseded`, ledger untouched at 253. Receipt
   `research/receipts/xcii154-madd-library-close.md`.
+  **XCII.159 (still superseded).** The emitter's answer path now produces the full
+  candidate instead of refusing: `emit --mode answer` writes the outer loop rule over
+  the lowered positional invariant (frame + relation + addend bound) and the inner
+  `P*` recursion, with the outer initial, back-edge and exit-simulation branches
+  (`answer.txt` `sha256=97880bcf…`; bare tactic 3995 B). Captured from the emitter's
+  own artifact it leaves **2** subgoals (the exit `nsum`/`lowdigits` arithmetic and the
+  inner `P*` bundle); it does not close, so the evaluator is not run and both rows stay
+  `superseded`, ledger 253. The `dA`/`dB` + `BRIDGE_POS`/`CARRY_TERM` terminal bridge is
+  rendered and cited but not yet stitched into the runnable exit branch (needs the
+  XCII.153/156/157 library in the answer; T11.29.6). Receipt
+  `research/receipts/xcii159-madd-emit-path.md`.
 
 ### T11.8 Scalability measurement, corrected
 - [ ] **T11.8.1** Withdraw the monotonic requirement in `T10.10.3`: a general SSA/inference
@@ -13060,6 +13071,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   pre-existing outer body / inner-`P*` bundle — down from two. `emit --mode answer` still
   refuses (`rc=1`, no `answer.txt`), so no evaluator runs and no judge `OK` is claimed; both
   rows stay `superseded`, ledger 253. Receipt `research/receipts/xcii157-addend-bound.md`.
+  **XCII.159 wires the answer path.** `emit --mode answer` now emits the generated
+  candidate instead of refusing: the outer `ENSURES_WHILE_UP_TAC` over the lowered
+  positional invariant (frame + relation + addend bound) with the outer initial and
+  back-edge branches, and the inner `ENSURES_WHILE_PADOWN_TAC` over the decoded
+  diagonal with the paired `P /\ Q` invariant. Captured from the emitter's own artifact
+  (`sha256=97880bcf…`) it leaves **2** subgoals — the exit `nsum`/`lowdigits` arithmetic
+  and the inner `P*` bundle — so the close still does not complete, the evaluator is not
+  run, and both rows stay `superseded` (ledger 253). The `dA`/`dB` terminal bridge is
+  rendered and cited but not yet stitched into the runnable exit branch (T11.29.6).
+  Receipt `research/receipts/xcii159-madd-emit-path.md`.
   T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
@@ -13127,11 +13148,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `research/receipts/xcii158-artifact-harness.md`.
 - [x] **T11.29.2 The live capture runs a fixed candidate, not the emitted proof.**
   **Done:** `tools/capture_emitted.sh` runs `emit` for the target and feeds *its*
-  tactic into the stamp3 kernel. For `arm.bignum_madd`, `--mode answer` refuses before
-  producing a tactic, so the complete artifact's subgoal count is **unknown** (the old
-  XCII.151/152 candidate count is withdrawn). The emitted `--mode partial` skeleton
-  (`sha256=2c45be31…`) leaves **2** subgoals; it contains no `ACCSTEPS_TAC`, so that
-  number does not measure the accumulate-set reduction. Receipt `xcii158`.
+  tactic into the stamp3 kernel. **XCII.159** wires the `madd` answer path to emit the
+  generated candidate (outer loop rule over the lowered positional invariant + addend
+  bound, inner `P*` recursion, outer initial/back-edge/exit-simulation) instead of
+  refusing, so `--mode answer` now writes a tactic (`answer.txt` 350814 B,
+  `sha256=97880bcf…`; bare tactic 3995 B, `sha256=15ed7586…`). Captured from that
+  artifact it leaves **2** real subgoals (the exit `nsum`/`lowdigits` arithmetic and
+  the inner `P*` bundle); the artifact does not close, so no evaluator run. The
+  earlier `--mode partial` skeleton (`sha256=2c45be31…`) still leaves 2 subgoals and
+  contains no `ACCSTEPS_TAC`. Receipts `xcii158`, `xcii159`.
 - [ ] **T11.29.3 `REINDEX` on an assumption** needs `RULE_ASSUM_TAC (REWRITE_RULE [BETA_RULE
   (ISPECL [...] REINDEX)])`, not `REWRITE_TAC` (which does not rewrite assumptions). Record
   whether the named-operand approach of XCII.155 makes this unnecessary.

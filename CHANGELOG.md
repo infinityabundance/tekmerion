@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` answer path emits its candidate (T11.29.2 follow-up / T11.26.1)
+
+- **`emit --mode answer` now produces the `arm.bignum_madd` tactic.** New
+  `assemble_madd_candidate` in `src/tools/emit.rs` builds the candidate from the typed
+  positional relation and the decoded plan: the outer `ENSURES_WHILE_UP_TAC` over the
+  lowered invariant (frame + relation + the derived addend bound `c < 2 EXP (64*p)`) with
+  the outer initial and back-edge branches, and the inner `ENSURES_WHILE_PADOWN_TAC`
+  over the decoded diagonal with the paired `P /\ Q` invariant. The `madd` arm returns it
+  instead of the typed refusal.
+- **The real count is measured on the emitted artifact.** `tools/capture_emitted.sh`
+  feeds the emitter's own output (`answer.txt` 350814 B, `sha256=97880bcf…`) into the
+  stamp3 kernel; it leaves **2** subgoals — the terminal `nsum`/`lowdigits` arithmetic
+  and the inner `P*` bundle. The artifact does not close, so the evaluator is not run and
+  no judge `OK` is claimed. The `dA`/`dB` + `BRIDGE_POS`/`CARRY_TERM` bridge is rendered
+  and cited but not yet stitched into the runnable exit branch (T11.29.6).
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green (104 suites);
+  clippy `-D warnings` clean; ledger untouched at 253. Receipt
+  `research/receipts/xcii159-madd-emit-path.md`.
+
+
 ### Harness honesty: real emitted lists, real emitted tactic, clean-checkout library (T11.29)
 
 - **The accumulate contract checks the emitted list, not itself.** `src/tools/emit.rs`
