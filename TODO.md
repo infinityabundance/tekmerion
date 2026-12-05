@@ -12912,7 +12912,23 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`[1..9]` vs decoded `[3;5;6;7]`), and the body needs an `ASM_CASES_TAC` on the zero-trip
   extent before `ENSURES_WHILE_PADOWN_TAC`. `emit --mode answer` still refuses (`rc=1`, no
   `answer.txt`); the evaluator is not run, no judge `OK`; both rows stay `superseded`, ledger
-  untouched at 253. Receipt `research/receipts/xcii150-madd-discharge.md`.
+  untouched at 253. Receipt `research/receipts/xcii150-madd-discharge.md`. **XCII.151 derives and
+  proves the whole exit-bridge algebra; the exit subgoal is still not closed (still superseded).**
+  Six lemmas are now `prove`d in the genuine prelude: `REINDEX` (the raw diagonal sum reindexed to
+  the truncated pair sum, for arbitrary operand-read functions `X,Y`, via `LEVELF`+`LEVEL2G` built
+  from `NSUM_EQ_GENERAL_INVERSES`/`NSUM_GROUP`), `PROD2`+`BIGPROD` (`a*b` as the full pair sum via
+  `BIGDIGITSUM_WORKS`/`NSUM_NSUM_PRODUCT`), `TRUNCEQ` (truncation equals full under `m+n<=p`) and
+  `TRUNCCONG` (`TRUNC ≡ FULL (mod 2^(64p))` via `MOD_NSUM_MOD`+`NSUM_SUPERSET`+`DIVIDES_EXP_LE_IMP`),
+  and `CARRY` (`H = (a*b+c) DIV N`, `H < 2`). All eight `===... OK===` lines close (rc=0). But the
+  sealed capture still returns **2 subgoals**: `REWRITE_TAC[REINDEX]` does **not** fire on the exit
+  invariant because its operand reads are inline (`val(read(… word(8*…)))`) rather than named `X/Y`,
+  so the higher-order matcher cannot abstract the index functions; the goal after the attempt is
+  byte-for-byte XCII.150's. The remaining work is model-to-goal attachment, not mathematics: name
+  the two read functions in the outer invariant (emitter: `lower_outer_frame`/`outer_invariant`),
+  carry `MEM2BIG` (`val(read…8*i) = bigdigit a i`, from `BIGDIGIT_BIGNUM_FROM_MEMORY`), and the
+  register linkage (`read X0 = read X6`, `val X6,X7 < B`, `mem < N`) into `CARRY`. `emit --mode
+  answer` still refuses (`rc=1`, no `answer.txt`); no evaluator, no judge `OK`; both rows stay
+  `superseded`, ledger untouched at 253. Receipt `research/receipts/xcii151-madd-exit.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
