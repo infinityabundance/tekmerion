@@ -2044,11 +2044,20 @@ impl StateRoleMap {
                 rhs.push(entry.render(Base::Exp64));
             }
         }
-        Ok(if rhs.is_empty() {
+        let mut conjuncts = Vec::new();
+        conjuncts.push(if rhs.is_empty() {
             lhs.join(" + ")
         } else {
             format!("{} = {}", lhs.join(" + "), rhs.join(" + "))
-        })
+        });
+        // The overwritten destination's captured entry value is a `count`-word
+        // bignum, so it is bounded by `2 EXP (64 * count)`.  Carrying the bound
+        // as a conjunct is what lets the terminal carry apply `CARRY_TERM`:
+        // the entry equation is gone once the loop starts writing the region.
+        for (value, count) in self.addend_bounds() {
+            conjuncts.push(self.lower_addend_bound(&value, &count));
+        }
+        Ok(conjuncts.join(" /\\ "))
     }
 
     /// Lower the invariant at the declared extent (the exit relation).
@@ -2114,6 +2123,42 @@ impl StateRoleMap {
         parts.extend(facts.into_iter().map(|(_, text)| text));
         parts.join(" /\\ ")
     }
+
+    /// The addend bounds the loop invariant carries.
+    ///
+    /// An array role that records both its declared limb `count` and its
+    /// captured entry value (`original`) is a `count`-word bignum at entry:
+    /// `bignum_from_memory(pointer, count) s0 = original`, so
+    /// `original < 2 EXP (64 * count)`.  The loop overwrites the region, so that
+    /// entry equation is not available at the exit; the derived bound is
+    /// therefore carried as an invariant conjunct.  For the multiply-accumulate
+    /// shape this is exactly `c < 2 EXP (64 * p)`, the premise the terminal carry
+    /// (`CARRY_TERM`/`EXIT_CARRY`) needs (T11.27.4/T11.26.1).  The bound is the
+    /// array's declared length, not the loop counter, so it is constant across
+    /// the passes.  Deterministic order.
+    pub fn addend_bounds(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = self
+            .arrays
+            .values()
+            .filter_map(|role| match (&role.original, &role.count) {
+                (Some(original), Some(count)) => Some((original.clone(), count.clone())),
+                _ => None,
+            })
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// Render one addend bound `<value> < 2 EXP (64 * <count>)` with the role
+    /// renames applied (so a typed `P` and the statement's `p` agree).
+    pub fn lower_addend_bound(&self, value: &str, count: &str) -> String {
+        format!(
+            "{} < 2 EXP (64 * {})",
+            self.renamed(value),
+            self.renamed(count)
+        )
+    }
 }
 
 /// Split `base@version` into its base and version, treating the version as an
@@ -2175,6 +2220,57 @@ impl PositionalRelation {
         } else {
             format!("{frame} /\\ {relation}")
         })
+    }
+
+    /// (0) The outer initial obligation.  The decoded loop entry satisfies the
+    /// frame and carries the addend bound.  The bound is *derived*, not assumed:
+    /// the specification's precondition is `bignum_from_memory(z,val p) s0 = c`,
+    /// i.e. `c` is the entry content of a `p`-word bignum, so
+    /// `BIGNUM_FROM_MEMORY_BOUND` gives `c < 2 EXP (64*p)`.  Threading it as an
+    /// invariant conjunct is what lets the exit apply `CARRY_TERM`: once the
+    /// loop starts writing `z`, the entry equation itself is no longer true.
+    pub fn outer_initial_obligation(&self, plan: &KernelPlan, roles: &StateRoleMap) -> String {
+        let (z, p) = (&plan.result, &plan.len_p);
+        let mut lines = vec![
+            "(* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) "
+                .to_string(),
+            "(*   the addend bound.  The bound is derived from the specification's entry equation *) "
+                .to_string(),
+            format!("(*     bignum_from_memory({z},val {p}) s0 = <addend>       (precondition) *)"),
+            "(*   by BIGNUM_FROM_MEMORY_BOUND: an n-word bignum is < 2 EXP (64*n), so the addend *) "
+                .to_string(),
+        ];
+        for (value, count) in roles.addend_bounds() {
+            lines.push(format!(
+                "(*     {}       (derived, now an invariant conjunct) *)",
+                roles.lower_addend_bound(&value, &count)
+            ));
+        }
+        // The decoded preamble runs four instructions to the outer loop head; its
+        // head state reads the addend `c` from `z` unchanged (the preamble never
+        // writes `z`), so the entry equation still bounds it.  The tactic below is
+        // the exact sequence verified in the XCII.157 sealed capture.
+        lines.push(format!(
+            "ARM_SIM_TAC {} (1--4) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"
+            , plan.exec
+        ));
+        for (value, count) in roles.addend_bounds() {
+            let head = format!("{}4", plan.state);
+            let count = roles.renamed(&count);
+            lines.push(format!(
+                "THEN SUBGOAL_THEN `read (memory :> bytes (word {z},8 * {count})) ({head}:armstate) < 2 EXP (64 * {count})` ASSUME_TAC THENL"
+            ));
+            lines.push(format!(
+                "  [REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`{count}:num`; `word {z}:int64`; `{head}:armstate`] BIGNUM_FROM_MEMORY_BOUND); ALL_TAC] THEN"
+            ));
+            lines.push(format!(
+                "SUBGOAL_THEN `{} = read (memory :> bytes (word {z},8 * {count})) ({head}:armstate)` (fun th -> REWRITE_TAC[th]) THENL",
+                roles.renamed(&value)
+            ));
+            lines.push("  [ASM_REWRITE_TAC[]; ALL_TAC] THEN".to_string());
+            lines.push("ASM_REWRITE_TAC[]".to_string());
+        }
+        lines.join("\n")
     }
 
     /// The accumulated indices of `body.accumulate` that fall inside `range`,
@@ -2452,35 +2548,90 @@ impl PositionalRelation {
             "(*          mem = (S_p + c) MOD B^p, where V = B*val(read X7) + val cout. *)"
                 .to_string(),
         );
-        // XCII.156: conjunct 2 is the returned carry.  With the captured linkage
-        // `read X0 s3 = val cout = val(read X6 s3)`, CARRY_TERM gives it provided
-        // a*b+c < 2*B^p.  That bound needs c < B^p; the captured exit carries
-        // mem < B^p but not c < B^p, so the invariant must also carry it.
-        lines.push(
-            "(* (5c) conjunct 2: with read X0 s3 = val cout = val(read X6 s3), *)".to_string(),
-        );
-        lines.push(
-            "(*   CARRY_TERM gives the returned carry provided a*b+c < 2*B^p.  That *)".to_string(),
-        );
-        lines.push(
-            "(*   bound needs `c < 2 EXP (64*p)`; the captured exit carries mem < B^p *)"
-                .to_string(),
-        );
-        lines.push(
-            "(*   but not c < B^p, so the loop invariant must also carry the entry *)".to_string(),
-        );
-        lines.push(
-            "(*   bound `c < 2 EXP (64*p)` (the upstream reference carries the *)".to_string(),
-        );
-        lines.push(
-            "(*   highdigits/lowdigits decomposition for exactly this reason). *)".to_string(),
-        );
-        lines.push(
-            "(*   CARRY_TERM ... SUM_RECOVER ... REINDEX ... GSYM DIAG_TRUNC ... BRIDGE_POS *)"
-                .to_string(),
-        );
+        // XCII.157 / T11.27.6: conjunct 2 is the returned carry.  The invariant
+        // now carries the addend bound `c < 2 EXP (64*p)` (derived from the
+        // specification's p-word addend bignum; see the outer initial
+        // obligation), so `EXIT_CARRY` -- the `CARRY_TERM` package -- applies.
+        // Under `m+n<=p` the truncated pair sum is the full `a*b` (`TRUNCEQ`),
+        // `a*b < B^p` (`PROD_BOUND` from `a < B^m`, `b < B^n`), and with
+        // `mem = (a*b+c) MOD B^p` (conjunct 1) the carried high word is `0` and
+        // `B^p * val cout + mem = a*b+c`.
         lines.push(self.terminal_bridge(plan));
+        let (a, b, c) = (&plan.operand_a, &plan.operand_b, &plan.operand_c);
+        let (m, n, p) = (&plan.len_m, &plan.len_n, &plan.len_p);
+        let z = &plan.result;
+        let (_low, high) = self.carried_words();
+        lines.push(
+            "(* (5c) conjunct 2: the invariant carries the addend bound, so EXIT_CARRY *) "
+                .to_string(),
+        );
+        lines.push(
+            "(*   (the CARRY_TERM package) applies.  The ghost capture gives *) ".to_string(),
+        );
+        lines.push(
+            "(*   read X0 s3 = val cout = val(read X6 s3); under m+n<=p the truncated pair sum *) "
+                .to_string(),
+        );
+        lines.push(format!(
+            "(*   is a*b (TRUNCEQ) and a*b < 2 EXP (64*{p}) (PROD_BOUND); with *) "
+        ));
+        for (value, count) in roles.addend_bounds() {
+            lines.push(format!(
+                "(*   `{}` (carried) the carried high word is 0 and *) ",
+                roles.lower_addend_bound(&value, &count)
+            ));
+        }
+        lines.push(format!(
+            "(*   `2 EXP (64*{p}) * val cout + mem = {a}*{b}+{c}` closes conjunct 2. *) "
+        ));
+        lines.push("DISCH_TAC THEN".to_string());
+        lines.push(format!(
+            "SUBGOAL_THEN `{a} * {b} < 2 EXP (64 * {p})` ASSUME_TAC THENL"
+        ));
+        lines.push(format!(
+            "  [MP_TAC (ISPECL [`{a}:num`; `{b}:num`; `{m}:num`; `{n}:num`; `{p}:num`] PROD_BOUND) THEN"
+        ));
+        lines.push("   ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BOUND]; ALL_TAC] THEN".to_string());
+        lines.push(format!(
+            "MATCH_MP_TAC (ISPECL [`{p}:num`; `{a}:num`; `{b}:num`; `{c}:num`;"
+        ));
+        lines.push(format!(
+            "  `read (memory :> bytes (word {z},8 * {p})) ({exit_state}:armstate):num`;"
+        ));
+        lines.push(format!(
+            "  `val (read {high} {exit_state}):num`; `val (cout:int64):num`] EXIT_CARRY) THEN"
+        ));
+        lines.push("ASM_REWRITE_TAC[lowdigits; GSYM TRUNCEQ]".to_string());
         Ok(lines.join("\n"))
+    }
+
+    /// The carried word registers (`X6`, `X7`) from the typed carried endpoint,
+    /// highest weight first.  These are the low/high words of the returned
+    /// carry `V = low + B*high`; the renderer names them, it does not assume a
+    /// register set.
+    fn carried_words(&self) -> (String, String) {
+        let mut terms: Vec<(usize, String)> = self
+            .carried
+            .as_ref()
+            .map(|carried| {
+                carried
+                    .terms
+                    .iter()
+                    .map(|(word, coefficient)| {
+                        let (_, degree) = monomial(coefficient).unwrap_or((1, 0));
+                        (
+                            degree,
+                            word.split('@').next().unwrap_or(word).to_ascii_uppercase(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        terms.sort_by_key(|(degree, _)| *degree);
+        let mut words = terms.into_iter().map(|(_, word)| word);
+        let low = words.next().unwrap_or_else(|| "X6".to_string());
+        let high = words.next().unwrap_or_else(|| "X7".to_string());
+        (low, high)
     }
 
     /// The outer-exit obligation with the roles the lowering needs.  The exit
@@ -2506,6 +2657,7 @@ impl PositionalRelation {
         body: &BodyDecomposition,
     ) -> Result<String, LoweringRefusal> {
         Ok([
+            self.outer_initial_obligation(plan, roles),
             self.inner_initial_obligation(plan, roles)?,
             self.inner_body_obligation(plan, roles, body)?,
             self.inner_exit_obligation(plan, roles)?,

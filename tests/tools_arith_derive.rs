@@ -4681,6 +4681,52 @@ fn the_lowering_is_general_over_a_single_loop_product() {
     assert_ne!(renamed.lower_invariant(&relation).unwrap(), invariant);
 }
 
+/// The invariant carries the overwritten destination's entry value bound: the
+/// addend `c = bignum_from_memory(cptr,p)` is a `p`-word bignum, so `c < B^p`.
+/// Deriving it from the array role's captured `original` and declared `count`
+/// (not from a routine literal) is what lets the terminal carry apply
+/// `CARRY_TERM` at the exit, where the entry equation is no longer available.
+#[test]
+fn the_invariant_carries_the_addend_bound_from_the_limb_structure() {
+    let (relation, _steps) = madd_positional_relation();
+    let roles = madd_role_map();
+
+    // The destination role records both `original = c` and `count = p`, so it is
+    // the only addend source (the operand arrays are read-only, no `original`).
+    assert_eq!(
+        roles.addend_bounds(),
+        vec![("c".to_string(), "p".to_string())],
+        "only the overwritten destination contributes an addend bound"
+    );
+    assert_eq!(roles.lower_addend_bound("c", "p"), "c < 2 EXP (64 * p)");
+
+    // The loop invariant carries the bound as a conjunct, at the loop counter.
+    let invariant = relation.outer_invariant(&roles, "k").unwrap();
+    assert!(
+        invariant.contains("c < 2 EXP (64 * p)"),
+        "the addend bound is an invariant conjunct: {invariant}"
+    );
+    // It is the declared length `p`, not the counter `k` or the pass variable.
+    assert!(!invariant.contains("c < 2 EXP (64 * k)"), "{invariant}");
+
+    // The initial obligation derives the bound from the specification's entry
+    // equation via BIGNUM_FROM_MEMORY_BOUND, not by assumption.
+    let plan = madd_kernel_plan();
+    let initial = relation.outer_initial_obligation(&plan, &roles);
+    assert!(
+        initial.contains("BIGNUM_FROM_MEMORY_BOUND")
+            && initial
+                .contains("read (memory :> bytes (word z,8 * p)) (s4:armstate) < 2 EXP (64 * p)")
+            && initial.contains("c < 2 EXP (64 * p)"),
+        "the initial obligation derives the bound: {initial}"
+    );
+
+    // A role map with no captured original carries no addend bound, so the
+    // conjunct is derived from the structure, not hard-wired.
+    let bare = StateRoleMap::new("s", "s0");
+    assert!(bare.addend_bounds().is_empty());
+}
+
 /// The outer invariant carries the register and source-array frame the pass
 /// simulations read: the bound registers, the array pointers, the counter, and
 /// the preserved source arrays.  The destination is deliberately not named
@@ -5220,11 +5266,15 @@ fn the_outer_exit_names_the_operand_reads_for_bridge_pos() {
             "the exit sequence names {marker}: {text}"
         );
     }
-    // XCII.156: conjunct 2's CARRY_TERM needs `a*b+c < 2*B^p`, hence `c < B^p`;
-    // the captured exit does not carry it, so the requirement is named.
+    // XCII.157: the invariant carries `c < 2 EXP (64 * p)` (the specification's
+    // p-word addend bignum), so the returned carry's `CARRY_TERM` premise holds.
     assert!(
-        text.contains("c < 2 EXP (64*p)"),
-        "the returned-carry bound requirement is named: {text}"
+        text.contains("c < 2 EXP (64 * p)"),
+        "the returned-carry bound is carried: {text}"
+    );
+    assert!(
+        text.contains("EXIT_CARRY") && text.contains("PROD_BOUND"),
+        "conjunct 2 applies the carried-carry package: {text}"
     );
 
     // The naming is data-driven: renaming one operand array changes the source

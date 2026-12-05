@@ -7,6 +7,29 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` addend bound and the conjunct-2 close (T11.27.6 / T11.26.1)
+
+- **The addend bound `c < B^p` is derived, not assumed.** `src/tools/arith_derive/positional.rs`
+  gains `StateRoleMap::addend_bounds` / `lower_addend_bound`: an array role that records both its
+  declared limb `count` and its captured entry value `original` is a `count`-word bignum, so
+  `original < 2 EXP(64*count)`. The destination role carries `original = c`, `count = p`, so for
+  `madd` this is `c < 2 EXP(64*p)` (from `bignum_from_memory(z,val p) s0 = c` and
+  `BIGNUM_FROM_MEMORY_BOUND`). `lower_invariant_at` appends the bound as an invariant conjunct; a
+  role map without a captured original contributes nothing. Test
+  `the_invariant_carries_the_addend_bound_from_the_limb_structure`.
+- **The initial obligation re-discharges with the bound.** `PositionalRelation::outer_initial_obligation`
+  emits the derivation and the exact tactic; the decoded four-instruction preamble does not write
+  `z`, so the loop-head state still reads `c` and `BIGNUM_FROM_MEMORY_BOUND` bounds it.
+- **Conjunct 2 closes in the sealed capture.** With the bound in the invariant, `EXIT_CARRY` (the
+  `CARRY_TERM` package) gives the returned carry: under `m+n<=p` the truncated pair sum is `a*b`
+  (`TRUNCEQ`), `a*b < B^p` (`PROD_BOUND`), `mem = (a*b+c) MOD B^p` (`CONJ1`), so the carried high
+  word is `0` and `B^p*val cout + mem = a*b+c`. The exit leaves one residual (the pre-existing outer
+  body / inner-`P*` bundle), down from two. `emit --mode answer` still refuses (`rc=1`, no
+  `answer.txt`); no evaluator, no judge `OK`; both `madd` rows stay `superseded`, ledger 253.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`,
+  `674d3ed9…`, `9e5fe2d5…`, `035e1634…`); `cargo test --offline` green; clippy `-D warnings` clean.
+  Receipt `research/receipts/xcii157-addend-bound.md`.
+
 ### The `madd` outer exit: carry capture and conjunct-1 close (T11.27.6 / T11.26.1)
 
 - **Conjunct 1 closes on the real exit goal.** `src/tools/arith_derive/positional.rs` now emits the

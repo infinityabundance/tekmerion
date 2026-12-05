@@ -12979,7 +12979,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `c < 2 EXP(64*p)` (or the upstream `highdigits`/`lowdigits` decomposition) to the loop invariant;
   the two items the ticket named are necessary but not sufficient. `emit --mode answer` still
   refuses; no evaluator, no judge `OK`; both rows stay `superseded`, ledger untouched at 253.
-  Receipt `research/receipts/xcii156-exit-close.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  Receipt `research/receipts/xcii156-exit-close.md`. **XCII.157** derives the addend bound
+  `c < 2 EXP(64*p)` from the specification's limb structure (the destination is a `p`-word
+  bignum, `bignum_from_memory(z,val p) s0 = c`), carries it as an invariant conjunct in the
+  shared positional machinery, re-discharges the initial and body obligations, and closes the
+  terminal carry (conjunct 2) on the real exit via `EXIT_CARRY`/`CARRY_TERM`. The only
+  remaining residual is the outer body / inner-`P*` bundle; `madd` still refuses and no judge
+  `OK` is claimed. Receipt `research/receipts/xcii157-addend-bound.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13041,7 +13047,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   The remaining item is conjunct 2, blocked because the exit carries no `c < B^p`; the invariant
   must also carry `c < 2 EXP(64*p)` (or the upstream highdigits decomposition) so `CARRY_TERM`'s
   `a*b+c < 2*B^p` premise holds. The emitter now emits this sequence and names the requirement; a
-  test pins it. Receipt `research/receipts/xcii156-exit-close.md`. T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
+  test pins it. Receipt `research/receipts/xcii156-exit-close.md`. **XCII.157 closes conjunct 2.**
+  The addend bound is *derived* in the shared machinery, not assumed: the destination
+  role records `original = c` and `count = p`, so `c = bignum_from_memory(z,val p) s0` is
+  a `p`-word bignum and `BIGNUM_FROM_MEMORY_BOUND` gives `c < 2 EXP(64*p)`
+  (`StateRoleMap::addend_bounds`/`lower_addend_bound`, appended to the lowered invariant by
+  `lower_invariant_at`). The initial obligation re-discharges with the bound
+  (`outer_initial_obligation`). In the sealed capture conjunct 2 closes end-to-end with
+  `EXIT_CARRY` (the `CARRY_TERM` package): under `m+n<=p` the truncated pair sum is `a*b`
+  (`TRUNCEQ`), `a*b < B^p` (`PROD_BOUND`), `mem = (a*b+c) MOD B^p` (`CONJ1`), so the carried
+  high word is `0` and `B^p*val cout + mem = a*b+c`. The exit leaves **one** residual — the
+  pre-existing outer body / inner-`P*` bundle — down from two. `emit --mode answer` still
+  refuses (`rc=1`, no `answer.txt`), so no evaluator runs and no judge `OK` is claimed; both
+  rows stay `superseded`, ledger 253. Receipt `research/receipts/xcii157-addend-bound.md`.
+  T11.27.2–T11.27.6 must be stated for the multiply-accumulate family
   (`cmadd`, generic `mul`/`sqr`, Montgomery loops), not for `madd` only.
 
 ### T11.28 Sealed discovery, reproducibility and supersession (strategy memos)
