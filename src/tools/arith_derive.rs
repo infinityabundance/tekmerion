@@ -10,11 +10,19 @@
 //!    semantics, the operand names from the decoded instruction, and the
 //!    carry encoding from [`CarryEncoding`];
 //!  * [`StepEquation::sum`] weights the step equation by `B^j`, sums over
-//!    `j < i` and telescopes the carries to `B^i c_i - c_0`; with `c_0 = 0`
-//!    this is the fixed-`k` aggregate (T11.6.2).  The result is a typed
-//!    [`InvariantTerm`], not a string;
+//!    `j < i` and telescopes the carries to `B^i c_i - c_0`; with the initial
+//!    `c_0 = 0` established, this is the fixed-`k` aggregate (T11.6.2).  When
+//!    that equality is not established, [`StepEquation::sum_with_initial`]
+//!    retains the `c_0` boundary term instead of assuming it away (T11.17.3).
+//!    The result is a typed [`InvariantTerm`], not a string;
 //!  * [`InvariantTerm::render_with`] is the single renderer that turns the
 //!    typed term into HOL text (T11.6.3).
+//!
+//! The lift refuses (`LiftRefusal`) rather than guessing: a body with two
+//! independent carry-writing instructions does not determine a single stored
+//! value (T11.17.1), and a mask materialisation is recognised from operand
+//! equality and a reaching definition, never from the mnemonic alone
+//! (T11.17.4).
 //!
 //! Nothing here knows a routine name, a curve, or a theorem.  The only tables
 //! consulted are the existing decoded semantics in [`crate::tools::derive`].
@@ -28,15 +36,17 @@
 //! therefore yields, respectively,
 //!
 //! ```text
-//! add:  B^i c_i + Z_i = A_i + B_i
-//! sub:  B^i b_i + A_i = Z_i + B_i
+//! add:  B^i c_i + Z_i = A_i + B_i + c_0
+//! sub:  B^i b_i + A_i = Z_i + B_i + c_0
 //! ```
 //!
-//! and the mathematical carry/borrow is rendered from [`CarryEncoding`] (ARM
-//! `SBCS` stores *no borrow*, so the borrow is `bitval(~C)`; ARM `ADCS` and
-//! both x86 forms store the carry/borrow directly).
+//! where the trailing `c_0` is the pre-loop boundary; it is omitted only when
+//! the initialisation obligation has established `c_0 = 0`.  The mathematical
+//! carry/borrow is rendered from [`CarryEncoding`] (ARM `SBCS` stores *no
+//! borrow*, so the borrow is `bitval(~C)`; ARM `ADCS` and both x86 forms store
+//! the carry/borrow directly).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
 use crate::tools::proof_ir::CarryEncoding;
@@ -75,6 +85,9 @@ pub enum LiftRefusal {
     NoArithmeticStep,
     /// Two add/sub-with-carry instructions disagree on the form.
     AmbiguousForm { candidates: usize },
+    /// More than one independent carry-threading instruction writes the stored
+    /// value, so a single recurrence would silently discard one of them.
+    AmbiguousCarryWriter { candidates: usize },
     /// The carry-reading instruction is not a two-operand digit sum.
     UnsupportedShape,
     /// A carry is read but never written, so no loop-carried recurrence exists.
@@ -92,6 +105,11 @@ impl std::fmt::Display for LiftRefusal {
                 "the decoded body contains {candidates} add/sub-with-carry steps with \
                  conflicting forms"
             ),
+            LiftRefusal::AmbiguousCarryWriter { candidates } => write!(
+                f,
+                "the decoded body contains {candidates} independent carry-threading steps, \
+                 so no single stored value is determined"
+            ),
             LiftRefusal::UnsupportedShape => {
                 write!(
                     f,
@@ -106,6 +124,20 @@ impl std::fmt::Display for LiftRefusal {
             }
         }
     }
+}
+
+/// Whether the initial carry `c_0` has been established to be zero.
+///
+/// The general telescoped relation is `Z_i + B^i c_i = A_i + D_i + c_0`.  The
+/// current anchors zero the flag before the loop, so their `c_0 = 0` and the
+/// boundary term drops out; until an initialisation obligation establishes that
+/// equality, the term must be retained rather than assumed away (T11.17.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InitialCarry {
+    /// `c_0 = 0` is established; the initial boundary term is omitted.
+    Zero,
+    /// `c_0 = 0` is not established; the boundary term `c_0` is retained.
+    Unestablished,
 }
 
 /// The register (and its decoded encoding) that holds the mathematical carry.
@@ -174,7 +206,9 @@ impl StepEquation {
 
     /// The fixed-`k` invariant at `index` (the boundary `i`), summing the step
     /// equation over `j < i` and telescoping the carries.  The surviving
-    /// boundary is `B^i c_i`; the initial `c_0` is zero and is dropped.
+    /// boundary is `B^i c_i`; the initial `c_0` is omitted on the assumption
+    /// that it is zero, which the caller must have established (the anchors do).
+    /// Use [`StepEquation::sum_with_initial`] when that is not yet proved.
     pub fn sum(&self, index: Expr, arrays: &Arrays) -> InvariantTerm {
         self.sum_with(CarryValue::from_term(&self.carry_in), index, arrays)
     }
@@ -192,8 +226,27 @@ impl StepEquation {
     }
 
     /// The aggregate with an explicit carry encoding (used by the pad/fill
-    /// invariants, whose carry is a ghost boolean).
+    /// invariants, whose carry is a ghost boolean).  The initial carry is taken
+    /// to be established zero, the current anchors' case.
     pub fn sum_with(&self, carry: CarryValue, index: Expr, arrays: &Arrays) -> InvariantTerm {
+        self.sum_with_initial(carry, InitialCarry::Zero, index, arrays)
+    }
+
+    /// The aggregate with explicit carry encoding *and* an explicit statement
+    /// about the initial carry.
+    ///
+    /// The telescoped relation is `Z_i + B^i c_i = A_i + D_i + c_0` (and its
+    /// subtraction counterpart).  When `initial` is [`InitialCarry::Zero`] the
+    /// `c_0` term is omitted, which is the anchor-preserving path; when it is
+    /// [`InitialCarry::Unestablished`] the term is retained so the caller must
+    /// discharge `c_0 = 0` rather than having it silently assumed.
+    pub fn sum_with_initial(
+        &self,
+        carry: CarryValue,
+        initial: InitialCarry,
+        index: Expr,
+        arrays: &Arrays,
+    ) -> InvariantTerm {
         let recurrence = self.recurrence();
         let mut body = Vec::new();
         let mut boundary = None;
@@ -228,7 +281,7 @@ impl StepEquation {
             lhs.push(boundary);
         }
         lhs.extend(body);
-        let rhs = recurrence
+        let mut rhs: Vec<Atom> = recurrence
             .rhs
             .into_iter()
             .filter_map(|role| match role {
@@ -247,6 +300,11 @@ impl StepEquation {
                 Role::CarryIn | Role::CarryOut => None,
             })
             .collect();
+        // T11.17.3: retain the pre-loop boundary term `c_0` unless an
+        // initialisation obligation has established `c_0 = 0`.
+        if initial == InitialCarry::Unestablished {
+            rhs.push(Atom::InitialCarry { carry });
+        }
         InvariantTerm { lhs, rhs }
     }
 }
@@ -266,7 +324,7 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
     };
 
     let mut candidates = Vec::new();
-    let mut preferred = None;
+    let mut writers = Vec::new();
     let (mut adds, mut subs) = (false, false);
     for (i, step) in body.iter().enumerate() {
         let info = semantic(step);
@@ -280,7 +338,7 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
             Form::Sub => subs = true,
         }
         if info.writes_carry && info.dest.is_some() {
-            preferred.get_or_insert(i);
+            writers.push(i);
         }
     }
     if adds && subs {
@@ -288,10 +346,28 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
             candidates: candidates.len(),
         });
     }
+    // T11.17.1: a carry-threading writer is a valid link only if it is the sole
+    // writer of the stored value.  Two writers with distinct destinations are
+    // independent output limbs; collapsing them to one recurrence would
+    // silently drop an equation, so refuse instead of picking the first.
+    let mut destinations = BTreeSet::new();
+    for &i in &writers {
+        let info = semantic(&body[i]);
+        if let Some(operand) = info.dest.and_then(|dest| body[i].operands.get(dest)) {
+            destinations.insert(hol_register(operand));
+        }
+    }
+    if destinations.len() > 1 {
+        return Err(LiftRefusal::AmbiguousCarryWriter {
+            candidates: writers.len(),
+        });
+    }
     let Some(first) = candidates.first().copied() else {
         return Err(LiftRefusal::NoArithmeticStep);
     };
-    let link = preferred.unwrap_or(first);
+    // Among several writers of the same destination, the last is the reaching
+    // definition; the earlier ones are overwritten.
+    let link = writers.last().copied().unwrap_or(first);
     let step = &body[link];
     let info = semantic(step);
     let form = info.form.ok_or(LiftRefusal::NoArithmeticStep)?;
@@ -313,17 +389,9 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
     let flag =
         derive::carried_flag_register(arch.as_str(), body).ok_or(LiftRefusal::NoCarryFlag)?;
     let encoding = derive::carry_encoding(arch.as_str(), form == Form::Sub, &flag, Some(&info));
-    let word = body.iter().find_map(|candidate| {
-        let info = semantic(candidate);
-        if !info.self_carry_materialisation {
-            return None;
-        }
-        let register = candidate.operands.first()?;
-        Some(CarryTerm {
-            register: hol_register(register),
-            encoding: derive::carry_encoding(arch.as_str(), true, register, Some(&info)),
-        })
-    });
+    // T11.17.4: the metadata only says the form *can* materialise the carry;
+    // the decoded operands decide whether it does (`sbb r,r`, not `sbb r,s`).
+    let word = mask_materialisation(arch, body, &sem);
 
     Ok(StepEquation {
         arch,
@@ -345,6 +413,67 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
 
 fn hol_register(op: &str) -> String {
     op.trim().trim_start_matches('%').to_ascii_uppercase()
+}
+
+/// The borrow-mask materialisation `SBB r,r` in `body`, if it is the reaching
+/// definition of `r`.
+///
+/// The mnemonic metadata (`self_carry_materialisation`) only says the form
+/// *can* copy the carry into its destination.  `SBB r,r` computes `r - r - CF`,
+/// i.e. `-CF`, the all-ones mask, whereas `SBB r,s` with `r != s` is an ordinary
+/// subtraction; the two are indistinguishable from the mnemonic, so operand
+/// equality after normalisation is required (T11.17.4).  The instruction is
+/// accepted only when it is the reaching definition of the mask register within
+/// the decoded body.
+fn mask_materialisation(
+    arch: Arch,
+    body: &[Step],
+    sem: &BTreeMap<&'static str, InstructionSemantics>,
+) -> Option<CarryTerm> {
+    let semantic = |step: &Step| {
+        sem.get(step.mnemonic.as_str())
+            .copied()
+            .unwrap_or(derive::NO_SEMANTICS)
+    };
+    let mut reaching: Option<(usize, String, InstructionSemantics)> = None;
+    for (i, candidate) in body.iter().enumerate() {
+        let info = semantic(candidate);
+        if !info.self_carry_materialisation {
+            continue;
+        }
+        let Some(dest) = info.dest else { continue };
+        let Some(dest_operand) = candidate.operands.get(dest) else {
+            continue;
+        };
+        let dest_register = hol_register(dest_operand);
+        let all_same = !info.sources.is_empty()
+            && info.sources.iter().all(|&ix| {
+                candidate
+                    .operands
+                    .get(ix)
+                    .is_some_and(|operand| hol_register(operand) == dest_register)
+            });
+        if all_same {
+            reaching = Some((i, dest_register, info));
+        }
+    }
+    let (index, register, info) = reaching?;
+    // Reaching definition: no later decoded instruction may redefine the mask
+    // register.  Only forms with a modelled destination are visible here, so
+    // this errs towards refusal.
+    let redefined = body[index + 1..].iter().any(|later| {
+        semantic(later)
+            .dest
+            .and_then(|dest| later.operands.get(dest))
+            .is_some_and(|operand| hol_register(operand) == register)
+    });
+    if redefined {
+        return None;
+    }
+    Some(CarryTerm {
+        register: register.clone(),
+        encoding: derive::carry_encoding(arch.as_str(), true, &register, Some(&info)),
+    })
 }
 
 /// The statement arrays the invariant is stated over.
@@ -398,6 +527,10 @@ pub enum Atom {
     LowDigits { array: String, count: Expr },
     /// `bignum_from_memory(pointer,count) s`.
     BignumFromMemory { pointer: String, count: Expr },
+    /// The pre-loop carry `c_0`, retained only when `c_0 = 0` is not
+    /// established.  It is a pre-state value, so it is rendered symbolically
+    /// (`c_0`) rather than through the current state `s`.
+    InitialCarry { carry: CarryValue },
 }
 
 /// The value a weighted term multiplies.
@@ -523,6 +656,7 @@ impl Atom {
                 let space = if style.bignum_space { " " } else { "" };
                 format!("bignum_from_memory{space}({pointer},{}) s", count.bare())
             }
+            Atom::InitialCarry { .. } => "c_0".to_string(),
         }
     }
 }

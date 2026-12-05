@@ -5,7 +5,8 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    lift_step, Arch, Arrays, Atom, CarryValue, Expr, InvariantTerm, LiftRefusal, StepEquation,
+    lift_step, Arch, Arrays, Atom, CarryValue, Expr, InitialCarry, InvariantTerm, LiftRefusal,
+    StepEquation,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::proof_ir::CarryEncoding;
@@ -212,5 +213,100 @@ fn an_empty_classification_is_a_typed_refusal_not_a_guess() {
             ],
         ),
         Err(LiftRefusal::AmbiguousForm { candidates: 2 })
+    );
+}
+
+// T11.17.1: two same-form carry writers are not one transition.  With
+// `adcs x4,x4,x8` and `adcs x5,x5,x9` the true transition may produce two
+// output limbs and several carries; silently selecting the first is the defect.
+#[test]
+fn two_independent_carry_writers_are_not_reduced_to_one() {
+    let body = vec![
+        step("adcs", &["x4", "x4", "x8"]),
+        step("adcs", &["x5", "x5", "x9"]),
+    ];
+    match lift_step(Arch::Arm, &body) {
+        Err(LiftRefusal::AmbiguousCarryWriter { candidates }) => {
+            assert_eq!(candidates, 2, "both carry writers are candidates");
+        }
+        Ok(equation) => panic!(
+            "two independent carry writers must be refused, not reduced to one: lifted {equation:?}"
+        ),
+        Err(other) => panic!("expected a typed carry-writer ambiguity, got {other:?}"),
+    }
+}
+
+// T11.17.3: the general relation is `Z_i + B^i c_i = A_i + D_i + c_0`.  When no
+// initialisation obligation has established `c_0 = 0`, the boundary term must
+// be retained.
+#[test]
+fn an_unproved_initial_carry_is_retained() {
+    let equation = arm_add();
+    let carry = CarryValue::from_term(&equation.carry_in);
+    let retained = equation.sum_with_initial(
+        carry,
+        InitialCarry::Unestablished,
+        Expr::var("i"),
+        &arrays(),
+    );
+    let rendered = retained.render();
+    assert!(
+        rendered.contains("c_0"),
+        "the unproved initial carry must be retained: {rendered}"
+    );
+    // Retaining the boundary term must not disturb the left side.
+    assert_eq!(
+        retained.lhs,
+        equation.sum(Expr::var("i"), &arrays()).lhs,
+        "the retained term belongs on the right side"
+    );
+}
+
+// T11.17.3, anchor-preserving path: the six anchors establish `c_0 = 0`, so the
+// term is omitted and the rendered invariant is byte-identical.
+#[test]
+fn a_proved_zero_initial_carry_is_omitted() {
+    let equation = arm_add();
+    let carry = CarryValue::from_term(&equation.carry_in);
+    let proved = equation.sum_with_initial(carry, InitialCarry::Zero, Expr::var("i"), &arrays());
+    let rendered = proved.render();
+    assert!(
+        !rendered.contains("c_0"),
+        "c_0 = 0 is established, so it is omitted: {rendered}"
+    );
+    assert_eq!(
+        rendered,
+        equation.sum(Expr::var("i"), &arrays()).render(),
+        "the proved-zero path is the existing anchor rendering"
+    );
+}
+
+// T11.17.4: `sbb rax,rax` is `-CF`, i.e. the all-ones borrow mask.
+#[test]
+fn sbb_r_r_materialises_a_mask() {
+    let equation =
+        lift_step(Arch::X86, &[step("sbb", &["rax", "rax"])]).expect("sbb rax,rax lifts");
+    assert_eq!(equation.form, Form::Sub);
+    let word = equation
+        .word
+        .expect("sbb rax,rax materialises a borrow mask");
+    assert_eq!(
+        word.encoding,
+        CarryEncoding::MaskThenNegate { width: 64 },
+        "the materialised borrow is a mask the routine later negates"
+    );
+}
+
+// T11.17.4: `sbb rax,rbx` is `rax - rbx - CF`, an ordinary digit subtraction.
+// Recognising it as a mask from the mnemonic alone is the defect.
+#[test]
+fn sbb_r_other_is_a_subtraction_not_a_mask() {
+    let equation =
+        lift_step(Arch::X86, &[step("sbb", &["rax", "rbx"])]).expect("sbb rax,rbx lifts");
+    assert_eq!(equation.form, Form::Sub);
+    assert!(
+        equation.word.is_none(),
+        "sbb rax,rbx computes a subtraction, not a borrow mask: {:?}",
+        equation.word
     );
 }

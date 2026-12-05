@@ -11913,31 +11913,55 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   without waiting for AI-provider credentials** — they need no external model.
 
 ### T11.17 Correctness of the new derivation layer (review of 5 December, 03:03)
-- [ ] **T11.17.1 `lift_step` must not pick the first suitable instruction.** With
+- [x] **T11.17.1 `lift_step` must not pick the first suitable instruction.** With
   `adcs x4,x4,x8; adcs x5,x5,x9` both instructions have the same form; selecting the first is
   an unflagged ambiguity, and the true transition may involve two output limbs and several
   carries. Either derive a **system** of equations from the whole relevant dependency graph or
   refuse with a typed ambiguity error. Test: the two-`adcs` case is refused (or yields both
   equations), never silently reduced to one.
+  **Done (XCII.109):** carry-threading writers are collected; more than one distinct destination
+  is `LiftRefusal::AmbiguousCarryWriter`; same-destination writers take the last (reaching
+  definition). Test `two_independent_carry_writers_are_not_reduced_to_one` fails before, passes
+  after. All six anchors byte-identical. Receipt `research/receipts/xcii109-derive-correctness.md`.
 - [ ] **T11.17.2 Decoded operands must determine the invariant's operands.** `sum_with` uses a
   caller-supplied `Arrays` mapping; nothing establishes that the decoded registers came from
   those arrays. Add the link memory-load → versioned register → arithmetic transition →
   destination store (SSA, `T10.2.3`), or refuse when the link is not established. A swapped
   operand mapping is especially dangerous for subtraction: add a test that a swapped mapping
   is refused.
-- [ ] **T11.17.3 Do not drop the initial carry unconditionally.** The general relation is
+  **Open.** The `Arrays { a, b, z }` map is still an argument to `sum`/`sum_with`; the SSA link
+  from the decoded loads/stores to those names is not built, so a swapped mapping is still not
+  refused. Deferred: it is a dataflow change, not a derivation-layer correction, and the six
+  anchor call sites pass the map positionally. Not attempted in XCII.109.
+- [x] **T11.17.3 Do not drop the initial carry unconditionally.** The general relation is
   `Z_i + B^i c_i = A_i + D_i + c_0`. Keep the initial boundary term in the IR until an
   initialisation obligation discharges it; emit `c_0` when it is not proved zero. Test both
   paths.
-- [ ] **T11.17.4 Mask materialisation needs operand equality.** `sbb rax,rax` can materialise a
+  **Done (XCII.109):** new `InitialCarry::{Zero, Unestablished}` and
+  `sum_with_initial`; `Unestablished` retains `Atom::InitialCarry` (rendered `c_0`), `Zero` is
+  the anchor-preserving path (`sum`/`sum_word`/`sum_with` delegate `Zero`). Tests
+  `an_unproved_initial_carry_is_retained` (fails before, passes after) and
+  `a_proved_zero_initial_carry_is_omitted` (passes both). The establishment flag is still
+  caller-supplied; deriving it is part of T11.17.2/T11.17.5. Receipt `xcii109-derive-correctness.md`.
+- [x] **T11.17.4 Mask materialisation needs operand equality.** `sbb rax,rax` can materialise a
   borrow mask; `sbb rax,rbx` computes a subtraction. Recognition must depend on operand
   equality plus reaching definitions and certified transition semantics, not on mnemonic
   metadata. Tests for both forms.
+  **Done (XCII.109):** `mask_materialisation` requires destination/source register equality
+  after normalisation plus a reaching definition (no later modelled write); otherwise it
+  returns `None`. Tests `sbb_r_r_materialises_a_mask` (passes both) and
+  `sbb_r_other_is_a_subtraction_not_a_mask` (fails before, passes after). Anchors byte-identical.
+  Receipt `xcii109-derive-correctness.md`.
 - [ ] **T11.17.5 The recurrence needs a derivation certificate.** Record, and check, that:
   (a) the decoded instructions imply the recurrence, (b) the weighted sum follows, (c) the
   intermediate boundary terms cancel, (d) initialisation and range side conditions hold,
   (e) the final relation implies the specification. Until then, say plainly that the new
   intermediate construction is not independently certified (only the final HOL proof is).
+  **Open.** Still only the final HOL proof is certified. The step→recurrence, weighted
+  sum, cancellation, side conditions and specification link are constructed in
+  `arith_derive.rs` but not checked by an independent certificate. The correctness fixes in
+  XCII.109 remove the three known inference errors; they do not supply the certificate.
+  Not attempted in XCII.109.
 
 ### T11.18 Protocol and environment separation (review of 5 December, 02:57 + 03:03)
 - [ ] **T11.18.1 Two capture environments.** Retrospective replay may use the existing proof

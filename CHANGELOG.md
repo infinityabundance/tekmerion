@@ -9,6 +9,23 @@ per-answer totals by a constant).
 
 ### Deriving the mathematics
 
+- **The derived recurrence is now a correct inference step (XCII.109 / T11.17.1, T11.17.3, T11.17.4).**
+  `src/tools/arith_derive.rs` no longer reduces several carry-threading writers to the first: a
+  body whose carry writers have more than one distinct destination is refused with
+  `LiftRefusal::AmbiguousCarryWriter`, and same-destination writers take the last (reaching)
+  definition. The telescoped relation keeps the initial boundary: `InitialCarry::{Zero,
+  Unestablished}` and `sum_with_initial` retain `c_0` unless an establishment says it is zero, so
+  the anchors' `c_0 = 0` path is byte-identical while an unproved initial carry is no longer
+  assumed away. A borrow mask is recognised from destination/source operand equality (after
+  normalisation) and a reaching definition, not from the mnemonic metadata, so `sbb rax,rbx` is
+  an ordinary subtraction and `sbb rax,rax` is still `MaskThenNegate`. Three new assertions fail
+  on the committed slice and pass after; all six anchors are byte-identical (`fec6d538…` 376129,
+  `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…`
+  377206); `cargo test --offline` green; clippy clean; ledger unchanged at 253 accepted. The
+  recurrence still has no independent derivation certificate (T11.17.5) and the operand→array
+  link is still caller-supplied (T11.17.2). Receipt:
+  `research/receipts/xcii109-derive-correctness.md`.
+
 - **The conservation invariant is derived, not formatted (XCII.107 / T11.6.1, T11.6.2, T11.5.2).**
   New `src/tools/arith_derive.rs` lifts the decoded per-iteration step (`adcs`/`sbcs`,
   `adc`/`sbb`) into a typed `StepEquation`, weights it by `B^j`, sums over `j < i`,
