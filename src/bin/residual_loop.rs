@@ -150,16 +150,18 @@ impl Config {
 }
 
 /// The expected theorem for this task: the last dot-separated component of the
-/// task id is the theorem name.  The conclusion hash must be supplied; without
-/// it the loop cannot bind the proved object to the statement it wanted.
-fn expected_theorem(cfg: &Config) -> Result<ExpectedTheorem, String> {
+/// task id is the theorem name.  The conclusion hash and the object digest must
+/// be supplied; without them the loop cannot bind the proved object to the
+/// statement and binary it wanted.  The object digest here is the *expected*
+/// binding; the acceptance digest is the one the capture process computes.
+fn expected_theorem(cfg: &Config, object_sha256: &str) -> Result<ExpectedTheorem, String> {
     let name = cfg.task.rsplit('.').next().unwrap_or(&cfg.task).to_string();
     let conclusion_sha256 = cfg.expected_conclusion_sha256.clone().ok_or_else(|| {
         "strict adjudication requires --expected-conclusion-sha256; \
          a theorem name alone does not bind the conclusion (T10.5.2)"
             .to_string()
     })?;
-    Ok(ExpectedTheorem::new(name, conclusion_sha256).with_source(cfg.task.clone()))
+    Ok(ExpectedTheorem::new(name, conclusion_sha256, object_sha256).with_source(cfg.task.clone()))
 }
 
 /// The compiled-object digest recorded for this task in the artefact bindings.
@@ -239,9 +241,10 @@ impl Prover for HolProver {
     fn attempt(&mut self, candidate: &Candidate) -> Result<(), String> {
         self.calls += 1;
         let n = self.calls;
-        // Bind the expected identity before spending a proof run.  A caller
-        // that cannot name the conclusion cannot obtain a checked verdict.
-        let expected = expected_theorem(&self.cfg)?;
+        // Bind the expected identities before spending a proof run.  A caller
+        // that cannot name the conclusion and the object cannot obtain a
+        // checked verdict.  The object digest here is only the *expected*
+        // binding; the acceptance digest is computed by the capture process.
         let object_sha256 = self
             .cfg
             .object_sha256
@@ -253,6 +256,7 @@ impl Prover for HolProver {
                     self.cfg.task
                 )
             })?;
+        let expected = expected_theorem(&self.cfg, &object_sha256)?;
         let answer_path = self.cfg.out_dir.join(format!("attempt_{n}.answer"));
         let mode = if self.partial { "partial" } else { "answer" };
         let mut command = Command::new(&self.cfg.emit);
@@ -309,7 +313,6 @@ impl Prover for HolProver {
             &transcript,
             &expected,
             &answer_bytes,
-            &object_sha256,
         ) {
             self.notes.borrow_mut().push(AttemptNote {
                 iteration: n,

@@ -11634,23 +11634,38 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `{task,expected_statement_sha256,adjudicated_conclusion_sha256}`. Receipt XCII.102 §A.3.
 
 ### T11.2 Live stamped-kernel adjudication (P0, highest-priority infrastructure)
-- [ ] **T11.2.1** Integrate the genuine **stamped kernel** into the live capture path. The
-  plain capture kernel exposes only the session axiom list (2,437 axioms), so
-  `residual_loop` refuses every live verdict at the axiom-mask gate. A live DSFB discovery run
-  must be able to reach `Checked`.
-- [ ] **T11.2.2** Demonstrate one **actual** successful end-to-end live adjudication: emit →
-  capture in the stamped kernel → structured verdict → `CheckedVerdict` with mask `[1,2,3]`,
-  hyp 0, frees 0. Synthetic transcript tests are not sufficient.
+- [x] **T11.2.1** Integrate the genuine **stamped kernel** into the live capture path. Done
+  XCII.105: `tools/residual_capture.sh` now compiles against `.bench/hol-light-stamp3` and loads
+  the genuine XCII.34 prelude (`x25_prelude_<arch>` + `x25_defs`), whose library proofs are not
+  `CHEAT_TAC` placeholders; the axiom registry stays at 3. A live capture of
+  `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT` reached `status=checked` with `axiom_mask=1,2,3`.
+  The full `residual_loop` DSFB discovery run was not re-executed in this task; the
+  capture→adjudicator path is what was proven.
+- [x] **T11.2.2** Demonstrate one **actual** successful end-to-end live adjudication. Done
+  XCII.105: `emit` → stamped capture → structured verdict → `CheckedVerdict` on
+  `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT`: `axiom_mask=[1,2,3]`, `hyp=0`, `frees=0`,
+  `object_sha256=ce3b7bcf…`, `conclusion_sha256=dc7e912a…`. The expected conclusion digest was
+  bootstrapped from the same capture (independent statement binding is T11.1.4); the expected
+  object digest is the committed `artifact-bindings.csv` value. Receipt
+  `research/receipts/xcii105-live-adjudication.md`.
 - [ ] **T11.2.3** Isolate the success oracle from candidate construction (a separate process
-  writing the verdict, not a marker the candidate can print).
+  writing the verdict, not a marker the candidate can print). **Still open:** the candidate and
+  the producer share one OCaml runtime and stdout; a candidate can print a forged verdict line.
 
 ### T11.3 Adjudication hardening
-- [ ] **T11.3.1** Enforce `frees = 0` (currently recorded, not gated), with a negative test.
-- [ ] **T11.3.2** The object digest must be established from the **actual object consumed by
-  the proof process**, not supplied by the caller or read from the ledger. Record how it is
-  obtained (e.g. the kernel loader's own file digest).
-- [ ] **T11.3.3** Per-theorem axiom dependencies via the stamped kernel (`axioms th`), replacing
-  the session-registry adaptation.
+- [x] **T11.3.1** Enforce `frees = 0`, with a negative test. Done XCII.105:
+  `Rejection::FreeVariables`; `tests` include `a_verdict_with_free_variables_is_refused`. The
+  test fails with the gate removed and passes with it (receipt).
+- [x] **T11.3.2** Establish the object digest from the **actual object consumed by the proof
+  process**, not a caller parameter. Done XCII.105: `report_structured` hashes the ELF named by
+  the `define_assert_from_elf "<mc>" "<path>"` call the goal uses, inside the capture process;
+  `ExpectedTheorem` carries only the *expected* digest and `adjudicate` compares the two
+  (`Rejection::ObjectMismatch`). Test `a_verdict_with_a_caller_supplied_object_digest_is_refused`.
+  **Limit:** the digest binds the ELF file bytes, not a semantic equivalence; the producer is
+  still the same process family as the candidate.
+- [x] **T11.3.3** Per-theorem axiom dependencies via the stamped kernel, replacing the
+  session-registry adaptation. Done XCII.105: the producer uses `stamp_of th`; the live capture
+  reports `axiom_mask=1,2,3`.
 
 ### T11.4 CFG-derived regions, not interval heuristics (P0)
 - [ ] **T11.4.1** `shape::select_principal` prefers the final phase when it is neither padding
@@ -11798,11 +11813,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   **inaccessible to the synthesis engine**. Otherwise the certificate can supply the very
   mathematical structure the experiment is meant to test. Record the access control and the
   test that the compiler cannot read them.
-- [ ] **T11.15.3** Process isolation is not logical isolation: the verdict producer being a
-  separate process (T11.2.3) does not by itself create a trust boundary. The checker must
-  validate the **actual proof evidence, the statement, the binary identity and the
-  dependencies**; state explicitly which of these the separate process and the kernel each
-  validate.
+- [x] **T11.15.3** Process isolation is not logical isolation: state explicitly which of proof
+  evidence, statement, binary identity and dependencies each layer validates. Done XCII.105:
+  `src/tools/verdict.rs` ("Trust boundary") and the receipt classify **proof evidence** and
+  **dependencies** as kernel-validated (independent of the candidate's claim), and
+  **statement** and **binary identity** as validation-by-the-candidate. The oracle is still in
+  the candidate's process (T11.2.3 remains open).
 - [ ] **T11.15.4** For the causal experiment, name **which information DSFB supplied that the
   strongest conventional arm did not have, and how that information changed the outcome**.
   Coverage/cost deltas alone do not establish a new inference principle. Record this as a

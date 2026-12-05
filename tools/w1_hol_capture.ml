@@ -130,6 +130,90 @@ let sha256_hex (message : string) =
     (List.map (fun x -> Printf.sprintf "%08lx" x)
        [!h0; !h1; !h2; !h3; !h4; !h5; !h6; !h7]);;
 
+(* Read a file's bytes (binary).  Used to hash the ELF the setup asserted the  *)
+(* machine code from, inside this process.                                    *)
+let read_binary_file path =
+  let ic = open_in_bin path in
+  let n = in_channel_length ic in
+  let s = really_input_string ic n in
+  close_in ic;
+  s;;
+
+let is_space_char c = c = ' ' || c = '\n' || c = '\t' || c = '\r';;
+
+(* Read the double-quoted string at or after index [i]; returns                *)
+(* [Some (contents, next_index)] or [None].                                    *)
+let quoted_string_at s i =
+  let n = String.length s in
+  let rec skip j = if j < n && is_space_char s.[j] then skip (j + 1) else j in
+  let j = skip i in
+  if j >= n || s.[j] <> '"' then None
+  else
+    let b = Buffer.create 32 in
+    let rec go k =
+      if k >= n then None
+      else if s.[k] = '"' then Some (Buffer.contents b, k + 1)
+      else (Buffer.add_char b s.[k]; go (k + 1))
+    in
+    go (j + 1);;
+
+(* All (constant, elf path) pairs from `define_assert_from_elf "c" "path"`.    *)
+let asserted_object_pairs text =
+  let needle = "define_assert_from_elf" in
+  let nl = String.length needle in
+  let n = String.length text in
+  let rec scan i acc =
+    if i + nl > n then List.rev acc
+    else if String.sub text i nl = needle then
+      match quoted_string_at text (i + nl) with
+      | Some (name, j) ->
+          (match quoted_string_at text j with
+           | Some (path, _) -> scan (i + nl) ((name, path) :: acc)
+           | None -> scan (i + nl) acc)
+      | None -> scan (i + nl) acc
+    else scan (i + 1) acc
+  in
+  scan 0 [];;
+
+let occurs_substring needle haystack =
+  let nl = String.length needle in
+  let nh = String.length haystack in
+  let rec go i =
+    if i + nl > nh then false
+    else if String.sub haystack i nl = needle then true
+    else go (i + 1)
+  in
+  nl > 0 && go 0;;
+
+(* The ELF path the kernel asserted the machine code from.  The path comes     *)
+(* from the benchmark setup text (the same `define_assert_from_elf` call the   *)
+(* kernel executed), selected by the machine-code constant the goal names.    *)
+(* [None] means the choice is unavailable or ambiguous; the verdict is then   *)
+(* `unbound`, never `checked`.                                                *)
+let asserted_object_path goal_text =
+  match Sys.getenv_opt "TEKMERION_CAPTURE_SETUP" with
+  | None -> None
+  | Some setup ->
+      (try
+         let pairs = asserted_object_pairs (read_binary_file setup) in
+         let named =
+           List.filter (fun (name, _) -> occurs_substring name goal_text) pairs
+         in
+         (match named with
+          | [ (_, path) ] -> Some path
+          | _ ->
+              (match pairs with
+               | [ (_, path) ] -> Some path
+               | _ -> None))
+       with _ -> None);;
+
+(* SHA-256 of the ELF bytes on disk, computed in this process. *)
+let object_sha256 goal =
+  match asserted_object_path (canon (string_of_term goal)) with
+  | None -> None
+  | Some path ->
+      (try Some (sha256_hex (read_binary_file path)) with _ -> None);;
+
 let dump_goals tag gl =
   Printf.fprintf out "BEGIN %s COUNT %d\n" tag (List.length gl);
   List.iteri
@@ -158,20 +242,12 @@ let run_capture tag tm tac =
 (* INFINITY_AX are the three basic axioms, numbered 1..3.  Any other axiom    *)
 (* used by the derivation is given an id from 4 upward, so the mask is not    *)
 (* silently truncated to the foundational three.                              *)
-let axiom_mask th =
-  let used = List.map concl (axioms th) in
-  let foundational =
-    List.map concl [ETA_AX; SELECT_AX; INFINITY_AX] in
-  let ids =
-    List.fold_left
-      (fun acc (i, c) -> if List.mem c used then i :: acc else acc)
-      [] (List.mapi (fun i c -> (i + 1, c)) foundational) in
-  let extra =
-    List.fold_left
-      (fun acc c ->
-         if List.mem c foundational || List.mem c acc then acc else c :: acc)
-      [] used in
-  List.rev ids @ List.mapi (fun i _ -> 4 + i) extra;;
+(* The mask is the theorem's own per-axiom stamp from the stamp3 kernel         *)
+(* (`stamp_of th`), not the session-wide registry.  The three basic axioms are  *)
+(* allocated ids 1..3 by construction; any other axiom the derivation touches  *)
+(* gets an id >= 4, so the mask cannot silently truncate to the foundational    *)
+(* set.                                                                        *)
+let axiom_mask th = stamp_of th;;
 
 (* Emit the structured verdict for a proved theorem.  The counts, the mask and  *)
 (* the conclusion hash are read from `th`.  A HOL Light `thm` is anonymous    *)
@@ -187,11 +263,17 @@ let report_structured name goal th =
   else begin
     let conclusion = canon (string_of_term (concl th)) in
     let mask = axiom_mask th in
-    Printf.fprintf out
-      "===VERDICT=== status=checked theorem=%s conclusion_sha256=%s hyp=%d frees=%d axiom_mask=%s\n"
-      name (sha256_hex conclusion) (List.length (hyp th))
-      (List.length (frees (concl th)))
-      (String.concat "," (List.map string_of_int mask))
+    match object_sha256 goal with
+    | None ->
+        Printf.fprintf out
+          "===VERDICT=== status=unbound theorem=%s reason=object-unknown\n"
+          name
+    | Some obj ->
+        Printf.fprintf out
+          "===VERDICT=== status=checked theorem=%s conclusion_sha256=%s hyp=%d frees=%d axiom_mask=%s object_sha256=%s\n"
+          name (sha256_hex conclusion) (List.length (hyp th))
+          (List.length (frees (concl th)))
+          (String.concat "," (List.map string_of_int mask)) obj
   end;
   flush out;;
 

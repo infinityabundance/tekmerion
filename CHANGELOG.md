@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Trusted live adjudication
+
+- **Stamp3 live capture, `frees` gate, producer-computed object digest (XCII.105 / T11.2.1,
+  T11.2.2, T11.3.1–T11.3.3, T11.15.3).** `tools/residual_capture.sh` now loads the genuine
+  XCII.34 prelude (`x25_prelude_<arch>` + `x25_defs`, real library proofs) in the
+  `.bench/hol-light-stamp3` kernel, so the per-theorem `stamp_of th` mask is `[1,2,3]`; the
+  benchmark `retrieve-problem` setup (with `CHEAT_TAC` placeholders) is no longer used. The
+  producer hashes the ELF named by the task's `define_assert_from_elf` call inside the capture
+  process, and `ExpectedTheorem` carries only the expected binding; `adjudicate` refuses a
+  differing digest (`ObjectMismatch`) and now refuses `frees != 0` (`FreeVariables`). The live
+  task `arm.bignum_iszero.BIGNUM_ISZERO_CORRECT` reached `CheckedVerdict` with
+  `axiom_mask=[1,2,3]`, `hyp=0`, `frees=0`, object digest `ce3b7bcf…`; the four answer anchors
+  and the two Windows SHAs are unchanged and the ledger is unchanged at 253 accepted. Trust
+  boundary: proof evidence and dependencies are kernel-validated; statement and binary identity
+  remain validation-by-the-candidate until T11.2.3. Receipt:
+  `research/receipts/xcii105-live-adjudication.md`.
+
 ### Evidence and release engineering
 
 - **Evidence schema corrected (XCII.104 / T11.16).** Independent construction is now a
