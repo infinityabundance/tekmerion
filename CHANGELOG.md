@@ -7,6 +7,33 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` top carry is propagated, not zero (T11.26.1 / T11.22.13)
+
+- **A source study of the ARM `bignum_madd` object settles the window question.** The inner pass
+  adds each product into the three-word accumulator `(c,h,l)` by `adds l; adcs h; adc c`; after
+  `str z[k]=l` the pair `mov x6,x7; mov x7,x8` sets the next carried value to `(l,h)=(h,c)`, i.e.
+  `V_k = c*B + h = A_k div B`. The top word `c` is **absorbed into the next outer word**, not
+  required to be zero (verdict (b)); the concrete `m=n=2, p=4`, maximal-limb trace reaches `c=1`.
+- **The corrected invariant is derivable.** What must hold is that no carry leaves the three-word
+  window, `A < B^3`. The real premises give it: the initial state is `V_{k-1}+z_k < B^2 + B`
+  (two-word carry plus one limb), each product is `< B^2`, and the diagonal length is
+  `N_k <= min(m,n) <= (m+n)/2 <= p/2 < B/2` (because `p < B = 2^64`), so the derived maximum is
+  `B^3/2 + B/2 - 1 < B^3` (residue `(B^3 - B)/2`). XCII.136's `A_0 < B^3`, `N < B` premises were
+  too loose; the loose verdict is retained as the counter-model.
+- **Typed and tested.** `src/tools/arith_derive/range.rs` adds `RangeFact::carried_words`,
+  `RangeFact::propagated_carry`, `RangeObligation::madd_carried_window` and
+  `WindowAssessment::carried_madd` (all through already-exported types; no `mod.rs` or renderer
+  change). New tests: `a_carried_value_is_bounded_by_its_word_count`,
+  `the_carried_madd_window_is_proved_from_the_real_premises`,
+  `the_madd_returned_carry_propagates_the_exact_result`,
+  `the_madd_top_word_can_be_nonzero_and_is_propagated`. The concrete `m=1,n=1,p=2` maximal-limb
+  instance gives `z[0]=0`, `z[1]=B-2`, returned carry `1`, with `R = low + B^2*1` exactly.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); full suite
+  1,228 passed / 0 failed / 7 ignored; clippy `--all-targets -D warnings` clean; ledger untouched
+  at 253. No proof ran; the kernel instantiation of the outer relation remains open. Receipt
+  `research/receipts/xcii137-madd-carry.md`.
+
 ### Typed range analysis for the `madd` window bound (T11.22.13)
 
 - **A typed range layer, aimed at the one obstruction the coverage lattice ranks first.**

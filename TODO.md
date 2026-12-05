@@ -12430,6 +12430,22 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `the_range_replay_is_not_a_witness_but_a_checked_verdict_is`. **Still open:**
   the range obligation is not kernel-discharged; it remains pending. Receipt
   `research/receipts/xcii136-range.md`.
+  **XCII.137 corrects the model from the decoded object.** The ARM `bignum_madd`
+  inner pass updates `(c,h,l)` by `adds l; adcs h; adc c`, then after
+  `str z[k]=l` the pair `mov x6,x7; mov x7,x8` sets `(l,h)=(h,c)`, i.e.
+  `V_k = c*B + h = A_k div B`. The top word `c` is **propagated into the next
+  outer word**, not required to be zero (verdict (b)); it can be nonzero (the
+  `m=n=2, p=4`, maximal-limb trace reaches `c=1`). What must hold is that no
+  carry leaves the three-word window, `A < B^3`. That is **derivable** from the
+  real premises: the initial state is `V_{k-1}+z_k < B^2 + B` (two-word carry
+  plus one input limb), each product is `< B^2`, and the diagonal length is
+  `N_k <= min(m,n) <= (m+n)/2 <= p/2 < B/2` (since `p < B = 2^64`), so
+  `A <= (B^2-1)+(B-1)+((B-1)/2)*(B^2-1) = B^3/2 + B/2 - 1 < B^3`. The old
+  `A_0 < B^3`, `N < B` premises were too loose. Encoded as
+  `RangeFact::carried_words`, `RangeFact::propagated_carry`,
+  `RangeObligation::madd_carried_window` and `WindowAssessment::carried_madd`;
+  the loose `assess_window` verdict is kept unchanged as the counter-model.
+  Receipt `research/receipts/xcii137-madd-carry.md`.
 
 ### T11.23 Research strategy (5 December, frontier memo)
 - [ ] **T11.23.1 Position: residual-directed certified deductive compilation for machine
@@ -12624,7 +12640,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `A_0 < B^3`, but `N < B` and the `m + n <= p` width bound do not imply it (the loose maximum is
   `2*B^3 - B^2 - 1 > B^3 - 1`); the missing fact is the top-carry-zero invariant at every inner
   step, which remains unproved. `madd` therefore still refuses and no judge `OK` is claimed.
-  Receipt `research/receipts/xcii136-range.md`.
+  Receipt `research/receipts/xcii136-range.md`. **XCII.137 resolves the named fact:** the top
+  word is the *propagated* carry `V_k = A_k div B < B^2`, and the no-carry-out-of-window invariant
+  `A < B^3` follows from the true premises (`V_{k-1} < B^2`, `N_k <= min(m,n) < B/2`). With the
+  decoded `str z[k]=l; mov l,h; mov h,c` the outer relation is
+  `R = sum_{t<p} z'[t] B^t + B^p V_{p-1}`, and under `m+n <= p`
+  `V_{p-1} = floor(R/B^p) in {0,1}` is exactly the returned word (the archived HOL
+  postcondition). What remains for T11.26.1 is the **kernel instantiation** of this relation
+  against the postcondition, not the range fact itself; `madd` still refuses and no judge `OK`
+  is claimed. Receipt `research/receipts/xcii137-madd-carry.md`.
 - [ ] **T11.26.2** Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched

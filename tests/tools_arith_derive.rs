@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::RangeBound;
 use tekmerion::tools::arith_derive::{
     assess_window, RangeFact, RangeObligation, RangeReplay, SymbolTable, SymbolicExpr,
-    WindowVerdict,
+    WindowAssessment, WindowVerdict,
 };
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, compose_steps, derive_overflow_correction,
@@ -3756,6 +3756,175 @@ fn the_madd_window_is_not_provable_from_the_stated_widths() {
         }
         other => panic!("the stated widths do not prove the window: {other:?}"),
     }
+}
+
+// The carry between `madd` outer passes is a *two-word* value (`V < B^2`), not the
+// loose three-word `A_0 < B^3`; and a pass with `A < B^3` propagates
+// `V = A div B < B^2`.  Both bounds are `B^2 - 1`.
+#[test]
+fn a_carried_value_is_bounded_by_its_word_count() {
+    let base = power_of_two_test(64);
+    let b2 = base.mul(&base);
+    let expected = Some(b2.sub(&ExactInt::one()));
+
+    let carried = RangeFact::carried_words(Quantity::value("V"), 64, 2);
+    assert_eq!(
+        carried
+            .upper
+            .as_ref()
+            .and_then(|bound| bound.upper_value())
+            .cloned(),
+        expected
+    );
+
+    let propagated = RangeFact::propagated_carry(Quantity::value("A"), 64, 3);
+    assert_eq!(
+        propagated
+            .upper
+            .as_ref()
+            .and_then(|bound| bound.upper_value())
+            .cloned(),
+        expected
+    );
+}
+
+// With the *real* premises — carried value `< B^2`, input limb `< B`, product
+// `< B^2`, diagonal length `<= (B - 1)/2` — the three-word window `A < B^3` is
+// proved.  This is the correction to the loose `A_0 < B^3`, `N < B` premises.
+#[test]
+fn the_carried_madd_window_is_proved_from_the_real_premises() {
+    let base = power_of_two_test(64);
+    let b2 = base.mul(&base);
+    let b3 = b2.mul(&base);
+    let two = ExactInt::from_i64(2);
+    let one = ExactInt::one();
+
+    let half = power_of_two_test(63).sub(&one); // (B - 1)/2
+    let expected = b2
+        .sub(&one)
+        .add(&base.sub(&one))
+        .add(&half.mul(&b2.sub(&one)));
+    // (B^2-1) + (B-1) + ((B-1)/2)*(B^2-1) = B^3/2 + B/2 - 1 = (B^3 + B - 2)/2.
+    assert_eq!(expected.mul(&two), b3.add(&base).sub(&two));
+    assert!(expected < b3, "the real premises keep A inside B^3");
+
+    let obligation = RangeObligation::madd_carried_window(64);
+    let derived = obligation
+        .derived_upper()
+        .expect("the carried-window premises are concrete")
+        .constant_value()
+        .clone();
+    assert_eq!(derived, expected);
+
+    match obligation.replay(&BTreeMap::new()) {
+        RangeReplay::Proved { residue } => {
+            assert_eq!(residue, b3.sub(&one).sub(&derived));
+            assert!(residue > ExactInt::zero());
+        }
+        other => panic!("the real premises should prove the window: {other:?}"),
+    }
+
+    let assessment = WindowAssessment::carried_madd(64);
+    assert_eq!(assessment.derived_max, expected);
+    assert_eq!(assessment.window, b3);
+    assert!(
+        assessment.sufficient_condition.contains("propagated"),
+        "the corrected model names the propagated carry: {}",
+        assessment.sufficient_condition
+    );
+    assert!(matches!(assessment.verdict, WindowVerdict::Proved { .. }));
+
+    // The loose premises are still not enough; the corrected bound is strictly
+    // tighter, and only the corrected bound is proved.
+    let loose = assess_window(&b3.sub(&one), &base.sub(&one), &b2, 3);
+    assert!(assessment.derived_max < loose.derived_max);
+    assert!(matches!(
+        loose.verdict,
+        WindowVerdict::RequiresAssumption { .. }
+    ));
+}
+
+// The concrete instance `m = 1, n = 1, p = 2` with maximal limbs.  The exact
+// result is `2*B^2 - 2*B = 1*B^2 + (B^2 - 2*B)`, so the written words are
+// `z[0] = 0`, `z[1] = B - 2` and the returned carry is `1`; the propagated term
+// reconstructs the exact result with no leftover.
+#[test]
+fn the_madd_returned_carry_propagates_the_exact_result() {
+    let base = power_of_two_test(64);
+    let b2 = base.mul(&base);
+    let one = ExactInt::one();
+    let two = ExactInt::from_i64(2);
+
+    let a = base.sub(&one); // x[0] = B - 1
+    let b = base.sub(&one); // y[0] = B - 1
+    let z = base.sub(&one).add(&base.mul(&base.sub(&one))); // z[0] = z[1] = B - 1
+    let result = a.mul(&b).add(&z);
+    assert_eq!(result, b2.mul(&two).sub(&base.mul(&two))); // 2*B^2 - 2*B
+
+    let low = b2.sub(&base.mul(&two)); // B^2 - 2*B
+    let returned = one.clone(); // floor(result / B^2)
+    assert_eq!(result, low.add(&b2.mul(&returned)));
+    assert!(returned < base, "the returned carry is one word");
+
+    // The written words are `0` and `B - 2`, and the lone inner pass has one
+    // product, so its top word is zero; the returned `1` is the carry *above* the
+    // two written words, not an inner overflow.
+    assert_eq!(low, base.mul(&base.sub(&two)));
+}
+
+// A larger instance shows the inner accumulator's top word `c` is *not* always
+// zero: with `m = n = 2`, `p = 4` and maximal limbs it reaches `1` on the
+// two-product diagonals, and it is exactly the propagated carry `V = A div B`.
+#[test]
+fn the_madd_top_word_can_be_nonzero_and_is_propagated() {
+    let base = power_of_two_test(64);
+    let b2 = base.mul(&base);
+    let one = ExactInt::one();
+    let two = ExactInt::from_i64(2);
+    let limb = base.sub(&one);
+    let product = limb.mul(&limb); // (B - 1)^2
+
+    // `V_{k-1}` before each pass (`V_{-1}=0`), computed from the recurrence:
+    // 0, B-1, 2B-2, B, 1.
+    let carried = [
+        ExactInt::zero(),
+        base.sub(&one),
+        base.sub(&one).mul(&two),
+        base.clone(),
+        one.clone(),
+    ];
+    // Diagonal products for maximal limbs: P_0 = P, P_1 = 2P, P_2 = P, P_3 = 0.
+    let diagonal = [
+        product.clone(),
+        product.mul(&two),
+        product.clone(),
+        ExactInt::zero(),
+    ];
+
+    let mut saw_nonzero_top_word = false;
+    for k in 0..4 {
+        let accumulator = carried[k].add(&limb).add(&diagonal[k]); // V_{k-1} + z_k + P_k
+        if k == 1 || k == 2 {
+            // One full `B^2` in the accumulator means the top word is 1.
+            assert!(accumulator >= b2 && accumulator < b2.mul(&two));
+            saw_nonzero_top_word = true;
+        }
+        // The next carried value is `A div B`; it is two words, and the
+        // reconstruction `A = V_k*B + (A mod B)` holds with the known low word
+        // (`0, 0, B-2, B-1` for `k = 0, 1, 2, 3`).
+        let low_word = match k {
+            0 | 1 => ExactInt::zero(),
+            2 => base.sub(&two),
+            _ => base.sub(&one),
+        };
+        assert_eq!(
+            accumulator,
+            carried[k + 1].mul(&base).add(&low_word),
+            "the pass propagates V = A div B and writes A mod B"
+        );
+        assert!(carried[k + 1] < b2, "the carried value stays two words");
+    }
+    assert!(saw_nonzero_top_word, "the top word is not always zero");
 }
 
 // The replay is a consistency check, not a proof.  Only a kernel-checked verdict

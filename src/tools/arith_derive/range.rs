@@ -34,6 +34,16 @@
 //! `A_k <= A_0 + k*P`, hence `A_N <= A_0 + N*P`.  For the `madd` inner loop
 //! `P < B^2` and `A_0 < B^3`, so `A_N <= A_0 + N*B^2`, and the top word does not
 //! overflow only when `A_0 + N*B^2 < B^3`.
+//!
+//! That sufficient condition is what [`assess_window`] checks, but it is not the
+//! right model for `madd`.  The initial accumulator at the start of an inner pass
+//! is the *two-word* carried value from the previous outer pass (`< B^2`) plus one
+//! input limb (`< B`), not an arbitrary state `< B^3`; and the diagonal length is
+//! `min(m, n) <= (m + n)/2 <= p/2 < B/2`, not `B - 1`.  With those real premises the
+//! three-word window *does* hold, and the top word `c` is a legitimate carry that
+//! the outer loop propagates (`mov h, c`) rather than an overflow.  See
+//! [`RangeObligation::madd_carried_window`], [`RangeFact::propagated_carry`] and
+//! [`WindowAssessment::carried_madd`].
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -274,6 +284,31 @@ impl RangeFact {
         }
     }
 
+    /// A value carried in `words` base-`B` limbs: `0 <= value < B^words`, so the
+    /// upper bound is `B^words - 1`.  The `madd` carry between outer passes is a
+    /// *two-word* value (`< B^2`), not the full three-word accumulator.
+    pub fn carried_words(quantity: Quantity, base_bits: u32, words: usize) -> RangeFact {
+        let ceiling = base_pow(base_bits, words).sub(&ExactInt::one());
+        RangeFact {
+            quantity,
+            upper: Some(Bound::between(ExactInt::zero(), ceiling)),
+            lower: Some(Bound::constant(ExactInt::zero())),
+        }
+    }
+
+    /// The carried value `V_k = A div B` after a pass whose accumulator satisfied
+    /// `A < B^exponent`.  It is held in `exponent - 1` words, so
+    /// `0 <= V_k < B^(exponent - 1)`.  This is the *propagated* term: for the
+    /// `madd` inner window `A < B^3` it gives `V_k < B^2`, exactly the bound the
+    /// next outer pass starts from.
+    pub fn propagated_carry(quantity: Quantity, base_bits: u32, exponent: usize) -> RangeFact {
+        assert!(
+            exponent >= 1,
+            "a propagated carry needs a nonempty accumulator window"
+        );
+        RangeFact::carried_words(quantity, base_bits, exponent - 1)
+    }
+
     /// A fact with only an upper bound.
     pub fn bounded_above(quantity: Quantity, upper: Bound) -> RangeFact {
         RangeFact {
@@ -397,6 +432,44 @@ impl RangeObligation {
             premises,
             symbols,
         }
+    }
+
+    /// The corrected `bignum_madd` inner-window obligation, `A < B^3`.
+    ///
+    /// At the start of an inner pass the accumulator is `V_{k-1} + z_k`, where
+    /// `V_{k-1}` is the *two-word* carry from the previous outer pass (`< B^2`)
+    /// and `z_k` is one input limb (`< B`).  So the initial bound is
+    /// `B^2 + B - 2`, not an arbitrary `< B^3`.  The diagonal length is
+    /// `min(m, n) <= (m + n)/2 <= p/2`, and `p` is a 64-bit word count, so
+    /// `min(m, n) <= (B - 1)/2`.  Each product is `< B^2`, so the derived maximum
+    /// is `(B^2 + B - 2) + ((B - 1)/2)*(B^2 - 1) = B^3/2 + B/2 - 1 < B^3`.
+    ///
+    /// This replaces the loose `A_0 < B^3`, `N < B` premises that make
+    /// [`assess_window`] report `RequiresAssumption`.  The conclusion is that the
+    /// top word never overflows a 64-bit register: it is a *propagated* carry
+    /// (`V_k = A div B < B^2`), consumed by the next outer pass, not a discarded
+    /// one.
+    pub fn madd_carried_window(base_bits: u32) -> RangeObligation {
+        assert!(base_bits > 0, "a limb is at least one bit wide");
+        let base = power_of_two(base_bits);
+        let one = ExactInt::one();
+        let carried = base.mul(&base).sub(&one); // B^2 - 1, two words
+        let input = base.sub(&one); // B - 1, one limb
+        let product = base.mul(&base).sub(&one); // B^2 - 1
+        let diagonal = power_of_two(base_bits - 1).sub(&one); // (B - 1)/2
+        let initial =
+            RangeFact::bounded_above(Quantity::value("A"), Bound::Const(carried.add(&input)));
+        let product_fact = RangeFact::bounded_above(Quantity::value("P"), Bound::Const(product));
+        let iterations = RangeFact::bounded_above(Quantity::value("N"), Bound::Const(diagonal));
+        RangeObligation::accumulator(
+            Quantity::value("A"),
+            3,
+            Quantity::value("A"),
+            Quantity::value("P"),
+            Quantity::value("N"),
+            vec![initial, product_fact, iterations],
+            SymbolTable::new(),
+        )
     }
 
     fn premise(&self, quantity: &Quantity) -> Result<&RangeFact, RangeRefusal> {
@@ -527,6 +600,44 @@ pub struct WindowAssessment {
     pub window: ExactInt,
     /// The verdict.
     pub verdict: WindowVerdict,
+}
+
+impl WindowAssessment {
+    /// The corrected `bignum_madd` window assessment: with the *real* carried
+    /// value (`< B^2`), input limb (`< B`), product (`< B^2`) and diagonal length
+    /// (`<= (B - 1)/2`) the derived maximum is `< B^3`, so the window is proved.
+    /// The top word is the propagated carry `V_k = A div B < B^2`.
+    pub fn carried_madd(base_bits: u32) -> WindowAssessment {
+        let obligation = RangeObligation::madd_carried_window(base_bits);
+        let derived_max = obligation
+            .derived_upper()
+            .expect("the carried-window premises are concrete")
+            .constant_value()
+            .clone();
+        let window = base_pow(base_bits, 3);
+        let ceiling = window.sub(&ExactInt::one());
+        let verdict = if derived_max <= ceiling {
+            WindowVerdict::Proved {
+                residue: ceiling.sub(&derived_max),
+            }
+        } else {
+            WindowVerdict::RequiresAssumption {
+                assumption: "the carried-value bound (V < B^2) or the diagonal \
+                             extent (N <= (B - 1)/2) is wrong"
+                    .to_string(),
+                shortfall: derived_max.sub(&ceiling),
+            }
+        };
+        WindowAssessment {
+            sufficient_condition: "V + z + N*P < B^3 with V <= B^2 - 1, \
+                 z <= B - 1, N <= (B - 1)/2, P <= B^2 - 1; the carried value \
+                 V_k = A div B < B^2 is propagated, not zero"
+                .to_string(),
+            derived_max,
+            window,
+            verdict,
+        }
+    }
 }
 
 /// Assess whether the per-step bound `A_0 + N*P < B^exponent` follows from the
