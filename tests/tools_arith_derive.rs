@@ -9,8 +9,9 @@ use tekmerion::tools::arith_derive::{
     widening_products, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
     BoundRefusal, CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge, ExactInt,
     Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation, LoopBound,
-    MultiChannelInvariant, ObligationId, ProductChannels, ProductTerm, ProgramPointId, Quantity,
-    SideCondition, StateVersionId, StepEquation, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    MultiChannelInvariant, ObligationId, ObligationWitness, ProductChannels, ProductSemantics,
+    ProductTerm, ProgramPointId, Quantity, SideCondition, StateVersionId, StepEquation,
+    SummationObligation, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -826,8 +827,120 @@ fn an_unpaired_widening_multiply_is_refused() {
     ));
 }
 
+// T11.22.2: `umulh` and `smulh` are not the same high-word operation.  The low
+// word of `mul` is shared, but the pair's semantics is fixed by the high word and
+// the product atom carries it, so an unsigned and a signed high word never unify.
+#[test]
+fn umulh_and_smulh_are_not_the_same_semantics() {
+    let unsigned = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("umulh", &["x11", "x11", "x12"]),
+    ];
+    let signed = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("smulh", &["x11", "x11", "x12"]),
+    ];
+    let unsigned_pairs = widening_products(Arch::Arm, &unsigned).expect("mul/umulh pair");
+    let signed_pairs = widening_products(Arch::Arm, &signed).expect("mul/smulh pair");
+    assert_eq!(
+        unsigned_pairs[0].semantics(),
+        ProductSemantics::Unsigned { width: 64 },
+        "umulh is the unsigned high word"
+    );
+    assert_eq!(
+        signed_pairs[0].semantics(),
+        ProductSemantics::Signed { width: 64 },
+        "smulh is the signed high word"
+    );
+    assert_ne!(
+        unsigned_pairs[0].product, signed_pairs[0].product,
+        "the signed and unsigned products are distinct quantities over the same operands"
+    );
+
+    // x86: one-operand `mul` is unsigned, one-operand `imul` is signed.
+    let x86_unsigned =
+        widening_products(Arch::X86, &[step("mul", &["rbx"])]).expect("x86 mul writes rdx:rax");
+    let x86_signed =
+        widening_products(Arch::X86, &[step("imul", &["rbx"])]).expect("x86 imul writes rdx:rax");
+    assert_eq!(
+        x86_unsigned[0].semantics(),
+        ProductSemantics::Unsigned { width: 64 }
+    );
+    assert_eq!(
+        x86_signed[0].semantics(),
+        ProductSemantics::Signed { width: 64 }
+    );
+    assert_ne!(x86_unsigned[0].product, x86_signed[0].product);
+}
+
+// T11.22.2: for the 64-bit bit pattern of `-1 * 1` the high word depends on the
+// signedness: unsigned `(2^64-1)*1` has high word 0, signed `(-1)*1` has high
+// word 0xffff_ffff_ffff_ffff.  The two must not be treated as one quantity.
+#[test]
+fn the_signed_high_word_of_minus_one_times_one_differs_from_unsigned() {
+    let minus_one_bits: u64 = (-1i64) as u64;
+    let one_bits: u64 = 1;
+
+    let unsigned_product = (minus_one_bits as u128) * (one_bits as u128);
+    let signed_product = (minus_one_bits as i64 as i128) * (one_bits as i64 as i128);
+
+    let unsigned_high = (unsigned_product >> 64) as u64;
+    let signed_high = ((signed_product as u128) >> 64) as u64;
+    assert_eq!(unsigned_high, 0, "the unsigned high word is 0");
+    assert_eq!(
+        signed_high,
+        u64::MAX,
+        "the signed high word is the all-ones sign extension"
+    );
+    assert_ne!(unsigned_high, signed_high, "the high words differ");
+    assert_eq!(unsigned_high as u128, unsigned_product >> 64);
+    assert_eq!(signed_high as u128, (signed_product as u128) >> 64);
+
+    // The typed semantics keep them apart even though the operand bits are
+    // identical.
+    assert_ne!(
+        ProductSemantics::Unsigned { width: 64 },
+        ProductSemantics::Signed { width: 64 }
+    );
+}
+
+// T11.22.2: the decomposition certificate records the signedness of the pair it
+// certifies; the product atom in the recorded equation is the signed atom.
+#[test]
+fn the_product_certificate_records_its_semantics() {
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("smulh", &["x11", "x11", "x12"]),
+    ];
+    let pairs = widening_products(Arch::Arm, &body).expect("mul/smulh pair");
+    let pair = &pairs[0];
+    assert_eq!(
+        pair.semantics(),
+        ProductSemantics::Signed { width: 64 },
+        "the pair records the signed high word"
+    );
+    assert_eq!(pair.product.semantics, pair.semantics());
+
+    let decomposition = pair.decomposition();
+    let recorded = decomposition
+        .terms()
+        .iter()
+        .find_map(|(quantity, _)| match quantity {
+            Quantity::Product(product) => Some(product),
+            _ => None,
+        })
+        .expect("the decomposition records the product atom");
+    assert_eq!(
+        recorded.semantics,
+        ProductSemantics::Signed { width: 64 },
+        "the certificate's product atom carries the signedness"
+    );
+    assert_eq!(recorded.left, "x11@0");
+    assert_eq!(recorded.right, "x12@0");
+}
+
 // T11.21.6: the decomposition certificate is data and replays from its own
-// equations; the composedrelation is the boxed 128-bit accumulate form.
+// equations; the composed relation is the boxed 128-bit accumulate form.
 #[test]
 fn the_product_certificate_replays() {
     let body = arm_product_body();
@@ -1028,6 +1141,91 @@ fn the_certificate_checks_its_side_conditions() {
         claimed_zero.check(),
         Err(CertificateError::SideCondition { .. })
     ));
+}
+
+// T11.22.4: a three-equation chain's certificate must name the original
+// per-instruction equations, not return only the last pair with the accumulated
+// relation as an opaque premise.  `R = Σ_j λ_j E_j` replays from the originals.
+fn decoded_three_adcs() -> Vec<Step> {
+    let text = "\
+0000000000000000 <slice>:\n\
+   0:\tadcs\tx4, x4, x8\n\
+   4:\tadcs\tx4, x4, x9\n\
+   8:\tadcs\tx4, x4, x10\n";
+    let steps = parse_disassembly(text);
+    assert_eq!(steps.len(), 3, "the fixture decodes to three instructions");
+    steps
+}
+
+#[test]
+fn a_three_equation_chain_checks_against_the_original_equations() {
+    let body = decoded_three_adcs();
+    let originals = lift_body(Arch::Arm, &body).expect("the versioned lift accepts the chain");
+    assert_eq!(originals.len(), 3, "one equation per carry-threading write");
+
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("a three-write chain must compose");
+    };
+    assert_eq!(
+        composed.certificate.equations.len(),
+        3,
+        "the certificate keeps all three original equations"
+    );
+    assert_eq!(composed.certificate.multipliers.len(), 3);
+
+    // Every recorded equation is the original per-instruction linear equation,
+    // in program order; none is the accumulated relation.
+    for (recorded, original) in composed.certificate.equations.iter().zip(&originals) {
+        let expected = original.linear_over_labels();
+        let actual: Vec<(Quantity, BasePoly)> = recorded
+            .terms
+            .iter()
+            .map(|term| (term.quantity.clone(), term.coefficient.clone()))
+            .collect();
+        let expected: Vec<(Quantity, BasePoly)> = expected.terms().to_vec();
+        assert_eq!(
+            actual, expected,
+            "the certificate names the original equation, not an intermediate accumulated relation"
+        );
+    }
+
+    composed
+        .certificate
+        .check()
+        .expect("the ancestry certificate replays from the original equations");
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x4@1"))
+            .is_none(),
+        "the first intermediate is eliminated"
+    );
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x4@2"))
+            .is_none(),
+        "the second intermediate is eliminated"
+    );
+}
+
+#[test]
+fn a_tampered_intermediate_premise_is_refused() {
+    let body = decoded_three_adcs();
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("a three-write chain must compose");
+    };
+
+    let mut tampered = composed.certificate.clone();
+    let term = tampered.equations[1]
+        .terms
+        .first_mut()
+        .expect("the intermediate equation is non-empty");
+    term.coefficient = term.coefficient.add(&BasePoly::constant(1));
+    assert!(
+        tampered.check().is_err(),
+        "a tampered original equation must not replay"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -1252,4 +1450,157 @@ fn an_unbounded_or_non_monotone_counter_is_refused() {
         LoopBound::from_decoded(&never, "arm", "X13", "N"),
         Err(BoundRefusal::CounterNotAdvanced { .. })
     ));
+}
+
+// T11.22.8: the bound side conditions are pending obligations, not no-ops.  The
+// replay records them and returns them as outstanding; it does not report the
+// certificate as checked.
+fn summation_certificate() -> tekmerion::tools::arith_derive::SummationCertificate {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    sum_over_bound(&madd_inner_recurrence(), &bound)
+        .expect("the window recurrence sums over the decoded bound")
+        .certificate
+}
+
+#[test]
+fn bound_conditions_are_pending_not_discharged() {
+    let certificate = summation_certificate();
+    let pending = certificate.pending_obligations();
+    assert!(
+        pending
+            .iter()
+            .any(|obligation| matches!(obligation, SummationObligation::BoundMonotone { .. })),
+        "the monotonicity condition is recorded as pending"
+    );
+    assert!(
+        pending
+            .iter()
+            .any(|obligation| matches!(obligation, SummationObligation::BoundBounded { .. })),
+        "the boundedness condition is recorded as pending"
+    );
+    let outstanding = certificate.check().expect("the algebra still replays");
+    assert_eq!(outstanding.pending(), pending.as_slice());
+    assert!(
+        !outstanding.is_empty(),
+        "the bound conditions are not discharged by the algebraic replay"
+    );
+}
+
+#[test]
+fn a_certificate_with_pending_obligations_is_not_fully_checked() {
+    let certificate = summation_certificate();
+    assert!(
+        !certificate.is_fully_checked(),
+        "a certificate with pending bound obligations is not fully checked"
+    );
+    let outstanding = certificate.check().expect("the algebra still replays");
+    assert!(!outstanding.is_fully_checked());
+    assert_eq!(
+        outstanding.len(),
+        2,
+        "monotone and bounded are both pending"
+    );
+}
+
+#[test]
+fn a_discharged_bound_condition_clears_the_obligation() {
+    let mut certificate = summation_certificate();
+    let pending = certificate.pending_obligations();
+    assert_eq!(pending.len(), 2, "two bound conditions are pending");
+
+    // Only an explicit witness discharges an obligation.
+    certificate.witnesses = pending
+        .iter()
+        .cloned()
+        .map(ObligationWitness::new)
+        .collect();
+    assert!(
+        certificate.pending_obligations().is_empty(),
+        "the witnesses clear the pending set"
+    );
+    let outstanding = certificate.check().expect("the algebra still replays");
+    assert!(outstanding.is_empty());
+    assert!(outstanding.is_fully_checked());
+    assert!(certificate.is_fully_checked());
+}
+
+// T11.22.10: `A1 - A0 = p`, `A2 - A1 = p` is not a refusal.  `A1` is interior
+// accumulator state and cancels; `p` is a persistent contribution and
+// accumulates, yielding `A2 - A0 = 2p`.
+fn persistent_iteration(before: &str, after: &str, contribution: &str) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(Quantity::value(after), BasePoly::constant(1));
+    relation.add_term(Quantity::value(before), BasePoly::constant(-1));
+    relation.add_term(Quantity::value(contribution), BasePoly::constant(-1));
+    relation
+}
+
+#[test]
+fn a_persistent_contribution_accumulates_instead_of_refusing() {
+    let iterations = vec![
+        persistent_iteration("A0", "A1", "p"),
+        persistent_iteration("A1", "A2", "p"),
+    ];
+    let telescoped = telescope_iterations(&iterations)
+        .expect("a repeated contribution accumulates instead of being refused");
+
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("A2")),
+        Some(&BasePoly::constant(1)),
+        "the exit boundary survives"
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("A0")),
+        Some(&BasePoly::constant(-1)),
+        "the entry boundary survives"
+    );
+    assert_eq!(
+        telescoped.relation.coefficient(&Quantity::value("p")),
+        Some(&BasePoly::constant(-2)),
+        "the persistent contribution accumulates to 2p"
+    );
+    assert!(
+        telescoped
+            .relation
+            .coefficient(&Quantity::value("A1"))
+            .is_none(),
+        "the interior accumulator version cancels"
+    );
+    assert!(
+        telescoped.cancelled.contains(&Quantity::value("A1")),
+        "A1 is interior state, so it is reported cancelled"
+    );
+    assert!(
+        !telescoped.cancelled.contains(&Quantity::value("p")),
+        "the persistent contribution is not reported as interior state"
+    );
+    telescoped
+        .certificate
+        .check()
+        .expect("the telescoping certificate replays");
+}
+
+#[test]
+fn an_interior_accumulator_state_still_telescopes() {
+    let telescoped = telescope_iterations(&two_iteration_accumulation())
+        .expect("the two interior accumulator versions telescope");
+    assert!(
+        telescoped.cancelled.contains(&Quantity::value("x0@1"))
+            && telescoped.cancelled.contains(&Quantity::value("x1@1")),
+        "both interior window versions are cancelled"
+    );
+    assert_eq!(telescoped.cancelled.len(), 2);
+    assert!(
+        telescoped
+            .relation
+            .coefficient(&Quantity::value("x0@1"))
+            .is_none()
+            && telescoped
+                .relation
+                .coefficient(&Quantity::value("x1@1"))
+                .is_none(),
+        "the interior state is absent from the result"
+    );
 }

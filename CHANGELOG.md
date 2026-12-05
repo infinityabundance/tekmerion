@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Certificate correctness: signedness, ancestry, obligations, repeated contributions
+
+- **Four correctness defects in the composition/summation certificates are fixed (XCII.120 /
+  T11.22.2, T11.22.4, T11.22.8, T11.22.10).** `src/tools/arith_derive.rs` now has
+  `ProductSemantics { Unsigned { width }, Signed { width } }`; the pair's signedness is fixed by
+  its high word and is part of the `ProductTerm` identity, so `umulh` and `smulh` (and x86 `mul`
+  and one-operand `imul`) no longer unify. Chained composition propagates the multiplier vector,
+  so the certificate is `R = Σ_j λ_j E_j` over the **original** equations rather than a last-pair
+  certificate with an opaque accumulated premise. `BoundMonotone`/`BoundBounded` are now typed
+  pending obligations: `SummationCertificate::check` returns the outstanding set and
+  `is_fully_checked` is false until an explicit witness is supplied. `telescope_iterations`
+  distinguishes a persistent contribution from interior accumulator state, so `A1-A0=p`,
+  `A2-A1=p` yields `A2-A0=2p`. Ten new tests in `tests/tools_arith_derive.rs`, including the
+  required signed/unsigned, three-equation ancestry, tamper, pending-obligation and repeated-
+  contribution cases. `cargo test --offline` 1152 passed / 0 failed / 7 ignored; clippy
+  `-D warnings` clean; ledger unchanged at 253 accepted; all six anchors byte-identical
+  (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319, `674d3ed9…` 376452,
+  `9e5fe2d5…` 373177, `035e1634…` 377206). No proof ran; `emit.rs` untouched. Remaining:
+  overflow channel (T11.22.1), certified loop bounds (T11.22.6), indexed summands (T11.22.7), and
+  a kernel-checked telescoping theorem (T11.22.9). Receipt:
+  `research/receipts/xcii120-cert-correctness.md`.
+
 ### Symbolic inner-loop summation over a decoded bound
 
 - **The inner-loop accumulator recurrence is summed over the decoded counter's bound (XCII.119 /

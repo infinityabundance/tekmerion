@@ -954,28 +954,81 @@ impl WordSlot {
     }
 }
 
-/// The typed product atom `left * right`.
+/// The signedness of a widening product (T11.22.2).
+///
+/// The low 64 bits of `x * y` are the same under either interpretation, but the
+/// high word is not: for the bit pattern of `-1 * 1` the unsigned high word is
+/// `0` and the signed high word is `0xffff_ffff_ffff_ffff`.  `umulh`/`mul`/
+/// `mulx` are unsigned, `smulh` and one-operand `imul` are signed.  A signed and
+/// an unsigned high word are therefore different quantities even for identical
+/// operand bits, and the product atom carries this tag so the two can never
+/// unify in the linear system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ProductSemantics {
+    Unsigned { width: u32 },
+    Signed { width: u32 },
+}
+
+impl ProductSemantics {
+    pub fn unsigned(width: u32) -> ProductSemantics {
+        ProductSemantics::Unsigned { width }
+    }
+
+    pub fn signed(width: u32) -> ProductSemantics {
+        ProductSemantics::Signed { width }
+    }
+
+    pub fn width(self) -> u32 {
+        match self {
+            ProductSemantics::Unsigned { width } | ProductSemantics::Signed { width } => width,
+        }
+    }
+
+    pub fn is_signed(self) -> bool {
+        matches!(self, ProductSemantics::Signed { .. })
+    }
+}
+
+/// The typed product atom `left * right` with its signedness.
 ///
 /// The product is one quantity in the linear system; the operands are not
 /// expanded into cross terms.  Its two machine words are the separate channels
 /// [`ProductChannels::low`] and [`ProductChannels::high`], related by
-/// `left * right = low + B * high`.
+/// `left * right = low + B * high`.  The [`ProductSemantics`] tag is part of the
+/// atom's identity, so an unsigned and a signed product over the same operands
+/// are distinct quantities.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ProductTerm {
     pub left: String,
     pub right: String,
+    pub semantics: ProductSemantics,
 }
 
 impl ProductTerm {
+    /// An unsigned `width`-bit product.  Unsigned is the default because that is
+    /// what `ProductTerm::new` historically denoted and what `mul`/`umulh`
+    /// produce.
     pub fn new(left: impl Into<String>, right: impl Into<String>) -> ProductTerm {
+        ProductTerm::with_semantics(left, right, ProductSemantics::unsigned(LIMB_BITS))
+    }
+
+    pub fn with_semantics(
+        left: impl Into<String>,
+        right: impl Into<String>,
+        semantics: ProductSemantics,
+    ) -> ProductTerm {
         ProductTerm {
             left: left.into(),
             right: right.into(),
+            semantics,
         }
     }
 
     pub fn render(&self) -> String {
-        format!("{}*{}", self.left, self.right)
+        match self.semantics {
+            ProductSemantics::Unsigned { .. } => format!("{}*{}", self.left, self.right),
+            ProductSemantics::Signed { .. } => format!("signed({}*{})", self.left, self.right),
+        }
     }
 
     pub fn operands(&self) -> [&str; 2] {
@@ -995,9 +1048,17 @@ pub struct ProductChannels {
     pub product: ProductTerm,
     pub low: String,
     pub high: String,
+    /// The signedness the pair's high word was decoded with.  It is carried
+    /// explicitly as well as inside `product` so the decomposition certificate
+    /// records it even if the atom is only inspected structurally.
+    pub semantics: ProductSemantics,
 }
 
 impl ProductChannels {
+    pub fn semantics(&self) -> ProductSemantics {
+        self.semantics
+    }
+
     pub fn low_quantity(&self) -> Quantity {
         Quantity::value(self.low.clone())
     }
@@ -1061,11 +1122,28 @@ enum WideningShape {
         slot: WordSlot,
         destination: usize,
         sources: [usize; 2],
+        semantics: ProductSemantics,
     },
-    X86Mul,
+    X86Mul {
+        semantics: ProductSemantics,
+    },
     X86Mulx,
     Unsupported,
     NotWidening,
+}
+
+/// The signedness a decoded multiplier writes its high word with.
+///
+/// The low word of `mul` is the low 64 bits of either interpretation, so its
+/// signedness is provisional and is replaced by the paired high word.  `umulh`,
+/// x86 `mul` and `mulx` are unsigned; `smulh` and one-operand x86 `imul` are
+/// signed.  Multi-operand `imul` and the `madd`/widening families are refused
+/// elsewhere rather than guessed.
+fn product_semantics(mnemonic: &str) -> ProductSemantics {
+    match mnemonic {
+        "smulh" | "imul" => ProductSemantics::signed(LIMB_BITS),
+        _ => ProductSemantics::unsigned(LIMB_BITS),
+    }
 }
 
 /// Recognise the instruction shapes that can yield a 64x64->128 product.
@@ -1083,18 +1161,22 @@ fn widening_shape(arch: Arch, step: &Step) -> WideningShape {
                 slot: WordSlot::Low,
                 destination: 0,
                 sources: [1, 2],
+                semantics: product_semantics(&step.mnemonic),
             },
             "umulh" | "smulh" if n == 3 => WideningShape::Arm {
                 slot: WordSlot::High,
                 destination: 0,
                 sources: [1, 2],
+                semantics: product_semantics(&step.mnemonic),
             },
             "mul" | "umulh" | "smulh" | "madd" | "msub" | "umull" | "smull" | "umaddl"
             | "smaddl" | "umlal" | "smlal" | "umsub" => WideningShape::Unsupported,
             _ => WideningShape::NotWidening,
         },
         Arch::X86 => match step.mnemonic.as_str() {
-            "mul" | "imul" if n == 1 => WideningShape::X86Mul,
+            "mul" | "imul" if n == 1 => WideningShape::X86Mul {
+                semantics: product_semantics(&step.mnemonic),
+            },
             "mulx" if n == 3 => WideningShape::X86Mulx,
             "mulx" | "imul" | "mul" => WideningShape::Unsupported,
             _ => WideningShape::NotWidening,
@@ -1178,6 +1260,7 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 slot,
                 destination,
                 sources,
+                semantics,
             } => {
                 let dest = step
                     .operands
@@ -1202,13 +1285,13 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot,
-                    product: ProductTerm::new(left, right),
+                    product: ProductTerm::with_semantics(left, right, semantics),
                     destination: written,
                     operands: step.operands.clone(),
                 });
                 continue;
             }
-            WideningShape::X86Mul => {
+            WideningShape::X86Mul { semantics } => {
                 let source_operand = step
                     .operands
                     .first()
@@ -1223,14 +1306,18 @@ fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, LiftRefusal> 
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot: WordSlot::Low,
-                    product: ProductTerm::new(accumulation.clone(), source.clone()),
+                    product: ProductTerm::with_semantics(
+                        accumulation.clone(),
+                        source.clone(),
+                        semantics,
+                    ),
                     destination: low,
                     operands: step.operands.clone(),
                 });
                 widening.push(WideningWrite {
                     mnemonic: step.mnemonic.clone(),
                     slot: WordSlot::High,
-                    product: ProductTerm::new(accumulation, source),
+                    product: ProductTerm::with_semantics(accumulation, source, semantics),
                     destination: high,
                     operands: step.operands.clone(),
                 });
@@ -1401,7 +1488,10 @@ fn pair_widening_writes(
             .iter()
             .enumerate()
             .filter(|(j, high)| {
-                !used[*j] && high.slot == WordSlot::High && high.product == low.product
+                !used[*j]
+                    && high.slot == WordSlot::High
+                    && high.product.left == low.product.left
+                    && high.product.right == low.product.right
             })
             .map(|(j, _)| j)
             .collect();
@@ -1424,8 +1514,19 @@ fn pair_widening_writes(
                 }
                 used[i] = true;
                 used[*high_index] = true;
+                // The low word of `mul` is the low 64 bits of either
+                // interpretation; the pair's signedness is fixed by the high
+                // word.  `mul` pairs with either `umulh` or `smulh` for this
+                // reason, and a signed high word never unifies with an unsigned
+                // one because the tag is part of the product atom (T11.22.2).
+                let product = ProductTerm::with_semantics(
+                    low.product.left.clone(),
+                    low.product.right.clone(),
+                    high.product.semantics,
+                );
                 pairs.push(ProductChannels {
-                    product: low.product.clone(),
+                    semantics: product.semantics,
+                    product,
                     low: low.destination.clone(),
                     high: high.destination.clone(),
                 });
@@ -2968,6 +3069,59 @@ pub fn compose(
     })
 }
 
+/// Compose an already-composed relation with one more *original* equation while
+/// keeping the certificate's ancestry (T11.22.4).
+///
+/// The untrusted constructor may compose incrementally, but the certificate it
+/// returns names the original per-instruction equations and a multiplier vector
+/// `Λ` with `R = Σ_j λ_j E_j`.  If the prior certificate is
+/// `R_prev = Σ_j λ_j E_j`, and the two-equation composition of `R_prev` with
+/// `E_next` chose multipliers `(m_prev, m_next)`, then
+/// `R = Σ_j (m_prev λ_j) E_j + m_next E_next`.  No accumulated relation is left as
+/// an opaque premise: the checker replays the result from the original equations
+/// alone.
+fn compose_preserving_ancestry(
+    previous: &Composition,
+    next: &LinearEquation,
+    next_label: impl Into<String>,
+    spec: &ComposeSpec,
+) -> Result<Composition, CompositionRefusal> {
+    let step = compose(&previous.relation, next, spec)?;
+    let m_prev = step.certificate.multipliers[0].clone();
+    let m_next = step.certificate.multipliers[1].clone();
+    let mut equations = previous.certificate.equations.clone();
+    equations.push(CertificateEquation::from_relation(next_label, next));
+    let mut multipliers: Vec<BasePoly> = previous
+        .certificate
+        .multipliers
+        .iter()
+        .map(|lambda| lambda.mul(&m_prev))
+        .collect();
+    multipliers.push(m_next);
+    let mut eliminated = previous.certificate.eliminated.clone();
+    for quantity in &spec.eliminate {
+        if !eliminated.contains(quantity) {
+            eliminated.push(quantity.clone());
+        }
+    }
+    let certificate = EliminationCertificate {
+        base_bits: spec.base_bits,
+        equations,
+        multipliers,
+        eliminated,
+        result: CertificateEquation::from_relation("result", &step.relation),
+        side_conditions: spec.side_conditions.clone(),
+    };
+    certificate
+        .check()
+        .map_err(|_| CompositionRefusal::UnsupportedShape)?;
+    Ok(Composition {
+        relation: step.relation,
+        order: step.order,
+        certificate,
+    })
+}
+
 impl StepEquation {
     /// The per-iteration equation as a signed linear form over the decoded
     /// operands and *symbolic* carries named by their registers.
@@ -3260,7 +3414,15 @@ fn compose_chain(
             base_bits,
             side_conditions: side_conditions.clone(),
         };
-        composed = compose(&composed.relation, &linears[index], &spec)?;
+        // Keep the ancestry over the original equations: the recorded
+        // certificate is `R = Σ_j λ_j E_j`, not a last-pair certificate whose
+        // `first` premise is the opaque accumulated relation (T11.22.4).
+        composed = compose_preserving_ancestry(
+            &composed,
+            &linears[index],
+            format!("equation {index}"),
+            &spec,
+        )?;
     }
     Ok(composed)
 }
@@ -3468,7 +3630,15 @@ fn compose_product_body(
             base_bits,
             side_conditions: side_conditions.clone(),
         };
-        let composed = compose(&accumulator, &pool[index], &spec)?;
+        let composed = match &last {
+            None => compose(&accumulator, &pool[index], &spec)?,
+            Some(previous) => compose_preserving_ancestry(
+                previous,
+                &pool[index],
+                format!("equation {}", previous.certificate.equations.len()),
+                &spec,
+            )?,
+        };
         accumulator = composed.relation.clone();
         pool.remove(index);
         last = Some(composed);
@@ -3784,6 +3954,106 @@ pub enum SummationSideCondition {
     },
 }
 
+/// A summation side condition that structural replay cannot establish by
+/// itself: that the counter advances monotonically by one and that its control
+/// flow is a bounded cycle (T11.22.8).
+///
+/// These are recorded on the certificate as *pending obligations*.  They are not
+/// silently accepted: [`SummationCertificate::check`] returns the outstanding
+/// set, and only an explicit [`ObligationWitness`] discharges one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SummationObligation {
+    BoundMonotone {
+        counter: String,
+        direction: BoundDirection,
+    },
+    BoundBounded {
+        counter: String,
+        region_blocks: usize,
+    },
+}
+
+impl SummationObligation {
+    /// The pending obligation a side condition states, if it is structural.
+    /// `LimbBase` and `InitialAccumulator` are replayed directly and are not
+    /// pending.
+    pub fn from_condition(condition: &SummationSideCondition) -> Option<SummationObligation> {
+        match condition {
+            SummationSideCondition::BoundMonotone { counter, direction } => {
+                Some(SummationObligation::BoundMonotone {
+                    counter: counter.clone(),
+                    direction: *direction,
+                })
+            }
+            SummationSideCondition::BoundBounded {
+                counter,
+                region_blocks,
+            } => Some(SummationObligation::BoundBounded {
+                counter: counter.clone(),
+                region_blocks: *region_blocks,
+            }),
+            _ => None,
+        }
+    }
+
+    pub fn render(&self) -> String {
+        match self {
+            SummationObligation::BoundMonotone { counter, direction } => format!(
+                "the counter {counter} advances monotonically ({}) by one per pass",
+                direction.token()
+            ),
+            SummationObligation::BoundBounded {
+                counter,
+                region_blocks,
+            } => format!("the counter {counter}'s cycle is bounded ({region_blocks} CFG block(s))"),
+        }
+    }
+}
+
+/// An explicit witness that discharges one pending summation obligation.  The
+/// certificate records only that a witness was named; the predicate's proof is
+/// supplied by whoever constructs it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObligationWitness {
+    obligation: SummationObligation,
+}
+
+impl ObligationWitness {
+    pub fn new(obligation: SummationObligation) -> ObligationWitness {
+        ObligationWitness { obligation }
+    }
+
+    pub fn obligation(&self) -> &SummationObligation {
+        &self.obligation
+    }
+}
+
+/// The obligations still outstanding after replaying a summation certificate.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OutstandingObligations {
+    pending: Vec<SummationObligation>,
+}
+
+impl OutstandingObligations {
+    pub fn pending(&self) -> &[SummationObligation] {
+        &self.pending
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.pending.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.pending.len()
+    }
+
+    /// A certificate is fully checked only when every pending obligation has an
+    /// explicit witness.
+    pub fn is_fully_checked(&self) -> bool {
+        self.pending.is_empty()
+    }
+}
+
 /// One telescoping front: a base register whose two consecutive SSA versions
 /// carry opposite coefficients, so the interior state cancels when summed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3934,7 +4204,9 @@ fn value_name(quantity: &Quantity) -> Option<&str> {
 /// induction hypothesis at `k`, the telescoped result at the decoded bound, and
 /// the side conditions (initial accumulator, bound monotonicity and boundedness).
 /// The checker replays it from its own data and also telescopes two consecutive
-/// concrete instances to confirm the interior state cancels exactly.
+/// concrete instances to confirm the interior state cancels exactly.  The bound
+/// conditions it cannot discharge structurally are recorded as `pending`
+/// obligations and are only cleared by an explicit `witnesses` entry (T11.22.8).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SummationCertificate {
     pub base_bits: u32,
@@ -3943,13 +4215,40 @@ pub struct SummationCertificate {
     pub result: CertificateEquation,
     pub bound: LoopBound,
     pub side_conditions: Vec<SummationSideCondition>,
+    /// The bound obligations the certificate has not discharged.
+    pub pending: Vec<SummationObligation>,
+    /// Explicit witnesses for (a subset of) the pending obligations.
+    pub witnesses: Vec<ObligationWitness>,
 }
 
 impl SummationCertificate {
+    /// The obligations still outstanding: every recorded pending obligation for
+    /// which no matching witness was supplied.
+    pub fn pending_obligations(&self) -> Vec<SummationObligation> {
+        self.pending
+            .iter()
+            .filter(|obligation| {
+                !self
+                    .witnesses
+                    .iter()
+                    .any(|witness| &witness.obligation == *obligation)
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// `true` only when the certificate replays and every pending obligation has
+    /// an explicit witness.
+    pub fn is_fully_checked(&self) -> bool {
+        matches!(self.check(), Ok(outstanding) if outstanding.is_empty())
+    }
+
     /// Replay the certificate: re-derive the fronts, rebuild the hypothesis and
-    /// result, and telescope two concrete instances to confirm the interior state
-    /// cancels in `Z[B]`.
-    pub fn check(&self) -> Result<(), SummationRefusal> {
+    /// result, telescope two concrete instances to confirm the interior state
+    /// cancels in `Z[B]`, and return the outstanding bound obligations.  A `Ok`
+    /// value with a non-empty outstanding set is *not* a fully checked
+    /// certificate.
+    pub fn check(&self) -> Result<OutstandingObligations, SummationRefusal> {
         if self.base_bits == 0 {
             return Err(SummationRefusal::ShapeNotCovered {
                 detail: "the certificate records a zero limb base".to_string(),
@@ -4008,10 +4307,28 @@ impl SummationCertificate {
                     }
                 }
                 SummationSideCondition::BoundMonotone { .. }
-                | SummationSideCondition::BoundBounded { .. } => {}
+                | SummationSideCondition::BoundBounded { .. } => {
+                    // Recorded as a pending obligation; it is not discharged by
+                    // the algebraic replay.  A matching witness clears it.
+                }
             }
         }
-        Ok(())
+        // The recorded pending set must be exactly the bound side conditions; a
+        // producer cannot drop an obligation by leaving it off the list.
+        let expected_pending: Vec<SummationObligation> = self
+            .side_conditions
+            .iter()
+            .filter_map(SummationObligation::from_condition)
+            .collect();
+        if self.pending != expected_pending {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the recorded pending obligations do not match the bound side conditions"
+                    .to_string(),
+            });
+        }
+        Ok(OutstandingObligations {
+            pending: self.pending_obligations(),
+        })
     }
 }
 
@@ -4065,6 +4382,10 @@ pub fn sum_over_bound(
             region_blocks: bound.region_blocks,
         },
     ];
+    let pending: Vec<SummationObligation> = side_conditions
+        .iter()
+        .filter_map(SummationObligation::from_condition)
+        .collect();
     let certificate = SummationCertificate {
         base_bits: LIMB_BITS,
         step: CertificateEquation::from_relation("step", recurrence),
@@ -4072,7 +4393,12 @@ pub fn sum_over_bound(
         result: CertificateEquation::from_relation("result", &result_relation),
         bound: bound.clone(),
         side_conditions,
+        pending,
+        witnesses: Vec::new(),
     };
+    // The replay is sound, but the bound conditions remain pending until an
+    // explicit witness is supplied; `check` returns the outstanding set rather
+    // than reporting the certificate as fully checked.
     certificate.check()?;
     let order: Vec<Quantity> = result_relation
         .terms()
@@ -4146,10 +4472,17 @@ impl TelescopingCertificate {
     }
 }
 
-/// Sum an explicit list of per-iteration relations exactly.  Quantities that
-/// appear in two or more iterations must cancel in `Z[B]`; the interior state is
-/// then reported in `cancelled`, and the boundary terms and accumulated
-/// contributions remain in `relation`.
+/// Sum an explicit list of per-iteration relations exactly.
+///
+/// The distinction is the accumulator boundary versus a persistent contribution
+/// (T11.22.10).  A quantity that appears in two or more iterations with a zero
+/// total is interior accumulator state: it cancels and is reported in
+/// `cancelled`.  A quantity that appears in two or more iterations with a single
+/// sign is a persistent parameter/repeated contribution: it does not cancel and
+/// accumulates in `relation` (so `A1 - A0 = p`, `A2 - A1 = p` yields
+/// `A2 - A0 = 2p`).  Only a quantity that takes *both* signs across the
+/// iterations (so it was expected to telescope) and still fails to cancel is
+/// refused.
 pub fn telescope_iterations(iterations: &[LinearEquation]) -> Result<Telescoped, SummationRefusal> {
     if iterations.is_empty() {
         return Err(SummationRefusal::NoContribution);
@@ -4170,16 +4503,32 @@ pub fn telescope_iterations(iterations: &[LinearEquation]) -> Result<Telescoped,
             .iter()
             .filter_map(|iteration| iteration.coefficient(&quantity))
             .collect();
-        if coefficients.len() >= 2 {
-            let mut sum = BasePoly::zero();
-            for coefficient in &coefficients {
-                sum = sum.add(coefficient);
+        if coefficients.len() < 2 {
+            continue;
+        }
+        let mut sum = BasePoly::zero();
+        for coefficient in &coefficients {
+            sum = sum.add(coefficient);
+        }
+        if sum.is_zero() {
+            interior.push(quantity);
+            continue;
+        }
+        // A non-zero total is either a persistent contribution (one sign
+        // throughout, so it legitimately accumulates) or a failed telescoping
+        // (both signs present, so the interior state was expected to cancel).
+        let mut positive = false;
+        let mut negative = false;
+        for coefficient in &coefficients {
+            let sign = coefficient.leading_sign();
+            if sign > 0 {
+                positive = true;
+            } else if sign < 0 {
+                negative = true;
             }
-            if sum.is_zero() {
-                interior.push(quantity);
-            } else {
-                return Err(SummationRefusal::InteriorNotCancelled { quantity });
-            }
+        }
+        if positive && negative {
+            return Err(SummationRefusal::InteriorNotCancelled { quantity });
         }
     }
     let certificate = TelescopingCertificate {

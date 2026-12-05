@@ -12258,21 +12258,29 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   does not make overflow impossible (`A = B^3-1, x*y = 1` wraps). An unobservable carry must not
   be read as a nonexistent one. Introduce the overflow quantity as a typed channel; eliminate
   it only against a proved range condition (`A + x*y < B^3`).
-- [ ] **T11.22.2 Signed and unsigned products are not the same.** `umulh` vs `smulh`, and
-  x86 `MUL` vs one-operand `IMUL`, currently share a recogniser. Add
-  `ProductSemantics { Unsigned { width }, Signed { width } }`, derived from the instruction
-  semantics and carried into the decomposition certificate. Test: the high word of
-  `(-1)*1` differs between the two.
+- [x] **T11.22.2 Signed and unsigned products are not the same.** `umulh` vs `smulh`, and
+  x86 `MUL` vs one-operand `IMUL`, now carry a `ProductSemantics { Unsigned { width },
+  Signed { width } }` tag.  The pair's signedness is fixed by its high word; it is stored on
+  `ProductChannels` and is part of the `ProductTerm` identity, so signed and unsigned high
+  words over the same operand bits do not unify in the decomposition certificate.  Tests:
+  `umulh_and_smulh_are_not_the_same_semantics`,
+  `the_signed_high_word_of_minus_one_times_one_differs_from_unsigned` (unsigned high `0`,
+  signed high `0xffff_ffff_ffff_ffff`), `the_product_certificate_records_its_semantics`.  The
+  recogniser is 64x64->128, so both widths are 64; a narrower widening form is still refused.
 - [ ] **T11.22.3 Every instruction must have a state effect or invalidate its outputs.**
   `lift_body_events()` skips instructions with no arithmetic form, so a `mov` between `mul` and
   `umulh` can let two different `X11` values be paired as one product. Consolidate the two body
   lifters into one machine-state lifter that either models an instruction or invalidates the
   registers/flags/memory it writes. Test: `mul x13,x11,x12; mov x11,x15; umulh x14,x11,x12`
   is refused as an unpaired product.
-- [ ] **T11.22.4 Certificates must keep their ancestry.** Chained composition currently returns
-  only the last step. Either build a certificate DAG (machine facts at the leaves) or propagate
-  the multiplier vector so the final relation is `R = Σ_j λ_j E_j` over the original equations.
-  Test: a three-equation chain checks against the original equations, not just the last pair.
+- [x] **T11.22.4 Certificates must keep their ancestry.** Chained composition now uses option
+  (b): `compose_preserving_ancestry` propagates the multiplier vector, so the final certificate
+  is `R = Σ_j λ_j E_j` over the original per-instruction equations (`equations.len()` grows with
+  the chain, and each recorded equation equals `lift_body(...)[i].linear_over_labels()`).  The
+  accumulated relation is no longer an opaque premise.  Tests:
+  `a_three_equation_chain_checks_against_the_original_equations`,
+  `a_tampered_intermediate_premise_is_refused`.  The check is the exact algebraic replay; it is
+  not yet a kernel-checked theorem (T11.22.9).
 - [ ] **T11.22.5 Validate `ExactInt` independently.** The certificate subsystem now contains its
   own big-integer arithmetic. Add differential tests against an independent implementation,
   property-based tests (associativity, distributivity, signed multi-limb carry/borrow),
@@ -12287,15 +12295,26 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   index: "k" }` renders the summand before substitution, so the sum has no `k` dependence.
   Replace with an indexed expression tree with bound variables and capture-avoiding
   substitution; the operands must be state reads at iteration `k`.
-- [ ] **T11.22.8 Summation side conditions must be obligations, not no-ops.**
-  `BoundMonotone`/`BoundBounded` are currently matched and ignored. Record them as pending
-  obligations until discharged.
+- [x] **T11.22.8 Summation side conditions must be obligations, not no-ops.**
+  `BoundMonotone`/`BoundBounded` are recorded on the certificate as a typed
+  `pending: Vec<SummationObligation>` list.  `SummationCertificate::check` returns an
+  `OutstandingObligations` set, and `is_fully_checked()` is false until each obligation has an
+  explicit `ObligationWitness`; `sum_over_bound` leaves both bound conditions pending.  Tests:
+  `bound_conditions_are_pending_not_discharged`,
+  `a_certificate_with_pending_obligations_is_not_fully_checked`,
+  `a_discharged_bound_condition_clears_the_obligation`.  The witness records that a discharge
+  was supplied; it does not itself prove the predicate, and `LoopBound` still takes the extent
+  from the caller (T11.22.6).
 - [ ] **T11.22.9 Prove the telescoping theorem once.** Two-instance cancellation is not a universal
   induction. Prove the general telescoping identity once in HOL Light and instantiate it with
   certified transition premises.
-- [ ] **T11.22.10 Repeated contributions are not interior state.** `A1-A0=p`, `A2-A1=p` must
-  telescope to `2p`, not be refused for "uncancelled p". Distinguish accumulator boundaries
-  from persistent parameters.
+- [x] **T11.22.10 Repeated contributions are not interior state.** `telescope_iterations`
+  distinguishes a persistent contribution (a repeated quantity with one sign throughout) from
+  interior accumulator state (a quantity taking both signs).  `A1-A0=p`, `A2-A1=p` now yields
+  `A2-A0=2p` instead of being refused; an opposite-sign interior quantity still telescopes.
+  Tests: `a_persistent_contribution_accumulates_instead_of_refusing`,
+  `an_interior_accumulator_state_still_telescopes`.  A quantity that takes both signs and still
+  fails to cancel remains a refusal.
 - [ ] **T11.22.11 `LoopSummary { region, domain, entry, transition, invariant, exit, obligations }`**
   as the certified loop abstraction, conditional until its obligations are discharged.
 - [ ] **T11.22.12 Split `arith_derive.rs` by responsibility** (exact arithmetic, semantic
