@@ -49,6 +49,8 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
+use sha2::{Digest, Sha256};
+
 use crate::tools::cfg;
 use crate::tools::derive::{self, Form, InstructionSemantics, Step};
 use crate::tools::proof_ir::{CarryEncoding, Phase, ProofObligation, ValueRef, Weight};
@@ -198,6 +200,10 @@ impl StateVersionId {
 pub struct CheckedTheoremId {
     theorem: String,
     conclusion_sha256: String,
+    /// The source specification the verdict bound, when it recorded one.  This
+    /// lets a discharged obligation check that the theorem was proved in the
+    /// same semantic context, not merely of the same conclusion.
+    source: Option<String>,
 }
 
 impl CheckedTheoremId {
@@ -205,6 +211,7 @@ impl CheckedTheoremId {
         CheckedTheoremId {
             theorem: verdict.theorem().to_string(),
             conclusion_sha256: verdict.conclusion_sha256().to_string(),
+            source: verdict.source().map(str::to_string),
         }
     }
 
@@ -224,6 +231,11 @@ impl CheckedTheoremId {
     /// The checked conclusion digest.
     pub fn conclusion_sha256(&self) -> &str {
         &self.conclusion_sha256
+    }
+
+    /// The source specification the verdict bound, if any.
+    pub fn source(&self) -> Option<&str> {
+        self.source.as_deref()
     }
 }
 
@@ -997,6 +1009,51 @@ impl ProductSemantics {
     }
 }
 
+/// The sign correction `sigma` of a signed widening product (T11.24.3).
+///
+/// For a signed product the exact identity is
+/// `left * right = low + B*high - B^2*sigma`, where `sigma = 1` exactly when the
+/// 128-bit two's-complement product is negative.  The high word determines it:
+/// `sigma` is the high word's sign bit, so the quantity is a function of the
+/// high channel and the width alone.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SignedProductSign {
+    high: String,
+    width: u32,
+}
+
+impl SignedProductSign {
+    pub fn new(high: impl Into<String>, width: u32) -> SignedProductSign {
+        SignedProductSign {
+            high: high.into(),
+            width,
+        }
+    }
+
+    /// The high-word channel the sign is read from.
+    pub fn high(&self) -> &str {
+        &self.high
+    }
+
+    /// The word width.
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub fn render(&self) -> String {
+        format!("sign({})", self.high)
+    }
+}
+
+/// The value a low/high pair reconstructs under a product interpretation.
+/// Unsigned is the exact `low + B*high` (a `u128`); signed is
+/// `low + B*high - B^2*sigma` (an `i128`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProductReconstruction {
+    Unsigned(u128),
+    Signed(i128),
+}
+
 /// The typed product atom `left * right` with its signedness.
 ///
 /// The product is one quantity in the linear system; the operands are not
@@ -1079,27 +1136,78 @@ impl ProductChannels {
         Quantity::Product(self.product.clone())
     }
 
-    /// `low + B*high - product = 0`, i.e. `product = low + B*high`.
+    /// `low + B*high - product = 0` for an unsigned product, i.e.
+    /// `product = low + B*high`.  For a signed product the exact identity carries
+    /// the sign correction (T11.24.3):
     ///
-    /// This is the certified low/high decomposition.  It is linear in the
-    /// product atom and in the two channels; it never expands the operands.
+    /// ```text
+    /// product = low + B*high - B^2*sigma,   sigma = sign bit of high
+    /// ```
+    ///
+    /// so the signed relation is
+    /// `low + B*high - B^2*sigma - product = 0`.  The correction is a typed
+    /// channel, not a rounding: omitting it would reconstruct `B^2 - 1` for
+    /// `-1 * 1` instead of `-1`.  The decomposition is linear in the product atom
+    /// and the two channels; it never expands the operands.
     pub fn decomposition(&self) -> LinearEquation {
         let mut relation = LinearEquation::zero();
         relation.add_term(self.low_quantity(), BasePoly::constant(1));
         relation.add_term(self.high_quantity(), BasePoly::base_pow(1));
+        if self.semantics.is_signed() {
+            relation.add_term(
+                Quantity::ProductSign(SignedProductSign::new(
+                    self.high.clone(),
+                    self.semantics.width(),
+                )),
+                BasePoly::base_pow(2).neg(),
+            );
+        }
         relation.add_term(self.product_quantity(), BasePoly::constant(-1));
         relation
     }
 
     /// The same decomposition read as a multi-channel conservation: residual
-    /// `product`, channels `low` (weight `B^0`) and `high` (weight `B^1`).
+    /// `product`, channels `low` (weight `B^0`) and `high` (weight `B^1`), plus
+    /// the signed sign correction (weight `-B^2`) when the product is signed.
     pub fn invariant(&self) -> MultiChannelInvariant {
+        let mut channels = vec![
+            (BasePoly::constant(1), self.low_quantity()),
+            (BasePoly::base_pow(1), self.high_quantity()),
+        ];
+        if self.semantics.is_signed() {
+            channels.push((
+                BasePoly::base_pow(2).neg(),
+                Quantity::ProductSign(SignedProductSign::new(
+                    self.high.clone(),
+                    self.semantics.width(),
+                )),
+            ));
+        }
         MultiChannelInvariant {
             residual: self.product_quantity(),
-            channels: vec![
-                (BasePoly::constant(1), self.low_quantity()),
-                (BasePoly::base_pow(1), self.high_quantity()),
-            ],
+            channels,
+        }
+    }
+
+    /// Reconstruct the product value from the two machine words under the
+    /// recorded interpretation.  This is the decomposition evaluated at concrete
+    /// words: unsigned is `low + B*high`; signed is `low + B*high - B^2*sigma`
+    /// with `sigma` the high word's sign bit.
+    pub fn reconstruct(&self, low: u128, high: u128) -> ProductReconstruction {
+        let width = self.semantics.width();
+        debug_assert!(width <= 64, "the limb product is at most 64 bits wide");
+        let base = 1u128 << width;
+        match self.semantics {
+            ProductSemantics::Unsigned { .. } => ProductReconstruction::Unsigned(low + high * base),
+            ProductSemantics::Signed { .. } => {
+                let sigma = (high >> (width - 1)) & 1;
+                let signed_high = if sigma == 1 {
+                    high.wrapping_sub(base) as i128
+                } else {
+                    high as i128
+                };
+                ProductReconstruction::Signed(low as i128 + signed_high * (base as i128))
+            }
         }
     }
 }
@@ -2476,6 +2584,10 @@ pub enum Quantity {
     /// channel: the transition carries it, and only a proved range condition may
     /// drop it (T11.22.1).
     Overflow(OverflowChannel),
+    /// The sign correction of a signed widening product (T11.24.3).  It is a
+    /// free channel with positional weight `-B^2`; omitting it reconstructs the
+    /// unsigned value.
+    ProductSign(SignedProductSign),
 }
 
 impl Quantity {
@@ -2496,6 +2608,7 @@ impl Quantity {
             Quantity::Carry(carry) => carry.render(),
             Quantity::CarryLabel(name) => name.clone(),
             Quantity::Overflow(channel) => channel.render(),
+            Quantity::ProductSign(sign) => sign.render(),
         }
     }
 }
@@ -2701,6 +2814,14 @@ pub enum SideCondition {
     /// Whether the pre-loop carry is established to be zero.  If it is, the
     /// term must be absent from the result; if it is not, it must be retained.
     InitialCarry { carry: Quantity, established: bool },
+    /// A widening product and the interpretation its low/high words were decoded
+    /// with (T11.24.3).  A signed product must carry the `-B^2*sigma` correction
+    /// channel in the certificate's equations; an unsigned product must not.
+    ProductSemantics {
+        product: ProductTerm,
+        high: String,
+        semantics: ProductSemantics,
+    },
 }
 
 /// Why a certificate does not replay.
@@ -2860,6 +2981,57 @@ impl EliminationCertificate {
                                 carry.render()
                             ),
                         });
+                    }
+                }
+                SideCondition::ProductSemantics {
+                    product,
+                    high,
+                    semantics,
+                } => {
+                    if product.semantics != *semantics {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "the product atom records {:?} but the certificate declares {:?}",
+                                product.semantics, semantics
+                            ),
+                        });
+                    }
+                    if semantics.width() != self.base_bits {
+                        return Err(CertificateError::SideCondition {
+                            detail: format!(
+                                "the product width {} disagrees with the base {} bits",
+                                semantics.width(),
+                                self.base_bits
+                            ),
+                        });
+                    }
+                    let sign = Quantity::ProductSign(SignedProductSign::new(
+                        high.clone(),
+                        semantics.width(),
+                    ));
+                    let present = relations
+                        .iter()
+                        .any(|relation| relation.coefficient(&sign).is_some());
+                    match semantics {
+                        ProductSemantics::Signed { .. } if !present => {
+                            return Err(CertificateError::SideCondition {
+                                detail: format!(
+                                    "the signed product {}*{} omits the B^2*{} correction",
+                                    product.left,
+                                    product.right,
+                                    sign.render()
+                                ),
+                            });
+                        }
+                        ProductSemantics::Unsigned { .. } if present => {
+                            return Err(CertificateError::SideCondition {
+                                detail: format!(
+                                    "the unsigned product {}*{} carries a signed correction",
+                                    product.left, product.right
+                                ),
+                            });
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -3039,7 +3211,10 @@ fn display_order(
     let mut shared_carries = Vec::new();
     for (quantity, _) in relation.terms() {
         match quantity {
-            Quantity::Value(_) | Quantity::Product(_) | Quantity::Overflow(_) => {
+            Quantity::Value(_)
+            | Quantity::Product(_)
+            | Quantity::Overflow(_)
+            | Quantity::ProductSign(_) => {
                 if quantity != result && !values.contains(quantity) {
                     values.push(quantity.clone());
                 }
@@ -3674,6 +3849,11 @@ fn compose_product_body(
         }
     }
     for pair in pairs {
+        side_conditions.push(SideCondition::ProductSemantics {
+            product: pair.product.clone(),
+            high: pair.high.clone(),
+            semantics: pair.semantics,
+        });
         for operand in pair.product.operands() {
             let base = operand.split('@').next().unwrap_or(operand);
             if derive::is_general_register(base) {
@@ -4005,6 +4185,14 @@ pub enum SummationRefusal {
     NoContribution,
     /// The relation is not the accumulator-window shape this summation covers.
     ShapeNotCovered { detail: String },
+    /// The certificate omits a required obligation: it is neither recorded as
+    /// pending nor discharged by a witness.  The required set is derived from
+    /// the rule and its inputs, so dropping the obligation from both recorded
+    /// lists does not remove it (T11.24.2).
+    MissingRequiredObligation { obligation: SummationObligation },
+    /// The certificate records a pending obligation the summation rule does not
+    /// require.
+    UnexpectedObligation { obligation: SummationObligation },
 }
 
 impl std::fmt::Display for SummationRefusal {
@@ -4026,6 +4214,16 @@ impl std::fmt::Display for SummationRefusal {
             SummationRefusal::ShapeNotCovered { detail } => {
                 write!(f, "the summation does not cover this shape: {detail}")
             }
+            SummationRefusal::MissingRequiredObligation { obligation } => write!(
+                f,
+                "the certificate does not record the required obligation: {}",
+                obligation.render()
+            ),
+            SummationRefusal::UnexpectedObligation { obligation } => write!(
+                f,
+                "the certificate records an obligation the rule does not require: {}",
+                obligation.render()
+            ),
         }
     }
 }
@@ -4051,22 +4249,35 @@ pub enum SummationSideCondition {
 }
 
 /// A summation side condition that structural replay cannot establish by
-/// itself: that the counter advances monotonically by one and that its control
-/// flow is a bounded cycle (T11.22.8).
+/// itself: that the counter advances monotonically by one, that its control
+/// flow is a bounded cycle, that the counter is advanced, that its arithmetic
+/// does not wrap, and that it terminates exactly at the bound (T11.22.8,
+/// T11.24.2).
 ///
-/// These are recorded on the certificate as *pending obligations*.  They are not
-/// silently accepted: [`SummationCertificate::check`] returns the outstanding
-/// set, and only an explicit [`ObligationWitness`] discharges one.
+/// These are the obligations the summation *rule* requires.  They are derived
+/// from the rule and its inputs by
+/// [`SummationCertificate::required_obligations`], never selected by the
+/// certificate: a producer records them as pending and may propose evidence,
+/// but the checker recomputes the complete set and refuses an incomplete record.
+/// Only an explicit [`DischargedObligation`] discharges one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SummationObligation {
+    /// The counter advances monotonically by one per pass.
     BoundMonotone {
         counter: String,
         direction: BoundDirection,
     },
+    /// The counter's control flow is a bounded cycle (the decoded CFG region).
     BoundBounded {
         counter: String,
         region_blocks: usize,
     },
+    /// The counter is advanced at all on every pass (unit stride).
+    CounterAdvanced { counter: String },
+    /// The counter's arithmetic does not wrap within the window width.
+    NoWraparound { counter: String, width: u32 },
+    /// The loop terminates exactly at the decoded bound `extent`.
+    TerminationAtBound { counter: String, extent: String },
 }
 
 impl SummationObligation {
@@ -4092,6 +4303,42 @@ impl SummationObligation {
         }
     }
 
+    /// The canonical statement of the obligation.  This is the proposition a
+    /// kernel verdict must prove; its SHA-256 is the
+    /// [`PropositionDigest`].
+    pub fn statement(&self) -> String {
+        match self {
+            SummationObligation::BoundMonotone { counter, direction } => {
+                format!("bound_monotone({counter},{})", direction.token())
+            }
+            SummationObligation::BoundBounded {
+                counter,
+                region_blocks,
+            } => format!("bound_bounded({counter},{region_blocks})"),
+            SummationObligation::CounterAdvanced { counter } => {
+                format!("counter_advanced({counter})")
+            }
+            SummationObligation::NoWraparound { counter, width } => {
+                format!("no_wraparound({counter},{width})")
+            }
+            SummationObligation::TerminationAtBound { counter, extent } => {
+                format!("termination_at_bound({counter},{extent})")
+            }
+        }
+    }
+
+    /// The digest of the obligation's canonical statement.
+    pub fn proposition_digest(&self) -> PropositionDigest {
+        PropositionDigest::of_statement(&self.statement())
+    }
+
+    /// The stable identity of the obligation.  It is derived from the typed
+    /// obligation, not named by a caller, so two different obligations cannot
+    /// share an id.
+    pub fn obligation_id(&self) -> ObligationId {
+        ObligationId(format!("summation:{}", self.statement()))
+    }
+
     pub fn render(&self) -> String {
         match self {
             SummationObligation::BoundMonotone { counter, direction } => format!(
@@ -4101,26 +4348,215 @@ impl SummationObligation {
             SummationObligation::BoundBounded {
                 counter,
                 region_blocks,
-            } => format!("the counter {counter}'s cycle is bounded ({region_blocks} CFG block(s))"),
+            } => {
+                format!("the counter {counter}'s cycle is bounded ({region_blocks} CFG block(s))")
+            }
+            SummationObligation::CounterAdvanced { counter } => {
+                format!("the counter {counter} is advanced by one every pass")
+            }
+            SummationObligation::NoWraparound { counter, width } => {
+                format!("the counter {counter}'s arithmetic does not wrap in a {width}-bit word")
+            }
+            SummationObligation::TerminationAtBound { counter, extent } => {
+                format!("the loop on {counter} terminates exactly after {extent} pass(es)")
+            }
         }
     }
 }
 
-/// An explicit witness that discharges one pending summation obligation.  The
-/// certificate records only that a witness was named; the predicate's proof is
-/// supplied by whoever constructs it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ObligationWitness {
-    obligation: SummationObligation,
-}
+/// The digest identity of the proposition a summation obligation states.  It is
+/// opaque: a caller cannot assert a proposition by naming a string, and the
+/// only public way to obtain one is from a typed
+/// [`SummationObligation::proposition_digest`].
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PropositionDigest(String);
 
-impl ObligationWitness {
-    pub fn new(obligation: SummationObligation) -> ObligationWitness {
-        ObligationWitness { obligation }
+impl PropositionDigest {
+    fn of_statement(statement: &str) -> PropositionDigest {
+        let mut hasher = Sha256::new();
+        hasher.update(statement.as_bytes());
+        let digest = hasher.finalize();
+        let mut out = String::with_capacity(64);
+        for byte in digest {
+            out.push(char::from_digit((byte >> 4) as u32, 16).unwrap_or('0'));
+            out.push(char::from_digit((byte & 0xf) as u32, 16).unwrap_or('0'));
+        }
+        PropositionDigest(out)
     }
 
-    pub fn obligation(&self) -> &SummationObligation {
+    /// The lowercase hex SHA-256 digest.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The semantic context an obligation is stated in: the limb base, the decoded
+/// counter, its direction, the symbolic extent and the CFG region.  A verdict
+/// binds this context through its source, so a theorem for the same conclusion
+/// in a different context does not discharge the obligation.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SemanticContextId(String);
+
+impl SemanticContextId {
+    /// The context of a summation over `bound` in a `base_bits`-bit limb base.
+    pub fn of_bound(base_bits: u32, bound: &LoopBound) -> SemanticContextId {
+        SemanticContextId(format!(
+            "base={base_bits};counter={};direction={};extent={};region={}",
+            bound.counter,
+            bound.direction.token(),
+            bound.extent,
+            bound.region_blocks
+        ))
+    }
+
+    /// The context's stable id.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Why a [`DischargedObligation`] could not be minted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ObligationRefusal {
+    /// The verdict's theorem does not prove the obligation's proposition.
+    PropositionMismatch { expected: String, found: String },
+    /// The verdict was proved in a different semantic context.
+    ContextMismatch { expected: String, found: String },
+}
+
+impl std::fmt::Display for ObligationRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ObligationRefusal::PropositionMismatch { expected, found } => write!(
+                f,
+                "the verdict proves conclusion {found:?}, not the obligation's proposition {expected:?}"
+            ),
+            ObligationRefusal::ContextMismatch { expected, found } => write!(
+                f,
+                "the verdict is stated in context {found:?}, not the obligation's context {expected:?}"
+            ),
+        }
+    }
+}
+
+/// An unforgeable discharge of one summation obligation (T11.24.1).
+///
+/// The fields are private and there is no raw constructor: the only ways to
+/// obtain one are [`DischargedObligation::from_checked_verdict`] and
+/// [`DischargedObligation::from_checked_theorem`], both of which verify that the
+/// evidence proves exactly the obligation's proposition in the given semantic
+/// context.  A caller cannot mark an obligation discharged by naming it.
+///
+/// ```compile_fail
+/// use tekmerion::tools::arith_derive::DischargedObligation;
+/// // The fields are private; a discharge cannot be hand-constructed.
+/// let _ = DischargedObligation {
+///     obligation: todo!(),
+///     proposition: todo!(),
+///     evidence: todo!(),
+///     context: todo!(),
+/// };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DischargedObligation {
+    obligation: ObligationId,
+    proposition: PropositionDigest,
+    evidence: CheckedTheoremId,
+    context: SemanticContextId,
+}
+
+impl DischargedObligation {
+    /// Mint a discharge from a kernel-checked verdict.  The verdict's conclusion
+    /// digest must be exactly the obligation's proposition digest, and its
+    /// source must bind the obligation's semantic context.
+    pub fn from_checked_verdict(
+        verdict: &CheckedVerdict,
+        obligation: SummationObligation,
+        context: SemanticContextId,
+    ) -> Result<DischargedObligation, ObligationRefusal> {
+        let proposition = obligation.proposition_digest();
+        if verdict.conclusion_sha256() != proposition.as_str() {
+            return Err(ObligationRefusal::PropositionMismatch {
+                expected: proposition.as_str().to_string(),
+                found: verdict.conclusion_sha256().to_string(),
+            });
+        }
+        match verdict.source() {
+            Some(source) if source == context.as_str() => {}
+            other => {
+                return Err(ObligationRefusal::ContextMismatch {
+                    expected: context.as_str().to_string(),
+                    found: other.unwrap_or("-").to_string(),
+                });
+            }
+        }
+        Ok(DischargedObligation {
+            obligation: obligation.obligation_id(),
+            proposition,
+            evidence: CheckedTheoremId::from_checked_verdict(verdict),
+            context,
+        })
+    }
+
+    /// Mint a discharge from an already-minted theorem identity plus the proven
+    /// proposition.  The proposition must be the obligation's proposition and
+    /// must equal the theorem's checked conclusion; the theorem's source must
+    /// bind the context.
+    pub fn from_checked_theorem(
+        theorem: &CheckedTheoremId,
+        obligation: SummationObligation,
+        proposition: &PropositionDigest,
+        context: SemanticContextId,
+    ) -> Result<DischargedObligation, ObligationRefusal> {
+        let expected = obligation.proposition_digest();
+        if proposition != &expected || theorem.conclusion_sha256() != expected.as_str() {
+            return Err(ObligationRefusal::PropositionMismatch {
+                expected: expected.as_str().to_string(),
+                found: proposition.as_str().to_string(),
+            });
+        }
+        match theorem.source() {
+            Some(source) if source == context.as_str() => {}
+            other => {
+                return Err(ObligationRefusal::ContextMismatch {
+                    expected: context.as_str().to_string(),
+                    found: other.unwrap_or("-").to_string(),
+                });
+            }
+        }
+        Ok(DischargedObligation {
+            obligation: obligation.obligation_id(),
+            proposition: expected,
+            evidence: theorem.clone(),
+            context,
+        })
+    }
+
+    /// The obligation identity this discharge covers.
+    pub fn obligation(&self) -> &ObligationId {
         &self.obligation
+    }
+
+    /// The proposition the evidence proves.
+    pub fn proposition(&self) -> &PropositionDigest {
+        &self.proposition
+    }
+
+    /// The checked theorem behind the discharge.
+    pub fn evidence(&self) -> &CheckedTheoremId {
+        &self.evidence
+    }
+
+    /// The semantic context the evidence was checked in.
+    pub fn context(&self) -> &SemanticContextId {
+        &self.context
+    }
+
+    /// Whether this discharge covers exactly `obligation` in `context`.
+    fn matches(&self, obligation: &SummationObligation, context: &SemanticContextId) -> bool {
+        self.obligation == obligation.obligation_id()
+            && self.proposition == obligation.proposition_digest()
+            && &self.context == context
     }
 }
 
@@ -4311,39 +4747,106 @@ pub struct SummationCertificate {
     pub result: CertificateEquation,
     pub bound: LoopBound,
     pub side_conditions: Vec<SummationSideCondition>,
-    /// The bound obligations the certificate has not discharged.
+    /// The bound obligations the producer records as not yet discharged.  This is
+    /// a proposal: the checker derives the required set itself.
     pub pending: Vec<SummationObligation>,
-    /// Explicit witnesses for (a subset of) the pending obligations.
-    pub witnesses: Vec<ObligationWitness>,
+    /// Evidence for a subset of the required obligations.  Only a
+    /// [`DischargedObligation`] clears an obligation.
+    pub witnesses: Vec<DischargedObligation>,
 }
 
 impl SummationCertificate {
-    /// The obligations still outstanding: every recorded pending obligation for
-    /// which no matching witness was supplied.
+    /// The complete set of obligations the summation rule requires for this
+    /// recurrence and decoded bound (T11.24.2).
+    ///
+    /// It is derived from the rule and its inputs — the recurrence must have a
+    /// telescoping front and a contribution, and the bound supplies the counter,
+    /// direction, extent and CFG region — never from the certificate's recorded
+    /// `side_conditions` or `pending` lists.  The five obligations are: the
+    /// counter advances monotonically, its control flow is bounded, it is
+    /// advanced on every pass, its arithmetic does not wrap, and it terminates
+    /// exactly at the bound.
+    pub fn required_obligations(&self) -> Result<Vec<SummationObligation>, SummationRefusal> {
+        if self.base_bits == 0 {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the certificate records a zero limb base".to_string(),
+            });
+        }
+        if self.bound.region_blocks == 0 {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the decoded bound names no CFG block".to_string(),
+            });
+        }
+        if self.bound.extent.is_empty() {
+            return Err(SummationRefusal::ShapeNotCovered {
+                detail: "the decoded bound has no symbolic extent".to_string(),
+            });
+        }
+        // The rule is conditional on the recurrence having a telescoping front
+        // and a contribution; an input of another shape is not summed.
+        let step = self.step.to_relation();
+        split_front(&step)?;
+        let counter = self.bound.counter.clone();
+        Ok(vec![
+            SummationObligation::BoundMonotone {
+                counter: counter.clone(),
+                direction: self.bound.direction,
+            },
+            SummationObligation::BoundBounded {
+                counter: counter.clone(),
+                region_blocks: self.bound.region_blocks,
+            },
+            SummationObligation::CounterAdvanced {
+                counter: counter.clone(),
+            },
+            SummationObligation::NoWraparound {
+                counter: counter.clone(),
+                width: self.base_bits,
+            },
+            SummationObligation::TerminationAtBound {
+                counter,
+                extent: self.bound.extent.clone(),
+            },
+        ])
+    }
+
+    /// The semantic context the obligations are stated in.  A discharge must be
+    /// checked in this context, not merely of the same conclusion.
+    pub fn semantic_context(&self) -> SemanticContextId {
+        SemanticContextId::of_bound(self.base_bits, &self.bound)
+    }
+
+    /// The obligations still outstanding: every required obligation for which no
+    /// matching discharge was supplied.  This is derived from the rule, so it
+    /// cannot be shrunk by deleting entries from the recorded lists.
     pub fn pending_obligations(&self) -> Vec<SummationObligation> {
-        self.pending
-            .iter()
+        let Ok(required) = self.required_obligations() else {
+            return Vec::new();
+        };
+        let context = self.semantic_context();
+        required
+            .into_iter()
             .filter(|obligation| {
                 !self
                     .witnesses
                     .iter()
-                    .any(|witness| &witness.obligation == *obligation)
+                    .any(|witness| witness.matches(obligation, &context))
             })
-            .cloned()
             .collect()
     }
 
-    /// `true` only when the certificate replays and every pending obligation has
-    /// an explicit witness.
+    /// `true` only when the certificate replays and every required obligation is
+    /// discharged by matching evidence.
     pub fn is_fully_checked(&self) -> bool {
         matches!(self.check(), Ok(outstanding) if outstanding.is_empty())
     }
 
     /// Replay the certificate: re-derive the fronts, rebuild the hypothesis and
     /// result, telescope two concrete instances to confirm the interior state
-    /// cancels in `Z[B]`, and return the outstanding bound obligations.  A `Ok`
-    /// value with a non-empty outstanding set is *not* a fully checked
-    /// certificate.
+    /// cancels in `Z[B]`, derive the complete required obligation set from the
+    /// rule and its inputs, and return the obligations still undischarged.  A
+    /// certificate that does not even record a required obligation is refused;
+    /// an `Ok` value with a non-empty outstanding set is *not* fully checked.
     pub fn check(&self) -> Result<OutstandingObligations, SummationRefusal> {
         if self.base_bits == 0 {
             return Err(SummationRefusal::ShapeNotCovered {
@@ -4404,27 +4907,51 @@ impl SummationCertificate {
                 }
                 SummationSideCondition::BoundMonotone { .. }
                 | SummationSideCondition::BoundBounded { .. } => {
-                    // Recorded as a pending obligation; it is not discharged by
-                    // the algebraic replay.  A matching witness clears it.
+                    // Recorded as an obligation; it is not discharged by the
+                    // algebraic replay.  Matching evidence clears it.
                 }
             }
         }
-        // The recorded pending set must be exactly the bound side conditions; a
-        // producer cannot drop an obligation by leaving it off the list.
-        let expected_pending: Vec<SummationObligation> = self
-            .side_conditions
-            .iter()
-            .filter_map(SummationObligation::from_condition)
-            .collect();
-        if self.pending != expected_pending {
-            return Err(SummationRefusal::ShapeNotCovered {
-                detail: "the recorded pending obligations do not match the bound side conditions"
-                    .to_string(),
-            });
+        // T11.24.2: derive the complete required set from the rule and its
+        // inputs.  The recorded `side_conditions`/`pending` lists are a proposal;
+        // deleting a condition from both of them does not remove the obligation.
+        let required = self.required_obligations()?;
+        let context = self.semantic_context();
+        for obligation in &required {
+            let recorded = self
+                .pending
+                .iter()
+                .any(|pending| pending.obligation_id() == obligation.obligation_id());
+            let witnessed = self
+                .witnesses
+                .iter()
+                .any(|witness| witness.matches(obligation, &context));
+            if !recorded && !witnessed {
+                return Err(SummationRefusal::MissingRequiredObligation {
+                    obligation: obligation.clone(),
+                });
+            }
         }
-        Ok(OutstandingObligations {
-            pending: self.pending_obligations(),
-        })
+        for recorded in &self.pending {
+            if !required
+                .iter()
+                .any(|obligation| obligation.obligation_id() == recorded.obligation_id())
+            {
+                return Err(SummationRefusal::UnexpectedObligation {
+                    obligation: recorded.clone(),
+                });
+            }
+        }
+        let pending = required
+            .into_iter()
+            .filter(|obligation| {
+                !self
+                    .witnesses
+                    .iter()
+                    .any(|witness| witness.matches(obligation, &context))
+            })
+            .collect();
+        Ok(OutstandingObligations { pending })
     }
 }
 
@@ -4478,23 +5005,21 @@ pub fn sum_over_bound(
             region_blocks: bound.region_blocks,
         },
     ];
-    let pending: Vec<SummationObligation> = side_conditions
-        .iter()
-        .filter_map(SummationObligation::from_condition)
-        .collect();
-    let certificate = SummationCertificate {
+    let mut certificate = SummationCertificate {
         base_bits: LIMB_BITS,
         step: CertificateEquation::from_relation("step", recurrence),
         hypothesis: CertificateEquation::from_relation("hypothesis", &hypothesis),
         result: CertificateEquation::from_relation("result", &result_relation),
         bound: bound.clone(),
         side_conditions,
-        pending,
+        pending: Vec::new(),
         witnesses: Vec::new(),
     };
-    // The replay is sound, but the bound conditions remain pending until an
-    // explicit witness is supplied; `check` returns the outstanding set rather
-    // than reporting the certificate as fully checked.
+    // The constructor records the obligations the rule derives from its inputs;
+    // it does not decide which are required.  No evidence is supplied here, so
+    // `check` returns the full outstanding set rather than reporting the
+    // certificate as fully checked.
+    certificate.pending = certificate.required_obligations()?;
     certificate.check()?;
     let order: Vec<Quantity> = result_relation
         .terms()

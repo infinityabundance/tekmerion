@@ -8,11 +8,12 @@ use tekmerion::tools::arith_derive::{
     compose_body, compose_steps, derive_overflow_correction, lift_body, lift_step, sum_over_bound,
     telescope_iterations, widening_products, AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly,
     BodyComposition, BoundDirection, BoundRefusal, CarryTerm, CarryValue, CertificateError,
-    CompositionRefusal, Discharge, ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal,
-    LinearEquation, LoopBound, MultiChannelInvariant, ObligationId, ObligationWitness,
-    OverflowElimination, ProductChannels, ProductSemantics, ProductTerm, ProgramPointId, Quantity,
-    RangeEvidence, SideCondition, StateVersionId, StepEquation, SummationObligation, ValueTerm,
-    ZeroCarryRefusal, ZeroCarryWitness,
+    CompositionRefusal, Discharge, DischargedObligation, ExactInt, Expr, InitialCarry,
+    InvariantTerm, LiftRefusal, LinearEquation, LoopBound, MultiChannelInvariant, ObligationId,
+    ObligationRefusal, OverflowElimination, ProductChannels, ProductReconstruction,
+    ProductSemantics, ProductTerm, ProgramPointId, Quantity, RangeEvidence, SemanticContextId,
+    SideCondition, SignedProductSign, StateVersionId, StepEquation, SummationObligation,
+    SummationRefusal, ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -940,6 +941,91 @@ fn the_product_certificate_records_its_semantics() {
     assert_eq!(recorded.right, "x12@0");
 }
 
+// T11.24.3: the two interpretations do not share a decomposition.  For
+// -1 * 1 the 128-bit two's-complement pattern is all ones: low = high = B-1.
+// The unsigned reading reconstructs B^2-1; the signed reading subtracts
+// B^2*sigma (sigma = 1) and reproduces -1.
+#[test]
+fn the_signed_decomposition_reproduces_minus_one() {
+    let width = 64u32;
+    let base: u128 = 1u128 << width;
+    // The exact signed product -1 and its 128-bit two's-complement words.
+    let signed_product: i128 = -1;
+    let pattern = signed_product as u128;
+    let low = pattern & (base - 1);
+    let high = pattern >> width;
+    assert_eq!(low, base - 1, "the low word is B-1");
+    assert_eq!(high, base - 1, "the unsigned high word is B-1");
+    let naive = low + high * base;
+    assert_eq!(naive, u128::MAX, "the naive reconstruction is B^2-1");
+
+    let signed_pair = ProductChannels {
+        product: ProductTerm::with_semantics("a@0", "b@0", ProductSemantics::signed(width)),
+        low: "lo@1".to_string(),
+        high: "hi@1".to_string(),
+        semantics: ProductSemantics::signed(width),
+    };
+    let unsigned_pair = ProductChannels {
+        product: ProductTerm::with_semantics("a@0", "b@0", ProductSemantics::unsigned(width)),
+        low: "lo@1".to_string(),
+        high: "hi@1".to_string(),
+        semantics: ProductSemantics::unsigned(width),
+    };
+
+    // The symbolic decomposition differs: only the signed one carries
+    // `-B^2*sigma`.
+    let sign_quantity = Quantity::ProductSign(SignedProductSign::new("hi@1", width));
+    assert_eq!(
+        signed_pair.decomposition().coefficient(&sign_quantity),
+        Some(&BasePoly::base_pow(2).neg()),
+        "the signed decomposition carries the -B^2*sigma correction"
+    );
+    assert!(
+        unsigned_pair
+            .decomposition()
+            .coefficient(&sign_quantity)
+            .is_none(),
+        "the unsigned decomposition carries no correction"
+    );
+
+    // Replaying the decompositions at the concrete words.
+    assert_eq!(
+        signed_pair.reconstruct(low, high),
+        ProductReconstruction::Signed(-1),
+        "the signed decomposition reproduces -1"
+    );
+    assert_eq!(
+        unsigned_pair.reconstruct(low, high),
+        ProductReconstruction::Unsigned(u128::MAX),
+        "the unsigned decomposition reconstructs B^2-1"
+    );
+    assert_ne!(
+        unsigned_pair.reconstruct(low, high),
+        ProductReconstruction::Signed(-1),
+        "the unsigned reading does not reproduce -1"
+    );
+
+    // The signed decomposition's composition certificate replays.
+    let body = vec![
+        step("mul", &["x13", "x11", "x12"]),
+        step("smulh", &["x11", "x11", "x12"]),
+        step("adcs", &["x6", "x6", "x13"]),
+        step("adcs", &["x7", "x7", "x11"]),
+    ];
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("the signed product body must compose");
+    };
+    assert_eq!(
+        composed.certificate.equations.len(),
+        3,
+        "the signed decomposition plus the two carry equations"
+    );
+    composed
+        .certificate
+        .check()
+        .expect("the signed decomposition certificate replays");
+}
+
 // T11.21.6: the decomposition certificate is data and replays from its own
 // equations; the composed relation is the boxed 128-bit accumulate form.
 #[test]
@@ -1489,37 +1575,219 @@ fn bound_conditions_are_pending_not_discharged() {
     );
 }
 
+// T11.24.2: the required set is derived from the rule and its inputs, not from
+// the certificate's recorded side conditions.
 #[test]
-fn a_certificate_with_pending_obligations_is_not_fully_checked() {
+fn the_required_set_is_computed_from_the_rule_and_inputs() {
+    let steps = decoded_inner_loop();
+    let bound = LoopBound::from_decoded(&steps, "arm", "X13", "N")
+        .expect("the decoded counter bounds the loop");
+    let expected = vec![
+        SummationObligation::BoundMonotone {
+            counter: "X13".to_string(),
+            direction: BoundDirection::Down,
+        },
+        SummationObligation::BoundBounded {
+            counter: "X13".to_string(),
+            region_blocks: bound.region_blocks,
+        },
+        SummationObligation::CounterAdvanced {
+            counter: "X13".to_string(),
+        },
+        SummationObligation::NoWraparound {
+            counter: "X13".to_string(),
+            width: 64,
+        },
+        SummationObligation::TerminationAtBound {
+            counter: "X13".to_string(),
+            extent: "N".to_string(),
+        },
+    ];
+    let certificate = summation_certificate();
+    assert_eq!(
+        certificate
+            .required_obligations()
+            .expect("the rule applies to the recurrence"),
+        expected,
+        "the exact required set for the decoded summation rule"
+    );
+    // Clearing both recorded lists does not change what the rule requires.
+    let mut tampered = certificate.clone();
+    tampered.pending.clear();
+    tampered.side_conditions.clear();
+    assert_eq!(
+        tampered
+            .required_obligations()
+            .expect("the rule still applies"),
+        expected,
+        "the required set is independent of the recorded lists"
+    );
+}
+
+// T11.24.2: deleting a required condition from both the side conditions and the
+// pending list no longer removes the obligation.
+#[test]
+fn removing_a_required_bound_condition_from_both_lists_is_still_refused() {
+    let mut certificate = summation_certificate();
+    let victim = certificate
+        .required_obligations()
+        .expect("the rule applies")
+        .into_iter()
+        .find(|obligation| matches!(obligation, SummationObligation::BoundBounded { .. }))
+        .expect("boundedness is required");
+
+    certificate
+        .pending
+        .retain(|obligation| obligation != &victim);
+    certificate.side_conditions.retain(|condition| {
+        SummationObligation::from_condition(condition).as_ref() != Some(&victim)
+    });
+
+    match certificate.check() {
+        Err(SummationRefusal::MissingRequiredObligation { obligation }) => {
+            assert_eq!(obligation, victim, "the missing obligation is named");
+        }
+        other => panic!("deleting the required condition must still be refused, got {other:?}"),
+    }
+    assert!(
+        !certificate.is_fully_checked(),
+        "the tampered certificate is not fully checked"
+    );
+}
+
+#[test]
+fn is_fully_checked_is_false_without_evidence() {
     let certificate = summation_certificate();
     assert!(
         !certificate.is_fully_checked(),
-        "a certificate with pending bound obligations is not fully checked"
+        "a certificate with unproved required obligations is not fully checked"
     );
     let outstanding = certificate.check().expect("the algebra still replays");
     assert!(!outstanding.is_fully_checked());
     assert_eq!(
         outstanding.len(),
-        2,
-        "monotone and bounded are both pending"
+        5,
+        "the rule requires five obligations: monotone, bounded, advanced, no-wrap, terminates"
+    );
+}
+
+fn obligation_verdict(
+    obligation: &SummationObligation,
+    context: &SemanticContextId,
+) -> CheckedVerdict {
+    const OBJECT: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+    let conclusion = obligation.proposition_digest();
+    let transcript = format!(
+        "===VERDICT=== status=checked theorem=SUMMATION_OBLIGATION conclusion_sha256={} \
+         hyp=0 frees=0 axiom_mask=1,2,3 object_sha256={OBJECT}\n",
+        conclusion.as_str()
+    );
+    let expected = ExpectedTheorem::new("SUMMATION_OBLIGATION", conclusion.as_str(), OBJECT)
+        .with_source(context.as_str());
+    adjudicate(
+        Some(0),
+        true,
+        &transcript,
+        &expected,
+        b"summation obligation",
+    )
+    .expect("the obligation verdict adjudicates")
+}
+
+fn discharge(
+    obligation: &SummationObligation,
+    context: &SemanticContextId,
+) -> DischargedObligation {
+    let verdict = obligation_verdict(obligation, context);
+    DischargedObligation::from_checked_verdict(&verdict, obligation.clone(), context.clone())
+        .expect("the verdict proves the obligation in its context")
+}
+
+// T11.24.1: only evidence that proves the exact proposition in the exact
+// context mints a discharge.  The fields are private (the compile-fail doctest
+// on `DischargedObligation` enforces that); at runtime a verdict for another
+// context is refused.
+#[test]
+fn a_hand_constructed_obligation_witness_is_rejected() {
+    let certificate = summation_certificate();
+    let context = certificate.semantic_context();
+    let obligation = certificate.required_obligations().expect("derived")[0].clone();
+    let wrong_bound = LoopBound {
+        counter: "X0".to_string(),
+        direction: BoundDirection::Up,
+        extent: "M".to_string(),
+        region_blocks: 1,
+        update_offset: 0,
+    };
+    let wrong_context = SemanticContextId::of_bound(64, &wrong_bound);
+    let forged = obligation_verdict(&obligation, &wrong_context);
+    assert!(matches!(
+        DischargedObligation::from_checked_verdict(&forged, obligation, context),
+        Err(ObligationRefusal::ContextMismatch { .. })
+    ));
+}
+
+// T11.24.1: a verdict whose theorem proves a different proposition does not
+// discharge the obligation.
+#[test]
+fn a_verdict_for_a_different_proposition_does_not_discharge_it() {
+    let certificate = summation_certificate();
+    let context = certificate.semantic_context();
+    let required = certificate.required_obligations().expect("derived");
+    let obligation = required[0].clone();
+    let other = obligation_verdict(&required[1], &context);
+    assert!(matches!(
+        DischargedObligation::from_checked_verdict(&other, obligation, context),
+        Err(ObligationRefusal::PropositionMismatch { .. })
+    ));
+}
+
+// T11.24.1: a checked verdict for the obligation's proposition in the
+// obligation's context discharges exactly that obligation.
+#[test]
+fn a_checked_verdict_discharges_the_matching_obligation() {
+    let mut certificate = summation_certificate();
+    let context = certificate.semantic_context();
+    let required = certificate.required_obligations().expect("derived");
+    let obligation = required[0].clone();
+    let witness = discharge(&obligation, &context);
+    assert_eq!(witness.obligation(), &obligation.obligation_id());
+    assert_eq!(witness.proposition(), &obligation.proposition_digest());
+    certificate.witnesses = vec![witness];
+    assert!(
+        !certificate.pending_obligations().contains(&obligation),
+        "the matched obligation is no longer outstanding"
+    );
+    assert_eq!(
+        certificate.pending_obligations().len(),
+        4,
+        "the other four obligations remain outstanding"
+    );
+    certificate.witnesses = required
+        .iter()
+        .map(|obligation| discharge(obligation, &context))
+        .collect();
+    assert!(
+        certificate.is_fully_checked(),
+        "evidence for all five required obligations fully checks the certificate"
     );
 }
 
 #[test]
 fn a_discharged_bound_condition_clears_the_obligation() {
     let mut certificate = summation_certificate();
-    let pending = certificate.pending_obligations();
-    assert_eq!(pending.len(), 2, "two bound conditions are pending");
+    let context = certificate.semantic_context();
+    let required = certificate.required_obligations().expect("derived");
+    assert_eq!(required.len(), 5, "five obligations are required");
 
-    // Only an explicit witness discharges an obligation.
-    certificate.witnesses = pending
+    // Only a validated discharge clears an obligation.
+    certificate.witnesses = required
         .iter()
-        .cloned()
-        .map(ObligationWitness::new)
+        .map(|obligation| discharge(obligation, &context))
         .collect();
     assert!(
         certificate.pending_obligations().is_empty(),
-        "the witnesses clear the pending set"
+        "the discharges clear the outstanding set"
     );
     let outstanding = certificate.check().expect("the algebra still replays");
     assert!(outstanding.is_empty());

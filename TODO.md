@@ -12382,24 +12382,33 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   new abstraction.
 
 ### T11.24 Certificate trust boundary (review of 5 December, 06:31)
-- [ ] **T11.24.1 (P0) The obligation witness is freely constructible.**
-  `ObligationWitness::new` accepts any obligation, so `is_fully_checked()` returns true for an
-  unproved assertion. Replace with an opaque, proposition-bound witness
-  `DischargedObligation { obligation, proposition: PropositionDigest, evidence: CheckedTheoremId,
-  context: SemanticContextId }`, constructible only by validating that the checked theorem
-  proves exactly that proposition in that context. Test: a hand-built witness is refused /
-  cannot be constructed; `is_fully_checked()` is false without evidence.
-- [ ] **T11.24.2 (P0) The required-obligation set must be derived, not supplied.** The checker
-  compares the pending list with the certificate's recorded side conditions; deleting a
-  required condition from both satisfies the check. The untrusted constructor may propose how
-  to discharge obligations, but must not decide which obligations are required. Derive the
-  complete necessary set from the inference rule and its inputs, then require every one to be
-  discharged. Test: removing a required bound condition from both lists is still refused.
-- [ ] **T11.24.3 (P0) Signed product decomposition is wrong, not just mistyped.** The type tag
-  prevents conflation but `decomposition()` still emits `xy = l + B*h` for both. For signed
-  products the exact identity is `xy = l + B*h - B^2*sigma` (or `l + B*signed(h)`). Test with
-  −1×1: low `B-1`, unsigned high `B-1`, naive reconstruction `B^2-1`, correct value `-1`.
-  The certificate must record which interpretation it uses.
+- [x] **T11.24.1 (P0) The obligation witness is freely constructible.** Replaced
+  `ObligationWitness` with the opaque `DischargedObligation { obligation: ObligationId,
+  proposition: PropositionDigest, evidence: CheckedTheoremId, context: SemanticContextId }`.
+  Both constructors (`from_checked_verdict`, `from_checked_theorem`) verify that the evidence's
+  conclusion digest is exactly the obligation's proposition digest and that its source binds the
+  semantic context. `is_fully_checked()` is false without matching evidence. Tests:
+  `a_hand_constructed_obligation_witness_is_rejected` (runtime context mismatch; the compile-fail
+  doctest on `DischargedObligation` rejects a hand-built struct),
+  `is_fully_checked_is_false_without_evidence`, `a_checked_verdict_discharges_the_matching_obligation`,
+  `a_verdict_for_a_different_proposition_does_not_discharge_it`. No proof construction; the verdicts
+  used are synthetic test tokens.
+- [x] **T11.24.2 (P0) The required-obligation set must be derived, not supplied.**
+  `SummationCertificate::required_obligations()` derives the five obligations of the summation rule
+  from the recurrence shape and the bound: `BoundMonotone`, `BoundBounded`, `CounterAdvanced`,
+  `NoWraparound`, `TerminationAtBound`. `check()` recomputes this set, refuses an obligation that is
+  neither recorded nor discharged (`MissingRequiredObligation`) and an invented one
+  (`UnexpectedObligation`), and reports only required obligations as outstanding. Tests:
+  `removing_a_required_bound_condition_from_both_lists_is_still_refused`,
+  `the_required_set_is_computed_from_the_rule_and_inputs`.
+- [x] **T11.24.3 (P0) Signed product decomposition is wrong, not just mistyped.** `decomposition()`
+  now emits `low + B*high - B^2*sigma - product = 0` for a signed product and
+  `low + B*high - product = 0` for an unsigned one; `sigma` is the typed
+  `Quantity::ProductSign` read from the high word. The composition certificate records the
+  interpretation as `SideCondition::ProductSemantics` and refuses a signed product without the
+  correction (or an unsigned one with it). For `-1*1`: low `B-1`, high `B-1`, naive `B^2-1`, signed
+  reconstruction `-1`. Test: `the_signed_decomposition_reproduces_minus_one`, which also checks the
+  signed composition certificate replays. No kernel proof was constructed.
 - [ ] **T11.24.4 Close the loop:** the defect operator (XCII.121) and the corrected overflow
   channel must be used to obtain one kernel-checked theorem, not only a printed invariant
   (link `T11.23.5`, `T11.22.9`).

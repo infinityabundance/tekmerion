@@ -7,6 +7,36 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Obligation trust boundary (T11.24.1, T11.24.2, T11.24.3)
+
+- **The discharge is unforgeable (XCII.123 / T11.24.1).** `src/tools/arith_derive.rs` replaces
+  `ObligationWitness` with the opaque `DischargedObligation { obligation: ObligationId,
+  proposition: PropositionDigest, evidence: CheckedTheoremId, context: SemanticContextId }`.
+  `from_checked_verdict` and `from_checked_theorem` are the only constructors; both require the
+  evidence's conclusion digest to equal the obligation's proposition digest and its source to bind
+  the semantic context. `is_fully_checked()` is false without matching evidence. Tests:
+  `a_hand_constructed_obligation_witness_is_rejected` (plus a compile-fail doctest),
+  `is_fully_checked_is_false_without_evidence`, `a_checked_verdict_discharges_the_matching_obligation`,
+  `a_verdict_for_a_different_proposition_does_not_discharge_it`.
+- **The required set is derived from the rule (XCII.123 / T11.24.2).**
+  `SummationCertificate::required_obligations()` derives `BoundMonotone`, `BoundBounded`,
+  `CounterAdvanced`, `NoWraparound`, `TerminationAtBound` from the recurrence shape and the decoded
+  bound. `check()` recomputes the set, refuses a missing (`MissingRequiredObligation`) or invented
+  (`UnexpectedObligation`) obligation, and reports only required obligations as outstanding. Tests:
+  `removing_a_required_bound_condition_from_both_lists_is_still_refused`,
+  `the_required_set_is_computed_from_the_rule_and_inputs`.
+- **Signed products carry the sign correction (XCII.123 / T11.24.3).** `decomposition()` emits
+  `low + B*high - B^2*sigma - product = 0` for signed products (with `sigma` the typed high-word
+  sign) and the unchanged unsigned form otherwise; `SideCondition::ProductSemantics` records and
+  checks the interpretation. For `-1*1`: low `B-1`, high `B-1`, naive `B^2-1`, signed `-1`. Test:
+  `the_signed_decomposition_reproduces_minus_one`, which also checks the signed composition
+  certificate replays.
+- **Non-regression.** `cargo test --offline` 1165 passed / 0 failed / 7 ignored; clippy
+  `-D warnings` clean; ledger unchanged at 253 accepted; all six anchors byte-identical
+  (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`, `035e1634…`). No proof was
+  constructed; the verdicts are synthetic test tokens. Receipt:
+  `research/receipts/xcii123-obligation-trust.md`.
+
 ### Overflow channel and the defect operator (T11.22.1, T11.23.4, T11.23.5)
 
 - **An unobservable carry is not a nonexistent carry (XCII.121 / T11.22.1).**
