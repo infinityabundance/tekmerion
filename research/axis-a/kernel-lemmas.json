@@ -143,7 +143,9 @@
       { "id": "SUM_RECOVER", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "SUBBLOCK_CONTAINED", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "CONTAINED_SELF", "hyps": 0, "axiom_mask": [1, 2, 3] },
-      { "id": "SUBBLOCK_NONOVERLAPPING", "hyps": 0, "axiom_mask": [1, 2, 3] }
+      { "id": "SUBBLOCK_NONOVERLAPPING", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "REGION_SUBBLOCK_CONTAINED", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "WORD_SUB_WORD", "hyps": 0, "axiom_mask": [1, 2, 3] }
     ]
   },
   "lemmas": [
@@ -470,6 +472,76 @@
         2,
         3
       ],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "COND_SUB_BRANCH",
+      "statement": "forall U L. (U - L = 0 <=> U <= L) /\\ (U <= L ==> U - L = 0) /\\ (L < U ==> 0 < U - L)",
+      "statement_sha256": "bdcb7fff75c5d8e4c49b07e238f2a6d061fdd8471082050c5067930d98ef314c",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "COND_SUB_MINMAX",
+      "statement": "forall k m n. (MIN (k + 1) m - ((k + 1) - n) = 0 <=> MIN (k + 1) m <= (k + 1) - n) /\\ (MIN (k + 1) m <= (k + 1) - n ==> MIN (k + 1) m - ((k + 1) - n) = 0) /\\ ((k + 1) - n < MIN (k + 1) m ==> 0 < MIN (k + 1) m - ((k + 1) - n)",
+      "statement_sha256": "a24f837f72d24159224d586e9d606e05000615842fa07682a5162f7b59ce1059",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "NSUM_APPEND_ONE",
+      "statement": "forall f n. nsum {k | k < SUC n} f = nsum {k | k < n} f + f n",
+      "statement_sha256": "a4233558681afb07ecef13a90e073853f688b4abf39a41fba675138d22c1da5c",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CONSERV_STORE_FACTOR",
+      "statement": "forall B C C' Zi znew rest D i. B * C' + znew = C + Zi + D ==> B EXP i * B * C' + B EXP i * znew + rest = B EXP i * (C + Zi + D) + rest",
+      "statement_sha256": "4fb94ee7a5a22acc7607d62a79e2ba8153e425dd538dcae78d5249da266615b8",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CONSERV_CARRY_EXPAND",
+      "statement": "forall B C Zi rest D c S i. B EXP i * C + B EXP i * Zi + rest = c + S ==> B EXP i * (C + Zi + D) + rest = c + S + B EXP i * D",
+      "statement_sha256": "625a6011a0aba5c3c6c1c25d197a4838a527d886cc362d12217afa1f5d0de668",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "NESTED_CONSERVATION",
+      "statement": "forall A B C C' c S D Zi znew rest i. A = C + Zi + D /\\ A = B * C' + znew /\\ B EXP i * C + B EXP i * Zi + rest = c + S ==> B EXP (i + 1) * C' + B EXP i * znew + rest = c + S + B EXP i * D",
+      "statement_sha256": "9b3628bfada20731deadbdc0dc95b116f6ed34ecd0438914cced976a7f00b136",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
+      "carrier": "num",
+      "script": "tools/mul_forms_check.ml",
+      "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"
+    },
+    {
+      "id": "CONSERV_ZERO",
+      "statement": "forall A B C C' c S Zi znew rest i. A = C + Zi /\\ A = B * C' + znew /\\ B EXP i * C + B EXP i * Zi + rest = c + S ==> B EXP (i + 1) * C' + B EXP i * znew + rest = c + S",
+      "statement_sha256": "fe512ab63b4fb89ac8b38044525eae8084433f0c90250f8e64eb7e04ddf831a0",
+      "hyps": 0,
+      "axiom_mask": [1, 2, 3],
       "carrier": "num",
       "script": "tools/mul_forms_check.ml",
       "run_command": "cat tools/mul_forms_check.ml | .bench/hol-light-stamp3/hol.sh"

@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` inner obligations as general mechanisms (T11.30.6–T11.30.10)
+
+- **Five reusable mechanisms, kernel-proved and inlined (T11.30.6–T11.30.10).** `tools/mul_forms_check.ml`
+  gains `COND_SUB_BRANCH`/`COND_SUB_MINMAX` (conditional subtraction, wrap covered, no
+  `counter=N` on the empty branch; sha256 `bdcb7fff…`/`a24f837f…`), `NSUM_APPEND_ONE`
+  (one-term partial-sum append; `a4233558…`), `CONSERV_STORE_FACTOR`/`CONSERV_CARRY_EXPAND`
+  and the generic `NESTED_CONSERVATION` (`9b3628bf…`), and `CONSERV_ZERO` derived with
+  `D=0` (`fe512ab6…`). `tools/madd_prelude_check.ml` gains `REGION_SUBBLOCK_CONTAINED`
+  (`k < p ⇒ region(base+8k,8) ⊆ region(base,8p)`) and `WORD_SUB_WORD`. All are
+  `hyps=0 mask=[1,2,3]`; `MADD_ROOTS` now selects them, so the emitted `madd` answer
+  inlines and re-proves them. `tools/check_kernel_library.sh` reports 30/30 core and a
+  generation section (`roots=19 selected=36 core=30 prelude=6 bytes=24033
+  sha256=41ae5c90…`); the two prelude lemmas were re-proved in the genuine prelude
+  (`hyps=0`). The exit store's containment now uses the general region rule.
+- **Outcome: still open.** The sealed capture leaves **4 subgoals** (inner initial,
+  inner body, inner exit, zero-trip; snapshot `d666a74a…`); the evaluator is not run,
+  no judge `OK`/`PROFILE` is claimed, both `madd` rows stay `superseded`. Six anchors
+  byte-identical (`fec6d538…`, `74f29f03…`, `04a6a56e…`, `674d3ed9…`, `9e5fe2d5…`,
+  `035e1634…`); `cargo test --offline` green (106 suites, 0 failed); clippy
+  `-D warnings` clean; ledger 253. Receipt `research/receipts/xcii165-inner-frame.md`.
+
 ### The `madd` library is canonical and the returned register is derived (T11.30.4–T11.30.5)
 
 - **One canonical multiplication library (T11.30.5).** `src/tools/arith_derive/madd_library.rs` no

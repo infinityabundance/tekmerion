@@ -2378,6 +2378,8 @@ impl PositionalRelation {
             ),
             "(* the empty partial sum is core `NSUM_CLAUSES_NUMSEG_LT`; the accumulator constant *)".to_string(),
             "(* is the derived inner-entry value (carried ``l0 + B*h0`` plus the loaded destination limb). *)".to_string(),
+            "(* T11.30.6: the decoded `b.ls` is resolved by `COND_SUB_MINMAX` -- it is taken *)".to_string(),
+            "(*   exactly when `MIN (k+1) m <= (k+1)-n`, so a positive extent is the untaken branch. *)".to_string(),
         ]
         .join("\n"))
     }
@@ -2425,6 +2427,11 @@ impl PositionalRelation {
             "(*   so equality follows.  The `A < B^3` window is `ACC_BOUND_3WORD` (T11.27.2): *)".to_string(),
             "(*   C + z + N * (B-1)^2 <= B^3 - 2B^2 + 4B - 3 < B^3 for C <= B^2-1, z <= B-1, *)".to_string(),
             "(*   N <= B-1 (no m+n<=p premise). *)".to_string(),
+            "(* T11.30.7: the partial sum extends by the single term at the body index *)".to_string(),
+            "(*   (`NSUM_APPEND_ONE`, the append form of `NSUM_CLAUSES_NUMSEG_LT`); the *)".to_string(),
+            "(*   decoded `u = U_k - r`, `v = k - U_k + r` are the operand indices. *)".to_string(),
+            "(* T11.30.6: the counter decrement is `WORD_SUB_WORD` at `b=1`; the branch *)".to_string(),
+            "(*   dichotomy is `COND_SUB_MINMAX` (pure `num`, wrap included). *)".to_string(),
             "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL]".to_string(),
             "(* the product and the carry window are the setup's ACCUMULATE_* lemmas; no arithmetic is restated *)".to_string(),
         ]
@@ -2456,9 +2463,12 @@ impl PositionalRelation {
             ),
             // XCII.154 / T11.27.6: the `nsum` split from the diagonal partial sum
             // to the truncated pair sum, cited at the goal it discharges.
-            "(* citation: the `nsum` split is `TRUNC_SPLIT` (split at i+j<p) composed with *)".to_string(),
-            "(*   `DIAG_TRUNC` (diagonal grouping equals the truncated double sum); *)".to_string(),
+            "(* citation: the `nsum` split is `TRUNC_SPLIT` (split at i+j<p) composed with *) ".to_string(),
+            "(*   `DIAG_TRUNC` (diagonal grouping equals the truncated double sum); *) ".to_string(),
             "(*   `NSUM_SUPERSET` drops the off-truncation terms, which are 0 mod B^p. *)".to_string(),
+            "(* T11.30.8: the epilogue store and carry propagation compose back to the *)".to_string(),
+            "(*   outer invariant by the generic `NESTED_CONSERVATION` rule (`D` the *)".to_string(),
+            "(*   pass contribution), naming no routine; T11.30.9 is `CONSERV_ZERO`. *)".to_string(),
         ]
         .join("\n"))
     }

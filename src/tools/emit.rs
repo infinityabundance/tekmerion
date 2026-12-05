@@ -11731,9 +11731,11 @@ fn inner_padown_close(
         }
     }
     let regions = format!("[{}]", region_list.join("; "));
+    // T11.30.10: the store's containment is the general region rule (arbitrary
+    // base), not the `z`-specialised `SUBBLOCK_CONTAINED`.
     let nonoverlap = format!(
         "SUBGOAL_THEN `contained ({store}) ({contain})` ASSUME_TAC THENL \
-         [ MATCH_MP_TAC SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         [ MATCH_MP_TAC REGION_SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
          SUBGOAL_THEN `ALL (nonoverlapping ({store})) {regions}` ASSUME_TAC THENL \
          [ MATCH_MP_TAC SUBBLOCK_NONOVERLAPPING THEN \
            MAP_EVERY EXISTS_TAC [`(word {}):int64`; `8 * {}:num`] THEN ASM_REWRITE_TAC[]; \
