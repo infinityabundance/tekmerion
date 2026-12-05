@@ -12175,16 +12175,34 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `a_polynomial_larger_than_i64_round_trips_through_the_certificate`; debug and release each
   10 passed / 0 failed. All six anchors byte-identical. Receipt
   `research/receipts/xcii116-exact-poly.md`.
-- [ ] **T11.21.2 (P0) Version every machine-state quantity.** `compose_steps` uses register names
+- [x] **T11.21.2 (P0) Version every machine-state quantity.** `compose_steps` uses register names
   and carry labels as identities, so two reads of `CF` and two writes to `X4` are conflated.
   Assign SSA versions on the real lifting path; the synthetic example already distinguishes
   `c0/c1/c2`. Test: two writes to one register produce distinct versions and compose; two
   carries produce distinct terms.
-- [ ] **T11.21.3 (P0) `compose_body()` must return `Composed` for a real decoded body.** It
+  **Done (XCII.117):** `arith_derive::lift_body` versions the real lifting path: `reg@0` is
+  the incoming value, every write bumps to `reg@1`, `reg@2`, …; `c0` is the entering carry and
+  every carry write bumps to `c1`, `c2`, …. Reads resolve to the reaching version before the
+  destination is bumped, so `adcs x4,x4,x8; adcs x4,x4,x9` lifts to
+  `x4@1 = x4@0 + x8@0 + c0` and `x4@2 = x4@1 + x9@0 + c1`. `lift_step` is unchanged and still
+  refuses a repeated destination; composition supersedes that refusal only through
+  `compose_body`. Tests `two_writes_to_one_register_get_distinct_versions` (distinct versions,
+  `c0→c1→c2`, intermediate eliminated). Receipt `research/receipts/xcii117-compose-body.md`.
+- [x] **T11.21.3 (P0) `compose_body()` must return `Composed` for a real decoded body.** It
   currently always refuses (`UnsupportedShape`). Make the path from decoded instructions →
   equations → composition executable end to end on at least one real straight-line slice
   (e.g. two `adcs` to the same destination), with the composed relation and certificate
   produced from the actual body, not from synthetic equations.
+  **Done for straight-line slices (XCII.117):** `compose_body` now runs decoded `Step`s →
+  `lift_body` → `compose_chain` → `BodyComposition::Composed { relation, certificate }`. On the
+  decoded fixture `adcs x4,x4,x8; adcs x4,x4,x9` it produces
+  `x4@2 + B*c2 + (B-1)*c1 = x4@0 + x8@0 + x9@0 + c0`, eliminates `x4@1`, and the certificate
+  replays (`check() == Ok(())`). Tests `compose_body_returns_composed_for_two_consecutive_adcs`,
+  `the_composed_body_relation_eliminates_the_intermediate_register`, `the_body_certificate_replays`.
+  Widening products stay `WideningProductUnchanneled`; lift errors are carried as `LiftRefused`
+  and a body with fewer than two carry-threading equations is `NotAChain`. The three
+  certificate layers remain T11.21.4, typed widening products T11.21.6, and DSFB-directed
+  selection T11.21.9. Receipt `research/receipts/xcii117-compose-body.md`.
 - [ ] **T11.21.4 Three certificate layers, kept separate:** semantic lifting (machine transition
   implies the equation), algebraic composition (equations imply the identity), inductive step
   (the identity is preserved across iterations). The checker must establish the required side

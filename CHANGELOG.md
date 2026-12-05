@@ -7,6 +7,34 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### SSA-versioned composition and a real `compose_body`
+
+- **Every machine-state quantity is versioned, and `compose_body` composes a real decoded body
+  (XCII.117 / T11.21.2, T11.21.3).** `src/tools/arith_derive.rs` gains `lift_body`, which
+  assigns SSA versions on the real lifting path: a register's incoming value is `reg@0` and
+  each write creates `reg@1`, `reg@2`, …; the entering carry is `c0` and each carry write
+  creates `c1`, `c2`, …. Reads resolve to the version reaching them, so
+  `adcs x4,x4,x8; adcs x4,x4,x9` lifts to two equations over `x4@0`, `x4@1`, `x4@2` and
+  `c0`, `c1`, `c2` instead of collapsing by register name. `compose_chain` eliminates the
+  interior versions exactly over `Z[B]`, and `compose_body` now returns
+  `BodyComposition::Composed { relation, certificate }` for decoded `Step`s passed through the
+  project's own `disasm::parse_disassembly`: the real slice yields
+  `x4@2 + B*c2 + (B-1)*c1 = x4@0 + x8@0 + x9@0 + c0`, eliminates `x4@1`, and its certificate
+  replays. `lift_step` still refuses a repeated destination; composition supersedes that only
+  through `compose_body`. Widening products stay `WideningProductUnchanneled`, lift errors are
+  carried as `LiftRefused`, and a body with fewer than two carry-threading equations is
+  `NotAChain`. Tests:
+  `two_writes_to_one_register_get_distinct_versions`,
+  `compose_body_returns_composed_for_two_consecutive_adcs`,
+  `the_composed_body_relation_eliminates_the_intermediate_register`,
+  `the_body_certificate_replays`; the `arith_derive` lib tests run 10/10 in debug and release.
+  `cargo test --offline` 1135 passed / 0 failed / 7 ignored; clippy `-D warnings` clean; ledger
+  unchanged at 253 accepted; all six anchors byte-identical (`fec6d538…` 376129, `74f29f03…`
+  376644, `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206).
+  `src/tools/emit.rs` untouched; no proof ran. Receipt:
+  `research/receipts/xcii117-compose-body.md`. Three certificate layers (T11.21.4), typed
+  widening products (T11.21.6) and DSFB-directed selection (T11.21.9) remain.
+
 ### Exact coefficients and a structural discharge
 
 - **`BasePoly` coefficients are exact, and a pending discharge is a distinct type (XCII.116 /

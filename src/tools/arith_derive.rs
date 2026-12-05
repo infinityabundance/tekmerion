@@ -791,6 +791,136 @@ fn hol_register(op: &str) -> String {
     op.trim().trim_start_matches('%').to_ascii_uppercase()
 }
 
+/// The register name used in a versioned identity (`x4`, `r9`, ...).
+fn versioned_register(operand: &str) -> String {
+    operand.trim().trim_start_matches('%').to_ascii_lowercase()
+}
+
+/// Lift a decoded straight-line body into one SSA-versioned [`StepEquation`] per
+/// carry-threading instruction (T11.21.2).
+///
+/// Every write to a general register creates a fresh version (`x4@1`, `x4@2`,
+/// ...); version `0` is the incoming value the body reads before any write.
+/// Every carry write creates a fresh carry version (`c1`, `c2`, ...); `c0` is
+/// the carry entering the body.  A read resolves to the version reaching it, so
+/// `adcs x4,x4,x8; adcs x4,x4,x9` becomes two equations over `x4@0`, `x4@1` and
+/// `x4@2` instead of two equations both naming `x4`.
+///
+/// This is the versioned counterpart of [`lift_step`].  `lift_step` refuses a
+/// repeated destination because a *single* per-iteration recurrence cannot
+/// represent the chain.  [`lift_body`] returns the whole chain so the
+/// composition path can eliminate the intermediate version instead.
+pub fn lift_body(arch: Arch, body: &[Step]) -> Result<Vec<StepEquation>, LiftRefusal> {
+    let sem = arch.semantics();
+    let semantic = |step: &Step| {
+        sem.get(step.mnemonic.as_str())
+            .copied()
+            .unwrap_or(derive::NO_SEMANTICS)
+    };
+
+    // Conflicting add/sub forms cannot share one conservation relation.
+    let (mut adds, mut subs, mut candidates) = (false, false, 0usize);
+    for step in body {
+        let info = semantic(step);
+        if info.form.is_none() || !info.reads_carry {
+            continue;
+        }
+        candidates += 1;
+        match info.form {
+            Some(Form::Add) => adds = true,
+            Some(Form::Sub) => subs = true,
+            None => {}
+        }
+    }
+    if adds && subs {
+        return Err(LiftRefusal::AmbiguousForm { candidates });
+    }
+
+    let flag = derive::carried_flag_register(arch.as_str(), body);
+    let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
+    let mut carry_version: usize = 0;
+    let mut equations = Vec::new();
+
+    for step in body {
+        let info = semantic(step);
+        if info.form.is_none() {
+            continue;
+        }
+        // A borrow-mask materialisation (`SBB r,r`) is a carry *encoding*, not a
+        // digit-sum recurrence, so it stays out of the linear system.  Its write
+        // still advances the register's version so a later read is not conflated
+        // with the pre-mask value.
+        if info.self_carry_materialisation || !info.reads_carry {
+            if let Some(dest) = info.dest.and_then(|idx| step.operands.get(idx)) {
+                let register = versioned_register(dest);
+                let next = register_version.get(&register).copied().unwrap_or(0) + 1;
+                register_version.insert(register, next);
+            }
+            continue;
+        }
+
+        let dest = info.dest.ok_or(LiftRefusal::UnsupportedShape)?;
+        let (left_ix, right_ix) = match info.sources {
+            [left, right] => (*left, *right),
+            _ => return Err(LiftRefusal::UnsupportedShape),
+        };
+        let operand = |idx: usize| {
+            step.operands
+                .get(idx)
+                .cloned()
+                .ok_or(LiftRefusal::UnsupportedShape)
+        };
+        // Resolve the reads *before* the write bumps the destination: on x86 the
+        // destination is also a source, and `adc r,s` reads the old `r`.
+        let read = |operand: String| -> String {
+            let register = versioned_register(&operand);
+            let version = register_version.get(&register).copied().unwrap_or(0);
+            format!("{register}@{version}")
+        };
+        let left = read(operand(left_ix)?);
+        let right = read(operand(right_ix)?);
+        let dest_operand = operand(dest)?;
+        if !derive::is_general_register(&dest_operand) {
+            return Err(LiftRefusal::UnsupportedShape);
+        }
+        let dest_register = versioned_register(&dest_operand);
+        let next = register_version.get(&dest_register).copied().unwrap_or(0) + 1;
+        register_version.insert(dest_register.clone(), next);
+        let result = format!("{dest_register}@{next}");
+
+        let encoding = derive::carry_encoding(
+            arch.as_str(),
+            info.form == Some(Form::Sub),
+            flag.as_deref().ok_or(LiftRefusal::NoCarryFlag)?,
+            Some(&info),
+        );
+        let carry_in = format!("c{carry_version}");
+        carry_version += 1;
+        let carry_out = format!("c{carry_version}");
+        equations.push(StepEquation {
+            arch,
+            form: info.form.expect("checked above"),
+            result,
+            left,
+            right,
+            carry_in: CarryTerm {
+                register: carry_in,
+                encoding,
+            },
+            carry_out: CarryTerm {
+                register: carry_out,
+                encoding,
+            },
+            word: None,
+        });
+    }
+
+    if equations.is_empty() {
+        return Err(LiftRefusal::NoArithmeticStep);
+    }
+    Ok(equations)
+}
+
 /// The borrow-mask materialisation `SBB r,r` in `body`, if it is the reaching
 /// definition of `r`.
 ///
@@ -1992,6 +2122,15 @@ pub enum CompositionRefusal {
     NestedRecurrenceNotSummed {
         inner_counter: Option<String>,
     },
+    /// The versioned lift refused the body; the reason is carried unchanged so
+    /// the composition boundary is as precise as the lift's.
+    LiftRefused {
+        reason: LiftRefusal,
+    },
+    /// Fewer than two carry-threading equations: there is no chain to compose.
+    NotAChain {
+        equations: usize,
+    },
     UnsupportedShape,
 }
 
@@ -2025,6 +2164,13 @@ impl std::fmt::Display for CompositionRefusal {
                 f,
                 "the inner loop recurrence (counter {}) must be summed over its own bound before it can compose with the outer loop",
                 inner_counter.as_deref().unwrap_or("?")
+            ),
+            CompositionRefusal::LiftRefused { reason } => {
+                write!(f, "the versioned lift refused the body: {reason}")
+            }
+            CompositionRefusal::NotAChain { equations } => write!(
+                f,
+                "the body has {equations} carry-threading equation(s); a composition needs at least two"
             ),
             CompositionRefusal::UnsupportedShape => {
                 write!(f, "the decoded body is not a composable carry chain")
@@ -2387,13 +2533,98 @@ fn is_widening_multiply(mnemonic: &str) -> bool {
     )
 }
 
+/// Compose the SSA-versioned equations of a straight-line chain by eliminating
+/// each interior version in turn.
+///
+/// The first two equations compose exactly like [`compose_steps`]: the first
+/// write's destination version is the intermediate.  Each further equation
+/// consumes the previous equation's destination version, so the accumulated
+/// relation is composed with it directly; the accumulated relation is a valid
+/// recorded equation in its own certificate, which is why the certificate still
+/// replays from its own data.  The `(B-1)` weighting of the shared carry is a
+/// consequence of the exact elimination, not a special case.
+fn compose_chain(
+    equations: &[StepEquation],
+    base_bits: u32,
+) -> Result<Composition, CompositionRefusal> {
+    if equations.len() < 2 {
+        return Err(CompositionRefusal::NotAChain {
+            equations: equations.len(),
+        });
+    }
+    let linears: Vec<LinearEquation> = equations
+        .iter()
+        .map(|equation| equation.linear_over_labels())
+        .collect();
+
+    // Side conditions live on the certificate, so they name every value quantity
+    // in the whole chain and the pre-body carry, not just the first pair.
+    let initial = Quantity::carry_label(&equations[0].carry_in.register);
+    let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
+    for linear in &linears {
+        for (quantity, _) in linear.terms() {
+            if matches!(quantity, Quantity::Value(_))
+                && !side_conditions.iter().any(|condition| {
+                    matches!(condition,
+                        SideCondition::OperandWidth { quantity: known, .. } if known == quantity)
+                })
+            {
+                side_conditions.push(SideCondition::OperandWidth {
+                    quantity: quantity.clone(),
+                    width: base_bits,
+                });
+            }
+        }
+    }
+    side_conditions.push(SideCondition::InitialCarry {
+        carry: initial,
+        established: false,
+    });
+
+    let intermediate = Quantity::value(&equations[0].result);
+    if linears[1].coefficient(&intermediate).is_none() {
+        return Err(CompositionRefusal::NotAnIntermediate {
+            quantity: intermediate,
+        });
+    }
+    let spec = ComposeSpec {
+        eliminate: vec![intermediate],
+        result: Quantity::value(&equations[1].result),
+        base_bits,
+        side_conditions: side_conditions.clone(),
+    };
+    let mut composed = compose(&linears[0], &linears[1], &spec)?;
+
+    for index in 2..linears.len() {
+        let intermediate = Quantity::value(&equations[index - 1].result);
+        if linears[index].coefficient(&intermediate).is_none() {
+            return Err(CompositionRefusal::NotAnIntermediate {
+                quantity: intermediate,
+            });
+        }
+        let spec = ComposeSpec {
+            eliminate: vec![intermediate],
+            result: Quantity::value(&equations[index].result),
+            base_bits,
+            side_conditions: side_conditions.clone(),
+        };
+        composed = compose(&composed.relation, &linears[index], &spec)?;
+    }
+    Ok(composed)
+}
+
 /// Attempt to compose the arithmetic transitions of a decoded body.
 ///
-/// The function is deliberately honest about its boundary: it composes flat
-/// add/sub-with-carry chains only.  A widening multiply is refused with the
-/// exact missing quantity, and an inner loop is refused because its recurrence
-/// has not been summed over its own bound.  This is the T11.20.6 boundary, not a
-/// fabricated close.
+/// The path is decoded `Step`s -> SSA-versioned per-step equations ([`lift_body`])
+/// -> exact elimination over the chain ([`compose_chain`]).  A straight-line
+/// carry chain such as two consecutive `adcs` therefore returns
+/// [`BodyComposition::Composed`] with a relation and a replayable certificate.
+///
+/// The function stays honest about its boundary.  A widening multiply is refused
+/// with the exact missing quantity, the versioned lift's refusal is carried
+/// unchanged, and a body with fewer than two carry-threading equations has no
+/// chain to compose.  This is the T11.20.6/T11.21.3 boundary, not a fabricated
+/// close.
 pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
     for step in body {
         if is_widening_multiply(&step.mnemonic) {
@@ -2403,8 +2634,14 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
             });
         }
     }
-    let _ = arch;
-    BodyComposition::Missing(CompositionRefusal::UnsupportedShape)
+    let equations = match lift_body(arch, body) {
+        Ok(equations) => equations,
+        Err(reason) => return BodyComposition::Missing(CompositionRefusal::LiftRefused { reason }),
+    };
+    match compose_chain(&equations, LIMB_BITS) {
+        Ok(composition) => BodyComposition::Composed(composition),
+        Err(refusal) => BodyComposition::Missing(refusal),
+    }
 }
 
 #[cfg(test)]

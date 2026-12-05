@@ -5,13 +5,14 @@
 //! test, as the fixture the renderer must reproduce byte for byte.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_steps, lift_step, Arch, Arrays, Atom, Base, BasePoly, BodyComposition,
-    CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge, Expr, InitialCarry,
-    InvariantTerm, LiftRefusal, LinearEquation, MultiChannelInvariant, ObligationId,
-    ProgramPointId, Quantity, SideCondition, StateVersionId, StepEquation, ZeroCarryRefusal,
-    ZeroCarryWitness,
+    compose_body, compose_steps, lift_body, lift_step, Arch, Arrays, Atom, Base, BasePoly,
+    BodyComposition, CarryTerm, CarryValue, CertificateError, CompositionRefusal, Discharge,
+    ExactInt, Expr, InitialCarry, InvariantTerm, LiftRefusal, LinearEquation,
+    MultiChannelInvariant, ObligationId, ProgramPointId, Quantity, SideCondition, StateVersionId,
+    StepEquation, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::derive::{Form, Step};
+use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::proof_ir::{Bound, CarryEncoding, MemoryRegion, ProofObligation};
 use tekmerion::tools::verdict::{adjudicate, ExpectedTheorem};
 
@@ -676,6 +677,131 @@ fn a_widening_product_is_a_typed_refusal() {
         }
         other => panic!("expected a typed widening-product refusal, got {other:?}"),
     }
+}
+
+// A real straight-line slice, decoded through the project's own disassembler
+// parser rather than a hand-built `Step` array.  The text is `objdump -d
+// --no-show-raw-insn` output for `adcs x4, x4, x8; adcs x4, x4, x9`.
+fn decoded_two_adcs() -> Vec<Step> {
+    let text = "\
+0000000000000000 <slice>:\n\
+   0:\tadcs\tx4, x4, x8\n\
+   4:\tadcs\tx4, x4, x9\n";
+    let steps = parse_disassembly(text);
+    assert_eq!(steps.len(), 2, "the fixture decodes to two instructions");
+    assert_eq!(steps[0].mnemonic, "adcs");
+    assert_eq!(steps[1].mnemonic, "adcs");
+    steps
+}
+
+// T11.21.2: two writes to one register are two distinct SSA versions.  The
+// second `adcs x4, ...` reads the version written by the first, and the
+// intermediate version is eliminated by the composition rather than conflated
+// by register name.
+#[test]
+fn two_writes_to_one_register_get_distinct_versions() {
+    let body = decoded_two_adcs();
+    let equations = lift_body(Arch::Arm, &body).expect("the versioned lift accepts the chain");
+    assert_eq!(equations.len(), 2, "one equation per carry-threading write");
+
+    assert_eq!(equations[0].result, "x4@1");
+    assert_eq!(
+        equations[0].left, "x4@0",
+        "the first write reads the entry x4"
+    );
+    assert_eq!(equations[0].right, "x8@0");
+    assert_eq!(equations[1].result, "x4@2");
+    assert_eq!(
+        equations[1].left, "x4@1",
+        "the second write reads the first write's version, not x4@0"
+    );
+    assert_eq!(equations[1].right, "x9@0");
+    assert_ne!(equations[0].result, equations[1].result);
+
+    // Two carry writes are two carry versions, threaded through the chain.
+    assert_eq!(equations[0].carry_in.register, "c0");
+    assert_eq!(equations[0].carry_out.register, "c1");
+    assert_eq!(equations[1].carry_in.register, "c1");
+    assert_eq!(equations[1].carry_out.register, "c2");
+
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("a versioned chain must compose");
+    };
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x4@1"))
+            .is_none(),
+        "the intermediate version is eliminated, not left in the relation"
+    );
+}
+
+// T11.21.3: decoded steps -> versioned equations -> elimination returns a real
+// `Composed`, not `Missing(UnsupportedShape)`.
+#[test]
+fn compose_body_returns_composed_for_two_consecutive_adcs() {
+    let body = decoded_two_adcs();
+    match compose_body(Arch::Arm, &body) {
+        BodyComposition::Composed(composed) => {
+            assert_eq!(
+                composed.render_with(Base::Symbol),
+                "x4@2 + B*c2 + (B-1)*c1 = x4@0 + x8@0 + x9@0 + c0",
+                "the composed relation is the boxed two-write form over SSA versions"
+            );
+        }
+        BodyComposition::Missing(refusal) => panic!("expected Composed, got {refusal}"),
+    }
+}
+
+// T11.21.3: the intermediate register version is eliminated and the shared
+// carry is folded into the exact `(B-1)` weight by the composition.  The carry
+// version is not dropped: it survives only with that composite coefficient,
+// exactly as in the synthetic `c0/c1/c2` example.
+#[test]
+fn the_composed_body_relation_eliminates_the_intermediate_register() {
+    let body = decoded_two_adcs();
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("a versioned chain must compose");
+    };
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x4@1"))
+            .is_none(),
+        "x4@1 must be eliminated"
+    );
+    let coefficient = composed
+        .relation
+        .coefficient(&Quantity::carry_label("c1"))
+        .expect("the shared carry survives with a weighted coefficient");
+    assert_eq!(
+        coefficient.coeffs(),
+        [ExactInt::from_i64(-1), ExactInt::from_i64(1)],
+        "the shared carry's coefficient is the polynomial B-1"
+    );
+}
+
+// T11.21.3: the certificate is data produced from the real body; replaying it
+// over its own equations reproduces the recorded identity.
+#[test]
+fn the_body_certificate_replays() {
+    let body = decoded_two_adcs();
+    let BodyComposition::Composed(composed) = compose_body(Arch::Arm, &body) else {
+        panic!("a versioned chain must compose");
+    };
+    composed
+        .certificate
+        .check()
+        .expect("the body certificate replays over its own equations");
+    assert_eq!(
+        composed.certificate.eliminated,
+        vec![Quantity::value("x4@1")],
+        "the intermediate register version is the eliminated quantity"
+    );
+    assert_eq!(
+        composed.render_with(Base::Symbol),
+        "x4@2 + B*c2 + (B-1)*c1 = x4@0 + x8@0 + x9@0 + c0"
+    );
 }
 
 #[test]
