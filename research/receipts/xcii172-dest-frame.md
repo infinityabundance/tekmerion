@@ -293,3 +293,36 @@ tools/cap.sh --timeout 1800 9G -- cargo clippy --offline --all-targets -- -D war
 ```
 
 The two `madd` rows stay `superseded`; the ledger stays at 253.
+
+## 10. Dated correction (6 December 2026) — the conservation sketch was wrong
+
+The §4 sketch wrote `A = B*h0 + l0`. That is the **incoming carried value** `C`, not the
+completed inner accumulator. The correct instantiation for `NESTED_CONSERVATION` is:
+
+```
+C      = l0 + B*h0                 (frozen entry carry)
+A      = l  + B*h + B^2*t          (three-word inner accumulator at exit)
+z_new  = l                         (the low word written to the destination)
+z_old  = the destination limb before the store (distinct from l)
+C'     = h + B*t                   (the carried value for the next outer iteration)
+
+thus   A = B*C' + z_new
+and    A = C + z_old + D
+```
+
+`z_old` must not be identified with `l`: the store replaces the old limb, and the accumulator
+already contains the product contribution. Conflating them makes the conservation step look
+provable when it is not. This correction supersedes §4; §4 is left in place rather than edited.
+
+## 11. Dated addition (6 December 2026) — a smaller frame is enough
+
+Rather than unfolding `MAYCHANGE` into nested existential writes, it suffices to prove
+pointwise from the captured relation and component orthogonality:
+
+```
+z_i(s5) = z_new
+forall j < p. j != i ==> z_j(s5) = z_j(s1)
+```
+
+Summation decomposition then gives `Z(s5) = B^i*z_new + R` directly. Whichever route is taken,
+the certificate must be kernel-checked; the pointwise route is expected to be smaller.

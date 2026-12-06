@@ -13692,6 +13692,34 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [ ] **T11.36.11 Position the work as a substrate, not a replacement:** "Residual-Directed
   Certified Invariant Discovery for Machine-Code Arithmetic", with framework, system and
   reproducible-advantage contributions; never claim frontier superiority in advance.
+
+### T11.37 Corrections and OOM discipline (review of 6 December, 04:04)
+- [ ] **T11.37.1 Correct the conservation instantiation.** The XCII.172 §4 sketch has
+  `A = B*h0 + l0`, which is the **incoming carry**, not the completed accumulator. Correct
+  assignments: `C = l0 + B*h0`; `A = l + B*h + B^2*t`; `z_new = l`; `C' = h + B*t`; hence
+  `A = B*C' + z_new` and `A = C + z_old + D`, with `z_old` (the destination limb before the
+  store) kept distinct from the accumulated low word `l`. Land the correction as a dated note in
+  the receipt (append-only), then use it.
+- [ ] **T11.37.2 Prefer the pointwise frame.** Instead of unfolding `MAYCHANGE` into nested
+  existential writes, prove directly from the captured relation and component orthogonality:
+  `z_i(s5) = z_new` and `forall j<p. j != i ==> z_j(s5) = z_j(s1)`, then decompose the sum to
+  `Z(s5) = B^i*z_new + R`. Report which of the two routes closes and its certificate size.
+- [ ] **T11.37.3 `exit_arith` must apply the theorems it cites.** It currently only does
+  `REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] …`. It must invoke
+  `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` and instantiate `NESTED_CONSERVATION`.
+- [ ] **T11.37.4 The zero-trip branch is still `ALL_TAC`.** Simulate the skip path and reuse the
+  conservation theorem with `P_k = 0`.
+- [ ] **T11.37.5 Recover workstation capacity and isolate verification.** Diagnose the editor's
+  memory use, and run verification campaigns from a separate terminal with explicit caps; the
+  OOM must not recur.
+- [ ] **T11.37.6 Keep the XCII.169–172 refinement sequence** (store nonoverlap → preserve
+  relations → capture remainder → derive within-array nonoverlap → state-to-state frame) as a
+  regression case for the future DSFB discovery engine: the developer found these, not the
+  engine.
+- [ ] **T11.37.7 OOM discipline (binding for every command):** wrap everything in
+  `tools/cap.sh <low-cap> --`, keep caps ≤ 4G for builds and ≤ 3G for proofs, `-j1`, one at a
+  time, and record `free -g` before and after. A fired cap is a recorded result, never a retry
+  without one.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
