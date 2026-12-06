@@ -279,10 +279,15 @@ fn the_body_step_splits_the_verbose_five_conjuncts() {
         text.contains("REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\""),
         "the body does not start the verbose simulation flow:\n{text}"
     );
-    assert!(
-        text.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7] (1--8)"),
-        "the body simulation is not the verbose eight-step accumulator run over the decoded set:\n{text}"
-    );
+    // XCII.221: the keep-step accumulate stepper carries the decoded set as the
+    // per-step accumulate flag (`true` on 3/5/6/7: mul, adds, adcs, adc).
+    for k in [3, 5, 6, 7] {
+        let needle = format!("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true \"s{k}\" [`memory`]");
+        assert!(
+            text.contains(&needle),
+            "the body simulation is not the keep-step eight-step accumulator run over the decoded set (`{needle}`):\n{text}"
+        );
+    }
     assert!(
         !text.contains("ARM_ACCSIM_TAC BIGNUM_MADD_EXEC [3;5;6;7]"),
         "the body must not use the discarding aggregate simulator:\n{text}"
@@ -335,8 +340,9 @@ fn the_accumulator_attempt_is_guarded_and_named() {
 fn the_verbose_stepper_names_the_decoded_accumulate_set() {
     let text = padown_text();
     assert!(
-        text.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7]"),
-        "the verbose stepper does not name the decoded accumulate set:\n{text}"
+        text.contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true \"s3\" [`memory`]")
+            && text.contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s8\" [`memory`]"),
+        "the keep-step stepper does not name the decoded accumulate set:\n{text}"
     );
     for token in ["carry_s3", "sum_s3", "carry_s5", "sum_s5"] {
         assert!(

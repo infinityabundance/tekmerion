@@ -266,15 +266,21 @@ fn padown_text() -> String {
 #[test]
 fn the_body_uses_the_verbose_accumulate_stepper() {
     let text = padown_text();
+    // XCII.221: the keep-step accumulate stepper retains the body's per-step
+    // state equations and proves the `s8 -> s1` memory preservation before the
+    // final-state simplification.  The flow prefix is unchanged.
     assert!(
         text.contains(
             "X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7] (1--8) THEN \
-             ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
-             REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+             ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s1\" [`memory`]"
         ),
-        "the body step is not the verbose accumulate flow over the decoded set:\n{text}"
+        "the body step is not the keep-step accumulate flow over the decoded set:\n{text}"
+    );
+    assert!(
+        text.contains("read memory s8 = read memory s1")
+            && text.contains("ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"),
+        "the body step does not prove memory preservation before the final state:\n{text}"
     );
     assert!(
         !text.contains("ARM_ACCSIM_TAC BIGNUM_MADD_EXEC [3;5;6;7]"),
