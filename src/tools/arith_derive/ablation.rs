@@ -1,284 +1,311 @@
-//! The equal-budget 2×2 ablation for the residual-directed `madd` discovery
-//! (T11.40.9.3).
+//! The deconfounded, equal-budget 2×2×2 ablation for the residual-directed
+//! `madd` discovery (T11.42.2).
 //!
-//! The pre-registered experiment flips two representation levers independently
-//! and records the outcome, the solver status/path, the residual directions and
-//! the generators for each arm:
+//! The historical XCII.187 ablation was a 2×2 that varied the exponential ghost
+//! `W` and the monomial keys, but the two no-ghost arms did **not** run the
+//! modern discovery: they reconstructed the older pre-store remainder probe over
+//! a hand-built basis.  Three things therefore varied between the arms — the
+//! frame form, the ghost, and the monomial keys — not two, and on the modern
+//! decoded input the remainder run reports `Candidate`.  This module replaces
+//! that confound with an explicit **2×2×2**:
 //!
-//! | arm | exponential ghost `W` | monomial keys (`max_degree`) | probe |
-//! |---|---|---|---|
-//! | `A0NoGhostNoMonomials` | off | off (1) | pre-store remainder probe |
-//! | `A1GhostNoMonomials`   | on  | off (1) | frame system (`discover_with`) |
-//! | `A2NoGhostMonomials`   | off | on  (2) | pre-store remainder probe |
-//! | `A3GhostAndMonomials`  | on  | on  (2) | frame system (`discover_with`) |
+//! | lever | values |
+//! |---|---|
+//! | frame form | [`FrameForm::PreStoreSplit`] (relation (1) `Z_k = B^k*z_k + R`) vs [`FrameForm::Difference`] (`Z' = Z + W*z_new − W*z_old`) |
+//! | ghost `W` | on / off |
+//! | monomial keys | degree 2 / degree 1 |
 //!
-//! All four arms use the **same** [`SearchBudget`] and the same `outer`/`inner`
-//! inputs.  Every arm records the budget it ran with.
+//! All eight arms run on the **same** modern decoded input
+//! ([`super::decoded_madd_relations`] from the real `outer`/`inner`) at the same
+//! [`SearchBudget`], and they differ only in the three lever bits recorded in
+//! [`ArmId`].  There is no reconstructed probe anywhere in the construction
+//! path:
 //!
-//! # The no-ghost arms are the XCII.175 pre-store probe
+//! * the **pre-store** form calls the modern
+//!   [`super::discover_madd_remainder_with`] — the same decoded relations, the
+//!   same exact telescoper, and the same admitted partition/decode facts that
+//!   make relation (1) a derivation rather than an obstruction; the
+//!   [`DiscoveryConfig`] is threaded to the frame correction;
+//! * the **difference** form calls [`super::madd_frame`] and
+//!   [`super::FrameSystem::discover_with`] under the same configured levers.
 //!
-//! A [`super::FrameSystem`] is *defined* from the exponential ghost, so the two
-//! no-ghost arms are not frame runs: per the brief they use the pre-store
-//! remainder probe (`Z_k = B^k*z_k + R`), the probe XCII.175 ran.  That probe
-//! admits only the decoded per-pass step and the decoded inner summary as local
-//! facts and deliberately **omits** `R` and the positional weight from its basis;
-//! it obstructs with the missing directions `{Z_k, B^k*z_k, R}`.
-//!
-//! The modern [`super::discover_madd_remainder`] (XCII.176/177) *derives* the
-//! remainder because it additionally admits the memory partition and the decode
-//! as justified local facts.  Using it here would report `Candidate` for the
-//! no-ghost arms and would silently change the pre-registered baseline.  The
-//! harness therefore reconstructs the XCII.175 probe from
-//! [`super::decoded_madd_relations`] — the ghost-free decoding half of
-//! `discover_madd_remainder` — so the no-ghost arms genuinely carry no `W`.  The
-//! difference between the historical probe and the modern function is recorded
-//! in `research/receipts/xcii187-ablation.md`, not hidden.
-//!
-//! The monomial lever (`A0` vs `A2`) does not affect the pre-store probe: the
-//! probe is a decomposition over singleton local equations, so `A0` and `A2`
-//! are structurally identical.  That is itself the result — monomial keys alone,
-//! without the ghost, do not name the `madd` correction.
-//!
-//! Nothing here runs the kernel; an outcome is a proposal or an obstruction over
-//! the supplied basis, never an impossibility proof.
+//! Each arm records its own outcome, the solver status/path where the run
+//! exposes one, the residual directions, the generators, the residual/target
+//! atoms, the fact/basis providers, the monomial keys with their degree, the
+//! budget, the shared input fingerprint, and the construction path.  Nothing
+//! here runs the kernel: an outcome is a proposal or an obstruction over the
+//! supplied basis, never an impossibility proof.
 
 use super::{
-    decoded_madd_relations, madd_frame, solve_complete, AdmissibleBasis, ArithmeticRelation,
-    BasePoly, BasisElement, DiscoveryConfig, DiscoveryOutcome, ExactInverseTelescoper, FrameSystem,
-    LinearEquation, LocalEquation, MaddRelations, Monomial, OuterComposition, Quantity,
-    SearchBudget, SemanticTransition, SolvePath, SolveReport, SolveStatus, Summation,
+    decoded_madd_relations, discover_madd_remainder_with, madd_frame, render_relation,
+    solve_complete, BasePoly, CertifiedFact, DiscoveryConfig, DiscoveryOutcome, FactOrigin,
+    FrameSystem, LinearEquation, MaddRelations, Monomial, OuterComposition, SearchBudget,
+    SolvePath, SolveReport, SolveStatus, Summation,
 };
 
-/// The four pre-registered arms of the 2×2 ablation (T11.40.9.3).
+/// How the destination-array update is stated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArmId {
-    /// No ghost, no monomial keys: the XCII.175 pre-store remainder probe.
-    A0NoGhostNoMonomials,
-    /// The ghost without monomial keys.
-    A1GhostNoMonomials,
-    /// Monomial keys without the ghost: again the pre-store remainder probe.
-    A2NoGhostMonomials,
-    /// The ghost and monomial keys: the frame difference.
-    A3GhostAndMonomials,
+pub enum FrameForm {
+    /// Relation (1), the pre-store split `Z_k = B^k*z_k + R`, derived by the
+    /// modern remainder discovery from the admitted partition and decode facts.
+    PreStoreSplit,
+    /// The frame as a difference `Z' = Z + W*z_new − W*z_old`.  The frame is
+    /// defined from the exponential ghost, so a run with the ghost off is
+    /// refused as `Unsupported` rather than silently unweighted.
+    Difference,
 }
 
-/// One arm's measured result.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AblationArm {
-    /// Which arm this is.
-    pub id: ArmId,
-    /// The discovery outcome.  `Candidate` carries its [`super::DiscoveryBranch`];
-    /// `Obstruction` carries the residual and the missing directions.
-    pub outcome: DiscoveryOutcome,
-    /// The exact solver's status when a solve ran; `None` when the arm was
-    /// refused before any solve (an `Unsupported` construction).
-    pub status: Option<SolveStatus>,
-    /// The path the solver took; `None` alongside `status`.
-    pub path: Option<SolvePath>,
-    /// The residual's monomials, rendered.  For an obstruction these are the
-    /// directions the supplied basis did not cover.
-    pub residual_directions: Vec<String>,
-    /// The generator monomials the residual proposed, rendered (frame arms only).
-    pub generators: Vec<String>,
-    /// The `max_steps` budget, recorded on every arm.
-    pub budget: usize,
-    /// Why an arm could not be constructed or a frame run was `Unsupported`.
-    pub reason: Option<String>,
-}
-
-impl AblationArm {
-    fn unsupported(id: ArmId, budget: &SearchBudget, reason: impl Into<String>) -> AblationArm {
-        AblationArm {
-            id,
-            outcome: DiscoveryOutcome::Unsupported,
-            status: None,
-            path: None,
-            residual_directions: Vec::new(),
-            generators: Vec::new(),
-            budget: budget.max_steps,
-            reason: Some(reason.into()),
+impl FrameForm {
+    /// A stable label for the receipt.
+    pub fn label(self) -> &'static str {
+        match self {
+            FrameForm::PreStoreSplit => "pre-store split",
+            FrameForm::Difference => "frame difference",
         }
     }
 }
 
-/// Run all four arms at equal budget on the same decoded `outer`/`inner` inputs.
+/// The identity of one arm: exactly the three lever bits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArmId {
+    /// Which frame form the arm uses.
+    pub frame_form: FrameForm,
+    /// Whether the exponential ghost `W` is available.
+    pub ghost: bool,
+    /// Whether monomial keys of degree 2 are admitted (`false` restricts to
+    /// degree 1).
+    pub monomials: bool,
+}
+
+impl ArmId {
+    /// All eight lever combinations, in a fixed pre-registered order: the frame
+    /// form outermost, the ghost next, the monomial keys innermost.
+    pub fn all() -> Vec<ArmId> {
+        let mut arms = Vec::with_capacity(8);
+        for frame_form in [FrameForm::PreStoreSplit, FrameForm::Difference] {
+            for ghost in [false, true] {
+                for monomials in [false, true] {
+                    arms.push(ArmId {
+                        frame_form,
+                        ghost,
+                        monomials,
+                    });
+                }
+            }
+        }
+        arms
+    }
+
+    /// A compact label naming all three bits, for the receipt and the tests.
+    pub fn label(self) -> String {
+        format!(
+            "{}, ghost={}, monomials={}",
+            self.frame_form.label(),
+            self.ghost,
+            self.monomials
+        )
+    }
+
+    /// The four XCII.187 arms, kept as named constants so a caller can refer to
+    /// the historical corners.  All four are members of [`ArmId::all`].
+    #[allow(non_upper_case_globals)]
+    pub const A0NoGhostNoMonomials: ArmId = ArmId {
+        frame_form: FrameForm::PreStoreSplit,
+        ghost: false,
+        monomials: false,
+    };
+    /// The difference form with the ghost and no monomial keys.
+    #[allow(non_upper_case_globals)]
+    pub const A1GhostNoMonomials: ArmId = ArmId {
+        frame_form: FrameForm::Difference,
+        ghost: true,
+        monomials: false,
+    };
+    /// The pre-store form with monomial keys and no ghost.
+    #[allow(non_upper_case_globals)]
+    pub const A2NoGhostMonomials: ArmId = ArmId {
+        frame_form: FrameForm::PreStoreSplit,
+        ghost: false,
+        monomials: true,
+    };
+    /// The difference form with the ghost and monomial keys.
+    #[allow(non_upper_case_globals)]
+    pub const A3GhostAndMonomials: ArmId = ArmId {
+        frame_form: FrameForm::Difference,
+        ghost: true,
+        monomials: true,
+    };
+}
+
+/// The construction path recorded on every arm.  It names the modern function,
+/// never the historical probe.
+const PRESTORE_CONSTRUCTION: &str =
+    "pre-store split: discover_madd_remainder_with (modern decoded relations, exact telescoper)";
+const DIFFERENCE_CONSTRUCTION: &str = "frame difference: madd_frame + FrameSystem::discover_with";
+
+/// One arm's measured result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AblationArm {
+    /// The three lever bits.
+    pub id: ArmId,
+    /// The discovery outcome of the arm's own form.  `Candidate` carries its
+    /// [`super::DiscoveryBranch`]; `Obstruction` carries the residual and the
+    /// missing directions.
+    pub outcome: DiscoveryOutcome,
+    /// The exact solver's status when the run exposed one; `None` when no solve
+    /// ran or the modern remainder API did not return a report.
+    pub status: Option<SolveStatus>,
+    /// The path the solver took; `None` alongside `status`.
+    pub path: Option<SolvePath>,
+    /// The residual's monomials, rendered.  For an obstruction these are the
+    /// directions the supplied basis did not cover; for a solved run they are
+    /// the atoms of the form the run derived.
+    pub residual_directions: Vec<String>,
+    /// The generator monomials the residual proposed, rendered.
+    pub generators: Vec<String>,
+    /// The residual/target atoms, rendered (the linear form the arm is about).
+    pub atoms: Vec<String>,
+    /// The fact/basis labels that supplied the arm's atoms: the decomposition
+    /// labels for a pre-store candidate, the frame facts for a difference run.
+    pub providers: Vec<String>,
+    /// The monomial keys the arm considered, rendered with their degree.
+    pub monomials: Vec<String>,
+    /// The `max_steps` budget, recorded on every arm.
+    pub budget: usize,
+    /// The shared decoded-input fingerprint, identical on every arm.
+    pub input: String,
+    /// The construction path, including the three lever bits.
+    pub construction: String,
+    /// Why an arm could not be constructed or a run was `Unsupported`.
+    pub reason: Option<String>,
+}
+
+/// Run the eight arms of the 2×2×2 at equal budget on the same decoded
+/// `outer`/`inner` inputs.
 ///
-/// The arms are returned in pre-registered order `A0, A1, A2, A3`.
+/// The arms are returned in [`ArmId::all`] order.
 pub fn run_madd_ablation(
     outer: &OuterComposition,
     inner: &Summation,
     budget: &SearchBudget,
 ) -> Vec<AblationArm> {
     let relations = decoded_madd_relations(outer, inner);
-    vec![
-        no_ghost_arm(ArmId::A0NoGhostNoMonomials, relations.as_ref(), budget),
-        frame_arm(
-            ArmId::A1GhostNoMonomials,
-            outer,
-            inner,
-            budget,
-            DiscoveryConfig::ablated(true, false),
-        ),
-        no_ghost_arm(ArmId::A2NoGhostMonomials, relations.as_ref(), budget),
-        frame_arm(
-            ArmId::A3GhostAndMonomials,
-            outer,
-            inner,
-            budget,
-            DiscoveryConfig::ablated(true, true),
-        ),
-    ]
-}
-
-// ---------------------------------------------------------------------------
-// The no-ghost arms: the pre-store remainder probe
-// ---------------------------------------------------------------------------
-
-fn no_ghost_arm(
-    id: ArmId,
-    relations: Option<&MaddRelations>,
-    budget: &SearchBudget,
-) -> AblationArm {
-    let Some(relations) = relations else {
-        return AblationArm::unsupported(
-            id,
-            budget,
-            "the decoded chain does not determine the madd relations (decoded_madd_relations returned None)",
-        );
+    let input = match &relations {
+        Some(relations) => input_fingerprint(relations),
+        None => "<no decoded madd relations>".to_string(),
     };
-    match prestore_probe(relations, budget) {
-        Ok((outcome, report)) => {
-            let residual = match &outcome {
-                DiscoveryOutcome::Obstruction { residual, .. } => residual.relation().clone(),
-                _ => relations.remainder_in.clone(),
-            };
-            AblationArm {
-                id,
-                outcome,
-                status: Some(report.status),
-                path: Some(report.path),
-                residual_directions: directions(&residual),
-                generators: Vec::new(),
-                budget: budget.max_steps,
-                reason: None,
+    ArmId::all()
+        .into_iter()
+        .map(|id| {
+            let config = DiscoveryConfig::ablated(id.ghost, id.monomials);
+            match id.frame_form {
+                FrameForm::PreStoreSplit => prestore_arm(id, outer, inner, budget, config, &input),
+                FrameForm::Difference => difference_arm(id, outer, inner, budget, config, &input),
             }
-        }
-        Err(reason) => AblationArm::unsupported(id, budget, reason),
-    }
+        })
+        .collect()
 }
 
-/// The XCII.175 pre-store probe: `Z_k = B^k*z_k + R` over the decoded per-pass
-/// step and the decoded inner summary, with a basis that omits `R` and the
-/// positional weight.
-fn prestore_probe(
-    relations: &MaddRelations,
-    budget: &SearchBudget,
-) -> Result<(DiscoveryOutcome, SolveReport), String> {
-    let transition = SemanticTransition::new(
-        relations.decoded_inner.clone(),
-        vec![Quantity::value(format!(
-            "{}@{}",
-            relations.carry_pair[0], relations.inner_extent
-        ))],
-    )
-    .map_err(|_| "the decoded inner summary is not an admissible transition".to_string())?;
-    let basis = decoded_basis(relations);
-    let target = ArithmeticRelation::new(
-        relations.remainder_in.clone(),
-        vec![
-            LocalEquation::new("decoded per-pass step", relations.step.clone()),
-            LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
-        ],
-    );
-    Ok(ExactInverseTelescoper::new().discover_with_report(&transition, &target, &basis, budget))
-}
-
-/// The admissible correction basis, reconstructed from the decoded relations.
-///
-/// This mirrors the XCII.175 basis exactly: the accumulator words, the carried
-/// low/high pair, the destination limb before and after the store, the partial
-/// sum, and the memory-array quantity `Z_k`.  It deliberately omits `R` and the
-/// positional term, which are the directions the probe must account for.
-fn decoded_basis(relations: &MaddRelations) -> AdmissibleBasis {
-    let mut elements = Vec::new();
-    for (index, word) in relations.accumulator.iter().enumerate() {
-        elements.push(BasisElement::semantic(
-            format!("accumulator word {}", index + 1),
-            single(word.clone()),
-        ));
-    }
-    elements.push(BasisElement::semantic(
-        "carried entry low",
-        single(Quantity::value(relabelled(relations, 0))),
-    ));
-    elements.push(BasisElement::semantic(
-        "carried entry high",
-        single(Quantity::value(relabelled(relations, 1))),
-    ));
-    elements.push(BasisElement::semantic(
-        "destination limb (old)",
-        single(Quantity::value(format!(
-            "{}[{}]",
-            relations.store_base, relations.outer_index
-        ))),
-    ));
-    elements.push(BasisElement::semantic(
-        "destination limb (new)",
-        single(Quantity::value(format!(
-            "{}[{}]'",
-            relations.store_base, relations.outer_index
-        ))),
-    ));
-    elements.push(BasisElement::semantic(
-        "partial sum",
-        single(relations.contribution.clone()),
-    ));
-    elements.push(BasisElement::semantic(
-        "memory-array quantity",
-        single(Quantity::value("Z_k")),
-    ));
-    AdmissibleBasis::new(elements)
-}
-
-/// The discovery symbol a decoded carried word `carry_pair[i]@0` relabels to.
-fn relabelled(relations: &MaddRelations, which: usize) -> String {
-    let from = format!("{}@0", relations.carry_pair[which]);
-    relations
-        .derivation
-        .relabelling
-        .iter()
-        .find(|(source, _)| source == &from)
-        .map(|(_, target)| target.clone())
-        .unwrap_or(from)
-}
-
-fn single(quantity: Quantity) -> LinearEquation {
-    let mut equation = LinearEquation::zero();
-    equation.add_term(quantity, BasePoly::constant(1));
-    equation
+/// A canonical fingerprint of the decoded relations every arm runs on.
+fn input_fingerprint(relations: &MaddRelations) -> String {
+    [
+        render_relation(&relations.remainder_in, &[]),
+        render_relation(&relations.remainder_out, &[]),
+        render_relation(&relations.carrier_in, &[]),
+        render_relation(&relations.carrier_out, &[]),
+        render_relation(&relations.weighted, &[]),
+        render_relation(&relations.step, &[]),
+        render_relation(&relations.inner_summary, &[]),
+    ]
+    .join(" | ")
 }
 
 // ---------------------------------------------------------------------------
-// The frame arms
+// The pre-store split form: the modern remainder discovery
 // ---------------------------------------------------------------------------
 
-fn frame_arm(
+fn prestore_arm(
     id: ArmId,
     outer: &OuterComposition,
     inner: &Summation,
     budget: &SearchBudget,
     config: DiscoveryConfig,
+    input: &str,
+) -> AblationArm {
+    let Some(discovery) = discover_madd_remainder_with(outer, inner, budget, config) else {
+        return AblationArm::unsupported(
+            id,
+            budget,
+            config,
+            input,
+            PRESTORE_CONSTRUCTION,
+            "the decoded chain does not determine the madd relations (decoded_madd_relations returned None)",
+        );
+    };
+    let outcome = discovery.remainder.clone();
+    let target = &discovery.relations.remainder_in;
+    let residual_directions = match &outcome {
+        DiscoveryOutcome::Obstruction { residual, .. } => {
+            residual.directions().iter().map(Monomial::render).collect()
+        }
+        _ => directions(target),
+    };
+    let providers = match &discovery.remainder {
+        DiscoveryOutcome::Candidate { decomposition, .. } => decomposition
+            .iter()
+            .map(|term| term.label.clone())
+            .collect(),
+        _ => Vec::new(),
+    };
+    AblationArm {
+        id,
+        outcome,
+        // The modern remainder API returns the split outcome but not the
+        // telescoper's solve report, so status/path are not available here.
+        status: None,
+        path: None,
+        residual_directions,
+        generators: Vec::new(),
+        atoms: directions(target),
+        providers,
+        monomials: keys(target),
+        budget: budget.max_steps,
+        input: input.to_string(),
+        construction: format!("{PRESTORE_CONSTRUCTION} [{}]", config_label(config)),
+        reason: None,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The frame-as-difference form
+// ---------------------------------------------------------------------------
+
+fn difference_arm(
+    id: ArmId,
+    outer: &OuterComposition,
+    inner: &Summation,
+    budget: &SearchBudget,
+    config: DiscoveryConfig,
+    input: &str,
 ) -> AblationArm {
     let Some((system, target)) = madd_frame(outer, inner) else {
         return AblationArm::unsupported(
             id,
             budget,
+            config,
+            input,
+            DIFFERENCE_CONSTRUCTION,
             "the decoded chain has no symbolic weighted direction, so the exponential ghost cannot be introduced",
         );
     };
     let result = system.discover_with(&target, budget, config);
     let generators = result.generators.iter().map(Monomial::render).collect();
-    let residual_directions = directions(&result.residual);
+    let form = if result.residual.is_zero() {
+        &target
+    } else {
+        &result.residual
+    };
+    let residual_directions = directions(form);
     let (status, path) = match &result.outcome {
         DiscoveryOutcome::Unsupported | DiscoveryOutcome::BudgetExhausted => (None, None),
         _ => {
@@ -293,7 +320,16 @@ fn frame_arm(
         path,
         residual_directions,
         generators,
+        atoms: directions(form),
+        providers: system.facts.facts().iter().map(describe_fact).collect(),
+        monomials: result
+            .generators
+            .iter()
+            .map(|monomial| format!("{} (degree {})", monomial.render(), monomial.degree()))
+            .collect(),
         budget: budget.max_steps,
+        input: input.to_string(),
+        construction: format!("{DIFFERENCE_CONSTRUCTION} [{}]", config_label(config)),
         reason: result.reason,
     }
 }
@@ -318,10 +354,68 @@ fn frame_report(
     solve_complete(&residual, &columns, budget)
 }
 
+/// A description of one frame fact and the quantity it defines.
+fn describe_fact(fact: &CertifiedFact) -> String {
+    let origin = match &fact.origin {
+        FactOrigin::Instruction { mnemonic } => format!("instruction {mnemonic}"),
+        FactOrigin::Derived => "derived".to_string(),
+    };
+    match &fact.defines {
+        Some(defines) => format!("{origin} defines {}", defines.render()),
+        None => origin,
+    }
+}
+
+/// The rendered monomials of a relation (its support), in order.
 fn directions(relation: &LinearEquation) -> Vec<String> {
     relation
         .terms()
         .iter()
         .map(|(monomial, _)| monomial.render())
         .collect()
+}
+
+/// The rendered monomial keys of a relation with their degree (the monomial-key
+/// lever made observable in the record).
+fn keys(relation: &LinearEquation) -> Vec<String> {
+    relation
+        .terms()
+        .iter()
+        .map(|(monomial, _)| format!("{} (degree {})", monomial.render(), monomial.degree()))
+        .collect()
+}
+
+impl AblationArm {
+    fn unsupported(
+        id: ArmId,
+        budget: &SearchBudget,
+        config: DiscoveryConfig,
+        input: &str,
+        construction: &str,
+        reason: impl Into<String>,
+    ) -> AblationArm {
+        AblationArm {
+            id,
+            outcome: DiscoveryOutcome::Unsupported,
+            status: None,
+            path: None,
+            residual_directions: Vec::new(),
+            generators: Vec::new(),
+            atoms: Vec::new(),
+            providers: Vec::new(),
+            monomials: Vec::new(),
+            budget: budget.max_steps,
+            input: input.to_string(),
+            construction: format!("{construction} [{}]", config_label(config)),
+            reason: Some(reason.into()),
+        }
+    }
+}
+
+/// The three-bit lever label for a [`DiscoveryConfig`].
+fn config_label(config: DiscoveryConfig) -> String {
+    format!(
+        "ghost={}, max_degree={}",
+        config.exponential_ghost, config.max_degree
+    )
 }

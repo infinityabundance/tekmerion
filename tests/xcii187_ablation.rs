@@ -1,13 +1,19 @@
-//! XCII.187 — the equal-budget 2×2 ablation for the residual-directed `madd`
+//! XCII.187 — the equal-budget ablation for the residual-directed `madd`
 //! discovery (T11.40.9.3), and one ghost per memory-index expression
 //! (T11.40.10.1).
 //!
+//! XCII.217 (T11.42.2) deconfounded the ablation into a 2×2×2: the arms now
+//! vary the frame form, the exponential ghost `W` and the monomial keys, all on
+//! the same modern decoded input.  Two assertions below that pinned the old,
+//! confounded no-ghost arms are updated to the measured modern result (the
+//! pre-store split is derived, not obstructed); the rest of the suite is
+//! unchanged and still passes.  See `research/receipts/xcii217-ablation.md`.
+//!
 //! These tests run the **real** decoded ARM `bignum_madd` chain.  The ablation
-//! flips two representation levers independently — the exponential ghost `W` and
-//! monomial keys (`max_degree = 2`) — at one shared [`SearchBudget`], and records
-//! each arm's outcome, solver status/path, residual directions and generators.
-//! Nothing is hand-supplied: the outcome comes from the engine, and the test
-//! prints what it actually got.
+//! flips the three representation levers independently at one shared
+//! [`SearchBudget`], and records each arm's outcome, solver status/path,
+//! residual directions and generators.  Nothing is hand-supplied: the outcome
+//! comes from the engine, and the test prints what it actually got.
 
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, madd_frame, plan_memory_index_ghosts, run_madd_ablation,
@@ -101,25 +107,20 @@ fn print_arm(arm: &tekmerion::tools::arith_derive::AblationArm) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Four arms, one shared budget
+// 1. Eight arms, one shared budget
 // ---------------------------------------------------------------------------
 
 #[test]
-fn the_ablation_has_four_arms_at_equal_budget() {
+fn the_ablation_has_eight_arms_at_equal_budget() {
     let (summation, outer) = decoded_chain();
     let budget = budget();
     let arms = run_madd_ablation(&outer, &summation, &budget);
 
-    assert_eq!(arms.len(), 4, "the ablation is a 2×2: {arms:?}");
+    assert_eq!(arms.len(), 8, "the ablation is a 2×2×2: {arms:?}");
     assert_eq!(
         arms.iter().map(|arm| arm.id).collect::<Vec<_>>(),
-        vec![
-            ArmId::A0NoGhostNoMonomials,
-            ArmId::A1GhostNoMonomials,
-            ArmId::A2NoGhostMonomials,
-            ArmId::A3GhostAndMonomials,
-        ],
-        "the arms are reported in pre-registered order"
+        ArmId::all(),
+        "the arms are the eight three-bit combinations in pre-registered order"
     );
     for arm in &arms {
         assert_eq!(
@@ -165,11 +166,11 @@ fn the_full_configuration_finds_the_candidate() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Without the ghost, the pre-store remainder probe obstructs
+// 3. The modern no-ghost pre-store split is derived, not obstructed
 // ---------------------------------------------------------------------------
 
 #[test]
-fn without_the_ghost_the_remainder_probe_obstructs() {
+fn the_modern_no_ghost_pre_store_split_is_derived() {
     let (summation, outer) = decoded_chain();
     let arms = run_madd_ablation(&outer, &summation, &budget());
     let a0 = arms
@@ -177,29 +178,43 @@ fn without_the_ghost_the_remainder_probe_obstructs() {
         .find(|arm| arm.id == ArmId::A0NoGhostNoMonomials)
         .expect("A0 is present");
 
+    // XCII.217: on the modern decoded input the pre-store split `Z_k = B^k*z_k +
+    // R` is *derived* from the admitted partition and decode, even without `W`.
+    // The old XCII.175 probe obstructed only because it withheld those facts.
     match &a0.outcome {
-        DiscoveryOutcome::Obstruction { .. } => {}
-        other => panic!("A0 (no ghost, no monomials) must obstruct, got {other:?}"),
+        DiscoveryOutcome::Candidate { branch, .. } => {
+            assert_eq!(
+                *branch,
+                DiscoveryBranch::Decomposition,
+                "the split is a decomposition, not a correction"
+            );
+            assert!(
+                a0.providers.iter().any(|p| p.contains("partition")),
+                "the split is derived from the admitted partition: {:?}",
+                a0.providers
+            );
+        }
+        other => panic!("the modern no-ghost pre-store split must be derived, got {other:?}"),
     }
 
-    // The pre-registered missing directions are `{Z_k, B^k*z_k, R}`.  `R` is the
-    // typed deleted-sum complement, so it renders as the `DELETE` nsum.
+    // The split still names the same three atoms; they are now supplied rather
+    // than missing.
     let directions = &a0.residual_directions;
     assert!(
         directions.iter().any(|direction| direction == "Z_k"),
-        "the residual names Z_k: {directions:?}"
+        "the split names Z_k: {directions:?}"
     );
     assert!(
         directions
             .iter()
             .any(|direction| direction.contains("2 EXP (64 * x9)") && direction.contains("x1[x9]")),
-        "the residual names the weighted atom B^k*z_k: {directions:?}"
+        "the split names the weighted atom B^k*z_k: {directions:?}"
     );
     assert!(
         directions
             .iter()
             .any(|direction| direction.contains("DELETE")),
-        "the residual names the complement R (the deleted positional sum): {directions:?}"
+        "the split names the complement R (the deleted positional sum): {directions:?}"
     );
     print_arm(a0);
 }
