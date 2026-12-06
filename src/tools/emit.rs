@@ -55,6 +55,13 @@ mod mod_loop_templates;
 pub enum EmitError {
     Refused(Refused),
     Other(String),
+    /// XCII.236 (T11.44.2): a strict construction was requested but the
+    /// certificate/ledger it needs is unavailable.  Strict mode never degrades
+    /// silently to the guarded template; it refuses with this typed error.
+    StrictUnavailable {
+        obligation: &'static str,
+        reason: String,
+    },
 }
 
 impl fmt::Display for EmitError {
@@ -62,6 +69,9 @@ impl fmt::Display for EmitError {
         match self {
             EmitError::Refused(r) => write!(f, "refused: {r}"),
             EmitError::Other(m) => f.write_str(m),
+            EmitError::StrictUnavailable { obligation, reason } => {
+                write!(f, "strict {obligation} refused: {reason}")
+            }
         }
     }
 }
@@ -11849,6 +11859,11 @@ pub fn carrier_ledger_from_certificate(
     ) {
         return Err("the frame discovery is not a Candidate".to_string());
     }
+    // XCII.236 (T11.44.1): negative control only.  `absent` reports the ledger
+    // as unavailable so the strict refusal can be exercised.
+    if break_p3_requested() == BreakMode::Absent {
+        return Err("negative control: the P3 ledger is reported unavailable".to_string());
+    }
     // The invariant must be the three-term `Z + W*C - S`: exactly one chosen
     // generator, and it is a `W*q` product.
     if correction.chosen.len() != 1 {
@@ -11899,6 +11914,14 @@ pub fn carrier_ledger_from_certificate(
         return Err("relation (5) carries no symbolic weight W".to_string());
     }
     let weight = format!("2 EXP (64 * {})", kernel.body_index);
+    // XCII.236 (T11.44.1): negative control only.  Negating the destination
+    // coefficient makes the emitted `EQ_TRANS` chain false, so a strict P3 must
+    // raise instead of closing.  This branch is unreachable outside the control.
+    let z_coefficient = if break_p3_requested() == BreakMode::Negate {
+        negate_coefficient(&z_coefficient)
+    } else {
+        z_coefficient
+    };
     Ok(CarrierLedger {
         correction_coefficient,
         z_coefficient,
@@ -11974,6 +11997,99 @@ pub fn strict_acc_requested() -> bool {
     strict_acc_flag(std::env::var(STRICT_ACC_ENV).ok().as_deref())
 }
 
+/// XCII.236 (T11.44.1): **negative-control only**.
+///
+/// This variable exists solely to earn the strict-mode claim: it breaks the
+/// construction deliberately so the capture harness must show that a broken
+/// strict chain raises.  `TEKMERION_BREAK_P3=negate` negates the certificate's
+/// destination coefficient after the shape check, so the emitted P3 chain no
+/// longer closes; `TEKMERION_BREAK_P3=absent` makes the ledger lookup fail,
+/// which exercises the strict refusal.  It is never a supported reasoning mode;
+/// do not set it on a real run.
+pub const BREAK_P3_ENV: &str = "TEKMERION_BREAK_P3";
+
+/// XCII.236 (T11.44.1): the accumulator counterpart of [`BREAK_P3_ENV`].
+/// `TEKMERION_BREAK_ACC=negate` makes the certified accumulator step leave its
+/// final conjuncts; `=absent` makes the certificate unavailable.  Negative
+/// control only.
+pub const BREAK_ACC_ENV: &str = "TEKMERION_BREAK_ACC";
+
+/// The negative-control mode selected by a `TEKMERION_BREAK_*` value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BreakMode {
+    /// The control is off.
+    Off,
+    /// Corrupt the selected construction so the chain cannot close.
+    Negate,
+    /// Pretend the certificate/ledger is unavailable.
+    Absent,
+}
+
+/// Interpret a raw `TEKMERION_BREAK_*` value.  Only `negate` and `absent` are
+/// recognised; unset and every other value are off.
+pub fn break_mode(value: Option<&str>) -> BreakMode {
+    match value {
+        Some("negate") => BreakMode::Negate,
+        Some("absent") => BreakMode::Absent,
+        _ => BreakMode::Off,
+    }
+}
+
+/// Read the P3 negative-control mode.
+pub fn break_p3_requested() -> BreakMode {
+    break_mode(std::env::var(BREAK_P3_ENV).ok().as_deref())
+}
+
+/// Read the accumulator negative-control mode.
+pub fn break_acc_requested() -> BreakMode {
+    break_mode(std::env::var(BREAK_ACC_ENV).ok().as_deref())
+}
+
+/// XCII.236 (T11.44.2): the four-case strict/certificate decision.
+///
+/// `certificate_available` is whether the P3 ledger (or the accumulator
+/// certificate) could be built.  Non-strict keeps the documented template
+/// fallback; strict never falls back — an unavailable certificate is a typed
+/// refusal, not a guarded template.
+pub fn strict_construction_decision(
+    obligation: &'static str,
+    strict: bool,
+    certificate_available: bool,
+) -> std::result::Result<ConstructionMode, EmitError> {
+    match (strict, certificate_available) {
+        (false, true) => Ok(ConstructionMode::Certificate),
+        (false, false) => Ok(ConstructionMode::TemplateFallback),
+        (true, true) => Ok(ConstructionMode::StrictCertificate),
+        (true, false) => Err(EmitError::StrictUnavailable {
+            obligation,
+            reason: format!(
+                "{obligation} strict construction was requested but its certificate/ledger is \
+                 unavailable; refusing rather than emitting the guarded template"
+            ),
+        }),
+    }
+}
+
+/// The construction selected by [`strict_construction_decision`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConstructionMode {
+    /// Strict off, certificate available: the certificate selects the construction.
+    Certificate,
+    /// Strict off, certificate unavailable: the explicit template fallback.
+    TemplateFallback,
+    /// Strict on, certificate available: the strict (`THEN NO_TAC`) construction.
+    StrictCertificate,
+}
+
+/// Negate a solved unit coefficient, matching [`scaled_term`]'s rendering
+/// (`"1"` -> `"-1"`).
+fn negate_coefficient(coefficient: &str) -> String {
+    match coefficient.strip_prefix('-') {
+        Some(rest) => rest.to_string(),
+        None => format!("-{coefficient}"),
+    }
+}
+
 /// The decoded accumulator certificate's contribution to the emitted step.
 ///
 /// The lemma names are read through [`accumulator_component_lemma`], keyed by
@@ -11989,6 +12105,9 @@ struct AccumulatorDriver {
     base: String,
     base_sq: String,
     certified: bool,
+    /// XCII.236 (T11.44.1): negative control only.  When set, the emitted
+    /// accumulator chain is deliberately made non-closing.
+    broken: bool,
 }
 
 /// The HOL lemma a component label selects.  A lemma name is never written at
@@ -12026,7 +12145,14 @@ fn accumulator_driver(
         base: base.clone(),
         base_sq: base_sq.clone(),
         certified,
+        broken: false,
     };
+
+    // XCII.236 (T11.44.1): negative control only.  `absent` reports the
+    // certificate as unavailable so the strict refusal can be exercised.
+    if break_acc_requested() == BreakMode::Absent {
+        return template(false);
+    }
 
     let Some(relations) = arith_derive::decoded_madd_relations(outer, summation) else {
         return template(false);
@@ -12051,6 +12177,26 @@ fn accumulator_driver(
         base,
         base_sq,
         certified: true,
+        broken: break_acc_requested() == BreakMode::Negate,
+    }
+}
+
+/// XCII.236 (T11.44.1): **negative control only**.
+///
+/// Drops the terminal discharge of the certified accumulator step so its final
+/// conjuncts stay open.  With `TEKMERION_STRICT_ACC=1` the unguarded `THEN
+/// NO_TAC` then raises, which is the `TacticFailed` this control must observe.
+/// Never set on a real run.
+fn break_accumulator_chain(core: &str) -> String {
+    const TAIL: &str = "REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[]";
+    match core.rfind(TAIL) {
+        Some(at) => format!(
+            "{}{}{}",
+            &core[..at],
+            "REPEAT CONJ_TAC THEN ALL_TAC",
+            &core[at + TAIL.len()..]
+        ),
+        None => core.to_string(),
     }
 }
 
@@ -12211,6 +12357,11 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
 /// read from the decomposition; nothing is keyed to the routine name or the
 /// theorem.  The arithmetic the simulations leave is the residual the receipt
 /// names -- this does not mint a lemma and does not restate the setup's.
+///
+/// This string-only wrapper exists for the renderer tests; it panics if the
+/// checked form refuses.  The emitter itself calls
+/// [`inner_padown_close_checked`] so a strict refusal is a typed error, never a
+/// panic.
 #[allow(clippy::too_many_arguments)]
 pub fn inner_padown_close(
     exec: &str,
@@ -12222,6 +12373,27 @@ pub fn inner_padown_close(
     outer: &arith_derive::OuterComposition,
     summation: &arith_derive::Summation,
 ) -> String {
+    inner_padown_close_checked(exec, kernel, body, inner, steps, roles, outer, summation)
+        .unwrap_or_else(|error| {
+            panic!("inner_padown_close: the strict construction refused: {error}")
+        })
+}
+
+/// XCII.236 (T11.44.2): the fallible renderer.  It returns
+/// [`EmitError::StrictUnavailable`] when a strict construction is requested and
+/// the certificate/ledger it needs is unavailable; it never degrades silently to
+/// the guarded template.
+#[allow(clippy::too_many_arguments)]
+pub fn inner_padown_close_checked(
+    exec: &str,
+    kernel: &arith_derive::KernelPlan,
+    body: &arith_derive::BodyDecomposition,
+    inner: &str,
+    steps: &[derive::Step],
+    roles: &arith_derive::StateRoleMap,
+    outer: &arith_derive::OuterComposition,
+    summation: &arith_derive::Summation,
+) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let relative = |range: (usize, usize)| -> String {
         let mut nums: Vec<usize> = body
@@ -12460,8 +12632,17 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         .replace("EQUAL_FROM_CONGRUENT_REAL", driver.pre_lemma)
         .replace("18446744073709551616", &driver.base)
         .replace("340282366920938463463374607431768211456", &driver.base_sq);
-    let strict_acc = strict_acc_requested() && driver.certified;
-    let body_accumulator = if strict_acc {
+    let strict_acc = strict_acc_requested();
+    // XCII.236 (T11.44.2): strict refuses when the accumulator certificate is
+    // unavailable; it no longer silently falls back to the guarded template.
+    let acc_mode = strict_construction_decision("accumulator", strict_acc, driver.certified)?;
+    // XCII.236 (T11.44.1): negative control only.
+    let accumulator_core = if driver.broken {
+        break_accumulator_chain(&accumulator_core)
+    } else {
+        accumulator_core
+    };
+    let body_accumulator = if acc_mode == ConstructionMode::StrictCertificate {
         format!("{marker}{accumulator_core} THEN NO_TAC")
     } else {
         format!("{marker}TRY({accumulator_core})")
@@ -13025,6 +13206,9 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     .and_then(|correction| {
                         carrier_ledger_from_certificate(correction, weighted_exponent, kernel)
                     });
+                // XCII.236 (T11.44.2): strict refuses when the ledger is absent
+                // instead of emitting the guarded template.
+                let p3_mode = strict_construction_decision("P3", strict_p3, ledger.is_ok())?;
                 let (p3, p3_construction) = match &ledger {
                     Ok(ledger) => (
                         carrier_p3_chain(
@@ -13093,8 +13277,9 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 // the P3 path (the carrier's own and the obligation's) so a P3
                 // that leaves goals raises instead of being swallowed.  The
                 // default keeps the original text byte-for-byte.
-                let p3_obligation = carrier_p3_obligation(&p3, strict_p3);
-                if strict_p3 {
+                let p3_obligation =
+                    carrier_p3_obligation(&p3, p3_mode == ConstructionMode::StrictCertificate);
+                if p3_mode == ConstructionMode::StrictCertificate {
                     format!(
                         "{p3_marker}{p1_marker}MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
                          MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
@@ -13252,7 +13437,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         format!("TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith})")
     };
-    format!(
+    Ok(format!(
         "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
@@ -13269,7 +13454,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              TRY ({body_step}); \
              TRY ({back_step}); \
              {exit_tail} ] ])"
-    )
+    ))
 }
 
 /// XCII.180: render the outer exit so it consumes the **discovered** invariant.
@@ -13458,7 +13643,8 @@ fn assemble_madd_candidate(
     // rule's antecedent carries the side condition and four ensures; the close
     // adds the zero-trip split and a simulation per ensure over the decoded
     // ranges.  The PADOWN application is the `inner` text; the close wraps it.
-    let padown = inner_padown_close(exec, kernel, decomposition, &inner, steps, roles, outer, summation);
+    let padown = inner_padown_close_checked(exec, kernel, decomposition, &inner, steps, roles, outer, summation)
+        .map_err(|error| error.to_string())?;
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
     } else {
