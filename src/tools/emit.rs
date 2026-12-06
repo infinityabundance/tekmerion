@@ -11656,6 +11656,7 @@ pub fn render_derived_exit_tactic(
         post_state,
         low_register,
         "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))",
+        false,
     )
 }
 
@@ -11679,6 +11680,7 @@ pub fn render_derived_exit_tactic_with_carrier(
     post_state: &str,
     low_register: &str,
     carrier: &str,
+    emit_pointwise: bool,
 ) -> String {
     let find = |relation: &str| facts.iter().find(|fact| fact.relation == relation);
     let step = |fact: &arith_derive::ExitFact| {
@@ -11709,6 +11711,28 @@ pub fn render_derived_exit_tactic_with_carrier(
         .map(step)
         .collect::<Vec<_>>()
         .join(" THEN ");
+    // XCII.204: `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` does not determine the
+    // pre-store state from its conclusion, so its antecedent is an existential
+    // over that state.  The witness is the pre-store state the exit arithmetic
+    // already names; the four conjuncts are split so each is separately
+    // observable.  Conjunct 1 is `VAL_BOUND`, conjunct 2 the `VAL`/`WORD`
+    // inverse (`WORD_VAL`), conjunct 3 rewinds the kept step equations and reads
+    // the destination limbs as orthogonal (deriving the no-wrap bound from the
+    // specification's non-overlap and `WITHIN_ARRAY_POINTWISE`), and conjunct 4
+    // is the definitional pre-store decomposition (`BIGNUM_FROM_MEMORY`,
+    // `NSUM_DELETE`, and the ghost's `DELETE`-sum hypothesis).
+    let pointwise = if emit_pointwise && find("(4)").is_some() && find("(1)").is_some() {
+        let fi = format!("2 EXP (64 * {body_index}) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) {pre_state})");
+        let mid = format!("{fi} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
+        let store = format!("((word_add (word {result}) (word (8 * {body_index}))):int64,8)");
+        let other_jj = format!("((word_add (word {result}) (word (8 * jj))):int64,8)");
+        let other_j = format!("((word_add (word {result}) (word (8 * j))):int64,8)");
+        let rewind = format!("TRY (X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * {len_p} < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `{body_index} < {len_p}` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < {len_p} /\\ ~(jj = {body_index}) ==> nonoverlapping {store} {other_jj}` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping {store} {other_j}` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> \"{pre_state}\" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = \"write\" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC)");
+        let decomposition = format!("TRY ((fun (asl,w) -> let tm = `{mid}` in let tv = hd (type_vars_in_term tm) in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let tm' = inst [(tv, type_of sv)] tm in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm') (asl,w)) THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[] ])");
+        format!(" THEN TRY ((fun gl -> let v = fst (dest_exists (snd gl)) in EXISTS_TAC (mk_var (\"{pre_state}\", type_of v)) gl) THEN REPEAT CONJ_TAC THENL [ TRY (MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_register} {pre_state}):int64` VAL_BOUND))); TRY (MATCH_ACCEPT_TAC (SYM (ISPEC `(read {low_register} {pre_state}):int64` WORD_VAL))); {rewind}; {decomposition} ])")
+    } else {
+        String::new()
+    };
     let weight = format!("2 EXP (64 * {body_index})");
     let frame = format!(
         "read (memory :> bytes (word {result},8 * {len_p})) {post_state} = {weight} * val (read {low_register} {pre_state}) + Rghost"
@@ -11730,7 +11754,7 @@ pub fn render_derived_exit_tactic_with_carrier(
          CONJ_TAC THENL \
          [ REWRITE_TAC[WORD_ADD]; \
            SUBGOAL_THEN `{frame}` (fun th -> ONCE_REWRITE_TAC[th]) THENL \
-           [ {frame_steps} THEN ASM_REWRITE_TAC[]; \
+           [ {frame_steps} THEN ASM_REWRITE_TAC[]{pointwise}; \
              {arith_steps} THEN REWRITE_TAC[EXP_MULT; SUB_0; GSYM ADD_ASSOC] THEN \
              {carrier} ] ] THEN ALL_TAC"
     )
@@ -12112,6 +12136,7 @@ pub fn inner_padown_close(
                     &format!("s{exit_len}"),
                     low,
                     &carrier,
+                    true,
                 )
             ),
             _ => format!(
