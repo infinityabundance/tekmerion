@@ -13115,6 +13115,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   frame plus `NESTED_CONSERVATION` attach. The capture is `Residual` at 5 subgoals (`c2865cfa…`);
   the two exit goals are the missing instantiations (`exists s` pre-store frame, `exists A C Zi`
   carrier bundle), i.e. T11.31.6, so `madd` still refuses and no judge `OK` is claimed.
+  **XCII.180 wires the discovered invariant into the exit (T11.39.6(b)/(c)).** The emitted exit
+  now consumes `discover_madd_correction` and states `I = Z + W*C − S` in register terms
+  (`W = 2 EXP (64*val X9)`, `C = val X6 + B*val X7`) plus the four T11.39.7 obligations. The
+  artifact is `497a24ca…` (398626 B); the capture is `Residual` at 7 subgoals (`ce619266…`). The
+  kernel closes init (`W=1`) and the back-edge weight step (`W'=B*W`), and leaves exactness
+  (`C < B^2`) and the exit conservation (`Z + B^p*C = Z_orig + S`) open. No evaluator ran, both
+  `madd` rows stay `superseded`, and no judge `OK` is claimed. Receipt
+  `research/receipts/xcii180-wired-invariant.md`.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
@@ -13688,6 +13696,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   of `NESTED_CONSERVATION`). That is the T11.31.6 gap surfaced as goals, not worked around. No
   evaluator, no judge `OK`; both rows `superseded`, ledger 253. Receipt
   `research/receipts/xcii178-apply-decomposition.md`.
+  **XCII.180 — the discovered invariant drives the exit; the exit still does not close.** The exit
+  now consumes `discover_madd_correction` and states `I = Z + W*C − S` in register terms
+  (`W = 2 EXP (64*val X9)`, `C = val X6 + B*val X7`) plus the four T11.39.7 obligations
+  (init, back edge, exactness, exit). Artifact `497a24ca…` (398626 B); capture `Residual` at 7
+  subgoals (`ce619266…`). Init and the back-edge weight step are kernel-accepted; exactness and the
+  exit conservation remain (the loop invariant is about the pre-exit state and is not transported
+  through the three exit steps). No evaluator, no judge `OK`; both rows `superseded`, ledger 253.
+  Receipt `research/receipts/xcii180-wired-invariant.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -14000,7 +14016,7 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   unchanged (`03c98200…`, 397090 B; the derivation is a new probe, not consumed by `emit`), so the
   capture stays `Residual` at 5 subgoals (`c2865cfa…`) and T11.39.6(b)/(c) are not established by
   this run. No evaluator (5 subgoals ≠ 0).
-- [ ] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
+- [~] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
   (a) the `madd` outer back edge returns `Candidate` with the **discovery** branch recorded;
   (b) the stamped kernel accepts `D_T I = W*(pass)`; (c) the residual snapshot changes from
   `e79ec552…`.
@@ -14010,10 +14026,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the emitted tactic is unchanged, so the snapshot is `c2865cfa…` (already moved from `e79ec552…`
   by XCII.178's emitter rewrite, not by this derivation). The mechanism is not yet claimed to
   work end-to-end.
-- [ ] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
+  **XCII.180 status.** (a) holds and is now consumed by `emit` (`render_discovered_invariant_exit`
+  reads `discover_madd_correction`). (b) is **partial**: the exit states `I` in register terms and
+  emits the four T11.39.7 obligations; the kernel accepts **init** (`W=1`) and the **back-edge**
+  weight step (`W'=B*W`), but leaves **exactness** (`C < B^2`) and the **exit conservation**
+  (`Z + B^p*C = Z_orig + S`) open, so `D_T I = W*(pass)` is not discharged end to end. (c) **holds**:
+  the artifact moves `03c98200…` → `497a24ca…` (397090 → 398626 B) and the snapshot moves
+  `c2865cfa…` (5 subgoals) → `ce619266…` (7 subgoals). No evaluator (7 ≠ 0), both `madd` rows
+  `superseded`, ledger 253, six anchors byte-identical. Receipt
+  `research/receipts/xcii180-wired-invariant.md`.
+- [~] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
   back edge (degree-2 identity, ring normalisation or explicit linear combination), exactness
   `C + z_old + P < B^3`, exit `Z + B^p*C = Z_orig + S` via the existing `nsum`/`lowdigits`
   lemmas.
+  **XCII.180 (2 of 4 accepted, partial).** All four are now emitted as real `SUBGOAL_THEN`s in the
+  exit, from `I`: init `2 EXP (64*0)=1` (closed), back edge `W'=B*W` (closed via `EXP_ADD`/`MULT_AC`),
+  exactness `val X6 + B*val X7 < 2 EXP 128` (open), exit `Z + B^p*C = Z_orig + S` at the exit state
+  (open — the invariant is not transported through the three exit steps). Each attempt is
+  `TRY (…) THEN ALL_TAC`, so a refusal is an observable residual, never a raised exception.
 - [ ] **T11.39.8 Generalisation (untested):** one ghost per **memory-index expression**, not per
   loop counter; row-wise loops (`z[i+j]`) use one `W_{i+j}` reset at each outer step to keep
   degree 2; template = weighted outputs + `W*carry` − weighted input sums; expected to cover

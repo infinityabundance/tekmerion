@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The discovered invariant reaches the emitted exit (T11.39.6(b)/(c), T11.39.7)
+
+- **The `madd` exit consumes `discover_madd_correction`.** `src/tools/emit.rs` adds
+  `render_discovered_invariant_exit`, called from `assemble_madd_candidate`: when the frame run is
+  a `Candidate`, the emitted exit states `I = Z + W*C − S` in register terms
+  (`W = 2 EXP (64 * val X9)`, `C = val X6 + B*val X7`) and emits the four T11.39.7 obligations
+  (init, back edge, exactness, exit) as real `SUBGOAL_THEN`s. No `madd` literal and no
+  `CHEAT_TAC`; an obstructed run keeps the previous exit. `StateRoleMap::lower_conservation`
+  (a refactor of `lower_invariant_at`) renders the conservation conjunct the discovery produces.
+- **Result (measured, sealed capture).** Artifact `03c98200…` (397090 B) → `497a24ca…` (398626 B);
+  residual 5 subgoals at `c2865cfa…` → 7 subgoals at `ce619266…`. The kernel accepts init (`W=1`)
+  and the back-edge weight step (`W'=B*W`); exactness (`C < B^2`) and the exit conservation remain
+  open, so `D_T I = W*(pass)` is not discharged end to end (T11.39.6(b) partial, (c) now holds). No
+  evaluator (7 ≠ 0); both `madd` rows `superseded`, ledger 253, six anchors byte-identical. Tests
+  `tests/xcii180_wired_invariant.rs` (4, green). Receipt
+  `research/receipts/xcii180-wired-invariant.md`.
+
 ### Monomial keys, the exponential ghost, and the frame difference (T11.39.1–T11.39.3, T11.39.5)
 
 - **`LinearEquation` keys are monomials.** `src/tools/arith_derive/expr.rs` adds `Monomial`, a
