@@ -11724,11 +11724,19 @@ pub fn render_derived_exit_tactic_with_carrier(
     let pointwise = if emit_pointwise && find("(4)").is_some() && find("(1)").is_some() {
         let fi = format!("2 EXP (64 * {body_index}) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) {pre_state})");
         let mid = format!("{fi} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
+        // `NSUM_DELETE` is `f a + nsum (s DELETE a) f = nsum s f`; matching its
+        // conclusion needs the `f a` *beta-redex*, not the pre-reduced limb
+        // `fi` (HOL does not beta-normalise while matching, so `MATCH_MP_TAC`
+        // reports "No match" on the reduced form).  The inner `EQ_TRANS` is
+        // therefore stated with `(\j. …) i`, and `BETA_TAC` lowers it back to
+        // `fi` so the outer witness (which keeps the literal `fi`) composes.
+        let g = format!("(\\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
+        let beta = format!("{g} {body_index} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) {g}");
         let store = format!("((word_add (word {result}) (word (8 * {body_index}))):int64,8)");
         let other_jj = format!("((word_add (word {result}) (word (8 * jj))):int64,8)");
         let other_j = format!("((word_add (word {result}) (word (8 * j))):int64,8)");
         let rewind = format!("TRY (X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * {len_p} < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `{body_index} < {len_p}` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < {len_p} /\\ ~(jj = {body_index}) ==> nonoverlapping {store} {other_jj}` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping {store} {other_j}` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> \"{pre_state}\" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = \"write\" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC)");
-        let decomposition = format!("TRY ((fun (asl,w) -> let tm = `{mid}` in let tv = hd (type_vars_in_term tm) in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let tm' = inst [(tv, type_of sv)] tm in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm') (asl,w)) THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[] ])");
+        let decomposition = format!("TRY ((fun (asl,w) -> let tm = `{mid}` in let tb = `{beta}` in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w)))");
         format!(" THEN TRY ((fun gl -> let v = fst (dest_exists (snd gl)) in EXISTS_TAC (mk_var (\"{pre_state}\", type_of v)) gl) THEN REPEAT CONJ_TAC THENL [ TRY (MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_register} {pre_state}):int64` VAL_BOUND))); TRY (MATCH_ACCEPT_TAC (SYM (ISPEC `(read {low_register} {pre_state}):int64` WORD_VAL))); {rewind}; {decomposition} ])")
     } else {
         String::new()
