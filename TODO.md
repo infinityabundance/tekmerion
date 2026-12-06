@@ -13549,6 +13549,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   state update; then prove `Z' = B^k z'_k + R` after the store — i.e. that the unaffected
   contribution survives the actual write — and apply `NESTED_CONSERVATION`. Make it a reusable
   memory-to-arithmetic update rule, not a ghost that only remembers the old equality.
+  **Rule and premises are kernel lemmas (XCII.170–171):** `BIGNUM_FROM_MEMORY_UPDATE_64`,
+  `WITHIN_ARRAY_NONOVERLAPPING`, `WITHIN_ARRAY_POINTWISE`,
+  `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64`, all `hyps=0`, mask `[1,2,3]`.
+  **BLOCKED on host memory (XCII.172):** the only remaining step is to emit the state-to-state
+  frame `read (bytes(z,8p)) s5 = read (bytes(z,8p)) (write (bytes64(z+8i)) (word znew) s1)`
+  from the step's `MAYCHANGE`. The derivation is written out in
+  `research/receipts/xcii172-dest-frame.md` §5–§6, but `free -g` reported **1 GB available**
+  (editor host cgroup ~96 GB RSS + ~78 GB swap), below the §7a floor of 3×3G, so no build,
+  capture or test was started. Resume when available ≥ 9 GB.
   **Partial (XCII.169):** the exit simulation no longer discards the pre-store arithmetic.
   `inner_padown_close` replaces `ARM_SIM_TAC` with the non-discarding
   `ENSURES_INIT_TAC "s0" THEN ARM_VSTEPS_TAC … THEN ENSURES_FINAL_STATE_TAC` (the wrapper that
