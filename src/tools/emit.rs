@@ -11660,6 +11660,25 @@ pub fn render_derived_exit_tactic(
     )
 }
 
+/// XCII.207: the bare tactic proving the definitional pre-store decomposition
+/// `Z(pre_state) = 2 EXP (64 * body_index) * z(body_index) + Rghost`
+/// (XCII.205 conjunct 4).  `NSUM_DELETE`'s conclusion is matched with the `f a`
+/// beta-redex (HOL does not beta-normalise while matching), so the inner
+/// `EQ_TRANS` is stated with `(\j. …) i` and `BETA_TAC` lowers it back.  The
+/// goal's `pre_state` is found from its free variables, so the same text serves
+/// the pointwise frame and the P3 assumption.
+fn prestore_decomposition(
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    pre_state: &str,
+) -> String {
+    let mid = format!("2 EXP (64 * {body_index}) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) {pre_state}) + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
+    let g = format!("(\\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
+    let beta = format!("{g} {body_index} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) {g}");
+    format!("(fun (asl,w) -> let tm = `{mid}` in let tb = `{beta}` in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w))")
+}
+
 /// XCII.178: render the exit arithmetic from the derived decomposition.
 ///
 /// Every application in the returned tactic comes from an
@@ -11722,21 +11741,12 @@ pub fn render_derived_exit_tactic_with_carrier(
     // is the definitional pre-store decomposition (`BIGNUM_FROM_MEMORY`,
     // `NSUM_DELETE`, and the ghost's `DELETE`-sum hypothesis).
     let pointwise = if emit_pointwise && find("(4)").is_some() && find("(1)").is_some() {
-        let fi = format!("2 EXP (64 * {body_index}) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) {pre_state})");
-        let mid = format!("{fi} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
-        // `NSUM_DELETE` is `f a + nsum (s DELETE a) f = nsum s f`; matching its
-        // conclusion needs the `f a` *beta-redex*, not the pre-reduced limb
-        // `fi` (HOL does not beta-normalise while matching, so `MATCH_MP_TAC`
-        // reports "No match" on the reduced form).  The inner `EQ_TRANS` is
-        // therefore stated with `(\j. …) i`, and `BETA_TAC` lowers it back to
-        // `fi` so the outer witness (which keeps the literal `fi`) composes.
-        let g = format!("(\\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
-        let beta = format!("{g} {body_index} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) {g}");
+        let decomp_core = prestore_decomposition(result, body_index, len_p, pre_state);
         let store = format!("((word_add (word {result}) (word (8 * {body_index}))):int64,8)");
         let other_jj = format!("((word_add (word {result}) (word (8 * jj))):int64,8)");
         let other_j = format!("((word_add (word {result}) (word (8 * j))):int64,8)");
         let rewind = format!("TRY (X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * {len_p} < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `{body_index} < {len_p}` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < {len_p} /\\ ~(jj = {body_index}) ==> nonoverlapping {store} {other_jj}` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping {store} {other_j}` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> \"{pre_state}\" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = \"write\" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC)");
-        let decomposition = format!("TRY ((fun (asl,w) -> let tm = `{mid}` in let tb = `{beta}` in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w)))");
+        let decomposition = format!("TRY ({decomp_core})");
         format!(" THEN TRY ((fun gl -> let v = fst (dest_exists (snd gl)) in EXISTS_TAC (mk_var (\"{pre_state}\", type_of v)) gl) THEN REPEAT CONJ_TAC THENL [ TRY (MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_register} {pre_state}):int64` VAL_BOUND))); TRY (MATCH_ACCEPT_TAC (SYM (ISPEC `(read {low_register} {pre_state}):int64` WORD_VAL))); {rewind}; {decomposition} ])")
     } else {
         String::new()
@@ -12109,13 +12119,153 @@ pub fn inner_padown_close(
                     "val (read (memory :> bytes64 (word_add (word {}) (word (8 * {})))) s1)",
                     kernel.result, kernel.body_index
                 );
+                // XCII.207: close the two `NESTED_CONSERVATION` premises.  P1 is
+                // `A = C + Zi + D`; P3 is `B^i*C + (B^i*Zi + R) = c + S`.  The
+                // source pointers/counts come from the decoded role map, and the
+                // inner-sum congruence reads each limb through `bigdigit` of the
+                // preserved region (whose `bytes` value is equal at the two
+                // states), so no routine name is keyed.
+                let decomp_core = prestore_decomposition(
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    "s1",
+                );
+                let post = format!("s{exit_len}");
+                let pre = "s1";
+                let cv = kernel.operand_c.clone();
+                let mm = kernel.len_m.clone();
+                let nn = kernel.len_n.clone();
+                let bi = format!("2 EXP (64 * {})", kernel.body_index);
+                let zreg = format!(
+                    "read (memory :> bytes (word {},8 * {})) s1",
+                    kernel.result, kernel.len_p
+                );
+                let source_ptr = |value: &str| -> String {
+                    roles
+                        .arrays
+                        .values()
+                        .find(|role| role.source_value.as_deref() == Some(value))
+                        .map(|role| role.pointer.clone())
+                        .unwrap_or_else(|| format!("word {value}"))
+                };
+                let xp = source_ptr(&kernel.operand_a);
+                let yp = source_ptr(&kernel.operand_b);
+                let idx1 = |v: &str| format!("SUC {v} - {nn} + k1");
+                let idx2 = |v: &str| format!("{v} - (SUC {v} - {nn} + k1)");
+                let mn = |v: &str| format!("MIN (SUC {v}) {mm}");
+                let rd = |ptr: &str, idx: &str, st: &str| -> String {
+                    format!("val (read (memory :> bytes64 (word_add ({ptr}) (word (8 * ({idx}))))) {st})")
+                };
+                let factor = |ptr: &str, cnt: &str, idx: &str| -> String {
+                    let t5 = rd(ptr, idx, &post);
+                    let t1 = rd(ptr, idx, pre);
+                    let b5 =
+                        format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {post}) ({idx})");
+                    let b1 =
+                        format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {pre}) ({idx})");
+                    format!(
+                        "SUBGOAL_THEN `{t5} = {t1}` ASSUME_TAC THENL [ \
+                         SUBGOAL_THEN `{t5} = {b5}` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                         SUBGOAL_THEN `{t1} = {b1}` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                         SUBGOAL_THEN `bignum_from_memory ({ptr},{cnt}) {post} = bignum_from_memory ({ptr},{cnt}) {pre}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                         ASM_REWRITE_TAC[]; ALL_TAC ]"
+                    )
+                };
+                let bounds = |v: &str| -> String {
+                    let j1 = idx1(v);
+                    let j2 = idx2(v);
+                    let mnn = mn(v);
+                    let rng = format!("k1 < {mnn} - (SUC {v} - {nn})");
+                    format!(
+                        "SUBGOAL_THEN `{j1} < {mm}` ASSUME_TAC THENL [ \
+                           SUBGOAL_THEN `{mnn} <= {mm}` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN \
+                           SUBGOAL_THEN `{j1} < {mnn}` ASSUME_TAC THENL [ UNDISCH_TAC `{rng}` THEN ARITH_TAC; ALL_TAC ] THEN \
+                           UNDISCH_TAC `{j1} < {mnn}` THEN UNDISCH_TAC `{mnn} <= {mm}` THEN ARITH_TAC; ALL_TAC ] THEN \
+                         SUBGOAL_THEN `{j2} < {nn}` ASSUME_TAC THENL [ \
+                           SUBGOAL_THEN `{mnn} <= SUC {v}` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN \
+                           SUBGOAL_THEN `{j1} < {mnn}` ASSUME_TAC THENL [ UNDISCH_TAC `{rng}` THEN ARITH_TAC; ALL_TAC ] THEN \
+                           UNDISCH_TAC `{j1} < {mnn}` THEN UNDISCH_TAC `{mnn} <= SUC {v}` THEN ARITH_TAC; ALL_TAC ]"
+                    )
+                };
+                let per_pass = |st: &str, v: &str| -> String {
+                    format!(
+                        "nsum {{k1 | k1 < {mnn} - (SUC {v} - {nn})}} (\\k1. {ra} * {rb})",
+                        mnn = mn(v),
+                        ra = rd(&xp, &idx1(v), st),
+                        rb = rd(&yp, &idx2(v), st)
+                    )
+                };
+                let outer_sum = |st: &str| -> String {
+                    format!(
+                        "nsum {{x9 | x9 < {body_index}}} (\\x9. 2 EXP (64 * x9) * {inner})",
+                        body_index = kernel.body_index,
+                        inner = per_pass(st, "x9")
+                    )
+                };
+                let double_cong = format!(
+                    "MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `x9:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN AP_TERM_TAC THEN \
+                     MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `k1:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN \
+                     {} THEN {} THEN {} THEN ASM_REWRITE_TAC[]",
+                    bounds("x9"),
+                    factor(&xp, &mm, &idx1("x9")),
+                    factor(&yp, &nn, &idx2("x9"))
+                );
+                let single_cong = format!(
+                    "MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `k1:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN \
+                     {} THEN {} THEN {} THEN ASM_REWRITE_TAC[]",
+                    bounds(&kernel.body_index),
+                    factor(&xp, &mm, &idx1(&kernel.body_index)),
+                    factor(&yp, &nn, &idx2(&kernel.body_index))
+                );
+                let s5sum = outer_sum(&post);
+                let s1sum = outer_sum(pre);
+                let rfact = format!("{bi} * ({c}) + ({bi} * {zi} + Rghost) = {cv} + {s1sum}");
+                let lfact = format!("({bi} * ({c}) + {bi} * {zi}) + Rghost = {cv} + {s1sum}");
+                let bicvz = format!("{bi} * ({c}) + {zreg}");
+                let decomp_eq = format!("{zreg} = {bi} * {zi} + Rghost");
+                let p3 = format!(
+                    "ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+                     SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
+                     REWRITE_TAC[GSYM EXP_MULT] THEN \
+                     SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{lfact}` ASSUME_TAC THENL [ \
+                       SUBGOAL_THEN `{rfact}` ASSUME_TAC THENL [ \
+                         MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `{bicvz}` THEN CONJ_TAC THENL [ \
+                           REWRITE_TAC[ADD_ASSOC; ASSUME `{decomp_eq}`]; \
+                           FIRST_X_ASSUM MATCH_ACCEPT_TAC ]; \
+                         ALL_TAC ] THEN \
+                       UNDISCH_TAC `{rfact}` THEN REWRITE_TAC[ADD_ASSOC] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]; \
+                       ALL_TAC ] THEN \
+                     ASM_REWRITE_TAC[]"
+                );
+                let a_form = format!(
+                    "2 EXP 64 * (2 EXP 64 * val (read {high} s0) + val (read {mid} s0)) + val (read {low} s1)"
+                );
+                let h43lhs = format!(
+                    "val (read {low} s1) + 2 EXP 64 * val (read {mid} s1) + 2 EXP (2 * 64) * val (read {high} s1)"
+                );
+                let mid_fact = format!("read {mid} s0 = read {mid} s1");
+                let high_fact = format!("read {high} s0 = read {high} s1");
+                let p5sum = per_pass(&post, &kernel.body_index);
+                let p1sum = per_pass(pre, &kernel.body_index);
+                let p1 = format!(
+                    "ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+                     SUBGOAL_THEN `{mid_fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{high_fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{a_form} = {h43lhs}` ASSUME_TAC THENL [ \
+                       REWRITE_TAC[ASSUME `{mid_fact}`; ASSUME `{high_fact}`; GSYM EXP_ADD; ARITH_RULE `2 * 64 = 64 + 64`; LEFT_ADD_DISTRIB; GSYM MULT_ASSOC] THEN ARITH_TAC; \
+                       ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{p5sum} = {p1sum}` ASSUME_TAC THENL [ {single_cong} ; ALL_TAC ] THEN \
+                     ASM_REWRITE_TAC[]"
+                );
                 format!(
                     "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
                      MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
                      REPEAT CONJ_TAC THENL \
-                       [ ASM_REWRITE_TAC[ADD_ASSOC]; \
+                       [ TRY ({p1}); \
                          ASM_REWRITE_TAC[ADD_ASSOC]; \
-                         ASM_REWRITE_TAC[ADD_ASSOC] ])"
+                         TRY ({p3}) ])"
                 )
             }
             _ => "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))".to_string(),
