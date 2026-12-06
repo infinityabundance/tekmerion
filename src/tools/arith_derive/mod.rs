@@ -58,11 +58,13 @@ mod ghost;
 mod inverse;
 mod lift;
 mod madd_library;
+mod multiscale;
 mod partition;
 mod positional;
 mod range;
 mod remainder;
 mod returned;
+mod signature;
 mod solve;
 mod sum;
 
@@ -81,6 +83,7 @@ pub use madd_library::{
     madd_library_from_repo, madd_library_from_sources, parse_blocks, LemmaBlock, MADD_CORE_SCRIPT,
     MADD_PRELUDE_SCRIPT, MADD_ROOTS,
 };
+pub use multiscale::*;
 pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 pub use positional::*;
 pub use range::{
@@ -90,6 +93,7 @@ pub use range::{
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
+pub use signature::*;
 pub use solve::*;
 pub use sum::*;
 

@@ -97,6 +97,18 @@ impl CoarseningStep {
         CoarseningStep::GhostExponents,
     ];
 
+    /// The ordered lattice as a slice, fine to coarse.
+    pub fn all() -> &'static [CoarseningStep] {
+        &Self::LATTICE
+    }
+
+    /// The coarse-to-fine rank of this step: `Flat` is `0`, `GhostExponents` is
+    /// `3`.  This is the public spelling of the lattice position used by the
+    /// signature bank's exact-ratio decisions.
+    pub fn rank(self) -> usize {
+        self.ordinal()
+    }
+
     /// The position of this step in [`CoarseningStep::LATTICE`].
     fn ordinal(self) -> usize {
         match self {
