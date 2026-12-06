@@ -14272,6 +14272,12 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   this is a new lemma and needs a decision record under T11.40.15.2; or (c) close the **pointwise
   frame first** by the checked `BIGNUM_FROM_MEMORY_UPDATE_*` route, which the 04:04 review
   identified as the smaller certificate. (c) is preferred; record the choice.
+  **XCII.202 — decision recorded: (a).** Reading `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64`
+  (`tools/madd_prelude_check.ml:271`) shows its conclusion is about `write (memory…) (word znew) s`,
+  so applying it to the opaque `s5` needs `s5 = write … s1` — also a **state equation**. Neither the
+  pointwise frame nor the update theorem can be applied without one. The common prerequisite is
+  therefore (a): retain per-step state equations (or unchanged-read facts) from the stepper. No
+  further capture is spent until that is built; the two negative experiments are the evidence.
 
 #### T11.40.9 — Validation: unit, sealed pilot, ablation (executes T11.39.9)
 - [x] **T11.40.9.1** Unit: `madd` outer back edge returns `Candidate` whose `construction` field
