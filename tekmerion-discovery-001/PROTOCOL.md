@@ -120,3 +120,60 @@ telescoping, and its discovered `W*C` equals the hand-written term at
 engineering validation of the mechanism, not a sealed target. It is reported in
 this artefact only as the visible, contaminated case; the sealed pilot is a
 separate, not-yet-run experiment.
+
+---
+
+## Sealed target list (committed 2026-12-06)
+
+This section is normative. It binds the 12 targets selected by XCII.218
+(T11.42.3) to this protocol. The selection record is
+`research/sealed/SELECTION.md`; the machine-readable manifest is
+`research/sealed/targets.json`, produced deterministically by
+`tools/select_sealed_targets.py`.
+
+**Manifest SHA-256:**
+`4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605`
+
+Selection rule: `status != "official_accepted"`, `op` outside the
+receipt-derived touched set, and a local object under
+`.bench/s2n-bignum/<arch>/`. The pilot uses 6 ARM + 6 x86, 11 distinct ops, and
+no two targets share an `(op, family)` pair. `madd` is in the touched set and is
+not eligible.
+
+| task | arch | op | family | object | spec |
+|---|---|---|---|---|---|
+| `arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT` | arm | `amontredc` | — | `.bench/s2n-bignum/arm/generic/bignum_amontredc.o` | `.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml` |
+| `arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT` | arm | `cdiv` | `exact` | `.bench/s2n-bignum/arm/generic/bignum_cdiv_exact.o` | `.bench/s2n-bignum/arm/proofs/bignum_cdiv_exact.ml` |
+| `arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT` | arm | `divmod10` | — | `.bench/s2n-bignum/arm/generic/bignum_divmod10.o` | `.bench/s2n-bignum/arm/proofs/bignum_divmod10.ml` |
+| `arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT` | arm | `ksqr` | `16_32` | `.bench/s2n-bignum/arm/fastmul/bignum_ksqr_16_32.o` | `.bench/s2n-bignum/arm/proofs/bignum_ksqr_16_32.ml` |
+| `arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT` | arm | `montifier` | — | `.bench/s2n-bignum/arm/generic/bignum_montifier.o` | `.bench/s2n-bignum/arm/proofs/bignum_montifier.ml` |
+| `arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT` | arm | `muladd10` | — | `.bench/s2n-bignum/arm/generic/bignum_muladd10.o` | `.bench/s2n-bignum/arm/proofs/bignum_muladd10.ml` |
+| `x86.bignum_cdiv.BIGNUM_CDIV_CORRECT` | x86 | `cdiv` | — | `.bench/s2n-bignum/x86/generic/bignum_cdiv.o` | `.bench/s2n-bignum/x86/proofs/bignum_cdiv.ml` |
+| `x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT` | x86 | `cmnegadd` | — | `.bench/s2n-bignum/x86/generic/bignum_cmnegadd.o` | `.bench/s2n-bignum/x86/proofs/bignum_cmnegadd.ml` |
+| `x86.bignum_cmod.BIGNUM_CMOD_CORRECT` | x86 | `cmod` | — | `.bench/s2n-bignum/x86/generic/bignum_cmod.o` | `.bench/s2n-bignum/x86/proofs/bignum_cmod.ml` |
+| `x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT` | x86 | `kmul` | `16_32` | `.bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o` | `.bench/s2n-bignum/x86/proofs/bignum_kmul_16_32.ml` |
+| `x86.bignum_modexp.BIGNUM_MODEXP_CORRECT` | x86 | `modexp` | — | `.bench/s2n-bignum/x86/generic/bignum_modexp.o` | `.bench/s2n-bignum/x86/proofs/bignum_modexp.ml` |
+| `x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT` | x86 | `montredc` | — | `.bench/s2n-bignum/x86/generic/bignum_montredc.o` | `.bench/s2n-bignum/x86/proofs/bignum_montredc.ml` |
+
+The object and spec SHA-256 digests are recorded per target in
+`research/sealed/targets.json`; the manifest hash above commits to them.
+
+### Freeze rule (normative)
+
+1. **After the manifest hash is committed, no hand work on a sealed target.**
+   The operator may not edit, nudge, seed, witness, or special-case any of the
+   12 targets or their emitted tactics. A hand edit, a hand-supplied witness,
+   or a target-specific special case **voids the run**; the void is published,
+   not hidden.
+2. **The hash is the freeze point.** The target list is not edited in place.
+   Adding, removing, or replacing a target is a new manifest hash and a new run;
+   it is not a modification of this run. Rebuilding the selector output must
+   reproduce the hash byte for byte.
+3. **The operator attests the sealing condition.** Local evidence cannot prove
+   that nobody has read these routines. Before the first run the operator
+   attests that no team member has read the human proof of any selected target
+   or its `(op, family)`, as required by §3. The attestation is recorded with
+   the run.
+4. **The 253 retrospective answers are not sealable.** They were built with the
+   human proofs visible. Only routines outside them can supply an independent
+   result. This list is drawn from that outside set.
