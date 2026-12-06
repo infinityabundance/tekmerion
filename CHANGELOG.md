@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The within-array non-overlap and the store frame are kernel lemmas (T11.34.1)
+
+- **The within-array pointwise non-overlap is proved.** `WITHIN_ARRAY_NONOVERLAPPING`
+  `8*p < 2 EXP 64 /\ i<p /\ j<p /\ i≠j ==> nonoverlapping (base+8i,8) (base+8j,8)` is proved
+  from the prelude's offset rule (`hyps=0`, mask `[1,2,3]`, sha256 `e4cd03da…`), with the
+  update-rule premise shape `WITHIN_ARRAY_POINTWISE` (`eac6c843…`). The bound `8*p < 2 EXP 64`
+  is derivable from the statement's code-region non-overlap via `NONOVERLAPPING_IMP_SMALL_2` —
+  the same step the upstream proof takes — not assumed.
+- **The whole-array store frame is proved.** `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64`
+  `read (bytes(base,8*p)) (write (bytes64 (base+8i)) (word znew) s) = B^i*znew + R` is obtained
+  by instantiating `BIGNUM_FROM_MEMORY_UPDATE_64` with `R = Rghost` (`hyps=0`, mask `[1,2,3]`,
+  sha256 `0efafde1…`). Both lemmas are roots; `check_kernel_library.sh` reports
+  `roots=25 selected=43 prelude=13` and `===KERNEL_LIBRARY_OK===`, and the emitted answer
+  inlines them (392635 bytes, sha `63d55902…`). Receipt `xcii171-store-frame.md`.
+- **Not closed.** The sealed capture is still `Residual` at 4 subgoals (snapshot `e79ec552…`,
+  byte-identical to XCII.170). The residual does not expose a *state-to-state* destination-array
+  frame tying `read (bytes(z,8*p)) s5` to the written state at `s1`, so the store frame and
+  `NESTED_CONSERVATION` are not instantiated. No evaluator, no judge `OK`/`PROFILE`, both `madd`
+  rows stay `superseded`, ledger 253, six anchors byte-identical.
+
 ### The memory-update survival rule is a kernel lemma (T11.34.1)
 
 - **`BIGNUM_FROM_MEMORY_UPDATE_64` is proved and registered.** The reusable rule

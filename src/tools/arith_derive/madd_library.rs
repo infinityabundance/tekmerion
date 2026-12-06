@@ -65,10 +65,16 @@ pub const MADD_ROOTS: &[&str] = &[
     // T11.34.1: the reusable memory-update rule.  The exit store rewrites one
     // destination limb; this lemma carries the pre-store decomposition
     // `Z = B^i*z_i + R` across the store to `Z' = B^i*znew + R`, which is what
-    // the `NESTED_CONSERVATION` step consumes.  Registered; on `madd` the
-    // application is still blocked by the missing within-array non-overlap
-    // premise and the `s5` whole-array frame (receipt xcii170-mem-update.md §5).
+    // the `NESTED_CONSERVATION` step consumes.
     "BIGNUM_FROM_MEMORY_UPDATE_64",
+    // T11.34.1 (XCII.171): the two facts the update rule needs on `madd`.  The
+    // within-array pointwise non-overlap follows from `8 * p < 2 EXP 64` (the
+    // destination array fits without wrapping); the whole-array store frame is
+    // the update rule in `read (bytes(base,8*p))` form.  `WITHIN_ARRAY_POINTWISE`
+    // pulls in `WITHIN_ARRAY_NONOVERLAPPING`, and the frame pulls in
+    // `BIGNUM_FROM_MEMORY_UPDATE_64` (receipt xcii171-store-frame.md).
+    "WITHIN_ARRAY_POINTWISE",
+    "BIGNUM_FROM_MEMORY_UPDATE_BYTES_64",
 ];
 
 /// One `let <id> = prove ... ;;` block, verbatim.

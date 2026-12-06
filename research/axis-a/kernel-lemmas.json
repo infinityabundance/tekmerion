@@ -151,7 +151,16 @@
       { "id": "SUBS_WRAP_NOT_NATURAL", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "BIGNUM_FROM_MEMORY_UPDATE_64", "hyps": 0, "axiom_mask": [1, 2, 3],
         "statement_sha256": "bf813650080354fb75458d95992a07c768d2716c714d531f116a625155c0f272",
-        "recording": "research/receipts/xcii170-mem-update.md" }
+        "recording": "research/receipts/xcii170-mem-update.md" },
+      { "id": "WITHIN_ARRAY_NONOVERLAPPING", "hyps": 0, "axiom_mask": [1, 2, 3],
+        "statement_sha256": "e4cd03da92362aae266f395f799cacef3f9b0be2e05361a5b0c75dc6b1ed0e76",
+        "recording": "research/receipts/xcii171-store-frame.md" },
+      { "id": "WITHIN_ARRAY_POINTWISE", "hyps": 0, "axiom_mask": [1, 2, 3],
+        "statement_sha256": "eac6c8434ea0de4abbcaad3456d2ad5e74a12f8e621f8712e835f4902d9a5416",
+        "recording": "research/receipts/xcii171-store-frame.md" },
+      { "id": "BIGNUM_FROM_MEMORY_UPDATE_BYTES_64", "hyps": 0, "axiom_mask": [1, 2, 3],
+        "statement_sha256": "0efafde1aee27b1c98f14a838ead37690cbfcdfa34bccc28111e25248fb42bda",
+        "recording": "research/receipts/xcii171-store-frame.md" }
     ]
   },
   "lemmas": [
