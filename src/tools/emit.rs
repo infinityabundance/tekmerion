@@ -11916,6 +11916,41 @@ fn scaled_term(coefficient: &str, term: &str) -> String {
     }
 }
 
+/// XCII.226 (T11.43.1): the environment variable that selects the strict-P3
+/// experiment.
+///
+/// The default carrier wraps P3 in `TRY (...)`: a chain that leaves goals is
+/// silently accepted and the residual count alone cannot distinguish "P3
+/// closed" from "P3 was swallowed".  Setting `TEKMERION_STRICT_P3=1` emits the
+/// chain as `{p3} THEN NO_TAC` with the enclosing `TRY` guards removed, so the
+/// tactic *raises* (`Failure "NO_TAC"`) unless P3 closes and the capture is
+/// classified `TacticFailed` rather than `Residual`.  Any other value, and an
+/// unset variable, keep the default (off).
+pub const STRICT_P3_ENV: &str = "TEKMERION_STRICT_P3";
+
+/// Interpret a raw `TEKMERION_STRICT_P3` value.  `"1"` is the only enabling
+/// value; unset and every other value leave the strict experiment off.
+pub fn strict_p3_flag(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Read the strict-P3 experiment flag from the environment.
+pub fn strict_p3_requested() -> bool {
+    strict_p3_flag(std::env::var(STRICT_P3_ENV).ok().as_deref())
+}
+
+/// The emitted tactic for the carrier's P3 obligation.
+///
+/// Default: `TRY ({p3})` (a failed chain is swallowed).  Strict: `{p3} THEN
+/// NO_TAC`, which succeeds only when the chain closes P3 and otherwise raises.
+pub fn carrier_p3_obligation(p3: &str, strict: bool) -> String {
+    if strict {
+        format!("{p3} THEN NO_TAC")
+    } else {
+        format!("TRY ({p3})")
+    }
+}
+
 /// Assemble P3's `EQ_TRANS` chain from the discovered ledger (XCII.216).
 ///
 /// The chain's *shape* is the HOL tactic; which correction term, which
@@ -12104,6 +12139,8 @@ pub fn inner_padown_close(
     let body_last = body.inner.1.saturating_sub(1);
     let body_len = body_last.saturating_sub(body.inner.0) + 1;
     let exit_len = body.epilogue.1.saturating_sub(body.inner.1);
+    // XCII.226 (T11.43.1): strict-P3 is opt-in and defaults off.
+    let strict_p3 = strict_p3_requested();
     let prologue_acc = relative(body.prologue);
     let inner_acc = relative((body.inner.0, body_last));
     // XCII.214: with the verbose accumulate stepper the body conclusion is a
@@ -12921,14 +12958,30 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 // decomposition, so P1 stays a template (recorded here).
                 let p1_marker =
                     "(* carrier construction: P1=template (pointwise premise; not covered by the conservation certificate) *) ";
-                format!(
-                    "{p3_marker}{p1_marker}TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
-                     MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
-                     REPEAT CONJ_TAC THENL \
-                       [ TRY ({p1}); \
-                         ASM_REWRITE_TAC[ADD_ASSOC]; \
-                         TRY ({p3}) ])"
-                )
+                // XCII.226 (T11.43.1): strict mode drops the two `TRY` guards on
+                // the P3 path (the carrier's own and the obligation's) so a P3
+                // that leaves goals raises instead of being swallowed.  The
+                // default keeps the original text byte-for-byte.
+                let p3_obligation = carrier_p3_obligation(&p3, strict_p3);
+                if strict_p3 {
+                    format!(
+                        "{p3_marker}{p1_marker}MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
+                         MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
+                         REPEAT CONJ_TAC THENL \
+                           [ TRY ({p1}); \
+                             ASM_REWRITE_TAC[ADD_ASSOC]; \
+                             {p3_obligation} ]"
+                    )
+                } else {
+                    format!(
+                        "{p3_marker}{p1_marker}TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
+                         MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
+                         REPEAT CONJ_TAC THENL \
+                           [ TRY ({p1}); \
+                             ASM_REWRITE_TAC[ADD_ASSOC]; \
+                             {p3_obligation} ])"
+                    )
+                }
             }
             _ => "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))".to_string(),
         }
@@ -13059,6 +13112,15 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         "(* XCII.185 premises: [{label_initial}]; [{label_body}]; [{label_back}]; \
          [{label_store}]; [{label_sim}]; [{label_carriers}]; [{label_zero}] *) "
     );
+    // XCII.226 (T11.43.1): strict mode removes the `TRY` around the exit
+    // arithmetic so a strict-P3 raise reaches the capture harness as a
+    // `TacticFailed` instead of being reverted to a residual.  The default text
+    // is unchanged.
+    let exit_tail = if strict_p3 {
+        format!("TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN {exit_arith}")
+    } else {
+        format!("TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith})")
+    };
     format!(
         "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
@@ -13075,7 +13137,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              TRY ({initial}); \
              TRY ({body_step}); \
              TRY ({back_step}); \
-             TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith}) ] ])"
+             {exit_tail} ] ])"
     )
 }
 
