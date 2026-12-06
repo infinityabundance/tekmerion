@@ -13487,6 +13487,43 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   exit reduces from the full `ensures` to its conservation arithmetic (snapshot `8db4d45e…`).
 - [ ] **T11.32.7 Replace `text.replace` ghost substitution with typed variable identities;**
   the renderer must be the last stage, not the representation transformations operate on.
+
+### T11.33 Measurement honesty and obligation identity (reviews of 6 December, 00:40)
+- [ ] **T11.33.1 A silent capture failure must be `Unobservable`.** `capture_emitted.sh` wraps
+  goal-stack extraction in `with _ -> ()`, so an extraction failure yields an empty residual
+  block that the classifier reads as an unverified zero-goal residual. Propagate the failure.
+- [ ] **T11.33.2 The environment manifest must be closed or must say it is open.** Selected
+  compiler/library files are hashed; the complete native dependency closure is not, and missing
+  files are skipped in parts of the manifest. Record the closure status explicitly per manifest.
+- [ ] **T11.33.3 `ObligationId` by semantic role, not stack position.** Entry-establishes-invariant,
+  transition-preserves-invariant, inner-result-establishes-outer-recurrence, empty-domain-
+  preserves-conservation. A goal that moves from position 2 to 5 must remain the same obligation.
+  Add `ResidualObservation { problem, attempt, obligation, context, residual }`.
+- [ ] **T11.33.4 Authenticated mathematical history.** Persist aligned residuals for one
+  `ProblemContextId` and subtract only after obligation correspondence; a `d_t`/`s_t` between
+  unaligned obligations is not a measurement.
+- [ ] **T11.33.5 Classify every failure into one of four response classes:** missing semantic
+  fact (extract and certify), insufficient invariant (strengthen and prove inductiveness),
+  missing theorem instantiation (recover substitution and discharge premises), unsupported
+  reasoning (refuse or expand the domain). Record the class on each captured residual.
+
+### T11.34 Closing the four `madd` obligations (review of 6 December, 01:01)
+- [ ] **T11.34.1 Pre-store decomposition.** Capture `R` in `Z = B^k z_k + R` **before** the
+  state update; then prove `Z' = B^k z'_k + R` after the store — i.e. that the unaffected
+  contribution survives the actual write — and apply `NESTED_CONSERVATION`. Make it a reusable
+  memory-to-arithmetic update rule, not a ghost that only remembers the old equality.
+- [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
+  and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
+  theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
+  through the exact residual solver over hand construction (`T11.31.6`).
+- [ ] **T11.34.3 Register and apply the `SUBS_*` lemmas** (`SUBS_LS_BRIDGE`, `SUBS_LS_STATE`,
+  `SUBS_WRAP_NOT_NATURAL`) in the selected library and prove the decoded `SUBS` transition
+  establishes their premises.
+- [ ] **T11.34.4 Complete the machine pointer/index invariant:** connect the evolving pointer
+  registers to `u`/`v`, not only the mathematical summand (T11.32.2).
+- [ ] **T11.34.5 Reuse the store/conservation mechanism for the zero-trip case** with `P_k = 0`.
+- [ ] **T11.34.6 Record every refinement under one of three categories** — mathematical discovery,
+  invariant strengthening, representation refinement (XCII.167's store fix was the third).
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
