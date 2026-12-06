@@ -14141,6 +14141,8 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   complete; execution environment 13 hashed + 3 declared unhashed, open) and never present
   completeness as proof of exhaustive system-dependency closure. Add this sentence to the
   submission/paper text and to the CLI output.
+  **XCII.182/XCII.188 — done.** CLI (XCII.182) and `research/CLAIMS.md` (XCII.188) both carry the
+  sentence; the counts are sourced to `research/receipts/xcii168-observation-honesty.md` §4.4.
 - [x] **T11.40.1.2** A missing declared component causes refusal, not silent omission; an
   unobservable extraction yields `Unobservable` with the exception, never an empty residual.
   Regression tests for both.
@@ -14301,29 +14303,35 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   comparison choice. Receipt `research/receipts/xcii186-resource-cost.md`.
 
 #### T11.40.12 — Literature and novelty register (receipted, not prose)
-- [ ] **T11.40.12.1** Position against, at minimum: Gosper (1978, hypergeometric antidifference);
+- [x] **T11.40.12.1** Position against, at minimum: Gosper (1978, hypergeometric antidifference);
   Karr / Schneider difference fields and rings (parameterised telescoping, symbolic extensions);
   Bundy (1991, proof plans and difference matching for series); Ireland & Bundy (1996, productive
   use of failure in inductive proof); Craig interpolation (intermediate assertions);
   Humenberger–Jaroschek–Kovács (2017, nonlinear invariants via recurrence solving); CryptoLine
   (2017, algebraic certificates for machine arithmetic); *Small Proofs from Congruence Closure*
   (2022, cost of the derivation).
-- [ ] **T11.40.12.2** Claim novelty only for **adaptive, residual-directed synthesis of low-cost
+- [x] **T11.40.12.2** Claim novelty only for **adaptive, residual-directed synthesis of low-cost
   certified mathematical decompositions** — specifically how residuals are extracted, aligned and
   exploited. The mathematical components are prior art; record that explicitly.
-- [ ] **T11.40.12.3** Write the four aspects as the research contribution: inverse mathematical
+- [x] **T11.40.12.3** Write the four aspects as the research contribution: inverse mathematical
   discovery; residual-directed representation expansion; temporal inference over residual
   trajectories; certified cost optimisation. Each must name its evidence.
+  **XCII.188 — done.** `research/04-NOVELTY-REGISTER.md` Table D: 8 entries with explicit
+  `verified:` provenance (Flatt et al. 2022 and Humenberger–Jaroschek–Kovács 2017 verified by the
+  orchestrator; the rest marked as cited-not-rechecked), and prior art / hypothesis / not
+  established separated. Receipt `research/receipts/xcii188-literature-positioning.md`.
 
 #### T11.40.13 — Frontier positioning, stated no stronger than measured
-- [ ] **T11.40.13.1** Keep the capability matrix and the honest verdict: arithmetic structure and
+- [x] **T11.40.13.1** Keep the capability matrix and the honest verdict: arithmetic structure and
   reusable mathematics are strong; certified theorem application is incomplete; autonomous DSFB
   discovery is not demonstrated; independent unseen-code synthesis is outstanding.
-- [ ] **T11.40.13.2** Do not claim to have moved materially closer to industrial autonomous
+- [x] **T11.40.13.2** Do not claim to have moved materially closer to industrial autonomous
   proof synthesis. The named next result is an experiment an external team could challenge:
   unseen routine + specification, proof withheld, autonomous construction, lower cost.
-- [ ] **T11.40.13.3** Five scoreboards stay separate (T11.36.2). Coverage remains 253/898 until an
+- [x] **T11.40.13.3** Five scoreboards stay separate (T11.36.2). Coverage remains 253/898 until an
   evaluator `OK` and an independent admission.
+  **XCII.188 — done.** `research/16-DSFB-FRONTIER-2026-12.md`: capability matrix, five separate
+  scoreboards with evidence pointers, verdict, challenge protocol, and the contamination note.
 
 #### T11.40.14 — Resource discipline (revised by the user this turn)
 - [x] **T11.40.14.1** Before any expensive command: read `free -g` and `/proc/pressure/memory`,
