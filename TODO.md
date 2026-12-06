@@ -15065,3 +15065,93 @@ then audit/re-freeze/run.
 3. T11.44.5 (pilot endpoint, baseline, S2 analysis, `c = −1` check).
 4. T11.44.6 (audit, re-freeze), then retrieve queries and run.
 5. T11.44.7–T11.44.9 as capacity allows; no new major abstraction before closure.
+
+### T11.45 Intake 2026-12-06 (22:01 UTC + follow-up): carry reconstruction, the store interface, and FRF hardening
+
+Append-only. State at intake: `staging` at `5df73dd`; `madd` residual **2**; coverage **253/898**;
+both strict controls pass; FRF's first ledger exists. The reviewer's order is: the flag link, then
+the store ghost with a strict control, then capture, then the evaluator.
+
+#### T11.45.0 — Corrections of record
+- [ ] **T11.45.0.1** Adopt the reviewer's correction: XCII.229's strict accumulator experiment was
+  **not sufficient on its own**; XCII.236b is the evidence that was missing. No earlier receipt is
+  rewritten; this note is the correction.
+- [ ] **T11.45.0.2** The eighth fail-open path was found by the strict control, not by the lint.
+  Record that the lint is necessary but not sufficient; the positive control is the stronger check.
+
+#### T11.45.1 — Goal 0: reconstruct the carry from arithmetic and bounds (P0)
+- [ ] **T11.45.1.1** The missing link is `bitval carry_s2 <=> bitval (2^64 <= l0 + z_i)` (step 2 vs
+  step 3). The retained digit equation is `B*bitval carry + s = x + y` with `s < B`, which already
+  determines the carry uniquely: `carry <=> B <= x + y`.
+- [ ] **T11.45.1.2** **Reuse the existing characterisation**: `tools/bridge.ml` has `SUB_FLAG_ARITH`
+  (`A + E*bitval cf = B + S /\ S < E ==> (cf <=> A < B)`), `FLAG_LE`, and the numeral normalisers
+  (`ADD_ACC_NUM_0`/`ADD_ACC_NUM`). Use them, or the addition form if it exists; do **not** write a
+  `madd`-specific link. If an addition-form equivalence is genuinely absent, record that and
+  propose it as a library addition, not an inline helper.
+- [ ] **T11.45.1.3** This is the intended general mechanism: the straight-line add/sub wins use the
+  same carry characterisation, so closing `madd` this way exercises a shared lemma.
+
+#### T11.45.2 — Goal 1: ghost the invariant across the store (P0)
+- [ ] **T11.45.2.1** `I(i)` survives to `s11` but `ASSUMPTION_STATE_UPDATE_TAC` erases it at the
+  store `s12`. Move the state reads in `I(i)` into ghost variables (`GHOST_INTRO_TAC` or
+  abbreviations) **before** stepping the store, so the assumption no longer mentions the state.
+- [ ] **T11.45.2.2** Then the pointwise frame carries `z` across the store and `CONSERV_ZERO` gives
+  the conservation. The certificate route is in place but not shown to succeed.
+- [ ] **T11.45.2.3** Give the goal-1 certificate route a strict flag and a `noop` positive control
+  (as XCII.236b did for P3/ACC) **before** claiming it.
+
+#### T11.45.3 — A reusable store-conservation constructor (review §8)
+- [ ] **T11.45.3.1** Factor `Z_i = B^i z_i + R_i`, freeze the unaffected remainder `R_i` and the
+  partial sum `S_i`, establish `Z_{i+1} = B^i z'_i + R_i`, combine with
+  `C_i + z_i = B*C_{i+1} + z'_i`, and derive the conservation.
+- [ ] **T11.45.3.2** Extract this as a reusable constructor selected from the decoded write
+  footprint, not from the `madd` branch; it should serve multiplication, reduction and other
+  memory-mutating routines. Do this **after** `madd` closes (T11.45.9).
+
+#### T11.45.4 — Dependency-directed retention (review §7)
+- [ ] **T11.45.4.1** The keep-step contexts are 766 and 591 hypotheses; the snapshot grew 10.94×
+  from XCII.237 to XCII.238. The carry identity needs only the digit equation, the word bounds and
+  the Boolean carry.
+- [ ] **T11.45.4.2** Isolate the arithmetic subproblem: DSFB identifies the missing relationship,
+  FRF its dependencies, and the compiler emits a small isolated goal. Record the hypothesis count
+  before and after.
+
+#### T11.45.5 — FRF hardening (review §4)
+- [ ] **T11.45.5.1** `UniversallyDischarged` is currently satisfied by a `"universal-proof:"` string
+  prefix. Replace it with a typed proof reference: theorem identity, statement identity, logical
+  context, certificate identity; reject a bare prefix.
+- [ ] **T11.45.5.2** `trace_unavailable` finds recorded omissions only. Extend it to (a) discover the
+  missing fact, (b) trace through equivalent representations, and (c) establish whether the missing
+  relationship is derivable from other available facts.
+- [ ] **T11.45.5.3** The machine-defect hypothesis is marked `Refuted` globally. Narrow it to the
+  specific countermodel: concrete execution contradicts the abstract model on that input; it does
+  not establish universal machine correctness. Keep the local/universal distinction.
+
+#### T11.45.6 — The first live FRF transfer experiment (review §5)
+- [ ] **T11.45.6.1** XCII.8 (P-521 signed overflow) and the current `madd` carry obstruction share
+  the coarse signature **disconnected arithmetic boundary variable** (`b_0` vs `bit_8(n_8)`;
+  `c_2` vs `B <= l0+z_i`), and both implicate `ACCUMULATE_ARITH_TAC`.
+- [ ] **T11.45.6.2** Run the transfer as a development-exposed experiment: recognise the family from
+  the XCII.8 ledger, investigate whether the same transformation caused the current obstruction,
+  and propose the certified relationship that repairs it. Record the outcome honestly either way.
+
+#### T11.45.7 — Claim register for the aligned ablation (review §9)
+- [ ] **T11.45.7.1** State the publishable claim as: `W` makes the position-weighted target
+  **expressible** in this engine, and the degree-2 key makes it **solvable**; not that `W` is
+  mathematically necessary. The pre-store arms cannot state the weighted sum at all.
+- [ ] **T11.45.7.2** The next comparison must be against an alternative representation that can
+  express the same relationships, not against arms that cannot state the target.
+
+#### T11.45.8 — Freeze framework expansion until the vertical demonstration (review §10)
+- [ ] **T11.45.8.1** No new major abstraction until `madd` reads `Closed` and the evaluator says
+  `OK`. XCII.233's FRF layer landed while `madd` was open; one commit is not drift, but the rule is
+  why the residual fell from four goals to two. Hold it.
+- [ ] **T11.45.8.2** The pilot items (primary endpoint, no-engine baseline, `c = -1` check, template
+  audit, re-freeze) stay queued behind `madd`.
+
+#### T11.45.9 — Order of execution
+1. T11.45.1 (carry reconstruction) — closes goal 0 if it works.
+2. T11.45.2 (store ghost + strict control) — closes goal 1.
+3. Capture; if `Closed`, the evaluator and an independent admission.
+4. Then T11.45.3 (store constructor), T11.45.4 (retention), T11.45.5/.6 (FRF), T11.45.7 (claim).
+5. T11.45.8 is standing until the vertical demonstration lands.
