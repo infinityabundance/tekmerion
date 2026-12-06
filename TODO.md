@@ -13074,7 +13074,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   statement lacks the lemma's within-array non-overlap premise and the residual lacks the
   `s5` whole-array frame, so the rule and `NESTED_CONSERVATION` are not instantiated; `madd`
   refuses, no judge `OK`/`PROFILE` is claimed, both rows stay `superseded`, ledger 253.
-  Receipt `research/receipts/xcii170-mem-update.md`. Transfer the mechanism to x86 (`madd`),
+  Receipt `research/receipts/xcii170-mem-update.md`. **XCII.171 supplies the two
+  missing facts as kernel lemmas:** the within-array pointwise non-overlap (from
+  the derivable `8*p < 2 EXP 64`; `WITHIN_ARRAY_NONOVERLAPPING` `e4cd03da…`,
+  `WITHIN_ARRAY_POINTWISE` `eac6c843…`) and the whole-array store frame
+  `read (bytes(z,8*p)) (write …) = B^i*znew + Rghost`
+  (`BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` `0efafde1…`), all `hyps=0`/`mask=[1,2,3]`
+  and inlined (`selected=43`). The chain still does not close: the `Residual`
+  (4 subgoals, snapshot `e79ec552…`) lacks the state-to-state destination-array
+  frame at `s5`, so the store frame and `NESTED_CONSERVATION` are not
+  instantiated; `madd` refuses, no judge `OK`/`PROFILE`, both rows `superseded`,
+  ledger 253. Receipt `research/receipts/xcii171-store-frame.md`. Transfer the mechanism to x86 (`madd`),
   255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
@@ -13552,6 +13562,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `read (bytes(z,8p)) s5` to the written state, so neither the rule nor
   `NESTED_CONSERVATION` + `NSUM_APPEND_ONE` can be instantiated. Those are the two concrete
   missing frame facts. Receipt `research/receipts/xcii170-mem-update.md`.
+  **XCII.171 — the two missing facts are now kernel lemmas.** The within-array
+  non-overlap is proved (`WITHIN_ARRAY_NONOVERLAPPING`, sha256 `e4cd03da…`) from
+  `8*p < 2 EXP 64`, with the update-rule premise shape
+  `WITHIN_ARRAY_POINTWISE` (`eac6c843…`); the bound is derivable from the
+  statement's code-region non-overlap via `NONOVERLAPPING_IMP_SMALL_2`, exactly
+  the step the upstream proof takes. The whole-array store frame
+  `read (bytes(base,8*p)) (write (bytes64 (base+8i)) (word znew) s) = B^i*znew + R`
+  is proved (`BIGNUM_FROM_MEMORY_UPDATE_BYTES_64`, `0efafde1…`) by instantiating
+  `BIGNUM_FROM_MEMORY_UPDATE_64` with `R = Rghost`. All three are `hyps=0`,
+  `mask=[1,2,3]`, rooted (`selected=43`, `prelude=13`, `===KERNEL_LIBRARY_OK===`)
+  and inlined into the answer (emitted artifact 392635 bytes, sha `63d55902…`).
+  The exit still does **not** close: the capture is `Residual` at 4 subgoals
+  (snapshot `e79ec552…`, byte-identical to XCII.170), because the residual does
+  not expose a *state-to-state* destination-array frame tying
+  `read (bytes(z,8*p)) s5` to the written state at `s1`; that array frame—not the
+  within-array premise—is the remaining blocker. No evaluator, no judge
+  `OK`/`PROFILE`; both rows `superseded`, ledger 253, six anchors
+  byte-identical. Receipt `research/receipts/xcii171-store-frame.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness

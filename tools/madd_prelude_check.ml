@@ -217,3 +217,83 @@ let BIGNUM_FROM_MEMORY_UPDATE_64 = prove
      [REMOVE_THEN "D1" (fun th -> REWRITE_TAC[GSYM th]);
       REMOVE_THEN "H1" ACCEPT_TAC];
     REWRITE_TAC[EQ_ADD_LCANCEL] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]]);;
+
+(* T11.34.1 (XCII.171).  The within-array non-overlap and the whole-array
+   store frame.  `WITHIN_ARRAY_NONOVERLAPPING` derives the pointwise
+   non-overlap of two distinct limbs from `8 * p < 2 EXP 64` (the bound the
+   destination array fits in the 64-bit address space without wrapping),
+   using the prelude's own offset rule `NONOVERLAPPING_MODULO_OFFSET_SIMPLE_BOTH`;
+   the wrapper is the exact hypothesis shape of the update rule.
+   `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` is the store frame in whole-array
+   `read (bytes(base,8*p))` form: it instantiates `BIGNUM_FROM_MEMORY_UPDATE_64`
+   (`bignum_from_memory` <-> `read (bytes ...)` via `BIGNUM_FROM_MEMORY_BYTES`)
+   so the post-store array read is `B^i*znew + R`.  All three hyps=0,
+   mask=[1,2,3] (capture: research/receipts/xcii171-store-frame.md). *)
+
+let WITHIN_ARRAY_NONOVERLAPPING = prove
+ (`!base:int64 p i j:num.
+     8 * p < 2 EXP 64 /\ i < p /\ j < p /\ ~(i = j)
+     ==> nonoverlapping (word_add base (word (8 * i)),8)
+                        (word_add base (word (8 * j)),8)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_CASES_TAC `i < j` THENL
+   [SUBGOAL_THEN
+     `nonoverlapping ((word (val (base:int64) + 8 * i)):int64,8)
+                    ((word (val base + 8 * j)):int64,8)`
+      ASSUME_TAC THENL
+     [REWRITE_TAC[GSYM NONOVERLAPPING_MODULO; DIMINDEX_64] THEN
+      MATCH_MP_TAC NONOVERLAPPING_MODULO_OFFSET_SIMPLE_BOTH THEN
+      DISJ1_TAC THEN CONJ_TAC THENL [ASM_ARITH_TAC; ASM_ARITH_TAC];
+      ALL_TAC] THEN
+    POP_ASSUM MP_TAC THEN REWRITE_TAC[WORD_ADD; WORD_VAL];
+    SUBGOAL_THEN
+     `nonoverlapping ((word (val (base:int64) + 8 * j)):int64,8)
+                    ((word (val base + 8 * i)):int64,8)`
+      ASSUME_TAC THENL
+     [REWRITE_TAC[GSYM NONOVERLAPPING_MODULO; DIMINDEX_64] THEN
+      MATCH_MP_TAC NONOVERLAPPING_MODULO_OFFSET_SIMPLE_BOTH THEN
+      DISJ1_TAC THEN CONJ_TAC THENL [ASM_ARITH_TAC; ASM_ARITH_TAC];
+      ALL_TAC] THEN
+    POP_ASSUM MP_TAC THEN
+    REWRITE_TAC[WORD_ADD; WORD_VAL] THEN
+    REWRITE_TAC[NONOVERLAPPING_SYM]]);;
+
+let WITHIN_ARRAY_POINTWISE = prove
+ (`!base:int64 p i:num.
+     8 * p < 2 EXP 64 /\ i < p
+     ==> !j:num. j < p /\ ~(j = i) ==>
+         nonoverlapping (word_add base (word (8 * i)),8)
+                        (word_add base (word (8 * j)),8)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC WITHIN_ARRAY_NONOVERLAPPING THEN
+  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
+
+let BIGNUM_FROM_MEMORY_UPDATE_BYTES_64 = prove
+ (`!base:int64 p i znew:num (s:armstate) R.
+      i < p /\
+      znew < 2 EXP 64 /\
+      (!j:num. j < p /\ ~(j = i)
+               ==> nonoverlapping (word_add base (word (8 * i)),8)
+                                  (word_add base (word (8 * j)),8)) /\
+      read (memory :> bytes (base,8 * p)) s =
+        2 EXP (64 * i) *
+        val(read (memory :> bytes64 (word_add base (word (8 * i)))) s) + R
+      ==> read (memory :> bytes (base,8 * p))
+            (write (memory :> bytes64 (word_add base (word (8 * i))))
+                   (word znew) s) =
+          2 EXP (64 * i) * znew + R`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `bignum_from_memory(base,p) s =
+      2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s) + R`
+    ASSUME_TAC THENL
+   [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
+  MATCH_MP_TAC BIGNUM_FROM_MEMORY_UPDATE_64 THEN
+  REPEAT CONJ_TAC THENL
+   [FIRST_ASSUM MATCH_ACCEPT_TAC;
+    FIRST_ASSUM MATCH_ACCEPT_TAC;
+    FIRST_ASSUM MATCH_ACCEPT_TAC;
+    FIRST_ASSUM MATCH_ACCEPT_TAC]);;
+
