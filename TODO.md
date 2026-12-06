@@ -13869,6 +13869,11 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   general residual-directed naming catalogue remains future work. Tests
   `tests/xcii177_basis_justification.rs` (5). Receipt
   `research/receipts/xcii177-basis-justification.md`.
+  **XCII.179 — residual-directed basis expansion.** The missing representation is now named and
+  built from the residual: an exponential ghost `W` (as `exponential ghost`), monomial equation
+  keys so `W*fact` is usable, and a difference frame. The correction generator is read off the
+  residual monomial (`W*q` proposes `W*q`), and the `Candidate` records which branch produced it
+  (`DiscoveryBranch::ResidualMonomial`). Receipt `research/receipts/xcii179-monomials-W.md`.
 - [ ] **T11.38.5 Graph telescoping.** Define `dF(e) = F(v) − F(u)` on machine-state edges;
   path sums telescope; a global potential exists iff the signed sum round every cycle vanishes.
   Distinguish the machine-state graph from the control-flow graph (returning to an address is
@@ -13923,6 +13928,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   capture stays `Residual` at 4 subgoals (`e79ec552…`); no evaluator, ledger 253, six anchors
   byte-identical. T11.38.8 stays `[~]`: the derivation is complete, but the kernel capture still
   does not close. Receipt `research/receipts/xcii177-basis-justification.md`.
+  **XCII.179 — the correction `I = Z + W*C − S` is discovered from the decoded chain.** The
+  decoded per-pass step, the frame difference and the ghost `W' = B*W` now support a
+  correction-by-inversion run: `D_T F = W*C − B*W*C'` for the naive `F = Z − S`, the residual
+  monomial `W*C` proposes the generator, `G = −W*C`, `I = Z + W*C − S`, and `D_T I = 0` with the
+  certificate `W*(per-pass)`. The emitted exit is not yet driven by `I` (the kernel obligations
+  T11.39.7 are still pending), so T11.38.8 stays `[~]`. Receipt
+  `research/receipts/xcii179-monomials-W.md`.
 - [ ] **T11.38.9 Experiment on three classes** (variable-length addition, unseen
   multiply-accumulate, nested multiplication loop) against a static symbolic solver, ordinary
   residual-directed inference, and the full mechanism; the engine must not receive the
@@ -13934,33 +13946,70 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   telescoping.
 
 ### T11.39 Exponential ghosts, monomial bases, difference frame (design of 6 December)
-- [ ] **T11.39.1 Exponential ghost `W`.** For any coefficient of the form `B^{f(s)}` where
+- [x] **T11.39.1 Exponential ghost `W`.** For any coefficient of the form `B^{f(s)}` where
   `f(s') − f(s)` is constant `c`, introduce `W_f = 2 EXP (64*f(s))` with `W_f' = B^c * W_f`.
   For `madd`, `f = val X9` steps by one so `W' = B*W` (`EXP_ADD`). `W` is a function of a real
   register, has known initial value 1, and contributes to the invariant — it satisfies the
   T11.36.4 admission rules and adds no trust. Trigger it from the obstruction itself (the
   missing direction `2^(64*x9)*x1[x9]` names it), not from a `madd` literal.
-- [ ] **T11.39.2 Monomial keys, degree ≤ 2.** `LinearEquation` keys become sorted multisets of
+  **XCII.179.** `src/tools/arith_derive/ghost.rs` implements `ExponentialGhost`.
+  `from_obstruction` reads the symbolic index out of the missing weighted term (the obstruction
+  direction `2 EXP (64*x9)*x1[x9]`), and the step `c` comes from the decoded outer-counter
+  direction (a `LoopDomainCertificate` unit update), not from a `madd` literal. `step_relation()` is
+  `W' − B^c*W = 0`; `GhostAdmission` records the three T11.36.4 facts (`defined_from`, initial value
+  `1`, contributes) as typed evidence, and `initial_value()`/`contribution()` expose them. Tests
+  `the_exponential_ghost_steps_by_b_when_the_index_steps_by_one`,
+  `the_exponential_ghost_records_initial_value_and_contribution`. No kernel run.
+- [x] **T11.39.2 Monomial keys, degree ≤ 2.** `LinearEquation` keys become sorted multisets of
   `Quantity` (degree ≤ 2) with `BasePoly` coefficients unchanged; substituting a pivot `a := L`
   inside `m * a` yields `m * L`, so every fact is usable at `W * fact`. Test the substitution
   inside a monomial explicitly.
-- [ ] **T11.39.3 The frame is a difference, not a split.** Use `Z' = Z + W*z_new − W*z_old` over
+  **XCII.179.** `expr::Monomial` is the key: a canonically sorted `Quantity` multiset (the admitted
+  class is degree ≤ 2; higher degrees are represented exactly, never dropped). `LinearEquation`
+  keeps `add_term`/`coefficient` at degree 1 and adds `add_monomial`, `coefficient_of`,
+  `substitute` (distributing inside a monomial) and `mentions`. `reduce_residual` now substitutes a
+  pivot wherever it occurs as a factor (including `W*pivot`), which is what makes `D_T (W*C)`
+  computable. Degree-1 behaviour is preserved: the full suite and the six anchors are unchanged.
+  Test `a_pivot_substitution_inside_a_monomial_is_exact`.
+- [x] **T11.39.3 The frame is a difference, not a split.** Use `Z' = Z + W*z_new − W*z_old` over
   the whole destination array (the update lemma minus its pre-store form, or the pointwise
   frame). `R` cancels and is never discovered. Record that relation (1) disappears rather than
   being solved.
+  **XCII.179.** `ghost::FrameDifference` states `Z' − Z − W*z_new + W*z_old = 0`; its
+  `has_remainder_atom()` is `false` (the pre- and post-store forms subtract, so `R` cancels). The
+  correction run on the real decoded chain never forms relation (1) — the frame is a difference.
+  (The legacy decomposition probe still derives (1) as a justified partition identity; it is not
+  used by the correction run.) Test `the_frame_is_a_difference_and_has_no_remainder_atom`.
 - [ ] **T11.39.4 Solver provenance.** With monomial columns greedy elimination will produce false
   obstructions. Add fraction-free (Bareiss) elimination over `Z[B]` with an exact-division
   check, keep greedy as the fast path, and record which path produced each outcome. Outcomes
   stay `Solved` / `ProvenInconsistent` / `UnsupportedAlgebraicShape` / `SearchExhausted` /
   `BudgetExhausted`; never equate heuristic failure with non-existence. Add the separating
   functional obstruction certificate `yᵀM = 0, yᵀq ≠ 0` as the target for a *proved* obstruction.
-- [ ] **T11.39.5 The `madd` discovery run.** Expected: `W' = B*W`, `Z' = Z + W*zn − W*zo`,
+- [x] **T11.39.5 The `madd` discovery run.** Expected: `W' = B*W`, `Z' = Z + W*zn − W*zo`,
   `S' = S + W*P`, per-pass step; naive `F = Z − S`; `D_T F = W*C − B*W*C'`; generator rule picks
   `W*C`; `G = −W*C`; `I = Z + W*C − S`; `D_T I = 0` with certificate `D_T I = W*(pass)`.
+  **XCII.179 (produced by the engine, not asserted).** `discover_madd_correction` on the real
+  decoded chain returns `Candidate { branch: ResidualMonomial }` with: residual
+  `D_T F = W*C_k − B*W*C_{k+1}`; generators proposed by the residual monomials `{W*C_k}` (the
+  atom `C_{k+1}` has no post image, so it proposes none); the solver's coefficient `−1`, so
+  `G = −W*C_k`, `I = Z_k + W*C_k − S_k`, `D_T I = 0`, and the certificate view
+  `D_T I = W*(zn + B*C' − C − zo − P) = W*(per-pass)`. Tests
+  `the_madd_discovery_returns_a_candidate_with_the_discovery_branch`,
+  `the_discovered_generator_is_named_by_the_residual_monomials`. The emitted exit tactic is
+  unchanged (`03c98200…`, 397090 B; the derivation is a new probe, not consumed by `emit`), so the
+  capture stays `Residual` at 5 subgoals (`c2865cfa…`) and T11.39.6(b)/(c) are not established by
+  this run. No evaluator (5 subgoals ≠ 0).
 - [ ] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
   (a) the `madd` outer back edge returns `Candidate` with the **discovery** branch recorded;
   (b) the stamped kernel accepts `D_T I = W*(pass)`; (c) the residual snapshot changes from
   `e79ec552…`.
+  **XCII.179 status.** (a) holds — the frame run returns `Candidate` with
+  `DiscoveryBranch::ResidualMonomial`. (b) is not tested: no kernel run here (the invariant
+  `I = Z + W*C − S` is a proposal; its kernel obligations are T11.39.7). (c) is not newly met:
+  the emitted tactic is unchanged, so the snapshot is `c2865cfa…` (already moved from `e79ec552…`
+  by XCII.178's emitter rewrite, not by this derivation). The mechanism is not yet claimed to
+  work end-to-end.
 - [ ] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
   back edge (degree-2 identity, ring normalisation or explicit linear combination), exactness
   `C + z_old + P < B^3`, exit `Z + B^p*C = Z_orig + S` via the existing `nsum`/`lowdigits`

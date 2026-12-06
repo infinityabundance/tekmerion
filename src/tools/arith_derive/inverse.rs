@@ -65,7 +65,7 @@ use super::defect::{
     SemanticTransition, StateExpression, TwoStateExpression,
 };
 use super::exact_int::ExactInt;
-use super::expr::{split_version, Base, BasePoly, LinearEquation, Quantity, ValueTerm};
+use super::expr::{split_version, Base, BasePoly, LinearEquation, Monomial, Quantity, ValueTerm};
 use super::sum::KernelLemmaBinding;
 use crate::tools::residual::{DependencyRole, Symbol};
 
@@ -95,19 +95,20 @@ impl ExactResidual {
         self.relation.is_zero()
     }
 
-    /// The quantities the residual names (its support).  A residual outside the
+    /// The monomials the residual names (its support).  A residual outside the
     /// basis is reported together with these directions.
-    pub fn directions(&self) -> Vec<Quantity> {
+    pub fn directions(&self) -> Vec<Monomial> {
         self.relation
             .terms()
             .iter()
-            .map(|(quantity, _)| quantity.clone())
+            .map(|(monomial, _)| monomial.clone())
             .collect()
     }
 
     /// Render the relation `lhs = rhs` in `base`.
     pub fn render(&self, base: Base) -> String {
-        self.relation.render_with(base, &self.directions())
+        self.relation
+            .render_monomials_with(base, &self.directions())
     }
 }
 
@@ -628,6 +629,21 @@ impl InverseCertificate {
     }
 }
 
+/// Which apply path produced a [`DiscoveryOutcome::Candidate`].
+///
+/// The branch is recorded, not inferred by the caller, so a receipt can state
+/// whether the correction came from an explicit basis, from residual monomials,
+/// or whether only a decomposition was found (T11.39.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiscoveryBranch {
+    /// Only a decomposition `Q = Σ λ_i E_i` was found; no correction was needed.
+    Decomposition,
+    /// A correction was found from the explicitly supplied admissible basis.
+    BasisCorrection,
+    /// A correction was found from the residual monomials (the frame telescope).
+    ResidualMonomial,
+}
+
 /// The outcome of a discovery run.  See the module documentation for why an
 /// `Obstruction` is not an impossibility proof.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -636,6 +652,8 @@ pub enum DiscoveryOutcome {
         potential: StateExpression,
         decomposition: Vec<IntermediateRelation>,
         obligations: Vec<ProofObligation>,
+        /// Which path produced the candidate.
+        branch: DiscoveryBranch,
     },
     Obstruction {
         residual: ExactResidual,
@@ -672,7 +690,7 @@ pub fn literal_difference(
 
 /// Whether a linear form names a state version (`q@0`, `q@1`, ...).
 fn mentions_state_version(relation: &LinearEquation) -> bool {
-    relation.terms().iter().any(|(quantity, _)| {
+    relation.quantity_terms().any(|(quantity, _)| {
         matches!(
             quantity,
             Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
@@ -768,7 +786,7 @@ fn is_unit(coefficient: &BasePoly) -> bool {
 // ---------------------------------------------------------------------------
 
 /// The result of the exact triangular elimination.
-enum SolveOutcome {
+pub(super) enum SolveOutcome {
     Solved(Vec<BasePoly>),
     NoSolution,
     BudgetExhausted,
@@ -778,7 +796,7 @@ enum SolveOutcome {
 /// elimination.  Every division must be exact; a non-exact division or an
 /// unprovided quantity is `NoSolution`, and exhausting the budget before a
 /// conclusion is `BudgetExhausted`.
-fn solve_exact_bounded(
+pub(super) fn solve_exact_bounded(
     target: &LinearEquation,
     columns: &[LinearEquation],
     budget: &SearchBudget,
@@ -791,15 +809,15 @@ fn solve_exact_bounded(
     }
     let mut remaining = target.clone();
     let mut coefficients = vec![BasePoly::zero(); columns.len()];
-    let mut used: BTreeSet<Quantity> = BTreeSet::new();
+    let mut used: BTreeSet<Monomial> = BTreeSet::new();
     let mut steps = 0usize;
     while !remaining.is_zero() {
         if steps >= budget.max_steps {
             return SolveOutcome::BudgetExhausted;
         }
-        let mut best: Option<(usize, usize, Quantity)> = None;
-        for (quantity, _) in remaining.terms() {
-            if used.contains(quantity) {
+        let mut best: Option<(usize, usize, Monomial)> = None;
+        for (monomial, _) in remaining.terms() {
+            if used.contains(monomial) {
                 continue;
             }
             let providers: Vec<usize> = columns
@@ -807,7 +825,7 @@ fn solve_exact_bounded(
                 .enumerate()
                 .filter(|(_, column)| {
                     column
-                        .coefficient(quantity)
+                        .coefficient_of(monomial)
                         .map(|coefficient| !coefficient.is_zero())
                         .unwrap_or(false)
                 })
@@ -822,18 +840,18 @@ fn solve_exact_bounded(
                 .map(|(fewest, _, _)| count < *fewest)
                 .unwrap_or(true)
             {
-                best = Some((count, providers[0], quantity.clone()));
+                best = Some((count, providers[0], monomial.clone()));
             }
         }
-        let Some((_, index, quantity)) = best else {
+        let Some((_, index, monomial)) = best else {
             return SolveOutcome::NoSolution;
         };
         let pivot = columns[index]
-            .coefficient(&quantity)
+            .coefficient_of(&monomial)
             .cloned()
-            .expect("the reported provider contains the quantity");
+            .expect("the reported provider contains the monomial");
         let residual = remaining
-            .coefficient(&quantity)
+            .coefficient_of(&monomial)
             .cloned()
             .unwrap_or_default();
         let Some(factor) = residual.div_exact_poly(&pivot) else {
@@ -841,7 +859,7 @@ fn solve_exact_bounded(
         };
         coefficients[index] = coefficients[index].add(&factor);
         remaining = remaining.add(&columns[index].scale(&factor.neg()));
-        used.insert(quantity);
+        used.insert(monomial);
         steps += 1;
     }
     let mut combined = LinearEquation::zero();
@@ -978,10 +996,16 @@ impl ExactInverseTelescoper {
         if !potential.is_zero() {
             obligations.push(ProofObligation::non_vacuity(&potential));
         }
+        let branch = if potential.is_zero() {
+            DiscoveryBranch::Decomposition
+        } else {
+            DiscoveryBranch::BasisCorrection
+        };
         Ok(DiscoveryOutcome::Candidate {
             potential: StateExpression::new(potential),
             decomposition,
             obligations,
+            branch,
         })
     }
 
@@ -1144,25 +1168,30 @@ fn missing_dependencies(residual: &LinearEquation) -> Vec<SemanticDependency> {
     residual
         .terms()
         .iter()
-        .map(|(quantity, _)| SemanticDependency {
-            symbol: Symbol::unknown(&quantity.render()),
+        .map(|(monomial, _)| SemanticDependency {
+            symbol: Symbol::unknown(&monomial.render()),
             role: DependencyRole::Unaccounted,
         })
         .collect()
 }
 
+/// The residual's directions as semantic dependencies (the missing-basis report).
+pub(super) fn residual_dependencies(residual: &LinearEquation) -> Vec<SemanticDependency> {
+    missing_dependencies(residual)
+}
+
 /// The target quantities not spanned by the decoded local equations.
 fn missing_for_target(target: &LinearEquation, local: &[LocalEquation]) -> Vec<SemanticDependency> {
-    let spanned: BTreeSet<Quantity> = local
+    let spanned: BTreeSet<Monomial> = local
         .iter()
-        .flat_map(|local| local.equation.terms().iter().map(|(q, _)| q.clone()))
+        .flat_map(|local| local.equation.terms().iter().map(|(m, _)| m.clone()))
         .collect();
     target
         .terms()
         .iter()
-        .filter(|(quantity, _)| !spanned.contains(quantity))
-        .map(|(quantity, _)| SemanticDependency {
-            symbol: Symbol::unknown(&quantity.render()),
+        .filter(|(monomial, _)| !spanned.contains(monomial))
+        .map(|(monomial, _)| SemanticDependency {
+            symbol: Symbol::unknown(&monomial.render()),
             role: DependencyRole::Unaccounted,
         })
         .collect()

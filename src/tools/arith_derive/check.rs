@@ -31,8 +31,7 @@ impl CertificateEquation {
         CertificateEquation {
             label: label.into(),
             terms: relation
-                .terms()
-                .iter()
+                .quantity_terms()
                 .map(|(quantity, coefficient)| CertificateTerm {
                     quantity: quantity.clone(),
                     coefficient: coefficient.clone(),

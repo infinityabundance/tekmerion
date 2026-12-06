@@ -224,7 +224,7 @@ fn display_order(
     let mut values = Vec::new();
     let mut plain_carries = Vec::new();
     let mut shared_carries = Vec::new();
-    for (quantity, _) in relation.terms() {
+    for (quantity, _) in relation.quantity_terms() {
         match quantity {
             Quantity::Value(_)
             | Quantity::Product(_)
@@ -252,7 +252,7 @@ fn display_order(
     order.extend(values);
     order.extend(plain_carries);
     order.extend(shared_carries);
-    for (quantity, _) in relation.terms() {
+    for (quantity, _) in relation.quantity_terms() {
         if !order.contains(quantity) {
             order.push(quantity.clone());
         }
@@ -328,8 +328,7 @@ pub fn compose(
         }
     }
     let shared: Vec<Quantity> = first
-        .terms()
-        .iter()
+        .quantity_terms()
         .filter(|(quantity, _)| second.coefficient(quantity).is_some())
         .map(|(quantity, _)| quantity.clone())
         .collect();
@@ -505,7 +504,10 @@ pub fn compose_steps(
         .as_ref()
         .map(|carry_in| Quantity::carry_label(&carry_in.register));
     let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
-    for (quantity, _) in first_linear.terms().iter().chain(second_linear.terms()) {
+    for (quantity, _) in first_linear
+        .quantity_terms()
+        .chain(second_linear.quantity_terms())
+    {
         if matches!(quantity, Quantity::Value(_))
             && !side_conditions.iter().any(|condition| {
                 matches!(condition,
@@ -572,7 +574,7 @@ fn compose_chain(
         .map(|carry_in| Quantity::carry_label(&carry_in.register));
     let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
     for linear in &linears {
-        for (quantity, _) in linear.terms() {
+        for (quantity, _) in linear.quantity_terms() {
             if matches!(quantity, Quantity::Value(_))
                 && !side_conditions.iter().any(|condition| {
                     matches!(condition,
@@ -838,7 +840,7 @@ fn compose_product_body(
     let decompositions: Vec<LinearEquation> =
         pairs.iter().map(ProductChannels::decomposition).collect();
     for linear in decompositions.iter().chain(linears.iter()) {
-        for (quantity, _) in linear.terms() {
+        for (quantity, _) in linear.quantity_terms() {
             if matches!(quantity, Quantity::Value(_)) && seen.insert(quantity.clone()) {
                 side_conditions.push(SideCondition::OperandWidth {
                     quantity: quantity.clone(),
@@ -884,7 +886,7 @@ fn compose_product_body(
     loop {
         let mut found: Option<(usize, Quantity)> = None;
         'search: for (index, equation) in pool.iter().enumerate() {
-            for (quantity, coefficient) in accumulator.terms() {
+            for (quantity, coefficient) in accumulator.quantity_terms() {
                 if protected.contains(quantity) {
                     continue;
                 }
@@ -1760,7 +1762,7 @@ fn split_weighted_front(
 ) -> Result<WeightedSplit, OuterCompositionRefusal> {
     let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
     let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
-    for (quantity, coefficient) in relation.terms() {
+    for (quantity, coefficient) in relation.quantity_terms() {
         match quantity {
             Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
                 Some((base, version)) if version <= 1 => groups
@@ -1939,8 +1941,7 @@ fn sum_weighted_bound(
     let region = RegionWrites::unknown();
     let result = build_weighted_summed(&split, &bound.extent, index, &region);
     let order: Vec<Quantity> = result
-        .terms()
-        .iter()
+        .quantity_terms()
         .map(|(quantity, _)| quantity.clone())
         .collect();
     let certificate = WeightedSummationCertificate {
@@ -2192,8 +2193,7 @@ pub fn compose_outer(
     let (lo, hi) = (carry[0].clone(), carry[1].clone());
     let contribution = inner
         .relation
-        .terms()
-        .iter()
+        .quantity_terms()
         .find_map(|(quantity, _)| match quantity {
             Quantity::Value(ValueTerm::PartialSum { .. }) => Some(quantity.clone()),
             _ => None,

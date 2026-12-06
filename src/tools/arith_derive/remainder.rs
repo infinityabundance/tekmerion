@@ -39,16 +39,17 @@
 //! ([`RemainderGhost`]) when the solver obstructs, and a discovered term when it
 //! succeeds; the outcome is always recorded.
 
-use super::defect::SemanticTransition;
+use super::defect::{CertifiedFact, CertifiedFactSet, FactOrigin, SemanticTransition};
 use super::eliminate::OuterComposition;
-use super::expr::{Base, BasePoly, LinearEquation, Quantity, SymbolicWeight, ValueTerm};
+use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, SymbolicWeight, ValueTerm};
+use super::ghost::{ExponentialGhost, FrameDifference, FrameDiscoveryResult, FrameSystem};
 use super::inverse::{
     AdmissibleBasis, ArithmeticRelation, BasisElement, DiscoveryOutcome, ExactInverseTelescoper,
     IntermediateRelation, InverseTelescoper, Justification, LocalEquation, SearchBudget,
     BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA, NSUM_APPEND_ONE_LEMMA,
 };
 use super::partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
-use super::sum::Summation;
+use super::sum::{BoundDirection, Summation};
 
 /// The discovery layer's symbols for the accumulated carried pair.
 const CARRIED_IN_LOW: &str = "carried_in_low";
@@ -174,6 +175,10 @@ pub struct MaddRemainderDiscovery {
     pub remainder_out: DiscoveryOutcome,
     /// Relation (5), the weighted recurrence.
     pub weighted: DiscoveryOutcome,
+    /// The frame correction `I = Z + W*C - S` from the residual-monomial
+    /// generators (T11.39.5).  `None` when the decoded chain has no symbolic
+    /// weighted direction to trigger the ghost from.
+    pub correction: Option<FrameDiscoveryResult>,
     /// The supplied basis labels.
     pub basis_labels: Vec<String>,
 }
@@ -282,13 +287,16 @@ impl RemainderSplit {
 /// Render a relation over `order`, or over its own support when `order` is
 /// empty (so a discovered form is never reduced to an empty string).
 pub fn render_relation(relation: &LinearEquation, order: &[Quantity]) -> String {
-    let own: Vec<Quantity> = relation
-        .terms()
-        .iter()
-        .map(|(quantity, _)| quantity.clone())
-        .collect();
-    let order = if order.is_empty() { &own } else { order };
-    relation.render_with(Base::Symbol, order)
+    if order.is_empty() {
+        let own: Vec<Monomial> = relation
+            .terms()
+            .iter()
+            .map(|(monomial, _)| monomial.clone())
+            .collect();
+        relation.render_monomials_with(Base::Symbol, &own)
+    } else {
+        relation.render_with(Base::Symbol, order)
+    }
 }
 
 fn single(quantity: Quantity) -> LinearEquation {
@@ -301,8 +309,7 @@ fn single(quantity: Quantity) -> LinearEquation {
 fn inner_contribution(inner: &Summation) -> Option<Quantity> {
     inner
         .relation
-        .terms()
-        .iter()
+        .quantity_terms()
         .find_map(|(quantity, _)| match quantity {
             Quantity::Value(ValueTerm::PartialSum { .. })
             | Quantity::Value(ValueTerm::WeightedPartialSum { .. }) => Some(quantity.clone()),
@@ -605,6 +612,12 @@ pub fn discover_madd_remainder(
     );
     let weighted = tool.discover(&transition, &weighted_target, &basis, budget);
 
+    // T11.39.5: the frame run.  The ghost is triggered from the obstruction
+    // direction (`2 EXP (64 * x9) * x1[x9]`), the frame is the difference
+    // `Z' = Z + W*z_new - W*z_old`, and the correction generators are read off
+    // the residual monomials.
+    let correction = discover_madd_correction(outer, inner, budget);
+
     Some(MaddRemainderDiscovery {
         basis_labels: basis
             .elements()
@@ -616,7 +629,132 @@ pub fn discover_madd_remainder(
         remainder,
         remainder_out,
         weighted,
+        correction,
     })
+}
+
+/// The frame system built from the real decoded `madd` chain: ghost step, frame
+/// difference, weighted recurrence, and the per-pass step, with the pre -> post
+/// atom map the telescoper versions against.
+///
+/// The ghost is triggered from the **obstruction direction** — the symbolic
+/// weighted atom in the remainder relation `Z_k = B^k*z_k + R` — and its step is
+/// the decoded outer-counter direction (a certified unit update), not a `madd`
+/// literal.  Returns `None` when no symbolic weighted direction exists or the
+/// counter steps backwards (outside the polynomial `Z[B]` class).
+pub fn madd_frame(
+    outer: &OuterComposition,
+    inner: &Summation,
+) -> Option<(FrameSystem, LinearEquation)> {
+    let relations = decoded_madd_relations(outer, inner)?;
+    let step = match outer.certificate.contract.outer.direction {
+        BoundDirection::Up => 1i64,
+        BoundDirection::Down => -1i64,
+    };
+    let direction =
+        relations
+            .remainder_in
+            .terms()
+            .iter()
+            .find_map(|(monomial, _)| match monomial.as_quantity() {
+                Some(Quantity::Value(ValueTerm::WeightedAtom { .. })) => Some(monomial.clone()),
+                _ => None,
+            })?;
+    let ghost = ExponentialGhost::from_obstruction(&direction, step)?;
+
+    let z_in = Quantity::value(format!(
+        "{}[{}]",
+        relations.store_base, relations.outer_index
+    ));
+    let z_out = Quantity::value(format!(
+        "{}[{}]'",
+        relations.store_base, relations.outer_index
+    ));
+    let z = Quantity::value("Z_k");
+    let z_next = Quantity::value("Z_{k+1}");
+    let s = Quantity::value("S_k");
+    let s_next = Quantity::value("S_{k+1}");
+    let c = Quantity::value("C_k");
+    let c_next = Quantity::value("C_{k+1}");
+    let p = relations.contribution.clone();
+    let w = ghost.quantity();
+    let w_next = ghost.next_quantity();
+
+    let frame = FrameDifference {
+        whole: z.clone(),
+        whole_next: z_next.clone(),
+        weight: w.clone(),
+        fresh: z_out.clone(),
+        old: z_in.clone(),
+    };
+
+    // (5-difference) S' - S - W*P = 0.
+    let mut recurrence = LinearEquation::zero();
+    recurrence.add_term(s_next.clone(), BasePoly::constant(1));
+    recurrence.add_term(s.clone(), BasePoly::constant(-1));
+    recurrence.add_monomial(Monomial::product(&w, &p), BasePoly::constant(-1));
+
+    // The per-pass step, relabelled to the carried-entry atoms C_k, C_{k+1}:
+    // zn + B*C_{k+1} - C_k - zo - P = 0.
+    let b = BasePoly::base_pow(1);
+    let mut per_pass = LinearEquation::zero();
+    per_pass.add_term(z_out.clone(), BasePoly::constant(1));
+    per_pass.add_term(c_next.clone(), b);
+    per_pass.add_term(c.clone(), BasePoly::constant(-1));
+    per_pass.add_term(z_in.clone(), BasePoly::constant(-1));
+    per_pass.add_term(p, BasePoly::constant(-1));
+
+    let facts = vec![
+        CertifiedFact {
+            origin: FactOrigin::Derived,
+            relation: ghost.step_relation(),
+            defines: Some(w_next.clone()),
+        },
+        CertifiedFact {
+            origin: FactOrigin::Derived,
+            relation: frame.relation(),
+            defines: Some(z_next.clone()),
+        },
+        CertifiedFact {
+            origin: FactOrigin::Derived,
+            relation: recurrence,
+            defines: Some(s_next.clone()),
+        },
+        CertifiedFact {
+            origin: FactOrigin::Derived,
+            relation: per_pass,
+            defines: Some(z_out.clone()),
+        },
+    ];
+    let facts = CertifiedFactSet::new(facts).ok()?;
+
+    let mut versions = std::collections::BTreeMap::new();
+    versions.insert(z.clone(), z_next);
+    versions.insert(s.clone(), s_next);
+    versions.insert(w.clone(), w_next);
+    versions.insert(c.clone(), c_next);
+
+    let system = FrameSystem {
+        versions,
+        facts,
+        ghost,
+    };
+    let mut target = LinearEquation::zero();
+    target.add_term(z, BasePoly::constant(1));
+    target.add_term(s, BasePoly::constant(-1));
+    Some((system, target))
+}
+
+/// Run the frame discovery on the real decoded `madd` chain: naive `F = Z - S`,
+/// residual `D_T F`, generators from the residual monomials, correction `G`,
+/// invariant `I = F - G`, and the certificate `D_T I = W*(per-pass)`.
+pub fn discover_madd_correction(
+    outer: &OuterComposition,
+    inner: &Summation,
+    budget: &SearchBudget,
+) -> Option<FrameDiscoveryResult> {
+    let (system, target) = madd_frame(outer, inner)?;
+    Some(system.discover(&target, budget))
 }
 
 /// The canonical remainder complement `Σ_{j<len_p, j≠i} B^j·z_j`, constructed
@@ -845,8 +983,7 @@ impl MaddRelations {
     /// plan's loop variable; it is read from the derived relation, not supplied.
     pub fn weighted_exponent(&self) -> Option<&str> {
         self.weighted
-            .terms()
-            .iter()
+            .quantity_terms()
             .find_map(|(quantity, _)| match quantity {
                 Quantity::Value(ValueTerm::WeightedAtom { weight, .. }) => weight.index(),
                 _ => None,

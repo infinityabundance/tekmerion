@@ -14966,8 +14966,7 @@ fn build_short(
                                                 };
                                                 let order: Vec<_> = derived
                                                     .invariant()
-                                                    .terms()
-                                                    .iter()
+                                                    .quantity_terms()
                                                     .map(|(quantity, _)| quantity.clone())
                                                     .collect();
                                                 message.push_str(&format!(
