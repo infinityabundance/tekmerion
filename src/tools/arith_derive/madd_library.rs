@@ -75,6 +75,11 @@ pub const MADD_ROOTS: &[&str] = &[
     // `BIGNUM_FROM_MEMORY_UPDATE_64` (receipt xcii171-store-frame.md).
     "WITHIN_ARRAY_POINTWISE",
     "BIGNUM_FROM_MEMORY_UPDATE_BYTES_64",
+    // T11.37.1-T11.37.2 (XCII.173): the pointwise destination frame.  From the
+    // stored limb at the new state and the pointwise preservation of every
+    // other limb it decomposes the array sum without unfolding `MAYCHANGE`.
+    // It is the smaller alternative to the whole-array store frame.
+    "BIGNUM_FROM_MEMORY_POINTWISE_FRAME",
 ];
 
 /// One `let <id> = prove ... ;;` block, verbatim.

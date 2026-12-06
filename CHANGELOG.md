@@ -7,6 +7,30 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The pointwise destination frame is proved; the exit applies it (T11.37.1–T11.37.3)
+
+- **The pointwise frame is a kernel lemma.** `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`
+  `i<p /\ znew<2^64 /\ read(bytes64(base+8i)) s' = word znew /\
+  (!j. j<p /\ j≠i ==> read(bytes64(base+8j)) s' = read(bytes64(base+8j)) s) /\
+  read(bytes(base,8p)) s = B^i*val(read(bytes64(base+8i)) s) + R
+  ==> read(bytes(base,8p)) s' = B^i*znew + R`
+  (`hyps=0`, mask `[1,2,3]`, sha256 `ea7b3244…`) decomposes the array sum from the two
+  pointwise facts without unfolding `MAYCHANGE`. It is rooted (`roots=26 selected=44`,
+  `prelude=14`, `===KERNEL_LIBRARY_OK===`) and inlined. Receipt
+  `xcii173-pointwise-frame.md`.
+- **`exit_arith` now applies the theorems it cites.** `inner_padown_close` emits a
+  `SUBGOAL_THEN` frame discharged by `MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME`,
+  rewrites the array read, then `MATCH_MP_TAC NESTED_CONSERVATION`, guarded by `FAIL_TAC`
+  (all-or-nothing). The corrected instantiation (`C=l0+B*h0`, `A=l+B*h+B^2*t`,
+  `z_new=l`, `C'=h+B*t`) is the one used.
+- **The exit still does not close.** The sealed capture is `Residual` at 4 subgoals,
+  snapshot `e79ec552…`, artifact 396509 bytes (sha `2044bbc1…`): the residual lacks the
+  `j≠i` limb preservation (`s5` vs `s1`), the register `X7`/`X8` frame, and the `nsum`
+  transport, so the pointwise premises cannot be discharged. A 3G cap fired once on an
+  over-aggressive first tactic (recorded; artifact changed and re-captured at 3G). No
+  evaluator, no judge `OK`/`PROFILE`; both `madd` rows `superseded`; ledger 253; six
+  anchors byte-identical.
+
 ### The destination-array frame: specified, not run (T11.34.1)
 
 - **Stopped on the §7a memory rule; nothing claimed.** `free -g` reported `MemAvailable`
