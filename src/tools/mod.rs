@@ -19,6 +19,7 @@ pub mod derive;
 pub mod disasm;
 pub mod dropin;
 pub mod emit;
+pub mod fail_open;
 pub mod fcdist;
 pub mod freeze;
 pub mod guard;

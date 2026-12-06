@@ -237,3 +237,42 @@ certificate: it does not exhibit a functional and proves nothing about spans.
   never claims `ProvenInconsistent` without a certificate that checks.
 * `expr.rs` was not edited and was not found to need a change.
 * No commit, no push.
+
+---
+
+## XCII.219 (T11.42.8) — completeness claim qualified (append-only)
+
+Date: 2026-12-06
+Branch: `staging` (working tree only; no commit, no push)
+
+This note is appended; the text above is unchanged.
+
+The solver in `src/tools/arith_derive/solve.rs` is **not** complete over
+arbitrary `Z[B]` systems.  The fraction-free path recovers a particular
+solution by back-substitution and **sets every free variable to zero**.  When
+that representative is not integral, the exact division fails and the run is
+`UnsupportedAlgebraicShape`, even though a different integral solution may
+exist.
+
+The canonical witness is the single integer equation
+
+```text
+2x + y = 1
+```
+
+Zeroing the free variable `y` gives `x = 1/2`, so the solver refuses the shape,
+although `x = 0, y = 1` is an exact integer solution.  The solver should be
+described as an **exact solver with a stronger elimination fallback and
+certified inconsistency detection** — complete on the admitted shape, not
+complete over arbitrary `Z[B]` systems.  Its refusal classifications already
+leave room for this gap (`UnsupportedAlgebraicShape`, `SearchExhausted`).
+
+Recorded outcome from
+`tests/xcii219_solver_claim.rs::the_free_variable_zeroing_misses_an_integral_solution`
+(columns `2m` and `m`, target `m`, i.e. `2x + y = 1`), verbatim:
+
+```text
+SOLVER_2X_PLUS_Y status=UnsupportedAlgebraicShape path=GreedyThenBareiss coefficients=[] steps=0
+```
+
+The same test verifies `x = 0, y = 1` by exact replay (`2*0 + 1*1 = 1`).
