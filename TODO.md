@@ -14948,3 +14948,102 @@ XCII.222, residual 3) is older than the tree; the current tree is XCII.225 with 
 4. T11.43.8–T11.43.10 (emitter derivation, selective retention, diagnostics).
 5. T11.43.11 (FRF) then T11.43.12 (Gemel), narrowly, after the mathematical closure.
 6. Do not add another major abstraction before the end-to-end demonstration.
+
+### T11.44 Intake 2026-12-06 (18:54, 19:57 UTC + follow-ups): positive controls, madd closure, pilot endpoint
+
+Append-only. State at intake: `staging` at `546f36c`; `madd` residual **2**; coverage **253/898**;
+strict P3 and strict accumulator both captured; pilot frozen with 0/12 predicted. The reviewer's
+instructions are ordered: positive controls first, then madd's two goals, then the pilot endpoint,
+then audit/re-freeze/run.
+
+#### T11.44.1 — Strict mode needs a positive control (P0)
+- [ ] **T11.44.1.1** Under `TEKMERION_STRICT_P3=1`, deliberately break P3 (flip the certificate
+  sign, the mechanism the unit tests already use as a negative control), capture, and confirm the
+  outcome is `TacticFailed` with `Failure "NO_TAC"` in the console. Two runs settles "observed".
+- [ ] **T11.44.1.2** Do the same for `TEKMERION_STRICT_ACC=1`.
+- [ ] **T11.44.1.3** Record both positive controls; until they exist, "closed" rests on "no
+  exception seen", which the harness's history shows is not the same thing.
+
+#### T11.44.2 — Strict mode must refuse, not fall back (P0, 19:57 §6)
+- [ ] **T11.44.2.1** `strict_acc = strict_acc_requested() && driver.certified` silently reverts to
+  the guarded template when strict is requested and the certificate is missing. The contract must
+  be: strict + certificate → strict construction; strict + no certificate → **typed refusal**;
+  non-strict + certificate → certificate-selected; non-strict + none → explicit template fallback.
+- [ ] **T11.44.2.2** Add a negative control that corrupts or removes the certificate and shows
+  strict mode refuses (not falls back). Same for the P3 strict flag.
+
+#### T11.44.3 — Close madd goal 1 through the certificate (P0)
+- [ ] **T11.44.3.1** Goal 1 is `word_add (word i) (word 1) = word (i+1)` plus the outer conservation
+  at `i+1`, i.e. `Z + W*C − S` on the zero-trip path with an empty column sum. Route it through
+  `carrier_ledger_from_certificate` — the same path P3 uses — not a fresh `CONSERV_ZERO` template.
+- [ ] **T11.44.3.2** If it closes, the discovery has closed two goals with one certificate; record
+  that reuse explicitly.
+
+#### T11.44.4 — Close madd goal 0 with the `z[i]` nomination (P0)
+- [ ] **T11.44.4.1** Goal 0 needs `read (bytes64 z[i]) s16 = read (bytes64 z[i]) s0`; the prologue
+  has no stores. Nominate the `z[i]` memory read in the keep-step calls, as `X6`–`X8` were nominated
+  before their first write. If the stepper resists, `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` covers it.
+
+#### T11.44.5 — The pilot needs a primary endpoint that can show success (P0)
+- [ ] **T11.44.5.1** The pre-registration predicts 0/12 Closes, so it cannot distinguish a working
+  engine from a broken one. Pre-register a primary endpoint short of closure: per target, the
+  number of loop-invariant certificates produced and **accepted under strict mode**, compared with a
+  no-engine baseline arm at equal budget.
+- [ ] **T11.44.5.2** Record the S2 analysis: `muladd10` is the same carry-potential shape as `madd`
+  (constant multiplier) and is the first place the `W` mechanism should generalise; `divmod10` and
+  `cdiv_exact` are small single loops.
+- [ ] **T11.44.5.3** Check before the run that the ghost rule accepts `c = −1` in the descending
+  orientation (`W = B*W'`, a unit pivot on `W`), so `divmod10` does not refuse for a purely
+  representational reason.
+
+#### T11.44.6 — Engine freeze timing and the madd-template audit (P0 before re-freeze)
+- [ ] **T11.44.6.1** The frozen engine predates the certificate routing and the template audit.
+  Since no pilot run has happened, re-freezing is legitimate **if** the superseded hash is recorded.
+- [ ] **T11.44.6.2** Audit every madd-specific construct (`MADD_VAL_CSEL_MIN`, `MADD_VAL_CSEL_SUB`,
+  `MADD_LS_PURE`, the literal step ranges `(1--10)`/`(11--16)`) three ways: general (keep),
+  derivable from decoded structure (T11.43.8), or madd-only (fence so it cannot fire elsewhere).
+- [ ] **T11.44.6.3** Re-freeze after the audit and after madd closes, then retrieve the queries and
+  run.
+
+#### T11.44.7 — Certificate semantics, not only algebra (19:57 §5)
+- [ ] **T11.44.7.1** `accumulator_certificate()` builds its three components from predefined
+  forms. The concrete accumulator transition is `A' − A − P + B^3*q = 0`; the overflow term
+  disappears only after the range proof. The certificate must carry, per component, its **semantic
+  origin** (which decoded transition or checked theorem establishes it).
+- [ ] **T11.44.7.2** Distinguish the outer weighted sum from the inner unweighted partial sum
+  explicitly; exact replay proves composition, not that each component follows from the semantics.
+- [ ] **T11.44.7.3** Consume **arbitrary admissible coefficient vectors**: the emitter must emit the
+  corresponding checked linear combination, not only select lemma names for a known `(1,1,−1)`.
+- [ ] **T11.44.7.4** Record `construction = certified-template` as its own level between templated
+  and discovered (18:54 follow-up).
+
+#### T11.44.8 — Semantic ordering and write sets (18:54 §6)
+- [ ] **T11.44.8.1** Accumulator word order currently comes from a `BTreeMap` of register roles;
+  register-name order is not radix significance. Derive the order from the weighted arithmetic
+  expressions and certified carry dependencies.
+- [ ] **T11.44.8.2** Pre-write retention identifies a register's first write from the instruction's
+  first operand. Use the typed instruction-effect write set instead; this matters for x86 implicit
+  writes and multiple destinations.
+- [ ] **T11.44.8.3** Reconsider the `ARM_ACCSIM_TAC` fallback kept only for an old source-text test:
+  a regression test preserves a required property, not an obsolete tactic string. Remove the
+  `YMARK` diagnostic printing from normal emission and move it to a controlled forensic channel.
+
+#### T11.44.9 — Evidence and provenance hygiene
+- [ ] **T11.44.9.1** Rule: the receipt describes the **committed** tree. XCII.223's r47 probe had a
+  different artifact (428201 B) because proof-term adjustments followed the captures; XCII.224's
+  `final3` is the correct pattern. Adopt it.
+- [ ] **T11.44.9.2** XCII.230/Gemel: `K_freeze != K_current`. Later evidence must not change a
+  frozen selection, but genuine later evidence of proof exposure must still invalidate the affected
+  independence claim. Record both halves.
+- [ ] **T11.44.9.3** The withholding guard validates paths and filenames; it does not mechanically
+  prevent reads of undeclared files or an equivalent theorem in an admitted library, and egress is
+  unverified. Record that the pilot is not yet a sealed execution environment.
+- [ ] **T11.44.9.4** Gemel should be a **domain inside Episteme**, not a third memory system
+  alongside Episteme and the signature bank; one store with domains enforces isolation more easily.
+
+#### T11.44.10 — Order of execution
+1. T11.44.1/.2 (positive controls and strict refusal) — cheap, settles the evidence.
+2. T11.44.3/.4 (madd goal 1 and goal 0) — the shortest path from 2 goals to zero.
+3. T11.44.5 (pilot endpoint, baseline, S2 analysis, `c = −1` check).
+4. T11.44.6 (audit, re-freeze), then retrieve queries and run.
+5. T11.44.7–T11.44.9 as capacity allows; no new major abstraction before closure.
