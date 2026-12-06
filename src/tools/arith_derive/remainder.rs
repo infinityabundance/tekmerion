@@ -44,7 +44,9 @@ use std::collections::BTreeMap;
 use super::defect::{CertifiedFact, CertifiedFactSet, FactOrigin, SemanticTransition};
 use super::eliminate::OuterComposition;
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, SymbolicWeight, ValueTerm};
-use super::ghost::{ExponentialGhost, FrameDifference, FrameDiscoveryResult, FrameSystem};
+use super::ghost::{
+    DiscoveryConfig, ExponentialGhost, FrameDifference, FrameDiscoveryResult, FrameSystem,
+};
 use super::inverse::{
     AdmissibleBasis, ArithmeticRelation, BasisElement, DiscoveryOutcome, ExactInverseTelescoper,
     IntermediateRelation, InverseTelescoper, Justification, LocalEquation, SearchBudget,
@@ -746,6 +748,24 @@ pub fn discover_madd_remainder(
     inner: &Summation,
     budget: &SearchBudget,
 ) -> Option<MaddRemainderDiscovery> {
+    discover_madd_remainder_with(outer, inner, budget, DiscoveryConfig::full())
+}
+
+/// The modern remainder discovery under an explicit [`DiscoveryConfig`].
+///
+/// The per-pass, remainder, post-store and weighted probes run exactly as in
+/// [`discover_madd_remainder`]; the remainder splits are decompositions over the
+/// admitted partition/decode facts, so they do not consume the ghost or the
+/// monomial keys.  `config` is threaded to the frame correction, where the
+/// exponential ghost and the monomial-key degree are the two levers.  The
+/// default [`discover_madd_remainder`] is exactly this at
+/// [`DiscoveryConfig::full`], so its behaviour is unchanged.
+pub fn discover_madd_remainder_with(
+    outer: &OuterComposition,
+    inner: &Summation,
+    budget: &SearchBudget,
+    config: DiscoveryConfig,
+) -> Option<MaddRemainderDiscovery> {
     let relations = decoded_madd_relations(outer, inner)?;
     let transition = SemanticTransition::new(
         relations.decoded_inner.clone(),
@@ -843,7 +863,7 @@ pub fn discover_madd_remainder(
     // direction (`2 EXP (64 * x9) * x1[x9]`), the frame is the difference
     // `Z' = Z + W*z_new - W*z_old`, and the correction generators are read off
     // the residual monomials.
-    let correction = discover_madd_correction(outer, inner, budget);
+    let correction = discover_madd_correction_with(outer, inner, budget, config);
 
     Some(MaddRemainderDiscovery {
         basis_labels: basis
@@ -980,8 +1000,22 @@ pub fn discover_madd_correction(
     inner: &Summation,
     budget: &SearchBudget,
 ) -> Option<FrameDiscoveryResult> {
+    discover_madd_correction_with(outer, inner, budget, DiscoveryConfig::full())
+}
+
+/// The frame correction under an explicit [`DiscoveryConfig`].
+///
+/// [`discover_madd_correction`] is exactly this at [`DiscoveryConfig::full`], so
+/// its behaviour is unchanged.  The frame is built from the same decoded
+/// relations; `config` only selects the levers the solver may use.
+pub fn discover_madd_correction_with(
+    outer: &OuterComposition,
+    inner: &Summation,
+    budget: &SearchBudget,
+    config: DiscoveryConfig,
+) -> Option<FrameDiscoveryResult> {
     let (system, target) = madd_frame(outer, inner)?;
-    Some(system.discover(&target, budget))
+    Some(system.discover_with(&target, budget, config))
 }
 
 /// The canonical remainder complement `Σ_{j<len_p, j≠i} B^j·z_j`, constructed
