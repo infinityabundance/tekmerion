@@ -33,8 +33,8 @@
 //! `arith_derive/positional.rs`, outside this experiment's writable set.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_outer, entry_words_zeroed, sum_over_bound, Arch, ArrayRole,
-    BodyComposition, BodyDecomposition, KernelPlan, LoopBound, OuterLoopContract,
+    compose_body, compose_outer, derive_pointer_components, entry_words_zeroed, sum_over_bound,
+    Arch, ArrayRole, BodyComposition, BodyDecomposition, KernelPlan, LoopBound, OuterLoopContract,
     PositionalRelation, RegisterRole, StateRoleMap, Summation,
 };
 use tekmerion::tools::derive::Step;
@@ -256,19 +256,50 @@ fn the_body_step_stays_guarded_with_the_xcii209_tail() {
     );
 }
 
-/// The blocker: the generated inner invariant names the counter and the
-/// accumulator summary but not the `x14`/`x15` pointers.  Without them the
-/// loaded product cannot be matched to the summand at `N - i' - 1`, so the
-/// accumulator conjunct of the body premise is unprovable.  The reference
-/// invariant carries `read X14 s = word_add x (word (8 * i))` and the `X15`
-/// counterpart (s2n-bignum `arm/proofs/bignum_madd.ml:367-370`).
+/// XCII.211: the generated inner invariant now carries the decoded operand
+/// pointers.  They are derived from the `lsl`/`add`/`sub` pointer setup and the
+/// `ldr` address modes (`derive_pointer_components`), not copied from the
+/// reference proof: moving the decoded base register moves the fact, and with
+/// no derived component the renderer emits none.  The reference invariant's
+/// `read X14`/`read X15` lines are a confirmation of the derived shape.
 #[test]
-fn the_generated_inner_invariant_omits_the_pointer_components() {
+fn the_generated_inner_invariant_carries_the_derived_pointer_components() {
+    let steps = madd_slice();
+    let plan = kernel();
+    // The emitter's role map records the decoded `m`/`n` bound registers; the
+    // local one in this file does not, so add them here (the derivation reads
+    // them, it does not spell them).
+    let base_roles = roles()
+        .with_register(
+            "x0",
+            RegisterRole::Bound {
+                register: "X0".to_string(),
+                value: "word p".to_string(),
+            },
+        )
+        .with_register(
+            "x2",
+            RegisterRole::Bound {
+                register: "X2".to_string(),
+                value: "word m".to_string(),
+            },
+        )
+        .with_register(
+            "x4",
+            RegisterRole::Bound {
+                register: "X4".to_string(),
+                value: "word n".to_string(),
+            },
+        );
+    let components = derive_pointer_components(&steps, &plan, &base_roles, "x10")
+        .expect("the decoded madd addresses determine the operand pointers");
+    assert_eq!(components.len(), 2, "one component per product operand");
+
     let invariant = relation()
-        .inner_recursion_lowered(&kernel(), &roles())
+        .inner_recursion_lowered(&plan, &base_roles.clone().with_pointers(components))
         .expect("the inner recursion lowers for the decoded madd");
 
-    // The invariant is the real one: counter and accumulator summary are there.
+    // The counter and the accumulator summary are still there.
     assert!(
         invariant.contains("read X10 s = word"),
         "the inner invariant no longer carries the counter:\n{invariant}"
@@ -278,17 +309,43 @@ fn the_generated_inner_invariant_omits_the_pointer_components() {
         "the inner invariant no longer carries the accumulator summary:\n{invariant}"
     );
 
-    // The missing pointer components.  If `positional.rs` starts emitting them,
-    // this assertion fails and the next experiment knows the blocker moved.
+    // The derived pointer components: the left operand pointer is the `x`
+    // array advanced by the diagonal stop less the remaining count, and the
+    // right one is the `y` array at the counter-less-stop offset (stated in
+    // word arithmetic because it can be one limb below the base).
     assert!(
-        !invariant.contains("read X14 s"),
-        "the inner invariant now carries X14; re-check whether the body \
-         accumulator conjunct can close:\n{invariant}"
+        invariant.contains("read X14 s = word_add (word x)"),
+        "the left operand pointer is missing:\n{invariant}"
     );
     assert!(
-        !invariant.contains("read X15 s"),
-        "the inner invariant now carries X15; re-check whether the body \
-         accumulator conjunct can close:\n{invariant}"
+        invariant.contains("read X15 s = word_add (word y)"),
+        "the right operand pointer is missing:\n{invariant}"
+    );
+    assert!(
+        invariant.contains("(2 EXP 64 - 8)"),
+        "the right pointer is not stated in the word-safe successor form:\n{invariant}"
+    );
+
+    // Derived, not copied: move the decoded base register and the fact follows.
+    let mut moved = madd_slice();
+    for step in &mut moved {
+        if step.mnemonic == "add"
+            && step.operands.len() == 3
+            && step.operands[0] == "x14"
+            && step.operands[2] == "x3"
+        {
+            step.operands[2] = "x5".to_string();
+        }
+    }
+    let moved_components = derive_pointer_components(&moved, &plan, &base_roles, "x10")
+        .expect("the moved base is still a decoded address expression");
+    assert_eq!(moved_components[0].base, "x5");
+    let moved_invariant = relation()
+        .inner_recursion_lowered(&plan, &base_roles.with_pointers(moved_components))
+        .expect("the moved pointers still lower");
+    assert!(
+        moved_invariant.contains("read X14 s = word_add (word y)"),
+        "the pointer fact is not derived from the decoded base:\n{moved_invariant}"
     );
 }
 

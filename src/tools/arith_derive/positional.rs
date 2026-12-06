@@ -40,7 +40,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use super::eliminate::{OuterComposition, OuterIndexRelation};
+use super::eliminate::{LimbIndex, OuterComposition, OuterIndexRelation};
 use super::exact_int::ExactInt;
 use super::expr::{nsum_prefix, rename_ident};
 use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
@@ -991,8 +991,25 @@ impl PositionalRelation {
         } else {
             format!(" /\\ ({})", bounds.join(" /\\ "))
         };
+        // T11.32.2/T11.34.4: carry the derived operand pointers.  The accumulator
+        // summary names the operands at their derived array indices, but the body
+        // loads them through address registers; without a fact relating `X14`
+        // (`X15`) to `word_add <base> <8*index>` the simulation cannot identify
+        // the loaded product with the new summand.  The components are the
+        // decoded ones (the caller derived them with
+        // [`derive_pointer_components`]); an empty list emits no fact.
+        let pointer_facts: Vec<String> = roles
+            .pointer_components()
+            .iter()
+            .map(|component| pointer_component_fact(component, plan, roles, &progress))
+            .collect::<Result<_, _>>()?;
+        let pointer_text = if pointer_facts.is_empty() {
+            String::new()
+        } else {
+            format!(" /\\ ({})", pointer_facts.join(" /\\ "))
+        };
         let carried = format!(
-            "({threaded}) /\\ ({summary}) /\\ ({domain}){bound_text} /\\ (read {counter_reg} {} = word {progress})",
+            "({threaded}) /\\ ({summary}) /\\ ({domain}){bound_text}{pointer_text} /\\ (read {counter_reg} {} = word {progress})",
             plan.state
         );
         let flag = format!("({} <=> {progress} = 0)", roles.lower_flag("zf"));
@@ -1009,9 +1026,29 @@ impl PositionalRelation {
             BoundDirection::Down => "ENSURES_WHILE_PADOWN_TAC",
             BoundDirection::Up => "ENSURES_WHILE_PAUP_TAC",
         };
+        let pointer_note = if roles.pointer_components().is_empty() {
+            String::new()
+        } else {
+            let names: Vec<String> = roles
+                .pointer_components()
+                .iter()
+                .map(|component| match &component.load_index {
+                    Some(load) => format!(
+                        "{} (the counter-indexed load adds `{}`)",
+                        component.register,
+                        load.to_ascii_uppercase()
+                    ),
+                    None => component.register.clone(),
+                })
+                .collect();
+            format!(
+                "; operand pointers {} derived from the decoded address modes",
+                names.join(", ")
+            )
+        };
         Ok([
             format!(
-                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[a+j], y[{index}-a-j] with a = ({index} + 1) - {} summed below; the invariant is the pair `P /\\ Q` the P* rule requires, with the counter carried in P *)",
+                "(* inner accumulator recursion over the decoded diagonal b - a = {extent}; operands x[a+j], y[{index}-a-j] with a = ({index} + 1) - {} summed below; the invariant is the pair `P /\\ Q` the P* rule requires, with the counter carried in P{pointer_note} *)",
                 plan.len_n
             ),
             format!("{ctor} {range}"),
@@ -1272,6 +1309,12 @@ pub enum LoweringRefusal {
     },
     /// The relation records no inner summary to lower.
     NoInnerSummary,
+    /// The decoded operand addresses do not determine an inner operand
+    /// pointer, so no pointer fact can be emitted without guessing one.
+    UnderivablePointer {
+        /// What the decoded setup or load did not establish.
+        detail: String,
+    },
 }
 
 impl fmt::Display for LoweringRefusal {
@@ -1296,6 +1339,10 @@ impl fmt::Display for LoweringRefusal {
             LoweringRefusal::NoInnerSummary => write!(
                 f,
                 "the relation records no inner summary to lower"
+            ),
+            LoweringRefusal::UnderivablePointer { detail } => write!(
+                f,
+                "the inner operand pointers cannot be derived from the decoded addresses: {detail}"
             ),
         }
     }
@@ -1403,6 +1450,533 @@ pub fn inner_operand_indices(
         Box::new(left.clone()),
     );
     Ok((left, right))
+}
+
+// ---------------------------------------------------------------------------
+// XCII.211 -- the decoded operand pointers of the nested inner loop
+// ---------------------------------------------------------------------------
+//
+// The inner summary names the product operands at their derived indices
+// (`word_add (word x) (word (8 * u))`), but the loop body loads them through
+// address registers (`ldr x11, [x14], #8`).  Without a fact relating `X14` to
+// the derived address the arithmetic simulation cannot identify the loaded
+// word with the summand, so the invariant is insufficient (T11.32.2,
+// T11.34.4).
+//
+// The components below are *recognised* from the decoded address expressions:
+// the straight-line setup between the outer head and the inner head
+// (`add`/`sub`/`lsl`/`csel`) and the inner `ldr` address mode (post-increment
+// or counter-indexed).  Every identifier -- the pointer register, the array
+// token it is based on, the outer counter, the `m`/`n` bound registers and the
+// inner counter -- is read from the role map, the plan or the instructions.  A
+// setup that does not match one of the two shapes is refused rather than
+// guessed.
+
+/// How a derived operand pointer's limb position depends on the loop variables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointerOffset {
+    /// `stop - progress` limbs.  The pointer is post-incremented one limb per
+    /// pass from the decoded diagonal start, and `start + extent = stop`, so at
+    /// remaining count `p` its limb is `stop - p`.
+    StopMinusProgress,
+    /// `(outer + 1) - stop` limbs with a `-1` limb adjustment.  The setup
+    /// subtracts the decoded stop from the outer counter; `outer - stop` can be
+    /// one limb below zero when the diagonal stops at the counter's successor,
+    /// so the fact is stated in word arithmetic.
+    SuccessorMinusStop,
+}
+
+/// One derived operand-pointer component of the nested inner loop: the register
+/// the `ldr` addresses through, the array its setup adds, and the decoded
+/// dependence of the limb position on the inner progress.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PointerComponent {
+    /// The HOL register the decoded `ldr` uses as its base address (`X14`).
+    pub register: String,
+    /// The array token whose pointer expression the setup adds (`x3`); its
+    /// [`ArrayRole::pointer`] is the base the fact names.
+    pub base: String,
+    /// The decoded dependence of the limb position on the loop variables.
+    pub offset: PointerOffset,
+    /// The constant limb adjustment folded into the address modulo the word
+    /// base (zero for a post-incremented pointer, `-1` for the successor form).
+    pub adjust: i64,
+    /// The register the indexed load adds (`x10`), when the `ldr` is
+    /// `[Rn, Ri, lsl #3]` instead of a post-increment.
+    pub load_index: Option<String>,
+}
+
+/// A symbolic value tracked over the pointer setup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Tracked {
+    /// An affine limb index over register tokens and a constant.
+    Affine(LimbIndex),
+    /// The decoded diagonal stop `MIN (outer + 1, m)`, from
+    /// `csel Rd, <outer + 1>, <m>, lo`.
+    Stop,
+    /// The decoded diagonal start `(outer + 1) - n` (num-saturating, i.e. the
+    /// clamped maximum the `subs`/`csel` pair computes), from
+    /// `subs Rd, <outer + 1>, <n>` then `csel Rd, Rd, xzr, hs`.
+    Start,
+    /// `outer - stop`, from `sub Rd, <outer>, <stop>`.
+    SuccessorMinusStop,
+}
+
+impl Tracked {
+    fn affine_of(&self, token: &str) -> Tracked {
+        match self {
+            Tracked::Affine(index) => Tracked::Affine(index.clone()),
+            _ => Tracked::Affine(LimbIndex::symbol(token)),
+        }
+    }
+}
+
+/// A decoded memory address, as much of it as the pointer derivation needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LocalAddress {
+    base: String,
+    index: Option<String>,
+    shift: Option<u32>,
+    post_index: Option<i64>,
+}
+
+/// Parse a decoded address operand (`[x14], #0x8`, `[x15, x10, lsl #3]`).
+fn parse_local_address(text: &str) -> Option<LocalAddress> {
+    let text = text.trim();
+    let open = text.find('[')?;
+    let close = text.rfind(']')?;
+    if close < open {
+        return None;
+    }
+    let inside = &text[open + 1..close];
+    let after = text[close + 1..].trim();
+    let post_index = if after.is_empty() {
+        None
+    } else {
+        Some(parse_immediate(after.strip_prefix(',')?.trim())?)
+    };
+    let parts: Vec<&str> = inside
+        .split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect();
+    let base = parts.first()?.to_ascii_lowercase();
+    let mut index = None;
+    let mut shift = None;
+    if let Some(second) = parts.get(1) {
+        match parse_immediate(second) {
+            Some(0) => {}
+            Some(_) => return None,
+            None => index = Some(second.to_ascii_lowercase()),
+        }
+    }
+    if let Some(third) = parts.get(2) {
+        let rest = third.to_ascii_lowercase();
+        let amount = rest.strip_prefix("lsl")?;
+        shift = Some(u32::try_from(parse_immediate(amount.trim())?).ok()?);
+    }
+    if parts.len() > 3 {
+        return None;
+    }
+    Some(LocalAddress {
+        base,
+        index,
+        shift,
+        post_index,
+    })
+}
+
+/// A small immediate operand (`#0x8`, `#1`, `8`).
+fn parse_immediate(text: &str) -> Option<i64> {
+    let text = text.trim().trim_start_matches('#');
+    if let Some(hex) = text.strip_prefix("0x") {
+        i64::from_str_radix(hex, 16).ok()
+    } else {
+        text.parse().ok()
+    }
+}
+
+/// The address a `pc + 0xNN` plan offset denotes.
+fn pc_offset(text: &str) -> Option<i64> {
+    let (_, rest) = text.split_once("0x")?;
+    let hex: String = rest.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+    i64::from_str_radix(&hex, 16).ok()
+}
+
+/// The register token of a decoded operand, when it is one.
+fn register_token(operand: &str) -> Option<String> {
+    let token = operand.trim().to_ascii_lowercase();
+    let mut chars = token.chars();
+    let first = chars.next()?;
+    if !first.is_ascii_alphabetic() || token.contains(['[', '#', ',']) {
+        return None;
+    }
+    Some(token)
+}
+
+/// Derive the operand-pointer components of the inner loop from the decoded
+/// address expressions.
+///
+/// `steps` is the whole decoded slice.  The pointer setup is read over the plan's
+/// decoded `[outer_head, inner_head)` run and the operand loads over
+/// `[inner_head, inner_test]`.  The role map supplies the outer counter, the
+/// `m`/`n` bound registers and the array tokens; `inner_counter` is the decoded
+/// inner counter.  Any setup or address mode outside the two recognised shapes
+/// is refused: no component is invented.
+pub fn derive_pointer_components(
+    steps: &[Step],
+    plan: &KernelPlan,
+    roles: &StateRoleMap,
+    inner_counter: &str,
+) -> Result<Vec<PointerComponent>, LoweringRefusal> {
+    let refuse = |detail: String| LoweringRefusal::UnderivablePointer { detail };
+    let inner_head = pc_offset(&plan.inner_head).ok_or_else(|| {
+        refuse(format!(
+            "the inner head `{}` is not a pc offset",
+            plan.inner_head
+        ))
+    })?;
+    let inner_test = pc_offset(&plan.inner_test).ok_or_else(|| {
+        refuse(format!(
+            "the inner test `{}` is not a pc offset",
+            plan.inner_test
+        ))
+    })?;
+    let outer_head = pc_offset(&plan.outer_head).ok_or_else(|| {
+        refuse(format!(
+            "the outer head `{}` is not a pc offset",
+            plan.outer_head
+        ))
+    })?;
+
+    // The outer counter and the declared limb-count registers are the role
+    // map's decoded data; the derivation never spells a register number.
+    let counter = roles
+        .registers
+        .iter()
+        .find_map(|(token, role)| match role {
+            RegisterRole::Counter { .. } => Some(token.clone()),
+            _ => None,
+        })
+        .ok_or_else(|| refuse("the role map records no outer counter register".to_string()))?;
+    let bound_register = |value: &str| -> Option<String> {
+        roles.registers.iter().find_map(|(token, role)| match role {
+            RegisterRole::Bound { value: v, .. } if v.as_str() == format!("word {value}") => {
+                Some(token.clone())
+            }
+            _ => None,
+        })
+    };
+    let len_m_reg = bound_register(&plan.len_m)
+        .ok_or_else(|| refuse(format!("no bound register holds `{}`", plan.len_m)))?;
+    let len_n_reg = bound_register(&plan.len_n)
+        .ok_or_else(|| refuse(format!("no bound register holds `{}`", plan.len_n)))?;
+
+    let mut tracked: BTreeMap<String, Tracked> = BTreeMap::new();
+    let mut scaled: BTreeMap<String, Tracked> = BTreeMap::new();
+    let mut pointers: BTreeMap<String, (String, Tracked)> = BTreeMap::new();
+    let mut successor: Option<(String, LimbIndex)> = None;
+
+    let clobber = |token: &str,
+                   tracked: &mut BTreeMap<String, Tracked>,
+                   scaled: &mut BTreeMap<String, Tracked>,
+                   pointers: &mut BTreeMap<String, (String, Tracked)>| {
+        tracked.remove(token);
+        scaled.remove(token);
+        pointers.remove(token);
+    };
+
+    for step in steps
+        .iter()
+        .filter(|step| step.address >= outer_head && step.address < inner_head)
+    {
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        let ops: Vec<String> = step
+            .operands
+            .iter()
+            .map(|o| o.trim().to_ascii_lowercase())
+            .collect();
+        match mnemonic.as_str() {
+            "add" | "adds" if ops.len() == 3 => {
+                let dest = ops[0].clone();
+                if let Some(immediate) = parse_immediate(&ops[2]) {
+                    if ops[1] == counter {
+                        let value = tracked
+                            .get(&ops[1])
+                            .map(|value| value.affine_of(&ops[1]))
+                            .and_then(|value| match value {
+                                Tracked::Affine(index) => Some(index),
+                                _ => None,
+                            })
+                            .unwrap_or_else(|| LimbIndex::symbol(&ops[1]));
+                        let value = value.add(&LimbIndex::constant(immediate));
+                        successor = Some((dest.clone(), value.clone()));
+                        tracked.insert(dest.clone(), Tracked::Affine(value));
+                    } else {
+                        let base = tracked
+                            .get(&ops[1])
+                            .map(|value| value.affine_of(&ops[1]))
+                            .unwrap_or_else(|| Tracked::Affine(LimbIndex::symbol(&ops[1])));
+                        let value = match base {
+                            Tracked::Affine(index) => {
+                                Tracked::Affine(index.add(&LimbIndex::constant(immediate)))
+                            }
+                            other => other,
+                        };
+                        tracked.insert(dest.clone(), value);
+                    }
+                    scaled.remove(&dest);
+                    pointers.remove(&dest);
+                } else if let Some((base, value)) = scaled
+                    .get(&ops[1])
+                    .map(|value| (ops[2].clone(), value.clone()))
+                    .or_else(|| {
+                        scaled
+                            .get(&ops[2])
+                            .map(|value| (ops[1].clone(), value.clone()))
+                    })
+                {
+                    // `add Rd, Rbase, Rscaled` (in either source order) where the
+                    // scaled register holds the limb index: `Rd` is the address of
+                    // `Rbase + index`.
+                    pointers.insert(dest.clone(), (base, value));
+                    tracked.remove(&dest);
+                    scaled.remove(&dest);
+                } else {
+                    clobber(&dest, &mut tracked, &mut scaled, &mut pointers);
+                }
+            }
+            "sub" | "subs" if ops.len() == 3 => {
+                let dest = ops[0].clone();
+                let offset = parse_immediate(&ops[2]).map(|immediate| {
+                    LimbIndex::symbol(&ops[1]).add(&LimbIndex::constant(-immediate))
+                });
+                let value = match (&offset, tracked.get(&ops[2])) {
+                    // `sub Rd, <outer>, <stop>`: the pointer base is one limb
+                    // before the stop offset when the stop is the successor.
+                    (None, Some(Tracked::Stop)) if ops[1] == counter => Tracked::SuccessorMinusStop,
+                    (Some(index), _) => Tracked::Affine(index.clone()),
+                    (None, _) => {
+                        let left = tracked
+                            .get(&ops[1])
+                            .map(|value| value.affine_of(&ops[1]))
+                            .unwrap_or_else(|| Tracked::Affine(LimbIndex::symbol(&ops[1])));
+                        match left {
+                            Tracked::Affine(index) => {
+                                Tracked::Affine(index.sub(&LimbIndex::symbol(&ops[2])))
+                            }
+                            other => other,
+                        }
+                    }
+                };
+                tracked.insert(dest.clone(), value);
+                scaled.remove(&dest);
+                pointers.remove(&dest);
+            }
+            "lsl" if ops.len() == 3 => {
+                let dest = ops[0].clone();
+                let value = tracked
+                    .get(&ops[1])
+                    .cloned()
+                    .unwrap_or_else(|| Tracked::Affine(LimbIndex::symbol(&ops[1])));
+                scaled.insert(dest.clone(), value);
+                tracked.remove(&dest);
+                pointers.remove(&dest);
+            }
+            "csel" if ops.len() == 4 => {
+                let dest = ops[0].clone();
+                let condition = ops[3].as_str();
+                let value = match condition {
+                    // `csel Rd, Rsucc, Rm, lo` selects the decoded stop.
+                    "lo" if ops[2] == len_m_reg
+                        && successor
+                            .as_ref()
+                            .is_some_and(|(token, _)| *token == ops[1]) =>
+                    {
+                        Some(Tracked::Stop)
+                    }
+                    // `csel Rd, Rd, xzr, hs` after `subs Rd, Rsucc, Rn` is the
+                    // num-saturating diagonal start.
+                    "hs" if ops[1] == dest
+                        && matches!(ops[2].as_str(), "xzr" | "zr")
+                        && tracked.get(&dest)
+                            == Some(&Tracked::Affine(
+                                successor
+                                    .as_ref()
+                                    .map(|(_, value)| value.sub(&LimbIndex::symbol(&len_n_reg)))
+                                    .unwrap_or_default(),
+                            )) =>
+                    {
+                        Some(Tracked::Start)
+                    }
+                    _ => None,
+                };
+                match value {
+                    Some(value) => {
+                        tracked.insert(dest.clone(), value);
+                    }
+                    None => clobber(&dest, &mut tracked, &mut scaled, &mut pointers),
+                }
+            }
+            "mov" if ops.len() == 2 => {
+                let dest = ops[0].clone();
+                if let Some(token) = register_token(&ops[1]) {
+                    let value = tracked
+                        .get(&token)
+                        .cloned()
+                        .unwrap_or_else(|| Tracked::Affine(LimbIndex::symbol(&token)));
+                    tracked.insert(dest.clone(), value);
+                } else {
+                    clobber(&dest, &mut tracked, &mut scaled, &mut pointers);
+                }
+                scaled.remove(&dest);
+                pointers.remove(&dest);
+            }
+            "cmp" | "cmn" | "tst" | "nop" | "ret" => {}
+            other if other.starts_with('b') || other.starts_with("cb") => {}
+            _ => {
+                if let Some(dest) = ops.first().and_then(|operand| register_token(operand)) {
+                    clobber(&dest, &mut tracked, &mut scaled, &mut pointers);
+                }
+            }
+        }
+    }
+
+    let mut components = Vec::new();
+    for step in steps
+        .iter()
+        .filter(|step| step.address >= inner_head && step.address <= inner_test)
+    {
+        if !step.mnemonic.eq_ignore_ascii_case("ldr") || step.operands.len() < 2 {
+            continue;
+        }
+        let address = parse_local_address(&step.operands[1]).ok_or_else(|| {
+            refuse(format!(
+                "the load address `{}` is not decoded",
+                step.operands[1]
+            ))
+        })?;
+        let (base_token, offset) = pointers.get(&address.base).cloned().ok_or_else(|| {
+            refuse(format!(
+                "no decoded pointer setup produced the load base `{}`",
+                address.base
+            ))
+        })?;
+        let array = roles.arrays.get(&role_key(&base_token)).ok_or_else(|| {
+            refuse(format!(
+                "the pointer base `{base_token}` is not a recorded array token"
+            ))
+        })?;
+        let element_bytes = array.element_bytes as i64;
+        let register = address.base.to_ascii_uppercase();
+        // A post-indexed load decodes as a separate third operand (`[x14], #8`).
+        let post_index = address.post_index.or_else(|| {
+            step.operands
+                .get(2)
+                .filter(|operand| operand.trim_start().starts_with('#'))
+                .and_then(|operand| parse_immediate(operand))
+        });
+        if let Some(post) = post_index {
+            if post != element_bytes {
+                return Err(refuse(format!(
+                    "the post-increment `{post}` is not one {element_bytes}-byte limb"
+                )));
+            }
+            if offset != Tracked::Start {
+                return Err(refuse(
+                    "the post-incremented pointer does not start at the decoded diagonal start"
+                        .to_string(),
+                ));
+            }
+            components.push(PointerComponent {
+                register,
+                base: base_token,
+                offset: PointerOffset::StopMinusProgress,
+                adjust: 0,
+                load_index: None,
+            });
+            continue;
+        }
+        if let Some(index) = address.index.clone() {
+            if index != inner_counter.to_ascii_lowercase() {
+                return Err(refuse(format!(
+                    "the load index `{index}` is not the decoded inner counter `{inner_counter}`"
+                )));
+            }
+            let shift = address.shift.ok_or_else(|| {
+                refuse(format!(
+                    "the indexed load `{}` has no scale",
+                    step.operands[1]
+                ))
+            })?;
+            if 1i64.checked_shl(shift).unwrap_or(0) != element_bytes {
+                return Err(refuse(format!(
+                    "the load scale `{shift}` is not one {element_bytes}-byte limb"
+                )));
+            }
+            if offset != Tracked::SuccessorMinusStop {
+                return Err(refuse(
+                    "the indexed pointer is not the outer counter less the decoded stop"
+                        .to_string(),
+                ));
+            }
+            components.push(PointerComponent {
+                register,
+                base: base_token,
+                offset: PointerOffset::SuccessorMinusStop,
+                adjust: -1,
+                load_index: Some(index),
+            });
+            continue;
+        }
+        return Err(refuse(format!(
+            "the operand load `{}` has neither a post-increment nor a counter index",
+            step.operands[1]
+        )));
+    }
+    if components.len() != 2 {
+        return Err(refuse(format!(
+            "expected two operand loads in the inner body, decoded {}",
+            components.len()
+        )));
+    }
+    Ok(components)
+}
+
+/// Render one derived pointer fact in the loop's state vocabulary: the address
+/// register equals the array pointer advanced by the decoded limb offset.  The
+/// offset is stated in the rule's progress binder, so the fact is preserved by
+/// the post-increment (or, for the fixed pointer, by the frame).
+fn pointer_component_fact(
+    component: &PointerComponent,
+    plan: &KernelPlan,
+    roles: &StateRoleMap,
+    progress: &str,
+) -> Result<String, LoweringRefusal> {
+    let array = roles
+        .arrays
+        .get(&role_key(&component.base))
+        .ok_or_else(|| LoweringRefusal::UnknownArray {
+            array: component.base.clone(),
+        })?;
+    let bytes = array.element_bytes as i64;
+    let index = &plan.body_index;
+    let stop = plan.diagonal_stop_in(index);
+    let limb = match component.offset {
+        PointerOffset::StopMinusProgress => format!("(({stop}) - ({progress}))"),
+        PointerOffset::SuccessorMinusStop => format!("((({index}) + 1) - ({stop}))"),
+    };
+    let scaled = match component.adjust {
+        0 => format!("{bytes} * {limb}"),
+        adjust if adjust < 0 => {
+            format!("{bytes} * {limb} + (2 EXP 64 - {})", -adjust * bytes)
+        }
+        adjust => format!("{bytes} * {limb} + {}", adjust * bytes),
+    };
+    Ok(format!(
+        "read {} {} = word_add ({}) (word ({scaled}))",
+        component.register, plan.state, array.pointer
+    ))
 }
 
 /// How a decoded register token is realised in the state.
@@ -1535,6 +2109,11 @@ pub struct StateRoleMap {
     /// Identifier renames applied last (`P` to `p`), so the typed bound and the
     /// statement's variable can differ without the lowering knowing either.
     pub renames: BTreeMap<String, String>,
+    /// The derived operand-pointer components the decoded inner addresses
+    /// establish (`X14`, `X15`), in decoded load order.  Empty when the caller
+    /// supplied no decoded address derivation; the inner lowering then emits no
+    /// pointer fact rather than guessing one.
+    pub pointers: Vec<PointerComponent>,
 }
 
 impl StateRoleMap {
@@ -1549,6 +2128,7 @@ impl StateRoleMap {
             flags: BTreeMap::new(),
             operand_functions: BTreeMap::new(),
             renames: BTreeMap::new(),
+            pointers: Vec::new(),
         }
     }
 
@@ -1690,6 +2270,26 @@ impl StateRoleMap {
     pub fn with_rename(mut self, from: impl Into<String>, to: impl Into<String>) -> StateRoleMap {
         self.renames.insert(from.into(), to.into());
         self
+    }
+
+    /// Record one derived operand-pointer component (`X14`, `X15`).
+    pub fn with_pointer(mut self, component: PointerComponent) -> StateRoleMap {
+        self.pointers.push(component);
+        self
+    }
+
+    /// Record the derived operand-pointer components in decoded load order.
+    pub fn with_pointers(
+        mut self,
+        components: impl IntoIterator<Item = PointerComponent>,
+    ) -> StateRoleMap {
+        self.pointers.extend(components);
+        self
+    }
+
+    /// The derived operand-pointer components, in decoded load order.
+    pub fn pointer_components(&self) -> &[PointerComponent] {
+        &self.pointers
     }
 
     fn state_for(&self, point: ProgramPoint) -> &str {
