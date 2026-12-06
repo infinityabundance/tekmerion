@@ -12542,6 +12542,84 @@ pub fn inner_padown_close_checked(
         .get(2)
         .map(|(register, _)| register.clone())
         .unwrap_or_else(|| "X8".to_string());
+    // XCII.238 (T11.44.5): the prologue and the zero-trip must keep the
+    // pre-state.  `ARM_ACCSTEPS_TAC` is `ARM_XACCSTEPS_TAC`, whose step is
+    // `ARM_SINGLE_STEP_TAC`; that applies `DISCARD_OLDSTATE_TAC`, erasing every
+    // assumption naming an earlier state -- the entry-ghost bindings (`h0`,
+    // `l0`), the `sum_s2..4`/`carry_s2..3` carry chain, and the pre-store outer
+    // conservation `I(i)`.  The already-inlined `ARM_VACCSTEP_KEEP_TAC` is the
+    // non-discarding accumulate stepper (`ARM_VERBOSE_STEP_TAC` plus
+    // `ACCUMULATE_ARITH_TAC`, with the step equation and the nominated
+    // read-stability facts retained), so the same decoded steps keep those
+    // facts.
+    //
+    // The nomination is deliberately minimal, mirroring the body's pre-write
+    // rule: a register is nominated only on a step that does not write it, and
+    // no register is nominated on the three accumulator steps until after the
+    // last write (`s4`).  Nominating a register across an accumulator step
+    // leaves a stray `read Xk s4 = ...` that `ACCUMULATE_ARITH_TAC`'s
+    // `FIRST_X_ASSUM` picks up in place of the written-value equation (XCII.238
+    // capture 1: the step-4 `adc x8` produced a spurious `sum_s4` over the low
+    // word).  `memory` is nominated on the prologue steps (it is not written
+    // there) so the `z[i]` read transports to `s16`; the store, which does write
+    // memory, is stepped without it.
+    let prologue_regs = format!("[`memory`; `{low_reg}`; `{mid_reg}`; `{high_reg}`]");
+    let zero_regs = format!("[`{low_reg}`; `{mid_reg}`; `{high_reg}`]");
+    let keep_range = |lo: usize, hi: usize, accs: &[usize], regs: &str| -> String {
+        let mut out = String::new();
+        for k in lo..=hi {
+            out.push_str(&format!(
+                "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
+                exec = exec,
+                aflag = accs.contains(&k),
+                k = k,
+                regs = regs,
+            ));
+        }
+        out
+    };
+    let prologue_acc_steps: Vec<usize> = prologue_acc
+        .split(';')
+        .filter_map(|n| n.parse::<usize>().ok())
+        .collect();
+    let prologue_keep = |hi: usize| -> String {
+        let mut out = String::new();
+        for k in 1..=hi {
+            // The plain `adc c, xzr, xzr` (all sources zero) needs no
+            // accumulation: its written value is the incoming carry flag, and
+            // `ACCUMULATE_ARITH_TAC` at that step matches a computed-component
+            // read instead of `X8` (XCII.238 capture 2: a spurious
+            // `read (rvalue ...) s4 = sum_s4`).  The two `adds`/`adcs` steps are
+            // the ones whose carry chain matters; the body's `adc c, c, xzr` is
+            // not plain (it reads `c`) and keeps its accumulate flag.
+            let abs = body.prologue.0 + k - 1;
+            let plain_adc = steps
+                .get(abs.saturating_sub(1))
+                .map(|s| {
+                    s.mnemonic == "adc"
+                        && s.operands
+                            .iter()
+                            .skip(1)
+                            .all(|o| o.eq_ignore_ascii_case("xzr"))
+                })
+                .unwrap_or(false);
+            let aflag = prologue_acc_steps.contains(&k) && !plain_adc;
+            let regs = match k {
+                1 => format!("[`memory`; `{low_reg}`; `{mid_reg}`]"),
+                2 => format!("[`memory`; `{mid_reg}`]"),
+                3 | 4 => "[`memory`]".to_string(),
+                _ => prologue_regs.clone(),
+            };
+            out.push_str(&format!(
+                "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
+                exec = exec,
+                aflag = aflag,
+                k = k,
+                regs = regs,
+            ));
+        }
+        out
+    };
     // XCII.222 (T11.42.5): the accumulator congruence is opened at 2^192 with
     // witness `z = 0` and its two bound conjuncts are discharged from the
     // library: `A < 2^192` from the 64-bit limb bounds (`VAL_BOUND_64`), and
@@ -12734,28 +12812,34 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         Some(pre)
     })();
     let initial = match prologue_split {
-        Some(pre) => format!(
-            "(* premise identity: {label_initial} *) \
-             (* (3.1) inner initial: prologue {outer} -> {inner}; XCII.224 (T11.34.3) \
-             split at the decoded b.ls and decide the branch from the extent before \
-             stepping it. *) \
-             {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             ARM_ACCSTEPS_TAC {exec} [{prologue_acc}] (1--{pre}) THEN \
-             {branch} THEN \
-             ARM_ACCSTEPS_TAC {exec} [] ({next}--{prologue_len}) THEN \
-             ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]) \
-             ORELSE (ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
-             ASM_REWRITE_TAC[{rw_empty}])",
-            helpers = MADD_PROLOGUE_BRANCH_HELPERS,
-            branch = prologue_branch_decision(kernel, false),
-            pre = pre,
-            next = pre + 1,
-            prologue_len = prologue_len,
-            prologue_acc = prologue_acc,
-            rw_empty = rw_empty,
-            outer = kernel.outer_head,
-            inner = kernel.inner_head,
-        ),
+        Some(pre) => {
+            // XCII.238: the split still bounds the branch decision, but the two
+            // runs use the non-discarding accumulate stepper so the prologue's
+            // carry chain and the entry-ghost bindings survive to the residual.
+            let keep_pre = prologue_keep(pre);
+            let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
+            format!(
+                "(* premise identity: {label_initial} *) \
+                 (* (3.1) inner initial: prologue {outer} -> {inner}; XCII.224 (T11.34.3) \
+                 split at the decoded b.ls and decide the branch from the extent before \
+                 stepping it.  XCII.238: both runs use the non-discarding accumulate \
+                 stepper so the entry-ghost bindings and the carry chain survive. *) \
+                 {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+                 {keep_pre}{branch} THEN \
+                 {keep_post}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]) \
+                 ORELSE (ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+                 ASM_REWRITE_TAC[{rw_empty}])",
+                helpers = MADD_PROLOGUE_BRANCH_HELPERS,
+                branch = prologue_branch_decision(kernel, false),
+                prologue_len = prologue_len,
+                prologue_acc = prologue_acc,
+                rw_empty = rw_empty,
+                outer = kernel.outer_head,
+                inner = kernel.inner_head,
+                keep_pre = keep_pre,
+                keep_post = keep_post,
+            )
+        }
         None => format!(
             "(* premise identity: {label_initial} *) \
              (* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
@@ -13468,29 +13552,39 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         let zero_len = (branch - start + 1) + (test - target);
         let pre = branch - start;
         let post_start = pre + 1;
+        // XCII.238: the prologue and the branch-preserving step use the
+        // non-discarding accumulate stepper so the entry-ghost bindings, the
+        // carry chain and the pre-store outer conservation `I(i)` survive.  The
+        // store itself is stepped with the same stepper but without the
+        // `memory` nomination (a whole-memory read over the store's sub-block
+        // write is neither identical nor orthogonal, and the frame is carried
+        // by the conservation, as in the exit's non-discarding simulation).
+        let keep_pre = prologue_keep(pre);
+        let keep_branch = keep_range(post_start, post_start, &[], &prologue_regs);
+        let keep_post = keep_range(post_start + 1, zero_len, &[], &zero_regs);
         Some(format!(
             "(* premise identity: {label_zero} *) \
              (* XCII.185 zero-trip: the decoded b.ls is taken at extent 0; run the \
              prologue to the guard, land on the inner end, store the limb, then close \
              with CONSERV_ZERO (P_k = 0).  XCII.224 (T11.34.3): split the prologue at \
              the decoded b.ls, decide the taken branch from the extent, and establish \
-             the store sub-block non-overlap before the simulation. *) \
+             the store sub-block non-overlap before the simulation.  XCII.238: the \
+             prologue/branch runs are non-discarding so the pre-store facts survive \
+             the store. *) \
              TRY ({helpers}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
                   ENSURES_INIT_TAC \"z0\" THEN \
-                  ARM_ACCSTEPS_TAC {exec} [{prologue_acc}] (1--{pre}) THEN \
-                  {branch} THEN \
-                  ARM_ACCSTEPS_TAC {exec} [] ({post_start}--{zero_len}) THEN \
+                  {keep_pre}{branch} THEN \
+                  {keep_branch}{keep_post}\
                   ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
                   {zero_conserv} THEN ASM_REWRITE_TAC[])",
             helpers = MADD_PROLOGUE_BRANCH_HELPERS,
             nonoverlap = nonoverlap,
             branch = prologue_branch_decision(kernel, true),
-            pre = pre,
-            post_start = post_start,
-            zero_len = zero_len,
-            prologue_acc = prologue_acc,
             zero_conserv = zero_conserv,
+            keep_pre = keep_pre,
+            keep_branch = keep_branch,
+            keep_post = keep_post,
         ))
     })()
     .unwrap_or_else(|| {

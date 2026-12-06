@@ -13,9 +13,13 @@
 //! subtraction `B = max(0,(i+1)-n)`; the extent dichotomy the residual already
 //! carries decides the branch through the pure bridge `MADD_LS_PURE`.
 //!
-//! This test pins that emission.  It does not claim either residual closed: the
-//! capture leaves the arithmetic (`val sum_s2 + ... = ...` for the prologue and
-//! the outer conservation for the zero-trip), which the receipt records verbatim.
+//! This test pins that emission behaviourally: the split distance is decoded
+//! from the `steps` (not a literal), the branch is asserted in its expanded
+//! machine form, the zero-trip path is simulated, and the prologue/zero-trip
+//! use the non-discarding accumulate stepper so the pre-state survives.  It does
+//! not claim either residual closed: the capture leaves the accumulator
+//! (`val sum_s2 + ...`) for the prologue and the outer conservation for the
+//! zero-trip, which the receipt records verbatim.
 
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, sum_over_bound, Arch, ArrayRole, BodyComposition,
@@ -116,7 +120,11 @@ fn body() -> BodyDecomposition {
         prologue: (5, 20),
         inner: (21, 29),
         epilogue: (30, 34),
-        accumulate: vec![20, 22, 23, 24],
+        // The prologue's `adds/adcs/adc` (absolute 6,7,8) and the inner
+        // `mul/umulh` (22,23,24).  This is the same rebased set the real decode
+        // produces (`prologue [2;3;4]`), so the emission tests exercise the
+        // accumulate path rather than an empty set.
+        accumulate: vec![6, 7, 8, 22, 23, 24],
     }
 }
 
@@ -187,70 +195,148 @@ fn render() -> String {
     )
 }
 
-/// The three inline lemmas the branch decision needs are emitted.
+fn is_branch(mnemonic: &str) -> bool {
+    mnemonic == "b" || mnemonic.starts_with("b.")
+}
+
+/// The three inline lemmas the branch decision needs are emitted, and the pure
+/// bridge is the exact identity `ARM_CONV`'s expanded condition uses.  This is
+/// a behavioural property of the decoded branch, not a pin on a tactic name.
 #[test]
 fn the_branch_decision_helpers_are_inlined() {
     let tactic = render();
-    for lemma in ["MADD_VAL_CSEL_MIN", "MADD_VAL_CSEL_SUB", "MADD_LS_PURE"] {
-        assert!(
-            tactic.contains(lemma),
-            "the prologue branch decision is missing its `{lemma}` helper"
-        );
-    }
-    // The pure bridge is the exact identity `ARM_CONV`'s expanded condition uses.
+    // The bridge is the identity the expanded machine condition reduces through.
     assert!(
         tactic.contains("(~(val l <= val u) \\/ val (word_sub u l) = 0) <=> val u <= val l"),
         "the machine-semantic bridge is not emitted"
     );
+    // The decoded operands are related to `MIN` and the clamped subtraction.
+    assert!(
+        tactic.contains("MIN (val ((word_add (word i) (word 1)):int64)) m"),
+        "the `csel` minimum is not related to MIN"
+    );
+    assert!(
+        tactic.contains("= (val ((word_add (word i) (word 1)):int64)) - n"),
+        "the clamped subtraction is not related to the natural difference"
+    );
 }
 
-/// The prologue simulation is split at the decoded `b.ls` and the branch is
-/// decided from the decoded `csel`/`subs` operands before it is stepped.
+/// The prologue is split at the position the decoded `steps` give, not at a
+/// literal offset: the number of non-discarding steps before the asserted
+/// branch condition equals the decoded branch distance, and the first step after
+/// the branch is `s{pre+1}`.
 #[test]
-fn the_prologue_is_split_at_the_decoded_branch() {
+fn the_prologue_split_offset_is_derived_from_the_decoded_steps() {
     let tactic = render();
-    // The prologue contains 16 steps; the decoded `b.ls` is the 11th
-    // (`pc+0x38`), so 10 steps run, the branch is decided, then 11--16 run.
-    assert!(
-        tactic.contains("ARM_ACCSTEPS_TAC BIGNUM_MADD_EXEC ["),
-        "the prologue split stepper is not emitted"
+    let steps = madd_slice();
+    let start = steps
+        .iter()
+        .position(|s| s.address == 0x10)
+        .expect("the outer head is decoded");
+    let branch = steps
+        .iter()
+        .enumerate()
+        .take_while(|(_, s)| s.address < 0x50)
+        .filter(|(_, s)| is_branch(&s.mnemonic))
+        .map(|(i, _)| i)
+        .last()
+        .expect("the prologue branch is decoded");
+    let pre = branch - start;
+    assert!(pre > 0 && pre < 16, "the decoded split is in range");
+
+    // Isolate the prologue initial block and the asserted branch condition.
+    let begin = tactic
+        .find("(3.1) inner initial:")
+        .expect("the prologue initial block is emitted");
+    let end = tactic[begin..]
+        .find("ORELSE (ARM_ACCSIM_TAC")
+        .map(|i| begin + i)
+        .expect("the prologue initial block ends");
+    let block = &tactic[begin..end];
+    // Skip the inlined helper lemmas: their `SUBGOAL_THEN \`val (...)` proofs
+    // precede the simulation.  The split count is taken from the simulation
+    // proper.
+    let init = block
+        .find("ENSURES_INIT_TAC \"s0\"")
+        .expect("the prologue simulation is emitted");
+    let condition = block[init..]
+        .find("SUBGOAL_THEN `val (")
+        .map(|i| init + i)
+        .expect("the branch condition is asserted");
+    let before = &block[init..condition];
+    assert_eq!(
+        before.matches("ARM_VACCSTEP_KEEP_TAC").count(),
+        pre,
+        "the split must run exactly the decoded number of steps before the branch"
     );
     assert!(
-        tactic.contains("] (1--10) THEN"),
-        "the prologue does not stop before the decoded branch"
+        before.contains(&format!("\"s{pre}\"")),
+        "the step before the branch must be s{pre}"
     );
     assert!(
-        tactic.contains("] (11--16) THEN"),
-        "the prologue does not resume after the decoded branch"
+        !before.contains(&format!("\"s{}\"", pre + 1)),
+        "the step after the branch must not run before it"
     );
-    // The decoded operands: the `csel` minimum and the clamped subtraction.
+}
+
+/// The prologue and the zero-trip keep the pre-state: they use the
+/// non-discarding accumulate stepper, not the discarding `ARM_ACCSTEPS_TAC`,
+/// and the nomination follows the decoded writes.
+#[test]
+fn the_prologue_and_zero_trip_keep_the_pre_state() {
+    let tactic = render();
     assert!(
-        tactic.contains("if val ((word_add (word i) (word 1)):int64) < m"),
-        "the `csel` minimum operand is not named"
+        tactic.contains("ARM_VACCSTEP_KEEP_TAC"),
+        "the non-discarding stepper is not emitted"
     );
     assert!(
-        tactic.contains("if n <= val ((word_add (word i) (word 1)):int64)"),
-        "the clamped subtraction operand is not named"
+        !tactic.contains("ARM_ACCSTEPS_TAC"),
+        "the discarding stepper is still emitted"
     );
-    // The old monolithic simulator is kept only as an `ORELSE` fallback, so the
-    // XCII.210 pin on its presence still holds without it being the sole path.
-    assert!(
-        tactic.contains("ORELSE (ARM_ACCSIM_TAC BIGNUM_MADD_EXEC"),
-        "the monolithic prologue is not retained as a guarded fallback"
-    );
-    // XCII.221 pinned the discarding `ARM_VACCSTEPS_TAC` out of the answer; the
-    // split uses `ARM_ACCSTEPS_TAC`, which carries the same accumulate set.
+    // XCII.221's requirement survives: the *discarding verbose* stepper is not
+    // used either; its non-discarding analogue is.
     assert!(
         !tactic.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC"),
         "the discarding verbose stepper is emitted"
     );
+    // XCII.210's guard survives: the monolithic simulator is still available as
+    // the `ORELSE` fallback, but it is not the sole path.
+    assert!(
+        tactic.contains("ORELSE (ARM_ACCSIM_TAC BIGNUM_MADD_EXEC"),
+        "the monolithic prologue is not retained as a guarded fallback"
+    );
+    // The load step keeps the carried words (it writes only `X8`).
+    assert!(
+        tactic
+            .contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s1\" [`memory`; `X6`; `X7`]"),
+        "the prologue does not keep the entry carried words"
+    );
+    // The plain `adc c, xzr, xzr` (step 4) is not accumulated: its written value
+    // is the incoming flag, and accumulating it matched a computed component.
+    assert!(
+        tactic.contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s4\" [`memory`]"),
+        "the plain `adc` step is being accumulated"
+    );
+    // The carried words are nominated after the last accumulator write so the
+    // post-state chain reaches the residual state.
+    assert!(
+        tactic.contains(
+            "ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s5\" [`memory`; `X6`; `X7`; `X8`]"
+        ),
+        "the accumulated words are not carried past the prologue"
+    );
 }
 
-/// The zero-trip branch is split, decides the taken `b.ls`, and establishes the
-/// store sub-block non-overlap before simulating the epilogue.
+/// The zero-trip branch is split, decides the taken `b.ls` in its expanded form,
+/// establishes the store sub-block non-overlap, and steps the store without the
+/// `memory` nomination so the frame is carried by the conservation.
 #[test]
-fn the_zero_trip_is_split_and_store_is_isolated() {
+fn the_zero_trip_is_split_and_the_store_is_isolated() {
     let tactic = render();
+    assert!(
+        tactic.contains("ENSURES_INIT_TAC \"z0\""),
+        "the zero-trip path is not simulated"
+    );
     assert!(
         tactic.contains("REGION_SUBBLOCK_CONTAINED"),
         "the zero-trip store containment is not established"
@@ -259,13 +345,14 @@ fn the_zero_trip_is_split_and_store_is_isolated() {
         tactic.contains("SUBBLOCK_NONOVERLAPPING"),
         "the zero-trip store non-overlap transfer is not established"
     );
-    assert!(
-        tactic.contains("] (11--15) THEN"),
-        "the zero-trip does not resume after the taken branch"
-    );
     // The taken-branch assertion is the negated machine condition.
     assert!(
         tactic.contains("~(val (if n <= val ((word_add (word i) (word 1)):int64)"),
         "the taken-branch condition is not asserted"
+    );
+    // Step 12 is the store; it is stepped without `memory`.
+    assert!(
+        tactic.contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false \"s12\" [`X6`; `X7`; `X8`]"),
+        "the store step is not isolated from the whole-memory read"
     );
 }

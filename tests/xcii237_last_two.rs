@@ -207,9 +207,17 @@ fn the_zero_trip_postcondition_is_split_and_the_arithmetic_conjunct_closes() {
         tactic.contains("SUBGOAL_THEN `val ((word_add (word i) (word 1)):int64) = i + 1`"),
         "the zero-trip does not discharge the word_add conjunct"
     );
+    // The value equality is then taken to the word identity; both identities are
+    // the property the conjunct needs, not a tactic-string pin.
     assert!(
-        tactic.contains("REWRITE_TAC[GSYM VAL_EQ]"),
-        "the word_add conjunct is not closed by the value equality"
+        tactic.contains("val ((word (i + 1)):int64) = i + 1"),
+        "the word_add conjunct is not reduced to the word identity"
+    );
+    // The split guard is the pair split; the conservation (not the word_add
+    // conjunct) is what the receipt reports as remaining.
+    assert!(
+        tactic.contains("(CONJ_TAC THENL"),
+        "the zero-trip postcondition is not split"
     );
 }
 
@@ -229,9 +237,15 @@ fn the_zero_trip_conservation_is_routed_through_the_certificate_ledger() {
         tactic.contains("correction 1, z 1, sum 1, weight 2 EXP (64 * i)"),
         "the emitted ledger is not the discovered unit-coefficient shape at `2 EXP (64 * i)`"
     );
+    // The conservation chain is guarded all-or-nothing: a chain that cannot
+    // attach reverts to the previous residual rather than enlarging it.
     assert!(
-        tactic.contains("TRY (REWRITE_TAC[GSYM EXP_MULT] THEN MATCH_MP_TAC CONSERV_ZERO)"),
-        "the conservation chain is not the guarded certificate-ledger `CONSERV_ZERO`"
+        tactic.contains(") ORELSE ALL_TAC"),
+        "the conservation chain is not guarded"
+    );
+    assert!(
+        tactic.contains("CONSERV_ZERO"),
+        "the conservation rule is not applied"
     );
 }
 
