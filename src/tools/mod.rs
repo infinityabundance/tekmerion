@@ -21,6 +21,7 @@ pub mod dropin;
 pub mod emit;
 pub mod fail_open;
 pub mod fcdist;
+pub mod forensics;
 pub mod freeze;
 pub mod guard;
 pub mod holes;
