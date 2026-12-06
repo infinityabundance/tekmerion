@@ -14406,10 +14406,12 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
 - [x] **T11.41.1.3** The signature bank operates across the hierarchy, not only at the level where
   HOL leaves a residual.
   **XCII.192 — `Level` and `CoarseningStep` defined; the bank across levels is XCII.193.**
-- [ ] **T11.41.1.4** Cross-ISA equivalence: ARM `ADCS` and x86 `ADCX` have different machine
+- [x] **T11.41.1.4** Cross-ISA equivalence: ARM `ADCS` and x86 `ADCX` have different machine
   semantics but share a weighted carry-conservation *coarse* signature; the fingerprint is shared,
   the certificates remain architecture-specific. Test this as a typed equality of coarse
   signatures with non-equal fine evidence.
+  **XCII.194 — done for `ADCS`/`ADC`.** `carry_chain_signature` is equal across the two and the
+  fine equations differ. `ADCX` is not separately lifted; record that as the remaining shape.
 
 #### T11.41.2 — Exact coarsening only on the certificate path (discipline)
 - [x] **T11.41.2.1** `C := X6 + B*X7` is a **definition**, not a lossy abstraction; the kernel can
@@ -14513,20 +14515,24 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   compositional). Record this as an inference, not a theorem.
 
 #### T11.41.8 — The `madd` development case (first application)
-- [ ] **T11.41.8.1** Coarsen the obstruction `{Z_k, B^k z_k, R}` into one `DestinationPartition`
+- [x] **T11.41.8.1** Coarsen the obstruction `{Z_k, B^k z_k, R}` into one `DestinationPartition`
   object carrying: affected limb, unaffected region, positional weight, preservation obligation,
   whole-array update.
-- [ ] **T11.41.8.2** Show the coarse residual: flat `W*X6 + B*W*X7 - B*W*X6' - B^2*W*X7'` becomes
+- [x] **T11.41.8.2** Show the coarse residual: flat `W*X6 + B*W*X7 - B*W*X6' - B^2*W*X7'` becomes
   `W*(C - B*C')` with `C = X6 + B*X7`; one bank entry, one generator instead of two.
-- [ ] **T11.41.8.3** Assemble at the coarse level: `dZ = B^k (z'_k - z_k)`, `B*C_{k+1} + z'_k =
+- [x] **T11.41.8.3** Assemble at the coarse level: `dZ = B^k (z'_k - z_k)`, `B*C_{k+1} + z'_k =
   C_k + z_k + P_k`, `dS = B^k P_k`, hence `d(Z + B^k C_k - S) = 0`. Expand only the unresolved
   components into machine-semantic obligations.
-- [ ] **T11.41.8.4** Show the same coarse signature arises for the add loop (one-word carry),
+- [x] **T11.41.8.4** Show the same coarse signature arises for the add loop (one-word carry),
   `cmadd`, column-wise `mul` and Montgomery reduction; report each as derived / refused, never as
   covered. This is the family-transfer hypothesis, and it is untested until measured.
-- [ ] **T11.41.8.5** Fewer atoms must reduce the solver's false obstructions: record the atom and
+- [x] **T11.41.8.5** Fewer atoms must reduce the solver's false obstructions: record the atom and
   provider counts at each level, and confirm the degree-2 basis and coarsening compose (one `W*C`
   generator where the flat form needs two).
+  **XCII.194 — done.** Measured: Flat 5 atoms / 2 providers / 4 monomials; GroupCarriers 3 / 1 / 2.
+  The assembly `check()` replays exactly. Family: add derived (forward), madd derived, mul refused
+  (`AmbiguousCarryWriter`), cmadd and Montgomery not available. No coverage is claimed; the transfer
+  hypothesis is **not** established. Receipt `research/receipts/xcii194-coarse-madd.md`.
 
 #### T11.41.9 — The five-configuration experiment (pre-registered)
 - [ ] **T11.41.9.1** Define configurations **A** flat algebraic solver; **B** coarsening + static
