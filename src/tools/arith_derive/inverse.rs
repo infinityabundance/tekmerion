@@ -66,6 +66,7 @@ use super::defect::{
 };
 use super::exact_int::ExactInt;
 use super::expr::{split_version, Base, BasePoly, LinearEquation, Monomial, Quantity, ValueTerm};
+use super::solve::{solve_complete, SolveReport, SolveStatus};
 use super::sum::KernelLemmaBinding;
 use crate::tools::residual::{DependencyRole, Symbol};
 
@@ -801,11 +802,29 @@ pub(super) fn solve_exact_bounded(
     columns: &[LinearEquation],
     budget: &SearchBudget,
 ) -> SolveOutcome {
+    solve_exact_bounded_with_steps(target, columns, budget).0
+}
+
+/// The same greedy triangular elimination as [`solve_exact_bounded`], also
+/// reporting how many elimination steps it took.
+///
+/// The greedy selection is a fast path, not a completeness claim: it chooses the
+/// monomial with the fewest providers and the first such provider, and it refuses
+/// the run as soon as the required division is inexact.  A caller that needs
+/// completeness must fall back to the fraction-free solver in [`super::solve`].
+pub(super) fn solve_exact_bounded_with_steps(
+    target: &LinearEquation,
+    columns: &[LinearEquation],
+    budget: &SearchBudget,
+) -> (SolveOutcome, usize) {
     if target.is_zero() {
-        return SolveOutcome::Solved(vec![BasePoly::zero(); columns.len()]);
+        return (
+            SolveOutcome::Solved(vec![BasePoly::zero(); columns.len()]),
+            0,
+        );
     }
     if columns.is_empty() {
-        return SolveOutcome::NoSolution;
+        return (SolveOutcome::NoSolution, 0);
     }
     let mut remaining = target.clone();
     let mut coefficients = vec![BasePoly::zero(); columns.len()];
@@ -813,7 +832,7 @@ pub(super) fn solve_exact_bounded(
     let mut steps = 0usize;
     while !remaining.is_zero() {
         if steps >= budget.max_steps {
-            return SolveOutcome::BudgetExhausted;
+            return (SolveOutcome::BudgetExhausted, steps);
         }
         let mut best: Option<(usize, usize, Monomial)> = None;
         for (monomial, _) in remaining.terms() {
@@ -844,7 +863,7 @@ pub(super) fn solve_exact_bounded(
             }
         }
         let Some((_, index, monomial)) = best else {
-            return SolveOutcome::NoSolution;
+            return (SolveOutcome::NoSolution, steps);
         };
         let pivot = columns[index]
             .coefficient_of(&monomial)
@@ -855,7 +874,7 @@ pub(super) fn solve_exact_bounded(
             .cloned()
             .unwrap_or_default();
         let Some(factor) = residual.div_exact_poly(&pivot) else {
-            return SolveOutcome::NoSolution;
+            return (SolveOutcome::NoSolution, steps);
         };
         coefficients[index] = coefficients[index].add(&factor);
         remaining = remaining.add(&columns[index].scale(&factor.neg()));
@@ -867,9 +886,9 @@ pub(super) fn solve_exact_bounded(
         combined = combined.add(&column.scale(coefficient));
     }
     if combined.same_as(target) {
-        SolveOutcome::Solved(coefficients)
+        (SolveOutcome::Solved(coefficients), steps)
     } else {
-        SolveOutcome::NoSolution
+        (SolveOutcome::NoSolution, steps)
     }
 }
 
@@ -888,7 +907,9 @@ impl ExactInverseTelescoper {
     }
 
     /// The detailed run.  Non-vacuity refusals are `Err` here; the trait maps
-    /// them to [`DiscoveryOutcome::Unsupported`].
+    /// them to [`DiscoveryOutcome::Unsupported`].  The solver diagnostics are
+    /// discarded; use [`ExactInverseTelescoper::discover_with_report`] to keep
+    /// them.
     pub fn discover_detailed(
         &self,
         transition: &SemanticTransition,
@@ -896,24 +917,71 @@ impl ExactInverseTelescoper {
         basis: &AdmissibleBasis,
         budget: &SearchBudget,
     ) -> Result<DiscoveryOutcome, InverseRefusal> {
+        self.run(transition, target, basis, budget).0
+    }
+
+    /// The detailed run together with the diagnostics of the solve that produced
+    /// it (T11.40.4).
+    ///
+    /// The report records which path ran (greedy, or greedy then fraction-free
+    /// elimination) and whether the outcome is a solve, a certified
+    /// inconsistency, an unsupported algebraic shape, an exhausted search, or a
+    /// budget exhaustion.  [`DiscoveryOutcome`] is unchanged; the diagnostics
+    /// travel alongside it.
+    pub fn discover_with_report(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> (DiscoveryOutcome, SolveReport) {
+        let (outcome, report) = self.run(transition, target, basis, budget);
+        match outcome {
+            Ok(outcome) => (outcome, report),
+            Err(_) => (DiscoveryOutcome::Unsupported, report),
+        }
+    }
+
+    /// The shared body of [`ExactInverseTelescoper::discover_detailed`] and
+    /// [`ExactInverseTelescoper::discover_with_report`].
+    fn run(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> (Result<DiscoveryOutcome, InverseRefusal>, SolveReport) {
         // A basis fact without a justification is an assumption.  Refuse it
         // before any solve touches it (T11.38.5).
         for local in target.local() {
             if !local.justification.is_justified() {
-                return Err(InverseRefusal::UnjustifiedBasisFact {
-                    label: local.label.clone(),
-                });
+                return (
+                    Err(InverseRefusal::UnjustifiedBasisFact {
+                        label: local.label.clone(),
+                    }),
+                    SolveReport::not_attempted(),
+                );
             }
         }
-        let facts = transition_facts(transition)?;
+        let facts = match transition_facts(transition) {
+            Ok(facts) => facts,
+            Err(refusal) => return (Err(refusal), SolveReport::not_attempted()),
+        };
         let target_expression = StateExpression::new(target.target().clone());
-        let residual = defect_with_facts(&facts, transition, &target_expression)?;
+        let residual = match defect_with_facts(&facts, transition, &target_expression) {
+            Ok(residual) => residual,
+            Err(refusal) => return (Err(refusal), SolveReport::not_attempted()),
+        };
 
         // --- correction by inversion (T11.38.2) --------------------------------
+        let mut correction_report: Option<SolveReport> = None;
         let mut potential = LinearEquation::zero();
         if !residual.is_zero() {
             if basis.is_empty() {
-                return Err(InverseRefusal::EmptyBasis);
+                return (
+                    Err(InverseRefusal::EmptyBasis),
+                    SolveReport::not_attempted(),
+                );
             }
             let columns: Vec<LinearEquation> = basis
                 .elements()
@@ -924,17 +992,32 @@ impl ExactInverseTelescoper {
                         .clone()
                 })
                 .collect();
-            match solve_exact_bounded(residual.relation(), &columns, budget) {
-                SolveOutcome::Solved(coefficients) => {
-                    potential = combine(basis, &coefficients);
-                    check_non_vacuous(target.target(), &potential, basis, &coefficients)?;
+            let solve = solve_complete(residual.relation(), &columns, budget);
+            let solve_report = solve.clone();
+            correction_report = Some(solve_report.clone());
+            match solve.status {
+                SolveStatus::Solved => {
+                    potential = combine(basis, &solve.coefficients);
+                    if let Err(refusal) =
+                        check_non_vacuous(target.target(), &potential, basis, &solve.coefficients)
+                    {
+                        return (Err(refusal), solve_report);
+                    }
                 }
-                SolveOutcome::NoSolution => {
+                SolveStatus::BudgetExhausted => {
+                    return (Ok(DiscoveryOutcome::BudgetExhausted), solve_report);
+                }
+                // The residual is not in the span of the supplied basis.  This
+                // is an obstruction about the basis, not a proof that no basis
+                // exists; the report carries the finer status.
+                SolveStatus::ProvenInconsistent
+                | SolveStatus::UnsupportedAlgebraicShape
+                | SolveStatus::SearchExhausted => {
                     let missing = missing_dependencies(residual.relation());
-                    return Ok(DiscoveryOutcome::Obstruction { residual, missing });
-                }
-                SolveOutcome::BudgetExhausted => {
-                    return Ok(DiscoveryOutcome::BudgetExhausted);
+                    return (
+                        Ok(DiscoveryOutcome::Obstruction { residual, missing }),
+                        solve_report,
+                    );
                 }
             }
         }
@@ -942,15 +1025,19 @@ impl ExactInverseTelescoper {
         // --- decomposition discovery (T11.38.3) --------------------------------
         let mut decomposition = Vec::new();
         let mut decomposition_replay = LinearEquation::zero();
+        let mut decomposition_report: Option<SolveReport> = None;
         if !target.local().is_empty() {
             let columns: Vec<LinearEquation> = target
                 .local()
                 .iter()
                 .map(|local| local.equation.clone())
                 .collect();
-            match solve_exact_bounded(target.target(), &columns, budget) {
-                SolveOutcome::Solved(lambdas) => {
-                    for (local, coefficient) in target.local().iter().zip(&lambdas) {
+            let solve = solve_complete(target.target(), &columns, budget);
+            let solve_report = solve.clone();
+            decomposition_report = Some(solve_report.clone());
+            match solve.status {
+                SolveStatus::Solved => {
+                    for (local, coefficient) in target.local().iter().zip(&solve.coefficients) {
                         decomposition_replay =
                             decomposition_replay.add(&local.equation.scale(coefficient));
                         if !coefficient.is_zero() {
@@ -963,31 +1050,48 @@ impl ExactInverseTelescoper {
                         }
                     }
                 }
-                SolveOutcome::NoSolution => {
-                    return Ok(DiscoveryOutcome::Obstruction {
-                        residual: ExactResidual::new(target.target().clone()),
-                        missing: missing_for_target(target.target(), target.local()),
-                    });
+                SolveStatus::BudgetExhausted => {
+                    return (Ok(DiscoveryOutcome::BudgetExhausted), solve_report);
                 }
-                SolveOutcome::BudgetExhausted => {
-                    return Ok(DiscoveryOutcome::BudgetExhausted);
+                SolveStatus::ProvenInconsistent
+                | SolveStatus::UnsupportedAlgebraicShape
+                | SolveStatus::SearchExhausted => {
+                    return (
+                        Ok(DiscoveryOutcome::Obstruction {
+                            residual: ExactResidual::new(target.target().clone()),
+                            missing: missing_for_target(target.target(), target.local()),
+                        }),
+                        solve_report,
+                    );
                 }
             }
         }
+
+        // The report prefers the correction solve (the primary path); a
+        // decomposition-only run records the decomposition solve.
+        let report = correction_report
+            .or(decomposition_report)
+            .unwrap_or_else(SolveReport::not_attempted);
 
         // --- obligations and the candidate -------------------------------------
         let invariant = target
             .target()
             .add(&potential.scale(&BasePoly::constant(-1)));
         let invariant_residual =
-            defect_with_facts(&facts, transition, &StateExpression::new(invariant.clone()))?;
+            match defect_with_facts(&facts, transition, &StateExpression::new(invariant.clone())) {
+                Ok(residual) => residual,
+                Err(refusal) => return (Err(refusal), report),
+            };
         if !invariant_residual.is_zero() {
-            return Err(InverseRefusal::CertificateMismatch {
-                detail: format!(
-                    "the corrected form is not conserved: {}",
-                    invariant_residual.render(Base::Symbol)
-                ),
-            });
+            return (
+                Err(InverseRefusal::CertificateMismatch {
+                    detail: format!(
+                        "the corrected form is not conserved: {}",
+                        invariant_residual.render(Base::Symbol)
+                    ),
+                }),
+                report,
+            );
         }
         let mut obligations = vec![ProofObligation::conservation(&invariant_residual)];
         if !decomposition.is_empty() {
@@ -1001,12 +1105,15 @@ impl ExactInverseTelescoper {
         } else {
             DiscoveryBranch::BasisCorrection
         };
-        Ok(DiscoveryOutcome::Candidate {
-            potential: StateExpression::new(potential),
-            decomposition,
-            obligations,
-            branch,
-        })
+        (
+            Ok(DiscoveryOutcome::Candidate {
+                potential: StateExpression::new(potential),
+                decomposition,
+                obligations,
+                branch,
+            }),
+            report,
+        )
     }
 
     /// Build the correction certificate for a run that does not request a
@@ -1087,20 +1194,23 @@ impl ExactInverseTelescoper {
                     .clone()
             })
             .collect();
-        match solve_exact_bounded(residual.relation(), &columns, budget) {
-            SolveOutcome::Solved(coefficients) => Ok((
-                coefficients,
+        let solve = solve_complete(residual.relation(), &columns, budget);
+        match solve.status {
+            SolveStatus::Solved => Ok((
+                solve.coefficients,
                 basis
                     .elements()
                     .iter()
                     .map(|element| element.label.clone())
                     .collect(),
             )),
-            SolveOutcome::NoSolution => Err(InverseRefusal::CertificateMismatch {
-                detail: "no exact correction exists within the basis".to_string(),
-            }),
-            SolveOutcome::BudgetExhausted => Err(InverseRefusal::CertificateMismatch {
+            SolveStatus::BudgetExhausted => Err(InverseRefusal::CertificateMismatch {
                 detail: "the search budget was exhausted".to_string(),
+            }),
+            SolveStatus::ProvenInconsistent
+            | SolveStatus::UnsupportedAlgebraicShape
+            | SolveStatus::SearchExhausted => Err(InverseRefusal::CertificateMismatch {
+                detail: "no exact correction exists within the basis".to_string(),
             }),
         }
     }

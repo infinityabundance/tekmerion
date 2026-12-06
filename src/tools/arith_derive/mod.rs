@@ -60,6 +60,7 @@ mod positional;
 mod range;
 mod remainder;
 mod returned;
+mod solve;
 mod sum;
 
 pub use check::*;
@@ -83,6 +84,7 @@ pub use range::{
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
+pub use solve::*;
 pub use sum::*;
 
 #[cfg(test)]
