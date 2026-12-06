@@ -120,3 +120,100 @@ let SUBS_WRAP_NOT_NATURAL = prove
   SUBGOAL_THEN `5 MOD 2 EXP 64 = 5` SUBST1_TAC THENL
    [MATCH_MP_TAC MOD_LT THEN ARITH_TAC; ALL_TAC] THEN
   ARITH_TAC);;
+
+(* T11.34.1 (XCII.170).  The reusable memory-update rule: storing one 64-bit
+   limb at index `i < p` leaves the positional decomposition intact.  The
+   pre-store sum splits (via `NSUM_DELETE`) into the `i`-th term and the rest;
+   the store rewrites the `i`-th term (`READ_WRITE_VALID_COMPONENT`) and leaves
+   every other limb untouched because the stored word is non-overlapping with
+   it (`ORTHOGONAL_COMPONENTS_BYTES` + the memory lift).  The hypothesis
+   `Z = B^i*z_i + R` is exactly the pre-store decomposition the outer
+   invariant yields; the conclusion is the post-store `Z' = B^i*znew + R` the
+   exit's `NESTED_CONSERVATION` step needs. *)
+let BIGNUM_FROM_MEMORY_UPDATE_64 = prove
+ (`!base:int64 p i znew:num (s:armstate) R.
+      i < p /\
+      znew < 2 EXP 64 /\
+      (!j:num. j < p /\ ~(j = i)
+               ==> nonoverlapping (word_add base (word (8 * i)),8)
+                                  (word_add base (word (8 * j)),8)) /\
+      bignum_from_memory(base,p) s =
+        2 EXP (64 * i) *
+        val(read (memory :> bytes64 (word_add base (word (8 * i)))) s) + R
+      ==> bignum_from_memory(base,p)
+            (write (memory :> bytes64 (word_add base (word (8 * i))))
+                   (word znew) s) =
+          2 EXP (64 * i) * znew + R`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  POP_ASSUM MP_TAC THEN
+  ABBREV_TAC `st = write (memory :> bytes64 (word_add base (word (8 * i))))
+                         (word znew) s` THEN
+  REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN DISCH_TAC THEN
+  ABBREV_TAC `f = \i:num. 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s)` THEN
+  ABBREV_TAC `f' = \i:num. 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) st)` THEN
+  SUBGOAL_THEN `f i = 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s)`
+    ASSUME_TAC THENL
+   [EXPAND_TAC "f" THEN REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `nsum {j:num | j < p} f = f i + R`
+    (LABEL_TAC "H1") THENL
+   [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum {j:num | j < p} f = f i + nsum ({j:num | j < p} DELETE i) f`
+    (LABEL_TAC "D1") THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN
+    REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum {j:num | j < p} f' = f' i + nsum ({j:num | j < p} DELETE i) f'`
+    ASSUME_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN
+    REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `f' i = 2 EXP (64 * i) * znew` ASSUME_TAC THENL
+   [EXPAND_TAC "f'" THEN EXPAND_TAC "st" THEN REWRITE_TAC[] THEN
+    SUBGOAL_THEN `read (memory :> bytes64 (word_add base (word (8 * i))))
+        (write (memory :> bytes64 (word_add base (word (8 * i))))
+               (word znew) s) = word znew` SUBST1_TAC THENL
+     [MATCH_MP_TAC READ_WRITE_VALID_COMPONENT THEN
+      CONV_TAC VALID_COMPONENT_CONV;
+      ASM_SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum ({j:num | j < p} DELETE i) f' = nsum ({j:num | j < p} DELETE i) f`
+    ASSUME_TAC THENL
+   [MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `j:num` THEN
+    REWRITE_TAC[IN_DELETE; IN_ELIM_THM] THEN STRIP_TAC THEN
+    EXPAND_TAC "f'" THEN EXPAND_TAC "f" THEN EXPAND_TAC "st" THEN
+    REWRITE_TAC[] THEN
+    AP_TERM_TAC THEN AP_TERM_TAC THEN
+    SUBGOAL_THEN `orthogonal_components
+        (memory :> bytes64 (word_add base (word (8 * i))))
+        (memory :> bytes64 (word_add base (word (8 * j))))`
+      ASSUME_TAC THENL
+     [MATCH_MP_TAC ORTHOGONAL_COMPONENTS_COMPOSE_RIGHT THEN
+      CONJ_TAC THENL [CONV_TAC VALID_COMPONENT_CONV; ALL_TAC] THEN
+      REWRITE_TAC[bytes64] THEN
+      MATCH_MP_TAC ORTHOGONAL_COMPONENTS_SUB_LEFT THEN
+      MATCH_MP_TAC ORTHOGONAL_COMPONENTS_SUB_RIGHT THEN
+      REWRITE_TAC[ORTHOGONAL_COMPONENTS_BYTES] THEN
+      SUBGOAL_THEN `nonoverlapping ((word_add base (word (8 * i))):int64,8)
+                                   ((word_add base (word (8 * j))):int64,8)`
+        (MP_TAC o REWRITE_RULE[nonoverlapping]) THENL
+       [FIRST_X_ASSUM(MP_TAC o SPEC `j:num`) THEN
+        DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+        DISCH_TAC THEN ASM_REWRITE_TAC[]];
+       ALL_TAC] THEN
+    MATCH_MP_TAC READ_WRITE_ORTHOGONAL_COMPONENTS THEN
+    ONCE_REWRITE_TAC[ORTHOGONAL_COMPONENTS_SYM] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `f i + nsum ({j:num | j < p} DELETE i) f = f i + R`
+    MP_TAC THENL
+   [MATCH_MP_TAC EQ_TRANS THEN
+    EXISTS_TAC `nsum {j:num | j < p} f` THEN CONJ_TAC THENL
+     [REMOVE_THEN "D1" (fun th -> REWRITE_TAC[GSYM th]);
+      REMOVE_THEN "H1" ACCEPT_TAC];
+    REWRITE_TAC[EQ_ADD_LCANCEL] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]]);;

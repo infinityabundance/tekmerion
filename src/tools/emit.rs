@@ -11764,17 +11764,48 @@ fn inner_padown_close(
     // simulation leaves the pre-store relations in scope for the conservation
     // step that follows.  This is the simulation only; the arithmetic remains a
     // separately observable residual.
-    let exit_sim = format!(
-        "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
-         taken and the low limb is stored; the carried relation must become the \
-         outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
-         in scope so the conservation step can use it (T11.34.1).  The pre-canon \
-         rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register \
-         reads and byte regions are in the shape the lemmas match. *) \
-         REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-         ARM_VSTEPS_TAC {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
-         ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
-    );
+    // T11.34.1 (XCII.170): the store is the second decoded step (`b.ne` taken,
+    // then `str`).  Split the non-discarding stepper after step 1 and ghost the
+    // pre-store remainder `R` at `s1`, the state the store reads.  That is the
+    // `rest` of `Z(s1) = B^i*Zi + R`, the hypothesis of the inlined
+    // `BIGNUM_FROM_MEMORY_UPDATE_64`; capturing it *before* the store keeps it
+    // in scope for the arithmetic residual.  `TRY` is a safety net: a failure
+    // falls back to the unsplit stepper, never enlarging the residual.
+    let exit_sim = if exit_len >= 3 {
+        let ghost = format!(
+            "TRY (ABBREV_TAC `Rghost = nsum ({{j:num | j < {}}} DELETE {}) \
+             (\\j. 2 EXP (64 * j) * \
+             val (read (memory :> bytes64 (word_add (word {}) (word (8 * j)))) \
+             (s1:armstate)))`) THEN ",
+            kernel.len_p, kernel.body_index, kernel.result
+        );
+        format!(
+            "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
+             taken and the low limb is stored; the carried relation must become the \
+             outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
+             in scope so the conservation step can use it (T11.34.1).  The store is \
+             step 2, so the stepper is split after step 1 and the pre-store \
+             remainder `R` is ghosted there.  The pre-canon rewrite is the same one \
+             `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions \
+             are in the shape the lemmas match. *) \
+             REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+             ARM_VSTEPS_TAC {exec} (1--1) THEN {ghost} \
+             ARM_VSTEPS_TAC {exec} (2--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+             ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+        )
+    } else {
+        format!(
+            "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
+             taken and the low limb is stored; the carried relation must become the \
+             outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
+             in scope so the conservation step can use it (T11.34.1).  The pre-canon \
+             rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register \
+             reads and byte regions are in the shape the lemmas match. *) \
+             REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+             ARM_VSTEPS_TAC {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+             ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+        )
+    };
     let exit_arith = "(* (3.4c) inner exit arithmetic: the composition is the inlined \
          `NESTED_CONSERVATION` (the store/carry advance the outer invariant by the \
          pass contribution), not a separate argument. *) \

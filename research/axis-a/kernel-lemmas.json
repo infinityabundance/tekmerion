@@ -148,7 +148,10 @@
       { "id": "WORD_SUB_WORD", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "SUBS_LS_BRIDGE", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "SUBS_LS_STATE", "hyps": 0, "axiom_mask": [1, 2, 3] },
-      { "id": "SUBS_WRAP_NOT_NATURAL", "hyps": 0, "axiom_mask": [1, 2, 3] }
+      { "id": "SUBS_WRAP_NOT_NATURAL", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "BIGNUM_FROM_MEMORY_UPDATE_64", "hyps": 0, "axiom_mask": [1, 2, 3],
+        "statement_sha256": "bf813650080354fb75458d95992a07c768d2716c714d531f116a625155c0f272",
+        "recording": "research/receipts/xcii170-mem-update.md" }
     ]
   },
   "lemmas": [

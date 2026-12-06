@@ -62,6 +62,13 @@ pub const MADD_ROOTS: &[&str] = &[
     "SUBS_LS_BRIDGE",
     "SUBS_LS_STATE",
     "SUBS_WRAP_NOT_NATURAL",
+    // T11.34.1: the reusable memory-update rule.  The exit store rewrites one
+    // destination limb; this lemma carries the pre-store decomposition
+    // `Z = B^i*z_i + R` across the store to `Z' = B^i*znew + R`, which is what
+    // the `NESTED_CONSERVATION` step consumes.  Registered; on `madd` the
+    // application is still blocked by the missing within-array non-overlap
+    // premise and the `s5` whole-array frame (receipt xcii170-mem-update.md §5).
+    "BIGNUM_FROM_MEMORY_UPDATE_64",
 ];
 
 /// One `let <id> = prove ... ;;` block, verbatim.

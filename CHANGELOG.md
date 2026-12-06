@@ -7,6 +7,25 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The memory-update survival rule is a kernel lemma (T11.34.1)
+
+- **`BIGNUM_FROM_MEMORY_UPDATE_64` is proved and registered.** The reusable rule
+  `bignum_from_memory(base,p) s = B^i*z_i + R ==> bignum_from_memory(base,p) (write (bytes64 (base+8i)) (word znew) s) = B^i*znew + R`
+  is proved in HOL against the genuine word/memory prelude with `hyps=0`, axiom mask `[1,2,3]`
+  (sha256 `bf813650…`), parameterised in `base`, `p`, `i` and width 8, with `i < p` and the
+  pointwise non-overlap of the stored word with every other limb. It is a root in `MADD_ROOTS`
+  and a `prelude_library` entry in `research/axis-a/kernel-lemmas.json`;
+  `check_kernel_library.sh` reports `roots=23 selected=40 prelude=10` and
+  `===KERNEL_LIBRARY_OK===`. Receipt `xcii170-mem-update.md`.
+- **The pre-store remainder is ghosted before the store.** `inner_padown_close` splits the
+  non-discarding exit stepper after the branch and captures `Rghost` at `s1`, the state the
+  store reads; the ghost is in scope at the arithmetic residual.
+- **Not closed.** The sealed capture is `Residual` at 4 subgoals (snapshot `e79ec552…`). The
+  target statement does not supply the lemma's within-array non-overlap premise and the
+  residual does not carry the `s5` whole-destination-array frame, so the rule and
+  `NESTED_CONSERVATION` + `NSUM_APPEND_ONE` are not instantiated. No evaluator, no judge
+  `OK`/`PROFILE`, both `madd` rows stay `superseded`, ledger 253, six anchors byte-identical.
+
 ### The pre-store arithmetic survives the exit; `SUBS_*` registered (T11.34.1, T11.34.3)
 
 - **The inner-exit simulation keeps the pre-store arithmetic (T11.34.1 partial).**
