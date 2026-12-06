@@ -135,6 +135,23 @@ impl MemoryPartition {
         (self.term(fresh), self.complement(fresh))
     }
 
+    /// The recorded definitional expansion of the partition identity.
+    ///
+    /// The fact holds by unfolding [`ValueTerm::WeightedPartialSum`] (the finite
+    /// `nsum` over `{j | j < bound}`) and splitting the sum at `index`.  The
+    /// expansion is recorded so a reader can replay the equality rather than
+    /// take the identity on trust.
+    pub fn definitional_expansion(&self) -> String {
+        format!(
+            "Σ_{{j<{bound}}} B^j·{array}[j] = B^{index}·{array}[{index}] + \
+             Σ_{{j<{bound}, j≠{index}}} B^j·{array}[j]  \
+             (unfold WeightedPartialSum: nsum over {{j | j < {bound}}} of 2 EXP (64*j)·{array}[j], split at j = {index})",
+            bound = self.bound,
+            array = self.array,
+            index = self.index,
+        )
+    }
+
     /// The partition identity `whole = term + complement` as a linear relation
     /// `whole − term − complement = 0`, ready to be admitted as a basis fact.
     pub fn identity(&self, fresh: bool) -> LinearEquation {

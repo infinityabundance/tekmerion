@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Justified basis facts and the weighted recurrence (T11.38.4, T11.38.5, T11.38.8)
+
+- **Every admitted basis fact carries a typed `Justification`.**
+  `src/tools/arith_derive/inverse.rs` adds `Justification::{Definitional{expansion},
+  KernelLemma{binding}, Decoded, Unjustified}`. `LocalEquation` gains `basis_fact`,
+  `definitional`, `kernel_lemma` and `unjustified` constructors; `IntermediateRelation`
+  records the justification of each used term.
+- **`discover` refuses an unjustified fact.** `discover_detailed` checks every local fact before
+  the solve and returns the typed `InverseRefusal::UnjustifiedBasisFact { label }` (mapped by the
+  trait to `DiscoveryOutcome::Unsupported`), so an assumption is never used.
+- **The partial-sum extension is justified by `NSUM_APPEND_ONE`.** The partition and decode facts
+  are `Definitional(expansion)`; the store frame cites `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`; the
+  extension `S_{k+1} = S_k + B^k P_k` cites `NSUM_APPEND_ONE`. On the real decoded `madd` chain all
+  five relations are now `Candidate` and replay exactly, including (5). The artifact is
+  byte-identical (`2044bbc1…`, `396509` B), the capture stays `Residual` at 4 subgoals
+  (`e79ec552…`), no evaluator is run, both `madd` rows stay `superseded`. Tests
+  `tests/xcii177_basis_justification.rs` (5, green) and the updated XCII.175/XCII.176 tests; full
+  suite green, clippy `-D warnings` clean, ledger 253, six anchors byte-identical. Receipt
+  `xcii177-basis-justification.md`.
+
 ### Symbolic exponent weights and memory-sum partitions (T11.38.4, T11.38.8)
 
 - **`B^i` is a weight, not a `Z[B]` coefficient.** `src/tools/arith_derive/expr.rs` adds

@@ -89,11 +89,12 @@ fn replay(terms: &[tekmerion::tools::arith_derive::IntermediateRelation]) -> Lin
 
 // T11.38.8/T11.38.4: the engine derives the intermediate carrier decomposition
 // (relation (3) from relation (2) and the decoded per-pass step).  With the
-// symbolic-weight domain and the admitted memory-sum partition, it now also
-// derives the remainder splits (1)/(4); the remaining obstruction is the
-// definitional weighted recurrence (5).
+// symbolic-weight domain, the admitted memory-sum partition, and the *justified*
+// partial-sum extension (XCII.177), it derives all five relations: (1)/(4) from
+// the partition + decode, (2)/(3) from the decoded step, and (5) from the append
+// law `NSUM_APPEND_ONE`.
 #[test]
-fn the_remainder_is_derived_and_the_weighted_recurrence_is_obstructed() {
+fn the_remainder_and_the_weighted_recurrence_are_derived() {
     let (summation, outer) = decoded_chain();
     let discovery = discover_madd_remainder(&outer, &summation, &SearchBudget::default())
         .expect("the discovery runs on the decoded madd chain");
@@ -150,19 +151,31 @@ fn the_remainder_is_derived_and_the_weighted_recurrence_is_obstructed() {
         }
     }
 
-    // The remaining obstruction is the definitional weighted recurrence (5).
+    // XCII.177: the weighted recurrence (5) is now derived from the justified
+    // partial-sum extension, which cites the registered kernel lemma
+    // `NSUM_APPEND_ONE`.
     match &discovery.weighted {
-        DiscoveryOutcome::Obstruction { residual, missing } => {
-            let rendered = residual.render(Base::Symbol);
-            println!("weighted obstruction: {rendered}");
-            assert!(
-                missing
+        DiscoveryOutcome::Candidate { decomposition, .. } => {
+            println!(
+                "weighted recurrence (5) derived from: {}",
+                decomposition
                     .iter()
-                    .any(|dependency| dependency.symbol.name.contains("S")),
-                "the missing running-sum direction is named: {missing:?}"
+                    .map(|term| format!(
+                        "({})*[{}]",
+                        term.coefficient.render(Base::Symbol),
+                        term.label
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(" + ")
+            );
+            assert!(
+                decomposition
+                    .iter()
+                    .any(|term| term.label.contains("partial-sum extension")),
+                "relation (5) uses the append law: {decomposition:?}"
             );
         }
-        other => panic!("relation (5) must stay obstructed, got {other:?}"),
+        other => panic!("relation (5) must now be derived, got {other:?}"),
     }
 
     // The supplied basis holds the quantities actually available, and never the
