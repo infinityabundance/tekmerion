@@ -11634,6 +11634,31 @@ CONJ_TAC THENL
     out
 }
 
+/// XCII.178: render the exit arithmetic with the uninstantiated
+/// `NESTED_CONSERVATION` match.  XCII.203 added
+/// [`render_derived_exit_tactic_with_carrier`] for the derived witnesses; this
+/// seven-argument form is kept for callers that have none.
+pub fn render_derived_exit_tactic(
+    facts: &[arith_derive::ExitFact],
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    pre_state: &str,
+    post_state: &str,
+    low_register: &str,
+) -> String {
+    render_derived_exit_tactic_with_carrier(
+        facts,
+        result,
+        body_index,
+        len_p,
+        pre_state,
+        post_state,
+        low_register,
+        "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))",
+    )
+}
+
 /// XCII.178: render the exit arithmetic from the derived decomposition.
 ///
 /// Every application in the returned tactic comes from an
@@ -11644,7 +11669,8 @@ CONJ_TAC THENL
 /// derived fact changes the tactic, and a fact with an `Unjustified`
 /// justification never reaches this function (it is refused by
 /// `derived_exit_facts`).
-pub fn render_derived_exit_tactic(
+#[allow(clippy::too_many_arguments)]
+pub fn render_derived_exit_tactic_with_carrier(
     facts: &[arith_derive::ExitFact],
     result: &str,
     body_index: &str,
@@ -11652,6 +11678,7 @@ pub fn render_derived_exit_tactic(
     pre_state: &str,
     post_state: &str,
     low_register: &str,
+    carrier: &str,
 ) -> String {
     let find = |relation: &str| facts.iter().find(|fact| fact.relation == relation);
     let step = |fact: &arith_derive::ExitFact| {
@@ -11705,7 +11732,7 @@ pub fn render_derived_exit_tactic(
            SUBGOAL_THEN `{frame}` (fun th -> ONCE_REWRITE_TAC[th]) THENL \
            [ {frame_steps} THEN ASM_REWRITE_TAC[]; \
              {arith_steps} THEN REWRITE_TAC[EXP_MULT; SUB_0; GSYM ADD_ASSOC] THEN \
-             TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION)) ] ] THEN ALL_TAC"
+             {carrier} ] ] THEN ALL_TAC"
     )
 }
 
@@ -11884,6 +11911,87 @@ pub fn inner_padown_close(
         summation,
         &arith_derive::SearchBudget::default(),
     );
+    // XCII.203: the exit arithmetic and simulation both name the three carried
+    // words.  They are the only `Word` roles; their BTreeMap order is the decode
+    // order (`x6 < x7 < x8`), so the first is the low word.  If the role map does
+    // not expose exactly those three (a non-`madd` body), the carrier and
+    // stability steps fall back to the previous behaviour rather than inventing
+    // registers.
+    let carry_regs: Vec<String> = roles
+        .registers
+        .values()
+        .filter_map(|role| match role {
+            arith_derive::RegisterRole::Word { register } => Some(register.clone()),
+            _ => None,
+        })
+        .collect();
+    // XCII.203: exit simulation step `k` (1-based) is the instruction at 0-based
+    // index `body.inner.1 - 2 + k`: the stepper is split after step 1 (the
+    // untaken `b.ne`), so step 2 is the store (`body.epilogue.0`).  The `mov`s
+    // shift the carry down (low<-mid, mid<-high); the `j`-th `mov` reads
+    // `carry_regs[j]` at the state before it runs, `s{mov_steps[j] - 1}`, which
+    // is the state the postcondition exposes for that register.
+    let exit_start0 = body.inner.1.saturating_sub(1);
+    let exit_end0 = (exit_start0 + exit_len).min(steps.len());
+    let mov_steps: Vec<usize> = (exit_start0..exit_end0)
+        .filter(|&i| {
+            steps
+                .get(i)
+                .map(|s| s.mnemonic.starts_with("mov"))
+                .unwrap_or(false)
+        })
+        .map(|i| i - exit_start0 + 1)
+        .collect();
+    let stability_regs: Vec<&String> = if carry_regs.len() == 3 && mov_steps.len() >= 2 {
+        vec![&carry_regs[1], &carry_regs[2]]
+    } else {
+        Vec::new()
+    };
+    let keep_regs = format!(
+        "[{}]",
+        stability_regs
+            .iter()
+            .map(|r| format!("`{r}`"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    );
+    // The two register reads the postcondition exposes (`read mid sK`, `read
+    // high sK`) are pulled back to `s1`, the pre-store state the outer invariant
+    // and the store frame are stated at.  Each fact is a cut: if the kept step
+    // equations are absent it stays an observable residual rather than silently
+    // reverting.
+    let stability = if stability_regs.len() == 2 {
+        let mid = stability_regs[0];
+        let high = stability_regs[1];
+        let mid_state = mov_steps[0].saturating_sub(1);
+        let high_state = mov_steps[1].saturating_sub(1);
+        format!(
+            "(* premise identity: region=inner-exit rule=Exit component=stability transition=store *) \
+             SUBGOAL_THEN `read {mid} s{mid_state} = read {mid} s1` ASSUME_TAC THENL \
+             [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `read {high} s{high_state} = read {high} s1` ASSUME_TAC THENL \
+             [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN "
+        )
+    } else {
+        String::new()
+    };
+    // XCII.203: `ARM_STEP_KEEP_TAC` is `ARM_STEP_TAC` with a continuation that
+    // keeps the step equation (`write ... = s'`) and, for the nominated
+    // registers, the read-stability fact it implies
+    // (`COMPONENT_READ_OVER_WRITE_CONV` on `read r (write ...)`).  It is emitted
+    // inline so the answer needs no extra prelude file; `ARM_STEP_TAC` is in the
+    // loaded arm environment, not the prelude.
+    let keep_helper = "let ARM_STEP_KEEP_TAC = fun th sname regs ->\
+        \n  ARM_STEP_TAC th [] sname None\
+        \n    (fun st ->\
+        \n       ASSUME_TAC st THEN\
+        \n       MAP_EVERY (fun r ->\
+        \n           let th' = AP_TERM (list_mk_icomb \"read\" [r]) (SYM st) in\
+        \n           let th'' = CONV_RULE (RAND_CONV (REPEATC COMPONENT_READ_OVER_WRITE_CONV)) th' in\
+        \n           ASSUME_TAC th'') regs THEN\
+        \n       STRIP_TAC) in\
+        \nlet ARM_VSTEPS_KEEP_TAC = fun th regs snums ->\
+        \n  MAP_EVERY (fun n -> ARM_STEP_KEEP_TAC th (\"s\" ^ string_of_int n) regs) snums in\n";
     let exit_sim = if exit_len >= 3 {
         let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
             Some(split) => arith_derive::remainder_abbreviation(
@@ -11914,8 +12022,9 @@ pub fn inner_padown_close(
              `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions \
              are in the shape the lemmas match. *) \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             ARM_VSTEPS_TAC {exec} (1--1) THEN {ghost} \
-             ARM_VSTEPS_TAC {exec} (2--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+             ARM_VSTEPS_KEEP_TAC {exec} {keep_regs} (1--1) THEN {ghost} \
+             ARM_VSTEPS_KEEP_TAC {exec} {keep_regs} (2--{exit_len}) THEN {stability}\
+             ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
     } else {
@@ -11932,22 +12041,56 @@ pub fn inner_padown_close(
         )
     };
     // T11.37.3 (XCII.173): the exit arithmetic must *use* the destination frame
-    // and the nested conservation, not merely rewrite.  The three carried words
-    // are the only `Word` roles; their BTreeMap order is the base order
-    // (`x6 < x7 < x8`), so the first is the low word `z_new`.  If the role map
-    // does not expose exactly those three (a non-`madd` body), fall back to the
-    // old rewrite rather than inventing registers.  The attempt is emitted in
+    // and the nested conservation, not merely rewrite.  The attempt is emitted in
     // full and guarded with `FAIL_TAC`: if the simulation has not exposed the
     // per-limb / register frame the whole step fails, and the outer `TRY`
     // leaves the pre-exit residual byte-identical.
-    let carry_regs: Vec<String> = roles
-        .registers
-        .values()
-        .filter_map(|role| match role {
-            arith_derive::RegisterRole::Word { register } => Some(register.clone()),
-            _ => None,
-        })
-        .collect();
+    // XCII.203: when the three carried words and both carry-shifting `mov`s are
+    // decoded, instantiate the three `NESTED_CONSERVATION` witnesses from the
+    // plan: `A` from the register reads at their step states, `C` from the two
+    // entry ghosts (low and middle), and `Zi` from the pre-store limb the store
+    // frame already names.  Otherwise keep the uninstantiated match.
+    let carrier = if carry_regs.len() == 3 && exit_len >= 3 && stability_regs.len() == 2 {
+        let low = &carry_regs[0];
+        let mid = &carry_regs[1];
+        let high = &carry_regs[2];
+        let mid_state = mov_steps[0].saturating_sub(1);
+        let high_state = mov_steps[1].saturating_sub(1);
+        let ghost_for = |reg: &str| -> Option<String> {
+            roles
+                .registers
+                .iter()
+                .find(|(_, role)| match role {
+                    arith_derive::RegisterRole::Word { register }
+                    | arith_derive::RegisterRole::Counter { register } => register == reg,
+                    _ => false,
+                })
+                .and_then(|(token, _)| roles.entry_ghost(token))
+        };
+        match (ghost_for(low), ghost_for(mid)) {
+            (Some(l0), Some(h0)) => {
+                let a = format!(
+                    "2 EXP 64 * (2 EXP 64 * val (read {high} s{high_state}) + val (read {mid} s{mid_state})) + val (read {low} s1)"
+                );
+                let c = format!("2 EXP 64 * {h0} + {l0}");
+                let zi = format!(
+                    "val (read (memory :> bytes64 (word_add (word {}) (word (8 * {})))) s1)",
+                    kernel.result, kernel.body_index
+                );
+                format!(
+                    "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
+                     MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
+                     REPEAT CONJ_TAC THENL \
+                       [ ASM_REWRITE_TAC[ADD_ASSOC]; \
+                         ASM_REWRITE_TAC[ADD_ASSOC]; \
+                         ASM_REWRITE_TAC[ADD_ASSOC] ])"
+                )
+            }
+            _ => "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))".to_string(),
+        }
+    } else {
+        "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))".to_string()
+    };
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
         // XCII.178: the exit is a function of the derived decomposition.  When
@@ -11960,7 +12103,7 @@ pub fn inner_padown_close(
         {
             Some(facts) if !facts.is_empty() => format!(
                 "(* premise identity: {label_carriers} *) {}",
-                render_derived_exit_tactic(
+                render_derived_exit_tactic_with_carrier(
                     &facts,
                     &kernel.result,
                     &kernel.body_index,
@@ -11968,6 +12111,7 @@ pub fn inner_padown_close(
                     "s1",
                     &format!("s{exit_len}"),
                     low,
+                    &carrier,
                 )
             ),
             _ => format!(
@@ -12057,7 +12201,7 @@ pub fn inner_padown_close(
          [{label_store}]; [{label_sim}]; [{label_carriers}]; [{label_zero}] *) "
     );
     format!(
-        "{premises}\
+        "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
          [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; \
@@ -12072,7 +12216,7 @@ pub fn inner_padown_close(
              TRY ({initial}); \
              TRY ({body_step}); \
              TRY ({back_step}); \
-             TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith}) ] ]"
+             TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith}) ] ])"
     )
 }
 
