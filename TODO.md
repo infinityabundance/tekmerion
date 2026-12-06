@@ -13932,6 +13932,50 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Humenberger–Jaroschek–Kovács, CryptoLine, small proofs from congruence closure. Novelty, if
   any, is in the adaptive discovery algorithm and its measured advantage — not in inversion or
   telescoping.
+
+### T11.39 Exponential ghosts, monomial bases, difference frame (design of 6 December)
+- [ ] **T11.39.1 Exponential ghost `W`.** For any coefficient of the form `B^{f(s)}` where
+  `f(s') − f(s)` is constant `c`, introduce `W_f = 2 EXP (64*f(s))` with `W_f' = B^c * W_f`.
+  For `madd`, `f = val X9` steps by one so `W' = B*W` (`EXP_ADD`). `W` is a function of a real
+  register, has known initial value 1, and contributes to the invariant — it satisfies the
+  T11.36.4 admission rules and adds no trust. Trigger it from the obstruction itself (the
+  missing direction `2^(64*x9)*x1[x9]` names it), not from a `madd` literal.
+- [ ] **T11.39.2 Monomial keys, degree ≤ 2.** `LinearEquation` keys become sorted multisets of
+  `Quantity` (degree ≤ 2) with `BasePoly` coefficients unchanged; substituting a pivot `a := L`
+  inside `m * a` yields `m * L`, so every fact is usable at `W * fact`. Test the substitution
+  inside a monomial explicitly.
+- [ ] **T11.39.3 The frame is a difference, not a split.** Use `Z' = Z + W*z_new − W*z_old` over
+  the whole destination array (the update lemma minus its pre-store form, or the pointwise
+  frame). `R` cancels and is never discovered. Record that relation (1) disappears rather than
+  being solved.
+- [ ] **T11.39.4 Solver provenance.** With monomial columns greedy elimination will produce false
+  obstructions. Add fraction-free (Bareiss) elimination over `Z[B]` with an exact-division
+  check, keep greedy as the fast path, and record which path produced each outcome. Outcomes
+  stay `Solved` / `ProvenInconsistent` / `UnsupportedAlgebraicShape` / `SearchExhausted` /
+  `BudgetExhausted`; never equate heuristic failure with non-existence. Add the separating
+  functional obstruction certificate `yᵀM = 0, yᵀq ≠ 0` as the target for a *proved* obstruction.
+- [ ] **T11.39.5 The `madd` discovery run.** Expected: `W' = B*W`, `Z' = Z + W*zn − W*zo`,
+  `S' = S + W*P`, per-pass step; naive `F = Z − S`; `D_T F = W*C − B*W*C'`; generator rule picks
+  `W*C`; `G = −W*C`; `I = Z + W*C − S`; `D_T I = 0` with certificate `D_T I = W*(pass)`.
+- [ ] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
+  (a) the `madd` outer back edge returns `Candidate` with the **discovery** branch recorded;
+  (b) the stamped kernel accepts `D_T I = W*(pass)`; (c) the residual snapshot changes from
+  `e79ec552…`.
+- [ ] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
+  back edge (degree-2 identity, ring normalisation or explicit linear combination), exactness
+  `C + z_old + P < B^3`, exit `Z + B^p*C = Z_orig + S` via the existing `nsum`/`lowdigits`
+  lemmas.
+- [ ] **T11.39.8 Generalisation (untested):** one ghost per **memory-index expression**, not per
+  loop counter; row-wise loops (`z[i+j]`) use one `W_{i+j}` reset at each outer step to keep
+  degree 2; template = weighted outputs + `W*carry` − weighted input sums; expected to cover
+  `bignum_add`, `cmadd`, Montgomery reduction.
+- [ ] **T11.39.9 Validation order:** unit (`madd` back edge → `Candidate` → kernel) → **sealed
+  pilot on loop families before anyone reads their human proofs** → ablation without `W` and
+  without monomials (expect `Obstruction`) against both (expect `Candidate`) at equal budget.
+- [ ] **T11.39.10 Contamination note to keep:** the discovered `W*C` is Harrison's
+  `2 EXP (64*k) * (2 EXP 64 * val(read X7 s) + val(read X6 s))` (bignum_madd.ml:128). That
+  confirms the mechanism finds the right object and confirms `madd` is engineering, not blind
+  evidence.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
