@@ -14507,7 +14507,7 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   record the local measurement and say so.
   **XCII.193 — definition only.** Exact `(worked, matched)`; no measurement taken (pre-registered).
   Episteme integration is not attempted; the receipt says so.
-- [ ] **T11.41.7.3** Multiscale drift/slew: for each level `l`, `r_t^(l) = C_l r_t`,
+- [x] **T11.41.7.3** Multiscale drift/slew: for each level `l`, `r_t^(l) = C_l r_t`,
   `d_t^(l) = r_t^(l) - r_{t-1}^(l)`, `s_t^(l) = d_t^(l) - d_{t-1}^(l)`. If `C` changes between
   attempts, **transport the observations into a common representation first**; otherwise apparent
   drift is a resolution artefact. Test the transport rule.
