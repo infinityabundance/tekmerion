@@ -45,6 +45,7 @@ use super::expr::{Base, BasePoly, LinearEquation, Quantity, SymbolicWeight, Valu
 use super::inverse::{
     AdmissibleBasis, ArithmeticRelation, BasisElement, DiscoveryOutcome, ExactInverseTelescoper,
     IntermediateRelation, InverseTelescoper, LocalEquation, SearchBudget,
+    BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA, NSUM_APPEND_ONE_LEMMA,
 };
 use super::partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 use super::sum::Summation;
@@ -107,13 +108,29 @@ pub struct MaddRelations {
 
 impl MaddRelations {
     /// The five relations as labelled local equations, in order (1)–(5).
+    ///
+    /// (1)/(4) are definitional partitions of the destination array; (2)/(3) are
+    /// derived from the decoded step; (5) is the partial-sum extension, the append
+    /// law `NSUM_APPEND_ONE`.  Every fact names its justification.
     pub fn locals(&self) -> Vec<LocalEquation> {
         vec![
-            LocalEquation::new("Z_k = B^k*z_k + R", self.remainder_in.clone()),
+            LocalEquation::definitional(
+                "Z_k = B^k*z_k + R",
+                self.remainder_in.clone(),
+                self.partition.definitional_expansion(),
+            ),
             LocalEquation::new("A = C_k + z_k + P_k", self.carrier_in.clone()),
             LocalEquation::new("A = z'_k + B*C_{k+1}", self.carrier_out.clone()),
-            LocalEquation::new("Z_{k+1} = B^k*z'_k + R", self.remainder_out.clone()),
-            LocalEquation::new("S_{k+1} = S_k + B^k*P_k", self.weighted.clone()),
+            LocalEquation::kernel_lemma(
+                "Z_{k+1} = B^k*z'_k + R",
+                self.remainder_out.clone(),
+                BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA,
+            ),
+            LocalEquation::kernel_lemma(
+                "S_{k+1} = S_k + B^k*P_k",
+                self.weighted.clone(),
+                NSUM_APPEND_ONE_LEMMA,
+            ),
         ]
     }
 
@@ -518,20 +535,25 @@ pub fn discover_madd_remainder(
     let per_pass = tool.discover(&transition, &per_pass_target, &basis, budget);
 
     // The remainder split (1): the pre-store partition and the memory decode are
-    // admitted as *basis facts* (definitional decompositions), not transition
-    // facts.  The decoded step and inner summary are kept as locals so the run
-    // records that they contribute nothing to the split (it is not an arithmetic
-    // identity).
+    // *justified basis facts* (definitional expansions of the finite `nsum`), not
+    // transition facts.  The decoded step and inner summary are kept as locals so
+    // the run records that they contribute nothing to the split (it is not an
+    // arithmetic identity).
     let remainder_target = ArithmeticRelation::new(
         relations.remainder_in.clone(),
         vec![
-            LocalEquation::new(
+            LocalEquation::definitional(
                 "pre-store partition: Z_k = B^k*z_k + R",
                 relations.partition.identity(false),
+                relations.partition.definitional_expansion(),
             ),
-            LocalEquation::new(
+            LocalEquation::definitional(
                 "pre-store decode: Z_k = Σ B^j*z_j",
                 relations.decode_in.clone(),
+                format!(
+                    "Z_k := Σ_{{j<{}}} B^j·{}[j] (definition of the decoded whole-array quantity)",
+                    relations.array_extent, relations.store_base
+                ),
             ),
             LocalEquation::new("decoded per-pass step", relations.step.clone()),
             LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
@@ -540,17 +562,24 @@ pub fn discover_madd_remainder(
     let remainder = tool.discover(&transition, &remainder_target, &basis, budget);
 
     // The post-store split (4): the store-frame partition (new i-th limb, old
-    // complement) plus the post-store decode.  Same shape, fresh positional term.
+    // complement) plus the post-store decode.  The store frame needs the
+    // pointwise update fact (a store touches only the addressed limb); the
+    // decode is definitional.
     let remainder_out_target = ArithmeticRelation::new(
         relations.remainder_out.clone(),
         vec![
-            LocalEquation::new(
+            LocalEquation::kernel_lemma(
                 "store-frame partition: Z_{k+1} = B^k*z'_k + R",
                 relations.partition.store_frame(),
+                BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA,
             ),
-            LocalEquation::new(
+            LocalEquation::definitional(
                 "post-store decode: Z_{k+1} = Σ B^j*z'_j",
                 relations.decode_out.clone(),
+                format!(
+                    "Z_{{k+1}} := Σ_{{j<{}}} B^j·{}[j]' (definition of the decoded whole-array quantity)",
+                    relations.array_extent, relations.store_base
+                ),
             ),
             LocalEquation::new("decoded per-pass step", relations.step.clone()),
             LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
@@ -558,10 +587,18 @@ pub fn discover_madd_remainder(
     );
     let remainder_out = tool.discover(&transition, &remainder_out_target, &basis, budget);
 
-    // The weighted recurrence: (5), definitional, probed for completeness.
+    // The weighted recurrence (5): the partial-sum extension
+    // `S_{k+1} = S_k + B^k*P_k`, which is the append law `NSUM_APPEND_ONE`
+    // applied to the running weighted sum `S_i = Σ_{j<i} B^j P_j`.  It is a
+    // justified kernel-lemma fact, not a consequence of the per-pass step.
     let weighted_target = ArithmeticRelation::new(
         relations.weighted.clone(),
         vec![
+            LocalEquation::kernel_lemma(
+                "partial-sum extension: S_{k+1} = S_k + B^k*P_k",
+                relations.weighted.clone(),
+                NSUM_APPEND_ONE_LEMMA,
+            ),
             LocalEquation::new("decoded per-pass step", relations.step.clone()),
             LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
         ],

@@ -13652,6 +13652,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   residual goals are the kernel arithmetic closure, not the ghost representation. The store-frame
   partition is admitted as a basis fact here, not yet the emitted kernel-lemma instantiation. Receipt
   `research/receipts/xcii176-symbolic-weights.md`.
+  **XCII.177 — the derivation side is justified; the exit still does not close.** Host memory is
+  no longer the blocker: `free -g` reported 109–110 GB available and the 3G capture ran with no
+  cap fire. The store-frame split (4) now cites the registered kernel lemma
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`, and the whole five-relation derivation completes. But the
+  emitted artifact is byte-identical (`2044bbc1…`) and the capture stays `Residual` at 4 subgoals
+  (`e79ec552…`): the state-to-state destination-array frame the exit needs is still not exposed by
+  the simulation. Ledger 253.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -13822,11 +13829,26 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   exactly); relation (5) `S_{k+1} = S_k + B^k P_k` stays obstructed (the moved obstruction). Tests
   `tests/xcii176_symbolic_weights.rs`. No kernel certification. Receipt
   `research/receipts/xcii176-symbolic-weights.md`.
+  **XCII.177 — every basis fact is justified, and the `madd` chain completes.** `LocalEquation`
+  and `BasisElement` now carry a typed `Justification` (`Definitional{expansion}` or
+  `KernelLemma{binding}`; `Unjustified` is refused by `discover` with
+  `InverseRefusal::UnjustifiedBasisFact`). The partition and decode facts are definitional; the
+  store frame cites `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`; the partial-sum extension
+  `S_{k+1} = S_k + B^k P_k` cites `NSUM_APPEND_ONE`, so relation (5) now derives. All five
+  `madd` relations are `Candidate` with exact replays; the artifact is byte-identical
+  (`2044bbc1…`), the capture stays `Residual` at 4 subgoals (`e79ec552…`), ledger 253. The
+  general residual-directed naming catalogue remains future work. Tests
+  `tests/xcii177_basis_justification.rs` (5). Receipt
+  `research/receipts/xcii177-basis-justification.md`.
 - [ ] **T11.38.5 Graph telescoping.** Define `dF(e) = F(v) − F(u)` on machine-state edges;
   path sums telescope; a global potential exists iff the signed sum round every cycle vanishes.
   Distinguish the machine-state graph from the control-flow graph (returning to an address is
   not returning to a state). A non-zero cycle sum is a residual about missing state/branch
   information, not a proof failure.
+  **XCII.177 note (no graph implementation).** The `madd` weighted recurrence
+  `S_{k+1} = S_k + B^k P_k` is now closed on the decoded chain by a justified partial-sum
+  extension (`NSUM_APPEND_ONE`), not by a machine-state graph / cycle-sum implementation. The
+  general `dF(e)` cycle criterion remains unimplemented; the item stays `[ ]`.
 - [x] **T11.38.6 Rust surface.** `trait InverseTelescoper { fn discover(transition, target, basis,
   budget) -> DiscoveryOutcome }` with
   `DiscoveryOutcome::{Candidate{potential, decomposition, obligations}, Obstruction{residual,
@@ -13864,6 +13886,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`2044bbc1…`), the capture stays `Residual` at 4 subgoals (`e79ec552…`), no evaluator, ledger 253,
   six anchors byte-identical. Tests `tests/xcii176_symbolic_weights.rs` (4, green). Receipt
   `research/receipts/xcii176-symbolic-weights.md`.
+  **XCII.177 (all five relations derived; no kernel verdict yet).** The five relations now all
+  derive — (1)/(4) from the justified partition+decode, (2)/(3) from the decoded step, and (5)
+  from the `NSUM_APPEND_ONE`-justified partial-sum extension. Every basis fact carries a typed
+  `Justification`; an `Unjustified` fact is refused with `InverseRefusal::UnjustifiedBasisFact`.
+  The emitter is unchanged, so the artifact is byte-identical (`2044bbc1…`, 396509 B) and the
+  capture stays `Residual` at 4 subgoals (`e79ec552…`); no evaluator, ledger 253, six anchors
+  byte-identical. T11.38.8 stays `[~]`: the derivation is complete, but the kernel capture still
+  does not close. Receipt `research/receipts/xcii177-basis-justification.md`.
 - [ ] **T11.38.9 Experiment on three classes** (variable-length addition, unseen
   multiply-accumulate, nested multiplication loop) against a static symbolic solver, ordinary
   residual-directed inference, and the full mechanism; the engine must not receive the

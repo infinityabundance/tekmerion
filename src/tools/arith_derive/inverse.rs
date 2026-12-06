@@ -66,6 +66,7 @@ use super::defect::{
 };
 use super::exact_int::ExactInt;
 use super::expr::{split_version, Base, BasePoly, LinearEquation, Quantity, ValueTerm};
+use super::sum::KernelLemmaBinding;
 use crate::tools::residual::{DependencyRole, Symbol};
 
 pub use crate::tools::residual::SemanticDependency;
@@ -111,22 +112,170 @@ impl ExactResidual {
 }
 
 // ---------------------------------------------------------------------------
+// The justification of an admitted fact
+// ---------------------------------------------------------------------------
+
+/// Why an admitted fact may be used.  A fact with no justification is an
+/// assumption, and [`ExactInverseTelescoper::discover`] refuses it with
+/// [`InverseRefusal::UnjustifiedBasisFact`] rather than silently using it.
+///
+/// The two justifying shapes are the ones a sealed derivation can carry:
+///
+/// * [`Justification::Definitional`] — the fact is provably equal to the target
+///   by unfolding a definition, and the expansion is recorded so a reader can
+///   replay the equality; or
+/// * [`Justification::KernelLemma`] — the fact is an instance of a lemma already
+///   proved at `hyps=0` and recorded in `research/axis-a/kernel-lemmas.json`,
+///   cited by its id and statement digest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Justification {
+    /// Not justified: an assumption the run must not use.
+    Unjustified,
+    /// Equal by unfolding a definition; the expansion is recorded verbatim.
+    Definitional {
+        /// The recorded expansion that reproduces the fact.
+        expansion: String,
+    },
+    /// An instance of a registered kernel lemma (id + statement digest).
+    KernelLemma {
+        /// The committed binding from `research/axis-a/kernel-lemmas.json`.
+        binding: KernelLemmaBinding,
+    },
+    /// A relation decoded from the transition.  This is *derived*, not an
+    /// assumption: it is the instruction/loop semantics the run is about.
+    Decoded,
+}
+
+impl Justification {
+    /// A definitional justification with its recorded expansion.
+    pub fn definitional(expansion: impl Into<String>) -> Justification {
+        Justification::Definitional {
+            expansion: expansion.into(),
+        }
+    }
+
+    /// A kernel-lemma justification citing a registered binding.
+    pub fn kernel_lemma(binding: KernelLemmaBinding) -> Justification {
+        Justification::KernelLemma { binding }
+    }
+
+    /// Whether the fact may be used.  Only [`Justification::Unjustified`] is
+    /// refused; every other variant names why the fact holds.
+    pub fn is_justified(&self) -> bool {
+        !matches!(self, Justification::Unjustified)
+    }
+
+    /// A short kind label for receipts.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Justification::Unjustified => "unjustified",
+            Justification::Definitional { .. } => "definitional",
+            Justification::KernelLemma { .. } => "kernel-lemma",
+            Justification::Decoded => "decoded",
+        }
+    }
+
+    /// The recorded definitional expansion, when this is definitional.
+    pub fn expansion(&self) -> Option<&str> {
+        match self {
+            Justification::Definitional { expansion } => Some(expansion.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The cited kernel-lemma binding, when this cites one.
+    pub fn kernel_binding(&self) -> Option<KernelLemmaBinding> {
+        match self {
+            Justification::KernelLemma { binding } => Some(*binding),
+            _ => None,
+        }
+    }
+}
+
+/// `NSUM_APPEND_ONE` — the append form of `NSUM_CLAUSES_NUMSEG_LT`, proved at
+/// `hyps=0`, mask `[1,2,3]`.  It is the partial-sum extension law the weighted
+/// recurrence instantiates.
+pub const NSUM_APPEND_ONE_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "NSUM_APPEND_ONE",
+    statement_digest: "a4233558681afb07ecef13a90e073853f688b4abf39a41fba675138d22c1da5c",
+};
+
+/// `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` — the pointwise store frame (a store
+/// touches only the addressed limb), proved at `hyps=0`, mask `[1,2,3]`.  It is
+/// the fact that lets the pre-store complement survive the write in relation
+/// (4).
+pub const BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA: KernelLemmaBinding = KernelLemmaBinding {
+    id: "BIGNUM_FROM_MEMORY_POINTWISE_FRAME",
+    statement_digest: "ea7b3244bfa8d0ab24327b01653a2ac4a38844a68fa29e1be9e6bd7edd8dd28e",
+};
+
+// ---------------------------------------------------------------------------
 // The target relation and its decoded local equations
 // ---------------------------------------------------------------------------
 
-/// One decoded local equation `E_i` with a stable label.
+/// One decoded local equation `E_i` with a stable label and a justification.
+///
+/// A local equation is either *decoded* from the transition (the per-pass step,
+/// the inner summary) or an *admitted basis fact* (a definitional expansion or a
+/// registered kernel lemma).  [`LocalEquation::new`] marks the decoded case;
+/// [`LocalEquation::basis_fact`] carries an explicit justification.  A fact built
+/// with [`LocalEquation::unjustified`] is refused before use.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalEquation {
     pub label: String,
     pub equation: LinearEquation,
+    /// Why the fact holds.  `discover` refuses an unjustified fact.
+    pub justification: Justification,
 }
 
 impl LocalEquation {
+    /// A relation decoded from the transition (derived, not an assumption).
     pub fn new(label: impl Into<String>, equation: LinearEquation) -> LocalEquation {
         LocalEquation {
             label: label.into(),
             equation,
+            justification: Justification::Decoded,
         }
+    }
+
+    /// An admitted basis fact with an explicit justification.
+    pub fn basis_fact(
+        label: impl Into<String>,
+        equation: LinearEquation,
+        justification: Justification,
+    ) -> LocalEquation {
+        LocalEquation {
+            label: label.into(),
+            equation,
+            justification,
+        }
+    }
+
+    /// A definitional basis fact, recording the expansion that reproduces it.
+    pub fn definitional(
+        label: impl Into<String>,
+        equation: LinearEquation,
+        expansion: impl Into<String>,
+    ) -> LocalEquation {
+        LocalEquation::basis_fact(label, equation, Justification::definitional(expansion))
+    }
+
+    /// A basis fact citing a registered kernel lemma.
+    pub fn kernel_lemma(
+        label: impl Into<String>,
+        equation: LinearEquation,
+        binding: KernelLemmaBinding,
+    ) -> LocalEquation {
+        LocalEquation::basis_fact(label, equation, Justification::kernel_lemma(binding))
+    }
+
+    /// An *unjustified* fact: an assumption.  `discover` refuses it.
+    pub fn unjustified(label: impl Into<String>, equation: LinearEquation) -> LocalEquation {
+        LocalEquation::basis_fact(label, equation, Justification::Unjustified)
+    }
+
+    pub fn justification(&self) -> &Justification {
+        &self.justification
     }
 }
 
@@ -169,6 +318,8 @@ pub struct IntermediateRelation {
     pub equation: LinearEquation,
     /// The exact coefficient `λ_i`.
     pub coefficient: BasePoly,
+    /// Why this equation may be used (decoded, definitional, or a kernel lemma).
+    pub justification: Justification,
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +345,9 @@ pub struct BasisElement {
     /// Whether the generator contributes to the specification.  A correction
     /// flagged `false` is refused (T11.38.2 non-vacuity).
     pub contributes: bool,
+    /// Why the generator may be used.  A used generator with
+    /// [`Justification::Unjustified`] is refused.
+    pub justification: Justification,
 }
 
 impl BasisElement {
@@ -204,6 +358,22 @@ impl BasisElement {
             generator: StateExpression::new(generator),
             constrained: true,
             contributes: true,
+            justification: Justification::Decoded,
+        }
+    }
+
+    /// A constrained, contributing generator with an explicit justification.
+    pub fn justified(
+        label: impl Into<String>,
+        generator: LinearEquation,
+        justification: Justification,
+    ) -> BasisElement {
+        BasisElement {
+            label: label.into(),
+            generator: StateExpression::new(generator),
+            constrained: true,
+            contributes: true,
+            justification,
         }
     }
 
@@ -215,6 +385,7 @@ impl BasisElement {
             generator: StateExpression::new(generator),
             constrained: false,
             contributes: true,
+            justification: Justification::Unjustified,
         }
     }
 
@@ -225,6 +396,7 @@ impl BasisElement {
             generator: StateExpression::new(generator),
             constrained: true,
             contributes: false,
+            justification: Justification::Unjustified,
         }
     }
 }
@@ -361,6 +533,8 @@ pub enum InverseRefusal {
     NonUnitTransitionOutput { quantity: Quantity },
     /// The transition could not be admitted as a certified fact set.
     InadmissibleFactSet { detail: String },
+    /// A fact the run would use has no justification (it is an assumption).
+    UnjustifiedBasisFact { label: String },
     /// A certificate failed to replay from its own data.
     CertificateMismatch { detail: String },
 }
@@ -390,6 +564,10 @@ impl std::fmt::Display for InverseRefusal {
             InverseRefusal::InadmissibleFactSet { detail } => {
                 write!(f, "the transition is not an admissible fact set: {detail}")
             }
+            InverseRefusal::UnjustifiedBasisFact { label } => write!(
+                f,
+                "the basis fact `{label}` is unjustified: it is an assumption, not a decoded transition, a definitional expansion, or a registered kernel lemma"
+            ),
             InverseRefusal::CertificateMismatch { detail } => {
                 write!(f, "the correction certificate does not replay: {detail}")
             }
@@ -700,6 +878,15 @@ impl ExactInverseTelescoper {
         basis: &AdmissibleBasis,
         budget: &SearchBudget,
     ) -> Result<DiscoveryOutcome, InverseRefusal> {
+        // A basis fact without a justification is an assumption.  Refuse it
+        // before any solve touches it (T11.38.5).
+        for local in target.local() {
+            if !local.justification.is_justified() {
+                return Err(InverseRefusal::UnjustifiedBasisFact {
+                    label: local.label.clone(),
+                });
+            }
+        }
         let facts = transition_facts(transition)?;
         let target_expression = StateExpression::new(target.target().clone());
         let residual = defect_with_facts(&facts, transition, &target_expression)?;
@@ -753,6 +940,7 @@ impl ExactInverseTelescoper {
                                 label: local.label.clone(),
                                 equation: local.equation.clone(),
                                 coefficient: coefficient.clone(),
+                                justification: local.justification.clone(),
                             });
                         }
                     }
@@ -939,6 +1127,11 @@ fn check_non_vacuous(
         }
         if !element.contributes {
             return Err(InverseRefusal::NonContributingCorrection {
+                label: element.label.clone(),
+            });
+        }
+        if !element.justification.is_justified() {
+            return Err(InverseRefusal::UnjustifiedBasisFact {
                 label: element.label.clone(),
             });
         }

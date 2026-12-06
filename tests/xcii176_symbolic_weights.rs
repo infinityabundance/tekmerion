@@ -325,18 +325,39 @@ fn the_remainder_is_derived_when_the_basis_contains_the_partition() {
     assert_eq!(split.exponent, discovery.relations.outer_index);
     assert!(discovery.remainder_out_term().is_some());
 
-    // The remaining obstruction has moved to the definitional weighted
-    // recurrence (5), which is not derived from the per-pass step.
+    // XCII.177: with the partial-sum extension (`NSUM_APPEND_ONE`) admitted as a
+    // *justified* basis fact, the weighted recurrence (5) is now derived too.  It
+    // remains a definitional consequence of the running-sum definition rather
+    // than of the per-pass step, which is why it is admitted by the append law.
     match &discovery.weighted {
-        DiscoveryOutcome::Obstruction { residual, .. } => {
-            let rendered = residual.render(Base::Symbol);
-            println!("remaining weighted obstruction: {rendered}");
+        DiscoveryOutcome::Candidate { decomposition, .. } => {
+            let replay = replay(decomposition);
             assert!(
-                rendered.contains("S_{k+1}") || rendered.contains("S_k"),
-                "the remaining obstruction names the running sum: {rendered}"
+                replay.same_as(&discovery.relations.weighted),
+                "relation (5) replays: {} vs {}",
+                render_relation(&replay, &[]),
+                render_relation(&discovery.relations.weighted, &[])
+            );
+            assert!(
+                decomposition
+                    .iter()
+                    .any(|term| term.label.contains("partial-sum extension")),
+                "the append law is a used term: {decomposition:?}"
+            );
+            println!(
+                "weighted recurrence discovered from: {}",
+                decomposition
+                    .iter()
+                    .map(|term| format!(
+                        "({})*[{}]",
+                        term.coefficient.render(Base::Symbol),
+                        term.label
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(" + ")
             );
         }
-        other => panic!("relation (5) must stay obstructed, got {other:?}"),
+        other => panic!("relation (5) must now be derived, got {other:?}"),
     }
 }
 
