@@ -14,7 +14,7 @@ use tekmerion::tools::arith_derive::{
 };
 use tekmerion::tools::arith_derive::{
     compose_body, compose_outer, compose_steps, derive_overflow_correction,
-    discover_primitive_correction, lift_body, lift_step, reduce_residual,
+    derive_return_transition, discover_primitive_correction, lift_body, lift_step, reduce_residual,
     solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
     telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
     Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
@@ -29,7 +29,7 @@ use tekmerion::tools::arith_derive::{
     RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
     SideCondition, SignedProductSign, StateEffectKind, StateExpression, StateVersionId,
     StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm,
-    ZeroCarryRefusal, ZeroCarryWitness, derive_return_transition,
+    ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
@@ -1064,8 +1064,8 @@ fn the_product_certificate_records_its_semantics() {
     let recorded = decomposition
         .terms()
         .iter()
-        .find_map(|(quantity, _)| match quantity {
-            Quantity::Product(product) => Some(product),
+        .find_map(|(monomial, _)| match monomial.as_quantity() {
+            Some(Quantity::Product(product)) => Some(product),
             _ => None,
         })
         .expect("the decomposition records the product atom");
@@ -1406,7 +1406,10 @@ fn a_three_equation_chain_checks_against_the_original_equations() {
             .iter()
             .map(|term| (term.quantity.clone(), term.coefficient.clone()))
             .collect();
-        let expected: Vec<(Quantity, BasePoly)> = expected.terms().to_vec();
+        let expected: Vec<(Quantity, BasePoly)> = expected
+            .quantity_terms()
+            .map(|(quantity, coefficient)| (quantity.clone(), coefficient.clone()))
+            .collect();
         assert_eq!(
             actual, expected,
             "the certificate names the original equation, not an intermediate accumulated relation"
@@ -2684,8 +2687,7 @@ fn the_defect_of_a_conserved_expression_is_zero() {
     let difference = transition.difference(&window.naive_relation());
     assert!(
         difference
-            .terms()
-            .iter()
+            .quantity_terms()
             .any(|(quantity, _)| matches!(quantity, Quantity::Value(ValueTerm::Name(name)) if name == "x8@1")),
         "the difference names the post-state window"
     );
@@ -3415,8 +3417,8 @@ fn the_returned_register_is_derived_from_the_endpoint() {
         .iter()
         .position(|s| s.mnemonic == "ret")
         .expect("the decoded slice returns");
-    let transition = derive_return_transition(&steps, ret, Arch::Arm)
-        .expect("the terminal move is decoded");
+    let transition =
+        derive_return_transition(&steps, ret, Arch::Arm).expect("the terminal move is decoded");
     assert_eq!(transition.returned, "X0", "x0 is the ABI return register");
     assert_eq!(transition.endpoint, "X6", "the carried low word is x6");
     assert_eq!(
@@ -3470,8 +3472,8 @@ fn a_different_abi_register_is_supported_without_a_new_architecture() {
         step(0x92, "ret", &[]),
     ];
     let ret = steps.iter().position(|s| s.mnemonic == "ret").unwrap();
-    let transition = derive_return_transition(&steps, ret, Arch::X86)
-        .expect("the x86 terminal move is decoded");
+    let transition =
+        derive_return_transition(&steps, ret, Arch::X86).expect("the x86 terminal move is decoded");
     assert_eq!(transition.returned, "RAX");
     assert_eq!(transition.endpoint, "R13");
     assert_eq!(transition.endpoint_high.as_deref(), Some("R14"));

@@ -433,7 +433,7 @@ impl PositionalRelation {
 
         let mut destination = Vec::new();
         let mut source = Vec::new();
-        for (quantity, coefficient) in outer.transition.terms() {
+        for (quantity, coefficient) in outer.transition.quantity_terms() {
             if let Quantity::Value(term) = quantity {
                 if let ValueTerm::MemoryElement { index, fresh, .. } = term {
                     let role = if *fresh {
@@ -458,7 +458,7 @@ impl PositionalRelation {
         }
 
         let mut contributions = Vec::new();
-        for (quantity, coefficient) in outer.inner.relation.terms() {
+        for (quantity, coefficient) in outer.inner.relation.quantity_terms() {
             if let Quantity::Value(term @ ValueTerm::PartialSum { .. }) = quantity {
                 contributions.push(PositionalSum::new(
                     PositionalRole::Contribution,
@@ -487,8 +487,7 @@ impl PositionalRelation {
         let entry_terms: Vec<(String, BasePoly)> = outer
             .weighted
             .relation
-            .terms()
-            .iter()
+            .quantity_terms()
             .filter_map(|(quantity, coefficient)| match quantity {
                 Quantity::Value(ValueTerm::Name(name)) if name.ends_with("@0") => {
                     Some((name.clone(), coefficient.clone()))
@@ -608,8 +607,7 @@ impl PositionalRelation {
 
     fn order_of(relation: &LinearEquation) -> Vec<Quantity> {
         relation
-            .terms()
-            .iter()
+            .quantity_terms()
             .map(|(quantity, _)| quantity.clone())
             .collect()
     }
@@ -799,7 +797,7 @@ impl PositionalRelation {
         // therefore named a discarded value; the entry constant is derived from
         // the carried endpoint plus the destination limb below.
         let mut entry_written = false;
-        for (quantity, coefficient) in inner.terms() {
+        for (quantity, coefficient) in inner.quantity_terms() {
             let (sign, degree) = monomial(coefficient).unwrap_or((1, 0));
             let factor = degree_factor(degree, Base::Exp64);
             if sign < 0 {

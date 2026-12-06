@@ -126,7 +126,7 @@ fn split_outputs(
 ) -> (LinearEquation, LinearEquation) {
     let mut output_part = LinearEquation::zero();
     let mut rest = LinearEquation::zero();
-    for (quantity, coefficient) in relation.terms() {
+    for (quantity, coefficient) in relation.quantity_terms() {
         if outputs.contains(quantity) {
             output_part.add_term(quantity.clone(), coefficient.clone());
         } else {
@@ -146,7 +146,7 @@ fn scalar_multiple(target: &LinearEquation, basis: &LinearEquation) -> Option<Ba
         };
     }
     let mut alpha: Option<BasePoly> = None;
-    for (quantity, coefficient) in basis.terms() {
+    for (quantity, coefficient) in basis.quantity_terms() {
         if coefficient.is_zero() {
             continue;
         }
@@ -156,10 +156,10 @@ fn scalar_multiple(target: &LinearEquation, basis: &LinearEquation) -> Option<Ba
     }
     let alpha = alpha?;
     let mut quantities: BTreeSet<Quantity> = BTreeSet::new();
-    for (quantity, _) in target.terms() {
+    for (quantity, _) in target.quantity_terms() {
         quantities.insert(quantity.clone());
     }
-    for (quantity, _) in basis.terms() {
+    for (quantity, _) in basis.quantity_terms() {
         quantities.insert(quantity.clone());
     }
     for quantity in quantities {
@@ -176,7 +176,7 @@ fn scalar_multiple(target: &LinearEquation, basis: &LinearEquation) -> Option<Ba
 /// unchanged.  This is the `F(s')` half of the literal `F(s') - F(s)`.
 fn bump_state(relation: &LinearEquation, from: usize, to: usize) -> LinearEquation {
     let mut out = LinearEquation::zero();
-    for (quantity, coefficient) in relation.terms() {
+    for (quantity, coefficient) in relation.quantity_terms() {
         let renamed = match quantity {
             Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
                 Some((base, version)) if version == from => Quantity::value(format!("{base}@{to}")),
@@ -460,7 +460,7 @@ fn solve_correction(
             if used[j] {
                 continue;
             }
-            for (quantity, coefficient) in columns[j].terms() {
+            for (quantity, coefficient) in columns[j].quantity_terms() {
                 if coefficient.is_zero() {
                     continue;
                 }
@@ -632,7 +632,7 @@ impl TwoStateExpression {
     pub fn retains_state_versions(&self) -> bool {
         let mut pre = false;
         let mut post = false;
-        for (quantity, _) in self.expression.terms() {
+        for (quantity, _) in self.expression.quantity_terms() {
             if let Quantity::Value(ValueTerm::Name(name)) = quantity {
                 match split_version(name) {
                     Some((_, 0)) => pre = true,
@@ -646,7 +646,7 @@ impl TwoStateExpression {
 
     /// Whether any *state-valued* term (a versioned `Quantity::Value`) survives.
     pub fn mentions_state_version(&self) -> bool {
-        self.expression.terms().iter().any(|(quantity, _)| {
+        self.expression.quantity_terms().any(|(quantity, _)| {
             matches!(
                 quantity,
                 Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
@@ -741,7 +741,7 @@ impl CertifiedFactSet {
         let pivots: BTreeSet<Quantity> = self.pivots().into_iter().collect();
         let mut seen: BTreeSet<Quantity> = BTreeSet::new();
         for fact in &self.facts {
-            for (quantity, coefficient) in fact.relation.terms() {
+            for (quantity, coefficient) in fact.relation.quantity_terms() {
                 if !coefficient.is_zero() && !pivots.contains(quantity) {
                     seen.insert(quantity.clone());
                 }
@@ -769,15 +769,14 @@ impl AlgebraicResidual {
     /// The undetermined directions of the residual (its support).
     pub fn free_quantities(&self) -> Vec<Quantity> {
         self.relation
-            .terms()
-            .iter()
+            .quantity_terms()
             .map(|(quantity, _)| quantity.clone())
             .collect()
     }
 
     /// Whether any versioned state value (`@0`/`@1`) survives in the residual.
     pub fn mentions_state_version(&self) -> bool {
-        self.relation.terms().iter().any(|(quantity, _)| {
+        self.relation.quantity_terms().any(|(quantity, _)| {
             matches!(
                 quantity,
                 Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
@@ -826,20 +825,16 @@ pub fn reduce_residual(
             let Some(pivot_coefficient) = fact.relation.coefficient(pivot).cloned() else {
                 continue;
             };
-            let Some(residual_coefficient) = residual.coefficient(pivot).cloned() else {
-                continue;
-            };
-            if residual_coefficient.is_zero() {
+            if !residual.mentions(pivot) {
                 continue;
             }
             // fact = c*pivot + rest = 0, so pivot = -rest/c.  A unit c inverts to
-            // itself, hence -1/c = -c.
+            // itself, hence -1/c = -c.  The substitution distributes inside a
+            // monomial, so a residual term `W*pivot` becomes `W*solution`.
             let mut rest = fact.relation.clone();
             rest.add_term(pivot.clone(), pivot_coefficient.neg());
             let solution = rest.scale(&pivot_coefficient.neg());
-            let mut next = residual.clone();
-            next.add_term(pivot.clone(), residual_coefficient.neg());
-            next = next.add(&solution.scale(&residual_coefficient));
+            let next = residual.substitute(pivot, &solution);
             if !next.same_as(&residual) {
                 residual = next;
                 changed = true;
@@ -1027,7 +1022,7 @@ fn solve_channels_exact(
             return None;
         }
         let mut best: Option<(usize, usize, Quantity)> = None;
-        for (quantity, _) in remaining.terms() {
+        for (quantity, _) in remaining.quantity_terms() {
             if used.contains(quantity) {
                 continue;
             }
@@ -1092,7 +1087,7 @@ fn peel_columns(channels: &[CorrectionChannel]) -> (Vec<(usize, Quantity)>, Vec<
     loop {
         let mut provider_counts: BTreeMap<Quantity, Vec<usize>> = BTreeMap::new();
         for &index in &remaining {
-            for (quantity, coefficient) in channels[index].defect.terms() {
+            for (quantity, coefficient) in channels[index].defect.quantity_terms() {
                 if coefficient.is_zero() {
                     continue;
                 }
@@ -1119,7 +1114,7 @@ fn peel_columns(channels: &[CorrectionChannel]) -> (Vec<(usize, Quantity)>, Vec<
 fn stuck_quantities(channels: &[CorrectionChannel], stuck: &[usize]) -> Vec<Quantity> {
     let mut free: BTreeSet<Quantity> = BTreeSet::new();
     for &index in stuck {
-        for (quantity, coefficient) in channels[index].defect.terms() {
+        for (quantity, coefficient) in channels[index].defect.quantity_terms() {
             if !coefficient.is_zero() {
                 free.insert(quantity.clone());
             }
@@ -1146,7 +1141,7 @@ impl AccumulatorWindow {
     pub fn from_recurrence(relation: &LinearEquation) -> Result<AccumulatorWindow, DefectRefusal> {
         let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
         let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
-        for (quantity, coefficient) in relation.terms() {
+        for (quantity, coefficient) in relation.quantity_terms() {
             match quantity {
                 Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
                     Some((base, version)) => groups.entry(base.to_string()).or_default().push((
@@ -1325,8 +1320,7 @@ impl RangeCondition {
     pub fn render_with(&self, base: Base) -> String {
         let lhs = self
             .lhs
-            .terms()
-            .iter()
+            .quantity_terms()
             .map(|(quantity, coefficient)| render_weighted(coefficient, quantity, base))
             .collect::<Vec<_>>()
             .join(" + ");

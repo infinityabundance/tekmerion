@@ -1968,7 +1968,7 @@ struct FrontSplit {
 fn split_front(relation: &LinearEquation) -> Result<FrontSplit, SummationRefusal> {
     let mut groups: BTreeMap<String, Vec<(usize, BasePoly, Quantity)>> = BTreeMap::new();
     let mut others: Vec<(BasePoly, Quantity)> = Vec::new();
-    for (quantity, coefficient) in relation.terms() {
+    for (quantity, coefficient) in relation.quantity_terms() {
         match quantity {
             Quantity::Value(ValueTerm::Name(name)) => match split_version(name) {
                 Some((base, version)) => groups.entry(base.to_string()).or_default().push((
@@ -2068,7 +2068,7 @@ fn bump_front_versions(relation: &LinearEquation, split: &FrontSplit) -> LinearE
         .flatten()
         .collect();
     let mut out = LinearEquation::zero();
-    for (quantity, coefficient) in relation.terms() {
+    for (quantity, coefficient) in relation.quantity_terms() {
         let bumped = match quantity {
             Quantity::Value(ValueTerm::Name(name)) if names.contains(name) => {
                 match split_version(name) {
@@ -2593,8 +2593,7 @@ pub fn sum_over_bound_with_region(
     certificate.pending = certificate.required_obligations()?;
     certificate.check()?;
     let order: Vec<Quantity> = result_relation
-        .terms()
-        .iter()
+        .quantity_terms()
         .map(|(quantity, _)| quantity.clone())
         .collect();
     Ok(Summation {
@@ -2685,7 +2684,7 @@ pub fn telescope_iterations(iterations: &[LinearEquation]) -> Result<Telescoped,
     }
     let mut quantities: BTreeSet<Quantity> = BTreeSet::new();
     for iteration in iterations {
-        for (quantity, _) in iteration.terms() {
+        for (quantity, _) in iteration.quantity_terms() {
             quantities.insert(quantity.clone());
         }
     }

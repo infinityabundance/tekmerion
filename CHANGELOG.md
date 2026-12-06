@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Monomial keys, the exponential ghost, and the frame difference (T11.39.1–T11.39.3, T11.39.5)
+
+- **`LinearEquation` keys are monomials.** `src/tools/arith_derive/expr.rs` adds `Monomial`, a
+  canonically sorted `Quantity` multiset (admitted degree ≤ 2). `add_term`/`coefficient` stay
+  degree-1; `add_monomial`, `coefficient_of`, `substitute` and `mentions` handle products.
+  Substituting `a := L` inside `m*a` distributes exactly to `m*L`, and `reduce_residual` now
+  substitutes a pivot wherever it is a factor. Degree-1 relations are byte-identical (full suite
+  and six anchors unchanged).
+- **The exponential ghost `W` and the difference frame.** `src/tools/arith_derive/ghost.rs` adds
+  `ExponentialGhost` (introduced from the obstruction direction `2 EXP (64*x9)*x1[x9]`, step from
+  the decoded counter, `W' = B*W`, with the three T11.36.4 admission facts recorded) and
+  `FrameDifference` (`Z' = Z + W*z_new - W*z_old`, no remainder atom).
+- **The `madd` correction is discovered.** `remainder.rs` adds `discover_madd_correction` and
+  `madd_frame`; on the real decoded chain the run returns `Candidate` on
+  `DiscoveryBranch::ResidualMonomial`: `D_T F = W*C - B*W*C'`, the generator `W*C` is read off the
+  residual monomials, `G = -W*C`, `I = Z + W*C - S`, `D_T I = 0`, certificate `W*(per-pass)`. The
+  emitted exit is unchanged (`03c98200…`, 397090 B), the capture stays `Residual` at 5 subgoals
+  (`c2865cfa…`), no evaluator is run, both `madd` rows stay `superseded`, ledger 253, six anchors
+  byte-identical. Tests `tests/xcii179_monomials_w.rs` (6, green). Receipt
+  `research/receipts/xcii179-monomials-W.md`.
+
 ### The emitted exit consumes the derived decomposition (T11.34.1, T11.31.6)
 
 - **The exit tactic is generated from the solved facts.** `src/tools/arith_derive/remainder.rs`

@@ -1536,11 +1536,117 @@ pub(crate) fn render_weighted(poly: &BasePoly, quantity: &Quantity, base: Base) 
     }
 }
 
-/// A linear form `Σ coefficient(quantity) * quantity = 0` with coefficients in
+fn render_monomial_weighted(poly: &BasePoly, monomial: &Monomial, base: Base) -> String {
+    let body = monomial.render();
+    match poly.render_factor(base) {
+        None => body,
+        Some(factor) => format!("{factor}*{body}"),
+    }
+}
+
+/// A monomial: a canonically ordered multiset of [`Quantity`] factors.
+///
+/// The keys of a [`LinearEquation`] are monomials, not bare quantities, so a
+/// residual of the form `W*C` can be represented and a pivot `a := L` can be
+/// substituted *inside* it (`m*a ↦ m*L`).  The representation is canonical:
+/// the factors are sorted by [`Quantity`]'s total order, so two equal monomials
+/// are the same key regardless of construction order.
+///
+/// The admitted derivation class is degree ≤ 2 (`W*C`, `W*P`, ...).  Higher
+/// degrees are represented exactly rather than dropped, so a substitution can
+/// never silently lose a factor; [`Monomial::is_admitted`] names the class the
+/// solver is designed for.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct Monomial {
+    factors: Vec<Quantity>,
+}
+
+impl Monomial {
+    /// The singleton monomial `q`.
+    pub fn of(quantity: Quantity) -> Monomial {
+        Monomial {
+            factors: vec![quantity],
+        }
+    }
+
+    /// The product `a*b`, canonically ordered.
+    pub fn product(left: &Quantity, right: &Quantity) -> Monomial {
+        Monomial::from_factors(vec![left.clone(), right.clone()])
+    }
+
+    /// A monomial from its factors, sorted into canonical order.
+    pub fn from_factors(mut factors: Vec<Quantity>) -> Monomial {
+        factors.sort();
+        Monomial { factors }
+    }
+
+    /// The number of factors (0 is the multiplicative identity).
+    pub fn degree(&self) -> usize {
+        self.factors.len()
+    }
+
+    /// Whether this monomial is in the admitted degree ≤ 2 class.
+    pub fn is_admitted(&self) -> bool {
+        !self.factors.is_empty() && self.factors.len() <= 2
+    }
+
+    pub fn factors(&self) -> &[Quantity] {
+        &self.factors
+    }
+
+    /// The quantity, when this is a degree-1 monomial.
+    pub fn as_quantity(&self) -> Option<&Quantity> {
+        match self.factors.as_slice() {
+            [quantity] => Some(quantity),
+            _ => None,
+        }
+    }
+
+    /// Whether `quantity` is a factor.
+    pub fn contains(&self, quantity: &Quantity) -> bool {
+        self.factors.iter().any(|factor| factor == quantity)
+    }
+
+    /// Remove one occurrence of `quantity`.  The result is the identity
+    /// monomial (empty) when the removed factor was the only one.
+    pub fn without(&self, quantity: &Quantity) -> Monomial {
+        let mut factors = self.factors.clone();
+        if let Some(position) = factors.iter().position(|factor| factor == quantity) {
+            factors.remove(position);
+        }
+        Monomial { factors }
+    }
+
+    /// The product of two monomials (concatenate and canonicalise).
+    pub fn mul(&self, other: &Monomial) -> Monomial {
+        let mut factors = Vec::with_capacity(self.factors.len() + other.factors.len());
+        factors.extend_from_slice(&self.factors);
+        factors.extend_from_slice(&other.factors);
+        Monomial::from_factors(factors)
+    }
+
+    /// Render the factors joined by `*`.  A degree-1 monomial renders exactly as
+    /// its quantity, so the monomial representation is invisible to existing
+    /// degree-1 consumers.
+    pub fn render(&self) -> String {
+        self.factors
+            .iter()
+            .map(Quantity::render)
+            .collect::<Vec<_>>()
+            .join("*")
+    }
+}
+
+/// A linear form `Σ coefficient(monomial) * monomial = 0` with coefficients in
 /// `Z[B]`, preserving first-insertion order for deterministic rendering.
+///
+/// The keys are [`Monomial`]s.  Every existing decoded relation is degree 1, so
+/// [`LinearEquation::add_term`] and [`LinearEquation::coefficient`] keep their
+/// quantity-level meaning; the monomial surface is used when a ghost weight is a
+/// factor (`W*C`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LinearEquation {
-    terms: Vec<(Quantity, BasePoly)>,
+    terms: Vec<(Monomial, BasePoly)>,
 }
 
 impl LinearEquation {
@@ -1548,56 +1654,124 @@ impl LinearEquation {
         LinearEquation::default()
     }
 
+    /// Add `coefficient * quantity` (the singleton monomial).
     pub fn add_term(&mut self, quantity: Quantity, coefficient: BasePoly) {
+        self.add_monomial(Monomial::of(quantity), coefficient);
+    }
+
+    /// Add `coefficient * monomial`.
+    pub fn add_monomial(&mut self, monomial: Monomial, coefficient: BasePoly) {
         if coefficient.is_zero() {
             return;
         }
-        if let Some((_, existing)) = self.terms.iter_mut().find(|(q, _)| *q == quantity) {
+        if monomial.factors.is_empty() {
+            // The equations in this module never carry a constant term.
+            debug_assert!(false, "a constant monomial cannot be added to a relation");
+            return;
+        }
+        if let Some((_, existing)) = self.terms.iter_mut().find(|(m, _)| *m == monomial) {
             let updated = existing.add(&coefficient);
             *existing = updated;
             if existing.is_zero() {
-                self.terms.retain(|(q, _)| *q != quantity);
+                self.terms.retain(|(m, _)| *m != monomial);
             }
         } else {
-            self.terms.push((quantity, coefficient));
+            self.terms.push((monomial, coefficient));
         }
     }
 
+    /// The coefficient of the singleton monomial `quantity`.
     pub fn coefficient(&self, quantity: &Quantity) -> Option<&BasePoly> {
+        self.coefficient_of(&Monomial::of(quantity.clone()))
+    }
+
+    /// The coefficient of an arbitrary monomial.
+    pub fn coefficient_of(&self, monomial: &Monomial) -> Option<&BasePoly> {
         self.terms
             .iter()
-            .find(|(q, _)| q == quantity)
+            .find(|(m, _)| m == monomial)
             .map(|(_, p)| p)
     }
 
-    pub fn terms(&self) -> &[(Quantity, BasePoly)] {
+    /// The full monomial terms, in insertion order.
+    pub fn terms(&self) -> &[(Monomial, BasePoly)] {
         &self.terms
+    }
+
+    /// The degree-1 terms as `(quantity, coefficient)`.  This is the view every
+    /// decode-level consumer uses: those relations never carry a ghost product.
+    pub fn quantity_terms(&self) -> impl Iterator<Item = (&Quantity, &BasePoly)> {
+        self.terms.iter().filter_map(|(monomial, coefficient)| {
+            monomial
+                .as_quantity()
+                .map(|quantity| (quantity, coefficient))
+        })
     }
 
     pub fn is_zero(&self) -> bool {
         self.terms.is_empty()
     }
 
+    /// Whether `quantity` occurs as a factor of any term (including inside a
+    /// degree-2 monomial `W*quantity`).
+    pub fn mentions(&self, quantity: &Quantity) -> bool {
+        self.terms
+            .iter()
+            .any(|(monomial, _)| monomial.contains(quantity))
+    }
+
     pub fn add(&self, other: &LinearEquation) -> LinearEquation {
         let mut result = self.clone();
-        for (quantity, coefficient) in &other.terms {
-            result.add_term(quantity.clone(), coefficient.clone());
+        for (monomial, coefficient) in &other.terms {
+            result.add_monomial(monomial.clone(), coefficient.clone());
         }
         result
     }
 
     pub fn scale(&self, factor: &BasePoly) -> LinearEquation {
         let mut result = LinearEquation::zero();
-        for (quantity, coefficient) in &self.terms {
-            result.add_term(quantity.clone(), coefficient.mul(factor));
+        for (monomial, coefficient) in &self.terms {
+            result.add_monomial(monomial.clone(), coefficient.mul(factor));
         }
         result
     }
 
-    /// A canonical quantity -> coefficient map, independent of insertion order.
+    /// Multiply every term by `monomial`: `(Σ c*m) * g = Σ c*(m*g)`.
+    pub fn multiply_monomial(&self, monomial: &Monomial) -> LinearEquation {
+        let mut result = LinearEquation::zero();
+        for (term, coefficient) in &self.terms {
+            result.add_monomial(term.mul(monomial), coefficient.clone());
+        }
+        result
+    }
+
+    /// Substitute `pivot := replacement` everywhere the pivot appears,
+    /// distributing inside a monomial: `m*pivot ↦ m*replacement`.
+    ///
+    /// This is the operation that makes a fact usable at `W * fact`: the
+    /// equation is linear over monomials, and substituting into a monomial is
+    /// exact (no division, no degree cap).
+    pub fn substitute(&self, pivot: &Quantity, replacement: &LinearEquation) -> LinearEquation {
+        let mut result = LinearEquation::zero();
+        for (monomial, coefficient) in &self.terms {
+            if monomial.contains(pivot) {
+                let rest = monomial.without(pivot);
+                for (target, target_coefficient) in replacement.terms() {
+                    result.add_monomial(rest.mul(target), coefficient.mul(target_coefficient));
+                }
+            } else {
+                result.add_monomial(monomial.clone(), coefficient.clone());
+            }
+        }
+        result
+    }
+
+    /// A canonical degree-1 quantity -> coefficient map, independent of
+    /// insertion order.  Degree-2 ghost products are not part of this view; use
+    /// [`LinearEquation::canonical_monomials`] when they may occur.
     pub fn canonical(&self) -> BTreeMap<Quantity, BasePoly> {
         let mut map: BTreeMap<Quantity, BasePoly> = BTreeMap::new();
-        for (quantity, coefficient) in &self.terms {
+        for (quantity, coefficient) in self.quantity_terms() {
             let entry = map.entry(quantity.clone()).or_default();
             let updated = entry.add(coefficient);
             *entry = updated;
@@ -1606,8 +1780,20 @@ impl LinearEquation {
         map
     }
 
+    /// A canonical monomial -> coefficient map, independent of insertion order.
+    pub fn canonical_monomials(&self) -> BTreeMap<Monomial, BasePoly> {
+        let mut map: BTreeMap<Monomial, BasePoly> = BTreeMap::new();
+        for (monomial, coefficient) in &self.terms {
+            let entry = map.entry(monomial.clone()).or_default();
+            let updated = entry.add(coefficient);
+            *entry = updated;
+        }
+        map.retain(|_, coefficient| !coefficient.is_zero());
+        map
+    }
+
     pub fn same_as(&self, other: &LinearEquation) -> bool {
-        self.canonical() == other.canonical()
+        self.canonical_monomials() == other.canonical_monomials()
     }
 
     /// Render as `lhs = rhs`.  The leading coefficient of each quantity decides
@@ -1622,6 +1808,24 @@ impl LinearEquation {
             match coefficient.leading_sign() {
                 1 => lhs.push(render_weighted(coefficient, quantity, base)),
                 -1 => rhs.push(render_weighted(&coefficient.neg(), quantity, base)),
+                _ => {}
+            }
+        }
+        format!("{} = {}", lhs.join(" + "), rhs.join(" + "))
+    }
+
+    /// Render as `lhs = rhs` over a monomial order.  This is the renderer a
+    /// ghost-bearing residual uses (`W*C` is a degree-2 key).
+    pub fn render_monomials_with(&self, base: Base, order: &[Monomial]) -> String {
+        let mut lhs = Vec::new();
+        let mut rhs = Vec::new();
+        for monomial in order {
+            let Some(coefficient) = self.coefficient_of(monomial) else {
+                continue;
+            };
+            match coefficient.leading_sign() {
+                1 => lhs.push(render_monomial_weighted(coefficient, monomial, base)),
+                -1 => rhs.push(render_monomial_weighted(&coefficient.neg(), monomial, base)),
                 _ => {}
             }
         }
@@ -1673,9 +1877,8 @@ impl MultiChannelInvariant {
             })?;
         let unit_negated = unit.neg();
         let channels: Vec<(BasePoly, Quantity)> = relation
-            .terms()
-            .iter()
-            .filter(|(quantity, _)| quantity != residual)
+            .quantity_terms()
+            .filter(|(quantity, _)| *quantity != residual)
             .map(|(quantity, weight)| (weight.scale_int(&unit_negated), quantity.clone()))
             .filter(|(weight, _)| !weight.is_zero())
             .collect();
