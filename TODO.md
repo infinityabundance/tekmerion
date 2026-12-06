@@ -14629,37 +14629,52 @@ bank is seeded with the discovery's own refinement, so that experiment showed re
 consistency, not a temporal decision advantage. The priority order below is the reviewer's.
 
 #### T11.42.1 — Build P3 from the discovered certificate (P0; the first kernel-checked discovery)
-- [ ] **T11.42.1.1** The emitter must build P3 — the outer conservation premise
+- [x] **T11.42.1.1** The emitter must build P3 — the outer conservation premise
   `B^i*C + (B^i*Zi + rest) = c + S` — from A3's certificate `D_T I = W*(pass)`, not from a
   hand-written tactic string in `inner_padown_close`.
-- [ ] **T11.42.1.2** Record `construction = discovered` **only** when that path fires; otherwise
+- [x] **T11.42.1.2** Record `construction = discovered` **only** when that path fires; otherwise
   record `template`/`fallback` explicitly.
-- [ ] **T11.42.1.3** Capture. If the residual stays at 3 with P3 coming from the engine, that is
+- [x] **T11.42.1.3** Capture. If the residual stays at 3 with P3 coming from the engine, that is
   the first kernel-checked discovery on real loop code. Report the artifact, the capture outcome
   and which path built P3.
-- [ ] **T11.42.1.4** The receipt must state whether the *accepted* P3 came from the discovery path
+- [x] **T11.42.1.4** The receipt must state whether the *accepted* P3 came from the discovery path
   or the template; no conflation.
+  **XCII.216 — done.** `carrier_ledger_from_certificate` builds P3 from `discover_madd_correction`'s
+  certificate and marks `construction=discovered`; `P1` stays `Template` (not covered). The
+  capture is `Residual` at 3 with the P3 premise gone; artifact `a157be3a…` (417259 B), snapshot
+  `088d74c9…`. Honest limit: stripping the markers reproduces the XCII.214 artifact exactly, so the
+  certificate selects the same terms the hand combination used — the marker reports the path, not
+  a different proof. Three negative controls fall back to `Template`.
 
 #### T11.42.2 — Remove the ablation confound (P0)
-- [ ] **T11.42.2.1** The no-ghost arms currently use a reconstructed XCII.175 pre-store probe,
+- [x] **T11.42.2.1** The no-ghost arms currently use a reconstructed XCII.175 pre-store probe,
   while the modern `discover_madd_remainder` would report `Candidate`. Run all four arms on the
   **identical modern input**.
-- [ ] **T11.42.2.2** Or make it a 2×2×2 with frame-as-difference as the third lever; either way the
+- [x] **T11.42.2.2** Or make it a 2×2×2 with frame-as-difference as the third lever; either way the
   arms must differ only in the stated levers.
-- [ ] **T11.42.2.3** Record the actual outcomes; the expectation that the back edge still obstructs
+- [x] **T11.42.2.3** Record the actual outcomes; the expectation that the back edge still obstructs
   without `W` on the modern input is a prediction, not a result.
-- [ ] **T11.42.2.4** The receipt names the three old differences (frame form, ghost, monomials) and
+- [x] **T11.42.2.4** The receipt names the three old differences (frame form, ghost, monomials) and
   shows each is removed or isolated.
+  **XCII.217 — done.** 2×2×2 on one modern input. Measured: all four pre-store arms return
+  `Candidate{Decomposition}` regardless of ghost/monomials; the difference arms need both
+  (otherwise `Unsupported`). **The old "no ghost ⇒ obstruction" was a basis artifact of the
+  reconstructed probe**, exactly as the reviewer said. Receipt `xcii217-ablation.md`.
 
 #### T11.42.3 — Seal the pilot now, with unread targets (P0)
-- [ ] **T11.42.3.1** Select, list and hash sealed targets **today**, drawn from routines nobody has
+- [x] **T11.42.3.1** Select, list and hash sealed targets **today**, drawn from routines nobody has
   read: post-pin additions to the corpus, or upstream routines outside the 253.
-- [ ] **T11.42.3.2** Commit the list and hashes. Every hour of hand work shrinks the pool that can
+- [x] **T11.42.3.2** Commit the list and hashes. Every hour of hand work shrinks the pool that can
   still be sealed.
-- [ ] **T11.42.3.3** Exclude any family already exposed by the 253 retrospective answers; record
+- [x] **T11.42.3.3** Exclude any family already exposed by the 253 retrospective answers; record
   the exclusion.
-- [ ] **T11.42.3.4** After the hash is committed, no hand work on a sealed target; a violation
+- [x] **T11.42.3.4** After the hash is committed, no hand work on a sealed target; a violation
   voids the run (the existing PROTOCOL rule).
+  **XCII.218 — done.** 12 targets (6 ARM/6 x86, 11 ops), selected deterministically from 230
+  eligible rows outside the 66-op touched set. Manifest `4437f90f…`, byte-identical across runs
+  (verified by the orchestrator), bound in `PROTOCOL.md` with the freeze rule. Caveat recorded:
+  local evidence cannot prove "nobody has read"; the operator attestation plus the hash commit is
+  the freeze point.
 
 #### T11.42.4 — A DSFB experiment with real ambiguity (P1)
 - [ ] **T11.42.4.1** Decode real slices for `bignum_mul_*`, `cmadd` and the add loop. Column-wise
@@ -14682,10 +14697,14 @@ consistency, not a temporal decision advantage. The priority order below is the 
   the path.
 
 #### T11.42.6 — Put `TRY` in the fail-open lint (item 5b)
-- [ ] **T11.42.6.1** P1's failure was hidden behind `TRY` — the seventh masked failure. `TRY`
+- [x] **T11.42.6.1** P1's failure was hidden behind `TRY` — the seventh masked failure. `TRY`
   belongs in the same lint as `with _ ->` and `|| true`.
-- [ ] **T11.42.6.2** Add the lint and a test; the default is fail-closed, and an experiment that
+- [x] **T11.42.6.2** Add the lint and a test; the default is fail-closed, and an experiment that
   needs `TRY` must report the residual it would otherwise hide.
+  **XCII.219 — done.** `src/tools/fail_open.rs`. The real madd tactic inventories 19 `TRY`s: 8
+  allowed (labelled premise wrappers + carrier construction), **11 unlabelled, reported as
+  follow-up**. Follow-up: extend `is_silent_catch` to `with _ -> ALL_TAC` (currently only the empty
+  unit form is flagged).
 
 #### T11.42.7 — Semantic coarsening, not only representation coarsening (review §6A)
 - [ ] **T11.42.7.1** `r_detail = r − lift(r_coarse)` is true by construction; it does not show the
@@ -14696,14 +14715,17 @@ consistency, not a temporal decision advantage. The priority order below is the 
   expressions.
 
 #### T11.42.8 — Qualify the solver's completeness claim (review §6B)
-- [ ] **T11.42.8.1** The solver sets free variables to zero during back-substitution; `2x + y = 1`
+- [x] **T11.42.8.1** The solver sets free variables to zero during back-substitution; `2x + y = 1`
   then gives `x = 1/2`, although `x = 0, y = 1` exists. Describe it as an **exact solver with a
   stronger elimination fallback and certified inconsistency detection**, not complete over
   arbitrary systems in `Z[B]`.
-- [ ] **T11.42.8.2** Update the module/eceipt claims (append-only note where a receipt already
+- [x] **T11.42.8.2** Update the module/eceipt claims (append-only note where a receipt already
   states completeness).
-- [ ] **T11.42.8.3** Add `2x + y = 1` as a test that records the limitation honestly (solved by a
+- [x] **T11.42.8.3** Add `2x + y = 1` as a test that records the limitation honestly (solved by a
   better assignment, or classified as a limitation).
+  **XCII.219 — done.** The docs carry the qualification; the append-only note is in
+  `xcii183-solver-completeness.md`; `2x+y=1` is recorded as `UnsupportedAlgebraicShape`
+  (`GreedyThenBareiss`), with `x=0,y=1` verified by exact replay.
 
 #### T11.42.9 — Selective, dependency-directed provenance retention (review §6C)
 - [ ] **T11.42.9.1** Generalise the state-preserving stepper to accumulation-aware simulation,
