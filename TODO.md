@@ -13057,7 +13057,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   capture is still `Residual` at **4 subgoals** (exit arithmetic, body, initial,
   zero-trip; snapshot `8db4d45e…`), so the evaluator is not run and no judge
   `OK`/`PROFILE` is claimed; both rows stay `superseded`, ledger 253, anchors
-  byte-identical. Receipt `research/receipts/xcii167-inner-six.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  byte-identical. Receipt `research/receipts/xcii167-inner-six.md`. **XCII.169 keeps the
+  pre-store arithmetic across the exit.** The exit now runs a non-discarding step sequence
+  (`ARM_VSTEPS_TAC` instead of `ARM_SIM_TAC`), so the outer conservation and the accumulator
+  relation survive the store and the residual goal is exactly the conservation arithmetic.
+  `SUBS_LS_*` is registered in the selected library (`selected=39`) and the six anchors stay
+  byte-identical; the survival rule, the congruence witness, the `SUBS` instantiation and the
+  zero-trip epilogue are **not** yet emitted, so the capture is still `Residual` at 4 subgoals
+  (snapshot `2691eb48…`), `madd` does not close, no judge `OK`/`PROFILE` is claimed, both rows
+  stay `superseded`, ledger 253. Receipt `research/receipts/xcii169-pre-store.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13511,20 +13519,39 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   reasoning (refuse or expand the domain). Record the class on each captured residual.
 
 ### T11.34 Closing the four `madd` obligations (review of 6 December, 01:01)
-- [ ] **T11.34.1 Pre-store decomposition.** Capture `R` in `Z = B^k z_k + R` **before** the
+- [~] **T11.34.1 Pre-store decomposition.** Capture `R` in `Z = B^k z_k + R` **before** the
   state update; then prove `Z' = B^k z'_k + R` after the store — i.e. that the unaffected
   contribution survives the actual write — and apply `NESTED_CONSERVATION`. Make it a reusable
   memory-to-arithmetic update rule, not a ghost that only remembers the old equality.
+  **Partial (XCII.169):** the exit simulation no longer discards the pre-store arithmetic.
+  `inner_padown_close` replaces `ARM_SIM_TAC` with the non-discarding
+  `ENSURES_INIT_TAC "s0" THEN ARM_VSTEPS_TAC … THEN ENSURES_FINAL_STATE_TAC` (the wrapper that
+  `ARM_SIM_TAC` is), so the residual now carries the outer conservation (hyp 33) and the
+  accumulator relation (hyp 35) at `s0`. The survival rule `Z' = B^i*znew + R` and the
+  `NESTED_CONSERVATION` application are a paper proof (receipt §4) but **not yet a kernel lemma
+  or an emitted tactic**, so goal 1 remains. Snapshot `2691eb48…`, 4 subgoals. Receipt
+  `research/receipts/xcii169-pre-store.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
   through the exact residual solver over hand construction (`T11.31.6`).
-- [ ] **T11.34.3 Register and apply the `SUBS_*` lemmas** (`SUBS_LS_BRIDGE`, `SUBS_LS_STATE`,
+  **Still open (XCII.169):** the witness is not constructed and `arith_derive::defect` was not
+  invoked to recover it; the goal-2 residual is unchanged. The `h0,l0 < B` bounds it needs are
+  carried. Classified as a missing instantiation in receipt `xcii169-pre-store.md` §5.
+- [~] **T11.34.3 Register and apply the `SUBS_*` lemmas** (`SUBS_LS_BRIDGE`, `SUBS_LS_STATE`,
   `SUBS_WRAP_NOT_NATURAL`) in the selected library and prove the decoded `SUBS` transition
-  establishes their premises.
+  establishes their premises. **Partial (XCII.169):** the three lemmas are roots in
+  `MADD_ROOTS` and recorded under `prelude_library` in `research/axis-a/kernel-lemmas.json`;
+  `check_kernel_library.sh` reports `selected=39 … prelude=9` and `===KERNEL_LIBRARY_OK===`. The
+  decoded prologue `csel`/`subs`/`bls` is **not** yet instantiated against them, so goal 3
+  remains (missing instantiation).
 - [ ] **T11.34.4 Complete the machine pointer/index invariant:** connect the evolving pointer
   registers to `u`/`v`, not only the mathematical summand (T11.32.2).
+  **Still open (XCII.169):** the summand names `u = (i+1)-n+j` and `v = i-u`, but `X14`/`X15`
+  are not carried, so the load-to-index certificate is not a conjunct (insufficient invariant).
 - [ ] **T11.34.5 Reuse the store/conservation mechanism for the zero-trip case** with `P_k = 0`.
+  **Still open (XCII.169):** the zero-trip branch is still `ALL_TAC`; `CONSERV_ZERO` is inlined
+  and the epilogue simulation is not emitted (unsupported reasoning).
 - [ ] **T11.34.6 Record every refinement under one of three categories** — mathematical discovery,
   invariant strengthening, representation refinement (XCII.167's store fix was the third).
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**

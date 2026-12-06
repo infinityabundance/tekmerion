@@ -11756,13 +11756,24 @@ fn inner_padown_close(
          whole exit. *) \
          {nonoverlap} ALL_TAC"
     );
+    // T11.34.1: the exit must carry the *pre-store* arithmetic across the store.
+    // `ARM_SIM_TAC` discards every assumption mentioning a previous state
+    // (`DISCARD_OLDSTATE_TAC`) as it steps, which erases the outer conservation
+    // and the accumulator relation before the arithmetic residual is reached.
+    // The verbose stepper does not discard old states, so the same decoded
+    // simulation leaves the pre-store relations in scope for the conservation
+    // step that follows.  This is the simulation only; the arithmetic remains a
+    // separately observable residual.
     let exit_sim = format!(
-        "(* (3.4b) inner exit simulation: the decoded b.ne is not taken and the low \
-         limb is stored; the carried relation must become the outer invariant at \
-         i+1.  The simulation is isolated from the following arithmetic so the \
-         store-update outcome is observable even when the arithmetic is not yet \
-         discharged. *) \
-         ARM_SIM_TAC {exec} (1--{exit_len})"
+        "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
+         taken and the low limb is stored; the carried relation must become the \
+         outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
+         in scope so the conservation step can use it (T11.34.1).  The pre-canon \
+         rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register \
+         reads and byte regions are in the shape the lemmas match. *) \
+         REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+         ARM_VSTEPS_TAC {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+         ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
     );
     let exit_arith = "(* (3.4c) inner exit arithmetic: the composition is the inlined \
          `NESTED_CONSERVATION` (the store/carry advance the outer invariant by the \

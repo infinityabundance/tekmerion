@@ -145,7 +145,10 @@
       { "id": "CONTAINED_SELF", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "SUBBLOCK_NONOVERLAPPING", "hyps": 0, "axiom_mask": [1, 2, 3] },
       { "id": "REGION_SUBBLOCK_CONTAINED", "hyps": 0, "axiom_mask": [1, 2, 3] },
-      { "id": "WORD_SUB_WORD", "hyps": 0, "axiom_mask": [1, 2, 3] }
+      { "id": "WORD_SUB_WORD", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "SUBS_LS_BRIDGE", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "SUBS_LS_STATE", "hyps": 0, "axiom_mask": [1, 2, 3] },
+      { "id": "SUBS_WRAP_NOT_NATURAL", "hyps": 0, "axiom_mask": [1, 2, 3] }
     ]
   },
   "lemmas": [
