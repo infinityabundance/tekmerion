@@ -229,6 +229,7 @@ fn the_break_flags_are_declared_and_default_off() {
     assert_eq!(break_mode(Some("0")), BreakMode::Off);
     assert_eq!(break_mode(Some("true")), BreakMode::Off);
     assert_eq!(break_mode(Some("negate")), BreakMode::Negate);
+    assert_eq!(break_mode(Some("noop")), BreakMode::Noop);
     assert_eq!(break_mode(Some("absent")), BreakMode::Absent);
 }
 
@@ -386,6 +387,82 @@ fn the_break_variant_changes_the_emitted_tactic() {
 }
 
 // ---------------------------------------------------------------------------
+// 4b. The `noop` break removes the closing step (the NO_TAC-exercising control)
+// ---------------------------------------------------------------------------
+
+/// Unlike `negate` (which corrupts a coefficient and can fail at parse time),
+/// `noop` replaces the construction's *final closing step* with `ALL_TAC`, so
+/// the strict `THEN NO_TAC` has a leftover goal to raise on.  This is the mode
+/// the positive-control receipt uses.
+#[test]
+fn the_noop_break_replaces_the_closing_step() {
+    let _guard = ENV_LOCK.lock().unwrap();
+    clear_flags();
+
+    // P3 clean strict: the discovered chain closes and ends in the closing
+    // rewrite followed by the strict `THEN NO_TAC`.
+    std::env::set_var(STRICT_P3_ENV, "1");
+    let p3_clean = render();
+    std::env::set_var(BREAK_P3_ENV, "noop");
+    let p3_noop = render();
+    clear_flags();
+
+    assert!(
+        p3_clean.contains("ASM_REWRITE_TAC[] THEN NO_TAC"),
+        "the clean strict P3 chain must end in its closing rewrite before NO_TAC"
+    );
+    assert!(
+        !p3_noop.contains("ASM_REWRITE_TAC[] THEN NO_TAC"),
+        "the P3 noop break must remove the chain's final closing rewrite"
+    );
+    assert!(
+        p3_noop.contains("ALL_TAC THEN NO_TAC"),
+        "the P3 noop break must leave ALL_TAC where the closing rewrite was"
+    );
+    assert!(
+        p3_noop.contains("THEN NO_TAC"),
+        "the strict obligation must remain for the broken chain to raise on"
+    );
+    assert_ne!(
+        p3_clean, p3_noop,
+        "the P3 noop break must change the tactic"
+    );
+
+    // ACC clean strict: the certified step ends in the terminal discharge
+    // followed by the strict `THEN NO_TAC`.
+    std::env::set_var(STRICT_ACC_ENV, "1");
+    let acc_clean = render();
+    std::env::set_var(BREAK_ACC_ENV, "noop");
+    let acc_noop = render();
+    clear_flags();
+
+    assert!(
+        acc_clean.contains("REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[]"),
+        "the clean strict accumulator must keep its terminal discharge"
+    );
+    assert!(
+        !acc_noop.contains("REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[]"),
+        "the ACC noop break must remove the terminal discharge"
+    );
+    assert!(
+        acc_noop.contains("REPEAT CONJ_TAC THEN ALL_TAC"),
+        "the ACC noop break must replace the discharge with ALL_TAC"
+    );
+    assert!(
+        acc_noop.contains("THEN NO_TAC"),
+        "the strict obligation must remain for the broken accumulator to raise on"
+    );
+    assert_ne!(
+        acc_clean, acc_noop,
+        "the ACC noop break must change the tactic"
+    );
+    assert_ne!(
+        acc_clean, acc_noop,
+        "the ACC noop break must change the tactic"
+    );
+}
+
+// ---------------------------------------------------------------------------
 // 5. The positive-control expectation is pinned from the receipt
 // ---------------------------------------------------------------------------
 
@@ -427,5 +504,33 @@ fn the_positive_control_expectation_is_recorded() {
     assert!(
         text.contains("falsifies the strict-ACC claim"),
         "the receipt must state the falsification plainly"
+    );
+
+    // Follow-up (XCII.236 resumed): the `noop` controls exercise the `NO_TAC`
+    // branch instead of a parse-time type error, and the clean strict captures
+    // remain `Residual` at 2.  Pin all four follow-up outcomes.
+    assert!(
+        text.contains("TEKMERION_BREAK_P3=noop"),
+        "the receipt must record the P3 noop control command"
+    );
+    assert!(
+        text.contains("TEKMERION_BREAK_ACC=noop"),
+        "the receipt must record the ACC noop control command"
+    );
+    assert!(
+        text.contains("Failure(\"NO_TAC\")"),
+        "the receipt must record the observed NO_TAC exceptions"
+    );
+    assert!(
+        text.matches("EMITTED_SUBGOALS=2").count() >= 2,
+        "the receipt must record both clean strict residual counts of 2"
+    );
+    assert!(
+        text.matches("\"subgoals\":2").count() >= 2,
+        "the receipt must record both clean strict outcomes as Residual at 2"
+    );
+    assert!(
+        text.contains("controls produce `TacticFailed`"),
+        "the receipt must pin the follow-up result"
     );
 }

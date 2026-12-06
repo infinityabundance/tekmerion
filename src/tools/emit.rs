@@ -12021,15 +12021,19 @@ pub enum BreakMode {
     Off,
     /// Corrupt the selected construction so the chain cannot close.
     Negate,
+    /// Replace the construction's final closing step with `ALL_TAC`, leaving its
+    /// goal open so the trailing `THEN NO_TAC` raises `Failure "NO_TAC"`.
+    Noop,
     /// Pretend the certificate/ledger is unavailable.
     Absent,
 }
 
-/// Interpret a raw `TEKMERION_BREAK_*` value.  Only `negate` and `absent` are
-/// recognised; unset and every other value are off.
+/// Interpret a raw `TEKMERION_BREAK_*` value.  Only `negate`, `noop` and
+/// `absent` are recognised; unset and every other value are off.
 pub fn break_mode(value: Option<&str>) -> BreakMode {
     match value {
         Some("negate") => BreakMode::Negate,
+        Some("noop") => BreakMode::Noop,
         Some("absent") => BreakMode::Absent,
         _ => BreakMode::Off,
     }
@@ -12079,6 +12083,21 @@ pub enum ConstructionMode {
     TemplateFallback,
     /// Strict on, certificate available: the strict (`THEN NO_TAC`) construction.
     StrictCertificate,
+}
+
+/// XCII.236 (T11.44.1): **negative control only**.
+///
+/// Replaces the P3 `EQ_TRANS` chain's final closing rewrite with `ALL_TAC`, so
+/// the chain leaves its last goal open.  With `TEKMERION_STRICT_P3=1` the
+/// trailing `THEN NO_TAC` then raises `Failure "NO_TAC"` — a leftover-goal
+/// failure, unlike the `negate` control's parse-time type error.  Never set on a
+/// real run.
+fn break_p3_chain(core: &str) -> String {
+    const TAIL: &str = "ASM_REWRITE_TAC[]";
+    match core.rfind(TAIL) {
+        Some(at) => format!("{}{}{}", &core[..at], "ALL_TAC", &core[at + TAIL.len()..]),
+        None => core.to_string(),
+    }
 }
 
 /// Negate a solved unit coefficient, matching [`scaled_term`]'s rendering
@@ -12177,7 +12196,10 @@ fn accumulator_driver(
         base,
         base_sq,
         certified: true,
-        broken: break_acc_requested() == BreakMode::Negate,
+        // XCII.236 (T11.44.1): `negate` and `noop` both replace the terminal
+        // discharge with `ALL_TAC`, leaving the accumulator's final conjuncts
+        // open so the strict `THEN NO_TAC` raises.
+        broken: matches!(break_acc_requested(), BreakMode::Negate | BreakMode::Noop),
     }
 }
 
@@ -12232,7 +12254,7 @@ fn carrier_p3_chain(
     let rfact = format!("{correction} + ({decomp_term} + Rghost) = {rhs}");
     let lfact = format!("({correction} + {decomp_term}) + Rghost = {rhs}");
     let bicvz = format!("{correction} + {zreg}");
-    format!(
+    let chain = format!(
         "RULE_ASSUM_TAC(REWRITE_RULE[ADD1; SUB_0]) THEN REWRITE_TAC[ADD1; SUB_0; ADD_CLAUSES] THEN \
          ASM_REWRITE_TAC[ADD_ASSOC] THEN \
          SUBGOAL_THEN `{decomp_bnf}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
@@ -12248,7 +12270,14 @@ fn carrier_p3_chain(
            UNDISCH_TAC `{rfact}` THEN REWRITE_TAC[ADD_ASSOC] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]; \
            ALL_TAC ] THEN \
          ASM_REWRITE_TAC[]"
-    )
+    );
+    // XCII.236 (T11.44.1): negative control only.  `noop` leaves the final goal
+    // open so the strict `THEN NO_TAC` raises, exercising that branch.
+    if break_p3_requested() == BreakMode::Noop {
+        break_p3_chain(&chain)
+    } else {
+        chain
+    }
 }
 
 /// XCII.224 (T11.34.3): inline lemmas the decoded-prologue branch decision uses.
@@ -13437,6 +13466,17 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         format!("TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith})")
     };
+    // XCII.236 (T11.44.1): in strict-accumulator mode the body step is emitted
+    // unguarded.  Its `THEN NO_TAC` raise must reach the capture harness as a
+    // `TacticFailed`; the previous `TRY (body_step)` swallowed it and reported a
+    // residual instead (the ACC falsification in the XCII.236 receipt).  The
+    // default text keeps the guard.  The trailing `;` belongs to the arm so the
+    // guarded default stays byte-for-byte while the strict arm is unguarded.
+    let body_arm = if strict_acc {
+        format!("{body_step};")
+    } else {
+        format!("TRY ({body_step});")
+    };
     Ok(format!(
         "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
@@ -13451,7 +13491,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
            {inner} THEN REPEAT CONJ_TAC THENL \
            [ TRY (ASM_ARITH_TAC); \
              TRY ({initial}); \
-             TRY ({body_step}); \
+             {body_arm} \
              TRY ({back_step}); \
              {exit_tail} ] ])"
     ))
