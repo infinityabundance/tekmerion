@@ -7,6 +7,25 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The inverse telescoper: the Rust surface (T11.38.1–T11.38.3, T11.38.6)
+
+- **`D_T` and its inverse are one kernel/image question.** `src/tools/arith_derive/inverse.rs`
+  defines `D_T F = F(s') − F(s)` reusing `transition_difference`, the reduced residual
+  `ExactResidual`, and the affine-set statement `D_T^{-1}g = {F : D_T F = g}` (a solution plus any
+  element of `ker D_T` is a solution).
+- **Correction by inversion.** `ExactInverseTelescoper` solves `D_T G = r` over an `AdmissibleBasis`
+  with exact `Z[B]` elimination, forms `I = F − G`, and certifies `D_T I = 0` via
+  `InverseCertificate`. It refuses `G = F` (`VacuousCorrection`), an unconstrained residual
+  variable, and a generator flagged as non-contributing.
+- **Decomposition discovery.** The same exact solver handles `Q = Σ_i λ_i E_i`; `DiscoveryOutcome`
+  distinguishes `Candidate`, `Obstruction` (with the residual and missing dependencies),
+  `Unsupported`, and `BudgetExhausted`. An obstruction is about the supplied basis, never an
+  impossibility proof.
+- **Tests.** `tests/xcii174_inverse.rs`: six tests, all green; full `cargo test --offline` green
+  (107 `test result:` blocks, 0 failures) and clippy `-D warnings` clean; ledger untouched at 253;
+  the six published anchors byte-identical. No kernel certification; candidates are proposals.
+  Receipt `xcii174-inverse.md`.
+
 ### The pointwise destination frame is proved; the exit applies it (T11.37.1–T11.37.3)
 
 - **The pointwise frame is a kernel lemma.** `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`
