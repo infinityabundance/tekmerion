@@ -44,6 +44,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_PARTIAL_TERMS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_SIM_BACKEND",
+    "TEKMERION_STRICT_P3",
 ];
 
 /// Variables the **OCaml bridge** (`tools/*.ml`, invoked by the emitter) reads.
@@ -76,6 +77,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_SIM_BACKEND",
     "TEKMERION_SLICE_CONTROL",
     "TEKMERION_SLICE_DEBUG",
+    "TEKMERION_STRICT_P3",
 ];
 
 /// The behavioural flags that change the reasoning path but are not
@@ -506,6 +508,7 @@ mod tests {
             Some("drop-largest".to_string()),
         );
         env.insert("TEKMERION_SLICE_DEBUG".to_string(), None);
+        env.insert("TEKMERION_STRICT_P3".to_string(), None);
         EffectiveConfig::from_entries(env, mint(true, false)).expect("sample config")
     }
 
