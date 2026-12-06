@@ -14495,8 +14495,9 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   **XCII.193 — done.** `signature.rs`: eight classes, name-independent structural retrieval,
   candidates only, exact `(worked, matched)` precision, `coarsest_level_at_least`. `Retrieval` has
   no acceptance field. Receipt `research/receipts/xcii193-signature-bank.md`, pre-registration
-  `research/experiments/coarsening-precision.md`. Honest limit: retrieval keys on the structural
-  shape, not yet on an e-graph class id (T11.41.6.4's e-graph part is unstarted).
+  `research/experiments/coarsening-precision.md`. **XCII.196** adds the e-graph part: `EGraph`
+  `define(C := X6 + B*X7)` puts the atom and the expansion in one class, and `ClassBank` keys
+  fingerprints on the class id. Only definitional unions, no general congruence closure.
 
 #### T11.41.7 — Measure aliasing; coarsen only as far as precision holds
 - [x] **T11.41.7.1** Define per-level precision: `P(stored remedy works | match)`. Coarsen as far
@@ -14512,7 +14513,9 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   drift is a resolution artefact. Test the transport rule.
   **XCII.193 — partial.** Drift/slew are exact and tested; `transport` currently admits only the
   identity case and refuses a genuine level change, so the cross-level transport rule is declared
-  but not implemented. This is recorded, not silently accepted.
+  but not implemented. **XCII.196 — done.** `transport_with` applies `coarsen` to the coarse
+  component, verifies `lift(coarse) + detail == original` exactly, refuses a finer target, and
+  propagates a coarsening refusal as `CoarseningFailed(reason)`.
 - [x] **T11.41.7.4** Use the multiscale signals to distinguish local from global progress (e.g.
   primitive residuals improving while the outer invariant is unresolved => the missing relation is
   compositional). Record this as an inference, not a theorem.
