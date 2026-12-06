@@ -13065,7 +13065,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   byte-identical; the survival rule, the congruence witness, the `SUBS` instantiation and the
   zero-trip epilogue are **not** yet emitted, so the capture is still `Residual` at 4 subgoals
   (snapshot `2691eb48…`), `madd` does not close, no judge `OK`/`PROFILE` is claimed, both rows
-  stay `superseded`, ledger 253. Receipt `research/receipts/xcii169-pre-store.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  stay `superseded`, ledger 253. Receipt `research/receipts/xcii169-pre-store.md`. **XCII.170 makes
+  the survival rule a kernel lemma:** `BIGNUM_FROM_MEMORY_UPDATE_64` is proved against the
+  genuine prelude (`hyps=0`, `mask=[1,2,3]`, sha256 `bf813650…`), rooted in `MADD_ROOTS` and
+  recorded under `prelude_library` (`selected=40`, `prelude=10`), and the exit ghosts the
+  pre-store remainder `Rghost` at `s1` before the store. The end-to-end chain still does not
+  close: the capture is `Residual` at 4 subgoals (snapshot `e79ec552…`) because the target
+  statement lacks the lemma's within-array non-overlap premise and the residual lacks the
+  `s5` whole-array frame, so the rule and `NESTED_CONSERVATION` are not instantiated; `madd`
+  refuses, no judge `OK`/`PROFILE` is claimed, both rows stay `superseded`, ledger 253.
+  Receipt `research/receipts/xcii170-mem-update.md`. Transfer the mechanism to x86 (`madd`),
+  255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13531,6 +13541,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `NESTED_CONSERVATION` application are a paper proof (receipt §4) but **not yet a kernel lemma
   or an emitted tactic**, so goal 1 remains. Snapshot `2691eb48…`, 4 subgoals. Receipt
   `research/receipts/xcii169-pre-store.md`.
+  **XCII.170 — the rule is now a kernel lemma.** `BIGNUM_FROM_MEMORY_UPDATE_64` is proved in
+  HOL against the genuine prelude with `hyps=0`, `mask=[1,2,3]`, sha256 `bf813650…`; it is a
+  root (`MADD_ROOTS`) and a `prelude_library` entry (`check_kernel_library.sh`:
+  `roots=23 selected=40 prelude=10`, `===KERNEL_LIBRARY_OK===`), so the inlined answer carries it.
+  The emitter now splits the non-discarding stepper after the branch and ghosts the pre-store
+  remainder `Rghost` at `s1` **before** the store. The exit still does **not** close (4
+  subgoals, snapshot `e79ec552…`): the target statement never supplies the lemma's pointwise
+  within-array non-overlap (`8*p <= 2 EXP 64` is absent), and the residual never ties the whole
+  `read (bytes(z,8p)) s5` to the written state, so neither the rule nor
+  `NESTED_CONSERVATION` + `NSUM_APPEND_ONE` can be instantiated. Those are the two concrete
+  missing frame facts. Receipt `research/receipts/xcii170-mem-update.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
