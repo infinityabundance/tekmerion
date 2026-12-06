@@ -13,13 +13,17 @@
 //!
 //! # Transfer between resolutions
 //!
-//! A trajectory requires one resolution.  [`transport`] admits only the identity
-//! case in this module: moving an observation to the resolution it already has.
-//! Any genuine change of resolution needs an explicit coarsening operator with
-//! its own definition and refinement context, which is not part of this module;
-//! [`transport`] therefore refuses it as [`TransportRefusal::IncomparableResolutions`]
-//! rather than silently reinterpreting residuals in a foreign basis.  Real
-//! coarsening is supplied by `coarsen.rs`; this layer does not guess.
+//! [`transport`] admits only the identity case: moving an observation to the
+//! resolution it already has.  [`transport_with`] performs a genuine level change
+//! by delegating to the exact coarsening operator in [`coarsen`]: transporting the
+//! coarse component `r` to `target` is exactly `coarsen(r, plan, context)`, and
+//! the resulting observation's `coarse`/`detail` are that coarsening's exact
+//! components at `target`.  A target finer than the observation's level is
+//! refused as [`TransportRefusal::IncomparableResolutions`] -- this layer never
+//! invents a refinement -- and a coarsening the operator refuses is surfaced as
+//! [`TransportRefusal::CoarseningFailed`] rather than silently reinterpreted.
+//! [`trajectory`] still requires one resolution, so a caller mixing levels must
+//! transport explicitly with [`transport_with`] before asking for drift and slew.
 //!
 //! # Progress is an inference
 //!
@@ -27,7 +31,7 @@
 //! theorem and it does not discharge anything.  It observes whether the drift
 //! magnitude shrank at the finest and at the coarsest resolution present.
 
-use super::coarsen::CoarseningStep;
+use super::coarsen::{coarsen, CoarseningContext, CoarseningPlan, CoarseningStep};
 use super::exact_int::ExactInt;
 use super::expr::{BasePoly, LinearEquation};
 use super::inverse::ExactResidual;
@@ -64,24 +68,29 @@ pub fn decompose(observation: &LevelObservation) -> MultiscaleResidual {
 }
 
 /// Why a transport was refused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TransportRefusal {
-    /// The two observations live at incomparable resolutions.  In this module
-    /// the only admitted transport is the identity; a genuine change of level
-    /// would need an explicit coarsening operator.
+    /// The two observations live at incomparable resolutions.  The identity is
+    /// always admitted; a target finer than the observation's level is refused
+    /// because this layer does not invent a refinement.
     IncomparableResolutions {
         /// The observation's resolution.
         from: CoarseningStep,
         /// The requested resolution.
         to: CoarseningStep,
     },
+    /// A level change required a coarsening the operator refused.  The string is
+    /// the [`super::coarsen::CoarseningRefusal`]'s reason, so the transport never
+    /// passes silently when the coarse form cannot be built.
+    CoarseningFailed(String),
 }
 
 /// Transport `obs` to `target`.
 ///
 /// The only admitted case is `target == obs.level` (the identity).  Any other
 /// target is refused: without the coarsening operator and its definitions, the
-/// residuals would be reinterpreted in a basis they were not computed in.
+/// residuals would be reinterpreted in a basis they were not computed in.  Use
+/// [`transport_with`] when an explicit coarsening operator is available.
 pub fn transport(
     obs: &LevelObservation,
     target: CoarseningStep,
@@ -94,6 +103,43 @@ pub fn transport(
             to: target,
         })
     }
+}
+
+/// Transport an observation to `target` using an explicit coarsening operator.
+///
+/// Transporting the coarse component `r = observation.coarse` from its current
+/// level to `target` is exactly `coarsen(r, plan, context)`.  The returned
+/// observation has `coarse = result.coarse`, `detail = result.detail`, and
+/// `level = target`; by [`super::coarsen::CoarseningResult::check`], lifting the
+/// new coarse and adding the new detail reproduces `r` exactly.
+///
+/// A `target` finer than the observation's level is refused as
+/// [`TransportRefusal::IncomparableResolutions`]: this API does not invent a
+/// refinement.  A coarsening the operator refuses is surfaced as
+/// [`TransportRefusal::CoarseningFailed`] carrying the operator's reason, never
+/// as a silent pass.
+pub fn transport_with(
+    observation: &LevelObservation,
+    target: CoarseningStep,
+    plan: &CoarseningPlan,
+    context: &CoarseningContext,
+) -> Result<LevelObservation, TransportRefusal> {
+    if target.rank() < observation.level.rank() {
+        return Err(TransportRefusal::IncomparableResolutions {
+            from: observation.level,
+            to: target,
+        });
+    }
+    let result = coarsen(observation.coarse.relation(), plan, context)
+        .map_err(|refusal| TransportRefusal::CoarseningFailed(refusal.to_string()))?;
+    // The decomposition must replay exactly; refuse rather than carry a
+    // transport that would not reconstruct the original coarse component.
+    result.check().map_err(TransportRefusal::CoarseningFailed)?;
+    Ok(LevelObservation {
+        level: target,
+        coarse: ExactResidual::new(result.coarse),
+        detail: ExactResidual::new(result.detail),
+    })
 }
 
 /// The exact drift and slew of one observation against its predecessor.
@@ -110,9 +156,10 @@ pub struct DriftSlew {
 /// Compute the exact drift and slew of `observations`.
 ///
 /// All observations must share one resolution.  A mixed-level slice is refused
-/// with [`TransportRefusal::IncomparableResolutions`]; it must be transported to
-/// a common resolution first (possible here only when the observations already
-/// share it).  An empty slice yields an empty trajectory.
+/// with [`TransportRefusal::IncomparableResolutions`]; the caller must transport
+/// the observations to a common resolution explicitly -- with [`transport`] for
+/// the identity case or [`transport_with`] for a genuine level change -- before
+/// asking for drift and slew.  An empty slice yields an empty trajectory.
 pub fn trajectory(observations: &[LevelObservation]) -> Result<Vec<DriftSlew>, TransportRefusal> {
     let Some(first) = observations.first() else {
         return Ok(Vec::new());
