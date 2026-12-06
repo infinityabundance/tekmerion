@@ -14376,3 +14376,168 @@ Cross-references mark where an item restates and **now executes** an earlier fil
 5. T11.40.6 and T11.40.9 (representation discovery, sealed pilot, ablation).
 6. T11.40.10–T11.40.13 (generalisation, cost model, literature, positioning).
 7. T11.40.14 throughout; T11.40.15 as a standing prohibition.
+
+### T11.41 Intake 2026-12-06: DSFB Hierarchical Residual Inversion (aggressive coarsening)
+
+Append-only. The design principle is: **coarsen aggressively for search and the bank; refine
+selectively where the residual demands it; certify at the finest necessary level; preserve
+evidence completely.** Coarsening cannot create mathematics; it can only expose it.
+
+#### T11.41.0 — The three operations (binding frame)
+- [ ] **T11.41.0.1** Distinguish, in code and in the ledger: **forward telescoping** (compress
+  verified local relationships into a global summary), **aggressive coarsening** (organise
+  structures into higher-level mathematical objects), **inverse telescoping** (expand a selected
+  object into the intermediate relationships certification needs). The architecture moves between
+  levels according to the residual; it never picks one level permanently.
+- [ ] **T11.41.0.2** Record the design rule verbatim: *reason at the highest useful mathematical
+  level; refine only where the residual demands it; certify at the necessary semantic level.*
+
+#### T11.41.1 — Multiresolution hierarchy L0–L5
+- [ ] **T11.41.1.1** Define six levels with typed contents: **L5** specification; **L4** algorithm
+  (multiplication, reduction, inversion); **L3** conservation (outer/inner inductive relations);
+  **L2** arithmetic structures (carry chains, convolution, memory partitions); **L1** semantic
+  transitions (weighted instruction equations and state effects); **L0** machine primitives
+  (registers, flags, words, memory, instructions).
+- [ ] **T11.41.1.2** DSFB may observe residuals at every level. The fine levels retain exact
+  semantic evidence; the coarse levels retain mathematical meaning, dependency structure and
+  reusable interfaces.
+- [ ] **T11.41.1.3** The signature bank operates across the hierarchy, not only at the level where
+  HOL leaves a residual.
+- [ ] **T11.41.1.4** Cross-ISA equivalence: ARM `ADCS` and x86 `ADCX` have different machine
+  semantics but share a weighted carry-conservation *coarse* signature; the fingerprint is shared,
+  the certificates remain architecture-specific. Test this as a typed equality of coarse
+  signatures with non-equal fine evidence.
+
+#### T11.41.2 — Exact coarsening only on the certificate path (discipline)
+- [ ] **T11.41.2.1** `C := X6 + B*X7` is a **definition**, not a lossy abstraction; the kernel can
+  unfold it. Every coarse atom on the certificate path must carry its defining equation and its
+  unfolding, as typed objects.
+- [ ] **T11.41.2.2** Lossy abstractions (dropping bounds, reducing modulo something) are permitted
+  for **fingerprints only** and must never reach a certificate. Enforce this with distinct types
+  or distinct modules for `search/match` and `certify`, not with a comment.
+- [ ] **T11.41.2.3** Record the example: the no-wraparound obligation `C + z_old + P < B^3` is
+  exactly the information a coarse carry atom hides, so it must be re-exposed (not assumed) before
+  certification. Split: search and match on the coarse form; certify on the fine form; keep the
+  linking definitions typed.
+
+#### T11.41.3 — Coarse atoms are derived from semantics, never from print or human proofs
+- [ ] **T11.41.3.1** Carry pairs come from widening products and `adc`/`adcs` chains in the
+  **decoded transition**, not from a routine name or a human proof.
+- [ ] **T11.41.3.2** Arrays come from the memory footprint; exponent ghosts come from
+  register-dependent exponents. Grouping `X6` and `X7` because Harrison's line 128 groups them is
+  leakage; the grouping must be re-derived (same rule as T11.35.2, identity at construction).
+- [ ] **T11.41.3.3** A test must delete the human-proof-shaped input and still derive the same
+  grouping from the decoded chain, or record a refusal.
+
+#### T11.41.4 — Multiresolution residual decomposition (exact)
+- [ ] **T11.41.4.1** Define a coarsening operator `C: R_f -> R_c` and a lifting `P` with
+  `C P = I` on the supported coarse space, and the decomposition
+  `r = P C r + (I - P C) r` into **coarse** and **detail** components.
+- [ ] **T11.41.4.2** Implement it exactly for the supported algebraic domains (reuse
+  `ExactInt`/`BasePoly`/`LinearEquation`); no floating point.
+- [ ] **T11.41.4.3** The bank receives both signals: the large-scale obstruction and the
+  fine-grained discrepancy the coarse representation cannot explain. Record both in every
+  observation.
+
+#### T11.41.5 — Coarsening must not hide errors (the cancellation danger)
+- [ ] **T11.41.5.1** Encode the counterexample: `r = (q, -q)` with `C = [1 1]` gives `C r = 0` while
+  `r != 0`.
+- [ ] **T11.41.5.2** **Coarse residual zero must never, by itself, mean proof acceptance.**
+  Acceptance requires the kernel to establish that the aggregate is what the specification needs.
+- [ ] **T11.41.5.3** Cancellation patterns themselves are fingerprints (a coarse closure with
+  nonzero fine detail is a *specific* defect, not a success). Add an adversarial test suite where
+  coarsening hides a nonzero fine residual and the engine must refuse to accept.
+
+#### T11.41.6 — The signature bank as a library of defect structures
+- [ ] **T11.41.6.1** Implement the coarse node DAG: `CoarseNode { id, kind, children,
+  interface, evidence, residual }`, `MathematicalStructure { CarryChain, BorrowChain,
+  PartialProduct, WeightedSum, MemoryPartition, RangeConstraint, ModularReduction,
+  ConservationLaw, Composition }`, `ResidualDecomposition { coarse, detail, context }`. DAG sharing
+  of components and derivations; each node retains its underlying expressions, assumptions and
+  construction provenance.
+- [ ] **T11.41.6.2** Each fingerprint carries: mathematical shape, domain, state correspondence,
+  dependency topology, candidate refinement, and historical outcome. The bank is a library of
+  **defect structures and admissible transformations**, not a database of past errors.
+- [ ] **T11.41.6.3** Seed the eight fingerprint classes and test each against a constructed case:
+  unmatched radix-weighted boundary term (missing carry potential); unresolved highest-word
+  contribution (overflow bound required); whole-array discrepancy with a localised write (missing
+  memory partition); opposing contributions at adjacent boundaries (telescoping candidate);
+  discrepancy only at loop exit (incomplete invariant-to-postcondition bridge); coarse closure with
+  fine discrepancies (cancellation); repeated discrepancy across nested loops (missing
+  compositional conservation law); equivalent coarse signatures across ISAs (transferable
+  mechanism).
+- [ ] **T11.41.6.4** Keep several levels (flat -> carriers grouped -> arrays as values -> exponent
+  ghosts). Retrieve at the coarsest level, confirm at a finer level, certify at the finest. Key
+  fingerprints on equivalence-class identity (an e-graph-style class, e.g. `C` and `X6 + B*X7` in
+  one class), so no single level of granularity must be chosen.
+- [ ] **T11.41.6.5** The discovery engine stays **outside the trusted computing base**; its output
+  is a candidate plus a proposed transformation, and the kernel is the judge.
+
+#### T11.41.7 — Measure aliasing; coarsen only as far as precision holds
+- [ ] **T11.41.7.1** Define per-level precision: `P(stored remedy works | match)`. Coarsen as far
+  as precision holds and no further. Pre-register the measurement before running it.
+- [ ] **T11.41.7.2** A false retrieval costs search budget and must be recorded as a cost, not
+  hidden. Integrate with the existing Episteme calibration where possible; if it is not available,
+  record the local measurement and say so.
+- [ ] **T11.41.7.3** Multiscale drift/slew: for each level `l`, `r_t^(l) = C_l r_t`,
+  `d_t^(l) = r_t^(l) - r_{t-1}^(l)`, `s_t^(l) = d_t^(l) - d_{t-1}^(l)`. If `C` changes between
+  attempts, **transport the observations into a common representation first**; otherwise apparent
+  drift is a resolution artefact. Test the transport rule.
+- [ ] **T11.41.7.4** Use the multiscale signals to distinguish local from global progress (e.g.
+  primitive residuals improving while the outer invariant is unresolved => the missing relation is
+  compositional). Record this as an inference, not a theorem.
+
+#### T11.41.8 — The `madd` development case (first application)
+- [ ] **T11.41.8.1** Coarsen the obstruction `{Z_k, B^k z_k, R}` into one `DestinationPartition`
+  object carrying: affected limb, unaffected region, positional weight, preservation obligation,
+  whole-array update.
+- [ ] **T11.41.8.2** Show the coarse residual: flat `W*X6 + B*W*X7 - B*W*X6' - B^2*W*X7'` becomes
+  `W*(C - B*C')` with `C = X6 + B*X7`; one bank entry, one generator instead of two.
+- [ ] **T11.41.8.3** Assemble at the coarse level: `dZ = B^k (z'_k - z_k)`, `B*C_{k+1} + z'_k =
+  C_k + z_k + P_k`, `dS = B^k P_k`, hence `d(Z + B^k C_k - S) = 0`. Expand only the unresolved
+  components into machine-semantic obligations.
+- [ ] **T11.41.8.4** Show the same coarse signature arises for the add loop (one-word carry),
+  `cmadd`, column-wise `mul` and Montgomery reduction; report each as derived / refused, never as
+  covered. This is the family-transfer hypothesis, and it is untested until measured.
+- [ ] **T11.41.8.5** Fewer atoms must reduce the solver's false obstructions: record the atom and
+  provider counts at each level, and confirm the degree-2 basis and coarsening compose (one `W*C`
+  generator where the flat form needs two).
+
+#### T11.41.9 — The five-configuration experiment (pre-registered)
+- [ ] **T11.41.9.1** Define configurations **A** flat algebraic solver; **B** coarsening + static
+  inference; **C** coarsening + inverse telescoping; **D** coarsening + residual-directed
+  signature matching; **E** full multiresolution with aligned drift and slew. Freeze permitted
+  semantics, constructors, library and budget.
+- [ ] **T11.41.9.2** Metrics: complete proof acceptance, total computation, peak memory,
+  successful cross-family transfer, human interventions. **D vs E** is the decisive temporal test.
+- [ ] **T11.41.9.3** Include the adversarial cases from T11.41.5 in every configuration; a
+  configuration that accepts a coarse-zero residual is disqualified.
+- [ ] **T11.41.9.4** Write the configurations and thresholds **before** running; report the actual
+  outcome even if it is negative.
+
+#### T11.41.10 — Literature and novelty (receipted)
+- [ ] **T11.41.10.1** Position against: algebraic multigrid / adaptive smoothed aggregation
+  (coarse correction, selective refinement, preservation of important modes); abstract
+  interpretation (Giacobazzi–Ranzato–Scozzari, *Making Abstract Interpretations Complete*); CEGAR
+  (refine only where abstraction is insufficient); large-block / adjustable-block encoding
+  (granularity affects verification cost); equality saturation / `egg` (non-destructive
+  representations, cost-based extraction).
+- [ ] **T11.41.10.2** State explicitly that multigrid convergence does **not** transfer
+  automatically to theorem proving and that the connection would need its own formal analysis.
+- [ ] **T11.41.10.3** Claim novelty only for the integration: exact, temporally informed
+  residual-signature coarsening for certified arithmetic proof decompositions. The components are
+  prior art.
+
+#### T11.41.11 — Order of execution (this intake)
+1. T11.41.1–T11.41.4 (levels, exact coarsening, decomposition; pure code).
+2. T11.41.5 (cancellation refusals and the adversarial suite).
+3. T11.41.6 (the DAG and the eight-class bank).
+4. T11.41.7 (multiscale drift/slew and precision).
+5. T11.41.8 (`madd` and the family signatures).
+6. T11.41.9–T11.41.10 (experiment protocol, literature).
+7. T11.41.2/11.41.3 disciplines throughout; T11.41.6.5 keeps discovery outside the TCB.
+
+#### T11.41.12 — Non-goals
+- [ ] **T11.41.12.1** Do not let a coarse fingerprint or a lossy abstraction stand in for a
+  certificate, and do not replace the kernel's judgement with a match.
+- [ ] **T11.41.12.2** Do not claim a transfer result before the family signatures are measured.
