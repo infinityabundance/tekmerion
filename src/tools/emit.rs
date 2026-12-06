@@ -12317,6 +12317,48 @@ let MADD_LS_PURE = prove
   ARITH_TAC) in
 "#;
 
+/// XCII.239 (T11.44.6): the arithmetic the prologue accumulator close needs.
+///
+/// `MADD_ADC_CARRY` recovers the boolean link `ACCUMULATE_ARITH_TAC` does not
+/// retain: the real carry equation `B*bitval k + s = n` with `s < B` pins `k`
+/// to `B <= n`.  `MADD_ACC_FOLD` then folds the two carry equations at their
+/// literal `bitval` spelling into the three-word accumulator identity.  Both
+/// are local to the emitted tactic (no prelude change), like the prologue
+/// helpers above.
+const MADD_ACC_CLOSE_HELPERS: &str = r#"let MADD_ADC_CARRY = prove
+ (`!k:bool s n:num.
+      s < 2 EXP 64 /\ 2 EXP 64 * bitval k + s = n
+      ==> (k <=> 2 EXP 64 <= n)`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `k:bool` THEN
+  REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES] THEN
+  STRIP_TAC THEN ASM_ARITH_TAC) in
+let MADD_ACC_FOLD = prove
+ (`!h0 l0 Z b2 b3 s2 s3:num.
+      h0 < 2 EXP 64 /\ l0 < 2 EXP 64 /\ Z < 2 EXP 64 /\
+      b2 = bitval (2 EXP 64 <= l0 + Z) /\
+      b3 = bitval (2 EXP 64 <= h0 + b2) /\
+      s2 = (l0 + Z) MOD 2 EXP 64 /\
+      s3 = (h0 + b2) MOD 2 EXP 64
+      ==> s2 + 2 EXP 64 * s3 + 2 EXP (2 * 64) * b3 =
+          2 EXP 64 * h0 + l0 + Z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `l0 + Z < 2 * 2 EXP 64` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `b2 <= 1` ASSUME_TAC THENL
+   [UNDISCH_TAC `b2 = bitval (2 EXP 64 <= l0 + Z)` THEN
+    REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN REWRITE_TAC[] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `h0 + b2 < 2 * 2 EXP 64` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `(l0 + Z) MOD 2 EXP 64 =
+     (if l0 + Z < 2 EXP 64 then l0 + Z else (l0 + Z) - 2 EXP 64)` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC MOD_CASES THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `(h0 + b2) MOD 2 EXP 64 =
+     (if h0 + b2 < 2 EXP 64 then h0 + b2 else (h0 + b2) - 2 EXP 64)` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC MOD_CASES THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN REWRITE_TAC[bitval] THEN
+  REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+  REPEAT (POP_ASSUM MP_TAC) THEN ARITH_TAC) in
+"#;
+
+
 /// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
 /// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
 /// build.  `taken = true` states the condition (zero extent, `b.ls` taken),
@@ -12370,6 +12412,81 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
             [ MATCH_MP_TAC (ISPECL [`{ta}`; `{n}:num`] MADD_VAL_CSEL_SUB) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
            {tail}; \
            ALL_TAC ]"
+    )
+}
+
+
+/// XCII.239 (T11.44.6): the prologue accumulator conjunct, closed from the
+/// retained carry chain.  `ACCUMULATE_ARITH_TAC` keeps the real equations
+/// `B*bitval carry_sK + val sum_sK = ...` but drops the boolean link to the
+/// literal comparison, so the two spellings cannot be joined by `REAL_RING`.
+/// This renders the recovery: normalise the entry ghosts, convert the two real
+/// equations to `num`, read `sum_sK` back as the `MOD` of its summand through
+/// `MOD_UNIQ`, and fold with `MADD_ACC_FOLD`.  It is emitted only for the
+/// decoded `adds/adcs` pair (steps 2 and 3); any other shape keeps the previous
+/// accumulator template.
+fn prologue_accumulator_close(
+    result: &str,
+    body_index: &str,
+    prologue_len: usize,
+    low: &str,
+    mid: &str,
+) -> String {
+    let zreg = format!(
+        "val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) s0)"
+    );
+    let zpost = format!(
+        "val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) s{prologue_len})"
+    );
+    let b2 = format!("bitval (2 EXP 64 <= val (read {low} s0) + {zreg})");
+    let b3 = format!("val (word (bitval (2 EXP 64 <= val (read {mid} s0) + {b2})))");
+    let n2 = format!("2 EXP 64 * bitval carry_s2 + val sum_s2 = val (read {low} s0) + {zreg}");
+    let n3 = format!("2 EXP 64 * bitval carry_s3 + val sum_s3 = val (read {mid} s0) + {b2}");
+    let m2 = format!("val sum_s2 = (val (read {low} s0) + {zreg}) MOD 2 EXP 64");
+    let m3 = format!("val sum_s3 = (val (read {mid} s0) + {b2}) MOD 2 EXP 64");
+    let word_fact = format!("{b3} = bitval (2 EXP 64 <= val (read {mid} s0) + {b2})");
+    format!(
+        "(* XCII.239 prologue accumulator: recover the carry link and fold *) \
+         SUBGOAL_THEN `{zpost} = {zreg}` ASSUME_TAC THENL \
+           [ ASM_REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `h0 = val (read {mid} s0)` (fun t -> SUBST_ALL_TAC t) THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+         SUBGOAL_THEN `l0 = val (read {low} s0)` (fun t -> SUBST_ALL_TAC t) THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+         SUBGOAL_THEN `{n2}` ASSUME_TAC THENL \
+           [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN \
+             FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{n3}` ASSUME_TAC THENL \
+           [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN \
+             FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{m2}` ASSUME_TAC THENL \
+           [ CONV_TAC SYM_CONV THEN \
+             SUBGOAL_THEN `val (read {low} s0) + {zreg} = 2 EXP 64 * bitval carry_s2 + val sum_s2` SUBST1_TAC THENL \
+               [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
+             MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s2` THEN \
+             CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{m3}` ASSUME_TAC THENL \
+           [ CONV_TAC SYM_CONV THEN \
+             SUBGOAL_THEN `val (read {mid} s0) + {b2} = 2 EXP 64 * bitval carry_s3 + val sum_s3` SUBST1_TAC THENL \
+               [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
+             MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s3` THEN \
+             CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{word_fact}` ASSUME_TAC THENL [ REWRITE_TAC[VAL_WORD_BITVAL]; ALL_TAC ] THEN \
+         MATCH_MP_TAC MADD_ACC_FOLD THEN \
+         MAP_EVERY EXISTS_TAC [`val (read {mid} s0)`; `val (read {low} s0)`; `{zreg}`; `{b2}`; `{b3}`; `val sum_s2`; `val sum_s3`] THEN \
+         ASM_REWRITE_TAC[VAL_BOUND_64]"
+    )
+}
+
+/// XCII.239: guard a branch so it either closes its goal or aborts the whole
+/// split (so the residual count cannot grow from a partial split).
+fn closed_or_abort(tactic: &str) -> String {
+    format!("({tactic}) THEN NO_TAC")
+}
+
+/// XCII.239: the `h0`/`l0` bound conjuncts of the prologue postcondition.
+fn entry_bound_close(ghost: &str, register: &str) -> String {
+    format!(
+        "SUBGOAL_THEN `{ghost} = val (read {register} s0)` SUBST1_TAC THENL \
+         [ ASM_REWRITE_TAC[]; REWRITE_TAC[VAL_BOUND_64] ]"
     )
 }
 
@@ -12818,6 +12935,55 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             // carry chain and the entry-ghost bindings survive to the residual.
             let keep_pre = prologue_keep(pre);
             let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
+            // XCII.239: the steps that actually accumulate (the plain
+            // `adc c, xzr, xzr` is skipped).  For the decoded `adds/adcs` pair
+            // (`[2;3]`) the accumulator conjunct can be folded from the retained
+            // carry equations; any other shape keeps the previous residual.
+            let prologue_accumulated: Vec<usize> = (1..=prologue_len)
+                .filter(|&k| {
+                    let abs = body.prologue.0 + k - 1;
+                    let plain_adc = steps
+                        .get(abs.saturating_sub(1))
+                        .map(|s| {
+                            s.mnemonic == "adc"
+                                && s.operands
+                                    .iter()
+                                    .skip(1)
+                                    .all(|o| o.eq_ignore_ascii_case("xzr"))
+                        })
+                        .unwrap_or(false);
+                    prologue_acc_steps.contains(&k) && !plain_adc
+                })
+                .collect();
+            let acc_close = if prologue_accumulated == vec![2, 3] && prologue_len >= 4 {
+                Some((
+                    prologue_accumulator_close(
+                        &kernel.result,
+                        &kernel.body_index,
+                        prologue_len,
+                        &low_reg,
+                        &mid_reg,
+                    ),
+                    entry_bound_close("h0", &mid_reg),
+                    entry_bound_close("l0", &low_reg),
+                ))
+            } else {
+                None
+            };
+            let (init_helpers, close_suffix) = match &acc_close {
+                Some((acc, b_h0, b_l0)) => (
+                    format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ACC_CLOSE_HELPERS}"),
+                    format!(
+                        " THEN TRY ( CONJ_TAC THENL [ {acc0} ; ALL_TAC ] THEN \
+                         CONJ_TAC THENL [ {b0} ; ALL_TAC ] THEN \
+                         CONJ_TAC THENL [ {b1} ; ALL_TAC ] )",
+                        acc0 = closed_or_abort(acc),
+                        b0 = closed_or_abort(b_h0),
+                        b1 = closed_or_abort(b_l0),
+                    ),
+                ),
+                None => (MADD_PROLOGUE_BRANCH_HELPERS.to_string(), String::new()),
+            };
             format!(
                 "(* premise identity: {label_initial} *) \
                  (* (3.1) inner initial: prologue {outer} -> {inner}; XCII.224 (T11.34.3) \
@@ -12826,10 +12992,10 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                  stepper so the entry-ghost bindings and the carry chain survive. *) \
                  {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
                  {keep_pre}{branch} THEN \
-                 {keep_post}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]) \
+                 {keep_post}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]{close_suffix}) \
                  ORELSE (ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
                  ASM_REWRITE_TAC[{rw_empty}])",
-                helpers = MADD_PROLOGUE_BRANCH_HELPERS,
+                helpers = init_helpers,
                 branch = prologue_branch_decision(kernel, false),
                 prologue_len = prologue_len,
                 prologue_acc = prologue_acc,
@@ -12838,6 +13004,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 inner = kernel.inner_head,
                 keep_pre = keep_pre,
                 keep_post = keep_post,
+                close_suffix = close_suffix,
             )
         }
         None => format!(
