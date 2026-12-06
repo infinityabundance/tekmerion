@@ -13740,23 +13740,32 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   invariant strengthening, representation refinement (XCII.167's store fix was the third).
 
 ### T11.35 Observation identity and typed residuals (review of 6 December, 01:46)
-- [ ] **T11.35.1 Role is not identity.** Keep five distinct identities: `ProblemContextId`,
+- [x] **T11.35.1 Role is not identity.** Keep five distinct identities: `ProblemContextId`,
   `AttemptId`, `ObligationRole`, `ObligationId` (the specific verification condition) and
   `SemanticContextId`. Two loops can both have a preservation role; correspondence across
   attempts needs the last two.
-- [ ] **T11.35.2 Assign the obligation identity at construction, not from printed text.** The
+  **XCII.182 — done.** `ResidualObservation` carries all five; `ObligationId` is constructed,
+  not read from text.
+- [x] **T11.35.2 Assign the obligation identity at construction, not from printed text.** The
   current classifier keys on `j + 1`, `has_bigdigit`/`highdigits`/`lowdigits` and `:num = 0`;
   alpha-renaming changes the answer, and the real XCII.167 body (accumulator over `val(read X6)`)
   is not matched at all. Emit region + role + invariant component + transition identity when the
   VC is built, propagate it through goal transformations, and keep the text classifier as a
   diagnostic fallback only.
-- [ ] **T11.35.3 `SymbolicResidual` must be exact, not a snapshot.** Represent supported arithmetic
+  **XCII.182 — done.** `ConstructionIdentity` + `ObligationId::from_construction`;
+  `diagnostic_role_from_text` is fallback-only. Tests: `j`/`k` invariance, and the XCII.167
+  accumulator body classifies by construction.
+- [x] **T11.35.3 `SymbolicResidual` must be exact, not a snapshot.** Represent supported arithmetic
   residuals in a shared basis (e.g. coefficient vector over `(x,y,z)`), compute `d_t`/`s_t` over
   aligned vectors, and return **incomparable** — never zero — when alignment fails. Logical
   predicates and unsupported domains keep separate typed representations.
-- [ ] **T11.35.4 The observation CLI must not take the role from the caller** and must support all
+  **XCII.182 — done.** `ExactResidual` over `ExactInt`/`BasePoly` with `difference`/`sum`/
+  `sequence_differences`; basis mismatch is `Incomparable(reason)`.
+- [x] **T11.35.4 The observation CLI must not take the role from the caller** and must support all
   four roles (it currently mints only an initialisation context); it is a prototype constructor,
   not an authenticated history.
+  **XCII.182 — done.** `--role` removed; `--region/--induction/--invariant/--transition` mint all
+  four roles and contexts.
 
 ### T11.36 Programme: scoreboards, tracks, M1–M8 (strategy memo of 6 December)
 - [ ] **T11.36.1 Version-mapping manifest.** Publish the mapping from the pinned 898-task corpus
@@ -14127,42 +14136,46 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   inverse telescoping discovers what is missing from an unsuccessful decomposition.
 
 #### T11.40.1 — Manifest completeness is relative, and must be published that way
-- [ ] **T11.40.1.1** Every environment manifest states `complete` or `open` **relative to declared
+- [x] **T11.40.1.1** Every environment manifest states `complete` or `open` **relative to declared
   components**. Record the counts as observed (logical library 6 hashed, complete; kernel 4 hashed,
   complete; execution environment 13 hashed + 3 declared unhashed, open) and never present
   completeness as proof of exhaustive system-dependency closure. Add this sentence to the
   submission/paper text and to the CLI output.
-- [ ] **T11.40.1.2** A missing declared component causes refusal, not silent omission; an
+- [x] **T11.40.1.2** A missing declared component causes refusal, not silent omission; an
   unobservable extraction yields `Unobservable` with the exception, never an empty residual.
   Regression tests for both.
 
 #### T11.40.2 — Obligation identity is not obligation role (executes T11.35.1–T11.35.4)
-- [ ] **T11.40.2.1** Five identities coexist and are never conflated: `ProblemContextId`,
+- [x] **T11.40.2.1** Five identities coexist and are never conflated: `ProblemContextId`,
   `AttemptId`, `ObligationRole` (category), `ObligationId` (the specific VC), `SemanticContextId`
   (assumptions). Two loops may share a role; correspondence across attempts needs the ids.
-- [ ] **T11.40.2.2** Assign `ObligationId` and `SemanticContextId` **when the VC is constructed**
+- [x] **T11.40.2.2** Assign `ObligationId` and `SemanticContextId` **when the VC is constructed**
   (decoded region → induction-rule application → role + invariant component + transition), and
   propagate provenance through goal transformations. Acceptance: consistent bound-variable
   renaming (`j ↦ k`) leaves the identity unchanged, and the XCII.167 accumulator body over
   `val(read X6 ...)`, `nsum` and word arithmetic is classified **without** containing `j + 1` or a
   digit-function token.
-- [ ] **T11.40.2.3** Demote the textual classifier (`conclusion.contains("j + 1")`,
+- [x] **T11.40.2.3** Demote the textual classifier (`conclusion.contains("j + 1")`,
   `has_bigdigit`/`has_highdigits`/`has_lowdigits`, `text.contains(":num = 0")`) to a
   **diagnostic fallback only**. It must never be the authoritative identity. `:num = 0` alone does
   not establish an empty iteration domain; record that as a refusal case.
-- [ ] **T11.40.2.4** The observation CLI must not accept the role from the caller and must mint all
+- [x] **T11.40.2.4** The observation CLI must not accept the role from the caller and must mint all
   four roles (initial, preservation, exit, zero-trip), not only initialisation; it is a prototype
   constructor, not an authenticated history.
 
 #### T11.40.3 — `SymbolicResidual` must be exact, not a printed snapshot (executes T11.35.3)
-- [ ] **T11.40.3.1** Keep `subgoals`/`snapshot`/`snapshot_sha256` as the captured proof-state
+- [x] **T11.40.3.1** Keep `subgoals`/`snapshot`/`snapshot_sha256` as the captured proof-state
   representation, and add a **mathematical** residual: for supported arithmetic, an exact
   coefficient vector in a shared ordered basis, reusing the existing exact expression machinery.
-- [ ] **T11.40.3.2** Worked acceptance: over `(x,y,z)`, `r0 = Bx + y − z → (B,1,−1)`,
+- [x] **T11.40.3.2** Worked acceptance: over `(x,y,z)`, `r0 = Bx + y − z → (B,1,−1)`,
   `r1 = y − z → (0,1,−1)`, `r2 = 0 → (0,0,0)`; then `d1 = (−B,0,0)`, `d2 = (0,−1,1)`,
   `s2 = (B,−1,1)`. Differences are computed on vectors, never on text.
-- [ ] **T11.40.3.3** When alignment fails, return **incomparable** with the reason — never zero.
+- [x] **T11.40.3.3** When alignment fails, return **incomparable** with the reason — never zero.
   Logical predicates and unsupported mathematical domains keep separate typed representations.
+  **XCII.182 — T11.40.1–.3 done.** Receipt `research/receipts/xcii182-observation-identity.md`.
+  Observed: `capture_outcome` 28 passed, `xcii182_observation_identity` 5 passed, clippy clean,
+  `cap.sh` rc=0. Note the subagent also had to update `tests/capture_outcome.rs` when the
+  caller-supplied `--role` flag was removed; no test was deleted or weakened.
 
 #### T11.40.4 — The exact solver must be complete, and its failures typed (executes T11.39.4)
 - [ ] **T11.40.4.1** Replace greedy-only `solve_exact_bounded` with fraction-free (Bareiss)
