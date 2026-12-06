@@ -226,14 +226,17 @@ fn the_accumulator_registers_are_nominated_before_their_first_write() {
             "the accumulator nomination is missing `{needle}`:\n{text}"
         );
     }
-    // The written step must not nominate the written register.
+    // The written step must not nominate the written register.  Scope the check
+    // to the body's accumulate steps (`true`): the prologue's non-discarding
+    // steps legitimately nominate `X6` at its `s5` (the prologue does not write
+    // `X6` there), so a whole-tactic `s5` match would conflate the two regions.
     assert!(
-        !text.contains("\"s5\" [`memory`; `X6`"),
-        "X6 is nominated on the step that writes it:\n{text}"
+        !text.contains("true \"s5\" [`memory`; `X6`"),
+        "X6 is nominated on the body step that writes it:\n{text}"
     );
     assert!(
-        !text.contains("\"s6\" [`memory`; `X7`"),
-        "X7 is nominated on the step that writes it:\n{text}"
+        !text.contains("true \"s6\" [`memory`; `X7`"),
+        "X7 is nominated on the body step that writes it:\n{text}"
     );
 }
 
