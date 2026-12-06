@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The destination-array frame: specified, not run (T11.34.1)
+
+- **Stopped on the §7a memory rule; nothing claimed.** `free -g` reported `MemAvailable`
+  0.5–1.2 GB (against the 9 GB required for the 3G cap) with sustained swap thrash
+  (PSI full ≈35%) and ≈178 GiB anonymous in the editor cgroup, so no proof, capture,
+  build, test, clippy or evaluator ran. Receipt `xcii172-dest-frame.md`.
+- **The missing fact is pinned exactly.** The committed XCII.171 residual carries
+  `MAYCHANGE [PC] ,, [events] ,, [bytes64 (z+8i)] ,, [X6] ,, [X7] ,, [X9]` from `s0` to
+  `s5` (hyp 117) and `read (bytes64 (z+8i)) s5 = read X6 s1` (hyp 104); the receipt
+  derives from them the destination-array frame
+  `read (bytes(z,8*p)) s5 = read (bytes(z,8*p)) (write (bytes64 (z+8i)) (word (val (read X6 s1))) s1)`
+  and gives the instantiation plan for `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` with
+  `R = Rghost`, then `NESTED_CONSERVATION` + `NSUM_APPEND_ONE`. No source, tool or
+  kernel-lemma file is changed; both `madd` rows stay `superseded`; ledger 253.
+
 ### The within-array non-overlap and the store frame are kernel lemmas (T11.34.1)
 
 - **The within-array pointwise non-overlap is proved.** `WITHIN_ARRAY_NONOVERLAPPING`

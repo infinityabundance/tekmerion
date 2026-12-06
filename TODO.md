@@ -13084,7 +13084,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (4 subgoals, snapshot `e79ec552…`) lacks the state-to-state destination-array
   frame at `s5`, so the store frame and `NESTED_CONSERVATION` are not
   instantiated; `madd` refuses, no judge `OK`/`PROFILE`, both rows `superseded`,
-  ledger 253. Receipt `research/receipts/xcii171-store-frame.md`. Transfer the mechanism to x86 (`madd`),
+  ledger 253. Receipt `research/receipts/xcii171-store-frame.md`. **XCII.172 did not
+  advance the chain: it stopped on the §7a memory rule** (`MemAvailable` 0.5–1.2 GB
+  against the 9 GB needed for the 3G cap; the editor cgroup held ≈178 GiB anonymous;
+  PSI full ≈35%; no proof, build, capture, test or clippy ran). The remaining kernel
+  instantiation — the destination-array frame at `s5`, then
+  `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` + `NESTED_CONSERVATION` + `NSUM_APPEND_ONE` —
+  is specified in `research/receipts/xcii172-dest-frame.md`. Transfer the mechanism to x86 (`madd`),
   255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
@@ -13580,6 +13586,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   within-array premise—is the remaining blocker. No evaluator, no judge
   `OK`/`PROFILE`; both rows `superseded`, ledger 253, six anchors
   byte-identical. Receipt `research/receipts/xcii171-store-frame.md`.
+  **XCII.172 attempts the frame and stops on resources (nothing run, nothing claimed).**
+  The missing fact is pinned exactly from the committed residual: hyp 117
+  (`MAYCHANGE [PC] ,, [events] ,, [bytes64 (word z + 8i)] ,, [X6] ,, [X7] ,, [X9]`
+  from `s0` to `s5`) plus hyp 104 (`read (bytes64 (z+8i)) s5 = read X6 s1`) derive
+  `read (bytes(z,8*p)) s5 = read (bytes(z,8*p)) (write (bytes64 (z+8i)) (word (val (read X6 s1))) s1)`
+  via `MAYCHANGE_CANON_CONV`/`ASSIGNS` and the untaken branch's no-memory-change.
+  The plan — assert that equality after the non-discarding exit stepper, instantiate
+  `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` with `R = Rghost` (non-overlap via
+  `WITHIN_ARRAY_POINTWISE` on the derivable `8*p < 2 EXP 64`), then `NESTED_CONSERVATION`
+  and `NSUM_APPEND_ONE` — is written in the receipt. It was **not emitted or run**:
+  `free -g` gave `MemAvailable` 0.5–1.2 GB against the §7a requirement of 3× the 3G cap
+  (9 GB), with sustained swap thrash (PSI full ≈35%), so no capture, test or clippy ran
+  and no exit count is claimed. Receipt `research/receipts/xcii172-dest-frame.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
