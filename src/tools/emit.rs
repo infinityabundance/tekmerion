@@ -12151,9 +12151,16 @@ pub fn inner_padown_close(
                 };
                 let xp = source_ptr(&kernel.operand_a);
                 let yp = source_ptr(&kernel.operand_b);
-                let idx1 = |v: &str| format!("SUC {v} - {nn} + k1");
-                let idx2 = |v: &str| format!("{v} - (SUC {v} - {nn} + k1)");
-                let mn = |v: &str| format!("MIN (SUC {v}) {mm}");
+                // XCII.208: the carrier hypotheses (H43/H44) are stated with
+                // `x + 1`, not `SUC x`, and H43 carries a trailing `- 0`.  Emit
+                // every generated index in the hypotheses' `x + 1` normal form
+                // and normalise the premise goal/hypotheses to match, rather
+                // than trying to match the `SUC` form.  The `+ 1` must stay
+                // parenthesised: `+` binds looser than `-`, so `{v} + 1 - {nn}`
+                // parses as `{v} + (1 - {nn})`.
+                let idx1 = |v: &str| format!("({v} + 1) - {nn} + k1");
+                let idx2 = |v: &str| format!("{v} - (({v} + 1) - {nn} + k1)");
+                let mn = |v: &str| format!("MIN ({v} + 1) {mm}");
                 let rd = |ptr: &str, idx: &str, st: &str| -> String {
                     format!("val (read (memory :> bytes64 (word_add ({ptr}) (word (8 * ({idx}))))) {st})")
                 };
@@ -12176,21 +12183,21 @@ pub fn inner_padown_close(
                     let j1 = idx1(v);
                     let j2 = idx2(v);
                     let mnn = mn(v);
-                    let rng = format!("k1 < {mnn} - (SUC {v} - {nn})");
+                    let rng = format!("k1 < {mnn} - (({v} + 1) - {nn})");
                     format!(
                         "SUBGOAL_THEN `{j1} < {mm}` ASSUME_TAC THENL [ \
                            SUBGOAL_THEN `{mnn} <= {mm}` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN \
                            SUBGOAL_THEN `{j1} < {mnn}` ASSUME_TAC THENL [ UNDISCH_TAC `{rng}` THEN ARITH_TAC; ALL_TAC ] THEN \
                            UNDISCH_TAC `{j1} < {mnn}` THEN UNDISCH_TAC `{mnn} <= {mm}` THEN ARITH_TAC; ALL_TAC ] THEN \
                          SUBGOAL_THEN `{j2} < {nn}` ASSUME_TAC THENL [ \
-                           SUBGOAL_THEN `{mnn} <= SUC {v}` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN \
+                           SUBGOAL_THEN `{mnn} <= ({v} + 1)` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN \
                            SUBGOAL_THEN `{j1} < {mnn}` ASSUME_TAC THENL [ UNDISCH_TAC `{rng}` THEN ARITH_TAC; ALL_TAC ] THEN \
-                           UNDISCH_TAC `{j1} < {mnn}` THEN UNDISCH_TAC `{mnn} <= SUC {v}` THEN ARITH_TAC; ALL_TAC ]"
+                           UNDISCH_TAC `{j1} < {mnn}` THEN UNDISCH_TAC `{mnn} <= ({v} + 1)` THEN ARITH_TAC; ALL_TAC ]"
                     )
                 };
                 let per_pass = |st: &str, v: &str| -> String {
                     format!(
-                        "nsum {{k1 | k1 < {mnn} - (SUC {v} - {nn})}} (\\k1. {ra} * {rb})",
+                        "nsum {{k1 | k1 < {mnn} - (({v} + 1) - {nn})}} (\\k1. {ra} * {rb})",
                         mnn = mn(v),
                         ra = rd(&xp, &idx1(v), st),
                         rb = rd(&yp, &idx2(v), st)
@@ -12224,8 +12231,14 @@ pub fn inner_padown_close(
                 let lfact = format!("({bi} * ({c}) + {bi} * {zi}) + Rghost = {cv} + {s1sum}");
                 let bicvz = format!("{bi} * ({c}) + {zreg}");
                 let decomp_eq = format!("{zreg} = {bi} * {zi} + Rghost");
+                // XCII.208: normalise the premise goal and the carrier
+                // hypotheses into the `x + 1` form before any matching, so the
+                // `SUC`-vs-`+ 1` and `- 0` differences do not defeat the
+                // syntactic matches (`ADD1: SUC m = m + 1`, `SUB_0: m - 0 = m`).
+                let normalise = "RULE_ASSUM_TAC(REWRITE_RULE[ADD1; SUB_0]) THEN REWRITE_TAC[ADD1; SUB_0; ADD_CLAUSES]";
                 let p3 = format!(
-                    "ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+                    "{normalise} THEN \
+                     ASM_REWRITE_TAC[ADD_ASSOC] THEN \
                      SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
                      REWRITE_TAC[GSYM EXP_MULT] THEN \
                      SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
@@ -12250,7 +12263,8 @@ pub fn inner_padown_close(
                 let p5sum = per_pass(&post, &kernel.body_index);
                 let p1sum = per_pass(pre, &kernel.body_index);
                 let p1 = format!(
-                    "ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+                    "{normalise} THEN \
+                     ASM_REWRITE_TAC[ADD_ASSOC] THEN \
                      SUBGOAL_THEN `{mid_fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
                      SUBGOAL_THEN `{high_fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
                      SUBGOAL_THEN `{a_form} = {h43lhs}` ASSUME_TAC THENL [ \
