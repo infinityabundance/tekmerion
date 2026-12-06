@@ -12028,12 +12028,25 @@ pub fn inner_padown_close(
     let nn = &kernel.len_n;
     let body_bound =
         "MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= c ==> b <= c`) THEN ASM_REWRITE_TAC[]";
-    // XCII.214: the surviving pointer conjunct is a closed word identity,
-    // `word ((x + 8*K) + 8) = word (x + 8*K + 8)` with associativity-equal
-    // arguments (verified on capture 2's exact goal 0).  `WORD_RULE` decides it
-    // with no hypotheses.  The earlier successor-arithmetic rewrite targeted a
-    // `word_add` shape the real `ASM_SIMP_TAC` does not produce.
-    let body_ptr = "CONV_TAC WORD_RULE";
+    // XCII.220 (T11.42.5): the surviving pointer conjunct is the left pointer
+    // successor, an *un-reduced* nat/word identity.  XCII.214's final tree
+    // replaced the successor arithmetic with a bare `CONV_TAC WORD_RULE`, which
+    // cannot decide the nat subtraction `8*(MIN-i')` against
+    // `8*(MIN-(i'+1))+8`; that branch raised and the outer `TRY` reverted the
+    // whole body.  (Observed: the XCII.216 residual is the raw body premise,
+    // snapshot 088d74c9, not the accumulator.)  Restore the successor arithmetic
+    // first, then decide the resulting closed word identity with `WORD_RULE`;
+    // verified offline, the split then leaves exactly the accumulator.
+    let body_ptr = format!(
+        r#"(SUBGOAL_THEN `i' + 1 <= MIN ({bi} + 1) {mm}` ASSUME_TAC THENL
+           [ MATCH_MP_TAC(ARITH_RULE `(b:num) < MIN ({bi} + 1) {mm} - (({bi} + 1) - {nn}) ==> b + 1 <= MIN ({bi} + 1) {mm}`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN
+         (SUBGOAL_THEN `8 * (MIN ({bi} + 1) {mm} - i') = 8 * (MIN ({bi} + 1) {mm} - (i' + 1)) + 8` (fun th -> REWRITE_TAC[th]) THENL
+           [ MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= c ==> 8 * (c - b) = 8 * (c - (b + 1)) + 8`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN
+         REWRITE_TAC[WORD_ADD_ASSOC; GSYM WORD_ADD] THEN CONV_TAC WORD_RULE"#,
+        bi = bi,
+        mm = mm,
+        nn = nn,
+    );
     let body_word_sub = "CONV_TAC WORD_RULE";
     let body_modulo = format!(
         r#"(SUBGOAL_THEN `i' + 1 < 2 EXP 64` ASSUME_TAC THENL
