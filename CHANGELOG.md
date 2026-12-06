@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The pre-store arithmetic survives the exit; `SUBS_*` registered (T11.34.1, T11.34.3)
+
+- **The inner-exit simulation keeps the pre-store arithmetic (T11.34.1 partial).**
+  `inner_padown_close` replaces `ARM_SIM_TAC` with the non-discarding
+  `ENSURES_INIT_TAC "s0" THEN ARM_VSTEPS_TAC … THEN ENSURES_FINAL_STATE_TAC` wrapper, so the
+  outer conservation and the accumulator relation are not erased by `DISCARD_OLDSTATE_TAC`
+  before the arithmetic residual. The residual goal is exactly the conservation equation and
+  the frame conjuncts are discharged. The survival rule `Z' = B^i znew + R` and the
+  `NESTED_CONSERVATION` application remain a paper proof (receipt §4), not an emitted tactic.
+  Receipt `xcii169-pre-store.md`.
+- **The machine-semantic `subs` bridge is registered (T11.34.3 partial).**
+  `SUBS_LS_BRIDGE`, `SUBS_LS_STATE` and `SUBS_WRAP_NOT_NATURAL` are roots in `MADD_ROOTS` and
+  recorded under `prelude_library` (`hyps=0`, `mask=[1,2,3]`); `check_kernel_library.sh` reports
+  `selected=39`, `prelude=9`, `===KERNEL_LIBRARY_OK===`. The decoded `subs`/`b.ls` is not yet
+  instantiated against them.
+- **Not closed.** The sealed capture is `Residual` at 4 subgoals (snapshot `2691eb48…`); the
+  congruence witness, the `SUBS` instantiation, the zero-trip epilogue and the pointer-register
+  invariant are open. No evaluator, no judge `OK`/`PROFILE`, both `madd` rows stay `superseded`,
+  ledger 253, six anchors byte-identical.
+
 ### Observation honesty and obligation identity (T11.33.1–T11.33.3)
 
 - **A silent extraction failure is `Unobservable` (T11.33.1).** The capture driver no longer

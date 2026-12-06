@@ -54,6 +54,14 @@ pub const MADD_ROOTS: &[&str] = &[
     "NESTED_CONSERVATION",
     "CONSERV_ZERO",
     "REGION_SUBBLOCK_CONTAINED",
+    // T11.34.3: the machine-semantic `subs`/`b.ls` bridge.  The decoded inner
+    // initial and back-edge branches decide `CF`/`ZF` from the register
+    // operands; these lemmas relate the machine flags to the word comparison
+    // the decoded counters carry.  Selected so the bridge is available to the
+    // answer (the application is a separate step).
+    "SUBS_LS_BRIDGE",
+    "SUBS_LS_STATE",
+    "SUBS_WRAP_NOT_NATURAL",
 ];
 
 /// One `let <id> = prove ... ;;` block, verbatim.
