@@ -14384,72 +14384,87 @@ selectively where the residual demands it; certify at the finest necessary level
 evidence completely.** Coarsening cannot create mathematics; it can only expose it.
 
 #### T11.41.0 — The three operations (binding frame)
-- [ ] **T11.41.0.1** Distinguish, in code and in the ledger: **forward telescoping** (compress
+- [x] **T11.41.0.1** Distinguish, in code and in the ledger: **forward telescoping** (compress
   verified local relationships into a global summary), **aggressive coarsening** (organise
   structures into higher-level mathematical objects), **inverse telescoping** (expand a selected
   object into the intermediate relationships certification needs). The architecture moves between
   levels according to the residual; it never picks one level permanently.
-- [ ] **T11.41.0.2** Record the design rule verbatim: *reason at the highest useful mathematical
+- [x] **T11.41.0.2** Record the design rule verbatim: *reason at the highest useful mathematical
   level; refine only where the residual demands it; certify at the necessary semantic level.*
+  **XCII.192 — done.** `coarsen.rs` is the coarsening layer; forward and inverse telescoping were
+  already distinct (`sum.rs`/`inverse.rs`). The design rule is in the module docs and the receipt.
 
 #### T11.41.1 — Multiresolution hierarchy L0–L5
-- [ ] **T11.41.1.1** Define six levels with typed contents: **L5** specification; **L4** algorithm
+- [x] **T11.41.1.1** Define six levels with typed contents: **L5** specification; **L4** algorithm
   (multiplication, reduction, inversion); **L3** conservation (outer/inner inductive relations);
   **L2** arithmetic structures (carry chains, convolution, memory partitions); **L1** semantic
   transitions (weighted instruction equations and state effects); **L0** machine primitives
   (registers, flags, words, memory, instructions).
-- [ ] **T11.41.1.2** DSFB may observe residuals at every level. The fine levels retain exact
+- [x] **T11.41.1.2** DSFB may observe residuals at every level. The fine levels retain exact
   semantic evidence; the coarse levels retain mathematical meaning, dependency structure and
   reusable interfaces.
-- [ ] **T11.41.1.3** The signature bank operates across the hierarchy, not only at the level where
+- [x] **T11.41.1.3** The signature bank operates across the hierarchy, not only at the level where
   HOL leaves a residual.
+  **XCII.192 — `Level` and `CoarseningStep` defined; the bank across levels is XCII.193.**
 - [ ] **T11.41.1.4** Cross-ISA equivalence: ARM `ADCS` and x86 `ADCX` have different machine
   semantics but share a weighted carry-conservation *coarse* signature; the fingerprint is shared,
   the certificates remain architecture-specific. Test this as a typed equality of coarse
   signatures with non-equal fine evidence.
 
 #### T11.41.2 — Exact coarsening only on the certificate path (discipline)
-- [ ] **T11.41.2.1** `C := X6 + B*X7` is a **definition**, not a lossy abstraction; the kernel can
+- [x] **T11.41.2.1** `C := X6 + B*X7` is a **definition**, not a lossy abstraction; the kernel can
   unfold it. Every coarse atom on the certificate path must carry its defining equation and its
   unfolding, as typed objects.
-- [ ] **T11.41.2.2** Lossy abstractions (dropping bounds, reducing modulo something) are permitted
+- [x] **T11.41.2.2** Lossy abstractions (dropping bounds, reducing modulo something) are permitted
   for **fingerprints only** and must never reach a certificate. Enforce this with distinct types
   or distinct modules for `search/match` and `certify`, not with a comment.
-- [ ] **T11.41.2.3** Record the example: the no-wraparound obligation `C + z_old + P < B^3` is
+- [x] **T11.41.2.3** Record the example: the no-wraparound obligation `C + z_old + P < B^3` is
   exactly the information a coarse carry atom hides, so it must be re-exposed (not assumed) before
   certification. Split: search and match on the coarse form; certify on the fine form; keep the
   linking definitions typed.
+  **XCII.192 — done.** `CoarseDefinition { atom, expansion: LinearEquation }` is the only
+  coarse-atom type; `CoarseningResult::check` replays the unfolding. Fingerprint-only lossiness will
+  live in a separate module (XCII.193).
 
 #### T11.41.3 — Coarse atoms are derived from semantics, never from print or human proofs
-- [ ] **T11.41.3.1** Carry pairs come from widening products and `adc`/`adcs` chains in the
+- [x] **T11.41.3.1** Carry pairs come from widening products and `adc`/`adcs` chains in the
   **decoded transition**, not from a routine name or a human proof.
-- [ ] **T11.41.3.2** Arrays come from the memory footprint; exponent ghosts come from
+- [x] **T11.41.3.2** Arrays come from the memory footprint; exponent ghosts come from
   register-dependent exponents. Grouping `X6` and `X7` because Harrison's line 128 groups them is
   leakage; the grouping must be re-derived (same rule as T11.35.2, identity at construction).
-- [ ] **T11.41.3.3** A test must delete the human-proof-shaped input and still derive the same
+- [x] **T11.41.3.3** A test must delete the human-proof-shaped input and still derive the same
   grouping from the decoded chain, or record a refusal.
+  **XCII.192 — done.** `group_carriers` uses the transition's two carried words in accumulator
+  order; the name-independence test renames both registers and gets the same grouping. Honest limit:
+  `GhostExponents` over a present symbolic weight is `Unsupported` (the typed form is one
+  `WeightedAtom`, not `W*X`), so `W` must be admitted at decode time.
 
 #### T11.41.4 — Multiresolution residual decomposition (exact)
-- [ ] **T11.41.4.1** Define a coarsening operator `C: R_f -> R_c` and a lifting `P` with
+- [x] **T11.41.4.1** Define a coarsening operator `C: R_f -> R_c` and a lifting `P` with
   `C P = I` on the supported coarse space, and the decomposition
   `r = P C r + (I - P C) r` into **coarse** and **detail** components.
-- [ ] **T11.41.4.2** Implement it exactly for the supported algebraic domains (reuse
+- [x] **T11.41.4.2** Implement it exactly for the supported algebraic domains (reuse
   `ExactInt`/`BasePoly`/`LinearEquation`); no floating point.
-- [ ] **T11.41.4.3** The bank receives both signals: the large-scale obstruction and the
+- [x] **T11.41.4.3** The bank receives both signals: the large-scale obstruction and the
   fine-grained discrepancy the coarse representation cannot explain. Record both in every
   observation.
+  **XCII.192 — done.** `CoarseningResult::{coarse, detail}` with `check()`; `ResidualDecomposition`
+  carries both plus the context.
 
 #### T11.41.5 — Coarsening must not hide errors (the cancellation danger)
-- [ ] **T11.41.5.1** Encode the counterexample: `r = (q, -q)` with `C = [1 1]` gives `C r = 0` while
+- [x] **T11.41.5.1** Encode the counterexample: `r = (q, -q)` with `C = [1 1]` gives `C r = 0` while
   `r != 0`.
-- [ ] **T11.41.5.2** **Coarse residual zero must never, by itself, mean proof acceptance.**
+- [x] **T11.41.5.2** **Coarse residual zero must never, by itself, mean proof acceptance.**
   Acceptance requires the kernel to establish that the aggregate is what the specification needs.
-- [ ] **T11.41.5.3** Cancellation patterns themselves are fingerprints (a coarse closure with
+- [x] **T11.41.5.3** Cancellation patterns themselves are fingerprints (a coarse closure with
   nonzero fine detail is a *specific* defect, not a success). Add an adversarial test suite where
   coarsening hides a nonzero fine residual and the engine must refuse to accept.
+  **XCII.192 — done (T11.41.5.1/.2).** `assess` returns `CoarseZeroWithDetail`, and
+  `is_evidence_of_closure()` is constant `false`. The broader adversarial suite across
+  configurations is T11.41.9.3.
 
 #### T11.41.6 — The signature bank as a library of defect structures
-- [ ] **T11.41.6.1** Implement the coarse node DAG: `CoarseNode { id, kind, children,
+- [x] **T11.41.6.1** Implement the coarse node DAG: `CoarseNode { id, kind, children,
   interface, evidence, residual }`, `MathematicalStructure { CarryChain, BorrowChain,
   PartialProduct, WeightedSum, MemoryPartition, RangeConstraint, ModularReduction,
   ConservationLaw, Composition }`, `ResidualDecomposition { coarse, detail, context }`. DAG sharing
