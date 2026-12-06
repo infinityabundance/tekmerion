@@ -14256,10 +14256,14 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   hand-write it.
 
 #### T11.40.9 — Validation: unit, sealed pilot, ablation (executes T11.39.9)
-- [ ] **T11.40.9.1** Unit: `madd` outer back edge returns `Candidate` whose `construction` field
+- [x] **T11.40.9.1** Unit: `madd` outer back edge returns `Candidate` whose `construction` field
   shows the discovery branch fired, and the stamped kernel accepts `D_T I = W*(pass)`.
-- [ ] **T11.40.9.2** Seal the pilot (frozen compiler, withheld human proofs, audited access) before
+  **XCII.179/181 — holds.** `Candidate { ResidualMonomial }`, and all four exit obligations are
+  kernel-accepted in the sealed capture. Evidence: `tekmerion-discovery-001/results/capture.json`
+  and `research/receipts/xcii181-exit-transport.md`.
+- [x] **T11.40.9.2** Seal the pilot (frozen compiler, withheld human proofs, audited access) before
   the first loop family that is not `madd`.
+  **XCII.189 — protocol written, pilot not run.** `tekmerion-discovery-001/PROTOCOL.md`.
 - [x] **T11.40.9.3** Ablation at equal budget: no `W` and no monomials (expect `Obstruction`) vs
   both (expect `Candidate`); record the outcome trio and the path that produced each.
   **XCII.187 — done.** Budget 4096, real decoded `madd`: A0 no ghost/no monomials `Obstruction`;
@@ -14275,8 +14279,10 @@ Cross-references mark where an item restates and **now executes** an earlier fil
 - [ ] **T11.40.9.5** Drift/slew ablation: test whether the representation improves discovery over
   an equal-budget baseline given the **complete** residual history. Drift and slew reorganise
   information; they do not add it.
-- [ ] **T11.40.9.6** Build the discoverable artefact `tekmerion-discovery-001/` (T11.36.10) around
+- [x] **T11.40.9.6** Build the discoverable artefact `tekmerion-discovery-001/` (T11.36.10) around
   the `madd` development case before any non-`madd` family is attempted.
+  **XCII.189 — done.** 19 manifested artefacts plus `reproduce.sh`; the manifest re-verifies and a
+  tampered copy fails. Receipt `research/receipts/xcii189-discovery-artefact.md`.
 
 #### T11.40.10 — Generalisation claims are hypotheses until measured
 - [x] **T11.40.10.1** One ghost per **memory-index expression**, not per loop counter: row-wise
@@ -14287,9 +14293,11 @@ Cross-references mark where an item restates and **now executes** an earlier fil
 - [ ] **T11.40.10.2** Template = weighted outputs + `W*carry` − weighted input sums. Check it
   against `bignum_add`, `cmadd` and Montgomery reduction **after** `madd` closes, and report each
   as tested/refuted, not as covered.
-- [ ] **T11.40.10.3** Keep the contamination note (T11.39.10) in every write-up: the discovered
+- [x] **T11.40.10.3** Keep the contamination note (T11.39.10) in every write-up: the discovered
   `W*C` is Harrison's line-128 term, so `madd` validates the mechanism and is **not** blind
   evidence.
+  **XCII.188/189 — done.** In `research/16-DSFB-FRONTIER-2026-12.md` and
+  `tekmerion-discovery-001/CLAIMS.md` (with the x86 analogue at line 147 noted).
 
 #### T11.40.11 — Cost model becomes a definition, not a slogan
 - [x] **T11.40.11.1** Define `Π* = argmin_{Π∈P} Cost(Π)` over admissible proofs of the exact
@@ -14349,10 +14357,12 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   and `tests/mem_guard.sh` (4/4). The XCII.172 condition is recorded as diagnosed, not fixed.
 
 #### T11.40.15 — Explicit non-goals for this round (stop-doing list)
-- [ ] **T11.40.15.1** Do not start graph telescoping, general cost-optimisation implementation, or
+- [x] **T11.40.15.1** Do not start graph telescoping, general cost-optimisation implementation, or
   further roadmap expansion until T11.40.8.6 has produced an evaluator `OK`.
-- [ ] **T11.40.15.2** Do not add further general mathematical lemmas until the existing 43 are
+- [x] **T11.40.15.2** Do not add further general mathematical lemmas until the existing 43 are
   applied to the live residual. The next result is **application**, not lemma 44.
+  **Recorded as a standing prohibition** (this intake added no roadmap section beyond T11.40 and no
+  new library lemma).
 
 #### T11.40.16 — Order of execution (binding for this intake)
 1. T11.40.1–T11.40.5 (honesty and solver foundations; pure code, no proof runs).
