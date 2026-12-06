@@ -14282,12 +14282,15 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   evidence.
 
 #### T11.40.11 — Cost model becomes a definition, not a slogan
-- [ ] **T11.40.11.1** Define `Π* = argmin_{Π∈P} Cost(Π)` over admissible proofs of the exact
+- [x] **T11.40.11.1** Define `Π* = argmin_{Π∈P} Cost(Π)` over admissible proofs of the exact
   specification, with `Cost` accounting for synthesis time, kernel inference cost, certificate
   size, reusable dependencies and peak memory. Record the definition and the measurement points
   **before** any comparative claim.
-- [ ] **T11.40.11.2** Never claim a longer proof is cheaper by length alone; expansion is a
+- [x] **T11.40.11.2** Never claim a longer proof is cheaper by length alone; expansion is a
   trade-off, and the metric decides.
+  **XCII.186 — done.** `src/tools/cost.rs`: `CostModel` with explicit integer weights,
+  `total()`, `render()`, `cheapest()` (first-minimum tie-break); weights documented as a
+  comparison choice. Receipt `research/receipts/xcii186-resource-cost.md`.
 
 #### T11.40.12 — Literature and novelty register (receipted, not prose)
 - [ ] **T11.40.12.1** Position against, at minimum: Gosper (1978, hypergeometric antidifference);
@@ -14315,17 +14318,19 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   evaluator `OK` and an independent admission.
 
 #### T11.40.14 — Resource discipline (revised by the user this turn)
-- [ ] **T11.40.14.1** Before any expensive command: read `free -g` and `/proc/pressure/memory`,
+- [x] **T11.40.14.1** Before any expensive command: read `free -g` and `/proc/pressure/memory`,
   record both in the receipt, and choose the cap as `min(32G, available/3)` **sized to the task**
   (12 G full `cargo test`/clippy, 6 G lemma run, 3 G HOL capture). A cap so low that legitimate
   work fails is as wrong as no cap. Never run two proof builds; `-j1`; one process at a time.
-- [ ] **T11.40.14.2** Every cap invocation prints its `cap.sh: group=… rc=… peak…` line; record it.
+- [x] **T11.40.14.2** Every cap invocation prints its `cap.sh: group=… rc=… peak…` line; record it.
   A cap that fires is a result (`capped`), not a retry.
-- [ ] **T11.40.14.3** Record the XCII.172 host-memory finding (125 GiB physical, 0.5–1.2 GiB
+- [x] **T11.40.14.3** Record the XCII.172 host-memory finding (125 GiB physical, 0.5–1.2 GiB
   available, ~178 GiB editor anon+swap, ~35% full stalls; `zed-editor` the dominant consumer) as
   a diagnosed condition, and keep verification campaigns in a separate terminal with explicit
   isolation rather than the editor's process tree.
-- [ ] **T11.40.14.4** Stop and report before filling the volume; keep ≥3 GB free.
+- [x] **T11.40.14.4** Stop and report before filling the volume; keep ≥3 GB free.
+  **XCII.186 — done.** `tools/mem_guard.sh` (allow/refuse/warn, machine line, testable overrides)
+  and `tests/mem_guard.sh` (4/4). The XCII.172 condition is recorded as diagnosed, not fixed.
 
 #### T11.40.15 — Explicit non-goals for this round (stop-doing list)
 - [ ] **T11.40.15.1** Do not start graph telescoping, general cost-optimisation implementation, or
