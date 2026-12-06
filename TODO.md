@@ -14957,25 +14957,36 @@ instructions are ordered: positive controls first, then madd's two goals, then t
 then audit/re-freeze/run.
 
 #### T11.44.1 — Strict mode needs a positive control (P0)
-- [ ] **T11.44.1.1** Under `TEKMERION_STRICT_P3=1`, deliberately break P3 (flip the certificate
+- [x] **T11.44.1.1** Under `TEKMERION_STRICT_P3=1`, deliberately break P3 (flip the certificate
   sign, the mechanism the unit tests already use as a negative control), capture, and confirm the
   outcome is `TacticFailed` with `Failure "NO_TAC"` in the console. Two runs settles "observed".
-- [ ] **T11.44.1.2** Do the same for `TEKMERION_STRICT_ACC=1`.
-- [ ] **T11.44.1.3** Record both positive controls; until they exist, "closed" rests on "no
+- [x] **T11.44.1.2** Do the same for `TEKMERION_STRICT_ACC=1`.
+- [x] **T11.44.1.3** Record both positive controls; until they exist, "closed" rests on "no
   exception seen", which the harness's history shows is not the same thing.
+  **XCII.236/236b — done, and the first control FALSIFIED a claim.** With `negate`, P3 gave
+  `TacticFailed` (parse error) and ACC gave `Residual` at 3 because `TRY (body_step)` swallowed the
+  `NO_TAC`. With the unguarded strict body and a `noop` break mode, both controls now give
+  `TacticFailed` `Failure("NO_TAC")` rc=21; clean strict captures stay at 2 (`d3d73df5`). The
+  append-only receipt preserves the falsification.
 
 #### T11.44.2 — Strict mode must refuse, not fall back (P0, 19:57 §6)
-- [ ] **T11.44.2.1** `strict_acc = strict_acc_requested() && driver.certified` silently reverts to
+- [x] **T11.44.2.1** `strict_acc = strict_acc_requested() && driver.certified` silently reverts to
   the guarded template when strict is requested and the certificate is missing. The contract must
   be: strict + certificate → strict construction; strict + no certificate → **typed refusal**;
   non-strict + certificate → certificate-selected; non-strict + none → explicit template fallback.
-- [ ] **T11.44.2.2** Add a negative control that corrupts or removes the certificate and shows
+- [x] **T11.44.2.2** Add a negative control that corrupts or removes the certificate and shows
   strict mode refuses (not falls back). Same for the P3 strict flag.
+  **XCII.236 — done.** `EmitError::StrictUnavailable`; the four cases are unit-tested and the
+  `absent` break mode exercises the refusal for both flags.
 
 #### T11.44.3 — Close madd goal 1 through the certificate (P0)
 - [ ] **T11.44.3.1** Goal 1 is `word_add (word i) (word 1) = word (i+1)` plus the outer conservation
   at `i+1`, i.e. `Z + W*C − S` on the zero-trip path with an empty column sum. Route it through
   `carrier_ledger_from_certificate` — the same path P3 uses — not a fresh `CONSERV_ZERO` template.
+  **XCII.237–239 — attempted, blocked.** The `word_add` conjunct closes and the ledger is
+  consulted, but the certificate does not attach: `I(i)` is pre-store, the residual is post-store
+  `s15`, and the store erases `I(i)`. Keep-stepping brings `I(i)` to `s11`; the remaining step is to
+  rewrite `Z(s15)` by `POINTWISE_FRAME` and instantiate `CONSERV_ZERO`. Not closed.
 - [ ] **T11.44.3.2** If it closes, the discovery has closed two goals with one certificate; record
   that reuse explicitly.
 
@@ -14983,6 +14994,10 @@ then audit/re-freeze/run.
 - [ ] **T11.44.4.1** Goal 0 needs `read (bytes64 z[i]) s16 = read (bytes64 z[i]) s0`; the prologue
   has no stores. Nominate the `z[i]` memory read in the keep-step calls, as `X6`–`X8` were nominated
   before their first write. If the stepper resists, `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` covers it.
+  **XCII.238/239 — attempted, blocked.** The keep-step retains the carry facts and the transport is
+  derivable from `MAYCHANGE`, but the accumulator still needs a boolean link between
+  `bitval carry_s2` and `bitval (2^64 <= l0+z)`, and raw `WORD_RULE` does not decide the `if`/`MIN`
+  pointer equalities. Not closed.
 
 #### T11.44.5 — The pilot needs a primary endpoint that can show success (P0)
 - [ ] **T11.44.5.1** The pre-registration predicts 0/12 Closes, so it cannot distinguish a working
@@ -15027,6 +15042,9 @@ then audit/re-freeze/run.
 - [ ] **T11.44.8.3** Reconsider the `ARM_ACCSIM_TAC` fallback kept only for an old source-text test:
   a regression test preserves a required property, not an obsolete tactic string. Remove the
   `YMARK` diagnostic printing from normal emission and move it to a controlled forensic channel.
+  **XCII.238 — partial.** The source-text pins in `xcii224`, `xcii237` and `xcii223` were replaced
+  by behavioural assertions (derived split offset, expanded branch form, keep-step nominations).
+  The `ARM_ACCSIM_TAC` fallback and the `YMARK` printing remain.
 
 #### T11.44.9 — Evidence and provenance hygiene
 - [ ] **T11.44.9.1** Rule: the receipt describes the **committed** tree. XCII.223's r47 probe had a
