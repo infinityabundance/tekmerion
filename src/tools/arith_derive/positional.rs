@@ -966,8 +966,35 @@ impl PositionalRelation {
         // against the `nsum` recurrence.  Without it the exit target at `i + 1`
         // has no relation the simulation could reach.
         let threaded = self.outer_invariant_ghosted(roles, index)?;
+        // T11.32.1: carry the six components.  (1) the iteration domain
+        // `progress <= N_k`; (2) the frozen entry carry `C_k = l0 + B*h0` with
+        // the word bounds `l0,h0 < B` that `ACC_BOUND_3WORD` needs for the
+        // 192-bit window; (3) the operand indices are `u = a + j` (the diagonal
+        // start `a = (i + 1) - n` plus the partial progress) and `v = i - u`,
+        // stated in the summary below; (4) the frozen outer conservation
+        // (`threaded`); (5) the evolving accumulator (`summary`); (6) the
+        // memory/control frame carried by `threaded` and the counter read.  The
+        // rule instantiates `l0`,`h0` as constant entry ghosts, so the bounds are
+        // preserved without new arithmetic.
+        let domain = format!("({progress} <= {extent})");
+        let mut bounds: Vec<String> = Vec::new();
+        if let Some(carried) = &self.carried {
+            for (word, _coefficient) in &carried.terms {
+                let (base, _) = split_name(word);
+                if let Some(ghost) = roles.entry_ghost(base) {
+                    bounds.push(format!("({ghost} < 2 EXP 64)"));
+                }
+            }
+        }
+        bounds.sort_unstable();
+        bounds.dedup();
+        let bound_text = if bounds.is_empty() {
+            String::new()
+        } else {
+            format!(" /\\ ({})", bounds.join(" /\\ "))
+        };
         let carried = format!(
-            "({threaded}) /\\ ({summary}) /\\ (read {counter_reg} {} = word {progress})",
+            "({threaded}) /\\ ({summary}) /\\ ({domain}){bound_text} /\\ (read {counter_reg} {} = word {progress})",
             plan.state
         );
         let flag = format!("({} <=> {progress} = 0)", roles.lower_flag("zf"));

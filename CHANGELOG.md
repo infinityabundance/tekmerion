@@ -7,6 +7,34 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The six-component inner invariant, the flag bridge, and store isolation (T11.32.1–T11.32.6)
+
+- **Six components carried (T11.32.1).** `PositionalRelation::inner_recursion_lowered` conjoins the
+  iteration domain `p1 <= (MIN (i+1) m) - ((i+1) - n)` and the word bounds
+  `(h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)` (needed by `ACC_BOUND_3WORD`) onto the outer conservation,
+  accumulator, operand indices `u = (i+1)-n+j`, `v = i-u`, and memory/control frame.
+- **Machine-semantic flag bridge proved (T11.32.3).** `tools/madd_prelude_check.ml` gains
+  `SUBS_LS_BRIDGE` (`val u <= val l <=> (~(val l <= val u) \/ word_sub u l = word 0)`),
+  `SUBS_LS_STATE` (the `read CF`/`read ZF` attachment) and `SUBS_WRAP_NOT_NATURAL`
+  (`~(word_sub (word 3) (word 5) = word 0)`), all `hyps=0 mask=[1,2,3]` in the genuine prelude.
+  They are proved but not inlined: selection needs their facts in
+  `research/axis-a/kernel-lemmas.json`, outside this change's write set.
+- **Store isolated, and it now succeeds (T11.32.6).** `inner_padown_close` splits the exit into
+  `TRY (exit_facts) THEN TRY (exit_sim) THEN TRY (exit_arith)`, and supplies the array's
+  non-overlap as *individual* `nonoverlapping` hypotheses (`STRIP_ASSUME_TAC o REWRITE_RULE[ALL]`),
+  the shape `NONOVERLAPPING_DRIVERS` reads. Before, the store raised
+  `Failure("could not prove that updates will not modify the program code")`; now the inner-exit
+  residual reduces from the full `ensures` to its conservation arithmetic.
+- **Outcome: still open.** The sealed capture leaves **4 subgoals** (exit arithmetic, inner body,
+  inner initial, zero-trip; snapshot `8db4d45e…`); the evaluator is not run, no judge
+  `OK`/`PROFILE` is claimed, both `madd` rows stay `superseded`. The exit obstruction is
+  structural (the pre-store decomposition is erased through the store; ghost `Z = B^i*Zi + rest`),
+  the body needs the `EQUAL_FROM_CONGRUENT_REAL` witness, and the initial/zero-trip ensures need
+  the mid-simulation branch split. Receipt `research/receipts/xcii167-inner-six.md`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `cargo test
+  --offline` green (106 suites, 0 failed); clippy `-D warnings` clean; ledger 253.
+
 ### Capture exactness and the two identities (T11.31.1–T11.31.3)
 
 - **Only the final residual block is read (T11.31.1).** `src/bin/capture_outcome.rs` now parses the

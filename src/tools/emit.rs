@@ -11732,36 +11732,59 @@ fn inner_padown_close(
     }
     let regions = format!("[{}]", region_list.join("; "));
     // T11.30.10: the store's containment is the general region rule (arbitrary
-    // base), not the `z`-specialised `SUBBLOCK_CONTAINED`.
+    // base), not the `z`-specialised `SUBBLOCK_CONTAINED`.  T11.32.6: the array's
+    // non-overlap must reach the update prover as *individual* `nonoverlapping`
+    // hypotheses.  `STRIP_ASSUME_TAC` splits the `ALL ...` list into its conjuncts,
+    // which is the shape `NONOVERLAPPING_DRIVERS` matches; a single conjunction
+    // hypothesis is invisible to it, which is why the store update was refused.
     let nonoverlap = format!(
         "SUBGOAL_THEN `contained ({store}) ({contain})` ASSUME_TAC THENL \
          [ MATCH_MP_TAC REGION_SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
-         SUBGOAL_THEN `ALL (nonoverlapping ({store})) {regions}` ASSUME_TAC THENL \
+         SUBGOAL_THEN `ALL (nonoverlapping ({store})) {regions}` \
+           (STRIP_ASSUME_TAC o REWRITE_RULE[ALL]) THENL \
          [ MATCH_MP_TAC SUBBLOCK_NONOVERLAPPING THEN \
            MAP_EVERY EXISTS_TAC [`(word {}):int64`; `8 * {}:num`] THEN ASM_REWRITE_TAC[]; \
-           ALL_TAC ] THEN \
-         RULE_ASSUM_TAC(REWRITE_RULE[ALL]) THEN ",
+           ALL_TAC ] THEN ",
         kernel.result, kernel.len_p
     );
-    let exit_step = format!(
-        "(* (3.4) inner exit: the decoded b.ne is not taken and the low limb is stored; \
-         the carried relation must become the outer invariant at i+1 *) \
-         {nonoverlap}ARM_SIM_TAC {exec} (1--{exit_len}) THEN \
-         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
-         ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
+    let exit_facts = format!(
+        "(* (3.4a) inner exit store isolation (T11.32.6): the stored sub-block is \
+         contained in the destination array, so the array's non-overlap transfers \
+         to it.  These facts are established unconditionally before the simulation \
+         attempt, so an unchanged residual still records that the containment \
+         itself succeeded; it is not hidden behind a single `TRY` around the \
+         whole exit. *) \
+         {nonoverlap} ALL_TAC"
     );
+    let exit_sim = format!(
+        "(* (3.4b) inner exit simulation: the decoded b.ne is not taken and the low \
+         limb is stored; the carried relation must become the outer invariant at \
+         i+1.  The simulation is isolated from the following arithmetic so the \
+         store-update outcome is observable even when the arithmetic is not yet \
+         discharged. *) \
+         ARM_SIM_TAC {exec} (1--{exit_len})"
+    );
+    let exit_arith = "(* (3.4c) inner exit arithmetic: the composition is the inlined \
+         `NESTED_CONSERVATION` (the store/carry advance the outer invariant by the \
+         pass contribution), not a separate argument. *) \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
+         ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]";
     format!(
-        "(* XCII.161: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
+        "(* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
-         [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; left as a named residual *) ALL_TAC; \
-           (* non-empty diagonal: the rule's a < b premise holds.  Each ensure is \
-              attempted best-effort so a residual is reported, not swallowed. *) \
+         [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; \
+              the same conservation with a zero pass contribution (`CONSERV_ZERO`) \
+              applies rather than a separate argument *) ALL_TAC; \
+           (* non-empty diagonal: the rule's a < b premise holds.  The loop-side \
+              properties are attempted best-effort so a residual is reported, not \
+              swallowed; the exit's store containment, simulation and arithmetic \
+              are isolated so each outcome is observable. *) \
            {inner} THEN REPEAT CONJ_TAC THENL \
            [ TRY (ASM_ARITH_TAC); \
              TRY ({initial}); \
              TRY ({body_step}); \
              TRY ({back_step}); \
-             TRY ({exit_step}) ] ]"
+             TRY ({exit_facts}) THEN TRY ({exit_sim}) THEN TRY ({exit_arith}) ] ]"
     )
 }
 
