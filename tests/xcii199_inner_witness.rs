@@ -139,16 +139,19 @@ fn the_conservation_step_is_left_uninstantiated() {
 }
 
 #[test]
-fn the_emitter_still_contains_no_guessed_witness() {
+fn the_emitter_keeps_the_default_and_adds_the_derived_witness() {
     let source = include_str!("../src/tools/emit.rs");
+    // The seven-argument form still defaults to the uninstantiated match; that
+    // is the form `the_conservation_step_is_left_uninstantiated` renders.
     assert!(
-        source.contains(
-            "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION)) ] ] THEN ALL_TAC"
-        ),
-        "the source keeps the uninstantiated conservation step"
+        source.contains("\"TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))\""),
+        "the source keeps the uninstantiated default carrier"
     );
+    // XCII.203 added the carrier-aware variant, which derives the `A` witness
+    // from the role map (the register names and step states are format
+    // arguments, not a guessed `madd` sequence).
     assert!(
-        !source.contains("2 EXP 64 * (2 EXP 64 * val (read X8 s3)"),
-        "the XCII.199 experimental witness is not left in the emitter"
+        source.contains("2 EXP 64 * (2 EXP 64 * val (read {high} s{high_state})"),
+        "the derived `A` witness is not wired into the emitter"
     );
 }
