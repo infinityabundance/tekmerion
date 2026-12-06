@@ -122,3 +122,70 @@ close, and is marked weak where the search was narrow.
   Each is "not found after query X", not "does not exist"; the search log names the queries.
 - **No published inference-count comparison** of `INT_ARITH_TAC` vs a hand-built linear combination
   in HOL Light exists (Q8). The Isabelle reflection ratio (1–2 orders) is the only nearby number.
+
+---
+
+## Table D — Residual-directed inverse telescoping: prior art position (2026-12-06, T11.40.12.1–.3)
+
+This section positions the programme's claim — **adaptive, residual-directed synthesis of
+low-cost certified mathematical decompositions** — against the literature. It adds no claim of
+mathematical novelty. The telescoping/antidifference machinery, difference algebra, invariant
+generation by recurrence solving, productive failure, interpolation and proof-cost minimisation
+are all prior art; the only candidate contribution is how an **exact residual** is extracted,
+aligned and exploited to drive representation expansion, temporal inference and certified cost
+optimisation. The 6 December review is the source for every entry marked unverified; entries 6
+and 8 were independently verified by the orchestrator and are treated as given.
+
+### D.1 Entries
+
+- **Gosper, R. W. (1978). Decision procedure for indefinite hypergeometric summation.** PNAS 75(1): 40–42, 1978. verified: no (as cited in the 6 December review; title attributed from the standard citation, not re-checked).
+  relation: a decision procedure that, for a hypergeometric term `f`, finds `g` with `g(k+1) − g(k) = f(k)` or proves none exists — i.e. indefinite hypergeometric antidifference. overlap with this work: this is exactly the residual-correction equation `D_T G = r` restricted to hypergeometric sequences; any claim that “find `G` with `D_T G = r`” is new is false. difference: our residual `r` is derived from a concrete machine-state transition and may involve multi-variable monomials, memory-index ghosts and non-hypergeometric terms; Gosper's algorithm is not used and no generalisation of it is claimed.
+- **Karr, M. (1981). Summation in finite terms.** Journal of the ACM 28(2): 305–350, 1981; and **Schneider, C. (2005). Productive Use of Difference Fields / difference rings** (parameterised telescoping and symbolic extensions). verified: no (as cited in the 6 December review; Karr venue/pages and the Schneider reference are stated from standard citation and were not re-checked).
+  relation: difference fields and difference rings provide the algebraic setting for telescoping (`D_T G = r`), parameterised telescoping, and adjunction of symbolic extensions so an antidifference can be expressed. overlap with this work: our representation expansion — adding a ghost `W` and degree-2 monomial keys — is an instance of adjoining structure until the difference equation is solvable; the algebra is established. difference: we choose the extension adaptively in response to a concrete residual from a transition system, require a kernel-checked certificate, and score the decomposition's cost; no new algebra or decision procedure is claimed.
+- **Bundy, A. (1991). The Use of Proof Plans to Sum Series.** In Automated Deduction — CADE-9 (or the corresponding 1991 report), 1991. verified: no (as cited in the 6 December review; venue/pages not re-checked).
+  relation: proof plans and **difference matching** (rippling) route a proof by the syntactic differences between a goal and its skeleton, including summation of series. overlap with this work: difference structure is used to direct search, and residual alignment is morally a difference-matching idea. difference: our trigger is an exact algebraic residual with a defined correction equation (`D_T G = r`), solved and certified, rather than a rewrite plan over a proof state; the alignment is numeric/symbolic over monomials, not term rewriting.
+- **Ireland, A., & Bundy, A. (1996). Productive Use of Failure in Inductive Proof.** Journal of Automated Reasoning 16(1–2): 79–111, 1996. verified: no (as cited in the 6 December review; volume/pages not re-checked).
+  relation: a failed proof is analysed productively — rippling failure suggests a missing lemma or generalisation, which is conjectured and proved. overlap with this work: failure/residual is treated as information that triggers new structure (a lemma or a representation extension), not as a dead end. difference: our failure signal is an exact residual `r ≠ 0` with a well-posed correction target, not a blocked proof state; the resulting correction must be kernel-certified and is subject to a cost objective.
+- **Craig, W. (1957). Three uses of the Herbrand–Gentzen theorem in relating model theory and proof theory.** Journal of Symbolic Logic 22(3): 269–285, 1957 (standard reference for Craig interpolation). verified: no (as cited in the 6 December review; citation stated precisely from the standard reference but not re-checked).
+  relation: Craig interpolation yields an intermediate assertion `I` over the shared vocabulary with `A ⊢ I` and `I ⊢ B`, and is a standard route to discovering intermediate assertions/invariants. overlap with this work: both discover an intermediate object that bridges a gap. difference: interpolation returns an assertion over a shared signature; we synthesise a correction **term** solving an exact difference equation and optimise its certified cost. No claim that interpolation, or interpolation-based invariant discovery, is new.
+- **Humenberger, M., Jaroschek, M., & Kovács, L. (2017). Automated Generation of Non-Linear Loop Invariants Utilizing Hypergeometric Sequences.** ISSAC 2017, DOI 10.1145/3087604.3087623, arXiv:1705.02863. verified: yes (DOI 10.1145/3087604.3087623; arXiv:1705.02863).
+  relation: generates non-linear loop invariants by solving recurrences and using hypergeometric/Pólya-style templates, including exponential closed forms. overlap with this work: the `W`-ghost / `2 EXP (64*k)` structure and recurrence-solving route to an invariant are directly anticipated; the invariant shape is not new. difference: they synthesise invariants for loops from recurrence systems, whereas we take an exact residual from a machine-code-lifted transition and adaptively expand the representation (ghost, monomial keys) to cancel it, with a kernel certificate and a cost model. The overlap is substantial and must be stated, not minimised.
+- **CryptoLine (2017). Algebraic certificates for machine arithmetic** (title and author list as cited in the 6 December review; the review's ePrint id could not be confirmed). verified: no (as cited in the 6 December review; ePrint id unverified, title/authors not independently confirmed).
+  relation: produces algebraic (ideal/cofactor) certificates for machine-arithmetic routines and replays them in Coq, with a hand-written assembly model and supplied carry/flag hints. overlap with this work: certifying machine arithmetic by algebraic certificates, replayed in a proof assistant, is established prior art. difference: CryptoLine starts from a human model and hints; we derive the residual from lifted machine-code equations and synthesise the correction/invariant. The certificate-checking mechanism is not new.
+- **Flatt, O., Coward, S., Willsey, M., Tatlock, Z., & Panchekha, P. (2022). Small Proofs from Congruence Closure.** arXiv:2209.03398. verified: yes (arXiv:2209.03398).
+  relation: produces small congruence-closure proofs and explicitly accounts for the **cost of the derivation**, not merely its textual length. overlap with this work: certified cost optimisation of a derivation/decomposition is prior art, and “small” must be defined by an operation-cost model, not by bytes. difference: they minimise congruence-closure derivations; we compare representation choices for a residual-cancelling decomposition under our own cost model. No comparative result against their method is claimed.
+
+### D.2 Novelty position (explicit and conservative)
+
+**Prior art (not claimed as novel).** Telescoping and antidifferences (Gosper; Karr/Schneider); difference
+fields and rings; invariant generation by recurrence solving (Humenberger–Jaroschek–Kovács); productive
+failure and lemma discovery (Bundy; Ireland–Bundy); interpolant-based intermediate-assertion discovery
+(Craig); algebraic certificates for machine arithmetic (CryptoLine); and proof-cost minimisation
+(Flatt et al.). The `W`-ghost and the exponential/monomial invariant shape are anticipated by the
+hypergeometric-invariant work; the certificate-replay mechanism is anticipated by CryptoLine and by
+Harrison's SOS replay.
+
+**Contribution hypothesis (not established).** The candidate contribution is *adaptive,
+residual-directed synthesis of low-cost certified mathematical decompositions*, specifically:
+(a) **adaptive representation expansion triggered by exact residual structure** — the engine adds a
+g host or monomial key because the residual's support demands it, not from a fixed template;
+(b) **temporal inference over residual trajectories** — residuals across transition steps are treated
+as a trajectory that constrains the next representation choice; and (c) **certified cost optimisation
+of decompositions** — among corrections that solve `D_T G = r`, the engine selects by a declared
+operation-cost model. Each of these is a hypothesis about a mechanism; none has been shown to beat
+any prior method.
+
+**Not established.** No advantage over any of the above methods is established. No controlled,
+matched-budget comparison has been run for most of them; the only cost evidence is in-sample and
+same-engine (three ARM Curve25519 routines, including one loss). The `madd` result is not blind
+discovery (see §D.3 and `research/16-DSFB-FRONTIER-2026-12.md`). Where this register says
+“difference”, it means a structural distinction, not a measured improvement.
+
+### D.3 Contamination note carried with the claim
+
+The discovered `W*C` on `madd` coincides with Harrison's hand-written expression at
+`.bench/s2n-bignum-bench/s2n-bignum/arm/proofs/bignum_madd.ml:128`
+(`2 EXP (64 * k) * (2 EXP 64 * val(read X7 s) + val(read X6 s))`). The `madd` case therefore
+validates the **mechanism** on a target whose answer was already in the trusted corpus; it is **not**
+blind-discovery evidence for the contribution hypothesis. Any novelty claim that rests on `madd`
+must carry this note.

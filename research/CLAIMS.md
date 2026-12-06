@@ -311,3 +311,27 @@ These sentences must not be inferred from any file in this repository:
 - No causal or frontier-superiority result exists.
 - Coverage, dependency closure, deterministic reproducibility, and textual
   similarity are four different properties and none implies another.
+
+---
+
+## Manifest completeness (reporting rule)
+
+This section is a reporting rule, not a sixth claim. It binds any statement made about an
+environment manifest in this repository.
+
+> **Completeness of an environment manifest is relative to its declared components, not proof of
+exhaustive system-dependency closure.**
+
+Observed component counts from the manifest run recorded in
+[`receipts/xcii168-observation-honesty.md`](receipts/xcii168-observation-honesty.md) §4.4 (source
+of the numbers; that receipt reports them verbatim from the sealed image):
+
+| Manifest | Hashed | Closure | Note |
+|---|---|---|---|
+| Logical library | **6** hashed | **complete** | complete over its declared components |
+| Kernel | **4** hashed | **complete** | complete over its declared components |
+| Execution environment | **13** hashed + **3** declared unhashed | **open** | findlib stdlib interfaces, system linker, system libc are declared unhashed |
+
+Accordingly, the library and kernel manifests are complete **over their declared components**; the
+execution manifest is honestly open. None of these counts is a proof of exhaustive system-dependency
+closure.
