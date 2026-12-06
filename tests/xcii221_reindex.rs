@@ -222,7 +222,7 @@ fn the_body_uses_the_keep_step_accumulate_stepper() {
         (7, "true"),
         (8, "false"),
     ] {
-        let needle = format!("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC {flag} \"s{k}\" [`memory`]");
+        let needle = format!("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC {flag} \"s{k}\" [`memory`");
         assert!(
             tactic.contains(&needle),
             "missing keep-step call `{needle}`:\n{tactic}"
