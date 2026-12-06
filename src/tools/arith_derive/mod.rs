@@ -46,6 +46,7 @@
 //! borrow*, so the borrow is `bitval(~C)`; ARM `ADCS` and both x86 forms store
 //! the carry/borrow directly).
 
+mod ablation;
 mod check;
 mod construct;
 mod defect;
@@ -64,6 +65,7 @@ mod returned;
 mod solve;
 mod sum;
 
+pub use ablation::*;
 pub use check::*;
 pub use construct::*;
 pub use defect::*;
