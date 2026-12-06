@@ -14619,3 +14619,120 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
 - [x] **T11.41.12.2** Do not claim a transfer result before the family signatures are measured.
   **Recorded as a standing prohibition.** XCII.195 measured the family table (add derived, madd
   derived, mul refused, cmadd/Montgomery not available) and claims no transfer.
+
+### T11.42 Intake 2026-12-06 (13:23 UTC): connect the discovery to the kernel, fix the ablation, seal the pilot
+
+Append-only. State at intake: coverage **253/898**; live `madd` residual **3 goals**; inner-body
+conjuncts **5/6**; **140** suites green; coarsening measured (Flat 5 atoms/2 providers/4 monomials
+→ GroupCarriers 3/1/2); D-vs-E on `madd` **null**. The review's own qualification is accepted: the
+bank is seeded with the discovery's own refinement, so that experiment showed retrieval
+consistency, not a temporal decision advantage. The priority order below is the reviewer's.
+
+#### T11.42.1 — Build P3 from the discovered certificate (P0; the first kernel-checked discovery)
+- [ ] **T11.42.1.1** The emitter must build P3 — the outer conservation premise
+  `B^i*C + (B^i*Zi + rest) = c + S` — from A3's certificate `D_T I = W*(pass)`, not from a
+  hand-written tactic string in `inner_padown_close`.
+- [ ] **T11.42.1.2** Record `construction = discovered` **only** when that path fires; otherwise
+  record `template`/`fallback` explicitly.
+- [ ] **T11.42.1.3** Capture. If the residual stays at 3 with P3 coming from the engine, that is
+  the first kernel-checked discovery on real loop code. Report the artifact, the capture outcome
+  and which path built P3.
+- [ ] **T11.42.1.4** The receipt must state whether the *accepted* P3 came from the discovery path
+  or the template; no conflation.
+
+#### T11.42.2 — Remove the ablation confound (P0)
+- [ ] **T11.42.2.1** The no-ghost arms currently use a reconstructed XCII.175 pre-store probe,
+  while the modern `discover_madd_remainder` would report `Candidate`. Run all four arms on the
+  **identical modern input**.
+- [ ] **T11.42.2.2** Or make it a 2×2×2 with frame-as-difference as the third lever; either way the
+  arms must differ only in the stated levers.
+- [ ] **T11.42.2.3** Record the actual outcomes; the expectation that the back edge still obstructs
+  without `W` on the modern input is a prediction, not a result.
+- [ ] **T11.42.2.4** The receipt names the three old differences (frame form, ghost, monomials) and
+  shows each is removed or isolated.
+
+#### T11.42.3 — Seal the pilot now, with unread targets (P0)
+- [ ] **T11.42.3.1** Select, list and hash sealed targets **today**, drawn from routines nobody has
+  read: post-pin additions to the corpus, or upstream routines outside the 253.
+- [ ] **T11.42.3.2** Commit the list and hashes. Every hour of hand work shrinks the pool that can
+  still be sealed.
+- [ ] **T11.42.3.3** Exclude any family already exposed by the 253 retrospective answers; record
+  the exclusion.
+- [ ] **T11.42.3.4** After the hash is committed, no hand work on a sealed target; a violation
+  voids the run (the existing PROTOCOL rule).
+
+#### T11.42.4 — A DSFB experiment with real ambiguity (P1)
+- [ ] **T11.42.4.1** Decode real slices for `bignum_mul_*`, `cmadd` and the add loop. Column-wise
+  `mul` was refused on a synthetic two-`adcs` body, not on decoded `bignum_mul_*` code, even
+  though those fixtures exist.
+- [ ] **T11.42.4.2** Build a bank in which several entries match at the coarse level, drawn from
+  real tasks; do **not** seed it with the discovery's own refinement.
+- [ ] **T11.42.4.3** Test whether trajectory conditioning breaks those ties; implement a distinct
+  temporal inference policy in `compare_d_and_e`, not a selection from the same candidates.
+- [ ] **T11.42.4.4** Commit the pre-registration **before** the run so git supplies the timestamp.
+- [ ] **T11.42.4.5** Record the DSFB-causality scoreboard: it is currently a **loss** on `madd`
+  (`same_candidate = true`, `drift_slew_added_information = false`). Never dress that up.
+
+#### T11.42.5 — Close the accumulator by discovery (item 5a)
+- [ ] **T11.42.5.1** `ARM_ACCSIM_TAC`'s `DISCARD_OLDSTATE_TAC` drops the pre-state accumulator and
+  the load provenance; XCII.214 retains them with the verbose stepper. Use that, and derive the
+  accumulator certificate from the solver (its coefficients are constant), not via
+  `EQUAL_FROM_CONGRUENT_REAL`.
+- [ ] **T11.42.5.2** If goal 0 closes this way, it is the second goal closed by discovery; record
+  the path.
+
+#### T11.42.6 — Put `TRY` in the fail-open lint (item 5b)
+- [ ] **T11.42.6.1** P1's failure was hidden behind `TRY` — the seventh masked failure. `TRY`
+  belongs in the same lint as `with _ ->` and `|| true`.
+- [ ] **T11.42.6.2** Add the lint and a test; the default is fail-closed, and an experiment that
+  needs `TRY` must report the residual it would otherwise hide.
+
+#### T11.42.7 — Semantic coarsening, not only representation coarsening (review §6A)
+- [ ] **T11.42.7.1** `r_detail = r − lift(r_coarse)` is true by construction; it does not show the
+  coarse representation preserves the semantic properties the verification needs.
+- [ ] **T11.42.7.2** For a concrete transition `T`, abstraction `α` and coarse `T̄`, provide a
+  certificate `T(s,s') ==> T̄(α(s), α(s'))`.
+- [ ] **T11.42.7.3** Coarse summaries must become reusable reasoning interfaces, not merely shorter
+  expressions.
+
+#### T11.42.8 — Qualify the solver's completeness claim (review §6B)
+- [ ] **T11.42.8.1** The solver sets free variables to zero during back-substitution; `2x + y = 1`
+  then gives `x = 1/2`, although `x = 0, y = 1` exists. Describe it as an **exact solver with a
+  stronger elimination fallback and certified inconsistency detection**, not complete over
+  arbitrary systems in `Z[B]`.
+- [ ] **T11.42.8.2** Update the module/eceipt claims (append-only note where a receipt already
+  states completeness).
+- [ ] **T11.42.8.3** Add `2x + y = 1` as a test that records the limitation honestly (solved by a
+  better assignment, or classified as a limitation).
+
+#### T11.42.9 — Selective, dependency-directed provenance retention (review §6C)
+- [ ] **T11.42.9.1** Generalise the state-preserving stepper to accumulation-aware simulation,
+  retaining the specific pre-state expressions and instruction equations the coarse interface
+  needs.
+- [ ] **T11.42.9.2** Do **not** retain indiscriminately: the arithmetic contexts have exhausted
+  memory before. Retention is dependency-directed.
+
+#### T11.42.10 — Remove positional assumptions from the pointer closers (review §6D)
+- [ ] **T11.42.10.1** The pointer equations currently derive from the first two entries of the
+  accumulation-step list, with fallback step numbers 3 and 5.
+- [ ] **T11.42.10.2** Bind each pointer equation to its actual decoded instruction effect and
+  destination register; the ordering of accumulated instructions is not the ordering of address
+  updates in another implementation.
+
+#### T11.42.11 — The accumulator decomposition DSFB should discover (review §8)
+- [ ] **T11.42.11.1** Four coarse structures: operand correspondence (`x = a_u, y = b_v`); product
+  decomposition (`x*y = l + B*h`); accumulator transition (`A + x*y = A' + B^3*q`); range
+  elimination (`A + x*y < B^3 ==> q = 0`); exact conservation (`A' = A + x*y`).
+- [ ] **T11.42.11.2** The engine should recognise the accumulator discrepancy, retrieve a
+  signature, construct the decomposition and certify its premises.
+
+#### T11.42.12 — Freeze further architectural expansion (review §10)
+- [ ] **T11.42.12.1** Freeze major architectural expansion. The next result is a complete vertical
+  demonstration, not another level, fingerprint class or subsystem.
+
+#### T11.42.13 — Order of execution
+1. T11.42.1 (kernel connection) — turns the discovery into a result.
+2. T11.42.2 (ablation confound) — makes the ablation defensible.
+3. T11.42.3 (seal the targets) — protects everything after.
+4. T11.42.5/.6 (accumulator and the `TRY` lint), then T11.42.4 (real-ambiguity DSFB).
+5. T11.42.7–T11.42.11 as capacity allows; T11.42.12 is standing.
