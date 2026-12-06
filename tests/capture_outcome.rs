@@ -558,3 +558,223 @@ fn an_accsim_call_is_validated_like_accsteps() {
     assert_eq!(calls[0].steps, vec![1]);
     assert_eq!(calls[1].steps, vec![2, 3]);
 }
+
+// ---------------------------------------------------------------------------
+// T11.33: observation honesty
+// ---------------------------------------------------------------------------
+
+/// A residual block carrying one conclusion per entry.  The parser splits a
+/// new goal at each line that begins with a backtick.
+fn residual_block(goals: &[&str]) -> String {
+    let mut text = format!(
+        "===RESIDUAL===\n{} subgoals ({} total)\n\n",
+        goals.len(),
+        goals.len()
+    );
+    for goal in goals {
+        text.push_str(goal);
+        text.push('\n');
+    }
+    text.push_str("===END===\n");
+    text
+}
+
+#[test]
+fn an_extraction_failure_is_unobservable_not_a_zero_residual() {
+    let fixture = Fixture::new(
+        "extraction-failure",
+        "===RESIDUAL===\n\
+         ===EXTRACTION FAILURE===\n\
+         Failure(\"hd: empty goal stack\")\n\
+         ===END===\n",
+    );
+    let output = fixture.run(0);
+    assert_eq!(
+        output.status.code(),
+        Some(23),
+        "an extraction failure must exit 23, never as a residual"
+    );
+    let stdout = stdout_text(&output);
+    assert!(
+        stdout.contains("\"outcome\":\"Unobservable\""),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("hd: empty goal stack"),
+        "the exception text must be preserved: {stdout}"
+    );
+    assert!(
+        !stdout.contains("\"subgoals\""),
+        "an extraction failure must carry no residual count: {stdout}"
+    );
+}
+
+#[test]
+fn the_capture_driver_propagates_an_extraction_failure() {
+    let script =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/capture_emitted.sh"))
+            .expect("read tools/capture_emitted.sh");
+    assert!(
+        script.contains("===EXTRACTION FAILURE==="),
+        "the driver must report an extraction failure"
+    );
+    assert!(
+        !script.contains("with _ -> ()"),
+        "the silent `with _ -> ()` swallow must be gone"
+    );
+}
+
+#[test]
+fn a_missing_expected_manifest_component_is_open_with_its_path_and_is_an_error() {
+    let dir = scratch("manifest-missing");
+    let missing = dir.join("absent-libzarith.a");
+    let output_path = dir.join("execution.manifest");
+    let output = Command::new(env!("CARGO_BIN_EXE_capture_outcome"))
+        .arg("manifest")
+        .arg("--kind")
+        .arg("execution")
+        .arg("--output")
+        .arg(&output_path)
+        .arg("--hash")
+        .arg(&missing)
+        .output()
+        .expect("run capture_outcome manifest");
+    assert_eq!(
+        output.status.code(),
+        Some(5),
+        "a missing expected component is an error, not a skip"
+    );
+    let text = fs::read_to_string(&output_path).expect("read the manifest");
+    assert!(text.contains("closure=open"), "manifest={text}");
+    assert!(
+        text.contains(&format!("missing={}", missing.display())),
+        "the missing path must be recorded: {text}"
+    );
+    assert!(!text.contains("closure=complete"), "manifest={text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_fully_hashed_manifest_is_recorded_complete() {
+    let dir = scratch("manifest-complete");
+    let component = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let output_path = dir.join("library.manifest");
+    let output = Command::new(env!("CARGO_BIN_EXE_capture_outcome"))
+        .arg("manifest")
+        .arg("--kind")
+        .arg("library")
+        .arg("--output")
+        .arg(&output_path)
+        .arg("--hash")
+        .arg(&component)
+        .output()
+        .expect("run capture_outcome manifest");
+    assert_eq!(output.status.code(), Some(0));
+    let text = fs::read_to_string(&output_path).expect("read the manifest");
+    assert!(
+        text.contains("manifest=library closure=complete"),
+        "manifest={text}"
+    );
+    assert!(!text.contains("missing="), "manifest={text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_declared_unhashed_component_is_recorded_open_without_being_an_error() {
+    let dir = scratch("manifest-open");
+    let output_path = dir.join("execution.manifest");
+    let output = Command::new(env!("CARGO_BIN_EXE_capture_outcome"))
+        .arg("manifest")
+        .arg("--kind")
+        .arg("execution")
+        .arg("--output")
+        .arg(&output_path)
+        .arg("--unhashed")
+        .arg("system-libc")
+        .output()
+        .expect("run capture_outcome manifest");
+    assert_eq!(output.status.code(), Some(4));
+    let text = fs::read_to_string(&output_path).expect("read the manifest");
+    assert!(text.contains("closure=open"), "manifest={text}");
+    assert!(text.contains("unhashed=system-libc"), "manifest={text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+const ENTRY_GOAL: &str = "`read PC s = word pc /\\ bignum_from_memory (z,0) s = lowdigits x 0`";
+const BODY_GOAL: &str = "`val (read X3 s) = 0 <=> bigdigit x j = 0 /\\ highdigits x (j + 1) = 0`";
+
+#[test]
+fn the_same_goal_at_a_different_stack_position_has_the_same_role() {
+    let transcript = residual_block(&[
+        ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL, ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL,
+    ]);
+    let fixture = Fixture::new("role-position", &transcript);
+    let output = Command::new(env!("CARGO_BIN_EXE_capture_outcome"))
+        .arg("role")
+        .arg("--transcript")
+        .arg(&fixture.transcript)
+        .output()
+        .expect("run capture_outcome role");
+    assert!(output.status.success(), "role failed: {output:?}");
+    let stdout = stdout_text(&output);
+    let mut roles = std::collections::BTreeMap::new();
+    for line in stdout.lines() {
+        let index = line
+            .split_whitespace()
+            .find_map(|f| f.strip_prefix("index="))
+            .and_then(|v| v.parse::<usize>().ok())
+            .expect("an index on every GOAL line");
+        let role = line
+            .split_whitespace()
+            .find_map(|f| f.strip_prefix("role="))
+            .expect("a role on every GOAL line")
+            .to_string();
+        roles.insert(index, role);
+    }
+    assert_eq!(roles.len(), 6, "stdout={stdout}");
+    assert_eq!(roles[&2], roles[&5], "position must not change the role");
+    assert_eq!(roles[&2], "transition-preserves-invariant");
+    assert_ne!(roles[&0], roles[&2], "different goals must not collide");
+}
+
+#[test]
+fn an_observation_records_the_role_the_context_and_both_identities() {
+    let dir = scratch("observation");
+    let snapshot = dir.join("snapshot.txt");
+    fs::write(&snapshot, "`goal`").expect("write snapshot");
+    let output = Command::new(env!("CARGO_BIN_EXE_capture_outcome"))
+        .arg("observation")
+        .arg("--problem")
+        .arg(PROBLEM)
+        .arg("--attempt")
+        .arg(ATTEMPT)
+        .arg("--role")
+        .arg("entry")
+        .arg("--subgoals")
+        .arg("1")
+        .arg("--snapshot")
+        .arg(&snapshot)
+        .arg("--context")
+        .arg("initialisation")
+        .output()
+        .expect("run capture_outcome observation");
+    assert!(output.status.success(), "observation failed: {output:?}");
+    let stdout = stdout_text(&output);
+    assert!(
+        stdout.contains(&format!("\"problem\":\"{PROBLEM}\"")),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains(&format!("\"attempt\":\"{ATTEMPT}\"")),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("\"role\":\"entry-establishes-invariant\""),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("initialization/preamble"),
+        "stdout={stdout}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

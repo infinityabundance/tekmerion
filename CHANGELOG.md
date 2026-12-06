@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Observation honesty and obligation identity (T11.33.1–T11.33.3)
+
+- **A silent extraction failure is `Unobservable` (T11.33.1).** The capture driver no longer
+  swallows goal-stack extraction errors; an empty residual block produced by a failure is
+  classified as `Unobservable` with the exception text, never as an unverified zero residual.
+  Receipt `xcii168-observation-honesty.md`.
+- **Manifest closure is recorded, not assumed (T11.33.2).** Each manifest reports
+  `closure=complete|open` with the unhashed components listed, and a missing expected file is an
+  error rather than a skip. The execution closure is honestly **open** (3 components unhashed).
+- **Obligation identity by semantic role (T11.33.3).** `ObligationRole`
+  (entry-establishes-invariant, transition-preserves-invariant,
+  inner-result-establishes-outer-recurrence, empty-domain-preserves-conservation) replaces stack
+  position; `ResidualObservation` carries problem, attempt, role and residual. Obligation
+  correspondence for drift/slew remains open (T11.33.4).
+
 ### The six-component inner invariant, the flag bridge, and store isolation (T11.32.1–T11.32.6)
 
 - **Six components carried (T11.32.1).** `PositionalRelation::inner_recursion_lowered` conjoins the
