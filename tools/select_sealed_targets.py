@@ -11,14 +11,35 @@ Inputs
 * ``research/axis-a/coverage.csv`` -- the 898-row Axis A ledger
   (``task,arch,op,family,status,solver,provenance,construction``).
 * ``research/receipts/`` -- the receipts are used, as text only, to derive the
-  "touched" op set and a per-op receipt-mention count.  The selection record
-  (`research/receipts/xcii218-sealed-targets.md`) is excluded: it describes the
-  sealed targets, so reading it as prior work would make the touched set
-  self-referential and the manifest irreproducible.
+  "touched" op set and a per-op receipt-mention count.  Only *freeze-epoch*
+  evidence is used: a receipt whose XCII number is ``>= 218`` is excluded from
+  both derivations, because the selection was frozen at XCII.218 and later
+  records (the strata pre-registration, the engine freeze, the selection
+  receipt itself, and any future ``xcii2xx`` record that merely names a sealed
+  target) describe the frozen selection rather than prior reading.  Files under
+  ``research/sealed/`` (``targets.json``, ``strata.json``, ``frozen.json``,
+  ``queries.json``, ``STRATA.md``, ``SELECTION.md``) are never evidence and are
+  excluded too.  Receipts without an XCII number are historical and kept.
 * ``.bench/s2n-bignum/`` -- the local upstream tree.  A target is admissible only
   if its object (``<arch>/**/<basename>.o``) exists locally.  The upstream
   ``<arch>/proofs/<basename>.ml`` is hashed if present; its content is never
   inspected.
+
+Stable recheck
+--------------
+Because the manifest stores ``touched_ops`` and the per-target
+``receipt_mentions``, the frozen selection can be audited without re-deriving
+its evidence from the live tree.  ``--recheck`` reads the recorded
+``touched_ops`` from the manifest, re-runs the deterministic selection with
+that recorded set and the freeze-epoch receipt ordering, and fails if the
+resulting target list differs from the recorded ``targets``.  Later receipts
+are reported as *ignored contamination*, never applied, so a new record cannot
+move the selection.
+
+``--receipts DIR`` overrides the receipts root (default ``research/receipts``).
+In generation mode the cutoff is still applied; in ``--recheck`` mode ``DIR`` is
+only used for the contamination report, while the re-selection always uses the
+repository's freeze-epoch receipts.  This override exists for testability.
 
 Selection rule
 --------------
@@ -60,15 +81,20 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 COVERAGE = REPO / "research/axis-a/coverage.csv"
 RECEIPTS = REPO / "research/receipts"
+SEALED_DIR = REPO / "research/sealed"
 OBJECT_ROOT = REPO / ".bench/s2n-bignum"
 DEFAULT_OUT = REPO / "research/sealed/targets.json"
 
-# The selection receipt describes the sealed targets.  Reading it back as
-# "prior work" would make the touched set self-referential: every selected op
-# would become touched, so the manifest could never be reproduced.  It is a
-# record of the selection, not evidence that anyone read a human proof, so it is
-# excluded from the touched-set derivation.  Historical receipts are not.
+# The selection was frozen at XCII.218.  Any receipt numbered at or after the
+# freeze is a *record of the frozen selection* or a later development, not
+# evidence about what was unread at selection time.  Excluding them keeps the
+# touched set and the receipt-mention ordering invariant to Tekmerion's own
+# later records (XCII.218 selection, XCII.227 strata, XCII.228 freeze,
+# XCII.229 certificate, and any future ``xcii2xx`` record).  The literal
+# selection receipt is kept as an explicit guard in case the numbering changes.
+FREEZE_NUMBER = 218
 SELECTION_RECEIPT = "research/receipts/xcii218-sealed-targets.md"
+XCII_NUMBER = re.compile(r"^xcii(\d+)-")
 
 N_PER_ARCH = 6
 MIN_DISTINCT_OPS = 6
@@ -91,12 +117,48 @@ def load_rows() -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def load_receipts() -> list[dict[str, object]]:
-    """Read every receipt as text; keep token sets, never expose the prose."""
+def display_path(path: Path) -> str:
+    try:
+        return path.relative_to(REPO).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def receipt_is_excluded(path: Path, apply_cutoff: bool) -> bool:
+    """True when ``path`` must not count as prior-work evidence.
+
+    ``research/sealed/**`` is never evidence.  The selection receipt is never
+    evidence.  With ``apply_cutoff`` (the default) every XCII record numbered at
+    or after the XCII.218 freeze is excluded as well.  ``apply_cutoff=False``
+    reproduces the old naive rule and is used only for the ``--recheck``
+    contamination report.
+    """
+    try:
+        path.resolve().relative_to(SEALED_DIR.resolve())
+        return True
+    except ValueError:
+        pass
+    try:
+        rel = path.relative_to(REPO).as_posix()
+    except ValueError:
+        rel = None
+    if rel == SELECTION_RECEIPT:
+        return True
+    if apply_cutoff:
+        match = XCII_NUMBER.match(path.name)
+        if match and int(match.group(1)) >= FREEZE_NUMBER:
+            return True
+    return False
+
+
+def load_receipts(
+    receipts_root: Path = RECEIPTS, apply_cutoff: bool = True
+) -> list[dict[str, object]]:
+    """Read every non-excluded receipt as text; keep token sets, never prose."""
     receipts = []
-    paths = sorted(p for p in RECEIPTS.rglob("*") if p.is_file())
+    paths = sorted(p for p in receipts_root.rglob("*") if p.is_file())
     for path in paths:
-        if path.relative_to(REPO).as_posix() == SELECTION_RECEIPT:
+        if receipt_is_excluded(path, apply_cutoff):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
@@ -108,7 +170,7 @@ def load_receipts() -> list[dict[str, object]]:
         name_ident = {token.lower() for token in IDENT_TOKEN.findall(path.name)}
         receipts.append(
             {
-                "path": path.relative_to(REPO).as_posix(),
+                "path": display_path(path),
                 "alnum": alnum,
                 "ident": ident,
                 "name_alnum": name_alnum,
@@ -363,18 +425,117 @@ def build_manifest(
     }
 
 
+def recheck(args: argparse.Namespace) -> int:
+    """Audit the frozen manifest against the *recorded* evidence.
+
+    The touched-op set is read from the manifest (`touched_ops`), never
+    re-derived from the live receipt tree.  The selection is re-run with that
+    recorded set and the freeze-epoch receipt ordering and must reproduce the
+    recorded target list exactly.  Receipts in ``--receipts`` are read with the
+    old naive rule only to *report* contamination that is ignored.
+    """
+    manifest_path = args.manifest
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"select_sealed_targets: cannot read {manifest_path}: {exc}", file=sys.stderr)
+        return 2
+
+    recorded_touched = {str(op) for op in manifest.get("touched_ops", [])}
+    recorded_targets = manifest.get("targets", [])
+    if not isinstance(recorded_targets, list):
+        print("select_sealed_targets: manifest targets is not a list", file=sys.stderr)
+        return 2
+    recorded_tasks = [str(target["task"]) for target in recorded_targets]
+
+    rows = load_rows()
+    # Stable ordering evidence: the repository's freeze-epoch receipts.  The
+    # caller's --receipts root is deliberately not used here, so a later record
+    # cannot reorder the selection.
+    evidence_receipts = load_receipts(RECEIPTS, apply_cutoff=True)
+    selected, _candidates, _cc, _ca, _cx = select(rows, recorded_touched, evidence_receipts)
+    recomputed_tasks = [str(candidate["task"]) for candidate in selected]
+
+    print(
+        f"recheck: recorded touched ops {len(recorded_touched)} "
+        f"(from {display_path(manifest_path)})"
+    )
+
+    # Report what a naive live derivation would have added.  This is
+    # informational: the recorded set is authoritative.
+    probe_receipts = load_receipts(args.receipts, apply_cutoff=False)
+    naive_touched = derive_touched(rows, probe_receipts)
+    ignored = sorted(naive_touched - recorded_touched)
+    if ignored:
+        print(
+            f"recheck: live receipts under {display_path(args.receipts)} would add "
+            f"{len(ignored)} touched op(s), ignored: {', '.join(ignored)}"
+        )
+    else:
+        print(
+            f"recheck: live receipts under {display_path(args.receipts)} add no touched ops"
+        )
+
+    if recomputed_tasks != recorded_tasks:
+        print("select_sealed_targets: recheck FAILED: selection changed", file=sys.stderr)
+        recorded_set = set(recorded_tasks)
+        recomputed_set = set(recomputed_tasks)
+        for task in sorted(recorded_set - recomputed_set):
+            print(f"  missing {task}", file=sys.stderr)
+        for task in sorted(recomputed_set - recorded_set):
+            print(f"  added   {task}", file=sys.stderr)
+        return 1
+
+    arm = sum(1 for candidate in selected if candidate["arch"] == "arm")
+    x86 = len(selected) - arm
+    ops = {str(candidate["op"]) for candidate in selected}
+    families = {(str(candidate["op"]), str(candidate["family"])) for candidate in selected}
+    if arm != N_PER_ARCH or x86 != N_PER_ARCH or len(ops) < MIN_DISTINCT_OPS:
+        print("select_sealed_targets: recheck FAILED: quota or op-diversity", file=sys.stderr)
+        return 1
+    if len(families) != len(selected):
+        print("select_sealed_targets: recheck FAILED: duplicate (op, family)", file=sys.stderr)
+        return 1
+
+    print(
+        f"recheck: selection unchanged: {len(selected)} targets "
+        f"({arm} arm + {x86} x86, {len(ops)} distinct ops)"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out",
         type=Path,
         default=DEFAULT_OUT,
-        help=f"manifest path (default: {DEFAULT_OUT.relative_to(REPO)})",
+        help=f"manifest path written in generation mode (default: {DEFAULT_OUT.relative_to(REPO)})",
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=DEFAULT_OUT,
+        help=f"manifest audited by --recheck (default: {DEFAULT_OUT.relative_to(REPO)})",
+    )
+    parser.add_argument(
+        "--receipts",
+        type=Path,
+        default=RECEIPTS,
+        help=f"receipts root (default: {RECEIPTS.relative_to(REPO)}); override for tests",
+    )
+    parser.add_argument(
+        "--recheck",
+        action="store_true",
+        help="verify the recorded selection against the recorded touched set; write nothing",
     )
     args = parser.parse_args(argv)
 
+    if args.recheck:
+        return recheck(args)
+
     rows = load_rows()
-    receipts = load_receipts()
+    receipts = load_receipts(args.receipts, apply_cutoff=True)
     touched = derive_touched(rows, receipts)
 
     selected, candidates, candidate_count, candidate_arm, candidate_x86 = select(

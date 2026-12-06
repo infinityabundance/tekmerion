@@ -47,6 +47,7 @@
 //! the carry/borrow directly).
 
 mod ablation;
+mod accumulator;
 mod check;
 mod coarsen;
 mod configs;
@@ -73,6 +74,7 @@ mod solve;
 mod sum;
 
 pub use ablation::*;
+pub use accumulator::*;
 pub use check::*;
 pub use coarsen::*;
 pub use configs::*;

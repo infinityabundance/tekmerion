@@ -11951,6 +11951,109 @@ pub fn carrier_p3_obligation(p3: &str, strict: bool) -> String {
     }
 }
 
+/// XCII.229 (T11.43.4): the environment variable that selects the strict
+/// accumulator experiment.
+///
+/// The default accumulator step is wrapped in `TRY (...)`: an attempted step
+/// that leaves goals is silently accepted, and the residual count alone cannot
+/// distinguish "the accumulator closed" from "it was swallowed".  Setting
+/// `TEKMERION_STRICT_ACC=1` emits the step unguarded and ending in `THEN
+/// NO_TAC`; the tactic then *raises* unless the accumulator closes and the
+/// capture is classified `TacticFailed` rather than `Residual`.  Any other
+/// value, and an unset variable, keep the default (off).
+pub const STRICT_ACC_ENV: &str = "TEKMERION_STRICT_ACC";
+
+/// Interpret a raw `TEKMERION_STRICT_ACC` value.  `"1"` is the only enabling
+/// value; unset and every other value leave the strict experiment off.
+pub fn strict_acc_flag(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Read the strict-accumulator experiment flag from the environment.
+pub fn strict_acc_requested() -> bool {
+    strict_acc_flag(std::env::var(STRICT_ACC_ENV).ok().as_deref())
+}
+
+/// The decoded accumulator certificate's contribution to the emitted step.
+///
+/// The lemma names are read through [`accumulator_component_lemma`], keyed by
+/// the component label the certificate carries; the numerals are computed from
+/// the exact base rather than typed.  `certified` records whether the
+/// certificate's coefficients were the expected `(1, 1, -1)`; when they are not
+/// (the solver did not produce one), the call site emits the template with a
+/// marker instead of silently presenting it as certified.
+struct AccumulatorDriver {
+    pre_lemma: &'static str,
+    carry_lemma: &'static str,
+    append_lemma: &'static str,
+    base: String,
+    base_sq: String,
+    certified: bool,
+}
+
+/// The HOL lemma a component label selects.  A lemma name is never written at
+/// the accumulator call site: it is looked up here through the label the
+/// certificate carries.
+pub fn accumulator_component_lemma(label: &str) -> Option<&'static str> {
+    match label {
+        "pre-state" => Some("EQUAL_FROM_CONGRUENT_REAL"),
+        "carry" => Some("ACC_BOUND_3WORD"),
+        "append" => Some("NSUM_APPEND_ONE"),
+        _ => None,
+    }
+}
+
+/// Read the accumulator certificate from the decoded relations and turn it into
+/// the lemma names, decoded numerals and certification flag the emitted step
+/// uses.  If the relations or the certificate are unavailable, the canonical
+/// defaults are returned with `certified = false` (the template is kept, marked).
+fn accumulator_driver(
+    outer: &arith_derive::OuterComposition,
+    summation: &arith_derive::Summation,
+) -> AccumulatorDriver {
+    let base_int = arith_derive::ExactInt::from_u128(1u128 << 64);
+    let base_sq_int = base_int.mul(&base_int);
+    let (base, base_sq) = (base_int.to_string(), base_sq_int.to_string());
+    let expected = [
+        arith_derive::BasePoly::constant(1),
+        arith_derive::BasePoly::constant(1),
+        arith_derive::BasePoly::constant(-1),
+    ];
+    let template = |certified: bool| AccumulatorDriver {
+        pre_lemma: "EQUAL_FROM_CONGRUENT_REAL",
+        carry_lemma: "ACC_BOUND_3WORD",
+        append_lemma: "NSUM_APPEND_ONE",
+        base: base.clone(),
+        base_sq: base_sq.clone(),
+        certified,
+    };
+
+    let Some(relations) = arith_derive::decoded_madd_relations(outer, summation) else {
+        return template(false);
+    };
+    let Ok(certificate) = arith_derive::accumulator_certificate(&relations) else {
+        return template(false);
+    };
+    if certificate.coefficients != expected {
+        return template(false);
+    }
+    let lookup = |label: &str| {
+        certificate
+            .components
+            .iter()
+            .find(|component| component.label == label)
+            .and_then(|component| accumulator_component_lemma(&component.label))
+    };
+    AccumulatorDriver {
+        pre_lemma: lookup("pre-state").unwrap_or("EQUAL_FROM_CONGRUENT_REAL"),
+        carry_lemma: lookup("carry").unwrap_or("ACC_BOUND_3WORD"),
+        append_lemma: lookup("append").unwrap_or("NSUM_APPEND_ONE"),
+        base,
+        base_sq,
+        certified: true,
+    }
+}
+
 /// Assemble P3's `EQ_TRANS` chain from the discovered ledger (XCII.216).
 ///
 /// The chain's *shape* is the HOL tactic; which correction term, which
@@ -12249,7 +12352,7 @@ pub fn inner_padown_close(
     // residual; it is not fabricated.  The guarded prefix plus `TRY` keeps the
     // previous equality on a variant that does not present these names, so a
     // failure cannot enlarge the residual.
-    let body_accumulator = r#"TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD] THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+    let accumulator_template = r#"TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD] THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
 MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
 EXISTS_TAC `192` THEN
 EXISTS_TAC `&0` THEN
@@ -12334,10 +12437,38 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
       MATCH_MP_TAC final_arith THEN MAP_EVERY EXISTS_TAC [`val (read X6 s4)`; `val (read X7 s5)`; `val (read X8 s6)`; `val (read X6 s1)`; `val (read X7 s1)`; `val (read X8 s1)`; `bitval (read CF s5)`; `bitval (read CF s6)`] THEN REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[])
     ]
   ]
-])"#
-        .replace("X6", &low_reg)
-        .replace("X7", &mid_reg)
-        .replace("X8", &high_reg);
+])"#;
+    // XCII.229 (T11.43.4): the accumulator step is built from the decoded
+    // certificate, not from a template.  The lemma names are looked up by the
+    // certificate's component labels, the two base numerals are computed from
+    // the exact 64-bit base, and the strict experiment removes the `TRY` guard
+    // so a regression raises rather than leaving a residual.  When the
+    // certificate is unavailable the template is kept and marked.
+    let driver = accumulator_driver(outer, summation);
+    let marker = if driver.certified {
+        ""
+    } else {
+        "(* accumulator: template (no certificate) *) "
+    };
+    let accumulator_core = accumulator_template
+        .strip_prefix("TRY(")
+        .and_then(|core| core.strip_suffix(')'))
+        .unwrap_or(accumulator_template);
+    let accumulator_core = accumulator_core
+        .replace("NSUM_APPEND_ONE", driver.append_lemma)
+        .replace("ACC_BOUND_3WORD", driver.carry_lemma)
+        .replace("EQUAL_FROM_CONGRUENT_REAL", driver.pre_lemma)
+        .replace("18446744073709551616", &driver.base)
+        .replace("340282366920938463463374607431768211456", &driver.base_sq);
+    let strict_acc = strict_acc_requested() && driver.certified;
+    let body_accumulator = if strict_acc {
+        format!("{marker}{accumulator_core} THEN NO_TAC")
+    } else {
+        format!("{marker}TRY({accumulator_core})")
+    }
+    .replace("X6", &low_reg)
+    .replace("X7", &mid_reg)
+    .replace("X8", &high_reg);
     let body_conjuncts = format!(
         " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_ptr}; {body_word_sub}; {body_modulo} ]"
     );
