@@ -13380,6 +13380,54 @@ nothing; where an id already existed, the id is cited and this entry is the audi
 - [ ] **T11.30.11 DSFB must discover missing logical context `J`**, not only coefficients:
   for `H ∧ T ⇒ Q`, propose `J` such that entry ⇒ `J`, `H ∧ J ∧ T ⇒ J'`, and `H ∧ J ∧ T ⇒ Q`.
   The four current residuals are the development examples.
+
+### T11.31 Capture exactness, identity and theorem application (reviews of 5–6 December, 23:07)
+- [ ] **T11.31.1 Parse only the final residual block.** `printed_subgoal_count()` takes the first
+  match in the transcript, so an earlier `5 subgoals` before `===RESIDUAL===` can win over the
+  final `1`. Parse the uniquely delimited final block; reject missing, duplicate or contradictory
+  records. Make theorem-name comparison **exact field equality**, not substring.
+- [ ] **T11.31.2 Two identities: problem vs attempt.** `ProblemContextId = H(binary, specification,
+  logical environment, kernel)` is stable across refinement attempts; `AttemptId = H(P, candidate,
+  execution)`. Residual comparison across attempts uses `P` plus obligation alignment.
+- [ ] **T11.31.3 Bind the whole environment and preserve load order.** Include the Rust emitter
+  executable, linked native objects and the execution environment; do not sort lemma-file hashes
+  (OCaml declaration order can change meaning).
+- [ ] **T11.31.4 The library dependency model is textual, not OCaml.** Add a direct kernel replay
+  of the **exact generated library** in the target environment, comparing every conclusion with
+  the registry (the prelude-dependent lemmas especially).
+- [ ] **T11.31.5 The return-transition recogniser is restricted.** Derive the returned register
+  from three agreeing sources: the specification's return location, the weighted carried
+  endpoint, and the reaching definitions on the exit path. Moving a `mov`'s destination does not
+  change what the ABI designates.
+- [ ] **T11.31.6 Certified theorem application (the missing compiler stage).** Given a goal `Q`
+  and a library theorem `∀θ. P₁(θ)∧…∧Pₙ(θ) ⇒ R(θ)`: match `R` against the unresolved relation,
+  recover `θ`, classify each instantiated premise as established or missing, discover the
+  missing ones from the semantic dependency graph, prove them, apply through HOL Light. DSFB
+  prioritises which instantiation and which missing premise to pursue.
+
+### T11.32 The six-component inner invariant (reviews of 5–6 December, 21:56 and 00:20)
+- [ ] **T11.32.1 Carry all six components:** (1) iteration domain `0 ≤ r ≤ N_k`; (2) frozen entry
+  carry `C_k = l0 + B*h0` with **`0 ≤ l0, h0 < B`**; (3) operand indexing `u = U_k − r`,
+  `v = k − u` (prefer over `k − U_k + r`; natural subtraction saturates); (4) frozen outer
+  conservation; (5) evolving accumulator `A_r = C_k + z_k + Σ_{j<N_k-r} a_{L_k+j} b_{k-L_k-j}`;
+  (6) preserved memory/control frame. The word bounds are required by `ACC_BOUND_3WORD`.
+- [ ] **T11.32.2 Certify the load addresses against the indices.** `NSUM_APPEND_ONE` proves the
+  sum extends; it does not prove the machine read `a_u`/`b_v`. Establish the pointer/index
+  relation and operand-memory preservation explicitly.
+- [ ] **T11.32.3 Machine-semantic branch bridge.** The goal is `¬CF ∨ ZF ⇔ U ≤ L` under real
+  `SUBS` semantics, not natural subtraction (`3 ⊸ 5 = 0` but the machine gives `2^64 − 2`).
+  Keep `COND_SUB_BRANCH` and add the flag/word attachment.
+- [ ] **T11.32.4 Resolve the branch inside symbolic execution**, not by splitting a finished
+  `ARM_ACCSIM_TAC`: retain the state with `ENSURES_INIT_TAC` + low-level stepping, prove the
+  flag/PC relation, then continue.
+- [ ] **T11.32.5 `REGION_SUBBLOCK_CONTAINED` is a rename, not a generalisation.** Prove the
+  element-width-general `k < p ⇒ contained((b+wk,w),(b,wp))` and **consolidate** the duplicate
+  theorem rather than keeping two identities for one proposition.
+- [ ] **T11.32.6 Isolate the store simulation.** The enclosing tactic uses `TRY`, so an unchanged
+  residual does not show the store succeeds; capture the intermediate result before claiming the
+  memory-safety obstruction is gone.
+- [ ] **T11.32.7 Replace `text.replace` ghost substitution with typed variable identities;**
+  the renderer must be the last stage, not the representation transformations operate on.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
