@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The emitted exit consumes the derived decomposition (T11.34.1, T11.31.6)
+
+- **The exit tactic is generated from the solved facts.** `src/tools/arith_derive/remainder.rs`
+  adds `ExitFact` and `derived_exit_facts`: each derived relation becomes the fact application its
+  own `Justification` selects — the definitional partition expansion and
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` for (1)/(4), the decoded carrier steps for (2)/(3),
+  `NSUM_APPEND_ONE` for (5) — and carries the decomposition's coefficient. An `Unjustified` fact is
+  refused (`ExitTacticRefusal::UnjustifiedFact`) before any tactic exists.
+- **`emit.rs` renders the exit from the derivation.** `render_derived_exit_tactic` builds the frame
+  and arithmetic branches from those facts and applies `NESTED_CONSERVATION` with relation (5)'s
+  symbolic exponent lowered to the loop variable. The hand-written XCII.173 `FAIL_TAC` sequence no
+  longer drives the `madd` path; the artifact changes from `2044bbc1…` (396509 B) to `03c98200…`
+  (397090 B).
+- **The capture exposes the gap instead of hiding it.** The sealed capture is `Residual` at 5
+  subgoals (snapshot `c2865cfa…`): the word-identity conjunct closes and the frame plus
+  `NESTED_CONSERVATION` attach, leaving exactly two instantiation goals — an `exists s` pre-store
+  frame (the lemma's pre-state is not determined by its conclusion) and an `exists A C Zi` carrier
+  bundle — i.e. T11.31.6. No evaluator is run, both `madd` rows stay `superseded`. Tests
+  `tests/xcii178_apply_decomposition.rs` (3, green); full suite green, clippy `-D warnings` clean,
+  ledger 253, six anchors byte-identical. Receipt `xcii178-apply-decomposition.md`.
+
 ### Justified basis facts and the weighted recurrence (T11.38.4, T11.38.5, T11.38.8)
 
 - **Every admitted basis fact carries a typed `Justification`.**

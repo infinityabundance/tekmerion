@@ -13108,7 +13108,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the array partition is a memory-sum identity and `B^x9` is a symbolic weight outside `Z[B]`. The
   emitted `Rghost` is now built by the discovery module (byte-identical artifact `2044bbc1…`), and
   the capture stays `Residual` at 4 subgoals (`e79ec552…`); the chain is not closed and no judge `OK`
-  is claimed. Receipt `research/receipts/xcii175-discovered-remainder.md`.
+  is claimed. Receipt `research/receipts/xcii175-discovered-remainder.md`. **XCII.178 makes the
+  derived exit run.** The five justified relations are now consumed by `emit.rs`
+  (`ExitFact`/`derived_exit_facts` → `render_derived_exit_tactic`): the artifact is no longer
+  byte-identical (`397090` B, sha256 `03c98200…`), the word-identity conjunct closes, and the
+  frame plus `NESTED_CONSERVATION` attach. The capture is `Residual` at 5 subgoals (`c2865cfa…`);
+  the two exit goals are the missing instantiations (`exists s` pre-store frame, `exists A C Zi`
+  carrier bundle), i.e. T11.31.6, so `madd` still refuses and no judge `OK` is claimed.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
@@ -13488,6 +13494,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   recover `θ`, classify each instantiated premise as established or missing, discover the
   missing ones from the semantic dependency graph, prove them, apply through HOL Light. DSFB
   prioritises which instantiation and which missing premise to pursue.
+  **Measured (XCII.178).** On the `madd` exit the stage now runs far enough to attach `R` and
+  classify the premises: `derived_exit_facts` selects the lemma from each justification and
+  `render_derived_exit_tactic` emits it. `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` and
+  `NESTED_CONSERVATION` match, but the matcher cannot recover the frame's pre-state `s` from the
+  conclusion (it occurs only in the premises) and leaves an `exists s` goal; the carrier terms
+  `A,C,Zi` likewise remain an `exists A C Zi` bundle. Recovering those substitutions and
+  discharging them from the simulation hypotheses is this task. Receipt
+  `research/receipts/xcii178-apply-decomposition.md`.
 
 ### T11.32 The six-component inner invariant (reviews of 5–6 December, 21:56 and 00:20)
 - [x] **T11.32.1 Carry all six components:** (1) iteration domain `0 ≤ r ≤ N_k`; (2) frozen entry
@@ -13656,9 +13670,24 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   no longer the blocker: `free -g` reported 109–110 GB available and the 3G capture ran with no
   cap fire. The store-frame split (4) now cites the registered kernel lemma
   `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`, and the whole five-relation derivation completes. But the
-  emitted artifact is byte-identical (`2044bbc1…`) and the capture stays `Residual` at 4 subgoals
+  the emitted artifact is byte-identical (`2044bbc1…`) and the capture stays `Residual` at 4 subgoals
   (`e79ec552…`): the state-to-state destination-array frame the exit needs is still not exposed by
   the simulation. Ledger 253.
+  **XCII.178 — the exit consumes the derived decomposition; the gap is now named, not hidden.**
+  `ExitFact`/`derived_exit_facts` (`src/tools/arith_derive/remainder.rs`) turn each derived relation
+  into the application its justification selects: (1)/(4) the definitional partition expansion and
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`; (2)/(3) the decoded carrier and per-pass step; (5)
+  `NSUM_APPEND_ONE`; then `NESTED_CONSERVATION` with relation (5)'s symbolic exponent lowered to
+  `i`. An `Unjustified` fact is refused before any tactic is produced. `emit.rs` renders the exit
+  from those facts (`render_derived_exit_tactic`) instead of the hand-written XCII.173 sequence; the
+  artifact changed (`397090` B, sha256 `03c98200…`). The capture is `Residual` at **5** subgoals
+  (snapshot `c2865cfa…`): the word-identity conjunct closes, the frame and `NESTED_CONSERVATION`
+  attach, and the two remaining exit goals are exactly the missing instantiations — an `exists s`
+  pre-store frame (the lemma's pre-state is not determined by its conclusion; the `j≠i` limb
+  preservation and the `s1` instance are absent) and an `exists A C Zi` carrier bundle (the premises
+  of `NESTED_CONSERVATION`). That is the T11.31.6 gap surfaced as goals, not worked around. No
+  evaluator, no judge `OK`; both rows `superseded`, ledger 253. Receipt
+  `research/receipts/xcii178-apply-decomposition.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness

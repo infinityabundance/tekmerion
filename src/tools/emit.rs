@@ -11634,6 +11634,81 @@ CONJ_TAC THENL
     out
 }
 
+/// XCII.178: render the exit arithmetic from the derived decomposition.
+///
+/// Every application in the returned tactic comes from an
+/// [`arith_derive::ExitFact`]: the lemma is the one the fact's justification
+/// selects, the coefficient is the one the telescope solved, and the weight
+/// `B^i` is relation (5)'s symbolic exponent lowered to the plan's loop
+/// variable.  Nothing here spells out the sequence for `madd`; changing a
+/// derived fact changes the tactic, and a fact with an `Unjustified`
+/// justification never reaches this function (it is refused by
+/// `derived_exit_facts`).
+pub fn render_derived_exit_tactic(
+    facts: &[arith_derive::ExitFact],
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    pre_state: &str,
+    post_state: &str,
+    low_register: &str,
+) -> String {
+    let find = |relation: &str| facts.iter().find(|fact| fact.relation == relation);
+    let step = |fact: &arith_derive::ExitFact| {
+        let expansion = fact
+            .expansion
+            .as_deref()
+            .map(|expansion| format!(" expansion: {expansion}"))
+            .unwrap_or_default();
+        format!(
+            "(* relation {} coefficient {} [{}] {}{} *) {}",
+            fact.relation,
+            fact.coefficient,
+            fact.justification,
+            fact.label,
+            expansion,
+            fact.application,
+        )
+    };
+    let frame_steps = ["(4)", "(1)"]
+        .iter()
+        .filter_map(|relation| find(relation))
+        .map(step)
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let arith_steps = ["(2)", "(3)", "(5)"]
+        .iter()
+        .filter_map(|relation| find(relation))
+        .map(step)
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let weight = format!("2 EXP (64 * {body_index})");
+    let frame = format!(
+        "read (memory :> bytes (word {result},8 * {len_p})) {post_state} = {weight} * val (read {low_register} {pre_state}) + Rghost"
+    );
+    let ledger = facts
+        .iter()
+        .map(|fact| {
+            format!(
+                "({})*[{}] ({}, {})",
+                fact.coefficient, fact.label, fact.relation, fact.justification
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" + ");
+    format!(
+        "(* XCII.178: the exit is generated from the derived decomposition (T11.34.1). \
+         Derived relations: {ledger}. \
+         NESTED_CONSERVATION uses the derived coefficients B = 2 EXP 64 and B^i = {weight}. *) \
+         CONJ_TAC THENL \
+         [ REWRITE_TAC[WORD_ADD]; \
+           SUBGOAL_THEN `{frame}` (fun th -> ONCE_REWRITE_TAC[th]) THENL \
+           [ {frame_steps} THEN ASM_REWRITE_TAC[]; \
+             {arith_steps} THEN REWRITE_TAC[EXP_MULT; SUB_0; GSYM ADD_ASSOC] THEN \
+             TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION)) ] ] THEN ALL_TAC"
+    )
+}
+
 /// XCII.161: the closing tactics for the inner `P*` antecedent.
 ///
 /// `ENSURES_WHILE_PADOWN_TAC` leaves the side condition `0 < N_i` and the four
@@ -11774,19 +11849,20 @@ fn inner_padown_close(
     // `BIGNUM_FROM_MEMORY_UPDATE_64`; capturing it *before* the store keeps it
     // in scope for the arithmetic residual.  `TRY` is a safety net: a failure
     // falls back to the unsplit stepper, never enlarging the residual.
+    // T11.38.4: the ghost remainder and the exit arithmetic are both requested
+    // from the inverse telescoper run over the real decoded inner/outer
+    // transitions.  The symbolic-weight domain and the admitted memory-sum
+    // partition let the solver *derive* the five relations; on that derivation
+    // path the complement is instantiated from the discovered split
+    // (`from_discovered`) and the exit tactic is generated from the solved
+    // facts.  Only when a split is obstructed does the module fall back to the
+    // canonical complement (`from_decoded`).  The literal never lives here.
+    let discovery = arith_derive::discover_madd_remainder(
+        outer,
+        summation,
+        &arith_derive::SearchBudget::default(),
+    );
     let exit_sim = if exit_len >= 3 {
-        // T11.38.4: the ghost remainder is requested from the inverse telescoper
-        // run over the real decoded inner/outer transitions.  The symbolic-weight
-        // domain and the admitted memory-sum partition let the solver *derive* the
-        // remainder splits (1)/(4); on that derivation path the complement is
-        // instantiated from the discovered split (`from_discovered`).  Only when
-        // the split is obstructed does the module fall back to the canonical
-        // complement (`from_decoded`).  The literal never lives here.
-        let discovery = arith_derive::discover_madd_remainder(
-            outer,
-            summation,
-            &arith_derive::SearchBudget::default(),
-        );
         let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
             Some(split) => arith_derive::remainder_abbreviation(
                 &arith_derive::RemainderGhost::from_discovered(
@@ -11852,33 +11928,43 @@ fn inner_padown_close(
         .collect();
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
-        format!(
-            "(* (3.4c) inner exit (XCII.173): split the carrier identity from the \
-             conservation.  The destination array at `s{exit_len}` is the pointwise \
-             frame from `s1` (the pre-store state the ghost `Rghost` and the outer \
-             invariant name), and the carried conservation advances the outer \
-             invariant through `NESTED_CONSERVATION`.  The tactic is deliberately \
-             terse: no blanket `ASM_*` or `ARITH_TAC` over the full invariant \
-             context (that is what exhausted the cap), only the frame rewrite and \
-             the two matched lemmas.  If the simulation has not exposed the \
-             per-limb/register frame the step fails and the outer `TRY` leaves the \
-             pre-exit residual byte-identical. *) \
-             CONJ_TAC THENL \
-             [ (* the carrier identity `word_add (word i) (word 1) = word (i+1)` *) \
-               REWRITE_TAC[WORD_ADD]; \
-               (* the conservation: pointwise frame, then nested conservation *) \
-               SUBGOAL_THEN \
-                 `read (memory :> bytes (word {res},8 * {len})) s{exit_len} = \
-                  2 EXP (64 * {bi}) * val (read {low} s1) + Rghost` \
-                 (fun th -> ONCE_REWRITE_TAC[th]) THENL \
-                [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME; \
-                  REWRITE_TAC[EXP_MULT; ADD_ASSOC] THEN \
-                  MATCH_MP_TAC NESTED_CONSERVATION ] ] THEN \
-             FAIL_TAC \"XCII.173: pointwise frame and nested conservation residual\"",
-            res = kernel.result,
-            len = kernel.len_p,
-            bi = kernel.body_index,
-        )
+        // XCII.178: the exit is a function of the derived decomposition.  When
+        // all five relations were derived, every application below is selected
+        // by that derivation; only an obstructed run falls back to the terse
+        // XCII.173 attempt (which never closes, by construction).
+        match discovery
+            .as_ref()
+            .and_then(|run| arith_derive::derived_exit_facts(run).ok())
+        {
+            Some(facts) if !facts.is_empty() => render_derived_exit_tactic(
+                &facts,
+                &kernel.result,
+                &kernel.body_index,
+                &kernel.len_p,
+                "s1",
+                &format!("s{exit_len}"),
+                low,
+            ),
+            _ => format!(
+                "(* (3.4c) inner exit (XCII.178 fallback): the derived decomposition \
+                 is obstructed, so the terse pointwise-frame/conservation attempt is \
+                 emitted instead.  It is deliberately not a proof: if the frame \
+                 premise does not attach the outer `TRY` leaves the residual. *) \
+                 CONJ_TAC THENL \
+                 [ REWRITE_TAC[WORD_ADD]; \
+                   SUBGOAL_THEN \
+                     `read (memory :> bytes (word {res},8 * {len})) s{exit_len} = \
+                      2 EXP (64 * {bi}) * val (read {low} s1) + Rghost` \
+                     (fun th -> ONCE_REWRITE_TAC[th]) THENL \
+                    [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME; \
+                      REWRITE_TAC[EXP_MULT; ADD_ASSOC] THEN \
+                      MATCH_MP_TAC NESTED_CONSERVATION ] ] THEN \
+                 FAIL_TAC \"XCII.178: obstructed decomposition residual\"",
+                res = kernel.result,
+                len = kernel.len_p,
+                bi = kernel.body_index,
+            ),
+        }
     } else {
         "(* (3.4c) inner exit arithmetic: no three-word carry is exposed, so the \
              composition stays the inlined `NESTED_CONSERVATION` rewrite. *) \
