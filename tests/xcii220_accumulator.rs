@@ -219,10 +219,12 @@ fn the_body_pointer_branch_restores_the_successor_arithmetic() {
         tactic.contains("REWRITE_TAC[WORD_ADD_ASSOC; GSYM WORD_ADD] THEN CONV_TAC WORD_RULE"),
         "the pointer branch does not finish with WORD_RULE on the closed identity:\n{tactic}"
     );
-    // The verbose stepper and the five-branch split are still in place.
+    // The verbose stepper and the five-branch split are still in place; XCII.221
+    // replaced the discarding accumulate stepper with the keep-step form so the
+    // body's state equations (and the memory-preservation facts they imply) survive.
     assert!(
-        tactic.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC"),
-        "the verbose accumulate stepper is not used:\n{tactic}"
+        tactic.contains("ARM_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC"),
+        "the keep-step verbose accumulate stepper is not used:\n{tactic}"
     );
     assert!(
         tactic

@@ -225,8 +225,14 @@ fn the_keep_step_wrapper_is_emitted_inline() {
         tactic.starts_with("(let ARM_STEP_KEEP_TAC"),
         "the inline scope is not opened (rendered text):\n{tactic}"
     );
+    // XCII.221 adds the accumulate keep-step helper after `ARM_VSTEPS_KEEP_TAC`;
+    // the scope still closes before the premises (its last line ends in `in`).
     assert!(
-        tactic.contains("snums in\n(* XCII.185 premises:"),
+        tactic.contains("let ARM_VACCSTEP_KEEP_TAC = fun th aflag s regs ->"),
+        "the accumulate keep-step helper is missing:\n{tactic}"
+    );
+    assert!(
+        tactic.contains("else ALL_TAC) in\n(* XCII.185 premises:"),
         "the rendered helper is not scoped before the premises:\n{tactic}"
     );
     assert!(

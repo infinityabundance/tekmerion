@@ -341,12 +341,17 @@ fn the_madd_emitted_tactic_is_linted_and_the_count_is_recorded() {
         );
     }
 
-    // The measured inventory on commit 587a6f3 (XCII.219). These are pinned so a
-    // change to the emitter that adds or removes a `TRY` must update the record.
+    // The measured inventory on commit 587a6f3 (XCII.219), re-measured at
+    // XCII.221: the keep-step accumulate helper adds one `TRY` (the accumulate
+    // guard, matching `ARM_VACCSTEP_TAC`) and the body's memory-preservation
+    // facts add one more (a safety net that leaves a memory-writing body at its
+    // previous residual).  Both are recorded as follow-up in
+    // `research/receipts/xcii221-reindex.md`.  These are pinned so a change to the
+    // emitter that adds or removes a `TRY` must update the record.
     assert_eq!(
         report.occurrences.len(),
-        19,
-        "the madd tactic emits 19 `TRY` guards: {report:#?}"
+        21,
+        "the madd tactic emits 21 `TRY` guards: {report:#?}"
     );
     assert_eq!(
         report.allowed.len(),
@@ -355,8 +360,8 @@ fn the_madd_emitted_tactic_is_linted_and_the_count_is_recorded() {
     );
     assert_eq!(
         report.violations.len(),
-        11,
-        "eleven `TRY` guards are not separately labelled"
+        13,
+        "thirteen `TRY` guards are not separately labelled"
     );
 
     // Every occurrence is classified exactly once, and every one is a `TRY`:

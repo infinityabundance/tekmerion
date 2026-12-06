@@ -12095,24 +12095,61 @@ pub fn inner_padown_close(
          ASM_REWRITE_TAC[{rw_empty}]",
         kernel.outer_head, kernel.inner_head,
     );
+    // XCII.221 (T11.42.5): the discarding `ARM_VACCSTEPS_TAC` drops the body's
+    // per-step state equation (`write ... = s'`) in its continuation, so nothing
+    // relates the `s8` memory reads to the pre-state; the accumulator could not
+    // be reindexed.  `ARM_VACCSTEP_KEEP_TAC` is the accumulate analogue of
+    // `ARM_STEP_KEEP_TAC` (XCII.203): it keeps the step equation and, for the
+    // nominated `memory`, the orthogonal-read stability it implies.  The body
+    // never writes memory, so the chain proves `read memory s8 = read memory s1`
+    // and, through `READ_COMPONENT_COMPOSE`, the general bytes64 transport the
+    // accumulator reindexing needs.  The accumulate flag per step is the same
+    // `inner_acc` set the discarding stepper used.
+    let accumulate_steps: Vec<usize> = inner_acc
+        .split(';')
+        .filter_map(|n| n.parse::<usize>().ok())
+        .collect();
+    let mut keep_steps = String::new();
+    for k in 1..=body_len {
+        let aflag = accumulate_steps.contains(&k);
+        keep_steps.push_str(&format!(
+            "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" [`memory`] THEN ",
+            exec = exec,
+            aflag = aflag,
+            k = k,
+        ));
+    }
+    // XCII.221: two memory-preservation facts, established for this body so the
+    // accumulator's `s8` reads transport to `s1`.  They are `TRY`-guarded so a
+    // body that actually writes memory leaves its previous residual instead of
+    // reverting the whole step; on `madd` (which stores only in the exit, not
+    // the body) both prove and the residual carries them as hypotheses.
+    let memory_facts = format!(
+        "TRY(SUBGOAL_THEN `read memory s{last} = read memory s1` ASSUME_TAC THENL \
+           [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `!addr:int64. read (memory :> bytes64 addr) s{last} = read (memory :> bytes64 addr) s1` ASSUME_TAC THENL \
+           [ GEN_TAC THEN REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN ",
+        last = body_len
+    );
     let body_step = format!(
         "(* premise identity: {label_body} *) \
-         (* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{}]; \
+         (* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{inner_acc}]; \
          the source product is the setup's ACCUMULATE_MUL/ACCUMULATE_ADC, not restated. \
          XCII.214: the verbose accumulate stepper keeps the pre-state (s0..s7) and the \
          load-provenance component facts, so the accumulator tail can connect the loaded \
          product to the new summand; the discarding simulator (ARM_ACCSIM) dropped both \
-         via `DISCARD_OLDSTATE_TAC`.  The step equation itself is not needed (the \
-         component facts already give `read c sN = write value`) and keeping it would \
-         let the post-step `ASM_REWRITE_TAC[]` unfold the state. *) \
+         via `DISCARD_OLDSTATE_TAC`.  XCII.221: `ARM_VACCSTEP_KEEP_TAC` additionally \
+         retains the step equation so the `s8` memory reads transport to `s1`; the \
+         memory facts are proved immediately after the stepper and before the final-state \
+         simplification, which is what reindexes the accumulator. *) \
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-         ARM_VACCSTEPS_TAC {exec} [{inner_acc}] (1--{body_len}) THEN \
-         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+         {keep_steps}{memory_facts}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
          REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN \
          ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; {rw_empty}] THEN \
          ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]{body_conjuncts}",
-        inner_acc,
+        keep_steps = keep_steps,
+        memory_facts = memory_facts,
     );
     let back_step = format!(
         "(* premise identity: {label_back} *) \
@@ -12286,7 +12323,10 @@ pub fn inner_padown_close(
         \n           ASSUME_TAC th'') regs THEN\
         \n       STRIP_TAC) in\
         \nlet ARM_VSTEPS_KEEP_TAC = fun th regs snums ->\
-        \n  MAP_EVERY (fun n -> ARM_STEP_KEEP_TAC th (\"s\" ^ string_of_int n) regs) snums in\n";
+        \n  MAP_EVERY (fun n -> ARM_STEP_KEEP_TAC th (\"s\" ^ string_of_int n) regs) snums in\
+        \nlet ARM_VACCSTEP_KEEP_TAC = fun th aflag s regs ->\
+        \n  ARM_STEP_KEEP_TAC th s regs THEN\
+        \n  (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in\n";
     let exit_sim = if exit_len >= 3 {
         let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
             Some(split) => arith_derive::remainder_abbreviation(
