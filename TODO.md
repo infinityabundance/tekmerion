@@ -14280,9 +14280,11 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   **XCII.190 — protocol only, not run.** `research/experiments/three-class.md`. The add class is
   already handled by **forward** telescoping (`StepEquation::sum`), which is not inverse-telescoper
   discovery; the static-symbolic arm is not run; classes (ii) and (iii) are `not run`.
-- [ ] **T11.40.9.5** Drift/slew ablation: test whether the representation improves discovery over
+- [x] **T11.40.9.5** Drift/slew ablation: test whether the representation improves discovery over
   an equal-budget baseline given the **complete** residual history. Drift and slew reorganise
   information; they do not add it.
+  **XCII.198 — tested, negative.** With the complete history both arms retrieve `−1*C_k*W`;
+  drift/slew adds no information on `madd`. `research/experiments/history-d-vs-e.md`.
 - [x] **T11.40.9.6** Build the discoverable artefact `tekmerion-discovery-001/` (T11.36.10) around
   the `madd` development case before any non-`madd` family is attempted.
   **XCII.189 — done.** 19 manifested artefacts plus `reproduce.sh`; the manifest re-verifies and a
@@ -14545,11 +14547,11 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   inference; **C** coarsening + inverse telescoping; **D** coarsening + residual-directed
   signature matching; **E** full multiresolution with aligned drift and slew. Freeze permitted
   semantics, constructors, library and budget.
-- [ ] **T11.41.9.2** Metrics: complete proof acceptance, total computation, peak memory,
+- [x] **T11.41.9.2** Metrics: complete proof acceptance, total computation, peak memory,
   successful cross-family transfer, human interventions. **D vs E** is the decisive temporal test.
-  **XCII.195 — partial.** Acceptance/computation/human interventions are recorded; peak memory is
-  process-level only; **E is `NotRun`** (one observation per resolution), so D vs E is deferred.
-  This is the decisive test and it has **not** been run.
+  **XCII.198 — run.** On the real `madd` history (`r0 = W*(C − B*C')`, `r1 = 0`, `r2 = 0`) D and E
+  retrieve the same candidate `−1*C_k*W`; `drift_slew_added_information = false`. This is the
+  pre-registered expectation, measured. Peak memory remains process-level; transfer is not measured.
 - [x] **T11.41.9.3** Include the adversarial cases from T11.41.5 in every configuration; a
   configuration that accepts a coarse-zero residual is disqualified.
 - [x] **T11.41.9.4** Write the configurations and thresholds **before** running; report the actual
