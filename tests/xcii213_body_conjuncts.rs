@@ -1,28 +1,32 @@
-//! XCII.213 — the `madd` inner-body six-conjunct conclusion.
+//! XCII.213 — the `madd` inner-body conjunction (XCII.214 supersedes the split).
 //!
-//! XCII.212's inner invariant carries the derived operand pointers, so goal 0
-//! (inner-body preservation) is a six-conjunct conjunction:
+//! XCII.212's inner invariant carries the derived operand pointers, so the
+//! inner-body preservation goal is a conjunction of (1) the accumulator
+//! equality, (2) the progress bound, (3)+(4) the two decoded pointer
+//! successors, (5) the `word_sub` counter step and (6) the modulo flag.
 //!
-//! 1. the accumulator equality (the real content);
-//! 2. `i' <= MIN (i+1) m - ((i+1) - n)` (progress);
-//! 3. `sum_sA = word_add (word x) (word (8 * (MIN (i+1) m - i')))`;
-//! 4. `sum_sB = word_add (word y) (word (8 * ((i+1) - MIN (i+1) m) + 2^64 - 8))`;
-//! 5. `word_sub (word (i'+1)) (word 1) = word i'`;
-//! 6. `((i'+1) MOD 2 EXP dimindex(:64) = 1 <=> i' = 0)`.
+//! XCII.213 split those six conjuncts with the discarding `ARM_ACCSIM_TAC` and
+//! closed conjuncts 2–6 from the emitted hypotheses, leaving conjunct 1 reduced
+//! by `EQUAL_FROM_CONGRUENT_REAL` but not closed: `ARM_ACCSIM_TAC`'s
+//! `DISCARD_OLDSTATE_TAC` drops the pre-state accumulator and the load
+//! provenance (see `research/receipts/xcii213-body-conjuncts.md`).
 //!
-//! XCII.213 splits those six conjuncts inside the emitted body premise.  The
-//! probe (`research/receipts/xcii213-body-conjuncts.md`) and two captures show
-//! that conjuncts 2–6 close from the emitted hypotheses, while conjunct 1 is
-//! reduced (by `EQUAL_FROM_CONGRUENT_REAL`) but not closed because
-//! `ARM_ACCSIM_TAC`'s `DISCARD_OLDSTATE_TAC` drops the pre-state accumulator and
-//! the load provenance.
+//! XCII.214 replaces the body simulation with the **verbose** accumulate
+//! stepper (`ARM_VACCSTEPS_TAC`), which retains the pre-state (s0..s7)
+//! assumptions and the load-provenance component facts.  A retained pointer
+//! equality lets the post-step `ASM_SIMP_TAC` absorb one of the two pointer
+//! successors, so the conclusion simplifies to **five** conjuncts (accumulator,
+//! bound, the surviving pointer successor, the counter step, the flag); the
+//! surviving pointer successor is a closed word identity decided by
+//! `WORD_RULE`.  These tests pin that five-branch verbose split.
 //!
 //! These tests pin:
 //!
-//! * the emitted body step carries the six-branch split, with the five closing
-//!   tactics and the guarded accumulator attempt;
-//! * the two pointer-successor branches are named by the decoded accumulate set
-//!   (`sum_sN`/`carry_sN`) and the decoded array pointers, not literals;
+//! * the emitted body step is the verbose accumulate run over the decoded set,
+//!   not the discarding aggregate simulator;
+//! * the body conclusion is split into the five verbose-form conjuncts, with the
+//!   surviving pointer and counter branches closed by `WORD_RULE`;
+//! * the accumulator attempt is guarded and named;
 //! * the assembly restores the `TRY` guard around the (possibly residual) body
 //!   premise.
 
@@ -265,30 +269,35 @@ fn padown_text() -> String {
     )
 }
 
-/// The body premise splits the six-conjunct conclusion into six observable
-/// branches and carries the five closing tactics plus the accumulator attempt.
+/// The body premise is the verbose accumulate run over the decoded eight-step
+/// slice, and its conclusion is split into the five verbose-form conjuncts.
 #[test]
-fn the_body_step_splits_the_six_conjuncts() {
+fn the_body_step_splits_the_verbose_five_conjuncts() {
     let text = padown_text();
 
     assert!(
-        text.contains("--8) THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC;"),
-        "the body simulation is not the decoded eight-step accumulator run:\n{text}"
+        text.contains("REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\""),
+        "the body does not start the verbose simulation flow:\n{text}"
+    );
+    assert!(
+        text.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7] (1--8)"),
+        "the body simulation is not the verbose eight-step accumulator run over the decoded set:\n{text}"
+    );
+    assert!(
+        !text.contains("ARM_ACCSIM_TAC BIGNUM_MADD_EXEC [3;5;6;7]"),
+        "the body must not use the discarding aggregate simulator:\n{text}"
     );
     assert!(
         text.contains("THEN REPEAT CONJ_TAC THENL [ "),
         "the body conclusion is not split into conjuncts:\n{text}"
     );
 
-    // The five non-accumulator conjunct tactics, at the split positions.
+    // The four non-accumulator conjunct tactics (the surviving pointer successor
+    // and the counter step are both closed by `WORD_RULE`).
     let branches = [
         // progress bound
         "MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= c ==> b <= c`) THEN ASM_REWRITE_TAC[]",
-        // left pointer successor (post-indexed load) — no `2^64 - 8` adjust
-        "word (8 * (MIN (i + 1) m - i')):int64 = word_add (word (8 * (MIN (i + 1) m - (i' + 1)))) (word 8)",
-        // right pointer successor — the decoded indexed stride keeps `2^64 - 8`
-        "18446744073709551608",
-        // counter word_sub
+        // surviving pointer successor – a closed word identity
         "CONV_TAC WORD_RULE",
         // modulo flag
         "(i' + 1) MOD 2 EXP dimindex (:64) = i' + 1",
@@ -296,7 +305,7 @@ fn the_body_step_splits_the_six_conjuncts() {
     for branch in branches {
         assert!(
             text.contains(branch),
-            "the split is missing a closing conjunct tactic `{branch}`:\n{text}"
+            "the five-branch split is missing a closing conjunct tactic `{branch}`:\n{text}"
         );
     }
 }
@@ -318,23 +327,21 @@ fn the_accumulator_attempt_is_guarded_and_named() {
     );
 }
 
-/// The two pointer-successor branches are named by the decoded accumulate set
-/// (`sum_sN`/`carry_sN`, `N` from the decoded `[3;5;6;7]`) and the decoded
-/// array pointers, not by hard-coded register or array literals.
+/// The verbose stepper names the decoded accumulate set (`[3;5;6;7]`) and the
+/// body no longer leans on the `sum_sN`/`carry_sN` successor spellings: the
+/// retained pre-state lets `ASM_SIMP_TAC` absorb them, so the surviving pointer
+/// successor is a plain word identity.
 #[test]
-fn the_pointer_branches_follow_the_decoded_accumulate_set() {
+fn the_verbose_stepper_names_the_decoded_accumulate_set() {
     let text = padown_text();
-    for token in [
-        "carry_s3",
-        "sum_s3",
-        "carry_s5",
-        "sum_s5",
-        "word_add (word x)",
-        "word_add (word y)",
-    ] {
+    assert!(
+        text.contains("ARM_VACCSTEPS_TAC BIGNUM_MADD_EXEC [3;5;6;7]"),
+        "the verbose stepper does not name the decoded accumulate set:\n{text}"
+    );
+    for token in ["carry_s3", "sum_s3", "carry_s5", "sum_s5"] {
         assert!(
-            text.contains(token),
-            "the pointer branch does not name the decoded `{token}`:\n{text}"
+            !text.contains(token),
+            "the verbose-form split should not name the absorbed `{token}`:\n{text}"
         );
     }
 }
