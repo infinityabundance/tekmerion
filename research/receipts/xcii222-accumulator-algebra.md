@@ -225,3 +225,52 @@ goal 0 the algebraic congruence `integer((A − R)/2^192 + 0)` on the reindexed
 attempted.  The named next piece is the `c1 + c3 − c5` real algebra (append
 split + product identity + carry telescoping), which also needs the
 `X6/X7/X8` register-stability facts in the body stepper.
+
+---
+
+## 10. Append-only correction (XCII.232, T11.43.6 / T11.43.0.1)
+
+Nothing above is edited.  This note records that the **XCII.222 commit message**
+(commit `863b496939292453bfdc0a11be88f5317cee2b7a`) cites artifact `418899 B`
+and snapshot `36195 B`, while the artifacts on disk and this receipt's §4 say
+`421091 B` and `34676 B`.  The commit message's SHA-256 digests are correct;
+only the byte counts disagree.
+
+Actual files and decisive reproduction (run XCII.232, 2026-12-06):
+
+```
+$ stat -c '%s %n' .bench/xcii222/final/emitted.tactic
+421091 .bench/xcii222/final/emitted.tactic
+$ sha256sum .bench/xcii222/final/emitted.tactic
+8375d38cfa7ff9fdd6072719dcd928ca3e0c0ac867407d35258e27ec024f8acc  .bench/xcii222/final/emitted.tactic
+$ target/debug/capture_outcome classify --transcript .bench/xcii222/final/emitted.console \
+    --exit-code 0 --problem 3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd \
+    --attempt 3e9c333e820167f1faab00152d4a0bae894abf246ef9ccf2210b9b3e5f5efd6c
+{"outcome":"Residual","problem":"3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd","attempt":"3e9c333e820167f1faab00152d4a0bae894abf246ef9ccf2210b9b3e5f5efd6c","subgoals":3,"snapshot_sha256":"570427115274af26dca0ef5b22dae388f4cc4cf68dd761b46407d36fc4b8d522","snapshot_bytes":34676,"verified_close":false}
+```
+
+Correct values:
+
+| quantity | commit message | this receipt §4 | actual (stat / adjudicator) |
+|---|---|---|---|
+| artifact bytes | 418899 | 421091 | **421091** |
+| artifact sha256 | 8375d38c… | 8375d38c… | 8375d38c… |
+| snapshot bytes | 36195 | 34676 | **34676** |
+| snapshot sha256 | 57042711… | 57042711… | 57042711… |
+
+The wrong pair does not occur in this receipt or the XCII.222 capture logs:
+
+```
+$ grep -rIn -E '(^|[^0-9])(418899|36195)([^0-9]|$)' \
+    research/receipts/xcii222-accumulator-algebra.md \
+    .bench/xcii222/final/emit.stdout \
+    .bench/xcii222/cargo-test.log .bench/xcii222/cargo-clippy.log
+(no output; grep rc=1)
+```
+
+A SHA-256 binds the bytes, so `8375d38c…` and `57042711…` are only consistent
+with `421091 B` and `34676 B`.  The XCII.222 capture log itself records
+`bytes=421091` (`emit.stdout`) and `snapshot_bytes:34676` in the original
+`CAPTURE_OUTCOME` line quoted in §4.  The corrected reading is therefore the one
+this receipt already carried; the commit message's byte counts are the error and
+cannot be rewritten, so this append-only note is the correction of record.

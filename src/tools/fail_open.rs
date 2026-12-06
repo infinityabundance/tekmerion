@@ -30,6 +30,28 @@
 //! premise but not itself labelled — for example the accumulator attempt inside
 //! the `madd` body premise — is reported, because that is precisely the failure
 //! this lint exists to surface (T11.42.6: P1's failure was hidden behind `TRY`).
+//!
+//! # Empty input fails closed
+//!
+//! A scanner that receives no text has not proved that there is nothing to
+//! report.  Scanning an empty or whitespace-only text therefore yields a single
+//! [`FailOpenKind::EmptyInput`] **violation** and `LintReport::is_clean()` is
+//! false.  A file that cannot be read is classified the same way, so a missing
+//! evidence file can never make the gate pass vacuously.
+//!
+//! # The evidence-path allow-list (T11.43.5)
+//!
+//! A shell `|| true` (or an embedded `with _ -> ()`) is allowed **only** when the
+//! same source line carries an inline reason:
+//!
+//! ```text
+//! grep '^unhashed=' "$output" || true  # allow-fail-open: <reason>
+//! ```
+//!
+//! An empty reason is not an allowance.  For HOL, the pre-existing residual
+//! markers (`premise identity:`, `carrier construction:`, …) are the reason.
+//! There is no blanket allowance and no file-level exception list: every
+//! occurrence must be justified at the site, and [`lint_tree`] reports the rest.
 
 /// What kind of fail-open site a [`FailOpen`] records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +64,9 @@ pub enum FailOpenKind {
     SilentCatch,
     /// A shell `|| true` that discards a failing exit status.
     ShellOrTrue,
+    /// The input was empty, whitespace-only, unreadable, or absent.  This is a
+    /// violation by construction: nothing was scanned, so nothing is proved.
+    EmptyInput,
 }
 
 /// One detected fail-open site.
@@ -53,6 +78,12 @@ pub struct FailOpen {
     pub context: String,
     /// 1-based line number of the site.
     pub line: usize,
+    /// The file the site was read from, when the scan came from [`scan_tree`] /
+    /// [`lint_tree`].  `None` for a scan of a string supplied directly.
+    pub file: Option<String>,
+    /// The inline reason that allowed the site, if any.  `Some` only for an
+    /// allowed occurrence; a violation never has one.
+    pub allowance: Option<String>,
 }
 
 /// The classification of every candidate in a scanned text.
@@ -60,10 +91,18 @@ pub struct FailOpen {
 pub struct LintReport {
     /// Every candidate, in source order.
     pub occurrences: Vec<FailOpen>,
-    /// Candidates the rules justify (a labelled `TRY` only).
+    /// Candidates the rules justify (a labelled `TRY`, or an inline reason).
     pub allowed: Vec<FailOpen>,
     /// Candidates the rules reject.
     pub violations: Vec<FailOpen>,
+}
+
+impl LintReport {
+    /// True only when the scan saw text **and** found no violation.  Empty input
+    /// is a violation, so an empty scan never reports clean (T11.43.5).
+    pub fn is_clean(&self) -> bool {
+        self.violations.is_empty() && !self.occurrences.is_empty()
+    }
 }
 
 /// Markers that show a `TRY`'s possible failure is an observable residual.
@@ -74,6 +113,13 @@ const MARKERS: &[&str] = &[
     "construction=discovered",
     "lifted",
 ];
+
+/// The inline shell allowance marker.  A site is allowed only when this marker
+/// is followed by a non-empty reason on the same line (T11.43.5).
+const ALLOW_MARKER: &str = "allow-fail-open:";
+
+/// Context recorded for an empty, whitespace-only, unreadable, or absent input.
+const EMPTY_INPUT_CONTEXT: &str = "<empty or whitespace-only input>";
 
 fn is_word_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'\''
@@ -194,12 +240,12 @@ fn guarded_argument(text: &str, try_at: usize) -> Option<&str> {
     }
 }
 
-fn carries_marker(text: &str) -> bool {
-    MARKERS.iter().any(|marker| text.contains(marker))
+fn marker_in(text: &str) -> Option<&'static str> {
+    MARKERS.iter().copied().find(|marker| text.contains(marker))
 }
 
-/// True when the contiguous comment(s) immediately before `at` carry a marker.
-fn preceding_comments_carry_marker(text: &str, at: usize) -> bool {
+/// The marker carried by the contiguous comment(s) immediately before `at`.
+fn preceding_marker(text: &str, at: usize) -> Option<&'static str> {
     let bytes = text.as_bytes();
     let mut end = at;
     loop {
@@ -207,26 +253,24 @@ fn preceding_comments_carry_marker(text: &str, at: usize) -> bool {
             end -= 1;
         }
         if end < 2 || &bytes[end - 2..end] != b"*)" {
-            return false;
+            return None;
         }
-        let Some(open) = text[..end - 2].rfind("(*") else {
-            return false;
-        };
-        if carries_marker(&text[open..end]) {
-            return true;
+        let open = text[..end - 2].rfind("(*")?;
+        if let Some(marker) = marker_in(&text[open..end]) {
+            return Some(marker);
         }
         end = open;
     }
 }
 
 /// A `TRY` is allowed only when a marker justifies the residual it may leave.
-fn try_is_allowed(text: &str, at: usize) -> bool {
+fn try_allowance(text: &str, at: usize) -> Option<String> {
     if let Some(argument) = guarded_argument(text, at) {
-        if carries_marker(argument) {
-            return true;
+        if let Some(marker) = marker_in(argument) {
+            return Some(format!("HOL marker `{marker}` in the guarded tactic"));
         }
     }
-    preceding_comments_carry_marker(text, at)
+    preceding_marker(text, at).map(|marker| format!("HOL marker `{marker}` in the leading comment"))
 }
 
 /// Offsets of every `with _ -> ()` silent catch, reported at the `with`.
@@ -335,26 +379,52 @@ fn context_at(text: &str, at: usize) -> String {
     window
 }
 
+fn shell_allowance(text: &str, at: usize) -> Option<String> {
+    let line_start = text[..at].rfind('\n').map(|index| index + 1).unwrap_or(0);
+    let line_end = text[at..]
+        .find('\n')
+        .map(|index| at + index)
+        .unwrap_or(text.len());
+    allow_reason_in(&text[line_start..line_end])
+}
+
+/// The non-empty reason after `# allow-fail-open:` in `line`, if any.
+fn allow_reason_in(line: &str) -> Option<String> {
+    let comment = line.find('#')?;
+    let rest = &line[comment + 1..];
+    let marker = rest.find(ALLOW_MARKER)?;
+    let reason = rest[marker + ALLOW_MARKER.len()..].trim();
+    if reason.is_empty() {
+        None
+    } else {
+        Some(reason.to_string())
+    }
+}
+
 fn fail_open(text: &str, at: usize, kind: FailOpenKind) -> FailOpen {
     FailOpen {
         kind,
         context: context_at(text, at),
         line: line_of(text, at),
+        file: None,
+        allowance: None,
     }
 }
 
 fn report(
     text: &str,
     positions: &[(usize, FailOpenKind)],
-    allow: impl Fn(usize, FailOpenKind) -> bool,
+    allow: impl Fn(usize, FailOpenKind) -> Option<String>,
 ) -> LintReport {
     let mut lint = LintReport::default();
     for &(at, kind) in positions {
-        let entry = fail_open(text, at, kind);
-        if allow(at, kind) {
-            lint.allowed.push(entry.clone());
-        } else {
-            lint.violations.push(entry.clone());
+        let mut entry = fail_open(text, at, kind);
+        match allow(at, kind) {
+            Some(reason) if !reason.trim().is_empty() => {
+                entry.allowance = Some(reason);
+                lint.allowed.push(entry.clone());
+            }
+            _ => lint.violations.push(entry.clone()),
         }
         lint.occurrences.push(entry);
     }
@@ -431,6 +501,9 @@ fn shell_positions(text: &str) -> Vec<(usize, FailOpenKind)> {
 
 /// Scan a HOL Light script for `TRY`, `FAIL_TAC` and `with _ -> ()`.
 pub fn scan_hol(text: &str) -> Vec<FailOpen> {
+    if text.trim().is_empty() {
+        return vec![empty_input(None)];
+    }
     hol_positions(text)
         .into_iter()
         .map(|(at, kind)| fail_open(text, at, kind))
@@ -439,28 +512,203 @@ pub fn scan_hol(text: &str) -> Vec<FailOpen> {
 
 /// Scan a shell driver for `|| true` and `with _ -> ()`.
 pub fn scan_shell(text: &str) -> Vec<FailOpen> {
+    if text.trim().is_empty() {
+        return vec![empty_input(None)];
+    }
     shell_positions(text)
         .into_iter()
         .map(|(at, kind)| fail_open(text, at, kind))
         .collect()
 }
 
+fn empty_input(file: Option<&str>) -> FailOpen {
+    FailOpen {
+        kind: FailOpenKind::EmptyInput,
+        context: EMPTY_INPUT_CONTEXT.to_string(),
+        line: 1,
+        file: file.map(str::to_string),
+        allowance: None,
+    }
+}
+
+fn empty_input_report(file: Option<&str>) -> LintReport {
+    let site = empty_input(file);
+    LintReport {
+        occurrences: vec![site.clone()],
+        allowed: Vec::new(),
+        violations: vec![site],
+    }
+}
+
+fn unreadable_report(path: &str, error: &std::io::Error) -> LintReport {
+    let site = FailOpen {
+        kind: FailOpenKind::EmptyInput,
+        context: format!("<unreadable input: {error}>"),
+        line: 1,
+        file: Some(path.to_string()),
+        allowance: None,
+    };
+    LintReport {
+        occurrences: vec![site.clone()],
+        allowed: Vec::new(),
+        violations: vec![site],
+    }
+}
+
 /// Classify a HOL Light script's fail-open sites.
 ///
 /// A `TRY` is allowed only when its guarded tactic or the comment immediately
 /// before it carries a recorded residual marker.  `FAIL_TAC` and silent catches
-/// are always violations.
+/// are always violations.  Empty input is an `EmptyInput` violation.
 pub fn lint_hol(text: &str) -> LintReport {
+    if text.trim().is_empty() {
+        return empty_input_report(None);
+    }
     let positions = hol_positions(text);
-    report(text, &positions, |at, kind| {
-        kind == FailOpenKind::Try && try_is_allowed(text, at)
-    })
+    report(text, &positions, |at, _| try_allowance(text, at))
 }
 
 /// Classify a shell driver's fail-open sites.
 ///
-/// Both `|| true` and silent catches are always violations.
+/// A `|| true` or silent catch is allowed only when the same line carries
+/// `# allow-fail-open: <non-empty reason>`.  Empty input is an `EmptyInput`
+/// violation.
 pub fn lint_shell(text: &str) -> LintReport {
+    if text.trim().is_empty() {
+        return empty_input_report(None);
+    }
     let positions = shell_positions(text);
-    report(text, &positions, |_, _| false)
+    report(text, &positions, |at, _| shell_allowance(text, at))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Scanner {
+    Hol,
+    Shell,
+    Rust,
+}
+
+fn scanner_for(path: &str) -> Scanner {
+    if path.ends_with(".ml") {
+        Scanner::Hol
+    } else if path.ends_with(".sh") || path.ends_with(".bash") {
+        Scanner::Shell
+    } else if path.ends_with(".rs") {
+        Scanner::Rust
+    } else {
+        // Unknown extensions are read as shell text: that is the conservative
+        // choice for a driver-shaped file and never excuses a missing scan.
+        Scanner::Shell
+    }
+}
+
+/// Spans of Rust `//` and (nested) `/* … */` comments.  A spelling inside prose
+/// is documentation, not a live fail-open, exactly as for HOL `(* … *)`.
+fn rust_comment_spans(text: &str) -> Vec<(usize, usize)> {
+    let bytes = text.as_bytes();
+    let mut spans = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'/' && bytes.get(index + 1) == Some(&b'/') {
+            let start = index;
+            index += 2;
+            while index < bytes.len() && bytes[index] != b'\n' {
+                index += 1;
+            }
+            spans.push((start, index));
+        } else if bytes[index] == b'/' && bytes.get(index + 1) == Some(&b'*') {
+            let start = index;
+            let mut depth = 0usize;
+            while index + 1 < bytes.len() {
+                if bytes[index] == b'/' && bytes[index + 1] == b'*' {
+                    depth += 1;
+                    index += 2;
+                } else if bytes[index] == b'*' && bytes[index + 1] == b'/' {
+                    depth = depth.saturating_sub(1);
+                    index += 2;
+                    if depth == 0 {
+                        break;
+                    }
+                } else {
+                    index += 1;
+                }
+            }
+            spans.push((start, index));
+        } else {
+            index += 1;
+        }
+    }
+    spans
+}
+
+/// Rust fail-open sites.  Only a silent catch is a site: `|| true` in Rust is a
+/// closure that returns `true`, not a discarded exit status.
+fn rust_positions(text: &str) -> Vec<(usize, FailOpenKind)> {
+    let comments = rust_comment_spans(text);
+    let mut positions: Vec<(usize, FailOpenKind)> = silent_catch_offsets(text)
+        .into_iter()
+        .filter(|at| !in_comment(&comments, *at))
+        .map(|at| (at, FailOpenKind::SilentCatch))
+        .collect();
+    positions.sort_by_key(|(at, _)| *at);
+    positions
+}
+
+fn positions_for(path: &str, text: &str) -> Vec<(usize, FailOpenKind)> {
+    match scanner_for(path) {
+        Scanner::Hol => hol_positions(text),
+        Scanner::Shell => shell_positions(text),
+        Scanner::Rust => rust_positions(text),
+    }
+}
+
+/// Classify one file's fail-open sites.  The file's path is attached to every
+/// recorded site so a gate can report `file:line`.
+pub fn lint_file(path: &str, text: &str) -> LintReport {
+    if text.trim().is_empty() {
+        return empty_input_report(Some(path));
+    }
+    let positions = positions_for(path, text);
+    let mut report = match scanner_for(path) {
+        Scanner::Hol => report(text, &positions, |at, _| try_allowance(text, at)),
+        Scanner::Shell => report(text, &positions, |at, _| shell_allowance(text, at)),
+        Scanner::Rust => report(text, &positions, |_, _| None),
+    };
+    for site in report
+        .occurrences
+        .iter_mut()
+        .chain(report.allowed.iter_mut())
+        .chain(report.violations.iter_mut())
+    {
+        site.file = Some(path.to_string());
+    }
+    report
+}
+
+/// Scan every file and return all occurrences, with `file` attribution.
+///
+/// An empty path list, an unreadable file, or an empty/whitespace-only file
+/// contributes an [`FailOpenKind::EmptyInput`] occurrence: the scan fails closed
+/// rather than passing vacuously.
+pub fn scan_tree(paths: &[&str]) -> Vec<FailOpen> {
+    lint_tree(paths).occurrences
+}
+
+/// Classify every file in `paths` and merge the reports.  See [`scan_tree`] for
+/// the empty/unreadable-input rule.
+pub fn lint_tree(paths: &[&str]) -> LintReport {
+    if paths.is_empty() {
+        return empty_input_report(None);
+    }
+    let mut merged = LintReport::default();
+    for path in paths {
+        let report = match std::fs::read_to_string(path) {
+            Ok(text) => lint_file(path, &text),
+            Err(error) => unreadable_report(path, &error),
+        };
+        merged.occurrences.extend(report.occurrences);
+        merged.allowed.extend(report.allowed);
+        merged.violations.extend(report.violations);
+    }
+    merged
 }

@@ -207,7 +207,7 @@ write_manifest() {
     0) echo "MANIFEST_${kind}=complete";;
     4)
       echo "MANIFEST_${kind}=open"
-      grep '^unhashed=' "$output" || true
+      grep '^unhashed=' "$output" || true  # allow-fail-open: grep exit 1 means "no unhashed lines"; the manifest rc (0/4/5) already classified the closure, and a real manifest failure exits above
       ;;
     *)
       echo "capture_emitted: the ${kind} manifest cannot be closed (rc=$rc)" >&2

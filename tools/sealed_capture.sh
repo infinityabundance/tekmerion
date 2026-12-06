@@ -360,7 +360,7 @@ fi
     cat "$answer_fed"
     echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
     echo 'print_string "===RESIDUAL===\n";;'
-    echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'
+    echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'  # allow-fail-open: the handler only suppresses the goal printer when the stack is unreadable; capture_outcome classifies a missing residual block as Unobservable, never as a zero residual
     echo 'print_string "===END===\n";;'
   fi
 } > "$workdir/sealed.ml"
