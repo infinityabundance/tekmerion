@@ -13603,6 +13603,67 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   and the epilogue simulation is not emitted (unsupported reasoning).
 - [ ] **T11.34.6 Record every refinement under one of three categories** — mathematical discovery,
   invariant strengthening, representation refinement (XCII.167's store fix was the third).
+
+### T11.35 Observation identity and typed residuals (review of 6 December, 01:46)
+- [ ] **T11.35.1 Role is not identity.** Keep five distinct identities: `ProblemContextId`,
+  `AttemptId`, `ObligationRole`, `ObligationId` (the specific verification condition) and
+  `SemanticContextId`. Two loops can both have a preservation role; correspondence across
+  attempts needs the last two.
+- [ ] **T11.35.2 Assign the obligation identity at construction, not from printed text.** The
+  current classifier keys on `j + 1`, `has_bigdigit`/`highdigits`/`lowdigits` and `:num = 0`;
+  alpha-renaming changes the answer, and the real XCII.167 body (accumulator over `val(read X6)`)
+  is not matched at all. Emit region + role + invariant component + transition identity when the
+  VC is built, propagate it through goal transformations, and keep the text classifier as a
+  diagnostic fallback only.
+- [ ] **T11.35.3 `SymbolicResidual` must be exact, not a snapshot.** Represent supported arithmetic
+  residuals in a shared basis (e.g. coefficient vector over `(x,y,z)`), compute `d_t`/`s_t` over
+  aligned vectors, and return **incomparable** — never zero — when alignment fails. Logical
+  predicates and unsupported domains keep separate typed representations.
+- [ ] **T11.35.4 The observation CLI must not take the role from the caller** and must support all
+  four roles (it currently mints only an initialisation context); it is a prototype constructor,
+  not an authenticated history.
+
+### T11.36 Programme: scoreboards, tracks, M1–M8 (strategy memo of 6 December)
+- [ ] **T11.36.1 Version-mapping manifest.** Publish the mapping from the pinned 898-task corpus
+  (463 ARM / 435 x86) to the current public corpora (2,301 / 2,622 tasks) and state that 898/898
+  means the pinned snapshot.
+- [ ] **T11.36.2 Five scoreboards, never merged:** retrospective coverage (253/898), independent
+  synthesis (not established), unseen-code generalisation (not established), DSFB causal
+  advantage (not established), executable assurance (partial).
+- [ ] **T11.36.3 Two evaluation tracks:** **Official** (permitted benchmark setup, exact manifest,
+  declared environment) and **Tekmerion-Sealed** (dependent proofs only, mechanically withheld
+  target solutions, frozen compiler, immutable specs, audited access, egress off).
+- [ ] **T11.36.4 Correction-basis requirements:** every candidate correction must (a) denote a
+  real machine-state value or a certified ghost, (b) have its transition difference derived from
+  certified instruction semantics, (c) have initial value and range established, (d) contribute
+  to the postcondition. The solver must distinguish a failed heuristic from proven
+  inconsistency/non-uniqueness via rank arguments or certificates.
+- [ ] **T11.36.5 Missing logical context `J`:** for `H ∧ T ⇒ Q`, discover `J` with entry ⇒ `J`,
+  `H ∧ J ∧ T ⇒ J'`, `H ∧ J ∧ T ⇒ Q`; catalogue the residual→missing-relationship mapping.
+- [ ] **T11.36.6 Literature obligation:** engage Karr / Müller-Olm–Seidl, Ireland–Bundy, ICE,
+  CryptoLine/CoqCryptoLine, LFind, Amrollahi et al., HolBA, and Feldman–Immerman–Sagiv–Shoham
+  (POPL 2020, information complexity of invariant inference). Claim novelty only for how DSFB
+  extracts, aligns and exploits residual trajectories.
+- [ ] **T11.36.7 Experiment design:** arms A0–A7 with A4/A5/A6 as the decisive comparisons;
+  24-target pilot (6 carry, 4 shift, 6 multiply-accumulate, 4 alternative schedules, 4 incorrect
+  implementations); pre-registered metrics (kernel-accepted theorems, per-hour rate, total time,
+  human interventions, refinements proposed, semantic queries, peak memory, proof size, kernel
+  inferences, validated counterexamples, cross-family/ISA transfer).
+- [ ] **T11.36.8 Milestones:** M1 close ARM `madd` (254) · M2 x86 transfer (255) · M3 first
+  autonomous discovery · M4 blinded generalisation · M5 DSFB causality · M6 family coverage →
+  898/898 · M7 beyond the corpus (new routines, relational, repair) · M8 executable assurance.
+  M6 may run in parallel with M3–M5 once the mechanism is productive.
+- [ ] **T11.36.9 Process rule:** each development cycle must produce at least one of — a
+  discharged live obligation, a kernel-checked missing premise, an autonomously discovered
+  refinement, a new accepted theorem, or a controlled experimental result.
+- [ ] **T11.36.10 Build the discoverable artefact** `tekmerion-discovery-001/` (PROTOCOL, CLAIMS,
+  SOUNDNESS, manifest, inputs, semantic-certificates, discovery/{initial-invariant,
+  residual-history, discovered-refinement, final-proof}, baselines, results, reproduce.sh) so an
+  external researcher can inspect what was known, what failed, what was discovered and what the
+  kernel accepted.
+- [ ] **T11.36.11 Position the work as a substrate, not a replacement:** "Residual-Directed
+  Certified Invariant Discovery for Machine-Code Arithmetic", with framework, system and
+  reproducible-advantage contributions; never claim frontier superiority in advance.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
