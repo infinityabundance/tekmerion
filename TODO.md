@@ -14240,8 +14240,18 @@ Cross-references mark where an item restates and **now executes** an earlier fil
 #### T11.40.8 — Close the five live `madd` inner obligations (critical path)
 - [ ] **T11.40.8.1** `exists A C Zi` — instantiate `NESTED_CONSERVATION` carriers from the
   accumulator relation plus operand preservation (certified theorem application, T11.31.6).
+  **XCII.199 — partial, negative.** With the carriers instantiated and `REPEAT CONJ_TAC`, the `A`
+  premise closes, but P1/P3 cannot be bridged: the hypotheses contain no
+  `read X7 s2 = read X7 s1`, no `read X8 s3 = read X8 s1`, and no `S5 = S1`. Capture 6. Receipt
+  `research/receipts/xcii199-inner-witness.md`.
 - [ ] **T11.40.8.2** `exists s` — the pointwise frame's pre-state and the `j ≠ i` limb
   preservation must be **emitted by the simulation**, not hand-supplied.
+  **XCII.200 — negative, and now the gate.** The source-region equalities prove; the
+  register-stability facts (`read X7 s2 = read X7 s1`, `read X8 s3 = read X8 s1`) do not: the
+  residual has only a whole-exit `MAYCHANGE … s0 s5`, `ARM_VSTEPS_TAC` emits facts only for written
+  components, and the prelude has no `MAYCHANGE`-to-`read` frame lemma. **Ordering consequence:
+  goal 2 (the pointwise frame) gates goal 0 (the carriers).** Receipt
+  `research/receipts/xcii200-stability.md`.
 - [ ] **T11.40.8.3** Inner body — `EQUAL_FROM_CONGRUENT_REAL` with `ACC_BOUND_3WORD` and
   `NSUM_APPEND_ONE`.
 - [ ] **T11.40.8.4** Inner initial — simulate the `b.ls` split (`pc + 0x38`) with `SUBS_LS_STATE`.
@@ -14255,6 +14265,13 @@ Cross-references mark where an item restates and **now executes** an earlier fil
 - [ ] **T11.40.8.7** x86 `madd` transfer (decode offset fix from XCII.133) → target 255.
 - [ ] **T11.40.8.8** Discover the accumulator overflow correction with the engine (P1), do not
   hand-write it.
+- [ ] **T11.40.8.9** The inner exit now has a named missing capability (XCII.200). One of the
+  following must be chosen and recorded before another capture is spent:
+  (a) retain **per-step state equations** from the stepper so unchanged reads are facts, not
+  inferences; (b) add a checked `MAYCHANGE`-to-`read` **frame lemma** to the approved prelude —
+  this is a new lemma and needs a decision record under T11.40.15.2; or (c) close the **pointwise
+  frame first** by the checked `BIGNUM_FROM_MEMORY_UPDATE_*` route, which the 04:04 review
+  identified as the smaller certificate. (c) is preferred; record the choice.
 
 #### T11.40.9 — Validation: unit, sealed pilot, ablation (executes T11.39.9)
 - [x] **T11.40.9.1** Unit: `madd` outer back edge returns `Candidate` whose `construction` field
