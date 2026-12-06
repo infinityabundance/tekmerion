@@ -13047,7 +13047,17 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   **4 subgoals** (inner initial, inner body, inner exit, zero-trip; snapshot
   `d666a74a…`), so the evaluator is not run and no judge `OK`/`PROFILE` is
   claimed; both rows stay `superseded`, ledger 253. Receipt
-  `research/receipts/xcii165-inner-frame.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
+  `research/receipts/xcii165-inner-frame.md`. **XCII.167 carries the six-component
+  invariant, proves the machine-semantic flag bridge (`SUBS_LS_BRIDGE`/
+  `SUBS_LS_STATE`/`SUBS_WRAP_NOT_NATURAL`, `hyps=0`), and isolates the exit
+  store.** With the non-overlap facts supplied as individual hypotheses the
+  store simulation now **succeeds** (the pre-change `Failure("could not prove
+  that updates will not modify the program code")` is gone) and the inner-exit
+  residual reduces from the full `ensures` to its conservation arithmetic. The
+  capture is still `Residual` at **4 subgoals** (exit arithmetic, body, initial,
+  zero-trip; snapshot `8db4d45e…`), so the evaluator is not run and no judge
+  `OK`/`PROFILE` is claimed; both rows stay `superseded`, ledger 253, anchors
+  byte-identical. Receipt `research/receipts/xcii167-inner-six.md`. Transfer the mechanism to x86 (`madd`), 255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
@@ -13430,26 +13440,51 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   prioritises which instantiation and which missing premise to pursue.
 
 ### T11.32 The six-component inner invariant (reviews of 5–6 December, 21:56 and 00:20)
-- [ ] **T11.32.1 Carry all six components:** (1) iteration domain `0 ≤ r ≤ N_k`; (2) frozen entry
+- [x] **T11.32.1 Carry all six components:** (1) iteration domain `0 ≤ r ≤ N_k`; (2) frozen entry
   carry `C_k = l0 + B*h0` with **`0 ≤ l0, h0 < B`**; (3) operand indexing `u = U_k − r`,
   `v = k − u` (prefer over `k − U_k + r`; natural subtraction saturates); (4) frozen outer
   conservation; (5) evolving accumulator `A_r = C_k + z_k + Σ_{j<N_k-r} a_{L_k+j} b_{k-L_k-j}`;
   (6) preserved memory/control frame. The word bounds are required by `ACC_BOUND_3WORD`.
+  **Done (XCII.167) as the carried invariant.** `inner_recursion_lowered` now conjoins the
+  iteration domain `p1 <= (MIN (i+1) m) - ((i+1) - n)` and the word bounds
+  `(h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)` onto the already-present outer conservation, accumulator
+  and frame; the operand indices are the preferred `u = (i+1)-n+j`, `v = i-u`. The bounds are
+  constant entry ghosts, so the back edge preserves them. Carrying them does **not** discharge
+  the four ensures (see T11.32.2/.4 and the receipt `xcii167-inner-six.md` §6).
 - [ ] **T11.32.2 Certify the load addresses against the indices.** `NSUM_APPEND_ONE` proves the
   sum extends; it does not prove the machine read `a_u`/`b_v`. Establish the pointer/index
   relation and operand-memory preservation explicitly.
-- [ ] **T11.32.3 Machine-semantic branch bridge.** The goal is `¬CF ∨ ZF ⇔ U ≤ L` under real
+  **XCII.167: indices carried, certificate open.** The emitted summary reads the operands at
+  `word_add (word x|y) (word (8*index))` with the derived `u`/`v` (pointer/index relation
+  explicit), but the body still lacks the `SUM_RECOVER`-style operand-memory preservation
+  certificate tying `read (bytes64 (x+8u))` to the `u`-th limb of `bignum_from_memory(x,m)`.
+- [x] **T11.32.3 Machine-semantic branch bridge.** The goal is `¬CF ∨ ZF ⇔ U ≤ L` under real
   `SUBS` semantics, not natural subtraction (`3 ⊸ 5 = 0` but the machine gives `2^64 − 2`).
   Keep `COND_SUB_BRANCH` and add the flag/word attachment.
+  **Done (XCII.167) as a proved lemma.** `SUBS_LS_BRIDGE`
+  (`val u <= val l <=> (~(val l <= val u) \/ word_sub u l = word 0)`), `SUBS_LS_STATE` (the
+  `read CF`/`read ZF` attachment) and `SUBS_WRAP_NOT_NATURAL` are `hyps=0 mask=[1,2,3]` in the
+  genuine prelude (`tools/madd_prelude_check.ml`, replayed). They are **not inlined**: selection
+  needs their facts in `research/axis-a/kernel-lemmas.json`, outside this brief's write set.
 - [ ] **T11.32.4 Resolve the branch inside symbolic execution**, not by splitting a finished
   `ARM_ACCSIM_TAC`: retain the state with `ENSURES_INIT_TAC` + low-level stepping, prove the
   flag/PC relation, then continue.
+  **XCII.167: still open.** The initial ensure still runs the finished `ARM_ACCSIM_TAC`; the
+  mid-simulation `b.ls` split is not emitted. The deciding relation is the now-proved
+  `SUBS_LS_BRIDGE` (T11.32.3), which is not yet inlined.
 - [ ] **T11.32.5 `REGION_SUBBLOCK_CONTAINED` is a rename, not a generalisation.** Prove the
   element-width-general `k < p ⇒ contained((b+wk,w),(b,wp))` and **consolidate** the duplicate
   theorem rather than keeping two identities for one proposition.
-- [ ] **T11.32.6 Isolate the store simulation.** The enclosing tactic uses `TRY`, so an unchanged
+- [x] **T11.32.6 Isolate the store simulation.** The enclosing tactic uses `TRY`, so an unchanged
   residual does not show the store succeeds; capture the intermediate result before claiming the
   memory-safety obstruction is gone.
+  **Done (XCII.167) — and the store now succeeds.** The exit is split into
+  `TRY (exit_facts) THEN TRY (exit_sim) THEN TRY (exit_arith)`, and the array non-overlap is
+  supplied as *individual* `nonoverlapping` hypotheses via
+  `SUBGOAL_THEN … (STRIP_ASSUME_TAC o REWRITE_RULE[ALL])` — the shape `NONOVERLAPPING_DRIVERS`
+  reads. Without the split the store raised
+  `Failure("could not prove that updates will not modify the program code")`; with it the inner
+  exit reduces from the full `ensures` to its conservation arithmetic (snapshot `8db4d45e…`).
 - [ ] **T11.32.7 Replace `text.replace` ghost substitution with typed variable identities;**
   the renderer must be the last stage, not the representation transformations operate on.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**

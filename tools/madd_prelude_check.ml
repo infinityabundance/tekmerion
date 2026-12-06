@@ -83,3 +83,40 @@ let WORD_SUB_WORD = prove
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   SUBGOAL_THEN `word (a - b):int64 = word_sub (word a) (word b)` ASSUME_TAC THENL
    [ASM_SIMP_TAC[WORD_SUB]; ASM_REWRITE_TAC[]]);;
+
+(* T11.32.3 -- the machine-semantic branch bridge.  The decoded `b.ls` is
+   taken exactly when `~CF \/ ZF`; it must be related to the *word* bounds
+   `val u <= val l`, not to the natural subtraction `U - L` (`3 - 5 = 0` in
+   `num`, while the machine computes `2^64 - 2`; see `SUBS_WRAP_NOT_NATURAL`).
+   `CF` on an ARM `subs` is the no-borrow flag, i.e. `val l <= val u`, and
+   `ZF` is `word_sub u l = word 0`, i.e. `u = l`.  Their disjunction is
+   therefore exactly `val u <= val l`. *)
+let SUBS_LS_BRIDGE = prove
+ (`!u l:int64.
+     val u <= val l <=> (~(val l <= val u) \/ word_sub u l = word 0)`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `((word_sub (u:int64) l = word 0) <=> (val u = val l))`
+    (fun th -> REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[WORD_SUB_EQ_0] THEN MESON_TAC[VAL_EQ]; ALL_TAC] THEN
+  ARITH_TAC);;
+
+(* The state-reading form: given the two flags the `subs` step writes, the
+   `b.ls` condition `~CF \/ ZF` is the numeric comparison of the operands. *)
+let SUBS_LS_STATE = prove
+ (`!u l:int64 (s:armstate).
+     (read CF s <=> val l <= val u) /\
+     (read ZF s <=> word_sub u l = word 0)
+     ==> ((~read CF s \/ read ZF s) <=> val u <= val l)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  MATCH_ACCEPT_TAC (GSYM SUBS_LS_BRIDGE));;
+
+(* The counterexample the bridge is stated over: the machine decrement is
+   modular, not the saturating natural subtraction (`3 - 5 = 0` in `num`). *)
+let SUBS_WRAP_NOT_NATURAL = prove
+ (`~(word_sub (word 3:int64) (word 5) = word 0)`,
+  REWRITE_TAC[WORD_SUB_EQ_0; GSYM VAL_EQ; VAL_WORD; DIMINDEX_64] THEN
+  SUBGOAL_THEN `3 MOD 2 EXP 64 = 3` SUBST1_TAC THENL
+   [MATCH_MP_TAC MOD_LT THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `5 MOD 2 EXP 64 = 5` SUBST1_TAC THENL
+   [MATCH_MP_TAC MOD_LT THEN ARITH_TAC; ALL_TAC] THEN
+  ARITH_TAC);;
