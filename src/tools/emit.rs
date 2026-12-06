@@ -15887,6 +15887,30 @@ fn build_short(
                                                                     },
                                                                 );
                                                             }
+                                                            // XCII.212: attach the inner
+                                                            // invariant's operand-pointer
+                                                            // components, derived from the decoded
+                                                            // `lsl`/`add`/`sub` setup and the two
+                                                            // inner `ldr` address modes.  Every
+                                                            // register, array and bound is read from
+                                                            // `steps`, `kernel` and the role map; a
+                                                            // shape the derivation cannot decode
+                                                            // keeps the old invariant and is
+                                                            // recorded, never guessed.
+                                                            match arith_derive::derive_pointer_components(
+                                                                &steps,
+                                                                &kernel,
+                                                                &roles,
+                                                                &phase.counter,
+                                                            ) {
+                                                                Ok(pointers) => {
+                                                                    roles = roles.with_pointers(pointers)
+                                                                }
+                                                                Err(refusal) => println!(
+                                                                    "ROUTE_REASON reason=pointer-derivation-refused inner_counter={} detail={refusal}",
+                                                                    phase.counter
+                                                                ),
+                                                            }
                                                             let prologue =
                                                                 (outer_phase.head_step + 1, phase.head_step);
                                                             let inner_range =
