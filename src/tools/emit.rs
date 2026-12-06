@@ -11824,6 +11824,94 @@ pub fn inner_padown_close(
     let exit_len = body.epilogue.1.saturating_sub(body.inner.1);
     let prologue_acc = relative(body.prologue);
     let inner_acc = relative((body.inner.0, body_last));
+    // XCII.213: the body conclusion is a six-conjunct conjunction (accumulator,
+    // progress bound, the two decoded pointer successors, the word_sub counter
+    // step and the modulo flag).  The five non-accumulator conjuncts are decided
+    // by the emitted hypotheses: the pointer successors from the simulator's two
+    // accumulated address sums (`sum_sN`/`carry_sN`, whose step tokens are read
+    // from the decoded accumulate set, not spelled), the bound and the flag from
+    // the decoded `m`/`n` bounds, and the counter step by word arithmetic.  The
+    // split is emitted here so each conjunct is an observable residual; the
+    // accumulator is left to the caller and is not restated.
+    let acc_steps: Vec<&str> = inner_acc.split(';').collect();
+    let first_step = acc_steps.first().copied().unwrap_or("3");
+    let second_step = acc_steps.get(1).copied().unwrap_or("5");
+    let sum_first = format!("sum_s{first_step}");
+    let carry_first = format!("carry_s{first_step}");
+    let sum_second = format!("sum_s{second_step}");
+    let carry_second = format!("carry_s{second_step}");
+    // The two conjunct array pointers are the role map's decoded source-array
+    // pointers; a missing role falls back to the operand token, matching the
+    // outer-vs-inner spelling used elsewhere in this close.
+    let source_pointer = |value: &str| -> String {
+        roles
+            .arrays
+            .values()
+            .find(|role| role.source_value.as_deref() == Some(value))
+            .map(|role| role.pointer.clone())
+            .unwrap_or_else(|| format!("word {value}"))
+    };
+    let ptr_a = source_pointer(&kernel.operand_a);
+    let ptr_b = source_pointer(&kernel.operand_b);
+    let bi = &kernel.body_index;
+    let mm = &kernel.len_m;
+    let nn = &kernel.len_n;
+    let body_bound =
+        "MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= c ==> b <= c`) THEN ASM_REWRITE_TAC[]";
+    let body_sum_left = format!(
+        r#"(SUBGOAL_THEN `i' + 1 <= MIN ({bi} + 1) {mm}` ASSUME_TAC THENL
+           [ MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= (MIN ({bi} + 1) {mm}) - (({bi} + 1) - {nn}) ==> b + 1 <= MIN ({bi} + 1) {mm}`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN
+         (SUBGOAL_THEN `word (8 * (MIN ({bi} + 1) {mm} - i')):int64 = word_add (word (8 * (MIN ({bi} + 1) {mm} - (i' + 1)))) (word 8)` (fun th -> REWRITE_TAC[th]) THENL
+           [ REWRITE_TAC[GSYM WORD_ADD] THEN AP_TERM_TAC THEN MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= MIN ({bi} + 1) {mm} ==> 8 * (MIN ({bi} + 1) {mm} - b) = 8 * (MIN ({bi} + 1) {mm} - (b + 1)) + 8`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN
+         REWRITE_TAC[WORD_ADD_ASSOC] THEN REWRITE_TAC[GSYM VAL_EQ] THEN ONCE_REWRITE_TAC[VAL_WORD_ADD] THEN RULE_ASSUM_TAC(REWRITE_RULE[REAL_OF_NUM_CLAUSES]) THEN
+         (SUBGOAL_THEN `val (word 8:int64) = 8` (fun th -> REWRITE_TAC[th]) THENL
+           [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC ]) THEN
+         (SUBGOAL_THEN `2 EXP 64 * bitval ({carry_first}:bool) + val ({sum_first}:int64) = val ((word_add ({ptr_a}) (word (8 * (MIN ({bi} + 1) {mm} - (i' + 1))))):int64) + 8` (fun th -> REWRITE_TAC[GSYM th]) THENL
+           [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ]) THEN
+         REWRITE_TAC[DIMINDEX_64] THEN REWRITE_TAC[MOD_MULT_ADD] THEN REWRITE_TAC[EQ_SYM_EQ] THEN
+         MATCH_MP_TAC(ISPECL [`val ({sum_first}:int64)`; `2 EXP 64`] MOD_LT) THEN
+         MATCH_ACCEPT_TAC(REWRITE_RULE[DIMINDEX_64] (ISPEC `{sum_first}:int64` VAL_BOUND))"#,
+        bi = bi,
+        mm = mm,
+        nn = nn,
+        ptr_a = ptr_a,
+        carry_first = carry_first,
+        sum_first = sum_first,
+    );
+    let body_sum_right = format!(
+        r#"REWRITE_TAC[GSYM VAL_EQ] THEN ONCE_REWRITE_TAC[VAL_WORD_ADD] THEN RULE_ASSUM_TAC(REWRITE_RULE[REAL_OF_NUM_CLAUSES]) THEN RULE_ASSUM_TAC(REWRITE_RULE[ARITH_RULE `8 * (a:num) + 2 EXP 64 - 8 = 8 * a + 18446744073709551608`]) THEN
+         (SUBGOAL_THEN `2 EXP 64 * bitval ({carry_second}:bool) + val ({sum_second}:int64) = val (({ptr_b}):int64) + val (word (8 * (({bi} + 1) - MIN ({bi} + 1) {mm}) + 18446744073709551608):int64)` (fun th -> REWRITE_TAC[GSYM th]) THENL
+           [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ]) THEN
+         REWRITE_TAC[DIMINDEX_64] THEN REWRITE_TAC[MOD_MULT_ADD] THEN REWRITE_TAC[EQ_SYM_EQ] THEN
+         MATCH_MP_TAC(ISPECL [`val ({sum_second}:int64)`; `2 EXP 64`] MOD_LT) THEN
+         MATCH_ACCEPT_TAC(REWRITE_RULE[DIMINDEX_64] (ISPEC `{sum_second}:int64` VAL_BOUND))"#,
+        bi = bi,
+        mm = mm,
+        ptr_b = ptr_b,
+        carry_second = carry_second,
+        sum_second = sum_second,
+    );
+    let body_word_sub = "CONV_TAC WORD_RULE";
+    let body_modulo = format!(
+        r#"(SUBGOAL_THEN `i' + 1 < 2 EXP 64` ASSUME_TAC THENL
+           [ MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= MIN ({bi} + 1) {mm} - (({bi} + 1) - {nn}) /\ (MIN ({bi} + 1) {mm} - (({bi} + 1) - {nn})) <= {mm} /\ {mm} < 2 EXP 64 ==> b + 1 < 2 EXP 64`) THEN CONJ_TAC THENL [ASM_REWRITE_TAC[]; CONJ_TAC THENL [ARITH_TAC; ASM_REWRITE_TAC[]]]; ALL_TAC ]) THEN
+         SUBGOAL_THEN `(i' + 1) MOD 2 EXP dimindex (:64) = i' + 1` SUBST1_TAC THENL
+           [ REWRITE_TAC[DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ARITH_TAC"#,
+        bi = bi,
+        mm = mm,
+        nn = nn,
+    );
+    // XCII.213: the accumulator conjunct needs the pre-state accumulator and the
+    // loaded product.  `ARM_ACCSIM_TAC` runs the decoded body but
+    // `DISCARD_OLDSTATE_TAC` drops both before the arithmetic tail, so the
+    // attempt is stated in the available accumulator/bound lemmas and guarded:
+    // if it cannot close, the conjunct stays an observable residual rather than
+    // raising.  (XCII.213 probe: this goal is not derivable from its own
+    // hypotheses; the attempt documents that, it does not fabricate a bound.)
+    let body_accumulator = "TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD] THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL)";
+    let body_conjuncts = format!(
+        " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_sum_left}; {body_sum_right}; {body_word_sub}; {body_modulo} ]"
+    );
     let rw_empty = "NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES";
     // XCII.185 (T11.40.7): each inner premise carries a *construction-time*
     // identity naming the region, the induction rule and the component it
@@ -11858,7 +11946,7 @@ pub fn inner_padown_close(
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          ARM_ACCSIM_TAC {exec} [{inner_acc}] (1--{body_len}) THEN \
          ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; {rw_empty}] THEN \
-         ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]",
+         ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]{body_conjuncts}",
         inner_acc,
     );
     let back_step = format!(

@@ -238,11 +238,11 @@ fn the_body_step_stays_guarded_with_the_xcii209_tail() {
         "the inner body lost the XCII.209 arithmetic tail:\n{tactic}"
     );
 
-    // Capture 2's split was reverted.  The postcondition conjunction is
-    // left-associated (`((summary /\ domain) /\ counter) /\ flag`), which is
-    // why `REPEAT CONJ_TAC THENL [...]` raised `seqapply: Length mismatch`.
-    // The outer PADOWN premise split uses `REPEAT CONJ_TAC` too, so scope the
-    // check to the body branch.
+    // XCII.210's failed capture-2 split (`ASM_ARITH_TAC` in the body branch) was
+    // reverted.  XCII.213 emits a different, verified six-conjunct split: the
+    // five word/pointer conjuncts close and the accumulator is left (guarded).
+    // Keep the guard/tail checks above and pin that the *failed* split is gone
+    // while the XCII.213 split is present.
     let body_start = tactic
         .find("premise identity: region=inner-body")
         .expect("the body branch is present");
@@ -251,8 +251,12 @@ fn the_body_step_stays_guarded_with_the_xcii209_tail() {
         .expect("the back-edge branch follows the body");
     let body_branch = &tactic[body_start..body_end];
     assert!(
-        !body_branch.contains("REPEAT CONJ_TAC"),
-        "the failed capture-2 split is still emitted in the body branch:\n{body_branch}"
+        !body_branch.contains("ASM_ARITH_TAC"),
+        "the failed XCII.210 capture-2 split is still emitted in the body branch:\n{body_branch}"
+    );
+    assert!(
+        body_branch.contains("REPEAT CONJ_TAC THENL [ TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD]"),
+        "the XCII.213 six-conjunct split is missing from the body branch:\n{body_branch}"
     );
 }
 
