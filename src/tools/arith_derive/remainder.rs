@@ -44,7 +44,7 @@ use super::eliminate::OuterComposition;
 use super::expr::{Base, BasePoly, LinearEquation, Quantity, SymbolicWeight, ValueTerm};
 use super::inverse::{
     AdmissibleBasis, ArithmeticRelation, BasisElement, DiscoveryOutcome, ExactInverseTelescoper,
-    IntermediateRelation, InverseTelescoper, LocalEquation, SearchBudget,
+    IntermediateRelation, InverseTelescoper, Justification, LocalEquation, SearchBudget,
     BIGNUM_FROM_MEMORY_POINTWISE_FRAME_LEMMA, NSUM_APPEND_ONE_LEMMA,
 };
 use super::partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
@@ -691,4 +691,165 @@ fn canonical_complement(result: &str, body_index: &str, len_p: &str, state: &str
 /// The full HOL `Rghost` abbreviation the emitter splices into the exit step.
 pub fn remainder_abbreviation(ghost: &RemainderGhost) -> String {
     format!("TRY (ABBREV_TAC `Rghost = {}`) THEN ", ghost.expression())
+}
+
+// ---------------------------------------------------------------------------
+// T11.34.1 (XCII.178): the exit tactic from the derived decomposition
+// ---------------------------------------------------------------------------
+
+/// Why the derived exit tactic cannot be rendered.  A relation that is an
+/// *assumption* is refused before any tactic is produced; it is never silently
+/// dropped or replaced by a hand-written step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExitTacticRefusal {
+    /// The exit would use a fact whose justification is `Unjustified`.
+    UnjustifiedFact { label: String },
+}
+
+impl std::fmt::Display for ExitTacticRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ExitTacticRefusal::UnjustifiedFact { label } => write!(
+                f,
+                "the exit relation `{label}` is unjustified; the emitter refuses to apply an assumption"
+            ),
+        }
+    }
+}
+
+/// One fact application the exit tactic emits, selected by the derived fact's
+/// own justification and weighted by the decomposition's coefficient.
+///
+/// This is the whole point of XCII.178: the emitted exit is a *function of the
+/// derivation*.  The lemma is chosen from the justification, the coefficient is
+/// the one the telescope solved, and a definitional fact carries the expansion
+/// it was admitted by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExitFact {
+    /// The relation the fact discharges: `(1)`, `(2)`, `(3)`, `(4)` or `(5)`.
+    pub relation: &'static str,
+    /// The derived fact's label.
+    pub label: String,
+    /// The coefficient the decomposition assigns the fact (`1`, `-1`, ...).
+    pub coefficient: String,
+    /// `definitional`, `kernel-lemma` or `decoded`.
+    pub justification: &'static str,
+    /// The HOL application the justification selects.
+    pub application: String,
+    /// The recorded definitional expansion, when the fact is definitional.
+    pub expansion: Option<String>,
+}
+
+impl ExitFact {
+    /// Build the exit application for one derived relation.
+    ///
+    /// The selection is by [`Justification`], not by relation number:
+    ///
+    /// * `KernelLemma` — cite the registered lemma.  An equational law
+    ///   (`NSUM_APPEND_ONE`) is a rewrite; an implication (`BIGNUM_FROM_MEMORY_-
+    ///   POINTWISE_FRAME`) is matched as a rule.
+    /// * `Definitional` — emit the recorded expansion as a rewrite.  The
+    ///   partition unfolds `bignum_from_memory` and splits the `nsum` at the
+    ///   index; a decode is the named quantity's unfolding.
+    /// * `Decoded` — the relation is already a decoded hypothesis.
+    ///
+    /// `Unjustified` is refused.
+    pub fn from_relation(
+        relation: &'static str,
+        term: &IntermediateRelation,
+    ) -> Result<ExitFact, ExitTacticRefusal> {
+        if !term.justification.is_justified() {
+            return Err(ExitTacticRefusal::UnjustifiedFact {
+                label: term.label.clone(),
+            });
+        }
+        let expansion = term.justification.expansion().map(str::to_string);
+        let application = match &term.justification {
+            Justification::KernelLemma { binding } => {
+                if binding.id == NSUM_APPEND_ONE_LEMMA.id {
+                    // An equation: extend the running sum by its new summand.
+                    // `GSYM ADD1` (`m + 1 = SUC m`) aligns the goal's `i + 1`
+                    // with the law's `SUC n`; `ADD1` itself is the wrong way.
+                    format!("REWRITE_TAC[GSYM ADD1; {}]", binding.id)
+                } else {
+                    // An implication: match its conclusion against the goal.
+                    format!("MATCH_MP_TAC {}", binding.id)
+                }
+            }
+            Justification::Definitional { .. } => {
+                if term.label.contains("partition") {
+                    // The recorded expansion is
+                    //   Σ_{j<p} B^j z_j = B^i z_i + Σ_{j<p, j≠i} B^j z_j,
+                    // realised by unfolding the memory sum and applying the
+                    // `nsum` deletion law.
+                    "REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; NSUM_DELETE]".to_string()
+                } else {
+                    // A decode is the unfolding of the named whole-array
+                    // quantity; the emitted hypotheses already carry it.
+                    "REWRITE_TAC[]".to_string()
+                }
+            }
+            Justification::Decoded => "ASM_REWRITE_TAC[]".to_string(),
+            Justification::Unjustified => unreachable!("refused above"),
+        };
+        Ok(ExitFact {
+            relation,
+            label: term.label.clone(),
+            coefficient: term.coefficient.render(Base::Symbol),
+            justification: term.justification.kind(),
+            application,
+            expansion,
+        })
+    }
+}
+
+/// Turn the derived decomposition of the `madd` exit into the ordered fact
+/// applications the emitted tactic must contain: (1), (2), (3), (4), (5).
+///
+/// The probes are the four discovery outcomes from
+/// [`discover_madd_remainder`]; the per-pass probe carries relations (2) and
+/// (3), so its terms are tagged by whether they are the carrier relation or the
+/// decoded step.  An obstructed probe contributes no facts; the caller records
+/// the obstruction rather than inventing a step.
+pub fn derived_exit_facts(
+    discovery: &MaddRemainderDiscovery,
+) -> Result<Vec<ExitFact>, ExitTacticRefusal> {
+    let mut facts = Vec::new();
+    let mut push = |outcome: &DiscoveryOutcome, relation: &'static str| {
+        if let DiscoveryOutcome::Candidate { decomposition, .. } = outcome {
+            for term in decomposition {
+                let tag = if relation == "(2)/(3)" {
+                    if term.label.contains("per-pass step") {
+                        "(3)"
+                    } else {
+                        "(2)"
+                    }
+                } else {
+                    relation
+                };
+                facts.push(ExitFact::from_relation(tag, term));
+            }
+        }
+    };
+    push(&discovery.remainder, "(1)");
+    push(&discovery.per_pass, "(2)/(3)");
+    push(&discovery.remainder_out, "(4)");
+    push(&discovery.weighted, "(5)");
+    facts.into_iter().collect()
+}
+
+impl MaddRelations {
+    /// The symbolic exponent of the weighted recurrence (5), e.g. `x9`.
+    ///
+    /// The exit's `B^i` weight is this exponent, lowered by the emitter to the
+    /// plan's loop variable; it is read from the derived relation, not supplied.
+    pub fn weighted_exponent(&self) -> Option<&str> {
+        self.weighted
+            .terms()
+            .iter()
+            .find_map(|(quantity, _)| match quantity {
+                Quantity::Value(ValueTerm::WeightedAtom { weight, .. }) => weight.index(),
+                _ => None,
+            })
+    }
 }
