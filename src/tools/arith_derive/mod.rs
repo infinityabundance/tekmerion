@@ -58,6 +58,7 @@ mod eliminate;
 mod exact_int;
 mod expr;
 mod ghost;
+mod history;
 mod inverse;
 mod lift;
 mod madd_library;
@@ -83,6 +84,7 @@ pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
 pub use ghost::*;
+pub use history::*;
 pub use inverse::*;
 pub use lift::*;
 pub use madd_library::{
