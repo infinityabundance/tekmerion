@@ -17,6 +17,7 @@
 //! back to the caller as a typed [`PreservationObligation`] -- it is discharged
 //! elsewhere, never assumed true here (T11.40.6.2).
 
+use super::eliminate::OuterIndexRelation;
 use super::expr::{BasePoly, LinearEquation, Quantity};
 use super::partition::MemoryPartition;
 use super::remainder::{render_relation, Derivation};
@@ -263,6 +264,12 @@ pub struct DomainPartitionDiscovery {
     pub conclusion: Option<LinearEquation>,
     /// How the discovery was obtained.
     pub construction: Derivation,
+    /// The typed stride lemma the non-overlap certificate rests on, present only
+    /// when the certificate was derived from a decoded store address
+    /// ([`discover_domain_partition_from_decoded`]).  It is `None` for a
+    /// discovery driven by a caller-supplied certificate, because that path
+    /// carries no decoded byte stride.
+    pub stride_lemma: Option<StrideLemmaObligation>,
 }
 
 /// Discover the whole-array difference from a memory partition and a
@@ -309,6 +316,7 @@ pub fn discover_domain_partition(
         preservation,
         conclusion,
         construction,
+        stride_lemma: None,
     }
 }
 
@@ -320,4 +328,223 @@ fn whole_array_difference(partition: &MemoryPartition) -> LinearEquation {
     relation.add_term(partition.term(true), BasePoly::constant(-1));
     relation.add_term(partition.term(false), BasePoly::constant(1));
     relation
+}
+
+/// A decoded store address `base + stride_bytes * index` that writes the
+/// destination array.
+///
+/// `base` is the destination array base register, `index` the register the
+/// store indexes by, and `stride_bytes` the byte scaling applied to that index
+/// (8 for a 64-bit limb).  It is the address side of the non-overlap argument:
+/// the *index relationship* is [`OuterIndexRelation`], and the two are checked
+/// against one another in [`derive_non_overlap`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoreAddress {
+    /// The destination array base register (e.g. `x1`).
+    pub base: String,
+    /// The register the store indexes by (e.g. `x9`).
+    pub index: String,
+    /// The byte stride applied to the index (8 for a 64-bit limb).
+    pub stride_bytes: usize,
+}
+
+/// Why a non-overlap certificate could not be derived from the decoded store.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NonOverlapRefusal {
+    /// The store is not indexed by the induction counter.  `dest_index` is the
+    /// index the store actually uses (or the decoded destination index when the
+    /// two disagree); `counter` is the outer induction counter.
+    IndexIsNotTheCounter {
+        /// The index the store actually uses.
+        dest_index: String,
+        /// The outer induction counter it should have equalled.
+        counter: String,
+    },
+    /// The store's stride is zero, so distinct indices share a byte address.
+    ZeroStride,
+    /// The store's base is opaque: it is not the decoded destination base.
+    OpaqueAddress(String),
+}
+
+impl NonOverlapRefusal {
+    /// A human-readable reason, used as the [`Derivation::Unsupported`] payload.
+    pub fn reason(&self) -> String {
+        match self {
+            NonOverlapRefusal::IndexIsNotTheCounter {
+                dest_index,
+                counter,
+            } => format!(
+                "the store index `{dest_index}` is not the induction counter `{counter}`: \
+                 the write is not pinned to one counter value"
+            ),
+            NonOverlapRefusal::ZeroStride => {
+                "the store stride is zero: distinct indices share the byte address 0".to_string()
+            }
+            NonOverlapRefusal::OpaqueAddress(base) => {
+                format!("the store base `{base}` is opaque: it is not the decoded destination base")
+            }
+        }
+    }
+}
+
+/// The typed stride-lemma obligation `stride*j != stride*written` for `j !=
+/// written` below the bound.
+///
+/// This is the fact that makes the store's byte address injective in the limb
+/// index: with `stride > 0`, `stride*j = stride*written` only when `j =
+/// written`.  It is recorded as an obligation for the caller to discharge (over
+/// the integers it is multiplication by a positive constant), never assumed true
+/// by the derivation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StrideLemmaObligation {
+    /// The byte stride (`8` for a 64-bit limb).
+    pub stride_bytes: usize,
+    /// The written index `k`.
+    pub written: String,
+    /// The extent of the array (`bound`).
+    pub bound: String,
+}
+
+impl StrideLemmaObligation {
+    /// The typed statement: every other in-range limb index has a different
+    /// byte address.
+    pub fn statement(&self) -> String {
+        format!(
+            "forall j. j < {bound} ==> j <> {written} ==> \
+             {stride}*j <> {stride}*{written}",
+            bound = self.bound,
+            written = self.written,
+            stride = self.stride_bytes,
+        )
+    }
+}
+
+/// A non-overlap certificate derived from decoded semantics, together with the
+/// stride lemma it rests on.
+///
+/// [`NonOverlapCertificate`] keeps its original three fields (a caller-supplied
+/// certificate has no decoded stride), so the derivation returns the certificate
+/// and its typed stride obligation as a pair instead of silently dropping the
+/// lemma.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NonOverlapDerivation {
+    /// The certificate the partition discovery consumes.
+    pub certificate: NonOverlapCertificate,
+    /// The typed stride lemma the certificate rests on, to be discharged by the
+    /// caller.
+    pub stride_lemma: StrideLemmaObligation,
+}
+
+/// Derive the non-overlap certificate from the decoded index relationship and
+/// the decoded store address (T11.40.6.2).
+///
+/// The store is `base + stride_bytes * index`, and it is a write of the
+/// destination at one limb.  The certificate is warranted only when
+///
+/// * the destination index is the outer induction counter
+///   (`index.dest_index == index.outer_counter`), so the write is pinned to one
+///   counter value;
+/// * the decoded store indexes by that same register
+///   (`address.index == index.dest_index`);
+/// * the store base is the decoded destination base
+///   (`address.base == index.store_base`), not an opaque alias;
+/// * the byte stride is positive (`stride_bytes != 0`), so distinct limb indices
+///   cannot collide at the same byte address.
+///
+/// On success it returns the certificate (`written = dest_index`, the given
+/// `bound`, and the complement `{j | j < bound, j != written}`) plus the typed
+/// stride-lemma obligation `stride*j != stride*written` for `j != written`.  An
+/// opacity, a zero stride, or an index that is not the counter is refused with
+/// the exact mismatch recorded.
+///
+/// `bound` is passed in because [`NonOverlapCertificate`] must name the same
+/// extent as the [`MemoryPartition`] it will be validated against; the decoded
+/// index relation does not itself carry the array length.
+pub fn derive_non_overlap(
+    index: &OuterIndexRelation,
+    address: &StoreAddress,
+    bound: &str,
+) -> Result<NonOverlapDerivation, NonOverlapRefusal> {
+    // The destination must be indexed by the outer induction counter: the write
+    // is then pinned to the counter's current value.
+    if index.dest_index != index.outer_counter {
+        return Err(NonOverlapRefusal::IndexIsNotTheCounter {
+            dest_index: index.dest_index.clone(),
+            counter: index.outer_counter.clone(),
+        });
+    }
+    // The decoded store must use that same index.
+    if address.index != index.dest_index {
+        return Err(NonOverlapRefusal::IndexIsNotTheCounter {
+            dest_index: address.index.clone(),
+            counter: index.outer_counter.clone(),
+        });
+    }
+    // The store base must be the decoded destination base, not an opaque alias.
+    if address.base != index.store_base {
+        return Err(NonOverlapRefusal::OpaqueAddress(address.base.clone()));
+    }
+    // A zero stride maps every index to the same byte address.
+    if address.stride_bytes == 0 {
+        return Err(NonOverlapRefusal::ZeroStride);
+    }
+
+    let written = index.dest_index.clone();
+    let certificate = NonOverlapCertificate {
+        written: written.clone(),
+        bound: bound.to_string(),
+        // The complement `D \ {k}` as a symbolic descriptor: `bound` is a
+        // symbolic extent, so the other limb indices are named by the set, never
+        // enumerated.  The descriptor is not the written index, so the
+        // certificate's admissibility check passes.
+        distinct: vec![format!("{{ j | j < {bound} and j != {written} }}")],
+    };
+    let stride_lemma = StrideLemmaObligation {
+        stride_bytes: address.stride_bytes,
+        written,
+        bound: bound.to_string(),
+    };
+    Ok(NonOverlapDerivation {
+        certificate,
+        stride_lemma,
+    })
+}
+
+/// Discover the domain partition from the decoded index relationship and store
+/// address (closes the T11.40.6.2 limit).
+///
+/// This builds [`MemoryPartition::new`]`(index.store_base, bound,
+/// index.dest_index)`, derives the non-overlap certificate with
+/// [`derive_non_overlap`], and hands it to [`discover_domain_partition`].  On
+/// refusal the result is [`Derivation::Unsupported`] with the refusal reason and
+/// [`DomainPartitionDiscovery::conclusion`] is `None`: no conclusion is
+/// fabricated without the side condition.
+///
+pub fn discover_domain_partition_from_decoded(
+    index: &OuterIndexRelation,
+    address: &StoreAddress,
+    bound: &str,
+) -> DomainPartitionDiscovery {
+    let partition = MemoryPartition::new(
+        index.store_base.clone(),
+        bound.to_string(),
+        index.dest_index.clone(),
+    );
+    match derive_non_overlap(index, address, bound) {
+        Ok(derivation) => {
+            let mut discovery = discover_domain_partition(
+                partition,
+                &index.dest_index,
+                Some(&derivation.certificate),
+            );
+            discovery.stride_lemma = Some(derivation.stride_lemma);
+            discovery
+        }
+        Err(refusal) => {
+            let mut discovery = discover_domain_partition(partition, &index.dest_index, None);
+            discovery.construction =
+                Derivation::Unsupported(format!("non-overlap refused: {}", refusal.reason()));
+            discovery
+        }
+    }
 }
