@@ -87,12 +87,13 @@ fn replay(terms: &[tekmerion::tools::arith_derive::IntermediateRelation]) -> Lin
     relation
 }
 
-// T11.38.8: the engine derives the intermediate carrier decomposition
-// (relation (3) from relation (2) and the decoded per-pass step), and it
-// obstructs the remainder split (relation (1)) with a residual that names the
-// whole-array quantity, the positional weight and the remainder itself.
+// T11.38.8/T11.38.4: the engine derives the intermediate carrier decomposition
+// (relation (3) from relation (2) and the decoded per-pass step).  With the
+// symbolic-weight domain and the admitted memory-sum partition, it now also
+// derives the remainder splits (1)/(4); the remaining obstruction is the
+// definitional weighted recurrence (5).
 #[test]
-fn the_obstruction_names_the_missing_relation() {
+fn the_remainder_is_derived_and_the_weighted_recurrence_is_obstructed() {
     let (summation, outer) = decoded_chain();
     let discovery = discover_madd_remainder(&outer, &summation, &SearchBudget::default())
         .expect("the discovery runs on the decoded madd chain");
@@ -118,30 +119,50 @@ fn the_obstruction_names_the_missing_relation() {
         discovery.per_pass
     );
 
-    // The remainder split is a typed obstruction, not a candidate and not an
-    // impossibility.
-    match &discovery.remainder {
+    // The remainder splits (1)/(4) are now derived from the admitted memory-sum
+    // partition (`Z = B^i*z_i + R`) and the whole-array decode, not obstructed.
+    for (label, outcome) in [
+        ("Z_k = B^k*z_k + R", &discovery.remainder),
+        ("Z_{k+1} = B^k*z'_k + R", &discovery.remainder_out),
+    ] {
+        match outcome {
+            DiscoveryOutcome::Candidate { decomposition, .. } => {
+                println!(
+                    "{label} derived from: {}",
+                    decomposition
+                        .iter()
+                        .map(|term| format!(
+                            "({})*[{}]",
+                            term.coefficient.render(Base::Symbol),
+                            term.label
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(" + ")
+                );
+                assert!(
+                    decomposition
+                        .iter()
+                        .any(|term| term.label.contains("partition")),
+                    "the partition identity is a used term: {decomposition:?}"
+                );
+            }
+            other => panic!("{label} must be derived, got {other:?}"),
+        }
+    }
+
+    // The remaining obstruction is the definitional weighted recurrence (5).
+    match &discovery.weighted {
         DiscoveryOutcome::Obstruction { residual, missing } => {
             let rendered = residual.render(Base::Symbol);
-            println!("remainder obstruction: {rendered}");
-            assert!(
-                rendered.contains("Z_k") && rendered.contains('R'),
-                "the residual names the whole-array quantity and the remainder: {rendered}"
-            );
+            println!("weighted obstruction: {rendered}");
             assert!(
                 missing
                     .iter()
-                    .any(|dependency| dependency.symbol.name == "R"),
-                "the missing remainder direction is named: {missing:?}"
-            );
-            assert!(
-                missing
-                    .iter()
-                    .any(|dependency| dependency.symbol.name == "Z_k"),
-                "the missing array quantity is named: {missing:?}"
+                    .any(|dependency| dependency.symbol.name.contains("S")),
+                "the missing running-sum direction is named: {missing:?}"
             );
         }
-        other => panic!("the remainder split must be an obstruction, got {other:?}"),
+        other => panic!("relation (5) must stay obstructed, got {other:?}"),
     }
 
     // The supplied basis holds the quantities actually available, and never the
@@ -223,10 +244,10 @@ fn the_discovered_decomposition_replays_exactly() {
     );
 }
 
-// T11.38.8: the `emit` path no longer contains the hand-written `Rghost`
-// literal.  It asks the discovery module; because the remainder split is
-// obstructed, the module builds the canonical complement from decoded
-// quantities, and that construction is byte-identical to the historical ghost.
+// T11.38.8/T11.38.4: the `emit` path no longer contains the hand-written
+// `Rghost` literal.  It asks the discovery module; the remainder split is now
+// *derived*, so the emitted complement is instantiated from the discovered
+// split (`from_discovered`), not the canonical fallback (`from_decoded`).
 #[test]
 fn the_hand_written_ghost_is_no_longer_used_on_the_madd_path() {
     // The literal that used to live in `emit.rs` is gone.
@@ -255,18 +276,24 @@ fn the_hand_written_ghost_is_no_longer_used_on_the_madd_path() {
         "the spliced abbreviation is the module's construction"
     );
 
-    // On the real decoded chain the remainder split is obstructed, so the
-    // emitter falls back to that canonical complement rather than a discovered
-    // term.  This is recorded, not hidden.
+    // On the real decoded chain the remainder split is now derived, so the
+    // emitter instantiates the discovered complement rather than falling back.
     let (summation, outer) = decoded_chain();
     let discovery = discover_madd_remainder(&outer, &summation, &SearchBudget::default())
         .expect("the discovery runs");
+    let split = discovery
+        .remainder_term()
+        .expect("the remainder split is derived");
     assert!(
-        discovery.remainder_term().is_none(),
-        "the remainder split is obstructed, so no discovered term is available"
+        split.is_memory_partition(),
+        "the discovered split is a memory-sum partition: {}",
+        split.rendered()
     );
-    assert!(
-        discovery.obstruction_summary().is_some(),
-        "the obstruction is recorded"
+    let derived = RemainderGhost::from_discovered(&split, "z", "i", "p", "s1");
+    assert!(derived.is_derived(), "the ghost is derived, not a fallback");
+    assert_eq!(
+        derived.expression(),
+        RemainderGhost::from_decoded("z", "i", "p", "s1").expression(),
+        "the derived complement coincides with the canonical one on this chain"
     );
 }

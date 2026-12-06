@@ -715,6 +715,18 @@ impl IndexedExpr {
         format!("nsum {{{binder} | {binder} < {bound}}} (\\{binder}. {summand})")
     }
 
+    /// Render the positional sum with one index deleted:
+    /// `nsum ({k | k < bound} DELETE deleted) (\k. 2 EXP (64 * k) * body)`.
+    ///
+    /// This is the *complement* of a partition identity: the whole-array sum
+    /// with the term at `deleted` removed (T11.38.4).
+    pub fn render_positional_sum_without(&self, bound: &str, deleted: &str) -> String {
+        let binder = fresh_binder(self.var.as_str(), &[bound, deleted]);
+        let body = rename_ident(&self.body.render(), self.var.as_str(), &binder);
+        let summand = format!("2 EXP (64 * {binder}) * {body}");
+        format!("nsum ({{{binder} | {binder} < {bound}}} DELETE {deleted}) (\\{binder}. {summand})")
+    }
+
     /// Every state read in the body, in left-to-right order.
     pub fn reads(&self) -> Vec<&StateRead> {
         let mut out = Vec::new();
@@ -1249,6 +1261,97 @@ impl OverflowChannel {
     }
 }
 
+/// A positional weight `B^i` whose exponent may be *symbolic* (T11.38.4).
+///
+/// A weight is deliberately **not** a coefficient in `Z[B]`: the coefficient
+/// domain [`BasePoly`] models `B` as a numeral (`2^64`) and represents `B^i`
+/// only when `i` is a concrete `usize`.  When the exponent is a decoded index
+/// such as the outer pass counter `x9`, `B^i` is not a polynomial in `B` and
+/// cannot be folded into [`BasePoly`].  It is carried here as a first-class
+/// weight with *syntactic* identity: two symbolic exponents are the same weight
+/// exactly when their index text is identical.
+///
+/// Keeping the weight out of the coefficient is what makes the partition
+/// identity `Σ_{j<p} B^j z_j = B^i z_i + Σ_{j<p, j≠i} B^j z_j` expressible and
+/// checkable at all: `B^i z_i` is a weighted atom, and the telescope can add it
+/// to a sum of terms with the same weight and factor it back out.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SymbolicWeight {
+    /// `B^0` — the trivial weight.
+    Unit,
+    /// `B^c` for a concrete, non-negative exponent.
+    Fixed(usize),
+    /// `B^i` for a symbolic index, identified syntactically by its text.
+    Symbolic(String),
+}
+
+impl SymbolicWeight {
+    /// `B^0`, the multiplicative identity.
+    pub fn unit() -> SymbolicWeight {
+        SymbolicWeight::Unit
+    }
+
+    /// `B^exponent` for a concrete exponent.
+    pub fn fixed(exponent: usize) -> SymbolicWeight {
+        if exponent == 0 {
+            SymbolicWeight::Unit
+        } else {
+            SymbolicWeight::Fixed(exponent)
+        }
+    }
+
+    /// `B^index` for a symbolic exponent, e.g. the outer pass counter `x9`.
+    pub fn symbolic(index: impl Into<String>) -> SymbolicWeight {
+        SymbolicWeight::Symbolic(index.into())
+    }
+
+    /// Whether this is the trivial weight `B^0 = 1`.
+    pub fn is_unit(&self) -> bool {
+        matches!(self, SymbolicWeight::Unit)
+    }
+
+    /// The concrete exponent, when the weight is `B^c`.
+    pub fn fixed_exponent(&self) -> Option<usize> {
+        match self {
+            SymbolicWeight::Unit => Some(0),
+            SymbolicWeight::Fixed(exponent) => Some(*exponent),
+            SymbolicWeight::Symbolic(_) => None,
+        }
+    }
+
+    /// The symbolic index, when the weight is `B^i` with symbolic `i`.
+    pub fn index(&self) -> Option<&str> {
+        match self {
+            SymbolicWeight::Symbolic(index) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// Equality of weights up to syntactic identity of the exponent.
+    ///
+    /// This is the equality the telescope uses when it adds two weighted terms
+    /// or factors `B^i` out of a sum: `B^i` and `B^i` are the same weight, while
+    /// `B^i` and `B^j` (different index text) are not.
+    pub fn same_weight(&self, other: &SymbolicWeight) -> bool {
+        self == other
+    }
+
+    /// Render the weight, `B^i` / `2 EXP (64 * i)` or the concrete form.
+    pub fn render(&self, base: Base) -> String {
+        match self {
+            SymbolicWeight::Unit => String::new(),
+            SymbolicWeight::Fixed(exponent) => match base {
+                Base::Symbol => format!("{}^{exponent}", base.render()),
+                Base::Exp64 => format!("2 EXP (64 * {exponent})"),
+            },
+            SymbolicWeight::Symbolic(index) => match base {
+                Base::Symbol => format!("{}^{index}", base.render()),
+                Base::Exp64 => format!("2 EXP (64 * {index})"),
+            },
+        }
+    }
+}
+
 /// A typed quantity in the composed linear system: a named value, a decoded
 /// carry, or a symbolic carry label used while composing (the intermediate
 /// `c1`, the pre-loop `c0`, the outgoing `c2`).
@@ -1277,6 +1380,22 @@ impl Quantity {
     /// A symbolic carry named by its decoded register.
     pub fn carry_label(name: impl Into<String>) -> Quantity {
         Quantity::CarryLabel(name.into())
+    }
+
+    /// Wrap this quantity in a symbolic positional weight `B^i * self` (T11.38.4).
+    ///
+    /// A [value term](ValueTerm) keeps its typed structure; any other quantity is
+    /// promoted to its rendered name.  The weight stays a first-class
+    /// [`SymbolicWeight`] atom and is never folded into a `Z[B]` coefficient.
+    pub fn weighted(self, weight: SymbolicWeight) -> Quantity {
+        let atom = match self {
+            Quantity::Value(value) => value,
+            other => ValueTerm::Name(other.render()),
+        };
+        Quantity::Value(ValueTerm::WeightedAtom {
+            weight,
+            atom: Box::new(atom),
+        })
     }
 
     pub fn render(&self) -> String {
@@ -1336,6 +1455,24 @@ pub enum ValueTerm {
         index: IndexVar,
         fresh: bool,
     },
+    /// A term carrying a symbolic positional weight `B^i * atom` (T11.38.4).
+    ///
+    /// The weight is a [`SymbolicWeight`], not a [`BasePoly`] coefficient: with a
+    /// symbolic exponent it is not an element of `Z[B]`.  Two weighted atoms are
+    /// equal exactly when the weight and the atom are syntactically equal, so a
+    /// `LinearEquation` adds them (same weight) or keeps them apart (different
+    /// weight) without ever fabricating a polynomial.
+    WeightedAtom {
+        weight: SymbolicWeight,
+        atom: Box<ValueTerm>,
+    },
+    /// The complement `Σ_{k<bound, k≠deleted} B^k * body` of a positional sum:
+    /// the whole-array sum with one index removed (T11.38.4).
+    DeletedSum {
+        body: Box<IndexedExpr>,
+        bound: String,
+        deleted: String,
+    },
 }
 
 impl ValueTerm {
@@ -1365,6 +1502,19 @@ impl ValueTerm {
                 index.as_str(),
                 if *fresh { "'" } else { "" }
             ),
+            ValueTerm::WeightedAtom { weight, atom } => {
+                let factor = weight.render(Base::Exp64);
+                if factor.is_empty() {
+                    atom.render()
+                } else {
+                    format!("{factor} * {}", atom.render())
+                }
+            }
+            ValueTerm::DeletedSum {
+                body,
+                bound,
+                deleted,
+            } => body.render_positional_sum_without(bound, deleted),
         }
     }
 

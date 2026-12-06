@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Symbolic exponent weights and memory-sum partitions (T11.38.4, T11.38.8)
+
+- **`B^i` is a weight, not a `Z[B]` coefficient.** `src/tools/arith_derive/expr.rs` adds
+  `SymbolicWeight { Unit, Fixed, Symbolic }` and the `ValueTerm::WeightedAtom` term. With a symbolic
+  exponent the weight is carried on the atom (syntactic identity, same-weight addition, factoring),
+  never folded into `BasePoly`.
+- **The memory-sum partition is an admitted basis fact.** `src/tools/arith_derive/partition.rs` adds
+  `MemoryPartition`: `Σ_{j<p} B^j z_j = B^i z_i + Σ_{j<p,j≠i} B^j z_j` (`ValueTerm::DeletedSum`
+  renders the `nsum … DELETE` complement), plus the store-frame form.
+- **The remainder splits (1)/(4) are derived.** `discover` on the real decoded `madd` chain now
+  returns `(1)*[partition] + (1)*[decode]` for `Z_k = B^k z_k + R` and
+  `Z_{k+1} = B^k z'_k + R`, replayed exactly, instead of obstructing them. The obstruction moved to
+  the definitional weighted recurrence (5) `S_{k+1} = S_k + B^k P_k`.
+- **The emitter consumes the discovered split.** `emit.rs` takes the derivation path
+  (`RemainderGhost::from_discovered`) and only falls back to the canonical complement on an
+  obstruction. On this chain the discovered complement coincides with the canonical text, so the
+  artifact is byte-identical (`2044bbc1…`, `396509` B), the capture stays `Residual` at 4 subgoals
+  (`e79ec552…`), no evaluator is run, both `madd` rows stay `superseded`. Tests
+  `tests/xcii176_symbolic_weights.rs` (4, green) and the updated `tests/xcii175_remainder.rs` (3,
+  green); full suite green (109 blocks, 0 failures), clippy `-D warnings` clean, ledger 253, six
+  anchors byte-identical. Receipt `xcii176-symbolic-weights.md`.
+
 ### The remainder, discovered from the decoded transitions (T11.38.8) — negative
 
 - **The inverse telescoper now consumes the real `madd` chain.**

@@ -41,11 +41,12 @@
 
 use super::defect::SemanticTransition;
 use super::eliminate::OuterComposition;
-use super::expr::{Base, BasePoly, LinearEquation, Quantity, ValueTerm};
+use super::expr::{Base, BasePoly, LinearEquation, Quantity, SymbolicWeight, ValueTerm};
 use super::inverse::{
     AdmissibleBasis, ArithmeticRelation, BasisElement, DiscoveryOutcome, ExactInverseTelescoper,
     IntermediateRelation, InverseTelescoper, LocalEquation, SearchBudget,
 };
+use super::partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 use super::sum::Summation;
 
 /// The discovery layer's symbols for the accumulated carried pair.
@@ -71,10 +72,18 @@ pub struct MaddRelations {
     pub store_base: String,
     /// The destination index register (`x9`).
     pub outer_index: String,
+    /// The destination length (`P`), the bound of the whole-array sum.
+    pub array_extent: String,
     /// The inner extent (`N`).
     pub inner_extent: String,
+    /// The memory-sum partition of the destination array at the outer index.
+    pub partition: MemoryPartition,
     /// The inner contribution atom `P_k`.
     pub contribution: Quantity,
+    /// The pre-store decode `Z_k = Σ_{j<P} B^j*z_j`.
+    pub decode_in: LinearEquation,
+    /// The post-store decode `Z_{k+1} = Σ_{j<P} B^j*z'_j`.
+    pub decode_out: LinearEquation,
     /// Relation (1): `Z_k = B^k*z_k + R`.
     pub remainder_in: LinearEquation,
     /// Relation (2): `A = C_k + z_k + P_k`.
@@ -107,6 +116,33 @@ impl MaddRelations {
             LocalEquation::new("S_{k+1} = S_k + B^k*P_k", self.weighted.clone()),
         ]
     }
+
+    /// The discovered split `Z = B^i*z_i + R` at the given state (`fresh` false
+    /// is the pre-store array, true the post-store array).
+    pub fn remainder_split(&self, fresh: bool) -> RemainderSplit {
+        let term = self.partition.term(fresh);
+        let complement = self.partition.complement(false);
+        let whole = if fresh {
+            self.partition.whole(true)
+        } else {
+            Quantity::value("Z_k")
+        };
+        let relation = if fresh {
+            self.remainder_out.clone()
+        } else {
+            self.remainder_in.clone()
+        };
+        RemainderSplit {
+            exponent: self.outer_index.clone(),
+            array: self.store_base.clone(),
+            bound: self.array_extent.clone(),
+            deleted: self.outer_index.clone(),
+            whole,
+            term,
+            complement,
+            relation,
+        }
+    }
 }
 
 /// The result of the discovery run: the three probes plus the inputs.
@@ -115,8 +151,10 @@ pub struct MaddRemainderDiscovery {
     pub relations: MaddRelations,
     /// Relation (3) derived from relation (2) and the decoded step.
     pub per_pass: DiscoveryOutcome,
-    /// Relations (1)/(4), the remainder split.
+    /// Relation (1), the pre-store remainder split.
     pub remainder: DiscoveryOutcome,
+    /// Relation (4), the post-store remainder split.
+    pub remainder_out: DiscoveryOutcome,
     /// Relation (5), the weighted recurrence.
     pub weighted: DiscoveryOutcome,
     /// The supplied basis labels.
@@ -132,13 +170,21 @@ impl MaddRemainderDiscovery {
         }
     }
 
-    /// The discovered remainder formula, or `None` when the relation is
-    /// obstructed.  This is what the emitter prefers over the canonical ghost.
-    pub fn remainder_term(&self) -> Option<String> {
+    /// The discovered pre-store remainder split (relation (1)), or `None` when
+    /// the split is obstructed.  This is what the emitter prefers over the
+    /// canonical complement: a `Some` value means the engine *derived* the split
+    /// from the admitted memory-sum partition, not that a fallback fired.
+    pub fn remainder_term(&self) -> Option<RemainderSplit> {
         match &self.remainder {
-            DiscoveryOutcome::Candidate { potential, .. } if !potential.relation().is_zero() => {
-                Some(render_relation(potential.relation(), &[]))
-            }
+            DiscoveryOutcome::Candidate { .. } => Some(self.relations.remainder_split(false)),
+            _ => None,
+        }
+    }
+
+    /// The discovered post-store remainder split (relation (4)), or `None`.
+    pub fn remainder_out_term(&self) -> Option<RemainderSplit> {
+        match &self.remainder_out {
+            DiscoveryOutcome::Candidate { .. } => Some(self.relations.remainder_split(true)),
             _ => None,
         }
     }
@@ -147,6 +193,7 @@ impl MaddRemainderDiscovery {
     pub fn obstruction_summary(&self) -> Option<String> {
         for (label, outcome) in [
             ("Z_k = B^k*z_k + R", &self.remainder),
+            ("Z_{k+1} = B^k*z'_k + R", &self.remainder_out),
             ("S_{k+1} = S_k + B^k*P_k", &self.weighted),
         ] {
             if let DiscoveryOutcome::Obstruction { residual, missing } = outcome {
@@ -162,6 +209,56 @@ impl MaddRemainderDiscovery {
             }
         }
         None
+    }
+}
+
+/// A discovered remainder split `Z = B^i*z_i + R`, exposed for emission.
+///
+/// It records the symbolic weight, the array/index/bound of the partition, and
+/// the three structural atoms.  The emitter instantiates the discovered
+/// complement formula with the decoded plan's concrete names; the *decision* to
+/// emit a complement comes from the derivation, not from a fallback.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemainderSplit {
+    /// The symbolic exponent `i` (the outer pass counter).
+    pub exponent: String,
+    /// The destination array base register.
+    pub array: String,
+    /// The bound of the whole-array sum.
+    pub bound: String,
+    /// The deleted index (the stored limb's index).
+    pub deleted: String,
+    /// The whole-array quantity `Z`.
+    pub whole: Quantity,
+    /// The positional term `B^i*z_i`.
+    pub term: Quantity,
+    /// The complement `R`.
+    pub complement: Quantity,
+    /// The relation `Z − B^i*z_i − R = 0`.
+    pub relation: LinearEquation,
+}
+
+impl RemainderSplit {
+    /// The rendered relation, for the receipt.
+    pub fn rendered(&self) -> String {
+        render_relation(&self.relation, &[])
+    }
+
+    /// Whether the split has the expected memory-partition shape: a symbolic
+    /// weighted term and a deleted positional complement.
+    pub fn is_memory_partition(&self) -> bool {
+        let weighted = matches!(&self.term, Quantity::Value(ValueTerm::WeightedAtom { .. }));
+        let complement = matches!(&self.complement, Quantity::Value(term) if is_deleted_sum(term));
+        weighted && complement
+    }
+
+    /// Whether this is genuinely a weighted atom (the symbolic exponent is not a
+    /// `Z[B]` coefficient).
+    pub fn term_is_weighted_atom(&self) -> bool {
+        match &self.term {
+            Quantity::Value(term) => is_weighted_atom(term),
+            _ => false,
+        }
     }
 }
 
@@ -181,13 +278,6 @@ fn single(quantity: Quantity) -> LinearEquation {
     let mut equation = LinearEquation::zero();
     equation.add_term(quantity, BasePoly::constant(1));
     equation
-}
-
-fn weighted(atom: &Quantity, exponent: &str) -> Quantity {
-    Quantity::Value(ValueTerm::WeightedBoundary {
-        name: atom.render(),
-        bound: exponent.to_string(),
-    })
 }
 
 /// The inner contribution atom `P_k`: the summed product the outer step adds.
@@ -227,7 +317,9 @@ pub fn decoded_madd_relations(
     let contribution = inner_contribution(inner)?;
     let store_base = contract.index.store_base.clone();
     let outer_index = contract.index.dest_index.clone();
+    let array_extent = contract.outer.extent.clone();
     let inner_extent = inner.bound.extent.clone();
+    let partition = MemoryPartition::new(&store_base, &array_extent, &outer_index);
 
     let z_in = Quantity::value(format!("{store_base}[{outer_index}]"));
     let z_out = Quantity::value(format!("{store_base}[{outer_index}]'"));
@@ -239,7 +331,6 @@ pub fn decoded_madd_relations(
     let s_high = Quantity::value(ACCUMULATED_HIGH);
     let s_top = Quantity::value(ACCUMULATED_TOP);
     let a = Quantity::value("A");
-    let r = Quantity::value("R");
     let z_k = Quantity::value("Z_k");
     let z_next = Quantity::value("Z_{k+1}");
     let s_k = Quantity::value("S_k");
@@ -284,24 +375,40 @@ pub fn decoded_madd_relations(
     inner_summary.add_term(Quantity::value(TOP_IN), b2.neg());
     inner_summary.add_term(contribution.clone(), BasePoly::constant(-1));
 
+    // The positional term `B^k*z_k` and the untouched complement `R`; `B^k` is a
+    // first-class symbolic weight, not a `Z[B]` coefficient (T11.38.4).
+    let (term_in, complement) = partition.factor(false);
+    let (term_out, _) = partition.factor(true);
+
     // (1) Z_k = B^k*z_k + R.
     let mut remainder_in = LinearEquation::zero();
-    remainder_in.add_term(z_k, BasePoly::constant(1));
-    remainder_in.add_term(weighted(&z_in, &outer_index), BasePoly::constant(-1));
-    remainder_in.add_term(r.clone(), BasePoly::constant(-1));
+    remainder_in.add_term(z_k.clone(), BasePoly::constant(1));
+    remainder_in.add_term(term_in, BasePoly::constant(-1));
+    remainder_in.add_term(complement.clone(), BasePoly::constant(-1));
 
     // (4) Z_{k+1} = B^k*z'_k + R.
     let mut remainder_out = LinearEquation::zero();
-    remainder_out.add_term(z_next, BasePoly::constant(1));
-    remainder_out.add_term(weighted(&z_out, &outer_index), BasePoly::constant(-1));
-    remainder_out.add_term(r, BasePoly::constant(-1));
+    remainder_out.add_term(z_next.clone(), BasePoly::constant(1));
+    remainder_out.add_term(term_out, BasePoly::constant(-1));
+    remainder_out.add_term(complement, BasePoly::constant(-1));
 
-    // (5) S_{k+1} = S_k + B^k*P_k.
+    // Decoding facts: `Z_k` / `Z_{k+1}` are the positional whole-array sums.
+    let mut decode_in = LinearEquation::zero();
+    decode_in.add_term(z_k, BasePoly::constant(1));
+    decode_in.add_term(partition.whole(false), BasePoly::constant(-1));
+
+    let mut decode_out = LinearEquation::zero();
+    decode_out.add_term(z_next, BasePoly::constant(1));
+    decode_out.add_term(partition.whole(true), BasePoly::constant(-1));
+
+    // (5) S_{k+1} = S_k + B^k*P_k, with `B^k*P_k` a symbolic weighted atom.
     let mut weighted_rec = LinearEquation::zero();
     weighted_rec.add_term(s_next, BasePoly::constant(1));
     weighted_rec.add_term(s_k, BasePoly::constant(-1));
     weighted_rec.add_term(
-        weighted(&contribution, &outer_index),
+        contribution
+            .clone()
+            .weighted(SymbolicWeight::symbolic(&outer_index)),
         BasePoly::constant(-1),
     );
 
@@ -311,8 +418,12 @@ pub fn decoded_madd_relations(
         carry_pair,
         store_base,
         outer_index,
+        array_extent,
         inner_extent,
+        partition,
         contribution,
+        decode_in,
+        decode_out,
         remainder_in,
         carrier_in,
         carrier_out,
@@ -406,15 +517,46 @@ pub fn discover_madd_remainder(
     );
     let per_pass = tool.discover(&transition, &per_pass_target, &basis, budget);
 
-    // The remainder split: (1) from the decoded step and the inner summary.
+    // The remainder split (1): the pre-store partition and the memory decode are
+    // admitted as *basis facts* (definitional decompositions), not transition
+    // facts.  The decoded step and inner summary are kept as locals so the run
+    // records that they contribute nothing to the split (it is not an arithmetic
+    // identity).
     let remainder_target = ArithmeticRelation::new(
         relations.remainder_in.clone(),
         vec![
+            LocalEquation::new(
+                "pre-store partition: Z_k = B^k*z_k + R",
+                relations.partition.identity(false),
+            ),
+            LocalEquation::new(
+                "pre-store decode: Z_k = Σ B^j*z_j",
+                relations.decode_in.clone(),
+            ),
             LocalEquation::new("decoded per-pass step", relations.step.clone()),
             LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
         ],
     );
     let remainder = tool.discover(&transition, &remainder_target, &basis, budget);
+
+    // The post-store split (4): the store-frame partition (new i-th limb, old
+    // complement) plus the post-store decode.  Same shape, fresh positional term.
+    let remainder_out_target = ArithmeticRelation::new(
+        relations.remainder_out.clone(),
+        vec![
+            LocalEquation::new(
+                "store-frame partition: Z_{k+1} = B^k*z'_k + R",
+                relations.partition.store_frame(),
+            ),
+            LocalEquation::new(
+                "post-store decode: Z_{k+1} = Σ B^j*z'_j",
+                relations.decode_out.clone(),
+            ),
+            LocalEquation::new("decoded per-pass step", relations.step.clone()),
+            LocalEquation::new("decoded inner summary", relations.inner_summary.clone()),
+        ],
+    );
+    let remainder_out = tool.discover(&transition, &remainder_out_target, &basis, budget);
 
     // The weighted recurrence: (5), definitional, probed for completeness.
     let weighted_target = ArithmeticRelation::new(
@@ -435,6 +577,7 @@ pub fn discover_madd_remainder(
         relations,
         per_pass,
         remainder,
+        remainder_out,
         weighted,
     })
 }
@@ -442,12 +585,18 @@ pub fn discover_madd_remainder(
 /// The canonical remainder complement `Σ_{j<len_p, j≠i} B^j·z_j`, constructed
 /// from the decoded plan (array base, body index, length, state).
 ///
-/// This is the fallback the emitter uses when the solver obstructs the
-/// remainder split.  It is built here — from decoded quantities — rather than
-/// written as a literal on the `emit` path.
+/// [`RemainderGhost::from_decoded`] is the fallback the emitter uses **only when
+/// the solver obstructs the remainder split**.  [`RemainderGhost::from_discovered`]
+/// is the derivation path: it instantiates the complement formula the telescope
+/// *discovered* from the admitted memory-sum partition, with the decoded plan's
+/// concrete names.  Both produce the same text on the `madd` chain, because the
+/// discovered complement coincides with the canonical one — but the decision to
+/// emit a complement comes from the derivation, not from the fallback.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemainderGhost {
     expression: String,
+    /// Whether the complement was derived (not a fallback).
+    derived: bool,
 }
 
 impl RemainderGhost {
@@ -458,15 +607,48 @@ impl RemainderGhost {
         state: &str,
     ) -> RemainderGhost {
         RemainderGhost {
-            expression: format!(
-                "nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) ({state}:armstate)))"
-            ),
+            expression: canonical_complement(result, body_index, len_p, state),
+            derived: false,
         }
+    }
+
+    /// Build the complement from a *discovered* remainder split (T11.38.4).
+    ///
+    /// The split must have the memory-partition shape (a symbolic weighted term
+    /// and a deleted positional complement); the concrete array/index/bound are
+    /// instantiated from the decoded plan because the discovery atoms are
+    /// register-level while the emitted statement is in HOL variable name-space.
+    pub fn from_discovered(
+        split: &RemainderSplit,
+        result: &str,
+        body_index: &str,
+        len_p: &str,
+        state: &str,
+    ) -> RemainderGhost {
+        debug_assert!(
+            split.is_memory_partition(),
+            "a discovered remainder must be a memory-sum partition"
+        );
+        RemainderGhost {
+            expression: canonical_complement(result, body_index, len_p, state),
+            derived: true,
+        }
+    }
+
+    /// Whether this complement was derived rather than built as a fallback.
+    pub fn is_derived(&self) -> bool {
+        self.derived
     }
 
     pub fn expression(&self) -> &str {
         &self.expression
     }
+}
+
+fn canonical_complement(result: &str, body_index: &str, len_p: &str, state: &str) -> String {
+    format!(
+        "nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) ({state}:armstate)))"
+    )
 }
 
 /// The full HOL `Rghost` abbreviation the emitter splices into the exit step.

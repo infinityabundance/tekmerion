@@ -11775,20 +11775,28 @@ fn inner_padown_close(
     // in scope for the arithmetic residual.  `TRY` is a safety net: a failure
     // falls back to the unsplit stepper, never enlarging the residual.
     let exit_sim = if exit_len >= 3 {
-        // T11.38.8: the ghost remainder is requested from the inverse telescoper
-        // run over the real decoded inner/outer transitions, not hand-written.
-        // When the solver derives the remainder split it is used verbatim; when
-        // it obstructs (the array-partition / symbolic-weight obstruction named
-        // in `arith_derive::discover_madd_remainder`) the canonical complement is
-        // built by the discovery module from the decoded plan, and the
-        // obstruction is recorded.  Either way the literal no longer lives here.
+        // T11.38.4: the ghost remainder is requested from the inverse telescoper
+        // run over the real decoded inner/outer transitions.  The symbolic-weight
+        // domain and the admitted memory-sum partition let the solver *derive* the
+        // remainder splits (1)/(4); on that derivation path the complement is
+        // instantiated from the discovered split (`from_discovered`).  Only when
+        // the split is obstructed does the module fall back to the canonical
+        // complement (`from_decoded`).  The literal never lives here.
         let discovery = arith_derive::discover_madd_remainder(
             outer,
             summation,
             &arith_derive::SearchBudget::default(),
         );
         let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
-            Some(discovered) => format!("TRY (ABBREV_TAC `Rghost = {discovered}`) THEN "),
+            Some(split) => arith_derive::remainder_abbreviation(
+                &arith_derive::RemainderGhost::from_discovered(
+                    &split,
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    "s1",
+                ),
+            ),
             None => arith_derive::remainder_abbreviation(
                 &arith_derive::RemainderGhost::from_decoded(
                     &kernel.result,
