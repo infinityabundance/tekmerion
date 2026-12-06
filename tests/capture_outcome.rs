@@ -748,14 +748,18 @@ fn an_observation_records_the_role_the_context_and_both_identities() {
         .arg(PROBLEM)
         .arg("--attempt")
         .arg(ATTEMPT)
-        .arg("--role")
-        .arg("entry")
+        .arg("--region")
+        .arg("region=0x40..0x44@0x40")
+        .arg("--induction")
+        .arg("initialisation")
+        .arg("--invariant")
+        .arg("invariant=val(read X3 s)=0")
+        .arg("--transition")
+        .arg("transition=0x40:str")
         .arg("--subgoals")
         .arg("1")
         .arg("--snapshot")
         .arg(&snapshot)
-        .arg("--context")
-        .arg("initialisation")
         .output()
         .expect("run capture_outcome observation");
     assert!(output.status.success(), "observation failed: {output:?}");
@@ -772,8 +776,9 @@ fn an_observation_records_the_role_the_context_and_both_identities() {
         stdout.contains("\"role\":\"entry-establishes-invariant\""),
         "stdout={stdout}"
     );
+    assert!(stdout.contains("\"obligation\":{"), "stdout={stdout}");
     assert!(
-        stdout.contains("initialization/preamble"),
+        stdout.contains("induction-rule:initialisation"),
         "stdout={stdout}"
     );
     let _ = fs::remove_dir_all(&dir);

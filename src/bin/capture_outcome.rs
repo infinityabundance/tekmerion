@@ -103,10 +103,11 @@ use std::process::ExitCode;
 
 use sha2::{Digest, Sha256};
 
-use tekmerion::tools::arith_derive::{
-    InitialisationObligation, ProgramPointId, SemanticContextId, StateVersionId,
+use tekmerion::tools::arith_derive::SemanticContextId;
+use tekmerion::tools::residual::{
+    parse_capture_output, ConstructionIdentity, ExactResidual, Goal, InductionRule, ObligationId,
+    ObligationPhase, ResidualStatus,
 };
-use tekmerion::tools::residual::{parse_capture_output, Goal, ObligationPhase};
 
 const VERDICT_MARKER: &str = "===VERDICT===";
 const EXCEPTION_MARKER: &str = "===TACTIC EXCEPTION===";
@@ -127,6 +128,11 @@ const ATTEMPT_DOMAIN: &[u8] = b"tekmerion.capture.attempt.v1";
 const MANIFEST_COMPLETE: u8 = 0;
 const MANIFEST_OPEN: u8 = 4;
 const MANIFEST_MISSING: u8 = 5;
+
+/// Printed in every manifest and in the CLI help.  Completeness is scoped to the
+/// components the caller declared; it is never a claim that the whole system's
+/// dependency closure is exhausted (T11.40.1.1).
+const MANIFEST_COMPLETENESS_NOTE: &str = "completeness is relative to declared components, not proof of exhaustive system dependency closure";
 
 /// The typed outcome.  Each variant is a different assertion about the capture;
 /// the distinctions are what make a residual count admissible or not.
@@ -251,6 +257,10 @@ pub struct SymbolicResidual {
     pub snapshot: String,
     /// `SHA-256(snapshot)`.
     pub snapshot_sha256: String,
+    /// The exact mathematical residual, when the arithmetic is representable in
+    /// a declared basis.  `None` when the domain is unsupported or the residual
+    /// is a logical predicate: no coefficient vector is fabricated.
+    pub math: Option<ExactResidual>,
 }
 
 impl SymbolicResidual {
@@ -261,22 +271,65 @@ impl SymbolicResidual {
             subgoals,
             snapshot,
             snapshot_sha256,
+            math: None,
         }
+    }
+
+    /// Attach an exact mathematical residual.
+    pub fn with_math(mut self, math: ExactResidual) -> Self {
+        self.math = Some(math);
+        self
+    }
+
+    fn math_json(&self) -> String {
+        let Some(math) = &self.math else {
+            return "null".to_string();
+        };
+        let basis = math
+            .basis
+            .iter()
+            .map(|symbol| format!("\"{}\"", json_escape(symbol)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let coefficients = math
+            .coefficients
+            .iter()
+            .map(|poly| {
+                let coeffs = poly
+                    .coeffs()
+                    .iter()
+                    .map(|coefficient| format!("\"{coefficient}\""))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("[{coeffs}]")
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let status = match &math.status {
+            ResidualStatus::Comparable => "\"comparable\"".to_string(),
+            ResidualStatus::Incomparable(reason) => {
+                format!("\"incomparable: {}\"", json_escape(reason))
+            }
+        };
+        format!("{{\"basis\":[{basis}],\"coefficients\":[{coefficients}],\"status\":{status}}}")
     }
 
     fn json(&self) -> String {
         format!(
-            "{{\"subgoals\":{},\"snapshot_sha256\":\"{}\",\"snapshot_bytes\":{}}}",
+            "{{\"subgoals\":{},\"snapshot_sha256\":\"{}\",\"snapshot_bytes\":{},\"math\":{}}}",
             self.subgoals,
             self.snapshot_sha256,
-            self.snapshot.len()
+            self.snapshot.len(),
+            self.math_json()
         )
     }
 }
 
-/// The semantic role of a proof obligation.  A role is read from the goal's
-/// **shape and phase**, never from its index in the goal stack, so the same
-/// obligation keeps its identity when the stack is reordered (T11.33.3).
+/// The semantic role of a proof obligation.  A role is a **category**: two loops
+/// may share one, so it is not the obligation's identity.  The authoritative
+/// role is derived from the construction record's induction rule
+/// ([`ObligationRole::from_induction`]); the textual classifier is a diagnostic
+/// fallback only (T11.40.2.1, T11.40.2.3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ObligationRole {
     /// The loop-entry obligation that establishes the invariant.
@@ -305,33 +358,34 @@ impl ObligationRole {
         }
     }
 
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "entry" | "entry-establishes-invariant" => {
-                Some(ObligationRole::EntryEstablishesInvariant)
-            }
-            "transition" | "transition-preserves-invariant" => {
-                Some(ObligationRole::TransitionPreservesInvariant)
-            }
-            "inner" | "inner-result-establishes-outer-recurrence" => {
-                Some(ObligationRole::InnerResultEstablishesOuterRecurrence)
-            }
-            "empty" | "empty-domain-preserves-conservation" => {
-                Some(ObligationRole::EmptyDomainPreservesConservation)
-            }
-            _ => None,
+    /// The role a construction's induction rule assigns to the obligation.
+    /// This derives the role from the **construction record**, not the printed
+    /// goal, so it is the authoritative path (T11.40.2.2).
+    pub fn from_induction(rule: InductionRule) -> Self {
+        match rule {
+            InductionRule::Initialisation => ObligationRole::EntryEstablishesInvariant,
+            InductionRule::Preservation => ObligationRole::TransitionPreservesInvariant,
+            InductionRule::Exit => ObligationRole::InnerResultEstablishesOuterRecurrence,
+            InductionRule::ZeroTrip => ObligationRole::EmptyDomainPreservesConservation,
         }
-    }
-
-    /// Derive the role from the goal alone.  The stack position is not an
-    /// argument, so it cannot influence the result.
-    pub fn of_goal(goal: &Goal) -> Option<Self> {
-        GoalShape::of_goal(goal).role()
     }
 }
 
-/// The structural signature of one goal.  Every field is read from the
-/// hypotheses or conclusion; there is no position component.
+/// Derive a role from the goal text **as a diagnostic only** (T11.40.2.3).
+///
+/// This is the demoted textual classifier.  It keys on tokens such as `j + 1`,
+/// `bigdigit`/`highdigits`/`lowdigits` and `:num = 0`, so consistent bound-variable
+/// renaming changes its answer.  It is a fallback for inspection and is never
+/// the authoritative identity: the construction path
+/// ([`ConstructionIdentity`], [`ObligationId::from_construction`]) decides.
+/// `:num = 0` alone is not treated as an empty iteration domain.
+pub fn diagnostic_role_from_text(goal: &Goal) -> Option<ObligationRole> {
+    GoalShape::diagnostic_from_text(goal).role()
+}
+
+/// The structural signature of one goal, for **diagnostic** use only.  Every
+/// field is read from the hypotheses or conclusion; there is no position
+/// component.  It is never an authoritative identity (T11.40.2.3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GoalShape {
     /// The loop phase inferred from the conclusion's shape.
@@ -350,13 +404,17 @@ pub struct GoalShape {
 }
 
 impl GoalShape {
-    pub fn of_goal(goal: &Goal) -> Self {
+    /// The diagnostic shape read from the printed goal text.
+    pub fn diagnostic_from_text(goal: &Goal) -> Self {
         let conclusion = goal.conclusion.as_str();
         let has_bigdigit = has_ident(conclusion, "bigdigit");
         let has_highdigits = has_ident(conclusion, "highdigits");
         let has_lowdigits = has_ident(conclusion, "lowdigits");
         let has_pc = has_ident(conclusion, "PC");
-        let empty_domain = goal.hypotheses.iter().any(|h| is_zero_domain(&h.term));
+        let empty_domain = goal
+            .hypotheses
+            .iter()
+            .any(|h| is_zero_domain(&h.term, conclusion));
         let states_invariant = has_bigdigit
             || has_highdigits
             || has_lowdigits
@@ -421,6 +479,8 @@ pub struct ResidualObservation {
     pub problem: ProblemContextId,
     pub attempt: AttemptId,
     pub role: ObligationRole,
+    /// The specific verification condition, derived at construction time.
+    pub obligation: ObligationId,
     pub context: SemanticContextId,
     pub residual: SymbolicResidual,
 }
@@ -430,6 +490,7 @@ impl ResidualObservation {
         problem: ProblemContextId,
         attempt: AttemptId,
         role: ObligationRole,
+        obligation: ObligationId,
         context: SemanticContextId,
         residual: SymbolicResidual,
     ) -> Self {
@@ -437,6 +498,7 @@ impl ResidualObservation {
             problem,
             attempt,
             role,
+            obligation,
             context,
             residual,
         }
@@ -444,10 +506,12 @@ impl ResidualObservation {
 
     pub fn json(&self) -> String {
         format!(
-            "{{\"problem\":\"{}\",\"attempt\":\"{}\",\"role\":\"{}\",\"context\":\"{}\",\"residual\":{}}}",
+            "{{\"problem\":\"{}\",\"attempt\":\"{}\",\"role\":\"{}\",\"obligation\":{{\"phase\":\"{}\",\"identity\":\"{}\"}},\"context\":\"{}\",\"residual\":{}}}",
             json_escape(self.problem.as_str()),
             json_escape(self.attempt.as_str()),
             self.role.tag(),
+            self.obligation.phase.tag(),
+            json_escape(&self.obligation.identity),
             json_escape(self.context.as_str()),
             self.residual.json()
         )
@@ -464,12 +528,30 @@ fn has_ident(text: &str, ident: &str) -> bool {
 /// A zero-domain hypothesis: the loop extent is asserted to be `0`.  The two
 /// forms are the ones the emitted proofs use (`<extent>:num = 0` and the
 /// `MIN`-shaped extent).
-fn is_zero_domain(term: &str) -> bool {
+fn is_zero_domain(term: &str, conclusion: &str) -> bool {
     let text = term.trim();
     if text.contains("<>") {
         return false;
     }
-    text.contains(":num = 0") || (has_ident(text, "MIN") && text.contains("= 0"))
+    let asserts_zero =
+        text.contains(":num = 0") || (has_ident(text, "MIN") && text.contains("= 0"));
+    if !asserts_zero {
+        return false;
+    }
+    // `:num = 0` alone does not establish an empty iteration domain.  The zeroed
+    // quantity must be the extent the conclusion is stated over; otherwise the
+    // hypothesis is an unrelated natural-number fact and the diagnostic refuses
+    // to call the domain empty (T11.40.2.3).
+    let extent = text
+        .split(':')
+        .next()
+        .unwrap_or(text)
+        .split('=')
+        .next()
+        .unwrap_or(text);
+    extent
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .any(|token| !token.is_empty() && token != "num" && has_ident(conclusion, token))
 }
 
 /// The closure status of one environment manifest (T11.33.2).  A manifest that
@@ -517,6 +599,9 @@ fn build_manifest(
     let closure = if open { "open" } else { "complete" };
     let mut text = String::new();
     text.push_str(&format!("manifest={kind} closure={closure}\n"));
+    text.push_str(&format!(
+        "completeness=relative; note={MANIFEST_COMPLETENESS_NOTE}\n"
+    ));
     for item in unhashed {
         text.push_str(&format!("unhashed={item}\n"));
     }
@@ -919,9 +1004,14 @@ fn usage() -> &'static str {
      \x20     --candidate <f> --library <f> --kernel <f> --execution <f>\n\
      \x20 capture_outcome manifest --kind <library|kernel|execution> --output <f> \\\n\
      \x20     [--hash <f>]... [--unhashed <text>]... [--note <text>]...\n\
-     \x20 capture_outcome role --transcript <f>\n\
+     \x20 capture_outcome role --transcript <f>   (diagnostic only)\n\
      \x20 capture_outcome observation --problem <hex> --attempt <hex> \\\n\
-     \x20     --role <role> --subgoals <n> --snapshot <f> --context initialisation"
+     \x20     --region <identity> \\\n\
+     \x20     --induction <initialisation|preservation|exit|zero-trip> \\\n\
+     \x20     --invariant <component> --transition <tag> \\\n\
+     \x20     --subgoals <n> --snapshot <f>\n\
+     \x20 note: completeness is relative to declared components, not proof of \
+     exhaustive system dependency closure"
 }
 
 fn run(args: &[String]) -> Result<u8, String> {
@@ -977,12 +1067,14 @@ fn run_manifest(args: &[String]) -> Result<u8, String> {
         unhashed.len(),
         report.missing.len()
     );
+    println!("note: {MANIFEST_COMPLETENESS_NOTE}");
     Ok(report.exit_code())
 }
 
-/// Print the semantic role of each goal in a capture transcript.  The index is
-/// printed for orientation only; the role itself is derived from the goal's
-/// shape, so the same goal at a different index prints the same role.
+/// Print the **diagnostic** role of each goal in a capture transcript.  The
+/// index is printed for orientation only; the role is a text-shape fallback, so
+/// the same goal at a different index prints the same role.  This is not an
+/// authoritative identity (T11.40.2.3).
 fn run_role(args: &[String]) -> Result<u8, String> {
     let mut transcript = None;
     let mut i = 0;
@@ -1002,7 +1094,7 @@ fn run_role(args: &[String]) -> Result<u8, String> {
     let stack = parse_capture_output(&text)
         .map_err(|e| format!("the residual cannot be parsed into goals: {e}"))?;
     for (index, goal) in stack.goals.iter().enumerate() {
-        let role = ObligationRole::of_goal(goal)
+        let role = diagnostic_role_from_text(goal)
             .map(ObligationRole::tag)
             .unwrap_or("unclassified");
         println!("GOAL index={index} role={role}");
@@ -1010,16 +1102,22 @@ fn run_role(args: &[String]) -> Result<u8, String> {
     Ok(0)
 }
 
-/// Emit one `ResidualObservation` as JSON.  The only semantic context this tool
-/// can mint without the emitter's decoded plan is the preamble-initialisation
-/// context; other contexts are supplied by the arithmetic-derivation pipeline.
+/// Emit one `ResidualObservation` as JSON.
+///
+/// The caller supplies the **construction record** (`--region`, `--induction`,
+/// `--invariant`, `--transition`), never a role.  The role, the obligation
+/// identity and the semantic context are all derived from that record, and all
+/// four induction rules can be minted (T11.40.2.4).  This is a prototype
+/// constructor, not an authenticated history.
 fn run_observation(args: &[String]) -> Result<u8, String> {
     let mut problem = None;
     let mut attempt = None;
-    let mut role = None;
+    let mut region = None;
+    let mut induction = None;
+    let mut invariant = None;
+    let mut transition = None;
     let mut subgoals = None;
     let mut snapshot = None;
-    let mut context = None;
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -1029,7 +1127,10 @@ fn run_observation(args: &[String]) -> Result<u8, String> {
         match flag {
             "--problem" => problem = Some(value.clone()),
             "--attempt" => attempt = Some(value.clone()),
-            "--role" => role = Some(value.clone()),
+            "--region" => region = Some(value.clone()),
+            "--induction" => induction = Some(value.clone()),
+            "--invariant" => invariant = Some(value.clone()),
+            "--transition" => transition = Some(value.clone()),
             "--subgoals" => {
                 subgoals = Some(
                     value
@@ -1038,7 +1139,8 @@ fn run_observation(args: &[String]) -> Result<u8, String> {
                 )
             }
             "--snapshot" => snapshot = Some(value.clone()),
-            "--context" => context = Some(value.clone()),
+            // There is deliberately no `--role` or `--context`: they are derived
+            // from the construction record, not supplied by the caller.
             other => return Err(format!("unknown argument {other:?}")),
         }
         i += 2;
@@ -1048,34 +1150,46 @@ fn run_observation(args: &[String]) -> Result<u8, String> {
             .map_err(|e| format!("--problem {e}"))?;
     let attempt = AttemptId::parse(&attempt.ok_or_else(|| "--attempt is required".to_string())?)
         .map_err(|e| format!("--attempt {e}"))?;
-    let role_text = role.ok_or_else(|| "--role is required".to_string())?;
-    let role = ObligationRole::parse(&role_text)
-        .ok_or_else(|| format!("--role {role_text:?} is not an obligation role"))?;
+    let induction_text = induction.ok_or_else(|| "--induction is required".to_string())?;
+    let rule = InductionRule::parse(&induction_text).ok_or_else(|| {
+        format!(
+            "--induction {induction_text:?} is not an induction rule \
+             (initialisation, preservation, exit, zero-trip)"
+        )
+    })?;
+    let identity = ConstructionIdentity::new(
+        region.ok_or_else(|| "--region is required".to_string())?,
+        rule,
+        invariant.ok_or_else(|| "--invariant is required".to_string())?,
+        transition.ok_or_else(|| "--transition is required".to_string())?,
+    );
     let subgoals = subgoals.ok_or_else(|| "--subgoals is required".to_string())?;
     let snapshot_path = snapshot.ok_or_else(|| "--snapshot is required".to_string())?;
     let snapshot = fs::read_to_string(&snapshot_path)
         .map_err(|e| format!("cannot read {snapshot_path}: {e}"))?;
-    let context_text = context.ok_or_else(|| "--context is required".to_string())?;
-    let context = match context_text.as_str() {
-        "initialisation" => SemanticContextId::of_initialisation(&InitialisationObligation::new(
-            ProgramPointId::preamble(),
-            StateVersionId::initial(),
-        )),
-        other => {
-            return Err(format!(
-                "--context {other:?} is not one this tool can mint (supported: initialisation)"
-            ))
-        }
-    };
+    let role = ObligationRole::from_induction(rule);
+    let obligation = ObligationId::from_construction(&identity);
+    let context = semantic_context_for(rule, &identity);
     let observation = ResidualObservation::new(
         problem,
         attempt,
         role,
+        obligation,
         context,
         SymbolicResidual::new(subgoals, &snapshot),
     );
     println!("{}", observation.json());
     Ok(0)
+}
+
+/// Mint the role-specific semantic context from the construction record.
+fn semantic_context_for(rule: InductionRule, identity: &ConstructionIdentity) -> SemanticContextId {
+    match rule {
+        InductionRule::Initialisation => SemanticContextId::of_initialisation_role(identity),
+        InductionRule::Preservation => SemanticContextId::of_preservation_role(identity),
+        InductionRule::Exit => SemanticContextId::of_exit_role(identity),
+        InductionRule::ZeroTrip => SemanticContextId::of_zero_trip_role(identity),
+    }
 }
 
 fn run_context_key(args: &[String]) -> Result<u8, String> {
@@ -1515,6 +1629,19 @@ mod tests {
         text
     }
 
+    fn sample_identity(rule: InductionRule) -> ConstructionIdentity {
+        ConstructionIdentity::new(
+            "region=0x1000..0x1040@0x1008",
+            rule,
+            "invariant=acc(read X6 s)",
+            "transition=0x1010:add",
+        )
+    }
+
+    fn sample_obligation(rule: InductionRule) -> ObligationId {
+        ObligationId::from_construction(&sample_identity(rule))
+    }
+
     #[test]
     fn a_role_does_not_depend_on_the_goal_stack_position() {
         // The same body goal at index 2 and at index 5.
@@ -1522,8 +1649,8 @@ mod tests {
             ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL, ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL,
         ]));
         assert_eq!(goals.len(), 6);
-        let at_two = ObligationRole::of_goal(&goals[2]);
-        let at_five = ObligationRole::of_goal(&goals[5]);
+        let at_two = diagnostic_role_from_text(&goals[2]);
+        let at_five = diagnostic_role_from_text(&goals[5]);
         assert_eq!(at_two, at_five, "position must not change the role");
         assert_eq!(
             at_two,
@@ -1539,7 +1666,7 @@ mod tests {
         let goals = stack(&transcript_of(&[
             ZERO_GOAL, ENTRY_GOAL, BODY_GOAL, INNER_GOAL,
         ]));
-        let roles: Vec<_> = goals.iter().map(ObligationRole::of_goal).collect();
+        let roles: Vec<_> = goals.iter().map(diagnostic_role_from_text).collect();
         assert_eq!(
             roles,
             vec![
@@ -1559,7 +1686,7 @@ mod tests {
                           ===END===\n";
         let goals = stack(transcript);
         assert_eq!(
-            ObligationRole::of_goal(&goals[0]),
+            diagnostic_role_from_text(&goals[0]),
             Some(ObligationRole::EmptyDomainPreservesConservation)
         );
     }
@@ -1567,32 +1694,138 @@ mod tests {
     #[test]
     fn an_unrecognised_shape_is_unclassified_not_guessed() {
         let goals = stack(&transcript_of(&["`read X0 s = word j`"]));
-        assert_eq!(ObligationRole::of_goal(&goals[0]), None);
+        assert_eq!(diagnostic_role_from_text(&goals[0]), None);
+    }
+
+    #[test]
+    fn alpha_renaming_changes_the_text_diagnostic_but_not_the_construction_identity() {
+        // The same body written with `j` and with `k`.  The bound-variable name
+        // is not part of the construction record, so the identity is unchanged.
+        let j_goal = "`val (read X3 s) = 0 <=> bigdigit x j = 0 /\\ highdigits x (j + 1) = 0`";
+        let k_goal = "`val (read X3 s) = 0 <=> bigdigit x k = 0 /\\ highdigits x (k + 1) = 0`";
+        let goals = stack(&transcript_of(&[j_goal, k_goal]));
+        assert_eq!(
+            diagnostic_role_from_text(&goals[0]),
+            Some(ObligationRole::TransitionPreservesInvariant)
+        );
+        assert_eq!(
+            diagnostic_role_from_text(&goals[1]),
+            None,
+            "the text classifier is not alpha-invariant"
+        );
+        let construction_role = ObligationRole::from_induction(InductionRule::Preservation);
+        assert_eq!(
+            construction_role,
+            ObligationRole::TransitionPreservesInvariant
+        );
+        assert_eq!(
+            ObligationId::from_construction(&sample_identity(InductionRule::Preservation)),
+            ObligationId::from_construction(&sample_identity(InductionRule::Preservation))
+        );
+        assert_ne!(
+            diagnostic_role_from_text(&goals[1]),
+            Some(construction_role),
+            "the diagnostic must not be treated as the authoritative role"
+        );
+    }
+
+    #[test]
+    fn the_xcii167_accumulator_body_is_a_transition_by_construction() {
+        // The real inner body is an accumulator equality over `val(read X6 s)`,
+        // `nsum` and word arithmetic.  It contains neither `j + 1` nor a
+        // digit-function token, so the text classifier cannot see it.
+        let goal = "`val (read X6 s) = nsum (read X6 s) + word (read X5 s)`";
+        let goals = stack(&transcript_of(&[goal]));
+        assert_eq!(
+            diagnostic_role_from_text(&goals[0]),
+            None,
+            "the text classifier must not be trusted for this body"
+        );
+        let identity = ConstructionIdentity::new(
+            "region=0x1670..0x16b0@0x1678",
+            InductionRule::Preservation,
+            "invariant=accumulator(val(read X6 s),nsum)",
+            "transition=0x1680:add",
+        );
+        let role = ObligationRole::from_induction(identity.rule);
+        assert_eq!(role, ObligationRole::TransitionPreservesInvariant);
+        let obligation = ObligationId::from_construction(&identity);
+        assert_eq!(obligation.phase, ObligationPhase::Back);
+        assert_eq!(obligation.identity.len(), 64);
+        assert!(obligation.identity.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn a_num_zero_hypothesis_on_an_unrelated_quantity_is_not_an_empty_domain() {
+        // `q:num = 0` is a fact about an unrelated natural number.  It does not
+        // establish that the iteration domain is empty, so the diagnostic
+        // refuses rather than assigning the empty-domain role.
+        let transcript = "===RESIDUAL===\n1 subgoal (1 total)\n\n\
+                          0 [`q:num = 0`]\n\
+                          `read X0 s = word j`\n\
+                          ===END===\n";
+        let goals = stack(transcript);
+        assert_eq!(diagnostic_role_from_text(&goals[0]), None);
+    }
+
+    #[test]
+    fn the_four_construction_roles_have_distinct_identities_and_contexts() {
+        let rules = [
+            InductionRule::Initialisation,
+            InductionRule::Preservation,
+            InductionRule::Exit,
+            InductionRule::ZeroTrip,
+        ];
+        let roles: std::collections::BTreeSet<_> = rules
+            .iter()
+            .map(|rule| ObligationRole::from_induction(*rule).tag())
+            .collect();
+        let identities: std::collections::BTreeSet<_> = rules
+            .iter()
+            .map(|rule| ObligationId::from_construction(&sample_identity(*rule)).identity)
+            .collect();
+        let contexts: std::collections::BTreeSet<_> = rules
+            .iter()
+            .map(|rule| {
+                SemanticContextId::of_construction(&sample_identity(*rule))
+                    .as_str()
+                    .to_string()
+            })
+            .collect();
+        assert_eq!(roles.len(), 4);
+        assert_eq!(identities.len(), 4);
+        assert_eq!(contexts.len(), 4);
     }
 
     // --- the observation record ---------------------------------------------
 
-    fn initialisation_context() -> SemanticContextId {
-        SemanticContextId::of_initialisation(&InitialisationObligation::new(
-            ProgramPointId::preamble(),
-            StateVersionId::initial(),
-        ))
+    fn observation_for(rule: InductionRule) -> ResidualObservation {
+        ResidualObservation::new(
+            ProblemContextId::parse(PROBLEM).unwrap(),
+            AttemptId::parse(ATTEMPT).unwrap(),
+            ObligationRole::from_induction(rule),
+            sample_obligation(rule),
+            SemanticContextId::of_construction(&sample_identity(rule)),
+            SymbolicResidual::new(1, "`goal`"),
+        )
     }
 
     #[test]
-    fn an_observation_carries_the_role_the_context_and_both_identities() {
-        let observation = ResidualObservation::new(
-            ProblemContextId::parse(PROBLEM).unwrap(),
-            AttemptId::parse(ATTEMPT).unwrap(),
-            ObligationRole::EntryEstablishesInvariant,
-            initialisation_context(),
-            SymbolicResidual::new(1, "`goal`"),
-        );
+    fn an_observation_carries_the_role_the_obligation_the_context_and_both_identities() {
+        let observation = observation_for(InductionRule::Initialisation);
         let json = observation.json();
         assert!(json.contains(&format!("\"problem\":\"{PROBLEM}\"")));
         assert!(json.contains(&format!("\"attempt\":\"{ATTEMPT}\"")));
         assert!(json.contains("\"role\":\"entry-establishes-invariant\""));
-        assert!(json.contains("initialization/preamble"), "json={json}");
+        assert!(json.contains("\"obligation\":{"), "json={json}");
+        assert!(
+            json.contains(&observation.obligation.identity),
+            "json={json}"
+        );
+        assert!(
+            json.contains("induction-rule:initialisation"),
+            "json={json}"
+        );
         assert!(json.contains(&format!(
             "\"snapshot_sha256\":\"{}\"",
             sha256_hex(b"`goal`")
@@ -1601,18 +1834,36 @@ mod tests {
 
     #[test]
     fn two_observations_with_different_roles_are_not_the_same_obligation() {
-        let make = |role| {
-            ResidualObservation::new(
-                ProblemContextId::parse(PROBLEM).unwrap(),
-                AttemptId::parse(ATTEMPT).unwrap(),
-                role,
-                initialisation_context(),
-                SymbolicResidual::new(1, "`goal`"),
-            )
-        };
         assert_ne!(
-            make(ObligationRole::EntryEstablishesInvariant),
-            make(ObligationRole::TransitionPreservesInvariant)
+            observation_for(InductionRule::Initialisation),
+            observation_for(InductionRule::Preservation)
         );
+        assert_ne!(
+            observation_for(InductionRule::Exit).obligation,
+            observation_for(InductionRule::ZeroTrip).obligation
+        );
+    }
+
+    #[test]
+    fn an_exact_math_residual_is_carried_and_rendered() {
+        let basis = vec!["x".to_string(), "y".to_string()];
+        let math = ExactResidual::in_basis(
+            &basis,
+            &[
+                (
+                    "x".to_string(),
+                    tekmerion::tools::arith_derive::BasePoly::constant(2),
+                ),
+                (
+                    "y".to_string(),
+                    tekmerion::tools::arith_derive::BasePoly::constant(-1),
+                ),
+            ],
+        );
+        let residual = SymbolicResidual::new(1, "`goal`").with_math(math);
+        let json = residual.json();
+        assert!(json.contains("\"math\":{"), "json={json}");
+        assert!(json.contains("\"comparable\""), "json={json}");
+        assert!(json.contains("\"basis\":[\"x\",\"y\"]"), "json={json}");
     }
 }

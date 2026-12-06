@@ -19,6 +19,9 @@
 //! Nothing here is on the native verdict path; it is tooling, like the rest of
 //! `tools::*`.
 
+use crate::tools::arith_derive::{
+    BasePoly, BoundDirection, LoopBound, ProgramIdentity, SemanticContextId,
+};
 use crate::tools::derive::Step;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -375,6 +378,325 @@ pub struct ObligationId {
     pub phase: ObligationPhase,
     /// A stable identity (e.g. `exit@0x68`).
     pub identity: String,
+}
+
+impl ObligationPhase {
+    /// A stable lowercase tag for records.
+    pub fn tag(self) -> &'static str {
+        match self {
+            ObligationPhase::Init => "init",
+            ObligationPhase::Back => "back",
+            ObligationPhase::Exit => "exit",
+            ObligationPhase::Inductive => "inductive",
+            ObligationPhase::Unknown => "unknown",
+        }
+    }
+}
+
+/// Which induction rule a constructed verification condition is an instance of.
+///
+/// This is part of the VC's **construction** record, not a label read from the
+/// printed goal: it is decided when the obligation is built from the decoded
+/// region and the invariant component, so renaming a bound variable cannot
+/// change it (T11.40.2.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum InductionRule {
+    /// The base/entry application: the invariant holds before the loop.
+    Initialisation,
+    /// The inductive step: the body preserves the invariant.
+    Preservation,
+    /// The exit application: the postcondition follows from the invariant.
+    Exit,
+    /// The vacuous application when the iteration domain is empty.
+    ZeroTrip,
+}
+
+impl InductionRule {
+    /// A stable lowercase tag for records.
+    pub fn tag(self) -> &'static str {
+        match self {
+            InductionRule::Initialisation => "initialisation",
+            InductionRule::Preservation => "preservation",
+            InductionRule::Exit => "exit",
+            InductionRule::ZeroTrip => "zero-trip",
+        }
+    }
+
+    /// Parse the rule's tag.  This reads the *construction* record, never a goal.
+    pub fn parse(text: &str) -> Option<InductionRule> {
+        match text {
+            "initialisation" | "initialization" | "init" => Some(InductionRule::Initialisation),
+            "preservation" | "preserve" => Some(InductionRule::Preservation),
+            "exit" => Some(InductionRule::Exit),
+            "zero-trip" | "zero_trip" | "zerotrip" => Some(InductionRule::ZeroTrip),
+            _ => None,
+        }
+    }
+}
+
+/// The construction-time identity of a verification condition.
+///
+/// Every field is decoded or constructed data.  In particular there is no bound
+/// variable name, so the identity of a VC over `j` and the identity of the same
+/// VC over `k` are equal.  The textual classifier is a diagnostic only; this is
+/// the authoritative identity (T11.40.2.2).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ConstructionIdentity {
+    /// The decoded region / program point the VC is stated at (e.g.
+    /// `region=0x1000..0x1040@0x1008`).
+    pub region: String,
+    /// The induction rule applied to build the VC.
+    pub rule: InductionRule,
+    /// The invariant component the VC establishes or preserves.
+    pub invariant_component: String,
+    /// The transition tag (the decoded step the VC is about).
+    pub transition: String,
+}
+
+impl ConstructionIdentity {
+    /// Assemble a construction identity from its decoded fields.
+    pub fn new(
+        region: impl Into<String>,
+        rule: InductionRule,
+        invariant_component: impl Into<String>,
+        transition: impl Into<String>,
+    ) -> ConstructionIdentity {
+        ConstructionIdentity {
+            region: region.into(),
+            rule,
+            invariant_component: invariant_component.into(),
+            transition: transition.into(),
+        }
+    }
+
+    /// The canonical, length-prefixed encoding of the construction fields.
+    pub fn canonical(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for field in [
+            self.region.as_str(),
+            self.rule.tag(),
+            self.invariant_component.as_str(),
+            self.transition.as_str(),
+        ] {
+            bytes.extend_from_slice(&(field.len() as u64).to_be_bytes());
+            bytes.extend_from_slice(field.as_bytes());
+        }
+        bytes
+    }
+
+    /// `SHA-256(domain || canonical)`, the stable obligation identity string.
+    pub fn digest(&self) -> String {
+        use sha2::{Digest, Sha256};
+        let domain = b"tekmerion.obligation.construction.v1";
+        let mut hasher = Sha256::new();
+        hasher.update((domain.len() as u64).to_be_bytes());
+        hasher.update(domain);
+        hasher.update(self.canonical());
+        hasher
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+}
+
+impl ObligationId {
+    /// Derive the stable obligation identity from the **constructed** fields.
+    ///
+    /// This is the authoritative identity path (T11.40.2.2).  It is not read
+    /// from the printed goal, so consistent bound-variable renaming leaves it
+    /// unchanged.
+    pub fn from_construction(identity: &ConstructionIdentity) -> ObligationId {
+        let phase = match identity.rule {
+            InductionRule::Initialisation => ObligationPhase::Init,
+            InductionRule::Preservation => ObligationPhase::Back,
+            InductionRule::Exit => ObligationPhase::Exit,
+            InductionRule::ZeroTrip => ObligationPhase::Inductive,
+        };
+        ObligationId {
+            phase,
+            identity: identity.digest(),
+        }
+    }
+}
+
+impl SemanticContextId {
+    /// The semantic context of a VC built from `identity`.
+    ///
+    /// The context is minted from the construction fields through the existing
+    /// canonical bound-context serializer.  It is never parsed from goal text.
+    pub fn of_construction(identity: &ConstructionIdentity) -> SemanticContextId {
+        SemanticContextId::context_for(identity, identity.rule)
+    }
+
+    /// The initialisation-role context of `identity`.
+    pub fn of_initialisation_role(identity: &ConstructionIdentity) -> SemanticContextId {
+        SemanticContextId::context_for(identity, InductionRule::Initialisation)
+    }
+
+    /// The preservation-role context of `identity`.
+    pub fn of_preservation_role(identity: &ConstructionIdentity) -> SemanticContextId {
+        SemanticContextId::context_for(identity, InductionRule::Preservation)
+    }
+
+    /// The exit-role context of `identity`.
+    pub fn of_exit_role(identity: &ConstructionIdentity) -> SemanticContextId {
+        SemanticContextId::context_for(identity, InductionRule::Exit)
+    }
+
+    /// The zero-trip-role context of `identity`.
+    pub fn of_zero_trip_role(identity: &ConstructionIdentity) -> SemanticContextId {
+        SemanticContextId::context_for(identity, InductionRule::ZeroTrip)
+    }
+
+    fn context_for(identity: &ConstructionIdentity, rule: InductionRule) -> SemanticContextId {
+        let bound = LoopBound {
+            counter: identity.region.clone(),
+            direction: BoundDirection::Up,
+            extent: identity.invariant_component.clone(),
+            region_blocks: 1,
+            update_offset: 0,
+        };
+        let mut program = ProgramIdentity::of_binary(identity.region.clone());
+        program.state_mapping = vec![
+            ("induction-rule".to_string(), rule.tag().to_string()),
+            ("transition".to_string(), identity.transition.clone()),
+        ];
+        SemanticContextId::of_bound(LIMB_BITS as u32, &bound, &program)
+    }
+}
+
+/// Whether an exact residual can be aligned for comparison.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResidualStatus {
+    /// The residual is expressed in a declared basis; differences are exact.
+    Comparable,
+    /// The residual cannot be aligned with the basis.  The reason is preserved
+    /// and no coefficient vector is fabricated.
+    Incomparable(String),
+}
+
+/// An exact mathematical residual: one coefficient polynomial per basis symbol.
+///
+/// There is deliberately no free `R` column and no implicit zero vector.  A term
+/// outside the declared basis makes the residual [`ResidualStatus::Incomparable`]
+/// rather than silently contributing zero (T11.40.3.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExactResidual {
+    /// The ordered basis, e.g. `["x","y","z"]`.
+    pub basis: Vec<String>,
+    /// One coefficient per basis symbol, in the same order.  Empty when the
+    /// residual is incomparable.
+    pub coefficients: Vec<BasePoly>,
+    /// Whether the residual can be compared.
+    pub status: ResidualStatus,
+}
+
+impl ExactResidual {
+    /// Build a residual in `basis` from `(atom, coefficient)` terms.
+    ///
+    /// A term whose atom is not in `basis` makes the result
+    /// [`ResidualStatus::Incomparable`] with the offending atom in the reason;
+    /// the coefficient vector is left empty rather than filled with zeros.
+    pub fn in_basis(basis: &[String], terms: &[(String, BasePoly)]) -> ExactResidual {
+        let mut coefficients = vec![BasePoly::zero(); basis.len()];
+        for (atom, coefficient) in terms {
+            match basis.iter().position(|symbol| symbol == atom) {
+                Some(index) => {
+                    coefficients[index] = coefficients[index].add(coefficient);
+                }
+                None => {
+                    return ExactResidual {
+                        basis: basis.to_vec(),
+                        coefficients: Vec::new(),
+                        status: ResidualStatus::Incomparable(format!(
+                            "term {atom:?} is outside the declared basis"
+                        )),
+                    };
+                }
+            }
+        }
+        ExactResidual {
+            basis: basis.to_vec(),
+            coefficients,
+            status: ResidualStatus::Comparable,
+        }
+    }
+
+    /// Whether this residual can be compared.
+    pub fn is_comparable(&self) -> bool {
+        matches!(self.status, ResidualStatus::Comparable)
+    }
+
+    fn comparable_with(&self, other: &ExactResidual) -> bool {
+        self.is_comparable()
+            && other.is_comparable()
+            && self.basis == other.basis
+            && self.coefficients.len() == other.coefficients.len()
+    }
+
+    /// `self - other`, exactly, when both share a basis and are comparable.
+    /// Returns `None` on a status or basis mismatch; it never returns a zero
+    /// vector to paper over an alignment failure.
+    pub fn difference(&self, other: &ExactResidual) -> Option<ExactResidual> {
+        if !self.comparable_with(other) {
+            return None;
+        }
+        let coefficients = self
+            .coefficients
+            .iter()
+            .zip(&other.coefficients)
+            .map(|(left, right)| left.add(&right.neg()))
+            .collect();
+        Some(ExactResidual {
+            basis: self.basis.clone(),
+            coefficients,
+            status: ResidualStatus::Comparable,
+        })
+    }
+
+    /// `self + other`, exactly, when both share a basis and are comparable.
+    pub fn sum(&self, other: &ExactResidual) -> Option<ExactResidual> {
+        if !self.comparable_with(other) {
+            return None;
+        }
+        let coefficients = self
+            .coefficients
+            .iter()
+            .zip(&other.coefficients)
+            .map(|(left, right)| left.add(right))
+            .collect();
+        Some(ExactResidual {
+            basis: self.basis.clone(),
+            coefficients,
+            status: ResidualStatus::Comparable,
+        })
+    }
+
+    /// The first differences `d_t = r_t - r_{t-1}` and second differences
+    /// `s_t = d_t - d_{t-1}` of a comparable sequence.
+    ///
+    /// Returns `None` if any residual is incomparable or the bases differ.
+    pub fn sequence_differences(sequence: &[ExactResidual]) -> Option<SequenceDifferences> {
+        let mut d = Vec::new();
+        for window in sequence.windows(2) {
+            d.push(window[1].difference(&window[0])?);
+        }
+        let mut s = Vec::new();
+        for window in d.windows(2) {
+            s.push(window[1].difference(&window[0])?);
+        }
+        Some(SequenceDifferences { d, s })
+    }
+}
+
+/// The first (`d`) and second (`s`) differences of a residual sequence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SequenceDifferences {
+    /// `d_t = r_t - r_{t-1}` for `t = 1..`.
+    pub d: Vec<ExactResidual>,
+    /// `s_t = d_t - d_{t-1}` for `t = 2..`.
+    pub s: Vec<ExactResidual>,
 }
 
 /// A typed symbol identity.
