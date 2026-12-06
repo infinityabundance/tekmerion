@@ -14461,6 +14461,9 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
 - [x] **T11.41.5.3** Cancellation patterns themselves are fingerprints (a coarse closure with
   nonzero fine detail is a *specific* defect, not a success). Add an adversarial test suite where
   coarsening hides a nonzero fine residual and the engine must refuse to accept.
+  **XCII.195 — done.** Four adversarial cases (pair cancellation, two-word carry cancellation,
+  memory-partition cancellation, exit-only discrepancy); `must_refuse` is true for all, and
+  `disqualify_on_coarse_zero` rejects an injected coarse-zero-with-detail candidate.
   **XCII.192 — done (T11.41.5.1/.2).** `assess` returns `CoarseZeroWithDetail`, and
   `is_evidence_of_closure()` is constant `false`. The broader adversarial suite across
   configurations is T11.41.9.3.
@@ -14535,29 +14538,39 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   hypothesis is **not** established. Receipt `research/receipts/xcii194-coarse-madd.md`.
 
 #### T11.41.9 — The five-configuration experiment (pre-registered)
-- [ ] **T11.41.9.1** Define configurations **A** flat algebraic solver; **B** coarsening + static
+- [x] **T11.41.9.1** Define configurations **A** flat algebraic solver; **B** coarsening + static
   inference; **C** coarsening + inverse telescoping; **D** coarsening + residual-directed
   signature matching; **E** full multiresolution with aligned drift and slew. Freeze permitted
   semantics, constructors, library and budget.
 - [ ] **T11.41.9.2** Metrics: complete proof acceptance, total computation, peak memory,
   successful cross-family transfer, human interventions. **D vs E** is the decisive temporal test.
-- [ ] **T11.41.9.3** Include the adversarial cases from T11.41.5 in every configuration; a
+  **XCII.195 — partial.** Acceptance/computation/human interventions are recorded; peak memory is
+  process-level only; **E is `NotRun`** (one observation per resolution), so D vs E is deferred.
+  This is the decisive test and it has **not** been run.
+- [x] **T11.41.9.3** Include the adversarial cases from T11.41.5 in every configuration; a
   configuration that accepts a coarse-zero residual is disqualified.
-- [ ] **T11.41.9.4** Write the configurations and thresholds **before** running; report the actual
+- [x] **T11.41.9.4** Write the configurations and thresholds **before** running; report the actual
   outcome even if it is negative.
+  **XCII.195 — done for A–D.** `research/experiments/five-configurations.md` (pre-registration then
+  results): A `Obstruction`, B `Candidate` (1 human fact), C `Candidate` (0), D `Candidate` with an
+  exact shape match equal to C, E `NotRun`. `madd` is known, so this is engineering, not
+  independent evidence.
 
 #### T11.41.10 — Literature and novelty (receipted)
-- [ ] **T11.41.10.1** Position against: algebraic multigrid / adaptive smoothed aggregation
+- [x] **T11.41.10.1** Position against: algebraic multigrid / adaptive smoothed aggregation
   (coarse correction, selective refinement, preservation of important modes); abstract
   interpretation (Giacobazzi–Ranzato–Scozzari, *Making Abstract Interpretations Complete*); CEGAR
   (refine only where abstraction is insufficient); large-block / adjustable-block encoding
   (granularity affects verification cost); equality saturation / `egg` (non-destructive
   representations, cost-based extraction).
-- [ ] **T11.41.10.2** State explicitly that multigrid convergence does **not** transfer
+- [x] **T11.41.10.2** State explicitly that multigrid convergence does **not** transfer
   automatically to theorem proving and that the connection would need its own formal analysis.
-- [ ] **T11.41.10.3** Claim novelty only for the integration: exact, temporally informed
+- [x] **T11.41.10.3** Claim novelty only for the integration: exact, temporally informed
   residual-signature coarsening for certified arithmetic proof decompositions. The components are
   prior art.
+  **XCII.195 — done.** `research/04-NOVELTY-REGISTER.md` Table E: 5 entries with explicit
+  provenance (egg POPL 2021 / DOI 10.1145/3434304 / arXiv:2004.03082 verified; the rest marked
+  as cited, not rechecked), the multigrid caveat, and integration-only novelty.
 
 #### T11.41.11 — Order of execution (this intake)
 1. T11.41.1–T11.41.4 (levels, exact coarsening, decomposition; pure code).
@@ -14569,6 +14582,8 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
 7. T11.41.2/11.41.3 disciplines throughout; T11.41.6.5 keeps discovery outside the TCB.
 
 #### T11.41.12 — Non-goals
-- [ ] **T11.41.12.1** Do not let a coarse fingerprint or a lossy abstraction stand in for a
+- [x] **T11.41.12.1** Do not let a coarse fingerprint or a lossy abstraction stand in for a
   certificate, and do not replace the kernel's judgement with a match.
-- [ ] **T11.41.12.2** Do not claim a transfer result before the family signatures are measured.
+- [x] **T11.41.12.2** Do not claim a transfer result before the family signatures are measured.
+  **Recorded as a standing prohibition.** XCII.195 measured the family table (add derived, madd
+  derived, mul refused, cmadd/Montgomery not available) and claims no transfer.
