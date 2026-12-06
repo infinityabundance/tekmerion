@@ -177,3 +177,76 @@ The object and spec SHA-256 digests are recorded per target in
 4. **The 253 retrospective answers are not sealable.** They were built with the
    human proofs visible. Only routines outside them can supply an independent
    result. This list is drawn from that outside set.
+
+---
+
+## Sealed engine freeze and query separation (committed 2026-12-06)
+
+This section is normative. It binds the engine freeze
+(`research/sealed/frozen.json`), the query separation
+(`research/sealed/queries.json`), and the withholding guard
+(`tools/sealed_guard.sh`) to the sealed pilot. It implements T11.43.7.
+
+### Engine freeze
+
+`tools/freeze_sealed_engine.py` records, deterministically and without a
+timestamp, SHA-256 and byte length for:
+
+* the engine binaries `target/release/emit` and `target/release/emit_x86`,
+  falling back to `target/debug/` when release is absent and recording the
+  profile used;
+* `Cargo.lock` and every declared package in its closure (name and version);
+* the kernel library scripts `tools/madd_prelude_check.ml`,
+  `tools/mul_forms_check.ml`, and `tools/telescope_check.ml`;
+* the stamped HOL image entry point `.bench/hol-light-stamp3/hol.sh`, the
+  library `hol_lib.cmxa`, and the capture prelude/defs
+  `.bench/xcii34/gen/x25_prelude_*` and `x25_defs.*`;
+* the Rust compiler version and the OCaml compiler version taken from the
+  stamp.
+
+The recorded manifest digest is `4437f90f…`. Two runs of the freezer are
+byte-identical.
+
+### Query separation
+
+`tools/extract_sealed_queries.py` records, for each of the 12 targets, whether a
+query was already retrieved by the benchmark at `.bench/*/<task>/query.txt`.
+
+* A retrieved query is copied to `research/sealed/queries/<task>.txt`, hashed,
+  and recorded with `status: extracted`.
+* An unretrieved query is recorded with `status: absent` and the reason
+  `not retrieved locally; requires the benchmark retrieval step, not the
+  upstream .ml`.
+
+**The query is never taken from the proof.** The upstream `.ml` is not opened,
+parsed, or reconstructed from; absence stays absence.
+
+### Withholding guard
+
+`tools/sealed_guard.sh` takes a task id and a command's inputs and refuses
+(non-zero) when:
+
+1. the object is not a `.o` — in particular, when it is a `.ml`;
+2. a `--lemmas`/`--prelude` argument names an upstream proof file, a file under
+   a `proofs/` directory, or a file whose name matches the target's routine;
+3. a `--query` path is outside `research/sealed/queries/` (and is not an
+   explicit `--allow-query` path), or is an upstream `.ml`.
+
+It prints one line, `sealed_guard: task=<id> verdict=<allow|refuse>
+reason=<text>`, and records egress as `unverified` because it cannot enforce it.
+`--self-test` checks an object (allow), a `.ml` object (refuse), and a proof in
+`--lemmas` (refuse).
+
+### Void-run rule (normative)
+
+**A run whose inputs are not covered by `frozen.json` is void.** Concretely:
+
+1. The engine binaries, `Cargo.lock` and its dependency closure, the kernel
+   library scripts, and the HOL image/prelude used by a run must all match the
+   digests in `frozen.json`; a mismatch voids the run.
+2. A query used by a run must be one recorded in `queries.json`; a run may not
+   substitute a query reconstructed from the proof.
+3. Every run invokes `tools/sealed_guard.sh` first; a `verdict=refuse` voids the
+   run. The guard's lexical checks bound what it can prove; egress remains
+   `unverified` and is reported as such.
+4. A void is published, not hidden, exactly as §1 requires.

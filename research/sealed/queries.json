@@ -1,0 +1,134 @@
+{
+  "counts": {
+    "absent": 12,
+    "extracted": 0,
+    "targets": 12
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "manifest_sha256_prefix": "4437f90f",
+  "rule": "The query is never taken from the proof. A query is recorded only from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt; the upstream .ml proof is not opened, parsed, or reconstructed from. When no retrieved query exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+    }
+  ]
+}
