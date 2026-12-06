@@ -51,6 +51,7 @@ mod defect;
 mod eliminate;
 mod exact_int;
 mod expr;
+mod inverse;
 mod lift;
 mod madd_library;
 mod positional;
@@ -63,6 +64,7 @@ pub use defect::*;
 pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
+pub use inverse::*;
 pub use lift::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_sources, parse_blocks, LemmaBlock, MADD_CORE_SCRIPT,

@@ -13757,18 +13757,32 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   result, never a retry without one.
 
 ### T11.38 Residual-directed inverse telescoping (research proposal of 6 December)
-- [ ] **T11.38.1 The operator and its inverse.** `D_T F = F(s') − F(s)`; the inverse is a set
+- [x] **T11.38.1 The operator and its inverse.** `D_T F = F(s') − F(s)`; the inverse is a set
   `D_T^{-1}g = {F : D_T F = g}`, and if `F0` solves it then every `F0 + ker D_T` does too. Record
   that invariant discovery and inverse telescoping are the same kernel/image question, not two
   mechanisms.
-- [ ] **T11.38.2 Correction by inversion.** Given `D_T F = r ≠ 0`, find `G` with `D_T G = r`, set
+  **Rust surface (XCII.174, `src/tools/arith_derive/inverse.rs`).** `literal_difference`/`defect`
+  reuse `transition_difference`; `ExactResidual`; the affine-set statement and the `ker D_T` limb
+  are documented. Test `the_carry_potential_is_discovered_by_inversion` exercises the operator
+  and the inverse. No kernel certification accompanies this item.
+- [x] **T11.38.2 Correction by inversion.** Given `D_T F = r ≠ 0`, find `G` with `D_T G = r`, set
   `I = F − G`, and certify `D_T I = 0`. The correction must lie in a constrained, semantically
   meaningful basis — `G = F` (giving `I = 0`) and any `G` that merely hides the residual must be
   rejected; the result must still entail the specification.
-- [ ] **T11.38.3 Decomposition discovery.** Solve `Q = Σ_i λ_i E_i` over the decoded local
+  **Rust surface (XCII.174).** `ExactInverseTelescoper::discover`/`certify`; `InverseCertificate`
+  replays `I = F − G` and `D_T I = 0`. Refusals: `VacuousCorrection` (`G = F`),
+  `UnconstrainedVariable`, `NonContributingCorrection`. Tests
+  `a_correction_equal_to_the_invariant_is_rejected` and
+  `an_unconstrained_correction_variable_is_rejected`. No kernel certification.
+- [x] **T11.38.3 Decomposition discovery.** Solve `Q = Σ_i λ_i E_i` over the decoded local
   equations: exact linear algebra `Mλ = q` in the existing coefficient domain, with the same
   exactness and divisibility rules. Report `Candidate`, `Obstruction`, `Unsupported` and
   `BudgetExhausted` distinctly (a failed heuristic is not an impossibility).
+  **Rust surface (XCII.174).** `solve_exact_bounded` over `Z[B]`; `LocalEquation`,
+  `IntermediateRelation`, `missing_for_target`. Outcomes are distinguished in `DiscoveryOutcome`;
+  tests `the_decomposition_coefficients_solve_the_target` (replay),
+  `a_residual_outside_the_basis_is_an_obstruction_not_an_impossibility`, and
+  `a_budget_exhaustion_is_distinct_from_unsupported`. No kernel certification.
 - [ ] **T11.38.4 Adaptive basis expansion.** When `r ∉ im D_T`, use the residual's structure to
   name the missing representation (weighted carry, quotient/modulus, frozen entry value,
   partial sum/product, pointer/index, unaffected memory region) rather than enumerating. Record
@@ -13778,11 +13792,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   Distinguish the machine-state graph from the control-flow graph (returning to an address is
   not returning to a state). A non-zero cycle sum is a residual about missing state/branch
   information, not a proof failure.
-- [ ] **T11.38.6 Rust surface.** `trait InverseTelescoper { fn discover(transition, target, basis,
+- [x] **T11.38.6 Rust surface.** `trait InverseTelescoper { fn discover(transition, target, basis,
   budget) -> DiscoveryOutcome }` with
   `DiscoveryOutcome::{Candidate{potential, decomposition, obligations}, Obstruction{residual,
   missing}, Unsupported, BudgetExhausted}`. Candidates are proposals; the kernel remains the
   judge.
+  **Rust surface (XCII.174).** The trait and enum are in `src/tools/arith_derive/inverse.rs` with
+  the stated signatures; `ExactInverseTelescoper` implements it. The six inverse tests are in
+  `tests/xcii174_inverse.rs`. No kernel run; candidates are proposals only.
 - [ ] **T11.38.7 Certified cost optimisation.** Among valid decompositions choose
   `argmin Cost(Π)` over synthesis time, kernel inferences, certificate size, reusable
   dependencies and peak memory — expansion is not automatically cheaper; too many intermediates

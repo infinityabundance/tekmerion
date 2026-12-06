@@ -1,0 +1,976 @@
+//! The inverse telescoper (T11.38.1, T11.38.2, T11.38.3, T11.38.6).
+//!
+//! Invariant discovery and inverse telescoping are the same kernel/image
+//! question, not two mechanisms.  The transition `T` induces the operator
+//!
+//! ```text
+//! D_T F = F(s') - F(s)
+//! ```
+//!
+//! on state expressions.  A conservation expression `F` is an invariant exactly
+//! when `D_T F = 0`.  The inverse is a *set*:
+//!
+//! ```text
+//! D_T^{-1} g = { F : D_T F = g }.
+//! ```
+//!
+//! It is affine, not a function: if `F0` solves `D_T F0 = g`, then every
+//! `F0 + h` with `h ∈ ker D_T` also solves it, because `D_T` is linear.  A
+//! solver therefore returns *one* representative plus a certificate that its
+//! representative has the requested image; it never claims uniqueness.
+//!
+//! # Correction by inversion (T11.38.2)
+//!
+//! Given a naive conservation form `F` with `D_T F = r ≠ 0`, the solver looks
+//! for `G` in a supplied admissible basis with `D_T G = r`, sets `I = F - G`,
+//! and certifies `D_T I = 0`.  The correction is not allowed to be vacuous:
+//!
+//! * `G = F` would give `I = 0`, so it is refused;
+//! * a generator that merely encodes the residual (an *unconstrained* variable
+//!   with no semantic anchor in the transition) is refused;
+//! * a generator flagged as not contributing to the specification is refused.
+//!
+//! The correction must lie in a constrained, semantically meaningful basis.
+//!
+//! # Decomposition discovery (T11.38.3)
+//!
+//! The same exact linear algebra solves `Q = Σ_i λ_i E_i` over the decoded
+//! local equations `E_i`.  The coefficients are exact polynomials in the limb
+//! base `B` (the existing [`BasePoly`] / [`ExactInt`] domain); a division that
+//! is not exact refuses the solve rather than rounding.
+//!
+//! # Outcomes are not impossibility proofs
+//!
+//! [`DiscoveryOutcome`] distinguishes four cases:
+//!
+//! * [`DiscoveryOutcome::Candidate`] — a correction and/or decomposition was
+//!   found (a *proposal*; the kernel remains the judge);
+//! * [`DiscoveryOutcome::Obstruction`] — the residual is not spanned by the
+//!   supplied basis, named with the residual and the missing dependencies;
+//! * [`DiscoveryOutcome::Unsupported`] — the basis or transition shape is outside
+//!   what the solver admits (including every non-vacuity rejection);
+//! * [`DiscoveryOutcome::BudgetExhausted`] — the search budget ran out before a
+//!   conclusion.
+//!
+//! An obstruction is a statement about the *supplied basis*, never a claim that
+//! no basis exists.  A failed heuristic is reported as `Obstruction` or
+//! `BudgetExhausted`; it is never reported as mathematical impossibility.
+//!
+//! Nothing here runs the kernel.  It builds typed proposals and obligations.
+
+use std::collections::BTreeSet;
+
+use super::defect::{
+    reduce_residual, transition_difference, CertifiedFact, CertifiedFactSet, FactOrigin,
+    SemanticTransition, StateExpression, TwoStateExpression,
+};
+use super::exact_int::ExactInt;
+use super::expr::{split_version, Base, BasePoly, LinearEquation, Quantity, ValueTerm};
+use crate::tools::residual::{DependencyRole, Symbol};
+
+pub use crate::tools::residual::SemanticDependency;
+
+// ---------------------------------------------------------------------------
+// The reduced residual and its rendering
+// ---------------------------------------------------------------------------
+
+/// The reduced residual `r = D_T F`, a linear form over the quantities the
+/// transition does not determine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExactResidual {
+    relation: LinearEquation,
+}
+
+impl ExactResidual {
+    pub fn new(relation: LinearEquation) -> ExactResidual {
+        ExactResidual { relation }
+    }
+
+    pub fn relation(&self) -> &LinearEquation {
+        &self.relation
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.relation.is_zero()
+    }
+
+    /// The quantities the residual names (its support).  A residual outside the
+    /// basis is reported together with these directions.
+    pub fn directions(&self) -> Vec<Quantity> {
+        self.relation
+            .terms()
+            .iter()
+            .map(|(quantity, _)| quantity.clone())
+            .collect()
+    }
+
+    /// Render the relation `lhs = rhs` in `base`.
+    pub fn render(&self, base: Base) -> String {
+        self.relation.render_with(base, &self.directions())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The target relation and its decoded local equations
+// ---------------------------------------------------------------------------
+
+/// One decoded local equation `E_i` with a stable label.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalEquation {
+    pub label: String,
+    pub equation: LinearEquation,
+}
+
+impl LocalEquation {
+    pub fn new(label: impl Into<String>, equation: LinearEquation) -> LocalEquation {
+        LocalEquation {
+            label: label.into(),
+            equation,
+        }
+    }
+}
+
+/// The target of a discovery run.
+///
+/// `target` is the conservation form the run is about: the naive `F` for
+/// correction by inversion, or `Q` for decomposition discovery.  `local`
+/// carries the decoded equations `E_i` when decomposition is requested.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArithmeticRelation {
+    target: LinearEquation,
+    local: Vec<LocalEquation>,
+}
+
+impl ArithmeticRelation {
+    pub fn new(target: LinearEquation, local: Vec<LocalEquation>) -> ArithmeticRelation {
+        ArithmeticRelation { target, local }
+    }
+
+    /// A target with no decoded local equations (correction by inversion only).
+    pub fn target_only(target: LinearEquation) -> ArithmeticRelation {
+        ArithmeticRelation::new(target, Vec::new())
+    }
+
+    pub fn target(&self) -> &LinearEquation {
+        &self.target
+    }
+
+    pub fn local(&self) -> &[LocalEquation] {
+        &self.local
+    }
+}
+
+/// One term of a discovered decomposition `Q = Σ_i λ_i E_i`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IntermediateRelation {
+    /// The decoded equation's label.
+    pub label: String,
+    /// The decoded equation `E_i`.
+    pub equation: LinearEquation,
+    /// The exact coefficient `λ_i`.
+    pub coefficient: BasePoly,
+}
+
+// ---------------------------------------------------------------------------
+// The admissible basis
+// ---------------------------------------------------------------------------
+
+/// One admissible correction generator `G_j`.
+///
+/// A generator is a *residual-space* expression: `D_T G_j` is its reduced
+/// representative modulo `T` (see [`ExactInverseTelescoper`]).  For the terminal
+/// carry of a bignum addition this is the carry variable itself; the solver
+/// supplies the positional weight.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BasisElement {
+    /// A stable, semantic label (e.g. `"terminal carry"`).
+    pub label: String,
+    /// The generator `G_j`.
+    pub generator: StateExpression,
+    /// Whether the generator is anchored in the transition semantics.  An
+    /// unconstrained variable that merely encodes the residual is `false`, and
+    /// the solver refuses any correction that uses it.
+    pub constrained: bool,
+    /// Whether the generator contributes to the specification.  A correction
+    /// flagged `false` is refused (T11.38.2 non-vacuity).
+    pub contributes: bool,
+}
+
+impl BasisElement {
+    /// A constrained, contributing generator.
+    pub fn semantic(label: impl Into<String>, generator: LinearEquation) -> BasisElement {
+        BasisElement {
+            label: label.into(),
+            generator: StateExpression::new(generator),
+            constrained: true,
+            contributes: true,
+        }
+    }
+
+    /// An unconstrained generator: a free variable that merely encodes the
+    /// residual.  The solver refuses corrections that use it.
+    pub fn unconstrained(label: impl Into<String>, generator: LinearEquation) -> BasisElement {
+        BasisElement {
+            label: label.into(),
+            generator: StateExpression::new(generator),
+            constrained: false,
+            contributes: true,
+        }
+    }
+
+    /// A generator flagged as not contributing to the specification.
+    pub fn non_contributing(label: impl Into<String>, generator: LinearEquation) -> BasisElement {
+        BasisElement {
+            label: label.into(),
+            generator: StateExpression::new(generator),
+            constrained: true,
+            contributes: false,
+        }
+    }
+}
+
+/// The supplied correction basis.  It is a set of generators, not a pre-built
+/// correction: the coefficients are solved for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AdmissibleBasis {
+    elements: Vec<BasisElement>,
+}
+
+impl AdmissibleBasis {
+    pub fn new(elements: Vec<BasisElement>) -> AdmissibleBasis {
+        AdmissibleBasis { elements }
+    }
+
+    pub fn empty() -> AdmissibleBasis {
+        AdmissibleBasis {
+            elements: Vec::new(),
+        }
+    }
+
+    pub fn elements(&self) -> &[BasisElement] {
+        &self.elements
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.elements.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.elements.len()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The search budget
+// ---------------------------------------------------------------------------
+
+/// A bound on the exact elimination steps a discovery run may take.
+///
+/// `max_steps = 0` admits no elimination at all, so a nonzero residual is
+/// reported as [`DiscoveryOutcome::BudgetExhausted`] before any conclusion.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchBudget {
+    pub max_steps: usize,
+}
+
+impl SearchBudget {
+    pub fn new(max_steps: usize) -> SearchBudget {
+        SearchBudget { max_steps }
+    }
+
+    pub fn unlimited() -> SearchBudget {
+        SearchBudget {
+            max_steps: usize::MAX,
+        }
+    }
+}
+
+impl Default for SearchBudget {
+    fn default() -> Self {
+        SearchBudget::unlimited()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Obligations, refusals, certificates, outcomes
+// ---------------------------------------------------------------------------
+
+/// The kind of a typed proof obligation a candidate emits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ObligationKind {
+    /// `D_T I = 0`: the corrected form is conserved.
+    Conservation,
+    /// `Q = Σ_i λ_i E_i`: the decomposition replays.
+    Decomposition,
+    /// The correction is non-vacuous (`0 ≠ G ≠ F`).
+    NonVacuity,
+}
+
+/// A typed proof obligation.  It names the linear statement to discharge; it
+/// does not carry a tactic, and it is not a kernel verdict.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofObligation {
+    pub kind: ObligationKind,
+    /// The statement to discharge (a reduced linear form that must vanish).
+    pub statement: LinearEquation,
+    /// A diagnostic note.
+    pub detail: String,
+}
+
+impl ProofObligation {
+    pub fn conservation(residual: &ExactResidual) -> ProofObligation {
+        ProofObligation {
+            kind: ObligationKind::Conservation,
+            statement: residual.relation().clone(),
+            detail: format!("D_T I = 0 (residual {})", residual.render(Base::Symbol)),
+        }
+    }
+
+    pub fn decomposition(replay: &LinearEquation) -> ProofObligation {
+        ProofObligation {
+            kind: ObligationKind::Decomposition,
+            statement: replay.clone(),
+            detail: "Q = sum_i lambda_i E_i".to_string(),
+        }
+    }
+
+    pub fn non_vacuity(potential: &LinearEquation) -> ProofObligation {
+        ProofObligation {
+            kind: ObligationKind::NonVacuity,
+            statement: potential.clone(),
+            detail: "the correction is neither 0 nor the target itself".to_string(),
+        }
+    }
+}
+
+/// Why a discovery run refused its input or found a vacuous correction.  Every
+/// variant is a typed refusal; the trait maps all of them to
+/// [`DiscoveryOutcome::Unsupported`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InverseRefusal {
+    /// No correction generator was supplied and the residual is nonzero.
+    EmptyBasis,
+    /// `G = F` would give `I = 0`; the correction is vacuous.
+    VacuousCorrection,
+    /// A used generator is not constrained by the transition semantics.
+    UnconstrainedVariable { label: String },
+    /// A used generator is flagged as not contributing to the specification.
+    NonContributingCorrection { label: String },
+    /// A declared transition output does not have a unit coefficient, so the
+    /// restricted triangular reduction does not apply.
+    NonUnitTransitionOutput { quantity: Quantity },
+    /// The transition could not be admitted as a certified fact set.
+    InadmissibleFactSet { detail: String },
+    /// A certificate failed to replay from its own data.
+    CertificateMismatch { detail: String },
+}
+
+impl std::fmt::Display for InverseRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            InverseRefusal::EmptyBasis => {
+                write!(f, "the residual is nonzero but the correction basis is empty")
+            }
+            InverseRefusal::VacuousCorrection => {
+                write!(f, "the correction equals the target, so I = F - G = 0")
+            }
+            InverseRefusal::UnconstrainedVariable { label } => write!(
+                f,
+                "the correction uses the unconstrained generator `{label}`, which merely encodes the residual"
+            ),
+            InverseRefusal::NonContributingCorrection { label } => write!(
+                f,
+                "the correction uses `{label}`, which is flagged as not contributing to the specification"
+            ),
+            InverseRefusal::NonUnitTransitionOutput { quantity } => write!(
+                f,
+                "the transition output {} does not have a unit coefficient",
+                quantity.render()
+            ),
+            InverseRefusal::InadmissibleFactSet { detail } => {
+                write!(f, "the transition is not an admissible fact set: {detail}")
+            }
+            InverseRefusal::CertificateMismatch { detail } => {
+                write!(f, "the correction certificate does not replay: {detail}")
+            }
+        }
+    }
+}
+
+/// The certificate of a correction-by-inversion run (T11.38.2): the naive
+/// target `F`, the discovered potential `G`, the invariant `I = F - G`, and the
+/// certificate that `D_T I = 0`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InverseCertificate {
+    pub target: LinearEquation,
+    pub potential: LinearEquation,
+    pub invariant: LinearEquation,
+    pub coefficients: Vec<BasePoly>,
+    pub labels: Vec<String>,
+    pub residual: ExactResidual,
+}
+
+impl InverseCertificate {
+    /// Replay the certificate from its own data: `I = F - G`, `G` is exactly the
+    /// solved combination of the recorded generators, and `D_T I = 0`.
+    pub fn check(
+        &self,
+        transition: &SemanticTransition,
+        basis: &AdmissibleBasis,
+    ) -> Result<(), InverseRefusal> {
+        if basis.len() != self.coefficients.len() {
+            return Err(InverseRefusal::CertificateMismatch {
+                detail: "the recorded coefficients do not match the basis length".to_string(),
+            });
+        }
+        let mut combined = LinearEquation::zero();
+        for (element, coefficient) in basis.elements().iter().zip(&self.coefficients) {
+            combined = combined.add(&element.generator.relation().scale(coefficient));
+        }
+        if !combined.same_as(&self.potential) {
+            return Err(InverseRefusal::CertificateMismatch {
+                detail: "the recorded coefficients do not reproduce the potential".to_string(),
+            });
+        }
+        let invariant = self
+            .target
+            .add(&self.potential.scale(&BasePoly::constant(-1)));
+        if !invariant.same_as(&self.invariant) {
+            return Err(InverseRefusal::CertificateMismatch {
+                detail: "the recorded invariant is not F - G".to_string(),
+            });
+        }
+        let residual = defect(transition, &StateExpression::new(self.invariant.clone()))?;
+        if !residual.is_zero() {
+            return Err(InverseRefusal::CertificateMismatch {
+                detail: format!("D_T I is not zero: {}", residual.render(Base::Symbol)),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// The outcome of a discovery run.  See the module documentation for why an
+/// `Obstruction` is not an impossibility proof.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiscoveryOutcome {
+    Candidate {
+        potential: StateExpression,
+        decomposition: Vec<IntermediateRelation>,
+        obligations: Vec<ProofObligation>,
+    },
+    Obstruction {
+        residual: ExactResidual,
+        missing: Vec<SemanticDependency>,
+    },
+    Unsupported,
+    BudgetExhausted,
+}
+
+/// The proposed inverse telescoper (T11.38.6).  A candidate is a proposal; the
+/// kernel remains the judge.
+pub trait InverseTelescoper {
+    fn discover(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> DiscoveryOutcome;
+}
+
+// ---------------------------------------------------------------------------
+// The operator D_T
+// ---------------------------------------------------------------------------
+
+/// The literal `D_T F = F(s') - F(s)` for a state expression, with both state
+/// versions retained (reusing [`transition_difference`]).
+pub fn literal_difference(
+    transition: &SemanticTransition,
+    state: &StateExpression,
+) -> TwoStateExpression {
+    transition_difference(state, transition)
+}
+
+/// Whether a linear form names a state version (`q@0`, `q@1`, ...).
+fn mentions_state_version(relation: &LinearEquation) -> bool {
+    relation.terms().iter().any(|(quantity, _)| {
+        matches!(
+            quantity,
+            Quantity::Value(ValueTerm::Name(name)) if split_version(name).is_some()
+        )
+    })
+}
+
+/// The exact certified-fact set induced by a transition: each declared output
+/// is a unit-coefficient pivot of the transition relation.  Non-unit outputs are
+/// outside the admitted triangular system and are refused.
+fn transition_facts(transition: &SemanticTransition) -> Result<CertifiedFactSet, InverseRefusal> {
+    let mut facts = Vec::new();
+    for output in transition.outputs() {
+        let coefficient = transition
+            .relation()
+            .coefficient(output)
+            .cloned()
+            .ok_or_else(|| InverseRefusal::InadmissibleFactSet {
+                detail: format!(
+                    "the output {} does not occur in the transition relation",
+                    output.render()
+                ),
+            })?;
+        if !is_unit(&coefficient) {
+            return Err(InverseRefusal::NonUnitTransitionOutput {
+                quantity: output.clone(),
+            });
+        }
+        facts.push(CertifiedFact {
+            origin: FactOrigin::Derived,
+            relation: transition.relation().clone(),
+            defines: Some(output.clone()),
+        });
+    }
+    CertifiedFactSet::new(facts).map_err(|reason| InverseRefusal::InadmissibleFactSet {
+        detail: reason.to_string(),
+    })
+}
+
+/// `D_T F` reduced modulo the transition (T11.38.1).
+///
+/// A target stated over two state versions already is a `F(s') - F(s)` form and
+/// is reduced directly; a one-state target is differenced with
+/// [`transition_difference`] first.  The result is the exact residual in the
+/// quotient by the transition.
+pub fn defect(
+    transition: &SemanticTransition,
+    candidate: &StateExpression,
+) -> Result<ExactResidual, InverseRefusal> {
+    let facts = transition_facts(transition)?;
+    defect_with_facts(&facts, transition, candidate)
+}
+
+fn defect_with_facts(
+    facts: &CertifiedFactSet,
+    transition: &SemanticTransition,
+    candidate: &StateExpression,
+) -> Result<ExactResidual, InverseRefusal> {
+    let two_state = if mentions_state_version(candidate.relation()) {
+        TwoStateExpression::from_relation(candidate.relation().clone())
+    } else {
+        transition_difference(candidate, transition)
+    };
+    Ok(ExactResidual::new(
+        reduce_residual(&two_state, facts).relation().clone(),
+    ))
+}
+
+/// The reduced representative of a residual-space generator `G_j`.
+///
+/// Basis generators are read in the post-state / residual space: `D_T G_j` is
+/// `G_j` reduced modulo `T`, not `G_j` differenced again.  This is exactly what
+/// makes a potential such as the terminal carry `B^k*c_k` a correction: its
+/// reduced representative is itself, and the solver supplies the weight.
+fn generator_defect(facts: &CertifiedFactSet, generator: &StateExpression) -> ExactResidual {
+    ExactResidual::new(
+        reduce_residual(
+            &TwoStateExpression::from_relation(generator.relation().clone()),
+            facts,
+        )
+        .relation()
+        .clone(),
+    )
+}
+
+fn is_unit(coefficient: &BasePoly) -> bool {
+    matches!(coefficient.as_constant(), Some(value)
+        if value == ExactInt::one() || value == ExactInt::from_i64(-1))
+}
+
+// ---------------------------------------------------------------------------
+// The exact bounded solver
+// ---------------------------------------------------------------------------
+
+/// The result of the exact triangular elimination.
+enum SolveOutcome {
+    Solved(Vec<BasePoly>),
+    NoSolution,
+    BudgetExhausted,
+}
+
+/// Solve `target = Σ_j λ_j column_j` exactly over `Z[B]` by triangular
+/// elimination.  Every division must be exact; a non-exact division or an
+/// unprovided quantity is `NoSolution`, and exhausting the budget before a
+/// conclusion is `BudgetExhausted`.
+fn solve_exact_bounded(
+    target: &LinearEquation,
+    columns: &[LinearEquation],
+    budget: &SearchBudget,
+) -> SolveOutcome {
+    if target.is_zero() {
+        return SolveOutcome::Solved(vec![BasePoly::zero(); columns.len()]);
+    }
+    if columns.is_empty() {
+        return SolveOutcome::NoSolution;
+    }
+    let mut remaining = target.clone();
+    let mut coefficients = vec![BasePoly::zero(); columns.len()];
+    let mut used: BTreeSet<Quantity> = BTreeSet::new();
+    let mut steps = 0usize;
+    while !remaining.is_zero() {
+        if steps >= budget.max_steps {
+            return SolveOutcome::BudgetExhausted;
+        }
+        let mut best: Option<(usize, usize, Quantity)> = None;
+        for (quantity, _) in remaining.terms() {
+            if used.contains(quantity) {
+                continue;
+            }
+            let providers: Vec<usize> = columns
+                .iter()
+                .enumerate()
+                .filter(|(_, column)| {
+                    column
+                        .coefficient(quantity)
+                        .map(|coefficient| !coefficient.is_zero())
+                        .unwrap_or(false)
+                })
+                .map(|(index, _)| index)
+                .collect();
+            if providers.is_empty() {
+                continue;
+            }
+            let count = providers.len();
+            if best
+                .as_ref()
+                .map(|(fewest, _, _)| count < *fewest)
+                .unwrap_or(true)
+            {
+                best = Some((count, providers[0], quantity.clone()));
+            }
+        }
+        let Some((_, index, quantity)) = best else {
+            return SolveOutcome::NoSolution;
+        };
+        let pivot = columns[index]
+            .coefficient(&quantity)
+            .cloned()
+            .expect("the reported provider contains the quantity");
+        let residual = remaining
+            .coefficient(&quantity)
+            .cloned()
+            .unwrap_or_default();
+        let Some(factor) = residual.div_exact_poly(&pivot) else {
+            return SolveOutcome::NoSolution;
+        };
+        coefficients[index] = coefficients[index].add(&factor);
+        remaining = remaining.add(&columns[index].scale(&factor.neg()));
+        used.insert(quantity);
+        steps += 1;
+    }
+    let mut combined = LinearEquation::zero();
+    for (column, coefficient) in columns.iter().zip(&coefficients) {
+        combined = combined.add(&column.scale(coefficient));
+    }
+    if combined.same_as(target) {
+        SolveOutcome::Solved(coefficients)
+    } else {
+        SolveOutcome::NoSolution
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The exact inverse telescoper
+// ---------------------------------------------------------------------------
+
+/// The exact implementation of [`InverseTelescoper`]: triangular exact
+/// elimination over `Z[B]` with the non-vacuity rules of T11.38.2.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ExactInverseTelescoper;
+
+impl ExactInverseTelescoper {
+    pub fn new() -> ExactInverseTelescoper {
+        ExactInverseTelescoper
+    }
+
+    /// The detailed run.  Non-vacuity refusals are `Err` here; the trait maps
+    /// them to [`DiscoveryOutcome::Unsupported`].
+    pub fn discover_detailed(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> Result<DiscoveryOutcome, InverseRefusal> {
+        let facts = transition_facts(transition)?;
+        let target_expression = StateExpression::new(target.target().clone());
+        let residual = defect_with_facts(&facts, transition, &target_expression)?;
+
+        // --- correction by inversion (T11.38.2) --------------------------------
+        let mut potential = LinearEquation::zero();
+        if !residual.is_zero() {
+            if basis.is_empty() {
+                return Err(InverseRefusal::EmptyBasis);
+            }
+            let columns: Vec<LinearEquation> = basis
+                .elements()
+                .iter()
+                .map(|element| {
+                    generator_defect(&facts, &element.generator)
+                        .relation()
+                        .clone()
+                })
+                .collect();
+            match solve_exact_bounded(residual.relation(), &columns, budget) {
+                SolveOutcome::Solved(coefficients) => {
+                    potential = combine(basis, &coefficients);
+                    check_non_vacuous(target.target(), &potential, basis, &coefficients)?;
+                }
+                SolveOutcome::NoSolution => {
+                    let missing = missing_dependencies(residual.relation());
+                    return Ok(DiscoveryOutcome::Obstruction { residual, missing });
+                }
+                SolveOutcome::BudgetExhausted => {
+                    return Ok(DiscoveryOutcome::BudgetExhausted);
+                }
+            }
+        }
+
+        // --- decomposition discovery (T11.38.3) --------------------------------
+        let mut decomposition = Vec::new();
+        let mut decomposition_replay = LinearEquation::zero();
+        if !target.local().is_empty() {
+            let columns: Vec<LinearEquation> = target
+                .local()
+                .iter()
+                .map(|local| local.equation.clone())
+                .collect();
+            match solve_exact_bounded(target.target(), &columns, budget) {
+                SolveOutcome::Solved(lambdas) => {
+                    for (local, coefficient) in target.local().iter().zip(&lambdas) {
+                        decomposition_replay =
+                            decomposition_replay.add(&local.equation.scale(coefficient));
+                        if !coefficient.is_zero() {
+                            decomposition.push(IntermediateRelation {
+                                label: local.label.clone(),
+                                equation: local.equation.clone(),
+                                coefficient: coefficient.clone(),
+                            });
+                        }
+                    }
+                }
+                SolveOutcome::NoSolution => {
+                    return Ok(DiscoveryOutcome::Obstruction {
+                        residual: ExactResidual::new(target.target().clone()),
+                        missing: missing_for_target(target.target(), target.local()),
+                    });
+                }
+                SolveOutcome::BudgetExhausted => {
+                    return Ok(DiscoveryOutcome::BudgetExhausted);
+                }
+            }
+        }
+
+        // --- obligations and the candidate -------------------------------------
+        let invariant = target
+            .target()
+            .add(&potential.scale(&BasePoly::constant(-1)));
+        let invariant_residual =
+            defect_with_facts(&facts, transition, &StateExpression::new(invariant.clone()))?;
+        if !invariant_residual.is_zero() {
+            return Err(InverseRefusal::CertificateMismatch {
+                detail: format!(
+                    "the corrected form is not conserved: {}",
+                    invariant_residual.render(Base::Symbol)
+                ),
+            });
+        }
+        let mut obligations = vec![ProofObligation::conservation(&invariant_residual)];
+        if !decomposition.is_empty() {
+            obligations.push(ProofObligation::decomposition(&decomposition_replay));
+        }
+        if !potential.is_zero() {
+            obligations.push(ProofObligation::non_vacuity(&potential));
+        }
+        Ok(DiscoveryOutcome::Candidate {
+            potential: StateExpression::new(potential),
+            decomposition,
+            obligations,
+        })
+    }
+
+    /// Build the correction certificate for a run that does not request a
+    /// decomposition.  This is the T11.38.2 artefact: `I = F - G` and
+    /// `D_T I = 0`.
+    pub fn certify(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> Result<InverseCertificate, InverseRefusal> {
+        let no_decomposition = ArithmeticRelation::target_only(target.target().clone());
+        let outcome = self.discover_detailed(transition, &no_decomposition, basis, budget)?;
+        match outcome {
+            DiscoveryOutcome::Candidate { potential, .. } => {
+                let potential = potential.relation().clone();
+                let invariant = target
+                    .target()
+                    .add(&potential.scale(&BasePoly::constant(-1)));
+                let residual = defect(transition, &StateExpression::new(invariant.clone()))?;
+                let (coefficients, labels) =
+                    self.solved_coefficients(transition, target, basis, budget)?;
+                let certificate = InverseCertificate {
+                    target: target.target().clone(),
+                    potential,
+                    invariant,
+                    coefficients,
+                    labels,
+                    residual,
+                };
+                certificate.check(transition, basis)?;
+                Ok(certificate)
+            }
+            DiscoveryOutcome::Obstruction { residual, .. } => {
+                Err(InverseRefusal::CertificateMismatch {
+                    detail: format!(
+                        "no correction within the basis: {}",
+                        residual.render(Base::Symbol)
+                    ),
+                })
+            }
+            DiscoveryOutcome::BudgetExhausted => Err(InverseRefusal::CertificateMismatch {
+                detail: "the search budget was exhausted".to_string(),
+            }),
+            DiscoveryOutcome::Unsupported => Err(InverseRefusal::CertificateMismatch {
+                detail: "the run was unsupported".to_string(),
+            }),
+        }
+    }
+
+    fn solved_coefficients(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> Result<(Vec<BasePoly>, Vec<String>), InverseRefusal> {
+        let facts = transition_facts(transition)?;
+        let target_expression = StateExpression::new(target.target().clone());
+        let residual = defect_with_facts(&facts, transition, &target_expression)?;
+        if residual.is_zero() {
+            return Ok((
+                vec![BasePoly::zero(); basis.len()],
+                basis
+                    .elements()
+                    .iter()
+                    .map(|element| element.label.clone())
+                    .collect(),
+            ));
+        }
+        let columns: Vec<LinearEquation> = basis
+            .elements()
+            .iter()
+            .map(|element| {
+                generator_defect(&facts, &element.generator)
+                    .relation()
+                    .clone()
+            })
+            .collect();
+        match solve_exact_bounded(residual.relation(), &columns, budget) {
+            SolveOutcome::Solved(coefficients) => Ok((
+                coefficients,
+                basis
+                    .elements()
+                    .iter()
+                    .map(|element| element.label.clone())
+                    .collect(),
+            )),
+            SolveOutcome::NoSolution => Err(InverseRefusal::CertificateMismatch {
+                detail: "no exact correction exists within the basis".to_string(),
+            }),
+            SolveOutcome::BudgetExhausted => Err(InverseRefusal::CertificateMismatch {
+                detail: "the search budget was exhausted".to_string(),
+            }),
+        }
+    }
+}
+
+impl InverseTelescoper for ExactInverseTelescoper {
+    fn discover(
+        &self,
+        transition: &SemanticTransition,
+        target: &ArithmeticRelation,
+        basis: &AdmissibleBasis,
+        budget: &SearchBudget,
+    ) -> DiscoveryOutcome {
+        match self.discover_detailed(transition, target, basis, budget) {
+            Ok(outcome) => outcome,
+            Err(_) => DiscoveryOutcome::Unsupported,
+        }
+    }
+}
+
+/// `G = Σ_j λ_j G_j`.
+fn combine(basis: &AdmissibleBasis, coefficients: &[BasePoly]) -> LinearEquation {
+    let mut potential = LinearEquation::zero();
+    for (element, coefficient) in basis.elements().iter().zip(coefficients) {
+        potential = potential.add(&element.generator.relation().scale(coefficient));
+    }
+    potential
+}
+
+/// Enforce T11.38.2's non-vacuity rules on a solved correction.
+fn check_non_vacuous(
+    target: &LinearEquation,
+    potential: &LinearEquation,
+    basis: &AdmissibleBasis,
+    coefficients: &[BasePoly],
+) -> Result<(), InverseRefusal> {
+    if !target.is_zero() && potential.same_as(target) {
+        return Err(InverseRefusal::VacuousCorrection);
+    }
+    for (element, coefficient) in basis.elements().iter().zip(coefficients) {
+        if coefficient.is_zero() {
+            continue;
+        }
+        if !element.constrained {
+            return Err(InverseRefusal::UnconstrainedVariable {
+                label: element.label.clone(),
+            });
+        }
+        if !element.contributes {
+            return Err(InverseRefusal::NonContributingCorrection {
+                label: element.label.clone(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The residual's directions as semantic dependencies the basis did not cover.
+fn missing_dependencies(residual: &LinearEquation) -> Vec<SemanticDependency> {
+    residual
+        .terms()
+        .iter()
+        .map(|(quantity, _)| SemanticDependency {
+            symbol: Symbol::unknown(&quantity.render()),
+            role: DependencyRole::Unaccounted,
+        })
+        .collect()
+}
+
+/// The target quantities not spanned by the decoded local equations.
+fn missing_for_target(target: &LinearEquation, local: &[LocalEquation]) -> Vec<SemanticDependency> {
+    let spanned: BTreeSet<Quantity> = local
+        .iter()
+        .flat_map(|local| local.equation.terms().iter().map(|(q, _)| q.clone()))
+        .collect();
+    target
+        .terms()
+        .iter()
+        .filter(|(quantity, _)| !spanned.contains(quantity))
+        .map(|(quantity, _)| SemanticDependency {
+            symbol: Symbol::unknown(&quantity.render()),
+            role: DependencyRole::Unaccounted,
+        })
+        .collect()
+}
