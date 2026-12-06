@@ -206,3 +206,25 @@ Stopped after the final capture.  Exact goals: the two in §4.  Goal 0 and goal 
 are **not** closed; the count is **2** (unchanged from XCII.223), but the
 residual in each is now pure arithmetic rather than the symbolic conditional PC
 that blocked XCII.223.  No judge `OK`/`PROFILE` is claimed.
+
+---
+
+## 10. Append-only check (XCII.232, T11.43.6): the recorded sizes reproduce
+
+No correction is needed for XCII.224; this note only records the mechanical
+reproduction of §3 Capture 3.  Nothing above is edited.
+
+```
+$ stat -c '%s %n' .bench/xcii224/final3/emitted.tactic
+436247 .bench/xcii224/final3/emitted.tactic
+$ sha256sum .bench/xcii224/final3/emitted.tactic
+0b92f6e81b7eb4858428f00735f54bfa8fe8f620113c83b0a9f4fa097a218c3b  .bench/xcii224/final3/emitted.tactic
+$ target/debug/capture_outcome classify --transcript .bench/xcii224/final3/emitted.console \
+    --exit-code 0 --problem 3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd \
+    --attempt 7ea916630e861f74a5258ff119c354ce77347f9f62c9a019132585f944df172f
+{"outcome":"Residual","problem":"3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd","attempt":"7ea916630e861f74a5258ff119c354ce77347f9f62c9a019132585f944df172f","subgoals":2,"snapshot_sha256":"d3d73df5b8f7edf0522dbb5566e59ab198c4f181c83a977a9d3cf79fab8a71b2","snapshot_bytes":10780,"verified_close":false}
+```
+
+Artifact `436247 B` / `0b92f6e8…`, snapshot `10780 B` / `d3d73df5…`: both match
+§3 Capture 3 exactly.  The XCII.224 commit message's `436247 B` / `10780 B` are
+correct.

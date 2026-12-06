@@ -286,3 +286,24 @@ Stopped after the second official capture; the final tree was re-verified by the
 (`pc + 0x10 → pc + 0x84`).  Goal 0 (the accumulator congruence) is **closed**;
 the count is **2**, not 3.  The ensures are **not** closed; the prologue attempt
 is recorded with its exception in §7.
+
+---
+
+## 11. Append-only check (XCII.232, T11.43.6): the recorded sizes reproduce
+
+No correction is needed for XCII.223; this note only records the mechanical
+reproduction of §5.  Nothing above is edited.
+
+```
+$ stat -c '%s %n' .bench/xcii223/final/emitted.tactic
+428103 .bench/xcii223/final/emitted.tactic
+$ sha256sum .bench/xcii223/final/emitted.tactic
+457c7f09b52b556acb00838084d942ff24cb3afecdf49cba998ebb9a58d9954e  .bench/xcii223/final/emitted.tactic
+$ target/debug/capture_outcome classify --transcript .bench/xcii223/final/emitted.console \
+    --exit-code 0 --problem 3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd \
+    --attempt 659c155b2c957843c7ecec2dc3dd712f3950596f882e45e0e13cf38bfb020415
+{"outcome":"Residual","problem":"3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd","attempt":"659c155b2c957843c7ecec2dc3dd712f3950596f882e45e0e13cf38bfb020415","subgoals":2,"snapshot_sha256":"d5c2e646be275964b241ddbb6b3ad982495ab660f2f592ee47c78a0a1c316eb2","snapshot_bytes":6797,"verified_close":false}
+```
+
+Artifact `428103 B` / `457c7f09…`, snapshot `6797 B` / `d5c2e646…`: both match
+§5 exactly.  The XCII.223 commit message's `428103 B` / `6797 B` are correct.
