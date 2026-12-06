@@ -14258,8 +14258,14 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   shows the discovery branch fired, and the stamped kernel accepts `D_T I = W*(pass)`.
 - [ ] **T11.40.9.2** Seal the pilot (frozen compiler, withheld human proofs, audited access) before
   the first loop family that is not `madd`.
-- [ ] **T11.40.9.3** Ablation at equal budget: no `W` and no monomials (expect `Obstruction`) vs
+- [x] **T11.40.9.3** Ablation at equal budget: no `W` and no monomials (expect `Obstruction`) vs
   both (expect `Candidate`); record the outcome trio and the path that produced each.
+  **XCII.187 — done.** Budget 4096, real decoded `madd`: A0 no ghost/no monomials `Obstruction`;
+  A1 ghost/no monomials `Unsupported`; A2 no ghost/monomials `Obstruction`; A3 both
+  `Candidate{ResidualMonomial}` (`I = Z_k + C_k*W − S_k`, potential `−C_k*W`). A0/A2 report
+  `ProvenInconsistent` via a separating functional: a target monomial occurs in no column, which is
+  a genuine span argument and means *not representable in that basis*, not that the invariant is
+  absent. Receipt `research/receipts/xcii187-ablation.md`.
 - [ ] **T11.40.9.4** Three-class experiment, no target-specific invariant supplied: variable-length
   addition (weighted carry potential), unseen multiply-accumulate, nested multiplication loop;
   arms = static symbolic solver, ordinary residual-directed inference, full DSFB with adaptive
@@ -14271,9 +14277,11 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   the `madd` development case before any non-`madd` family is attempted.
 
 #### T11.40.10 — Generalisation claims are hypotheses until measured
-- [ ] **T11.40.10.1** One ghost per **memory-index expression**, not per loop counter: row-wise
+- [x] **T11.40.10.1** One ghost per **memory-index expression**, not per loop counter: row-wise
   loops writing `z[i+j]` use a single `W_{i+j}` (reset at each outer step) to hold degree 2
   rather than degree 3. Test it; do not assert it.
+  **XCII.187 — plan + test only.** `plan_memory_index_ghosts` yields one ghost for `i+j` with
+  `resets_at_outer_step`; it is not yet consumed by `emit`, and the receipt says so.
 - [ ] **T11.40.10.2** Template = weighted outputs + `W*carry` − weighted input sums. Check it
   against `bignum_add`, `cmadd` and Montgomery reduction **after** `madd` closes, and report each
   as tested/refuted, not as covered.
