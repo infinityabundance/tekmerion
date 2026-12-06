@@ -14770,3 +14770,151 @@ consistency, not a temporal decision advantage. The priority order below is the 
 3. T11.42.3 (seal the targets) — protects everything after.
 4. T11.42.5/.6 (accumulator and the `TRY` lint), then T11.42.4 (real-ambiguity DSFB).
 5. T11.42.7–T11.42.11 as capacity allows; T11.42.12 is standing.
+
+### T11.43 Intake 2026-12-06 (16:39 UTC + follow-up + FRF + Gemel): observed closures, pilot hardening, forensic diagnosis
+
+Append-only. State at intake: `staging` at `2f46f1e`; live `madd` residual **2 goals**; coverage
+**253/898**; the sealed manifest `4437f90f…` is frozen. The reviewer's 16:39 snapshot (through
+XCII.222, residual 3) is older than the tree; the current tree is XCII.225 with residual 2.
+
+#### T11.43.0 — Corrections of record
+- [ ] **T11.43.0.1** Reconcile the reporting discrepancy: the XCII.222 commit message says artifact
+  `418899` B and snapshot `36195` B, while that receipt records `421091` and `34676` B (and the
+  XCII.223 capture is `428103`/`6797`). Determine the correct values from the capture directories
+  and record an append-only correction; then adopt T11.43.6 so it cannot recur.
+- [ ] **T11.43.0.2** The reviewer's retraction is accepted: the XCII.175 remainder obstruction was
+  an **incomplete basis**, not the coefficient ring. `W` remains justified for the carry potential
+  only (arm 8). No earlier receipt may be rewritten; add the retraction where the claim was made.
+
+#### T11.43.1 — P3's closure must be observed, not inferred (P0)
+- [ ] **T11.43.1.1** The receipt infers P3 closed from its absence in the residual; the capture
+  reports only `verified_close: false`. Absence of evidence is not evidence, given the `TRY`
+  history. Add a **strict** variant that wraps the discovered chain so the capture **errors** if
+  P3 leaves goals (`tac THEN NO_TAC`, no `TRY`), and run it once.
+- [ ] **T11.43.1.2** Better: extract P3 as a **standalone theorem** and check it on the stamped
+  kernel, recording `hyps` and the axiom mask. Then the sentence "a kernel-accepted subproof whose
+  construction is `discovered`" is licensed.
+- [ ] **T11.43.1.3** Record which of the two was achieved; never claim the stronger one.
+
+#### T11.43.2 — The ablation must share its target (P0)
+- [ ] **T11.43.2.1** Arms 1–4 return `Candidate{Decomposition}` (the remainder split); arm 8 returns
+  `Candidate{ResidualMonomial}` (the carry potential). The table compares answers to two different
+  questions.
+- [ ] **T11.43.2.2** Fix the target across all eight arms — the **outer back-edge conservation
+  relation** — and report per arm whether it yields a certificate for *that* relation.
+- [ ] **T11.43.2.3** The corrected table answers whether `W` is necessary; record the actual result.
+
+#### T11.43.3 — Pre-register the pilot's difficulty strata (P0, before any run)
+- [ ] **T11.43.3.1** Classify each of the 12 frozen targets **from object code only** (loop nesting,
+  calls, length parameter), using Tekmerion's own decoder; do not open the upstream proofs.
+- [ ] **T11.43.3.2** Commit the expected outcome per stratum (loop vs straight-line; small vs large)
+  **before** the first run. Do not change the target set.
+- [ ] **T11.43.3.3** Record the contamination rule: the local clone keeps code inside the proof
+  `.ml` files, so a model read counts as taint; classification uses the decoder, not the proofs.
+
+#### T11.43.4 — Goal 0 as a second discovered closure (P0)
+- [ ] **T11.43.4.1** The identity `A − R = −2^192 * bitval(carry_s7)` depends on the partial-sum
+  split, the appended-term product identity and carry telescoping — constant-coefficient
+  telescoping, the inverse telescoper's home ground.
+- [ ] **T11.43.4.2** Feed the decoded body to the engine and supply the `X6`–`X8` stability facts
+  from the keep-step stepper, so the lemma names, `ARITH_RULE` constants and the `LET_TRANS`
+  witness come from the certificate, not from hand-written strings.
+- [ ] **T11.43.4.3** The tests must check that the tactic **proves something**, not that strings
+  appear. Replace the string assertions with a strict/standalone check.
+
+#### T11.43.5 — Finish the lint (P1)
+- [ ] **T11.43.5.1** Of 19 `TRY` occurrences in the `madd` tactic, 8 are allowed and 11 are
+  violations; none was fixed. Fix them or record each with its observable-residual justification.
+- [ ] **T11.43.5.2** Run the lint over the harness, capture and adjudication code, not only the text
+  a caller passes in.
+- [ ] **T11.43.5.3** Add the empty-output check (a scan that sees nothing must fail closed) and
+  gate CI on it.
+
+#### T11.43.6 — Commit messages from receipts (P1)
+- [ ] **T11.43.6.1** The receipt and commit message disagree on numbers (T11.43.0.1), and a commit
+  says "xcii216 4 passed" while the file defines five test functions. Generate the numeric parts of
+  commit messages from the receipt/command output, or check them mechanically before committing.
+- [ ] **T11.43.6.2** Add a check that the test count cited in a commit message matches the actual
+  `#[test]` count where a single suite is cited.
+
+#### T11.43.7 — Harden the sealed pilot (review §6)
+- [ ] **T11.43.7.1** Freeze the actual **engine executable, library and permitted dependency
+  closure**, not just the target list.
+- [ ] **T11.43.7.2** Extract and hash the permitted **formal queries** separately from the upstream
+  `.ml` files, which contain the human proofs.
+- [ ] **T11.43.7.3** Mechanically prevent access to target proof bodies and equivalent
+  target-specific correctness theorems during a sealed run.
+- [ ] **T11.43.7.4** Eventually supplement the public-corpus pilot with externally curated,
+  previously unpublished machine code (recorded as a future requirement).
+
+#### T11.43.8 — Derive the emitter's target-shaped formulas (review §7A)
+- [ ] **T11.43.8.1** `body_accumulator` spells `val (read (memory :> bytes64 (word_add (word z)
+  (word (8 * i))))) s1)` and the diagonal bound involving `i`, `m`, `n`, `i'` directly.
+- [ ] **T11.43.8.2** Derive them from the coarse accumulator, the destination partition, the
+  diagonal domain and the state-role mapping, so the construction survives an unfamiliar
+  implementation.
+
+#### T11.43.9 — Selective semantic retention by dependency closure (review §7B)
+- [ ] **T11.43.9.1** The accumulator residual carries 267 hypotheses. Replace indiscriminate
+  retention with the **dependency closure** of the coarse obligation: old accumulator, operand
+  correspondence, product decomposition, carry chain, register stability, partial sum, overflow.
+- [ ] **T11.43.9.2** The coarse structure determines which fine evidence survives; record the
+  dependency set per obligation.
+
+#### T11.43.10 — Fail-open diagnostics must preserve failure information (review §7C)
+- [ ] **T11.43.10.1** A premise-identity comment does not establish observability. Record the
+  attempted transformation, the original goal, the produced premises when available, the failure
+  reason, and whether the proof state was restored.
+- [ ] **T11.43.10.2** Failed transformations are research signal for DSFB; preserve them as typed
+  records, not as swallowed exceptions.
+
+#### T11.43.11 — FRF: forensic residual diagnosis (proposal)
+- [ ] **T11.43.11.1** Introduce typed `Assumption`, `AssumptionUse` (assumption, transformation,
+  obligation, context, required/retained/discarded facts) and `Defeater`; the dependency edges are
+  the load-bearing part.
+- [ ] **T11.43.11.2** Backward dependency tracing from a residual atom to its semantic definition,
+  and from there to where the relationship ceased to be available.
+- [ ] **T11.43.11.3** Replay XCII.8–9 (the P-521 signed-overflow countermodel) as an FRF diagnostic
+  development case: authority, court, capture, residual, endoduction, route, disposition, claim.
+- [ ] **T11.43.11.4** Adopt support-algebra revocation (least fixed point) for claims; an admitted
+  support leaf is not a true proposition.
+- [ ] **T11.43.11.5** Defeater statuses: Open, Diagnosed, Refuted, Locally resolved, Universally
+  discharged, Stale, Unknown. A digest proves content identity, not evidential sufficiency; a
+  single repair never discharges a universal assumption.
+- [ ] **T11.43.11.6** Coarsen failure explanations L0–L4 (primitive, semantic, arithmetic, compiler,
+  assurance) and store the hierarchy in the bank.
+- [ ] **T11.43.11.7** Discriminating probes (FRF-Fuzz precedent/falsify) to break the temporal DSFB
+  tie; measure probes-to-diagnosis.
+- [ ] **T11.43.11.8** Literature positioning: Reiter 1987, CEGAR 2000, ATMS, delta debugging,
+  verification-aware fault localisation (arXiv 2608.05399), with the novelty claim scoped to
+  hierarchical residual-directed diagnosis and certified repair.
+
+#### T11.43.12 — Gemel: longitudinal engineering memory (proposal)
+- [ ] **T11.43.12.1** A thin Tekmerion→Gemel evidence adapter with provider-typed identities
+  (Gemel GID ≠ theorem digest ≠ FRF receipt).
+- [ ] **T11.43.12.2** Record one complete XCII.8–9 diagnostic trajectory; retrieve that precedent
+  for a new missing semantic dependency; certify the resulting repair.
+- [ ] **T11.43.12.3** Dependency-scoped freshness (transitive dependencies of the verification
+  claim), not source-state equality; `supported` ≠ `proved`.
+- [ ] **T11.43.12.4** The DSFB signature bank becomes a rebuildable projection of admitted
+  historical precedents; one source of truth.
+- [ ] **T11.43.12.5** Three reuse levels: exact, certified transport, structural precedent; never
+  let structural similarity masquerade as exact proof identity.
+- [ ] **T11.43.12.6** Separate memory domains: development, sealed, experimental, certified; no
+  automatic retrieval into a sealed experiment.
+- [ ] **T11.43.12.7** Exploration plane vs evidence plane; promote experimental boundaries, not
+  every transient inference.
+- [ ] **T11.43.12.8** Longitudinal residuals `r^(l)_{v,t,p}` with differences along explicit
+  revision edges, never adjacent timestamps.
+- [ ] **T11.43.12.9** Measure leverage `L_N` against cold verification, plain caching, structural
+  precedent and the full architecture.
+- [ ] **T11.43.12.10** Record the Gemel limitations found: coarse freshness, supported≠proved,
+  lexical index not a proof-dependency graph, court runner not an immutable proof environment.
+
+#### T11.43.13 — Order of execution
+1. T11.43.1 (observe P3), T11.43.3 (pilot strata), T11.43.4 (goal 0 by discovery).
+2. T11.43.2 (ablation target), T11.43.7 (pilot hardening).
+3. T11.43.5/.6/.0 (lint, commit hygiene, reconciliation).
+4. T11.43.8–T11.43.10 (emitter derivation, selective retention, diagnostics).
+5. T11.43.11 (FRF) then T11.43.12 (Gemel), narrowly, after the mathematical closure.
+6. Do not add another major abstraction before the end-to-end demonstration.
