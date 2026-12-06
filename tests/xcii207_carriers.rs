@@ -273,10 +273,11 @@ fn the_emitted_tactic_carries_the_guarded_p1_p3_closers() {
         "P1 lost the accumulator reform:\n{tactic}"
     );
     // Both premise branches are guarded, so a failure leaves the premise rather
-    // than reverting the whole carrier (capture 1's behaviour).
+    // than reverting the whole carrier (capture 1's behaviour).  XCII.208 moved
+    // the guard's first step to the `ADD1`/`SUB_0` normalisation.
     assert!(
         tactic
-            .matches("TRY (ASM_REWRITE_TAC[ADD_ASSOC] THEN")
+            .matches("TRY (RULE_ASSUM_TAC(REWRITE_RULE[ADD1; SUB_0])")
             .count()
             >= 2,
         "the two premise branches are not both guarded:\n{tactic}"
