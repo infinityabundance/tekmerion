@@ -12175,7 +12175,7 @@ pub fn inner_padown_close(
                         "SUBGOAL_THEN `{t5} = {t1}` ASSUME_TAC THENL [ \
                          SUBGOAL_THEN `{t5} = {b5}` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
                          SUBGOAL_THEN `{t1} = {b1}` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
-                         SUBGOAL_THEN `bignum_from_memory ({ptr},{cnt}) {post} = bignum_from_memory ({ptr},{cnt}) {pre}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+                         SUBGOAL_THEN `bignum_from_memory ({ptr},{cnt}) {post} = bignum_from_memory ({ptr},{cnt}) {pre}` ASSUME_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
                          ASM_REWRITE_TAC[]; ALL_TAC ]"
                     )
                 };
@@ -12231,6 +12231,16 @@ pub fn inner_padown_close(
                 let lfact = format!("({bi} * ({c}) + {bi} * {zi}) + Rghost = {cv} + {s1sum}");
                 let bicvz = format!("{bi} * ({c}) + {zreg}");
                 let decomp_eq = format!("{zreg} = {bi} * {zi} + Rghost");
+                // XCII.209: `prestore_decomposition` proves the
+                // `bignum_from_memory` form (its `BIGNUM_FROM_MEMORY` rewrite
+                // needs that left-hand side), while the conservation premise
+                // (H44) is stated in the `read (memory :> bytes ...)` form.
+                // Prove the bignum form, then bridge it to the `read` form
+                // with `GSYM BIGNUM_FROM_MEMORY_BYTES`.
+                let decomp_bnf = format!(
+                    "bignum_from_memory (word {},{}) s1 = {bi} * {zi} + Rghost",
+                    kernel.result, kernel.len_p
+                );
                 // XCII.208: normalise the premise goal and the carrier
                 // hypotheses into the `x + 1` form before any matching, so the
                 // `SUC`-vs-`+ 1` and `- 0` differences do not defeat the
@@ -12239,7 +12249,8 @@ pub fn inner_padown_close(
                 let p3 = format!(
                     "{normalise} THEN \
                      ASM_REWRITE_TAC[ADD_ASSOC] THEN \
-                     SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{decomp_bnf}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
+                     SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN \
                      REWRITE_TAC[GSYM EXP_MULT] THEN \
                      SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
                      SUBGOAL_THEN `{lfact}` ASSUME_TAC THENL [ \
@@ -12271,7 +12282,7 @@ pub fn inner_padown_close(
                        REWRITE_TAC[ASSUME `{mid_fact}`; ASSUME `{high_fact}`; GSYM EXP_ADD; ARITH_RULE `2 * 64 = 64 + 64`; LEFT_ADD_DISTRIB; GSYM MULT_ASSOC] THEN ARITH_TAC; \
                        ALL_TAC ] THEN \
                      SUBGOAL_THEN `{p5sum} = {p1sum}` ASSUME_TAC THENL [ {single_cong} ; ALL_TAC ] THEN \
-                     ASM_REWRITE_TAC[]"
+                     ASM_REWRITE_TAC[ADD_ASSOC]"
                 );
                 format!(
                     "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
