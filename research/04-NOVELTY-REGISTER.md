@@ -189,3 +189,79 @@ The discovered `W*C` on `madd` coincides with Harrison's hand-written expression
 validates the **mechanism** on a target whose answer was already in the trusted corpus; it is **not**
 blind-discovery evidence for the contribution hypothesis. Any novelty claim that rests on `madd`
 must carry this note.
+
+---
+
+## Table E — Coarsening and refinement prior art (2026-12-06, XCII.195, T11.41.10)
+
+This table positions the integration claimed by T11.41 — **exact, temporally
+informed residual-signature coarsening** — against the abstraction-refinement and
+equality-saturation literature. Every entry carries an explicit `verified:` field.
+`verified: no` means the source is named from general knowledge or a secondary
+survey and was **not** fetched or checked in this cycle; it is not a claim that
+the source is wrong, only that it was not verified here. `verified: yes` names the
+DOI/arXiv record that was checked.
+
+- **Algebraic multigrid (AMG) / adaptive smoothed aggregation — coarse correction
+  and selective refinement.** Classical AMG builds a coarse-grid correction and
+  refines adaptively where the coarse correction is insufficient. verified: no
+  (named from general knowledge; no precise reference fetched in this cycle).
+  relation: a coarse correction selected by measuring a fine residual, and
+  selective refinement where the coarse signal fails. overlap with this work: the
+  coarse/detail split and “refine only where the coarse correction is
+  insufficient” are established. difference: AMG targets linear systems and does
+  not carry an exact, kernel-checked residual identity or a theorem-proving cost
+  model.
+- **Giacobazzi, Ranzato, Scozzari, *Making Abstract Interpretations Complete*,
+  Journal of the ACM, 2000** — abstraction completeness and refinement.
+  verified: no (citation as supplied in the brief; not fetched/checked this
+  cycle). relation: completeness of an abstract interpretation is repaired by
+  refining the abstract domain; a coarse domain can be too coarse to prove a
+  property. overlap with this work: the coarse projection can lose a distinction,
+  so refinement is required. difference: abstract-interpretation completeness is
+  about domain refinement for a property, not an exact residual equation solved
+  and certified; the coarse-zero-with-detail disqualification here is an exact
+  algebraic identity, not a Galois-connection completeness condition.
+- **CEGAR — counterexample-guided abstraction refinement.** verified: no (standard
+  technique; not fetched this cycle). relation: an abstract model is refined when a
+  spurious counterexample is found. overlap with this work: refinement is
+  triggered by a discrepancy between the abstraction and the concrete object.
+  difference: CEGAR refines a model against a counterexample trace; here the trigger
+  is an exact residual `r ≠ 0` from a lifted machine transition, and the response is
+  a certified correction term, not a model refinement.
+- **Predicate abstraction with adjustable-block encoding (Beyer, Keremoglu)** —
+  granularity affects verification cost. verified: no (citation as given in the
+  brief; not fetched/checked this cycle). relation: the block encoding — the
+  granularity of the abstraction — changes the cost of verification. overlap with
+  this work: the experiment of this cycle measures atoms/providers/monomials at
+  two granularities (flat vs grouped). difference: ABE is a SAT encoding choice for
+  predicate abstraction; the measured quantities here are exact residual monomials
+  and the correction the solver returns, and no claim is made that the granularity
+  ordering transfers.
+- **Willsey, Nandi, Wang, Flatt, Tatlock, Panchekha (2021), “egg: Fast and Extensible
+  Equality Saturation”, POPL 2021, DOI 10.1145/3434304, arXiv:2004.03082.**
+  verified: yes. relation: equality saturation with e-graphs and an extensible
+  rewrite/analysis interface; cost- and extraction-aware. overlap with this work:
+  representation choice and extraction under a cost model are prior art, and a
+  rewrite system is a legitimate way to expand a representation. difference: egg
+  saturates equalities over a term language with rewrites; the present work derives
+  an exact residual from a transition, expands the *algebraic* representation
+  (ghost weight, monomial degree) in response to that residual, and requires a
+  kernel-checked certificate. No comparative result against egg is claimed.
+
+**Caveat — multigrid does not transfer automatically.** AMG convergence is a
+statement about a linear operator and its coarse-grid correction; it says nothing
+about the validity of a coarse residual for a theorem prover, where the coarse
+projection must lift exactly (`lift(coarse) + detail = original`) and the
+correction must be certified. A coarse grid that converges numerically can still
+drop the residual that matters (`CoarseZeroWithDetail`). The connection between
+multigrid convergence and residual-signature coarsening in theorem proving needs
+its own formal analysis and is not claimed here.
+
+**Scope of the novelty claim.** Novelty is claimed only for the **integration** —
+*exact, temporally informed residual-signature coarsening* — not for its
+components. Coarse correction and adaptive refinement (AMG), abstraction
+completeness and refinement (Giacobazzi–Ranzato–Scozzari), counterexample-guided
+refinement (CEGAR), granularity-aware encodings (ABE), and cost-aware extraction
+after equality saturation (egg) are all prior art. The components are not new; only
+the claimed composition is, and it is not established to beat any prior method.

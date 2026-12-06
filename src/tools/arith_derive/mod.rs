@@ -49,6 +49,7 @@
 mod ablation;
 mod check;
 mod coarsen;
+mod configs;
 mod construct;
 mod defect;
 mod destination;
@@ -72,6 +73,7 @@ mod sum;
 pub use ablation::*;
 pub use check::*;
 pub use coarsen::*;
+pub use configs::*;
 pub use construct::*;
 pub use defect::*;
 pub use destination::*;
