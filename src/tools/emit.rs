@@ -12003,11 +12003,17 @@ fn inner_padown_close(
 ///
 ///  * **init** `W = 1` (the ghost's value at `f = 0`);
 ///  * **back edge** `W' = B*W` (the degree-2 weight step);
-///  * **exactness** the two-word carry fits (`C < B^2`, so `C + z_old + P < B^3`
-///    with each stored/added limb `< B`);
+///  * **exactness** the two-word carry fits (`C < B^2`); XCII.181 derives it
+///    from the word bounds: `VAL_BOUND` at `int64` gives each read `< B`, and
+///    `a < B /\ b < B ==> a + B*b < B*B` is proved once by `ARITH_TAC` and
+///    instantiated (a bare `ARITH_TAC` cannot see hypotheses);
 ///  * **exit** `Z + B^p*C = Z_orig + S` — the discovered conservation at the
 ///    loop extent, rendered through the same `nsum`/`lowdigits` lowerer the loop
-///    invariant uses.
+///    invariant uses.  XCII.181 discharges it from the invariant the exit
+///    simulation transports: `ARM_SIM_TAC` carries the loop-end equality to the
+///    post-exit state (the exit instructions store nothing), so the obligation
+///    is that equality in the `bignum_from_memory` spelling, closed by
+///    `BIGNUM_FROM_MEMORY_BYTES` and the hypothesis.
 ///
 /// Each obligation is emitted as a real `SUBGOAL_THEN` so a kernel refusal is an
 /// observable residual rather than a silently dropped step; the attempt is
@@ -12085,12 +12091,21 @@ fn render_discovered_invariant_exit(
                         SUBST1_TAC THENL [ARITH_TAC; REWRITE_TAC[EXP_ADD; MULT_AC]]"
         .to_string();
     let exactness = format!("{low} + 2 EXP 64 * {high} < 2 EXP 128");
+    // XCII.181: the bound is *derived*, not assumed, and the finishing step is
+    // a general arithmetic fact rather than a bare `ARITH_TAC`.  `ARITH_TAC` is
+    // `CONV_TAC (EQT_INTRO o ARITH_RULE)`, so it converts only the goal and never
+    // sees the hypotheses: the two `VAL_BOUND` bounds assumed immediately before
+    // it were invisible to it, which is why the obligation stayed open.  The
+    // general fact `a < B /\ b < B ==> a + B*b < B*B` is proved once (there the
+    // bounds are part of the converted term), then instantiated at the two reads.
     let exact_attempt = format!(
-        "SUBGOAL_THEN `val (read {low_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
-         [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
-         SUBGOAL_THEN `val (read {high_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
-         [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {high_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
-         ARITH_TAC"
+        "SUBGOAL_THEN `!a:num b:num. a < 2 EXP 64 /\\ b < 2 EXP 64 ==> a + 2 EXP 64 * b < 2 EXP 128` ASSUME_TAC THENL \
+         [ ARITH_TAC ; \
+           SUBGOAL_THEN `val (read {low_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
+           [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
+           SUBGOAL_THEN `val (read {high_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
+           [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {high_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
+           FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] ]"
     );
     Some(format!(
         "(* XCII.180: the exit consumes the discovered invariant \
@@ -12104,7 +12119,7 @@ fn render_discovered_invariant_exit(
              SUBGOAL_THEN `{exactness}` ASSUME_TAC THENL\n\
              [ (TRY ({exact_attempt}) THEN ALL_TAC) ;\n\
                SUBGOAL_THEN `{conservation}` ASSUME_TAC THENL\n\
-               [ (TRY (ASM_REWRITE_TAC[]) THEN ALL_TAC) ;\n\
+               [ (TRY (REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]) THEN ALL_TAC) ;\n\
                  {stitch} ] ] ] ]"
     ))
 }
