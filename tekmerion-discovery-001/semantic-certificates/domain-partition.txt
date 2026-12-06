@@ -1,0 +1,23 @@
+# Semantic certificate — domain partition
+#
+# Probe: tests/xcii184_representation.rs, tests
+#   the_domain_partition_concludes_the_whole_array_difference
+#   without_non_overlap_the_partition_is_unsupported
+# Command (actually run):
+#   tools/cap.sh --timeout 1200 12G -- cargo test --offline \
+#     --test xcii184_representation -- --nocapture --test-threads=1
+#
+# This probe emits no structured dump for the partition. The semantic facts are
+# in research/receipts/xcii184-representation.md:24-54: the partition concludes
+# the whole-array difference only with a valid NonOverlapCertificate; without one,
+# DomainPartitionDiscovery::conclusion is None and construction is
+# Unsupported(reason). The lines below are the verbatim test outcomes.
+
+running 8 tests
+test a_frozen_value_needs_provenance ... ok
+test the_domain_partition_concludes_the_whole_array_difference ... ok
+test the_four_constructors_have_distinct_admissible_rules ... ok
+test without_non_overlap_the_partition_is_unsupported ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cap.sh: group=913893 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0

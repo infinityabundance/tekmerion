@@ -1,0 +1,124 @@
+{
+  "schema": "tekmerion-discovery-001/manifest@1",
+  "root": "tekmerion-discovery-001",
+  "generated_utc": "2026-12-06T07:29:45Z",
+  "inputs": "inputs/inputs.json",
+  "sealed_capture": {
+    "outcome": "Residual",
+    "subgoals": 5,
+    "verified_close": false,
+    "problem_id": "3827c297f37f883465ecfec166e5f42bea0ebebfa2366871696b4561be33afcd",
+    "attempt_id": "0093fdeef3d22df85b573711e4d836da573f8b967539b82d0180c1695e1a1e0c",
+    "emitted_tactic": {
+      "path": ".bench/xcii185/final/emitted.tactic",
+      "sha256": "45a33956ffce6a220da161b5e19c5a1ec16d02728c6f1d1091bd6bb90782daac",
+      "bytes": 400537,
+      "present_at_generation": true
+    },
+    "snapshot": {
+      "sha256": "c2865cfa407c5d19df440cbe1f47694f4641961fad6e0a0133592eb9b6afc042",
+      "bytes": 25975,
+      "path": null,
+      "note": "No standalone snapshot file in the work directory; the hash and length are the capture's CAPTURE_OUTCOME fields."
+    },
+    "source": "../.bench/xcii185/final/capture.log",
+    "receipt": "research/receipts/xcii185-inner-premises.md"
+  },
+  "artefacts": [
+    {
+      "path": "CLAIMS.md",
+      "sha256": "655ff3f9d322293231ddc295194f049d5ef0188c029067f77fd8b5dba076cc54",
+      "bytes": 6869
+    },
+    {
+      "path": "PROTOCOL.md",
+      "sha256": "668afe088762a6bd3becc3e226075f5b4cb3b434bd97196eec2d558d14e732e1",
+      "bytes": 6506
+    },
+    {
+      "path": "README.md",
+      "sha256": "7d681eef4797ca60597031725979802853b47ab817a0f123182b1f2ea093a569",
+      "bytes": 4257
+    },
+    {
+      "path": "SOUNDNESS.md",
+      "sha256": "0a9fa04888f3426f4cddefee04bd82eb9fb5760f77f207b83566277c482d1065",
+      "bytes": 7688
+    },
+    {
+      "path": "baselines/ablation.md",
+      "sha256": "cc0b693fdc2cac71daf751af55c8468a03675a9b570eb56ae4d1d18a350a2d77",
+      "bytes": 3097
+    },
+    {
+      "path": "baselines/static-symbolic.md",
+      "sha256": "022a1f2f3f9c3b869cb884e2d6e9d5b8d83474c923df705aa1cc3a438ddc20f8",
+      "bytes": 2528
+    },
+    {
+      "path": "build_manifest.py",
+      "sha256": "57136c9124ee667715aeea2a99161d8dbf3229e4df5af038674fb9c79cec2c51",
+      "bytes": 8564
+    },
+    {
+      "path": "discovery/discovered-refinement.md",
+      "sha256": "28f05ca5fc4a6cc29b48a3fbc5b6024c620be59819eb2003a1a3e29cacda3e78",
+      "bytes": 4381
+    },
+    {
+      "path": "discovery/final-proof.md",
+      "sha256": "c2ece04de15588f887854694fc6fa6060901c68aa35f9767af51d04f1abf4eeb",
+      "bytes": 4977
+    },
+    {
+      "path": "discovery/initial-invariant.md",
+      "sha256": "321f203a94bd2fbcceb96837188760183eef0422b52ad89326b65bf58d0e49b6",
+      "bytes": 2947
+    },
+    {
+      "path": "discovery/residual-history.md",
+      "sha256": "f932d5a2524069252922250361c2642a3ec2c58c6bb9e4e52631ed76b8dfabc5",
+      "bytes": 3220
+    },
+    {
+      "path": "inputs/inputs.json",
+      "sha256": "5b97dbb274cce699d20103abb1df046d3cbfae158fc13ea1cf8dfd8ee04774d1",
+      "bytes": 568
+    },
+    {
+      "path": "reproduce.sh",
+      "sha256": "2a0c7b0d3447548008441987c403061e531ca322f221dbe2517de34b7056b5e2",
+      "bytes": 4355
+    },
+    {
+      "path": "results/capture.json",
+      "sha256": "92fa115c7a5469959720b255a9116f3d1044ad6778931f6799d6645e79244322",
+      "bytes": 321
+    },
+    {
+      "path": "results/coverage.md",
+      "sha256": "0f88c50768f6a028d0e686272e4c05104ce551d96da274f269e1bee10a07be19",
+      "bytes": 3282
+    },
+    {
+      "path": "semantic-certificates/README.md",
+      "sha256": "b08f5a6a1be4c99e18716badb941ca7d43de5984721d2f1b6b6b6f20fe6764a9",
+      "bytes": 1226
+    },
+    {
+      "path": "semantic-certificates/derivation-record.txt",
+      "sha256": "7cdd22292f3c22c28052052b2b199c6111c843529527df120f41f99c63301de7",
+      "bytes": 1607
+    },
+    {
+      "path": "semantic-certificates/domain-partition.txt",
+      "sha256": "495e9f56254c61a0a7c029acefb33865b8d4335a1a518564aef8b2acb78a4c37",
+      "bytes": 1177
+    },
+    {
+      "path": "semantic-certificates/solver-report.txt",
+      "sha256": "988225df1760a23dc3a5f5bc2942cd3939823a180ba799d8e887d6d95e5bebb3",
+      "bytes": 1177
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "task_id": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+  "arch": "arm",
+  "note": "Binary inputs are referenced by path and SHA-256, not copied.",
+  "object": {
+    "path": ".bench/s2n-bignum/arm/generic/bignum_madd.o",
+    "sha256": "efbcd67b4041a2d4e909c13558ee06449f4f7b5342ddf151efcbd4ece817d32f",
+    "bytes": 1416,
+    "present": true
+  },
+  "query": {
+    "path": ".bench/xcii162/madd/wd/arm.bignum_madd.BIGNUM_MADD_CORRECT/query.txt",
+    "sha256": "a5c73a3d152896401480dbee20da5822145612044b264bd63147f6f9bffde5a9",
+    "bytes": 925,
+    "present": true
+  }
+}
