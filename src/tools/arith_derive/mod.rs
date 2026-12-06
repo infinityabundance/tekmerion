@@ -48,6 +48,7 @@
 
 mod ablation;
 mod check;
+mod coarsen;
 mod construct;
 mod defect;
 mod eliminate;
@@ -67,6 +68,7 @@ mod sum;
 
 pub use ablation::*;
 pub use check::*;
+pub use coarsen::*;
 pub use construct::*;
 pub use defect::*;
 pub use eliminate::*;
