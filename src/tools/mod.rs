@@ -13,6 +13,7 @@ pub mod challenge;
 pub mod closed_loop;
 pub mod config;
 pub mod corpus;
+pub mod cost;
 pub mod curve_check;
 pub mod derive;
 pub mod disasm;
