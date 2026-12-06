@@ -11967,6 +11967,99 @@ fn carrier_p3_chain(
     )
 }
 
+/// XCII.224 (T11.34.3): inline lemmas the decoded-prologue branch decision uses.
+///
+/// The decoded prologue computes `A = if (i+1) < m then i+1 else m` (the `csel
+/// lo`, i.e. `min(i+1,m)`) and `B = if n <= (i+1) then (i+1)-n else 0` (the
+/// `subs`/`csel hs`, i.e. the clamped `max(0,(i+1)-n)`), then tests `b.ls` on
+/// `word_sub A B`.  `ARM_CONV` expands the flags into the machine condition
+/// `~(val B <= val A /\ ~(val (word_sub A B) = 0))`, so the simulator cannot
+/// decide it from the operand *spellings*.  These lemmas relate the operands to
+/// the natural `MIN`/subtraction, and the pure bridge is the identity
+/// `(~(val l <= val u) \/ val (word_sub u l) = 0) <=> val u <= val l`, so the
+/// branch is exactly the extent dichotomy the residual already carries.
+const MADD_PROLOGUE_BRANCH_HELPERS: &str = r#"let MADD_VAL_CSEL_MIN = prove
+ (`!a:int64 m:num. m < 2 EXP 64 ==> val (if val a < m then a else word m) = MIN (val a) m`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (word m:int64) = m` ASSUME_TAC THENL
+   [REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[MIN] THEN
+  COND_CASES_TAC THENL
+   [SUBGOAL_THEN `val (a:int64) <= m` ASSUME_TAC THENL [POP_ASSUM MP_TAC THEN ARITH_TAC; ALL_TAC] THEN ASM_REWRITE_TAC[];
+    SUBGOAL_THEN `m <= val (a:int64)` ASSUME_TAC THENL [POP_ASSUM MP_TAC THEN ARITH_TAC; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC]) in
+let MADD_VAL_CSEL_SUB = prove
+ (`!a:int64 n:num. n < 2 EXP 64 ==> val (if n <= val a then word_sub a (word n) else word 0) = (val a) - n`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (word n:int64) = n` ASSUME_TAC THENL
+   [REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  COND_CASES_TAC THENL
+   [ASM_REWRITE_TAC[VAL_WORD_SUB_CASES];
+    REWRITE_TAC[VAL_WORD_0] THEN POP_ASSUM MP_TAC THEN ARITH_TAC]) in
+let MADD_LS_PURE = prove
+ (`!u l:int64. (~(val l <= val u) \/ val (word_sub u l) = 0) <=> val u <= val l`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `(val (word_sub (u:int64) l) = 0 <=> val u = val l)` (fun th -> REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0; GSYM VAL_EQ]; ALL_TAC] THEN
+  ARITH_TAC) in
+"#;
+
+/// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
+/// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
+/// build.  `taken = true` states the condition (zero extent, `b.ls` taken),
+/// `taken = false` its negation (positive extent, fall through).  The assertion
+/// is proved from the two operand `val` equalities and the extent dichotomy; it
+/// is added to the assumption list *before* the branch step so `ARM_CONV`
+/// rewrites the conditional PC to a concrete word.
+fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> String {
+    let bi = &kernel.body_index;
+    let m = &kernel.len_m;
+    let n = &kernel.len_n;
+    let p = &kernel.len_p;
+    let ta = format!("((word_add (word {bi}) (word 1)):int64)");
+    let ae = format!("(if val {ta} < {m} then {ta} else (word {m}):int64)");
+    let be =
+        format!("(if {n} <= val {ta} then word_sub {ta} ((word {n}):int64) else (word 0):int64)");
+    let (goal, tail) = if taken {
+        (
+            format!("~(val {be} <= val {ae} /\\ ~(val (word_sub {ae} {be}) = 0)) "),
+            "MATCH_MP_TAC(TAUT `(~a \\/ b) ==> ~(a /\\ ~b)`) THEN REWRITE_TAC[MADD_LS_PURE] THEN \
+             ASM_REWRITE_TAC[] THEN \
+             MATCH_MP_TAC(ARITH_RULE `x:num - y = 0 ==> x <= y`) THEN ASM_REWRITE_TAC[]"
+                .to_string(),
+        )
+    } else {
+        (
+            format!("val {be} <= val {ae} /\\ ~(val (word_sub {ae} {be}) = 0) "),
+            "MATCH_MP_TAC(TAUT `~(~a \\/ b) ==> a /\\ ~b`) THEN REWRITE_TAC[MADD_LS_PURE] THEN \
+             ASM_REWRITE_TAC[] THEN \
+             MATCH_MP_TAC(ARITH_RULE `~(x:num - y = 0) ==> ~(x <= y)`) THEN ASM_REWRITE_TAC[]"
+                .to_string(),
+        )
+    };
+    let goal = goal.trim_end().to_string();
+    format!(
+        "SUBGOAL_THEN `{goal}` ASSUME_TAC THENL \
+         [ SUBGOAL_THEN `val {ta} = {bi} + 1` ASSUME_TAC THENL \
+            [ REWRITE_TAC[VAL_WORD_ADD] THEN \
+              SUBGOAL_THEN `val (word {bi}:int64) = {bi}` ASSUME_TAC THENL \
+               [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN \
+                 MATCH_MP_TAC(ARITH_RULE `{bi} < {p} /\\ {p} < 2 EXP 64 ==> {bi} < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; \
+                 ALL_TAC ] THEN \
+              ASM_REWRITE_TAC[VAL_WORD_1] THEN \
+              SUBGOAL_THEN `{bi} + 1 < 2 EXP 64` ASSUME_TAC THENL \
+               [ MATCH_MP_TAC(ARITH_RULE `{bi} < {p} /\\ {p} < 2 EXP 64 ==> {bi} + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; \
+                 MATCH_MP_TAC MOD_LT THEN REWRITE_TAC[DIMINDEX_64] THEN ASM_REWRITE_TAC[] ]; \
+              ALL_TAC ] THEN \
+           SUBGOAL_THEN `val {ae} = MIN (val {ta}) {m}` ASSUME_TAC THENL \
+            [ MATCH_MP_TAC (ISPECL [`{ta}`; `{m}:num`] MADD_VAL_CSEL_MIN) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+           SUBGOAL_THEN `val {be} = (val {ta}) - {n}` ASSUME_TAC THENL \
+            [ MATCH_MP_TAC (ISPECL [`{ta}`; `{n}:num`] MADD_VAL_CSEL_SUB) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+           {tail}; \
+           ALL_TAC ]"
+    )
+}
+
 /// XCII.161: the closing tactics for the inner `P*` antecedent.
 ///
 /// `ENSURES_WHILE_PADOWN_TAC` leaves the side condition `0 < N_i` and the four
@@ -12231,13 +12324,69 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         "region=inner-exit rule=Exit component=carriers transition=store";
     let label_zero =
         "region=inner-zero rule=ZeroTrip component=conservation transition=skip";
-    let initial = format!(
-        "(* premise identity: {label_initial} *) \
-         (* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
-         ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
-         ASM_REWRITE_TAC[{rw_empty}]",
-        kernel.outer_head, kernel.inner_head,
-    );
+    // XCII.224 (T11.34.3): if the decoded prologue contains a control branch
+    // (the `b.ls` guard), split the simulation there.  Stepping the whole
+    // prologue in one call leaves the conditional PC symbolic, and `ARM_CONV`
+    // cannot find the next `aligned_bytes_loaded`; the split lets the branch be
+    // decided from the extent dichotomy first.  The split length is read from
+    // the decoded `steps`, not a hard-coded offset.
+    let prologue_split = (|| -> Option<usize> {
+        let addr_of = |text: &str| -> Option<i64> {
+            text.rsplit("0x")
+                .next()
+                .and_then(|h| i64::from_str_radix(h.trim(), 16).ok())
+        };
+        let inner_head = addr_of(&kernel.inner_head)?;
+        let outer_head = addr_of(&kernel.outer_head)?;
+        let start = steps.iter().position(|s| s.address == outer_head)?;
+        let branch = steps
+            .iter()
+            .enumerate()
+            .take_while(|(_, s)| s.address < inner_head)
+            .filter(|(_, s)| is_control_branch(&s.mnemonic))
+            .map(|(i, _)| i)
+            .last()?;
+        if branch < start {
+            return None;
+        }
+        let pre = branch - start;
+        if pre == 0 || pre >= prologue_len {
+            return None;
+        }
+        Some(pre)
+    })();
+    let initial = match prologue_split {
+        Some(pre) => format!(
+            "(* premise identity: {label_initial} *) \
+             (* (3.1) inner initial: prologue {outer} -> {inner}; XCII.224 (T11.34.3) \
+             split at the decoded b.ls and decide the branch from the extent before \
+             stepping it. *) \
+             {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+             ARM_ACCSTEPS_TAC {exec} [{prologue_acc}] (1--{pre}) THEN \
+             {branch} THEN \
+             ARM_ACCSTEPS_TAC {exec} [] ({next}--{prologue_len}) THEN \
+             ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]) \
+             ORELSE (ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+             ASM_REWRITE_TAC[{rw_empty}])",
+            helpers = MADD_PROLOGUE_BRANCH_HELPERS,
+            branch = prologue_branch_decision(kernel, false),
+            pre = pre,
+            next = pre + 1,
+            prologue_len = prologue_len,
+            prologue_acc = prologue_acc,
+            rw_empty = rw_empty,
+            outer = kernel.outer_head,
+            inner = kernel.inner_head,
+        ),
+        None => format!(
+            "(* premise identity: {label_initial} *) \
+             (* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
+             ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+             ASM_REWRITE_TAC[{rw_empty}]",
+            kernel.outer_head, kernel.inner_head,
+        ),
+    };
+
     // XCII.221 (T11.42.5): the discarding `ARM_VACCSTEPS_TAC` drops the body's
     // per-step state equation (`write ... = s'`) in its continuation, so nothing
     // relates the `s8` memory reads to the pre-state; the accumulator could not
@@ -12870,16 +13019,30 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             return None;
         }
         let zero_len = (branch - start + 1) + (test - target);
+        let pre = branch - start;
+        let post_start = pre + 1;
         Some(format!(
             "(* premise identity: {label_zero} *) \
              (* XCII.185 zero-trip: the decoded b.ls is taken at extent 0; run the \
              prologue to the guard, land on the inner end, store the limb, then close \
-             with CONSERV_ZERO (P_k = 0). *) \
-             TRY (REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"z0\" THEN \
-                  ARM_VSTEPS_TAC {exec} (1--{zero_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
-                  ASM_REWRITE_TAC[] THEN REWRITE_TAC[SUBS_LS_STATE] THEN ASM_REWRITE_TAC[] THEN \
+             with CONSERV_ZERO (P_k = 0).  XCII.224 (T11.34.3): split the prologue at \
+             the decoded b.ls, decide the taken branch from the extent, and establish \
+             the store sub-block non-overlap before the simulation. *) \
+             TRY ({helpers}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
+                  ENSURES_INIT_TAC \"z0\" THEN \
+                  ARM_ACCSTEPS_TAC {exec} [{prologue_acc}] (1--{pre}) THEN \
+                  {branch} THEN \
+                  ARM_ACCSTEPS_TAC {exec} [] ({post_start}--{zero_len}) THEN \
+                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
-                  TRY (MATCH_MP_TAC CONSERV_ZERO) THEN ASM_REWRITE_TAC[])"
+                  TRY (MATCH_MP_TAC CONSERV_ZERO) THEN ASM_REWRITE_TAC[])",
+            helpers = MADD_PROLOGUE_BRANCH_HELPERS,
+            nonoverlap = nonoverlap,
+            branch = prologue_branch_decision(kernel, true),
+            pre = pre,
+            post_start = post_start,
+            zero_len = zero_len,
+            prologue_acc = prologue_acc,
         ))
     })()
     .unwrap_or_else(|| {
