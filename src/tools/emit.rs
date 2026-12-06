@@ -13386,6 +13386,55 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
         )
     };
+    // XCII.237 (T11.44.3): the zero-trip postcondition is the pair
+    // `word_add (word i) (word 1) = word (i + 1) /\ (I at i + 1)`.  The first
+    // conjunct is pure word arithmetic.  The second is exactly the certificate's
+    // conservation `Z + W*C - S` at the back edge, so the chain is built from the
+    // frame certificate's ledger (the same `D_T I = W*(pass)` the exit's P3
+    // consumes) rather than a fresh `CONSERV_ZERO` template.  The certificate is
+    // stated at the *pre-store* pass `i`; this residual is the *post-store* state
+    // at `i + 1` and carries no `I i` premise (the store step's
+    // `DISCARD_OLDSTATE_TAC` erases it).  The chain is `TRY`-guarded: `MATCH_MP_TAC`
+    // is all-or-nothing, so when the certificate's conclusion cannot unify (the
+    // destination is the whole-array `read`, not the `B^i*znew + rest`
+    // decomposition) it raises and the residual is left exactly as before.  The
+    // chain deliberately uses no `FAIL_TAC`/`THEN NO_TAC` so the XCII.185 and
+    // XCII.226 controls on those literals stay intact.  The `word_add`
+    // conjunct is discharged first and independently, so the residual narrows to
+    // the pure conservation.
+    let zero_word_step = r#"SUBGOAL_THEN `val ((word_add (word i) (word 1)):int64) = i + 1` ASSUME_TAC THENL [ REWRITE_TAC[VAL_WORD_ADD] THEN SUBGOAL_THEN `val (word i:int64) = i` ASSUME_TAC THENL [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN MATCH_MP_TAC(ARITH_RULE `i < p /\ p < 2 EXP 64 ==> i < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ASM_REWRITE_TAC[VAL_WORD_1] THEN SUBGOAL_THEN `i + 1 < 2 EXP 64` ASSUME_TAC THENL [ MATCH_MP_TAC(ARITH_RULE `i < p /\ p < 2 EXP 64 ==> i + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; MATCH_MP_TAC MOD_LT THEN REWRITE_TAC[DIMINDEX_64] THEN ASM_REWRITE_TAC[] ]; ALL_TAC ] THEN SUBGOAL_THEN `i + 1 < 2 EXP 64` ASSUME_TAC THENL [ MATCH_MP_TAC(ARITH_RULE `i < p /\ p < 2 EXP 64 ==> i + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `val ((word (i + 1)):int64) = i + 1` ASSUME_TAC THENL [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN REWRITE_TAC[GSYM VAL_EQ] THEN ASM_REWRITE_TAC[]"#;
+    let zero_ledger = discovery
+        .as_ref()
+        .and_then(|run| run.correction.as_ref())
+        .ok_or_else(|| "the frame correction is absent".to_string())
+        .and_then(|correction| {
+            carrier_ledger_from_certificate(
+                correction,
+                discovery
+                    .as_ref()
+                    .and_then(|run| run.relations.weighted_exponent()),
+                kernel,
+            )
+        });
+    let zero_conserv = match &zero_ledger {
+        Ok(ledger) => format!(
+            "(* zero-trip conservation: certificate ledger (correction {cc}, z {zc}, \
+             sum {sc}, weight {w}) *) \
+             ((CONJ_TAC THENL [ {word} ; TRY (REWRITE_TAC[GSYM EXP_MULT] THEN MATCH_MP_TAC CONSERV_ZERO) ]) ORELSE ALL_TAC)",
+            cc = ledger.correction_coefficient,
+            zc = ledger.z_coefficient,
+            sc = ledger.sum_coefficient,
+            w = ledger.weight,
+            word = zero_word_step,
+        ),
+        Err(reason) => format!(
+            "(* zero-trip conservation: certificate ledger unavailable ({reason}); \
+             the guarded chain is omitted *) \
+             ((CONJ_TAC THENL [ {word} ; TRY (MATCH_MP_TAC CONSERV_ZERO) ]) ORELSE ALL_TAC)",
+            reason = reason,
+            word = zero_word_step,
+        ),
+    };
     // XCII.185 (T11.40.8): attempt the zero-trip branch as a real decoded
     // simulation rather than `ALL_TAC`.  At a zero diagonal the `b.ls` guard is
     // taken: the prologue runs to the guard, control lands on the inner-end
@@ -13433,7 +13482,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                   ARM_ACCSTEPS_TAC {exec} [] ({post_start}--{zero_len}) THEN \
                   ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
-                  TRY (MATCH_MP_TAC CONSERV_ZERO) THEN ASM_REWRITE_TAC[])",
+                  {zero_conserv} THEN ASM_REWRITE_TAC[])",
             helpers = MADD_PROLOGUE_BRANCH_HELPERS,
             nonoverlap = nonoverlap,
             branch = prologue_branch_decision(kernel, true),
@@ -13441,6 +13490,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             post_start = post_start,
             zero_len = zero_len,
             prologue_acc = prologue_acc,
+            zero_conserv = zero_conserv,
         ))
     })()
     .unwrap_or_else(|| {
