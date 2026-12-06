@@ -14238,12 +14238,12 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   `research/receipts/xcii185-inner-premises.md`.
 
 #### T11.40.8 — Close the five live `madd` inner obligations (critical path)
-- [ ] **T11.40.8.1** `exists A C Zi` — instantiate `NESTED_CONSERVATION` carriers from the
+- [x] **T11.40.8.1** `exists A C Zi` — instantiate `NESTED_CONSERVATION` carriers from the
   accumulator relation plus operand preservation (certified theorem application, T11.31.6).
-  **XCII.199 — partial, negative.** With the carriers instantiated and `REPEAT CONJ_TAC`, the `A`
-  premise closes, but P1/P3 cannot be bridged: the hypotheses contain no
-  `read X7 s2 = read X7 s1`, no `read X8 s3 = read X8 s1`, and no `S5 = S1`. Capture 6. Receipt
-  `research/receipts/xcii199-inner-witness.md`.
+  **XCII.199–209 — done.** `A` closed first; the stability facts and the pointwise frame turned P1's
+  `nsum` and P3's decomposition into linear combinations. Both P3 and P1 close: artifact
+  `5da4ab88…`, `Residual` at **3** subgoals, snapshot `e9ac81a6…` (9762 B). Receipt
+  `research/receipts/xcii209-bridge.md`.
 - [x] **T11.40.8.2** `exists s` — the pointwise frame's pre-state and the `j ≠ i` limb
   preservation must be **emitted by the simulation**, not hand-supplied.
   **XCII.200 — negative, and now the gate.** The source-region equalities prove; the
