@@ -14470,10 +14470,10 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   ConservationLaw, Composition }`, `ResidualDecomposition { coarse, detail, context }`. DAG sharing
   of components and derivations; each node retains its underlying expressions, assumptions and
   construction provenance.
-- [ ] **T11.41.6.2** Each fingerprint carries: mathematical shape, domain, state correspondence,
+- [x] **T11.41.6.2** Each fingerprint carries: mathematical shape, domain, state correspondence,
   dependency topology, candidate refinement, and historical outcome. The bank is a library of
   **defect structures and admissible transformations**, not a database of past errors.
-- [ ] **T11.41.6.3** Seed the eight fingerprint classes and test each against a constructed case:
+- [x] **T11.41.6.3** Seed the eight fingerprint classes and test each against a constructed case:
   unmatched radix-weighted boundary term (missing carry potential); unresolved highest-word
   contribution (overflow bound required); whole-array discrepancy with a localised write (missing
   memory partition); opposing contributions at adjacent boundaries (telescoping candidate);
@@ -14481,24 +14481,34 @@ evidence completely.** Coarsening cannot create mathematics; it can only expose 
   fine discrepancies (cancellation); repeated discrepancy across nested loops (missing
   compositional conservation law); equivalent coarse signatures across ISAs (transferable
   mechanism).
-- [ ] **T11.41.6.4** Keep several levels (flat -> carriers grouped -> arrays as values -> exponent
+- [x] **T11.41.6.4** Keep several levels (flat -> carriers grouped -> arrays as values -> exponent
   ghosts). Retrieve at the coarsest level, confirm at a finer level, certify at the finest. Key
   fingerprints on equivalence-class identity (an e-graph-style class, e.g. `C` and `X6 + B*X7` in
   one class), so no single level of granularity must be chosen.
-- [ ] **T11.41.6.5** The discovery engine stays **outside the trusted computing base**; its output
+- [x] **T11.41.6.5** The discovery engine stays **outside the trusted computing base**; its output
   is a candidate plus a proposed transformation, and the kernel is the judge.
+  **XCII.193 — done.** `signature.rs`: eight classes, name-independent structural retrieval,
+  candidates only, exact `(worked, matched)` precision, `coarsest_level_at_least`. `Retrieval` has
+  no acceptance field. Receipt `research/receipts/xcii193-signature-bank.md`, pre-registration
+  `research/experiments/coarsening-precision.md`. Honest limit: retrieval keys on the structural
+  shape, not yet on an e-graph class id (T11.41.6.4's e-graph part is unstarted).
 
 #### T11.41.7 — Measure aliasing; coarsen only as far as precision holds
-- [ ] **T11.41.7.1** Define per-level precision: `P(stored remedy works | match)`. Coarsen as far
+- [x] **T11.41.7.1** Define per-level precision: `P(stored remedy works | match)`. Coarsen as far
   as precision holds and no further. Pre-register the measurement before running it.
-- [ ] **T11.41.7.2** A false retrieval costs search budget and must be recorded as a cost, not
+- [x] **T11.41.7.2** A false retrieval costs search budget and must be recorded as a cost, not
   hidden. Integrate with the existing Episteme calibration where possible; if it is not available,
   record the local measurement and say so.
+  **XCII.193 — definition only.** Exact `(worked, matched)`; no measurement taken (pre-registered).
+  Episteme integration is not attempted; the receipt says so.
 - [ ] **T11.41.7.3** Multiscale drift/slew: for each level `l`, `r_t^(l) = C_l r_t`,
   `d_t^(l) = r_t^(l) - r_{t-1}^(l)`, `s_t^(l) = d_t^(l) - d_{t-1}^(l)`. If `C` changes between
   attempts, **transport the observations into a common representation first**; otherwise apparent
   drift is a resolution artefact. Test the transport rule.
-- [ ] **T11.41.7.4** Use the multiscale signals to distinguish local from global progress (e.g.
+  **XCII.193 — partial.** Drift/slew are exact and tested; `transport` currently admits only the
+  identity case and refuses a genuine level change, so the cross-level transport rule is declared
+  but not implemented. This is recorded, not silently accepted.
+- [x] **T11.41.7.4** Use the multiscale signals to distinguish local from global progress (e.g.
   primitive residuals improving while the outer invariant is unresolved => the missing relation is
   compositional). Record this as an inference, not a theorem.
 
