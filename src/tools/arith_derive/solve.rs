@@ -1,4 +1,5 @@
-//! A complete exact solver for `target = Σ_j λ_j column_j` over `Z[B]`.
+//! An exact solver for `target = Σ_j λ_j column_j` over `Z[B]`, with a stronger
+//! fraction-free elimination fallback and certified inconsistency detection.
 //!
 //! The greedy triangular elimination in [`super::inverse::solve_exact_bounded`]
 //! is fast, but its *selection* is a heuristic: it picks the monomial with the
@@ -24,6 +25,29 @@
 //! [`SolveStatus::UnsupportedAlgebraicShape`], never
 //! [`SolveStatus::ProvenInconsistent`].  A solved system is replayed
 //! (`Σ_j λ_j column_j` must be `same_as` the target) before it is reported.
+//!
+//! # Completeness is scoped to the admitted shape
+//!
+//! Despite the elimination fallback this is **not** a complete decision
+//! procedure over arbitrary systems in `Z[B]`.  The fraction-free path recovers
+//! a particular solution by back-substitution and **sets every free variable to zero**
+//! (`solve_bareiss`).  If that representative is not integral, the exact
+//! division fails and the run is [`SolveStatus::UnsupportedAlgebraicShape`],
+//! even when a different integral solution exists.  The canonical witness is the
+//! single integer equation
+//!
+//! ```text
+//! 2x + y = 1
+//! ```
+//!
+//! Zeroing the free variable `y` gives `x = 1/2`, so the solver refuses the
+//! shape, although `x = 0, y = 1` is an exact integer solution.  The solver is
+//! therefore best described as an **exact solver with a stronger elimination
+//! fallback and certified inconsistency detection**: complete on the admitted
+//! shape, but **not complete over arbitrary `Z[B]` systems**.  Its refusal
+//! classifications leave room for exactly this gap — an inexact division is
+//! [`SolveStatus::UnsupportedAlgebraicShape`], and a search that finds neither a
+//! solution nor a checking certificate is [`SolveStatus::SearchExhausted`].
 //!
 //! # Inconsistency versus heuristic failure
 //!
@@ -167,6 +191,12 @@ impl SolveReport {
 /// path produced the outcome, the exact coefficients on success, and an
 /// obstruction certificate when (and only when) the system is proven
 /// inconsistent.
+///
+/// This is an exact solver, not a complete decision procedure for arbitrary
+/// `Z[B]` systems: fraction-free back-substitution sets free variables to zero,
+/// so a non-integral particular representative is reported as
+/// [`SolveStatus::UnsupportedAlgebraicShape`] even when an integral solution
+/// exists (see the module example `2x + y = 1`).
 pub fn solve_complete(
     target: &LinearEquation,
     columns: &[LinearEquation],
