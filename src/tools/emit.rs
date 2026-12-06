@@ -11778,6 +11778,195 @@ pub fn render_derived_exit_tactic_with_carrier(
     )
 }
 
+// ---------------------------------------------------------------------------
+// XCII.216 (T11.42.1): build the exit carrier's P3 from the frame discovery
+// ---------------------------------------------------------------------------
+
+/// Provenance of the exit carrier's conservation premise
+/// P3 = `B^i*C + (B^i*Zi + rest) = c + S`.
+///
+/// `Discovered` is a claim about provenance: P3's terms and coefficients were
+/// read from the frame discovery's certificate `D_T I = W*(per-pass)`
+/// ([`arith_derive::discover_madd_correction`]) and the pre-store decomposition
+/// relation (1).  `Template` records that the certificate could not produce P3
+/// exactly, so the hand-written chain was kept; the reason is recorded beside
+/// the marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CarrierConstruction {
+    /// The certificate supplied P3's ledger.
+    Discovered,
+    /// The certificate could not produce P3 exactly; the template was kept.
+    Template,
+}
+
+impl CarrierConstruction {
+    /// The construction marker the emitted tactic carries.  `reason` is only
+    /// used for [`CarrierConstruction::Template`].
+    pub fn marker(self, reason: Option<&str>) -> String {
+        match self {
+            CarrierConstruction::Discovered => {
+                "(* carrier construction: discovered via D_T I = W*(pass) *) ".to_string()
+            }
+            CarrierConstruction::Template => format!(
+                "(* carrier construction: template ({}) *) ",
+                reason.unwrap_or("the certificate could not produce P3 exactly")
+            ),
+        }
+    }
+}
+
+/// The coefficients and weight the frame discovery's certificate assigns to the
+/// conservation invariant `I = Z + W*C - S`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CarrierLedger {
+    /// Coefficient of the weighted correction term `W*C` in `I`.
+    pub correction_coefficient: String,
+    /// Coefficient of the destination whole-array term `Z` in `I`.
+    pub z_coefficient: String,
+    /// Coefficient of the sum term `S` on P3's right-hand side (negated).
+    pub sum_coefficient: String,
+    /// The signed weight `W = B^i`, lowered to the plan.
+    pub weight: String,
+}
+
+/// Read the conservation ledger from the frame discovery (XCII.216).
+///
+/// P3 is the pre-state value of the discovered invariant `I = Z + W*C - S`, so
+/// its terms and coefficients are the ones [`arith_derive::discover_madd_correction`]
+/// solved: the single `W*C` generator and its coefficient, and the destination
+/// and sum coefficients of `invariant`.  `Err` means the certificate does not
+/// have the unit-coefficient single-generator shape the emitted `EQ_TRANS`
+/// chain realises; the caller then records [`CarrierConstruction::Template`]
+/// with the reason rather than mis-rendering a different certificate.
+pub fn carrier_ledger_from_certificate(
+    correction: &arith_derive::FrameDiscoveryResult,
+    weighted_exponent: Option<&str>,
+    kernel: &arith_derive::KernelPlan,
+) -> std::result::Result<CarrierLedger, String> {
+    if !matches!(
+        correction.outcome,
+        arith_derive::DiscoveryOutcome::Candidate { .. }
+    ) {
+        return Err("the frame discovery is not a Candidate".to_string());
+    }
+    // The invariant must be the three-term `Z + W*C - S`: exactly one chosen
+    // generator, and it is a `W*q` product.
+    if correction.chosen.len() != 1 {
+        return Err(format!(
+            "the certificate chose {} generator(s), not one",
+            correction.chosen.len()
+        ));
+    }
+    let (generator, chosen_coefficient) = &correction.chosen[0];
+    if generator.degree() != 2 {
+        return Err(format!(
+            "the chosen generator `{}` is not a degree-2 `W*q` product",
+            generator.render()
+        ));
+    }
+    // `G = Σ λ_j W*q_j`; `I = F - G` carries the correction term at `-λ`.
+    let correction_coefficient = chosen_coefficient.neg().render(arith_derive::Base::Symbol);
+    let z = arith_derive::Quantity::value("Z_k");
+    let s = arith_derive::Quantity::value("S_k");
+    let z_coefficient = correction
+        .invariant
+        .coefficient(&z)
+        .ok_or_else(|| "the invariant has no destination term Z".to_string())?
+        .render(arith_derive::Base::Symbol);
+    // P3 states `... = c + S`, so the sum's coefficient is the negation of the
+    // one it has in `I = Z + W*C - S`.
+    let sum_coefficient = correction
+        .invariant
+        .coefficient(&s)
+        .ok_or_else(|| "the invariant has no sum term S".to_string())?
+        .neg()
+        .render(arith_derive::Base::Symbol);
+    // The certificate is `D_T I = W*(per-pass)`; a zero residual is `D_T I = 0`
+    // and cannot select the decomposition P3 expands.
+    if correction.certificate_residual.is_zero() {
+        return Err("the certificate D_T I is zero (no per-pass step)".to_string());
+    }
+    // The emitted `EQ_TRANS` realises unit coefficients; refuse anything else
+    // rather than mis-render a different certificate.
+    if correction_coefficient != "1" || z_coefficient != "1" || sum_coefficient != "1" {
+        return Err(format!(
+            "the certificate coefficients ({correction_coefficient}, {z_coefficient}, {sum_coefficient}) are not all unit"
+        ));
+    }
+    // `W` is the symbol relation (5) names; the exit lowers it to the plan's
+    // pass variable exactly as the derived arithmetic does.
+    if weighted_exponent.is_none() {
+        return Err("relation (5) carries no symbolic weight W".to_string());
+    }
+    let weight = format!("2 EXP (64 * {})", kernel.body_index);
+    Ok(CarrierLedger {
+        correction_coefficient,
+        z_coefficient,
+        sum_coefficient,
+        weight,
+    })
+}
+
+/// Apply a solved coefficient to a term, matching HOL's `+`/`-` rendering.
+fn scaled_term(coefficient: &str, term: &str) -> String {
+    match coefficient {
+        "1" => term.to_string(),
+        "-1" => format!("- ({term})"),
+        other => format!("({other}) * ({term})"),
+    }
+}
+
+/// Assemble P3's `EQ_TRANS` chain from the discovered ledger (XCII.216).
+///
+/// The chain's *shape* is the HOL tactic; which correction term, which
+/// coefficients and which weight it uses come from [`CarrierLedger`] (the frame
+/// discovery's certificate), and the decomposition it expands is relation (1)
+/// of the remainder discovery.
+#[allow(clippy::too_many_arguments)]
+fn carrier_p3_chain(
+    ledger: &CarrierLedger,
+    entry_c: &str,
+    zi: &str,
+    zreg: &str,
+    cv: &str,
+    s1sum: &str,
+    s5sum: &str,
+    decomp_bnf: &str,
+    decomp_core: &str,
+    double_cong: &str,
+) -> String {
+    // `Z(s1) = W*Zi + rest` (relation (1)); `W` and the coefficients are the
+    // certificate's.
+    let correction = scaled_term(
+        &ledger.correction_coefficient,
+        &format!("{} * ({entry_c})", ledger.weight),
+    );
+    let decomp_term = scaled_term(&ledger.z_coefficient, &format!("{} * {zi}", ledger.weight));
+    let decomp_eq = format!("{zreg} = {decomp_term} + Rghost");
+    let sum_term = scaled_term(&ledger.sum_coefficient, s1sum);
+    let rhs = format!("{cv} + {sum_term}");
+    let rfact = format!("{correction} + ({decomp_term} + Rghost) = {rhs}");
+    let lfact = format!("({correction} + {decomp_term}) + Rghost = {rhs}");
+    let bicvz = format!("{correction} + {zreg}");
+    format!(
+        "RULE_ASSUM_TAC(REWRITE_RULE[ADD1; SUB_0]) THEN REWRITE_TAC[ADD1; SUB_0; ADD_CLAUSES] THEN \
+         ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+         SUBGOAL_THEN `{decomp_bnf}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN \
+         REWRITE_TAC[GSYM EXP_MULT] THEN \
+         SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
+         SUBGOAL_THEN `{lfact}` ASSUME_TAC THENL [ \
+           SUBGOAL_THEN `{rfact}` ASSUME_TAC THENL [ \
+             MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `{bicvz}` THEN CONJ_TAC THENL [ \
+               REWRITE_TAC[ADD_ASSOC; ASSUME `{decomp_eq}`]; \
+               FIRST_X_ASSUM MATCH_ACCEPT_TAC ]; \
+             ALL_TAC ] THEN \
+           UNDISCH_TAC `{rfact}` THEN REWRITE_TAC[ADD_ASSOC] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]; \
+           ALL_TAC ] THEN \
+         ASM_REWRITE_TAC[]"
+    )
+}
+
 /// XCII.161: the closing tactics for the inner `P*` antecedent.
 ///
 /// `ENSURES_WHILE_PADOWN_TAC` leaves the side condition `0 < N_i` and the four
@@ -12297,23 +12486,60 @@ pub fn inner_padown_close(
                 // `SUC`-vs-`+ 1` and `- 0` differences do not defeat the
                 // syntactic matches (`ADD1: SUC m = m + 1`, `SUB_0: m - 0 = m`).
                 let normalise = "RULE_ASSUM_TAC(REWRITE_RULE[ADD1; SUB_0]) THEN REWRITE_TAC[ADD1; SUB_0; ADD_CLAUSES]";
-                let p3 = format!(
-                    "{normalise} THEN \
-                     ASM_REWRITE_TAC[ADD_ASSOC] THEN \
-                     SUBGOAL_THEN `{decomp_bnf}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
-                     SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN \
-                     REWRITE_TAC[GSYM EXP_MULT] THEN \
-                     SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
-                     SUBGOAL_THEN `{lfact}` ASSUME_TAC THENL [ \
-                       SUBGOAL_THEN `{rfact}` ASSUME_TAC THENL [ \
-                         MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `{bicvz}` THEN CONJ_TAC THENL [ \
-                           REWRITE_TAC[ADD_ASSOC; ASSUME `{decomp_eq}`]; \
-                           FIRST_X_ASSUM MATCH_ACCEPT_TAC ]; \
-                         ALL_TAC ] THEN \
-                       UNDISCH_TAC `{rfact}` THEN REWRITE_TAC[ADD_ASSOC] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]; \
-                       ALL_TAC ] THEN \
-                     ASM_REWRITE_TAC[]"
-                );
+                // XCII.216 (T11.42.1): build P3 from the frame discovery's
+                // certificate `D_T I = W*(pass)`.  The remainder discovery
+                // carries the same correction run (`discover_madd_correction`);
+                // when its ledger has the covered shape the chain is generated
+                // from it, otherwise the template is kept and the reason is
+                // recorded.  P1 is not covered by the certificate.
+                let weighted_exponent = discovery
+                    .as_ref()
+                    .and_then(|run| run.relations.weighted_exponent());
+                let ledger = discovery
+                    .as_ref()
+                    .and_then(|run| run.correction.as_ref())
+                    .ok_or_else(|| "the frame correction is absent".to_string())
+                    .and_then(|correction| {
+                        carrier_ledger_from_certificate(correction, weighted_exponent, kernel)
+                    });
+                let (p3, p3_construction) = match &ledger {
+                    Ok(ledger) => (
+                        carrier_p3_chain(
+                            ledger,
+                            &c,
+                            &zi,
+                            &zreg,
+                            &cv,
+                            &s1sum,
+                            &s5sum,
+                            &decomp_bnf,
+                            &decomp_core,
+                            &double_cong,
+                        ),
+                        CarrierConstruction::Discovered,
+                    ),
+                    Err(_) => (
+                        format!(
+                            "{normalise} THEN \
+                             ASM_REWRITE_TAC[ADD_ASSOC] THEN \
+                             SUBGOAL_THEN `{decomp_bnf}` ASSUME_TAC THENL [ {decomp_core} ; ALL_TAC ] THEN \
+                             SUBGOAL_THEN `{decomp_eq}` ASSUME_TAC THENL [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN \
+                             REWRITE_TAC[GSYM EXP_MULT] THEN \
+                             SUBGOAL_THEN `{s5sum} = {s1sum}` ASSUME_TAC THENL [ {double_cong} ; ALL_TAC ] THEN \
+                             SUBGOAL_THEN `{lfact}` ASSUME_TAC THENL [ \
+                               SUBGOAL_THEN `{rfact}` ASSUME_TAC THENL [ \
+                                 MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `{bicvz}` THEN CONJ_TAC THENL [ \
+                                   REWRITE_TAC[ADD_ASSOC; ASSUME `{decomp_eq}`]; \
+                                   FIRST_X_ASSUM MATCH_ACCEPT_TAC ]; \
+                                 ALL_TAC ] THEN \
+                               UNDISCH_TAC `{rfact}` THEN REWRITE_TAC[ADD_ASSOC] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]; \
+                               ALL_TAC ] THEN \
+                             ASM_REWRITE_TAC[]"
+                        ),
+                        CarrierConstruction::Template,
+                    ),
+                };
+                let p3_marker = p3_construction.marker(ledger.as_ref().err().map(String::as_str));
                 let a_form = format!(
                     "2 EXP 64 * (2 EXP 64 * val (read {high} s0) + val (read {mid} s0)) + val (read {low} s1)"
                 );
@@ -12335,8 +12561,13 @@ pub fn inner_padown_close(
                      SUBGOAL_THEN `{p5sum} = {p1sum}` ASSUME_TAC THENL [ {single_cong} ; ALL_TAC ] THEN \
                      ASM_REWRITE_TAC[ADD_ASSOC]"
                 );
+                // P1 is the pointwise carrier `A = C + Zi + D`; the frame
+                // certificate is the conservation transition, not that
+                // decomposition, so P1 stays a template (recorded here).
+                let p1_marker =
+                    "(* carrier construction: P1=template (pointwise premise; not covered by the conservation certificate) *) ";
                 format!(
-                    "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
+                    "{p3_marker}{p1_marker}TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION) THEN \
                      MAP_EVERY EXISTS_TAC [`{a}`; `{c}`; `{zi}`] THEN \
                      REPEAT CONJ_TAC THENL \
                        [ TRY ({p1}); \
