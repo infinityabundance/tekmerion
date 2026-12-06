@@ -1892,6 +1892,31 @@ impl StateRoleMap {
             ValueTerm::WeightedBoundary { name, bound } => {
                 format!("2 EXP (64 * {bound}) * {}", self.lower_name(name, point))
             }
+            ValueTerm::WeightedAtom { weight, atom } => {
+                let lowered = self.lower_value(atom, point)?;
+                let factor = weight.render(Base::Exp64);
+                if factor.is_empty() {
+                    lowered
+                } else {
+                    format!("{factor} * {lowered}")
+                }
+            }
+            ValueTerm::DeletedSum {
+                body,
+                bound,
+                deleted,
+            } => {
+                let binder = super::expr::fresh_binder(body.index().as_str(), &[bound, deleted]);
+                let summand = rename_ident(
+                    &self.lower_expr(body.body(), point)?,
+                    body.index().as_str(),
+                    &binder,
+                );
+                let weighted = format!("2 EXP (64 * {binder}) * {summand}");
+                format!(
+                    "nsum ({{{binder} | {binder} < {bound}}} DELETE {deleted}) (\\{binder}. {weighted})"
+                )
+            }
             ValueTerm::LowDigits { array, count } => {
                 format!("lowdigits {array} ({})", count.bare())
             }

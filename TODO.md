@@ -13643,6 +13643,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `RemainderGhost` from decoded quantities — the artifact is byte-identical (`2044bbc1…`). The exit
   still does not close (`Residual`, 4 subgoals, `e79ec552…`). Receipt
   `research/receipts/xcii175-discovered-remainder.md`.
+  **XCII.176 — the remainder split is derived and the emitter consumes it.** With the symbolic-weight
+  domain (`SymbolicWeight`, `B^i` as a weighted atom) and the memory-sum partition admitted as a basis
+  fact, the engine derives `Z_k = B^k z_k + R` and `Z_{k+1} = B^k z'_k + R`
+  (`(1)*[partition] + (1)*[decode]` each) and `emit` instantiates the discovered complement
+  (`RemainderGhost::from_discovered`, not the canonical fallback). The exit **still does not close**:
+  the capture is `Residual` at 4 subgoals (`e79ec552…`), byte-identical artifact, because the four
+  residual goals are the kernel arithmetic closure, not the ghost representation. The store-frame
+  partition is admitted as a basis fact here, not yet the emitted kernel-lemma instantiation. Receipt
+  `research/receipts/xcii176-symbolic-weights.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -13800,10 +13809,19 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   tests `the_decomposition_coefficients_solve_the_target` (replay),
   `a_residual_outside_the_basis_is_an_obstruction_not_an_impossibility`, and
   `a_budget_exhaustion_is_distinct_from_unsupported`. No kernel certification.
-- [ ] **T11.38.4 Adaptive basis expansion.** When `r ∉ im D_T`, use the residual's structure to
+- [~] **T11.38.4 Adaptive basis expansion.** When `r ∉ im D_T`, use the residual's structure to
   name the missing representation (weighted carry, quotient/modulus, frozen entry value,
   partial sum/product, pointer/index, unaffected memory region) rather than enumerating. Record
   the quotient-style obstruction `R / im D_T` as the informal diagnosis.
+  **Partial (XCII.176, `src/tools/arith_derive/partition.rs`, `expr.rs`).** The symbolic-exponent
+  weight `B^i` is now a first-class `SymbolicWeight` atom (`B^i` is *not* a `Z[B]` coefficient;
+  equality is syntactic, same-weight terms add, and `B^i` factors out of a positional sum), and the
+  memory-sum partition `Σ_{j<p} B^j z_j = B^i z_i + Σ_{j<p,j≠i} B^j z_j` is admitted as a basis fact
+  the telescope uses. On the real decoded `madd` chain this derives (1)/(4)
+  `Z_k = B^k z_k + R`, `Z_{k+1} = B^k z'_k + R` (coeffs `+1` on partition + decode, replayed
+  exactly); relation (5) `S_{k+1} = S_k + B^k P_k` stays obstructed (the moved obstruction). Tests
+  `tests/xcii176_symbolic_weights.rs`. No kernel certification. Receipt
+  `research/receipts/xcii176-symbolic-weights.md`.
 - [ ] **T11.38.5 Graph telescoping.** Define `dF(e) = F(v) − F(u)` on machine-state edges;
   path sums telescope; a global potential exists iff the signed sum round every cycle vanishes.
   Distinguish the machine-state graph from the control-flow graph (returning to an address is
@@ -13832,10 +13850,20 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `{Z_k, B^k*z_k, R}` (relation (5) likewise). The engine therefore does **not** derive the ghost
   remainder `R`; the emitter consumes the discovery and, on the obstruction, emits the canonical
   complement built by `RemainderGhost` (byte-identical artifact). Tests `tests/xcii175_remainder.rs`:
-  `the_obstruction_names_the_missing_relation`, `the_discovered_decomposition_replays_exactly`,
+  `the_remainder_is_derived_and_the_weighted_recurrence_is_obstructed`,
+  `the_discovered_decomposition_replays_exactly`,
   `the_hand_written_ghost_is_no_longer_used_on_the_madd_path`. T11.38.8 stays open; adaptive basis
   expansion (T11.38.4) is the named route. Receipt
   `research/receipts/xcii175-discovered-remainder.md`.
+  **XCII.176 (the remainder is now derived; the obstruction moved to (5)).** With the symbolic-weight
+  domain and the admitted memory-sum partition, `discover` derives both remainder splits (1)/(4)
+  — `(1)*[partition] + (1)*[decode]` each, replayed exactly — and the emitter consumes the discovered
+  split (`RemainderGhost::from_discovered`). The weighted recurrence (5)
+  `S_{k+1} = S_k + B^k P_k` remains a typed obstruction
+  `S_{k+1} = S_k + 2 EXP (64 * x9) * nsum {…}`. The emitted artifact is byte-identical
+  (`2044bbc1…`), the capture stays `Residual` at 4 subgoals (`e79ec552…`), no evaluator, ledger 253,
+  six anchors byte-identical. Tests `tests/xcii176_symbolic_weights.rs` (4, green). Receipt
+  `research/receipts/xcii176-symbolic-weights.md`.
 - [ ] **T11.38.9 Experiment on three classes** (variable-length addition, unseen
   multiply-accumulate, nested multiplication loop) against a static symbolic solver, ordinary
   residual-directed inference, and the full mechanism; the engine must not receive the

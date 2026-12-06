@@ -54,6 +54,7 @@ mod expr;
 mod inverse;
 mod lift;
 mod madd_library;
+mod partition;
 mod positional;
 mod range;
 mod remainder;
@@ -71,6 +72,7 @@ pub use madd_library::{
     madd_library_from_repo, madd_library_from_sources, parse_blocks, LemmaBlock, MADD_CORE_SCRIPT,
     MADD_PRELUDE_SCRIPT, MADD_ROOTS,
 };
+pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 pub use positional::*;
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
