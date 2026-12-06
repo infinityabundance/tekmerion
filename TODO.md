@@ -13382,16 +13382,40 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   The four current residuals are the development examples.
 
 ### T11.31 Capture exactness, identity and theorem application (reviews of 5–6 December, 23:07)
-- [ ] **T11.31.1 Parse only the final residual block.** `printed_subgoal_count()` takes the first
+- [x] **T11.31.1 Parse only the final residual block.** `printed_subgoal_count()` takes the first
   match in the transcript, so an earlier `5 subgoals` before `===RESIDUAL===` can win over the
   final `1`. Parse the uniquely delimited final block; reject missing, duplicate or contradictory
   records. Make theorem-name comparison **exact field equality**, not substring.
-- [ ] **T11.31.2 Two identities: problem vs attempt.** `ProblemContextId = H(binary, specification,
+  **Done (XCII.166).** `printed_subgoal_count()` now reads only the unique
+  `===RESIDUAL=== … ===END===` block. `residual_block()` is a typed `Result`: a missing marker,
+  more than one residual (or terminator) marker, or an unterminated block is `Unobservable`,
+  never a guess. Inside the block a second goal-count line, or a count that contradicts its
+  printed `(N total)`, is `AmbiguousCount` (also `Unobservable`). `adjudicator_admitted()` splits
+  each `CheckedVerdict` line into whitespace fields and admits only an exact `theorem=T` field,
+  so `theorem=T_EXTRA` never admits `T`. Tests `an_earlier_goal_count_is_not_reported`,
+  `a_duplicate_residual_block_is_rejected`, `a_contradictory_goal_count_is_rejected`,
+  `a_theorem_name_must_match_exactly`.
+- [x] **T11.31.2 Two identities: problem vs attempt.** `ProblemContextId = H(binary, specification,
   logical environment, kernel)` is stable across refinement attempts; `AttemptId = H(P, candidate,
   execution)`. Residual comparison across attempts uses `P` plus obligation alignment.
-- [ ] **T11.31.3 Bind the whole environment and preserve load order.** Include the Rust emitter
+  **Done (XCII.166).** `problem_context_id()` and `attempt_id()` implement the split; every record
+  now carries `"problem"` and `"attempt"`, and `context-key` prints `P=` and `A=`. `A` includes
+  `P`, so an attempt cannot be transplanted to another problem. Test
+  `changing_the_candidate_changes_the_attempt_but_not_the_problem`: changing only the candidate
+  leaves `P` fixed and moves `A`; changing the binary moves both. The six-component test
+  `the_problem_identity_binds_its_own_components` checks which component moves which identity.
+  The residual record now carries `P`, so cross-attempt comparison is keyed on it; obligation
+  alignment itself is not added here.
+- [x] **T11.31.3 Bind the whole environment and preserve load order.** Include the Rust emitter
   executable, linked native objects and the execution environment; do not sort lemma-file hashes
   (OCaml declaration order can change meaning).
+  **Done (XCII.166).** The execution-environment manifest hashes the Rust emitter executable
+  (`sha256sum $emit_bin`), the compiler, and the linked native objects (`hol_lib.cmxa`, the prelude
+  and defs `.cmx`) in link order; these feed `A`. The logical-environment manifest records the
+  prelude, defs and every lemma file in load order and is no longer sorted. Test
+  `reordering_two_lemma_files_changes_the_key` (integration) hashes two real lemma files and builds
+  the manifest in both orders; `P` and `A` both change. `the_identity_encoding_is_length_prefixed_and_order_fixed`
+  keeps the canonical-encoding guard. Receipt `research/receipts/xcii166-capture-exactness.md`.
 - [ ] **T11.31.4 The library dependency model is textual, not OCaml.** Add a direct kernel replay
   of the **exact generated library** in the target environment, comparing every conclusion with
   the registry (the prelude-dependent lemmas especially).

@@ -1,10 +1,16 @@
-//! XCII.163 / T11.30.1–T11.30.3 — the capture harness is a strict adjudicator.
+//! XCII.166 / T11.31.1–T11.31.3 — capture exactness and the two identities.
 //!
-//! The first five tests drive the real `capture_outcome` binary (Cargo exposes it
-//! as `CARGO_BIN_EXE_capture_outcome`) on synthetic transcripts.  They prove the
-//! entailment rules, not the kernel: a non-zero exit and a tactic exception can
-//! never be a residual, an empty-goal print is not a close, a close needs an
-//! admitted adjudication, and the context key binds all six components.
+//! The first tests drive the real `capture_outcome` binary (Cargo exposes it as
+//! `CARGO_BIN_EXE_capture_outcome`) on synthetic transcripts.  They prove the
+//! entailment rules: a non-zero exit and a tactic exception can never be a
+//! residual, an empty-goal print is not a close, a close needs an admitted
+//! adjudication, only the final residual block is read, and a theorem name must
+//! match as an exact field.
+//!
+//! The identity tests drive `context-key` and prove that the problem identity is
+//! stable across refinement attempts while the attempt identity is not, and that
+//! the logical environment is hashed in load order (reordering two lemma files
+//! changes the key).
 //!
 //! The last test drives the parser in `tekmerion::tools::emit`, so an emitted
 //! `ACCSIM_TAC` call is validated exactly like an `ACCSTEPS_TAC` call.
@@ -14,9 +20,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use sha2::{Digest, Sha256};
 use tekmerion::tools::emit;
 
-const KEY: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const PROBLEM: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const ATTEMPT: &str = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
 
 fn scratch(tag: &str) -> PathBuf {
     let nanos = SystemTime::now()
@@ -50,8 +58,10 @@ impl Fixture {
             .arg("classify")
             .arg("--transcript")
             .arg(&self.transcript)
-            .arg("--key")
-            .arg(KEY);
+            .arg("--problem")
+            .arg(PROBLEM)
+            .arg("--attempt")
+            .arg(ATTEMPT);
         command
     }
 
@@ -207,16 +217,97 @@ fn a_closed_outcome_requires_adjudication() {
     assert!(stdout.contains("\"adjudicated\":true"), "stdout={stdout}");
 }
 
+#[test]
+fn an_earlier_goal_count_is_not_reported() {
+    // An earlier `5 subgoals` before the block must not win over the final `1`.
+    let fixture = Fixture::new(
+        "earlier-count",
+        "5 subgoals (5 total)\n\
+         0 [`earlier output`]\n\
+         ===RESIDUAL===\n\
+         1 subgoal (1 total)\n\
+         0 [`final goal`]\n\
+         ===END===\n",
+    );
+    let output = fixture.run(0);
+    assert_eq!(output.status.code(), Some(20));
+    let stdout = stdout_text(&output);
+    assert!(
+        stdout.contains("\"outcome\":\"Residual\""),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("\"subgoals\":1"),
+        "only the final block may be reported: {stdout}"
+    );
+    assert!(!stdout.contains("\"subgoals\":5"), "stdout={stdout}");
+}
+
+#[test]
+fn a_duplicate_residual_block_is_rejected() {
+    let fixture = Fixture::new(
+        "duplicate-residual",
+        "===RESIDUAL===\n1 subgoal (1 total)\n===END===\n\
+         ===RESIDUAL===\n2 subgoals (2 total)\n===END===\n",
+    );
+    let output = fixture.run(0);
+    assert_eq!(output.status.code(), Some(23));
+    let stdout = stdout_text(&output);
+    assert!(
+        stdout.contains("\"outcome\":\"Unobservable\""),
+        "stdout={stdout}"
+    );
+    assert!(
+        !stdout.contains("\"subgoals\""),
+        "a duplicated record must not yield a count: {stdout}"
+    );
+}
+
+#[test]
+fn a_theorem_name_must_match_exactly() {
+    let fixture = Fixture::new(
+        "exact-theorem",
+        "===RESIDUAL===\n===CLOSED===\n\
+         ===VERDICT=== status=checked theorem=BIGNUM_ADD_CORRECT\n===END===\n",
+    );
+    // A superstring of the theorem name must not be admitted.
+    let superstring = fixture.run_adjudicated(
+        0,
+        0,
+        "CheckedVerdict theorem=BIGNUM_ADD_CORRECT_EXTRA hyp=0",
+    );
+    assert_eq!(superstring.status.code(), Some(23));
+    assert!(
+        stdout_text(&superstring).contains("\"outcome\":\"Unobservable\""),
+        "stdout={}",
+        stdout_text(&superstring)
+    );
+    assert!(!stdout_text(&superstring).contains("\"outcome\":\"Closed\""));
+    // The exact field still closes.
+    let exact = fixture.run_adjudicated(
+        0,
+        0,
+        "CheckedVerdict theorem=BIGNUM_ADD_CORRECT hyp=0 frees=0",
+    );
+    assert_eq!(exact.status.code(), Some(0));
+    assert!(stdout_text(&exact).contains("\"outcome\":\"Closed\""));
+}
+
 const COMPONENTS: [&str; 6] = [
     "binary",
     "specification",
     "candidate",
     "library",
     "kernel",
-    "compiler",
+    "execution",
 ];
 
-fn context_key(dir: &Path) -> String {
+struct Identities {
+    problem: String,
+    attempt: String,
+}
+
+fn identities(dir: &Path) -> Identities {
     let mut command = Command::new(env!("CARGO_BIN_EXE_capture_outcome"));
     command.arg("context-key");
     for name in COMPONENTS {
@@ -229,47 +320,198 @@ fn context_key(dir: &Path) -> String {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = stdout_text(&output);
-    let value = stdout
-        .trim()
-        .strip_prefix("K=")
-        .unwrap_or_else(|| panic!("unexpected output {stdout:?}"));
-    assert_eq!(value.len(), 64, "not a SHA-256 hex digest: {value:?}");
-    value.to_string()
+    let field = |prefix: &str| -> String {
+        let value = stdout
+            .lines()
+            .find_map(|line| line.strip_prefix(prefix))
+            .unwrap_or_else(|| panic!("no {prefix:?} line in {stdout:?}"));
+        assert_eq!(value.len(), 64, "not a SHA-256 hex digest: {value:?}");
+        value.to_string()
+    };
+    Identities {
+        problem: field("P="),
+        attempt: field("A="),
+    }
+}
+
+fn write_components(dir: &Path, bodies: [&[u8]; 6]) {
+    for (name, body) in COMPONENTS.iter().zip(bodies.iter()) {
+        fs::write(dir.join(name), body).expect("write component");
+    }
 }
 
 #[test]
-fn the_context_key_binds_all_six_components() {
-    let baseline = scratch("context-base");
-    let bodies: [&[u8]; 6] = [
-        b"binary",
-        b"spec",
-        b"candidate",
-        b"library",
-        b"kernel",
-        b"c",
-    ];
-    // Give each component its own content so a change is unambiguous.
-    for (name, body) in COMPONENTS.iter().zip(bodies.iter()) {
-        fs::write(baseline.join(name), body).expect("write baseline component");
-    }
-    let base_key = context_key(&baseline);
+fn changing_only_the_candidate_changes_the_attempt_not_the_problem() {
+    let baseline = scratch("identity-base");
+    write_components(
+        &baseline,
+        [
+            b"binary",
+            b"spec",
+            b"candidate",
+            b"library",
+            b"kernel",
+            b"exec",
+        ],
+    );
+    let base = identities(&baseline);
 
-    for (index, name) in COMPONENTS.iter().enumerate() {
-        let changed = scratch(&format!("context-{name}"));
-        for (other, body) in COMPONENTS.iter().zip(bodies.iter()) {
+    // A refinement attempt changes only the candidate: P is stable, A moves.
+    let refined = scratch("identity-candidate");
+    write_components(
+        &refined,
+        [
+            b"binary",
+            b"spec",
+            b"candidate-2",
+            b"library",
+            b"kernel",
+            b"exec",
+        ],
+    );
+    let attempt = identities(&refined);
+    assert_eq!(
+        attempt.problem, base.problem,
+        "P must not depend on the candidate"
+    );
+    assert_ne!(
+        attempt.attempt, base.attempt,
+        "A must depend on the candidate"
+    );
+
+    // A different binary changes both identities.
+    let other_binary = scratch("identity-binary");
+    write_components(
+        &other_binary,
+        [
+            b"binary-2",
+            b"spec",
+            b"candidate",
+            b"library",
+            b"kernel",
+            b"exec",
+        ],
+    );
+    let binary = identities(&other_binary);
+    assert_ne!(binary.problem, base.problem, "P must depend on the binary");
+    assert_ne!(
+        binary.attempt, base.attempt,
+        "A carries P, so it must move too"
+    );
+
+    for dir in [&baseline, &refined, &other_binary] {
+        let _ = fs::remove_dir_all(dir);
+    }
+}
+
+#[test]
+fn reordering_two_lemma_files_changes_the_key() {
+    let dir = scratch("identity-lemmas");
+    write_components(
+        &dir,
+        [
+            b"binary",
+            b"spec",
+            b"candidate",
+            b"unused",
+            b"kernel",
+            b"exec",
+        ],
+    );
+    let lemma_a = dir.join("lemma_a.ml");
+    let lemma_b = dir.join("lemma_b.ml");
+    fs::write(&lemma_a, b"let a = 1;;\n").expect("write lemma_a");
+    fs::write(&lemma_b, b"let b = 2;;\n").expect("write lemma_b");
+    let hash = |path: &Path| {
+        let bytes = fs::read(path).expect("read lemma");
+        let mut hasher = Sha256::new();
+        hasher.update(&bytes);
+        format!("{:x}", hasher.finalize())
+    };
+    // The manifest records hashes in load order; it is deliberately not sorted.
+    let ordered = format!(
+        "{}  {}\n{}  {}\n",
+        hash(&lemma_a),
+        lemma_a.display(),
+        hash(&lemma_b),
+        lemma_b.display()
+    );
+    let reordered = format!(
+        "{}  {}\n{}  {}\n",
+        hash(&lemma_b),
+        lemma_b.display(),
+        hash(&lemma_a),
+        lemma_a.display()
+    );
+    fs::write(dir.join("library"), ordered).expect("write ordered library");
+    let first = identities(&dir);
+    fs::write(dir.join("library"), reordered).expect("write reordered library");
+    let second = identities(&dir);
+    assert_ne!(
+        first.problem, second.problem,
+        "reordering lemma files must change the problem identity"
+    );
+    assert_ne!(
+        first.attempt, second.attempt,
+        "the attempt identity carries P, so it must change too"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_problem_identity_binds_its_own_components() {
+    let baseline = scratch("problem-base");
+    write_components(
+        &baseline,
+        [
+            b"binary",
+            b"spec",
+            b"candidate",
+            b"library",
+            b"kernel",
+            b"exec",
+        ],
+    );
+    let base = identities(&baseline);
+
+    // Each problem component moves P (and therefore A); each attempt component
+    // moves A only.
+    for name in COMPONENTS {
+        let changed_dir = scratch(&format!("problem-{name}"));
+        let is_problem = matches!(name, "binary" | "specification" | "library" | "kernel");
+        for other in COMPONENTS {
             let body: &[u8] = if other == name {
                 b"different-content"
             } else {
-                body
+                match other {
+                    "binary" => b"binary",
+                    "specification" => b"spec",
+                    "candidate" => b"candidate",
+                    "library" => b"library",
+                    "kernel" => b"kernel",
+                    _ => b"exec",
+                }
             };
-            fs::write(changed.join(other), body).expect("write changed component");
+            fs::write(changed_dir.join(other), body).expect("write changed component");
         }
-        let changed_key = context_key(&changed);
-        assert_ne!(
-            changed_key, base_key,
-            "changing `{name}` (index {index}) did not change the context key"
-        );
-        let _ = fs::remove_dir_all(&changed);
+        let changed = identities(&changed_dir);
+        if is_problem {
+            assert_ne!(
+                changed.problem, base.problem,
+                "changing `{name}` must change the problem identity"
+            );
+            assert_ne!(changed.attempt, base.attempt);
+        } else {
+            assert_eq!(
+                changed.problem, base.problem,
+                "changing `{name}` must not change the problem identity"
+            );
+            assert_ne!(
+                changed.attempt, base.attempt,
+                "changing `{name}` must change the attempt identity"
+            );
+        }
+        let _ = fs::remove_dir_all(&changed_dir);
     }
     let _ = fs::remove_dir_all(&baseline);
 }

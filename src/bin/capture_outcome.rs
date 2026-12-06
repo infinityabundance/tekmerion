@@ -31,34 +31,56 @@
 //! outcome exits non-zero.  The shell wrapper therefore cannot accidentally
 //! return success for a failed or unreadable capture.
 //!
-//! # Context key (T11.30.2)
+//! # Residual exactness (T11.31.1)
 //!
-//! Every record carries `key`, the digest
-//! `K = SHA256(binary, specification, candidate, library, kernel, compiler)`.
+//! The only goal count that is read is the one inside the unique final
+//! `===RESIDUAL=== … ===END===` block.  An earlier `N subgoals` line elsewhere in
+//! the transcript cannot win.  A missing, duplicated, unterminated or
+//! self-contradictory residual record is `Unobservable` — the classifier never
+//! guesses a count.  A theorem name in an adjudicator verdict must equal the
+//! `theorem=T` field exactly; substring matches are not admission.
+//!
+//! # Two identities (T11.31.2, T11.31.3)
+//!
+//! Every record carries two digests:
+//!
+//! ```text
+//! P = ProblemContextId = H(binary, specification, logical environment, kernel)
+//! A = AttemptId        = H(P, candidate, execution environment)
+//! ```
+//!
+//! `P` is stable across refinement attempts of the same problem (only the
+//! candidate changes), so residual comparison across attempts is scoped by `P`.
+//! `A` additionally binds the candidate and the execution environment (the
+//! compiler, the Rust emitter executable and the linked native objects).  The
+//! logical environment is hashed in **load order**; OCaml declaration order can
+//! change meaning, so its hashes are never sorted.
+//!
 //! The encoding is canonical and unambiguous:
 //!
 //! ```text
-//! domain  = "tekmerion.capture.context.v1" (length-prefixed)
+//! domain  = "tekmerion.capture.problem.v1" / "tekmerion.capture.attempt.v1"
 //! for each component in the fixed order above:
 //!     u64be(label.len) || label || u64be(bytes.len) || bytes
 //! ```
 //!
 //! Length prefixes on both the label and the bytes make the encoding injective:
 //! moving a byte from one component to another, or between a label and its
-//! payload, changes the digest.  A record that omits `key` is a usage error, so
-//! no residual can be emitted without its whole verification context bound.
+//! payload, changes the digest.  A record that omits either identity is a usage
+//! error, so no residual can be emitted without the whole context bound.
 //!
 //! # Usage
 //!
 //! ```text
-//! capture_outcome classify --transcript <file> --exit-code <n> --key <hex>
+//! capture_outcome classify --transcript <file> --exit-code <n> \
+//!     --problem <hex> --attempt <hex> \
 //!     [--adjudicate-exit <n>] [--adjudicator-log <file>]
 //!
 //! capture_outcome context-key --binary <f> --specification <f> \
-//!     --candidate <f> --library <f> --kernel <f> --compiler <f>
+//!     --candidate <f> --library <f> --kernel <f> --execution <f>
 //! ```
 //!
-//! `context-key` prints `K=<hex>`.
+//! `context-key` prints `P=<hex>` and `A=<hex>`.
 
 use std::fs;
 use std::process::ExitCode;
@@ -71,7 +93,8 @@ const RESIDUAL_MARKER: &str = "===RESIDUAL===";
 const CLOSED_MARKER: &str = "===CLOSED===";
 const END_MARKER: &str = "===END===";
 
-const DOMAIN: &[u8] = b"tekmerion.capture.context.v1";
+const PROBLEM_DOMAIN: &[u8] = b"tekmerion.capture.problem.v1";
+const ATTEMPT_DOMAIN: &[u8] = b"tekmerion.capture.attempt.v1";
 
 /// The typed outcome.  Each variant is a different assertion about the capture;
 /// the distinctions are what make a residual count admissible or not.
@@ -115,10 +138,11 @@ impl Outcome {
         }
     }
 
-    fn json(&self, key: &str) -> String {
+    fn json(&self, problem: &str, attempt: &str) -> String {
         let mut fields = vec![
             format!("\"outcome\":\"{}\"", self.tag()),
-            format!("\"key\":\"{}\"", json_escape(key)),
+            format!("\"problem\":\"{}\"", json_escape(problem)),
+            format!("\"attempt\":\"{}\"", json_escape(attempt)),
         ];
         match self {
             Outcome::Closed { theorem } => {
@@ -181,47 +205,127 @@ fn structured_verdict(transcript: &str) -> Verdict {
     Verdict::Absent
 }
 
-/// The adjudicator admits only a `CheckedVerdict` line naming the same theorem
-/// and no `Rejection`.  The adjudicator's own exit status is checked by the
-/// caller; this is the log half of the requirement (T11.30.1).
+/// The adjudicator admits only a `CheckedVerdict` line naming exactly the same
+/// theorem and no `Rejection`.  The theorem field is compared as a whole
+/// whitespace-separated field, so `theorem=T_EXTRA` never admits `T`.  The
+/// adjudicator's own exit status is checked by the caller; this is the log half
+/// of the requirement (T11.30.1).
 fn adjudicator_admitted(log: &str, theorem: &str) -> bool {
     if log.contains("Rejection") {
         return false;
     }
+    let target = format!("theorem={theorem}");
     log.lines().any(|line| {
-        let line = line.trim_start();
-        line.starts_with("CheckedVerdict") && line.contains(&format!("theorem={theorem}"))
+        let mut fields = line.split_whitespace();
+        fields.next() == Some("CheckedVerdict") && fields.any(|field| field == target.as_str())
     })
 }
 
-/// The number of goals the kernel printed, if it printed one.
-fn printed_subgoal_count(transcript: &str) -> Option<usize> {
-    for line in transcript.lines() {
-        let line = line.trim_start();
-        let mut digits = String::new();
-        for c in line.chars() {
-            if c.is_ascii_digit() {
-                digits.push(c);
-            } else {
-                break;
-            }
-        }
-        if digits.is_empty() {
-            continue;
-        }
-        let rest = &line[digits.len()..];
-        if rest.starts_with(" subgoal") {
-            return digits.parse().ok();
-        }
-    }
-    None
+/// A residual record that cannot be read uniquely.  These are typed rejections:
+/// the classifier never falls back to a guess or to an earlier line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ResidualError {
+    /// There is no `===RESIDUAL===` marker at all.
+    Missing,
+    /// More than one residual block (or more than one terminator).
+    Duplicate,
+    /// The block is not closed by `===END===`.
+    Unterminated,
+    /// The block carries conflicting goal-count records.
+    AmbiguousCount(String),
 }
 
-fn residual_block(transcript: &str) -> Option<&str> {
-    let start = transcript.find(RESIDUAL_MARKER)?;
+impl ResidualError {
+    fn reason(&self) -> String {
+        match self {
+            ResidualError::Missing => "capture has no ===RESIDUAL=== block".to_string(),
+            ResidualError::Duplicate => {
+                "capture has more than one ===RESIDUAL=== or ===END=== record".to_string()
+            }
+            ResidualError::Unterminated => {
+                "the ===RESIDUAL=== block is not terminated by ===END===".to_string()
+            }
+            ResidualError::AmbiguousCount(detail) => {
+                format!("the residual block carries contradictory goal-count records: {detail}")
+            }
+        }
+    }
+}
+
+/// The unique final `===RESIDUAL=== … ===END===` block, without its markers.
+/// Missing, duplicated and unterminated records are typed errors (T11.31.1).
+fn residual_block(transcript: &str) -> Result<&str, ResidualError> {
+    let mut starts = transcript.match_indices(RESIDUAL_MARKER);
+    let Some((start, _)) = starts.next() else {
+        return Err(ResidualError::Missing);
+    };
+    if starts.next().is_some() {
+        return Err(ResidualError::Duplicate);
+    }
     let rest = &transcript[start + RESIDUAL_MARKER.len()..];
-    let end = rest.find(END_MARKER).unwrap_or(rest.len());
-    Some(&rest[..end])
+    let mut ends = rest.match_indices(END_MARKER);
+    let Some((end, _)) = ends.next() else {
+        return Err(ResidualError::Unterminated);
+    };
+    if ends.next().is_some() {
+        return Err(ResidualError::Duplicate);
+    }
+    Ok(&rest[..end])
+}
+
+/// Parse one `N subgoal[s] [(N total)]` line.  `Ok(None)` means the line is not
+/// a goal-count record; `Err` means it is one but contradicts itself.
+fn parse_goal_count_line(line: &str) -> Result<Option<usize>, String> {
+    let digits_len = line.chars().take_while(|c| c.is_ascii_digit()).count();
+    if digits_len == 0 {
+        return Ok(None);
+    }
+    let Ok(count) = line[..digits_len].parse::<usize>() else {
+        return Ok(None);
+    };
+    let Some(rest) = line[digits_len..].strip_prefix(" subgoal") else {
+        return Ok(None);
+    };
+    // `subgoals` is the plural spelling; `subgoal` is the singular.
+    let rest = rest.strip_prefix('s').unwrap_or(rest).trim_end();
+    if rest.is_empty() {
+        return Ok(Some(count));
+    }
+    let Some(rest) = rest.strip_prefix(" (") else {
+        return Ok(None);
+    };
+    let Some(total) = rest.strip_suffix(" total)") else {
+        return Ok(None);
+    };
+    let Ok(total) = total.parse::<usize>() else {
+        return Ok(None);
+    };
+    if total != count {
+        return Err(format!(
+            "the printed count {count} contradicts the printed total {total}"
+        ));
+    }
+    Ok(Some(count))
+}
+
+/// The goal count printed *inside the residual block only* (T11.31.1).  An
+/// earlier `N subgoals` line in the transcript cannot win, and more than one
+/// count record in the block is a contradiction, not a choice.
+fn printed_subgoal_count(block: &str) -> Result<Option<usize>, ResidualError> {
+    let mut found = None;
+    for line in block.lines() {
+        let count = parse_goal_count_line(line.trim()).map_err(ResidualError::AmbiguousCount)?;
+        let Some(count) = count else {
+            continue;
+        };
+        if let Some(previous) = found {
+            return Err(ResidualError::AmbiguousCount(format!(
+                "more than one goal-count line ({previous} then {count})"
+            )));
+        }
+        found = Some(count);
+    }
+    Ok(found)
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -254,8 +358,8 @@ fn json_escape(text: &str) -> String {
     out
 }
 
-fn is_valid_key(key: &str) -> bool {
-    key.len() == 64 && key.chars().all(|c| c.is_ascii_hexdigit())
+fn is_valid_digest(digest: &str) -> bool {
+    digest.len() == 64 && digest.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// Classify a capture transcript.  `exit_code` is the capture process status,
@@ -276,15 +380,30 @@ fn classify(transcript: &str, exit_code: i32, adjudicate: Option<(i32, &str)>) -
     }
 
     let verdict = structured_verdict(transcript);
-    let subgoals = printed_subgoal_count(transcript);
-    let block = residual_block(transcript);
-    let has_goals = subgoals.map(|n| n > 0).unwrap_or_else(|| {
-        block
-            .map(|b| {
-                !b.trim().is_empty() && !b.contains(CLOSED_MARKER) && !b.contains("No subgoals")
-            })
-            .unwrap_or(false)
-    });
+    // Read the residual record exactly once.  Missing, duplicate, unterminated
+    // and contradictory records are typed rejections, never guesses (T11.31.1).
+    let block = match residual_block(transcript) {
+        Ok(block) => block,
+        Err(error) => {
+            return Outcome::Unobservable {
+                reason: error.reason(),
+            }
+        }
+    };
+    let subgoals = match printed_subgoal_count(block) {
+        Ok(count) => count,
+        Err(error) => {
+            return Outcome::Unobservable {
+                reason: error.reason(),
+            }
+        }
+    };
+    let empty_print =
+        block.trim().is_empty() || block.contains(CLOSED_MARKER) || block.contains("No subgoals");
+    let has_goals = match subgoals {
+        Some(count) => count > 0,
+        None => !empty_print,
+    };
 
     match verdict {
         Verdict::Checked(theorem) => {
@@ -316,15 +435,7 @@ fn classify(transcript: &str, exit_code: i32, adjudicate: Option<(i32, &str)>) -
     }
 }
 
-fn residual_outcome(block: Option<&str>, subgoals: Option<usize>) -> Outcome {
-    let block = match block {
-        Some(block) => block,
-        None => {
-            return Outcome::Unobservable {
-                reason: "capture has no ===RESIDUAL=== block and no checked verdict".to_string(),
-            }
-        }
-    };
+fn residual_outcome(block: &str, subgoals: Option<usize>) -> Outcome {
     // An empty-goal print is a residual with zero goals, not an acceptance.
     let empty_print =
         block.trim().is_empty() || block.contains(CLOSED_MARKER) || block.contains("No subgoals");
@@ -338,10 +449,16 @@ fn residual_outcome(block: Option<&str>, subgoals: Option<usize>) -> Outcome {
             }
         }
     };
-    // A non-empty block with an explicit zero count is contradictory.
+    // A non-empty block with an explicit zero count is contradictory, and so is
+    // a positive count printed alongside an empty-goal marker.
     if count == 0 && !empty_print {
         return Outcome::Unobservable {
             reason: "the residual block reports zero goals but is not an empty print".to_string(),
+        };
+    }
+    if count > 0 && empty_print {
+        return Outcome::Unobservable {
+            reason: "the residual block reports goals alongside an empty-goal print".to_string(),
         };
     }
     Outcome::Residual {
@@ -364,26 +481,50 @@ fn exception_reason(transcript: &str) -> String {
     }
 }
 
-/// The canonical context key.  See the module docs for the encoding.
-fn context_key(components: &[(&str, Vec<u8>)]) -> String {
+fn hash_component(hasher: &mut Sha256, label: &str, bytes: &[u8]) {
+    hasher.update((label.len() as u64).to_be_bytes());
+    hasher.update(label.as_bytes());
+    hasher.update((bytes.len() as u64).to_be_bytes());
+    hasher.update(bytes);
+}
+
+/// `P = H(binary, specification, logical environment, kernel)`.  Stable across
+/// refinement attempts: only the candidate and the execution environment change.
+fn problem_context_id(
+    binary: &[u8],
+    specification: &[u8],
+    logical_environment: &[u8],
+    kernel: &[u8],
+) -> String {
     let mut hasher = Sha256::new();
-    hasher.update((DOMAIN.len() as u64).to_be_bytes());
-    hasher.update(DOMAIN);
-    for (label, bytes) in components {
-        hasher.update((label.len() as u64).to_be_bytes());
-        hasher.update(label.as_bytes());
-        hasher.update((bytes.len() as u64).to_be_bytes());
-        hasher.update(bytes);
-    }
+    hasher.update((PROBLEM_DOMAIN.len() as u64).to_be_bytes());
+    hasher.update(PROBLEM_DOMAIN);
+    hash_component(&mut hasher, "binary", binary);
+    hash_component(&mut hasher, "specification", specification);
+    hash_component(&mut hasher, "logical_environment", logical_environment);
+    hash_component(&mut hasher, "kernel", kernel);
+    hex(&hasher.finalize())
+}
+
+/// `A = H(P, candidate, execution environment)`.  Binds the problem identity so
+/// an attempt cannot be transplanted to another problem.
+fn attempt_id(problem: &str, candidate: &[u8], execution_environment: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update((ATTEMPT_DOMAIN.len() as u64).to_be_bytes());
+    hasher.update(ATTEMPT_DOMAIN);
+    hash_component(&mut hasher, "problem", problem.as_bytes());
+    hash_component(&mut hasher, "candidate", candidate);
+    hash_component(&mut hasher, "execution_environment", execution_environment);
     hex(&hasher.finalize())
 }
 
 fn usage() -> &'static str {
     "usage:\n\
-     \x20 capture_outcome classify --transcript <file> --exit-code <n> --key <hex>\n\
+     \x20 capture_outcome classify --transcript <file> --exit-code <n> \\\n\
+     \x20     --problem <hex> --attempt <hex> \\\n\
      \x20     [--adjudicate-exit <n>] [--adjudicator-log <file>]\n\
      \x20 capture_outcome context-key --binary <f> --specification <f> \\\n\
-     \x20     --candidate <f> --library <f> --kernel <f> --compiler <f>"
+     \x20     --candidate <f> --library <f> --kernel <f> --execution <f>"
 }
 
 fn run(args: &[String]) -> Result<u8, String> {
@@ -409,36 +550,52 @@ fn run_context_key(args: &[String]) -> Result<u8, String> {
         i += 1;
         values.insert(flag.to_string(), value.clone());
     }
-    // Fixed order, exactly six components.  A missing component is a usage
-    // error: the key is only meaningful over the whole context.
+    // Six input components: four belong to the problem identity and two to the
+    // attempt identity.  A missing component is a usage error: each identity is
+    // only meaningful over its whole context.
     let order = [
         "binary",
         "specification",
         "candidate",
         "library",
         "kernel",
-        "compiler",
+        "execution",
     ];
-    let mut components: Vec<(&str, Vec<u8>)> = Vec::with_capacity(order.len());
+    let mut components: std::collections::BTreeMap<&str, Vec<u8>> =
+        std::collections::BTreeMap::new();
     for name in order {
         let flag = format!("--{name}");
         let path = values
             .remove(&flag)
             .ok_or_else(|| format!("{flag} is required for the context key"))?;
         let bytes = fs::read(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
-        components.push((name, bytes));
+        components.insert(name, bytes);
     }
     if let Some(extra) = values.keys().next() {
         return Err(format!("unrecognised argument {extra:?}"));
     }
-    println!("K={}", context_key(&components));
+    let component =
+        |name: &str| -> &[u8] { components.get(name).map(Vec::as_slice).unwrap_or_default() };
+    // The logical environment (`library`) is hashed in the order the caller
+    // supplies it.  The caller records lemma hashes in load order and never
+    // sorts them (T11.31.3).
+    let problem = problem_context_id(
+        component("binary"),
+        component("specification"),
+        component("library"),
+        component("kernel"),
+    );
+    let attempt = attempt_id(&problem, component("candidate"), component("execution"));
+    println!("P={problem}");
+    println!("A={attempt}");
     Ok(0)
 }
 
 fn run_classify(args: &[String]) -> Result<u8, String> {
     let mut transcript_path = None;
     let mut exit_code = None;
-    let mut key = None;
+    let mut problem = None;
+    let mut attempt = None;
     let mut adjudicate_exit = None;
     let mut adjudicator_log = None;
     let mut i = 0;
@@ -459,7 +616,8 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
                         .map_err(|_| format!("--exit-code {raw:?} is not an integer"))?,
                 );
             }
-            "--key" => key = Some(take(value)?),
+            "--problem" => problem = Some(take(value)?),
+            "--attempt" => attempt = Some(take(value)?),
             "--adjudicate-exit" => {
                 let raw = take(value)?;
                 adjudicate_exit = Some(
@@ -474,11 +632,19 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
     }
     // `--exit-code` is mandatory: an omitted status must not look like zero.
     let exit_code = exit_code.ok_or_else(|| "--exit-code is required".to_string())?;
-    // `--key` is mandatory: a residual record without the whole context bound is
-    // invalid (T11.30.2).
-    let key = key.ok_or_else(|| "--key is required (the context key K)".to_string())?;
-    if !is_valid_key(&key) {
-        return Err(format!("--key {key:?} is not a 64-character hex digest"));
+    // Both identities are mandatory: a record without the whole context bound is
+    // invalid (T11.31.2).
+    let problem = problem.ok_or_else(|| "--problem is required (the problem id P)".to_string())?;
+    if !is_valid_digest(&problem) {
+        return Err(format!(
+            "--problem {problem:?} is not a 64-character hex digest"
+        ));
+    }
+    let attempt = attempt.ok_or_else(|| "--attempt is required (the attempt id A)".to_string())?;
+    if !is_valid_digest(&attempt) {
+        return Err(format!(
+            "--attempt {attempt:?} is not a 64-character hex digest"
+        ));
     }
     let transcript = match transcript_path {
         Some(path) => fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?,
@@ -497,7 +663,7 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
         (None, None) => None,
     };
     let outcome = classify(&transcript, exit_code, adjudicate);
-    println!("{}", outcome.json(&key));
+    println!("{}", outcome.json(&problem, &attempt));
     Ok(outcome.exit_code())
 }
 
@@ -517,7 +683,21 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
-    const KEY: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+    const PROBLEM: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+    const ATTEMPT: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+
+    fn identities(
+        binary: &[u8],
+        specification: &[u8],
+        candidate: &[u8],
+        library: &[u8],
+        kernel: &[u8],
+        execution: &[u8],
+    ) -> (String, String) {
+        let problem = problem_context_id(binary, specification, library, kernel);
+        let attempt = attempt_id(&problem, candidate, execution);
+        (problem, attempt)
+    }
 
     #[test]
     fn a_nonzero_exit_is_process_failed_even_with_a_residual() {
@@ -563,23 +743,135 @@ mod tests {
     }
 
     #[test]
-    fn every_residual_record_carries_the_key() {
-        let transcript = "===RESIDUAL===\n2 subgoals (2 total)\n===END===\n";
-        let json = classify(transcript, 0, None).json(KEY);
-        assert!(json.contains(&format!("\"key\":\"{KEY}\"")));
+    fn an_earlier_goal_count_is_not_reported() {
+        // The first `5 subgoals` is outside the residual block; only the final
+        // block's `1 subgoal` may be reported (T11.31.1).
+        let transcript = "5 subgoals (5 total)\n\
+                         0 [`earlier output`]\n\
+                         ===RESIDUAL===\n\
+                         1 subgoal (1 total)\n\
+                         0 [`final goal`]\n\
+                         ===END===\n";
+        match classify(transcript, 0, None) {
+            Outcome::Residual { subgoals, .. } => assert_eq!(subgoals, 1),
+            other => panic!("expected Residual(1), got {other:?}"),
+        }
     }
 
     #[test]
-    fn the_key_is_length_prefixed_and_order_fixed() {
-        let a = vec![("binary", b"ab".to_vec())];
-        let b = vec![("binary", b"a".to_vec())];
-        assert_ne!(context_key(&a), context_key(&b));
-        // Moving a byte between components changes the key.
-        let split_a = vec![("binary", b"a".to_vec()), ("specification", b"b".to_vec())];
-        let split_b = vec![("binary", b"ab".to_vec()), ("specification", b"".to_vec())];
-        assert_ne!(context_key(&split_a), context_key(&split_b));
-        // Label length is part of the encoding.
-        let long = vec![("binary ", b"ab".to_vec())];
-        assert_ne!(context_key(&a), context_key(&long));
+    fn a_duplicate_residual_block_is_rejected() {
+        let transcript = "===RESIDUAL===\n1 subgoal (1 total)\n===END===\n\
+                         ===RESIDUAL===\n2 subgoals (2 total)\n===END===\n";
+        match classify(transcript, 0, None) {
+            Outcome::Unobservable { reason } => {
+                assert!(reason.contains("more than one"), "reason={reason}")
+            }
+            other => panic!("expected Unobservable, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_contradictory_goal_count_is_rejected() {
+        let transcript = "===RESIDUAL===\n1 subgoal (1 total)\n2 subgoals (2 total)\n===END===\n";
+        match classify(transcript, 0, None) {
+            Outcome::Unobservable { reason } => {
+                assert!(reason.contains("contradictory"), "reason={reason}")
+            }
+            other => panic!("expected Unobservable, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_theorem_name_must_match_exactly() {
+        let transcript =
+            "===RESIDUAL===\n===CLOSED===\n===VERDICT=== status=checked theorem=T\n===END===\n";
+        // A superstring must not be admitted by substring matching.
+        assert!(matches!(
+            classify(
+                transcript,
+                0,
+                Some((0, "CheckedVerdict theorem=T_EXTRA hyp=0"))
+            ),
+            Outcome::Unobservable { .. }
+        ));
+        assert!(matches!(
+            classify(transcript, 0, Some((0, "CheckedVerdict theorem=XT hyp=0"))),
+            Outcome::Unobservable { .. }
+        ));
+        // The exact field still admits.
+        assert!(matches!(
+            classify(transcript, 0, Some((0, "CheckedVerdict theorem=T hyp=0"))),
+            Outcome::Closed { .. }
+        ));
+    }
+
+    #[test]
+    fn every_residual_record_carries_both_identities() {
+        let transcript = "===RESIDUAL===\n2 subgoals (2 total)\n===END===\n";
+        let json = classify(transcript, 0, None).json(PROBLEM, ATTEMPT);
+        assert!(json.contains(&format!("\"problem\":\"{PROBLEM}\"")));
+        assert!(json.contains(&format!("\"attempt\":\"{ATTEMPT}\"")));
+    }
+
+    #[test]
+    fn changing_the_candidate_changes_the_attempt_but_not_the_problem() {
+        let base = identities(b"bin", b"spec", b"cand", b"lib", b"kernel", b"exec");
+        let refined = identities(b"bin", b"spec", b"cand2", b"lib", b"kernel", b"exec");
+        assert_eq!(
+            base.0, refined.0,
+            "P must be stable across refinement attempts"
+        );
+        assert_ne!(base.1, refined.1, "changing the candidate must change A");
+
+        let other_binary = identities(b"bin2", b"spec", b"cand", b"lib", b"kernel", b"exec");
+        assert_ne!(base.0, other_binary.0, "changing the binary must change P");
+        assert_ne!(
+            base.1, other_binary.1,
+            "changing the binary must change A as well"
+        );
+    }
+
+    #[test]
+    fn reordering_two_lemma_files_changes_the_key() {
+        // The logical environment is hashed in load order, never sorted.
+        let ordered = identities(
+            b"bin",
+            b"spec",
+            b"cand",
+            b"lemma_a\nlemma_b\n",
+            b"kernel",
+            b"exec",
+        );
+        let reordered = identities(
+            b"bin",
+            b"spec",
+            b"cand",
+            b"lemma_b\nlemma_a\n",
+            b"kernel",
+            b"exec",
+        );
+        assert_ne!(
+            ordered.0, reordered.0,
+            "reordering lemma files must change P"
+        );
+        assert_ne!(
+            ordered.1, reordered.1,
+            "reordering lemma files must change A through P"
+        );
+    }
+
+    #[test]
+    fn the_identity_encoding_is_length_prefixed_and_order_fixed() {
+        let a = problem_context_id(b"ab", b"spec", b"lib", b"kernel");
+        let b = problem_context_id(b"a", b"spec", b"lib", b"kernel");
+        assert_ne!(a, b);
+        // Moving a byte between components changes the identity.
+        let split_a = problem_context_id(b"a", b"b", b"lib", b"kernel");
+        let split_b = problem_context_id(b"ab", b"", b"lib", b"kernel");
+        assert_ne!(split_a, split_b);
+        // The attempt binds the problem identity, so a different P changes A.
+        let attempt_a = attempt_id(&a, b"cand", b"exec");
+        let attempt_b = attempt_id(&b, b"cand", b"exec");
+        assert_ne!(attempt_a, attempt_b);
     }
 }

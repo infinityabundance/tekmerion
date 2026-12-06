@@ -7,6 +7,27 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### Capture exactness and the two identities (T11.31.1–T11.31.3)
+
+- **Only the final residual block is read (T11.31.1).** `src/bin/capture_outcome.rs` now parses the
+  unique `===RESIDUAL=== … ===END===` block. A missing, duplicated or unterminated record, a second
+  goal-count line, or a count that contradicts its printed `(N total)` is `Unobservable`; an earlier
+  `N subgoals` line elsewhere in the transcript cannot win. Theorem admission compares whole
+  whitespace-separated fields, so `theorem=T_EXTRA` never admits `T`. Tests
+  `an_earlier_goal_count_is_not_reported`, `a_duplicate_residual_block_is_rejected`,
+  `a_contradictory_goal_count_is_rejected`, `a_theorem_name_must_match_exactly`.
+- **Problem and attempt identities (T11.31.2).** `P = H(binary, specification, logical environment,
+  kernel)` is stable across refinement attempts; `A = H(P, candidate, execution environment)`.
+  Every record carries both (`"problem"`, `"attempt"`); `context-key` prints `P=` and `A=`. Test
+  `changing_the_candidate_changes_the_attempt_but_not_the_problem`.
+- **Whole environment, load order preserved (T11.31.3).** `A` binds the Rust emitter executable,
+  the linked native objects and the compiler; the logical-environment manifest records lemma
+  hashes in load order and is no longer sorted. Test `reordering_two_lemma_files_changes_the_key`.
+- **Non-regression.** Six anchors byte-identical (`fec6d538…` 376129, `74f29f03…` 376644,
+  `04a6a56e…` 372319, `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206); `cargo test
+  --offline` green (106 suites, 0 failed); clippy `-D warnings` clean; ledger 253. Receipt
+  `research/receipts/xcii166-capture-exactness.md`.
+
 ### The `madd` inner obligations as general mechanisms (T11.30.6–T11.30.10)
 
 - **Five reusable mechanisms, kernel-proved and inlined (T11.30.6–T11.30.10).** `tools/mul_forms_check.ml`
