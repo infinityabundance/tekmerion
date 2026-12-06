@@ -7,6 +7,24 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The `madd` exit certificate is discharged end to end (T11.39.6(b), T11.39.7)
+
+- **The last two exit obligations are proved.** XCII.180 left exactness
+  (`val X6 + B*val X7 < B^2`) and the exit conservation (`Z + B^p*C = c + S`) open. The
+  exactness attempt in `render_discovered_invariant_exit` (`src/tools/emit.rs`) ended in
+  `ARITH_TAC`, which is `CONV_TAC (EQT_INTRO o ARITH_RULE)` and therefore never reads the goal's
+  hypotheses; it now proves `a < B /\ b < B ==> a + B*b < B*B` once, derives each read's bound
+  from `VAL_BOUND` at `int64`, and instantiates with `FIRST_X_ASSUM MATCH_MP_TAC`. The
+  conservation attempt now rewrites the destination read with `BIGNUM_FROM_MEMORY_BYTES` and
+  closes against the loop-end equality the exit simulation transports to the post-exit state.
+- **Result (measured, sealed capture).** Artifact `497a24ca…` (398626 B) → `7777d136…`
+  (398833 B); residual 7 subgoals at `ce619266…` → **5 subgoals at `c2865cfa…`** (the exit branch
+  adds no residual; the five are the pre-existing inner-loop goals). All four T11.39.7
+  obligations are kernel-accepted, so `D_T I = W*(pass)` is no longer an open assumption
+  (T11.39.6(a)/(b)/(c) all hold). No evaluator (5 ≠ 0); both `madd` rows `superseded`, ledger
+  253, six anchors byte-identical. Tests `tests/xcii181_exit_transport.rs` (3, green). Receipt
+  `research/receipts/xcii181-exit-transport.md`.
+
 ### The discovered invariant reaches the emitted exit (T11.39.6(b)/(c), T11.39.7)
 
 - **The `madd` exit consumes `discover_madd_correction`.** `src/tools/emit.rs` adds

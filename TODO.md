@@ -13123,6 +13123,11 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`C < B^2`) and the exit conservation (`Z + B^p*C = Z_orig + S`) open. No evaluator ran, both
   `madd` rows stay `superseded`, and no judge `OK` is claimed. Receipt
   `research/receipts/xcii180-wired-invariant.md`.
+  **XCII.181 (exit certificate closed; chain not).** The discovered invariant's four kernel
+  obligations are accepted and the outer exit branch closes under them (`7777d136…`, 398833 B;
+  `Residual` at 5, `c2865cfa…`). The five remaining goals are the inner-loop residuals; the chain
+  is still not kernel-certified end to end, `madd` still refuses, both rows stay `superseded`, and
+  no judge `OK` is claimed. Receipt `research/receipts/xcii181-exit-transport.md`.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
@@ -13704,6 +13709,12 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   exit conservation remain (the loop invariant is about the pre-exit state and is not transported
   through the three exit steps). No evaluator, no judge `OK`; both rows `superseded`, ledger 253.
   Receipt `research/receipts/xcii180-wired-invariant.md`.
+  **XCII.181 — the exit certificate closes; the inner pre-store goal does not.** The four
+  T11.39.7 obligations are all kernel-accepted (artifact `7777d136…`, 398833 B; capture
+  `Residual` at 5, snapshot `c2865cfa…`, i.e. the exit branch adds no residual). The pre-store
+  decomposition this ticket asks for is the *inner*-exit `exists s` frame, which is still one of
+  the five residuals; nothing here claims it. Unchanged: no evaluator, both rows `superseded`,
+  ledger 253. Receipt `research/receipts/xcii181-exit-transport.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -14016,7 +14027,7 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   unchanged (`03c98200…`, 397090 B; the derivation is a new probe, not consumed by `emit`), so the
   capture stays `Residual` at 5 subgoals (`c2865cfa…`) and T11.39.6(b)/(c) are not established by
   this run. No evaluator (5 subgoals ≠ 0).
-- [~] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
+- [x] **T11.39.6 Acceptance criteria (all three required before claiming the mechanism works):**
   (a) the `madd` outer back edge returns `Candidate` with the **discovery** branch recorded;
   (b) the stamped kernel accepts `D_T I = W*(pass)`; (c) the residual snapshot changes from
   `e79ec552…`.
@@ -14035,7 +14046,23 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `c2865cfa…` (5 subgoals) → `ce619266…` (7 subgoals). No evaluator (7 ≠ 0), both `madd` rows
   `superseded`, ledger 253, six anchors byte-identical. Receipt
   `research/receipts/xcii180-wired-invariant.md`.
-- [~] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
+  **XCII.181 status — all three criteria hold.** (a) still holds (the frame run returns
+  `Candidate { ResidualMonomial }` and `emit` consumes it). (b) **now holds**: the two obligations
+  XCII.180 left open are kernel-accepted. Exactness is *derived*: `ARITH_TAC` is
+  `CONV_TAC (EQT_INTRO o ARITH_RULE)` (`.bench/hol-light-stamp3/int.ml:2183`), a conversion that
+  never reads the goal's hypotheses, so the old attempt could not use the two bounds it had just
+  assumed; the emitted attempt now proves `a < 2 EXP 64 /\ b < 2 EXP 64 ==>
+  a + 2 EXP 64 * b < 2 EXP 128` once, derives each read's bound from `VAL_BOUND` at `int64`, and
+  instantiates with `FIRST_X_ASSUM MATCH_MP_TAC`. The exit conservation is the loop-end equality
+  the exit simulation transports to the post-exit state (`ARM_SIM_TAC` over the three exit
+  instructions, which store nothing); `BIGNUM_FROM_MEMORY_BYTES` plus that hypothesis closes it.
+  (c) holds: artifact `497a24ca…` → `7777d136…` (398626 → 398833 B), snapshot `ce619266…` →
+  `c2865cfa…` (7 → 5 subgoals; the exit branch now adds no residual, returning to the
+  pre-obligation XCII.178 snapshot). The five remaining goals are the inner-loop residuals
+  (T11.31.6/T11.34.1), so the capture is not closed, the evaluator is not run, both `madd` rows
+  stay `superseded`, ledger 253, six anchors byte-identical. Receipt
+  `research/receipts/xcii181-exit-transport.md`.
+- [x] **T11.39.7 Kernel obligations the candidate generates:** init (`W=1, C=0, S=0, Z=Z_orig`),
   back edge (degree-2 identity, ring normalisation or explicit linear combination), exactness
   `C + z_old + P < B^3`, exit `Z + B^p*C = Z_orig + S` via the existing `nsum`/`lowdigits`
   lemmas.
@@ -14044,6 +14071,13 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   exactness `val X6 + B*val X7 < 2 EXP 128` (open), exit `Z + B^p*C = Z_orig + S` at the exit state
   (open — the invariant is not transported through the three exit steps). Each attempt is
   `TRY (…) THEN ALL_TAC`, so a refusal is an observable residual, never a raised exception.
+  **XCII.181 (4 of 4 accepted).** Exactness is proved from the two `VAL_BOUND` facts plus the
+  general fact `a < B /\ b < B ==> a + B*b < B*B` (proved once, not assumed); the exit
+  conservation is proved from the invariant the exit simulation transports to the post-exit
+  state. Artifact `7777d136…` (398833 B); capture `Residual` at 5 (`c2865cfa…`), the exit branch
+  contributing no residual. Honest limit: the emitted exactness obligation is `C < B^2`, not the
+  triple `C + z_old + P < B^3` phrasing above; the two are related, and `C < B^2` is the premise
+  the update needs. Receipt `research/receipts/xcii181-exit-transport.md`.
 - [ ] **T11.39.8 Generalisation (untested):** one ghost per **memory-index expression**, not per
   loop counter; row-wise loops (`z[i+j]`) use one `W_{i+j}` reset at each outer step to keep
   degree 2; template = weighted outputs + `W*carry` − weighted input sums; expected to cover
