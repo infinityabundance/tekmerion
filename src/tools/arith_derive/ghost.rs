@@ -25,7 +25,7 @@
 //! what makes `D_T (W*C) = B*W*C' - W*C` computable at all.  Nothing here runs
 //! the kernel; a `Candidate` is a proposal.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::defect::{reduce_residual, CertifiedFactSet, StateExpression, TwoStateExpression};
 use super::expr::{BasePoly, LinearEquation, Monomial, Quantity, ValueTerm};
@@ -127,6 +127,33 @@ impl ExponentialGhost {
         })
     }
 
+    /// Introduce a ghost for a memory-index **expression** (`i+j`) rather than a
+    /// single loop counter (T11.40.10.1).
+    ///
+    /// `step` is the constant exponent increment under the inner transition
+    /// (`1` for `z[i+j]` as `j` advances).  It must be non-negative so that
+    /// `W' = B^step * W` stays in the polynomial `Z[B]` class; a negative step or
+    /// an empty expression yields `None`.
+    pub fn for_index_expression(
+        index_expression: impl Into<String>,
+        step: i64,
+    ) -> Option<ExponentialGhost> {
+        if step < 0 {
+            return None;
+        }
+        let index = index_expression.into();
+        if index.is_empty() {
+            return None;
+        }
+        Some(ExponentialGhost {
+            name: "W".to_string(),
+            defined_from: index.clone(),
+            index,
+            base_bits: super::expr::LIMB_BITS,
+            step,
+        })
+    }
+
     /// The ghost's rendered name (`W`).
     pub fn name(&self) -> &str {
         &self.name
@@ -212,6 +239,110 @@ impl ExponentialGhost {
             step = self.step,
         )
     }
+}
+
+// ---------------------------------------------------------------------------
+// Which levers the discovery may use (T11.40.9.3)
+// ---------------------------------------------------------------------------
+
+/// Which representation levers the residual-directed discovery may use.
+///
+/// The two levers are independent:
+///
+/// * `exponential_ghost` — introduce the ghost `W` (`W' = B*W`) and build the
+///   frame difference.  When off, a [`FrameSystem`] cannot be built (the frame
+///   is defined from the ghost); the no-ghost ablation arm therefore uses the
+///   pre-store remainder probe instead (see [`super::ablation`]).
+/// * `max_degree` — the largest number of factors a key may carry.  `2` admits
+///   the products `W*q`; `1` admits only singleton keys.  A run that needs a key
+///   of greater degree reports [`DiscoveryOutcome::Unsupported`]; it never
+///   projects the key to a lower degree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiscoveryConfig {
+    /// Whether the exponential ghost and its frame difference are available.
+    pub exponential_ghost: bool,
+    /// The maximum number of factors in a linear-equation key.
+    pub max_degree: u8,
+}
+
+impl DiscoveryConfig {
+    /// Both levers on, degree 2.  This is the default and reproduces the
+    /// pre-ablation behaviour exactly.
+    pub fn full() -> DiscoveryConfig {
+        DiscoveryConfig {
+            exponential_ghost: true,
+            max_degree: 2,
+        }
+    }
+
+    /// The ablation configuration: `exponential_ghost` as given, and monomial
+    /// keys on (`max_degree = 2`) or off (`max_degree = 1`).
+    pub fn ablated(exponential_ghost: bool, monomials: bool) -> DiscoveryConfig {
+        DiscoveryConfig {
+            exponential_ghost,
+            max_degree: if monomials { 2 } else { 1 },
+        }
+    }
+}
+
+impl Default for DiscoveryConfig {
+    fn default() -> DiscoveryConfig {
+        DiscoveryConfig::full()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// One ghost per memory-index expression (T11.40.10.1)
+// ---------------------------------------------------------------------------
+
+/// A ghost planned for a distinct **memory-index expression** (`i+j`), not for
+/// each loop counter separately.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemoryIndexGhost {
+    /// The index expression the ghost weights, e.g. `i+j`.
+    pub index_expression: String,
+    /// The ghost `W_{i+j}`.
+    pub ghost: ExponentialGhost,
+    /// Whether the ghost must be re-derived at each outer step (because the
+    /// expression changes when the outer counter advances) instead of carried
+    /// as `W' = B*W` across the outer boundary.
+    pub resets_at_outer_step: bool,
+}
+
+/// Plan one ghost per distinct memory-index *expression*.
+///
+/// The input is the set of index expressions the loop writes (for a row-wise
+/// loop `z[i+j]`, the single expression `i+j`), **not** the set of loop
+/// counters.  Each distinct expression becomes exactly one ghost and is never
+/// split into its component counters, so the frame degree stays 2 rather than
+/// growing to 3 for `i` and `j`.
+///
+/// A ghost whose expression is not exactly the outer counter must reset at each
+/// outer step: the outer counter advances while the inner index restarts, so the
+/// exponent does not step by a constant across the outer boundary.  Only the
+/// pure outer-counter ghost (`index == outer_counter`) carries across outer
+/// steps as `W' = B*W`.
+///
+/// This is a typed plan and a unit test (T11.40.10.1); it does not assert that
+/// `emit` consumes it.
+pub fn plan_memory_index_ghosts(indices: &[String], outer_counter: &str) -> Vec<MemoryIndexGhost> {
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut plan = Vec::new();
+    for index in indices {
+        let expression = index.trim();
+        if expression.is_empty() || !seen.insert(expression.to_string()) {
+            continue;
+        }
+        let Some(ghost) = ExponentialGhost::for_index_expression(expression, 1) else {
+            continue;
+        };
+        plan.push(MemoryIndexGhost {
+            index_expression: expression.to_string(),
+            ghost,
+            resets_at_outer_step: expression != outer_counter,
+        });
+    }
+    plan
 }
 
 // ---------------------------------------------------------------------------
@@ -321,6 +452,9 @@ pub struct FrameDiscoveryResult {
     /// The outcome: `Candidate` with the residual-monomial discovery branch, or
     /// an obstruction naming the residual.
     pub outcome: DiscoveryOutcome,
+    /// Why a run was `Unsupported` (a disabled lever, an inadmissible degree, or
+    /// a frame that cannot be built).  `None` for every other outcome.
+    pub reason: Option<String>,
 }
 
 impl FrameSystem {
@@ -401,9 +535,50 @@ impl FrameSystem {
         generators
     }
 
-    /// Run correction by inversion from the residual-monomial generators.
+    /// Run correction by inversion from the residual-monomial generators under
+    /// the full configuration.  Behaviour is unchanged: this is
+    /// [`FrameSystem::discover_with`] at [`DiscoveryConfig::full`].
     pub fn discover(&self, target: &LinearEquation, budget: &SearchBudget) -> FrameDiscoveryResult {
+        self.discover_with(target, budget, DiscoveryConfig::full())
+    }
+
+    /// Run correction by inversion under an explicit [`DiscoveryConfig`].
+    ///
+    /// * `exponential_ghost == false` cannot build a frame (the frame is defined
+    ///   from the ghost), so the run is `Unsupported`; the no-ghost ablation arm
+    ///   uses the pre-store remainder probe instead (see
+    ///   [`super::ablation::run_madd_ablation`]).
+    /// * `max_degree < 2` refuses any key with more than one factor instead of
+    ///   projecting it to a lower degree: the run is `Unsupported` and the
+    ///   offending monomial is recorded in [`FrameDiscoveryResult::reason`].
+    pub fn discover_with(
+        &self,
+        target: &LinearEquation,
+        budget: &SearchBudget,
+        config: DiscoveryConfig,
+    ) -> FrameDiscoveryResult {
+        if !config.exponential_ghost {
+            return FrameSystem::unsupported(
+                LinearEquation::zero(),
+                Vec::new(),
+                "the frame system is defined from the exponential ghost; the no-ghost arm must use the pre-store remainder probe",
+            );
+        }
         let residual = self.reduce_all(&self.difference(target));
+        if config.max_degree < 2 {
+            if let Some(offending) = first_product(target).or_else(|| first_product(&residual)) {
+                return FrameSystem::unsupported(
+                    residual,
+                    Vec::new(),
+                    format!(
+                        "max_degree = {} does not admit the degree-{} monomial `{}`; the run is Unsupported rather than projecting it",
+                        config.max_degree,
+                        offending.degree(),
+                        offending.render()
+                    ),
+                );
+            }
+        }
         let generators = self.residual_generators(&residual);
         if generators.is_empty() {
             if residual.is_zero() {
@@ -431,7 +606,27 @@ impl FrameSystem {
                 invariant: target.clone(),
                 certificate_residual: LinearEquation::zero(),
                 invariant_residual: LinearEquation::zero(),
+                reason: None,
             },
+        }
+    }
+
+    /// An `Unsupported` result with a recorded reason.
+    fn unsupported(
+        residual: LinearEquation,
+        generators: Vec<Monomial>,
+        reason: impl Into<String>,
+    ) -> FrameDiscoveryResult {
+        FrameDiscoveryResult {
+            outcome: DiscoveryOutcome::Unsupported,
+            residual,
+            generators,
+            chosen: Vec::new(),
+            potential: LinearEquation::zero(),
+            invariant: LinearEquation::zero(),
+            certificate_residual: LinearEquation::zero(),
+            invariant_residual: LinearEquation::zero(),
+            reason: Some(reason.into()),
         }
     }
 
@@ -452,6 +647,7 @@ impl FrameSystem {
             invariant: LinearEquation::zero(),
             certificate_residual: LinearEquation::zero(),
             invariant_residual: LinearEquation::zero(),
+            reason: None,
         }
     }
 
@@ -496,8 +692,22 @@ impl FrameSystem {
             certificate_residual,
             invariant_residual,
             outcome,
+            reason: None,
         }
     }
+}
+
+/// The first key of `relation` with more than one factor, if any.
+///
+/// This is the witness the `max_degree < 2` restriction uses: a degree-2 key is
+/// named and refused, never projected onto a degree-1 key.
+fn first_product(relation: &LinearEquation) -> Option<Monomial> {
+    relation
+        .terms()
+        .iter()
+        .map(|(monomial, _)| monomial)
+        .find(|monomial| monomial.degree() > 1)
+        .cloned()
 }
 
 /// Render a monomial list, for receipts.
