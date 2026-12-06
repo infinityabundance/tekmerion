@@ -13489,13 +13489,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   the renderer must be the last stage, not the representation transformations operate on.
 
 ### T11.33 Measurement honesty and obligation identity (reviews of 6 December, 00:40)
-- [ ] **T11.33.1 A silent capture failure must be `Unobservable`.** `capture_emitted.sh` wraps
+- [x] **T11.33.1 A silent capture failure must be `Unobservable`.** `capture_emitted.sh` wraps
   goal-stack extraction in `with _ -> ()`, so an extraction failure yields an empty residual
-  block that the classifier reads as an unverified zero-goal residual. Propagate the failure.
-- [ ] **T11.33.2 The environment manifest must be closed or must say it is open.** Selected
+  block that the classifier reads as an unverified zero-goal residual. **Done (XCII.168):** the
+  failure propagates; test `a_goal_stack_extraction_failure_is_unobservable`.
+- [x] **T11.33.2 The environment manifest must be closed or must say it is open.** Selected
   compiler/library files are hashed; the complete native dependency closure is not, and missing
-  files are skipped in parts of the manifest. Record the closure status explicitly per manifest.
-- [ ] **T11.33.3 `ObligationId` by semantic role, not stack position.** Entry-establishes-invariant,
+  files are skipped in parts of the manifest. **Done (XCII.168):** each manifest reports
+  `closure=complete|open`, a missing expected file is an error, and the execution closure is
+  recorded as **open** (3 unhashed).
+- [x] **T11.33.3 `ObligationId` by semantic role, not stack position.** Entry-establishes-invariant,
   transition-preserves-invariant, inner-result-establishes-outer-recurrence, empty-domain-
   preserves-conservation. A goal that moves from position 2 to 5 must remain the same obligation.
   Add `ResidualObservation { problem, attempt, obligation, context, residual }`.

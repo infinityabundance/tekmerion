@@ -69,6 +69,22 @@
 //! payload, changes the digest.  A record that omits either identity is a usage
 //! error, so no residual can be emitted without the whole context bound.
 //!
+//! # Observation honesty (T11.33)
+//!
+//! * A goal-stack extraction failure is no longer swallowed.  The driver prints
+//!   `===EXTRACTION FAILURE=== <exception>` inside the residual block and the
+//!   classifier returns [`Outcome::Unobservable`] with that text, never an
+//!   unverified zero-goal residual (T11.33.1).
+//! * A manifest records its closure status.  `manifest` hashes every expected
+//!   component and writes `closure=complete` only when nothing is missing and no
+//!   component is declared unhashed.  A missing expected file is recorded as
+//!   `missing=<path>` with `closure=open` and exits 5; a declared-unhashed
+//!   component makes the closure `open` and exits 4 (T11.33.2).
+//! * [`ObligationRole`] identifies an obligation by its semantic role, read from
+//!   the goal's shape and phase rather than its stack index.  A
+//!   [`ResidualObservation`] binds the role, both identities, the semantic
+//!   context and the symbolic residual (T11.33.3).
+//!
 //! # Usage
 //!
 //! ```text
@@ -87,14 +103,30 @@ use std::process::ExitCode;
 
 use sha2::{Digest, Sha256};
 
+use tekmerion::tools::arith_derive::{
+    InitialisationObligation, ProgramPointId, SemanticContextId, StateVersionId,
+};
+use tekmerion::tools::residual::{parse_capture_output, Goal, ObligationPhase};
+
 const VERDICT_MARKER: &str = "===VERDICT===";
 const EXCEPTION_MARKER: &str = "===TACTIC EXCEPTION===";
+/// Emitted by the capture driver when the goal-stack extraction itself raises.
+/// Before T11.33.1 the `with _ -> ()` handler swallowed this, leaving an empty
+/// residual block that read as an unverified zero-goal residual.
+const EXTRACTION_FAILURE_MARKER: &str = "===EXTRACTION FAILURE===";
 const RESIDUAL_MARKER: &str = "===RESIDUAL===";
 const CLOSED_MARKER: &str = "===CLOSED===";
 const END_MARKER: &str = "===END===";
 
 const PROBLEM_DOMAIN: &[u8] = b"tekmerion.capture.problem.v1";
 const ATTEMPT_DOMAIN: &[u8] = b"tekmerion.capture.attempt.v1";
+
+/// Exit codes of the `manifest` subcommand.  A declared-unhashed component is
+/// an honestly open closure (4); a **missing expected** component is an error
+/// (5), never a silent skip (T11.33.2).
+const MANIFEST_COMPLETE: u8 = 0;
+const MANIFEST_OPEN: u8 = 4;
+const MANIFEST_MISSING: u8 = 5;
 
 /// The typed outcome.  Each variant is a different assertion about the capture;
 /// the distinctions are what make a residual count admissible or not.
@@ -166,6 +198,342 @@ impl Outcome {
             }
         }
         format!("{{{}}}", fields.join(","))
+    }
+}
+
+/// The problem identity `P`, validated as a SHA-256 digest.  A record is never
+/// emitted with an unvalidated identity (T11.31.2).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ProblemContextId(String);
+
+impl ProblemContextId {
+    /// A problem identity is 64 hexadecimal characters.
+    pub fn parse(digest: &str) -> Result<Self, String> {
+        if is_valid_digest(digest) {
+            Ok(ProblemContextId(digest.to_string()))
+        } else {
+            Err(format!("not a 64-character hex digest: {digest:?}"))
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The attempt identity `A`, validated as a SHA-256 digest.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AttemptId(String);
+
+impl AttemptId {
+    /// An attempt identity is 64 hexadecimal characters.
+    pub fn parse(digest: &str) -> Result<Self, String> {
+        if is_valid_digest(digest) {
+            Ok(AttemptId(digest.to_string()))
+        } else {
+            Err(format!("not a 64-character hex digest: {digest:?}"))
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The symbolic residual a tactic left, kept as bytes plus a digest so an
+/// observation can be compared and re-hashed without the capture transcript.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SymbolicResidual {
+    /// The number of goals the tactic left.
+    pub subgoals: usize,
+    /// The exact residual-block text (without the `===RESIDUAL===`/`===END===`
+    /// markers).
+    pub snapshot: String,
+    /// `SHA-256(snapshot)`.
+    pub snapshot_sha256: String,
+}
+
+impl SymbolicResidual {
+    pub fn new(subgoals: usize, snapshot: &str) -> Self {
+        let snapshot = snapshot.to_string();
+        let snapshot_sha256 = sha256_hex(snapshot.as_bytes());
+        SymbolicResidual {
+            subgoals,
+            snapshot,
+            snapshot_sha256,
+        }
+    }
+
+    fn json(&self) -> String {
+        format!(
+            "{{\"subgoals\":{},\"snapshot_sha256\":\"{}\",\"snapshot_bytes\":{}}}",
+            self.subgoals,
+            self.snapshot_sha256,
+            self.snapshot.len()
+        )
+    }
+}
+
+/// The semantic role of a proof obligation.  A role is read from the goal's
+/// **shape and phase**, never from its index in the goal stack, so the same
+/// obligation keeps its identity when the stack is reordered (T11.33.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ObligationRole {
+    /// The loop-entry obligation that establishes the invariant.
+    EntryEstablishesInvariant,
+    /// The inductive body/back-edge obligation that preserves the invariant.
+    TransitionPreservesInvariant,
+    /// The inner-exit obligation composing an inner result into the outer
+    /// recurrence.
+    InnerResultEstablishesOuterRecurrence,
+    /// The zero-trip obligation: the domain is empty, so conservation holds
+    /// vacuously.
+    EmptyDomainPreservesConservation,
+}
+
+impl ObligationRole {
+    pub fn tag(self) -> &'static str {
+        match self {
+            ObligationRole::EntryEstablishesInvariant => "entry-establishes-invariant",
+            ObligationRole::TransitionPreservesInvariant => "transition-preserves-invariant",
+            ObligationRole::InnerResultEstablishesOuterRecurrence => {
+                "inner-result-establishes-outer-recurrence"
+            }
+            ObligationRole::EmptyDomainPreservesConservation => {
+                "empty-domain-preserves-conservation"
+            }
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "entry" | "entry-establishes-invariant" => {
+                Some(ObligationRole::EntryEstablishesInvariant)
+            }
+            "transition" | "transition-preserves-invariant" => {
+                Some(ObligationRole::TransitionPreservesInvariant)
+            }
+            "inner" | "inner-result-establishes-outer-recurrence" => {
+                Some(ObligationRole::InnerResultEstablishesOuterRecurrence)
+            }
+            "empty" | "empty-domain-preserves-conservation" => {
+                Some(ObligationRole::EmptyDomainPreservesConservation)
+            }
+            _ => None,
+        }
+    }
+
+    /// Derive the role from the goal alone.  The stack position is not an
+    /// argument, so it cannot influence the result.
+    pub fn of_goal(goal: &Goal) -> Option<Self> {
+        GoalShape::of_goal(goal).role()
+    }
+}
+
+/// The structural signature of one goal.  Every field is read from the
+/// hypotheses or conclusion; there is no position component.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoalShape {
+    /// The loop phase inferred from the conclusion's shape.
+    pub phase: ObligationPhase,
+    /// A hypothesis asserts the loop extent is zero.
+    pub empty_domain: bool,
+    /// The conclusion mentions the invariant (limbs, carried words, or the
+    /// source array).
+    pub states_invariant: bool,
+    /// The conclusion states a one-step transition (`j + 1` alongside a limb
+    /// or carried word).
+    pub body_transition: bool,
+    /// The conclusion composes an inner result into the outer recurrence: a
+    /// step that carries both the low and high digits back into memory.
+    pub inner_to_outer: bool,
+}
+
+impl GoalShape {
+    pub fn of_goal(goal: &Goal) -> Self {
+        let conclusion = goal.conclusion.as_str();
+        let has_bigdigit = has_ident(conclusion, "bigdigit");
+        let has_highdigits = has_ident(conclusion, "highdigits");
+        let has_lowdigits = has_ident(conclusion, "lowdigits");
+        let has_pc = has_ident(conclusion, "PC");
+        let empty_domain = goal.hypotheses.iter().any(|h| is_zero_domain(&h.term));
+        let states_invariant = has_bigdigit
+            || has_highdigits
+            || has_lowdigits
+            || conclusion.contains("bignum_from_memory");
+        let body_transition =
+            conclusion.contains("j + 1") && (has_bigdigit || has_highdigits || has_lowdigits);
+        let inner_to_outer = body_transition
+            && has_highdigits
+            && has_lowdigits
+            && conclusion.contains("bignum_from_memory");
+        let conditional = conclusion.matches("if ").count() >= 2 && conclusion.contains('=');
+        let phase = if has_pc && conditional {
+            ObligationPhase::Exit
+        } else if has_bigdigit {
+            ObligationPhase::Back
+        } else if empty_domain || states_invariant {
+            ObligationPhase::Init
+        } else {
+            ObligationPhase::Unknown
+        };
+        GoalShape {
+            phase,
+            empty_domain,
+            states_invariant,
+            body_transition,
+            inner_to_outer,
+        }
+    }
+
+    /// The most specific role this shape supports, or `None` when the shape is
+    /// not one of the four obligation roles.  `None` is deliberate: an
+    /// unrecognised goal is never assigned a role by guessing.
+    pub fn role(&self) -> Option<ObligationRole> {
+        if self.empty_domain {
+            Some(ObligationRole::EmptyDomainPreservesConservation)
+        } else if self.inner_to_outer {
+            Some(ObligationRole::InnerResultEstablishesOuterRecurrence)
+        } else if self.body_transition
+            && matches!(
+                self.phase,
+                ObligationPhase::Back | ObligationPhase::Inductive | ObligationPhase::Unknown
+            )
+        {
+            Some(ObligationRole::TransitionPreservesInvariant)
+        } else if self.states_invariant
+            && matches!(self.phase, ObligationPhase::Init | ObligationPhase::Unknown)
+        {
+            Some(ObligationRole::EntryEstablishesInvariant)
+        } else {
+            None
+        }
+    }
+}
+
+/// One residual observation, identified by the obligation's semantic role and
+/// the semantic context it is stated in.  It is the unit T11.33.4 aligns
+/// before subtracting two residuals; two residuals with different `problem` or
+/// `context` are not comparable, and two roles are different obligations even
+/// if they occupied the same stack index in different attempts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResidualObservation {
+    pub problem: ProblemContextId,
+    pub attempt: AttemptId,
+    pub role: ObligationRole,
+    pub context: SemanticContextId,
+    pub residual: SymbolicResidual,
+}
+
+impl ResidualObservation {
+    pub fn new(
+        problem: ProblemContextId,
+        attempt: AttemptId,
+        role: ObligationRole,
+        context: SemanticContextId,
+        residual: SymbolicResidual,
+    ) -> Self {
+        ResidualObservation {
+            problem,
+            attempt,
+            role,
+            context,
+            residual,
+        }
+    }
+
+    pub fn json(&self) -> String {
+        format!(
+            "{{\"problem\":\"{}\",\"attempt\":\"{}\",\"role\":\"{}\",\"context\":\"{}\",\"residual\":{}}}",
+            json_escape(self.problem.as_str()),
+            json_escape(self.attempt.as_str()),
+            self.role.tag(),
+            json_escape(self.context.as_str()),
+            self.residual.json()
+        )
+    }
+}
+
+/// Whether `ident` occurs in `text` as a whole identifier, so `lowdigits` does
+/// not match inside a larger name.
+fn has_ident(text: &str, ident: &str) -> bool {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .any(|token| token == ident)
+}
+
+/// A zero-domain hypothesis: the loop extent is asserted to be `0`.  The two
+/// forms are the ones the emitted proofs use (`<extent>:num = 0` and the
+/// `MIN`-shaped extent).
+fn is_zero_domain(term: &str) -> bool {
+    let text = term.trim();
+    if text.contains("<>") {
+        return false;
+    }
+    text.contains(":num = 0") || (has_ident(text, "MIN") && text.contains("= 0"))
+}
+
+/// The closure status of one environment manifest (T11.33.2).  A manifest that
+/// hashes only a selected subset and declares nothing else is not silently
+/// treated as complete: its status is `open` until every expected component is
+/// hashed and no unhashed component remains.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestReport {
+    pub text: String,
+    pub closure: &'static str,
+    pub missing: Vec<String>,
+}
+
+impl ManifestReport {
+    fn exit_code(&self) -> u8 {
+        if !self.missing.is_empty() {
+            MANIFEST_MISSING
+        } else if self.closure == "open" {
+            MANIFEST_OPEN
+        } else {
+            MANIFEST_COMPLETE
+        }
+    }
+}
+
+/// Build one manifest.  `hashes` are **expected** components: a missing one is
+/// recorded as `missing=<path>` and reported as an error by the caller, never
+/// skipped.  `unhashed` are components the manifest declares it does not cover;
+/// each makes the closure `open`.
+fn build_manifest(
+    kind: &str,
+    hashes: &[String],
+    unhashed: &[String],
+    notes: &[String],
+) -> ManifestReport {
+    let mut missing = Vec::new();
+    let mut records = Vec::new();
+    for path in hashes {
+        match fs::read(path) {
+            Ok(bytes) => records.push(format!("{}  {}", sha256_hex(&bytes), path)),
+            Err(_) => missing.push(path.clone()),
+        }
+    }
+    let open = !missing.is_empty() || !unhashed.is_empty();
+    let closure = if open { "open" } else { "complete" };
+    let mut text = String::new();
+    text.push_str(&format!("manifest={kind} closure={closure}\n"));
+    for item in unhashed {
+        text.push_str(&format!("unhashed={item}\n"));
+    }
+    for path in &missing {
+        text.push_str(&format!("missing={path}\n"));
+    }
+    for note in notes {
+        text.push_str(&format!("note={note}\n"));
+    }
+    for record in &records {
+        text.push_str(record);
+        text.push('\n');
+    }
+    ManifestReport {
+        text,
+        closure,
+        missing,
     }
 }
 
@@ -378,6 +746,15 @@ fn classify(transcript: &str, exit_code: i32, adjudicate: Option<(i32, &str)>) -
             reason: exception_reason(transcript),
         };
     }
+    // 3. A goal-stack extraction failure is a capture failure, not an empty
+    //    residual.  The driver used to swallow it with `with _ -> ()`, which
+    //    made an unreadable stack look like a verified zero-goal residual
+    //    (T11.33.1).
+    if transcript.contains(EXTRACTION_FAILURE_MARKER) {
+        return Outcome::Unobservable {
+            reason: extraction_failure_reason(transcript),
+        };
+    }
 
     let verdict = structured_verdict(transcript);
     // Read the residual record exactly once.  Missing, duplicate, unterminated
@@ -481,6 +858,21 @@ fn exception_reason(transcript: &str) -> String {
     }
 }
 
+/// The reason recorded for an extraction failure.  The exception text is
+/// preserved verbatim, so the failure is auditable rather than an empty block.
+fn extraction_failure_reason(transcript: &str) -> String {
+    let Some(at) = transcript.find(EXTRACTION_FAILURE_MARKER) else {
+        return "goal-stack extraction failed".to_string();
+    };
+    let rest = transcript[at + EXTRACTION_FAILURE_MARKER.len()..].trim_start();
+    let line = rest.lines().next().unwrap_or("").trim();
+    if line.is_empty() {
+        "goal-stack extraction failed (no exception text)".to_string()
+    } else {
+        format!("goal-stack extraction failed: {line}")
+    }
+}
+
 fn hash_component(hasher: &mut Sha256, label: &str, bytes: &[u8]) {
     hasher.update((label.len() as u64).to_be_bytes());
     hasher.update(label.as_bytes());
@@ -524,7 +916,12 @@ fn usage() -> &'static str {
      \x20     --problem <hex> --attempt <hex> \\\n\
      \x20     [--adjudicate-exit <n>] [--adjudicator-log <file>]\n\
      \x20 capture_outcome context-key --binary <f> --specification <f> \\\n\
-     \x20     --candidate <f> --library <f> --kernel <f> --execution <f>"
+     \x20     --candidate <f> --library <f> --kernel <f> --execution <f>\n\
+     \x20 capture_outcome manifest --kind <library|kernel|execution> --output <f> \\\n\
+     \x20     [--hash <f>]... [--unhashed <text>]... [--note <text>]...\n\
+     \x20 capture_outcome role --transcript <f>\n\
+     \x20 capture_outcome observation --problem <hex> --attempt <hex> \\\n\
+     \x20     --role <role> --subgoals <n> --snapshot <f> --context initialisation"
 }
 
 fn run(args: &[String]) -> Result<u8, String> {
@@ -536,8 +933,149 @@ fn run(args: &[String]) -> Result<u8, String> {
         }
         "context-key" => run_context_key(&args[1..]),
         "classify" => run_classify(&args[1..]),
+        "manifest" => run_manifest(&args[1..]),
+        "role" => run_role(&args[1..]),
+        "observation" => run_observation(&args[1..]),
         other => Err(format!("unknown mode {other:?}")),
     }
+}
+
+/// Write one environment manifest and report its closure status.  `--hash`
+/// components are expected: if one cannot be read the manifest records
+/// `missing=<path>`, the closure is `open`, and the exit status is 5 (an error,
+/// not a skip).  `--unhashed` components make the closure `open` with status 4.
+fn run_manifest(args: &[String]) -> Result<u8, String> {
+    let mut kind = None;
+    let mut output = None;
+    let mut hashes = Vec::new();
+    let mut unhashed = Vec::new();
+    let mut notes = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let value = args
+            .get(i + 1)
+            .ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--kind" => kind = Some(value.clone()),
+            "--output" => output = Some(value.clone()),
+            "--hash" => hashes.push(value.clone()),
+            "--unhashed" => unhashed.push(value.clone()),
+            "--note" => notes.push(value.clone()),
+            other => return Err(format!("unknown argument {other:?}")),
+        }
+        i += 2;
+    }
+    let kind = kind.ok_or_else(|| "--kind is required".to_string())?;
+    let output = output.ok_or_else(|| "--output is required".to_string())?;
+    let report = build_manifest(&kind, &hashes, &unhashed, &notes);
+    fs::write(&output, &report.text).map_err(|e| format!("cannot write {output}: {e}"))?;
+    println!(
+        "manifest={kind} closure={} hashed={} unhashed={} missing={}",
+        report.closure,
+        hashes.len() - report.missing.len(),
+        unhashed.len(),
+        report.missing.len()
+    );
+    Ok(report.exit_code())
+}
+
+/// Print the semantic role of each goal in a capture transcript.  The index is
+/// printed for orientation only; the role itself is derived from the goal's
+/// shape, so the same goal at a different index prints the same role.
+fn run_role(args: &[String]) -> Result<u8, String> {
+    let mut transcript = None;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let value = args
+            .get(i + 1)
+            .ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--transcript" => transcript = Some(value.clone()),
+            other => return Err(format!("unknown argument {other:?}")),
+        }
+        i += 2;
+    }
+    let path = transcript.ok_or_else(|| "--transcript is required".to_string())?;
+    let text = fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let stack = parse_capture_output(&text)
+        .map_err(|e| format!("the residual cannot be parsed into goals: {e}"))?;
+    for (index, goal) in stack.goals.iter().enumerate() {
+        let role = ObligationRole::of_goal(goal)
+            .map(ObligationRole::tag)
+            .unwrap_or("unclassified");
+        println!("GOAL index={index} role={role}");
+    }
+    Ok(0)
+}
+
+/// Emit one `ResidualObservation` as JSON.  The only semantic context this tool
+/// can mint without the emitter's decoded plan is the preamble-initialisation
+/// context; other contexts are supplied by the arithmetic-derivation pipeline.
+fn run_observation(args: &[String]) -> Result<u8, String> {
+    let mut problem = None;
+    let mut attempt = None;
+    let mut role = None;
+    let mut subgoals = None;
+    let mut snapshot = None;
+    let mut context = None;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let value = args
+            .get(i + 1)
+            .ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--problem" => problem = Some(value.clone()),
+            "--attempt" => attempt = Some(value.clone()),
+            "--role" => role = Some(value.clone()),
+            "--subgoals" => {
+                subgoals = Some(
+                    value
+                        .parse::<usize>()
+                        .map_err(|_| format!("--subgoals {value:?} is not a count"))?,
+                )
+            }
+            "--snapshot" => snapshot = Some(value.clone()),
+            "--context" => context = Some(value.clone()),
+            other => return Err(format!("unknown argument {other:?}")),
+        }
+        i += 2;
+    }
+    let problem =
+        ProblemContextId::parse(&problem.ok_or_else(|| "--problem is required".to_string())?)
+            .map_err(|e| format!("--problem {e}"))?;
+    let attempt = AttemptId::parse(&attempt.ok_or_else(|| "--attempt is required".to_string())?)
+        .map_err(|e| format!("--attempt {e}"))?;
+    let role_text = role.ok_or_else(|| "--role is required".to_string())?;
+    let role = ObligationRole::parse(&role_text)
+        .ok_or_else(|| format!("--role {role_text:?} is not an obligation role"))?;
+    let subgoals = subgoals.ok_or_else(|| "--subgoals is required".to_string())?;
+    let snapshot_path = snapshot.ok_or_else(|| "--snapshot is required".to_string())?;
+    let snapshot = fs::read_to_string(&snapshot_path)
+        .map_err(|e| format!("cannot read {snapshot_path}: {e}"))?;
+    let context_text = context.ok_or_else(|| "--context is required".to_string())?;
+    let context = match context_text.as_str() {
+        "initialisation" => SemanticContextId::of_initialisation(&InitialisationObligation::new(
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        )),
+        other => {
+            return Err(format!(
+                "--context {other:?} is not one this tool can mint (supported: initialisation)"
+            ))
+        }
+    };
+    let observation = ResidualObservation::new(
+        problem,
+        attempt,
+        role,
+        context,
+        SymbolicResidual::new(subgoals, &snapshot),
+    );
+    println!("{}", observation.json());
+    Ok(0)
 }
 
 fn run_context_key(args: &[String]) -> Result<u8, String> {
@@ -635,17 +1173,9 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
     // Both identities are mandatory: a record without the whole context bound is
     // invalid (T11.31.2).
     let problem = problem.ok_or_else(|| "--problem is required (the problem id P)".to_string())?;
-    if !is_valid_digest(&problem) {
-        return Err(format!(
-            "--problem {problem:?} is not a 64-character hex digest"
-        ));
-    }
+    let problem = ProblemContextId::parse(&problem).map_err(|e| format!("--problem {e}"))?;
     let attempt = attempt.ok_or_else(|| "--attempt is required (the attempt id A)".to_string())?;
-    if !is_valid_digest(&attempt) {
-        return Err(format!(
-            "--attempt {attempt:?} is not a 64-character hex digest"
-        ));
-    }
+    let attempt = AttemptId::parse(&attempt).map_err(|e| format!("--attempt {e}"))?;
     let transcript = match transcript_path {
         Some(path) => fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?,
         None => return Err("--transcript is required".to_string()),
@@ -663,7 +1193,7 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
         (None, None) => None,
     };
     let outcome = classify(&transcript, exit_code, adjudicate);
-    println!("{}", outcome.json(&problem, &attempt));
+    println!("{}", outcome.json(problem.as_str(), attempt.as_str()));
     Ok(outcome.exit_code())
 }
 
@@ -873,5 +1403,216 @@ mod tests {
         let attempt_a = attempt_id(&a, b"cand", b"exec");
         let attempt_b = attempt_id(&b, b"cand", b"exec");
         assert_ne!(attempt_a, attempt_b);
+    }
+
+    // --- T11.33.1: extraction failure is not an empty residual -------------
+
+    #[test]
+    fn a_goal_stack_extraction_failure_is_unobservable() {
+        let transcript = "===RESIDUAL===\n\
+                          ===EXTRACTION FAILURE===\n\
+                          Failure(\"hd: empty goal stack\")\n\
+                          ===END===\n";
+        match classify(transcript, 0, None) {
+            Outcome::Unobservable { reason } => {
+                assert!(reason.contains("extraction failed"), "reason={reason}");
+                assert!(
+                    reason.contains("hd: empty goal stack"),
+                    "the exception text must be preserved: {reason}"
+                );
+            }
+            other => panic!("an extraction failure must be Unobservable, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_extraction_failure_is_never_a_zero_residual() {
+        let transcript =
+            "===RESIDUAL===\n===EXTRACTION FAILURE===\nInvalid_argument(\"p\")\n===END===\n";
+        let outcome = classify(transcript, 0, None);
+        assert!(!matches!(outcome, Outcome::Residual { .. }));
+        assert_eq!(outcome.exit_code(), 23);
+        assert_eq!(outcome.tag(), "Unobservable");
+    }
+
+    // --- T11.33.2: manifest closure status ----------------------------------
+
+    fn cargo_toml() -> String {
+        format!("{}/Cargo.toml", env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    fn a_fully_hashed_manifest_is_complete() {
+        let path = cargo_toml();
+        let report = build_manifest("library", std::slice::from_ref(&path), &[], &[]);
+        assert_eq!(report.closure, "complete");
+        assert_eq!(report.exit_code(), MANIFEST_COMPLETE);
+        assert!(report
+            .text
+            .starts_with("manifest=library closure=complete\n"));
+        let digest = sha256_hex(&fs::read(&path).expect("read Cargo.toml"));
+        assert!(report.text.contains(&format!("{digest}  {path}")));
+    }
+
+    #[test]
+    fn a_missing_expected_file_is_open_with_its_path() {
+        let missing = format!(
+            "{}/missing-component-{}.so",
+            env!("CARGO_MANIFEST_DIR"),
+            std::process::id()
+        );
+        let report = build_manifest("kernel", std::slice::from_ref(&missing), &[], &[]);
+        assert_eq!(report.closure, "open");
+        assert_eq!(report.exit_code(), MANIFEST_MISSING);
+        assert!(report.text.contains(&format!("missing={missing}")));
+        assert!(report.text.contains("closure=open"));
+        // The record is explicit; it is not silently omitted.
+        assert_eq!(report.missing, vec![missing]);
+    }
+
+    #[test]
+    fn a_declared_unhashed_component_makes_the_manifest_open() {
+        let report = build_manifest(
+            "execution",
+            &[],
+            &["system-libc".to_string(), "findlib-stdlib".to_string()],
+            &["compiler_version=5.4.0".to_string()],
+        );
+        assert_eq!(report.closure, "open");
+        assert_eq!(report.exit_code(), MANIFEST_OPEN);
+        assert!(report.text.contains("unhashed=system-libc"));
+        assert!(report.text.contains("unhashed=findlib-stdlib"));
+        assert!(report.text.contains("note=compiler_version=5.4.0"));
+    }
+
+    // --- T11.33.3: obligation identity by semantic role ---------------------
+
+    fn stack(transcript: &str) -> Vec<Goal> {
+        parse_capture_output(transcript)
+            .expect("the synthetic transcript parses")
+            .goals
+    }
+
+    const ENTRY_GOAL: &str = "`read PC s = word pc /\\ bignum_from_memory (z,0) s = lowdigits x 0`";
+    const BODY_GOAL: &str =
+        "`val (read X3 s) = 0 <=> bigdigit x j = 0 /\\ highdigits x (j + 1) = 0`";
+    const INNER_GOAL: &str =
+        "`bignum_from_memory (z,j + 1) s = lowdigits x (j + 1) /\\ read X3 s = highdigits x (j + 1)`";
+    const ZERO_GOAL: &str =
+        "0 [`m + n - p:num = 0`]\n`bignum_from_memory (z,p) s = bignum_from_memory (z,p) s`";
+
+    fn transcript_of(goals: &[&str]) -> String {
+        let mut text = format!(
+            "===RESIDUAL===\n{} subgoals ({} total)\n\n",
+            goals.len(),
+            goals.len()
+        );
+        for goal in goals {
+            text.push_str(goal);
+            text.push('\n');
+        }
+        text.push_str("===END===\n");
+        text
+    }
+
+    #[test]
+    fn a_role_does_not_depend_on_the_goal_stack_position() {
+        // The same body goal at index 2 and at index 5.
+        let goals = stack(&transcript_of(&[
+            ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL, ENTRY_GOAL, ENTRY_GOAL, BODY_GOAL,
+        ]));
+        assert_eq!(goals.len(), 6);
+        let at_two = ObligationRole::of_goal(&goals[2]);
+        let at_five = ObligationRole::of_goal(&goals[5]);
+        assert_eq!(at_two, at_five, "position must not change the role");
+        assert_eq!(
+            at_two,
+            Some(ObligationRole::TransitionPreservesInvariant),
+            "the body goal must be the transition obligation"
+        );
+    }
+
+    #[test]
+    fn different_goal_shapes_get_different_roles() {
+        // The zero-trip goal carries a hypothesis, so it is placed first: the
+        // parser attaches hypotheses to the conclusion that follows them.
+        let goals = stack(&transcript_of(&[
+            ZERO_GOAL, ENTRY_GOAL, BODY_GOAL, INNER_GOAL,
+        ]));
+        let roles: Vec<_> = goals.iter().map(ObligationRole::of_goal).collect();
+        assert_eq!(
+            roles,
+            vec![
+                Some(ObligationRole::EmptyDomainPreservesConservation),
+                Some(ObligationRole::EntryEstablishesInvariant),
+                Some(ObligationRole::TransitionPreservesInvariant),
+                Some(ObligationRole::InnerResultEstablishesOuterRecurrence),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_zero_trip_hypothesis_is_recognised_by_its_extent() {
+        let transcript = "===RESIDUAL===\n1 subgoal (1 total)\n\n\
+                          0 [`m + n - p:num = 0`]\n\
+                          `bignum_from_memory (z,p) s = bignum_from_memory (z,p) s`\n\
+                          ===END===\n";
+        let goals = stack(transcript);
+        assert_eq!(
+            ObligationRole::of_goal(&goals[0]),
+            Some(ObligationRole::EmptyDomainPreservesConservation)
+        );
+    }
+
+    #[test]
+    fn an_unrecognised_shape_is_unclassified_not_guessed() {
+        let goals = stack(&transcript_of(&["`read X0 s = word j`"]));
+        assert_eq!(ObligationRole::of_goal(&goals[0]), None);
+    }
+
+    // --- the observation record ---------------------------------------------
+
+    fn initialisation_context() -> SemanticContextId {
+        SemanticContextId::of_initialisation(&InitialisationObligation::new(
+            ProgramPointId::preamble(),
+            StateVersionId::initial(),
+        ))
+    }
+
+    #[test]
+    fn an_observation_carries_the_role_the_context_and_both_identities() {
+        let observation = ResidualObservation::new(
+            ProblemContextId::parse(PROBLEM).unwrap(),
+            AttemptId::parse(ATTEMPT).unwrap(),
+            ObligationRole::EntryEstablishesInvariant,
+            initialisation_context(),
+            SymbolicResidual::new(1, "`goal`"),
+        );
+        let json = observation.json();
+        assert!(json.contains(&format!("\"problem\":\"{PROBLEM}\"")));
+        assert!(json.contains(&format!("\"attempt\":\"{ATTEMPT}\"")));
+        assert!(json.contains("\"role\":\"entry-establishes-invariant\""));
+        assert!(json.contains("initialization/preamble"), "json={json}");
+        assert!(json.contains(&format!(
+            "\"snapshot_sha256\":\"{}\"",
+            sha256_hex(b"`goal`")
+        )));
+    }
+
+    #[test]
+    fn two_observations_with_different_roles_are_not_the_same_obligation() {
+        let make = |role| {
+            ResidualObservation::new(
+                ProblemContextId::parse(PROBLEM).unwrap(),
+                AttemptId::parse(ATTEMPT).unwrap(),
+                role,
+                initialisation_context(),
+                SymbolicResidual::new(1, "`goal`"),
+            )
+        };
+        assert_ne!(
+            make(ObligationRole::EntryEstablishesInvariant),
+            make(ObligationRole::TransitionPreservesInvariant)
+        );
     }
 }

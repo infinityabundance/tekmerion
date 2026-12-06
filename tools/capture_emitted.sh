@@ -178,26 +178,88 @@ mkdir -p "$context_dir"
 library_manifest="$context_dir/library.manifest"
 kernel_manifest="$context_dir/kernel.manifest"
 execution_manifest="$context_dir/execution.manifest"
-{
-  for f in "$prelude/x25_prelude_$arch.cmx" "$prelude/x25_defs.cmx" "${lemmas[@]:-}"; do
-    [ -z "$f" ] || [ ! -f "$f" ] || sha256sum "$f"
-  done
-} > "$library_manifest"
-{
-  for f in "$H/hol.sh" "$H/hol_lib.cmxa" "$H/hol_lib.cmi"; do
-    [ ! -f "$f" ] || sha256sum "$f"
-  done
-} | LC_ALL=C sort > "$kernel_manifest"
-# The execution environment: the emitter executable, the compiler, and the
-# native objects linked into capture.exe, in link order.
-{
-  echo "emitter $(sha256sum "$emit_bin" | cut -d' ' -f1)"
-  "$B/ocamlopt.byte" -version 2>/dev/null | sed 's/^/compiler_version=/' || true
-  sha256sum "$B/ocamlopt.byte" 2>/dev/null || true
-  for f in "$H/hol_lib.cmxa" "$prelude/x25_prelude_$arch.cmx" "$prelude/x25_defs.cmx"; do
-    [ ! -f "$f" ] || sha256sum "$f"
-  done
-} > "$execution_manifest"
+
+# The toolchain the manifests are resolved against.  It is exported before the
+# manifests are written so `ocamlfind ocamlopt -where` and the compiler version
+# are read from the same toolchain the capture links with.
+PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
+export PATH="$B:/usr/bin:/bin"
+export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"
+export LD_LIBRARY_PATH="$H/_opam/lib/stublibs:/usr/lib/x86_64-linux-gnu"
+export OCAMLPATH="$H/_opam/lib"
+export HOLLIGHT_DIR="$H"
+
+# write_manifest <kind> <output> <args...>
+#
+# `capture_outcome manifest` records the closure status explicitly (T11.33.2):
+#   * every `--hash` component is expected; if it cannot be read the manifest
+#     records `missing=<path>` and the tool exits 5.  That is an error, not a
+#     skip: the capture is refused rather than bound to an incomplete
+#     environment.
+#   * every `--unhashed` component is declared out of scope; the closure is
+#     then `open` and the tool exits 4.  The capture may proceed, but its
+#     identity binds the openness — it is never silently assumed closed.
+write_manifest() {
+  local kind="$1" output="$2"; shift 2
+  "$outcome_bin" manifest --kind "$kind" --output "$output" "$@"
+  local rc=$?
+  case "$rc" in
+    0) echo "MANIFEST_${kind}=complete";;
+    4)
+      echo "MANIFEST_${kind}=open"
+      grep '^unhashed=' "$output" || true
+      ;;
+    *)
+      echo "capture_emitted: the ${kind} manifest cannot be closed (rc=$rc)" >&2
+      cat "$output" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Logical environment, in load order.  Each `.cmx` is hashed with its `.cmi`
+# and native `.o` so the interface and the linked object are bound together.
+library_args=(--hash "$prelude/x25_prelude_$arch.cmx"
+              --hash "$prelude/x25_prelude_$arch.cmi"
+              --hash "$prelude/x25_prelude_$arch.o"
+              --hash "$prelude/x25_defs.cmx"
+              --hash "$prelude/x25_defs.cmi"
+              --hash "$prelude/x25_defs.o")
+for lemma in "${lemmas[@]:-}"; do
+  [ -z "$lemma" ] || library_args+=(--hash "$lemma")
+done
+write_manifest library "$library_manifest" "${library_args[@]}"
+
+# Kernel image.
+write_manifest kernel "$kernel_manifest" \
+  --hash "$H/hol.sh" --hash "$H/hol_lib.cmxa" --hash "$H/hol_lib.cmi" --hash "$H/hol_lib.a"
+
+# Execution environment: the emitter, the compiler that actually links, the
+# linked archives and the native objects.  The findlib stdlib interfaces, the
+# system linker and libc are not hashed; they are declared, so the closure is
+# honestly `open` rather than silently assumed complete.
+stdlib_where="$("$B/ocamlfind" ocamlopt -where 2>/dev/null)" \
+  || { echo "capture_emitted: cannot resolve the findlib stdlib path" >&2; exit 1; }
+execution_args=(--hash "$emit_bin"
+                --hash "$B/ocamlopt.byte"
+                --hash "$B/ocamlopt"
+                --hash "$H/hol_lib.cmxa"
+                --hash "$H/hol_lib.a"
+                --hash "$prelude/x25_prelude_$arch.cmx"
+                --hash "$prelude/x25_prelude_$arch.cmi"
+                --hash "$prelude/x25_prelude_$arch.o"
+                --hash "$prelude/x25_defs.cmx"
+                --hash "$prelude/x25_defs.cmi"
+                --hash "$prelude/x25_defs.o"
+                --hash "$stdlib_where/libasmrun.a"
+                --hash "$H/_opam/lib/zarith/libzarith.a"
+                --note "compiler_version=$("$B/ocamlopt.byte" -version 2>/dev/null)"
+                --note "linker=$("$B/ocamlfind" ocamlopt -version 2>/dev/null)"
+                --note "findlib_stdlib=$stdlib_where"
+                --unhashed "findlib-stdlib-interfaces:$stdlib_where"
+                --unhashed "system-linker:$(command -v ld || echo ld)"
+                --unhashed "system-libc")
+write_manifest execution "$execution_manifest" "${execution_args[@]}"
 context_line="$("$outcome_bin" context-key \
   --binary "$object_abs" --specification "$query_abs" --candidate "$tactic_file" \
   --library "$library_manifest" --kernel "$kernel_manifest" --execution "$execution_manifest")" \
@@ -238,17 +300,10 @@ echo "CAPTURE_ATTEMPT_ID=$attempt_id"
   cat "$tactic_file"
   echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
   echo 'print_string "===RESIDUAL===\n";;'
-  echo '(try let (_,gl,_) = hd (p()) in if gl = [] then print_string "===CLOSED===\n" else print_goalstack (p()) with _ -> ());;'
+  echo '(try let (_,gl,_) = hd (p()) in if gl = [] then print_string "===CLOSED===\n" else print_goalstack (p()) with exn -> (print_string "===EXTRACTION FAILURE===\n"; print_string (Printexc.to_string exn); print_string "\n"));;'
   echo 'print_string "===END===\n";;'
 } > "$workdir/capture.ml"
 : > "$workdir/capture.mli"
-
-PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
-export PATH="$B:/usr/bin:/bin"
-export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"
-export LD_LIBRARY_PATH="$H/_opam/lib/stublibs:/usr/lib/x86_64-linux-gnu"
-export OCAMLPATH="$H/_opam/lib"
-export HOLLIGHT_DIR="$H"
 
 ( cd "$workdir" \
   && { "$B/ocamlc" -pp "$PP" -I "$H" -I "$prelude" -I +unix -c capture.mli \
