@@ -12064,6 +12064,50 @@ pub fn inner_padown_close(
     // if it cannot close, the conjunct stays an observable residual rather than
     // raising.  (XCII.213 probe: this goal is not derivable from its own
     // hypotheses; the attempt documents that, it does not fabricate a bound.)
+    // XCII.223 (T11.42.5): the accumulator identity needs the *register*
+    // stability facts (`read X6 s4 = read X6 s1` etc.), not just memory.  The
+    // three accumulator words are the decoded `Word` roles (BTreeMap order is
+    // the decode order `X6 < X7 < X8`).  Each is nominated only on the body
+    // steps *before its first write*, so the retained facts are purely the
+    // unchanged-read chain from `s1` to its pre-write state.  Nominating a
+    // register on the step that writes it would also retain the written-value
+    // read, which the body's later `ASM_REWRITE_TAC` would use to expand the
+    // accumulator words away from `sum_s*`; the pre-write range avoids that.
+    let body_start = body.inner.0;
+    let first_write = |token: &str| -> usize {
+        (body_start..body.inner.1)
+            .find(|&abs| {
+                steps
+                    .get(abs.saturating_sub(1))
+                    .and_then(|step| step.operands.first())
+                    .map(|dest| dest.eq_ignore_ascii_case(token))
+                    .unwrap_or(false)
+            })
+            .map(|abs| abs - body_start + 1)
+            .unwrap_or(body_len + 1)
+    };
+    let word_writes: Vec<(String, usize)> = roles
+        .registers
+        .iter()
+        .filter_map(|(token, role)| match role {
+            arith_derive::RegisterRole::Word { register } => {
+                Some((register.clone(), first_write(token)))
+            }
+            _ => None,
+        })
+        .collect();
+    let low_reg = word_writes
+        .first()
+        .map(|(register, _)| register.clone())
+        .unwrap_or_else(|| "X6".to_string());
+    let mid_reg = word_writes
+        .get(1)
+        .map(|(register, _)| register.clone())
+        .unwrap_or_else(|| "X7".to_string());
+    let high_reg = word_writes
+        .get(2)
+        .map(|(register, _)| register.clone())
+        .unwrap_or_else(|| "X8".to_string());
     // XCII.222 (T11.42.5): the accumulator congruence is opened at 2^192 with
     // witness `z = 0` and its two bound conjuncts are discharged from the
     // library: `A < 2^192` from the 64-bit limb bounds (`VAL_BOUND_64`), and
@@ -12111,10 +12155,59 @@ CONJ_TAC THENL [
     ];
     CONJ_TAC THENL [
       REWRITE_TAC[INTEGER_CLOSED];
-      ALL_TAC
+      (let int_from_diff = prove(`!x y:real. x - y = --(&2 pow 192 * &(bitval (carry_s7:bool))) ==> integer((x - y) / &2 pow 192 + &0)`, REPEAT GEN_TAC THEN DISCH_TAC THEN SUBGOAL_THEN `(x - y) / &2 pow 192 + &0 = --(&(bitval (carry_s7:bool)))` SUBST1_TAC THENL [ASM_REWRITE_TAC[] THEN CONV_TAC REAL_FIELD; REWRITE_TAC[INTEGER_NEG; INTEGER_CLOSED]]) in
+let final_arith = REAL_ARITH `!s5 s6 s7 x6 x7 x8 b6 b7 b8 mu mh c5 c6 c7 h0 l0 ZI SH. (&2 pow 64 * &c5 + &s5 = &x6 + &mu:real) /\ (&2 pow 64 * &c6 + &s6 = &x7 + &mh + &c5) /\ (&2 pow 64 * &c7 + &s7 = &x8 + &c6) /\ (&x6 = &b6) /\ (&x7 = &b7) /\ (&x8 = &b8) /\ (&b6 + &2 pow 64 * &b7 + &2 pow 128 * &b8 = &2 pow 64 * &h0 + &l0 + &ZI + &SH) ==> (&s5 + &18446744073709551616 * &s6 + &340282366920938463463374607431768211456 * &s7) - (&18446744073709551616 * &h0 + &l0 + &ZI + &SH + &mu + &2 pow 64 * &mh) = --(&2 pow 192 * &c7)` in
+let min_le_left = prove(`!a b:num. MIN a b <= a`, REWRITE_TAC[MIN] THEN REPEAT GEN_TAC THEN COND_CASES_TAC THENL [ARITH_TAC; MATCH_MP_TAC(ARITH_RULE `~(a <= b) ==> b <= a`) THEN ASM_REWRITE_TAC[]]) in
+let min_le_right = prove(`!a b:num. MIN a b <= b`, REWRITE_TAC[MIN] THEN REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC) in
+let val_word_suc = prove(`!i':num. i' + 1 < 2 EXP 64 ==> val ((word (i' + 1)):int64) = i' + 1`, REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]) in
+let word_mod_2p64 = prove(`!n:num. word (n + 18446744073709551616):int64 = word n`, GEN_TAC THEN REWRITE_TAC[WORD_EQ; CONG; DIMINDEX_64] THEN SUBGOAL_THEN `18446744073709551616 = 2 EXP 64` SUBST1_TAC THENL [CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN ONCE_REWRITE_TAC[GSYM MOD_ADD_MOD] THEN SUBGOAL_THEN `(2 EXP 64) MOD (2 EXP 64) = 0` SUBST1_TAC THENL [MATCH_ACCEPT_TAC (ISPEC `2 EXP 64` MOD_REFL); ALL_TAC] THEN REWRITE_TAC[ADD_CLAUSES; MOD_MOD_REFL]) in
+let word_addr_2p64 = prove(`!y off1 off2:num. off2 = off1 + 18446744073709551616 ==> (word_add (word y) (word off1)):int64 = word_add (word y) (word off2)`, REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[GSYM WORD_ADD] THEN SUBGOAL_THEN `y + off2 = (y + off1) + 18446744073709551616` SUBST1_TAC THENL [ASM_REWRITE_TAC[ADD_ASSOC]; ALL_TAC] THEN REWRITE_TAC[ISPEC `y + off1:num` word_mod_2p64]) in
+REWRITE_TAC[REAL_OF_NUM_LT] THEN
+      SUBGOAL_THEN `MIN (i + 1) m - ((i + 1) - n) - i' = SUC (MIN (i + 1) m - ((i + 1) - n) - (i' + 1))` (fun th -> REWRITE_TAC[th]) THENL
+       [ MATCH_MP_TAC(ARITH_RULE `i' + 1 <= (MIN (i + 1) m - ((i + 1) - n)) ==> (MIN (i + 1) m - ((i + 1) - n)) - i' = SUC ((MIN (i + 1) m - ((i + 1) - n)) - (i' + 1))`) THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      REWRITE_TAC[NSUM_APPEND_ONE; GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL] THEN
+      SUBGOAL_THEN `(i + 1) - n + (MIN (i + 1) m - ((i + 1) - n) - (i' + 1)) = MIN (i + 1) m - (i' + 1)` (fun th -> REWRITE_TAC[th]) THENL
+       [ MATCH_MP_TAC(ARITH_RULE `i' + 1 <= M - A ==> A + (M - A - (i' + 1)) = M - (i' + 1)`) THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `i' + 1 <= MIN (i + 1) m` ASSUME_TAC THENL
+       [ MATCH_MP_TAC(ARITH_RULE `i' + 1 <= MIN (i + 1) m - ((i + 1) - n) ==> i' + 1 <= MIN (i + 1) m`) THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `i' + 1 < 2 EXP 64` ASSUME_TAC THENL
+       [ MATCH_MP_TAC(ARITH_RULE `i' + 1 <= MIN (i + 1) m /\ MIN (i + 1) m <= m /\ m < 2 EXP 64 ==> i' + 1 < 2 EXP 64`) THEN REPEAT CONJ_TAC THENL [ASM_REWRITE_TAC[]; MATCH_ACCEPT_TAC (ISPECL [`i + 1:num`; `m:num`] min_le_right); ASM_REWRITE_TAC[]];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `val ((word (i' + 1)):int64) = i' + 1` ASSUME_TAC THENL
+       [ MATCH_MP_TAC val_word_suc THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1 = read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s0` (fun th -> REWRITE_TAC[th]) THENL
+       [ ASM_REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `(word_add (word y) (word (8 * (i - (MIN (i + 1) m - (i' + 1)))))):int64 = (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))` (fun th -> REWRITE_TAC[th]) THENL
+       [ (fun g -> print_string "YMARK1\n"; print_newline(); ALL_TAC g) THEN MATCH_MP_TAC word_addr_2p64 THEN
+         (fun g -> let (_,w) = g in print_string ("YMARK2: " ^ String.concat " " (String.split_on_char '\n' (string_of_term w)) ^ "\n"); print_newline(); ALL_TAC g) THEN
+         MATCH_MP_TAC(ARITH_RULE `A <= i + 1 /\ i' + 1 <= A /\ val ((word (i' + 1)):int64) = i' + 1 ==> (8 * ((i + 1) - A) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64) = 8 * (i - (A - (i' + 1))) + 18446744073709551616`) THEN
+         (fun g -> print_string "YMARK3\n"; print_newline(); ALL_TAC g) THEN REPEAT CONJ_TAC THENL
+          [ MATCH_ACCEPT_TAC (ISPECL [`i + 1:num`; `m:num`] min_le_left);
+            ASM_REWRITE_TAC[];
+            ASM_REWRITE_TAC[] ];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `&(val (read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s0)) * &(val (read (memory :> bytes64 (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))) s1)) = &(val (mullo_s3:int64)) + &2 pow 64 * &(val (mulhi_s3:int64))` (fun th -> REWRITE_TAC[th]) THENL
+       [ MATCH_MP_TAC(REAL_ARITH `&2 pow 64 * &(val (mulhi_s3:int64)) + &(val (mullo_s3:int64)) = &xr * &yr ==> &xr * &yr = &(val (mullo_s3:int64)) + &2 pow 64 * &(val (mulhi_s3:int64))`) THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      MATCH_MP_TAC int_from_diff THEN SUBGOAL_THEN `&(val (read X6 s1)) + &2 pow 64 * &(val (read X7 s1)) + &2 pow 128 * &(val (read X8 s1)) = &2 pow 64 * &h0 + &l0 + &(val (read (memory :> bytes64 (word_add (word z) (word (8 * i)))) s1)) + &(nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)} (\j. val (read (memory :> bytes64 (word_add (word x) (word (8 * ((i + 1) - n + j))))) s1) * val (read (memory :> bytes64 (word_add (word y) (word (8 * (i - ((i + 1) - n + j)))))) s1)))` ASSUME_TAC THENL
+       [ REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+         SUBGOAL_THEN `2 EXP (2 * 64) = 2 EXP 128` (fun th -> REWRITE_TAC[SYM th]) THENL [CONV_TAC NUM_REDUCE_CONV; ASM_REWRITE_TAC[]];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `&(val (read X6 s4)) = &(val (read X6 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+      SUBGOAL_THEN `&(val (read X7 s5)) = &(val (read X7 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+      SUBGOAL_THEN `&(val (read X8 s6)) = &(val (read X8 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+      MATCH_MP_TAC final_arith THEN MAP_EVERY EXISTS_TAC [`val (read X6 s4)`; `val (read X7 s5)`; `val (read X8 s6)`; `val (read X6 s1)`; `val (read X7 s1)`; `val (read X8 s1)`; `bitval (read CF s5)`; `bitval (read CF s6)`] THEN REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[])
     ]
   ]
-])"#;
+])"#
+        .replace("X6", &low_reg)
+        .replace("X7", &mid_reg)
+        .replace("X8", &high_reg);
     let body_conjuncts = format!(
         " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_ptr}; {body_word_sub}; {body_modulo} ]"
     );
@@ -12159,14 +12252,24 @@ CONJ_TAC THENL [
         .split(';')
         .filter_map(|n| n.parse::<usize>().ok())
         .collect();
+    // The per-step register list is the pre-write nomination computed above
+    // (plus `memory`); the accumulate flag is the decoded set.
     let mut keep_steps = String::new();
     for k in 1..=body_len {
         let aflag = accumulate_steps.contains(&k);
+        let mut rs: Vec<String> = vec!["`memory`".to_string()];
+        for (register, write_at) in &word_writes {
+            if k >= 2 && k < *write_at {
+                rs.push(format!("`{register}`"));
+            }
+        }
+        let regs = format!("[{}]", rs.join("; "));
         keep_steps.push_str(&format!(
-            "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" [`memory`] THEN ",
+            "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
             exec = exec,
             aflag = aflag,
             k = k,
+            regs = regs,
         ));
     }
     // XCII.221: two memory-preservation facts, established for this body so the
