@@ -39,6 +39,8 @@
 //! ([`RemainderGhost`]) when the solver obstructs, and a discovered term when it
 //! succeeds; the outcome is always recorded.
 
+use std::collections::BTreeMap;
+
 use super::defect::{CertifiedFact, CertifiedFactSet, FactOrigin, SemanticTransition};
 use super::eliminate::OuterComposition;
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, SymbolicWeight, ValueTerm};
@@ -60,6 +62,187 @@ const ACCUMULATED_LOW: &str = "carried_sum_low";
 const ACCUMULATED_HIGH: &str = "carried_sum_high";
 const ACCUMULATED_TOP: &str = "carried_sum_top";
 const TOP_IN: &str = "top_in";
+
+/// How a constructed relation was obtained (T11.40.5.1).
+///
+/// A derived relation is not trusted because it exists; it is trusted because a
+/// checked substitution from the decoded originals reproduces it.  When that
+/// substitution does **not** reproduce it exactly, the outcome is recorded as
+/// [`Derivation::Unchecked`] (the inputs were understood but did not match) or
+/// [`Derivation::Unsupported`] (the inputs did not determine the construction).
+/// Neither is silently promoted to [`Derivation::Discovered`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Derivation {
+    /// Constructed from a machine-checked substitution of the decoded originals.
+    Discovered,
+    /// Built from a decoded plan without a checked derivation (a fallback).
+    Fallback,
+    /// The relabelling was applied but did not reproduce the constructed relation.
+    Unchecked(String),
+    /// The inputs do not determine the construction at all.
+    Unsupported(String),
+}
+
+/// The receipt that accompanies a [`MaddRelations`] construction.
+///
+/// `relabelling` is the recorded map `decoded atom -> discovery atom`.  The
+/// three `*_check` fields are the actual results of applying it: they are
+/// computed, not asserted.  `carrier_combination` names the coefficients of the
+/// exact linear combination checked for `carrier_check`.
+///
+/// [`DerivationRecord::check`] is public so a caller (or a test) can replay the
+/// same substitution on a synthetic pair of originals.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DerivationRecord {
+    /// Decoded atom -> discovery atom.
+    pub relabelling: Vec<(String, String)>,
+    /// `relabel(decoded_step) == step`.
+    pub step_check: Result<(), String>,
+    /// `relabel(decoded_inner) == inner_summary`.
+    pub inner_check: Result<(), String>,
+    /// `carrier_in - carrier_out - step = 0`.
+    pub carrier_check: Result<(), String>,
+    /// The `(relation, coefficient)` pairs of the carrier combination checked.
+    pub carrier_combination: Vec<(String, i64)>,
+    /// The overall construction class, derived from the three checks.
+    pub construction: Derivation,
+}
+
+impl DerivationRecord {
+    /// Record the checks that relate the decoded originals to the constructed
+    /// relations.
+    ///
+    /// * `decoded_step`/`step` -- the per-pass transition;
+    /// * `decoded_inner`/`inner_summary` -- the summed inner relation;
+    /// * `carrier_in`/`carrier_out` -- relations (2)/(3), checked against
+    ///   `carrier_in - carrier_out - step = 0` (the identity the code uses, not
+    ///   an assumed one).
+    ///
+    /// Every check is recorded even when it fails, so a negative result is
+    /// visible rather than swallowed.
+    #[allow(clippy::too_many_arguments)]
+    pub fn check(
+        decoded_step: &LinearEquation,
+        step: &LinearEquation,
+        decoded_inner: &LinearEquation,
+        inner_summary: &LinearEquation,
+        carrier_in: &LinearEquation,
+        carrier_out: &LinearEquation,
+        relabelling: Vec<(String, String)>,
+    ) -> DerivationRecord {
+        let relabelled_step = relabel_relation(decoded_step, &relabelling);
+        let step_check = check_equal("step", &relabelled_step, step);
+
+        let relabelled_inner = relabel_relation(decoded_inner, &relabelling);
+        let inner_check = check_equal("inner", &relabelled_inner, inner_summary);
+
+        // carrier_in - carrier_out - step == 0.  This is the identity the
+        // construction uses: subtracting (3) from (2) recovers the decoded step.
+        let carrier_combination = vec![
+            ("carrier_in".to_string(), 1),
+            ("carrier_out".to_string(), -1),
+            ("step".to_string(), -1),
+        ];
+        let mut carrier_residual = carrier_in.clone();
+        carrier_residual = carrier_residual.add(&carrier_out.scale(&BasePoly::constant(-1)));
+        carrier_residual = carrier_residual.add(&step.scale(&BasePoly::constant(-1)));
+        let carrier_check = if carrier_residual.is_zero() {
+            Ok(())
+        } else {
+            Err(format!(
+                "carrier_in - carrier_out - step = {} (must be 0)",
+                render_relation(&carrier_residual, &[])
+            ))
+        };
+
+        let construction = if step_check.is_ok() && inner_check.is_ok() && carrier_check.is_ok() {
+            Derivation::Discovered
+        } else {
+            let mut reasons = Vec::new();
+            if let Err(reason) = &step_check {
+                reasons.push(format!("step: {reason}"));
+            }
+            if let Err(reason) = &inner_check {
+                reasons.push(format!("inner: {reason}"));
+            }
+            if let Err(reason) = &carrier_check {
+                reasons.push(format!("carrier: {reason}"));
+            }
+            Derivation::Unchecked(reasons.join("; "))
+        };
+
+        DerivationRecord {
+            relabelling,
+            step_check,
+            inner_check,
+            carrier_check,
+            carrier_combination,
+            construction,
+        }
+    }
+}
+
+fn check_equal(
+    label: &str,
+    relabelled: &LinearEquation,
+    constructed: &LinearEquation,
+) -> Result<(), String> {
+    if relabelled.same_as(constructed) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{label}: relabelled decoded original is {} but the constructed relation is {}",
+            render_relation(relabelled, &[]),
+            render_relation(constructed, &[])
+        ))
+    }
+}
+
+/// Apply a `decoded atom -> discovery atom` relabelling to a relation.
+///
+/// Only named values and memory elements are relabelled.  A typed summand
+/// (`PartialSum`/`WeightedPartialSum`) keeps its structure, so the substitution
+/// cannot silently coerce a typed atom into a bare name and thereby manufacture
+/// an equality.
+pub fn relabel_relation(
+    relation: &LinearEquation,
+    relabelling: &[(String, String)],
+) -> LinearEquation {
+    let map: BTreeMap<&str, &str> = relabelling
+        .iter()
+        .map(|(from, to)| (from.as_str(), to.as_str()))
+        .collect();
+    let mut out = LinearEquation::zero();
+    for (monomial, coefficient) in relation.terms() {
+        let factors: Vec<Quantity> = monomial
+            .factors()
+            .iter()
+            .map(|quantity| relabel_quantity(quantity, &map))
+            .collect();
+        out.add_monomial(Monomial::from_factors(factors), coefficient.clone());
+    }
+    out
+}
+
+fn relabel_quantity(quantity: &Quantity, map: &BTreeMap<&str, &str>) -> Quantity {
+    let key = match quantity {
+        Quantity::Value(ValueTerm::Name(name)) => Some(name.clone()),
+        Quantity::Value(ValueTerm::MemoryElement {
+            array,
+            index,
+            fresh,
+        }) => Some(format!(
+            "{array}[{}]{}",
+            index.as_str(),
+            if *fresh { "'" } else { "" }
+        )),
+        _ => None,
+    };
+    match key.and_then(|key| map.get(key.as_str()).copied()) {
+        Some(target) => Quantity::value(target.to_string()),
+        None => quantity.clone(),
+    }
+}
 
 /// The five named relations of the decomposition.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +288,9 @@ pub struct MaddRelations {
     pub decoded_step: LinearEquation,
     /// The verbatim decoded inner summary, for the record.
     pub decoded_inner: LinearEquation,
+    /// The checked substitution that relates the decoded originals to the
+    /// constructed relations above (T11.40.5.1).
+    pub derivation: DerivationRecord,
 }
 
 impl MaddRelations {
@@ -436,6 +622,46 @@ pub fn decoded_madd_relations(
         BasePoly::constant(-1),
     );
 
+    // The recorded relabelling `decoded atom -> discovery atom`.  It is applied
+    // below, not merely printed: `DerivationRecord::check` substitutes into the
+    // decoded originals and compares the result with the constructed relations.
+    let outer_counter_lower = contract.outer.counter.to_ascii_lowercase();
+    let mut relabelling: Vec<(String, String)> = vec![
+        (format!("{}@0", carry_pair[0]), CARRIED_IN_LOW.to_string()),
+        (format!("{}@0", carry_pair[1]), CARRIED_IN_HIGH.to_string()),
+        (format!("{}@1", carry_pair[0]), CARRIED_OUT_LOW.to_string()),
+        (format!("{}@1", carry_pair[1]), CARRIED_OUT_HIGH.to_string()),
+        (
+            format!("{}@{}", carry_pair[0], inner_extent),
+            ACCUMULATED_LOW.to_string(),
+        ),
+        (
+            format!("{}@{}", carry_pair[1], inner_extent),
+            ACCUMULATED_HIGH.to_string(),
+        ),
+        (
+            format!("{store_base}[{outer_counter_lower}]"),
+            format!("{store_base}[{outer_index}]"),
+        ),
+        (
+            format!("{store_base}[{outer_counter_lower}]'"),
+            format!("{store_base}[{outer_index}]'"),
+        ),
+    ];
+    if let Some(top) = contract.accumulator.get(2) {
+        relabelling.push((format!("{top}@0"), TOP_IN.to_string()));
+        relabelling.push((format!("{top}@{inner_extent}"), ACCUMULATED_TOP.to_string()));
+    }
+    let derivation = DerivationRecord::check(
+        &outer.transition,
+        &step,
+        &inner.relation,
+        &inner_summary,
+        &carrier_in,
+        &carrier_out,
+        relabelling,
+    );
+
     Some(MaddRelations {
         accumulator,
         carried: outer.certificate.carried.clone(),
@@ -457,6 +683,7 @@ pub fn decoded_madd_relations(
         inner_summary,
         decoded_step: outer.transition.clone(),
         decoded_inner: inner.relation.clone(),
+        derivation,
     })
 }
 
@@ -813,6 +1040,20 @@ impl RemainderGhost {
     /// Whether this complement was derived rather than built as a fallback.
     pub fn is_derived(&self) -> bool {
         self.derived
+    }
+
+    /// The machine-readable construction class of this complement (T11.40.5.2).
+    ///
+    /// [`RemainderGhost::from_discovered`] records [`Derivation::Discovered`];
+    /// [`RemainderGhost::from_decoded`] records [`Derivation::Fallback`].  This
+    /// is the same bit [`RemainderGhost::is_derived`] exposes, named as a
+    /// provenance record.
+    pub fn construction(&self) -> Derivation {
+        if self.derived {
+            Derivation::Discovered
+        } else {
+            Derivation::Fallback
+        }
     }
 
     pub fn expression(&self) -> &str {

@@ -47,6 +47,7 @@
 //! the carry/borrow directly).
 
 mod check;
+mod construct;
 mod defect;
 mod eliminate;
 mod exact_int;
@@ -64,6 +65,7 @@ mod solve;
 mod sum;
 
 pub use check::*;
+pub use construct::*;
 pub use defect::*;
 pub use eliminate::*;
 pub use exact_int::*;
