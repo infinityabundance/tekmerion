@@ -14689,12 +14689,17 @@ consistency, not a temporal decision advantage. The priority order below is the 
   (`same_candidate = true`, `drift_slew_added_information = false`). Never dress that up.
 
 #### T11.42.5 — Close the accumulator by discovery (item 5a)
-- [ ] **T11.42.5.1** `ARM_ACCSIM_TAC`'s `DISCARD_OLDSTATE_TAC` drops the pre-state accumulator and
+- [x] **T11.42.5.1** `ARM_ACCSIM_TAC`'s `DISCARD_OLDSTATE_TAC` drops the pre-state accumulator and
   the load provenance; XCII.214 retains them with the verbose stepper. Use that, and derive the
   accumulator certificate from the solver (its coefficients are constant), not via
   `EQUAL_FROM_CONGRUENT_REAL`.
-- [ ] **T11.42.5.2** If goal 0 closes this way, it is the second goal closed by discovery; record
+- [x] **T11.42.5.2** If goal 0 closes this way, it is the second goal closed by discovery; record
   the path.
+  **XCII.220–223 — done.** The body now runs (XCII.220 corrected a reverted premise), the
+  keep-step accumulate stepper retains the state equations (XCII.221), the bounds are discharged
+  including `ACC_BOUND_3WORD` (XCII.222), and the solver's `(1,1,−1)` order plus `NSUM_APPEND_ONE`,
+  the product identity and the carry telescope close the accumulator (XCII.223). Residual **3 → 2**.
+  The two survivors are the prologue and back-edge `ensures`, both now pure arithmetic (XCII.224).
 
 #### T11.42.6 — Put `TRY` in the fail-open lint (item 5b)
 - [x] **T11.42.6.1** P1's failure was hidden behind `TRY` — the seventh masked failure. `TRY`
@@ -14728,11 +14733,14 @@ consistency, not a temporal decision advantage. The priority order below is the 
   (`GreedyThenBareiss`), with `x=0,y=1` verified by exact replay.
 
 #### T11.42.9 — Selective, dependency-directed provenance retention (review §6C)
-- [ ] **T11.42.9.1** Generalise the state-preserving stepper to accumulation-aware simulation,
+- [x] **T11.42.9.1** Generalise the state-preserving stepper to accumulation-aware simulation,
   retaining the specific pre-state expressions and instruction equations the coarse interface
   needs.
-- [ ] **T11.42.9.2** Do **not** retain indiscriminately: the arithmetic contexts have exhausted
+- [x] **T11.42.9.2** Do **not** retain indiscriminately: the arithmetic contexts have exhausted
   memory before. Retention is dependency-directed.
+  **XCII.221/223 — done.** The keep-step accumulate stepper retains only the nominated decoded
+  components, and the accumulator registers are nominated only on the steps **before their first
+  write** (naming a writing step expanded a summand away).
 
 #### T11.42.10 — Remove positional assumptions from the pointer closers (review §6D)
 - [ ] **T11.42.10.1** The pointer equations currently derive from the first two entries of the
@@ -14745,6 +14753,10 @@ consistency, not a temporal decision advantage. The priority order below is the 
 - [ ] **T11.42.11.1** Four coarse structures: operand correspondence (`x = a_u, y = b_v`); product
   decomposition (`x*y = l + B*h`); accumulator transition (`A + x*y = A' + B^3*q`); range
   elimination (`A + x*y < B^3 ==> q = 0`); exact conservation (`A' = A + x*y`).
+  **XCII.223 — used, partially engine-selected.** Operand correspondence, product decomposition,
+  the accumulator transition and the bounds all appear; the order came from the solver's
+  `(1,1,−1)`. The range elimination is `ACC_BOUND_3WORD` (applied). Mark the item open only for the
+  `q = 0`/exact-conservation presentation as a named coarse certificate.
 - [ ] **T11.42.11.2** The engine should recognise the accumulator discrepancy, retrieve a
   signature, construct the decomposition and certify its premises.
 
