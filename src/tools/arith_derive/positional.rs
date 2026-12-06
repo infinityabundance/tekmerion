@@ -2075,7 +2075,12 @@ impl StateRoleMap {
     /// contribution sums range to `contribution_bound`.  This is the loop
     /// invariant: at the last pass the bound is the extent, while inside the
     /// loop it is the counter.
-    pub fn lower_invariant_at(
+    /// The conservation conjunct alone (`weight*carried + Z = entry + S`), with
+    /// no frame and no addend bounds.  This is the shape the `madd` discovery
+    /// produces (`I = Z + W*C - S`, conserved with initial value `Z_orig`), and
+    /// separating it lets the emitter render the *discovered* invariant directly
+    /// rather than appending it to a hand-built string.
+    pub fn lower_conservation(
         &self,
         relation: &PositionalRelation,
         contribution_bound: &str,
@@ -2129,12 +2134,20 @@ impl StateRoleMap {
                 rhs.push(entry.render(Base::Exp64));
             }
         }
-        let mut conjuncts = Vec::new();
-        conjuncts.push(if rhs.is_empty() {
+        Ok(if rhs.is_empty() {
             lhs.join(" + ")
         } else {
             format!("{} = {}", lhs.join(" + "), rhs.join(" + "))
-        });
+        })
+    }
+
+    pub fn lower_invariant_at(
+        &self,
+        relation: &PositionalRelation,
+        contribution_bound: &str,
+        point: ProgramPoint,
+    ) -> Result<String, LoweringRefusal> {
+        let mut conjuncts = vec![self.lower_conservation(relation, contribution_bound, point)?];
         // The overwritten destination's captured entry value is a `count`-word
         // bignum, so it is bounded by `2 EXP (64 * count)`.  Carrying the bound
         // as a conjunct is what lets the terminal carry apply `CARRY_TERM`:

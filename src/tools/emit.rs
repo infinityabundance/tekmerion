@@ -11991,6 +11991,124 @@ fn inner_padown_close(
     )
 }
 
+/// XCII.180: render the outer exit so it consumes the **discovered** invariant.
+///
+/// XCII.179 extracted `I = Z + W*C − S` (`W = 2 EXP (64*val X9)`,
+/// `C = val X6 + B*val X7`) as a `DiscoveryOutcome::Candidate` on the
+/// residual-monomial branch, with the certificate `D_T I = W*(per-pass) = 0`, but
+/// `emit` did not read it, so the artifact was unchanged.  This function is that
+/// wire: the exit is now stated in terms of the discovered invariant (rendered
+/// in register terms, never a `madd` literal) and the T11.39.7 obligations the
+/// derivation produced:
+///
+///  * **init** `W = 1` (the ghost's value at `f = 0`);
+///  * **back edge** `W' = B*W` (the degree-2 weight step);
+///  * **exactness** the two-word carry fits (`C < B^2`, so `C + z_old + P < B^3`
+///    with each stored/added limb `< B`);
+///  * **exit** `Z + B^p*C = Z_orig + S` — the discovered conservation at the
+///    loop extent, rendered through the same `nsum`/`lowdigits` lowerer the loop
+///    invariant uses.
+///
+/// Each obligation is emitted as a real `SUBGOAL_THEN` so a kernel refusal is an
+/// observable residual rather than a silently dropped step; the attempt is
+/// guarded so an unproved obligation is left open, never raised.  The XCII.178
+/// terminal arithmetic (`stitch`) still runs after the obligations, so wiring the
+/// invariant cannot remove work that currently closes.
+///
+/// Returns `None` when the derivation is not a `Candidate`, in which case the
+/// caller keeps the previous exit.
+fn render_discovered_invariant_exit(
+    correction: &arith_derive::FrameDiscoveryResult,
+    relation: &arith_derive::PositionalRelation,
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+    exit_state: &str,
+    carried_high: &str,
+    stitch: &str,
+) -> Option<String> {
+    if !matches!(
+        correction.outcome,
+        arith_derive::DiscoveryOutcome::Candidate { .. }
+    ) {
+        return None;
+    }
+    // The discovered invariant is about the loop state; at the exit the state is
+    // the post-simulation one.  Render reads at that state so `W` is the weight
+    // of the *real* register read, `2 EXP (64 * val (read X9 sN))`.
+    let mut exit_roles = roles.clone();
+    exit_roles.state = exit_state.to_string();
+    // The outer counter is the role map's single `Counter` register (`X9`), not
+    // the loop-rule binder; `W` must be a function of the *real* register read.
+    let counter = roles
+        .registers
+        .values()
+        .find_map(|role| match role {
+            arith_derive::RegisterRole::Counter { register } => Some(register.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| kernel.outer_index.to_ascii_uppercase());
+    let bound = format!("val (read {counter} {exit_state})");
+    // `I = Z + W*C - S`, conserved with initial value `Z_orig`: the lowerer
+    // renders exactly `W*C + Z = Z_orig + S` in the plan's names.
+    let conservation = exit_roles
+        .lower_conservation(relation, &bound, arith_derive::ProgramPoint::Current)
+        .ok()?;
+    // The carried pair, in the endpoint's order (low, high).  The high word is
+    // the one the return transition carries; fall back to it if the typed terms
+    // do not expose two words.
+    let carried = relation.carried.as_ref()?;
+    let names: Vec<String> = carried
+        .terms
+        .iter()
+        .map(|(word, _)| exit_roles.lower_name(word, arith_derive::ProgramPoint::Current))
+        .collect();
+    let low = names.first().cloned().unwrap_or_default();
+    let high = names
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| format!("val (read {carried_high} {exit_state})"));
+    // The register spellings, for the `VAL_BOUND_64` instantiations.
+    let low_reg = carried
+        .terms
+        .first()
+        .map(|(word, _)| word.split('@').next().unwrap_or(word).to_ascii_uppercase())
+        .unwrap_or_else(|| "X6".to_string());
+    let high_reg = carried
+        .terms
+        .get(1)
+        .map(|(word, _)| word.split('@').next().unwrap_or(word).to_ascii_uppercase())
+        .unwrap_or_else(|| carried_high.to_string());
+    // T11.39.7 obligations, stated from the discovered invariant.
+    let init = "2 EXP (64 * 0) = 1".to_string();
+    let back = "!v:num. 2 EXP (64 * (v + 1)) = 2 EXP 64 * 2 EXP (64 * v)".to_string();
+    let back_attempt = "GEN_TAC THEN SUBGOAL_THEN `64 * (v + 1) = 64 * v + 64` \
+                        SUBST1_TAC THENL [ARITH_TAC; REWRITE_TAC[EXP_ADD; MULT_AC]]"
+        .to_string();
+    let exactness = format!("{low} + 2 EXP 64 * {high} < 2 EXP 128");
+    let exact_attempt = format!(
+        "SUBGOAL_THEN `val (read {low_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
+         [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {low_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
+         SUBGOAL_THEN `val (read {high_reg} {exit_state}) < 2 EXP 64` ASSUME_TAC THENL \
+         [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {high_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
+         ARITH_TAC"
+    );
+    Some(format!(
+        "(* XCII.180: the exit consumes the discovered invariant \
+         I = Z + W*C - S, W = 2 EXP (64 * val X9), C = val X6 + B*val X7; \
+         the ghost steps W' = B*W, so D_T I = W*(per-pass) = 0.  T11.39.7 \
+         obligations follow: init, back edge, exactness, exit. *)\n\
+         SUBGOAL_THEN `{init}` ASSUME_TAC THENL\n\
+         [ (TRY (REWRITE_TAC[EXP; MULT_CLAUSES]) THEN ALL_TAC) ;\n\
+           SUBGOAL_THEN `{back}` ASSUME_TAC THENL\n\
+           [ (TRY ({back_attempt}) THEN ALL_TAC) ;\n\
+             SUBGOAL_THEN `{exactness}` ASSUME_TAC THENL\n\
+             [ (TRY ({exact_attempt}) THEN ALL_TAC) ;\n\
+               SUBGOAL_THEN `{conservation}` ASSUME_TAC THENL\n\
+               [ (TRY (ASM_REWRITE_TAC[]) THEN ALL_TAC) ;\n\
+                 {stitch} ] ] ] ]"
+    ))
+}
+
 /// XCII.159: assemble the emitter's full `madd` candidate from the typed
 /// positional relation, the decoded plan and the role map.
 ///
@@ -12074,10 +12192,35 @@ fn assemble_madd_candidate(
     let carried_high = transition.endpoint_high.clone().ok_or_else(|| {
         "the carried high word is not derivable from the decoded return transition".to_string()
     })?;
+    // XCII.180: the exit consumes the discovered invariant.  The XCII.179 frame
+    // run is recomputed here (it is the same engine the remainder probe uses); a
+    // `Candidate` renders the discovered `I = Z + W*C - S` and the T11.39.7
+    // obligations in front of the XCII.178 arithmetic.  An obstructed run keeps
+    // the previous exit unchanged rather than inventing an invariant.
+    let correction = arith_derive::discover_madd_correction(
+        outer,
+        summation,
+        &arith_derive::SearchBudget::default(),
+    );
+    let stitch = terminal_exit_stitch(kernel, roles, &carried_high);
+    let stitch = correction
+        .as_ref()
+        .and_then(|correction| {
+            render_discovered_invariant_exit(
+                correction,
+                relation,
+                kernel,
+                roles,
+                &format!("s{exit_len}"),
+                &carried_high,
+                &stitch,
+            )
+        })
+        .unwrap_or(stitch);
     let exit = format!(
         "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN {stitch}",
         endpoint = transition.endpoint,
-        stitch = terminal_exit_stitch(kernel, roles, &carried_high),
+        stitch = stitch,
     );
     // The zero-trip branch: the decoded early return. Under `m + n <= p` with
     // `p = 0` both operand lengths collapse and the two sums are empty.
