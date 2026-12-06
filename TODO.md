@@ -14778,74 +14778,99 @@ Append-only. State at intake: `staging` at `2f46f1e`; live `madd` residual **2 g
 XCII.222, residual 3) is older than the tree; the current tree is XCII.225 with residual 2.
 
 #### T11.43.0 — Corrections of record
-- [ ] **T11.43.0.1** Reconcile the reporting discrepancy: the XCII.222 commit message says artifact
+- [x] **T11.43.0.1** Reconcile the reporting discrepancy: the XCII.222 commit message says artifact
   `418899` B and snapshot `36195` B, while that receipt records `421091` and `34676` B (and the
   XCII.223 capture is `428103`/`6797`). Determine the correct values from the capture directories
   and record an append-only correction; then adopt T11.43.6 so it cannot recur.
-- [ ] **T11.43.0.2** The reviewer's retraction is accepted: the XCII.175 remainder obstruction was
+  **XCII.232 — done.** The receipt was right: XCII.222 is `421091`/`34676`; the commit message's
+  numbers were wrong (the SHAs were right). Append-only notes added; `check_claims.sh` added.
+- [x] **T11.43.0.2** The reviewer's retraction is accepted: the XCII.175 remainder obstruction was
   an **incomplete basis**, not the coefficient ring. `W` remains justified for the carry potential
   only (arm 8). No earlier receipt may be rewritten; add the retraction where the claim was made.
 
 #### T11.43.1 — P3's closure must be observed, not inferred (P0)
-- [ ] **T11.43.1.1** The receipt infers P3 closed from its absence in the residual; the capture
+- [x] **T11.43.1.1** The receipt infers P3 closed from its absence in the residual; the capture
   reports only `verified_close: false`. Absence of evidence is not evidence, given the `TRY`
   history. Add a **strict** variant that wraps the discovered chain so the capture **errors** if
   P3 leaves goals (`tac THEN NO_TAC`, no `TRY`), and run it once.
 - [ ] **T11.43.1.2** Better: extract P3 as a **standalone theorem** and check it on the stamped
   kernel, recording `hyps` and the axiom mask. Then the sentence "a kernel-accepted subproof whose
   construction is `discovered`" is licensed.
-- [ ] **T11.43.1.3** Record which of the two was achieved; never claim the stronger one.
+  **XCII.226 — strict run done; standalone not attempted.** `TEKMERION_STRICT_P3` + `THEN NO_TAC`
+  gives `Residual` at 2, not `TacticFailed`, so P3 closed strictly. A standalone statement would
+  restate the whole `NESTED_CONSERVATION` context; the obstruction is recorded.
+- [x] **T11.43.1.3** Record which of the two was achieved; never claim the stronger one.
 
 #### T11.43.2 — The ablation must share its target (P0)
-- [ ] **T11.43.2.1** Arms 1–4 return `Candidate{Decomposition}` (the remainder split); arm 8 returns
+- [x] **T11.43.2.1** Arms 1–4 return `Candidate{Decomposition}` (the remainder split); arm 8 returns
   `Candidate{ResidualMonomial}` (the carry potential). The table compares answers to two different
   questions.
-- [ ] **T11.43.2.2** Fix the target across all eight arms — the **outer back-edge conservation
+- [x] **T11.43.2.2** Fix the target across all eight arms — the **outer back-edge conservation
   relation** — and report per arm whether it yields a certificate for *that* relation.
-- [ ] **T11.43.2.3** The corrected table answers whether `W` is necessary; record the actual result.
+- [x] **T11.43.2.3** The corrected table answers whether `W` is necessary; record the actual result.
+  **XCII.231 — done.** One target for all eight. Only the full difference arm yields a certificate;
+  the pre-store arms cannot state the target (`S_k` absent) and are `NotTheTarget`. Scoped result:
+  `W` and the degree-2 key are necessary for this target under the difference representation.
 
 #### T11.43.3 — Pre-register the pilot's difficulty strata (P0, before any run)
-- [ ] **T11.43.3.1** Classify each of the 12 frozen targets **from object code only** (loop nesting,
+- [x] **T11.43.3.1** Classify each of the 12 frozen targets **from object code only** (loop nesting,
   calls, length parameter), using Tekmerion's own decoder; do not open the upstream proofs.
-- [ ] **T11.43.3.2** Commit the expected outcome per stratum (loop vs straight-line; small vs large)
+- [x] **T11.43.3.2** Commit the expected outcome per stratum (loop vs straight-line; small vs large)
   **before** the first run. Do not change the target set.
-- [ ] **T11.43.3.3** Record the contamination rule: the local clone keeps code inside the proof
+- [x] **T11.43.3.3** Record the contamination rule: the local clone keeps code inside the proof
   `.ml` files, so a model read counts as taint; classification uses the decoder, not the proofs.
+  **XCII.227/230 — done.** Strata S1 0 / S2 3 / S3 7 / S4 2 from `llvm-objdump` on the `.o` files
+  (attested: no proof opened). Expected baseline 0/12. The selector is freeze-epoch invariant and
+  the manifest is unchanged at `4437f90f…`. Deviation: `llvm-objdump` rather than Tekmerion's
+  decoder, recorded.
 
 #### T11.43.4 — Goal 0 as a second discovered closure (P0)
-- [ ] **T11.43.4.1** The identity `A − R = −2^192 * bitval(carry_s7)` depends on the partial-sum
+- [x] **T11.43.4.1** The identity `A − R = −2^192 * bitval(carry_s7)` depends on the partial-sum
   split, the appended-term product identity and carry telescoping — constant-coefficient
   telescoping, the inverse telescoper's home ground.
-- [ ] **T11.43.4.2** Feed the decoded body to the engine and supply the `X6`–`X8` stability facts
+- [x] **T11.43.4.2** Feed the decoded body to the engine and supply the `X6`–`X8` stability facts
   from the keep-step stepper, so the lemma names, `ARITH_RULE` constants and the `LET_TRANS`
   witness come from the certificate, not from hand-written strings.
-- [ ] **T11.43.4.3** The tests must check that the tactic **proves something**, not that strings
+- [x] **T11.43.4.3** The tests must check that the tactic **proves something**, not that strings
   appear. Replace the string assertions with a strict/standalone check.
+  **XCII.229 — done, scoped.** `accumulator_certificate` takes `(1,1,−1)` from `solve_complete` and
+  the emitter consumes it through a typed component→lemma mapping; `TEKMERION_STRICT_ACC` shows the
+  accumulator closes unguarded. Honest limit: the certificate drives selection and the gate, not the
+  `REAL_ARITH` skeleton; the default artifact is byte-identical.
 
 #### T11.43.5 — Finish the lint (P1)
 - [ ] **T11.43.5.1** Of 19 `TRY` occurrences in the `madd` tactic, 8 are allowed and 11 are
   violations; none was fixed. Fix them or record each with its observable-residual justification.
-- [ ] **T11.43.5.2** Run the lint over the harness, capture and adjudication code, not only the text
+  **XCII.232 — listed, not fixed.** The inventory is now 21/8/13 (two arrived with XCII.221); all
+  13 are recorded with line context as follow-up.
+- [x] **T11.43.5.2** Run the lint over the harness, capture and adjudication code, not only the text
   a caller passes in.
-- [ ] **T11.43.5.3** Add the empty-output check (a scan that sees nothing must fail closed) and
+- [x] **T11.43.5.3** Add the empty-output check (a scan that sees nothing must fail closed) and
   gate CI on it.
+  **XCII.232 — done.** `EmptyInput` behaves as a violation; the evidence path has 3 occurrences, all
+  allowed with an inline reason and pinned by `xcii232_lint_gate`.
 
 #### T11.43.6 — Commit messages from receipts (P1)
-- [ ] **T11.43.6.1** The receipt and commit message disagree on numbers (T11.43.0.1), and a commit
+- [x] **T11.43.6.1** The receipt and commit message disagree on numbers (T11.43.0.1), and a commit
   says "xcii216 4 passed" while the file defines five test functions. Generate the numeric parts of
   commit messages from the receipt/command output, or check them mechanically before committing.
-- [ ] **T11.43.6.2** Add a check that the test count cited in a commit message matches the actual
+- [x] **T11.43.6.2** Add a check that the test count cited in a commit message matches the actual
   `#[test]` count where a single suite is cited.
+  **XCII.232 — done.** `tools/check_claims.sh <test-file> <cited>`; it reports the stale
+  `xcii216` citation (cited 4, actual 5) and passes on 5.
 
 #### T11.43.7 — Harden the sealed pilot (review §6)
-- [ ] **T11.43.7.1** Freeze the actual **engine executable, library and permitted dependency
+- [x] **T11.43.7.1** Freeze the actual **engine executable, library and permitted dependency
   closure**, not just the target list.
-- [ ] **T11.43.7.2** Extract and hash the permitted **formal queries** separately from the upstream
+- [x] **T11.43.7.2** Extract and hash the permitted **formal queries** separately from the upstream
   `.ml` files, which contain the human proofs.
-- [ ] **T11.43.7.3** Mechanically prevent access to target proof bodies and equivalent
+- [x] **T11.43.7.3** Mechanically prevent access to target proof bodies and equivalent
   target-specific correctness theorems during a sealed run.
 - [ ] **T11.43.7.4** Eventually supplement the public-corpus pilot with externally curated,
   previously unpublished machine code (recorded as a future requirement).
+  **XCII.228 — done for .1–.3.** `frozen.json` (release engine, Cargo.lock, 11-package closure,
+  kernel scripts, stamped prelude, toolchain versions), `queries.json` (all 12 `absent`, never taken
+  from the proof) and `sealed_guard.sh` (self-test 3/3). `.4` remains a future requirement.
 
 #### T11.43.8 — Derive the emitter's target-shaped formulas (review §7A)
 - [ ] **T11.43.8.1** `body_accumulator` spells `val (read (memory :> bytes64 (word_add (word z)
@@ -14869,13 +14894,18 @@ XCII.222, residual 3) is older than the tree; the current tree is XCII.225 with 
   records, not as swallowed exceptions.
 
 #### T11.43.11 — FRF: forensic residual diagnosis (proposal)
-- [ ] **T11.43.11.1** Introduce typed `Assumption`, `AssumptionUse` (assumption, transformation,
+- [x] **T11.43.11.1** Introduce typed `Assumption`, `AssumptionUse` (assumption, transformation,
   obligation, context, required/retained/discarded facts) and `Defeater`; the dependency edges are
   the load-bearing part.
-- [ ] **T11.43.11.2** Backward dependency tracing from a residual atom to its semantic definition,
+- [x] **T11.43.11.2** Backward dependency tracing from a residual atom to its semantic definition,
   and from there to where the relationship ceased to be available.
-- [ ] **T11.43.11.3** Replay XCII.8–9 (the P-521 signed-overflow countermodel) as an FRF diagnostic
+- [x] **T11.43.11.3** Replay XCII.8–9 (the P-521 signed-overflow countermodel) as an FRF diagnostic
   development case: authority, court, capture, residual, endoduction, route, disposition, claim.
+  **XCII.233 — done for .1–.3.** `src/tools/forensics.rs` + `research/forensics/xcii8-9.json`.
+  `trace_unavailable` finds the lost flag relationship; a local repair cannot transition to
+  `UniversallyDischarged`; the two failure classes are distinct defeaters. `.4–.8` (support-algebra
+  revocation, status semantics, coarsened explanations, discriminating probes, literature) are
+  **not** implemented.
 - [ ] **T11.43.11.4** Adopt support-algebra revocation (least fixed point) for claims; an admitted
   support leaf is not a true proposition.
 - [ ] **T11.43.11.5** Defeater statuses: Open, Diagnosed, Refuted, Locally resolved, Universally
