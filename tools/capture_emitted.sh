@@ -20,11 +20,18 @@
 # Every process is memory-capped through tools/cap.sh; one capture at a time.
 #
 # The measurement is classified by `capture_outcome`, a strict typed adjudicator
-# (T11.30.1/T11.30.2).  It returns Closed only for a structured checked verdict
+# (T11.30.1/T11.31.1).  It returns Closed only for a structured checked verdict
 # *and* an admitted adjudication; a non-zero exit or a tactic exception is
-# ProcessFailed/TacticFailed and is never a countable residual.  Every record
-# carries the context key K = SHA256(binary, specification, candidate, library,
-# kernel, compiler) over a canonical length-prefixed encoding (T11.30.2).
+# ProcessFailed/TacticFailed and is never a countable residual.  The residual
+# count is read only inside the unique final `===RESIDUAL=== … ===END===` block.
+#
+# Every record carries two identities (T11.31.2/T11.31.3):
+#   P = ProblemContextId = H(binary, specification, logical environment, kernel)
+#   A = AttemptId        = H(P, candidate, execution environment)
+# P is stable across refinement attempts; A additionally binds the candidate,
+# the Rust emitter executable, the linked native objects and the compiler.  The
+# logical environment (prelude + lemma files) is hashed in load order and is
+# never sorted: OCaml declaration order can change meaning.
 #
 # Usage:
 #   tools/capture_emitted.sh --task <task> --arch <arm|x86> \
@@ -159,39 +166,52 @@ if [ ! -s "$tactic_file" ]; then
 fi
 echo "emitted tactic: $tactic_file bytes=$(wc -c < "$tactic_file") sha256=$(sha256sum "$tactic_file" | cut -d' ' -f1)"
 
-# --- 1b. Bind the whole verification context (T11.30.2) ----------------------
-# K = SHA256(binary, specification, candidate, library, kernel, compiler).  The
-# library, kernel and compiler are represented by deterministic manifests so
-# the key is reproducible without hashing directories.
+# --- 1b. Bind the two identities (T11.31.2/T11.31.3) ------------------------
+# P = H(binary, specification, logical environment, kernel) is stable across
+# refinement attempts.  A = H(P, candidate, execution environment) adds the
+# candidate, the Rust emitter executable, the linked native objects and the
+# compiler.  The logical environment is recorded in load order: prelude, defs,
+# then every lemma in the order given on the command line.  It is deliberately
+# not sorted, because OCaml declaration order can change meaning.
 context_dir="$workdir/context-key"
 mkdir -p "$context_dir"
 library_manifest="$context_dir/library.manifest"
 kernel_manifest="$context_dir/kernel.manifest"
-compiler_manifest="$context_dir/compiler.manifest"
+execution_manifest="$context_dir/execution.manifest"
 {
   for f in "$prelude/x25_prelude_$arch.cmx" "$prelude/x25_defs.cmx" "${lemmas[@]:-}"; do
     [ -z "$f" ] || [ ! -f "$f" ] || sha256sum "$f"
   done
-} | LC_ALL=C sort > "$library_manifest"
+} > "$library_manifest"
 {
   for f in "$H/hol.sh" "$H/hol_lib.cmxa" "$H/hol_lib.cmi"; do
     [ ! -f "$f" ] || sha256sum "$f"
   done
 } | LC_ALL=C sort > "$kernel_manifest"
+# The execution environment: the emitter executable, the compiler, and the
+# native objects linked into capture.exe, in link order.
 {
+  echo "emitter $(sha256sum "$emit_bin" | cut -d' ' -f1)"
+  "$B/ocamlopt.byte" -version 2>/dev/null | sed 's/^/compiler_version=/' || true
   sha256sum "$B/ocamlopt.byte" 2>/dev/null || true
-  "$B/ocamlopt.byte" -version 2>/dev/null || true
-} > "$compiler_manifest"
+  for f in "$H/hol_lib.cmxa" "$prelude/x25_prelude_$arch.cmx" "$prelude/x25_defs.cmx"; do
+    [ ! -f "$f" ] || sha256sum "$f"
+  done
+} > "$execution_manifest"
 context_line="$("$outcome_bin" context-key \
   --binary "$object_abs" --specification "$query_abs" --candidate "$tactic_file" \
-  --library "$library_manifest" --kernel "$kernel_manifest" --compiler "$compiler_manifest")" \
-  || { echo "capture_emitted: could not compute the context key" >&2; exit 1; }
-context_key="${context_line#K=}"
-case "$context_key" in
-  ''|*[!0-9a-fA-F]*) echo "capture_emitted: bad context key '$context_key'" >&2; exit 1;;
-esac
-[ "${#context_key}" -eq 64 ] || { echo "capture_emitted: context key is not a SHA-256 digest" >&2; exit 1; }
-echo "CAPTURE_CONTEXT_KEY=$context_key"
+  --library "$library_manifest" --kernel "$kernel_manifest" --execution "$execution_manifest")" \
+  || { echo "capture_emitted: could not compute the identities" >&2; exit 1; }
+problem_id="$(printf '%s\n' "$context_line" | sed -n 's/^P=//p')"
+attempt_id="$(printf '%s\n' "$context_line" | sed -n 's/^A=//p')"
+for identity in "$problem_id" "$attempt_id"; do
+  case "$identity" in
+    ''|*[!0-9a-fA-F]*) echo "capture_emitted: bad identity '$identity'" >&2; exit 1;;
+  esac
+  [ "${#identity}" -eq 64 ] || { echo "capture_emitted: identity is not a SHA-256 digest" >&2; exit 1; }
+done
+echo "CAPTURE_PROBLEM_ID=$problem_id"
+echo "CAPTURE_ATTEMPT_ID=$attempt_id"
 
 # --- 2. Build the sealed capture around the emitted tactic --------------------
 {
@@ -280,7 +300,7 @@ if grep -q '===VERDICT===' "$console"; then
 fi
 
 outcome_line="$("$outcome_bin" classify --transcript "$console" --exit-code "$run_rc" \
-  --key "$context_key" $adjudicate_args)"
+  --problem "$problem_id" --attempt "$attempt_id" $adjudicate_args)"
 outcome_rc=$?
 echo "CAPTURE_OUTCOME=$outcome_line"
 case "$outcome_line" in
