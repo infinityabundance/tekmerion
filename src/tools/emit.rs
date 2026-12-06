@@ -11723,7 +11723,7 @@ pub fn render_derived_exit_tactic(
 /// theorem.  The arithmetic the simulations leave is the residual the receipt
 /// names -- this does not mint a lemma and does not restate the setup's.
 #[allow(clippy::too_many_arguments)]
-fn inner_padown_close(
+pub fn inner_padown_close(
     exec: &str,
     kernel: &arith_derive::KernelPlan,
     body: &arith_derive::BodyDecomposition,
@@ -11756,14 +11756,35 @@ fn inner_padown_close(
     let prologue_acc = relative(body.prologue);
     let inner_acc = relative((body.inner.0, body_last));
     let rw_empty = "NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES";
+    // XCII.185 (T11.40.7): each inner premise carries a *construction-time*
+    // identity naming the region, the induction rule and the component it
+    // preserves.  This is rendered as a comment at the site that builds the
+    // obligation, never inferred by a text classifier later.  The four rules are
+    // Initialisation / Preservation / Exit / ZeroTrip.
+    let label_initial =
+        "region=inner-initial rule=Initialisation component=accumulator transition=prologue";
+    let label_body =
+        "region=inner-body rule=Preservation component=accumulator transition=body";
+    let label_back =
+        "region=inner-back rule=Preservation component=counter transition=back-edge";
+    let label_store =
+        "region=inner-exit rule=Exit component=store-frame transition=store";
+    let label_sim =
+        "region=inner-exit rule=Exit component=simulation transition=store";
+    let label_carriers =
+        "region=inner-exit rule=Exit component=carriers transition=store";
+    let label_zero =
+        "region=inner-zero rule=ZeroTrip component=conservation transition=skip";
     let initial = format!(
-        "(* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
+        "(* premise identity: {label_initial} *) \
+         (* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
          ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
          ASM_REWRITE_TAC[{rw_empty}]",
         kernel.outer_head, kernel.inner_head,
     );
     let body_step = format!(
-        "(* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{}]; \
+        "(* premise identity: {label_body} *) \
+         (* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{}]; \
          the source product is the setup's ACCUMULATE_MUL/ACCUMULATE_ADC, not restated *) \
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          ARM_ACCSIM_TAC {exec} [{inner_acc}] (1--{body_len}) THEN \
@@ -11772,7 +11793,8 @@ fn inner_padown_close(
         inner_acc,
     );
     let back_step = format!(
-        "(* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) \
+        "(* premise identity: {label_back} *) \
+         (* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) \
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
          ARM_SIM_TAC {exec} (1--1) THEN ASM_REWRITE_TAC[]",
     );
@@ -11826,7 +11848,7 @@ fn inner_padown_close(
         kernel.result, kernel.len_p
     );
     let exit_facts = format!(
-        "(* (3.4a) inner exit store isolation (T11.32.6): the stored sub-block is \
+        "(* premise identity: {label_store} *) (* (3.4a) inner exit store isolation (T11.32.6): the stored sub-block is \
          contained in the destination array, so the array's non-overlap transfers \
          to it.  These facts are established unconditionally before the simulation \
          attempt, so an unchanged residual still records that the containment \
@@ -11883,7 +11905,7 @@ fn inner_padown_close(
             ),
         };
         format!(
-            "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
+            "(* premise identity: {label_sim} *) (* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
              taken and the low limb is stored; the carried relation must become the \
              outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
              in scope so the conservation step can use it (T11.34.1).  The store is \
@@ -11898,7 +11920,7 @@ fn inner_padown_close(
         )
     } else {
         format!(
-            "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
+            "(* premise identity: {label_sim} *) (* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
              taken and the low limb is stored; the carried relation must become the \
              outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic \
              in scope so the conservation step can use it (T11.34.1).  The pre-canon \
@@ -11936,19 +11958,22 @@ fn inner_padown_close(
             .as_ref()
             .and_then(|run| arith_derive::derived_exit_facts(run).ok())
         {
-            Some(facts) if !facts.is_empty() => render_derived_exit_tactic(
-                &facts,
-                &kernel.result,
-                &kernel.body_index,
-                &kernel.len_p,
-                "s1",
-                &format!("s{exit_len}"),
-                low,
+            Some(facts) if !facts.is_empty() => format!(
+                "(* premise identity: {label_carriers} *) {}",
+                render_derived_exit_tactic(
+                    &facts,
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    "s1",
+                    &format!("s{exit_len}"),
+                    low,
+                )
             ),
             _ => format!(
-                "(* (3.4c) inner exit (XCII.178 fallback): the derived decomposition \
+                "(* premise identity: {label_carriers} *) (* (3.4c) inner exit (XCII.178 fallback): the derived decomposition \
                  is obstructed, so the terse pointwise-frame/conservation attempt is \
-                 emitted instead.  It is deliberately not a proof: if the frame \
+                 emitted instead.  The obligation is left observable (`ALL_TAC`), never raised: if the frame \
                  premise does not attach the outer `TRY` leaves the residual. *) \
                  CONJ_TAC THENL \
                  [ REWRITE_TAC[WORD_ADD]; \
@@ -11959,25 +11984,85 @@ fn inner_padown_close(
                     [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME; \
                       REWRITE_TAC[EXP_MULT; ADD_ASSOC] THEN \
                       MATCH_MP_TAC NESTED_CONSERVATION ] ] THEN \
-                 FAIL_TAC \"XCII.178: obstructed decomposition residual\"",
+                 ALL_TAC",
                 res = kernel.result,
                 len = kernel.len_p,
                 bi = kernel.body_index,
             ),
         }
     } else {
-        "(* (3.4c) inner exit arithmetic: no three-word carry is exposed, so the \
+        format!(
+            "(* premise identity: {label_carriers} *) \
+             (* (3.4c) inner exit arithmetic: no three-word carry is exposed, so the \
              composition stays the inlined `NESTED_CONSERVATION` rewrite. *) \
              REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
              ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
-            .to_string()
+        )
     };
+    // XCII.185 (T11.40.8): attempt the zero-trip branch as a real decoded
+    // simulation rather than `ALL_TAC`.  At a zero diagonal the `b.ls` guard is
+    // taken: the prologue runs to the guard, control lands on the inner-end
+    // target, and the epilogue stores the low limb.  `SUBS_LS_STATE` turns the
+    // decoded flag reads into the numeric comparison the taken branch needs, and
+    // `CONSERV_ZERO` is the same conservation with an empty pass contribution
+    // (`P_k = 0`).  The whole attempt is `TRY`-guarded: if any obligation does
+    // not attach, the zero-trip goal is left observable, never raised.
+    let zero_attempt = (|| -> Option<String> {
+        let addr_of = |text: &str| -> Option<i64> {
+            text.rsplit("0x")
+                .next()
+                .and_then(|h| i64::from_str_radix(h.trim(), 16).ok())
+        };
+        let inner_head = addr_of(&kernel.inner_head)?;
+        let outer_head = addr_of(&kernel.outer_head)?;
+        let outer_test = addr_of(&kernel.outer_test)?;
+        let start = steps.iter().position(|s| s.address == outer_head)?;
+        let test = steps.iter().position(|s| s.address == outer_test)?;
+        let branch = steps
+            .iter()
+            .enumerate()
+            .take_while(|(_, s)| s.address < inner_head)
+            .filter(|(_, s)| is_control_branch(&s.mnemonic))
+            .map(|(i, _)| i)
+            .last()?;
+        let target = branch_target_index(steps, branch, "arm")?;
+        if target < branch || test < target || start > branch {
+            return None;
+        }
+        let zero_len = (branch - start + 1) + (test - target);
+        Some(format!(
+            "(* premise identity: {label_zero} *) \
+             (* XCII.185 zero-trip: the decoded b.ls is taken at extent 0; run the \
+             prologue to the guard, land on the inner end, store the limb, then close \
+             with CONSERV_ZERO (P_k = 0). *) \
+             TRY (REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"z0\" THEN \
+                  ARM_VSTEPS_TAC {exec} (1--{zero_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+                  ASM_REWRITE_TAC[] THEN REWRITE_TAC[SUBS_LS_STATE] THEN ASM_REWRITE_TAC[] THEN \
+                  REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
+                  TRY (MATCH_MP_TAC CONSERV_ZERO) THEN ASM_REWRITE_TAC[])"
+        ))
+    })()
+    .unwrap_or_else(|| {
+        format!(
+            "(* premise identity: {label_zero} *) \
+             (* XCII.185 zero-trip: no decoded b.ls guard could be located; the goal is \
+             left observable rather than raised. *) ALL_TAC"
+        )
+    });
+    // XCII.185 (T11.40.7): the artifact records the construction-time premise
+    // identities so a receipt can list the five inner premises from the tactic
+    // itself, not from a post-hoc text classifier.
+    let premises = format!(
+        "(* XCII.185 premises: [{label_initial}]; [{label_body}]; [{label_back}]; \
+         [{label_store}]; [{label_sim}]; [{label_carriers}]; [{label_zero}] *) "
+    );
     format!(
-        "(* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
+        "{premises}\
+         (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
          [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; \
               the same conservation with a zero pass contribution (`CONSERV_ZERO`) \
-              applies rather than a separate argument *) ALL_TAC; \
+              applies rather than a separate argument *) {zero_attempt}; \
            (* non-empty diagonal: the rule's a < b premise holds.  The loop-side \
               properties are attempted best-effort so a residual is reported, not \
               swallowed; the exit's store containment, simulation and arithmetic \

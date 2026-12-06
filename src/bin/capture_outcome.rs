@@ -1005,6 +1005,7 @@ fn usage() -> &'static str {
      \x20 capture_outcome manifest --kind <library|kernel|execution> --output <f> \\\n\
      \x20     [--hash <f>]... [--unhashed <text>]... [--note <text>]...\n\
      \x20 capture_outcome role --transcript <f>   (diagnostic only)\n\
+          \x20 capture_outcome list-goals --transcript <f>   (one line per residual goal)\n\
      \x20 capture_outcome observation --problem <hex> --attempt <hex> \\\n\
      \x20     --region <identity> \\\n\
      \x20     --induction <initialisation|preservation|exit|zero-trip> \\\n\
@@ -1025,6 +1026,7 @@ fn run(args: &[String]) -> Result<u8, String> {
         "classify" => run_classify(&args[1..]),
         "manifest" => run_manifest(&args[1..]),
         "role" => run_role(&args[1..]),
+        "list-goals" | "--list-goals" => run_list_goals(&args[1..]),
         "observation" => run_observation(&args[1..]),
         other => Err(format!("unknown mode {other:?}")),
     }
@@ -1100,6 +1102,163 @@ fn run_role(args: &[String]) -> Result<u8, String> {
         println!("GOAL index={index} role={role}");
     }
     Ok(0)
+}
+
+/// Collapse a multi-line kernel term onto one line so each residual goal can be
+/// listed on its own line.  Whitespace is normalised, not reinterpreted: the
+/// term is only flattened for listing, never re-parsed.
+fn one_line(term: &str) -> String {
+    term.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// List each residual goal on its own line with its index, its hypotheses and
+/// its conclusion.  Unlike [`run_role`], this is exhaustive and is not a text
+/// classifier: it prints the kernel's own terms so a receipt can enumerate the
+/// premises individually (XCII.185).  The existing `classify` JSON is unchanged.
+///
+/// The goal splitter lives here (not in `parse_capture_output`) because the
+/// kernel prints a goal as its hypotheses *followed by* its conclusion, and a
+/// conclusion is a multi-line backtick term.  A new goal begins when a fresh
+/// hypothesis block appears after a conclusion; that boundary is what gives one
+/// printed line per residual.
+fn run_list_goals(args: &[String]) -> Result<u8, String> {
+    let mut transcript = None;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let value = args
+            .get(i + 1)
+            .ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--transcript" => transcript = Some(value.clone()),
+            other => return Err(format!("unknown argument {other:?}")),
+        }
+        i += 2;
+    }
+    let path = transcript.ok_or_else(|| "--transcript is required".to_string())?;
+    let text = fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let goals = split_residual_goals(&text);
+    println!("GOALS {}", goals.len());
+    for (index, goal) in goals.iter().enumerate() {
+        println!(
+            "GOAL index={index} hypotheses={} conclusion={}",
+            goal.hypotheses.len(),
+            one_line(&goal.conclusion)
+        );
+        for (hyp_index, term) in &goal.hypotheses {
+            println!("HYP goal={index} index={hyp_index} term={}", one_line(term));
+        }
+    }
+    Ok(0)
+}
+
+/// One residual goal as printed by the kernel: its hypotheses (kernel ordinal
+/// and verbatim term) and its verbatim conclusion.
+struct ListedGoal {
+    hypotheses: Vec<(usize, String)>,
+    conclusion: String,
+}
+
+/// `true` for a kernel hypothesis line, which starts with an ordinal, then
+/// whitespace and an opening bracket after trimming (e.g. ` 17 [\`...\`]`).
+/// A conclusion-continuation line may also begin with a numeral (`2 EXP 64 …`),
+/// so the bracket is required; a bare numeral is not a hypothesis.
+fn is_hypothesis_line(trimmed: &str) -> bool {
+    let rest = trimmed.trim_start_matches(|c: char| c.is_ascii_digit());
+    if rest.len() == trimmed.len() {
+        return false;
+    }
+    rest.trim_start().starts_with('[')
+}
+
+/// Split the final `===RESIDUAL=== … ===END===` block into individual goals.
+/// The block's first line (`N subgoals (N total)`) is ignored; each goal is a
+/// hypothesis run followed by a backtick-introduced, possibly multi-line
+/// conclusion.  Returns an empty vector when the transcript has no residual.
+fn split_residual_goals(transcript: &str) -> Vec<ListedGoal> {
+    let Some(start) = transcript.rfind("===RESIDUAL===") else {
+        return Vec::new();
+    };
+    let rest = &transcript[start + "===RESIDUAL===".len()..];
+    let end = rest.find("===END===").unwrap_or(rest.len());
+    let block = &rest[..end];
+    let mut goals: Vec<ListedGoal> = Vec::new();
+    let mut hypotheses: Vec<(usize, String)> = Vec::new();
+    let mut conclusion: Option<String> = None;
+    // A hypothesis term can span lines (the `ALL (nonoverlapping …)` list);
+    // accumulate the raw text from its opening bracket until both backticks of
+    // the `` `term` `` wrapper have been seen.
+    let mut pending_hyp: Option<(usize, String)> = None;
+    let finish_hyp = |pending: &mut Option<(usize, String)>,
+                      hypotheses: &mut Vec<(usize, String)>| {
+        // Only consume the pending term when its `` `term` `` wrapper has both
+        // backticks; an incomplete (multi-line) term must stay pending.
+        let span = pending
+            .as_ref()
+            .and_then(|(_, raw)| match (raw.find('`'), raw.rfind('`')) {
+                (Some(open), Some(close)) if close > open => Some((open, close)),
+                _ => None,
+            });
+        if let Some((open, close)) = span {
+            if let Some((index, raw)) = pending.take() {
+                hypotheses.push((index, raw[open + 1..close].trim().to_string()));
+            }
+        }
+    };
+    for line in block.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if is_hypothesis_line(trimmed) {
+            // A hypothesis block after a conclusion is the start of the next
+            // residual goal; flush the finished one.
+            if let Some(finished) = conclusion.take() {
+                goals.push(ListedGoal {
+                    hypotheses: std::mem::take(&mut hypotheses),
+                    conclusion: finished.trim().trim_matches('`').trim().to_string(),
+                });
+            }
+            finish_hyp(&mut pending_hyp, &mut hypotheses);
+            let digits: String = trimmed.chars().take_while(|c| c.is_ascii_digit()).collect();
+            let index = digits.parse().unwrap_or(0);
+            let body = trimmed[digits.len()..].trim_start();
+            let raw = body.strip_prefix('[').unwrap_or(body).to_string();
+            pending_hyp = Some((index, raw));
+            finish_hyp(&mut pending_hyp, &mut hypotheses);
+        } else if trimmed.starts_with('`') {
+            // The conclusion's first line; continuation lines follow without a
+            // leading backtick.
+            let text = conclusion.get_or_insert_with(String::new);
+            if !text.is_empty() {
+                text.push(' ');
+            }
+            text.push_str(trimmed);
+        } else if conclusion.is_some() {
+            if let Some(text) = conclusion.as_mut() {
+                text.push(' ');
+                text.push_str(trimmed);
+            }
+        } else if pending_hyp.is_some() {
+            if let Some((_, raw)) = pending_hyp.as_mut() {
+                raw.push(' ');
+                raw.push_str(trimmed);
+            }
+            finish_hyp(&mut pending_hyp, &mut hypotheses);
+        } else if let Some(last) = hypotheses.last_mut() {
+            // Continuation of a multi-line hypothesis term.
+            last.1.push(' ');
+            last.1.push_str(trimmed);
+        }
+    }
+    finish_hyp(&mut pending_hyp, &mut hypotheses);
+    if let Some(finished) = conclusion {
+        goals.push(ListedGoal {
+            hypotheses,
+            conclusion: finished.trim().trim_matches('`').trim().to_string(),
+        });
+    }
+    goals
 }
 
 /// Emit one `ResidualObservation` as JSON.
