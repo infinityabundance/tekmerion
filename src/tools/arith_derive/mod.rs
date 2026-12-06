@@ -56,6 +56,7 @@ mod lift;
 mod madd_library;
 mod positional;
 mod range;
+mod remainder;
 mod returned;
 mod sum;
 
@@ -76,6 +77,7 @@ pub use range::{
     RangeFact, RangeObligation, RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr,
     WindowAssessment, WindowVerdict, LIMB_BASE_BITS,
 };
+pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
 pub use sum::*;
 

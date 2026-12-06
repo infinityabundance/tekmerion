@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
+### The remainder, discovered from the decoded transitions (T11.38.8) — negative
+
+- **The inverse telescoper now consumes the real `madd` chain.**
+  `src/tools/arith_derive/remainder.rs` builds the five relations from `compose_body` →
+  `sum_over_bound` → `compose_outer` and feeds them, with a basis of accumulator words, carried
+  entry, destination limb, partial sum and memory-array quantity, to `InverseTelescoper::discover`.
+- **Relations (2)/(3) are derived.** `A = z'_k + B*C_{k+1}` is solved as
+  `(A = C_k + z_k + P_k) − (decoded per-pass step)` with a discovered coefficient `−1`; the replay
+  is exact.
+- **The remainder split is a typed obstruction.** `Z_k = B^k z_k + R` (and
+  `Z_{k+1} = B^k z'_k + R`, and the weighted recurrence) are not derivable: the residual is
+  `Z_k = B^k*z_k + R` over missing `{Z_k, B^k*z_k, R}`. The array partition is a memory-sum
+  identity and `B^i` is a symbolic weight outside `Z[B]`; adaptive basis expansion (T11.38.4) is
+  the named route.
+- **The emitter asks the engine.** `emit.rs` no longer contains the hand-written `Rghost` literal;
+  it consults `discover_madd_remainder` and, on the obstruction, emits the canonical complement
+  built by `RemainderGhost` from decoded quantities. The artifact is byte-identical
+  (`2044bbc1…`), the capture stays `Residual` at 4 subgoals (`e79ec552…`), no evaluator is run,
+  both `madd` rows stay `superseded`. Tests `tests/xcii175_remainder.rs` (3, green); full suite
+  green (108 blocks, 0 failures), clippy `-D warnings` clean, ledger 253, six anchors
+  byte-identical. Receipt `xcii175-discovered-remainder.md`.
+
 ### The inverse telescoper: the Rust surface (T11.38.1–T11.38.3, T11.38.6)
 
 - **`D_T` and its inverse are one kernel/image question.** `src/tools/arith_derive/inverse.rs`

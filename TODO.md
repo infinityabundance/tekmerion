@@ -13100,7 +13100,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   (`e79ec552…`, artifact 396509 bytes) because the residual exposes neither the `j≠i` limb
   preservation `s5` vs `s1`, the register `X7`/`X8` frame, nor the `nsum` transport — so the
   kernel instantiation still refuses and `madd` stays `superseded` (ledger 253). Receipt
-  `research/receipts/xcii173-pointwise-frame.md`.
+  `research/receipts/xcii173-pointwise-frame.md`. **XCII.175 applies the inverse telescoper to the
+  chain (T11.38.8).** The decoded per-pass step and inner summary are fed to
+  `discover_madd_remainder`: relations (2)/(3) (`A = C_k + z_k + P_k`, `A = z'_k + B*C_{k+1}`) are
+  derived (`(3) = (2) − step`, coefficient `−1` solved), but the remainder split (1)/(4) is a typed
+  **obstruction** — residual `Z_k = B^x9*x1[x9] + R` over missing `{Z_k, B^x9*x1[x9], R}` — because
+  the array partition is a memory-sum identity and `B^x9` is a symbolic weight outside `Z[B]`. The
+  emitted `Rghost` is now built by the discovery module (byte-identical artifact `2044bbc1…`), and
+  the capture stays `Residual` at 4 subgoals (`e79ec552…`); the chain is not closed and no judge `OK`
+  is claimed. Receipt `research/receipts/xcii175-discovered-remainder.md`.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
@@ -13626,6 +13634,15 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   frame, or the `nsum` transport; the next step is to expose those from the simulation. A 3G cap
   fired once on an over-aggressive first tactic and is recorded; the artifact was changed and
   re-captured at the same 3G cap. Receipt `research/receipts/xcii173-pointwise-frame.md`.
+  **XCII.175 (negative for discovery, partial for representation).** The pre-store remainder is
+  *not* derivable by the exact inverse telescoper from the decoded transitions:
+  `Z_k = B^k z_k + R` is an obstruction with residual `Z_k = 2 EXP (64 * x9) * x1[x9] + R` and
+  missing `{Z_k, B^k z_k, R}` (the array partition / pointwise frame and the symbolic weight `B^i`
+  are outside the solver). The emitter no longer hand-writes the `Rghost` nsum; it asks
+  `discover_madd_remainder` and, on the obstruction, emits the canonical complement built by
+  `RemainderGhost` from decoded quantities — the artifact is byte-identical (`2044bbc1…`). The exit
+  still does not close (`Residual`, 4 subgoals, `e79ec552…`). Receipt
+  `research/receipts/xcii175-discovered-remainder.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -13804,9 +13821,21 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `argmin Cost(Π)` over synthesis time, kernel inferences, certificate size, reusable
   dependencies and peak memory — expansion is not automatically cheaper; too many intermediates
   raise checking cost.
-- [ ] **T11.38.8 Apply the inversion to the `madd` chain** (`Z_k = B^k z_k + R`, `A = C_k + z_k + P_k`,
+- [~] **T11.38.8 Apply the inversion to the `madd` chain** (`Z_k = B^k z_k + R`, `A = C_k + z_k + P_k`,
   `A = z'_k + B C_{k+1}`, `Z_{k+1} = B^k z'_k + R`, `S_{k+1} = S_k + B^k P_k`) — i.e. discover the
   ghost remainder `R` rather than hand-supplying it.
+  **XCII.175 (partial, negative for the remainder).** The real decoded `madd` inner summary and
+  outer per-pass step are fed to `InverseTelescoper::discover` with a basis of accumulator words,
+  carried entry, destination limb, partial sum and memory-array quantity. Relations (2)/(3) are
+  derived with a solved coefficient `−1`; relations (1)/(4) (`Z_k = B^k z_k + R`,
+  `Z_{k+1} = B^k*z'_k + R`) are a typed **obstruction** `Z_k = B^k*z_k + R` over missing
+  `{Z_k, B^k*z_k, R}` (relation (5) likewise). The engine therefore does **not** derive the ghost
+  remainder `R`; the emitter consumes the discovery and, on the obstruction, emits the canonical
+  complement built by `RemainderGhost` (byte-identical artifact). Tests `tests/xcii175_remainder.rs`:
+  `the_obstruction_names_the_missing_relation`, `the_discovered_decomposition_replays_exactly`,
+  `the_hand_written_ghost_is_no_longer_used_on_the_madd_path`. T11.38.8 stays open; adaptive basis
+  expansion (T11.38.4) is the named route. Receipt
+  `research/receipts/xcii175-discovered-remainder.md`.
 - [ ] **T11.38.9 Experiment on three classes** (variable-length addition, unseen
   multiply-accumulate, nested multiplication loop) against a static symbolic solver, ordinary
   residual-directed inference, and the full mechanism; the engine must not receive the

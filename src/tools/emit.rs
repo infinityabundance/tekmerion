@@ -11647,6 +11647,7 @@ CONJ_TAC THENL
 /// read from the decomposition; nothing is keyed to the routine name or the
 /// theorem.  The arithmetic the simulations leave is the residual the receipt
 /// names -- this does not mint a lemma and does not restate the setup's.
+#[allow(clippy::too_many_arguments)]
 fn inner_padown_close(
     exec: &str,
     kernel: &arith_derive::KernelPlan,
@@ -11654,6 +11655,8 @@ fn inner_padown_close(
     inner: &str,
     steps: &[derive::Step],
     roles: &arith_derive::StateRoleMap,
+    outer: &arith_derive::OuterComposition,
+    summation: &arith_derive::Summation,
 ) -> String {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let relative = |range: (usize, usize)| -> String {
@@ -11772,13 +11775,29 @@ fn inner_padown_close(
     // in scope for the arithmetic residual.  `TRY` is a safety net: a failure
     // falls back to the unsplit stepper, never enlarging the residual.
     let exit_sim = if exit_len >= 3 {
-        let ghost = format!(
-            "TRY (ABBREV_TAC `Rghost = nsum ({{j:num | j < {}}} DELETE {}) \
-             (\\j. 2 EXP (64 * j) * \
-             val (read (memory :> bytes64 (word_add (word {}) (word (8 * j)))) \
-             (s1:armstate)))`) THEN ",
-            kernel.len_p, kernel.body_index, kernel.result
+        // T11.38.8: the ghost remainder is requested from the inverse telescoper
+        // run over the real decoded inner/outer transitions, not hand-written.
+        // When the solver derives the remainder split it is used verbatim; when
+        // it obstructs (the array-partition / symbolic-weight obstruction named
+        // in `arith_derive::discover_madd_remainder`) the canonical complement is
+        // built by the discovery module from the decoded plan, and the
+        // obstruction is recorded.  Either way the literal no longer lives here.
+        let discovery = arith_derive::discover_madd_remainder(
+            outer,
+            summation,
+            &arith_derive::SearchBudget::default(),
         );
+        let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
+            Some(discovered) => format!("TRY (ABBREV_TAC `Rghost = {discovered}`) THEN "),
+            None => arith_derive::remainder_abbreviation(
+                &arith_derive::RemainderGhost::from_decoded(
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    "s1",
+                ),
+            ),
+        };
         format!(
             "(* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not \
              taken and the low limb is stored; the carried relation must become the \
@@ -11907,6 +11926,8 @@ fn assemble_madd_candidate(
     roles: &arith_derive::StateRoleMap,
     decomposition: &arith_derive::BodyDecomposition,
     steps: &[derive::Step],
+    outer: &arith_derive::OuterComposition,
+    summation: &arith_derive::Summation,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
     let intro = generalise_short(spec, &word_vars);
@@ -11929,7 +11950,7 @@ fn assemble_madd_candidate(
     // rule's antecedent carries the side condition and four ensures; the close
     // adds the zero-trip split and a simulation per ensure over the decoded
     // ranges.  The PADOWN application is the `inner` text; the close wraps it.
-    let padown = inner_padown_close(exec, kernel, decomposition, &inner, steps, roles);
+    let padown = inner_padown_close(exec, kernel, decomposition, &inner, steps, roles, outer, summation);
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
     } else {
@@ -15278,6 +15299,8 @@ fn build_short(
                                                                     &roles,
                                                                     &body,
                                                                     &steps,
+                                                                    &outer,
+                                                                    &summation,
                                                                 ) {
                                                                     Ok(text) => {
                                                                         println!(
