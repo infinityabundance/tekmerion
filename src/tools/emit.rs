@@ -12064,7 +12064,57 @@ pub fn inner_padown_close(
     // if it cannot close, the conjunct stays an observable residual rather than
     // raising.  (XCII.213 probe: this goal is not derivable from its own
     // hypotheses; the attempt documents that, it does not fabricate a bound.)
-    let body_accumulator = "TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD] THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL)";
+    // XCII.222 (T11.42.5): the accumulator congruence is opened at 2^192 with
+    // witness `z = 0` and its two bound conjuncts are discharged from the
+    // library: `A < 2^192` from the 64-bit limb bounds (`VAL_BOUND_64`), and
+    // `RHS < 2^192` from `NSUM_BOUND` (`S <= N*(2^64-1)^2`, applied to the
+    // goal's own sum with `CARD_NUMSEG_LT`/`EXP_2`) composed by `LET_TRANS`
+    // with `ACC_BOUND_3WORD`'s window `C + z + N*(2^64-1)^2 < 2^192`.  The
+    // remaining constant-coefficient algebra (`c1 + c3 - c5`: the append split,
+    // product identity and overflow bit) stays the observable `integer(...)`
+    // residual; it is not fabricated.  The guarded prefix plus `TRY` keeps the
+    // previous equality on a variant that does not present these names, so a
+    // failure cannot enlarge the residual.
+    let body_accumulator = r#"TRY(REWRITE_TAC[NSUM_APPEND_ONE; ACC_BOUND_3WORD] THEN REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
+EXISTS_TAC `192` THEN
+EXISTS_TAC `&0` THEN
+CONJ_TAC THENL [
+  CONJ_TAC THENL [
+    SIMP_TAC[REAL_LE_ADD; REAL_LE_MUL; REAL_POS];
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+    MATCH_MP_TAC(ARITH_RULE `a < 2 EXP 64 /\ b < 2 EXP 64 /\ c < 2 EXP 64 ==> a + 18446744073709551616 * b + 340282366920938463463374607431768211456 * c < 2 EXP 192`) THEN
+    REPEAT CONJ_TAC THEN SIMP_TAC[VAL_BOUND_64]
+  ];
+  CONJ_TAC THENL [
+    CONJ_TAC THENL [
+      SIMP_TAC[REAL_LE_ADD; REAL_LE_MUL; REAL_POS];
+      REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+      MATCH_MP_TAC LET_TRANS THEN
+      EXISTS_TAC `18446744073709551616 * h0 + l0 + val (read (memory :> bytes64 (word_add (word z) (word (8 * i)))) s1) + CARD {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} * (2 EXP 64 - 1) EXP 2` THEN
+      CONJ_TAC THENL [
+        MATCH_MP_TAC(ARITH_RULE `s <= d ==> a + b + c + s <= a + b + c + d`) THEN
+        MATCH_MP_TAC NSUM_BOUND THEN REWRITE_TAC[FINITE_NUMSEG_LT; EXP_2] THEN
+        REPEAT STRIP_TAC THEN MATCH_MP_TAC LE_MULT2 THEN
+        REWRITE_TAC[ARITH_RULE `x <= 2 EXP 64 - 1 <=> x < 2 EXP 64`; VAL_BOUND_64];
+        REWRITE_TAC[CARD_NUMSEG_LT] THEN
+        SUBGOAL_THEN `(18446744073709551616 * h0 + l0) + (val (read (memory :> bytes64 (word_add (word z) (word (8 * i)))) s1) + (MIN (i + 1) m - ((i + 1) - n) - i') * (2 EXP 64 - 1) EXP 2) < 2 EXP 192` MP_TAC THENL [
+          SUBGOAL_THEN `MIN (i + 1) m <= m` ASSUME_TAC THENL [REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC; ALL_TAC] THEN
+          MATCH_MP_TAC (GEN_ALL (MATCH_MP (TAUT `(p ==> q /\ r) ==> (p ==> r)`) (SPEC_ALL ACC_BOUND_3WORD))) THEN
+          REPEAT CONJ_TAC THENL [
+            MATCH_MP_TAC(ARITH_RULE `a < 2 EXP 64 /\ b < 2 EXP 64 ==> 18446744073709551616 * a + b <= 2 EXP 128 - 1`) THEN CONJ_TAC THEN FIRST_ASSUM MATCH_ACCEPT_TAC;
+            MATCH_MP_TAC(ARITH_RULE `x < 2 EXP 64 ==> x <= 2 EXP 64 - 1`) THEN SIMP_TAC[VAL_BOUND_64];
+            MATCH_MP_TAC(ARITH_RULE `MIN (i + 1) m <= m /\ m < 2 EXP 64 /\ i' < MIN (i + 1) m - ((i + 1) - n) ==> MIN (i + 1) m - ((i + 1) - n) - i' <= 2 EXP 64 - 1`) THEN REPEAT CONJ_TAC THEN FIRST_ASSUM MATCH_ACCEPT_TAC
+          ];
+          ARITH_TAC ]
+      ]
+    ];
+    CONJ_TAC THENL [
+      REWRITE_TAC[INTEGER_CLOSED];
+      ALL_TAC
+    ]
+  ]
+])"#;
     let body_conjuncts = format!(
         " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_ptr}; {body_word_sub}; {body_modulo} ]"
     );
