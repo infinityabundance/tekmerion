@@ -13749,10 +13749,56 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   relations → capture remainder → derive within-array nonoverlap → state-to-state frame) as a
   regression case for the future DSFB discovery engine: the developer found these, not the
   engine.
-- [ ] **T11.37.7 OOM discipline (binding for every command):** wrap everything in
-  `tools/cap.sh <low-cap> --`, keep caps ≤ 4G for builds and ≤ 3G for proofs, `-j1`, one at a
-  time, and record `free -g` before and after. A fired cap is a recorded result, never a retry
-  without one.
+- [ ] **T11.37.7 OOM discipline (binding for every command):** check `free -g` and
+  `/proc/pressure/memory` first, then set the cap to `min(32G, available/3)` sized to the task —
+  a full test/clippy build may need 12–16G, a HOL kernel run 3–8G. Do **not** set a cap so low
+  that legitimate work fails; a working cap that is too small is as wrong as no cap. `-j1`, one
+  process at a time, record the cap line and `free -g` before/after. A fired cap is a recorded
+  result, never a retry without one.
+
+### T11.38 Residual-directed inverse telescoping (research proposal of 6 December)
+- [ ] **T11.38.1 The operator and its inverse.** `D_T F = F(s') − F(s)`; the inverse is a set
+  `D_T^{-1}g = {F : D_T F = g}`, and if `F0` solves it then every `F0 + ker D_T` does too. Record
+  that invariant discovery and inverse telescoping are the same kernel/image question, not two
+  mechanisms.
+- [ ] **T11.38.2 Correction by inversion.** Given `D_T F = r ≠ 0`, find `G` with `D_T G = r`, set
+  `I = F − G`, and certify `D_T I = 0`. The correction must lie in a constrained, semantically
+  meaningful basis — `G = F` (giving `I = 0`) and any `G` that merely hides the residual must be
+  rejected; the result must still entail the specification.
+- [ ] **T11.38.3 Decomposition discovery.** Solve `Q = Σ_i λ_i E_i` over the decoded local
+  equations: exact linear algebra `Mλ = q` in the existing coefficient domain, with the same
+  exactness and divisibility rules. Report `Candidate`, `Obstruction`, `Unsupported` and
+  `BudgetExhausted` distinctly (a failed heuristic is not an impossibility).
+- [ ] **T11.38.4 Adaptive basis expansion.** When `r ∉ im D_T`, use the residual's structure to
+  name the missing representation (weighted carry, quotient/modulus, frozen entry value,
+  partial sum/product, pointer/index, unaffected memory region) rather than enumerating. Record
+  the quotient-style obstruction `R / im D_T` as the informal diagnosis.
+- [ ] **T11.38.5 Graph telescoping.** Define `dF(e) = F(v) − F(u)` on machine-state edges;
+  path sums telescope; a global potential exists iff the signed sum round every cycle vanishes.
+  Distinguish the machine-state graph from the control-flow graph (returning to an address is
+  not returning to a state). A non-zero cycle sum is a residual about missing state/branch
+  information, not a proof failure.
+- [ ] **T11.38.6 Rust surface.** `trait InverseTelescoper { fn discover(transition, target, basis,
+  budget) -> DiscoveryOutcome }` with
+  `DiscoveryOutcome::{Candidate{potential, decomposition, obligations}, Obstruction{residual,
+  missing}, Unsupported, BudgetExhausted}`. Candidates are proposals; the kernel remains the
+  judge.
+- [ ] **T11.38.7 Certified cost optimisation.** Among valid decompositions choose
+  `argmin Cost(Π)` over synthesis time, kernel inferences, certificate size, reusable
+  dependencies and peak memory — expansion is not automatically cheaper; too many intermediates
+  raise checking cost.
+- [ ] **T11.38.8 Apply the inversion to the `madd` chain** (`Z_k = B^k z_k + R`, `A = C_k + z_k + P_k`,
+  `A = z'_k + B C_{k+1}`, `Z_{k+1} = B^k z'_k + R`, `S_{k+1} = S_k + B^k P_k`) — i.e. discover the
+  ghost remainder `R` rather than hand-supplying it.
+- [ ] **T11.38.9 Experiment on three classes** (variable-length addition, unseen
+  multiply-accumulate, nested multiplication loop) against a static symbolic solver, ordinary
+  residual-directed inference, and the full mechanism; the engine must not receive the
+  target-specific invariant; test drift/slew against an equal-information history baseline.
+- [ ] **T11.38.10 Literature:** Gosper (antidifferences), Karr and Schneider (difference fields
+  and rings), Bundy (proof plans for series), Ireland–Bundy, Craig interpolation,
+  Humenberger–Jaroschek–Kovács, CryptoLine, small proofs from congruence closure. Novelty, if
+  any, is in the adaptive discovery algorithm and its measured advantage — not in inversion or
+  telescoping.
   **Blocked (XCII.119), refined obstruction — not closed; the inner recurrence is now summed.**
   The typed product channel (T11.21.6) is established and the inner per-iteration body composes to
   `B^2*x8@1 + x6@1 + B*x7@1 = x11@0*x12@0 + x6@0 + B*x7@0 + B^2*x8@0` (`B = 2^64`). T11.21.7 now
