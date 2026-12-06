@@ -14103,3 +14103,208 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   T11.21.8). The ARM and x86 `bignum_madd` rows stay `superseded`; no answer was emitted and no
   judge `OK` is claimed. Receipts `research/receipts/xcii119-inner-sum.md`,
   `research/receipts/xcii130-outer-composition.md`.
+
+### T11.40 Intake 2026-12-06: reviews 01:46, 04:04, 05:06 and the inverse-telescoping design memo
+
+Append-only. Every item below is part of the intake and is executed in order, not deferred.
+Cross-references mark where an item restates and **now executes** an earlier filed obligation.
+
+#### T11.40.0 — Accounting rules for this intake (binding)
+- [x] **T11.40.0.1** The 01:46 review's summary sentence is accepted as written: XCII.168 improved
+  residual-observation reliability and began semantic obligation identification; **no new
+  mathematical proof was completed** and the `madd` construction stayed at XCII.167 at that
+  revision. Nothing in this intake may be read as a coverage increase unless the evaluator judge
+  file reads `OK` and a separate verifier admits the ledger row.
+- [x] **T11.40.0.2** The 04:04 review's two corrections are accepted: (a) XCII.172 §4's
+  `A = B*h0 + l0` was the incoming carry, corrected in T11.37.1; (b) the pointwise destination
+  frame is a smaller certificate than reconstructing the whole machine state, and XCII.173 proved
+  it. Record that both were the reviewer's, not the author's.
+- [x] **T11.40.0.3** The 05:06 review's framing is accepted: the inverse telescoper discovered
+  **coefficients**, not the intermediate expression; `A`, the two input relations and the target
+  were supplied by the implementation. No "autonomous invention" claim is made until T11.40.9.
+- [x] **T11.40.0.4** The design memo's three-way split is adopted: forward telescoping certifies a
+  known decomposition; inverse telescoping discovers a decomposition; **residual-directed**
+  inverse telescoping discovers what is missing from an unsuccessful decomposition.
+
+#### T11.40.1 — Manifest completeness is relative, and must be published that way
+- [ ] **T11.40.1.1** Every environment manifest states `complete` or `open` **relative to declared
+  components**. Record the counts as observed (logical library 6 hashed, complete; kernel 4 hashed,
+  complete; execution environment 13 hashed + 3 declared unhashed, open) and never present
+  completeness as proof of exhaustive system-dependency closure. Add this sentence to the
+  submission/paper text and to the CLI output.
+- [ ] **T11.40.1.2** A missing declared component causes refusal, not silent omission; an
+  unobservable extraction yields `Unobservable` with the exception, never an empty residual.
+  Regression tests for both.
+
+#### T11.40.2 — Obligation identity is not obligation role (executes T11.35.1–T11.35.4)
+- [ ] **T11.40.2.1** Five identities coexist and are never conflated: `ProblemContextId`,
+  `AttemptId`, `ObligationRole` (category), `ObligationId` (the specific VC), `SemanticContextId`
+  (assumptions). Two loops may share a role; correspondence across attempts needs the ids.
+- [ ] **T11.40.2.2** Assign `ObligationId` and `SemanticContextId` **when the VC is constructed**
+  (decoded region → induction-rule application → role + invariant component + transition), and
+  propagate provenance through goal transformations. Acceptance: consistent bound-variable
+  renaming (`j ↦ k`) leaves the identity unchanged, and the XCII.167 accumulator body over
+  `val(read X6 ...)`, `nsum` and word arithmetic is classified **without** containing `j + 1` or a
+  digit-function token.
+- [ ] **T11.40.2.3** Demote the textual classifier (`conclusion.contains("j + 1")`,
+  `has_bigdigit`/`has_highdigits`/`has_lowdigits`, `text.contains(":num = 0")`) to a
+  **diagnostic fallback only**. It must never be the authoritative identity. `:num = 0` alone does
+  not establish an empty iteration domain; record that as a refusal case.
+- [ ] **T11.40.2.4** The observation CLI must not accept the role from the caller and must mint all
+  four roles (initial, preservation, exit, zero-trip), not only initialisation; it is a prototype
+  constructor, not an authenticated history.
+
+#### T11.40.3 — `SymbolicResidual` must be exact, not a printed snapshot (executes T11.35.3)
+- [ ] **T11.40.3.1** Keep `subgoals`/`snapshot`/`snapshot_sha256` as the captured proof-state
+  representation, and add a **mathematical** residual: for supported arithmetic, an exact
+  coefficient vector in a shared ordered basis, reusing the existing exact expression machinery.
+- [ ] **T11.40.3.2** Worked acceptance: over `(x,y,z)`, `r0 = Bx + y − z → (B,1,−1)`,
+  `r1 = y − z → (0,1,−1)`, `r2 = 0 → (0,0,0)`; then `d1 = (−B,0,0)`, `d2 = (0,−1,1)`,
+  `s2 = (B,−1,1)`. Differences are computed on vectors, never on text.
+- [ ] **T11.40.3.3** When alignment fails, return **incomparable** with the reason — never zero.
+  Logical predicates and unsupported mathematical domains keep separate typed representations.
+
+#### T11.40.4 — The exact solver must be complete, and its failures typed (executes T11.39.4)
+- [ ] **T11.40.4.1** Replace greedy-only `solve_exact_bounded` with fraction-free (Bareiss)
+  elimination over `Z[B]` plus an exact-division check that each multiplier lies in `Z[B]`; keep
+  greedy as a fast path and **record which path produced each outcome**.
+- [ ] **T11.40.4.2** Outcomes are exactly `Solved`, `ProvenInconsistent` (with an independently
+  checkable certificate), `UnsupportedAlgebraicShape`, `SearchExhausted`, `BudgetExhausted`.
+  Heuristic failure is never reported as non-existence. Acceptance case:
+  `M = [[2,1],[1,0]]`, `q = (1,1)` has `λ = (1,−1)`; a complete solver must find it.
+- [ ] **T11.40.4.3** Add the separating-functional obstruction certificate `yᵀM = 0`, `yᵀq ≠ 0`
+  over the chosen coefficient field, so a *proved* obstruction is distinguishable from a list of
+  missing variable names.
+
+#### T11.40.5 — Decoded relations must be derived, not reconstructed
+- [ ] **T11.40.5.1** `decoded_madd_relations()` keeps the decoded originals **and** emits a checked
+  substitution certificate that each constructed carrier equation follows from them. Solving a
+  manually reconstructed model is not discovery; the receipt must say which one ran.
+- [ ] **T11.40.5.2** The remainder `R` was an explicitly programmed fallback in XCII.175. Move its
+  construction into the discovery path and record whether the discovery branch or the fallback
+  fired (the `construction` field must distinguish them).
+
+#### T11.40.6 — Typed constructors and residual-directed basis expansion (the next research step)
+- [ ] **T11.40.6.1** Add four structured candidate constructors with typed semantics and an
+  admissible theorem-construction rule each: `WeightedSum`, `DomainPartition`, `FrozenValue`,
+  `TransitionPotential`. No free symbol ever stands in for meaning.
+- [ ] **T11.40.6.2** Discover the domain partition `D = {k} ⊎ (D∖{k})` from the decoded store index;
+  construct `R(s) = WeightedSum(D∖{k}, f, s)`; derive (not assume) the preservation
+  `∀j∈D∖{k}, z_j(s') = z_j(s)` from decoded semantics; conclude `R(s') = R(s)` and
+  `Z(s') − Z(s) = B^k (z'_k − z_k)`. This is the first test of **representation** discovery, and it
+  must be produced by the engine, with the fallback path recorded separately.
+- [ ] **T11.40.6.3** Do not solve the remainder problem by adding a free `R` column; algebraic
+  cancellation without meaning is a refusal.
+
+#### T11.40.7 — Expose premises; stop rolling them back
+- [ ] **T11.40.7.1** The experimental capture path must retain the premises generated by
+  `MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME` and `MATCH_MP_TAC NESTED_CONSERVATION` as
+  separately identified residuals. `TRY (... THEN FAIL_TAC ...)` is acceptable only where the
+  residual is then **reported**; never as a silent rollback in a discovery run.
+- [ ] **T11.40.7.2** Record every outstanding premise in the capture outcome, with its goal text
+  and its asserted identity (T11.40.2).
+
+#### T11.40.8 — Close the five live `madd` inner obligations (critical path)
+- [ ] **T11.40.8.1** `exists A C Zi` — instantiate `NESTED_CONSERVATION` carriers from the
+  accumulator relation plus operand preservation (certified theorem application, T11.31.6).
+- [ ] **T11.40.8.2** `exists s` — the pointwise frame's pre-state and the `j ≠ i` limb
+  preservation must be **emitted by the simulation**, not hand-supplied.
+- [ ] **T11.40.8.3** Inner body — `EQUAL_FROM_CONGRUENT_REAL` with `ACC_BOUND_3WORD` and
+  `NSUM_APPEND_ONE`.
+- [ ] **T11.40.8.4** Inner initial — simulate the `b.ls` split (`pc + 0x38`) with `SUBS_LS_STATE`.
+- [ ] **T11.40.8.5** Zero-trip — simulate the skip path and reuse `CONSERV_ZERO` with `P_k = 0`;
+  no `ALL_TAC` placeholder remains.
+- [ ] **T11.40.8.6** Acceptance: capture `Closed` (0 subgoals) → official evaluator judge `OK` →
+  a **separate verifier** admits the ledger row → ARM `madd` flips from `superseded`; target 254.
+- [ ] **T11.40.8.7** x86 `madd` transfer (decode offset fix from XCII.133) → target 255.
+- [ ] **T11.40.8.8** Discover the accumulator overflow correction with the engine (P1), do not
+  hand-write it.
+
+#### T11.40.9 — Validation: unit, sealed pilot, ablation (executes T11.39.9)
+- [ ] **T11.40.9.1** Unit: `madd` outer back edge returns `Candidate` whose `construction` field
+  shows the discovery branch fired, and the stamped kernel accepts `D_T I = W*(pass)`.
+- [ ] **T11.40.9.2** Seal the pilot (frozen compiler, withheld human proofs, audited access) before
+  the first loop family that is not `madd`.
+- [ ] **T11.40.9.3** Ablation at equal budget: no `W` and no monomials (expect `Obstruction`) vs
+  both (expect `Candidate`); record the outcome trio and the path that produced each.
+- [ ] **T11.40.9.4** Three-class experiment, no target-specific invariant supplied: variable-length
+  addition (weighted carry potential), unseen multiply-accumulate, nested multiplication loop;
+  arms = static symbolic solver, ordinary residual-directed inference, full DSFB with adaptive
+  basis and residual history.
+- [ ] **T11.40.9.5** Drift/slew ablation: test whether the representation improves discovery over
+  an equal-budget baseline given the **complete** residual history. Drift and slew reorganise
+  information; they do not add it.
+- [ ] **T11.40.9.6** Build the discoverable artefact `tekmerion-discovery-001/` (T11.36.10) around
+  the `madd` development case before any non-`madd` family is attempted.
+
+#### T11.40.10 — Generalisation claims are hypotheses until measured
+- [ ] **T11.40.10.1** One ghost per **memory-index expression**, not per loop counter: row-wise
+  loops writing `z[i+j]` use a single `W_{i+j}` (reset at each outer step) to hold degree 2
+  rather than degree 3. Test it; do not assert it.
+- [ ] **T11.40.10.2** Template = weighted outputs + `W*carry` − weighted input sums. Check it
+  against `bignum_add`, `cmadd` and Montgomery reduction **after** `madd` closes, and report each
+  as tested/refuted, not as covered.
+- [ ] **T11.40.10.3** Keep the contamination note (T11.39.10) in every write-up: the discovered
+  `W*C` is Harrison's line-128 term, so `madd` validates the mechanism and is **not** blind
+  evidence.
+
+#### T11.40.11 — Cost model becomes a definition, not a slogan
+- [ ] **T11.40.11.1** Define `Π* = argmin_{Π∈P} Cost(Π)` over admissible proofs of the exact
+  specification, with `Cost` accounting for synthesis time, kernel inference cost, certificate
+  size, reusable dependencies and peak memory. Record the definition and the measurement points
+  **before** any comparative claim.
+- [ ] **T11.40.11.2** Never claim a longer proof is cheaper by length alone; expansion is a
+  trade-off, and the metric decides.
+
+#### T11.40.12 — Literature and novelty register (receipted, not prose)
+- [ ] **T11.40.12.1** Position against, at minimum: Gosper (1978, hypergeometric antidifference);
+  Karr / Schneider difference fields and rings (parameterised telescoping, symbolic extensions);
+  Bundy (1991, proof plans and difference matching for series); Ireland & Bundy (1996, productive
+  use of failure in inductive proof); Craig interpolation (intermediate assertions);
+  Humenberger–Jaroschek–Kovács (2017, nonlinear invariants via recurrence solving); CryptoLine
+  (2017, algebraic certificates for machine arithmetic); *Small Proofs from Congruence Closure*
+  (2022, cost of the derivation).
+- [ ] **T11.40.12.2** Claim novelty only for **adaptive, residual-directed synthesis of low-cost
+  certified mathematical decompositions** — specifically how residuals are extracted, aligned and
+  exploited. The mathematical components are prior art; record that explicitly.
+- [ ] **T11.40.12.3** Write the four aspects as the research contribution: inverse mathematical
+  discovery; residual-directed representation expansion; temporal inference over residual
+  trajectories; certified cost optimisation. Each must name its evidence.
+
+#### T11.40.13 — Frontier positioning, stated no stronger than measured
+- [ ] **T11.40.13.1** Keep the capability matrix and the honest verdict: arithmetic structure and
+  reusable mathematics are strong; certified theorem application is incomplete; autonomous DSFB
+  discovery is not demonstrated; independent unseen-code synthesis is outstanding.
+- [ ] **T11.40.13.2** Do not claim to have moved materially closer to industrial autonomous
+  proof synthesis. The named next result is an experiment an external team could challenge:
+  unseen routine + specification, proof withheld, autonomous construction, lower cost.
+- [ ] **T11.40.13.3** Five scoreboards stay separate (T11.36.2). Coverage remains 253/898 until an
+  evaluator `OK` and an independent admission.
+
+#### T11.40.14 — Resource discipline (revised by the user this turn)
+- [ ] **T11.40.14.1** Before any expensive command: read `free -g` and `/proc/pressure/memory`,
+  record both in the receipt, and choose the cap as `min(32G, available/3)` **sized to the task**
+  (12 G full `cargo test`/clippy, 6 G lemma run, 3 G HOL capture). A cap so low that legitimate
+  work fails is as wrong as no cap. Never run two proof builds; `-j1`; one process at a time.
+- [ ] **T11.40.14.2** Every cap invocation prints its `cap.sh: group=… rc=… peak…` line; record it.
+  A cap that fires is a result (`capped`), not a retry.
+- [ ] **T11.40.14.3** Record the XCII.172 host-memory finding (125 GiB physical, 0.5–1.2 GiB
+  available, ~178 GiB editor anon+swap, ~35% full stalls; `zed-editor` the dominant consumer) as
+  a diagnosed condition, and keep verification campaigns in a separate terminal with explicit
+  isolation rather than the editor's process tree.
+- [ ] **T11.40.14.4** Stop and report before filling the volume; keep ≥3 GB free.
+
+#### T11.40.15 — Explicit non-goals for this round (stop-doing list)
+- [ ] **T11.40.15.1** Do not start graph telescoping, general cost-optimisation implementation, or
+  further roadmap expansion until T11.40.8.6 has produced an evaluator `OK`.
+- [ ] **T11.40.15.2** Do not add further general mathematical lemmas until the existing 43 are
+  applied to the live residual. The next result is **application**, not lemma 44.
+
+#### T11.40.16 — Order of execution (binding for this intake)
+1. T11.40.1–T11.40.5 (honesty and solver foundations; pure code, no proof runs).
+2. T11.40.7 (expose premises; capture instrumentation).
+3. T11.40.8 (close the five inner `madd` goals; evaluator; independent admission).
+4. T11.40.8.7 (x86 `madd`).
+5. T11.40.6 and T11.40.9 (representation discovery, sealed pilot, ablation).
+6. T11.40.10–T11.40.13 (generalisation, cost model, literature, positioning).
+7. T11.40.14 throughout; T11.40.15 as a standing prohibition.
