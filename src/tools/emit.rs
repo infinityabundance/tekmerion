@@ -11806,11 +11806,59 @@ fn inner_padown_close(
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
     };
-    let exit_arith = "(* (3.4c) inner exit arithmetic: the composition is the inlined \
-         `NESTED_CONSERVATION` (the store/carry advance the outer invariant by the \
-         pass contribution), not a separate argument. *) \
-         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
-         ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]";
+    // T11.37.3 (XCII.173): the exit arithmetic must *use* the destination frame
+    // and the nested conservation, not merely rewrite.  The three carried words
+    // are the only `Word` roles; their BTreeMap order is the base order
+    // (`x6 < x7 < x8`), so the first is the low word `z_new`.  If the role map
+    // does not expose exactly those three (a non-`madd` body), fall back to the
+    // old rewrite rather than inventing registers.  The attempt is emitted in
+    // full and guarded with `FAIL_TAC`: if the simulation has not exposed the
+    // per-limb / register frame the whole step fails, and the outer `TRY`
+    // leaves the pre-exit residual byte-identical.
+    let carry_regs: Vec<String> = roles
+        .registers
+        .values()
+        .filter_map(|role| match role {
+            arith_derive::RegisterRole::Word { register } => Some(register.clone()),
+            _ => None,
+        })
+        .collect();
+    let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
+        let low = &carry_regs[0];
+        format!(
+            "(* (3.4c) inner exit (XCII.173): split the carrier identity from the \
+             conservation.  The destination array at `s{exit_len}` is the pointwise \
+             frame from `s1` (the pre-store state the ghost `Rghost` and the outer \
+             invariant name), and the carried conservation advances the outer \
+             invariant through `NESTED_CONSERVATION`.  The tactic is deliberately \
+             terse: no blanket `ASM_*` or `ARITH_TAC` over the full invariant \
+             context (that is what exhausted the cap), only the frame rewrite and \
+             the two matched lemmas.  If the simulation has not exposed the \
+             per-limb/register frame the step fails and the outer `TRY` leaves the \
+             pre-exit residual byte-identical. *) \
+             CONJ_TAC THENL \
+             [ (* the carrier identity `word_add (word i) (word 1) = word (i+1)` *) \
+               REWRITE_TAC[WORD_ADD]; \
+               (* the conservation: pointwise frame, then nested conservation *) \
+               SUBGOAL_THEN \
+                 `read (memory :> bytes (word {res},8 * {len})) s{exit_len} = \
+                  2 EXP (64 * {bi}) * val (read {low} s1) + Rghost` \
+                 (fun th -> ONCE_REWRITE_TAC[th]) THENL \
+                [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME; \
+                  REWRITE_TAC[EXP_MULT; ADD_ASSOC] THEN \
+                  MATCH_MP_TAC NESTED_CONSERVATION ] ] THEN \
+             FAIL_TAC \"XCII.173: pointwise frame and nested conservation residual\"",
+            res = kernel.result,
+            len = kernel.len_p,
+            bi = kernel.body_index,
+        )
+    } else {
+        "(* (3.4c) inner exit arithmetic: no three-word carry is exposed, so the \
+             composition stays the inlined `NESTED_CONSERVATION` rewrite. *) \
+             REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
+             ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
+            .to_string()
+    };
     format!(
         "(* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \

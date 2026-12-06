@@ -160,7 +160,10 @@
         "recording": "research/receipts/xcii171-store-frame.md" },
       { "id": "BIGNUM_FROM_MEMORY_UPDATE_BYTES_64", "hyps": 0, "axiom_mask": [1, 2, 3],
         "statement_sha256": "0efafde1aee27b1c98f14a838ead37690cbfcdfa34bccc28111e25248fb42bda",
-        "recording": "research/receipts/xcii171-store-frame.md" }
+        "recording": "research/receipts/xcii171-store-frame.md" },
+      { "id": "BIGNUM_FROM_MEMORY_POINTWISE_FRAME", "hyps": 0, "axiom_mask": [1, 2, 3],
+        "statement_sha256": "ea7b3244bfa8d0ab24327b01653a2ac4a38844a68fa29e1be9e6bd7edd8dd28e",
+        "recording": "research/receipts/xcii173-pointwise-frame.md" }
     ]
   },
   "lemmas": [

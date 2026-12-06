@@ -13093,6 +13093,14 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   is specified in `research/receipts/xcii172-dest-frame.md`. Transfer the mechanism to x86 (`madd`),
   255/898, after fixing the decode
   mismatch (T11.21.8) by establishing the raw-object/trimmed/entry/exit relationship.
+  **XCII.173: the pointwise frame lemma is proved and `exit_arith` applies it; the exit still
+  does not close.** `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` (`hyps=0`, mask `[1,2,3]`) decomposes the
+  array sum from the two pointwise facts, and `exit_arith` now `MATCH_MP_TAC`s it and
+  `NESTED_CONSERVATION` (guarded by `FAIL_TAC`). The capture is still `Residual` at 4 subgoals
+  (`e79ec552…`, artifact 396509 bytes) because the residual exposes neither the `j≠i` limb
+  preservation `s5` vs `s1`, the register `X7`/`X8` frame, nor the `nsum` transport — so the
+  kernel instantiation still refuses and `madd` stays `superseded` (ledger 253). Receipt
+  `research/receipts/xcii173-pointwise-frame.md`.
 - [ ] **T11.26.3** Compare the defect solver against static algebraic inference under matched
   budgets and name which information DSFB had that the baseline did not (link T11.15.4).
 
@@ -13608,6 +13616,16 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   `free -g` gave `MemAvailable` 0.5–1.2 GB against the §7a requirement of 3× the 3G cap
   (9 GB), with sustained swap thrash (PSI full ≈35%), so no capture, test or clippy ran
   and no exit count is claimed. Receipt `research/receipts/xcii172-dest-frame.md`.
+  **XCII.173 — the pointwise frame is a kernel lemma and the exit applies it; still no close.**
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` (`hyps=0`, mask `[1,2,3]`, sha256 `ea7b3244…`) proves the
+  sum decomposition from the pointwise facts `z_i(s')=z_new` and `z_j(s')=z_j(s)` for `j≠i`; it is
+  rooted (`roots=26 selected=44`, `prelude=14`, `===KERNEL_LIBRARY_OK===`) and inlined.
+  `exit_arith` now invokes it and instantiates `NESTED_CONSERVATION` (emitted once each). The
+  capture stays `Residual` at 4 subgoals (`e79ec552…`, artifact 396509 bytes) because the residual
+  does not expose the `s0→s1` memory relation / `j≠i` limb preservation, the register `X7`/`X8`
+  frame, or the `nsum` transport; the next step is to expose those from the simulation. A 3G cap
+  fired once on an over-aggressive first tactic and is recorded; the artifact was changed and
+  re-captured at the same 3G cap. Receipt `research/receipts/xcii173-pointwise-frame.md`.
 - [ ] **T11.34.2 Accumulator congruence witness from the decoded equations.** With `xy = l + B h`
   and `A = a0 + B a1 + B^2 a2`, compose the carry chain to `A + xy = A' + B^3 q`; the range
   theorem gives `A + xy < B^3`, hence `q = 0` and `A' = A + xy`. Prefer recovering the witness
@@ -13694,19 +13712,34 @@ nothing; where an id already existed, the id is cited and this entry is the audi
   reproducible-advantage contributions; never claim frontier superiority in advance.
 
 ### T11.37 Corrections and OOM discipline (review of 6 December, 04:04)
-- [ ] **T11.37.1 Correct the conservation instantiation.** The XCII.172 §4 sketch has
+- [x] **T11.37.1 Correct the conservation instantiation.** The XCII.172 §4 sketch has
   `A = B*h0 + l0`, which is the **incoming carry**, not the completed accumulator. Correct
   assignments: `C = l0 + B*h0`; `A = l + B*h + B^2*t`; `z_new = l`; `C' = h + B*t`; hence
   `A = B*C' + z_new` and `A = C + z_old + D`, with `z_old` (the destination limb before the
   store) kept distinct from the accumulated low word `l`. Land the correction as a dated note in
   the receipt (append-only), then use it.
-- [ ] **T11.37.2 Prefer the pointwise frame.** Instead of unfolding `MAYCHANGE` into nested
+  **XCII.173 — used.** The correction is the instantiation carried into the emitter analysis and
+  the receipt `xcii173-pointwise-frame.md` §4; the §4 mistake is not reintroduced.
+- [~] **T11.37.2 Prefer the pointwise frame.** Instead of unfolding `MAYCHANGE` into nested
   existential writes, prove directly from the captured relation and component orthogonality:
   `z_i(s5) = z_new` and `forall j<p. j != i ==> z_j(s5) = z_j(s1)`, then decompose the sum to
   `Z(s5) = B^i*z_new + R`. Report which of the two routes closes and its certificate size.
-- [ ] **T11.37.3 `exit_arith` must apply the theorems it cites.** It currently only does
+  **XCII.173 — the reusable lemma is proved; the exit route does not close.**
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` (`hyps=0`, `mask=[1,2,3]`, sha256 `ea7b3244…`) is the
+  pointwise sum-decomposition rule (base/length/index parameterised, no non-overlap premise) and
+  is rooted/inlined. But the residual does not expose its pointwise preservation `z_j(s5)=z_j(s1)`
+  for `j≠i` (no `s0→s1` memory relation), so the exit application is `Residual` at 4 subgoals
+  (snapshot `e79ec552…`, artifact 396509 bytes, sha `2044bbc1…`). The MAYCHANGE route was assessed
+  but not completed; it would still leave the register `X7`/`X8` frame and the `nsum` transport
+  missing. Receipt `research/receipts/xcii173-pointwise-frame.md`.
+- [x] **T11.37.3 `exit_arith` must apply the theorems it cites.** It currently only does
   `REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] …`. It must invoke
   `BIGNUM_FROM_MEMORY_UPDATE_BYTES_64` and instantiate `NESTED_CONSERVATION`.
+  **XCII.173 — applied (no close).** `inner_padown_close` now emits a `SUBGOAL_THEN` frame with
+  `MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME`, rewrites the array read, and `MATCH_MP_TAC
+  NESTED_CONSERVATION`, guarded by `FAIL_TAC` so a missing premise reverts to the pre-exit goal.
+  The emitted artifact contains exactly one application of each; the exit stays `Residual` at 4
+  subgoals because the premises are not in the residual (§T11.37.2).
 - [ ] **T11.37.4 The zero-trip branch is still `ALL_TAC`.** Simulate the skip path and reuse the
   conservation theorem with `P_k = 0`.
 - [ ] **T11.37.5 Recover workstation capacity and isolate verification.** Diagnose the editor's

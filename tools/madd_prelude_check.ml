@@ -297,3 +297,80 @@ let BIGNUM_FROM_MEMORY_UPDATE_BYTES_64 = prove
     FIRST_ASSUM MATCH_ACCEPT_TAC;
     FIRST_ASSUM MATCH_ACCEPT_TAC]);;
 
+(* T11.37.1-T11.37.2 (XCII.173).  The *pointwise* destination frame.  Rather
+   than unfolding a `MAYCHANGE` into nested existential writes, this takes the
+   two facts the transition actually exposes -- the stored limb at the new
+   state and the pointwise preservation of every other limb -- and decomposes
+   the array sum directly.  With `znew` the stored value and `R` the unaffected
+   positional contribution, the pre-store decomposition at `s` becomes the
+   post-store decomposition at `s'`.  It is parameterised in base/length/index
+   and needs no non-overlap or component orthogonality: those belong to
+   whoever supplies the pointwise preservation (the simulation).  hyps=0,
+   mask=[1,2,3] (capture: research/receipts/xcii173-pointwise-frame.md). *)
+let BIGNUM_FROM_MEMORY_POINTWISE_FRAME = prove
+ (`!base:int64 p i znew:num (s:armstate) (s':armstate) R.
+      i < p /\
+      znew < 2 EXP 64 /\
+      read (memory :> bytes64 (word_add base (word (8 * i)))) s' = word znew /\
+      (!j:num. j < p /\ ~(j = i)
+               ==> read (memory :> bytes64 (word_add base (word (8 * j)))) s' =
+                   read (memory :> bytes64 (word_add base (word (8 * j)))) s) /\
+      read (memory :> bytes (base,8 * p)) s =
+        2 EXP (64 * i) *
+        val(read (memory :> bytes64 (word_add base (word (8 * i)))) s) + R
+      ==> read (memory :> bytes (base,8 * p)) s' =
+          2 EXP (64 * i) * znew + R`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  POP_ASSUM MP_TAC THEN
+  REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY] THEN
+  DISCH_TAC THEN
+  ABBREV_TAC `f = \i:num. 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s)` THEN
+  ABBREV_TAC `f' = \i:num. 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s')` THEN
+  SUBGOAL_THEN `f i = 2 EXP (64 * i) *
+      val(read (memory :> bytes64 (word_add base (word (8 * i)))) s)`
+    ASSUME_TAC THENL
+   [EXPAND_TAC "f" THEN REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `nsum {j:num | j < p} f = f i + R`
+    (LABEL_TAC "H1") THENL
+   [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum {j:num | j < p} f = f i + nsum ({j:num | j < p} DELETE i) f`
+    (LABEL_TAC "D1") THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN
+    REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN
+    FIRST_ASSUM MATCH_ACCEPT_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `nsum ({j:num | j < p} DELETE i) f = R` ASSUME_TAC THENL
+   [SUBGOAL_THEN `f i + nsum ({j:num | j < p} DELETE i) f = f i + R` MP_TAC
+      THENL
+     [MATCH_MP_TAC EQ_TRANS THEN
+      EXISTS_TAC `nsum {j:num | j < p} f` THEN CONJ_TAC THENL
+       [ONCE_REWRITE_TAC[EQ_SYM_EQ] THEN REMOVE_THEN "D1" MATCH_ACCEPT_TAC;
+        REMOVE_THEN "H1" MATCH_ACCEPT_TAC];
+      REWRITE_TAC[EQ_ADD_LCANCEL] THEN DISCH_TAC THEN FIRST_ASSUM ACCEPT_TAC];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum {j:num | j < p} f' = f' i + nsum ({j:num | j < p} DELETE i) f'`
+    ASSUME_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC NSUM_DELETE THEN
+    REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN
+    FIRST_ASSUM MATCH_ACCEPT_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `f' i = 2 EXP (64 * i) * znew` ASSUME_TAC THENL
+   [EXPAND_TAC "f'" THEN REWRITE_TAC[] THEN
+    ASM_SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `nsum ({j:num | j < p} DELETE i) f' = nsum ({j:num | j < p} DELETE i) f`
+    ASSUME_TAC THENL
+   [MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `j:num` THEN
+    REWRITE_TAC[IN_DELETE; IN_ELIM_THM] THEN STRIP_TAC THEN
+    EXPAND_TAC "f'" THEN EXPAND_TAC "f" THEN REWRITE_TAC[] THEN
+    AP_TERM_TAC THEN AP_TERM_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `j:num`) THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[]);;
+
