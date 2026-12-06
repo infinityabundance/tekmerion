@@ -14178,16 +14178,24 @@ Cross-references mark where an item restates and **now executes** an earlier fil
   caller-supplied `--role` flag was removed; no test was deleted or weakened.
 
 #### T11.40.4 — The exact solver must be complete, and its failures typed (executes T11.39.4)
-- [ ] **T11.40.4.1** Replace greedy-only `solve_exact_bounded` with fraction-free (Bareiss)
+- [x] **T11.40.4.1** Replace greedy-only `solve_exact_bounded` with fraction-free (Bareiss)
   elimination over `Z[B]` plus an exact-division check that each multiplier lies in `Z[B]`; keep
   greedy as a fast path and **record which path produced each outcome**.
-- [ ] **T11.40.4.2** Outcomes are exactly `Solved`, `ProvenInconsistent` (with an independently
+- [x] **T11.40.4.2** Outcomes are exactly `Solved`, `ProvenInconsistent` (with an independently
   checkable certificate), `UnsupportedAlgebraicShape`, `SearchExhausted`, `BudgetExhausted`.
   Heuristic failure is never reported as non-existence. Acceptance case:
   `M = [[2,1],[1,0]]`, `q = (1,1)` has `λ = (1,−1)`; a complete solver must find it.
-- [ ] **T11.40.4.3** Add the separating-functional obstruction certificate `yᵀM = 0`, `yᵀq ≠ 0`
+- [x] **T11.40.4.3** Add the separating-functional obstruction certificate `yᵀM = 0`, `yᵀq ≠ 0`
   over the chosen coefficient field, so a *proved* obstruction is distinguishable from a list of
   missing variable names.
+  **XCII.183 — T11.40.4 done.** `solve.rs`: greedy fast path + Bareiss fraction-free elimination
+  with exact-division checks, `SolveStatus`/`SolvePath`/`SolveReport`, and
+  `ObstructionCertificate::check()`. The counterexample `M = [[2,1],[1,0]]`, `q = (1,1)` gives
+  `λ = (1,−1)`. Honest limit: only **unit** separating functionals are constructed, so a system
+  that is inconsistent for a non-unit reason is `SearchExhausted`, never falsely
+  `ProvenInconsistent`; `ghost.rs` still calls the greedy helper directly. Receipt
+  `research/receipts/xcii183-solver-completeness.md`. Observed: xcii183 6 passed, xcii180 4,
+  xcii181 3, clippy clean, `cap.sh` rc=0.
 
 #### T11.40.5 — Decoded relations must be derived, not reconstructed
 - [ ] **T11.40.5.1** `decoded_madd_relations()` keeps the decoded originals **and** emits a checked
