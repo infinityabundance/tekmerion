@@ -16094,3 +16094,151 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
 2. T11.53.0.3 / T11.53.7.1 / T11.53.10 (append-only corrections to three receipts/docs).
 3. T11.53.9 (sealed-probe protocol) and T11.53.3 (first exposed-analogue route).
 4. T11.53.2 (x86 madd SSA def-use), T11.53.5 (madd cost), T11.53.6 (arbitrary-limb wiring).
+
+# T11.54 — Intake 2026-12-07 (XCII.317/319/324 assessments + frontier/industrial reviews)
+
+Filed from the pasted reviews so no item is lost. `[x]` done, `[~]` in progress, `[ ]` open,
+`[!]` blocked on the memory gate or an authorisation decision. Cross-references point at the
+existing T11.49/T11.53 items rather than duplicating their text.
+
+## T11.54.0 — Order of execution
+1. T11.54.1 (provenance + read status) and T11.54.2 (endpoint split / local adjudication).
+2. T11.54.3 (structural dispatch + decoder hardening) and T11.54.4 (discovery).
+3. T11.54.5 (Pilot B freeze) and T11.54.6 (cost).
+4. T11.54.7 (soundness/trust docs) and T11.54.8 (backend IR).
+5. T11.54.9 (industrial programme) after the research gates.
+
+## T11.54.1 — P0: provenance, attestation and read status
+- [ ] **T11.54.1.1** Correct the `x86.bignum_muladd10` `forward-fold` provenance. XCII.320 says
+  `MULADD_FOLD_N` is **not** used by the successful closure (the live proof uses the per-limb
+  congruence / `X86_ACCSIM_TAC` + `CONG_IMP_EQ` argument), yet XCII.323 labels `forward-fold` as
+  `certified-template` / `MULADD_FOLD_N`. Correct the ledger label in `src/tools/certificate.rs` and
+  append a numbered correction to `xcii323-strict-dryrun.md`; record the actual closing mechanism.
+  Requires a build to regenerate the ledgers, so the source change is gated (see T11.54.11).
+- [x] **T11.54.1.2** Record the read status of `x86.bignum_muladd10`'s upstream human proof
+  **today**, before any further claim. — **Done (XCII.332).** The XCII.324 and XCII.327 subagents
+  read `.bench/s2n-bignum/x86/proofs/bignum_muladd10.ml` for reference. Therefore the
+  `arm.bignum_muladd10` outcome in Pilot A cannot be a blind-discovery claim: it is **cross-ISA
+  transfer from a route whose same-op sibling proof was read**. `research/protocols/tekmerion-sealed.md`
+  §14 records this, and the Pilot A labelling is updated.
+- [ ] **T11.54.1.3** Label Pilot A's `arm.muladd10` result as **cross-ISA transfer**, not discovery;
+  pass the S2 dry-run gate again on a **different op** (not the sealed op's same-op sibling).
+- [ ] **T11.54.1.4** Keep the no-probe rule in force; any new exposure is appended to protocol §13.
+- [x] **T11.54.1.5** Commit the intermediate-count harness. — **Done (XCII.332).**
+  `tools/xcii319_try_muladd.sh` is the committed form of `.bench/try_muladd.sh`; the 5→1 sequence is
+  reproducible from the tree.
+
+## T11.54.2 — P0: certificate evidence strength
+- [x] **T11.54.2.1** Split `tools/strict_endpoint.py` output by construction level
+  (`discovered` / `certified-template` / `template`), so the pilot's causal column is visible and
+  `STRICT_CERTIFIED_INVARIANTS` is not read as "discovered". — **Done (XCII.332).** The tool now
+  prints `BY_CONSTRUCTION …` and `NO_DISCOVERED_INVARIANT` when the discovered column is zero; the
+  pre-registered total is unchanged. The committed XCII.323 dry run reports
+  `certified-template=2 templated=4`, **discovered=0**. Receipt:
+  `research/receipts/xcii332-endpoint-by-construction.md`.
+- [ ] **T11.54.2.2** Replace whole-answer broadcast adjudication with **obligation-local**
+  transcripts, local controls and statement-bound theorem applications. The current
+  `adjudicate_ledger` maps one observation to every record; the XCII.323 six records are one
+  strictly wrapped full proof, not six independently observed subproofs.
+- [ ] **T11.54.2.3** The negative control must selectively disable individual certificate
+  applications, not only replace the whole tactic with `ALL_TAC`.
+- [ ] **T11.54.2.4** `MULADD_FOLD_N` must be causally applied (observable application, ledger
+  record, firing control) before any "general fold theorem closed the loop" claim.
+- [ ] **T11.54.2.5** Current-evidence resolver: fold validated identity-rebinding events over the
+  historical records, rejecting conflicting replacements, stale identities and missing evidence
+  (XCII.329/330 reads an accepted-identity audit; it is not yet a resolver over events).
+- [ ] **T11.54.2.6** Permanent `expected-statements.csv` row for `x86.bignum_muladd10` (digest
+  `3a8adf1b…`, XCII.323 §5) after the canonical `--statement-from-problems` derivation.
+
+## T11.54.3 — P0: structural dispatch and decoder hardening
+- [ ] **T11.54.3.1** Remove the task-id/name dispatch. `op_of` special-cases
+  `x86.bignum_muladd10` (`src/tools/emit.rs` ~29399–29405); dispatch on the parsed postcondition
+  class (`MulAddConst`) plus the decoded loop shape instead. This is the XCII.283 defect class.
+- [ ] **T11.54.3.2** Add `muladd10` to the XCII.283 renaming property test and run the benchmark's
+  obfuscated/renamed variants as a standing gate.
+- [ ] **T11.54.3.3** Harden `decode_muladd_const`: verify limb width and stride (not any positive
+  stride), operand widths and aliases, exact loop-bound semantics, instruction ordering / reaching
+  definitions / intervening clobbers, implicit x86 `mul` RAX/RDX semantics, and a typed multiplier
+  comparison instead of a substring match.
+- [ ] **T11.54.3.4** Add adversarial mutation tests for the decoder (intervening write to the
+  multiplier, wrong stride, off-by-one bound, wrong carry source, second store).
+- [ ] **T11.54.3.5** Generalise constant multiply-add beyond multiplier 10 and x86: runtime-word
+  multipliers, other register allocations, ARM.
+- [ ] **T11.54.3.6** Add the generality steering metric: fraction of closed obligations whose
+  mechanism fired unmodified on ≥2 families.
+
+## T11.54.4 — P0/P1: discovery
+- [ ] **T11.54.4.1** Run the inverse telescoper on `muladd10`'s decoded forward step so the
+  W·c potential is **discovered**, with `MULADD_FOLD_N` only the kernel closer. This is the cheapest
+  fix that moves an obligation into the discovered column.
+- [ ] **T11.54.4.2** DSFB must produce loop invariants, not templates; report discovered closures
+  separately (T11.54.2.1).
+- [ ] **T11.54.4.3** Run the matched DSFB/FRF arms A–F on no-template routines, with a generic
+  baseline (not an oracle template) — supersedes/extends T11.53.7.2.
+- [ ] **T11.54.4.4** FRF controlled fault corpus (missing carry, wrong weight, missing frame, wrong
+  bound, wrong width, missing overflow, wrong certificate statement, stale artifact) and measures
+  (precision, localisation, repair success, cost avoided).
+
+## T11.54.5 — P0: sealed experiment
+- [ ] **T11.54.5.1** Freeze **Pilot B** on ops disjoint from Pilot A and from every development
+  analogue; no-probe rule in force from its first commit; Pilot A stays "exposure-disclosed".
+- [ ] **T11.54.5.2** Complete the S2 gate on a different op and the S3/S4 gates (XCII.331 plan;
+  `arm.bignum_montredc` is the recommended S3 route).
+- [ ] **T11.54.5.3** Prospective timestamped test: freeze, hash, tag and publish the engine (Zenodo
+  DOI), then prove routines that land upstream after that date, ideally before the human proof is
+  merged.
+- [ ] **T11.54.5.4** Do not conflate the disclosed Pilot A with the clean Pilot B; report both.
+
+## T11.54.6 — P1: cost
+- [ ] **T11.54.6.1** Per-phase split of the ARM `madd` excess: simulation vs arithmetic closes;
+  a per-phase inference profiler.
+- [ ] **T11.54.6.2** Measure `x86.bignum_muladd10`'s inference count against the human proof now
+  (5,760-byte answer; it may already win the loop cost axis).
+- [ ] **T11.54.6.3** Reduce ARM `madd` below 3,373,698 body inferences (remove ≥54.33% of
+  7,386,915); test the state-free `MATCH_MP` pattern.
+- [ ] **T11.54.6.4** Do not claim that smaller proof artefacts imply lower inference cost.
+
+## T11.54.7 — P0: soundness and trust
+- [ ] **T11.54.7.1** Executable Rust checker soundness: refine one concrete pure Rust
+  certificate-checker fragment to its specification (Aeneas/hax-style), then widen incrementally.
+- [ ] **T11.54.7.2** Write `SOUNDNESS.md` at the AWS standard: trusted base (HOL Light kernel, ISA
+  model, specification, evaluator), what is checked, what is not, residual assumptions, and the
+  setup.ml `CHEAT_TAC` finding.
+- [ ] **T11.54.7.3** Publish the `setup.ml` `CHEAT_TAC` loophole as a proper disclosure. **Time-
+  sensitive: send the note before the NeurIPS talk on 2026-12-09.**
+- [ ] **T11.54.7.4** G2: independent re-checking of the upstream corpus in a second kernel (Candle
+  is the reference implementation).
+- [ ] **T11.54.7.5** Output model `Proved | Refuted(checked counterexample) | Unknown`; failure to
+  prove is never `Refuted`.
+
+## T11.54.8 — P0: backend architecture
+- [ ] **T11.54.8.1** Architecture-independent proof IR and a `ProofBackend` trait
+  (`simulate`, `establish_frame`, `lower_obligation`); the arithmetic/memory contracts are shared,
+  the ARM/x86 simulation backends are separate. Prove it on x86 `madd` first.
+- [ ] **T11.54.8.2** x86 `madd` 256/898 through the shared contracts (T11.53.2; map in XCII.327).
+- [ ] **T11.54.8.3** Fail-closed instruction effects: unknown semantics must not look like "no
+  writes"; register aliases, partial writes, `pop`, and base-register writeback.
+
+## T11.54.9 — Industrial programme (after the research gates)
+- [ ] **T11.54.9.1** Go FIPS `addMulVVW` (amd64 both paths, arm64) verification with a mutation
+  table; check the s2n-bignum ISA models cover the instructions and model Go's stack ABI.
+- [ ] **T11.54.9.2** Proof-maintenance replay over upstream history and SLOTHY-rescheduled variants;
+  report the re-proof rate with no edits.
+- [ ] **T11.54.9.3** Mutation testing of covered objects with kernel-checked counterexamples; report
+  the kill rate.
+- [ ] **T11.54.9.4** CI packaging: one command / GitHub Action, object + spec → judged,
+  dependency-closed proof or localised residual; report time and memory per routine.
+- [ ] **T11.54.9.5** Relational verification (equivalence, constant-time) as the next axis.
+- [ ] **T11.54.9.6** Metamorphic testing suite: renaming, register permutation, scheduling,
+  unrolling, different multipliers/radices/ABIs, plus invalid variants that must be refused.
+- [ ] **T11.54.9.7** Complete an external vertical (X25519, then ML-KEM) under an approved
+  specification and leakage model.
+
+## T11.54.10 — Administration
+- [ ] **T11.54.10.1** Send the `CHEAT_TAC` note before 2026-12-09.
+- [ ] **T11.54.10.2** Publish a timestamped frozen release (tag + DOI) for the prospective test.
+
+## T11.54.11 — Memory gate
+- [!] The host has been below the AGENTS §7a 36 GB gate (12–21 GB available) throughout this
+  intake. All items requiring `cargo build/test`, HOL, or a capture are blocked until it clears;
+  the read-only items above are being executed now.

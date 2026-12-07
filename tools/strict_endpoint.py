@@ -23,6 +23,10 @@ Rules
   exits 3 in that case regardless of the primary count.
 * The total is the sum of the per-target counts; it is never averaged and never
   merged with the secondary `full_target_proved` endpoint.
+* A **construction breakdown** (`by_construction`) is reported alongside the total.
+  `discovered` is the pilot's causal column: it is the only class in which the
+  engine found the invariant. `certified-template` and `templated` are not
+  discovery, and the total must never be read as a discovered-invariant count.
 
 Usage
 -----
@@ -78,6 +82,22 @@ def count_strict_closed(ledger: dict) -> int:
     return sum(1 for r in ledger["records"] if r["adjudication"] == "strict-closed")
 
 
+def count_by_construction(ledger: dict) -> dict:
+    """Strict-closed records grouped by the construction the route recorded.
+
+    The primary endpoint remains the total. This breakdown is what makes the
+    causal column visible: a `discovered` obligation is evidence the engine
+    found the invariant; `certified-template` and `templated` are not.
+    """
+    groups: dict[str, int] = {}
+    for record in ledger["records"]:
+        if record["adjudication"] != "strict-closed":
+            continue
+        provenance = record.get("provenance") or "unknown"
+        groups[provenance] = groups.get(provenance, 0) + 1
+    return dict(sorted(groups.items()))
+
+
 def control_fires(control: dict) -> bool:
     return any(r["adjudication"] == "strict-failed" for r in control["records"])
 
@@ -86,6 +106,7 @@ def evaluate(target: str, ledger: dict, control: dict) -> dict:
     return {
         "target": target,
         "strict_certified_invariant_count": count_strict_closed(ledger),
+        "by_construction": count_by_construction(ledger),
         "control_fires": control_fires(control),
         "records": len(ledger["records"]),
         "control_records": len(control["records"]),
@@ -116,6 +137,15 @@ def _ledger(adjudications):
     }
 
 
+def _mixed_ledger():
+    led = _ledger(["strict-closed", "strict-closed", "strict-closed", "strict-failed"])
+    led["records"][0]["provenance"] = "discovered"
+    led["records"][1]["provenance"] = "templated"
+    led["records"][2]["provenance"] = "certified-template"
+    led["records"][3]["provenance"] = "discovered"
+    return led
+
+
 def self_test() -> int:
     cases = []
 
@@ -141,6 +171,23 @@ def self_test() -> int:
     ev = evaluate("T", led, _ledger(["strict-failed"]))
     check("evaluate count", ev["strict_certified_invariant_count"] == 2)
     check("evaluate control", ev["control_fires"] is True)
+
+    # The construction breakdown counts only strict-closed records.
+    mixed = evaluate("T", _mixed_ledger(), _ledger(["strict-failed"]))
+    check("breakdown total", mixed["strict_certified_invariant_count"] == 3)
+    check(
+        "breakdown by construction",
+        mixed["by_construction"]
+        == {"certified-template": 1, "discovered": 1, "templated": 1},
+    )
+    check(
+        "breakdown excludes strict-failed",
+        all(k != "strict-failed" for k in mixed["by_construction"]),
+    )
+    check(
+        "breakdown is empty with no close",
+        count_by_construction(_ledger(["pending", "strict-failed"])) == {},
+    )
 
     # Schema and record validation.
     bad = _ledger(["strict-closed"])
@@ -191,7 +238,19 @@ def main(argv: list[str]) -> int:
     else:
         print(f"TARGET {result['target']}")
         print(f"STRICT_CERTIFIED_INVARIANTS {result['strict_certified_invariant_count']}")
+        breakdown = result["by_construction"]
+        if breakdown:
+            parts = " ".join(f"{k}={v}" for k, v in breakdown.items())
+        else:
+            parts = "none"
+        print(f"BY_CONSTRUCTION {parts}")
         print(f"CONTROL_FIRES {'yes' if result['control_fires'] else 'no'}")
+        if breakdown.get("discovered", 0) == 0:
+            print(
+                "NO_DISCOVERED_INVARIANT: every strict-closed record is a template, "
+                "so this target carries no engine-discovery evidence",
+                file=sys.stderr,
+            )
     if not result["control_fires"]:
         print(
             "CONTROL_DID_NOT_FIRE: the noop control produced no strict-failed record; "
