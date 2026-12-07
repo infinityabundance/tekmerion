@@ -16051,6 +16051,27 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   The **7** `montmul`/`montsqr` `_alt` p384/p521 rows are named by no existing `spent` allow-list;
   widening one is a decision record, so they are left unaudited. Census coverage is **248/255**.
 
+#### T11.53.13 — P0: rebind the evidence-dimension table to the current artefact identities
+- [x] **T11.53.13.1** Census the staleness. — **Found (XCII.328).** `research/axis-a/evidence-dimensions.csv`
+  shows `currently_reproducible=yes` for 253 rows, but it is bound to the `current-emission.csv`
+  emitter digest `f680284c…` and the XCII.22 audit identities. The current debug emitters are
+  `05508ee5…`/`c5b2a213…`, and the XCII.304 reduced defaults differ from the audit for the changed
+  rows: `arm.add` audit `fec6d538…` vs current `8daa5155…`; `arm.madd` audit `9b72b5a0…` vs current
+  `f6397ed4…`. The dependency-closure ledger is current (XCII.314, 255/255), so the two assurance
+  ledgers disagree. `x86.bignum_muladd10` is `currently_reproducible=unknown`
+  (`no-current-emission-row`), `statement_bound=unknown` (no `expected-statements.csv` row) and
+  `currently_admissible=unknown`, although its audit identity matches the current emission
+  (`9c605873…`) and its dependency replay is PASS. Receipt: `research/receipts/xcii328-evidence-rebind.md`.
+- [ ] **T11.53.13.2** Build a current-identity audit (append-only; do **not** rewrite the XCII.22
+  audit) and regenerate `current-emission.csv` with the current emitters for all 255 accepted rows
+  (held-out rows through their existing manifests). `emitted_sha256` and `audit_sha256` must be the
+  **current** identity; record the emitter digests. Then regenerate `evidence-dimensions.csv` and
+  expect `currently_reproducible=yes` for 255 (or name every row that cannot be re-emitted).
+- [ ] **T11.53.13.3** Add the `x86.bignum_muladd10` row to `expected-statements.csv` using the
+  canonical `--statement-from-problems` derivation (the receipted digest is `3a8adf1b…`, XCII.323
+  §5); re-run the derivation once HOL memory allows and record the command. Then the row's
+  `statement_bound` can become `yes` and `currently_admissible` `yes`.
+
 #### T11.53.11 — Order of execution
 1. T11.53.1.2–.4 (replay the 141 changed artifacts; reconcile the headline) — the P0 integrity item.
 2. T11.53.0.3 / T11.53.7.1 / T11.53.10 (append-only corrections to three receipts/docs).
