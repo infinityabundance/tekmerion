@@ -107,6 +107,7 @@ an honest `unknown`, never coerced to `yes`.
 
 Usage:
     python3 tools/evidence_dimensions.py [--out PATH]
+                                         [--audit PATH]
                                          [--artifact-bindings PATH]
                                          [--evidence-keys-out PATH]
     python3 tools/evidence_dimensions.py --check-admission PATH
@@ -114,6 +115,9 @@ Usage:
     python3 tools/evidence_dimensions.py --check-withholding PATH
 
 `--out` writes the table elsewhere (used for the control runs).
+`--audit` points the current-emission and certificate cross-check at a
+current-identity audit other than the historical XCII.22 document (used by
+XCII.329); the default is unchanged.
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
 corruption control); it never mutates the committed table.
 `--check-admission` reads a table of observations and exits non-zero when any
@@ -740,6 +744,7 @@ def admission_result(rows: list[dict[str, str]]):
 def parse_args(argv: list[str]):
     opts = {
         "out": OUT,
+        "audit": AUDIT,
         "artifacts": ARTIFACTS,
         "evidence_keys_out": EVIDENCE_KEYS,
         "check_admission": None,
@@ -751,6 +756,9 @@ def parse_args(argv: list[str]):
         key = argv[i]
         if key == "--out":
             opts["out"] = argv[i + 1]
+            i += 2
+        elif key == "--audit":
+            opts["audit"] = argv[i + 1]
             i += 2
         elif key == "--artifact-bindings":
             opts["artifacts"] = argv[i + 1]
@@ -889,7 +897,7 @@ def main(argv: list[str]) -> int:
     accepted = [row for row in coverage if row["status"] == "official_accepted"]
     accepted.sort(key=lambda row: row["task"])
 
-    audit = {entry["task"]: entry for entry in load_json(AUDIT)["tasks"]}
+    audit = {entry["task"]: entry for entry in load_json(opts["audit"])["tasks"]}
     replay = {row["task"]: row for row in load_json(REPLAY)["rows"]}
     events = load_json(EVENTS).get("events", [])
     artifact_bindings = load_csv_map(opts["artifacts"])

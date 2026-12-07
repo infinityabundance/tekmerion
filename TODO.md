@@ -16062,11 +16062,19 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   (`no-current-emission-row`), `statement_bound=unknown` (no `expected-statements.csv` row) and
   `currently_admissible=unknown`, although its audit identity matches the current emission
   (`9c605873…`) and its dependency replay is PASS. Receipt: `research/receipts/xcii328-evidence-rebind.md`.
-- [ ] **T11.53.13.2** Build a current-identity audit (append-only; do **not** rewrite the XCII.22
+- [x] **T11.53.13.2** Build a current-identity audit (append-only; do **not** rewrite the XCII.22
   audit) and regenerate `current-emission.csv` with the current emitters for all 255 accepted rows
   (held-out rows through their existing manifests). `emitted_sha256` and `audit_sha256` must be the
   **current** identity; record the emitter digests. Then regenerate `evidence-dimensions.csv` and
-  expect `currently_reproducible=yes` for 255 (or name every row that cannot be re-emitted).
+  expect `currently_reproducible=yes` for 255 (or name every row that cannot be re-emitted). —
+  **Done (XCII.329).** Audit `research/receipts/xcii329-current-identity-audit.json` (255 tasks:
+  248 emitted, 7 refused); census 248 rows at `05508ee5…`/`c5b2a213…`; `currently_reproducible`
+  yes 253→**248**, unknown 2→**7**. The 7 refusals are the montmul/montsqr `_alt` p384/p521 rows
+  (verbatim `malformed ACCSTEPS_TAC`); `arm.madd` and `x86.muladd10` become **yes**. The audit
+  records 37 further rows whose current emission differs from the XCII.25 replay's recorded
+  identity (all `transplanted`; the replay reuses their old bytes and has not re-run them), so the
+  ledger's 255/255 claim is not reproduced for those 37. `statement_bound`/`currently_admissible`
+  stay 254/unknown-1. Receipt: `research/receipts/xcii329-evidence-rebind.md`.
 - [ ] **T11.53.13.3** Add the `x86.bignum_muladd10` row to `expected-statements.csv` using the
   canonical `--statement-from-problems` derivation (the receipted digest is `3a8adf1b…`, XCII.323
   §5); re-run the derivation once HOL memory allows and record the command. Then the row's
