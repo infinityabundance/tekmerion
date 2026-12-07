@@ -16019,6 +16019,24 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   now says "the six-task sample and the hardest task `madd`" (XCII.299 = six; XCII.300 = `madd`,
   separate), matching the receipt's own six-task heading.
 
+#### T11.53.12 — P0: close the strict-certificate ledger's fail-open flag
+- [x] **T11.53.12.1** Census the accepted routes: emit every accepted task with and without
+  `TEKMERION_STRICT_CERT=1` and compare bytes and ledger flags. — **Done (XCII.325).** 212 of 255
+  emitted (43 held-out rows need `--spent`); **205 byte-identical**, and **204 carry a ledger record
+  with `strict:true` that is not wrapped**. Only ARM/x86 add/sub, the decoded `muladd_const` close
+  (XCII.323) and the `madd` close actually wrap. Receipt:
+  `research/receipts/xcii325-strict-boundary-audit.md`; data:
+  `research/receipts/xcii325-strict-boundary-audit.csv`. The endpoint itself is fail-closed (the
+  noop control cannot fire on an unwrapped route), but the ledger is not an honest assurance record.
+- [ ] **T11.53.12.2** Thread an explicit `strict_applied: bool` from the construction site to
+  `write_certificate_ledger`/`build_answer_ledger`: write `strict:true` only when the request was
+  made **and** the wrapper was applied; otherwise write `strict:false` / `not-run` and print
+  `STRICT_CERT_NOT_APPLIED route=…`. Do **not** content-sniff `THEN NO_TAC`: `arm.madd`'s default
+  artifact already contains it. The default (flag unset) bytes must stay byte-identical; then
+  re-run this census and expect the 204 to become `strict:false`.
+- [ ] **T11.53.12.3** Extend the census to the 43 held-out rows with `--spent --spent-manifest`
+  (`research/axis-a/heldout-reemission.json` `primary_manifest`), so the census covers all 255.
+
 #### T11.53.11 — Order of execution
 1. T11.53.1.2–.4 (replay the 141 changed artifacts; reconcile the headline) — the P0 integrity item.
 2. T11.53.0.3 / T11.53.7.1 / T11.53.10 (append-only corrections to three receipts/docs).
