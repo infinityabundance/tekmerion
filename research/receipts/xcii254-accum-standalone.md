@@ -225,3 +225,13 @@ While evaluating D1, the orchestrator found that editing `tools/bridge.ml` casca
 The kernel result in §2 stands on its own: both theorems are checked on the stamped image with
 `hyps=0` and mask `[1; 2; 3]`. The bridge fold-in is recorded as deferred (§5), not as done. No
 answer, identity, coverage row or freeze was changed by this receipt.
+
+## 10. Correction (XCII.262)
+
+The text in §1 says "The proof text is the verified `MADD_ACC_FOLD` proof from
+`src/tools/emit.rs`". Precisely: `tools/accum_closure_check.ml` carries its **own**
+tactic proof of `MADD_ACC_FOLD_STATEFREE`, adapted from the `MADD_ACC_FOLD` proof
+embedded in `src/tools/emit.rs`. It is not the same text and it does not load
+`emit.rs`; the two are the same construction, written independently in the check
+script. This does not change the kernel result (§2): both theorems still close with
+`hyps=0` and stamp `[1; 2; 3]`.

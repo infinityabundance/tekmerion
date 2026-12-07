@@ -1,0 +1,34 @@
+{
+  "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+  "ledger_construction": "generated:research/receipts/xcii245-zero-trip.md",
+  "per_obligation": [
+    {
+      "obligation": "inner conservation premise (P3)",
+      "construction": "discovered",
+      "evidence": [
+        "research/receipts/xcii216-construction.md",
+        "research/receipts/xcii226-p3-observed.md"
+      ],
+      "note": "the carrier ledger is built from the discovered correction certificate (discover_madd_correction); P3's SUBGOAL_THEN/EQ_TRANS chain is assembled from that ledger, and the strict P3 control showed the closure is observed."
+    },
+    {
+      "obligation": "accumulator identity (goal 0)",
+      "construction": "certified-template",
+      "evidence": [
+        "research/receipts/xcii229-accumulator-certificate.md",
+        "research/receipts/xcii242-prologue-link.md",
+        "research/receipts/xcii254-accum-standalone.md"
+      ],
+      "note": "the coefficients (1,1,-1) are discovered and replayed by solve_complete; the live close applies a fully instantiated ISPECL of the verified fold after the (sum_s2:int64)/(sum_s3:int64) type pin. The standalone check proves the identity with hyps=0 and mask [1,2,3]."
+    },
+    {
+      "obligation": "zero-trip conservation (goal 1)",
+      "construction": "template-with-discovered-ghost",
+      "evidence": [
+        "research/receipts/xcii245-zero-trip.md"
+      ],
+      "note": "the complement ghost Rghost comes from RemainderGhost::from_discovered (from_decoded only on solver obstruction); the store frame, accumulator fold and CONSERV_ZERO close are a verified template."
+    }
+  ],
+  "note": "The flat coverage.csv label 'generated' records origin, not the construction mix. This file separates the discovered, certified and templated parts without changing the ledger schema."
+}
