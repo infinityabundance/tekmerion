@@ -15573,9 +15573,12 @@ reviews and what is already done.
   steps; `instruction_effects` requires it.
 
 #### T11.50.4 — Carry-dependency-graph significance (P1)
-- [ ] **T11.50.4.1** Derive accumulator-word significance from the carry dependency graph, not
+- [x] **T11.50.4.1** Derive accumulator-word significance from the carry dependency graph, not
   first-write order (XCII.259 is the intermediate step). This supports interleaved carry chains
-  and x86 ADCX/ADOX.
+  and x86 ADCX/ADOX. — **Done (XCII.267).** `derive::carry_chain_order` follows
+  `writes_carry`/`reads_carry` from the `adds` through the `adcs`/`adc`; `accumulator_word_order`
+  prefers it and falls back to first-write only when the tokens are not a single chain. madd stays
+  byte-identical; a disagree-test shows the chain order wins.
 
 #### T11.50.5 — Per-obligation provenance everywhere (P1)
 - [ ] **T11.50.5.1** Extend the XCII.262 per-obligation record (discovered / certified-template /
