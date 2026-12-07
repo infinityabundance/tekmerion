@@ -225,3 +225,20 @@ New pins: `emit 8191eb23cadc…`, `emit_x86 0fba72c2d008…`; superseded freeze 
 `research/sealed/frozen-superseded-384cc47.json`. `manifest_sha256 4437f90f…`; `egress: unverified`.
 Freeze test green (4/4). No sealed target ran. The default answers are unchanged (derive analysis
 only; x86 `madd` still refuses).
+
+## XCII.310 — re-freeze after the positional reindex
+
+XCII.309 changed the positional renderer, so the release engine was rebuilt at `17faad8` and the
+XCII.308 pin became stale. Re-frozen:
+
+```
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 15.58s
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen6.json && cmp … && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+New pins: `emit a5674fba2abf…`, `emit_x86 8535355f0453…`; superseded freeze preserved as
+`research/sealed/frozen-superseded-5514519.json`. `manifest_sha256 4437f90f…`; `egress: unverified`.
+Freeze test green (4/4). No sealed target ran; the default answers are unchanged.
