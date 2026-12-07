@@ -38,9 +38,11 @@ record. Every figure here is receipted.
 - **Dependency-addressed assembly is now the default.** 141 of the 210 generated accepted answers
   reference no `bridge.ml` binding (including route support); they now inline no bridge at all, and
   the reduced answers are **141/141 judge-attested `OK`** (XCII.302 + XCII.305), with aggregate size
-  72,418,576 B → 27,353,296 B. The 25 non-empty and 44 solver-assisted answers are byte-identical to
-  before. This changes artifacts, not coverage (254/898); receipts `xcii295`, `xcii297`, `xcii299`,
-  `xcii300`, `xcii302`, `xcii303`, `xcii304`, `xcii305`.
+  72,418,576 B → 27,353,296 B. The 25 NonEmpty and 44 solver-assisted answers are byte-identical to
+  before; the 25 are themselves solver-assisted (their kept set reaches `BRIDGE_FINISH_KEEP_TAC` →
+  `CSAT_TAC`) and were re-judged **25/25 `OK`** (XCII.312). This changes artifacts, not coverage
+  (254/898); receipts `xcii295`, `xcii297`, `xcii299`, `xcii300`, `xcii302`, `xcii303`, `xcii304`,
+  `xcii305`, `xcii312`.
 
 ---
 
