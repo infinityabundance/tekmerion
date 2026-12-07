@@ -15580,9 +15580,14 @@ reviews and what is already done.
   This is the concrete roadmap from object-driven dispatch to sealed construction. — **Progress
   (XCII.276):** the `ALLPAIRS nonoverlapping [..] [..]` form is admitted; `arm.bignum_ksqr_16_32`
   now passes the precondition and refuses at the route (`unknown operation` placeholder, caught by
-  the XCII.275 guard). The remaining blocker for ksqr/kmul is a **missing route**, not the parse;
-  the four equality-shape postconditions (amontredc/cdiv_exact/divmod10/muladd10) are still
-  unparsed.
+  the XCII.275 guard). The remaining blocker for ksqr/kmul is a **missing route**, not the parse.
+  — **Part A done (XCII.278).** The five ARM shapes parse and refuse with a named route gap:
+  `divrem_const`, `muladd_const`, `div_exact`, `amont_lowdigits`, `const_pow_mod`; each probe
+  prints `ROUTE_REASON reason=variable-arith form=<token>` and
+  `REFUSED at close: … no structural close is registered - needs …` instead of
+  `unrecognised postcondition equality shape`. Additive only (239 lines, 0 deletions); madd/add
+  goldens byte-identical; 181 test blocks, clippy clean. Remaining for .6: the x86 shapes
+  (cdiv/cmnegadd/cmod/modexp) — cmod has no `nonoverlapping` premise and no memory destination.
 
 #### T11.50.2 — Certificate adjudication as a first-class component (P0)
 - [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
