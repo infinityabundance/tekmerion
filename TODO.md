@@ -15643,3 +15643,77 @@ reviews and what is already done.
 2. T11.50.4 (carry-dependency significance), T11.50.6 (FRF metrics), T11.50.0.3 (re-freeze).
 3. T11.50.1 (object-driven) then T11.50.2 (first-class certificates), then run the pilot.
 4. T11.50.5, T11.50.7 and the T11.50.8 items alongside.
+
+### T11.51 Intake 2026-12-07 (consolidated: madd-closed note, XCII.254/262 reviews, frontier assessment)
+
+Append-only traceability intake. The four pasted reviews and the "madd closed" note are
+mapped item-by-item to an owning checkbox so nothing is dropped. State at intake:
+`staging` at `b6d3184`; coverage **254/898**; dependency-closed **254/254**; madd closed
+(`judge: OK`, `PROFILE arm.bignum_madd.BIGNUM_MADD_CORRECT 4.763 OK`); sealed queries 12/12;
+sealed execution blocked on routes, not the dispatcher.
+
+#### T11.51.0 — Facts of record (no action)
+- [x] **T11.51.0.1** madd is closed by the official judge, replay-reproduced (`judge: OK
+  (2 bytes)`), with P3 discovered and zero-trip strict under a firing noop control. It is an
+  **Official-track retrospective with mixed construction**, contaminated by Harrison's `W*C`
+  term — never Sealed-track or independent-synthesis evidence. (Owning: T11.49.0, XCII.255.)
+- [x] **T11.51.0.2** PROFILE units are seconds (`combine-answer-and-setup.py:63`). (T11.49.0.2.)
+- [x] **T11.51.0.3** CLAIMS/README reconciliations (254/898, 254/254, 644 remaining, 72
+  text-ports). (T11.49.0.3, T11.50.0.1.)
+
+#### T11.51.1 — Open items, mapped to owners
+- [ ] **T11.51.1.1** (madd-closed item 1, XCII.262 §4) Endpoint must be reachable on a sealed
+  target, not only madd. Mechanism done (T11.49.1.2/.3, XCII.263) but generic strict
+  certification over **every** certificate-driven route is the follow-on. → **T11.50.2.1/.2.**
+- [ ] **T11.51.1.2** (madd-closed item 2) §5.2 fences applied before re-freeze. Done XCII.268/269
+  (T11.49.2.5); any post-XCII.269 emitter change re-supersedes the freeze. → **T11.50.0.3.**
+- [ ] **T11.51.1.3** (madd-closed item 3, XCII.262 §3) Wire `MADD_ACC_FOLD_STATEFREE` by
+  `MATCH_MP`, replacing the inline `ISPECL` of `MADD_ACC_FOLD`, so the close is general.
+  → **T11.49.3.1 (OPEN).**
+- [ ] **T11.51.1.4** (madd-closed item 4) Ledger gaps for madd: dependency replay + artefact
+  binding done (XCII.255); per-obligation construction done (XCII.262). Remaining: per-obligation
+  provenance for **all** tasks. → **T11.50.5.1.**
+- [ ] **T11.51.1.5** (madd-closed item 5, XCII.262 §7) Matched-engine madd cost vs Harrison on
+  scoreboard B — first loop-proof cost comparison. → **T11.49.5.1 (OPEN).**
+- [ ] **T11.51.1.6** (XCII.262 §2 P1) Generalise accumulator folds to arbitrary limb counts —
+  done in `tools/accum_closure_general_check.ml` (XCII.264); still to **use** the general form in
+  the emitter. → **T11.49.3.1.**
+- [ ] **T11.51.1.7** (XCII.262 §4 P0) Object-driven construction entry point — ARM/x86 CLIs done
+  (XCII.272/274); the remaining blocker is teaching the spec parser the sealed ops' shapes.
+  → **T11.50.1.6 (OPEN, active).**
+- [ ] **T11.51.1.8** (XCII.262 §7 P0) Generic certificate adjudication and instrumentation.
+  → **T11.50.2.1 (OPEN).**
+- [ ] **T11.51.1.9** (XCII.262 §7 P0) Fail-closed instruction-effect semantics. Done XCII.266
+  (T11.50.3), residual: knowledge-absorption ordering (verified as T11.50.3.4 below).
+- [ ] **T11.51.1.10** (XCII.262 §7 P0) Executable Rust checker soundness. → **T11.49.8.1 (OPEN).**
+- [ ] **T11.51.1.11** (XCII.262 §7 P1) x86 `madd` cross-ISA transfer via pointer-stride RMW.
+  → **T11.50.7.1 (OPEN).**
+- [ ] **T11.51.1.12** (XCII.262 §7 P1) FRF typed diagnostic calibration. Baseline done
+  (XCII.270, T11.50.6.1); more data points accrue with each repair attempt.
+- [ ] **T11.51.1.13** (XCII.262 §7 P1) Dependency-addressed support assembly.
+  → **T11.49.10.1 (OPEN).**
+- [ ] **T11.51.1.14** (XCII.262 §7 P1) Dependency-directed hypothesis retention.
+  → **T11.46.3.2 (OPEN).**
+- [ ] **T11.51.1.15** (XCII.262 §7 P1) x86 madd transfer → T11.50.7.1; arbitrary-radix/limb
+  theory → done XCII.264; matched-engine madd cost → T11.49.5.1.
+- [ ] **T11.51.1.16** (frontier assessment §5) Sealed independent synthesis must run **in
+  parallel** with the 898 push, not deferred. Blocked on T11.50.1.6 + T11.50.2.1 + re-freeze
+  (T11.50.8.2).
+- [ ] **T11.51.1.17** (XCII.262 §8 residual) `instruction_effects` must expose an explicit
+  `UnsupportedSemantics` and never merge "unknown" with "no effect"; verify ordering of
+  effects before first-write. → **T11.50.3.4.**
+- [ ] **T11.51.1.18** (XCII.262 §3 residual) `pop %rbx` writes RBX and RSP; aliases, partial
+  writes, writeback. Done XCII.266 (T11.50.3.2); add a regression pin for the writeback case.
+  → **T11.50.3.5.**
+- [ ] **T11.51.1.19** (frontier §7) Sealed target provenance caveat (withholding public proofs ≠
+  unseen post-freeze binaries). → **T11.49.9.2 (OPEN).**
+- [ ] **T11.51.1.20** (frontier §7) Broader matched-representation ablation; `TEKMERION_DSFB_BASELINE`
+  gates only shift discovery. → **T11.49.9.1 (OPEN).**
+
+#### T11.51.2 — Execution order for this intake
+1. T11.50.1.6 (spec-shape parsing for the sealed ops) — converts structural refusals into named
+   route gaps and is the concrete road to sealed construction.
+2. T11.50.2.1 (first-class certificate adjudication) — the pilot endpoint's foundation.
+3. T11.49.3.1 (MATCH_MP wiring) + capture — makes the accumulator close general.
+4. T11.50.3.4/.5 (effect-ordering pin, writeback regression).
+5. T11.50.5.1, T11.49.5.1, T11.49.10.1, then re-freeze + pilot (T11.50.8.2).
