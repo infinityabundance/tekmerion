@@ -12083,6 +12083,66 @@ pub fn break_acc_requested() -> BreakMode {
     break_mode(std::env::var(BREAK_ACC_ENV).ok().as_deref())
 }
 
+/// XCII.263 (T11.47.1): generic strict certification at the emission boundary.
+///
+/// The three route-local strict flags ([`STRICT_P3_ENV`], [`STRICT_ACC_ENV`],
+/// [`STRICT_ZT_ENV`]) are read only inside [`inner_padown_close_checked`], so
+/// they change nothing outside the madd route: a non-madd loop emits
+/// byte-identically with and without them, and its strict-certified count is
+/// zero by construction. Setting `TEKMERION_STRICT_CERT=1` applies the same
+/// strict contract to any completed arithmetic close: the tactic is parenthesised
+/// and followed by `NO_TAC`, so it raises `Failure "NO_TAC"` unless the close
+/// leaves no subgoal. Parenthesising matters because a `let … in` tactic would
+/// otherwise absorb the trailing combinator. Unset and every other value keep
+/// the default, which is byte-identical to the unwrapped emission.
+pub const STRICT_CERT_ENV: &str = "TEKMERION_STRICT_CERT";
+
+/// XCII.263: **negative-control only**. `TEKMERION_BREAK_CERT=noop` replaces
+/// the inner arithmetic close with `ALL_TAC` while keeping the strict
+/// `THEN NO_TAC` tail, so the close leaves the goal open and the tail raises
+/// `Failure "NO_TAC"`. It is never a supported reasoning mode; do not set it on
+/// a real run.
+pub const BREAK_CERT_ENV: &str = "TEKMERION_BREAK_CERT";
+
+/// Interpret a raw `TEKMERION_STRICT_CERT` value. `"1"` is the only enabling
+/// value; unset and every other value leave the generic strict experiment off.
+pub fn strict_cert_flag(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Read the generic strict-certification flag from the environment.
+pub fn strict_cert_requested() -> bool {
+    strict_cert_flag(std::env::var(STRICT_CERT_ENV).ok().as_deref())
+}
+
+/// Read the generic strict-certification negative-control mode.
+pub fn break_cert_requested() -> BreakMode {
+    break_mode(std::env::var(BREAK_CERT_ENV).ok().as_deref())
+}
+
+/// Apply the generic strict-certification wrapper with the flags supplied
+/// explicitly. This is the pure form [`strict_cert_wrap`] uses after reading
+/// the environment, so the three cases are testable without mutating it.
+pub fn strict_cert_wrap_with(tactic: &str, strict: bool, brk: BreakMode) -> String {
+    if !strict {
+        return tactic.to_string();
+    }
+    // The negative control replaces the *inner close* with `ALL_TAC`; the
+    // strict tail stays in place so the open goal raises `Failure "NO_TAC"`.
+    let inner = if brk == BreakMode::Noop {
+        "ALL_TAC"
+    } else {
+        tactic
+    };
+    format!("({inner}) THEN NO_TAC")
+}
+
+/// Apply the generic strict-certification wrapper at the arithmetic-close
+/// boundary. Default (flag off) returns the tactic unchanged.
+pub fn strict_cert_wrap(tactic: &str) -> String {
+    strict_cert_wrap_with(tactic, strict_cert_requested(), break_cert_requested())
+}
+
 /// XCII.242: diagnostic only.  When set non-empty, the prologue accumulator
 /// close emits every `SUBGOAL_THEN` proof unguarded and tagged with a `FAIL_TAC`
 /// naming the step, and the enclosing `TRY` is dropped, so the capture reports
@@ -17488,6 +17548,7 @@ fn build_short(
                         &regs,
                         &query,
                     )?;
+                    let tactic = strict_cert_wrap(&tactic);
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=arm body=plan-derived phases={} principal_bound=MIN(m,n) branch=a|b shared=arith_close_arm",
                         form.token(),
@@ -17501,6 +17562,7 @@ fn build_short(
                     })?;
                     let tactic =
                         arith_close_x86(region, false, &spec, &exec, &plan, &steps, &regs, &query)?;
+                    let tactic = strict_cert_wrap(&tactic);
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=x86 body=plan-derived phases={} principal_bound=MIN(m,n) branch=a|b shared=arith_close_x86",
                         form.token(),
@@ -17514,6 +17576,7 @@ fn build_short(
                     })?;
                     let tactic =
                         arith_close_x86_sub(region, &spec, &exec, &plan, &steps, &regs, &query)?;
+                    let tactic = strict_cert_wrap(&tactic);
                     println!(
                         "ROUTE_REASON reason=arith-close form={} arch=x86 body=plan-derived phases={} fill_merged=true branch=a|b shared=arith_close_x86_sub",
                         form.token(),
