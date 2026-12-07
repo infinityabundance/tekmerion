@@ -5,7 +5,7 @@
 //!
 //! 1. the manifest parses and has 12 targets (6 ARM + 6 x86, ≥6 distinct ops,
 //!    no duplicate `(op, family)` pair);
-//! 2. no sealed target is one of the 253 retrospective `official_accepted`
+//! 2. no sealed target is one of the 254 retrospective `official_accepted`
 //!    answers;
 //! 3. every selected op is outside the receipt-derived touched set (and `madd`
 //!    is inside it);
@@ -205,7 +205,7 @@ fn no_sealed_target_is_in_the_253() {
         }
         status.insert(task.clone(), state.clone());
     }
-    assert_eq!(accepted, 253, "the retrospective official set is 253 rows");
+    assert_eq!(accepted, 254, "the retrospective official set is 254 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -214,7 +214,7 @@ fn no_sealed_target_is_in_the_253() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 253 retrospective answers"
+            "sealed target {task} is one of the 254 retrospective answers"
         );
     }
 }
