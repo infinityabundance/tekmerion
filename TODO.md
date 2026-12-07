@@ -15577,7 +15577,12 @@ reviews and what is already done.
   before writing (XCII.275); kmul now refuses with no output; anchors unchanged.
 - [ ] **T11.50.1.6** Teach `parse_spec` the sealed ops' postcondition shapes: the four
   "unrecognised postcondition equality shape" targets and the two missing `nonoverlapping` forms.
-  This is the concrete roadmap from object-driven dispatch to sealed construction.
+  This is the concrete roadmap from object-driven dispatch to sealed construction. — **Progress
+  (XCII.276):** the `ALLPAIRS nonoverlapping [..] [..]` form is admitted; `arm.bignum_ksqr_16_32`
+  now passes the precondition and refuses at the route (`unknown operation` placeholder, caught by
+  the XCII.275 guard). The remaining blocker for ksqr/kmul is a **missing route**, not the parse;
+  the four equality-shape postconditions (amontredc/cdiv_exact/divmod10/muladd10) are still
+  unparsed.
 
 #### T11.50.2 — Certificate adjudication as a first-class component (P0)
 - [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
