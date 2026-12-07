@@ -1194,6 +1194,141 @@ fn parse_memory_operand(text: &str) -> Option<MemoryOperand> {
     })
 }
 
+/// A parsed x86-64 (Intel syntax) memory operand: `[base]`,
+/// `[base + index*scale]`, `[base + disp]` or `[base + index*scale + disp]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct X86Memory {
+    base: String,
+    /// `(index register, scale bytes)` when the operand is indexed.
+    index: Option<(String, usize)>,
+    /// The numeric displacement in bytes (zero when absent).
+    displacement: i64,
+}
+
+/// Split an additive x86 address expression into `(sign, term)` pairs.
+///
+/// The expression is a sequence of terms joined by `+`/`-`; a leading sign is
+/// allowed.  An empty term between two operators (or a trailing operator) is
+/// rejected, so the parser never silently repairs a malformed operand.
+fn split_x86_terms(inner: &str) -> Option<Vec<(i32, String)>> {
+    let mut terms: Vec<(i32, String)> = Vec::new();
+    let mut sign: i32 = 1;
+    let mut current = String::new();
+    let mut pushed = false;
+    for c in inner.chars() {
+        if c == '+' || c == '-' {
+            let term = current.trim();
+            if term.is_empty() {
+                if pushed {
+                    return None;
+                }
+            } else {
+                terms.push((sign, term.to_string()));
+                pushed = true;
+            }
+            current.clear();
+            sign = if c == '-' { -1 } else { 1 };
+        } else {
+            current.push(c);
+        }
+    }
+    let term = current.trim();
+    if term.is_empty() {
+        if pushed {
+            return None;
+        }
+    } else {
+        terms.push((sign, term.to_string()));
+    }
+    Some(terms)
+}
+
+/// Parse the inside of an x86 memory operand (the text between the brackets).
+///
+/// The base is the one bare general register; the index is the one
+/// `register*scale` (either factor order) whose scale is a positive integer.
+/// Numeric terms are folded into the displacement.  Anything else — two bases,
+/// two indices, a negative base or index, a comma, or an ARM `lsl` shift — is
+/// rejected.
+fn parse_x86_memory_core(inner: &str) -> Option<X86Memory> {
+    let inner = inner.trim();
+    if inner.is_empty() || inner.contains(',') || inner.contains("lsl") {
+        return None;
+    }
+    let mut base: Option<String> = None;
+    let mut index: Option<(String, usize)> = None;
+    let mut displacement: i64 = 0;
+    for (sign, term) in split_x86_terms(inner)? {
+        if let Some((left, right)) = term.split_once('*') {
+            if left.contains('*') || right.contains('*') || sign < 0 || index.is_some() {
+                return None;
+            }
+            let (register, scale_text) =
+                if derive::is_general_register(left) && x86_immediate(right).is_some() {
+                    (left, right)
+                } else if derive::is_general_register(right) && x86_immediate(left).is_some() {
+                    (right, left)
+                } else {
+                    return None;
+                };
+            let scale = x86_immediate(scale_text)?;
+            index = Some((register.to_ascii_lowercase(), scale));
+        } else if derive::is_general_register(&term) {
+            if sign < 0 || base.is_some() {
+                return None;
+            }
+            base = Some(term.to_ascii_lowercase());
+        } else {
+            let value = x86_immediate(&term)? as i64;
+            displacement += sign as i64 * value;
+        }
+    }
+    Some(X86Memory {
+        base: base?,
+        index,
+        displacement,
+    })
+}
+
+/// Parse a load/store memory operand the disassembler emits, `qword ptr [...]`.
+///
+/// Returns `(base, Some((index, scale bytes)))` for an indexed operand or
+/// `(base, None)` for a base-only operand.  A numeric displacement is accepted
+/// but ignored: it does not name a limb index.  ARM forms (`[x1, x9, lsl #3]`)
+/// and anything without the `qword ptr` prefix are rejected.
+fn parse_x86_memory_operand(text: &str) -> Option<(String, Option<(String, usize)>)> {
+    let lower = text.trim().to_ascii_lowercase();
+    let body = lower.strip_prefix("qword ptr")?.trim();
+    let inner = body.strip_prefix('[')?.strip_suffix(']')?;
+    let memory = parse_x86_memory_core(inner)?;
+    Some((memory.base, memory.index))
+}
+
+/// Parse an x86 `lea` address expression, which carries no `qword ptr` prefix.
+fn parse_x86_lea_operand(text: &str) -> Option<X86Memory> {
+    let lower = text.trim().to_ascii_lowercase();
+    let body = lower.strip_prefix("qword ptr").unwrap_or(&lower).trim();
+    let inner = body.strip_prefix('[')?.strip_suffix(']')?;
+    parse_x86_memory_core(inner)
+}
+
+/// The limb stride of the pointer induction `add <base>, <imm>` for `base`,
+/// searching the steps that follow the load in the inner body.  The immediate
+/// must be a positive multiple of the 8-byte limb; the stride is `imm / 8`.
+fn x86_post_increment_stride(body: &[Step], base: &str) -> Option<usize> {
+    body.iter().find_map(|step| {
+        if step.mnemonic != "add" {
+            return None;
+        }
+        let register = step.operands.first()?.trim();
+        if !register.eq_ignore_ascii_case(base) {
+            return None;
+        }
+        let immediate = x86_immediate(step.operands.get(1)?)?;
+        (immediate > 0 && immediate % 8 == 0).then_some(immediate / 8)
+    })
+}
+
 fn register_token(operand: &str) -> Option<String> {
     let token = operand.trim().to_ascii_lowercase();
     if derive::is_general_register(&token) {
@@ -1510,39 +1645,109 @@ impl OuterIndexRelation {
             .unwrap_or(inner_header);
         let inner_body = &steps[inner_start..inner_end];
         let mut loads: Vec<InnerIndexLoad> = Vec::new();
-        for step in inner_body {
-            if !step.mnemonic.starts_with("ldr") {
+        for (position, step) in inner_body.iter().enumerate() {
+            // ARM: `ldr` with a `[base, index, lsl #n]` memory operand and an
+            // optional register post-increment (`operands[2]` starts with `#`).
+            if arch == "arm" {
+                if !step.mnemonic.starts_with("ldr") {
+                    continue;
+                }
+                let Some(memory) = step.operands.get(1).and_then(|op| parse_memory_operand(op))
+                else {
+                    continue;
+                };
+                let Some((_, pointer_limb)) = pointers.get(&memory.base) else {
+                    continue;
+                };
+                let post_increment = step
+                    .operands
+                    .get(2)
+                    .map(|op| op.trim_start().starts_with('#'))
+                    .unwrap_or(false);
+                let indexed_term = match &memory.index {
+                    // The inner counter is the loop variable: inside the body it is
+                    // the binder, not the value it held at loop entry.
+                    Some(index) if index.eq_ignore_ascii_case(&inner_counter) => {
+                        LimbIndex::symbol(inner_counter.clone())
+                    }
+                    Some(index) => tracker.index_of(index),
+                    None => LimbIndex::zero(),
+                };
+                let mut base_limb = pointer_limb.clone();
+                let mut inner_coefficient = indexed_term.coefficient(&inner_counter);
+                let without_inner = indexed_term
+                    .sub(&LimbIndex::symbol(inner_counter.clone()).scale(inner_coefficient));
+                if post_increment {
+                    // The pointer advances by one limb per pass.  With a downward
+                    // counter the passes so far are `entry - t`, so the index is
+                    // `base + (entry - t)`.
+                    let stride = 1i64;
+                    base_limb = base_limb.add(&inner_entry.scale(stride));
+                    inner_coefficient -= stride;
+                }
+                loads.push(InnerIndexLoad {
+                    base_limb,
+                    other_terms: without_inner,
+                    inner_coefficient,
+                    post_increment,
+                });
                 continue;
             }
-            let Some(memory) = step.operands.get(1).and_then(|op| parse_memory_operand(op)) else {
-                continue;
-            };
-            let Some((_, pointer_limb)) = pointers.get(&memory.base) else {
-                continue;
-            };
-            let post_increment = step
-                .operands
-                .get(2)
-                .map(|op| op.trim_start().starts_with('#'))
-                .unwrap_or(false);
-            let indexed_term = match &memory.index {
-                // The inner counter is the loop variable: inside the body it is
-                // the binder, not the value it held at loop entry.
-                Some(index) if index.eq_ignore_ascii_case(&inner_counter) => {
-                    LimbIndex::symbol(inner_counter.clone())
+
+            // x86 (Intel syntax, destination first): a load is `mov reg,
+            // <memory>` or `mul`/`imul <memory>`.  A scale of 8 is one limb; a
+            // base-only load is advanced by a separate `add base, 0x8` that
+            // appears after the load in the inner body.
+            let memory_text = match step.mnemonic.as_str() {
+                "mov" => {
+                    let Some(destination) = step.operands.first() else {
+                        continue;
+                    };
+                    if !derive::is_general_register(destination.trim()) {
+                        continue;
+                    }
+                    let Some(source) = step.operands.get(1) else {
+                        continue;
+                    };
+                    source
                 }
-                Some(index) => tracker.index_of(index),
+                "mul" | "imul" => {
+                    let Some(source) = step.operands.first() else {
+                        continue;
+                    };
+                    source
+                }
+                _ => continue,
+            };
+            let Some((base, index)) = parse_x86_memory_operand(memory_text) else {
+                continue;
+            };
+            let Some((_, pointer_limb)) = pointers.get(&base) else {
+                continue;
+            };
+            let indexed_term = match index {
+                Some((index, 8)) => {
+                    if index.eq_ignore_ascii_case(&inner_counter) {
+                        LimbIndex::symbol(inner_counter.clone())
+                    } else {
+                        tracker.index_of(&index)
+                    }
+                }
+                // A scale other than one limb is not a limb index.
+                Some(_) => continue,
                 None => LimbIndex::zero(),
             };
+            let stride = x86_post_increment_stride(&inner_body[position + 1..], &base)
+                .map(|stride| stride as i64)
+                .unwrap_or(0);
+            let post_increment = stride > 0;
             let mut base_limb = pointer_limb.clone();
             let mut inner_coefficient = indexed_term.coefficient(&inner_counter);
             let without_inner = indexed_term
                 .sub(&LimbIndex::symbol(inner_counter.clone()).scale(inner_coefficient));
             if post_increment {
-                // The pointer advances by one limb per pass.  With a downward
-                // counter the passes so far are `entry - t`, so the index is
-                // `base + (entry - t)`.
-                let stride = 1i64;
+                // The pointer advances by `stride` limbs per pass.  With a
+                // downward counter the passes so far are `entry - t`.
                 base_limb = base_limb.add(&inner_entry.scale(stride));
                 inner_coefficient -= stride;
             }
@@ -1649,6 +1854,19 @@ impl IndexTracker {
                 }
             }
             "sub" | "subs" => {
+                if operands.len() == 2 {
+                    // x86 in-place form: `d = d - s`.
+                    let dest = operands[0].to_ascii_lowercase();
+                    let rhs = match x86_immediate(&operands[1]) {
+                        Some(immediate) => LimbIndex::constant(immediate as i64),
+                        None => self.index_of(&operands[1]),
+                    };
+                    let value = self.index_of(&dest).sub(&rhs);
+                    self.scaled.remove(&dest);
+                    self.pointers.remove(&dest);
+                    self.indices.insert(dest, value);
+                    return;
+                }
                 if operands.len() != 3 {
                     self.clobber(operands.first());
                     return;
@@ -1665,6 +1883,36 @@ impl IndexTracker {
                 self.scaled.remove(&dest);
                 self.pointers.remove(&dest);
                 self.indices.insert(dest, value);
+            }
+            "lea" => {
+                // x86 address form: `lea dest, [base + index*scale + disp]`.
+                // The pointer's base limb is the index term (one limb at scale
+                // 8) plus the displacement converted to limbs.  A form the
+                // limb tracker cannot represent is clobbered, not guessed.
+                let Some(destination) = operands.first() else {
+                    return;
+                };
+                let Some(memory) = operands.get(1).and_then(|op| parse_x86_lea_operand(op)) else {
+                    self.clobber(operands.first());
+                    return;
+                };
+                let index = match memory.index.as_ref() {
+                    Some((index, 8)) => self.index_of(index),
+                    Some(_) => {
+                        self.clobber(operands.first());
+                        return;
+                    }
+                    None => LimbIndex::zero(),
+                };
+                if memory.displacement % 8 != 0 {
+                    self.clobber(operands.first());
+                    return;
+                }
+                let offset = index.add(&LimbIndex::constant(memory.displacement / 8));
+                let dest = destination.to_ascii_lowercase();
+                self.scaled.remove(&dest);
+                self.indices.insert(dest.clone(), LimbIndex::zero());
+                self.pointers.insert(dest, (memory.base, offset));
             }
             "add" | "adds" => {
                 if operands.len() != 3 {
@@ -2645,6 +2893,96 @@ mod tests {
         assert!(
             !matches!(result, Err(OuterCompositionRefusal::NoIndexedStore { .. })),
             "the role-X fallback must move the refusal past the store stage, got {result:?}"
+        );
+    }
+
+    // --- XCII.292 x86 inner operand loads and post-increment -----------------
+
+    #[test]
+    fn the_x86_indexed_inner_load_exposes_its_base_index_and_scale() {
+        assert_eq!(
+            parse_x86_memory_operand("qword ptr [r11 + rbx*8]"),
+            Some(("r11".to_string(), Some(("rbx".to_string(), 8))))
+        );
+        // The disassembler may emit the scale first (`8*rbx`).
+        assert_eq!(
+            parse_x86_memory_operand("qword ptr [r11 + 8*rbx]"),
+            Some(("r11".to_string(), Some(("rbx".to_string(), 8))))
+        );
+    }
+
+    #[test]
+    fn the_x86_base_only_inner_load_has_no_index() {
+        assert_eq!(
+            parse_x86_memory_operand("qword ptr [r12]"),
+            Some(("r12".to_string(), None))
+        );
+    }
+
+    #[test]
+    fn the_x86_memory_parser_ignores_displacement_and_rejects_other_forms() {
+        // A numeric displacement does not name a limb index.
+        assert_eq!(
+            parse_x86_memory_operand("qword ptr [r11 + 8*rbx + 0x10]"),
+            Some(("r11".to_string(), Some(("rbx".to_string(), 8))))
+        );
+        assert_eq!(
+            parse_x86_memory_operand("qword ptr [r12 + 0x8]"),
+            Some(("r12".to_string(), None))
+        );
+        // ARM memory syntax and non-`qword ptr` operands are rejected.
+        assert_eq!(parse_x86_memory_operand("[x1, x9, lsl #3]"), None);
+        assert_eq!(parse_x86_memory_operand("rbx*8"), None);
+        assert_eq!(parse_x86_memory_operand("qword ptr [rax + rbx]"), None);
+    }
+
+    #[test]
+    fn a_separate_add_is_recognised_as_the_x86_pointer_post_increment() {
+        let body = [
+            dstep(1, "add", &["r13", "rax"]),
+            dstep(2, "add", &["r12", "0x8"]),
+            dstep(3, "dec", &["rbx"]),
+        ];
+        assert_eq!(x86_post_increment_stride(&body, "r12"), Some(1));
+        assert_eq!(x86_post_increment_stride(&body, "r13"), None);
+        // A non-limb stride is not a post-increment.
+        let odd = [dstep(1, "add", &["r12", "0x4"])];
+        assert_eq!(x86_post_increment_stride(&odd, "r12"), None);
+    }
+
+    #[test]
+    fn the_arm_inner_loads_are_not_parsed_as_x86_memory() {
+        // The x86 parser must not accept the ARM memory form, and the ARM path
+        // must keep working: the existing ARM stream still refuses at the store.
+        assert_eq!(parse_x86_memory_operand("[x14]"), None);
+        let steps = arm_stream_with_base_only_store();
+        assert!(matches!(
+            OuterIndexRelation::derive(&steps, "arm", "x9", "x10"),
+            Err(OuterCompositionRefusal::NoIndexedStore { .. })
+        ));
+    }
+
+    #[test]
+    fn the_x86_madd_object_recognises_the_two_inner_loads_if_the_bench_is_present() {
+        // After the x86 load forms are recognised the inner body has two operand
+        // loads, so the "decoded 0" refusal must be gone.  A later named gap is
+        // the expected outcome.  Skips cleanly when `.bench` is absent.
+        let path =
+            crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let result = OuterIndexRelation::derive(&steps, "x86", "r10", "rbx");
+        assert!(
+            !matches!(
+                result,
+                Err(OuterCompositionRefusal::IndexSumNotConstant { .. })
+            ),
+            "the two inner operand loads must be decoded, got {result:?}"
         );
     }
 }
