@@ -15555,8 +15555,13 @@ several items are already partly landed; each is recorded with its actual status
   `inlined_answer_solver_free` for non-algebraic tactics, with a SAT fallback. `arm.bignum_add`:
   **376,129 B → 29,473 B (7.84%)**, raw tactic byte-identical, **HOL close `EMITTED_SUBGOALS=0`**,
   and the **official judge `OK`** (2-byte judge file). A solver-assisted task falls back to its
-  default bytes. Default path and coverage unchanged. **Remaining:** make the reduced assembly the
-  default for the 162 zero-phrase answers (new goldens, rebind, re-freeze) and sweep the corpus.
+  default bytes. Default path and coverage unchanged. **Judge sample (XCII.299):** 6/6 across add,
+  byte-order, scan and compare on ARM and x86 (`arm add 7.84%`, `bigendian_4 0.19%`, `bitsize
+  2.19%`, `eq 2.59%`, `x86 add 6.89%`, `x86 ctz 1.62%`). **Hardest task (XCII.300):** `madd`
+  470,309 → 123,653 B (26.3%), judge `OK`. Seven tasks, six families, both arches. **Remaining:**
+  make the reduced assembly the default for the 162 zero-phrase answers — flip
+  `assemble_judged_answer`, re-emit and re-pin the goldens, rebind the ledgers, re-freeze, and run
+  the evaluator over the changed set.
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
