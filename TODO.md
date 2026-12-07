@@ -15624,8 +15624,13 @@ reviews and what is already done.
   `adjudicate_ledger`), `--certificates-out` on both emitters, `--ledger-in/--observed-out` on
   `capture_outcome`. Tactic bytes unchanged; 11 new tests; 181 blocks; clippy clean. Non-madd
   per-obligation provenance remains T11.50.5.1.
-- [ ] **T11.50.2.2** Make this the basis of the pilot's `strict_certified_invariant_count`
-  (XCII.263 is the first generic instance on the arithmetic-close route).
+- [x] **T11.50.2.2** Make this the basis of the pilot's `strict_certified_invariant_count`
+  (XCII.263 is the first generic instance on the arithmetic-close route). — **Done (XCII.287).**
+  `tools/strict_endpoint.py` counts `strict-closed` records in an observed certificate ledger and
+  refuses (exit 3, `CONTROL_DID_NOT_FIRE`) unless the noop-control ledger has a `strict-failed`
+  record. 10-case self-test; synthetic end-to-end; `endpoint.json` gains an additive
+  `implementation` block with the metric/definition/success criterion unchanged. No pilot run:
+  the 12 routes still refuse (XCII.278/279).
 
 #### T11.50.3 — Fail-closed instruction-effect semantics (P0)
 - [x] **T11.50.3.1** `instruction_effects(instruction, arch) -> Result<InstructionEffects,
