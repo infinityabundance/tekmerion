@@ -1,0 +1,14 @@
+`!k z d n pc.
+        nonoverlapping (word pc,0x40) (z,8 * val k)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_muladd10_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; d] s /\
+                  bignum_from_memory (z,val k) s = n)
+             (\s. read PC s = word (pc + 0x3c) /\
+                  bignum_from_memory(z,val k) s =
+                  lowdigits (10 * n + val d) (val k) /\
+                  C_RETURN s = word(highdigits (10 * n + val d) (val k)))
+              (MAYCHANGE [PC; X0; X2; X3; X4; X5] ,,
+               MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+               MAYCHANGE [memory :> bignum(z,val k)])`

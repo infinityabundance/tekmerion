@@ -15258,10 +15258,12 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   by `tests/xcii251_madd_fence.rs` (3 tests). Required fences (csel/`b.ls` shape, decoded adds/adcs
   predicate, refusal instead of X6/X7/X8 defaults) are recorded, not applied.
 - [~] **T11.46.5.4** Re-freeze the engine (record the superseded hash), then retrieve the 12 queries
-  and run. Keep the target set fixed. — **Re-freeze done (XCII.252); retrieve + run outstanding.**
-  Release rebuilt at HEAD 8fc9190; emit 52b06fb0…→25e5f5ee…, emit_x86 5883dc9e…→e869e541…; the
-  superseded freeze is preserved as `frozen-superseded-8fc9190.json`. The target set, strata,
-  endpoint and `queries.json` are unchanged; no query was retrieved and no target run.
+  and run. Keep the target set fixed. — **Re-freeze done (XCII.252); queries extracted 12/12
+  (XCII.256); run outstanding.** Release rebuilt at HEAD 8fc9190; emit 52b06fb0…→25e5f5ee…,
+  emit_x86 5883dc9e…→e869e541…; superseded freeze preserved. All 12 formal queries are now
+  extracted from the benchmark problem set (`.bench/problems.json`, sha 74f31444…), copied under
+  `research/sealed/queries/`, and digest-checked; no upstream `.ml` proof was opened. No target run
+  was made.
 
 #### T11.46.6 — FRF hardening and the first live transfer (reviewer §4–§5)
 - [x] **T11.46.6.1** Replace the `"universal-proof:"` string prefix with a typed proof reference
