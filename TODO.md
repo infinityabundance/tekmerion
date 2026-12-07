@@ -15558,10 +15558,19 @@ several items are already partly landed; each is recorded with its actual status
   default bytes. Default path and coverage unchanged. **Judge sample (XCII.299):** 6/6 across add,
   byte-order, scan and compare on ARM and x86 (`arm add 7.84%`, `bigendian_4 0.19%`, `bitsize
   2.19%`, `eq 2.59%`, `x86 add 6.89%`, `x86 ctz 1.62%`). **Hardest task (XCII.300):** `madd`
-  470,309 → 123,653 B (26.3%), judge `OK`. Seven tasks, six families, both arches. **Remaining:**
-  make the reduced assembly the default for the 162 zero-phrase answers — flip
-  `assemble_judged_answer`, re-emit and re-pin the goldens, rebind the ledgers, re-freeze, and run
-  the evaluator over the changed set.
+  470,309 → 123,653 B (26.3%), judge `OK`. Seven tasks, six families, both arches. — **Structural
+  default (XCII.303/304).** The selector now includes route-support sources; the rule is structural
+  and task-id independent: `Empty` selection → reduced answer by default, `NonEmpty` → full bridge
+  with a diagnostic, SAT → full bridge. Over the 210 generated rows: **141 default to the reduced
+  answer (130 changed bytes), 25 NonEmpty and 44 SAT are byte-identical to before; total 72.4 MB →
+  27.35 MB**; syntactic check **210/210 PASSED**. The seven XCII.301 hashes reproduce exactly.
+  Judge attestation on the Empty set is **87 OK, 0 fail, 54 not reached** before the 5400 s wall
+  timeout (XCII.302 reached 109 total: 87 Empty + 22 SAT fallback). **Remaining:** finish the judge
+  sweep for the 54 un-attested Empty tasks (T11.49.10.2); coverage stays 254/898.
+- [ ] **T11.49.10.2** Finish the official-judge sweep of the 54 `Empty`-selection tasks that were
+  not reached before the XCII.302 wall timeout (87 Empty tasks are already judged `OK`). Chunk the
+  evaluator so each run fits its timeout; record every verdict. Until then the 54 are syntactically
+  valid but judge-unattested. No coverage change is claimed either way.
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
