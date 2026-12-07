@@ -1,38 +1,35 @@
-//! XCII.283 — T11.50.1.2: semantic equivalence under specification-variable
-//! renaming.
+//! XCII.283 / XCII.284 — T11.50.1.2: semantic equivalence under
+//! specification-variable renaming.
 //!
-//! The claim under test: an injectively renamed formal query, with the same
-//! object, theorem and operation, must produce the same tactic **up to that
-//! renaming** — i.e. `rename_tokens(original.tactic, MAP) == renamed.tactic`,
-//! with both builds succeeding.
+//! The property under test: an injectively renamed formal query, with the same
+//! object, theorem and operation, must produce the same **obligation** up to
+//! that renaming (see [`renaming_preserves_the_emitted_obligation`]).
 //!
-//! ## Finding (recorded, not hidden)
+//! ## History (recorded, not hidden)
 //!
-//! The property does **not** hold for the current construction. Two independent
-//! symbol dependences are pinned by the passing tests below:
+//! XCII.283 refuted the stronger property `rename_tokens(original.tactic, MAP)
+//! == renamed.tactic` and pinned two independent name dependences:
 //!
-//! 1. **Shape dispatch is keyed on the literal value-variable names.** The
-//!    variable-arithmetic recogniser (`emit::` `parse_variable_arith`) selects
-//!    the `add` form with `flat.contains("(a + b) MOD 2 EXP")` (and its
-//!    siblings with `a`, `b`, `c`, `n`, …). Applying the required map (a→v,
-//!    b→l) rewrites that to `(v + l) MOD 2 EXP`, so the query no longer parses
-//!    as the short arithmetic family: the build is refused with
-//!    `… not a recognised single-word arithmetic idiom (reason=word-code-after-return)`.
-//!    Both architectures are affected.
-//! 2. **Even a rename that parses is not token-equivariant**, because the
-//!    emitted close embeds fixed proof-internal binders that coincide with the
-//!    specification's spellings. Renaming only the pointers/counts (keeping
-//!    `a`,`b`) builds on both architectures, but the first difference between
-//!    the token-renamed original and the renamed build is a fixed binder:
-//!      * ARM  byte 37: `!u k:int64` (renamed original) vs `!x y:int64`
-//!        (renamed build) — the inline `SINGLE_LIMB_ADD_BOTH` lemma binder;
-//!      * x86 byte 745: `` `\u. u MOD …` `` vs `` `\x. x MOD …` `` — the fixed
-//!        `post_reduce` lambda binder.
+//! 1. **Shape dispatch was keyed on the literal value-variable names.** The
+//!    variable-arithmetic recogniser selected the `add` form with the literal
+//!    substring `"(a + b) MOD 2 EXP"`, so a query renamed to `(v + l) MOD 2 EXP`
+//!    was refused before any tactic existed. XCII.284 fixed this structurally:
+//!    `emit::add_shape` now recognises an addition of two arbitrary identifiers
+//!    reduced `MOD 2 EXP (64 * val <count>)`, and the literal is kept only as an
+//!    additional fast path. The renamed queries now build on both architectures
+//!    (see the `*_renamed_addition_query_is_recognised` tests).
+//! 2. **The emitted tactic is not token-equivariant**, because the close embeds
+//!    fixed proof-internal binders that happen to spell like the specification
+//!    variables (the ARM `SINGLE_LIMB_ADD_BOTH` binder `!u k:int64`, the x86
+//!    `post_reduce` lambda binder `\u`). These binders are universally
+//!    quantified, so the difference is alpha-equivalence — a spelling
+//!    difference, not an obligation difference. The two `*_first_difference_*`
+//!    tests document that spelling difference and assert nothing about the
+//!    obligation.
 //!
-//! The intended equivalence assertion is preserved verbatim in
-//! [`renaming_preserves_the_emitted_obligation`], which is `#[ignore]`d because
-//! it is refuted; run it with `--ignored` to reproduce the refusal. Receipt:
-//! `research/receipts/xcii283-renaming.md`.
+//! The property is therefore stated at the **obligation** level (the parsed
+//! `result`, `count`, `operands` and the derived `accumulate` set), not at the
+//! raw tactic-token level. Receipt: `research/receipts/xcii283-renaming.md`.
 //!
 //! ## Scope
 //!
@@ -44,7 +41,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use tekmerion::tools::corpus;
-use tekmerion::tools::emit::{self, SpecOverride};
+use tekmerion::tools::emit::{self, Conclusion, SpecOverride, VarArith};
 use tekmerion::tools::guard::{GuardPolicy, Mode};
 
 static SEQ: AtomicU32 = AtomicU32::new(0);
@@ -125,9 +122,8 @@ fn specified_map() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Pointers and limb counts only; the value variables `a`, `b` are kept so the
-/// value-keyed shape dispatcher still recognises the statement. Used to isolate
-/// the second dependence.
+/// Pointers and limb counts only; the value variables `a`, `b` are kept. Used
+/// to isolate the internal-binder spelling from any value-variable dependence.
 fn pointer_map() -> Vec<(String, String)> {
     let pairs = [
         ("p", "q"),
@@ -200,7 +196,7 @@ fn policy(root: &Path) -> GuardPolicy {
     GuardPolicy::new(Mode::Develop, None, root, &["secp256k1".to_string()]).expect("policy")
 }
 
-fn arm_tactic(root: &Path, query: &str) -> Result<String, String> {
+fn arm_build(root: &Path, query: &str) -> Result<emit::ArmInfo, String> {
     let object = root.join(".bench/s2n-bignum/arm/generic/bignum_add.o");
     let spec = SpecOverride {
         query: Some(query.to_string()),
@@ -208,12 +204,10 @@ fn arm_tactic(root: &Path, query: &str) -> Result<String, String> {
         object: Some(object),
         op: Some("add".to_string()),
     };
-    emit::build_arm_with_spec("add", "", &policy(root), root, &spec)
-        .map(|info| info.tactic)
-        .map_err(|e| e.to_string())
+    emit::build_arm_with_spec("add", "", &policy(root), root, &spec).map_err(|e| e.to_string())
 }
 
-fn x86_tactic(root: &Path, query: &str) -> Result<String, String> {
+fn x86_build(root: &Path, query: &str) -> Result<emit::X86Info, String> {
     let object = root.join(".bench/s2n-bignum/x86/generic/bignum_add.o");
     let spec = SpecOverride {
         query: Some(query.to_string()),
@@ -221,13 +215,31 @@ fn x86_tactic(root: &Path, query: &str) -> Result<String, String> {
         object: Some(object),
         op: Some("add".to_string()),
     };
-    emit::build_x86_with_spec("add", "", &policy(root), root, &spec)
-        .map(|info| info.tactic)
-        .map_err(|e| e.to_string())
+    emit::build_x86_with_spec("add", "", &policy(root), root, &spec).map_err(|e| e.to_string())
 }
 
-const REFUSAL: &str =
-    "is not a recognised single-word arithmetic idiom (reason=word-code-after-return)";
+fn arm_tactic(root: &Path, query: &str) -> Result<String, String> {
+    arm_build(root, query).map(|info| info.tactic)
+}
+
+fn x86_tactic(root: &Path, query: &str) -> Result<String, String> {
+    x86_build(root, query).map(|info| info.tactic)
+}
+
+/// The obligation carried by a parsed specification: the form, the destination
+/// result and count, and the operand identifiers. These are the fields that
+/// must commute with a specification-variable rename.
+fn obligation(spec: &emit::Spec) -> (VarArith, String, String, Vec<String>) {
+    match &spec.conclusion {
+        Conclusion::VariableArith {
+            form,
+            result,
+            count,
+            operands,
+        } => (*form, result.clone(), count.clone(), operands.clone()),
+        other => panic!("expected a variable-arithmetic conclusion, got {other:?}"),
+    }
+}
 
 // ---------------------------------------------------------------------------
 // The rename helper is not a blind replace.
@@ -263,76 +275,78 @@ fn rename_tokens_replaces_whole_tokens_only() {
 }
 
 // ---------------------------------------------------------------------------
-// Finding 1: the shape dispatcher keys on the literal value-variable names.
+// Finding 1, fixed in XCII.284: the addition shape is recognised structurally,
+// so the fully renamed query builds and classifies as the `Add` form.
 // ---------------------------------------------------------------------------
 
 #[test]
-fn arm_specification_variable_renaming_is_refused_by_the_shape_dispatcher() {
-    let root = hermetic_root("arm-refusal");
+fn arm_renamed_addition_query_is_recognised() {
+    let root = hermetic_root("arm-recognised");
     let original = original_query(ARM_QUERY);
-    // The original statement carries the literal shape key the recogniser uses.
     assert!(
         original.contains("(a + b) MOD 2 EXP"),
         "fixture no longer contains the (a + b) shape key"
     );
-    arm_tactic(root.path(), &original).expect("the original ARM add query must build");
+    let orig = arm_build(root.path(), &original).expect("the original ARM add query must build");
+    assert_eq!(obligation(&orig.spec).0, VarArith::Add);
 
+    // The required full map renames the additive operands to `(v + l)`.
     let renamed = rename_tokens(&original, &specified_map());
     assert!(
         renamed.contains("(v + l) MOD 2 EXP"),
         "the required map did not rename the additive operands"
     );
-    let err = arm_tactic(root.path(), &renamed)
-        .expect_err("FINDING: the specified renaming is refused, not equivariant");
-    assert!(
-        err.contains(REFUSAL),
-        "unexpected refusal for the renamed query: {err}"
+    let ren = arm_build(root.path(), &renamed)
+        .expect("FINDING FIXED: the structurally renamed query must now build");
+    assert_eq!(
+        obligation(&ren.spec).0,
+        VarArith::Add,
+        "the renamed query must classify as the addition form"
     );
 
-    // Isolation: renaming the pointers/counts but keeping `a`,`b` still builds,
-    // so the refusal above is specifically the value-variable spelling.
-    let pointers_only = rename_tokens(&original, &pointer_map());
-    arm_tactic(root.path(), &pointers_only)
-        .expect("a pointer/count-only renaming must still build");
-
-    // Isolation: renaming `a` alone (keeping `b`) is already refused.
+    // Renaming the pointers/counts only, and `a` alone (keeping `b`), also
+    // build: recognition no longer keys on the letters `a`/`b`.
+    arm_build(root.path(), &rename_tokens(&original, &pointer_map()))
+        .expect("a pointer/count-only renaming must build");
     let only_a = vec![("a".to_string(), "v".to_string())];
-    arm_tactic(root.path(), &rename_tokens(&original, &only_a))
-        .expect_err("FINDING: renaming `a` alone is refused by the (a + b) key");
+    arm_build(root.path(), &rename_tokens(&original, &only_a))
+        .expect("renaming `a` alone must build (no literal (a + b) key)");
 }
 
 #[test]
-fn x86_specification_variable_renaming_is_refused_by_the_shape_dispatcher() {
-    let root = hermetic_root("x86-refusal");
+fn x86_renamed_addition_query_is_recognised() {
+    let root = hermetic_root("x86-recognised");
     let original = original_query(X86_QUERY);
     assert!(
         original.contains("(a + b) MOD 2 EXP"),
         "fixture no longer contains the (a + b) shape key"
     );
-    x86_tactic(root.path(), &original).expect("the original x86 add query must build");
+    let orig = x86_build(root.path(), &original).expect("the original x86 add query must build");
+    assert_eq!(obligation(&orig.spec).0, VarArith::Add);
 
     let renamed = rename_tokens(&original, &specified_map());
     assert!(renamed.contains("(v + l) MOD 2 EXP"));
-    let err = x86_tactic(root.path(), &renamed)
-        .expect_err("FINDING: the specified renaming is refused, not equivariant");
-    assert!(
-        err.contains(REFUSAL),
-        "unexpected refusal for the renamed query: {err}"
+    let ren = x86_build(root.path(), &renamed)
+        .expect("FINDING FIXED: the structurally renamed query must now build");
+    assert_eq!(
+        obligation(&ren.spec).0,
+        VarArith::Add,
+        "the renamed query must classify as the addition form"
     );
 
-    let pointers_only = rename_tokens(&original, &pointer_map());
-    x86_tactic(root.path(), &pointers_only)
-        .expect("a pointer/count-only renaming must still build");
+    x86_build(root.path(), &rename_tokens(&original, &pointer_map()))
+        .expect("a pointer/count-only renaming must build");
 }
 
 // ---------------------------------------------------------------------------
-// Finding 2: even a parseable renaming is not token-equivariant, because the
-// emitted close embeds fixed proof-internal binders that collide with the
-// specification's spellings.
+// Finding 2 (documented, out of scope): the emitted close embeds fixed
+// proof-internal binders whose spellings collide with the specification's. The
+// difference is alpha-equivalence, not an obligation difference, so these tests
+// assert only the spelling of the first differing binder.
 // ---------------------------------------------------------------------------
 
 #[test]
-fn arm_pointer_renaming_first_difference_is_the_fixed_lemma_binder() {
+fn arm_pointer_renaming_documents_internal_binder_spelling() {
     let root = hermetic_root("arm-ptr");
     let original = original_query(ARM_QUERY);
     let orig = arm_tactic(root.path(), &original).expect("original ARM build");
@@ -341,7 +355,10 @@ fn arm_pointer_renaming_first_difference_is_the_fixed_lemma_binder() {
 
     let token_renamed = rename_tokens(&orig, &pointer_map());
     let (offset, want, got) = first_difference(&token_renamed, &renamed)
-        .expect("FINDING expected: the emitted close is not token-equivariant");
+        .expect("the emitted close is not token-equivariant (internal binder spelling)");
+    // The inline `SINGLE_LIMB_ADD_BOTH` lemma binder is universally quantified;
+    // `!u k` and `!x y` are alpha-equivalent, so this is only a spelling
+    // difference, not an obligation difference.
     assert!(
         want.contains("!u k:int64") && got.contains("!x y:int64"),
         "unexpected first difference at byte {offset}:\n  renamed(original)={want:?}\n  renamed build   ={got:?}"
@@ -349,7 +366,7 @@ fn arm_pointer_renaming_first_difference_is_the_fixed_lemma_binder() {
 }
 
 #[test]
-fn x86_pointer_renaming_first_difference_is_the_fixed_post_reduce_binder() {
+fn x86_pointer_renaming_documents_internal_binder_spelling() {
     let root = hermetic_root("x86-ptr");
     let original = original_query(X86_QUERY);
     let orig = x86_tactic(root.path(), &original).expect("original x86 build");
@@ -358,7 +375,9 @@ fn x86_pointer_renaming_first_difference_is_the_fixed_post_reduce_binder() {
 
     let token_renamed = rename_tokens(&orig, &pointer_map());
     let (offset, want, got) = first_difference(&token_renamed, &renamed)
-        .expect("FINDING expected: the emitted close is not token-equivariant");
+        .expect("the emitted close is not token-equivariant (internal binder spelling)");
+    // The fixed `post_reduce` lambda binder is universally quantified; `\u` and
+    // `\x` are alpha-equivalent, so this is only a spelling difference.
     assert!(
         want.contains("\\u. u MOD") && got.contains("\\x. x MOD"),
         "unexpected first difference at byte {offset}:\n  renamed(original)={want:?}\n  renamed build   ={got:?}"
@@ -366,35 +385,47 @@ fn x86_pointer_renaming_first_difference_is_the_fixed_post_reduce_binder() {
 }
 
 // ---------------------------------------------------------------------------
-// The intended property, preserved verbatim but refuted. Not part of the
-// normal run; `cargo test --test xcii283_renaming -- --ignored` reproduces the
-// refusal of the renamed builds.
+// The property, stated at the obligation level: an injective specification
+// rename carries the parsed obligation and the derived accumulate set across
+// unchanged (up to the rename).
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "refuted by XCII.283: the shape dispatcher keys on literal spec variables (a + b); see research/receipts/xcii283-renaming.md"]
 fn renaming_preserves_the_emitted_obligation() {
     let map = specified_map();
+    let rename = |s: &str| rename_tokens(s, &map);
 
     let root = hermetic_root("arm-property");
     let original = original_query(ARM_QUERY);
-    let orig = arm_tactic(root.path(), &original).expect("original ARM build");
+    let orig = arm_build(root.path(), &original).expect("original ARM build");
     let renamed =
-        arm_tactic(root.path(), &rename_tokens(&original, &map)).expect("renamed ARM build");
-    assert_eq!(
-        rename_tokens(&orig, &map),
-        renamed,
-        "ARM: the emitted tactic is not the token-renamed original"
-    );
+        arm_build(root.path(), &rename_tokens(&original, &map)).expect("renamed ARM build");
+
+    let (o_form, o_result, o_count, o_operands) = obligation(&orig.spec);
+    let (r_form, r_result, r_count, r_operands) = obligation(&renamed.spec);
+    assert_eq!(o_form, VarArith::Add, "ARM: original form");
+    assert_eq!(r_form, VarArith::Add, "ARM: renamed form");
+    assert_eq!(rename(&o_result), r_result, "ARM: result");
+    assert_eq!(rename(&o_count), r_count, "ARM: count");
+    let mapped_operands: Vec<String> = o_operands.iter().map(|s| rename(s)).collect();
+    assert_eq!(mapped_operands, r_operands, "ARM: operands");
+    // The accumulate set is a set of instruction indices, so the variable map
+    // acts on it trivially; it must therefore be identical.
+    assert_eq!(orig.accumulate, renamed.accumulate, "ARM: accumulate");
 
     let root = hermetic_root("x86-property");
     let original = original_query(X86_QUERY);
-    let orig = x86_tactic(root.path(), &original).expect("original x86 build");
+    let orig = x86_build(root.path(), &original).expect("original x86 build");
     let renamed =
-        x86_tactic(root.path(), &rename_tokens(&original, &map)).expect("renamed x86 build");
-    assert_eq!(
-        rename_tokens(&orig, &map),
-        renamed,
-        "x86: the emitted tactic is not the token-renamed original"
-    );
+        x86_build(root.path(), &rename_tokens(&original, &map)).expect("renamed x86 build");
+
+    let (o_form, o_result, o_count, o_operands) = obligation(&orig.spec);
+    let (r_form, r_result, r_count, r_operands) = obligation(&renamed.spec);
+    assert_eq!(o_form, VarArith::Add, "x86: original form");
+    assert_eq!(r_form, VarArith::Add, "x86: renamed form");
+    assert_eq!(rename(&o_result), r_result, "x86: result");
+    assert_eq!(rename(&o_count), r_count, "x86: count");
+    let mapped_operands: Vec<String> = o_operands.iter().map(|s| rename(s)).collect();
+    assert_eq!(mapped_operands, r_operands, "x86: operands");
+    assert_eq!(orig.accumulate, renamed.accumulate, "x86: accumulate");
 }

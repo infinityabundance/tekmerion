@@ -5907,6 +5907,79 @@ fn postcondition_part(flat: &str) -> Option<&str> {
     Some(&flat[second..])
 }
 
+/// Recognise the addition shape structurally: `( <ident> + <ident> ) MOD 2 EXP
+/// (64 * val <ident>)`.  The operands and the count are arbitrary identifiers,
+/// so a renamed query matches as readily as the `(a + b)` spelling.  Selection
+/// is never keyed to the task id, the routine name, or the letters `a`/`b`.
+fn add_shape(flat: &str) -> bool {
+    let bytes = flat.as_bytes();
+    let mut from = 0;
+    while let Some(rel) = flat[from..].find('(') {
+        let at = from + rel;
+        if add_shape_at(bytes, at) {
+            return true;
+        }
+        from = at + 1;
+    }
+    false
+}
+
+/// Match `( <ident> + <ident> ) MOD 2 EXP (64 * val <ident>)` starting at the
+/// `(` at byte `at`.
+fn add_shape_at(bytes: &[u8], at: usize) -> bool {
+    let mut c = Cursor::at(bytes, at);
+    if c.eat(b'(').is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.word_alpha().is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat(b'+').is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.word_alpha().is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat(b')').is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat_lit("MOD").is_none() || c.ws_span() == 0 {
+        return false;
+    }
+    if c.eat_lit("2").is_none() || c.ws_span() == 0 {
+        return false;
+    }
+    if c.eat_lit("EXP").is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat(b'(').is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat_lit("64").is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat(b'*').is_none() {
+        return false;
+    }
+    c.skip_ws();
+    if c.eat_lit("val").is_none() || c.ws_span() == 0 {
+        return false;
+    }
+    if c.word_alpha().is_none() {
+        return false;
+    }
+    c.skip_ws();
+    c.eat(b')').is_some()
+}
+
 /// Parse the variable-length arithmetic statements into a typed conclusion.
 /// Selection is by the parsed shape of the postcondition (a whole-statement
 /// match), never by the task id or routine name.  The destination span must be
@@ -5932,7 +6005,7 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::CopyRow
     } else if flat.contains(" rem &2 pow") && has_borrow_return {
         VarArith::Sub
-    } else if flat.contains("(a + b) MOD 2 EXP") && has_borrow_return {
+    } else if (add_shape(&flat) || flat.contains("(a + b) MOD 2 EXP")) && has_borrow_return {
         VarArith::Add
     } else if flat.contains("then m else if") && flat.contains("else (2 EXP (64 * val") {
         VarArith::OptSub
@@ -30485,5 +30558,27 @@ mod sealed_spec_shape_tests {
         let (form, _, _) = variable_arith(q);
         assert_eq!(form, VarArith::ConstPowMod);
         assert_ne!(form, VarArith::PowMod);
+    }
+}
+
+#[cfg(test)]
+mod add_shape_tests {
+    use super::*;
+
+    #[test]
+    fn add_shape_accepts_an_arbitrarily_named_sum_over_2_exp_64_count() {
+        assert!(add_shape(
+            "bignum_from_memory (z,val p) s = (a + b) MOD 2 EXP (64 * val p)"
+        ));
+        assert!(add_shape(
+            "bignum_from_memory (z,val q) s = (v + l) MOD 2 EXP (64 * val q)"
+        ));
+    }
+
+    #[test]
+    fn add_shape_rejects_a_difference_a_plain_modulus_and_a_product() {
+        assert!(!add_shape("(a - b)"));
+        assert!(!add_shape("(a + b) MOD n"));
+        assert!(!add_shape("(a * b) MOD 2 EXP (64 * val p)"));
     }
 }
