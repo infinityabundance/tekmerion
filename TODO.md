@@ -15561,6 +15561,17 @@ reviews and what is already done.
   renamed symbols but the same semantics/specification must produce equivalent obligations.
 - [ ] **T11.50.1.3** This unblocks the pilot's second blocker (T11.48.1); the first is queries
   (done) and the strict endpoint (mechanism done, XCII.263).
+- [x] **T11.50.1.4** Object-driven probe of all 12 sealed targets (XCII.273). The ARM path is now
+  object-driven and reaches the spec parser; all 6 ARM targets refuse **structurally**
+  (4 "unrecognised postcondition equality shape": amontredc/cdiv_exact/divmod10/muladd10;
+  2 "cannot find nonoverlapping shape": ksqr_16_32/montifier). The x86 CLI still errors
+  "--task is required for the x86 emitter".
+- [ ] **T11.50.1.5** Thread `--object/--query/--theorem/--op` through the **x86 CLI** (`emit_x86`),
+  which currently requires `--task` even though `build_x86_with_spec` exists. Then re-run the sealed
+  probe for the 6 x86 targets.
+- [ ] **T11.50.1.6** Teach `parse_spec` the sealed ops' postcondition shapes: the four
+  "unrecognised postcondition equality shape" targets and the two missing `nonoverlapping` forms.
+  This is the concrete roadmap from object-driven dispatch to sealed construction.
 
 #### T11.50.2 — Certificate adjudication as a first-class component (P0)
 - [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
