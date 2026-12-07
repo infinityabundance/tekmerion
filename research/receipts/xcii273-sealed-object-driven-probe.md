@@ -63,3 +63,15 @@ passed. The upstream `.ml` proof is not opened.
   re-freeze is still required before any pilot run.
 - Follow-on: fix the x86 CLI object-driven path (T11.50.1), then teach `parse_spec` the
   four unrecognised postcondition shapes and the missing `nonoverlapping` form.
+
+## 5. XCII.274 — the x86 CLI gap is closed
+
+XCII.274 threads the object-driven flags through `emit_x86` exactly as XCII.272 did for
+`emit_arm`. Re-running the six x86 targets with no `--task` now reaches the
+spec/region parser: `cdiv`, `cmnegadd`, `cmod`, `modexp` refuse with the same
+spec-shape classes as their ARM siblings, `montredc` refuses on the declared exit
+offset, and `kmul_16_32` parses and falls through to the reference close (tactic body
+`kmul: unknown operation`; not a proof). The x86 add anchor
+(`04a6a56e…`, 372319 B) is reproduced object-driven and the other three add/sub
+anchors are unchanged. Full evidence, commands and the re-freeze note are in
+`research/receipts/xcii274-object-driven-x86.md`.

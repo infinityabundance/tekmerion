@@ -15566,9 +15566,15 @@ reviews and what is already done.
   (4 "unrecognised postcondition equality shape": amontredc/cdiv_exact/divmod10/muladd10;
   2 "cannot find nonoverlapping shape": ksqr_16_32/montifier). The x86 CLI still errors
   "--task is required for the x86 emitter".
-- [ ] **T11.50.1.5** Thread `--object/--query/--theorem/--op` through the **x86 CLI** (`emit_x86`),
+- [x] **T11.50.1.5** Thread `--object/--query/--theorem/--op` through the **x86 CLI** (`emit_x86`),
   which currently requires `--task` even though `build_x86_with_spec` exists. Then re-run the sealed
-  probe for the 6 x86 targets.
+  probe for the 6 x86 targets. — **Done (XCII.274).** Object-driven x86 add reproduces `04a6a56e…`
+  (372319 B); the 6 x86 probes now reach the spec parser (cdiv/cmnegadd: unrecognised shape;
+  cmod/modexp: nonoverlapping; montredc: offset mismatch; kmul: see .7).
+- [x] **T11.50.1.7** **False-acceptance guard.** `x86.bignum_kmul_16_32` emitted a 349446-byte tactic
+  containing `kmul: unknown operation`; a harness that treats "emitted an answer" as `proved` would
+  count it. `emit_arm`/`emit_x86` now refuse any structured tactic containing `unknown operation`
+  before writing (XCII.275); kmul now refuses with no output; anchors unchanged.
 - [ ] **T11.50.1.6** Teach `parse_spec` the sealed ops' postcondition shapes: the four
   "unrecognised postcondition equality shape" targets and the two missing `nonoverlapping` forms.
   This is the concrete roadmap from object-driven dispatch to sealed construction.

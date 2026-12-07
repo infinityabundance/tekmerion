@@ -2681,6 +2681,25 @@ pub fn post_text_for(
     post_text_entry(ref_entry(task, enabled, op), op, state, modulus)
 }
 
+/// The placeholder the fallback arm of [`post_text_entry`] writes when it does
+/// not recognise the operation (`"{other}: unknown operation"`).  A tactic that
+/// carries it is not a proof, so [`ensure_no_unknown_operation`] fails closed
+/// before the emitter serialises it.
+const UNKNOWN_OPERATION_MARKER: &str = "unknown operation";
+
+/// Fail closed when the structured tactic still contains the unknown-operation
+/// placeholder.  The sealed harness classifies "emitted an answer" as `proved`,
+/// so writing a non-proving tactic would be a false acceptance; refuse instead.
+fn ensure_no_unknown_operation(tactic: &str) -> Result<()> {
+    let marker = UNKNOWN_OPERATION_MARKER;
+    if tactic.contains(marker) {
+        return Err(EmitError::Other(format!(
+            "REFUSED: the emitted tactic contains an unknown-operation placeholder ({marker})"
+        )));
+    }
+    Ok(())
+}
+
 /// `post_text` with an explicit bridge entry point.  The residue route names
 /// its own tactic; every other caller goes through [`post_text_for`].
 fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String {
@@ -27114,16 +27133,59 @@ pub fn build_x86_with_spec(
     repo: &Path,
     spec_override: &SpecOverride,
 ) -> Result<X86Info> {
-    policy.check_task(task)?;
-    let problems = load_problems(repo)?;
+    let object_driven = spec_override.object.is_some();
+    // When the object drives construction and no task id was supplied, the
+    // label is synthetic (theorem name or object stem) and must not be passed
+    // to `policy.check_task`.  The object actually disassembled is checked by
+    // `policy.check_object` below.  A caller-supplied task id is still checked,
+    // so object-driven use never weakens an existing guard.  This mirrors
+    // `build_arm_with_spec` (XCII.272/XCII.274).
+    let synthetic_task = object_driven && task.is_empty();
+    if !synthetic_task {
+        policy.check_task(task)?;
+    }
+    // A fully external build (object + query + theorem) does not need the
+    // benchmark problem set at all; loading it only for the fallbacks keeps the
+    // object-driven construction independent of `problems.json`.
+    let problems = if spec_override.query.is_some()
+        && spec_override.theorem.is_some()
+        && object_driven
+    {
+        None
+    } else {
+        Some(load_problems(repo)?)
+    };
     let query = match &spec_override.query {
         Some(q) => q.clone(),
-        None => query_of(&problems, task)?.to_string(),
+        None => query_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
     };
     let theorem = match &spec_override.theorem {
         Some(t) => t.clone(),
-        None => theorem_of(&problems, task)?.to_string(),
+        None => theorem_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
     };
+    // The operation comes from the explicit specification when one is supplied;
+    // otherwise the caller-derived token is used unchanged.
+    let op = spec_override.op.as_deref().unwrap_or(op);
+    // A stable, non-benchmark label for messages and `X86Info.task`.  It is the
+    // theorem name (then the object stem) when the object drives construction;
+    // never a fabricated benchmark task id.
+    let label = if synthetic_task {
+        spec_override
+            .theorem
+            .clone()
+            .or_else(|| {
+                spec_override
+                    .object
+                    .as_ref()
+                    .and_then(|o| o.file_stem())
+                    .and_then(|s| s.to_str())
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| task.to_string())
+    } else {
+        task.to_string()
+    };
+    let task: &str = &label;
     let exec_name = exec_name(&theorem);
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop.  The parsed postcondition decides.
@@ -27259,15 +27321,6 @@ pub fn build_x86_with_spec(
         }
     }
 
-    let family = x86_family(op, task)
-        .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?;
-    let obj = object_for("x86", op, &family, repo)?;
-    policy.check_object(&obj, Some(&s2n(repo)))?;
-    let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
-
-    let (entry, end) = entry_and_end(&query)?;
-    let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
-    let steps = disasm::enter_at(full_steps, entry)?;
     let spec = parse_spec(&query)?;
     // Only a doubled operand (k = 2) has a wired proof mechanism. Any other
     // small-multiple coefficient must refuse explicitly rather than fall into
@@ -27284,6 +27337,30 @@ pub fn build_x86_with_spec(
             )));
         }
     };
+    // The family is derived from the explicitly supplied object when one is
+    // given, otherwise from the task id, and the object is resolved the same
+    // way.  Mirrors `build_arm_with_spec`; a caller-supplied task id keeps the
+    // pre-existing `x86_family`/`object_for` resolution unchanged.
+    let family = match &spec_override.object {
+        Some(object) => family_from_object(object, op, &query).ok_or_else(|| {
+            EmitError::Other(format!(
+                "cannot derive an x86 family from object {} (op={op:?})",
+                object.display()
+            ))
+        })?,
+        None => x86_family(op, task)
+            .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?,
+    };
+    let obj = match &spec_override.object {
+        Some(object) => object.clone(),
+        None => object_for("x86", op, &family, repo)?,
+    };
+    policy.check_object(&obj, Some(&s2n(repo)))?;
+    let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
+
+    let (entry, end) = entry_and_end(&query)?;
+    let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
+    let steps = disasm::enter_at(full_steps, entry)?;
     let mul_class = if matches!(op, "sqr" | "mul") {
         Some(shape::classify_mul_x86(&steps))
     } else {
@@ -28165,6 +28242,9 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         repo,
         &spec,
     )?;
+    // Fail closed before any output is serialised: a tactic carrying the
+    // unknown-operation placeholder is not a proof (see XCII.275).
+    ensure_no_unknown_operation(&info.tactic)?;
     if args.mode == "cert-producer" {
         let work = args
             .work
@@ -28249,15 +28329,35 @@ pub fn run_x86(argv: &[String]) -> i32 {
 
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     let policy = guard::policy_from_args(&args.guard, repo)?;
-    // Object-driven construction is implemented for the ARM arithmetic family;
-    // the x86 emitter still requires a benchmark task id.
-    let task = args
-        .task
-        .as_deref()
-        .ok_or_else(|| EmitError::Other("--task is required for the x86 emitter".into()))?;
-    let op = op_of(task).map_err(EmitError::Other)?;
+    // Object-driven construction mirrors `emit_arm` (XCII.272/XCII.274): with
+    // `--object`, `--query` and `--theorem` all supplied, `--task` is optional
+    // and the operation comes from `--op` (or the object stem) rather than a
+    // benchmark task id.
+    let op = match (&args.op, &args.task) {
+        (Some(op), _) => op.clone(),
+        (None, Some(task)) => op_of(task).map_err(EmitError::Other)?,
+        (None, None) => args
+            .object
+            .as_deref()
+            .and_then(op_from_object)
+            .ok_or_else(|| {
+                EmitError::Other(
+                    "--op is required when --task is absent and the object stem does not name an operation"
+                        .into(),
+                )
+            })?,
+    };
     let spec = spec_override_from_args(args)?;
-    let info = build_x86_with_spec(&op, task, &policy, repo, &spec)?;
+    let info = build_x86_with_spec(
+        &op,
+        args.task.as_deref().unwrap_or(""),
+        &policy,
+        repo,
+        &spec,
+    )?;
+    // Fail closed before any output is serialised: a tactic carrying the
+    // unknown-operation placeholder is not a proof (see XCII.275).
+    ensure_no_unknown_operation(&info.tactic)?;
     let text = if args.mode == "answer" {
         if tactic_is_algebraic(&info.tactic) {
             inlined_answer_solver_free(&info.tactic, repo)?
@@ -28297,6 +28397,31 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
 #[cfg(test)]
 mod backend_tests {
     use super::*;
+
+    #[test]
+    fn a_tactic_with_the_unknown_operation_placeholder_is_refused() {
+        // The reference fallback leaves this tail when it does not know the
+        // operation (XCII.275); the emitter must refuse rather than write it.
+        let tactic = "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\nkmul: unknown operation";
+        let err = match ensure_no_unknown_operation(tactic) {
+            Ok(()) => panic!("a tactic carrying the placeholder was accepted"),
+            Err(e) => e,
+        };
+        let msg = err.to_string();
+        assert!(msg.starts_with("REFUSED:"), "unexpected refusal: {msg}");
+        assert!(
+            msg.contains(UNKNOWN_OPERATION_MARKER),
+            "refusal does not name the marker: {msg}"
+        );
+    }
+
+    #[test]
+    fn a_legitimate_tactic_is_accepted() {
+        // The pinned add answer tail: no placeholder, so it must pass.
+        let tactic = "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\nBRIDGE_ADD_REF_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) n";
+        assert!(!tactic.contains(UNKNOWN_OPERATION_MARKER));
+        ensure_no_unknown_operation(tactic).expect("a legitimate tactic was refused");
+    }
 
     #[test]
     fn short_predicate_parses_odd() {
