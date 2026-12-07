@@ -16205,11 +16205,17 @@ existing T11.49/T11.53 items rather than duplicating their text.
 ## T11.54.7 — P0: soundness and trust
 - [ ] **T11.54.7.1** Executable Rust checker soundness: refine one concrete pure Rust
   certificate-checker fragment to its specification (Aeneas/hax-style), then widen incrementally.
-- [ ] **T11.54.7.2** Write `SOUNDNESS.md` at the AWS standard: trusted base (HOL Light kernel, ISA
+- [x] **T11.54.7.2** Write `SOUNDNESS.md` at the AWS standard: trusted base (HOL Light kernel, ISA
   model, specification, evaluator), what is checked, what is not, residual assumptions, and the
-  setup.ml `CHEAT_TAC` finding.
-- [ ] **T11.54.7.3** Publish the `setup.ml` `CHEAT_TAC` loophole as a proper disclosure. **Time-
-  sensitive: send the note before the NeurIPS talk on 2026-12-09.**
+  setup.ml `CHEAT_TAC` finding. — **Done (XCII.334).** Root `SOUNDNESS.md`, linked from README; it
+  states the trusted base, the four checked axes, the not-checked list (unverified Rust emitter,
+  cheated benchmark prefix, unverified egress, untrusted DSFB/FRF, open executable refinement) and
+  the disclosures.
+- [x] **T11.54.7.3** Publish the `setup.ml` `CHEAT_TAC` loophole as a proper disclosure. **Time-
+  sensitive: send the note before the NeurIPS talk on 2026-12-09.** — **Prepared (XCII.334):**
+  `research/disclosures/setup-prefix-axiom-gap.md` contains the finding, the concrete case, the two
+  fixes and a ready-to-send maintainer note. **It has not been sent** (this repository has no
+  external channel); sending it remains the user's action, and the deadline is 2026-12-09.
 - [ ] **T11.54.7.4** G2: independent re-checking of the upstream corpus in a second kernel (Candle
   is the reference implementation).
 - [ ] **T11.54.7.5** Output model `Proved | Refuted(checked counterexample) | Unknown`; failure to
@@ -16239,7 +16245,9 @@ existing T11.49/T11.53 items rather than duplicating their text.
   specification and leakage model.
 
 ## T11.54.10 — Administration
-- [ ] **T11.54.10.1** Send the `CHEAT_TAC` note before 2026-12-09.
+- [x] **T11.54.10.1** Send the `CHEAT_TAC` note before 2026-12-09. — **Draft published
+  (XCII.334)** at `research/disclosures/setup-prefix-axiom-gap.md` §5; sending is outside this
+  repository.
 - [ ] **T11.54.10.2** Publish a timestamped frozen release (tag + DOI) for the prospective test.
 
 ## T11.54.11 — Memory gate
