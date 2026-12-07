@@ -37,6 +37,7 @@ pub const UNSET: &str = "unset";
 pub const ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_BREAK_ACC",
+    "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
     "TEKMERION_DSFB_BASELINE",
@@ -49,6 +50,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_PROBLEMS",
     "TEKMERION_SIM_BACKEND",
     "TEKMERION_STRICT_ACC",
+    "TEKMERION_STRICT_CERT",
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
 ];
@@ -72,6 +74,7 @@ pub const EMITTED_ENV_VARS: &[&str] = &["TEKMERION_LIVENESS"];
 pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_BREAK_ACC",
+    "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
     "TEKMERION_DSFB_BASELINE",
@@ -88,6 +91,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_SLICE_CONTROL",
     "TEKMERION_SLICE_DEBUG",
     "TEKMERION_STRICT_ACC",
+    "TEKMERION_STRICT_CERT",
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
 ];
@@ -506,6 +510,7 @@ mod tests {
         let mut env = BTreeMap::new();
         env.insert("TEKMERION_ALG_CLOSE".to_string(), None);
         env.insert("TEKMERION_BREAK_ACC".to_string(), None);
+        env.insert("TEKMERION_BREAK_CERT".to_string(), None);
         env.insert("TEKMERION_BREAK_P3".to_string(), None);
         env.insert("TEKMERION_BREAK_ZT".to_string(), None);
         env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);
@@ -525,6 +530,7 @@ mod tests {
         );
         env.insert("TEKMERION_SLICE_DEBUG".to_string(), None);
         env.insert("TEKMERION_STRICT_ACC".to_string(), None);
+        env.insert("TEKMERION_STRICT_CERT".to_string(), None);
         env.insert("TEKMERION_STRICT_P3".to_string(), None);
         env.insert("TEKMERION_STRICT_ZT".to_string(), None);
         EffectiveConfig::from_entries(env, mint(true, false)).expect("sample config")

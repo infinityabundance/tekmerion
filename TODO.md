@@ -15434,13 +15434,16 @@ several items are already partly landed; each is recorded with its actual status
   output with and without all three flags (`fec6d538…` both). So a sealed target can never score a
   strict-certified invariant: the endpoint `strict_certified_invariant_count` would be 0/12 by
   construction, for both arms. This is exactly the reviewer's item 1.
-- [ ] **T11.49.1.2** **Fix:** make strict emission a property of every certificate-driven subproof
+- [x] **T11.49.1.2** **Fix:** make strict emission a property of every certificate-driven subproof
   on the general route, with a generic `noop` control (a `TEKMERION_STRICT_CERT` class that wraps
   any certificate close with `THEN NO_TAC` and has a break mode). Apply it to the general-route
-  certificate closes, not only the madd route.
-- [ ] **T11.49.1.3** **Dry run** on a development-exposed, non-madd loop routine and confirm the
-  strict-certified count can be **above zero** outside madd before the pilot is run. Record the
-  probe and its output.
+  certificate closes, not only the madd route. — **Mechanism done (XCII.263) on the ARM arithmetic-close
+  route** (`TEKMERION_STRICT_CERT`/`TEKMERION_BREAK_CERT`; `strict_cert_wrap_with`). Extending the
+  wrapper to every certificate-driven route is the follow-on.
+- [x] **T11.49.1.3** **Dry run** on a development-exposed, non-madd loop routine and confirm the
+  strict-certified count can be **above zero** outside madd before the pilot is run. — **Done
+  (XCII.263).** `arm.bignum_add` with `STRICT_CERT=1` closes (`EMITTED_SUBGOALS=0`, `===CLOSED===`);
+  `BREAK_CERT=noop` raises `TacticFailed` / `Failure("NO_TAC")`; default stays `fec6d538…`.
 - [x] **T11.49.1.4** Until .2/.3 exist, the pilot primary endpoint must be reported as
   **unreachable**, not 0/12-as-a-result. `research/sealed/endpoint.json` gains a `status` note to
   that effect; the endpoint definition itself is not rewritten.
