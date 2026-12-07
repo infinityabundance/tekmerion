@@ -16012,6 +16012,11 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   set, manifest, endpoint and strata are unchanged.
 - [ ] **T11.53.9.2** Build general loop routes on **development-exposed analogues** outside the sealed
   set that share the shapes (constant multiply-accumulate, word division, Montgomery reduction).
+  — **Read-only plan (XCII.331):** `research/receipts/xcii331-stratum-route-plan.md` maps all 12
+  sealed targets to exposed analogues (S2: 3, S3: 8, S4: 5 distinct), records the `objdump` shape
+  census and the constructor/lemma gap for each, and recommends the S3 nested Montgomery route on
+  `arm.bignum_montredc` next. S4 still needs a callee-composition rule; `x86.bignum_cmod` has no
+  exposed S3 analogue. No build, capture, or sealed probe was performed.
 - [x] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
   observed strict ledger with a firing control (the dry-run gate). — **Proven on the S2/muladd10
   stratum (XCII.323).** The gate now demonstrably fires outside `madd`: the exposed analogue's strict
