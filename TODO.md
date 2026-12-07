@@ -15940,6 +15940,17 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   support library `tools/madd_prelude_check.ml` states its lemmas over `:armstate`. See
   `research/receipts/xcii338-x86-madd-backend.md`. `.1/.2/.3` remain in progress; coverage 255/898.
 
+  **Support library done (XCII.339):** the shared `madd` support library now has an x86-state
+  mirror (`tools/madd_prelude_x86_check.ml`: the five state-binding lemmas over `x86state`, each
+  `hyps=0 mask=[1,2,3]` in the genuine x86 prelude) selected by the answer's state type, so the
+  `s cannot have type armstate and x86state simultaneously` error is gone and the ARM answer is
+  byte-identical. The x86 candidate still does not close: it now raises
+  `Failure("Unparsed input following term")` because the derived inner invariant spells decoded x86
+  operands and versioned carries (`qword ptr [r12]`, `r14@0`, `r13@0`) as raw HOL variables. The
+  partial capture is `Residual 2` (the skeleton's `p = 0`/`~(p = 0)` branches; the library is not on
+  that path). See `research/receipts/xcii339-x86-madd-support.md`. `.1/.2/.3` remain in progress;
+  coverage 255/898.
+
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
   corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,

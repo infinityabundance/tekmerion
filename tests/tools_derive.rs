@@ -726,6 +726,39 @@ fn the_inlined_library_is_generated_from_the_canonical_scripts() {
     assert!(!generated.contains(".bench"), "the library names no artifact path");
 }
 
+/// XCII.339: the x86-state support library is the ARM library with exactly the
+/// five state-binding lemmas stated over `x86state`.  The ARM generation
+/// `madd_library_from_repo` returns is unchanged and stays the default.
+#[test]
+fn the_x86_support_library_differs_only_in_the_state_binders() {
+    use tekmerion::tools::arith_derive::{
+        madd_library_from_repo, madd_library_from_repo_for_state, MADD_CORE_SCRIPT,
+        MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
+    };
+    let arm = madd_library_from_repo(&repo()).expect("the ARM library generates");
+    assert_eq!(
+        arm,
+        madd_library_from_repo_for_state(&repo(), "armstate").expect("the ARM state selects ARM")
+    );
+    let x86 =
+        madd_library_from_repo_for_state(&repo(), "x86state").expect("the x86 library generates");
+    assert!(x86.contains("(s:x86state)"), "the x86 lemmas bind x86state");
+    assert!(
+        !x86.contains(":armstate"),
+        "no armstate annotation survives in the x86 library"
+    );
+    assert_eq!(
+        arm.replace("(s:armstate)", "(s:x86state)")
+            .replace("(s':armstate)", "(s':x86state)"),
+        x86,
+        "the x86 library is the ARM library with only the state binders changed"
+    );
+    for script in [MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT] {
+        assert!(repo().join(script).is_file(), "{script} is tracked");
+    }
+    assert_ne!(MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT);
+}
+
 /// Negative control: the contract must reject the over-broad literal that
 /// inflated the `madd` obligations.
 #[test]

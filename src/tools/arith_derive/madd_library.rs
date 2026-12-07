@@ -30,6 +30,11 @@ use std::path::Path;
 pub const MADD_CORE_SCRIPT: &str = "tools/mul_forms_check.ml";
 /// The canonical word/memory script (requires the benchmark prelude).
 pub const MADD_PRELUDE_SCRIPT: &str = "tools/madd_prelude_check.ml";
+/// The x86-state mirror of [`MADD_PRELUDE_SCRIPT`] (XCII.339): byte-identical
+/// except that the five state-binding lemmas bind `x86state`.  Selected for an
+/// answer over `x86state` so the ARM answer keeps the original script and stays
+/// byte-identical.
+pub const MADD_PRELUDE_X86_SCRIPT: &str = "tools/madd_prelude_x86_check.ml";
 
 /// The lemmas the emitted `madd` answer directly cites.  The rest of the
 /// library is selected as their transitive dependency closure.
@@ -199,13 +204,28 @@ pub fn madd_library_from_sources(sources: &[&str]) -> Result<String, String> {
     Ok(out.trim_end().to_string() + "\n")
 }
 
-/// Read the canonical scripts from `repo` and generate the inlined library.
-pub fn madd_library_from_repo(repo: &Path) -> Result<String, String> {
+/// Read the canonical scripts from `repo` and generate the inlined library over
+/// the given `state_type`.  `"x86state"` selects [`MADD_PRELUDE_X86_SCRIPT`];
+/// every other value selects [`MADD_PRELUDE_SCRIPT`], so the ARM answer is
+/// unchanged.  The prelude scripts are mutually exclusive: only one is ever
+/// spliced, so their shared lemma ids cannot collide.
+pub fn madd_library_from_repo_for_state(repo: &Path, state_type: &str) -> Result<String, String> {
+    let prelude = if state_type == "x86state" {
+        MADD_PRELUDE_X86_SCRIPT
+    } else {
+        MADD_PRELUDE_SCRIPT
+    };
     let mut sources = Vec::new();
-    for rel in [MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT] {
+    for rel in [MADD_CORE_SCRIPT, prelude] {
         let path = repo.join(rel);
         sources.push(fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?);
     }
     let refs: Vec<&str> = sources.iter().map(String::as_str).collect();
     madd_library_from_sources(&refs)
+}
+
+/// The architecture-neutral default: the ARM/`armstate` library.  Callers that
+/// know the answer's state type use [`madd_library_from_repo_for_state`].
+pub fn madd_library_from_repo(repo: &Path) -> Result<String, String> {
+    madd_library_from_repo_for_state(repo, "armstate")
 }

@@ -4741,9 +4741,17 @@ fn inlined_answer_solver_free_with_seed(tactic: &str, seed: &str, repo: &Path) -
         sources.push((rel.to_string(), src));
     }
     if tactic.contains("TEKMERION_MADD_STITCH") {
+        // XCII.339: an answer over `x86state` inlines the x86-state mirror of
+        // the word/memory support library; ARM (and every other answer) keeps
+        // the original script, so the ARM answer is byte-identical.
+        let state_type = if tactic.contains("x86state") {
+            "x86state"
+        } else {
+            "armstate"
+        };
         sources.push((
             "tekmerion/madd_library.ml".to_string(),
-            arith_derive::madd_library_from_repo(repo)?,
+            arith_derive::madd_library_from_repo_for_state(repo, state_type)?,
         ));
     }
     let refs: Vec<(&str, &str)> = sources
@@ -4953,9 +4961,17 @@ fn inlined_answer_with(tactic: &str, repo: &Path, measured: bool) -> Result<Stri
         sources.push((rel.to_string(), src));
     }
     if tactic.contains("TEKMERION_MADD_STITCH") {
+        // XCII.339: an answer over `x86state` inlines the x86-state mirror of
+        // the word/memory support library; ARM (and every other answer) keeps
+        // the original script, so the ARM answer is byte-identical.
+        let state_type = if tactic.contains("x86state") {
+            "x86state"
+        } else {
+            "armstate"
+        };
         sources.push((
             "tekmerion/madd_library.ml".to_string(),
-            arith_derive::madd_library_from_repo(repo)?,
+            arith_derive::madd_library_from_repo_for_state(repo, state_type)?,
         ));
     }
     let refs: Vec<(&str, &str)> = sources
@@ -16069,15 +16085,18 @@ fn assemble_madd_candidate(
     // answer is unchanged.
     if arch == "x86" {
         return Err(
-            "the x86 madd simulation vocabulary and register roles are emitted \
+            "the x86 madd simulation vocabulary, the decoded register roles and \
+             the x86-state support-library variant are all emitted \
              (`X86_SIM_TAC`/`X86_ACCSIM_TAC`, the local `X86_*_KEEP_TAC` \
-             steppers, decoded `RDI`/`RDX`/`R8` bounds and `r13`/`r14`/`r15` \
-             entry ghosts), and the candidate passes the syntactic gate, but \
-             the kernel rejects it: `s cannot have type armstate and x86state \
-             simultaneously`, because the inlined shared madd support library \
-             (`tools/madd_prelude_check.ml`) states its lemmas over `:armstate`. \
-             The remaining work is to render that library over the selected \
-             state type"
+             steppers, decoded `RDI`/`RDX`/`R8` bounds, `r13`/`r14`/`r15` entry \
+             ghosts, and `tools/madd_prelude_x86_check.ml` over `x86state`), and \
+             the armstate/x86state type error is gone, but the composed \
+             candidate still does not close: applying it to the x86 goal raises \
+             `Failure(\"Unparsed input following term\")` because the derived \
+             inner invariant still names decoded x86 operands and versioned \
+             carries as raw HOL variables (`qword ptr [r12]`, `r14@0`, `r13@0`). \
+             Lowering those through the state role map is the remaining work; \
+             the ARM answer is unchanged"
                 .to_string(),
         );
     }

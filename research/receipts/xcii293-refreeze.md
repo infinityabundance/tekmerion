@@ -400,3 +400,43 @@ Full new digests: `emit` `91c72a2b7c9dd74f4cc953dfde3920c363ee1ac88b64863eaa80e6
 `4437f90f…` (the frozen target selection did not change); `egress: unverified`.
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and the
 sealed ARM `muladd10` was **not** probed.
+
+## XCII.339 — re-freeze after the x86-state `madd` support library
+
+XCII.339 adds `tools/madd_prelude_x86_check.ml`, selects it by the answer's state type, and touches
+`src/tools/emit.rs` / `src/tools/arith_derive/madd_library.rs`, so both release engine binaries
+changed and the XCII.326 pin became stale. The superseded freeze is preserved as
+`research/sealed/frozen-superseded-aa01c16.json` (the freeze carried by HEAD `aa01c16`; it carried
+`emit` `91c72a2b…` / `emit_x86` `0b867ff4…`). Re-frozen on the XCII.339 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          74          42           0           9          51
+Swap:            125          84          40
+$ tools/cap.sh 12G -- cargo build --release --offline --bin emit --bin emit_x86
+    Finished `release` profile [optimized] target(s) in 16.04s
+cap.sh: group=1450203 rc=0 sampled_group_peak_rss_kb=1864468 max_process_vmhwm_kb=1917568
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/x339/frozen1.json
+freeze_sealed_engine: wrote /tmp/x339/frozen1.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1450828 rc=0 sampled_group_peak_rss_kb=19844 max_process_vmhwm_kb=21408
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/x339/frozen2.json
+freeze_sealed_engine: wrote /tmp/x339/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1450880 rc=0 sampled_group_peak_rss_kb=28836 max_process_vmhwm_kb=42156
+$ cmp /tmp/x339/frozen1.json /tmp/x339/frozen2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.326, `aa01c16`) | new (XCII.339) |
+| --- | --- | --- |
+| `emit` | `91c72a2b7c9d…` | `4b1dd7b69353…` |
+| `emit_x86` | `0b867ff4e897…` | `27374df3aff0…` |
+
+Full new digests: `emit` `4b1dd7b693536a8fde13a53baad795f9672c94f5dafc2e7d69e4171a18548a7b`
+(5,429,920 B), `emit_x86` `27374df3aff0329377bea45067a4769ef078058f97923b5d6102258234be8c6e`
+(5,285,216 B). `frozen.json` sha256 is
+`3dae04fc11b709b8597d05d6b96823db7f54be7326832691c1f9efb4dd58d883`; `manifest_sha256` is
+`4437f90f…` (the frozen target selection did not change); `egress: unverified`.
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and the
+sealed ARM `muladd10` was **not** probed. `tools/madd_prelude_x86_check.ml` is a non-sealed script
+and is intentionally not added to the sealed kernel-script set; the sealed set is ARM.
