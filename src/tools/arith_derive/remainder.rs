@@ -1057,8 +1057,20 @@ impl RemainderGhost {
         len_p: &str,
         state: &str,
     ) -> RemainderGhost {
+        Self::from_decoded_in_state(result, body_index, len_p, state, "armstate")
+    }
+
+    /// XCII.338: the architecture-parametric fallback.  `state_type` is the HOL
+    /// state type the read is stated over (`armstate`/`x86state`).
+    pub fn from_decoded_in_state(
+        result: &str,
+        body_index: &str,
+        len_p: &str,
+        state: &str,
+        state_type: &str,
+    ) -> RemainderGhost {
         RemainderGhost {
-            expression: canonical_complement(result, body_index, len_p, state),
+            expression: canonical_complement(result, body_index, len_p, state, state_type),
             derived: false,
         }
     }
@@ -1076,12 +1088,24 @@ impl RemainderGhost {
         len_p: &str,
         state: &str,
     ) -> RemainderGhost {
+        Self::from_discovered_in_state(split, result, body_index, len_p, state, "armstate")
+    }
+
+    /// XCII.338: the architecture-parametric derivation path.
+    pub fn from_discovered_in_state(
+        split: &RemainderSplit,
+        result: &str,
+        body_index: &str,
+        len_p: &str,
+        state: &str,
+        state_type: &str,
+    ) -> RemainderGhost {
         debug_assert!(
             split.is_memory_partition(),
             "a discovered remainder must be a memory-sum partition"
         );
         RemainderGhost {
-            expression: canonical_complement(result, body_index, len_p, state),
+            expression: canonical_complement(result, body_index, len_p, state, state_type),
             derived: true,
         }
     }
@@ -1110,9 +1134,15 @@ impl RemainderGhost {
     }
 }
 
-fn canonical_complement(result: &str, body_index: &str, len_p: &str, state: &str) -> String {
+fn canonical_complement(
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    state: &str,
+    state_type: &str,
+) -> String {
     format!(
-        "nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) ({state}:armstate)))"
+        "nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) ({state}:{state_type})))"
     )
 }
 
