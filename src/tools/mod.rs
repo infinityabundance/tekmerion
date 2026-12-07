@@ -8,6 +8,7 @@ pub mod arith_derive;
 pub mod attempt_id;
 pub mod attempt_lifecycle;
 pub mod cegis;
+pub mod certificate;
 pub mod cfg;
 pub mod challenge;
 pub mod closed_loop;

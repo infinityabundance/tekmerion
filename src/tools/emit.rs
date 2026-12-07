@@ -28271,6 +28271,9 @@ struct EmitArgs {
     /// Explicit operation token (T11.50.1, second milestone).  When set, it
     /// replaces the token derived from a task id.
     op: Option<String>,
+    /// XCII.280: when set, write a certificate ledger alongside the emitted
+    /// answer. Absent means no ledger and no change to the tactic bytes.
+    certificates_out: Option<String>,
     guard: guard::ModeArgs,
 }
 
@@ -28284,6 +28287,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut theorem = None;
     let mut object = None;
     let mut op = None;
+    let mut certificates_out = None;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -28305,6 +28309,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             object = Some(PathBuf::from(v));
         } else if let Some(v) = guard::take_value(argv, &mut i, "--op") {
             op = Some(v);
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--certificates-out") {
+            certificates_out = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--sealed-manifest") {
             guard_args.sealed_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-tag") {
@@ -28347,6 +28353,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         theorem,
         object,
         op,
+        certificates_out,
         guard: guard_args,
     })
 }
@@ -28372,6 +28379,34 @@ fn write_outputs(
             .join(" ");
         fs::write(dest, format!("{body}\n")).map_err(|e| format!("{dest}: {e}"))?;
     }
+    Ok(())
+}
+
+/// XCII.280: write a certificate ledger for a successfully emitted answer.
+/// Additive: it never touches the tactic bytes, and is only called after the
+/// tactic has been written. `tactic` is the exact emitted artifact whose SHA-256
+/// the ledger records.
+fn write_certificate_ledger(
+    path: &str,
+    arch: &str,
+    task: &str,
+    op: &str,
+    tactic: &str,
+) -> std::result::Result<(), String> {
+    let ledger = crate::tools::certificate::build_answer_ledger(
+        arch,
+        task,
+        op,
+        tactic,
+        strict_cert_requested(),
+    );
+    let p = Path::new(path);
+    if let Some(parent) = p.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+    }
+    fs::write(p, ledger.render()).map_err(|e| format!("{path}: {e}"))?;
     Ok(())
 }
 
@@ -28589,6 +28624,12 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         &info.accumulate,
     )
     .map_err(EmitError::Other)?;
+    if let Some(path) = &args.certificates_out {
+        if args.mode == "answer" {
+            write_certificate_ledger(path, "arm", &info.task, &op, &text)
+                .map_err(EmitError::Other)?;
+        }
+    }
     println!(
         "wrote {} mode={} task={} accumulate={:?} bytes={}",
         args.out,
@@ -28672,6 +28713,12 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
         &info.accumulate,
     )
     .map_err(EmitError::Other)?;
+    if let Some(path) = &args.certificates_out {
+        if args.mode == "answer" {
+            write_certificate_ledger(path, "x86", &info.task, &op, &text)
+                .map_err(EmitError::Other)?;
+        }
+    }
     println!(
         "wrote {} mode={} task={} entry={} last={} neg={} accumulate={:?} bytes={}",
         args.out,

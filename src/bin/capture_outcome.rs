@@ -104,6 +104,7 @@ use std::process::ExitCode;
 use sha2::{Digest, Sha256};
 
 use tekmerion::tools::arith_derive::SemanticContextId;
+use tekmerion::tools::certificate;
 use tekmerion::tools::residual::{
     parse_capture_output, ConstructionIdentity, ExactResidual, Goal, InductionRule, ObligationId,
     ObligationPhase, ResidualStatus,
@@ -1409,6 +1410,8 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
     let mut attempt = None;
     let mut adjudicate_exit = None;
     let mut adjudicator_log = None;
+    let mut ledger_in = None;
+    let mut observed_out = None;
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -1437,6 +1440,8 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
                 );
             }
             "--adjudicator-log" => adjudicator_log = Some(take(value)?),
+            "--ledger-in" => ledger_in = Some(take(value)?),
+            "--observed-out" => observed_out = Some(take(value)?),
             other => return Err(format!("unknown argument {other:?}")),
         }
         i += 2;
@@ -1467,6 +1472,57 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
     };
     let outcome = classify(&transcript, exit_code, adjudicate);
     println!("{}", outcome.json(problem.as_str(), attempt.as_str()));
+    // XCII.280: when a ledger is supplied, apply the observed outcome to it.
+    // This never changes the capture's own semantics or exit code; a malformed
+    // ledger is reported and the observed output is not written.
+    match (ledger_in.as_deref(), observed_out.as_deref()) {
+        (Some(ledger_path), Some(out_path)) => {
+            let bytes = match fs::read(ledger_path) {
+                Ok(b) => b,
+                Err(e) => {
+                    eprintln!("CERTIFICATE_LEDGER_INVALID cannot read {ledger_path}: {e}");
+                    return Ok(2);
+                }
+            };
+            let mut ledger = match certificate::CertificateLedger::parse(&bytes) {
+                Ok(l) => l,
+                Err(reason) => {
+                    eprintln!("CERTIFICATE_LEDGER_INVALID {reason}");
+                    return Ok(2);
+                }
+            };
+            let observed = match &outcome {
+                Outcome::Closed { .. } => certificate::Observed::Closed,
+                Outcome::Residual { .. } => certificate::Observed::Residual,
+                Outcome::TacticFailed { .. } => certificate::Observed::TacticFailed,
+                Outcome::ProcessFailed { .. } => certificate::Observed::ProcessFailed,
+                Outcome::Unobservable { .. } => certificate::Observed::Unobservable,
+            };
+            certificate::adjudicate_ledger(&mut ledger, observed, false);
+            fs::write(out_path, ledger.render())
+                .map_err(|e| format!("cannot write {out_path}: {e}"))?;
+            let strict_closed = ledger
+                .records
+                .iter()
+                .filter(|r| r.adjudication == certificate::Adjudication::StrictClosed)
+                .count();
+            let strict_failed = ledger
+                .records
+                .iter()
+                .filter(|r| r.adjudication == certificate::Adjudication::StrictFailed)
+                .count();
+            println!(
+                "CERTIFICATE_LEDGER records={} strict_closed={} strict_failed={}",
+                ledger.records.len(),
+                strict_closed,
+                strict_failed
+            );
+        }
+        (None, None) => {}
+        _ => {
+            return Err("--ledger-in and --observed-out must be given together".to_string())
+        }
+    }
     Ok(outcome.exit_code())
 }
 
