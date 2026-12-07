@@ -15530,7 +15530,11 @@ several items are already partly landed; each is recorded with its actual status
   close. Recorded in `research/receipts/xcii289-madd-dsfb-ablation.md` and as an `ablation` field
   on P3 in `research/axis-a/madd-obligations.json` (construction provenance unchanged).
   **Remaining:** the same ablation for the zero-trip ghost and the shift path, and a multi-task
-  matched study before any broad DSFB claim.
+  matched study before any broad DSFB claim. Note: the zero-trip ghost is **not** a textual
+  ablation — `RemainderGhost::from_discovered` and `from_decoded` produce the same complement text
+  by construction (`src/tools/arith_derive/remainder.rs:1039-1087`); the distinction is provenance
+  (`Derivation::Discovered` vs `Fallback`), not output. The remaining causal question there is
+  whether the *decision to emit a complement* depends on the discovery.
 - [x] **T11.49.9.2** Record the provenance caveat: withholding familiar public proof files at
   runtime is not the same as testing genuinely unseen, post-freeze binaries; the pilot is a
   capability boundary, not an unseen-code generalisation result. — **Done (XCII.282).** Stated in
