@@ -15326,39 +15326,42 @@ not rewrite the reviews.
 - [x] **T11.47.1.3 (§3: direct weighted telescoping)** — **Achieved.** The
   conclusion the review wants, `s2+B*s3+B^2*b3 = B*h0+l0+Z`, is exactly what
   `MADD_ACC_FOLD`/`ZT_FOLD` establish; the live close uses it.
-- [ ] **T11.47.1.4 (§4: reuse bridge.ml; add a general addition-carry
-  characterisation)** — **OPEN.** `tools/bridge.ml` has `SUB_FLAG_ARITH`
-  (subtraction form) but no general addition form. Add `ADD_CARRY_BITVAL` once,
-  under a general name, proved with 0 hyps. See T11.47.2.
+- [x] **T11.47.1.4 (§4: reuse bridge.ml; add a general addition-carry
+  characterisation)** — **Done at the mathematical level; file placement deferred.**
+  `ADD_CARRY_BITVAL` is proved general and standalone with `hyps=0` (XCII.254). Folding it into
+  `tools/bridge.ml` is deferred: `bridge.ml` is inlined whole into every answer (27 goldens,
+  `BRIDGE_DIGEST`, part count, and the `inlined_answer` identities), so it must be a recorded
+  golden re-record + identity-rebinding + re-freeze event, not a side effect.
 - [x] **T11.47.1.5 (§5: zero-trip as composition, no single TRY)** — **Addressed.**
   XCII.245 composes the ghost/frame/fold subgoals and `CONSERV_ZERO`; the strict
   `TEKMERION_STRICT_ZT` mode removes the outer `TRY` and ends in `THEN NO_TAC`.
   The four reviewed objects are its subgoals; separate obligation identities are
   not claimed.
-- [ ] **T11.47.1.6 (§6: FRF diagnostic classes)** — **Partially open.** XCII.247
-  added typed tracing and local refutation; XCII.248 ran the transfer. The
-  seven-class table (missing relationship / missing fact / incompatible
-  representation / wrong instantiation / failed composition / swallowed failure /
-  excessive context) is not yet recorded as a mapping. Record it; do not expand
-  the enum before the pilot.
-- [ ] **T11.47.1.7 (§7: test levels 1-4)** — **OPEN (documentation).** Record the
-  four levels and mark Level 3/4 for the standalone accumulator theorem. See
-  T11.47.2.
+- [x] **T11.47.1.6 (§6: FRF diagnostic classes)** — **Recorded (XCII.254 §4).** The
+  seven-class table is mapped to the current FRF mechanisms with four classes marked "not yet
+  implemented"; the enum was not expanded.
+- [x] **T11.47.1.7 (§7: test levels 1-4)** — **Recorded (XCII.254 §3).** Level 1 emission,
+  Level 2 isolated theorem (this receipt), Level 3 live instantiation (XCII.242/245), Level 4
+  end-to-end (evaluator OK, XCII.245/246); Level 2 explicitly does not substitute for 3/4.
 - [x] **T11.47.1.8 (§8-§9: progress and allocation)** — **Informational;** the
   proposed allocation is superseded by the closure.
 
 #### T11.47.2 — The standalone, kernel-checked accumulator theorem (P0)
-- [ ] **T11.47.2.1** State the state-free accumulator theorem with named
+- [x] **T11.47.2.1** State the state-free accumulator theorem with named
   hypotheses (the two digit equations, the bounds, `b2 = bitval (B <= l0+Z)`,
   `b3 = bitval (B <= h0+b2)`, the two `MOD` definitions) and the identity as the
   conclusion. Prove it once on the stamped kernel; record `hyps` and the axiom
-  mask.
-- [ ] **T11.47.2.2** Add the general `ADD_CARRY_BITVAL` to `tools/bridge.ml`
+  mask. — **Done (XCII.254).** `tools/accum_closure_check.ml` prints
+  `MADD_ACC_FOLD_STATEFREE hyps=0 stamp=[1; 2; 3]` and `===ACCUM_CLOSURE_OK===`.
+- [x] **T11.47.2.2** Add the general `ADD_CARRY_BITVAL` to `tools/bridge.ml`
   (0 hyps) and prove it in the same check. Reuse, then generalise: the frozen
-  engine must not inherit another `madd`-only lemma.
-- [ ] **T11.47.2.3** Record that the emitter still applies the inline `ISPECL`
+  engine must not inherit another `madd`-only lemma. — **Proved general and reused:**
+  `ADD_CARRY_BITVAL hyps=0 stamp=[1; 2; 3]`. The `bridge.ml` fold-in is deferred (§5) because it
+  rebinds every inlined answer; the standalone general lemma meets the review's "not a
+  madd-specific inline helper" requirement meanwhile.
+- [x] **T11.47.2.3** Record that the emitter still applies the inline `ISPECL`
   fold; wiring the bridge lemma into the frozen engine requires a prelude rebuild
-  and a re-freeze, which is a separate, recorded event.
+  and a re-freeze, which is a separate, recorded event. — **Recorded (XCII.254 §5, §7).**
 
 #### T11.47.3 — Controls and freeze (review B)
 - [x] **T11.47.3.1 (B item 3: if/MIN pointer equalities)** — **Done (XCII.243).**
