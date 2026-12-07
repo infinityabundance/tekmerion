@@ -15462,13 +15462,15 @@ several items are already partly landed; each is recorded with its actual status
 - [ ] **T11.49.3.1** The emitter still applies an inline `ISPECL` of `MADD_ACC_FOLD`, not
   `MADD_ACC_FOLD_STATEFREE`. Wire the standalone theorem with `MATCH_MP` as part of the §5.2
   re-freeze, so the close is general rather than madd-shaped.
-- [ ] **T11.49.3.2** Fix the XCII.254 receipt inconsistency: it says the proof text comes from
-  `emit.rs`; the check script carries its own tactic. State the provenance precisely.
+- [x] **T11.49.3.2** Fix the XCII.254 receipt inconsistency: it says the proof text comes from
+  `emit.rs`; the check script carries its own tactic. State the provenance precisely. — **Done
+  (XCII.262).** Append-only §10 correction; the kernel result is unchanged.
 
 #### T11.49.4 — Ledger and evidence detail for madd (P1)
-- [ ] **T11.49.4.1** Record per-obligation construction in the madd evidence: P3 **discovered**,
+- [x] **T11.49.4.1** Record per-obligation construction in the madd evidence: P3 **discovered**,
   accumulator **certified-template**, zero-trip **template with a discovered ghost** — not the flat
-  `generated` label. Add a structured per-obligation field/receipt.
+  `generated` label. Add a structured per-obligation field/receipt. — **Done (XCII.262).**
+  `research/axis-a/madd-obligations.json`, ledger schema unchanged.
 - [ ] **T11.49.4.2** State the PROFILE units (seconds) wherever `4.763` is cited (done in .0.2;
   propagate to the receipts that quote it).
 
@@ -15479,9 +15481,9 @@ several items are already partly landed; each is recorded with its actual status
   belongs on the scoreboard.
 
 #### T11.49.6 — FRF calibration (P1)
-- [ ] **T11.49.6.1** Record the XCII.248 transfer as **one coarse-level false positive** in the FRF
+- [x] **T11.49.6.1** Record the XCII.248 transfer as **one coarse-level false positive** in the FRF
   calibration (coarse family matched, fine cause did not). This is a precision data point, not a
-  failure.
+  failure. — **Done (XCII.262).** `research/forensics/calibration.json`.
 
 #### T11.49.7 — Generalise the accumulator theorem (P1)
 - [ ] **T11.49.7.1** Generalise `MADD_ACC_FOLD_STATEFREE` from 64-bit limbs to an arbitrary
