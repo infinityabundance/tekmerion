@@ -229,3 +229,43 @@ evaluation has not been run.**
 - No real withheld family is included in this commit.
 - `proved` is an emission event; it is not a theorem and not an independent acceptance.
 - No number in this protocol or the harness is a claim about the frontier.
+
+## 13. Probe-exposure disclosure and the no-probe rule (XCII.316)
+
+**The rule, now binding.** No construction attempt may be made on a sealed target except the
+registered run. "Construction attempt" means running the engine on a sealed object/specification and
+using its refusal diagnostics to choose development work.
+
+**What has already happened (disclosed).** Before this rule, the engine was run on all 12 sealed
+targets three times to check dispatch and parser coverage:
+
+- XCII.273 (`research/receipts/xcii273-sealed-object-driven-probe.md`): the ARM object-driven probe.
+- XCII.274 (`research/receipts/xcii274-object-driven-x86.md`): the x86 CLI probe.
+- XCII.278/279 (`xcii278-sealed-spec-shapes.md`, `xcii279-sealed-x86-shapes.md`): the parser was
+  taught the postcondition shapes the targets use.
+
+The diagnostics those probes produced are part of the disclosed exposure. They named the shapes
+`divrem_const`, `muladd_const`, `div_exact`, `amont_lowdigits`, `const_pow_mod`, `linear_minus`,
+`word_mod`, `pow_mod`, and the route gaps for `ksqr_16_32`, `kmul_16_32` and `montredc`. Those
+shapes are general and are now part of the parser; the *routes* must not be built by iterating
+against the sealed targets. The targets' upstream proof text was never opened; only the objects, the
+approved specifications, and the engine's own refusals were observed.
+
+**Why this matters.** A route built because sealed `muladd10` refused is development guided by the
+test set. Such a route cannot support an independent-synthesis claim, even if it later closes the
+target. The correct construction path is:
+
+1. pick development-exposed analogues **outside** the sealed set with the same shapes
+   (constant multiply-accumulate, division by a word, Montgomery reduction);
+2. build and validate the general route on those analogues, including an observed strict ledger and
+   a noop control that fires;
+3. close the sealed target through the already-validated general route in the registered run.
+
+**The dry-run gate.** The pilot may run only when, for each targeted stratum, an exposed analogue
+has produced an observed `strict-closed` certificate in a certificate ledger **and** its noop control
+has produced a `strict-failed` record (the `tools/strict_endpoint.py` control rule). A pilot run
+before that gate is a guaranteed zero by construction and must not be reported as a result.
+
+**What this does not change.** The target set, the manifest digest, the pre-registered endpoint and
+the strata predictions are unchanged. This section adds a development-discipline rule and a
+disclosure; it does not alter the experiment.
