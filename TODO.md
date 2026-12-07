@@ -15464,8 +15464,10 @@ several items are already partly landed; each is recorded with its actual status
   (XCII.259 made the order decoded; the fallback should be an error, not a guess). — **Done
   (XCII.268).** The madd accumulator close returns `EmitError` when fewer than three word roles; the
   unrelated close at ~14780 is untouched.
-- [ ] **T11.49.2.5** Re-freeze after .2–.4 (record the superseded hash; nothing has run, so this
-  is legitimate).
+- [x] **T11.49.2.5** Re-freeze after .2–.4 (record the superseded hash; nothing has run, so this
+  is legitimate). — **Done (XCII.269).** All §5.2 fences applied (XCII.258/265/268); release
+  rebuilt at HEAD `2911712`; `emit 25e5f5ee…→f5928913…`, `emit_x86 e869e541…→79454146…`; superseded
+  freeze kept as `frozen-superseded-2911712.json`; manifest `4437f90f…`, `egress: unverified`.
 
 #### T11.49.3 — Wire the standalone accumulator theorem (P0)
 - [ ] **T11.49.3.1** The emitter still applies an inline `ISPECL` of `MADD_ACC_FOLD`, not
@@ -15540,7 +15542,9 @@ reviews and what is already done.
   decoded adds/adcs gate (XCII.265, T11.49.2.2).
 - [ ] **T11.50.0.3** The frozen engine predates XCII.258–265, so it must be re-frozen before any
   experiment evaluates the latest constructor; record the superseded hash. Egress remains
-  `unverified` in `frozen.json`; record that as a standing limitation.
+  `unverified` in `frozen.json`; record that as a standing limitation. — **Done (XCII.269)** for the
+  §5.2 fences; egress `unverified` retained; a later change (e.g. object-driven dispatch) supersedes
+  it and must be recorded the same way.
 
 #### T11.50.1 — Object-driven construction entry point (P0)
 - [ ] **T11.50.1.1** Replace task-name dispatch with `construct(object, specification, context,
