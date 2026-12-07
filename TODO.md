@@ -15575,6 +15575,11 @@ several items are already partly landed; each is recorded with its actual status
   not capped). Combined with XCII.302: **141/141 reduced-default (`Empty`) tasks are judge-attested
   `OK`**. `research/axis-a/dependency-attestation.json` + receipt. Coverage unchanged (254/898);
   this attests the new artifacts, it adds no coverage.
+- [x] **T11.49.10.3** Attest the remaining 22 solver-assisted SAT-fallback answers, completing the
+  current-default corpus. — **Done (XCII.313).** **22/22 `OK`**, 0 fail (stamp `eval-20261207_150642`,
+  not capped). Final tally: **210/210 generated current-default artifacts carry a judge `OK`**
+  (141 reduced + 25 NonEmpty + 44 SAT). `research/axis-a/current-default-attestation.json` + receipt.
+  Coverage unchanged (254/898).
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
