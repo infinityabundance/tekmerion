@@ -38,6 +38,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_BREAK_ACC",
     "TEKMERION_BREAK_P3",
+    "TEKMERION_BREAK_ZT",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
@@ -49,6 +50,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_SIM_BACKEND",
     "TEKMERION_STRICT_ACC",
     "TEKMERION_STRICT_P3",
+    "TEKMERION_STRICT_ZT",
 ];
 
 /// Variables the **OCaml bridge** (`tools/*.ml`, invoked by the emitter) reads.
@@ -71,6 +73,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_BREAK_ACC",
     "TEKMERION_BREAK_P3",
+    "TEKMERION_BREAK_ZT",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
@@ -86,6 +89,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_SLICE_DEBUG",
     "TEKMERION_STRICT_ACC",
     "TEKMERION_STRICT_P3",
+    "TEKMERION_STRICT_ZT",
 ];
 
 /// The behavioural flags that change the reasoning path but are not
@@ -503,6 +507,7 @@ mod tests {
         env.insert("TEKMERION_ALG_CLOSE".to_string(), None);
         env.insert("TEKMERION_BREAK_ACC".to_string(), None);
         env.insert("TEKMERION_BREAK_P3".to_string(), None);
+        env.insert("TEKMERION_BREAK_ZT".to_string(), None);
         env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);
         env.insert("TEKMERION_EMPTY_LEMMA_INDEX".to_string(), None);
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
@@ -521,6 +526,7 @@ mod tests {
         env.insert("TEKMERION_SLICE_DEBUG".to_string(), None);
         env.insert("TEKMERION_STRICT_ACC".to_string(), None);
         env.insert("TEKMERION_STRICT_P3".to_string(), None);
+        env.insert("TEKMERION_STRICT_ZT".to_string(), None);
         EffectiveConfig::from_entries(env, mint(true, false)).expect("sample config")
     }
 
