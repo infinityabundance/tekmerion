@@ -12784,6 +12784,53 @@ fn break_zero_trip_close(core: &str) -> String {
     }
 }
 
+/// XCII.268 (T11.49.2.3): the decoded `cmp; csel lo; subs; csel hs; subs; b.ls`
+/// clamp-and-skip idiom.
+///
+/// [`prologue_branch_decision`] asserts the exact extent conditional the `b.ls`
+/// guard builds from a `min(i+1,m)` clamp (`csel lo`) and a clamped
+/// `max(0,(i+1)-n)` difference (`subs`/`csel hs`).  Accepting any
+/// `is_control_branch` was the 5.2 gap: a plan with a different pre-head branch
+/// would receive a `madd`-shaped decision under `TRY`.  This predicate gates the
+/// decision on the *decoded* shape: the last control branch before the inner
+/// head must be `b.ls`, and the five steps immediately before it must be
+/// exactly `cmp`, `csel ... lo`, `subs`, `csel ... hs`, `subs`.  It reads the
+/// mnemonics, the `csel` condition operand and the decoded inner-head position;
+/// no routine name and no literal step number.
+pub fn decoded_padown_idiom(
+    steps: &[derive::Step],
+    body: &arith_derive::BodyDecomposition,
+) -> bool {
+    let inner_head = body.inner.0;
+    if inner_head == 0 {
+        return false;
+    }
+    // The last control branch whose 1-based position is strictly before the
+    // inner head.  `steps` is 0-based; the decomposition is 1-based.
+    let branch = (0..inner_head.saturating_sub(1))
+        .rev()
+        .find(|&i| steps.get(i).is_some_and(|step| is_control_branch(&step.mnemonic)));
+    let Some(branch) = branch else {
+        return false;
+    };
+    if !steps[branch].mnemonic.eq_ignore_ascii_case("b.ls") || branch < 5 {
+        return false;
+    }
+    let pre = &steps[branch - 5..branch];
+    let is_csel = |step: &derive::Step, cond: &str| {
+        step.mnemonic.eq_ignore_ascii_case("csel")
+            && step
+                .operands
+                .last()
+                .is_some_and(|operand| operand.eq_ignore_ascii_case(cond))
+    };
+    pre[0].mnemonic.eq_ignore_ascii_case("cmp")
+        && is_csel(&pre[1], "lo")
+        && pre[2].mnemonic.eq_ignore_ascii_case("subs")
+        && is_csel(&pre[3], "hs")
+        && pre[4].mnemonic.eq_ignore_ascii_case("subs")
+}
+
 /// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
 /// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
 /// build.  `taken = true` states the condition (zero extent, `b.ls` taken),
@@ -13425,20 +13472,37 @@ pub fn inner_padown_close_checked(
         .filter(|(lo, hi)| lo <= hi && *hi <= steps.len())
         .map(|(lo, hi)| &steps[lo..hi]);
     let ordered = accumulator_word_order(body_steps, arch, &word_writes);
-    // These fallbacks are only for a *missing* word role (a non-`madd` body),
-    // never for reordering a complete set of three.
+    // XCII.268 (T11.49.2.4): the accumulator close needs three ordered word
+    // roles.  Refuse rather than default to `X6`/`X7`/`X8` when the role map
+    // does not expose them: the old fallbacks let a non-`madd` body emit a
+    // `madd`-shaped close over registers it never decoded (5.2 row 16).
     let low_reg = ordered
         .first()
         .cloned()
-        .unwrap_or_else(|| "X6".to_string());
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "the accumulator close needs three word roles; decoded {}",
+                ordered.len()
+            ))
+        })?;
     let mid_reg = ordered
         .get(1)
         .cloned()
-        .unwrap_or_else(|| "X7".to_string());
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "the accumulator close needs three word roles; decoded {}",
+                ordered.len()
+            ))
+        })?;
     let high_reg = ordered
         .get(2)
         .cloned()
-        .unwrap_or_else(|| "X8".to_string());
+        .ok_or_else(|| {
+            EmitError::Other(format!(
+                "the accumulator close needs three word roles; decoded {}",
+                ordered.len()
+            ))
+        })?;
     // XCII.238 (T11.44.5): the prologue and the zero-trip must keep the
     // pre-state.  `ARM_ACCSTEPS_TAC` is `ARM_XACCSTEPS_TAC`, whose step is
     // `ARM_SINGLE_STEP_TAC`; that applies `DISCARD_OLDSTATE_TAC`, erasing every
@@ -13684,6 +13748,14 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // decided from the extent dichotomy first.  The split length is read from
     // the decoded `steps`, not a hard-coded offset.
     let prologue_split = (|| -> Option<usize> {
+        // XCII.268 (T11.49.2.3): only split and emit the `b.ls` decision when
+        // the decoded preamble is the `cmp;csel lo;subs;csel hs;subs;b.ls`
+        // clamp-and-skip idiom.  A plan whose pre-head branch is any other
+        // control branch keeps the generic simulation arm below instead of a
+        // `madd`-shaped decision under `TRY`.
+        if !decoded_padown_idiom(steps, body) {
+            return None;
+        }
         let addr_of = |text: &str| -> Option<i64> {
             text.rsplit("0x")
                 .next()
@@ -14480,6 +14552,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // (`P_k = 0`).  The whole attempt is `TRY`-guarded: if any obligation does
     // not attach, the zero-trip goal is left observable, never raised.
     let zero_attempt = (|| -> Option<String> {
+        // XCII.268 (T11.49.2.3): the taken `b.ls` decision is emitted only for
+        // the decoded clamp-and-skip idiom; otherwise the zero-trip goal is left
+        // observable (the `ALL_TAC` arm) rather than handed a `madd`-shaped
+        // branch decision under `TRY`.
+        if !decoded_padown_idiom(steps, body) {
+            return None;
+        }
         let addr_of = |text: &str| -> Option<i64> {
             text.rsplit("0x")
                 .next()
