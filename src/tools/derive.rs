@@ -31,7 +31,7 @@
 //! The result is a sorted list of 1-based step numbers, matching the numbering
 //! the ARM simulation uses (instruction 1 is the first word in the ELF `.text`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One machine-code instruction, as parsed from an ELF disassembly.
 ///
@@ -1008,6 +1008,108 @@ pub fn derive_accumulate_with(
     derived
 }
 
+/// Order accumulator register tokens by the carry dependency graph.
+///
+/// A word's significance is a fact of the decoded carry chain, not of the order
+/// in which registers happen to be written first: a schedule may initialise the
+/// high word early and only fold it into the chain later.  The chain starts at
+/// the unique link that writes the carry without reading it (the `adds`); each
+/// later link reads that carry and -- when it writes the flag -- produces the
+/// carry for the next link (the `adcs`), until the final link materialises the
+/// incoming carry into the top word (the plain `adc`).  Ordering the words by
+/// their position in that chain gives their significance order.
+///
+/// `tokens` are accumulator register spellings in either architecture's case;
+/// the result is a permutation of exactly those spellings.  The function returns
+/// `None` -- never a guess -- when the tokens do not form a single chain: no
+/// unique start, a link whose destination is not one of the tokens, a flag write
+/// that clobbers the carried flag before the next consumer, a repeated word, or
+/// tokens left over when the chain terminates.
+pub fn carry_chain_order(steps: &[Step], arch: &str, tokens: &[String]) -> Option<Vec<String>> {
+    if tokens.is_empty() {
+        return Some(Vec::new());
+    }
+    let arch = normalize_arch(arch);
+    let table = if arch == "x86" {
+        x86_semantics()
+    } else {
+        default_semantics()
+    };
+    let semantics: Vec<InstructionSemantics> = steps
+        .iter()
+        .map(|step| {
+            table
+                .get(canonical_mnemonic(&step.mnemonic, arch).as_str())
+                .copied()
+                .unwrap_or(NO_SEMANTICS)
+        })
+        .collect();
+    // The canonical destination register of a value-writing add/sub form.
+    let dest = |i: usize| -> Option<String> {
+        let sem = &semantics[i];
+        sem.form?;
+        canonical_register(dest_operand(&steps[i], sem)?).map(|(register, _)| register)
+    };
+    // Canonical token -> its position in the caller's list.  A non-register or a
+    // repeated token cannot be part of a single chain.
+    let mut index_by_token: BTreeMap<String, usize> = BTreeMap::new();
+    for (position, token) in tokens.iter().enumerate() {
+        let canonical = canonical_register(token)?.0;
+        if index_by_token.insert(canonical, position).is_some() {
+            return None;
+        }
+    }
+    // The chain starts at the unique link that writes the carry without reading
+    // it and whose destination is one of the accumulator words.
+    let mut start = None;
+    for (i, sem) in semantics.iter().enumerate() {
+        if !(sem.writes_carry && !sem.reads_carry) {
+            continue;
+        }
+        let Some(register) = dest(i) else { continue };
+        if !index_by_token.contains_key(&register) {
+            continue;
+        }
+        if start.is_some() {
+            return None;
+        }
+        start = Some(i);
+    }
+    let mut producer = start?;
+    let mut order = Vec::with_capacity(tokens.len());
+    let mut seen = BTreeSet::new();
+    let first = dest(producer)?;
+    order.push(tokens[index_by_token[&first]].clone());
+    seen.insert(first);
+    while order.len() < tokens.len() {
+        // The next consumer is the first later step that reads the carry.  A
+        // flag *writer* before it would overwrite the carry being followed.
+        let mut consumer = None;
+        for (j, sem) in semantics.iter().enumerate().skip(producer + 1) {
+            if sem.reads_carry {
+                consumer = Some(j);
+                break;
+            }
+            if sem.writes_carry {
+                return None;
+            }
+        }
+        let consumer = consumer?;
+        let register = dest(consumer)?;
+        let &position = index_by_token.get(&register)?;
+        if !seen.insert(register) {
+            return None;
+        }
+        order.push(tokens[position].clone());
+        if !semantics[consumer].writes_carry {
+            // The chain terminates here; it must have covered every token.
+            return (order.len() == tokens.len()).then_some(order);
+        }
+        producer = consumer;
+    }
+    Some(order)
+}
+
 /// Canonicalise a register operand to its full-width architectural name and
 /// the width of the value the spelling refers to.
 ///
@@ -1877,5 +1979,90 @@ mod dependency_slice_tests {
             arith_chain_diagnosis(&body, &x86_semantics(), "x86", "rsi").issue,
             Some(ChainIssue::WidthMismatch)
         );
+    }
+}
+
+/// The carry-graph ordering (T11.50.4 / XCII.267).  Significance follows the
+/// producer-to-consumer carry chain, not the program order of first writes.
+#[cfg(test)]
+mod carry_chain_order_tests {
+    use super::*;
+
+    fn cstep(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    /// A crude first-write scan (destination operand first) used only to show
+    /// that the two orders genuinely disagree in this test.
+    fn first_write_order(steps: &[Step], tokens: &[&str]) -> Vec<String> {
+        let mut ordered: Vec<(usize, String)> = tokens
+            .iter()
+            .map(|token| {
+                let position = steps
+                    .iter()
+                    .position(|step| {
+                        step.operands
+                            .first()
+                            .is_some_and(|operand| operand.eq_ignore_ascii_case(token))
+                    })
+                    .unwrap_or(steps.len());
+                (position, token.to_string())
+            })
+            .collect();
+        ordered.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        ordered.into_iter().map(|(_, token)| token).collect()
+    }
+
+    /// The high word is first written early (`mov x8, xzr`) but only joins the
+    /// carry chain at the final `adc`.  First-write order says `x8, x6, x7`;
+    /// the carry graph says `x6, x7, x8`, and the graph must win.
+    #[test]
+    fn the_carry_graph_outranks_the_first_write() {
+        let steps = [
+            cstep(1, "mov", &["x8", "xzr"]),
+            cstep(2, "adds", &["x6", "x3", "x4"]),
+            cstep(3, "adcs", &["x7", "x3", "x4"]),
+            cstep(4, "adc", &["x8", "xzr", "xzr"]),
+        ];
+        let tokens = ["X6", "X7", "X8"];
+        assert_eq!(
+            first_write_order(&steps, &tokens),
+            vec!["X8", "X6", "X7"],
+            "the first-write order must disagree for this test to mean anything"
+        );
+        assert_eq!(
+            carry_chain_order(&steps, "arm", &tokens.map(str::to_string)),
+            Some(vec!["X6".to_string(), "X7".to_string(), "X8".to_string()])
+        );
+    }
+
+    /// Two words each start a carry chain (`adds` writing the flag without
+    /// reading it): there is no single chain, so the helper refuses.
+    #[test]
+    fn two_chain_starts_are_not_a_single_chain() {
+        let steps = [
+            cstep(1, "adds", &["x6", "x3", "x4"]),
+            cstep(2, "adds", &["x7", "x3", "x4"]),
+            cstep(3, "adc", &["x8", "xzr", "xzr"]),
+        ];
+        let tokens = ["X6".to_string(), "X7".to_string(), "X8".to_string()];
+        assert_eq!(carry_chain_order(&steps, "arm", &tokens), None);
+    }
+
+    /// A plain `add` between the links does not read the carry, so the chain is
+    /// broken: the remaining token is unreachable and the helper refuses.
+    #[test]
+    fn a_broken_link_is_not_a_single_chain() {
+        let steps = [
+            cstep(1, "adds", &["x19", "x3", "x4"]),
+            cstep(2, "add", &["x7", "x3", "x4"]),
+            cstep(3, "adc", &["x3", "xzr", "xzr"]),
+        ];
+        let tokens = ["X19".to_string(), "X7".to_string(), "X3".to_string()];
+        assert_eq!(carry_chain_order(&steps, "arm", &tokens), None);
     }
 }

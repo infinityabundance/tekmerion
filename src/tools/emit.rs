@@ -13222,6 +13222,30 @@ fn decoded_pair_carry_gate(
     prologue_step(second + 1).is_some_and(is_plain_adc)
 }
 
+/// XCII.267 (T11.50.4): the accumulator word order.
+///
+/// The words are ordered by their position in the decoded carry dependency
+/// graph when they form one chain.  When they do not (an unrelated word role, a
+/// broken chain, or a schedule the graph cannot resolve), the XCII.259
+/// first-write order -- `word_writes`, which the caller has sorted by first
+/// write and then by token -- is retained.  This is a decision, not a guess:
+/// [`derive::carry_chain_order`] returns `None` unless every token is one link
+/// of the same chain.
+fn accumulator_word_order(
+    body_steps: Option<&[derive::Step]>,
+    arch: &str,
+    word_writes: &[(String, usize)],
+) -> Vec<String> {
+    let tokens: Vec<String> = word_writes
+        .iter()
+        .map(|(register, _)| register.clone())
+        .collect();
+    match body_steps.and_then(|steps| derive::carry_chain_order(steps, arch, &tokens)) {
+        Some(order) if order.len() == tokens.len() => order,
+        _ => tokens,
+    }
+}
+
 /// XCII.236 (T11.44.2): the fallible renderer.  It returns
 /// [`EmitError::StrictUnavailable`] when a strict construction is requested and
 /// the certificate/ledger it needs is unavailable; it never degrades silently to
@@ -13385,29 +13409,35 @@ pub fn inner_padown_close_checked(
     }
     // XCII.259 (T11.44.8.1): the accumulator words are ordered by *significance*
     // -- the carry chain's low/mid/high words -- which is a decoded fact, not a
-    // property of the register token.  That order is the order in which the
-    // body's `adds`/`adcs`/`adc` sequence first writes each word (the same chain
-    // the prologue fixes).  The previous code read `roles.registers` in its
-    // `BTreeMap` key order; on ARM `madd` that happens to coincide with the
-    // significance order (`x6 < x7 < x8`), but it is a latent bug: a compiler
-    // that put the low word in `x19` and the high word in `x3` would have been
-    // read back-to-front.  Sort on the decoded first-write position; the
-    // register token is only a deterministic tie-break for two words first
-    // written at the same step.
+    // property of the register token.  XCII.267 (T11.50.4) derives that order
+    // from the carry dependency graph rather than the position of a word's first
+    // write: an interleaved schedule may first write a word early and fold it
+    // into the chain later.  The first-write position is retained as the
+    // deterministic fallback (and the tie-break) for tokens that do not form one
+    // chain.
     word_writes.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    // The body slice the chain lives in is the decoded inner range, matching the
+    // first-write scan above (`body_start..body.inner.1` in 1-based step
+    // numbers).
+    let body_steps = body_start
+        .checked_sub(1)
+        .zip(body.inner.1.checked_sub(1))
+        .filter(|(lo, hi)| lo <= hi && *hi <= steps.len())
+        .map(|(lo, hi)| &steps[lo..hi]);
+    let ordered = accumulator_word_order(body_steps, arch, &word_writes);
     // These fallbacks are only for a *missing* word role (a non-`madd` body),
     // never for reordering a complete set of three.
-    let low_reg = word_writes
+    let low_reg = ordered
         .first()
-        .map(|(register, _)| register.clone())
+        .cloned()
         .unwrap_or_else(|| "X6".to_string());
-    let mid_reg = word_writes
+    let mid_reg = ordered
         .get(1)
-        .map(|(register, _)| register.clone())
+        .cloned()
         .unwrap_or_else(|| "X7".to_string());
-    let high_reg = word_writes
+    let high_reg = ordered
         .get(2)
-        .map(|(register, _)| register.clone())
+        .cloned()
         .unwrap_or_else(|| "X8".to_string());
     // XCII.238 (T11.44.5): the prologue and the zero-trip must keep the
     // pre-state.  `ARM_ACCSTEPS_TAC` is `ARM_XACCSTEPS_TAC`, whose step is
@@ -29210,5 +29240,87 @@ mod decoded_pair_carry_gate_tests {
         let carry_steps = disasm::parse_disassembly(reads_carry);
         assert!(decoded_pair_carry_gate(&plain_steps, &body, &[1, 2]));
         assert!(!decoded_pair_carry_gate(&carry_steps, &body, &[1, 2]));
+    }
+}
+
+/// XCII.267 (T11.50.4): the emitter chooses the carry-graph order when the words
+/// form one chain and keeps the XCII.259 first-write order otherwise.
+#[cfg(test)]
+mod accumulator_word_order_tests {
+    use super::*;
+
+    fn step(index: usize, mnemonic: &str, operands: &[&str]) -> derive::Step {
+        derive::Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    /// `x8` is first written early but joins the chain last.  The emitter must
+    /// read the words as `X6, X7, X8`, not `X8, X6, X7`.
+    #[test]
+    fn the_carry_graph_wins_over_the_first_write() {
+        let steps = [
+            step(1, "mov", &["x8", "xzr"]),
+            step(2, "adds", &["x6", "x3", "x4"]),
+            step(3, "adcs", &["x7", "x3", "x4"]),
+            step(4, "adc", &["x8", "xzr", "xzr"]),
+        ];
+        // The first-write order the XCII.259 fallback would use.
+        let first_write = vec![
+            ("X8".to_string(), 1),
+            ("X6".to_string(), 2),
+            ("X7".to_string(), 3),
+        ];
+        assert_eq!(
+            accumulator_word_order(Some(&steps[..]), "arm", &first_write),
+            vec!["X6".to_string(), "X7".to_string(), "X8".to_string()]
+        );
+    }
+
+    /// The middle link is a plain `add`, so it does not consume the carry and the
+    /// chain is broken.  The helper refuses and the emitter keeps the first-write
+    /// order (`X19, X7, X3`, which also differs from the register-name order).
+    #[test]
+    fn a_non_single_chain_falls_back_to_the_first_write_order() {
+        let steps = [
+            step(1, "adds", &["x19", "x3", "x4"]),
+            step(2, "add", &["x7", "x3", "x4"]),
+            step(3, "adc", &["x3", "xzr", "xzr"]),
+        ];
+        let tokens = vec![
+            "X19".to_string(),
+            "X7".to_string(),
+            "X3".to_string(),
+        ];
+        assert_eq!(
+            derive::carry_chain_order(&steps, "arm", &tokens),
+            None,
+            "a broken chain must be refused, not guessed"
+        );
+        let first_write = vec![
+            ("X19".to_string(), 1),
+            ("X7".to_string(), 2),
+            ("X3".to_string(), 3),
+        ];
+        assert_eq!(
+            accumulator_word_order(Some(&steps[..]), "arm", &first_write),
+            vec!["X19".to_string(), "X7".to_string(), "X3".to_string()]
+        );
+    }
+
+    /// No body slice at all (a missing role/decomposition) also falls back.
+    #[test]
+    fn a_missing_body_falls_back_to_the_first_write_order() {
+        let first_write = vec![
+            ("X19".to_string(), 1),
+            ("X7".to_string(), 2),
+            ("X3".to_string(), 3),
+        ];
+        assert_eq!(
+            accumulator_word_order(None, "arm", &first_write),
+            vec!["X19".to_string(), "X7".to_string(), "X3".to_string()]
+        );
     }
 }
