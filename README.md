@@ -71,7 +71,7 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion has **114 generated text-s
 
 That is 28.29% corpus coverage (254/898) under the reported Pass@1 accounting; **643** are unsupported (no supported route) and **none** is a recorded failure. Historical failure verdicts are preserved in the [p521 CSV](research/receipts/xcii2-official-eval-p521.csv) next to the [superseding run](research/receipts/xcii9-official-eval-p521-triple.csv). **Solver split:** 185 of 254 are solver-free — the ARM Curve25519 doubling, the ARM p25519 `add`/`sub`/`neg` algebraic closes, the twelve schoolbook `mul`/`sqr` closes, the four Karatsuba 4×8/6×12 closes, the six x86 `mulx`/dual-carry closes, the four `MOD p` compositional closes, the six ARM and fourteen x86 Montgomery closes (including both `_alt` and non-`alt`), the four `AMONTMUL` variants, the 14 fixed-width select, zero-test and conditional modular-negation closes (XCII.36), the 14 ordered/equality comparison closes (XCII.46), the four variable-arith `optsub`/`optneg` borrow and conditional-negation closes (XCII.50), the two power-of-two write closes (XCII.52), and the eight modular-correction loop closes (XCII.53, disclosed ports), and the twelve bit/limb scan closes (XCII.55), the two XCII.65 generated `shl` closes, and the two XCII.67 generated `shr` closes, the XCII.85 generated generic variable-length `add` close and the XCII.88 shared-`arith_close_arm` generic `sub` close, the XCII.96 x86 generic `add` close, and the XCII.98 x86 generic `sub` close, the two XCII.99 Windows x64 `add`/`sub` closes, whose applied tails invoke none of `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH_KEEP_TAC`. The other 69 are solver-assisted (SAT/reference closes ending in `BRIDGE_FINISH_KEEP_TAC`, confirmed by an exit-127 shim on p256 tripling and halving). **Integrity exclusion:** the six non-`alt` ARM Montgomery `OK`s are *not* in this count — their proof cites a `…_CORE_CORRECT` theorem that the benchmark setup proves with `CHEAT_TAC`; see [`xcii18`](research/receipts/xcii18-montgomery-nonalt.md) §9. That route is disabled.
 
-**Coverage is not one number.** On the exact per-theorem axiom audit ([`xcii21`](research/receipts/xcii21-axiom-mask-audit.md)): **253/253** answers have no target-specific cheat; **253/253** are dependency-closed when replayed in the genuine pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}`, XCII.25/30/34/44/46/54/56), and **0/253** are closed in the benchmark's own cheated `ml_files` session under the strict three-axiom criterion, because the benchmark's `ml_files` prefix cheats the shared library wholesale (every proof touches 99-157 setup axioms). `OK` therefore means "valid under the benchmark's declared environment", not "valid from an empty base"; the trust base is stated, not hidden.
+**Coverage is not one number.** On the exact per-theorem axiom audit ([`xcii21`](research/receipts/xcii21-axiom-mask-audit.md)): **254/254** answers have no target-specific cheat; **254/254** are dependency-closed when replayed in the genuine pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}`, XCII.25/30/34/44/46/54/56/59/255), and **0/254** are closed in the benchmark's own cheated `ml_files` session under the strict three-axiom criterion, because the benchmark's `ml_files` prefix cheats the shared library wholesale (every proof touches 99-157 setup axioms). `OK` therefore means "valid under the benchmark's declared environment", not "valid from an empty base"; the trust base is stated, not hidden.
 
 **What solver-assisted does and does not mean.** In an assisted close the solver (`cadical`) only *searches*; what it emits is an LRAT refutation that is replayed inside the HOL Light kernel (`LRAT_REFUTE_GEN`). A wrong or adversarial solver therefore cannot produce a false theorem — it can only fail to produce one. The real cost of the assisted route is not trust but *size and headroom*: these closes carry hundreds of millions of kernel-replayed inferences, and two tripling tasks sit at 11.0% (ARM p521) and 12.9% (ARM p384) of the evaluator's 120 s budget. Replacing the most fragile of them with algebraic closes is a performance and dependency argument, not a soundness one.
 
@@ -293,17 +293,17 @@ Apache-2.0 OR MIT, at your option.
   (ordered-token coverage 0.8752); `arm.bignum_mul_4_8` moves from `mixed` to **structural**
   (0.5448). The full old-vs-new list is `research/receipts/xcii37-reclassifications.csv`.
 - **Four axes, measured separately** ([`xcii21`](research/receipts/xcii21-axiom-mask-audit.md), [`xcii25`](research/receipts/xcii25-dependency-closed-replay.md)):
-  1. benchmark acceptance — **253/253**;
-  2. no target-specific cheat — **253/253** (none depends on a `…_CORRECT`/`…_CORE_CORRECT` axiom);
-  3. **dependency-closed proof** — **253/253**: every accepted answer has been replayed in the genuine
+  1. benchmark acceptance — **254/254**;
+  2. no target-specific cheat — **254/254** (none depends on a `…_CORRECT`/`…_CORE_CORRECT` axiom);
+  3. **dependency-closed proof** — **254/254**: every accepted answer has been replayed in the genuine
      pinned upstream session, with axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` and zero
-     hypotheses (XCII.25/30/34/44/46/54/56; the replay set is held equal to the accepted set by
+     hypotheses (XCII.25/30/34/44/46/54/56/59/255; the replay set is held equal to the accepted set by
      `tests/xcii30_identity.rs`);
-  4. generated text-structural synthesis — **114/253** (the measured token class is 115
-     structural, but one is a disclosed port; the other 139 are 71 text-ports, 67 ambiguous
+  4. generated text-structural synthesis — **114/254** (the measured token class is 115
+     structural, but one is a disclosed port; the other 140 are 72 text-ports, 67 ambiguous
      `mixed` answers and 1 disclosed structural-provenance port; see
      [`xcii37`](research/receipts/xcii37-verification.md) and
      [`xcii65`](research/receipts/xcii65-shift-close.md)).
-  In the benchmark's cheated `ml_files` environment **0/253** are strictly closed; that is a
+  In the benchmark's cheated `ml_files` environment **0/254** are strictly closed; that is a
   property of the harness, not of the proofs — the same answers close against the genuine
   library. Never collapse these four numbers.
