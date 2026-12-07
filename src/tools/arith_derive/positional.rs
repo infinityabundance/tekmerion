@@ -37,7 +37,7 @@
 //! Nothing here names a routine, theorem or register set beyond the decoded
 //! symbols in the typed terms.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use super::eliminate::{LimbIndex, OuterComposition, OuterIndexRelation};
@@ -446,6 +446,39 @@ impl EntryBoundary {
                     word.clone()
                 } else {
                     format!("{factor}*{word}")
+                };
+                (degree, text)
+            })
+            .collect();
+        parts.sort_by_key(|part| std::cmp::Reverse(part.0));
+        parts
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect::<Vec<_>>()
+            .join(" + ")
+    }
+
+    /// The pre-loop carried words, lowered through the state role map.  A
+    /// versioned name (`x6@0`, `r14@0`) resolves at the entry point — its
+    /// `GHOST_INTRO_TAC` capture when one is bound, otherwise the entry-state
+    /// read — so the raw typed `@`-spelling never reaches the HOL quotation.
+    pub fn render_lowered(&self, roles: &StateRoleMap, point: ProgramPoint) -> String {
+        let mut parts: Vec<(usize, String)> = self
+            .terms
+            .iter()
+            .map(|(word, coefficient)| {
+                let (_, degree) = monomial(coefficient).expect("validated at construction");
+                let factor = degree_factor(degree, Base::Exp64);
+                let point = if word.ends_with("@0") {
+                    ProgramPoint::Entry
+                } else {
+                    point
+                };
+                let lowered = roles.lower_name(word, point);
+                let text = if factor.is_empty() {
+                    lowered
+                } else {
+                    format!("{factor}*{lowered}")
                 };
                 (degree, text)
             })
@@ -941,7 +974,7 @@ impl PositionalRelation {
                     // Name the inner binder distinctly from both the invariant's
                     // binder (`k`) and the rule's body variable (`i`), so neither
                     // can be shadowed by the sum's own binder.
-                    let binder = super::expr::fresh_binder(
+                    let binder = roles.freshen(
                         "j",
                         &[
                             &bound,
@@ -1347,11 +1380,110 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
                     "xzr" | "zr" | "wzr" | "#0" | "0" | "$0"
                 )
             });
-            matches!(mnemonic.as_str(), "mov" | "eor")
-                && destination.as_deref() == Some(word.as_str())
-                && zeroed_source
+            // `xor r, r` (x86) clears the register, the same decoded fact as the
+            // ARM `mov r, xzr` / `eor r, xzr, xzr` idioms.
+            let self_xor = mnemonic == "xor"
+                && step.operands.len() == 2
+                && step.operands[0]
+                    .trim()
+                    .eq_ignore_ascii_case(step.operands[1].trim());
+            let dest_is_word = destination.as_deref() == Some(word.as_str());
+            dest_is_word
+                && (self_xor || (matches!(mnemonic.as_str(), "mov" | "eor") && zeroed_source))
         })
     })
+}
+
+/// The decoded inner product operands of an x86 nested multiply-accumulate loop,
+/// as `(operand token, array token)` in the order the product spells them.
+///
+/// On x86 the inner body loads one operand into a register (`mov rax, …`) and
+/// feeds the other to the multiply as a memory operand (`mul qword ptr [r12]`),
+/// so the typed relation records the product operands by those decoded
+/// spellings.  The array each addresses is read from the `lea` pointer setup
+/// between the outer head and the inner head and the load's own address base, so
+/// no routine, register set or task name is baked in.  `None` unless exactly two
+/// operand loads into two distinct recorded arrays decode.
+pub fn x86_inner_operand_arrays(
+    steps: &[Step],
+    plan: &KernelPlan,
+    roles: &StateRoleMap,
+) -> Option<Vec<(String, String)>> {
+    let outer_head = pc_offset(&plan.outer_head)?;
+    let inner_head = pc_offset(&plan.inner_head)?;
+    let inner_test = pc_offset(&plan.inner_test)?;
+
+    // Pointer register -> array token, from `lea reg, [array + …]`.
+    let mut pointer_array: BTreeMap<String, String> = BTreeMap::new();
+    for step in steps
+        .iter()
+        .filter(|step| step.address >= outer_head && step.address < inner_head)
+    {
+        if !step.mnemonic.eq_ignore_ascii_case("lea") || step.operands.len() < 2 {
+            continue;
+        }
+        let dest = step.operands[0].trim().to_ascii_lowercase();
+        let Some(inside) = x86_bracket_contents(&step.operands[1]) else {
+            continue;
+        };
+        let base = x86_address_base(&inside);
+        if roles.arrays.contains_key(&role_key(&base)) {
+            pointer_array.insert(dest, base);
+        }
+    }
+
+    let mut operands: Vec<(String, String)> = Vec::new();
+    for step in steps
+        .iter()
+        .filter(|step| step.address >= inner_head && step.address <= inner_test)
+    {
+        let (token, memory) = match step.mnemonic.to_ascii_lowercase().as_str() {
+            "mov" if step.operands.len() >= 2 => {
+                let dest = step.operands[0].trim().to_ascii_lowercase();
+                if dest.is_empty() || dest.contains(['[', ']']) {
+                    continue;
+                }
+                (dest, &step.operands[1])
+            }
+            "mul" | "imul" | "mulq" if !step.operands.is_empty() => (
+                step.operands[0].trim().to_ascii_lowercase(),
+                &step.operands[0],
+            ),
+            _ => continue,
+        };
+        let Some(inside) = x86_bracket_contents(memory) else {
+            continue;
+        };
+        let base = x86_address_base(&inside);
+        if let Some(array) = pointer_array.get(&base) {
+            if !operands.iter().any(|(seen, _)| seen == &token) {
+                operands.push((token, array.clone()));
+            }
+        }
+    }
+    if operands.len() == 2 && operands[0].1 != operands[1].1 {
+        Some(operands)
+    } else {
+        None
+    }
+}
+
+/// The contents of the first `[…]` in a decoded x86 operand, if any.
+fn x86_bracket_contents(operand: &str) -> Option<String> {
+    let text = operand.trim();
+    let open = text.find('[')?;
+    let close = text.rfind(']')?;
+    (close > open).then(|| text[open + 1..close].to_string())
+}
+
+/// The base register of an x86 address expression (`rcx` in `rcx+rax*8`).
+fn x86_address_base(inside: &str) -> String {
+    inside
+        .split(['+', '-'])
+        .next()
+        .unwrap_or(inside)
+        .trim()
+        .to_ascii_lowercase()
 }
 
 // ---------------------------------------------------------------------------
@@ -1547,7 +1679,13 @@ pub fn inner_operand_indices(
     let inner = &index.inner_counter;
     let left = index.operand_left.coefficient(inner);
     let right = index.operand_right.coefficient(inner);
-    if left >= 0 || right <= 0 {
+    // The two loads walk the diagonal in opposite directions.  Which decoded
+    // operand is the increasing one depends on the load order (ARM loads the
+    // post-incremented pointer first, x86 the indexed load first), so the guard
+    // is orientation-agnostic; only the returned (increasing, decreasing)
+    // transforms are fixed, and the caller binds each to the operand array its
+    // address is based on.
+    if !((left < 0 && right > 0) || (left > 0 && right < 0)) {
         return Err(LoweringRefusal::NotADiagonal { left, right });
     }
     // The decoded diagonal start `a = max(0, k + 1 - n)`, expressed in the
@@ -2230,6 +2368,12 @@ pub struct StateRoleMap {
     /// supplied no decoded address derivation; the inner lowering then emits no
     /// pointer fact rather than guessing one.
     pub pointers: Vec<PointerComponent>,
+    /// Identifier tokens the target prelude defines as *constants* (`rax`, `r10`
+    /// on x86).  A rendered sum binder must not shadow one of these: HOL's
+    /// parser then reads the binder position as the constant and the quotation
+    /// fails to typecheck.  Empty for ARM, whose decoded lowercase tokens are not
+    /// prelude constants.
+    pub reserved_binders: BTreeSet<String>,
 }
 
 impl StateRoleMap {
@@ -2245,7 +2389,23 @@ impl StateRoleMap {
             operand_functions: BTreeMap::new(),
             renames: BTreeMap::new(),
             pointers: Vec::new(),
+            reserved_binders: BTreeSet::new(),
         }
+    }
+
+    /// Record a prelude constant name a rendered binder must avoid.
+    pub fn with_reserved_binder(mut self, name: impl Into<String>) -> StateRoleMap {
+        self.reserved_binders.insert(role_key(&name.into()));
+        self
+    }
+
+    /// [`super::expr::fresh_binder`] that additionally avoids the recorded
+    /// prelude constants, so no binder shadows a defined name of the target
+    /// theory.  With no reserved names this is exactly `fresh_binder`.
+    fn freshen(&self, base: &str, avoid: &[&str]) -> String {
+        let mut all: Vec<&str> = avoid.to_vec();
+        all.extend(self.reserved_binders.iter().map(String::as_str));
+        super::expr::fresh_binder(base, &all)
     }
 
     /// Capture a register's entry value as a ghost `num` variable, so a loop
@@ -2581,25 +2741,27 @@ impl StateRoleMap {
                 self.element_read(role, index.as_str(), point)
             }
             ValueTerm::PartialSum { body, bound, outer } => {
-                let binder = body.index().as_str();
+                let raw_binder = body.index().as_str();
                 let summand = self.lower_expr(body.body(), point)?;
                 match outer {
                     Some(outer) => {
-                        let binder = super::expr::fresh_binder(binder, &[bound, outer]);
-                        let summand = rename_ident(&summand, body.index().as_str(), &binder);
+                        let binder = self.freshen(raw_binder, &[bound, outer]);
+                        let summand = rename_ident(&summand, raw_binder, &binder);
                         let weighted = format!("2 EXP (64 * ({outer} + {binder})) * {summand}");
                         nsum_prefix(&binder, &weighted, bound)
                     }
-                    None => nsum_prefix(binder, &summand, bound),
+                    None => {
+                        let binder = self.freshen(raw_binder, &[bound]);
+                        let summand = rename_ident(&summand, raw_binder, &binder);
+                        nsum_prefix(&binder, &summand, bound)
+                    }
                 }
             }
             ValueTerm::WeightedPartialSum { body, bound } => {
-                let binder = super::expr::fresh_binder(body.index().as_str(), &[bound]);
-                let summand = rename_ident(
-                    &self.lower_expr(body.body(), point)?,
-                    body.index().as_str(),
-                    &binder,
-                );
+                let raw_binder = body.index().as_str();
+                let binder = self.freshen(raw_binder, &[bound]);
+                let summand =
+                    rename_ident(&self.lower_expr(body.body(), point)?, raw_binder, &binder);
                 let weighted = format!("2 EXP (64 * {binder}) * {summand}");
                 nsum_prefix(&binder, &weighted, bound)
             }
@@ -2620,7 +2782,7 @@ impl StateRoleMap {
                 bound,
                 deleted,
             } => {
-                let binder = super::expr::fresh_binder(body.index().as_str(), &[bound, deleted]);
+                let binder = self.freshen(body.index().as_str(), &[bound, deleted]);
                 let summand = rename_ident(
                     &self.lower_expr(body.body(), point)?,
                     body.index().as_str(),
@@ -2709,17 +2871,15 @@ impl StateRoleMap {
                 }
             }
             _ => {
-                let binder = super::expr::fresh_binder(&self.renamed(&sum.exponent), &[&bound]);
+                let binder = self.freshen(&self.renamed(&sum.exponent), &[&bound]);
                 let summand = match (&sum.body, inner_extent) {
                     (ValueTerm::PartialSum { body, .. }, Some(template)) => {
                         // The inner index runs over the diagonal; its extreme is
                         // the decoded per-diagonal extent in the *outer* binder,
                         // not in the inner binder (which previously shadowed it).
                         let inner_bound = template.replace('#', &binder);
-                        let inner_binder = super::expr::fresh_binder(
-                            body.index().as_str(),
-                            &[&inner_bound, &binder, &bound],
-                        );
+                        let inner_binder =
+                            self.freshen(body.index().as_str(), &[&inner_bound, &binder, &bound]);
                         // Inside the outer sum the diagonal is the outer binder,
                         // so the typed outer-index register is the binder here.
                         let mut inner_roles = self.clone();
@@ -2847,7 +3007,7 @@ impl StateRoleMap {
         }
         if let Some(entry) = &relation.entry {
             if !entry.zero {
-                rhs.push(entry.render(Base::Exp64));
+                rhs.push(entry.render_lowered(self, point));
             }
         }
         Ok(if rhs.is_empty() {
@@ -3735,6 +3895,128 @@ mod reindex_tests {
         assert_eq!(
             PositionalRefusal::UnsupportedExponentOffset { offset: -2 }.to_string(),
             "the positional sum carries exponent offset -2; the renderer can reindex only offset 0 or -1"
+        );
+    }
+}
+
+#[cfg(test)]
+mod xcii340_tests {
+    //! T11.53.2 / XCII.340: the shared renderer lowerings that let the x86
+    //! `madd` candidate parse and typecheck.  None names a routine.
+
+    use super::*;
+
+    fn step(address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        let mut s = Step::new(0, mnemonic, operands.iter().map(|o| o.to_string()).collect());
+        s.address = address;
+        s
+    }
+
+    /// The x86 preamble clears its carry registers with `xor r, r`; that is the
+    /// same decoded fact as the ARM `mov r, xzr` idiom.  A word is zeroed only
+    /// when a decoded self-xor targets it.
+    #[test]
+    fn an_x86_self_xor_zeroes_the_entry_words() {
+        let steps = vec![
+            step(0x19, "xor", &["r14", "r14"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+            step(0x22, "xor", &["r15", "r15"]),
+        ];
+        assert!(entry_words_zeroed(&steps, &["r13".into(), "r14".into()]));
+        // Every word must be cleared; a missing one is not zeroed.
+        assert!(!entry_words_zeroed(
+            &steps,
+            &["r13".into(), "r12".into()]
+        ));
+        // A self-xor of a different register does not zero the word.
+        assert!(!entry_words_zeroed(&steps, &["rax".into()]));
+    }
+
+    /// The diagonal guard accepts either orientation: which decoded operand
+    /// increases along the inner counter depends on load order (ARM post-increment
+    /// first, x86 indexed load first).  Either way the returned pair is
+    /// (increasing, decreasing) in the outer counter.
+    #[test]
+    fn the_inner_index_relation_accepts_both_orientations() {
+        let relation = |left: LimbIndex, right: LimbIndex| OuterIndexRelation {
+            outer_counter: "r10".into(),
+            inner_counter: "rbx".into(),
+            dest_index: "r10".into(),
+            store_base: "rsi".into(),
+            operand_left: left,
+            operand_right: right,
+            sum: LimbIndex::zero(),
+            positional_exponent: "r10".into(),
+            positional_offset: -1,
+            outer_region_blocks: 1,
+            inner_region_blocks: 1,
+        };
+        let binder = LimbIndex::symbol("rbx");
+        let arm = relation(binder.scale(-1), binder.scale(1));
+        let x86 = relation(binder.scale(1), binder.scale(-1));
+        let (i_arm, d_arm) = inner_operand_indices(&arm, "n").expect("ARM orientation");
+        let (i_x86, d_x86) = inner_operand_indices(&x86, "n").expect("x86 orientation");
+        // Increasing then decreasing, independent of which operand it was.
+        assert_eq!(i_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
+                   i_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current));
+        assert_eq!(d_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
+                   d_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current));
+        // A same-direction pair is still refused.
+        assert!(inner_operand_indices(
+            &relation(binder.scale(1), binder.scale(1)),
+            "n"
+        )
+        .is_err());
+    }
+
+    /// A sum binder must not shadow a prelude constant (`r10` on x86); without a
+    /// reserved name the binder is unchanged (the ARM path).
+    #[test]
+    fn reserved_binders_are_not_shadowed() {
+        let plain = StateRoleMap::new("s", "s0");
+        assert_eq!(plain.freshen("r10", &["k"]), "r10");
+        let x86 = plain.with_reserved_binder("r10");
+        assert_ne!(x86.freshen("r10", &["k"]), "r10");
+    }
+
+    /// The x86 inner product operands decode from the `lea` pointer setup and the
+    /// `mov`/`mul` loads, and each maps to the array its address is based on.
+    #[test]
+    fn the_x86_product_operands_map_to_their_arrays() {
+        let roles = StateRoleMap::new("s", "s0")
+            .with_array("rcx", ArrayRole::limb("rcx", "word x"))
+            .with_array("r9", ArrayRole::limb("r9", "word y"));
+        let plan = KernelPlan {
+            exec: "BIGNUM_MADD_EXEC".into(),
+            state: "s".into(),
+            outer_index: "k".into(),
+            body_index: "i".into(),
+            outer_extent: "p".into(),
+            outer_head: "pc + 0x1e".into(),
+            outer_test: "pc + 0x7c".into(),
+            inner_head: "pc + 0x4c".into(),
+            inner_test: "pc + 0x65".into(),
+            result: "z".into(),
+            operand_a: "a".into(),
+            operand_b: "b".into(),
+            operand_c: "c".into(),
+            len_m: "m".into(),
+            len_n: "n".into(),
+            len_p: "p".into(),
+        };
+        let steps = vec![
+            step(0x47, "lea", &["r12", "[rcx+rax*8]"]),
+            step(0x4b, "lea", &["r11", "[r9+rdx*8-0x8]"]),
+            step(0x50, "mov", &["rax", "qword ptr [r11+rbx*8]"]),
+            step(0x54, "mul", &["qword ptr [r12]"]),
+        ];
+        let operands = x86_inner_operand_arrays(&steps, &plan, &roles).expect("two operands");
+        assert_eq!(
+            operands,
+            vec![
+                ("rax".to_string(), "r9".to_string()),
+                ("qword ptr [r12]".to_string(), "rcx".to_string()),
+            ]
         );
     }
 }

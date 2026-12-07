@@ -440,3 +440,46 @@ Full new digests: `emit` `4b1dd7b693536a8fde13a53baad795f9672c94f5dafc2e7d69e417
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and the
 sealed ARM `muladd10` was **not** probed. `tools/madd_prelude_x86_check.ml` is a non-sealed script
 and is intentionally not added to the sealed kernel-script set; the sealed set is ARM.
+
+## XCII.340 — re-freeze after the x86 `madd` operand/carry lowering
+
+XCII.340 changes `src/tools/arith_derive/positional.rs` (inner-operand index guard,
+`xor r,r` entry zeroing, entry-boundary lowering, prelude-constant binder freshness,
+the `x86_inner_operand_arrays` helper) and `src/tools/emit.rs` (x86 operand-role
+registration, reserved binders, trimmed core exec rule), so both release engine
+binaries changed and the XCII.339 pin became stale. The superseded freeze is
+preserved as `research/sealed/frozen-superseded-ca50d50.json` (the freeze carried by
+HEAD `ca50d50`; it carried `emit` `4b1dd7b69353…` / `emit_x86` `27374df3aff0…`).
+Re-frozen on the XCII.340 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          87          35           0           4          38
+Swap:            125          74          51
+$ tools/cap.sh 12G -- cargo build --release --offline --bin emit --bin emit_x86
+    Finished `release` profile [optimized] target(s) in 15.84s
+cap.sh: group=1683092 rc=0 sampled_group_peak_rss_kb=1878472 max_process_vmhwm_kb=1896380
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out .bench/xcii340/freeze/frozen1b.json
+freeze_sealed_engine: wrote .bench/xcii340/freeze/frozen1b.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1683730 rc=0 sampled_group_peak_rss_kb=28880 max_process_vmhwm_kb=42204
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out .bench/xcii340/freeze/frozen2b.json
+freeze_sealed_engine: wrote .bench/xcii340/freeze/frozen2b.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1683769 rc=0 sampled_group_peak_rss_kb=28860 max_process_vmhwm_kb=42184
+$ cmp .bench/xcii340/freeze/frozen1b.json .bench/xcii340/freeze/frozen2b.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.339, `ca50d50`) | new (XCII.340) |
+| --- | --- | --- |
+| `emit` | `4b1dd7b69353…` | `ca19339a4e0d…` |
+| `emit_x86` | `27374df3aff0…` | `74c4119ba1d4…` |
+
+Full new digests: `emit` `ca19339a4e0d3262888095530f74bb4b8d562f30f207e63d8f69d4326d02413f`
+(5,428,280 B), `emit_x86` `74c4119ba1d4fc32b8c07062908c8e94d81df5a2880e61ea81622cd4284ad343`
+(5,285,072 B). `frozen.json` sha256 is
+`e8adfaba7b03d844c8c6ae52b1e2ac468df9f31a5c7eea5611ba0cfca6b1b32b`; `manifest_sha256` is
+`4437f90f…` (the frozen target selection did not change); `egress: unverified`.
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and the
+sealed ARM `muladd10` was **not** probed. The new x86 helper and binder-freshness code are
+non-sealed renderer paths; the sealed set remains ARM.
