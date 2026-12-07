@@ -12515,25 +12515,130 @@ REPEAT CONJ_TAC THENL [ REWRITE_TAC[ADD_AC] ; REWRITE_TAC[ASSUME `val (read (mem
 "#;
 
 
-/// XCII.245 (T11.46.1): instantiate [`MADD_ZERO_TRIP_CLOSE_TEMPLATE`] from the
-/// decoded plan, the decoded simulation states and the register roles.
+/// The decoded destination write the zero-trip conservation carries across.
 ///
-/// `pre`/`post` are the states spanning the epilogue store (`s{post_start}` and
-/// `s{zero_len}`), `entry` is the `ENSURES_INIT_TAC` state, and `low`/`mid` are
-/// the decoded accumulator word registers.  The destination pointer is the
-/// decoded result variable and the operand pointers are recovered from the
-/// decoded array roles, so no state number, register letter or routine name is
-/// written here.
-#[allow(clippy::too_many_arguments)]
-fn zero_trip_conservation_close(
+/// The close ghosts the complement sum at the pre-store state and carries one
+/// destination limb from the pre-store state to the post-store state.  That
+/// write is selected from the decoded step stream, not from a routine name or a
+/// prologue shape literal: it is the single `str` whose address is the decoded
+/// destination base plus the outer counter scaled by the limb stride, on the
+/// outer back edge (outside the inner loop, inside the outer loop).  The
+/// `OuterIndexRelation` the outer composition already derived from the CFG
+/// names the base and the index register; this descriptor records them together
+/// with the byte stride and the loop-body index expression the close renders.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WriteFootprint {
+    /// Destination array base register, decoded from the store operand (`x1`).
+    base: String,
+    /// Register indexing the stored limb (`x9`, the outer counter).
+    index_register: String,
+    /// The loop-body index expression the close renders (`i`).
+    index_expr: String,
+    /// Byte stride decoded from the store's `lsl #3` (`8`).
+    stride_bytes: usize,
+}
+
+/// The typed inputs the store-conservation close renders.  Built by
+/// [`zero_trip_conservation_close`] from the decoded plan and the selected
+/// [`WriteFootprint`]; [`store_conservation_close`] does the rendering.
+struct StoreConservation<'a> {
+    /// The destination pointer expression (`word z`).
+    dest_pointer: &'a str,
+    /// The index expression (`i`).
+    dest_index_expr: &'a str,
+    /// The state spanning the epilogue store (`s11`).
+    store_state: &'a str,
+    /// The post-store state (`s15`).
+    post_state: &'a str,
+    /// The `ENSURES_INIT_TAC` entry state (`z0`).
+    entry_state: &'a str,
+    /// The complement-sum ghost (`Rghost`'s definition).
+    limb_ghost_expr: &'a str,
+    /// The decoded accumulator low word register (`X6`).
+    low_reg: &'a str,
+    /// The decoded accumulator mid word register (`X7`).
+    mid_reg: &'a str,
+    /// The decoded write the close conserves.
+    write_footprint: &'a WriteFootprint,
+}
+
+/// Decode the destination write footprint from the outer composition's derived
+/// index relation and the decoded step stream.
+///
+/// This is the selection predicate for the zero-trip conservation close: the
+/// plan must write exactly one destination limb, at the decoded destination
+/// base indexed by the outer counter, with a positive byte stride.  A plan that
+/// writes no destination limb, a second destination limb, or an unindexed /
+/// unscaled destination store has no conservation footprint and is refused.
+fn decode_store_footprint(
     kernel: &arith_derive::KernelPlan,
+    steps: &[derive::Step],
+    outer: &arith_derive::OuterComposition,
+) -> Option<WriteFootprint> {
+    let index = &outer.certificate.contract.index;
+    // One destination limb at the current outer pass: the store must be pinned
+    // to the outer counter, so its index is the pass variable.
+    if !index.dest_index.eq_ignore_ascii_case(&index.outer_counter) {
+        return None;
+    }
+    let mut destination_stores = steps.iter().filter_map(|step| {
+        if !step.mnemonic.eq_ignore_ascii_case("str") {
+            return None;
+        }
+        let (base, index_register, stride_bytes) =
+            indexed_store_operand(step.operands.get(1)?)?;
+        (base == index.store_base && index_register == index.dest_index)
+            .then_some(stride_bytes)
+    });
+    let stride_bytes = destination_stores.next()?;
+    // A second destination store is a different write footprint: conserving one
+    // limb would leave the other unwritten, so refuse rather than guess.
+    if destination_stores.next().is_some() {
+        return None;
+    }
+    Some(WriteFootprint {
+        base: index.store_base.clone(),
+        index_register: index.dest_index.clone(),
+        index_expr: kernel.body_index.clone(),
+        stride_bytes,
+    })
+}
+
+/// Parse the scaled-index ARM memory operand `[base, index, lsl #n]` into
+/// `(base, index, 1 << n)`.  An unindexed or unscaled operand is not a limb
+/// store and returns `None`.
+fn indexed_store_operand(text: &str) -> Option<(String, String, usize)> {
+    let inner = text.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+    let base = parts.first()?.to_ascii_lowercase();
+    let index = parts.get(1)?.to_ascii_lowercase();
+    if base.is_empty() || index.is_empty() || index.starts_with('#') {
+        return None;
+    }
+    let amount = parts
+        .get(2)?
+        .trim()
+        .strip_prefix("lsl")?
+        .trim()
+        .strip_prefix('#')?;
+    let shift = match amount.strip_prefix("0x") {
+        Some(hex) => usize::from_str_radix(hex.trim(), 16).ok()?,
+        None => amount.trim().parse::<usize>().ok()?,
+    };
+    Some((base, index, 1usize.checked_shl(shift as u32)?))
+}
+
+/// Render the zero-trip store-conservation close (T11.46.3.1).
+///
+/// [`MADD_ZERO_TRIP_CLOSE_TEMPLATE`] is the verified tactic text; this function
+/// is the reusable constructor that instantiates it from the decoded plan, the
+/// selected [`WriteFootprint`] and the typed [`StoreConservation`].  No state
+/// number, register letter or routine name is written here.
+fn store_conservation_close(
+    plan: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
-    pre: &str,
-    post: &str,
-    entry: &str,
-    ghost: &str,
-    low: &str,
-    mid: &str,
+    footprint: &WriteFootprint,
+    conservation: &StoreConservation<'_>,
 ) -> String {
     let ptr_of_value = |value: &str| {
         roles
@@ -12543,21 +12648,67 @@ fn zero_trip_conservation_close(
             .map(|role| role.pointer.clone())
             .unwrap_or_else(|| format!("word {value}"))
     };
+    // The template carries one 8-byte destination limb; the decoded footprint
+    // must describe exactly that write, and the index expression must be the one
+    // the footprint decoded.
+    debug_assert_eq!(footprint.stride_bytes, 8, "the close assumes a 64-bit limb");
+    debug_assert!(!footprint.base.is_empty() && !footprint.index_register.is_empty());
+    debug_assert_eq!(conservation.dest_index_expr, footprint.index_expr.as_str());
     MADD_ZERO_TRIP_CLOSE_TEMPLATE
-        .replace("@ZP@", &format!("word {}", kernel.result))
-        .replace("@XP@", &ptr_of_value(&kernel.operand_a))
-        .replace("@YP@", &ptr_of_value(&kernel.operand_b))
-        .replace("@P@", &kernel.len_p)
-        .replace("@M@", &kernel.len_m)
-        .replace("@N@", &kernel.len_n)
-        .replace("@I@", &kernel.body_index)
-        .replace("@C@", &kernel.operand_c)
-        .replace("@LOW@", low)
-        .replace("@MID@", mid)
-        .replace("@PRE@", pre)
-        .replace("@POST@", post)
-        .replace("@ENTRY@", entry)
-        .replace("@GHOST@", ghost)
+        .replace("@ZP@", conservation.dest_pointer)
+        .replace("@XP@", &ptr_of_value(&plan.operand_a))
+        .replace("@YP@", &ptr_of_value(&plan.operand_b))
+        .replace("@P@", &plan.len_p)
+        .replace("@M@", &plan.len_m)
+        .replace("@N@", &plan.len_n)
+        .replace("@I@", conservation.write_footprint.index_expr.as_str())
+        .replace("@C@", &plan.operand_c)
+        .replace("@LOW@", conservation.low_reg)
+        .replace("@MID@", conservation.mid_reg)
+        .replace("@PRE@", conservation.store_state)
+        .replace("@POST@", conservation.post_state)
+        .replace("@ENTRY@", conservation.entry_state)
+        .replace("@GHOST@", conservation.limb_ghost_expr)
+}
+
+/// XCII.245 (T11.46.1): instantiate [`MADD_ZERO_TRIP_CLOSE_TEMPLATE`] from the
+/// decoded plan, the decoded simulation states and the register roles.
+///
+/// `pre`/`post` are the states spanning the epilogue store (`s{post_start}` and
+/// `s{zero_len}`), `entry` is the `ENSURES_INIT_TAC` state, and `low`/`mid` are
+/// the decoded accumulator word registers.  The destination pointer is the
+/// decoded result variable and the operand pointers are recovered from the
+/// decoded array roles, so no state number, register letter or routine name is
+/// written here.
+///
+/// T11.46.3.1: this is a thin wrapper that builds a [`StoreConservation`] from
+/// the decoded plan and the selected [`WriteFootprint`] and calls
+/// [`store_conservation_close`].
+#[allow(clippy::too_many_arguments)]
+fn zero_trip_conservation_close(
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+    footprint: &WriteFootprint,
+    pre: &str,
+    post: &str,
+    entry: &str,
+    ghost: &str,
+    low: &str,
+    mid: &str,
+) -> String {
+    let dest_pointer = format!("word {}", kernel.result);
+    let conservation = StoreConservation {
+        dest_pointer: &dest_pointer,
+        dest_index_expr: footprint.index_expr.as_str(),
+        store_state: pre,
+        post_state: post,
+        entry_state: entry,
+        limb_ghost_expr: ghost,
+        low_reg: low,
+        mid_reg: mid,
+        write_footprint: footprint,
+    };
+    store_conservation_close(kernel, roles, footprint, &conservation)
 }
 
 /// XCII.245 (T11.46.1): **negative control only**.  Replaces the zero-trip
@@ -14189,8 +14340,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 prologue_acc_steps.contains(&k) && !plain_adc
             })
             .collect();
-        let zero_close_available = prologue_accumulated == vec![2, 3] && prologue_len >= 4;
-        let zero_tail = if zero_close_available {
+        let prologue_shaped_for_accumulator_close =
+            prologue_accumulated == vec![2, 3] && prologue_len >= 4;
+        // T11.46.3.1: select the close from the decoded destination write
+        // footprint, not only from the prologue shape.  The prologue gate stays a
+        // necessary condition (the close consumes its accumulator ghosts); the
+        // footprint is the decoded single destination-limb store on the outer
+        // back edge.  A plan without that write gets no close.
+        let store_footprint = decode_store_footprint(kernel, steps, outer);
+        let zero_tail = match (prologue_shaped_for_accumulator_close, store_footprint) {
+            (true, Some(footprint)) => {
             // T11.38.8: the complement is the discovery module's, not a literal.
             // `from_discovered` records the derived split; `from_decoded` is the
             // fallback only when the solver obstructs.  The module renders the
@@ -14217,6 +14376,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             let mut zero_close = zero_trip_conservation_close(
                 kernel,
                 roles,
+                &footprint,
                 &pre_state,
                 &post_state,
                 "z0",
@@ -14236,8 +14396,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             } else {
                 format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
             }
-        } else {
-            format!("{zero_conserv} THEN ASM_REWRITE_TAC[]")
+            }
+            _ => format!("{zero_conserv} THEN ASM_REWRITE_TAC[]"),
         };
         let helpers = format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ZERO_TRIP_HELPERS}");
         let zero_body = format!(
