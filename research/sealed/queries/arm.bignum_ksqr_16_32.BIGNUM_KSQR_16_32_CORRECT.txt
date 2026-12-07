@@ -1,0 +1,16 @@
+`!z x a t pc.
+        nonoverlapping (z,8 * 32) (t,8 * 24) /\
+        ALLPAIRS nonoverlapping
+         [(z,8 * 32); (t,8 * 24)]
+         [(word pc,2164); (x,8 * 16)]
+        ==> ensures arm
+              (\s. aligned_bytes_loaded s (word pc) bignum_ksqr_16_32_mc /\
+                   read PC s = word(pc + 0x10) /\
+                   C_ARGUMENTS [z; x; t] s /\
+                   bignum_from_memory (x,16) s = a)
+              (\s. read PC s = word (pc + 0x2ac) /\
+                   bignum_from_memory (z,32) s = a EXP 2)
+              (MAYCHANGE_REGS_AND_FLAGS_PERMITTED_BY_ABI ,,
+               MAYCHANGE [X19; X20; X21; X22; X23; X24; X25; X30] ,,
+               MAYCHANGE [memory :> bytes(z,8 * 32);
+                          memory :> bytes(t,8 * 24)])`

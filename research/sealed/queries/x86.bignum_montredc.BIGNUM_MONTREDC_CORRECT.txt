@@ -1,0 +1,24 @@
+`!k z r x m p a n pc stackpointer.
+        ALL (nonoverlapping (stackpointer,8))
+            [(word pc,0x17d); (x,8 * val r); (m,8 * val k); (z,8 * val k)] /\
+        ALL (nonoverlapping (z,8 * val k)) [(word pc,0x17d); (m,8 * val k)] /\
+        (x = z \/ nonoverlapping (x,8 * val r) (z,8 * val k)) /\
+        val p < 2 EXP 61 /\ val r < 2 EXP 61
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_montredc_tmc) /\
+                  read RIP s = word(pc + 0xe) /\
+                  read RSP s = stackpointer /\
+                  C_ARGUMENTS [k; z; r; x; m; p] s /\
+                  bignum_from_memory (x,val r) s = a /\
+                  bignum_from_memory (m,val k) s = n)
+             (\s. read RIP s = word(pc + 0x16e) /\
+                  (ODD n /\
+                   lowdigits a (val k + val p) <= 2 EXP (64 * val p) * n
+                   ==> bignum_from_memory (z,val k) s =
+                       (inverse_mod n (2 EXP (64 * val p)) *
+                        lowdigits a (val k + val p)) MOD n))
+             (MAYCHANGE [RIP; RAX; RBX; RBP; RDX;
+                         R10; R11; R12; R13; R14; R15] ,,
+              MAYCHANGE [memory :> bytes(z,8 * val k);
+                         memory :> bytes(stackpointer,8)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

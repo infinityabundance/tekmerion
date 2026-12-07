@@ -1,0 +1,24 @@
+`!k z a x p y m n t pc stackpointer.
+     val k < 2 EXP 58 /\
+     ALL (nonoverlapping (word_sub stackpointer (word 64),136))
+         [(word pc,0x711); (z,8 * val k); (t,24 * val k);
+          (a,8 * val k); (p,8 * val k); (m,8 * val k)] /\
+     ALL (nonoverlapping (word pc,0x711)) [(z,8 * val k); (t,24 * val k)] /\
+     ALL (nonoverlapping (t,24 * val k))
+         [(z,8 * val k); (a,8 * val k); (p,8 * val k); (m,8 * val k)]
+     ==> ensures x86
+          (\s. bytes_loaded s (word pc) bignum_modexp_tmc /\
+               read RIP s = word(pc + 0x4) /\
+               read RSP s = stackpointer /\
+               C_ARGUMENTS [k; z; a; p; m; t] s /\
+               bignum_from_memory(a,val k) s = x /\
+               bignum_from_memory(p,val k) s = y /\
+               bignum_from_memory(m,val k) s = n)
+          (\s. read RIP s = word (pc + 0x14d) /\
+               (ODD n ==> bignum_from_memory(z,val k) s = (x EXP y) MOD n))
+          (MAYCHANGE [RIP] ,,
+           MAYCHANGE [RAX; RCX; RDX; RSI; RDI; R8; R9; R10; R11] ,,
+           MAYCHANGE [CF; PF; AF; ZF; SF; OF] ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,val k);
+                      memory :> bytes(t,24 * val k);
+                      memory :> bytes(word_sub stackpointer (word 64),136)])`

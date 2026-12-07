@@ -1,0 +1,16 @@
+`!k z n x m a pc.
+        nonoverlapping (word pc,0xbc) (z,8 * val k) /\
+        (x = z \/ nonoverlapping(x,8 * val n) (z,8 * val k))
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_cdiv_exact_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k;z;n;x;m] s /\
+                  bignum_from_memory (x,val n) s = a)
+             (\s. read PC s = word(pc + 0xb8) /\
+                  (~(val m = 0) /\ val m divides a
+                   ==> bignum_from_memory (z,val k) s =
+                       lowdigits (a DIV val m) (val k)))
+             (MAYCHANGE [PC; X2; X3; X4; X5; X6; X7; X8; X9;
+                         X10; X11; X12; X13] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val k)])`
