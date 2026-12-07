@@ -15963,6 +15963,19 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   The partial capture is unchanged `Residual 2`. `.1/.2/.3` remain in progress; coverage 255/898.
   See `research/receipts/xcii340-x86-madd-render.md`.
 
+  **Blow-up localised (XCII.341):** the 12 G cap fires **inside the first inner-body step**
+  (`X86_STEP_TAC` s0→s1; banner `Stepping to state s1`, ~7 ms CPU, peak scales with the cap
+  — 2.8 GiB at 3 G, 11.75 GiB at 12 G), not in the loop rule. The driver is the **inline
+  operand reads** in the invariant: replacing them with a constant lets the whole tactic run
+  to completion at 3 GiB, while removing the unbound `c4` overflow term does **not** help.
+  The sound fix is the human-proof shape (`bigdigit a i * bigdigit b j`, no state read;
+  `.bench/ix89/human/x86/proofs/bignum_madd.ml`): it needs the `BIGDIGIT_BIGNUM_FROM_MEMORY`
+  closure re-derivation, not a renderer flag. Separately, the `c4` overflow is an **unbound**
+  `num->num` summed over the diagonal and never unified with `carry_s*`, so the answer cannot
+  close even past the cap until the `-B^3·q` overflow is resolved (XCII.324). No source
+  change; all four goldens byte-identical. `.1/.2/.3` remain in progress; coverage 255/898.
+  See `research/receipts/xcii341-x86-madd-blowup.md`.
+
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
   corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,
