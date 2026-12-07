@@ -1,28 +1,49 @@
 {
-  "schema": "tekmerion.frf.calibration/1",
-  "note": "FRF retrieval matches at the coarse family level; a fine-level cause comparison decides transfer. A coarse match whose fine cause differs is a coarse-level false positive for calibration. These are exploration-plane data, not kernel verdicts.",
-  "entries": [
-    {
-      "id": "xcii248-p521-to-madd",
-      "source_case": "XCII.8 P-521 signed-overflow obstruction",
-      "target_case": "madd carry obstruction (XCII.238)",
-      "coarse_family": "disconnected arithmetic boundary variable",
-      "coarse_match": true,
-      "fine_cause_source": "lost flag equivalence (semantic dependency loss; supplying the equivalence repaired it)",
-      "fine_cause_target": "type under-constraint (sum_s2 was emitted with an invented ?word and could not match the int64 digit equation)",
-      "transfer": false,
-      "classification": "coarse-level false positive",
-      "evidence": [
-        "research/forensics/xcii8-9.json",
-        "research/forensics/xcii238-madd.json",
-        "research/receipts/xcii248-frf-transfer.md"
-      ]
-    }
-  ],
-  "precision": {
-    "coarse_matches": 1,
-    "fine_transfers": 0,
-    "coarse_false_positives": 1,
-    "note": "one calibration sample so far; this is a data point, not a measured rate. It records that the coarse fingerprint needs a finer discriminator (typed provenance / instantiation checking)."
+ "schema": "tekmerion.frf.calibration/1",
+ "note": "FRF retrieval matches at the coarse family level; a fine-level cause comparison decides transfer. A coarse match whose fine cause differs is a coarse-level false positive for calibration. These are exploration-plane data, not kernel verdicts.",
+ "entries": [
+  {
+   "id": "xcii248-p521-to-madd",
+   "source_case": "XCII.8 P-521 signed-overflow obstruction",
+   "target_case": "madd carry obstruction (XCII.238)",
+   "coarse_family": "disconnected arithmetic boundary variable",
+   "coarse_match": true,
+   "fine_cause_source": "lost flag equivalence (semantic dependency loss; supplying the equivalence repaired it)",
+   "fine_cause_target": "type under-constraint (sum_s2 was emitted with an invented ?word and could not match the int64 digit equation)",
+   "transfer": false,
+   "classification": "coarse-level false positive",
+   "evidence": [
+    "research/forensics/xcii8-9.json",
+    "research/forensics/xcii238-madd.json",
+    "research/receipts/xcii248-frf-transfer.md"
+   ]
   }
+ ],
+ "precision": {
+  "coarse_matches": 1,
+  "fine_transfers": 0,
+  "coarse_false_positives": 1,
+  "note": "one calibration sample so far; this is a data point, not a measured rate. It records that the coarse fingerprint needs a finer discriminator (typed provenance / instantiation checking)."
+ },
+ "metrics": {
+  "definitions": {
+   "diagnostic_precision": "fine-level transfers / coarse-level matches",
+   "repair_success_rate": "repairs that close the obligation / repairs attempted",
+   "causal_localisation_accuracy": "cases where the diagnosed cause was the actual repair target / cases diagnosed",
+   "unnecessary_repairs": "repairs attempted that did not change the outcome",
+   "cost_avoided": "primitive inferences saved by transferring a prior repair vs searching from scratch"
+  },
+  "current": {
+   "coarse_matches": 1,
+   "fine_transfers": 0,
+   "diagnostic_precision": 0.0,
+   "repairs_attempted": 1,
+   "repairs_succeeded": 0,
+   "repair_success_rate": 0.0,
+   "causal_localisation_accuracy": "not-measured",
+   "unnecessary_repairs": 1,
+   "cost_avoided": "not-measured"
+  },
+  "note": "One sample. These are baseline observations, not estimates; precision/accuracy need n>1. The first entry (XCII.248) is the coarse-level false positive that motivated the typed-provenance/instantiation discriminator."
+ }
 }

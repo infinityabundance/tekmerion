@@ -15593,9 +15593,12 @@ reviews and what is already done.
   instantiated vs templated fraction is measured, not anecdotal.
 
 #### T11.50.6 — FRF diagnostic precision metrics (P1)
-- [ ] **T11.50.6.1** Extend `research/forensics/calibration.json` beyond the first false positive
+- [x] **T11.50.6.1** Extend `research/forensics/calibration.json` beyond the first false positive
   to measure diagnostic precision, repair success rate, causal-localisation accuracy, unnecessary
-  repairs and cost avoided.
+  repairs and cost avoided. — **Baseline recorded (XCII.270).** Metric definitions + the n=1
+  current values (precision 0.0, repair success 0.0, one unnecessary repair; accuracy/cost
+  not-measured) in `calibration.json` and `CALIBRATION.md`; the values are observations, not
+  estimates.
 
 #### T11.50.7 — WriteFootprint generalisation to pointer-stride RMW (P1)
 - [ ] **T11.50.7.1** Generalise the extracted constructor to the x86 base-only RMW destination
