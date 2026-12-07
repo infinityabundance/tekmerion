@@ -15746,10 +15746,12 @@ reviews and what is already done.
   typed (XCII.288); the outer index relation accepts it (XCII.291); the x86 inner operand loads and
   post-increment are decoded (XCII.292); the positional offset `counter − 1` is explicit and threaded
   (XCII.306); the two-operand implicit destination read is modelled, so both accumulator words
-  `r14`/`r15` are carried (XCII.307). The live route now refuses at the **positional renderer**
-  (`B^(r10 - 1)` not expressible) and the inner defect operator, not at dispatch or the store.
-  **Remaining:** render `B^(counter + offset)` (or change the loop variable to `counter − 1`), then
-  the store-conservation close and the inner recurrence. No theorem, no evaluator; coverage 254/898.
+  `r14`/`r15` are carried (XCII.307). The positional renderer now performs the change of variable
+  `j = counter − 1` (`nsum {j | j < P} (\j. 2 EXP (64*j) * z[j])`), so the route moves past
+  `PositionalOffsetUnsupported` (XCII.309). The live route now refuses at the **inner defect
+  operator** (the x86 carry-chain rotation is not a covered accumulator window) and the bare-counter
+  transition model in `compose_outer`. **Remaining:** model the accumulator rotation / inner
+  recurrence, then the store-conservation close. No theorem, no evaluator; coverage 254/898.
 
 #### T11.50.8 — Still-open large items (carried)
 - [ ] **T11.50.8.1** Executable Rust checker soundness refinement (T11.49.8).
