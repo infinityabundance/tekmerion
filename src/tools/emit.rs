@@ -4696,10 +4696,32 @@ fn write_bridge_census(
 /// the bridge's inert measurement gate is renamed so the text names no SAT
 /// machinery.  The proof steps are exactly those of the instrumented answer.
 pub fn inlined_answer_solver_free(tactic: &str, repo: &Path) -> Result<String> {
+    inlined_answer_solver_free_with_seed(tactic, tactic, repo)
+}
+
+/// XCII.312: the solver-free answer whose `bridge.ml` reachability seed is the
+/// raw tactic **and** the text of every [`route_support_sources`] file — the
+/// same seed [`dependency_selection`] uses.  Identical to
+/// [`inlined_answer_solver_free`] in every other respect.  The experimental
+/// `TEKMERION_DEPENDENCY_NONEMPTY` path uses it to assemble a `NonEmpty`
+/// selection from the corrected kept set; the default path never does.
+pub fn inlined_answer_solver_free_with_route_support(tactic: &str, repo: &Path) -> Result<String> {
+    let mut seed = tactic.to_string();
+    for rel in route_support_sources(tactic) {
+        let support = repo.join(rel);
+        let text =
+            fs::read_to_string(&support).map_err(|e| format!("{}: {e}", support.display()))?;
+        seed.push('\n');
+        seed.push_str(&text);
+    }
+    inlined_answer_solver_free_with_seed(tactic, &seed, repo)
+}
+
+fn inlined_answer_solver_free_with_seed(tactic: &str, seed: &str, repo: &Path) -> Result<String> {
     let path = repo.join("tools/bridge.ml");
     let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let phrases = phrases_from(&src);
-    let kept = solver_free_bridge_phrases(tactic, &phrases)?;
+    let kept = solver_free_bridge_phrases(seed, &phrases)?;
     let mut bridge = String::from("let bridge_notes_enabled = ref false;;\n");
     for phrase in &kept {
         bridge.push_str(phrase);
@@ -4790,7 +4812,10 @@ pub const DEPENDENCY_ASSEMBLY_DEFAULT_TASKS: &[&str] = &[
 ///
 /// `TEKMERION_DEPENDENCY_ASSEMBLY` is still parsed for compatibility, but it
 /// selects this same structural rule; it can never force a non-empty selection
-/// to take the reduced answer.
+/// to take the reduced answer.  The *experimental* `TEKMERION_DEPENDENCY_NONEMPTY`
+/// flag (XCII.312, off by default) instead assembles a `NonEmpty` selection
+/// with [`inlined_answer_solver_free_with_route_support`]; it is a measurement
+/// switch and does not change the default.
 fn assemble_judged_answer(tactic: &str, _task: &str, repo: &Path) -> Result<String> {
     if tactic_is_algebraic(tactic) {
         return inlined_answer_solver_free(tactic, repo);
@@ -4804,9 +4829,19 @@ fn assemble_judged_answer(tactic: &str, _task: &str, repo: &Path) -> Result<Stri
                 println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}")
             }
         },
-        Ok(DependencySelection::NonEmpty { kept, total }) => println!(
-            "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept={kept} total={total}"
-        ),
+        Ok(DependencySelection::NonEmpty { kept, total }) => {
+            if dependency_nonempty_requested() {
+                match inlined_answer_solver_free_with_route_support(tactic, repo) {
+                    Ok(text) => return Ok(text),
+                    Err(e) => println!(
+                        "ROUTE_REASON reason=dependency-assembly-nonempty-reduced-fallback kept={kept} total={total} detail={e}"
+                    ),
+                }
+            }
+            println!(
+                "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept={kept} total={total}"
+            )
+        }
         Ok(DependencySelection::Refused(detail)) => {
             println!("ROUTE_REASON reason=dependency-assembly-fallback detail={detail}")
         }
@@ -12768,6 +12803,21 @@ pub const DEPENDENCY_ASSEMBLY_ENV: &str = "TEKMERION_DEPENDENCY_ASSEMBLY";
 /// is set or not.
 pub fn dependency_assembly_requested() -> bool {
     std::env::var(DEPENDENCY_ASSEMBLY_ENV).ok().as_deref() == Some("1")
+}
+
+/// XCII.312: experimental route-support-aware reduced assembly for a
+/// `DependencySelection::NonEmpty` tactic.  When set to `"1"`,
+/// [`assemble_judged_answer`] assembles a `NonEmpty` selection with
+/// [`inlined_answer_solver_free_with_route_support`] (the corrected kept set
+/// seeded from the tactic **and** its route-support sources) instead of the
+/// full bridge.  Unset or any other value keeps the default: `NonEmpty` → full
+/// bridge.  This is a measurement flag; it is **not** a default change.
+pub const DEPENDENCY_NONEMPTY_ENV: &str = "TEKMERION_DEPENDENCY_NONEMPTY";
+
+/// Read the experimental non-empty reduced-assembly flag.  `"1"` is the only
+/// enabling value, matching [`dependency_assembly_requested`].
+pub fn dependency_nonempty_requested() -> bool {
+    std::env::var(DEPENDENCY_NONEMPTY_ENV).ok().as_deref() == Some("1")
 }
 
 /// Read the generic strict-certification negative-control mode.
