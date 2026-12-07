@@ -84,6 +84,13 @@ RECEIPTS = REPO / "research/receipts"
 SEALED_DIR = REPO / "research/sealed"
 OBJECT_ROOT = REPO / ".bench/s2n-bignum"
 DEFAULT_OUT = REPO / "research/sealed/targets.json"
+# XCII.321: freeze-epoch selection inputs.  The pilot was frozen at XCII.218;
+# the live ledger and receipts are allowed to move afterwards (later admissions,
+# later receipt appends), so the selection reads the frozen ledger snapshot and
+# the frozen derived touched/mention evidence.  Both files are committed and
+# documented; their absence falls back to the live inputs.
+FREEZE_COVERAGE = SEALED_DIR / "coverage-at-freeze.csv"
+FREEZE_EVIDENCE = SEALED_DIR / "freeze-epoch-evidence.json"
 
 # The selection was frozen at XCII.218.  Any receipt numbered at or after the
 # freeze is a *record of the frozen selection* or a later development, not
@@ -115,6 +122,22 @@ def sha256_file(path: Path) -> str:
 def load_rows() -> list[dict[str, str]]:
     with open(COVERAGE, newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
+
+
+def load_frozen_rows() -> list[dict[str, str]] | None:
+    """The freeze-epoch coverage ledger, when the committed snapshot exists."""
+    if not FREEZE_COVERAGE.is_file():
+        return None
+    with open(FREEZE_COVERAGE, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def load_frozen_evidence() -> dict[str, object] | None:
+    """The freeze-epoch touched/mention evidence, when committed."""
+    if not FREEZE_EVIDENCE.is_file():
+        return None
+    with open(FREEZE_EVIDENCE, encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def display_path(path: Path) -> str:
@@ -269,7 +292,10 @@ def rel(path: Path | None) -> str | None:
 
 
 def select(
-    rows: list[dict[str, str]], touched: set[str], receipts: list[dict[str, object]]
+    rows: list[dict[str, str]],
+    touched: set[str],
+    receipts: list[dict[str, object]],
+    op_mentions: dict[str, int] | None = None,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], int, int, int]:
     candidates: list[dict[str, object]] = []
     for row in rows:
@@ -308,11 +334,16 @@ def select(
     def group_is_canonical(key: tuple[str, str]) -> bool:
         return any(bool(c["canonical"]) for arch in ("arm", "x86") for c in groups[key][arch])
 
+    def mentions(op: str) -> int:
+        if op_mentions is not None:
+            return int(op_mentions.get(op, 0))
+        return receipt_mentions(op, receipts)
+
     order = sorted(
         groups,
         key=lambda key: (
             not group_is_canonical(key),
-            receipt_mentions(key[0], receipts),
+            mentions(key[0]),
             key[0],
             key[1],
         ),
@@ -350,9 +381,15 @@ def build_manifest(
     candidate_arm: int,
     candidate_x86: int,
     receipts: list[dict[str, object]],
+    op_mentions: dict[str, int] | None = None,
 ) -> dict[str, object]:
     selected_tasks = {str(c["task"]) for c in selected}
     selected_keys = {(str(c["op"]), str(c["family"])) for c in selected}
+
+    def mentions(op: str) -> int:
+        if op_mentions is not None:
+            return int(op_mentions.get(op, 0))
+        return receipt_mentions(op, receipts)
 
     targets = []
     for candidate in selected:
@@ -370,9 +407,7 @@ def build_manifest(
                 "object_sha256": sha256_file(obj),
                 "spec": rel(spec),
                 "spec_sha256": sha256_file(spec) if spec is not None else None,
-                "receipt_mentions": receipt_mentions(
-                    str(candidate["op"]), receipts
-                ),
+                "receipt_mentions": mentions(str(candidate["op"])),
                 "excluded_reason": None,
             }
         )
@@ -448,12 +483,21 @@ def recheck(args: argparse.Namespace) -> int:
         return 2
     recorded_tasks = [str(target["task"]) for target in recorded_targets]
 
-    rows = load_rows()
+    frozen_rows = load_frozen_rows()
+    rows = frozen_rows if frozen_rows is not None else load_rows()
+    frozen_evidence = load_frozen_evidence()
+    frozen_mentions = (
+        {str(op): int(count) for op, count in dict(frozen_evidence.get("op_mentions", {})).items()}
+        if frozen_evidence is not None
+        else None
+    )
     # Stable ordering evidence: the repository's freeze-epoch receipts.  The
     # caller's --receipts root is deliberately not used here, so a later record
     # cannot reorder the selection.
     evidence_receipts = load_receipts(RECEIPTS, apply_cutoff=True)
-    selected, _candidates, _cc, _ca, _cx = select(rows, recorded_touched, evidence_receipts)
+    selected, _candidates, _cc, _ca, _cx = select(
+        rows, recorded_touched, evidence_receipts, frozen_mentions
+    )
     recomputed_tasks = [str(candidate["task"]) for candidate in selected]
 
     print(
@@ -534,12 +578,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.recheck:
         return recheck(args)
 
-    rows = load_rows()
+    frozen_rows = load_frozen_rows()
+    frozen_evidence = load_frozen_evidence()
+    rows = frozen_rows if frozen_rows is not None else load_rows()
     receipts = load_receipts(args.receipts, apply_cutoff=True)
-    touched = derive_touched(rows, receipts)
+    if frozen_evidence is not None:
+        touched = {str(op) for op in frozen_evidence.get("touched_ops", [])}
+        op_mentions = {
+            str(op): int(count)
+            for op, count in dict(frozen_evidence.get("op_mentions", {})).items()
+        }
+    else:
+        touched = derive_touched(rows, receipts)
+        op_mentions = None
 
     selected, candidates, candidate_count, candidate_arm, candidate_x86 = select(
-        rows, touched, receipts
+        rows, touched, receipts, op_mentions
     )
 
     arm = sum(1 for c in selected if c["arch"] == "arm")
@@ -566,7 +620,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     manifest = build_manifest(
-        selected, candidates, touched, candidate_count, candidate_arm, candidate_x86, receipts
+        selected, candidates, touched, candidate_count, candidate_arm, candidate_x86, receipts,
+        op_mentions,
     )
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
 

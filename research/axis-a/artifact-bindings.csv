@@ -196,6 +196,7 @@ x86.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT,.bench/s2n-bignum/x86/fastmul/bignum
 x86.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT,.bench/s2n-bignum/x86/fastmul/bignum_mul_6_12_alt.o,ffa4435d1bafa495bcb5b4d04777a80dfb054bdf65e00b093fc636b43b657721,sha256sum .bench/s2n-bignum/x86/fastmul/bignum_mul_6_12_alt.o
 x86.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT,.bench/s2n-bignum/x86/fastmul/bignum_mul_8_16.o,a7bc2f25a02aa366041006594fb84f3ac0219e74b5dc565c54f5086eb81f9798,sha256sum .bench/s2n-bignum/x86/fastmul/bignum_mul_8_16.o
 x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT,.bench/s2n-bignum/x86/fastmul/bignum_mul_8_16_alt.o,e1b38294bd8464b79976519a1fffd4c8c3e26eff5d2bd216be062278e52a0565,sha256sum .bench/s2n-bignum/x86/fastmul/bignum_mul_8_16_alt.o
+x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT,.bench/s2n-bignum/x86/generic/bignum_muladd10.o,df6094493414a2d1326d48a9fbd98054c72a3a987f83191dacadf6c4b419b117,sha256sum .bench/s2n-bignum/x86/generic/bignum_muladd10.o
 x86.bignum_mux.BIGNUM_MUX_CORRECT,.bench/s2n-bignum/x86/generic/bignum_mux.o,bfe6a9f6ea07ad2be18f4d836868ee0f28d6f8f6fc7cc55879b91ae33d550ca3,sha256sum .bench/s2n-bignum/x86/generic/bignum_mux.o
 x86.bignum_mux_4.BIGNUM_MUX_4_CORRECT,.bench/s2n-bignum/x86/p256/bignum_mux_4.o,ed1356ae9a079dddcd163f32057c3a3fe5a3d9ea99b764463fef685ad3dadcb2,sha256sum .bench/s2n-bignum/x86/p256/bignum_mux_4.o
 x86.bignum_mux_6.BIGNUM_MUX_6_CORRECT,.bench/s2n-bignum/x86/p384/bignum_mux_6.o,92e64c121b17cd2371d055d778f3fca034186bff8ea6849ae9b7121b83fe0873,sha256sum .bench/s2n-bignum/x86/p384/bignum_mux_6.o

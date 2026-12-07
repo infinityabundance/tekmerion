@@ -22,9 +22,9 @@ makes the public corpus unseen.
 
 | # | Claim | Current status | Primary evidence (file → number) |
 |---|---|---|---|
-| i | **898/898 retrospective coverage** | **254 / 898** accepted; **643** unsupported; **0** recorded failures | `research/axis-a/coverage-summary.json` → `official_accepted: 254`, `total: 898`, `unsupported: 643`, `official_failure: 0` |
-| ii | **898/898 dependency-closed assurance** | **254 / 254** of the accepted answers replay dependency-closed in the genuine upstream session; **not** 898/898, because 644 tasks have no accepted answer (643 unsupported + 1 superseded) | `research/receipts/xcii25-dependency-closed-replay.json` → `foundational_closure.current_artefact_closure: {closed: 254, total: 254}` |
-| iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 210** (254 rows) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 210 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
+| i | **898/898 retrospective coverage** | **255 / 898** accepted; **642** unsupported; **0** recorded failures | `research/axis-a/coverage-summary.json` → `official_accepted: 255`, `total: 898`, `unsupported: 642`, `official_failure: 0` |
+| ii | **898/898 dependency-closed assurance** | **255 / 255** of the accepted answers replay dependency-closed in the genuine upstream session; **not** 898/898, because 643 tasks have no accepted answer (642 unsupported + 1 superseded) | `research/receipts/xcii25-dependency-closed-replay.json` → `foundational_closure.current_artefact_closure: {closed: 255, total: 255}` |
+| iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 211** (255 rows) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 211 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
 | iv | **Generalisation to unseen code with a frozen compiler** | **No evaluation.** The sealed harness is built and self-tested on synthetic targets only | `research/protocols/tekmerion-sealed.md` §"Status"; `research/axis-a/sealed-results.csv` → all rows `synthetic=true`; `tests/sealed_bench.rs` → six self-tests |
 | v | **Frontier superiority under matched budgets** | **No causal result.** Only scoped, in-sample, same-engine cost comparisons on three ARM Curve25519 routines | `README.md` Results table → add 740,901 vs 1,576,920 (0.4698×), sub 683,597 vs 991,532 (0.6894×), neg 688,058 vs 562,053 (1.2242×); `TODO.md` T11.11 → arms registered, none run |
 
@@ -60,21 +60,21 @@ competitive (claim v).
 
 ```
 "total": 898,
-"official_accepted": 254,
+"official_accepted": 255,
 "official_failure": 0,
-"unsupported": 643,
+"unsupported": 642,
 ```
 
-with per-architecture accepted counts `arm: 120` of `463` and `x86: 134` of `435`.
-`README.md` states the same figure as **28.29 % corpus coverage (254/898)** and
-**643** unsupported. So the claim is at **254/898**, not 898/898.
+with per-architecture accepted counts `arm: 120` of `463` and `x86: 135` of `435`.
+`README.md` states the same figure as **28.40 % corpus coverage (255/898)** and
+**642** unsupported. So the claim is at **255/898**, not 898/898.
 
 ### What would make it established
 
-Close the remaining **643** tasks under a single frozen compiler, with the
+Close the remaining **642** tasks under a single frozen compiler, with the
 official evaluator returning `OK` for each and no unsupported rows, and publish the
 per-task verdict CSV plus a ledger whose accepted set equals those verdicts. The
-644 additional closures must not change the denominator or the corpus pin.
+643 additional closures must not change the denominator or the corpus pin.
 
 ---
 
@@ -109,31 +109,32 @@ benchmark's declared environment', not 'valid from an empty base'").
 
 ```
 "foundational_closure": {
-  "closed": 254,
-  "total": 254,
+  "closed": 255,
+  "total": 255,
   "distinct_masks": [[1, 2, 3]],
-  "current_artefact_closure": { "closed": 254, "total": 254, "reused": 101, "re_run": 153 }
+  "current_artefact_closure": { "closed": 255, "total": 255, "reused": 82, "re_run": 173 }
 }
 ```
 
-and every one of its `rows` is `status: PASS` with `axiom_mask_ids [1,2,3]` and
-`nhyps 0`. (The 255 raw rows include the two historical `madd` rows; XCII.255
+and every one of its `rows` (the historical rows plus the XCII.321 extension row) is
+`status: PASS` with `axiom_mask_ids [1,2,3]` and
+`nhyps 0`. (The 256 raw rows include the two historical `madd` rows; XCII.255
 rebinds the ARM row to the re-emitted XCII.245 bytes and re-runs it in the genuine
 session, while the x86 row remains superseded, so the current-artefact set is the
-254 accepted answers.)
-`README.md` states: "**254/254** are dependency-closed when replayed in the genuine
+255 accepted answers, including the XCII.321 `muladd10` replay.)
+`README.md` states: "**255/255** are dependency-closed when replayed in the genuine
 pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` …)".
 
-So the claim is established **conditionally on the 254 accepted answers**, and is
-**not** established at 898/898: 643 tasks have no answer to replay. It is a
+So the claim is established **conditionally on the 255 accepted answers**, and is
+**not** established at 898/898: 642 tasks have no answer to replay. It is a
 statement about the accepted set, not about the corpus.
 
 ### What would make it established
 
 Provide dependency-closed replays for all 898 tasks, which requires first closing
-claim (i) for the missing 643 and then replaying each through the genuine session
+claim (i) for the missing 642 and then replaying each through the genuine session
 with the same axiom mask, zero hypotheses and bound identities. Replaying the same
-254 twice does not advance the 898 denominator.
+255 twice does not advance the 898 denominator.
 
 ---
 
@@ -163,19 +164,19 @@ body and is `no` by definition.
 
 ### Current status
 
-`research/axis-a/evidence-dimensions.csv` gives, over the 254 accepted rows:
+`research/axis-a/evidence-dimensions.csv` gives, over the 255 accepted rows:
 
 ```
-independently_constructed: yes = 0, no = 44, unknown = 210
+independently_constructed: yes = 0, no = 44, unknown = 211
 ```
 
-The 44 `no` rows are the disclosed `construction = transplanted:*` answers. The 210
+The 44 `no` rows are the disclosed `construction = transplanted:*` answers. The 211
 `unknown` rows are generated rows for which no withholding run exists.
 `research/protocols/withholding.json` is explicitly `"status": "defined-no-runs"`.
-`README.md` records the origin split as **210 generated / 44 transplanted / 0
+`README.md` records the origin split as **211 generated / 44 transplanted / 0
 unrecorded** and states that this is a supported-surface evaluation, not blind
 generalisation. The XCII.104 receipt (`research/receipts/xcii104-evidence-key.md`)
-records the same `yes=0, no=44, unknown=209`.
+records the then-current `yes=0, no=44, unknown=209`.
 
 So **zero** answers are currently established as independently synthesised.
 
@@ -186,7 +187,7 @@ has not seen the target proof) supplies the object and specification, the human
 proof and any pre-proved equivalent are hashed and kept out of the construction
 path for the whole run, a verifier records the result, and the receipt digest is
 recomputed. `independently_constructed = yes` only when that record is valid. The
-210 generated rows would each need such a record; the 44 transplants cannot become
+211 generated rows would each need such a record; the 44 transplants cannot become
 `yes` under this protocol, because they used the human proof body.
 
 ---
@@ -232,7 +233,7 @@ has already read is development data, not a sealed result.
   and lists what is still missing: an external supplier, a frozen engine that
   consumes the supplied object and specification, real withheld proofs, a real
   sealed family, and independent adjudication.
-- The 254 accepted answers are **S1 with disclosed exposure**, not S2–S4.
+- The 255 accepted answers are **S1 with disclosed exposure**, not S2–S4.
 
 So there is **no** generalisation result at any tier beyond S1.
 
@@ -305,8 +306,8 @@ bar, the result is "stop", not a reframed null.
 
 These sentences must not be inferred from any file in this repository:
 
-- "898/898" is a **target**, not a current result. The current coverage is 254/898.
-- "254/254 dependency-closed" is scoped to the accepted answers; it is not
+- "898/898" is a **target**, not a current result. The current coverage is 255/898.
+- "255/255 dependency-closed" is scoped to the accepted answers; it is not
   898/898 assurance.
 - No answer is currently `independently_constructed = yes`.
 - The sealed harness is machinery; no sealed evaluation has been run.

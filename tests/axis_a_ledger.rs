@@ -48,7 +48,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 254, "exactly 254 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 255, "exactly 255 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt, minus
     // the rows the current tree can no longer emit. `superseded` is the only
@@ -97,6 +97,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii98-official-eval-x86sub.csv",
         "research/receipts/xcii100-official-eval-windows.csv",
         "research/receipts/xcii245-official-eval-madd.csv",
+        "research/receipts/xcii321-official-eval-muladd.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -106,8 +107,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        255,
-        "the verdict CSVs have 255 OK rows in total"
+        256,
+        "the verdict CSVs have 256 OK rows in total"
     );
     let expected_superseded: BTreeSet<String> = ["x86.bignum_madd.BIGNUM_MADD_CORRECT"]
         .into_iter()
@@ -142,7 +143,7 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 254.0;
+    let accepted = 255.0;
     let failed = 0.0;
     let superseded = 1.0;
     assert_eq!(num("total"), total, "summary total");
@@ -439,6 +440,7 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
             "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
             "x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
+            "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -470,8 +472,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        254,
-        "all 254 accepted rows are labelled"
+        255,
+        "all 255 accepted rows are labelled"
     );
 }
 
@@ -530,12 +532,12 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // ported 71 -> 72, totals 253 -> 254.  The remaining superseded x86 row is
     // historical evidence in the audit array but is not counted here because
     // this test reads only `official_accepted` ledger rows.
-    assert_eq!(counts.get("structural"), Some(&115), "structural count");
+    assert_eq!(counts.get("structural"), Some(&116), "structural count");
     assert_eq!(counts.get("ported"), Some(&72), "ported count");
     assert_eq!(counts.get("mixed"), Some(&67), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        254,
+        255,
         "all accepted rows counted"
     );
 
@@ -723,7 +725,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // XCII.98 adds the x86.bignum_sub generic close (generated): 206 -> 207.
     // XCII.100 adds the two Windows x64 generic closes (generated): 207 -> 209.
     // XCII.246 re-admits the ARM bignum_madd close (generated): 209 -> 210.
-    assert_eq!(generated, 210, "generated construction count");
+    // XCII.321 admits the generated x86 muladd10 muladd_const close: 210 -> 211.
+    assert_eq!(generated, 211, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -737,7 +740,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // autonomous headline is 114.  This assertion is what keeps a port from
     // inflating the structural claim.
     assert_eq!(
-        structural_generated, 114,
+        structural_generated, 115,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -749,7 +752,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("114 / 898"),
-        "README must state the generated structural headline (114 / 898)"
+        readme.contains("115 / 898"),
+        "README must state the generated structural headline (115 / 898)"
     );
 }

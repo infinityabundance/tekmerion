@@ -205,7 +205,7 @@ fn no_sealed_target_is_in_the_253() {
         }
         status.insert(task.clone(), state.clone());
     }
-    assert_eq!(accepted, 254, "the retrospective official set is 254 rows");
+    assert_eq!(accepted, 255, "the retrospective official set is 255 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -214,7 +214,7 @@ fn no_sealed_target_is_in_the_253() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 254 retrospective answers"
+            "sealed target {task} is one of the 255 retrospective answers"
         );
     }
 }

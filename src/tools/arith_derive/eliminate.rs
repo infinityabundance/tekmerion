@@ -1736,6 +1736,28 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
     })
 }
 
+/// XCII.321: the fail-closed answer-shape gate for the decoded `muladd_const`
+/// plan.
+///
+/// [`decode_muladd_const`] already refuses a missing role (a body without the
+/// indexed load/store, the seeded `mul`, the carry `add`/`adc`, the induction or
+/// the loop-back branch).  The answer path additionally requires the routine to
+/// write memory in **exactly one** place, and that place to be the decoded
+/// destination store: an unexpected memory write or a second destination store
+/// returns `None`.  Only a plan that satisfies both decodes and passes this
+/// footprint check is admitted.
+pub fn decode_muladd_const_answer(steps: &[Step]) -> Option<MulAddConstPlan> {
+    let plan = decode_muladd_const(steps)?;
+    let writes: Vec<&Step> = steps
+        .iter()
+        .filter(|step| x86_writes_memory(step))
+        .collect();
+    if writes.len() != 1 || writes[0].index != plan.store_step {
+        return None;
+    }
+    Some(plan)
+}
+
 /// Parse a **base-only** x86 memory operand `qword ptr [base]` into `base`.
 /// A displacement, index, scale, comma or non-64-bit width is not the role-X
 /// destination operand and returns `None`.
@@ -3297,6 +3319,39 @@ mod tests {
         assert_eq!(plan.carry, "RCX");
         assert_eq!(plan.addend, "RDX");
         assert_eq!(plan.result, "RAX");
+        // XCII.321: the answer gate accepts the real object's single-store
+        // footprint.
+        assert_eq!(decode_muladd_const_answer(&steps), Some(plan));
+    }
+
+    #[test]
+    fn the_muladd_answer_gate_accepts_the_single_store_footprint() {
+        let plan = decode_muladd_const_answer(&muladd10_steps())
+            .expect("one decoded destination store is the answer shape");
+        assert_eq!(plan.store_step, 9);
+    }
+
+    #[test]
+    fn the_muladd_answer_gate_refuses_an_unexpected_memory_write() {
+        // A write to a different region decodes as the limb loop but is not the
+        // single destination store the answer path requires.
+        let mut steps = muladd10_steps();
+        steps.insert(9, astep(9, 0x1b, "add", &["qword ptr [rdi]", "rax"]));
+        assert!(
+            decode_muladd_const(&steps).is_some(),
+            "the limb loop still decodes"
+        );
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    #[test]
+    fn the_muladd_answer_gate_refuses_a_second_destination_store() {
+        // A second store to the same indexed destination is refused by the
+        // decoder; the answer gate must not admit it either.
+        let mut steps = muladd10_steps();
+        steps.insert(10, astep(10, 0x1f, "mov", &["qword ptr [rsi+r8*8]", "rax"]));
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
     }
 
     // --- XCII.291 role-X fallback tests ------------------------------------
