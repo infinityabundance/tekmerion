@@ -29343,6 +29343,18 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     if task.contains(".word_") {
         return Ok("word".to_string());
     }
+    // XCII.322: `bignum_muladd10` is a single object with no `_<family>` infix,
+    // so the `bignum_<op>_<family>` grammar below cannot spell it.  Admit the
+    // token only through the exposed x86 analogue's task id: the sealed ARM
+    // target (`arm.bignum_muladd10...`) must stay unconstructible through this
+    // task registry path, so the prefix is `x86.` and never a global op token.
+    if let Some(rest) = task.strip_prefix("x86.") {
+        if let Some(after) = rest.strip_prefix("bignum_muladd10") {
+            if matches!(after.as_bytes().first(), Some(b'_') | Some(b'.')) {
+                return Ok("muladd10".to_string());
+            }
+        }
+    }
     let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
         format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
     })?;
@@ -30328,6 +30340,23 @@ mod mul_slice_grammar_tests {
         let x = "x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT";
         assert_eq!(op_of(x).unwrap(), "sqr");
         assert_eq!(x86_family("sqr", x).as_deref(), Some("4_8"));
+    }
+
+    #[test]
+    fn muladd10_is_admitted_only_through_the_x86_task_id() {
+        // The exposed x86 analogue has no `_<family>` infix; XCII.322 admits its
+        // token through the task id.  The sealed ARM target must not be
+        // constructible by the same path, so it does not yield `muladd10`.
+        assert_eq!(
+            op_of("x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT").unwrap(),
+            "muladd10"
+        );
+        let arm = op_of("arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT");
+        assert!(
+            arm.as_deref() != Ok("muladd10"),
+            "the sealed ARM muladd10 task must not yield the x86 token: {arm:?}"
+        );
+        assert!(arm.is_err(), "the ARM muladd10 task id must refuse: {arm:?}");
     }
 
     #[test]
