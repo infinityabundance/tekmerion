@@ -15451,8 +15451,11 @@ several items are already partly landed; each is recorded with its actual status
 #### T11.49.2 — Apply the §5.2 fences before re-freezing (P0)
 - [x] **T11.49.2.1** Move the zero-trip template to a decoded-write-footprint constructor —
   **done (XCII.258)**: `WriteFootprint`/`StoreConservation`/`decode_store_footprint`.
-- [ ] **T11.49.2.2** Replace the literal `prologue_accumulated == vec![2,3] && prologue_len >= 4`
-  gate with a decoded consecutive-`adds`/`adcs` predicate (keep the footprint AND).
+- [x] **T11.49.2.2** Replace the literal `prologue_accumulated == vec![2,3] && prologue_len >= 4`
+  gate with a decoded consecutive-`adds`/`adcs` predicate (keep the footprint AND). — **Done
+  (XCII.265).** `decoded_pair_carry_gate` reads the decoded prologue steps; madd emission stays
+  byte-identical (`9b72b5a0…`); fence tests `xcii251`/`xcii175`/`xcii205` green; unit tests cover the
+  three shapes.
 - [ ] **T11.49.2.3** Shape-fence the `csel`/`b.ls` idiom to the decoded
   `cmp;csel lo;subs;csel hs;subs;b.ls` before the inner head, so it cannot fire under `TRY` on a
   sealed target and import madd knowledge unrecorded.

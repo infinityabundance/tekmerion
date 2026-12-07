@@ -13147,6 +13147,81 @@ pub fn inner_padown_close(
         })
 }
 
+/// XCII.265 (T11.49.2.2): the decoded `adds`/`adcs` carry-chain gate.
+///
+/// The prologue accumulator close and the zero-trip close both consume the carry
+/// ghosts the prologue's `adds`/`adcs` pair leaves, and both assume the trailing
+/// plain top-carry `adc xN, xzr, xzr`.  This predicate replaces the literal
+/// `prologue_accumulated == vec![2, 3] && prologue_len >= 4` gate: it is true iff
+///
+///   * the first two accumulating prologue steps are consecutive and decode to
+///     `adds` then `adcs`, and
+///   * the prologue step immediately after them decodes to a plain top-carry
+///     `adc` with three operands whose last two are both `xzr`.
+///
+/// `prologue_acc_steps` is the decoded `BodyDecomposition::accumulate` set
+/// expressed in prologue-relative indices (the `relative(body.prologue)` set).
+/// The trailing `adc` need not be in that set: the accumulator skips it (its
+/// written value is just the incoming carry flag).  Everything is read from the
+/// decoded mnemonics/operands and the prologue range; no step index is
+/// hard-coded.
+fn decoded_pair_carry_gate(
+    steps: &[derive::Step],
+    body: &arith_derive::BodyDecomposition,
+    prologue_acc_steps: &[usize],
+) -> bool {
+    let prologue_len = body.inner.0.saturating_sub(body.prologue.0);
+    // The decoded step at prologue-relative index `k` (1-based), if in range.
+    let prologue_step = |k: usize| -> Option<&derive::Step> {
+        if k == 0 || k > prologue_len {
+            return None;
+        }
+        let abs = body.prologue.0 + k - 1;
+        steps.get(abs.saturating_sub(1))
+    };
+    // The plain top-carry `adc xN, xzr, xzr` adds no addend, only the incoming
+    // carry, so it is not one of the accumulating steps.
+    let is_plain_adc = |step: &derive::Step| -> bool {
+        step.mnemonic.eq_ignore_ascii_case("adc")
+            && step.operands.len() == 3
+            && step.operands[1].eq_ignore_ascii_case("xzr")
+            && step.operands[2].eq_ignore_ascii_case("xzr")
+    };
+    let mut accumulating: Vec<usize> = prologue_acc_steps
+        .iter()
+        .copied()
+        .filter(|&k| (1..=prologue_len).contains(&k))
+        .filter(|&k| prologue_step(k).is_some_and(|s| !is_plain_adc(s)))
+        .collect();
+    accumulating.sort_unstable();
+    accumulating.dedup();
+    let first = match accumulating.first() {
+        Some(&k) => k,
+        None => return false,
+    };
+    let second = match accumulating.get(1) {
+        Some(&k) => k,
+        None => return false,
+    };
+    // The first two accumulating steps must be consecutive `adds` then `adcs`.
+    if second != first + 1 {
+        return false;
+    }
+    let adds = match prologue_step(first) {
+        Some(step) => step,
+        None => return false,
+    };
+    let adcs = match prologue_step(second) {
+        Some(step) => step,
+        None => return false,
+    };
+    if !adds.mnemonic.eq_ignore_ascii_case("adds") || !adcs.mnemonic.eq_ignore_ascii_case("adcs") {
+        return false;
+    }
+    // The next prologue step must be the plain top-carry `adc xN, xzr, xzr`.
+    prologue_step(second + 1).is_some_and(is_plain_adc)
+}
+
 /// XCII.236 (T11.44.2): the fallible renderer.  It returns
 /// [`EmitError::StrictUnavailable`] when a strict construction is requested and
 /// the certificate/ledger it needs is unavailable; it never degrades silently to
@@ -13599,27 +13674,12 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             // carry chain and the entry-ghost bindings survive to the residual.
             let keep_pre = prologue_keep(pre);
             let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
-            // XCII.239: the steps that actually accumulate (the plain
-            // `adc c, xzr, xzr` is skipped).  For the decoded `adds/adcs` pair
-            // (`[2;3]`) the accumulator conjunct can be folded from the retained
-            // carry equations; any other shape keeps the previous residual.
-            let prologue_accumulated: Vec<usize> = (1..=prologue_len)
-                .filter(|&k| {
-                    let abs = body.prologue.0 + k - 1;
-                    let plain_adc = steps
-                        .get(abs.saturating_sub(1))
-                        .map(|s| {
-                            s.mnemonic == "adc"
-                                && s.operands
-                                    .iter()
-                                    .skip(1)
-                                    .all(|o| o.eq_ignore_ascii_case("xzr"))
-                        })
-                        .unwrap_or(false);
-                    prologue_acc_steps.contains(&k) && !plain_adc
-                })
-                .collect();
-            let acc_close = if prologue_accumulated == vec![2, 3] && prologue_len >= 4 {
+            // XCII.265 (T11.49.2.2): the accumulator conjunct can be folded from
+            // the retained carry equations exactly when the decoded prologue's
+            // first two accumulating steps are `adds`/`adcs` and the next step is
+            // the plain top-carry `adc xN, xzr, xzr`.  Any other shape keeps the
+            // previous residual.
+            let acc_close = if decoded_pair_carry_gate(steps, body, &prologue_acc_steps) {
                 Some((
                     prologue_accumulator_close(
                         &kernel.result,
@@ -14424,25 +14484,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         // and `carry_s2`/`carry_s3`) the prologue's `adds`/`adcs` pair leaves.
         // When the decoded prologue is any other shape those ghosts do not exist,
         // so the close cannot attach; the previous guarded tail is kept and the
-        // zero-trip goal stays observable exactly as before.
-        let prologue_accumulated: Vec<usize> = (1..=prologue_len)
-            .filter(|&k| {
-                let abs = body.prologue.0 + k - 1;
-                let plain_adc = steps
-                    .get(abs.saturating_sub(1))
-                    .map(|s| {
-                        s.mnemonic == "adc"
-                            && s.operands
-                                .iter()
-                                .skip(1)
-                                .all(|o| o.eq_ignore_ascii_case("xzr"))
-                    })
-                    .unwrap_or(false);
-                prologue_acc_steps.contains(&k) && !plain_adc
-            })
-            .collect();
+        // zero-trip goal stays observable exactly as before.  XCII.265
+        // (T11.49.2.2): the gate is the decoded `adds`/`adcs` pair predicate, not
+        // the literal `[2, 3]`/`4`.
         let prologue_shaped_for_accumulator_close =
-            prologue_accumulated == vec![2, 3] && prologue_len >= 4;
+            decoded_pair_carry_gate(steps, body, &prologue_acc_steps);
         // T11.46.3.1: select the close from the decoded destination write
         // footprint, not only from the prologue shape.  The prologue gate stays a
         // necessary condition (the close consumes its accumulator ghosts); the
@@ -29043,5 +29089,115 @@ let bignum_widget_core_mc_def,
             resolve_mc_in_texts("bignum_widget_core_mc", &[ML]).as_deref(),
             Some("arm/fam/bignum_widget.o")
         );
+    }
+}
+
+#[cfg(test)]
+mod decoded_pair_carry_gate_tests {
+    use super::*;
+
+    /// The real decoded ARM `bignum_madd` prologue/body slice.
+    fn decoded_slice() -> Vec<derive::Step> {
+        let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, x8, xzr\n\
+  6c: subs x10, x10, #0x1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1, x9, lsl #3]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+        disasm::parse_disassembly(text)
+    }
+
+    fn decoded_body() -> arith_derive::BodyDecomposition {
+        arith_derive::BodyDecomposition {
+            prologue: (5, 20),
+            inner: (21, 29),
+            epilogue: (30, 34),
+            accumulate: vec![6, 7, 8, 22, 23, 24],
+        }
+    }
+
+    /// The decoded rule is true for the real madd shape: prologue-relative
+    /// accumulate set `[2, 3, 4]`, where 2 = `adds`, 3 = `adcs`, 4 = the plain
+    /// top `adc x8, xzr, xzr`.
+    #[test]
+    fn the_madd_shape_is_true() {
+        let steps = decoded_slice();
+        let body = decoded_body();
+        assert!(decoded_pair_carry_gate(&steps, &body, &[2, 3, 4]));
+        // The trailing plain `adc` may be absent from the set; the predicate
+        // still reads it from the decoded stream.
+        assert!(decoded_pair_carry_gate(&steps, &body, &[2, 3]));
+    }
+
+    /// False when the first two accumulating steps are not `adds` then `adcs`.
+    #[test]
+    fn a_non_adds_adcs_pair_is_false() {
+        let steps = decoded_slice();
+        let body = decoded_body();
+        // `[1, 2, 3]` starts at the `ldr x8, [x1, x9, lsl #3]` step.
+        assert!(!decoded_pair_carry_gate(&steps, &body, &[1, 2, 3]));
+        // Only the trailing plain `adc` (relative 4) is in the set.
+        assert!(!decoded_pair_carry_gate(&steps, &body, &[4]));
+        // The real pair, but with the `adds`/`adcs` membership swapped away:
+        // relative 2 alone has no consecutive partner.
+        assert!(!decoded_pair_carry_gate(&steps, &body, &[2]));
+    }
+
+    /// False when the step after the pair is not the plain `adc xN, xzr, xzr`.
+    #[test]
+    fn a_non_plain_top_adc_is_false() {
+        let plain = "\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n";
+        let reads_carry = "\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, x8, xzr\n";
+        // A three-step prologue: relative 1 = `adds`, 2 = `adcs`, 3 = the top
+        // `adc` (the step right after the accumulating pair).
+        let body = arith_derive::BodyDecomposition {
+            prologue: (1, 3),
+            inner: (4, 4),
+            epilogue: (5, 5),
+            accumulate: vec![1, 2],
+        };
+        let plain_steps = disasm::parse_disassembly(plain);
+        let carry_steps = disasm::parse_disassembly(reads_carry);
+        assert!(decoded_pair_carry_gate(&plain_steps, &body, &[1, 2]));
+        assert!(!decoded_pair_carry_gate(&carry_steps, &body, &[1, 2]));
     }
 }
