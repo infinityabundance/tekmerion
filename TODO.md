@@ -15295,3 +15295,84 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
 3. T11.46.6.1–.3 (FRF hardening) then T11.46.6.4 (transfer).
 4. T11.46.5.3 (audit) → T11.46.5.1/.2 (endpoint, `c=-1`) → T11.46.5.4 (re-freeze) → run.
 5. T11.46.4 (x86 transfer) and T11.46.7 (claim register) alongside.
+
+### T11.47 Intake 2026-12-06 (23:49 UTC + follow-up): the XCII.239-240 reviews, re-read against the closed tree
+
+Append-only. State at intake: `staging` at `80962d8`; ARM `bignum_madd` is `Closed`
+(0 subgoals) and the official evaluator says `OK` (XCII.245/246); coverage is
+**254/898**. The two reviews below were written against XCII.239-240, BEFORE the
+close. Most of their items are therefore resolved by a different route than the
+one they proposed. This section records each item and its actual status; it does
+not rewrite the reviews.
+
+#### T11.47.0 — Corrections of record
+- [x] **T11.47.0.1** The reviews report `madd` at 2 goals and 253/898. Since then
+  XCII.242 (type pin + `ISPECL` fold), XCII.243 (pointer/index equalities) and
+  XCII.245 (zero-trip) closed it; XCII.246 admitted it. The tree is 254/898. No
+  number in the reviews is edited; this note is the correction.
+- [x] **T11.47.0.2** The reviews' `MADD_ADC_CARRY`/7-`EXISTS_TAC` analysis applies
+  to the reverted XCII.239 route. XCII.242 abandoned it for a fully instantiated
+  `ISPECL` of `MADD_ACC_FOLD` after finding the real failure (the `sum_s2 : ?word`
+  type under-constraint). The reviewer's suspicion A/B were right that the route
+  was fragile; the fix was a type pin, not a different instantiation.
+
+#### T11.47.1 — Item-by-item status of review A (XCII.239 assessment)
+- [x] **T11.47.1.1 (§2A: lemma defined not applied; simplify)** — **Resolved.**
+  XCII.242 applies the fold through a fully instantiated `ISPECL`; no separate
+  `MADD_ADC_CARRY` application is needed. The modular reconstruction was kept
+  only inside the verified `MADD_ACC_FOLD` proof (offline).
+- [x] **T11.47.1.2 (§2B: existential instantiation)** — **Resolved.** The
+  seven-`EXISTS_TAC` route was abandoned; `ISPECL` supplies all witnesses.
+- [x] **T11.47.1.3 (§3: direct weighted telescoping)** — **Achieved.** The
+  conclusion the review wants, `s2+B*s3+B^2*b3 = B*h0+l0+Z`, is exactly what
+  `MADD_ACC_FOLD`/`ZT_FOLD` establish; the live close uses it.
+- [ ] **T11.47.1.4 (§4: reuse bridge.ml; add a general addition-carry
+  characterisation)** — **OPEN.** `tools/bridge.ml` has `SUB_FLAG_ARITH`
+  (subtraction form) but no general addition form. Add `ADD_CARRY_BITVAL` once,
+  under a general name, proved with 0 hyps. See T11.47.2.
+- [x] **T11.47.1.5 (§5: zero-trip as composition, no single TRY)** — **Addressed.**
+  XCII.245 composes the ghost/frame/fold subgoals and `CONSERV_ZERO`; the strict
+  `TEKMERION_STRICT_ZT` mode removes the outer `TRY` and ends in `THEN NO_TAC`.
+  The four reviewed objects are its subgoals; separate obligation identities are
+  not claimed.
+- [ ] **T11.47.1.6 (§6: FRF diagnostic classes)** — **Partially open.** XCII.247
+  added typed tracing and local refutation; XCII.248 ran the transfer. The
+  seven-class table (missing relationship / missing fact / incompatible
+  representation / wrong instantiation / failed composition / swallowed failure /
+  excessive context) is not yet recorded as a mapping. Record it; do not expand
+  the enum before the pilot.
+- [ ] **T11.47.1.7 (§7: test levels 1-4)** — **OPEN (documentation).** Record the
+  four levels and mark Level 3/4 for the standalone accumulator theorem. See
+  T11.47.2.
+- [x] **T11.47.1.8 (§8-§9: progress and allocation)** — **Informational;** the
+  proposed allocation is superseded by the closure.
+
+#### T11.47.2 — The standalone, kernel-checked accumulator theorem (P0)
+- [ ] **T11.47.2.1** State the state-free accumulator theorem with named
+  hypotheses (the two digit equations, the bounds, `b2 = bitval (B <= l0+Z)`,
+  `b3 = bitval (B <= h0+b2)`, the two `MOD` definitions) and the identity as the
+  conclusion. Prove it once on the stamped kernel; record `hyps` and the axiom
+  mask.
+- [ ] **T11.47.2.2** Add the general `ADD_CARRY_BITVAL` to `tools/bridge.ml`
+  (0 hyps) and prove it in the same check. Reuse, then generalise: the frozen
+  engine must not inherit another `madd`-only lemma.
+- [ ] **T11.47.2.3** Record that the emitter still applies the inline `ISPECL`
+  fold; wiring the bridge lemma into the frozen engine requires a prelude rebuild
+  and a re-freeze, which is a separate, recorded event.
+
+#### T11.47.3 — Controls and freeze (review B)
+- [x] **T11.47.3.1 (B item 3: if/MIN pointer equalities)** — **Done (XCII.243).**
+  `MADD_VAL_CSEL_MIN`/`_SUB` rewrite the `if`/`MIN` forms, then each identity is
+  decided in the word ring, not by a bare `WORD_RULE`.
+- [x] **T11.47.3.2 (B item 4: strict + noop control with every new close)** —
+  **Done.** P3, ACC and ZT controls all ship with a `noop` positive control.
+- [x] **T11.47.3.3 (B item 5: freeze rule until madd Closed + OK)** — **Satisfied.**
+- [x] **T11.47.3.4 (B item 6: P-521 transfer queued behind the freeze)** — **Done
+  (XCII.248),** after the freeze rule was satisfied.
+
+#### T11.47.4 — Order of execution
+1. T11.47.2.1/.2 (standalone theorem + bridge lemma) — one kernel check, capped.
+2. T11.47.2.3, T11.47.1.6, T11.47.1.7 (record the scope, the class mapping and
+   the four test levels).
+3. No emitter change in this intake; the frozen engine and the `madd` artifact
+   stay valid.
