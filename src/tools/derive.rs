@@ -33,8 +33,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::tools::arith_derive::{Arch, StateEffectKind};
-
 /// One machine-code instruction, as parsed from an ELF disassembly.
 ///
 /// `index` is 1-based and follows program order. `operands` are lower-cased
@@ -342,82 +340,407 @@ pub fn is_general_register(operand: &str) -> bool {
     false
 }
 
-/// The architectural registers an instruction writes, from the typed semantics.
+/// The architectural effects of one instruction, for write-set reasoning.
 ///
-/// This replaces an operand-position guess (`operands.first()`): the destination
-/// of an add/sub is the index [`InstructionSemantics::dest`] names, which is
-/// operand 0 on AArch64 but the *last* operand in x86 AT&T syntax.  Every other
-/// instruction is classified by the complete lifter's typed
-/// [`StateEffectKind`], so a load names its destinations, a move its destination,
-/// and a store or flag-only operation names no general register.  The implicit
-/// writes the typed effect does not name are added explicitly: one-operand x86
-/// `mul`/`imul` and `div`/`idiv` write `rax` and `rdx`; `mulx` writes its two
-/// named destinations; x86 `push`/`pop`/`call`/`ret` write `rsp`.
+/// `registers` holds the general registers written, in canonical lower-case:
+/// AArch64 `wN` names `xN`, and an x86 32/16/8-bit alias names its 64-bit
+/// register.  The three flags record the non-register effects.  An instruction
+/// that provably has none of them is an empty effect -- which is *not* what an
+/// unmodelled instruction yields: that is [`UnsupportedSemantics`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InstructionEffects {
+    /// General registers written (canonical names).
+    pub registers: Vec<String>,
+    /// The instruction writes architectural flags.
+    pub writes_flags: bool,
+    /// The instruction writes memory.
+    pub writes_memory: bool,
+    /// The instruction branches, calls or returns.
+    pub control_flow: bool,
+}
+
+/// Why [`instruction_effects`] could not classify a step.
 ///
-/// Names are returned lower-cased and canonical; the caller compares them
-/// case-insensitively.  Ordering follows the decode (and is de-duplicated for
-/// the multi-destination multiply forms).
-pub fn written_registers(step: &Step, arch: &str) -> Vec<String> {
-    let arch = if matches!(arch, "x86" | "x86_64" | "x86-64") {
+/// Modelled as an error so that "no known effects" can never be confused with
+/// "effects not known": the caller must either model the mnemonic or fail
+/// closed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnsupportedSemantics {
+    Mnemonic(String),
+}
+
+impl std::fmt::Display for UnsupportedSemantics {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            UnsupportedSemantics::Mnemonic(mnemonic) => {
+                write!(f, "unknown semantics: {mnemonic}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for UnsupportedSemantics {}
+
+/// The architectural registers an instruction writes.
+///
+/// A thin wrapper over [`instruction_effects`] that keeps only the register
+/// set.  Unlike the pre-XCII.266 helper it cannot report an empty set for an
+/// unknown mnemonic: the result is `Err`, and every caller handles it.
+pub fn written_registers(step: &Step, arch: &str) -> Result<Vec<String>, UnsupportedSemantics> {
+    instruction_effects(step, arch).map(|effects| effects.registers)
+}
+
+/// The complete typed effect of `step`, or an error naming an unmodelled
+/// mnemonic.
+///
+/// The architecture is an explicit argument, not inferred from register
+/// spelling.  Known mnemonics of both families are modelled; an unknown one is
+/// [`UnsupportedSemantics::Mnemonic`], never an empty effect.
+pub fn instruction_effects(
+    step: &Step,
+    arch: &str,
+) -> Result<InstructionEffects, UnsupportedSemantics> {
+    let arch = normalize_arch(arch);
+    let mnemonic = canonical_mnemonic(&step.mnemonic, arch);
+    if arch == "x86" {
+        x86_effects(step, &mnemonic)
+    } else {
+        arm_effects(step, &mnemonic)
+    }
+}
+
+fn normalize_arch(arch: &str) -> &'static str {
+    if matches!(arch, "x86" | "x86_64" | "x86-64") {
         "x86"
     } else {
         "arm"
+    }
+}
+
+fn x86_effects(step: &Step, mnemonic: &str) -> Result<InstructionEffects, UnsupportedSemantics> {
+    let att = is_att_syntax(step);
+    let destination = x86_destination(step, att);
+    let dest_register = destination.and_then(|operand| canonical_effect_register(operand, "x86"));
+    let dest_memory = destination.is_some_and(is_memory_operand);
+
+    let read_write = |registers: Vec<String>, writes_flags: bool| InstructionEffects {
+        registers,
+        writes_flags,
+        writes_memory: dest_memory,
+        control_flow: false,
     };
-    let mnemonic = canonical_mnemonic(&step.mnemonic, arch);
-    let semantics = if arch == "x86" {
-        x86_semantics()
-    } else {
-        default_semantics()
-    };
-    let info = semantics
-        .get(mnemonic.as_str())
-        .copied()
-        .unwrap_or(NO_SEMANTICS);
 
-    // Add/sub forms already encode the destination index.  A flag-only compare
-    // (`cmp`/`cmn`) has `dest == None` and writes no general register.
-    if info.form.is_some() {
-        let Some(dest) = info.dest else {
-            return Vec::new();
-        };
-        let index = if arch == "x86" && is_att_syntax(step) {
-            step.operands.len().checked_sub(1)
-        } else {
-            Some(dest)
-        };
-        return index
-            .and_then(|i| step.operands.get(i))
-            .and_then(|operand| general_register_name(operand))
-            .into_iter()
-            .collect();
-    }
-
-    if let Some(writes) = implicit_writes(step, &mnemonic, arch) {
-        return writes;
-    }
-
-    // Everything else is classified by the typed effect.  x86 AT&T operands are
-    // reversed into the Intel order the classifier assumes, so the effect's
-    // destination names refer to the right operand.
-    let mut normalized = step.clone();
-    normalized.mnemonic = mnemonic;
-    if arch == "x86" && is_att_syntax(step) {
-        normalized.operands.reverse();
-    }
-    let arch = if arch == "x86" { Arch::X86 } else { Arch::Arm };
-    match crate::tools::arith_derive::state_effects(arch, std::slice::from_ref(&normalized)) {
-        Ok(effects) => effects
-            .first()
-            .map(|effect| match &effect.kind {
-                StateEffectKind::Load { destinations } => destinations.clone(),
-                StateEffectKind::Move { destination, .. } if !destination.is_empty() => {
-                    vec![destination.clone()]
-                }
-                _ => Vec::new(),
+    match mnemonic {
+        // Two-operand ALU forms: destination only, flags, and possibly memory.
+        "add" | "adc" | "sub" | "sbb" | "and" | "or" | "xor" | "adcx" | "adox" => {
+            Ok(read_write(dest_register.into_iter().collect(), true))
+        }
+        // Flag-only compares: no register or memory write.
+        "cmp" | "test" => Ok(InstructionEffects {
+            writes_flags: true,
+            ..Default::default()
+        }),
+        "mov" | "movzx" | "movsx" | "movsxd" => {
+            Ok(read_write(dest_register.into_iter().collect(), false))
+        }
+        // LEA reads its memory operand; it does not write it.
+        "lea" => Ok(InstructionEffects {
+            registers: dest_register.into_iter().collect(),
+            ..Default::default()
+        }),
+        "neg" | "inc" | "dec" => Ok(read_write(dest_register.into_iter().collect(), true)),
+        // NOT writes its operand but leaves the flags alone.
+        "not" => Ok(read_write(dest_register.into_iter().collect(), false)),
+        "shl" | "shr" | "sar" | "sal" | "rol" | "ror" | "rcl" | "rcr" => {
+            Ok(read_write(dest_register.into_iter().collect(), true))
+        }
+        // One-operand MUL/DIV write RDX:RAX.
+        "mul" | "div" | "idiv" => Ok(InstructionEffects {
+            registers: vec!["rax".to_string(), "rdx".to_string()],
+            writes_flags: true,
+            ..Default::default()
+        }),
+        "imul" => {
+            let registers = if step.operands.len() <= 1 {
+                vec!["rax".to_string(), "rdx".to_string()]
+            } else {
+                dest_register.into_iter().collect()
+            };
+            Ok(read_write(registers, true))
+        }
+        // MULX names its two destinations and leaves the flags unchanged.
+        "mulx" => {
+            let dests: [usize; 2] = if att { [1, 2] } else { [0, 1] };
+            let registers = dests
+                .iter()
+                .filter_map(|&index| step.operands.get(index))
+                .filter_map(|operand| canonical_effect_register(operand, "x86"))
+                .collect();
+            Ok(InstructionEffects {
+                registers,
+                ..Default::default()
             })
-            .unwrap_or_default(),
-        Err(_) => Vec::new(),
+        }
+        "push" => Ok(InstructionEffects {
+            registers: vec!["rsp".to_string()],
+            writes_memory: true,
+            ..Default::default()
+        }),
+        "pop" => {
+            let mut registers: Vec<String> = dest_register.into_iter().collect();
+            registers.push("rsp".to_string());
+            registers.dedup();
+            Ok(InstructionEffects {
+                registers,
+                writes_memory: true,
+                ..Default::default()
+            })
+        }
+        "call" | "ret" => Ok(InstructionEffects {
+            registers: vec!["rsp".to_string()],
+            writes_memory: true,
+            control_flow: true,
+            ..Default::default()
+        }),
+        "jmp" => Ok(InstructionEffects {
+            control_flow: true,
+            ..Default::default()
+        }),
+        "stc" | "clc" | "cmc" | "bt" => Ok(InstructionEffects {
+            writes_flags: true,
+            ..Default::default()
+        }),
+        "btr" | "btc" | "bts" => Ok(read_write(dest_register.into_iter().collect(), true)),
+        "nop" | "endbr64" | "endbr32" | "hlt" | "ud2" | "pause" | "lfence" | "sfence"
+        | "mfence" => Ok(InstructionEffects::default()),
+        // Sign extension into RDX or RAX.
+        "cdq" | "cqo" | "cwd" => Ok(InstructionEffects {
+            registers: vec!["rdx".to_string()],
+            ..Default::default()
+        }),
+        "cdqe" | "cwde" | "cbw" => Ok(InstructionEffects {
+            registers: vec!["rax".to_string()],
+            ..Default::default()
+        }),
+        "syscall" => Ok(InstructionEffects {
+            registers: vec!["rcx".to_string(), "r11".to_string()],
+            control_flow: true,
+            ..Default::default()
+        }),
+        // Conditional moves and sets read flags and write their destination.
+        _ if mnemonic.starts_with("cmov") => {
+            Ok(read_write(dest_register.into_iter().collect(), false))
+        }
+        _ if mnemonic.starts_with("set") && mnemonic.len() > 3 => {
+            Ok(read_write(dest_register.into_iter().collect(), false))
+        }
+        // Every remaining `j...` is a conditional branch.
+        _ if mnemonic.starts_with('j') => Ok(InstructionEffects {
+            control_flow: true,
+            ..Default::default()
+        }),
+        // `canonical_mnemonic` keeps `movabsq` intact because `movabs` is not
+        // in the width-suffix table; it is an ordinary move.
+        _ if mnemonic.starts_with("movabs") => {
+            Ok(read_write(dest_register.into_iter().collect(), false))
+        }
+        other => Err(UnsupportedSemantics::Mnemonic(other.to_string())),
     }
+}
+
+fn x86_destination(step: &Step, att: bool) -> Option<&str> {
+    let index = if att {
+        step.operands.len().checked_sub(1)
+    } else if step.operands.is_empty() {
+        None
+    } else {
+        Some(0)
+    };
+    index
+        .and_then(|index| step.operands.get(index))
+        .map(String::as_str)
+}
+
+fn is_memory_operand(operand: &str) -> bool {
+    operand.contains('[') || operand.contains('(')
+}
+
+fn arm_effects(step: &Step, mnemonic: &str) -> Result<InstructionEffects, UnsupportedSemantics> {
+    match mnemonic {
+        "add" | "adc" | "sub" | "sbc" | "neg" | "ngc" => Ok(arm_dest_effects(step, false)),
+        "adds" | "adcs" | "subs" | "sbcs" | "negs" | "ngcs" => Ok(arm_dest_effects(step, true)),
+        "and" | "orr" | "eor" | "bic" | "mvn" => Ok(arm_dest_effects(step, false)),
+        "ands" | "orrs" | "eors" | "bics" | "mvns" => Ok(arm_dest_effects(step, true)),
+        "mov" | "movz" | "movk" | "movn" => Ok(arm_dest_effects(step, false)),
+        "lsl" | "lsr" | "asr" | "ror" | "shl" => Ok(arm_dest_effects(step, false)),
+        "mul" | "madd" | "msub" | "mneg" | "smulh" | "umulh" | "umull" | "smull" | "umlal"
+        | "smlal" | "mla" | "mls" => Ok(arm_dest_effects(step, false)),
+        "csel" | "csinc" | "csinv" | "csneg" | "cinc" | "cinv" | "cneg" | "cset" | "csetm" => {
+            Ok(arm_dest_effects(step, false))
+        }
+        "adr" | "adrp" | "bfi" | "bfxil" | "ubfx" | "sbfx" | "extr" | "rbit" | "rev" | "rev16"
+        | "rev32" | "clz" | "cls" => Ok(arm_dest_effects(step, false)),
+        "cmp" | "cmn" | "tst" | "ccmp" | "ccmn" => Ok(InstructionEffects {
+            writes_flags: true,
+            ..Default::default()
+        }),
+        "ldr" | "ldur" | "ldrb" | "ldrh" | "ldrsb" | "ldrsh" | "ldrsw" | "ldar" | "ldaxr" => {
+            Ok(arm_load(step, &[0]))
+        }
+        "ldp" | "ldnp" | "ldpsw" => Ok(arm_load(step, &[0, 1])),
+        "str" | "stur" | "strb" | "strh" | "stlr" => Ok(arm_store(step)),
+        "stp" | "stnp" => Ok(arm_store(step)),
+        "b" | "br" | "ret" | "cbz" | "cbnz" | "tbz" | "tbnz" => Ok(InstructionEffects {
+            control_flow: true,
+            ..Default::default()
+        }),
+        // A linker call writes the link register as well as changing control.
+        "bl" | "blr" => Ok(InstructionEffects {
+            registers: vec!["x30".to_string()],
+            control_flow: true,
+            ..Default::default()
+        }),
+        _ if mnemonic.starts_with("b.") => Ok(InstructionEffects {
+            control_flow: true,
+            ..Default::default()
+        }),
+        "nop" | "hint" | "dmb" | "dsb" | "isb" | "yield" | "wfe" | "wfi" | "sev" => {
+            Ok(InstructionEffects::default())
+        }
+        other => Err(UnsupportedSemantics::Mnemonic(other.to_string())),
+    }
+}
+
+/// Destination-operand rule for the AArch64 arithmetic/logical/move forms:
+/// operand 0 is the destination, and `wN` names `xN`.
+fn arm_dest_effects(step: &Step, writes_flags: bool) -> InstructionEffects {
+    let registers = step
+        .operands
+        .first()
+        .and_then(|operand| canonical_effect_register(operand, "arm"))
+        .into_iter()
+        .collect();
+    InstructionEffects {
+        registers,
+        writes_flags,
+        ..Default::default()
+    }
+}
+
+fn arm_dest_registers(step: &Step, indices: &[usize]) -> Vec<String> {
+    indices
+        .iter()
+        .filter_map(|&index| step.operands.get(index))
+        .filter_map(|operand| canonical_effect_register(operand, "arm"))
+        .collect()
+}
+
+fn arm_load(step: &Step, destinations: &[usize]) -> InstructionEffects {
+    let mut registers = arm_dest_registers(step, destinations);
+    if let Some(base) = arm_writeback_base(step) {
+        registers.push(base);
+    }
+    registers.dedup();
+    InstructionEffects {
+        registers,
+        ..Default::default()
+    }
+}
+
+fn arm_store(step: &Step) -> InstructionEffects {
+    InstructionEffects {
+        registers: arm_writeback_base(step).into_iter().collect(),
+        writes_memory: true,
+        ..Default::default()
+    }
+}
+
+/// The base register a load/store updates, when the addressing mode has
+/// writeback: `[xN], #imm` / `[xN], xM` (post-index) or `[xN, #imm]!`
+/// (pre-index).
+fn arm_writeback_base(step: &Step) -> Option<String> {
+    let memory_index = step
+        .operands
+        .iter()
+        .position(|operand| operand.contains('['))?;
+    let memory = step.operands.get(memory_index)?.trim_end();
+    let pre_index = memory.ends_with('!');
+    // A load/store has no operand after the memory operand unless the
+    // addressing mode is post-index (`[xN], #imm` or `[xN], xM`).
+    let post_index = memory_index + 1 < step.operands.len();
+    if !pre_index && !post_index {
+        return None;
+    }
+    arm_memory_base(memory)
+}
+
+fn arm_memory_base(memory: &str) -> Option<String> {
+    let open = memory.find('[')?;
+    let rest = &memory[open + 1..];
+    let close = rest.find([',', ']'])?;
+    canonical_effect_register(rest[..close].trim(), "arm")
+}
+
+/// Canonicalise a general-register operand for write-set purposes.
+///
+/// AArch64 `wN` -> `xN`, `sp`/`wsp` -> `sp`; the zero registers are not value
+/// registers and map to `None`.  x86 32/16/8-bit aliases map to their 64-bit
+/// register.  Memory operands and immediates map to `None`.
+fn canonical_effect_register(operand: &str, arch: &str) -> Option<String> {
+    let token = operand.trim().trim_start_matches('%').to_ascii_lowercase();
+    if normalize_arch(arch) == "x86" {
+        canonical_x86_register(&token)
+    } else {
+        canonical_arm_register(&token)
+    }
+}
+
+fn canonical_arm_register(token: &str) -> Option<String> {
+    if matches!(token, "sp" | "wsp") {
+        return Some("sp".to_string());
+    }
+    if matches!(token, "xzr" | "wzr") {
+        return None;
+    }
+    let digits = token
+        .strip_prefix('x')
+        .or_else(|| token.strip_prefix('w'))?;
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let number: u32 = digits.parse().ok()?;
+    if number <= 30 {
+        Some(format!("x{number}"))
+    } else {
+        None
+    }
+}
+
+fn canonical_x86_register(token: &str) -> Option<String> {
+    let canonical = match token {
+        "rax" | "eax" | "ax" | "al" | "ah" => "rax",
+        "rbx" | "ebx" | "bx" | "bl" | "bh" => "rbx",
+        "rcx" | "ecx" | "cx" | "cl" | "ch" => "rcx",
+        "rdx" | "edx" | "dx" | "dl" | "dh" => "rdx",
+        "rsi" | "esi" | "si" | "sil" => "rsi",
+        "rdi" | "edi" | "di" | "dil" => "rdi",
+        "rbp" | "ebp" | "bp" | "bpl" => "rbp",
+        "rsp" | "esp" | "sp" | "spl" => "rsp",
+        _ => {
+            let rest = token.strip_prefix('r')?;
+            let digits: String = rest.chars().take_while(|ch| ch.is_ascii_digit()).collect();
+            if digits.is_empty() {
+                return None;
+            }
+            let suffix = rest.get(digits.len()..)?;
+            let number: u32 = digits.parse().ok()?;
+            if !(8..=15).contains(&number) || !matches!(suffix, "" | "d" | "w" | "b") {
+                return None;
+            }
+            return Some(format!("r{number}"));
+        }
+    };
+    Some(canonical.to_string())
 }
 
 /// `true` when the operands are written in x86 AT&T order (`%reg`, `$imm`).
@@ -429,12 +752,6 @@ fn is_att_syntax(step: &Step) -> bool {
             || operand.starts_with('(')
             || operand.contains("(%")
     })
-}
-
-/// The canonical lower-case name of a general-register operand.
-fn general_register_name(operand: &str) -> Option<String> {
-    let token = operand.trim().trim_start_matches('%').to_ascii_lowercase();
-    is_general_register(&token).then_some(token)
 }
 
 /// The x86-64 mnemonics whose AT&T suffix is a width, not part of the name.
@@ -502,54 +819,6 @@ fn canonical_mnemonic(mnemonic: &str, arch: &str) -> String {
         }
     }
     mnemonic
-}
-
-/// The register writes that the typed effect representation does not name.
-fn implicit_writes(step: &Step, mnemonic: &str, arch: &str) -> Option<Vec<String>> {
-    if arch == "x86" {
-        let att = is_att_syntax(step);
-        let last = step.operands.len().checked_sub(1);
-        return match mnemonic {
-            // One-operand `mul`/`imul` and `div`/`idiv` write RDX:RAX.
-            "mul" => Some(vec!["rax".to_string(), "rdx".to_string()]),
-            "imul" if step.operands.len() == 1 => Some(vec!["rax".to_string(), "rdx".to_string()]),
-            "imul" => {
-                let index = if att { last } else { Some(0) };
-                index
-                    .and_then(|i| step.operands.get(i))
-                    .and_then(|operand| general_register_name(operand))
-                    .map(|register| vec![register])
-            }
-            "div" | "idiv" => Some(vec!["rax".to_string(), "rdx".to_string()]),
-            // `mulx` names its two destinations; the source is the remaining
-            // operand (last in Intel order, first in AT&T).
-            "mulx" => {
-                let dests = if att { [1, 2] } else { [0, 1] };
-                let mut out: Vec<String> = dests
-                    .iter()
-                    .filter_map(|&i| step.operands.get(i))
-                    .filter_map(|operand| general_register_name(operand))
-                    .collect();
-                out.sort();
-                out.dedup();
-                Some(out)
-            }
-            "push" | "pop" | "call" | "ret" => Some(vec!["rsp".to_string()]),
-            _ => None,
-        };
-    }
-    // AArch64 widen/multiply forms name their destination in operand 0.
-    match mnemonic {
-        "mul" | "madd" | "msub" | "umulh" | "smulh" | "umull" | "smull" | "umlal" | "smlal"
-            if step.operands.len() >= 3 =>
-        {
-            step.operands
-                .first()
-                .and_then(|operand| general_register_name(operand))
-                .map(|register| vec![register])
-        }
-        _ => None,
-    }
 }
 
 const ZERO_REGISTERS: &[&str] = &["xzr", "wzr"];

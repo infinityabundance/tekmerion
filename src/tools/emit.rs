@@ -13346,32 +13346,43 @@ pub fn inner_padown_close_checked(
         "arm"
     }
     let body_start = body.inner.0;
+    // The architecture is an explicit input to the typed effects; it is derived
+    // once from the decoded register spelling, not per instruction.
     let arch = decoded_arch(steps);
-    let first_write = |token: &str| -> usize {
-        (body_start..body.inner.1)
-            .find(|&abs| {
-                steps
-                    .get(abs.saturating_sub(1))
-                    .map(|step| {
-                        derive::written_registers(step, arch)
-                            .iter()
-                            .any(|register| register.eq_ignore_ascii_case(token))
-                    })
-                    .unwrap_or(false)
-            })
-            .map(|abs| abs - body_start + 1)
-            .unwrap_or(body_len + 1)
-    };
-    let mut word_writes: Vec<(String, usize)> = roles
-        .registers
-        .iter()
-        .filter_map(|(token, role)| match role {
-            arith_derive::RegisterRole::Word { register } => {
-                Some((register.clone(), first_write(token)))
+    // Fail closed: an unmodelled instruction before a token's proven first write
+    // means the write set is unknown, so emission is refused rather than
+    // treated as an empty write set.  A step at or after the proven first write
+    // cannot change the answer and is ignored.
+    let first_write = |token: &str, arch: &str| -> std::result::Result<usize, EmitError> {
+        for abs in body_start..body.inner.1 {
+            let Some(step) = steps.get(abs.saturating_sub(1)) else {
+                continue;
+            };
+            match derive::instruction_effects(step, arch) {
+                Ok(effects) => {
+                    if effects
+                        .registers
+                        .iter()
+                        .any(|register| register.eq_ignore_ascii_case(token))
+                    {
+                        return Ok(abs - body_start + 1);
+                    }
+                }
+                Err(derive::UnsupportedSemantics::Mnemonic(mnemonic)) => {
+                    return Err(EmitError::Other(format!(
+                        "unknown semantics: {mnemonic}"
+                    )));
+                }
             }
-            _ => None,
-        })
-        .collect();
+        }
+        Ok(body_len + 1)
+    };
+    let mut word_writes: Vec<(String, usize)> = Vec::new();
+    for (token, role) in roles.registers.iter() {
+        if let arith_derive::RegisterRole::Word { register } = role {
+            word_writes.push((register.clone(), first_write(token, arch)?));
+        }
+    }
     // XCII.259 (T11.44.8.1): the accumulator words are ordered by *significance*
     // -- the carry chain's low/mid/high words -- which is a decoded fact, not a
     // property of the register token.  That order is the order in which the

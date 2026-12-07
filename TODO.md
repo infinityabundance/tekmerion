@@ -15559,14 +15559,18 @@ reviews and what is already done.
   (XCII.263 is the first generic instance on the arithmetic-close route).
 
 #### T11.50.3 — Fail-closed instruction-effect semantics (P0)
-- [ ] **T11.50.3.1** `instruction_effects(instruction, arch) -> Result<InstructionEffects,
+- [x] **T11.50.3.1** `instruction_effects(instruction, arch) -> Result<InstructionEffects,
   UnsupportedSemantics>` over registers, flags, memory and control flow. Unknown semantics must
-  be an **error**, not an empty write set (an unknown effect is not proven absence).
-- [ ] **T11.50.3.2** Fix incomplete rules found in review: `pop %rbx` writes **RBX and RSP**
+  be an **error**, not an empty write set (an unknown effect is not proven absence). — **Done
+  (XCII.266).** `InstructionEffects { registers, writes_flags, writes_memory, control_flow }`;
+  unknown mnemonic → `Err`; `first_write` fails closed.
+- [x] **T11.50.3.2** Fix incomplete rules found in review: `pop %rbx` writes **RBX and RSP**
   (XCII.260 only records RSP); register aliases, partial-register writes, and base-register
-  writeback (`ldr x0,[x1],#8` writes x0 and x1) need explicit treatment.
-- [ ] **T11.50.3.3** Take the architecture explicitly from the decoded object, not inferred from
-  register spelling.
+  writeback (`ldr x0,[x1],#8` writes x0 and x1) need explicit treatment. — **Done (XCII.266).**
+  `pop`→[reg,rsp]; aliases canonicalised (wN→xN, eax→rax); writeback and `ldp`/`stp` modelled.
+- [x] **T11.50.3.3** Take the architecture explicitly from the decoded object, not inferred from
+  register spelling. — **Done (XCII.266).** `first_write` takes an explicit `arch` from the decoded
+  steps; `instruction_effects` requires it.
 
 #### T11.50.4 — Carry-dependency-graph significance (P1)
 - [ ] **T11.50.4.1** Derive accumulator-word significance from the carry dependency graph, not

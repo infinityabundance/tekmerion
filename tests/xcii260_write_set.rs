@@ -9,7 +9,9 @@
 //!
 //! These tests pin [`written_registers`] directly on constructed steps, so the
 //! helper — not the emitter — is what is measured.  Register names are returned
-//! lower-cased and canonical; the caller compares them case-insensitively.
+//! lower-cased and canonical; the caller compares them case-insensitively.  The
+//! helper now returns a [`Result`](std::result::Result): an unmodelled mnemonic
+//! is an error, never an empty write set (XCII.266).
 
 use tekmerion::tools::derive::{written_registers, Step};
 
@@ -22,7 +24,7 @@ fn step(mnemonic: &str, operands: &[&str]) -> Step {
 }
 
 fn written(mnemonic: &str, operands: &[&str], arch: &str) -> Vec<String> {
-    written_registers(&step(mnemonic, operands), arch)
+    written_registers(&step(mnemonic, operands), arch).expect("mnemonic is modelled")
 }
 
 #[test]
@@ -91,5 +93,6 @@ fn x86_att_load_mov_writes_the_register_destination() {
 #[test]
 fn x86_stack_operations_write_rsp() {
     assert_eq!(written("pushq", &["%rbx"], "x86"), vec!["rsp"]);
-    assert_eq!(written("popq", &["%rbx"], "x86"), vec!["rsp"]);
+    // `pop %rbx` writes RBX as well as RSP (XCII.266 fix 2).
+    assert_eq!(written("popq", &["%rbx"], "x86"), vec!["rbx", "rsp"]);
 }
