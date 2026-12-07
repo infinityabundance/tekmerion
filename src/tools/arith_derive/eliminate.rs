@@ -2383,6 +2383,14 @@ fn destination_is_read(step: &Step, arch: &str) -> bool {
         if mnemonic.starts_with("imul") {
             return step.operands.len() >= 2;
         }
+        // The zeroing idiom `xor r, r` writes a constant zero without depending
+        // on the old value, so it is a pure write for the carried-state scan.
+        // (XCII.324: once the chain's low word `r13` is decoded below, the
+        // accumulator words are `r13`/`r14`; the zeroed top word `r15` must not
+        // be counted as carried, matching the ARM `x8` top.)
+        if is_x86_zeroing_idiom(step) {
+            return false;
+        }
         return x86_read_modify_write(mnemonic);
     }
     step.operands
@@ -2418,6 +2426,66 @@ fn x86_read_modify_write(mnemonic: &str) -> bool {
         // x86 carry-threading forms whose destination is the accumulator.
         "adcx" | "adox"
     )
+}
+
+/// The x86 zeroing idiom `xor r, r` (and its suffixed spellings).
+///
+/// It writes zero without a dependency on the previous value, so the
+/// carried-state scan must not treat its destination as read-before-write.
+fn is_x86_zeroing_idiom(step: &Step) -> bool {
+    let mnemonic = step.mnemonic.as_str();
+    let zeroing = matches!(mnemonic, "xor" | "xorb" | "xorw" | "xorl" | "xorq");
+    zeroing
+        && step.operands.len() >= 2
+        && step.operands[0]
+            .trim()
+            .eq_ignore_ascii_case(step.operands[1].trim())
+}
+
+/// The x86 carry chain's low word is written by a plain `add` (the x86 encoding
+/// of the ARM `adds` link): the instruction sets the carry flag and the
+/// immediately following `adc` consumes it into a different register.  This is
+/// the adc-triple shape, decoded from the instruction stream; it is not a
+/// register-name convention.
+fn is_x86_carry_chain_low_word(
+    steps: &[Step],
+    position: usize,
+    graph: &cfg::Cfg,
+    inner: &cfg::Loop,
+) -> bool {
+    let Some(step) = steps.get(position) else {
+        return false;
+    };
+    if !matches!(
+        step.mnemonic.as_str(),
+        "add" | "addb" | "addw" | "addl" | "addq"
+    ) {
+        return false;
+    }
+    let Some(low) = step
+        .operands
+        .first()
+        .and_then(|operand| register_token(operand))
+    else {
+        return false;
+    };
+    let next_position = position + 1;
+    let Some(next) = steps.get(next_position) else {
+        return false;
+    };
+    if !inner.body.contains(&graph.block_of_step(next_position)) {
+        return false;
+    }
+    if !matches!(
+        next.mnemonic.as_str(),
+        "adc" | "adcb" | "adcw" | "adcl" | "adcq" | "adcx" | "adox"
+    ) {
+        return false;
+    }
+    next.operands
+        .first()
+        .and_then(|operand| register_token(operand))
+        .is_some_and(|high| high != low)
 }
 
 /// The accumulator words (inner carry-chain destinations) and the state read
@@ -2461,7 +2529,8 @@ fn carried_state(
         let carries = matches!(
             step.mnemonic.as_str(),
             "adds" | "adcs" | "adc" | "adcx" | "adox"
-        );
+        ) || (arch != "arm"
+            && is_x86_carry_chain_low_word(steps, position, &graph, inner_loop));
         if carries {
             if let Some(register) = step.operands.first().and_then(|op| register_token(op)) {
                 if !accumulator.contains(&register) {
@@ -2486,6 +2555,8 @@ fn carried_state(
         }
         let mut reads: Vec<String> = Vec::new();
         let mut write: Option<String> = None;
+        // A zeroing idiom is a pure write; its repeated source is not a read.
+        let zeroing = arch == "x86" && is_x86_zeroing_idiom(step);
         for (position, operand) in step.operands.iter().enumerate() {
             if let Some(register) = register_token(operand) {
                 if position == 0 && !is_store {
@@ -2494,10 +2565,10 @@ fn carried_state(
                     // the ARM repeated-source form (`adds x6, x6, x8`) or the
                     // x86 two-operand form (`adc r14, rdx`).  `add x11, x9, #1`
                     // and `mov r14, rdx` write without reading.
-                    if !is_load && destination_is_read(step, arch) {
+                    if !is_load && !zeroing && destination_is_read(step, arch) {
                         reads.push(register);
                     }
-                } else {
+                } else if !zeroing {
                     reads.push(register);
                 }
             }
@@ -3620,18 +3691,18 @@ mod tests {
     }
 
     #[test]
-    fn the_x86_zeroing_idiom_is_a_destination_read_for_the_carried_scan() {
-        // Decision: `xor r10, r10` is a syntactic read-modify-write here, so the
-        // carried-state scan sees `r10` read before written.  This does not
-        // conflict with the counter path: `classify_counter_update` does not
-        // treat `xor` as a counter update, and `assignment_value` independently
-        // records the zeroing idiom as assigning zero.  It must be a read in
-        // this scan because the outer accumulator top word `r15` is
-        // read-before-write only through the outer header `xor r15, r15`;
-        // suppressing the read would drop `r15` from the carried pair and
-        // re-open the "expected two carried accumulator words" refusal.
+    fn the_x86_zeroing_idiom_is_a_pure_write_for_the_carried_scan() {
+        // Decision (XCII.324): `xor r, r` writes zero without reading the old
+        // value, so it is a pure write in the carried-state scan.  XCII.307 had
+        // classified it as a read to keep the accumulator top word `r15` in the
+        // carried pair; once the x86 chain's low word `r13` is decoded from the
+        // `add`/`adc` triple the accumulator words are `r13`/`r14` and the
+        // zeroed top `r15` is correctly excluded, matching the ARM `x8` top.
+        // This does not conflict with the counter path: `classify_counter_update`
+        // does not treat `xor` as a counter update, and `assignment_value`
+        // independently records the zeroing idiom as assigning zero.
         let zeroing = dstep(1, "xor", &["r10", "r10"]);
-        assert!(destination_is_read(&zeroing, "x86"));
+        assert!(!destination_is_read(&zeroing, "x86"));
         assert!(
             crate::tools::arith_derive::sum::classify_counter_update(&zeroing, "x86").is_none(),
             "xor is not a classified counter update"
@@ -3639,10 +3710,13 @@ mod tests {
     }
 
     #[test]
-    fn the_x86_madd_carries_both_accumulator_words_if_the_bench_is_present() {
-        // XCII.307: the inner carry chain `adc r14, rdx` / `adc r15, 0x0` uses
-        // the two-operand form, so both destinations are read-before-write even
-        // though neither is repeated as a source.  Skips cleanly when `.bench`
+    fn the_x86_madd_decodes_the_three_word_accumulator_and_its_carried_pair_if_the_bench_is_present(
+    ) {
+        // XCII.324: the inner `add r13, rax` / `adc r14, rdx` / `adc r15, 0x0`
+        // is a three-word x86 carry chain.  The low word `r13` is decoded from
+        // the `add`/`adc` shape, not from the register spelling.  The carried
+        // pair across the outer back edge is `r13`/`r14`; the top `r15` is
+        // zeroed at the head and is not carried.  Skips cleanly when `.bench`
         // is absent.
         let path =
             crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
@@ -3657,16 +3731,18 @@ mod tests {
             .expect("the x86 madd outer contract is decodable");
         assert_eq!(
             accumulator,
-            vec!["r14".to_string(), "r15".to_string()],
-            "the inner carry-chain destinations"
+            vec!["r13".to_string(), "r14".to_string(), "r15".to_string()],
+            "the inner carry-chain words, low to high"
         );
+        let pair: Vec<String> = accumulator
+            .iter()
+            .filter(|word| carried.contains(word))
+            .cloned()
+            .collect();
+        assert_eq!(pair, vec!["r13".to_string(), "r14".to_string()]);
         assert!(
-            carried.contains(&"r14".to_string()),
-            "r14 must be carried, got {carried:?}"
-        );
-        assert!(
-            carried.contains(&"r15".to_string()),
-            "r15 must be carried, got {carried:?}"
+            !carried.contains(&"r15".to_string()),
+            "the zeroed top word is not carried, got {carried:?}"
         );
     }
 

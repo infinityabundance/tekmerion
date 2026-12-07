@@ -16035,6 +16035,23 @@ fn assemble_madd_candidate(
     summation: &arith_derive::Summation,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
+    // XCII.324: the composed skeleton is rendered for the ARM simulation
+    // backend (`ARM_SIM_TAC`, `ARM_VACCSTEP_KEEP_TAC`, the ARM state and flag
+    // conventions).  The x86 template binds `X86_SIM_TAC`/`X86_ACCSTEPS_TAC`
+    // instead, so the same candidate does not even type-check against an x86
+    // query (`Error: Unbound value ARM_SIM_TAC`).  Refuse by name rather than
+    // emit a candidate that cannot prove: the missing piece is the x86
+    // simulation backend for the composed madd skeleton, a structural change.
+    if arch == "x86" {
+        return Err(
+            "the madd answer assembly is ARM-tactic-specific (`ARM_SIM_TAC`, \
+             `ARM_VACCSTEP_KEEP_TAC`, the ARM state/flag conventions); the x86 \
+             template binds `X86_SIM_TAC`/`X86_ACCSTEPS_TAC`, so the candidate \
+             fails its syntactic gate with `Unbound value ARM_SIM_TAC`. The x86 \
+             close needs the x86 simulation backend for the composed skeleton"
+                .to_string(),
+        );
+    }
     let intro = generalise_short(spec, &word_vars);
     let invariant = relation
         .outer_invariant(roles, &kernel.outer_index)

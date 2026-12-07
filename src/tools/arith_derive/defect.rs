@@ -1215,6 +1215,26 @@ impl AccumulatorWindow {
             }
         }
         let top = *degrees.last().expect("a nonempty window");
+        // The top word's carry out.  The x86 `adc r15, 0x0` writes the carry
+        // flag, so the composed relation names it explicitly as
+        // `B^(top+1) * c_out`.  That is the window's overflow channel, not a
+        // contribution: move exactly one such positive carry term out before the
+        // single-contribution check.  (The ARM top `adc` does not write the
+        // carry, so its relation has no such term.)  The check itself is not
+        // relaxed: after removing the declared overflow the relation must still
+        // have exactly one negative contribution and no other positives.
+        let overflow_degree = top + 1;
+        let mut declared_overflow: Option<(BasePoly, Quantity)> = None;
+        others.retain(|(coefficient, quantity)| {
+            let carry_out = matches!(quantity, Quantity::Carry(_) | Quantity::CarryLabel(_));
+            let was_declared = declared_overflow.is_some();
+            if !was_declared && carry_out && *coefficient == BasePoly::base_pow(overflow_degree) {
+                declared_overflow = Some((coefficient.clone(), quantity.clone()));
+                false
+            } else {
+                true
+            }
+        });
         // Exactly one contribution, with coefficient -1.
         let contributions: Vec<&(BasePoly, Quantity)> = others
             .iter()
@@ -1239,9 +1259,15 @@ impl AccumulatorWindow {
             post,
             pre,
             contribution: contribution.clone(),
-            overflow: OverflowChannel::new("q", top + 1),
+            overflow: OverflowChannel::new("q", overflow_degree),
         };
-        if !window.naive_relation().same_as(relation) {
+        // The window must reconstruct the input exactly, allowing only the one
+        // declared overflow term to be absent from `naive_relation`.
+        let mut named = relation.clone();
+        if let Some((coefficient, quantity)) = &declared_overflow {
+            named.add_term(quantity.clone(), coefficient.neg());
+        }
+        if !window.naive_relation().same_as(&named) {
             return Err(DefectRefusal::UnsupportedShape {
                 detail: "the recurrence carries terms the window does not name".to_string(),
             });
@@ -1536,12 +1562,17 @@ impl OverflowDerivation {
 /// forms the exact invariant.  The returned range obligation is *stated*, not
 /// proved: callers must supply checked evidence to drop the channel.
 pub fn derive_overflow_correction(
-    step_naive: &LinearEquation,
+    step_exact: &LinearEquation,
     bound: &LoopBound,
 ) -> Result<OverflowDerivation, DefectRefusal> {
-    let window = AccumulatorWindow::from_recurrence(step_naive)?;
+    let window = AccumulatorWindow::from_recurrence(step_exact)?;
+    // `from_recurrence` accepts either the naive recurrence or the exact one
+    // that additionally names the top carry out.  The summation is taken over
+    // the window's naive relation, so the overflow is supplied by the operator
+    // rather than already present in the summed step.
+    let step_naive = window.naive_relation();
     let step_true = window.true_relation();
-    let summed_naive = sum_over_bound(step_naive, bound).map_err(DefectRefusal::Summation)?;
+    let summed_naive = sum_over_bound(&step_naive, bound).map_err(DefectRefusal::Summation)?;
     let summed_true = sum_over_bound(&step_true, bound).map_err(DefectRefusal::Summation)?;
     let outputs: Vec<Quantity> = window
         .post

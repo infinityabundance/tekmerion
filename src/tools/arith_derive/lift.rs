@@ -963,10 +963,26 @@ pub(crate) fn widening_shape(arch: Arch, step: &Step) -> WideningShape {
     }
 }
 
-/// `true` when a versioned quantity name denotes an architectural zero register.
+/// `true` when a versioned quantity name denotes a zero contribution: an
+/// architectural zero register (`xzr`/`wzr`) or a literal zero immediate.
+///
+/// The x86 carry chains add a literal zero to the top word (`adc r15, 0x0`);
+/// that source contributes nothing to the digit sum, exactly like the ARM
+/// `adc x8, xzr, xzr`. Dropping it keeps the typed relation faithful instead of
+/// recording a second, zero-valued "contribution" that the accumulator-window
+/// operator would have to reject.
 pub(crate) fn is_zero_operand(name: &str) -> bool {
-    let base = name.split('@').next().unwrap_or(name);
-    matches!(base, "xzr" | "wzr")
+    let base = name.split('@').next().unwrap_or(name).trim();
+    if matches!(base, "xzr" | "wzr") {
+        return true;
+    }
+    let immediate = base.trim_start_matches('$').trim();
+    if immediate == "0" {
+        return true;
+    }
+    immediate
+        .strip_prefix("0x")
+        .is_some_and(|hex| !hex.is_empty() && hex.bytes().all(|byte| byte == b'0'))
 }
 
 fn versioned_read(versions: &BTreeMap<String, usize>, operand: &str) -> String {
