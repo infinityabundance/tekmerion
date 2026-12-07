@@ -40,6 +40,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
+    "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
@@ -77,6 +78,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
+    "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
     "TEKMERION_FAULT",
@@ -513,6 +515,7 @@ mod tests {
         env.insert("TEKMERION_BREAK_CERT".to_string(), None);
         env.insert("TEKMERION_BREAK_P3".to_string(), None);
         env.insert("TEKMERION_BREAK_ZT".to_string(), None);
+        env.insert("TEKMERION_DEPENDENCY_ASSEMBLY".to_string(), None);
         env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);
         env.insert("TEKMERION_EMPTY_LEMMA_INDEX".to_string(), None);
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
