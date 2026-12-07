@@ -1,0 +1,178 @@
+# SOUNDNESS.md — Tekmerion's trust boundary
+
+- **Repository:** `/mnt/1tb_kingston/Tekmerion`
+- **Branch:** `staging`
+- **Date:** 2026-12-07
+- **Status of this document:** an internal statement of the trust base, written to the standard
+  AWS sets in `s2n-bignum/SOUNDNESS.md`. It is **not** an external audit, and it does not claim
+  that Tekmerion has been independently reviewed.
+
+The construction pipeline is untrusted by design. The logical authority for every accepted answer
+is the HOL Light kernel. This document says, as precisely as the tree allows, what is checked, what
+is merely trusted, and what remains open.
+
+---
+
+## 1. What "accepted" means
+
+An answer is **accepted** when the official s2n-bignum-bench evaluator writes exactly `OK` for the
+task. `OK` has a narrow meaning:
+
+> the proof was accepted by the benchmark's declared environment, under its declared trust base.
+
+It does **not** mean "proved from an empty base". The benchmark's shared prefix (`ml_files` /
+`setup.ml`) is inlined with many upstream proofs replaced by `CHEAT_TAC`; the prefix runs before the
+evaluator's timed `prove`, so the `axioms()` before/after comparison does not see the axioms it
+introduces. See §5.1. `README.md` states the same caveat.
+
+The assurance the repository actually maintains is the four-axis split:
+
+| Axis | What it measures | Where |
+| --- | --- | --- |
+| Official acceptance | the evaluator's `OK` | `research/axis-a/coverage.csv` |
+| No target-specific cheat | the per-theorem axiom audit (no target `…_CORE_CORRECT` reached) | `research/receipts/xcii21-axiom-mask-audit.md` |
+| Dependency-closed replay | a genuine pinned upstream session, axiom mask `[1,2,3]`, `nhyps=0`, `nfrees=0` | `research/receipts/xcii25-dependency-closed-replay.json` |
+| Construction provenance | `generated` / `transplanted`, per obligation | `research/axis-a/coverage.csv`, `madd-obligations.json` |
+
+No one axis substitutes for another, and a number from one axis is never reported as a number from
+another.
+
+---
+
+## 2. The trusted base
+
+| Component | What is trusted | Evidence |
+| --- | --- | --- |
+| HOL Light kernel | the stamped kernel at `.bench/hol-light-stamp3` is the only authority that builds a `thm`; it is pinned and not rebuilt during a capture | `tools/capture_emitted.sh:52`; `research/sealed/frozen.json` |
+| Axiom set | `ETA_AX`, `SELECT_AX`, `INFINITY_AX` (mask `[1,2,3]`) for dependency-closed replay | `xcii25-dependency-closed-replay.json` |
+| ISA semantics | the pinned s2n-bignum ARM/x86 proof libraries (`base.ml`, `x86.ml`) and `define_from_elf` / `define_trimmed` for the object | `.bench/s2n-bignum`; `research/receipts/ix76-disassembler-and-identity.md` |
+| Specification | the benchmark problem-set `query`, or an approved external statement; its canonical conclusion digest is bound in `research/axis-a/expected-statements.csv` | `xcii323-strict-dryrun.md` §5 |
+| Object binding | the compiled object's SHA-256, recorded independently of the proof | `research/axis-a/artifact-bindings.csv` |
+| Evaluator | the benchmark's judge (`assess_answer.py` / `combine-answer-and-setup.py`) and its verdict vocabulary (`OK`, `FAIL`, `CHEATING`, `ERROR`, `TIMEOUT`) | `research/receipts/environment-gate.md` §F3 |
+| Toolchain | the pinned OCaml/opam switch and the Rust compiler that built the emitter; the emitted proof is OCaml source | `research/sealed/frozen.json` (`toolchain`, `engine_binaries`) |
+
+The kernel, the ISA model, the specification and the evaluator are **assumptions**, not things
+Tekmerion proves. A defect in any of them is outside the boundary below.
+
+---
+
+## 3. What is checked by Tekmerion
+
+1. **Kernel acceptance.** The emitted proof is applied to the goal; a `thm` with the stated
+   conclusion is required. The constructor cannot mint a theorem.
+2. **Dependency closure.** The accepted artifact is replayed in the genuine pinned s2n-bignum
+   session (no benchmark cheat prefix). Admission requires `PASS`, axiom mask `[1,2,3]`,
+   `nhyps = 0`, `nfrees = 0`. Current headline: **255/255 current-identity** (XCII.314/321;
+   `reused 82 / re_run 173`).
+3. **Artifact binding.** The object the proof is about is identified by SHA-256 in an independent
+   CSV, and the replay records the artifact digest.
+4. **Statement binding.** Where present, `expected-statements.csv` binds the canonical conclusion
+   digest, derived from the specification rather than from the candidate.
+5. **Strict certificate records.** `--certificates-out` writes a ledger; `strict_endpoint.py`
+   counts only `strict-closed` records and requires a noop control that produces `strict-failed`.
+   Since XCII.332 the endpoint also reports the **construction breakdown**
+   (`discovered` / `certified-template` / `templated`). The committed `muladd10` dry run is
+   `certified-template=2, templated=4, discovered=0`; the `forward-fold` label is corrected in
+   `xcii323-strict-dryrun.md` §10.
+6. **Identity lifecycle.** Re-emissions that change an artifact's bytes are recorded as
+   identity-rebinding events; the historical replay rows are preserved. The evidence table is
+   rebound to the accepted identities in `xcii329-evidence-rebind.md` §14
+   (`currently_reproducible` 211 yes / 37 transplanted no / 7 unknown).
+
+---
+
+## 4. What is not checked
+
+| Not checked | Consequence |
+| --- | --- |
+| **The Rust emitter/checker is not verified.** It is an untrusted constructor. | A bug can make it refuse, emit a non-proof, or emit a wrong proof — the kernel rejects the last case. It cannot make the kernel accept a false theorem, but it can waste work or mis-report provenance. |
+| **The benchmark's `ml_files` prefix is cheated.** | `OK` is valid under the declared environment, not from an empty base. Dependency-closed replay is the stronger claim and is reported separately. |
+| **The evaluator's `axioms()` check is incomplete.** | A target-specific `…_CORE_CORRECT` proved by `CHEAT_TAC` in the setup prefix can yield `OK` without the before/after check firing (§5.1). |
+| **Freeze egress is unverified.** | `research/sealed/frozen.json` pins bytes and says `egress: unverified`; a frozen engine is not a sandbox. |
+| **DSFB / FRF / Gemel are untrusted heuristics.** | They may propose invariants or diagnoses; they cannot change a kernel verdict. Their causal benefit is not established (XCII.289 was negative; the discovered column is 1). |
+| **The benchmark's judge and the ISA models.** | Trusted as assumptions. |
+| **The executing Rust checker vs the abstract Lean soundness.** | `verification/tnps` proves `Cert.checked_sound` and `Cert.theorem1` for the abstract TNPS logic (Lean 4 core, no mathlib). The refinement of the **executing** Rust checker is open (T11.53.4 / T11.54.7.1). |
+
+---
+
+## 5. Known findings and disclosures
+
+### 5.1 The setup-prefix `axioms()` gap
+
+The evaluator records `axioms()` only around the timed `prove` call. The inlined setup prefix runs
+before `axioms_before` is taken and contains upstream proofs replaced by `CHEAT_TAC`. A proof that
+merely applies one of those setup theorems creates no new axiom during the timed call, so the check
+reports `OK` even though the applied lemma is not established in the intended trust base.
+
+Concrete case: the six ARM non-`alt` Montgomery tasks
+(`arm.bignum_{montmul,montsqr}_{p256,p384,p521}`) were once reported `OK` via
+`ARM_SUB_LIST_OF_MC_TAC BIGNUM_…_CORE_CORRECT`, where the core theorem is a `CHEAT_TAC` line of
+the setup prefix. They were **removed from the accepted count**; the route is disabled. The
+per-theorem axiom audit (XCII.21) is the stronger check: it resolves the final theorem's own
+axiom-dependency mask, not the session-wide `axioms()`.
+
+Two fixes are available and are described in
+`research/receipts/xcii21-axiom-mask-audit.md` §7: (1) require the final theorem's own mask to be
+contained in the intended trust base; (2) at minimum, refuse an answer whose mask reaches a
+target-specific setup `CHEAT_TAC`. The note to the maintainers is published as
+`research/disclosures/setup-prefix-axiom-gap.md`; it was **not** sent through an external channel
+by this repository.
+
+### 5.2 The other disclosures
+
+- **Sealed-target probe exposure.** Before the no-probe rule, the engine was run on all 12 sealed
+  targets; the diagnostics are disclosed in `research/protocols/tekmerion-sealed.md` §13.
+- **Upstream-proof read status.** The `x86.bignum_muladd10` human proof was read during XCII.324
+  and XCII.327 (an exposed task). Therefore the sealed `arm.bignum_muladd10` result is **cross-ISA
+  transfer**, not blind discovery; Pilot A is exposure-disclosed, and Pilot B must use disjoint
+  ops. Recorded in §14.
+- **Construction provenance.** 44 of the 255 accepted rows are transplanted; 211 are generated.
+  Templates and ports are labelled as such; `generated` is not "synthesised from the
+  specification".
+
+---
+
+## 6. Reproduction
+
+```console
+$ python3 tools/evidence_dimensions.py --audit research/receipts/xcii329-accepted-identity-audit.json
+$ python3 tools/strict_endpoint.py --self-test
+$ python3 tools/strict_endpoint.py --target x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT \
+    --ledger research/sealed/dryrun/x86.bignum_muladd10.strict.observed.json \
+    --control-ledger research/sealed/dryrun/x86.bignum_muladd10.noop.observed.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen.json && cmp research/sealed/frozen.json /tmp/frozen.json
+$ tools/cap.sh 12G -- cargo test --offline --test xcii228_sealed_freeze
+```
+
+The dependency-closed replay and the official evaluator require a HOL run and are not reproduced by
+this document.
+
+---
+
+## 7. Open work that would strengthen this boundary
+
+1. **Executable refinement.** Prove a concrete pure Rust checker fragment against its
+   specification (T11.53.4 / T11.54.7.1). The abstract Lean theorems are not a theorem about the
+   executing binary.
+2. **Obligation-local certificate adjudication.** The current ledger broadcasts one whole-answer
+   observation to every record; local transcripts and local controls are required before a
+   discovered-invariant count is meaningful (T11.54.2.2/.3).
+3. **A current-evidence resolver.** Fold identity-rebinding events and reject conflicting or stale
+   records (T11.54.2.5).
+4. **G2 — independent re-checking.** Replay the upstream corpus in a second kernel (Candle is the
+   reference implementation) (T11.54.7.4).
+5. **Egress.** Verify the frozen engine's egress, not only its byte identity.
+6. **Relational properties.** Constant-time and equivalence proofs are outside the current
+   functional-correctness boundary and are the benchmark authors' stated next axis
+   (T11.54.9.5).
+
+---
+
+## 8. Residual statement
+
+> Given the pinned HOL Light kernel, the pinned ISA models, the stated specification and the
+> declared benchmark environment, every answer counted as **dependency-closed** is a kernel-checked
+> theorem of that specification with axiom mask `[1,2,3]`, `nhyps=0` and `nfrees=0`, replayed on the
+> exact bytes that are bound to the object and (where present) the statement. The constructor is
+> untrusted; the evidence lifecycle is audited; the executing checker refinement, the benchmark
+> prefix's `CHEAT_TAC`, and the sealed generalisation claim remain open and are stated above.
