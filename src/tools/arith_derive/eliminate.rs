@@ -1076,7 +1076,7 @@ pub enum OuterCompositionRefusal {
     NoIndexedStore { counter: String },
     /// The two inner operand indices do not have a constant sum.
     IndexSumNotConstant { detail: String },
-    /// Their constant sum is not the outer counter.
+    /// Their constant sum is not the destination index `counter + offset`.
     IndexSumDoesNotMatchOuter { sum: String, outer: String },
     /// The outer bound cannot be recovered from the decoded counter and CFG.
     UncertifiedBound { counter: String, reason: String },
@@ -1093,6 +1093,10 @@ pub enum OuterCompositionRefusal {
     OuterTransitionShape { detail: String },
     /// The positional weight is not the derived outer index.
     PositionalWeightNotDerived { detail: String },
+    /// The positional weight is taken at `B^(counter + offset)` with a non-zero
+    /// offset, which the shared renderer cannot express safely (it assumes a
+    /// bare counter binder).
+    PositionalOffsetUnsupported { counter: String, offset: i64 },
     /// No accumulator or carried channel was recorded.
     ChannelsUnrecorded,
     /// The weighted telescope does not replay.
@@ -1124,7 +1128,7 @@ impl std::fmt::Display for OuterCompositionRefusal {
             ),
             OuterCompositionRefusal::IndexSumDoesNotMatchOuter { sum, outer } => write!(
                 f,
-                "the inner operand indices sum to `{sum}`, not the outer counter `{outer}`, so the weight is not B^(i+j)"
+                "the inner operand indices sum to `{sum}`, not the destination index `{outer}`, so the weight is not B^(i+j)"
             ),
             OuterCompositionRefusal::UncertifiedBound { counter, reason } => write!(
                 f,
@@ -1149,6 +1153,17 @@ impl std::fmt::Display for OuterCompositionRefusal {
             }
             OuterCompositionRefusal::PositionalWeightNotDerived { detail } => {
                 write!(f, "the positional weight is not the derived outer index: {detail}")
+            }
+            OuterCompositionRefusal::PositionalOffsetUnsupported { counter, offset } => {
+                let shift = if *offset >= 0 {
+                    format!("{counter} + {offset}")
+                } else {
+                    format!("{counter} - {}", -offset)
+                };
+                write!(
+                    f,
+                    "the positional weight is taken at B^({shift}); the renderer cannot express a non-zero positional offset safely"
+                )
             }
             OuterCompositionRefusal::ChannelsUnrecorded => write!(
                 f,
@@ -1520,10 +1535,18 @@ pub struct OuterIndexRelation {
     pub operand_left: LimbIndex,
     /// The second inner operand index, in limbs (`x9 - x12 + x10`).
     pub operand_right: LimbIndex,
-    /// Their sum: the outer counter (the diagonal `i + j = k`).
+    /// Their sum: the destination index `counter + positional_offset` (the
+    /// diagonal `i + j = k + offset`).
     pub sum: LimbIndex,
-    /// The positional exponent the weight is taken at (`x9`, i.e. `B^9`).
+    /// The positional exponent the weight is taken at, as the atomic outer
+    /// counter (`x9`, i.e. `B^x9`).  The full weight is
+    /// `B^(positional_exponent + positional_offset)`.
     pub positional_exponent: String,
+    /// The integer offset of the destination limb and the diagonal relative to
+    /// the outer counter.  `0` for the ARM indexed store, `-1` for the x86
+    /// role-X pointer-stride RMW (the counter is incremented before the store
+    /// and the pointer advances after it, so the written limb is `counter - 1`).
+    pub positional_offset: i64,
     /// The number of CFG blocks in the outer and inner cycles.
     pub outer_region_blocks: usize,
     pub inner_region_blocks: usize,
@@ -1579,18 +1602,21 @@ impl OuterIndexRelation {
                     None
                 }
             });
-        // The destination base, destination index and positional weight the
-        // weight is taken at.  The indexed `str` supplies all three directly.
-        // When it is absent, the x86 role-X pointer-stride RMW destination write
+        // The destination base, destination index, positional exponent and its
+        // integer offset.  The indexed `str` supplies the base and index
+        // directly and takes the weight at the bare counter (offset 0).  When it
+        // is absent, the x86 role-X pointer-stride RMW destination write
         // (XCII.253) supplies them from its decoded inductions.  The counter is
         // incremented before the write and the pointer advances after it, so the
-        // destination position at the store is `counter - 1`, not `counter`.
-        // The fallback is x86-specific: ARM keeps the indexed-store-only path.
-        let (store_base, dest_index, positional_exponent) = match indexed_store {
+        // destination limb and the diagonal are `counter - 1` (offset -1), not
+        // `counter`.  The fallback is x86-specific: ARM keeps the
+        // indexed-store-only path and stays at offset 0.
+        let (store_base, dest_index, positional_exponent, positional_offset) = match indexed_store {
             Some(memory) => (
                 memory.base,
                 memory.index.unwrap_or_default(),
                 outer_counter.clone(),
+                0i64,
             ),
             None => {
                 let footprint = if arch == "arm" {
@@ -1602,7 +1628,8 @@ impl OuterIndexRelation {
                     Some(footprint) => (
                         footprint.base,
                         footprint.counter,
-                        format!("{} - 1", outer_counter),
+                        outer_counter.clone(),
+                        -1i64,
                     ),
                     None => {
                         return Err(OuterCompositionRefusal::NoIndexedStore {
@@ -1612,6 +1639,9 @@ impl OuterIndexRelation {
                 }
             }
         };
+        // The destination index the diagonal must equal: `counter + offset`.
+        let expected_dest_index =
+            LimbIndex::symbol(outer_counter.clone()).add(&LimbIndex::constant(positional_offset));
 
         let inner_header = graph.blocks[inner_loop.header].start;
         let outer_header = graph.blocks[outer_loop.header].start;
@@ -1782,10 +1812,10 @@ impl OuterIndexRelation {
         let base_sum = loads
             .iter()
             .fold(LimbIndex::zero(), |acc, load| acc.add(&load.base_limb));
-        if !base_sum.is_symbol(&outer_counter) {
+        if base_sum != expected_dest_index {
             return Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter {
                 sum: base_sum.render(),
-                outer: outer_counter,
+                outer: expected_dest_index.render(),
             });
         }
         let operand_left = loads[0]
@@ -1797,14 +1827,15 @@ impl OuterIndexRelation {
             .add(&LimbIndex::symbol(inner_counter.clone()).scale(loads[1].inner_coefficient))
             .add(&loads[1].other_terms);
         let sum = operand_left.add(&operand_right);
-        if !sum.is_symbol(&outer_counter) {
+        if sum != expected_dest_index {
             return Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter {
                 sum: sum.render(),
-                outer: outer_counter,
+                outer: expected_dest_index.render(),
             });
         }
         Ok(OuterIndexRelation {
             positional_exponent,
+            positional_offset,
             outer_counter,
             inner_counter,
             dest_index,
@@ -2285,13 +2316,16 @@ pub struct WeightedSummationCertificate {
     pub fronts: Vec<String>,
     /// The weighted contribution atoms.
     pub contributions: Vec<Quantity>,
-    /// The positional exponent the weight is taken at.
+    /// The positional exponent the weight is taken at (the bare outer counter).
     pub positional_exponent: String,
+    /// The integer offset of the positional weight: `0` for the ARM indexed
+    /// store, `-1` for the x86 role-X pointer-stride RMW.
+    pub positional_offset: i64,
     pub lemma: KernelLemmaBinding,
 }
 
 impl WeightedSummationCertificate {
-    pub fn check(&self) -> Result<(), OuterCompositionRefusal> {
+    pub fn check(&self, expected_offset: i64) -> Result<(), OuterCompositionRefusal> {
         if self.base_bits == 0 {
             return Err(OuterCompositionRefusal::WeightedShape {
                 detail: "the certificate records a zero limb base".to_string(),
@@ -2335,6 +2369,14 @@ impl WeightedSummationCertificate {
                 ),
             });
         }
+        if self.positional_offset != expected_offset {
+            return Err(OuterCompositionRefusal::PositionalWeightNotDerived {
+                detail: format!(
+                    "the recorded positional offset {} is not the derived {expected_offset}",
+                    self.positional_offset
+                ),
+            });
+        }
         Ok(())
     }
 }
@@ -2359,6 +2401,7 @@ fn sum_weighted_bound(
     relation: &LinearEquation,
     bound: &LoopBound,
     index: &IndexVar,
+    positional_offset: i64,
 ) -> Result<WeightedSummation, OuterCompositionRefusal> {
     let split = split_weighted_front(relation)?;
     let region = RegionWrites::unknown();
@@ -2384,9 +2427,20 @@ fn sum_weighted_bound(
             .map(|(_, quantity)| quantity.clone())
             .collect(),
         positional_exponent: bound.counter.clone(),
+        positional_offset,
         lemma: KernelLemma::IntTelescope.binding(),
     };
-    certificate.check()?;
+    certificate.check(positional_offset)?;
+    // The shared positional renderer assumes a bare counter binder
+    // (`2 EXP (64 * k)`), so it cannot express `B^(counter + offset)` for a
+    // non-zero offset.  Refuse after the offset has been threaded and checked
+    // rather than emit a weight that is silently off by `offset` limbs.
+    if positional_offset != 0 {
+        return Err(OuterCompositionRefusal::PositionalOffsetUnsupported {
+            counter: bound.counter.clone(),
+            offset: positional_offset,
+        });
+    }
     Ok(WeightedSummation {
         relation: result,
         order,
@@ -2484,18 +2538,15 @@ impl OuterCompositionCertificate {
             return Err(OuterCompositionRefusal::OuterTransitionMissing);
         }
         // The weighted telescope replays, and its weight is the derived index.
-        self.weighted.check()?;
-        if !self
-            .contract
-            .index
-            .sum
-            .is_symbol(&self.contract.outer.counter)
-        {
+        self.weighted.check(self.contract.index.positional_offset)?;
+        let expected_dest_index = LimbIndex::symbol(self.contract.outer.counter.clone())
+            .add(&LimbIndex::constant(self.contract.index.positional_offset));
+        if self.contract.index.sum != expected_dest_index {
             return Err(OuterCompositionRefusal::PositionalWeightNotDerived {
                 detail: format!(
-                    "the operand indices sum to `{}`, not the outer counter `{}`",
+                    "the operand indices sum to `{}`, not the destination index `{}`",
                     self.contract.index.sum.render(),
-                    self.contract.outer.counter
+                    expected_dest_index.render()
                 ),
             });
         }
@@ -2655,7 +2706,12 @@ pub fn compose_outer(
     // -P_k (the inner summary's contribution)
     transition.add_term(contribution, BasePoly::constant(-1));
 
-    let weighted = sum_weighted_bound(&transition, &contract.outer, &index)?;
+    let weighted = sum_weighted_bound(
+        &transition,
+        &contract.outer,
+        &index,
+        contract.index.positional_offset,
+    )?;
     let positional = PositionalWeight {
         outer_index: contract.outer.counter.clone(),
         exponent: contract.outer.counter.clone(),
@@ -2984,5 +3040,121 @@ mod tests {
             ),
             "the two inner operand loads must be decoded, got {result:?}"
         );
+    }
+
+    // --- XCII.306 positional offset -----------------------------------------
+
+    #[test]
+    fn the_x86_madd_object_derives_the_offset_diagonal_if_the_bench_is_present() {
+        // XCII.306: the x86 role-X destination write lands at `r10 - 1`, so the
+        // operand-index sum `r10 - 1` is accepted against the destination index,
+        // not the bare counter.  The relation records the offset explicitly.
+        // Skips cleanly when `.bench` is absent.
+        let path =
+            crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        match OuterIndexRelation::derive(&steps, "x86", "r10", "rbx") {
+            Ok(relation) => {
+                assert_eq!(relation.positional_exponent, "r10");
+                assert_eq!(relation.positional_offset, -1);
+                assert_eq!(
+                    relation.sum,
+                    LimbIndex::symbol("r10").add(&LimbIndex::constant(-1)),
+                    "the diagonal is the destination index `r10 - 1`"
+                );
+            }
+            other => assert!(
+                !matches!(
+                    other,
+                    Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter { .. })
+                ),
+                "the `r10 - 1` diagonal must be accepted against the destination index, got {other:?}"
+            ),
+        }
+    }
+
+    /// The `bignum_madd`-shaped ARM stream with the destination store changed
+    /// from the base-only `str x6, [x1]` to the indexed `str x6, [x1, x9, lsl #3]`.
+    fn arm_stream_with_indexed_store() -> Vec<Step> {
+        let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, xzr, xzr\n\
+  6c: subs x10, x10, #1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1, x9, lsl #3]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+        parse_disassembly(text)
+    }
+
+    #[test]
+    fn the_arm_indexed_store_derives_a_zero_positional_offset() {
+        // ARM regression: the indexed `str` writes `B^x9`, so the offset stays 0
+        // and the exponent remains the atomic counter.
+        let steps = arm_stream_with_indexed_store();
+        let relation = OuterIndexRelation::derive(&steps, "arm", "x9", "x10")
+            .expect("the ARM indexed store derives the diagonal");
+        assert_eq!(relation.positional_exponent, "x9");
+        assert_eq!(relation.positional_offset, 0);
+        assert_eq!(relation.sum, LimbIndex::symbol("x9"));
+    }
+
+    #[test]
+    fn an_inner_index_sum_that_misses_the_destination_is_refused() {
+        // Perturb the `sub x15, x9, x12` pointer setup into an addition: the
+        // operand indices now sum to `2*x12 + x9` while the destination index is
+        // `x9`, so the refined check must still refuse with the exact mismatch.
+        let mut steps = arm_stream_with_indexed_store();
+        let step = steps
+            .iter_mut()
+            .find(|step| {
+                step.mnemonic == "sub" && step.operands.first().map(String::as_str) == Some("x15")
+            })
+            .expect("the pointer-setup sub is present");
+        step.mnemonic = "add".to_string();
+        match OuterIndexRelation::derive(&steps, "arm", "x9", "x10") {
+            Err(OuterCompositionRefusal::IndexSumDoesNotMatchOuter { sum, outer }) => {
+                assert_eq!(sum, "2*x12 + x9");
+                assert_eq!(outer, "x9");
+            }
+            other => panic!("an unmatched sum must be refused, got {other:?}"),
+        }
     }
 }

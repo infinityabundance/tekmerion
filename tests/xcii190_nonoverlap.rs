@@ -28,6 +28,7 @@ fn madd_index() -> OuterIndexRelation {
         operand_right: x9.sub(&x12).add(&x10),
         sum: x9,
         positional_exponent: "x9".to_string(),
+        positional_offset: 0,
         outer_region_blocks: 3,
         inner_region_blocks: 2,
     }
