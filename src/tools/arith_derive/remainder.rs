@@ -887,12 +887,27 @@ pub fn discover_madd_remainder_with(
 /// The ghost is triggered from the **obstruction direction** — the symbolic
 /// weighted atom in the remainder relation `Z_k = B^k*z_k + R` — and its step is
 /// the decoded outer-counter direction (a certified unit update), not a `madd`
-/// literal.  Returns `None` when no symbolic weighted direction exists or the
-/// counter steps backwards (outside the polynomial `Z[B]` class).
+/// literal.  Returns `None` when no symbolic weighted direction exists.
+///
+/// A downward outer loop is refused explicitly: its ghost step is now admitted
+/// in the reciprocal orientation, but this constructor's frame (`S' - S - W*P`,
+/// `B*C_{k+1} - C_k`) is up-oriented, so building it for `Down` would be wrong.
+/// The refusal is frame-level, not the old representational rejection.
 pub fn madd_frame(
     outer: &OuterComposition,
     inner: &Summation,
 ) -> Option<(FrameSystem, LinearEquation)> {
+    // The reciprocal ghost (c = -1) is now available, but the rest of this
+    // constructor builds an UP-oriented division frame (`S' - S - W*P`,
+    // `B*C_{k+1} - C_k`), which is wrong for a downward loop.  Refuse rather
+    // than silently emit an up-oriented frame: the reciprocal division frame is
+    // a separate constructor (T11.46.5.2 follow-up).
+    if matches!(
+        outer.certificate.contract.outer.direction,
+        BoundDirection::Down
+    ) {
+        return None;
+    }
     let relations = decoded_madd_relations(outer, inner)?;
     let step = match outer.certificate.contract.outer.direction {
         BoundDirection::Up => 1i64,

@@ -86,6 +86,11 @@ pub struct GhostContribution {
 /// It is introduced from an obstruction direction, never from a routine name or a
 /// literal: [`ExponentialGhost::from_obstruction`] reads the symbolic index and
 /// the real atom out of the missing weighted term.
+///
+/// The step `c` with `W' = B^c * W` may be negative.  A top-down division loop has
+/// the transition `W' = B^{-1} * W`; that is not a polynomial in `B`, but it is the
+/// same fact as `W = B * W'`, which is representable in `Z[B]` with a unit
+/// coefficient on `W` (see [`ExponentialGhost::step_relation`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExponentialGhost {
     name: String,
@@ -101,12 +106,14 @@ impl ExponentialGhost {
     /// `step` under the transition.
     ///
     /// Returns `None` when the direction is not a symbolic weighted atom, or when
-    /// the step is negative (then `W' = B^step * W` is not a polynomial in `B`
-    /// and the admitted `Z[B]` domain cannot represent it).
+    /// that atom is empty.
+    ///
+    /// A negative `step` is admitted: `W' = B^step * W` is not a polynomial in
+    /// `B`, but the reciprocal orientation `W = B^{-step} * W'` is, and
+    /// [`step_relation`](ExponentialGhost::step_relation) emits that form with a
+    /// unit coefficient on `W`.  A top-down division loop needs exactly
+    /// `c = -1`, i.e. `W = B * W'`.
     pub fn from_obstruction(direction: &Monomial, step: i64) -> Option<ExponentialGhost> {
-        if step < 0 {
-            return None;
-        }
         let quantity = direction.as_quantity()?;
         let (index, atom) = match quantity {
             Quantity::Value(ValueTerm::WeightedAtom { weight, atom }) => {
@@ -134,6 +141,14 @@ impl ExponentialGhost {
     /// (`1` for `z[i+j]` as `j` advances).  It must be non-negative so that
     /// `W' = B^step * W` stays in the polynomial `Z[B]` class; a negative step or
     /// an empty expression yields `None`.
+    ///
+    /// This differs from [`from_obstruction`](ExponentialGhost::from_obstruction),
+    /// which admits a negative step in the reciprocal orientation.  A
+    /// memory-index *expression* has no decoded two-state pre/post pair to pivot
+    /// on: there is no `i+j` state variable whose unit-coefficient update the
+    /// reciprocal relation could pin.  Only a counter's decoded unit step gives
+    /// that pre/post structure, so an expression keeps the non-negative
+    /// requirement.
     pub fn for_index_expression(
         index_expression: impl Into<String>,
         step: i64,
@@ -184,16 +199,45 @@ impl ExponentialGhost {
         Quantity::value(format!("{}'", self.name))
     }
 
-    /// The ghost step as a linear fact `W' - B^c * W = 0`.
+    /// The variable the step relation pins with a unit coefficient.
     ///
-    /// For `madd` (`c = 1`) this is `W' = B*W`.
+    /// For `step >= 0` the relation `W' - B^step * W = 0` pins the next-state
+    /// `W'`; for `step < 0` the reciprocal relation `W - B^{-step} * W' = 0` pins
+    /// the pre-state `W`.  The pivot is the quantity that can be defined from the
+    /// relation, and its coefficient is `1` in both orientations.
+    pub fn defines_quantity(&self) -> Quantity {
+        if self.step >= 0 {
+            self.next_quantity()
+        } else {
+            self.quantity()
+        }
+    }
+
+    /// The ghost step as a linear fact.
+    ///
+    /// For `step >= 0` this is `W' - B^step * W = 0`.  For `madd` (`c = 1`) that
+    /// is `W' = B*W`.
+    ///
+    /// For `step < 0` it is the reciprocal orientation `W - B^{-step} * W' = 0`,
+    /// with a unit coefficient on `W`; for `c = -1` this is `W = B*W'`.  It is
+    /// the same fact as `W' = B^c * W`, written so both coefficients stay in
+    /// `Z[B]`.
     pub fn step_relation(&self) -> LinearEquation {
         let mut relation = LinearEquation::zero();
-        relation.add_term(self.next_quantity(), BasePoly::constant(1));
-        relation.add_term(
-            self.quantity(),
-            BasePoly::base_pow(self.step as usize).neg(),
-        );
+        if self.step >= 0 {
+            relation.add_term(self.next_quantity(), BasePoly::constant(1));
+            relation.add_term(
+                self.quantity(),
+                BasePoly::base_pow(self.step as usize).neg(),
+            );
+        } else {
+            // Reciprocal orientation: unit pivot on W, -B^{-step} on W'.
+            relation.add_term(self.quantity(), BasePoly::constant(1));
+            relation.add_term(
+                self.next_quantity(),
+                BasePoly::base_pow((-self.step) as usize).neg(),
+            );
+        }
         relation
     }
 
