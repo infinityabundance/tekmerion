@@ -15489,9 +15489,12 @@ several items are already partly landed; each is recorded with its actual status
   failure. — **Done (XCII.262).** `research/forensics/calibration.json`.
 
 #### T11.49.7 — Generalise the accumulator theorem (P1)
-- [ ] **T11.49.7.1** Generalise `MADD_ACC_FOLD_STATEFREE` from 64-bit limbs to an arbitrary
+- [x] **T11.49.7.1** Generalise `MADD_ACC_FOLD_STATEFREE` from 64-bit limbs to an arbitrary
   admissible radix `B`, then to an arbitrary limb count. `ADD_CARRY_BITVAL` is already
-  width-independent. Produce a kernel check with `hyps=0` and the standard mask.
+  width-independent. Produce a kernel check with `hyps=0` and the standard mask. — **Done
+  (XCII.264).** `tools/accum_closure_general_check.ml` proves `DIGIT_SPLIT`, `ACC_FOLD_RADIX`
+  (arbitrary `B`) and `ACC_FOLD_N` (carry-chain fold over `n` limbs), each `hyps=0`,
+  `stamp=[1; 2; 3]`, `===ACCUM_CLOSURE_GENERAL_OK===`.
 
 #### T11.49.8 — Executable formal soundness (P0, parallel, large)
 - [ ] **T11.49.8.1** Connect the abstract Lean soundness theorems to the actual executing Rust
