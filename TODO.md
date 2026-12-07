@@ -15588,6 +15588,9 @@ reviews and what is already done.
   `unrecognised postcondition equality shape`. Additive only (239 lines, 0 deletions); madd/add
   goldens byte-identical; 181 test blocks, clippy clean. Remaining for .6: the x86 shapes
   (cdiv/cmnegadd/cmod/modexp) — cmod has no `nonoverlapping` premise and no memory destination.
+  — **Part B done (XCII.279).** x86 `cdiv` classifies as `div_exact`; `cmnegadd` → `linear_minus`;
+  `cmod` → `word_mod` (no memory destination); `modexp` → `pow_mod`. All four refuse at close with
+  a named gap; x86 add golden `04a6a56e…` (372319 B) unchanged; 181 test blocks, clippy clean.
 
 #### T11.50.2 — Certificate adjudication as a first-class component (P0)
 - [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
