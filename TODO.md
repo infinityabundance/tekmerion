@@ -15073,32 +15073,54 @@ both strict controls pass; FRF's first ledger exists. The reviewer's order is: t
 the store ghost with a strict control, then capture, then the evaluator.
 
 #### T11.45.0 — Corrections of record
-- [ ] **T11.45.0.1** Adopt the reviewer's correction: XCII.229's strict accumulator experiment was
+- [x] **T11.45.0.1** Adopt the reviewer's correction: XCII.229's strict accumulator experiment was
   **not sufficient on its own**; XCII.236b is the evidence that was missing. No earlier receipt is
-  rewritten; this note is the correction.
-- [ ] **T11.45.0.2** The eighth fail-open path was found by the strict control, not by the lint.
+  rewritten; this note is the correction. — **Done.** Restated in T11.46.0 and in the XCII.245
+  receipt; coverage row admission is recorded separately (T11.46.2).
+- [x] **T11.45.0.2** The eighth fail-open path was found by the strict control, not by the lint.
   Record that the lint is necessary but not sufficient; the positive control is the stronger check.
+  — **Done.** T11.46.0 carries the same accounting; the ZT control (XCII.245) is the ninth.
 
 #### T11.45.1 — Goal 0: reconstruct the carry from arithmetic and bounds (P0)
-- [ ] **T11.45.1.1** The missing link is `bitval carry_s2 <=> bitval (2^64 <= l0 + z_i)` (step 2 vs
+- [x] **T11.45.1.1** The missing link is `bitval carry_s2 <=> bitval (2^64 <= l0 + z_i)` (step 2 vs
   step 3). The retained digit equation is `B*bitval carry + s = x + y` with `s < B`, which already
-  determines the carry uniquely: `carry <=> B <= x + y`.
-- [ ] **T11.45.1.2** **Reuse the existing characterisation**: `tools/bridge.ml` has `SUB_FLAG_ARITH`
+  determines the carry uniquely: `carry <=> B <= x + y`. — **Corrected: this was not the blocker.**
+  XCII.242 instrumented the close unguarded and the observed failure was `n2`, whose cause was a
+  **type under-constraint** (`sum_s2 : ?word`), not the missing carry equivalence. Pinning
+  `(sum_s2:int64)`/`(sum_s3:int64)` closed it. Goal 0 then closed at XCII.243 with the three
+  pointer/index `csel` equalities (XCII.224's `MADD_VAL_CSEL_MIN`/`_SUB`), not the carry link. The
+  carry-reconstruction lemma below was therefore **not exercised**; it stays a candidate library
+  addition, and the type-pin lesson is recorded in the pitfalls.
+- [x] **T11.45.1.2** **Reuse the existing characterisation**: `tools/bridge.ml` has `SUB_FLAG_ARITH`
   (`A + E*bitval cf = B + S /\ S < E ==> (cf <=> A < B)`), `FLAG_LE`, and the numeral normalisers
   (`ADD_ACC_NUM_0`/`ADD_ACC_NUM`). Use them, or the addition form if it exists; do **not** write a
   `madd`-specific link. If an addition-form equivalence is genuinely absent, record that and
-  propose it as a library addition, not an inline helper.
-- [ ] **T11.45.1.3** This is the intended general mechanism: the straight-line add/sub wins use the
-  same carry characterisation, so closing `madd` this way exercises a shared lemma.
+  propose it as a library addition, not an inline helper. — **Not needed.** The addition-form
+  equivalence was never the blocker (see .1.1). No `madd`-specific carry link was written; the
+  generic `SUB_FLAG_ARITH`/`FLAG_LE` bridge is unchanged.
+- [x] **T11.45.1.3** This is the intended general mechanism: the straight-line add/sub wins use the
+  same carry characterisation, so closing `madd` this way exercises a shared lemma. — **Moot for
+  madd.** The shared lemma the closure actually exercises is the verified `CONSERV_ZERO` /
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` pair, reused by XCII.245.
 
 #### T11.45.2 — Goal 1: ghost the invariant across the store (P0)
-- [ ] **T11.45.2.1** `I(i)` survives to `s11` but `ASSUMPTION_STATE_UPDATE_TAC` erases it at the
+- [x] **T11.45.2.1** `I(i)` survives to `s11` but `ASSUMPTION_STATE_UPDATE_TAC` erases it at the
   store `s12`. Move the state reads in `I(i)` into ghost variables (`GHOST_INTRO_TAC` or
   abbreviations) **before** stepping the store, so the assumption no longer mentions the state.
-- [ ] **T11.45.2.2** Then the pointwise frame carries `z` across the store and `CONSERV_ZERO` gives
-  the conservation. The certificate route is in place but not shown to succeed.
-- [ ] **T11.45.2.3** Give the goal-1 certificate route a strict flag and a `noop` positive control
-  (as XCII.236b did for P3/ACC) **before** claiming it.
+  — **Done (XCII.245).** The complement sum is ghosted as `Rghost` at the pre-store state `s11` via
+  `ABBREV_TAC`; the `@GHOST@` expression comes from `RemainderGhost::from_discovered` (falling back
+  to `from_decoded` only on solver obstruction), not a literal.
+- [x] **T11.45.2.2** Then the pointwise frame carries `z` across the store and `CONSERV_ZERO` gives
+  the conservation. The certificate route is in place but not shown to succeed. — **Done
+  (XCII.245).** `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` carries the limb across the store; `ZT_FOLD`
+  folds the carry; the verified generic `CONSERV_ZERO` (bridged by `GSYM EXP_MULT`) closes it.
+  `CONSERV_ZERO_64` did not prove and is not used.
+- [x] **T11.45.2.3** Give the goal-1 certificate route a strict flag and a `noop` positive control
+  (as XCII.236b did for P3/ACC) **before** claiming it. — **Done (XCII.245).**
+  `TEKMERION_STRICT_ZT=1` emits the arm unguarded with `THEN NO_TAC`;
+  `TEKMERION_BREAK_ZT=noop` yields `TacticFailed` / `Failure("NO_TAC")` rc=21; the clean strict
+  capture is `EMITTED_SUBGOALS=0`, `GOALS 0`, and the evaluator judge is exactly `OK`
+  (`PROFILE arm.bignum_madd.BIGNUM_MADD_CORRECT 4.763 OK`).
 
 #### T11.45.3 — A reusable store-conservation constructor (review §8)
 - [ ] **T11.45.3.1** Factor `Z_i = B^i z_i + R_i`, freeze the unaffected remainder `R_i` and the
@@ -15143,11 +15165,13 @@ the store ghost with a strict control, then capture, then the evaluator.
   express the same relationships, not against arms that cannot state the target.
 
 #### T11.45.8 — Freeze framework expansion until the vertical demonstration (review §10)
-- [ ] **T11.45.8.1** No new major abstraction until `madd` reads `Closed` and the evaluator says
+- [x] **T11.45.8.1** No new major abstraction until `madd` reads `Closed` and the evaluator says
   `OK`. XCII.233's FRF layer landed while `madd` was open; one commit is not drift, but the rule is
-  why the residual fell from four goals to two. Hold it.
-- [ ] **T11.45.8.2** The pilot items (primary endpoint, no-engine baseline, `c = -1` check, template
-  audit, re-freeze) stay queued behind `madd`.
+  why the residual fell from four goals to two. Hold it. — **Satisfied (XCII.245).** `madd` is
+  `Closed` (0 subgoals) and the evaluator admits it (`OK`); T11.45.3–.7 are now unblocked.
+- [x] **T11.45.8.2** The pilot items (primary endpoint, no-engine baseline, `c = -1` check, template
+  audit, re-freeze) stay queued behind `madd`. — **Unblocked.** Carried into T11.46.5 with the
+  ordering preserved: audit → re-freeze → retrieve → run.
 
 #### T11.45.9 — Order of execution
 1. T11.45.1 (carry reconstruction) — closes goal 0 if it works.
@@ -15155,3 +15179,85 @@ the store ghost with a strict control, then capture, then the evaluator.
 3. Capture; if `Closed`, the evaluator and an independent admission.
 4. Then T11.45.3 (store constructor), T11.45.4 (retention), T11.45.5/.6 (FRF), T11.45.7 (claim).
 5. T11.45.8 is standing until the vertical demonstration lands.
+
+### T11.46 Intake 2026-12-06 (22:01 UTC + strict-mode follow-up): madd closes; carry the vertical demonstration forward
+
+Append-only. State at intake: `staging` at `4787af9` (XCII.245); ARM `bignum_madd` is
+`Closed` (0 subgoals) and the official evaluator returns judge `OK`
+(`PROFILE arm.bignum_madd.BIGNUM_MADD_CORRECT 4.763 OK`); coverage ledger still reads
+**253/898** because the row has not been admitted by a separate verifier; the two strict
+controls (P3, ACC) and the new ZT control all fire. This intake folds the reviewer's 22:01
+assessment and its strict-mode follow-up, and authorises the post-`madd` work the freeze
+(T11.45.8) held back.
+
+#### T11.46.0 — Corrections and accounting of record
+- [x] **T11.46.0.1** Adopt the reviewer's 22:01 correction: XCII.229's strict-ACC experiment was
+  not sufficient on its own; XCII.236b is the evidence. The ninth fail-open path (ZT) was also
+  found by a positive control, not the lint. The lint is necessary but not sufficient.
+- [x] **T11.46.0.2** Record that the reviewer's carry-reconstruction route (T11.45.1) was **not**
+  the actual goal-0 blocker: XCII.242's observed failure was the `n2` type under-constraint and
+  XCII.243 closed the pointer/index equalities. The addition-form lemma stays a candidate library
+  addition, unexercised. No earlier receipt is rewritten.
+
+#### T11.46.1 — Record the ARM madd closure as an Official-track result (P0)
+- [x] **T11.46.1.1** Commit the XCII.245 closure (emit/config/flags, `tests/xcii245_zero_trip.rs`
+  with 5 tests, the receipt) and push to `staging`. — **Done at `4787af9`.**
+- [x] **T11.46.1.2** Frame it as Official-track, retrospective, mixed construction, **not**
+  Sealed-track: `madd` is contaminated by Harrison's `W*C` term. Recorded in the receipt and the
+  commit message.
+
+#### T11.46.2 — Admit the madd row to the ledger by a separate verifier (P0)
+- [ ] **T11.46.2.1** A **separate verifier** (not the implementing agent) re-runs the evaluator from
+  the committed tree, confirms judge `OK`, and adds the official-eval CSV
+  (`research/receipts/xcii245-official-eval-madd.csv`).
+- [ ] **T11.46.2.2** Flip `arm.bignum_madd.BIGNUM_MADD_CORRECT` in `coverage.csv` from `superseded`
+  to `official_accepted` with provenance/construction; regenerate `coverage-summary.json`,
+  `coverage-by-op.csv`, `coverage-by-family.csv`, `REPORT.md` to agree (never hand-edit derived
+  files); update the pinned `expected_superseded` set in `tests/axis_a_ledger.rs` to the remaining
+  x86 row. Target **254/898** (ARM 120). `cargo test --offline` must be green.
+- [ ] **T11.46.2.3** Leave `x86.bignum_madd` `superseded`; its transfer is T11.46.4.
+
+#### T11.46.3 — Post-`madd` vertical demonstration (reviewer §8, now unblocked)
+- [ ] **T11.46.3.1** Extract the reusable **store-conservation constructor** from the XCII.245 close,
+  selected from the decoded write footprint rather than the `madd` branch (T11.45.3).
+- [ ] **T11.46.3.2** Dependency-directed retention: isolate the arithmetic subproblem so the solver
+  sees the digit equation, word bounds and Boolean carry, not 766 hypotheses (T11.45.4).
+
+#### T11.46.4 — Transfer the mechanism to x86 madd (P1, target 255)
+- [ ] **T11.46.4.1** The x86 obstruction is structural (no destination store indexed by the outer
+  counter `r10`; `research/receipts/xcii133-x86-madd-decode.md` §6). Record whether the ARM
+  mechanism transfers or what new decoded role it needs; do not claim a close without an `OK`.
+
+#### T11.46.5 — Harden and run the sealed pilot (P1, after the audit)
+- [ ] **T11.46.5.1** Pre-register a primary endpoint that shows success short of closure: accepted
+  loop-invariant certificates under strict mode vs a no-engine baseline at equal budget.
+- [ ] **T11.46.5.2** Confirm the ghost rule accepts `c = -1` (`W = B*W'`, unit pivot) so `divmod10`
+  does not refuse representationally.
+- [ ] **T11.46.5.3** Audit madd-specific constructs (`MADD_VAL_CSEL_MIN`, `MADD_VAL_CSEL_SUB`,
+  `MADD_LS_PURE`, literal step ranges) into general / derivable / madd-only-fenced (T11.43.8).
+- [ ] **T11.46.5.4** Re-freeze the engine (record the superseded hash), then retrieve the 12 queries
+  and run. Keep the target set fixed.
+
+#### T11.46.6 — FRF hardening and the first live transfer (reviewer §4–§5)
+- [ ] **T11.46.6.1** Replace the `"universal-proof:"` string prefix with a typed proof reference
+  (theorem id, statement id, logical context, certificate id) (T11.45.5.1).
+- [ ] **T11.46.6.2** Deepen `trace_unavailable`: find the missing fact, trace equivalent
+  representations, decide derivability (T11.45.5.2).
+- [ ] **T11.46.6.3** Narrow the machine-defect `Refuted` disposition to the specific countermodel
+  (T11.45.5.3).
+- [ ] **T11.46.6.4** Run the XCII.8 (P-521 overflow) → madd carry obstruction transfer as a
+  development-exposed experiment; record the outcome honestly either way (T11.45.6).
+
+#### T11.46.7 — Claim register and hygiene (reviewer §9)
+- [ ] **T11.46.7.1** State the aligned-ablation claim as: `W` makes the position-weighted target
+  **expressible** and the degree-2 key makes it **solvable**; not that `W` is necessary. The next
+  comparison must be against a representation that can state the target (T11.45.7).
+- [ ] **T11.46.7.2** Commit messages derived from receipts; reconcile any size/count figures
+  (T11.43.6); `tools/check_claims.sh` before every commit.
+
+#### T11.46.8 — Order of execution
+1. T11.46.2 (admission → 254/898) by a separate verifier.
+2. T11.46.3.1 (store constructor) then T11.46.3.2 (retention).
+3. T11.46.6.1–.3 (FRF hardening) then T11.46.6.4 (transfer).
+4. T11.46.5.3 (audit) → T11.46.5.1/.2 (endpoint, `c=-1`) → T11.46.5.4 (re-freeze) → run.
+5. T11.46.4 (x86 transfer) and T11.46.7 (claim register) alongside.
