@@ -15486,10 +15486,14 @@ several items are already partly landed; each is recorded with its actual status
   propagate to the receipts that quote it).
 
 #### T11.49.5 — madd cost against the human expert proof (P1)
-- [ ] **T11.49.5.1** Measure a matched-session primitive-inference count for the ARM madd proof
+- [x] **T11.49.5.1** Measure a matched-session primitive-inference count for the ARM madd proof
   (same engine, task-only inferences) and record it on scoreboard B. The add/sub/neg wins are all
   straight-line; this would be the first loop-proof cost comparison. Whatever the number is, it
-  belongs on the scoreboard.
+  belongs on the scoreboard. — **Done (XCII.281).** Human body **3,373,698**; generated body
+  **7,318,388**; **ratio 2.169248× — a loss**. Both closed (`THM_HYPS 0`, `MAKE_RC 0`); neither
+  cap fired. Rule breakdown and scope caveat in `research/receipts/xcii281-madd-cost.md`; row
+  appended to `lxxxvi`. Same-engine, in-sample, one development-exposed routine; not a
+  frontier-superiority result.
 
 #### T11.49.6 — FRF calibration (P1)
 - [x] **T11.49.6.1** Record the XCII.248 transfer as **one coarse-level false positive** in the FRF
