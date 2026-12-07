@@ -319,3 +319,49 @@ PY
   needs `tools/sealed_capture.sh --derive-expected`, which cannot run under the
   current memory gate. The row stays `statement_bound=unknown`,
   `currently_admissible=unknown`.
+
+## 14. Correction — the audit must be the accepted identity, and the transplanted rows are not a closure failure
+
+This section supersedes the two claims in §2 and §13 that the XCII.25 replay is
+"stale for those 37" and that "XCII.314's 255/255 covered only the 210 generated
+tasks". **Both sentences are withdrawn.**
+
+- The XCII.25 ledger's 255 rows are the accepted artefacts: 141 generated rows
+  re-run at the reduced default, 69 generated rows reused (25 NonEmpty + 44 SAT),
+  **44 transplanted rows replayed at their own transplanted bytes**, and the
+  XCII.321 `muladd10` row. `foundational_closure.current_artefact_closure` is
+  `{closed: 255, total: 255}`. The 44 transplanted rows are `PASS` at exactly the
+  bytes they were accepted with; that is the correct artefact for the
+  dependency-closure axis, not a stale identity.
+- §3's `xcii329-current-identity-audit.json` used a **fresh emission** as the
+  audit value, which is circular for `currently_reproducible`: it asks whether
+  the emission equals an audit derived from that same emission. Corrected
+  XCII.330 introduces `research/receipts/xcii329-accepted-identity-audit.json`
+  whose `answer_sha256` is the **accepted identity** from the replay ledger
+  (`rows` overridden by the `xcii314_extension`/`xcii321_extension` rebinding
+  rows), and rewrites `current-emission.csv` so `audit_sha256` is that accepted
+  identity.
+- Corrected evidence table (`research/axis-a/evidence-dimensions.csv`):
+
+  | dimension | count |
+  | --- | --- |
+  | `currently_reproducible = yes` | **211** (the generated rows; emission equals the accepted identity) |
+  | `currently_reproducible = no` | **37** (transplanted rows: the current emitter produces a different generated artefact; the accepted artefact is the transplant) |
+  | `currently_reproducible = unknown` | **7** (transplanted rows the current emitter refuses; no hash invented) |
+  | `statement_bound = yes / unknown` | 254 / 1 (`x86.muladd10`) |
+  | `currently_admissible = yes / unknown` | 254 / 1 (`x86.muladd10`) |
+
+  `arm.add` and `arm.madd` are `yes/yes/yes` at `8daa5155…` and `f6397ed4…`;
+  `arm.modsub` is `no` for reproducibility (`emitted=197def0d…`,
+  `accepted=f20b4cc0…`) while still `admissible=yes`, because admissibility is
+  the reviewer's conjunction over proof validity, artifact binding, statement
+  binding, dependency closure and revocation — it does not conjunct the
+  emitter-reproducibility axis.
+- `x86.bignum_muladd10` is now `currently_reproducible=yes` (`9c605873…`) but
+  still `statement_bound=unknown` / `currently_admissible=unknown` until the
+  expected-statement row is derived (T11.53.13.3).
+
+The dependency-closure claim and the emitter-reproducibility claim are two
+different axes. A transplanted answer can be dependency-closed and admissible
+while not being reproducible by the current emitter; that is now what the table
+says.
