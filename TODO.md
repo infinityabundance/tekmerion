@@ -15551,12 +15551,12 @@ reviews and what is already done.
   budget) -> ConstructionOutcome`, dispatching on control-flow/loop structure, register/memory
   transition relations, arithmetic conservation laws, carry/borrow dependencies,
   specification-derived obligations and available certificate constructors — not on the
-  benchmark task id. — **First milestone done (XCII.271):** `--query <file>` and `--theorem <name>`
-  let the query and theorem come from external files; `arm.bignum_add` reproduces `fec6d538…` from
-  them with the same guard. **Remaining:** resolve the object from an explicit path and derive `op`
-  from structure (no `--task`) so construction is fully task-name independent. Note: XCII.271
-  postdates the XCII.269 freeze, so the freeze is superseded and must be re-taken after the
-  object-driven work, before the pilot.
+  benchmark task id. — **Milestone 1 (XCII.271):** `--query`/`--theorem` external input.
+  **Milestone 2 (XCII.272):** `--object`/`--op`; with `--object --query --theorem` and no
+  `--task`, `arm.bignum_add` reproduces `fec6d538…` from the object alone (guard: `check_object`
+  runs, `check_task` skipped only for a synthetic label). **Remaining:** extend the object-driven
+  route beyond the ARM arithmetic family, then re-freeze (XCII.271/272 supersede the XCII.269
+  freeze) and run the pilot.
 - [ ] **T11.50.1.2** Establish semantic equivalence under symbol renaming: a routine with
   renamed symbols but the same semantics/specification must produce equivalent obligations.
 - [ ] **T11.50.1.3** This unblocks the pilot's second blocker (T11.48.1); the first is queries

@@ -5044,6 +5044,7 @@ fn build_word(
     policy: &GuardPolicy,
     repo: &Path,
     query: String,
+    object: Option<&Path>,
 ) -> Result<(Spec, PathBuf, String, usize)> {
     let (spec, exit) = parse_word_spec(&query).ok_or_else(|| {
         EmitError::Other(format!(
@@ -5055,7 +5056,10 @@ fn build_word(
             "no execution constant in the precondition of {task:?}"
         ))
     })?;
-    let obj = word_object(repo, arch, &base)?;
+    let obj = match object {
+        Some(object) => object.to_path_buf(),
+        None => word_object(repo, arch, &base)?,
+    };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     let steps = disasm::disassemble(&obj, None, Some(arch))?;
     let shape = if arch == "arm" {
@@ -17356,6 +17360,7 @@ fn build_short(
     policy: &GuardPolicy,
     repo: &Path,
     query: String,
+    object: Option<&Path>,
 ) -> Result<(Spec, PathBuf, String, usize)> {
     let (spec, exit) = parse_short_spec(&query).ok_or_else(|| {
         EmitError::Other(format!("unrecognised short-predicate postcondition: {task:?}"))
@@ -17373,7 +17378,10 @@ fn build_short(
     } else {
         0
     };
-    let obj = word_object(repo, arch, &base)?;
+    let obj = match object {
+        Some(object) => object.to_path_buf(),
+        None => word_object(repo, arch, &base)?,
+    };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     // Keep the pre-entry slice: the Windows prologue is a declared part of the
     // verification region (it establishes the argument map) even though the
@@ -19378,6 +19386,7 @@ fn build_fixed_width(
     policy: &GuardPolicy,
     repo: &Path,
     query: String,
+    object: Option<&Path>,
 ) -> Result<(Spec, PathBuf, String, usize)> {
     let (spec, exit) = parse_fixed_width_spec(&query).ok_or_else(|| {
         EmitError::Other(format!(
@@ -19389,7 +19398,10 @@ fn build_fixed_width(
             "no execution constant in the precondition of {task:?}"
         ))
     })?;
-    let obj = word_object(repo, arch, &base)?;
+    let obj = match object {
+        Some(object) => object.to_path_buf(),
+        None => word_object(repo, arch, &base)?,
+    };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     let steps = disasm::disassemble(&obj, None, Some(arch))?;
     let sh = if arch == "arm" {
@@ -25432,6 +25444,52 @@ fn mod_condsub_x86_close(
 pub struct SpecOverride {
     pub query: Option<String>,
     pub theorem: Option<String>,
+    /// Explicit ELF object to disassemble (T11.50.1, second milestone).  When
+    /// set, the construction uses this path instead of resolving the object
+    /// through `problems.json` (`object_for_declared`) or the family search
+    /// (`object_for`).  The path is still checked with `policy.check_object`.
+    pub object: Option<PathBuf>,
+    /// Explicit operation token.  When set it replaces the caller-derived
+    /// operation for the whole construction, so an object-driven build does not
+    /// need a benchmark task id to spell the operation.
+    pub op: Option<String>,
+}
+
+/// The family of an explicitly supplied object, from its file stem
+/// (`bignum_<op>_<family>.o`) or, failing that, the query's declared execution
+/// constant (`bignum_<op>_<family>_mc`).  Never derived from a task id.
+fn family_from_object(object: &Path, op: &str, query: &str) -> Option<String> {
+    let valid = |family: &str| {
+        !family.is_empty()
+            && family
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    };
+    let prefix = format!("bignum_{op}_");
+    if let Some(family) = object
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .and_then(|stem| stem.strip_prefix(&prefix))
+        .filter(|family| valid(family))
+    {
+        return Some(family.to_string());
+    }
+    let base = word_object_basename(query)?;
+    let base = base.strip_suffix("_windows").unwrap_or(&base);
+    let family = base.strip_prefix(&prefix).filter(|f| valid(f))?;
+    Some(family.to_string())
+}
+
+/// The operation token of an explicitly supplied object (`bignum_<op>_...`).
+/// Only a fallback for `--op`; the longest matching token wins.
+fn op_from_object(object: &Path) -> Option<String> {
+    let stem = object.file_stem().and_then(|s| s.to_str())?;
+    let body = stem.strip_prefix("bignum_")?;
+    BIGNUM_OPS
+        .iter()
+        .copied()
+        .find(|&op| body == op || body.starts_with(&format!("{op}_")))
+        .map(str::to_string)
 }
 
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
@@ -25445,23 +25503,73 @@ pub fn build_arm_with_spec(
     repo: &Path,
     spec_override: &SpecOverride,
 ) -> Result<ArmInfo> {
-    policy.check_task(task)?;
-    let problems = load_problems(repo)?;
+    let object_driven = spec_override.object.is_some();
+    // When the object drives construction and no task id was supplied, the
+    // label is synthetic (theorem name or object stem) and must not be passed
+    // to `policy.check_task`.  The object actually disassembled is checked by
+    // `policy.check_object` below.  A caller-supplied task id is still checked,
+    // so object-driven use never weakens an existing guard.
+    let synthetic_task = object_driven && task.is_empty();
+    if !synthetic_task {
+        policy.check_task(task)?;
+    }
+    // A fully external build (object + query + theorem) does not need the
+    // benchmark problem set at all; loading it only for the fallbacks keeps the
+    // object-driven construction independent of `problems.json`.
+    let problems = if spec_override.query.is_some()
+        && spec_override.theorem.is_some()
+        && object_driven
+    {
+        None
+    } else {
+        Some(load_problems(repo)?)
+    };
     let query = match &spec_override.query {
         Some(q) => q.clone(),
-        None => query_of(&problems, task)?.to_string(),
+        None => query_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
     };
     let theorem = match &spec_override.theorem {
         Some(t) => t.clone(),
-        None => theorem_of(&problems, task)?.to_string(),
+        None => theorem_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
     };
+    // The operation comes from the explicit specification when one is supplied;
+    // otherwise the caller-derived token is used unchanged.
+    let op = spec_override.op.as_deref().unwrap_or(op);
+    // A stable, non-benchmark label for messages and `ArmInfo.task`.  It is the
+    // theorem name (then the object stem) when the object drives construction;
+    // never a fabricated benchmark task id.
+    let label = if synthetic_task {
+        spec_override
+            .theorem
+            .clone()
+            .or_else(|| {
+                spec_override
+                    .object
+                    .as_ref()
+                    .and_then(|o| o.file_stem())
+                    .and_then(|s| s.to_str())
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| task.to_string())
+    } else {
+        task.to_string()
+    };
+    let task: &str = &label;
     let exec_name = exec_name(&theorem);
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop, neither of which the straight-line
     // `parse_spec` understands.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_short("arm", task, &theorem, policy, repo, query.clone())?;
+            build_short(
+                "arm",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -25494,7 +25602,15 @@ pub fn build_arm_with_spec(
     // decides: any query without the word forms falls through unchanged.
     if parse_word_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_word("arm", task, &theorem, policy, repo, query.clone())?;
+            build_word(
+                "arm",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -25518,7 +25634,15 @@ pub fn build_arm_with_spec(
     // zero-test) is its own family; the parsed postcondition decides.
     if parse_fixed_width_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_fixed_width("arm", task, &theorem, policy, repo, query.clone())?;
+            build_fixed_width(
+                "arm",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -25569,13 +25693,31 @@ pub fn build_arm_with_spec(
         }
     }
 
-    let family = arm_family(task)
-        .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?;
-    let obj = match object_for_declared(&problems, task, &query, repo)? {
-        Some(obj) => obj,
-        // No declaration metadata (the hermetic fixture corpus): fall back to
-        // the historical search rather than refusing the task.
-        None => object_for("arm", op, &family, repo)?,
+    let family = match &spec_override.object {
+        Some(object) => family_from_object(object, op, &query).ok_or_else(|| {
+            EmitError::Other(format!(
+                "cannot derive an ARM family from object {} (op={op:?})",
+                object.display()
+            ))
+        })?,
+        None => arm_family(task)
+            .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?,
+    };
+    let obj = match &spec_override.object {
+        Some(object) => object.clone(),
+        None => match object_for_declared(
+            problems
+                .as_ref()
+                .expect("problems loaded to resolve the declared object"),
+            task,
+            &query,
+            repo,
+        )? {
+            Some(obj) => obj,
+            // No declaration metadata (the hermetic fixture corpus): fall back
+            // to the historical search rather than refusing the task.
+            None => object_for("arm", op, &family, repo)?,
+        },
     };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
@@ -26987,7 +27129,15 @@ pub fn build_x86_with_spec(
     // a variable limb count and a loop.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_short("x86", task, &theorem, policy, repo, query.clone())?;
+            build_short(
+                "x86",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -27022,7 +27172,15 @@ pub fn build_x86_with_spec(
     // postcondition, not the id, decides. Unrelated queries fall through.
     if parse_word_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_word("x86", task, &theorem, policy, repo, query.clone())?;
+            build_word(
+                "x86",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -27049,7 +27207,15 @@ pub fn build_x86_with_spec(
     // postcondition, not the id, decides.
     if parse_fixed_width_spec(&query).is_some() {
         let (spec, obj, tactic, last) =
-            build_fixed_width("x86", task, &theorem, policy, repo, query.clone())?;
+            build_fixed_width(
+                "x86",
+                task,
+                &theorem,
+                policy,
+                repo,
+                query.clone(),
+                spec_override.object.as_deref(),
+            )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -27718,7 +27884,7 @@ Printf.printf "PRODUCER task={} ok=%b hyps=%d closes=%d seconds=%.3f\n%!"
 // ---------------------------------------------------------------------------
 
 struct EmitArgs {
-    task: String,
+    task: Option<String>,
     mode: String,
     out: String,
     accumulate_out: Option<String>,
@@ -27729,6 +27895,13 @@ struct EmitArgs {
     /// External HOL theorem name (T11.50.1).  When set, the construction uses
     /// this name instead of the problem set's `theorem_name`.
     theorem: Option<String>,
+    /// Explicit ELF object (T11.50.1, second milestone).  When set, the
+    /// construction disassembles this path instead of resolving one from the
+    /// benchmark problem set.
+    object: Option<PathBuf>,
+    /// Explicit operation token (T11.50.1, second milestone).  When set, it
+    /// replaces the token derived from a task id.
+    op: Option<String>,
     guard: guard::ModeArgs,
 }
 
@@ -27740,6 +27913,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut work = None;
     let mut query_file = None;
     let mut theorem = None;
+    let mut object = None;
+    let mut op = None;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -27757,6 +27932,10 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             query_file = Some(PathBuf::from(v));
         } else if let Some(v) = guard::take_value(argv, &mut i, "--theorem") {
             theorem = Some(v);
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--object") {
+            object = Some(PathBuf::from(v));
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--op") {
+            op = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--sealed-manifest") {
             guard_args.sealed_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-tag") {
@@ -27781,14 +27960,24 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     ) {
         return Err(format!("invalid --mode {mode:?}"));
     }
+    // `--task` is optional only for a fully external, object-driven build.
+    // A partial external specification still needs the task id for the
+    // query/theorem/object fallbacks.
+    if task.is_none() && !(object.is_some() && query_file.is_some() && theorem.is_some()) {
+        return Err(
+            "--task is required unless --object, --query and --theorem are all supplied".into(),
+        );
+    }
     Ok(EmitArgs {
-        task: task.ok_or("--task is required")?,
+        task,
         mode,
         out: out.ok_or("--out is required")?,
         accumulate_out,
         work,
         query_file,
         theorem,
+        object,
+        op,
         guard: guard_args,
     })
 }
@@ -27833,6 +28022,62 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
     }
 }
 
+const BIGNUM_OPS: &[&str] = &[
+    "optsubadd",
+    "optsub",
+    "optadd",
+    "optneg",
+    "modoptneg",
+    "moddouble",
+    "modadd",
+    "modsub",
+    "modifier",
+    "nonzero",
+    "iszero",
+    "mux16",
+    "mux",
+    "shl",
+    "shr",
+    "madd",
+    "odd",
+    "even",
+    "of_word",
+    "digit",
+    "bitsize",
+    "digitsize",
+    "bitfield",
+    "normalize",
+    "pow2",
+    "clz",
+    "ctz",
+    "cld",
+    "ctd",
+    "copy_row_from_table",
+    "copy",
+    "eq",
+    "lt",
+    "le",
+    "gt",
+    "ge",
+    "montmul",
+    "montsqr",
+    "fromlebytes",
+    "tolebytes",
+    "frombebytes",
+    "tobebytes",
+    "littleendian",
+    "bigendian",
+    "add",
+    "sub",
+    "neg",
+    "double",
+    "triple",
+    "half",
+    "sqr",
+    "mul",
+    "mod",
+];
+
 fn op_of(task: &str) -> std::result::Result<String, String> {
     // The single-word families carry no `bignum_` infix. The token only admits
     // the CLI; the build chooses the word path from the parsed postcondition.
@@ -27843,61 +28088,7 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
     })?;
     let rest = &task[at + "bignum_".len()..];
-    for op in [
-        "optsubadd",
-        "optsub",
-        "optadd",
-        "optneg",
-        "modoptneg",
-        "moddouble",
-        "modadd",
-        "modsub",
-        "modifier",
-        "nonzero",
-        "iszero",
-        "mux16",
-        "mux",
-        "shl",
-        "shr",
-        "madd",
-        "odd",
-        "even",
-        "of_word",
-        "digit",
-        "bitsize",
-        "digitsize",
-        "bitfield",
-        "normalize",
-        "pow2",
-        "clz",
-        "ctz",
-        "cld",
-        "ctd",
-        "copy_row_from_table",
-        "copy",
-        "eq",
-        "lt",
-        "le",
-        "gt",
-        "ge",
-        "montmul",
-        "montsqr",
-        "fromlebytes",
-        "tolebytes",
-        "frombebytes",
-        "tobebytes",
-        "littleendian",
-        "bigendian",
-        "add",
-        "sub",
-        "neg",
-        "double",
-        "triple",
-        "half",
-        "sqr",
-        "mul",
-        "mod",
-    ] {
+    for &op in BIGNUM_OPS {
         if rest.starts_with(op)
             && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
         {
@@ -27944,14 +28135,36 @@ fn spec_override_from_args(args: &EmitArgs) -> Result<SpecOverride> {
     Ok(SpecOverride {
         query,
         theorem: args.theorem.clone(),
+        object: args.object.clone(),
+        op: args.op.clone(),
     })
 }
 
 fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     let policy = guard::policy_from_args(&args.guard, repo)?;
-    let op = op_of(&args.task).map_err(EmitError::Other)?;
+    let op = match (&args.op, &args.task) {
+        (Some(op), _) => op.clone(),
+        (None, Some(task)) => op_of(task).map_err(EmitError::Other)?,
+        (None, None) => args
+            .object
+            .as_deref()
+            .and_then(op_from_object)
+            .ok_or_else(|| {
+                EmitError::Other(
+                    "--op is required when --task is absent and the object stem does not \
+                     name an operation"
+                        .into(),
+                )
+            })?,
+    };
     let spec = spec_override_from_args(args)?;
-    let info = build_arm_with_spec(&op, &args.task, &policy, repo, &spec)?;
+    let info = build_arm_with_spec(
+        &op,
+        args.task.as_deref().unwrap_or(""),
+        &policy,
+        repo,
+        &spec,
+    )?;
     if args.mode == "cert-producer" {
         let work = args
             .work
@@ -27970,7 +28183,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         println!(
             "wrote {} mode=cert-producer task={} work={} bytes={}",
             args.out,
-            args.task,
+            info.task,
             work,
             text.len()
         );
@@ -27983,7 +28196,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
             inlined_answer(&info.tactic, repo)?
         }
     } else if args.mode == "phase" {
-        inlined_answer_measured(&phase_tactic(&info.tactic, &args.task), repo)?
+        inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
     } else if args.mode == "partial" {
         // The partial candidate is a raw tactic expression; the residual
         // capture driver applies it inside the loaded benchmark environment,
@@ -28008,7 +28221,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         "wrote {} mode={} task={} accumulate={:?} bytes={}",
         args.out,
         args.mode,
-        args.task,
+        info.task,
         info.accumulate,
         text.len()
     );
@@ -28036,9 +28249,15 @@ pub fn run_x86(argv: &[String]) -> i32 {
 
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     let policy = guard::policy_from_args(&args.guard, repo)?;
-    let op = op_of(&args.task).map_err(EmitError::Other)?;
+    // Object-driven construction is implemented for the ARM arithmetic family;
+    // the x86 emitter still requires a benchmark task id.
+    let task = args
+        .task
+        .as_deref()
+        .ok_or_else(|| EmitError::Other("--task is required for the x86 emitter".into()))?;
+    let op = op_of(task).map_err(EmitError::Other)?;
     let spec = spec_override_from_args(args)?;
-    let info = build_x86_with_spec(&op, &args.task, &policy, repo, &spec)?;
+    let info = build_x86_with_spec(&op, task, &policy, repo, &spec)?;
     let text = if args.mode == "answer" {
         if tactic_is_algebraic(&info.tactic) {
             inlined_answer_solver_free(&info.tactic, repo)?
@@ -28046,7 +28265,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
             inlined_answer(&info.tactic, repo)?
         }
     } else if args.mode == "phase" {
-        inlined_answer_measured(&phase_tactic(&info.tactic, &args.task), repo)?
+        inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
     } else {
         dev_script_x86(&info, &policy, repo)?
     };
@@ -28065,7 +28284,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
         "wrote {} mode={} task={} entry={} last={} neg={} accumulate={:?} bytes={}",
         args.out,
         args.mode,
-        args.task,
+        info.task,
         info.entry,
         info.last,
         info.uses_neg,
