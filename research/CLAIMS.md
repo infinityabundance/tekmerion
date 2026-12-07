@@ -74,7 +74,7 @@ with per-architecture accepted counts `arm: 120` of `463` and `x86: 134` of `435
 Close the remaining **643** tasks under a single frozen compiler, with the
 official evaluator returning `OK` for each and no unsupported rows, and publish the
 per-task verdict CSV plus a ledger whose accepted set equals those verdicts. The
-843 additional closures must not change the denominator or the corpus pin.
+644 additional closures must not change the denominator or the corpus pin.
 
 ---
 
