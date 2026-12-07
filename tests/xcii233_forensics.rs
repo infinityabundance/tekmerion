@@ -13,7 +13,8 @@ use std::path::PathBuf;
 
 use tekmerion::tools::forensics::{
     Assumption, AssumptionClass, AssumptionId, AssumptionUse, Defeater, DefeaterStatus, FactId,
-    FailureClass, FailureClassRecord, ForensicLedger, ObligationId, TransformationId,
+    FailureClass, FailureClassRecord, ForensicLedger, ObligationId, RefutationScope,
+    TransformationId, UniversalProofRef, UNIVERSAL_PROOF_EVIDENCE_PREFIX,
 };
 
 fn repo() -> PathBuf {
@@ -259,22 +260,256 @@ fn a_local_repair_cannot_discharge_universally() {
         "a refused transition must leave the status unchanged"
     );
 
-    // The gate is not a blanket refusal: a defeater whose evidence cites an
-    // independent universal proof can be discharged.
+    // The gate is not a blanket refusal, but the universal status is reachable
+    // only through the typed path: a complete `UniversalProofRef` is required.
     let mut universal = ForensicLedger::new();
     universal.add_defeater(Defeater {
         id: "D-UNIVERSAL".into(),
         claim: "the relation holds for every input".into(),
         status: DefeaterStatus::Open,
-        evidence: vec![
-            "universal-proof: a kernel-checked HOL Light theorem with hyps=0 over all inputs"
-                .into(),
-        ],
-        scope: "all inputs".into(),
+        evidence: Vec::new(),
+        scope: "theorem statement scoped to the cited universal proof".into(),
     });
+    let proof = UniversalProofRef::new(
+        "HOL Light: rotation_seed_universal",
+        "OF_4 = bit 8 n_8 for every input in the cited context",
+        "kernel-checked HOL Light, hyps=0",
+        "research/receipts/example-certificate.sha256",
+    );
     universal
-        .transition("D-UNIVERSAL", DefeaterStatus::UniversallyDischarged)
-        .expect("evidence naming an independent universal proof permits discharge");
+        .discharge_universally("D-UNIVERSAL", &proof)
+        .expect("a complete typed proof reference permits universal discharge");
+    assert_eq!(
+        universal.defeater("D-UNIVERSAL").map(|d| d.status),
+        Some(DefeaterStatus::UniversallyDischarged)
+    );
+    assert!(
+        universal
+            .defeater("D-UNIVERSAL")
+            .expect("the discharged defeater")
+            .evidence
+            .iter()
+            .any(|e| e
+                .starts_with("universal-proof-ref: theorem=HOL Light: rotation_seed_universal")),
+        "the typed reference is appended as one deterministic evidence line"
+    );
+}
+
+#[test]
+fn a_bare_prefix_cannot_discharge_and_a_partial_reference_is_refused() {
+    // Evidence that merely begins with the typed prefix no longer suffices:
+    // transition never reaches the universal status.
+    let mut bare = ForensicLedger::new();
+    bare.add_defeater(Defeater {
+        id: "D-BARE-PREFIX".into(),
+        claim: "c".into(),
+        status: DefeaterStatus::Open,
+        evidence: vec![format!(
+            "{UNIVERSAL_PROOF_EVIDENCE_PREFIX} a kernel-checked theorem"
+        )],
+        scope: "one obligation".into(),
+    });
+    let error = bare
+        .transition("D-BARE-PREFIX", DefeaterStatus::UniversallyDischarged)
+        .expect_err("a bare prefix must not discharge universally");
+    assert!(
+        error.contains("universal-proof"),
+        "the refusal names the typed path: {error}"
+    );
+    assert_eq!(
+        bare.defeater("D-BARE-PREFIX").map(|d| d.status),
+        Some(DefeaterStatus::Open),
+        "a refused transition leaves the status unchanged"
+    );
+
+    // A typed reference with an empty certificate is refused, naming the field.
+    let mut partial = ForensicLedger::new();
+    partial.add_defeater(Defeater {
+        id: "D-PARTIAL".into(),
+        claim: "c".into(),
+        status: DefeaterStatus::Open,
+        evidence: Vec::new(),
+        scope: "one obligation".into(),
+    });
+    let incomplete = UniversalProofRef::new("t", "s", "ctx", "   ");
+    let error = partial
+        .discharge_universally("D-PARTIAL", &incomplete)
+        .expect_err("an empty certificate must be refused");
+    assert!(
+        error.contains("certificate"),
+        "the refusal names the missing field: {error}"
+    );
+    assert_eq!(
+        partial.defeater("D-PARTIAL").map(|d| d.status),
+        Some(DefeaterStatus::Open),
+        "an invalid reference changes nothing"
+    );
+}
+
+#[test]
+fn deep_trace_follows_equivalences_and_reports_derivability() {
+    const SYNONYM: &str = "OF_4 = bit 8 (n_8) [equivalent representation]";
+    let fact = FactId(ROTATION_SEED_FACT.into());
+    let synonym = FactId(SYNONYM.into());
+    let equivalences = vec![(fact.clone(), synonym.clone())];
+
+    let mut ledger = xcii8_9_ledger();
+    let baseline = ledger.trace_unavailable_deep(&fact, &equivalences);
+    assert_eq!(baseline.direct.len(), 1, "direct mirrors trace_unavailable");
+    assert!(
+        baseline.through_equivalents.is_empty(),
+        "no use requires the synonym yet"
+    );
+    assert!(
+        baseline.retained_elsewhere.is_empty(),
+        "the seed is retained nowhere"
+    );
+    assert!(
+        !baseline.derivable,
+        "a fact retained nowhere is not derivable"
+    );
+
+    // A use that needs the synonym but does not retain it is found through the
+    // equivalence, while direct remains unchanged.
+    ledger
+        .add_use(AssumptionUse {
+            assumption: AssumptionId(ASSUMPTION_ID.into()),
+            transformation: TransformationId("SYNONYM-REQUIRING-USE".into()),
+            obligation: ObligationId("residual-s9-synonym".into()),
+            context: "synonym representation".into(),
+            required_facts: vec![synonym.clone()],
+            retained_facts: Vec::new(),
+            discarded_facts: Vec::new(),
+        })
+        .expect("the synonym use names a declared assumption");
+
+    let deeper = ledger.trace_unavailable_deep(&fact, &equivalences);
+    assert_eq!(
+        deeper.direct.len(),
+        1,
+        "direct is still only the direct loss"
+    );
+    assert_eq!(
+        deeper.through_equivalents.len(),
+        1,
+        "the equivalent fact is traced through"
+    );
+    assert_eq!(
+        deeper.through_equivalents[0].0, synonym,
+        "the matched equivalent fact is recorded"
+    );
+    assert_eq!(
+        deeper.through_equivalents[0].1.transformation.0,
+        "SYNONYM-REQUIRING-USE"
+    );
+    assert!(!deeper.derivable, "requiring the fact is not retaining it");
+
+    // A use that retains the synonym elsewhere makes the relationship derivable.
+    ledger
+        .add_use(AssumptionUse {
+            assumption: AssumptionId(ASSUMPTION_ID.into()),
+            transformation: TransformationId("SYNONYM-RETAINING-USE".into()),
+            obligation: ObligationId("residual-s9-synonym-retained".into()),
+            context: "synonym representation retained".into(),
+            required_facts: Vec::new(),
+            retained_facts: vec![synonym.clone()],
+            discarded_facts: Vec::new(),
+        })
+        .expect("the retaining use names a declared assumption");
+
+    let derivable = ledger.trace_unavailable_deep(&fact, &equivalences);
+    assert!(
+        derivable
+            .retained_elsewhere
+            .iter()
+            .any(|u| u.transformation.0 == "SYNONYM-RETAINING-USE"),
+        "a retaining use makes the relationship available elsewhere"
+    );
+    assert!(
+        derivable.derivable,
+        "a fact retained through an equivalent is derivable"
+    );
+}
+
+#[test]
+fn refutation_is_local_and_countermodel_scoped() {
+    // A universal refutation is refused outright: a concrete execution cannot
+    // establish universal machine correctness.
+    let mut ledger = xcii8_9_ledger();
+    let error = ledger
+        .refute_locally(
+            "D-XCII8-MACHINE-DEFECT",
+            "the countermodel input",
+            RefutationScope::Universal,
+        )
+        .expect_err("a concrete execution cannot establish universal correctness");
+    assert!(
+        error.to_lowercase().contains("universal"),
+        "the refusal explains the scope: {error}"
+    );
+
+    // An empty countermodel is refused.
+    assert!(
+        ledger
+            .refute_locally(
+                "D-XCII8-MACHINE-DEFECT",
+                "   ",
+                RefutationScope::SpecificCountermodel,
+            )
+            .is_err(),
+        "an empty countermodel is not on record"
+    );
+
+    // A countermodel that is not in the evidence is refused.
+    assert!(
+        ledger
+            .refute_locally(
+                "D-XCII8-MACHINE-DEFECT",
+                "an input that was never executed",
+                RefutationScope::SpecificCountermodel,
+            )
+            .is_err(),
+        "the countermodel must be on record in the evidence"
+    );
+
+    // A specific countermodel that is on record is accepted.
+    let mut local = ForensicLedger::new();
+    local.add_defeater(Defeater {
+        id: "D-LOCAL".into(),
+        claim: "the routine is wrong on every input".into(),
+        status: DefeaterStatus::Open,
+        evidence: vec!["concrete execution on input x=3 returned the wrong value".into()],
+        scope: "the specific countermodel input x=3; not a claim about every input".into(),
+    });
+    local
+        .refute_locally("D-LOCAL", "x=3", RefutationScope::SpecificCountermodel)
+        .expect("a countermodel on record permits a specific refutation");
+    assert_eq!(
+        local.defeater("D-LOCAL").map(|d| d.status),
+        Some(DefeaterStatus::Refuted)
+    );
+
+    // A globally-scoped defeater cannot reach Refuted through transition.
+    let mut global = ForensicLedger::new();
+    global.add_defeater(Defeater {
+        id: "D-GLOBAL".into(),
+        claim: "the formula holds for all inputs".into(),
+        status: DefeaterStatus::Open,
+        evidence: vec!["some execution evidence".into()],
+        scope: "the formula holds for all inputs".into(),
+    });
+    let error = global
+        .transition("D-GLOBAL", DefeaterStatus::Refuted)
+        .expect_err("a global scope cannot be refuted by one execution");
+    assert!(
+        error.contains("countermodel"),
+        "the refusal points to a local countermodel: {error}"
+    );
+    assert_eq!(
+        global.defeater("D-GLOBAL").map(|d| d.status),
+        Some(DefeaterStatus::Open),
+        "a refused refutation leaves the status unchanged"
+    );
 }
 
 #[test]
