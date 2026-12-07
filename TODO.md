@@ -15207,15 +15207,24 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   commit message.
 
 #### T11.46.2 — Admit the madd row to the ledger by a separate verifier (P0)
-- [ ] **T11.46.2.1** A **separate verifier** (not the implementing agent) re-runs the evaluator from
+- [x] **T11.46.2.1** A **separate verifier** (not the implementing agent) re-runs the evaluator from
   the committed tree, confirms judge `OK`, and adds the official-eval CSV
-  (`research/receipts/xcii245-official-eval-madd.csv`).
-- [ ] **T11.46.2.2** Flip `arm.bignum_madd.BIGNUM_MADD_CORRECT` in `coverage.csv` from `superseded`
+  (`research/receipts/xcii245-official-eval-madd.csv`). — **Done (XCII.246).** Re-emitted 470313 B /
+  sha `9b72b5a0…`; fresh judge `OK` (2 bytes), `PROFILE … 4.603 OK`.
+- [x] **T11.46.2.2** Flip `arm.bignum_madd.BIGNUM_MADD_CORRECT` in `coverage.csv` from `superseded`
   to `official_accepted` with provenance/construction; regenerate `coverage-summary.json`,
   `coverage-by-op.csv`, `coverage-by-family.csv`, `REPORT.md` to agree (never hand-edit derived
   files); update the pinned `expected_superseded` set in `tests/axis_a_ledger.rs` to the remaining
-  x86 row. Target **254/898** (ARM 120). `cargo test --offline` must be green.
-- [ ] **T11.46.2.3** Leave `x86.bignum_madd` `superseded`; its transfer is T11.46.4.
+  x86 row. Target **254/898** (ARM 120). `cargo test --offline` must be green. — **Done (XCII.246).**
+  Committed `ea4424f`: 254/898 (28.29%), ARM 120, provenance ported 72, construction generated 210;
+  axis_a_ledger 7 passed, admissibility_guard 2, readme_release_identity 2; full suite 166 ok.
+- [x] **T11.46.2.3** Leave `x86.bignum_madd` `superseded`; its transfer is T11.46.4. — **Done;** the
+  x86 row is the sole remaining supersession.
+- [ ] **T11.46.2.4** **Residual:** the dependency-closed replay (XCII.25-style) and artifact binding
+  have **not** been re-run for the XCII.245 bytes; `evidence-dimensions.csv` records both as
+  `unknown`, and admissibility for the row is `no`. The README/CLAIMS `253/253 dependency-closed`
+  figure must not be read as `254/254` until this replay runs. Do this before any claim that the
+  new row is dependency-closed.
 
 #### T11.46.3 — Post-`madd` vertical demonstration (reviewer §8, now unblocked)
 - [ ] **T11.46.3.1** Extract the reusable **store-conservation constructor** from the XCII.245 close,
