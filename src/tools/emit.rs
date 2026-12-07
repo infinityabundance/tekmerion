@@ -19741,9 +19741,9 @@ fn resolve_mc_in_texts(mc: &str, texts: &[&str]) -> Option<String> {
 fn object_for_declared(
     problems: &Json,
     task: &str,
+    query: &str,
     repo: &Path,
 ) -> Result<Option<PathBuf>> {
-    let query = query_of(problems, task)?;
     let Some(locs) = problem(problems, task)?
         .get("inlined_locations")
         .and_then(Json::as_array)
@@ -25422,11 +25422,39 @@ fn mod_condsub_x86_close(
     )
 }
 
+/// External overrides for the formal query and theorem name (T11.50.1).
+///
+/// The default (both `None`) preserves the pre-existing behaviour exactly: the
+/// values are read from `problems.json`.  When present, they are supplied by the
+/// caller from files, so the construction does not take them from the benchmark
+/// problem set.
+#[derive(Default, Clone, Debug)]
+pub struct SpecOverride {
+    pub query: Option<String>,
+    pub theorem: Option<String>,
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
+    build_arm_with_spec(op, task, policy, repo, &SpecOverride::default())
+}
+
+pub fn build_arm_with_spec(
+    op: &str,
+    task: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    spec_override: &SpecOverride,
+) -> Result<ArmInfo> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
-    let query = query_of(&problems, task)?.to_string();
-    let theorem = theorem_of(&problems, task)?.to_string();
+    let query = match &spec_override.query {
+        Some(q) => q.clone(),
+        None => query_of(&problems, task)?.to_string(),
+    };
+    let theorem = match &spec_override.theorem {
+        Some(t) => t.clone(),
+        None => theorem_of(&problems, task)?.to_string(),
+    };
     let exec_name = exec_name(&theorem);
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop, neither of which the straight-line
@@ -25543,7 +25571,7 @@ pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
 
     let family = arm_family(task)
         .ok_or_else(|| EmitError::Other(format!("not an ARM bignum task id: {task:?}")))?;
-    let obj = match object_for_declared(&problems, task, repo)? {
+    let obj = match object_for_declared(&problems, task, &query, repo)? {
         Some(obj) => obj,
         // No declaration metadata (the hermetic fixture corpus): fall back to
         // the historical search rather than refusing the task.
@@ -26934,10 +26962,26 @@ fn doubling_flag(conclusion: &Conclusion) -> std::result::Result<bool, u64> {
 }
 
 pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<X86Info> {
+    build_x86_with_spec(op, task, policy, repo, &SpecOverride::default())
+}
+
+pub fn build_x86_with_spec(
+    op: &str,
+    task: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    spec_override: &SpecOverride,
+) -> Result<X86Info> {
     policy.check_task(task)?;
     let problems = load_problems(repo)?;
-    let query = query_of(&problems, task)?.to_string();
-    let theorem = theorem_of(&problems, task)?.to_string();
+    let query = match &spec_override.query {
+        Some(q) => q.clone(),
+        None => query_of(&problems, task)?.to_string(),
+    };
+    let theorem = match &spec_override.theorem {
+        Some(t) => t.clone(),
+        None => theorem_of(&problems, task)?.to_string(),
+    };
     let exec_name = exec_name(&theorem);
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop.  The parsed postcondition decides.
@@ -27679,6 +27723,12 @@ struct EmitArgs {
     out: String,
     accumulate_out: Option<String>,
     work: Option<String>,
+    /// External formal-query file (T11.50.1).  When set, the construction reads
+    /// the query text from this path instead of the benchmark problem set.
+    query_file: Option<PathBuf>,
+    /// External HOL theorem name (T11.50.1).  When set, the construction uses
+    /// this name instead of the problem set's `theorem_name`.
+    theorem: Option<String>,
     guard: guard::ModeArgs,
 }
 
@@ -27688,6 +27738,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut out = None;
     let mut accumulate_out = None;
     let mut work = None;
+    let mut query_file = None;
+    let mut theorem = None;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -27701,6 +27753,10 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             accumulate_out = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--work") {
             work = Some(v);
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--query") {
+            query_file = Some(PathBuf::from(v));
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--theorem") {
+            theorem = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--sealed-manifest") {
             guard_args.sealed_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-tag") {
@@ -27731,6 +27787,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         out: out.ok_or("--out is required")?,
         accumulate_out,
         work,
+        query_file,
+        theorem,
         guard: guard_args,
     })
 }
@@ -27870,10 +27928,30 @@ pub fn run_arm(argv: &[String]) -> i32 {
     }
 }
 
+/// Build the external-spec overrides from the parsed CLI arguments (T11.50.1).
+///
+/// `--query` names a file whose entire contents are the formal query; `--theorem`
+/// names the HOL theorem directly.  A missing or unreadable query file is an
+/// error, never a silent fallback to the problem set.
+fn spec_override_from_args(args: &EmitArgs) -> Result<SpecOverride> {
+    let query = match &args.query_file {
+        Some(path) => Some(
+            fs::read_to_string(path)
+                .map_err(|e| EmitError::Other(format!("{}: {e}", path.display())))?,
+        ),
+        None => None,
+    };
+    Ok(SpecOverride {
+        query,
+        theorem: args.theorem.clone(),
+    })
+}
+
 fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     let policy = guard::policy_from_args(&args.guard, repo)?;
     let op = op_of(&args.task).map_err(EmitError::Other)?;
-    let info = build_arm(&op, &args.task, &policy, repo)?;
+    let spec = spec_override_from_args(args)?;
+    let info = build_arm_with_spec(&op, &args.task, &policy, repo, &spec)?;
     if args.mode == "cert-producer" {
         let work = args
             .work
@@ -27959,7 +28037,8 @@ pub fn run_x86(argv: &[String]) -> i32 {
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     let policy = guard::policy_from_args(&args.guard, repo)?;
     let op = op_of(&args.task).map_err(EmitError::Other)?;
-    let info = build_x86(&op, &args.task, &policy, repo)?;
+    let spec = spec_override_from_args(args)?;
+    let info = build_x86_with_spec(&op, &args.task, &policy, repo, &spec)?;
     let text = if args.mode == "answer" {
         if tactic_is_algebraic(&info.tactic) {
             inlined_answer_solver_free(&info.tactic, repo)?
