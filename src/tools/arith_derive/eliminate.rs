@@ -1224,6 +1224,151 @@ fn loop_of_counter<'a>(
         .min_by_key(|lp| lp.body.len())
 }
 
+/// The x86 base-only read-modify-write destination write (role X, XCII.253).
+///
+/// The ARM close selects a `str` whose memory operand is `[base, counter,
+/// lsl #3]`.  The x86 `bignum_madd` has no such store: it accumulates into a
+/// **base-only** destination with `add qword ptr [base], value`, carries the
+/// destination position in a separate pointer induction `add base, 0x8`
+/// executed after the write, and advances the outer counter before it with
+/// `inc counter`.  This descriptor records that decoded shape so a later close
+/// can consume it; every field is decoded from the step stream, never from a
+/// task id, a routine name, or a hard-coded register.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct X86RmwFootprint {
+    /// Destination base register of the base-only memory operand (`rsi`).
+    pub base: String,
+    /// The register added into memory (`r13`), the low accumulator word.
+    pub value_register: String,
+    /// Byte stride decoded from the pointer induction `add base, 0x8` (`8`).
+    pub stride_bytes: usize,
+    /// The outer counter advanced by `inc counter` before the write (`r10`).
+    pub counter: String,
+    /// Decoded step index of the pointer induction `add base, 0x8`.
+    pub induction_step: usize,
+    /// Decoded step index of the counter induction `inc counter`.
+    pub counter_step: usize,
+}
+
+/// Decode the x86 pointer-stride RMW destination role from the decoded steps.
+///
+/// Structural, fail-closed selection: the slice must contain exactly one
+/// base-only read-modify-write `add qword ptr [base], reg`, exactly one pointer
+/// induction `add base, 0x8` on that same base after the write, exactly one
+/// `inc counter` on `outer_counter` before the write, and no other memory
+/// write.  Any other shape returns `None`.
+pub fn decode_x86_rmw_footprint(steps: &[Step], outer_counter: &str) -> Option<X86RmwFootprint> {
+    // 1. Exactly one base-only RMW `add qword ptr [base], reg`.
+    let mut rmws = steps.iter().filter_map(|step| {
+        if !step.mnemonic.eq_ignore_ascii_case("add") {
+            return None;
+        }
+        let base = base_only_x86_memory(step.operands.first()?)?;
+        let value = step.operands.get(1)?;
+        derive::is_general_register(value).then(|| (step, base, value.trim().to_string()))
+    });
+    let (rmw, base, value_register) = rmws.next()?;
+    if rmws.next().is_some() {
+        return None;
+    }
+
+    // 2. Exactly one pointer induction `add base, 0x8` on the same base, after
+    //    the RMW.
+    let mut inductions = steps.iter().filter_map(|step| {
+        if !step.mnemonic.eq_ignore_ascii_case("add") || step.index <= rmw.index {
+            return None;
+        }
+        let register = step.operands.first()?.trim();
+        if !register.eq_ignore_ascii_case(&base) {
+            return None;
+        }
+        let stride = x86_immediate(step.operands.get(1)?)?;
+        (stride > 0).then_some((step, stride))
+    });
+    let (induction, stride_bytes) = inductions.next()?;
+    if inductions.next().is_some() {
+        return None;
+    }
+
+    // 3. Exactly one `inc counter` on the outer counter, before the RMW.
+    let mut counter_updates = steps.iter().filter_map(|step| {
+        if !step.mnemonic.eq_ignore_ascii_case("inc") || step.index >= rmw.index {
+            return None;
+        }
+        let register = step.operands.first()?.trim();
+        register
+            .eq_ignore_ascii_case(outer_counter)
+            .then(|| (step, register.to_ascii_lowercase()))
+    });
+    let (counter_step, counter) = counter_updates.next()?;
+    if counter_updates.next().is_some() {
+        return None;
+    }
+
+    // 4. No other memory write in the routine.
+    for step in steps {
+        if step.index != rmw.index && x86_writes_memory(step) {
+            return None;
+        }
+    }
+
+    Some(X86RmwFootprint {
+        base,
+        value_register,
+        stride_bytes,
+        counter,
+        induction_step: induction.index,
+        counter_step: counter_step.index,
+    })
+}
+
+/// Parse a **base-only** x86 memory operand `qword ptr [base]` into `base`.
+/// A displacement, index, scale, comma or non-64-bit width is not the role-X
+/// destination operand and returns `None`.
+fn base_only_x86_memory(text: &str) -> Option<String> {
+    let inner = text.trim().strip_prefix("qword ptr")?.trim();
+    let inner = inner.strip_prefix('[')?.strip_suffix(']')?.trim();
+    if inner.is_empty()
+        || inner.starts_with('#')
+        || inner.contains('+')
+        || inner.contains('-')
+        || inner.contains('*')
+        || inner.contains(',')
+    {
+        return None;
+    }
+    let base = inner.to_ascii_lowercase();
+    derive::is_general_register(&base).then_some(base)
+}
+
+/// Parse an x86 immediate (`0x8`, `8`) into its value.
+fn x86_immediate(text: &str) -> Option<usize> {
+    let body = text.trim().strip_prefix('#').unwrap_or(text.trim());
+    match body.strip_prefix("0x") {
+        Some(hex) => usize::from_str_radix(hex, 16).ok(),
+        None => body.parse::<usize>().ok(),
+    }
+}
+
+/// Whether a decoded x86 step writes memory through its first operand.
+///
+/// In Intel syntax the destination is operand 0.  The compare/test forms and
+/// the multiply/divide forms only *read* their memory operand.  An unknown
+/// mnemonic with a memory first operand is treated as a write so the footprint
+/// decoder fails closed.
+fn x86_writes_memory(step: &Step) -> bool {
+    let Some(first) = step.operands.first() else {
+        return false;
+    };
+    if !first.contains('[') || !first.contains(']') {
+        return false;
+    }
+    !matches!(
+        step.mnemonic.as_str(),
+        "cmp" | "test" | "mul" | "imul" | "div" | "idiv" | "lea" | "nop"
+    )
+}
+
 /// The derived index relationship of the outer loop: the destination is indexed
 /// by the outer counter, and the two inner operand indices sum to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1281,7 +1426,7 @@ impl OuterIndexRelation {
         // The outer store: `str data, [base, <outer>, lsl #3]` outside the inner
         // region.  The positional weight comes from the store's index, never from
         // an assumed schoolbook order.
-        let store = steps
+        let indexed_store = steps
             .iter()
             .enumerate()
             .filter(|(index, _)| {
@@ -1298,10 +1443,40 @@ impl OuterIndexRelation {
                 } else {
                     None
                 }
-            })
-            .ok_or(OuterCompositionRefusal::NoIndexedStore {
-                counter: outer_counter.clone(),
-            })?;
+            });
+        // The destination base, destination index and positional weight the
+        // weight is taken at.  The indexed `str` supplies all three directly.
+        // When it is absent, the x86 role-X pointer-stride RMW destination write
+        // (XCII.253) supplies them from its decoded inductions.  The counter is
+        // incremented before the write and the pointer advances after it, so the
+        // destination position at the store is `counter - 1`, not `counter`.
+        // The fallback is x86-specific: ARM keeps the indexed-store-only path.
+        let (store_base, dest_index, positional_exponent) = match indexed_store {
+            Some(memory) => (
+                memory.base,
+                memory.index.unwrap_or_default(),
+                outer_counter.clone(),
+            ),
+            None => {
+                let footprint = if arch == "arm" {
+                    None
+                } else {
+                    decode_x86_rmw_footprint(steps, &outer_counter)
+                };
+                match footprint {
+                    Some(footprint) => (
+                        footprint.base,
+                        footprint.counter,
+                        format!("{} - 1", outer_counter),
+                    ),
+                    None => {
+                        return Err(OuterCompositionRefusal::NoIndexedStore {
+                            counter: outer_counter.clone(),
+                        })
+                    }
+                }
+            }
+        };
 
         let inner_header = graph.blocks[inner_loop.header].start;
         let outer_header = graph.blocks[outer_loop.header].start;
@@ -1424,11 +1599,11 @@ impl OuterIndexRelation {
             });
         }
         Ok(OuterIndexRelation {
-            positional_exponent: outer_counter.clone(),
+            positional_exponent,
             outer_counter,
             inner_counter,
-            dest_index: store.index.unwrap_or_default(),
-            store_base: store.base,
+            dest_index,
+            store_base,
             operand_left,
             operand_right,
             sum,
@@ -2279,4 +2454,197 @@ pub fn compose_outer(
     };
     composition.check()?;
     Ok(composition)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::disasm::{disassemble, parse_disassembly};
+
+    fn dstep(i: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            i,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    // --- XCII.288 role-X decoder tests, moved here with the decoder. --------
+
+    #[test]
+    fn the_x86_pointer_stride_rmw_footprint_is_decoded() {
+        // The x86 `bignum_madd` destination write is a base-only RMW `add
+        // qword ptr [rsi], r13`, advanced by `add rsi, 0x8` after the write,
+        // with the outer counter advanced by `inc r10` before it.  A load is
+        // present and must not be mistaken for a second write.
+        let steps = [
+            dstep(1, "inc", &["r10"]),
+            dstep(2, "mov", &["rax", "qword ptr [r11]"]),
+            dstep(3, "add", &["qword ptr [rsi]", "r13"]),
+            dstep(4, "add", &["rsi", "0x8"]),
+        ];
+        let footprint =
+            decode_x86_rmw_footprint(&steps, "R10").expect("the x86 madd shape decodes");
+        assert_eq!(footprint.base, "rsi");
+        assert_eq!(footprint.value_register, "r13");
+        assert_eq!(footprint.stride_bytes, 8);
+        assert_eq!(footprint.counter, "r10");
+        assert_eq!(footprint.induction_step, 4);
+        assert_eq!(footprint.counter_step, 1);
+    }
+
+    #[test]
+    fn an_indexed_arm_store_is_not_the_x86_rmw_role() {
+        // ARM-shaped: a plain `str` indexed by the outer counter, with no
+        // base-only RMW add at all.
+        let steps = [
+            dstep(1, "add", &["x9", "x9", "#0x1"]),
+            dstep(2, "str", &["x6", "[x1, x9, lsl #3]"]),
+        ];
+        assert_eq!(decode_x86_rmw_footprint(&steps, "x9"), None);
+    }
+
+    #[test]
+    fn a_second_memory_write_refuses_the_x86_rmw_role() {
+        let steps = [
+            dstep(1, "inc", &["r10"]),
+            dstep(2, "add", &["qword ptr [rsi]", "r13"]),
+            dstep(3, "mov", &["qword ptr [rdx]", "rax"]),
+            dstep(4, "add", &["rsi", "0x8"]),
+        ];
+        assert_eq!(decode_x86_rmw_footprint(&steps, "r10"), None);
+    }
+
+    #[test]
+    fn a_missing_pointer_induction_refuses_the_x86_rmw_role() {
+        let steps = [
+            dstep(1, "inc", &["r10"]),
+            dstep(2, "add", &["qword ptr [rsi]", "r13"]),
+        ];
+        assert_eq!(decode_x86_rmw_footprint(&steps, "r10"), None);
+    }
+
+    #[test]
+    fn a_mov_to_the_base_only_operand_is_not_an_rmw_add() {
+        // A plain overwrite `mov qword ptr [rsi], r13` is not the RMW role.
+        let steps = [
+            dstep(1, "inc", &["r10"]),
+            dstep(2, "mov", &["qword ptr [rsi]", "r13"]),
+            dstep(3, "add", &["rsi", "0x8"]),
+        ];
+        assert_eq!(decode_x86_rmw_footprint(&steps, "r10"), None);
+    }
+
+    #[test]
+    fn the_x86_madd_object_decodes_if_the_bench_is_present() {
+        // Optional integration check: hermetic when `.bench` is absent (a
+        // bench-free checkout) and asserts the decoded role when it is present.
+        let path =
+            crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let footprint = decode_x86_rmw_footprint(&steps, "R10")
+            .expect("the x86 bignum_madd destination role must decode");
+        assert_eq!(footprint.base, "rsi");
+        assert_eq!(footprint.value_register, "r13");
+        assert_eq!(footprint.stride_bytes, 8);
+        assert_eq!(footprint.counter, "r10");
+        let induction = &steps[footprint.induction_step - 1];
+        assert_eq!(induction.mnemonic, "add");
+        assert_eq!(
+            induction.operands,
+            vec!["rsi".to_string(), "0x8".to_string()]
+        );
+        let counter = &steps[footprint.counter_step - 1];
+        assert_eq!(counter.mnemonic, "inc");
+        assert_eq!(counter.operands, vec!["r10".to_string()]);
+    }
+
+    // --- XCII.291 role-X fallback tests ------------------------------------
+
+    /// A nested ARM `bignum_madd`-shaped decode whose only destination write is
+    /// base-only (`str x6, [x1]`), i.e. with no indexed store at all.
+    fn arm_stream_with_base_only_store() -> Vec<Step> {
+        let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, x8, xzr\n\
+  6c: subs x10, x10, #0x1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+        parse_disassembly(text)
+    }
+
+    #[test]
+    fn an_arm_stream_with_a_base_only_store_still_refuses_the_indexed_store() {
+        // The role-X fallback is x86-specific.  An ARM-shaped nested loop whose
+        // destination write is base-only must still refuse at the store stage;
+        // it must not fall through to the x86 pointer-stride decoder.
+        let steps = arm_stream_with_base_only_store();
+        match OuterIndexRelation::derive(&steps, "arm", "x9", "x10") {
+            Err(OuterCompositionRefusal::NoIndexedStore { counter }) => {
+                assert_eq!(counter, "x9");
+            }
+            other => panic!("the ARM path must refuse with NoIndexedStore, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_x86_madd_object_reaches_past_the_store_stage_if_the_bench_is_present() {
+        // Decode the live x86 object and drive the outer-index derivation with
+        // the route's counters.  The role-X fallback must move the refusal past
+        // the store stage; a later named gap (e.g. `IndexSumNotConstant`) is the
+        // expected outcome.  Skips cleanly when `.bench` is absent.
+        let path =
+            crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let result = OuterIndexRelation::derive(&steps, "x86", "r10", "rbx");
+        assert!(
+            !matches!(result, Err(OuterCompositionRefusal::NoIndexedStore { .. })),
+            "the role-X fallback must move the refusal past the store stage, got {result:?}"
+        );
+    }
 }
