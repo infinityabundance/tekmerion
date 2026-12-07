@@ -73,3 +73,25 @@ CMP_IDENTICAL
 
 The superseded freeze is `research/sealed/frozen-superseded-88d5181.json`. `manifest_sha256` is
 `4437f90f…`; `egress: unverified`. `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed run.
+
+## XCII.298 — re-freeze after the dependency-assembly prototype
+
+XCII.297 added the opt-in `TEKMERION_DEPENDENCY_ASSEMBLY` judged-answer path, so the release binary
+was rebuilt and the XCII.296 pin became stale. Re-frozen at `dfe408b`:
+
+```
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 16.20s
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen4.json && cmp … && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.296) | new (XCII.298) |
+|---|---|---|
+| `emit` | `239ea3993194…` | `a27fdf92444a…` |
+| `emit_x86` | `94b04a915dd5…` | `c5f5410b7bde…` |
+
+Superseded freeze: `research/sealed/frozen-superseded-7152606.json`. `manifest_sha256`
+`4437f90f…`; `egress: unverified`. Freeze test green (4/4). No sealed run. The default judged
+artefact is unchanged (`arm.bignum_add` still `fec6d538…`, 376129 B); the prototype is opt-in.
