@@ -636,6 +636,17 @@ pub enum VarArith {
     /// `(ODD n ==> z = 2 EXP (128 * val k) MOD n)`.  Needs a constant-base power
     /// modulo an odd modulus.
     ConstPowMod,
+    /// `&z = (&d - &(val c) * &a) rem &2^(64p)` with a `val(C_RETURN s)`
+    /// high-word carry relation for `val n <= val p`.  Needs a signed linear
+    /// residual reduced modulo `2^(64p)` with a high-word carry return.
+    LinearMinus,
+    /// `C_RETURN s = word(a MOD val m)` under `~(val m = 0)`, with no memory
+    /// write.  Needs a single-word modular remainder return from a k-limb
+    /// dividend.
+    WordMod,
+    /// `(ODD n ==> z = (x EXP y) MOD n)` with a variable base and exponent.
+    /// Needs a variable-base, variable-exponent power modulo an odd modulus.
+    PowMod,
 }
 
 impl VarArith {
@@ -661,6 +672,9 @@ impl VarArith {
             VarArith::DivExact => "div_exact",
             VarArith::AMontLowdigits => "amont_lowdigits",
             VarArith::ConstPowMod => "const_pow_mod",
+            VarArith::LinearMinus => "linear_minus",
+            VarArith::WordMod => "word_mod",
+            VarArith::PowMod => "pow_mod",
         }
     }
 
@@ -711,6 +725,15 @@ impl VarArith {
                 "a Montgomery-reduction congruence whose multiplicand is a truncated lowdigits window"
             }
             VarArith::ConstPowMod => "a constant-base power modulo an odd modulus",
+            VarArith::LinearMinus => {
+                "a signed linear residual `d - c*a` reduced mod 2^(64p) with a high-word carry return"
+            }
+            VarArith::WordMod => {
+                "a single-word modular remainder return from a k-limb dividend"
+            }
+            VarArith::PowMod => {
+                "a variable-base, variable-exponent power modulo an odd modulus"
+            }
         }
     }
 }
@@ -5875,6 +5898,15 @@ fn const_divisor(flat: &str) -> Option<u64> {
     None
 }
 
+/// The postcondition slice of a statement: text from the second `(\s.` onward.
+/// Used to tell a word-return-only postcondition from one that also writes
+/// memory.
+fn postcondition_part(flat: &str) -> Option<&str> {
+    let first = flat.find("(\\s.")?;
+    let second = flat[first + 1..].find("(\\s.")? + first + 1;
+    Some(&flat[second..])
+}
+
 /// Parse the variable-length arithmetic statements into a typed conclusion.
 /// Selection is by the parsed shape of the postcondition (a whole-statement
 /// match), never by the task id or routine name.  The destination span must be
@@ -5943,10 +5975,33 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         && !flat.contains("DIV 2 EXP")
     {
         VarArith::DivRemConst
+    } else if flat.contains(" rem (&2 pow")
+        && flat.contains("&(val ")
+        && flat.contains(" * &")
+        && !flat.contains("int_sgn")
+    {
+        VarArith::LinearMinus
+    } else if flat.contains("ODD ")
+        && flat.contains("(x EXP ")
+        && flat.contains(" MOD ")
+        && !flat.contains("== inverse_mod")
+    {
+        VarArith::PowMod
+    } else if flat.contains("C_RETURN s = word(")
+        && flat.contains(" MOD val ")
+        && postcondition_part(&flat).is_some_and(|p| !p.contains("bignum_from_memory"))
+    {
+        VarArith::WordMod
     } else {
         return None;
     };
-    let (result, count) = last_val_destination(&flat)?;
+    // The `WordMod` form writes no memory region, so there is no
+    // `(ptr,val <ident>)` destination to recover; every other form names one.
+    let (result, count) = if form == VarArith::WordMod {
+        (String::new(), String::new())
+    } else {
+        last_val_destination(&flat)?
+    };
     let operands: Vec<String> = parse_val_refs(&flat)
         .into_iter()
         .map(|(_, _, value)| value)
@@ -17868,7 +17923,17 @@ fn build_short(
         // verifies the epilogue; the generic `ret` check would compare against
         // the (Windows) epilogue entry rather than the `ret`, so it is skipped.
         let region_arithmetic = matches!(form, VarArith::Add | VarArith::Sub);
-        if form != VarArith::CopyRow && !region_arithmetic {
+        // A form with no registered structural close reaches the wildcard
+        // refusal regardless of where its statement stops; the exit congruence
+        // is an obligation of a registered close only, so it is not checked
+        // here.  `PowMod` in particular observes RIP at a shared end label that
+        // the raw object places after an `endbr64` the trimmed constant omits,
+        // so the raw offsets do not reconcile.
+        let unregistered_new = matches!(
+            form,
+            VarArith::LinearMinus | VarArith::WordMod | VarArith::PowMod
+        );
+        if form != VarArith::CopyRow && !unregistered_new && !region_arithmetic {
             // On x86 the statement's exit names where simulation stops. A
             // routine with a callee-saved prologue stops at the first epilogue
             // instruction, so the decoded `ret` sits after the trailing pops.
@@ -30249,5 +30314,129 @@ mod sealed_spec_shape_tests {
         let (form, result, count) = variable_arith(q);
         assert_eq!(form, VarArith::Modifier);
         assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_x86_cdiv_classifies_as_div_exact() {
+        let q = r#"`!k z n x m a pc.
+        nonoverlapping (word pc,0x24f) (z,8 * val k) /\
+        (x = z \/ nonoverlapping(x,8 * val n) (z,8 * val k))
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_cdiv_tmc) /\
+                  read RIP s = word(pc + 0x9) /\
+                  C_ARGUMENTS [k;z;n;x;m] s /\
+                  bignum_from_memory (x,val n) s = a)
+             (\s. read RIP s = word(pc + 0x245) /\
+                  (~(val m = 0)
+                   ==> bignum_from_memory (z,val k) s =
+                       lowdigits (a DIV val m) (val k) /\
+                       C_RETURN s = word(a MOD val m)))
+             (MAYCHANGE [RIP; RAX; RCX; RDX; R8; R9; R10; R11;
+                         RBX; R12; R13; R14; R15] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val k)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::DivExact);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_x86_cmnegadd_classifies_as_linear_minus() {
+        let q = r#"`!p z d c n x a pc.
+        nonoverlapping (word pc,0x8f) (z,8 * val p) /\
+        (x = z \/ nonoverlapping(x,8 * val n) (z,8 * val p))
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_cmnegadd_tmc) /\
+                  read RIP s = word(pc + 0x1) /\
+                  C_ARGUMENTS [p;z;c;n;x] s /\
+                  bignum_from_memory(z,val p) s = d /\
+                  bignum_from_memory(x,val n) s = a)
+             (\s. read RIP s = word(pc + 0x8d) /\
+                  &(bignum_from_memory (z,val p) s) =
+                  (&d - &(val c) * &a) rem (&2 pow (64 * val p)) /\
+                  (val n <= val p
+                   ==> &(bignum_from_memory (z,val p) s) -
+                       &2 pow (64 * val p) * &(val(C_RETURN s)):int =
+                       &d - &(val c) * &a))
+             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val p)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::LinearMinus);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "p"));
+    }
+
+    #[test]
+    fn sealed_x86_cmod_classifies_as_word_mod_without_destination() {
+        let q = r#"`!k x m a pc.
+      ensures x86
+         (\s. bytes_loaded s (word pc) (BUTLAST bignum_cmod_tmc) /\
+              read RIP s = word pc /\
+              C_ARGUMENTS [k;x;m] s /\
+              bignum_from_memory (x,val k) s = a)
+         (\s. read RIP s = word(pc + 0x16d) /\
+              (~(val m = 0) ==> C_RETURN s = word(a MOD val m)))
+         (MAYCHANGE [RIP; RDI; RAX; RCX; RDX; R8; R9; R10; R11] ,,
+          MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::WordMod);
+        assert_eq!((result.as_str(), count.as_str()), ("", ""));
+    }
+
+    #[test]
+    fn sealed_x86_modexp_classifies_as_pow_mod() {
+        let q = r#"`!k z a x p y m n t pc stackpointer.
+     val k < 2 EXP 58 /\
+     ALL (nonoverlapping (word_sub stackpointer (word 64),136))
+         [(word pc,0x711); (z,8 * val k); (t,24 * val k);
+          (a,8 * val k); (p,8 * val k); (m,8 * val k)] /\
+     ALL (nonoverlapping (word pc,0x711)) [(z,8 * val k); (t,24 * val k)] /\
+     ALL (nonoverlapping (t,24 * val k))
+         [(z,8 * val k); (a,8 * val k); (p,8 * val k); (m,8 * val k)]
+     ==> ensures x86
+          (\s. bytes_loaded s (word pc) bignum_modexp_tmc /\
+               read RIP s = word(pc + 0x4) /\
+               read RSP s = stackpointer /\
+               C_ARGUMENTS [k; z; a; p; m; t] s /\
+               bignum_from_memory(a,val k) s = x /\
+               bignum_from_memory(p,val k) s = y /\
+               bignum_from_memory(m,val k) s = n)
+          (\s. read RIP s = word (pc + 0x14d) /\
+               (ODD n ==> bignum_from_memory(z,val k) s = (x EXP y) MOD n))
+          (MAYCHANGE [RIP] ,,
+           MAYCHANGE [RAX; RCX; RDX; RSI; RDI; R8; R9; R10; R11] ,,
+           MAYCHANGE [CF; PF; AF; ZF; SF; OF] ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,val k);
+                      memory :> bytes(t,24 * val k);
+                      memory :> bytes(word_sub stackpointer (word 64),136)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::PowMod);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_montifier_stays_const_pow_mod_not_pow_mod() {
+        // The numeric-base power `2 EXP (128 * val k) MOD n` is a constant-base
+        // power, distinct from the variable-base `(x EXP y) MOD n` of `PowMod`.
+        let q = r#"`!k z m t n pc.
+        nonoverlapping (z,8 * val k) (t,8 * val k) /\
+        ALLPAIRS nonoverlapping [(z,8 * val k); (t,8 * val k)]
+                                [(word pc,0x3cc); (m,8 * val k)]
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_montifier_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; m; t] s /\
+                  bignum_from_memory (m,val k) s = n)
+             (\s. read PC s = word(pc + 0x3c8) /\
+                  (ODD n
+                   ==> bignum_from_memory (z,val k) s =
+                       2 EXP (128 * val k) MOD n))
+             (MAYCHANGE [PC; X4; X5; X6; X7; X8; X9; X10; X11] ,,
+              MAYCHANGE [memory :> bytes(z,8 * val k);
+                         memory :> bytes(t,8 * val k)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`"#;
+        let (form, _, _) = variable_arith(q);
+        assert_eq!(form, VarArith::ConstPowMod);
+        assert_ne!(form, VarArith::PowMod);
     }
 }
