@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Canonical current-evidence resolver for the dependency-closure ledger (XCII.335).
+
+The XCII.25 replay ledger is append-only: the top-level `rows` hold the base
+evidence, and later `*_extension` objects carry replacement rows for artefacts
+whose emitted bytes changed. Reading only `rows` selects the historical identity;
+selecting the "latest" row without validation can silently accept a stale or
+conflicting replacement.
+
+This tool folds the validated replacement events over the base evidence and
+refuses, rather than guesses, in four cases:
+
+* a replacement names a task that is not in the base evidence (`unknown-task`);
+* two replacements for one task occur in the same extension (`conflict`);
+* a replacement records a `previous_answer_sha256` that is not the identity it is
+  replacing at that point in the fold (`stale-previous`);
+* a hash is missing or malformed (`invalid-hash`).
+
+An optional `identity_rebinding.tasks` list is cross-checked against the folded
+rows; a disagreement is reported as `rebinding-row-mismatch`. The base evidence is
+never rewritten.
+
+Usage:
+    python3 tools/current_evidence.py --check
+    python3 tools/current_evidence.py --out /tmp/current-identity-audit.json
+    python3 tools/current_evidence.py --self-test
+
+Exit: 0 on a clean fold (and on `--self-test`), 1 on any rejection or missing
+accepted task, 2 on an I/O or schema error.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPLAY = ROOT / "research" / "receipts" / "xcii25-dependency-closed-replay.json"
+COVERAGE = ROOT / "research" / "axis-a" / "coverage.csv"
+SCHEMA = "tekmerion.current-identity-audit.v1"
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+class ResolveError(Exception):
+    pass
+
+
+def is_sha256(value) -> bool:
+    return isinstance(value, str) and bool(HEX64.match(value))
+
+
+def load(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ResolveError(f"cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+        raise ResolveError(f"{path}: expected an object with a `rows` list")
+    return data
+
+
+def accepted_tasks(path: Path) -> list[str]:
+    try:
+        with open(path, newline="", encoding="utf-8") as handle:
+            return [
+                row["task"]
+                for row in csv.DictReader(handle)
+                if row.get("status") == "official_accepted"
+            ]
+    except OSError as exc:
+        raise ResolveError(f"cannot read {path}: {exc}") from exc
+
+
+def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
+    """Fold the extension rows over the base rows.
+
+    Returns `(current, events, rejections)`. `current` maps task -> record;
+    `events` is the applied replacement order; `rejections` is empty on success.
+    """
+    rejections: list[str] = []
+    current: dict[str, dict] = {}
+    for row in replay["rows"]:
+        if not isinstance(row, dict) or not isinstance(row.get("task"), str):
+            rejections.append("base-row-malformed")
+            continue
+        task = row["task"]
+        if task in current:
+            rejections.append(f"base-duplicate:{task}")
+            continue
+        if not is_sha256(row.get("answer_sha256")):
+            rejections.append(f"base-invalid-hash:{task}")
+            continue
+        current[task] = row
+
+    events: list[dict] = []
+    for name, value in replay.items():
+        if name == "rows" or not isinstance(value, dict):
+            continue
+        rows = value.get("rows")
+        if not isinstance(rows, list):
+            continue
+        seen_in_extension: set[str] = set()
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("task"), str):
+                rejections.append(f"{name}:row-malformed")
+                continue
+            task = row["task"]
+            new_hash = row.get("answer_sha256")
+            if not is_sha256(new_hash):
+                rejections.append(f"{name}:invalid-hash:{task}")
+                continue
+            if task not in current:
+                rejections.append(f"{name}:unknown-task:{task}")
+                continue
+            if task in seen_in_extension:
+                rejections.append(f"{name}:conflict:{task}")
+                continue
+            seen_in_extension.add(task)
+            previous = row.get("previous_answer_sha256")
+            if previous is not None:
+                if not is_sha256(previous):
+                    rejections.append(f"{name}:invalid-previous:{task}")
+                    continue
+                if previous != current[task]["answer_sha256"]:
+                    rejections.append(f"{name}:stale-previous:{task}")
+                    continue
+            current[task] = dict(row)
+            events.append(
+                {
+                    "extension": name,
+                    "task": task,
+                    "previous_answer_sha256": previous,
+                    "answer_sha256": new_hash,
+                }
+            )
+        # The structured rebinding list is a cross-check, not a second source.
+        rebinding = value.get("identity_rebinding")
+        if isinstance(rebinding, dict):
+            declared = rebinding.get("tasks")
+            if isinstance(declared, list):
+                for entry in declared:
+                    if not isinstance(entry, dict):
+                        rejections.append(f"{name}:rebinding-malformed")
+                        continue
+                    task = entry.get("task")
+                    want = entry.get("answer_sha256")
+                    got = (current.get(task) or {}).get("answer_sha256")
+                    if task is None or want != got:
+                        rejections.append(f"{name}:rebinding-row-mismatch:{task}")
+    return current, events, rejections
+
+
+def audit(current: dict, accepted: list[str]) -> dict:
+    tasks = []
+    missing = []
+    for task in sorted(accepted):
+        row = current.get(task)
+        if row is None:
+            missing.append(task)
+            continue
+        tasks.append(
+            {
+                "task": task,
+                "arch": task.split(".")[0],
+                "answer_sha256": row["answer_sha256"],
+                "source": "research/receipts/xcii25-dependency-closed-replay.json",
+            }
+        )
+    return {
+        "schema": SCHEMA,
+        "generated_by": "tools/current_evidence.py",
+        "note": (
+            "answer_sha256 is the accepted/current identity after folding the validated "
+            "identity-rebinding extensions over the base replay rows; it is not a fresh emission"
+        ),
+        "source": "research/receipts/xcii25-dependency-closed-replay.json",
+        "tasks": tasks,
+        "missing": missing,
+    }
+
+
+def self_test() -> int:
+    base = {
+        "rows": [
+            {"task": "t.a", "answer_sha256": "a" * 64},
+            {"task": "t.b", "answer_sha256": "b" * 64},
+        ],
+        "ext1": {
+            "rows": [
+                {
+                    "task": "t.a",
+                    "previous_answer_sha256": "a" * 64,
+                    "answer_sha256": "c" * 64,
+                }
+            ],
+            "identity_rebinding": {
+                "tasks": [{"task": "t.a", "answer_sha256": "c" * 64}]
+            },
+        },
+    }
+    cases = []
+
+    def check(name, cond):
+        cases.append((name, bool(cond)))
+
+    cur, ev, rej = resolve(base)
+    check("clean fold applies replacement", cur["t.a"]["answer_sha256"] == "c" * 64)
+    check("clean fold keeps untouched row", cur["t.b"]["answer_sha256"] == "b" * 64)
+    check("clean fold records one event", len(ev) == 1)
+    check("clean fold has no rejection", rej == [])
+
+    # Stale previous identity.
+    stale = json.loads(json.dumps(base))
+    stale["ext1"]["rows"][0]["previous_answer_sha256"] = "d" * 64
+    _, _, rej = resolve(stale)
+    check("stale previous refused", any(r.startswith("ext1:stale-previous") for r in rej))
+
+    # Unknown task.
+    unknown = json.loads(json.dumps(base))
+    unknown["ext1"]["rows"][0]["task"] = "t.zzz"
+    unknown["ext1"]["identity_rebinding"]["tasks"][0]["task"] = "t.zzz"
+    _, _, rej = resolve(unknown)
+    check("unknown task refused", any(r.startswith("ext1:unknown-task") for r in rej))
+
+    # Two replacements in one extension.
+    dup = json.loads(json.dumps(base))
+    dup["ext1"]["rows"].append(dict(dup["ext1"]["rows"][0]))
+    _, _, rej = resolve(dup)
+    check("duplicate in one extension refused", any("ext1:conflict" in r for r in rej))
+
+    # Malformed hash.
+    bad = json.loads(json.dumps(base))
+    bad["ext1"]["rows"][0]["answer_sha256"] = "XYZ"
+    _, _, rej = resolve(bad)
+    check("malformed hash refused", any("ext1:invalid-hash" in r for r in rej))
+
+    # Rebinding list disagrees with the row.
+    mismatch = json.loads(json.dumps(base))
+    mismatch["ext1"]["identity_rebinding"]["tasks"][0]["answer_sha256"] = "e" * 64
+    _, _, rej = resolve(mismatch)
+    check(
+        "rebinding-row mismatch refused",
+        any("ext1:rebinding-row-mismatch" in r for r in rej),
+    )
+
+    # Missing accepted task.
+    doc = audit(cur, ["t.a", "t.b", "t.missing"])
+    check("missing accepted task reported", doc["missing"] == ["t.missing"])
+
+    failed = [name for name, ok in cases if not ok]
+    for name, ok in cases:
+        print(f"self-test {'ok' if ok else 'FAIL'} {name}")
+    if failed:
+        print(f"self-test FAILED: {len(failed)} case(s)")
+        return 1
+    print(f"self-test ok: {len(cases)} cases")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replay", type=Path, default=REPLAY)
+    parser.add_argument("--coverage", type=Path, default=COVERAGE)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+
+    try:
+        replay = load(args.replay)
+        accepted = accepted_tasks(args.coverage)
+    except ResolveError as exc:
+        print(f"RESOLVE_ERROR {exc}", file=sys.stderr)
+        return 2
+
+    current, events, rejections = resolve(replay)
+    doc = audit(current, accepted)
+    print(f"BASE_ROWS {len(replay['rows'])}")
+    print(f"EVENTS_APPLIED {len(events)}")
+    print(f"REJECTIONS {len(rejections)}")
+    for reason in rejections:
+        print(f"  REJECTED {reason}", file=sys.stderr)
+    print(f"ACCEPTED_TASKS {len(accepted)}")
+    print(f"RESOLVED_IDENTITIES {len(doc['tasks'])}")
+    print(f"MISSING {len(doc['missing'])}")
+    for task in doc["missing"]:
+        print(f"  MISSING {task}", file=sys.stderr)
+
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+    if args.check and (rejections or doc["missing"]):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
