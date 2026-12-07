@@ -4538,12 +4538,12 @@ fn top_level_definitions(phrase: &str) -> Vec<String> {
     out
 }
 
-/// The phrases of `tools/bridge.ml` that the given tactic needs at run time,
-/// with comments stripped.  Reachability follows top-level bindings: a phrase
-/// is kept when a binding it introduces is referenced by the tactic or by
-/// another kept phrase.  The SAT/cadical definitions are never reached from an
-/// algebraic entry point, so the result is solver-free by construction.
-fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<String>> {
+/// The reachable phrases of `tools/bridge.ml` from a seed text.  Reachability
+/// follows top-level bindings: a phrase is marked when a binding it introduces
+/// is referenced by the seed or by another marked phrase.  This performs no
+/// solver-free check; [`solver_free_bridge_phrases`] applies that guard to the
+/// result.
+fn bridge_reachability(seed: &str, phrases: &[String]) -> Vec<bool> {
     let mut defs: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, phrase) in phrases.iter().enumerate() {
         for name in top_level_definitions(phrase) {
@@ -4566,7 +4566,7 @@ fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<St
             }
         }
     };
-    for name in code_identifiers(tactic) {
+    for name in code_identifiers(seed) {
         mark(&name, &mut reach, &mut queue);
     }
     while let Some(i) = queue.pop_front() {
@@ -4575,6 +4575,16 @@ fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<St
             mark(&name, &mut reach, &mut queue);
         }
     }
+    reach
+}
+
+/// The phrases of `tools/bridge.ml` that the given tactic needs at run time,
+/// with comments stripped.  Reachability follows top-level bindings: a phrase
+/// is kept when a binding it introduces is referenced by the tactic or by
+/// another kept phrase.  The SAT/cadical definitions are never reached from an
+/// algebraic entry point, so the result is solver-free by construction.
+fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<String>> {
+    let reach = bridge_reachability(tactic, phrases);
     let mut out = Vec::new();
     for (i, phrase) in phrases.iter().enumerate() {
         if reach[i] {
@@ -4738,7 +4748,15 @@ pub fn inlined_answer(tactic: &str, repo: &Path) -> Result<String> {
 /// * `research/receipts/xcii300-dependency-madd-judge.md` — `arm.bignum_madd`
 ///
 /// Every other task keeps the full-bridge default; the env flag
-/// (`TEKMERION_DEPENDENCY_ASSEMBLY=1`) still forces the reduced path anywhere.
+/// (`TEKMERION_DEPENDENCY_ASSEMBLY=1`) still forces the same rule anywhere.
+///
+/// XCII.303: the reduced answer is used only when the selector's kept set is
+/// **empty** (the raw tactic references no `bridge.ml` binding, so the
+/// solver-free selection is safe).  When the selector keeps phrases the
+/// assembly uses the full bridge and records
+/// `dependency-assembly-nonempty-fallback`, so an under-approximated selection
+/// cannot silently drop a lemma the tactic needs.  All seven entries above are
+/// `kept == 0`, so their default bytes are unchanged.
 pub const DEPENDENCY_ASSEMBLY_DEFAULT_TASKS: &[&str] = &[
     "arm.bignum_add.BIGNUM_ADD_CORRECT",
     "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT",
@@ -4759,26 +4777,108 @@ fn dependency_assembly_default_task(task: &str) -> bool {
     DEPENDENCY_ASSEMBLY_DEFAULT_TASKS.contains(&task)
 }
 
-/// Assemble a judged `--mode answer` payload (XCII.297, defaulted in XCII.301).
-/// An algebraic tactic takes the solver-free close unconditionally — the default
-/// route.  A non-algebraic tactic is tried through the dependency selector when
-/// [`dependency_assembly_requested`] is true **or** the task is in
-/// [`DEPENDENCY_ASSEMBLY_DEFAULT_TASKS`]: a SAT-free selection uses the reduced
-/// answer, and a selection that reaches a SAT definition falls back to the full
-/// judged artefact with a recorded reason.  For every other task with the flag
-/// unset this is exactly the previous
+/// Assemble a judged `--mode answer` payload (XCII.297, defaulted in XCII.301,
+/// made conservative in XCII.303).  An algebraic tactic takes the solver-free
+/// close unconditionally — the default route.  A non-algebraic tactic takes the
+/// dependency route when [`dependency_assembly_requested`] is true **or** the
+/// task is in [`DEPENDENCY_ASSEMBLY_DEFAULT_TASKS`], but only reduces when the
+/// selector keeps no `bridge.ml` phrase:
+///
+/// * kept set **empty** — neither the raw tactic nor a route-support source it
+///   inlines names a `bridge.ml` binding, so the solver-free reduced answer is
+///   used;
+/// * kept set **non-empty** — the full-bridge artefact is used and
+///   `dependency-assembly-nonempty-fallback` records `kept`/`total`, so an
+///   under-approximated selection cannot drop a lemma the tactic needs (the
+///   XCII.302 `half`/`triple` refusals);
+/// * raw tactic **solver-assisted** (a SAT definition is reached) — the
+///   full-bridge artefact is used with the `dependency-assembly-fallback`
+///   reason, unchanged from XCII.297.
+///
+/// The kept set is [`dependency_selection`], which seeds
+/// [`bridge_reachability`] from the raw tactic **and** every
+/// [`route_support_sources`] file: those support files are inlined by
+/// [`inlined_answer_solver_free`] and reference `bridge.ml` bindings, so a
+/// closure seeded from the tactic alone under-approximates exactly as it did
+/// for the XCII.302 `half`/`triple` answers.
+///
+/// For every other task with the flag unset this is exactly the previous
 /// `if tactic_is_algebraic { solver_free } else { full }` behaviour.
 fn assemble_judged_answer(tactic: &str, task: &str, repo: &Path) -> Result<String> {
     if tactic_is_algebraic(tactic) {
         return inlined_answer_solver_free(tactic, repo);
     }
     if dependency_assembly_requested() || dependency_assembly_default_task(task) {
-        match inlined_answer_solver_free(tactic, repo) {
-            Ok(text) => return Ok(text),
+        match dependency_selection(tactic, repo) {
+            Ok(DependencySelection::Empty) => match inlined_answer_solver_free(tactic, repo) {
+                Ok(text) => return Ok(text),
+                Err(e) => {
+                    println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}")
+                }
+            },
+            Ok(DependencySelection::NonEmpty { kept, total }) => println!(
+                "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept={kept} total={total}"
+            ),
+            Ok(DependencySelection::Refused(detail)) => {
+                println!("ROUTE_REASON reason=dependency-assembly-fallback detail={detail}")
+            }
             Err(e) => println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}"),
         }
     }
     inlined_answer(tactic, repo)
+}
+
+/// XCII.303: the dependency selector's decision for a judged answer.  The
+/// closure is seeded from the raw tactic **and** every route-support source
+/// that [`inlined_answer_solver_free`] will inline: the support files
+/// (`bridge_half_ref.ml`, `bridge_triple_ref.ml`) reference `bridge.ml` bindings
+/// such as `ELIM_DIGIT_EQS_TAC` and `ADD_REF_VAL`, and seeding only the raw
+/// tactic left those unkept, which under-assembled the XCII.302 `half`/`triple`
+/// answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DependencySelection {
+    /// The closure keeps no bridge phrase: the reduced answer is safe.
+    Empty,
+    /// The closure keeps bridge phrases: use the full bridge.
+    NonEmpty { kept: usize, total: usize },
+    /// The raw tactic itself reaches a SAT definition (the established
+    /// solver-assisted fallback); use the full bridge.
+    Refused(String),
+}
+
+/// Decide whether the dependency-addressed reduced answer is safe for `tactic`.
+/// The raw tactic must first be solver-free (else [`DependencySelection::Refused`],
+/// preserving the XCII.297/299/300 fallback); then the emptiness test uses the
+/// reachability closure seeded from the tactic **and** its route-support
+/// sources.  The SAT guard is deliberately not applied to the support-seeded
+/// closure: a support file can reach the general failure-classification phrase
+/// (which mentions `cadical`) while needing only algebraic lemmas, and a
+/// non-empty result already selects the full bridge.
+fn dependency_selection(tactic: &str, repo: &Path) -> Result<DependencySelection> {
+    let path = repo.join("tools/bridge.ml");
+    let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let phrases = phrases_from(&src);
+    if let Err(e) = solver_free_bridge_phrases(tactic, &phrases) {
+        return Ok(DependencySelection::Refused(e.to_string()));
+    }
+    let mut seed = tactic.to_string();
+    for rel in route_support_sources(tactic) {
+        let support = repo.join(rel);
+        let text =
+            fs::read_to_string(&support).map_err(|e| format!("{}: {e}", support.display()))?;
+        seed.push('\n');
+        seed.push_str(&text);
+    }
+    let reach = bridge_reachability(&seed, &phrases);
+    let kept = reach.iter().filter(|&&r| r).count();
+    if kept == 0 {
+        Ok(DependencySelection::Empty)
+    } else {
+        Ok(DependencySelection::NonEmpty {
+            kept,
+            total: phrases.len(),
+        })
+    }
 }
 
 /// The phase-mode artefact (IX.66): the same answer, but `csat_lib.ml` and
