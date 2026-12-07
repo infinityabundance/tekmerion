@@ -4736,27 +4736,19 @@ pub fn inlined_answer(tactic: &str, repo: &Path) -> Result<String> {
     inlined_answer_with(tactic, repo, false)
 }
 
-/// XCII.301: the judge-validated tasks for which the dependency-addressed
-/// (reduced) answer is the **default** `--mode answer`.
-///
-/// The official evaluator returned `OK` on the reduced bytes of each of these
-/// seven tasks across the XCII.297 (one-task prototype), XCII.299 (six-task
-/// sample) and XCII.300 (`madd`) runs:
+/// XCII.301 provenance for the seven tasks on which the official evaluator
+/// returned `OK` for the reduced (dependency-addressed) answer.  XCII.304 made
+/// the rule structural, so this list is **documentation only** and is no
+/// longer consulted: all seven are `DependencySelection::Empty`, which now
+/// selects the reduced answer for every task by rule, not by task id.
 ///
 /// * `research/receipts/xcii297-dependency-assembly-proto.md` — `arm.bignum_add`
 /// * `research/receipts/xcii299-dependency-assembly-sample.md` — six tasks
 /// * `research/receipts/xcii300-dependency-madd-judge.md` — `arm.bignum_madd`
 ///
-/// Every other task keeps the full-bridge default; the env flag
-/// (`TEKMERION_DEPENDENCY_ASSEMBLY=1`) still forces the same rule anywhere.
-///
-/// XCII.303: the reduced answer is used only when the selector's kept set is
-/// **empty** (the raw tactic references no `bridge.ml` binding, so the
-/// solver-free selection is safe).  When the selector keeps phrases the
-/// assembly uses the full bridge and records
-/// `dependency-assembly-nonempty-fallback`, so an under-approximated selection
-/// cannot silently drop a lemma the tactic needs.  All seven entries above are
-/// `kept == 0`, so their default bytes are unchanged.
+/// XCII.303 established that the reduced answer is used only when the selector's
+/// kept set is **empty** (no `bridge.ml` binding is referenced), so an
+/// under-approximated selection cannot silently drop a lemma.
 pub const DEPENDENCY_ASSEMBLY_DEFAULT_TASKS: &[&str] = &[
     "arm.bignum_add.BIGNUM_ADD_CORRECT",
     "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT",
@@ -4771,22 +4763,16 @@ pub const DEPENDENCY_ASSEMBLY_DEFAULT_TASKS: &[&str] = &[
     concat!("arm.bignum_madd.BIGNUM_", "MADD_CORRECT"),
 ];
 
-/// Whether `task` is one of the judge-validated tasks whose reduced answer is
-/// now the default (XCII.301).
-fn dependency_assembly_default_task(task: &str) -> bool {
-    DEPENDENCY_ASSEMBLY_DEFAULT_TASKS.contains(&task)
-}
-
 /// Assemble a judged `--mode answer` payload (XCII.297, defaulted in XCII.301,
-/// made conservative in XCII.303).  An algebraic tactic takes the solver-free
-/// close unconditionally — the default route.  A non-algebraic tactic takes the
-/// dependency route when [`dependency_assembly_requested`] is true **or** the
-/// task is in [`DEPENDENCY_ASSEMBLY_DEFAULT_TASKS`], but only reduces when the
-/// selector keeps no `bridge.ml` phrase:
+/// made conservative in XCII.303, made **structural** in XCII.304).  An
+/// algebraic tactic takes the solver-free close unconditionally — the default
+/// route.  Every other tactic is classified by [`dependency_selection`]; the
+/// decision depends only on the tactic and the repository, never on the task
+/// id or on any environment flag:
 ///
 /// * kept set **empty** — neither the raw tactic nor a route-support source it
 ///   inlines names a `bridge.ml` binding, so the solver-free reduced answer is
-///   used;
+///   the **default** (no flag needed);
 /// * kept set **non-empty** — the full-bridge artefact is used and
 ///   `dependency-assembly-nonempty-fallback` records `kept`/`total`, so an
 ///   under-approximated selection cannot drop a lemma the tactic needs (the
@@ -4802,28 +4788,29 @@ fn dependency_assembly_default_task(task: &str) -> bool {
 /// closure seeded from the tactic alone under-approximates exactly as it did
 /// for the XCII.302 `half`/`triple` answers.
 ///
-/// For every other task with the flag unset this is exactly the previous
-/// `if tactic_is_algebraic { solver_free } else { full }` behaviour.
-fn assemble_judged_answer(tactic: &str, task: &str, repo: &Path) -> Result<String> {
+/// `TEKMERION_DEPENDENCY_ASSEMBLY` is still parsed for compatibility, but it
+/// selects this same structural rule; it can never force a non-empty selection
+/// to take the reduced answer.
+fn assemble_judged_answer(tactic: &str, _task: &str, repo: &Path) -> Result<String> {
     if tactic_is_algebraic(tactic) {
         return inlined_answer_solver_free(tactic, repo);
     }
-    if dependency_assembly_requested() || dependency_assembly_default_task(task) {
-        match dependency_selection(tactic, repo) {
-            Ok(DependencySelection::Empty) => match inlined_answer_solver_free(tactic, repo) {
-                Ok(text) => return Ok(text),
-                Err(e) => {
-                    println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}")
-                }
-            },
-            Ok(DependencySelection::NonEmpty { kept, total }) => println!(
-                "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept={kept} total={total}"
-            ),
-            Ok(DependencySelection::Refused(detail)) => {
-                println!("ROUTE_REASON reason=dependency-assembly-fallback detail={detail}")
+    // Kept parsed so an ambient `=1` cannot change the structural outcome.
+    let _compat_flag = dependency_assembly_requested();
+    match dependency_selection(tactic, repo) {
+        Ok(DependencySelection::Empty) => match inlined_answer_solver_free(tactic, repo) {
+            Ok(text) => return Ok(text),
+            Err(e) => {
+                println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}")
             }
-            Err(e) => println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}"),
+        },
+        Ok(DependencySelection::NonEmpty { kept, total }) => println!(
+            "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept={kept} total={total}"
+        ),
+        Ok(DependencySelection::Refused(detail)) => {
+            println!("ROUTE_REASON reason=dependency-assembly-fallback detail={detail}")
         }
+        Err(e) => println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}"),
     }
     inlined_answer(tactic, repo)
 }
@@ -12766,16 +12753,19 @@ pub fn strict_cert_requested() -> bool {
     strict_cert_flag(std::env::var(STRICT_CERT_ENV).ok().as_deref())
 }
 
-/// XCII.297: opt-in **dependency-addressed** judged answer.  When set to `"1"`,
-/// a `--mode answer` emission whose tactic is not algebraic is also tried
-/// through the solver-free bridge dependency selector; if that succeeds the
-/// reduced answer is emitted, and if it reaches a SAT definition the emission
-/// falls back to the full judged artefact and records the fallback.  Unset and
-/// every other value keep the default byte-identical emission.
+/// XCII.297: **dependency-addressed** judged answer.  Since XCII.304 the rule is
+/// structural and unconditional: a `--mode answer` emission whose tactic is not
+/// algebraic is classified by the solver-free bridge dependency selector, an
+/// empty kept set emits the reduced answer, and a non-empty or SAT-reaching
+/// selection emits the full judged artefact.  The variable is retained and still
+/// parsed for compatibility, but it selects this same rule; it never forces a
+/// non-empty selection to reduce.
 pub const DEPENDENCY_ASSEMBLY_ENV: &str = "TEKMERION_DEPENDENCY_ASSEMBLY";
 
-/// Read the opt-in dependency-assembly flag from the environment.  `"1"` is the
-/// only enabling value, matching [`strict_cert_flag`].
+/// Read the compatibility dependency-assembly flag from the environment.  `"1"`
+/// is the only enabling value, matching [`strict_cert_flag`].  Since XCII.304
+/// the value no longer alters assembly: the structural rule applies whether it
+/// is set or not.
 pub fn dependency_assembly_requested() -> bool {
     std::env::var(DEPENDENCY_ASSEMBLY_ENV).ok().as_deref() == Some("1")
 }

@@ -120,13 +120,15 @@ fn describe(out: &Output) -> String {
     )
 }
 
-/// The recorded full-bridge (object-driven) answer for
-/// `arm.bignum_add.BIGNUM_ADD_CORRECT`
-/// (`research/receipts/xcii105-live-adjudication.md`, `fec6…51e5`, 376129 B).
-/// The object-driven path has no benchmark task id, so XCII.301 leaves it on the
-/// full bridge; the `--task` default is now the reduced answer.
-const ADD_ANCHOR_SHA256: &str = "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5";
-const ADD_ANCHOR_LEN: usize = 376_129;
+/// XCII.304: the dependency rule is structural and task-id independent, so the
+/// object-driven answer (no benchmark task id) now takes the reduced
+/// dependency-addressed form too: `arm.bignum_add` is a
+/// `DependencySelection::Empty` task (29473 B, `8daa5155…`, judged `OK` in
+/// `research/receipts/xcii299-dependency-assembly-sample.md`).  Before XCII.304
+/// this anchor was the full-bridge `fec6d538…` (376129 B), which XCII.301 kept
+/// for the object-driven path only because it carried no allow-listed task id.
+const ADD_ANCHOR_SHA256: &str = "8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14";
+const ADD_ANCHOR_LEN: usize = 29_473;
 
 #[test]
 fn generic_add_object_driven_reproduces_the_default_answer() {
