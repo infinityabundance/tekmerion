@@ -12570,6 +12570,135 @@ fn entry_bound_close(ghost: &str, register: &str) -> String {
     )
 }
 
+/// XCII.243 (T11.45.2): close the three pointer/index equalities the decoded
+/// prologue leaves as the tail of its postcondition -- the `X14`, `X15` and
+/// `X10` facts of the inner invariant.
+///
+/// The three `csel` `if` forms are first related to their natural values with
+/// the inline [`MADD_PROLOGUE_BRANCH_HELPERS`] lemmas `MADD_VAL_CSEL_MIN` /
+/// `MADD_VAL_CSEL_SUB`, then each surviving identity is decided in the word
+/// ring: `word_sub` is read as `word (i + (2^64 - a))` through
+/// `VAL_WORD_SUB`/`VAL_WORD_EQ`, `word_shl` through `WORD_SHL_WORD`, the one
+/// modular offset (`+7*2^64`) through `MOD_EQ`, and the result through
+/// `WORD_RULE`.  Everything is proved from the residual's own hypotheses; no
+/// new general lemma is introduced.
+///
+/// The three are emitted as consecutive `CONJ_TAC` branches.  In diagnostic
+/// mode each branch is [`diag_step`]-tagged so a failure names itself; in the
+/// default mode a failed branch aborts the whole prologue attempt (which the
+/// enclosing `TRY` then leaves as the unchanged residual) rather than leaving
+/// a mangled conjunction.
+fn prologue_pointer_close(kernel: &arith_derive::KernelPlan, diag: bool) -> String {
+    let bi = &kernel.body_index;
+    let m = &kernel.len_m;
+    let n = &kernel.len_n;
+    let p = &kernel.len_p;
+    let ta = format!("((word_add (word {bi}) (word 1)):int64)");
+    let ae = format!("(if val {ta} < {m} then {ta} else (word {m}):int64)");
+    let be =
+        format!("(if {n} <= val {ta} then word_sub {ta} ((word {n}):int64) else (word 0):int64)");
+    let mn = format!("MIN ({bi} + 1) {m}");
+    let ab = format!("(({bi} + 1) - {n})");
+    let wi = format!("((word {bi}):int64)");
+    let bt = format!("8 * (({bi} + 1) - {mn}) + 2 EXP 64 - 8");
+
+    let val_ta = format!(
+        "SUBGOAL_THEN `val {ta} = {bi} + 1` ASSUME_TAC THENL \
+         [ REWRITE_TAC[VAL_WORD_ADD] THEN \
+           SUBGOAL_THEN `val (word {bi}:int64) = {bi}` ASSUME_TAC THENL \
+            [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN \
+              MATCH_MP_TAC(ARITH_RULE `{bi} < {p} /\\ {p} < 2 EXP 64 ==> {bi} < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+           ASM_REWRITE_TAC[VAL_WORD_1] THEN \
+           SUBGOAL_THEN `{bi} + 1 < 2 EXP 64` ASSUME_TAC THENL \
+            [ MATCH_MP_TAC(ARITH_RULE `{bi} < {p} /\\ {p} < 2 EXP 64 ==> {bi} + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; \
+              MATCH_MP_TAC MOD_LT THEN REWRITE_TAC[DIMINDEX_64] THEN ASM_REWRITE_TAC[] ]; ALL_TAC ]"
+    );
+    let assume_ae = format!(
+        "SUBGOAL_THEN `val {ae} = MIN (val {ta}) {m}` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC (ISPECL [`{ta}`; `{m}:num`] MADD_VAL_CSEL_MIN) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `val {ae} = {mn}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ]"
+    );
+    let assume_be = format!(
+        "SUBGOAL_THEN `val {be} = (val {ta}) - {n}` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC (ISPECL [`{ta}`; `{n}:num`] MADD_VAL_CSEL_SUB) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         SUBGOAL_THEN `val {be} = {ab}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ]"
+    );
+    let assume_le = format!(
+        "SUBGOAL_THEN `{ab} <= {mn}` ASSUME_TAC THENL \
+         [ UNDISCH_TAC `~({mn} - {ab} = 0)` THEN REWRITE_TAC[SUB_EQ_0; NOT_LE] THEN DISCH_TAC THEN \
+           MATCH_MP_TAC LT_IMP_LE THEN ASM_REWRITE_TAC[]; ALL_TAC ]"
+    );
+    let i_bound = format!(
+        "SUBGOAL_THEN `{bi} < 2 EXP 64` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC(ARITH_RULE `{bi} < {p} /\\ {p} < 2 EXP 64 ==> {bi} < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]"
+    );
+    let mn_bound = format!(
+        "SUBGOAL_THEN `{mn} < 2 EXP 64` ASSUME_TAC THENL \
+         [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THENL \
+            [ UNDISCH_TAC `{bi} < {p}` THEN UNDISCH_TAC `{p} < 2 EXP 64` THEN ARITH_TAC; \
+              UNDISCH_TAC `{m} < 2 EXP 64` THEN ARITH_TAC ]; ALL_TAC ]"
+    );
+    let mn_le_succ = format!(
+        "SUBGOAL_THEN `{mn} <= {bi} + 1` ASSUME_TAC THENL \
+         [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THENL \
+            [ ARITH_TAC; UNDISCH_TAC `~({bi} + 1 <= {m})` THEN ARITH_TAC ]; ALL_TAC ]"
+    );
+    let ab_bound = format!(
+        "SUBGOAL_THEN `{ab} < 2 EXP 64` ASSUME_TAC THENL \
+         [ MATCH_MP_TAC(ARITH_RULE `{ab} <= {mn} /\\ {mn} < 2 EXP 64 ==> {ab} < 2 EXP 64`) THEN \
+           CONJ_TAC THENL [ ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[] ]; ALL_TAC ]"
+    );
+    let to_word = |t: &str, k: &str| -> String {
+        format!(
+            "SUBGOAL_THEN `{t} = word ({k})` (fun th -> REWRITE_TAC[th]) THENL \
+             [ REWRITE_TAC[GSYM VAL_EQ; VAL_WORD] THEN ASM_SIMP_TAC[MOD_LT; DIMINDEX_64]; ALL_TAC ]"
+        )
+    };
+    let to_ae = to_word(&ae, &mn);
+    let to_be = to_word(&be, &ab);
+    let wsub = format!(
+        "SUBGOAL_THEN `(word_sub {wi} ((word ({mn})):int64)):int64 = (word ({bi} + (2 EXP 64 - ({mn})))):int64` (fun th -> REWRITE_TAC[th]) THENL \
+         [ REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB] THEN ASM_SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64] THEN \
+           REWRITE_TAC[VAL_WORD; DIMINDEX_64]; ALL_TAC ]"
+    );
+    // Equality 1: X14 -- `word_add (word_shl B 3) (word x) = word_add (word x)
+    // (word (8*A))` after `MIN - (MIN - A) = A`.
+    let eq1 = format!(
+        "{val_ta} THEN {assume_be} THEN {assume_le} THEN {mn_bound} THEN {ab_bound} THEN \
+         {to_be} THEN \
+         SUBGOAL_THEN `{mn} - ({mn} - {ab}) = {ab}` (fun th -> REWRITE_TAC[th]) THENL \
+          [ MATCH_MP_TAC(ARITH_RULE `{ab} <= {mn} ==> {mn} - ({mn} - {ab}) = {ab}`) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+         REWRITE_TAC[WORD_SHL_WORD] THEN \
+         SUBGOAL_THEN `2 EXP 3 = 8` (fun th -> REWRITE_TAC[th]) THENL [ ARITH_TAC; ALL_TAC ] THEN \
+         CONV_TAC WORD_RULE"
+    );
+    // Equality 2: X15 -- the `sub`/`lsl`/`add` right pointer.  `word_sub` is
+    // read as `word (i + (2^64 - MN))`; the one modular offset `+7*2^64` is
+    // dropped with `MOD_EQ`; the rest is word-ring commutativity.
+    let eq2 = format!(
+        "{val_ta} THEN {assume_ae} THEN {assume_le} THEN {i_bound} THEN {mn_bound} THEN {mn_le_succ} THEN \
+         {to_ae} THEN {wsub} THEN \
+         REWRITE_TAC[WORD_SHL_WORD] THEN \
+         SUBGOAL_THEN `((word (2 EXP 3 * ({bi} + (2 EXP 64 - {mn})))):int64) = ((word ({bt})):int64)` (fun th -> REWRITE_TAC[th]) THENL \
+          [ REWRITE_TAC[WORD_EQ; CONG; DIMINDEX_64] THEN \
+            SUBGOAL_THEN `2 EXP 3 * ({bi} + (2 EXP 64 - {mn})) = {bt} + 7 * 2 EXP 64` (fun th -> REWRITE_TAC[th]) THENL \
+             [ UNDISCH_TAC `{mn} <= {bi} + 1` THEN UNDISCH_TAC `{mn} < 2 EXP 64` THEN ARITH_TAC; ALL_TAC ] THEN \
+            MATCH_MP_TAC (ISPECL [`{bt} + 7 * 2 EXP 64`; `{bt}`; `2 EXP 64`; `7:num`] MOD_EQ) THEN REWRITE_TAC[]; \
+            ALL_TAC ] THEN \
+         CONV_TAC WORD_RULE"
+    );
+    // Equality 3: X10 -- `word_sub A B = word (MN - A)`.
+    let eq3 = format!(
+        "{val_ta} THEN {assume_ae} THEN {assume_be} THEN {assume_le} THEN {mn_bound} THEN {ab_bound} THEN \
+         {to_ae} THEN {to_be} THEN \
+         GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_REWRITE_TAC[]"
+    );
+    let eq1 = diag_step(diag, "pointer_x14", &eq1);
+    let eq2 = diag_step(diag, "pointer_x15", &eq2);
+    let eq3 = diag_step(diag, "pointer_x10", &eq3);
+    format!("CONJ_TAC THENL [ {eq1} ; ALL_TAC ] THEN CONJ_TAC THENL [ {eq2} ; ALL_TAC ] THEN {eq3}")
+}
+
 /// XCII.161: the closing tactics for the inner `P*` antecedent.
 ///
 /// `ENSURES_WHILE_PADOWN_TAC` leaves the side condition `0 < N_i` and the four
@@ -13052,6 +13181,10 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             } else {
                 None
             };
+            // XCII.243: the three pointer/index equalities are the tail of the
+            // same postcondition; the branch goals carry the `word x`/`word y`
+            // bases themselves, so the close only rewrites the `if`/`MIN` forms.
+            let pointer_close = format!(" THEN {}", prologue_pointer_close(kernel, diagnostic));
             let (init_helpers, close_suffix) = match &acc_close {
                 // XCII.242 diagnostic: unguarded, every step tagged so the capture
                 // names the failure instead of reverting the split.
@@ -13060,10 +13193,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     format!(
                         " THEN CONJ_TAC THENL [ {acc0} ; ALL_TAC ] THEN \
                          CONJ_TAC THENL [ {b0} ; ALL_TAC ] THEN \
-                         CONJ_TAC THENL [ {b1} ; ALL_TAC ]",
+                         CONJ_TAC THENL [ {b1} ; ALL_TAC ]{pointer_close}",
                         acc0 = acc,
                         b0 = diag_step(true, "h0_bound", b_h0),
                         b1 = diag_step(true, "l0_bound", b_l0),
+                        pointer_close = pointer_close,
                     ),
                 ),
                 Some((acc, b_h0, b_l0)) => (
@@ -13071,10 +13205,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     format!(
                         " THEN TRY ( CONJ_TAC THENL [ {acc0} ; ALL_TAC ] THEN \
                          CONJ_TAC THENL [ {b0} ; ALL_TAC ] THEN \
-                         CONJ_TAC THENL [ {b1} ; ALL_TAC ] )",
+                         CONJ_TAC THENL [ {b1} ; ALL_TAC ] ){pointer_close}",
                         acc0 = closed_or_abort(acc),
                         b0 = closed_or_abort(b_h0),
                         b1 = closed_or_abort(b_l0),
+                        pointer_close = pointer_close,
                     ),
                 ),
                 None => (MADD_PROLOGUE_BRANCH_HELPERS.to_string(), String::new()),
