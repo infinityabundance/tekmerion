@@ -320,3 +320,27 @@ read; they are not committed inputs.
   the console tee and the make log were captured and show zero occurrences.
 - The unrelated `ix88` replay process was live throughout (see §0); it is on a
   different HOL tree and is excluded by the shipped one-proof-at-a-time guard.
+
+## XCII.281 addition — first loop-proof (`madd`) cost figure
+
+Appended 2026-12-07; earlier text above is unchanged. Full method, cap lines and
+verbatim build output: `research/receipts/xcii281-madd-cost.md`.
+
+This row uses the XCII.28 same-engine instrument and reports `STAMP_INF_BODY`
+(the measured theorem's own primitive inferences), **not** `MATCHED_TASK`. The
+metric differs from the table in §1 above, so it is kept in its own table and is
+not directly comparable cell-for-cell to the `MATCHED_TASK` rows. `madd` is a
+loop routine (outer principal loop plus a nested inner `adc` loop) and is the
+first loop-proof figure recorded here; the `add`/`sub`/`neg` rows above are
+straight-line.
+
+| route | generated `STAMP_INF_BODY` | human on Tekmerion engine | ratio | source of human cell |
+|---|---:|---:|---:|---|
+| madd p25519 (loop) | 7,318,388 | 3,373,698 | 2.169248 | `xcii281-madd-cost.md` §4 |
+
+The generated answer takes ~2.17× the human proof's primitive inferences on the
+same engine — a **loss** on `madd`, recorded as such. Both proofs closed with
+`THM_HYPS 0` and `MAKE_RC 0`; no cap fired. This is a same-engine, in-sample,
+task-only comparison on one development-exposed routine and is not a
+frontier-superiority result; the `madd` answer is contaminated by the `W*C`
+term, which accounts for part of the extra inference.
