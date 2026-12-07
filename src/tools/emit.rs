@@ -13187,14 +13187,41 @@ pub fn inner_padown_close_checked(
     // register on the step that writes it would also retain the written-value
     // read, which the body's later `ASM_REWRITE_TAC` would use to expand the
     // accumulator words away from `sum_s*`; the pre-write range avoids that.
+    // The typed write set is architecture-specific: an x86 AT&T destination is
+    // the last operand, a load can define two registers, and x86 writes some
+    // implicit registers.  The two syntaxes never share a register spelling, so
+    // the first general-register operand identifies the decoded architecture.
+    fn decoded_arch(steps: &[derive::Step]) -> &'static str {
+        for step in steps {
+            for operand in &step.operands {
+                let token = operand
+                    .trim()
+                    .trim_start_matches('%')
+                    .to_ascii_lowercase();
+                if !derive::is_general_register(&token) {
+                    continue;
+                }
+                return if token.starts_with('x') || token.starts_with('w') {
+                    "arm"
+                } else {
+                    "x86"
+                };
+            }
+        }
+        "arm"
+    }
     let body_start = body.inner.0;
+    let arch = decoded_arch(steps);
     let first_write = |token: &str| -> usize {
         (body_start..body.inner.1)
             .find(|&abs| {
                 steps
                     .get(abs.saturating_sub(1))
-                    .and_then(|step| step.operands.first())
-                    .map(|dest| dest.eq_ignore_ascii_case(token))
+                    .map(|step| {
+                        derive::written_registers(step, arch)
+                            .iter()
+                            .any(|register| register.eq_ignore_ascii_case(token))
+                    })
                     .unwrap_or(false)
             })
             .map(|abs| abs - body_start + 1)

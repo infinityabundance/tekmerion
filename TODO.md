@@ -15036,9 +15036,12 @@ then audit/re-freeze/run.
 - [ ] **T11.44.8.1** Accumulator word order currently comes from a `BTreeMap` of register roles;
   register-name order is not radix significance. Derive the order from the weighted arithmetic
   expressions and certified carry dependencies.
-- [ ] **T11.44.8.2** Pre-write retention identifies a register's first write from the instruction's
+- [x] **T11.44.8.2** Pre-write retention identifies a register's first write from the instruction's
   first operand. Use the typed instruction-effect write set instead; this matters for x86 implicit
-  writes and multiple destinations.
+  writes and multiple destinations. — **Done (XCII.260).** `derive::written_registers(step, arch)`
+  uses the typed semantics (dest index; x86 AT&T last operand), x86 implicit `mul`/`div`→`rax`,`rdx`,
+  `mulx`, and `arith_derive::state_effects` for loads/moves; `first_write` calls it. madd emission
+  stays byte-identical; 11-test `xcii260`.
 - [ ] **T11.44.8.3** Reconsider the `ARM_ACCSIM_TAC` fallback kept only for an old source-text test:
   a regression test preserves a required property, not an obsolete tactic string. Remove the
   `YMARK` diagnostic printing from normal emission and move it to a controlled forensic channel.

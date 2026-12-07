@@ -33,6 +33,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::tools::arith_derive::{Arch, StateEffectKind};
+
 /// One machine-code instruction, as parsed from an ELF disassembly.
 ///
 /// `index` is 1-based and follows program order. `operands` are lower-cased
@@ -338,6 +340,216 @@ pub fn is_general_register(operand: &str) -> bool {
         return true;
     }
     false
+}
+
+/// The architectural registers an instruction writes, from the typed semantics.
+///
+/// This replaces an operand-position guess (`operands.first()`): the destination
+/// of an add/sub is the index [`InstructionSemantics::dest`] names, which is
+/// operand 0 on AArch64 but the *last* operand in x86 AT&T syntax.  Every other
+/// instruction is classified by the complete lifter's typed
+/// [`StateEffectKind`], so a load names its destinations, a move its destination,
+/// and a store or flag-only operation names no general register.  The implicit
+/// writes the typed effect does not name are added explicitly: one-operand x86
+/// `mul`/`imul` and `div`/`idiv` write `rax` and `rdx`; `mulx` writes its two
+/// named destinations; x86 `push`/`pop`/`call`/`ret` write `rsp`.
+///
+/// Names are returned lower-cased and canonical; the caller compares them
+/// case-insensitively.  Ordering follows the decode (and is de-duplicated for
+/// the multi-destination multiply forms).
+pub fn written_registers(step: &Step, arch: &str) -> Vec<String> {
+    let arch = if matches!(arch, "x86" | "x86_64" | "x86-64") {
+        "x86"
+    } else {
+        "arm"
+    };
+    let mnemonic = canonical_mnemonic(&step.mnemonic, arch);
+    let semantics = if arch == "x86" {
+        x86_semantics()
+    } else {
+        default_semantics()
+    };
+    let info = semantics
+        .get(mnemonic.as_str())
+        .copied()
+        .unwrap_or(NO_SEMANTICS);
+
+    // Add/sub forms already encode the destination index.  A flag-only compare
+    // (`cmp`/`cmn`) has `dest == None` and writes no general register.
+    if info.form.is_some() {
+        let Some(dest) = info.dest else {
+            return Vec::new();
+        };
+        let index = if arch == "x86" && is_att_syntax(step) {
+            step.operands.len().checked_sub(1)
+        } else {
+            Some(dest)
+        };
+        return index
+            .and_then(|i| step.operands.get(i))
+            .and_then(|operand| general_register_name(operand))
+            .into_iter()
+            .collect();
+    }
+
+    if let Some(writes) = implicit_writes(step, &mnemonic, arch) {
+        return writes;
+    }
+
+    // Everything else is classified by the typed effect.  x86 AT&T operands are
+    // reversed into the Intel order the classifier assumes, so the effect's
+    // destination names refer to the right operand.
+    let mut normalized = step.clone();
+    normalized.mnemonic = mnemonic;
+    if arch == "x86" && is_att_syntax(step) {
+        normalized.operands.reverse();
+    }
+    let arch = if arch == "x86" { Arch::X86 } else { Arch::Arm };
+    match crate::tools::arith_derive::state_effects(arch, std::slice::from_ref(&normalized)) {
+        Ok(effects) => effects
+            .first()
+            .map(|effect| match &effect.kind {
+                StateEffectKind::Load { destinations } => destinations.clone(),
+                StateEffectKind::Move { destination, .. } if !destination.is_empty() => {
+                    vec![destination.clone()]
+                }
+                _ => Vec::new(),
+            })
+            .unwrap_or_default(),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// `true` when the operands are written in x86 AT&T order (`%reg`, `$imm`).
+fn is_att_syntax(step: &Step) -> bool {
+    step.operands.iter().any(|operand| {
+        let operand = operand.trim_start();
+        operand.starts_with('%')
+            || operand.starts_with('$')
+            || operand.starts_with('(')
+            || operand.contains("(%")
+    })
+}
+
+/// The canonical lower-case name of a general-register operand.
+fn general_register_name(operand: &str) -> Option<String> {
+    let token = operand.trim().trim_start_matches('%').to_ascii_lowercase();
+    is_general_register(&token).then_some(token)
+}
+
+/// The x86-64 mnemonics whose AT&T suffix is a width, not part of the name.
+fn is_x86_width_suffixed(stem: &str) -> bool {
+    matches!(
+        stem,
+        "add"
+            | "adc"
+            | "sub"
+            | "sbb"
+            | "cmp"
+            | "neg"
+            | "inc"
+            | "dec"
+            | "not"
+            | "test"
+            | "xor"
+            | "and"
+            | "or"
+            | "shl"
+            | "shr"
+            | "sal"
+            | "sar"
+            | "rol"
+            | "ror"
+            | "mov"
+            | "movzx"
+            | "movsx"
+            | "movsxd"
+            | "lea"
+            | "mul"
+            | "imul"
+            | "div"
+            | "idiv"
+            | "mulx"
+            | "push"
+            | "pop"
+            | "call"
+            | "ret"
+            | "jmp"
+            | "nop"
+            | "syscall"
+    )
+}
+
+/// Drop an AT&T operand-width suffix (`addq` -> `add`, `mulq` -> `mul`).
+///
+/// The semantics and effect tables are keyed by the unsuffixed mnemonic.  Only
+/// a known stem is stripped: an unrecognised spelling is passed through so it
+/// cannot be silently reinterpreted as a different instruction.
+fn canonical_mnemonic(mnemonic: &str, arch: &str) -> String {
+    let mnemonic = mnemonic.trim().to_ascii_lowercase();
+    if arch != "x86" {
+        return mnemonic;
+    }
+    let semantics = x86_semantics();
+    if semantics.contains_key(mnemonic.as_str()) {
+        return mnemonic;
+    }
+    for suffix in ['b', 'w', 'l', 'q'] {
+        if let Some(stem) = mnemonic.strip_suffix(suffix) {
+            if semantics.contains_key(stem) || is_x86_width_suffixed(stem) {
+                return stem.to_string();
+            }
+        }
+    }
+    mnemonic
+}
+
+/// The register writes that the typed effect representation does not name.
+fn implicit_writes(step: &Step, mnemonic: &str, arch: &str) -> Option<Vec<String>> {
+    if arch == "x86" {
+        let att = is_att_syntax(step);
+        let last = step.operands.len().checked_sub(1);
+        return match mnemonic {
+            // One-operand `mul`/`imul` and `div`/`idiv` write RDX:RAX.
+            "mul" => Some(vec!["rax".to_string(), "rdx".to_string()]),
+            "imul" if step.operands.len() == 1 => Some(vec!["rax".to_string(), "rdx".to_string()]),
+            "imul" => {
+                let index = if att { last } else { Some(0) };
+                index
+                    .and_then(|i| step.operands.get(i))
+                    .and_then(|operand| general_register_name(operand))
+                    .map(|register| vec![register])
+            }
+            "div" | "idiv" => Some(vec!["rax".to_string(), "rdx".to_string()]),
+            // `mulx` names its two destinations; the source is the remaining
+            // operand (last in Intel order, first in AT&T).
+            "mulx" => {
+                let dests = if att { [1, 2] } else { [0, 1] };
+                let mut out: Vec<String> = dests
+                    .iter()
+                    .filter_map(|&i| step.operands.get(i))
+                    .filter_map(|operand| general_register_name(operand))
+                    .collect();
+                out.sort();
+                out.dedup();
+                Some(out)
+            }
+            "push" | "pop" | "call" | "ret" => Some(vec!["rsp".to_string()]),
+            _ => None,
+        };
+    }
+    // AArch64 widen/multiply forms name their destination in operand 0.
+    match mnemonic {
+        "mul" | "madd" | "msub" | "umulh" | "smulh" | "umull" | "smull" | "umlal" | "smlal"
+            if step.operands.len() >= 3 =>
+        {
+            step.operands
+                .first()
+                .and_then(|operand| general_register_name(operand))
+                .map(|register| vec![register])
+        }
+        _ => None,
+    }
 }
 
 const ZERO_REGISTERS: &[&str] = &["xzr", "wzr"];
