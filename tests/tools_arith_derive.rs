@@ -2636,6 +2636,59 @@ fn the_three_word_accumulator_carries_an_overflow_channel() {
     assert!(exact.same_as(&expected), "A' + B^3 q = A + x*y exactly");
 }
 
+// XCII.324: the x86 top `adc r15, 0x0` writes the carry out, so the composed
+// relation names the overflow explicitly as `B^3*c4` (the ARM top `adc` does
+// not write the carry, so its relation has no such term).  The window must
+// absorb that declared overflow channel rather than classify it as a second
+// contribution.
+#[test]
+fn the_declared_x86_overflow_carry_is_absorbed_by_the_window() {
+    let mut exact = madd_inner_recurrence();
+    exact.add_term(Quantity::carry_label("c4"), BasePoly::base_pow(3));
+    let window = AccumulatorWindow::from_recurrence(&exact)
+        .expect("the exact x86 recurrence is a three-word window");
+    assert_eq!(window.overflow.weight(), 3, "the overflow is past B^3");
+    let mut reconstructed = window.naive_relation();
+    reconstructed.add_term(Quantity::carry_label("c4"), BasePoly::base_pow(3));
+    assert!(
+        reconstructed.same_as(&exact),
+        "the window reconstructs the exact relation from its named overflow"
+    );
+
+    // The single-contribution check is not weakened: a non-carry positive term
+    // at the same weight is still refused with the exact message.
+    let mut with_extra = madd_inner_recurrence();
+    with_extra.add_term(Quantity::value("noise"), BasePoly::base_pow(3));
+    let refused = AccumulatorWindow::from_recurrence(&with_extra)
+        .expect_err("a second positive contribution is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the relation is not a covered accumulator window: the recurrence must \
+         have exactly one negative contribution"
+    );
+}
+
+// XCII.324: the x86 `adc r15, 0x0` adds a literal zero; it must not appear in
+// the composed relation as a second contribution.  The top carry out remains
+// (it is the window's overflow channel).
+#[test]
+fn a_literal_zero_source_is_dropped_from_the_x86_accumulator_relation() {
+    let body = vec![
+        step("mul", &["qword ptr [r12]"]),
+        step("add", &["r13", "rax"]),
+        step("adc", &["r14", "rdx"]),
+        step("adc", &["r15", "0x0"]),
+    ];
+    let BodyComposition::Composed(composed) = compose_body(Arch::X86, &body) else {
+        panic!("the x86 accumulator body composes");
+    };
+    let rendered = composed.render_with(Base::Exp64);
+    assert!(
+        !rendered.contains("0x0"),
+        "the literal zero is not a contribution: {rendered}"
+    );
+}
+
 // T11.22.1: an unobservable carry is not a nonexistent carry.  Without checked
 // range evidence the channel survives; only a proved range condition removes it.
 #[test]

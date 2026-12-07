@@ -15908,13 +15908,25 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   + 44 SAT) + 44 transplanted; `reused 82 / re_run 172`. Identity rebinding, not new coverage.
 
 #### T11.53.2 — P0: x86 `madd` through the shared machinery
-- [ ] **T11.53.2.1** Derive the loop-carried quantities from SSA-style def-use across the back-edge,
+- [~] **T11.53.2.1** Derive the loop-carried quantities from SSA-style def-use across the back-edge,
   distinguishing the arithmetic accumulator from the physical registers live between iterations.
-  This is the reviewer's suggested route to the current obstruction.
-- [ ] **T11.53.2.2** Model the per-pass accumulator rotation (`mov r13,r14; mov r14,r15`) so the inner
-  defect operator sees a covered window; then the store-conservation close.
-- [ ] **T11.53.2.3** Keep the offset-aware weighted renderer (`B^(counter−1)`) and the role-X decode
-  as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}).
+  This is the reviewer's suggested route to the current obstruction. — **Decode done (XCII.324).**
+  `carried_state` now decodes the x86 chain's low word from the `add`/`adc` triple
+  (`is_x86_carry_chain_low_word`) and treats `xor r,r` as a pure write, so the accumulator is
+  `r13`/`r14`/`r15` and the carried pair is `r13`/`r14` (top `r15` zeroed at the head). The
+  propagated carry is identified as `V_k = B*r14 + r13`. **Named gap:** the accepted close still
+  needs an x86 simulation backend; the emission blocker is not the decode.
+- [~] **T11.53.2.2** Model the per-pass accumulator rotation (`mov r13,r14; mov r14,r15`) so the inner
+  defect operator sees a covered window; then the store-conservation close. — **Defect operator
+  passes (XCII.324).** The literal-zero `adc r15, 0x0` source is dropped (`is_zero_operand`) and the
+  explicitly-named top carry out `B^3*c4` is absorbed as the window's overflow channel; the operator
+  finds exactly the `-B^3*q` defect. **Named gap:** the assembled candidate is ARM-tactic-specific
+  (`ARM_SIM_TAC` is unbound in the x86 template), so the store-conservation close cannot be emitted
+  for x86 yet.
+- [~] **T11.53.2.3** Keep the offset-aware weighted renderer (`B^(counter−1)`) and the role-X decode
+  as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}). — **Kept and exercised (XCII.324).** The
+  x86 outer composition succeeds at `W = B^(r10−1)` with `accumulator [r13,r14,r15]`; the remaining
+  refusal is the ARM-only tactic backend in `assemble_madd_candidate`, not the representation.
 
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
