@@ -1,0 +1,54 @@
+# XCII.293 — re-freeze after the x86 outer/inner role changes
+
+- **Date:** 2026-12-07
+- **Repository:** `/mnt/1tb_kingston/Tekmerion`
+- **Branch:** `staging`
+- **Reason:** XCII.291/292 changed the engine (moved the role-X decoder into `arith_derive` and
+  generalised the inner-load derivation). The release binaries therefore no longer matched
+  `research/sealed/frozen.json`, and `tests/xcii228_sealed_freeze.rs::the_freeze_is_deterministic`
+  failed. No sealed target has run under any freeze.
+
+## 1. Build and freeze
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          45          50           0          30          80
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 1.83s
+cap.sh: group=3188451 rc=0 sampled_group_peak_rss_kb=2613592 max_process_vmhwm_kb=247660
+```
+
+```
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen2.json
+$ cmp research/sealed/frozen.json /tmp/frozen2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.288) | new (XCII.293) |
+|---|---|---|
+| `emit` | `6a1d3cbfc733…` | `20283d831eec…` |
+| `emit_x86` | `3054b4b71130…` | `f62d6a27052c…` |
+
+The superseded freeze is kept as `research/sealed/frozen-superseded-f94ca71.json` (the commit that
+produced it). The prior `frozen-superseded-2911712.json` is unchanged. `manifest_sha256` is
+`4437f90f…` (the manifest did not change); `egress: unverified` is retained.
+
+## 2. Verification
+
+```
+$ tools/cap.sh 12G -- cargo test --offline --test xcii228_sealed_freeze
+running 4 tests
+test the_freeze_names_the_engine_and_the_dependency_closure ... ok
+test queries_are_never_taken_from_the_proof ... ok
+test the_guard_refuses_a_proof_as_the_object ... ok
+test the_freeze_is_deterministic ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored
+```
+
+## 3. Scope
+
+The freeze is a byte pin, not an egress guarantee. No sealed target has run; the 12 targets still
+refuse at the route stage with named gaps (XCII.278/279, 291/292). Coverage remains **254/898**.
