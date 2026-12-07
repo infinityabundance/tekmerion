@@ -15927,6 +15927,12 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}). — **Kept and exercised (XCII.324).** The
   x86 outer composition succeeds at `W = B^(r10−1)` with `accumulator [r13,r14,r15]`; the remaining
   refusal is the ARM-only tactic backend in `assemble_madd_candidate`, not the representation.
+- **Map exists (XCII.327):** `research/receipts/xcii327-x86-madd-backend-map.md` is the read-only,
+  line-referenced implementation map for the x86 `madd` answer backend (tactic vocabulary, register/role
+  table, obligation map, ordered change plan, do-not-change list, risks). Next step is the
+  arch-parametric backend: make the `madd` close choose `X86_*`/`ARM_*` tactics and derive the bound
+  registers / entry ghosts / state type from the decoded plan instead of the hard-coded ARM literals.
+  This note does not mark `.1/.2/.3` complete; all three remain in progress.
 
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
