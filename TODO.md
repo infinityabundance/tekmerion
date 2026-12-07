@@ -16162,8 +16162,12 @@ existing T11.49/T11.53 items rather than duplicating their text.
 - [ ] **T11.54.3.1** Remove the task-id/name dispatch. `op_of` special-cases
   `x86.bignum_muladd10` (`src/tools/emit.rs` ~29399–29405); dispatch on the parsed postcondition
   class (`MulAddConst`) plus the decoded loop shape instead. This is the XCII.283 defect class.
+  Read-only audit and change plan: `research/receipts/xcii336-structural-dispatch-audit.md`
+  (76 production sites: 32 A, 25 B, 9 C, 10 D; the `muladd10` gate verbatim in §3 and the
+  ordered edits in §5).
 - [ ] **T11.54.3.2** Add `muladd10` to the XCII.283 renaming property test and run the benchmark's
-  obfuscated/renamed variants as a standing gate.
+  obfuscated/renamed variants as a standing gate. Test locations and fixtures are named in
+  `research/receipts/xcii336-structural-dispatch-audit.md` §4.
 - [ ] **T11.54.3.3** Harden `decode_muladd_const`: verify limb width and stride (not any positive
   stride), operand widths and aliases, exact loop-bound semantics, instruction ordering / reaching
   definitions / intervening clobbers, implicit x86 `mul` RAX/RDX semantics, and a typed multiplier
