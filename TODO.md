@@ -15381,3 +15381,22 @@ not rewrite the reviews.
    the four test levels).
 3. No emitter change in this intake; the frozen engine and the `madd` artifact
    stay valid.
+
+### T11.48 Intake 2026-12-07: the sealed pilot is blocked on object-driven dispatch
+
+- [x] **T11.48.0.1** Extracted and hashed all 12 sealed queries from the benchmark problem
+  set (XCII.256); no pilot run yet.
+- [x] **T11.48.0.2** Smoke-probed the frozen engine before running the pilot (XCII.257). The
+  frozen `emit` accepts only `--task/--mode/--out` (no `--object`/`--statement`); it dispatches
+  from a task registry whose families are
+  `add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr`. All 12 sealed ops refuse
+  (`rc=1`, "not a bignum … task") before any route. A 0/12 run would measure a dispatch gap,
+  not the construction machinery, so it was **not** run.
+- [ ] **T11.48.1** **Object-driven sealed dispatch (new P0 for the pilot).** Add a construction
+  entry point that takes the object and the formal query and decodes the target (as
+  `capture_emitted.sh` already does on the kernel side), instead of selecting a handler by task
+  id. Then, and only then, run the 12 sealed targets and record per-target outcomes and the
+  pre-registered primary endpoint. Do not claim any sealed result before this exists.
+- [ ] **T11.48.2** Consider a smaller first step: extend the registry to the sealed ops that map
+  cleanly onto existing families (`ksqr_16_32`/`kmul_16_32` sizes, `muladd10` as a constant-multiplier
+  carry shape), and re-freeze before using them. Record which ops remain un-dispatched.
