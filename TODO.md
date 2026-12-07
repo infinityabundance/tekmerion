@@ -15238,12 +15238,21 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   mechanism transfers or what new decoded role it needs; do not claim a close without an `OK`.
 
 #### T11.46.5 — Harden and run the sealed pilot (P1, after the audit)
-- [ ] **T11.46.5.1** Pre-register a primary endpoint that shows success short of closure: accepted
-  loop-invariant certificates under strict mode vs a no-engine baseline at equal budget.
-- [ ] **T11.46.5.2** Confirm the ghost rule accepts `c = -1` (`W = B*W'`, unit pivot) so `divmod10`
-  does not refuse representationally.
-- [ ] **T11.46.5.3** Audit madd-specific constructs (`MADD_VAL_CSEL_MIN`, `MADD_VAL_CSEL_SUB`,
-  `MADD_LS_PURE`, literal step ranges) into general / derivable / madd-only-fenced (T11.43.8).
+- [x] **T11.46.5.1** Pre-register a primary endpoint that shows success short of closure: accepted
+  loop-invariant certificates under strict mode vs a no-engine baseline at equal budget. — **Done
+  (XCII.250).** `research/sealed/endpoint.json` + PROTOCOL §5a: metric
+  `strict_certified_invariant_count`, baseline `TEKMERION_DSFB_BASELINE` at equal budget, success =
+  one target's strictly certified invariant exceeds its baseline; guard `xcii250` 4 tests.
+- [x] **T11.46.5.2** Confirm the ghost rule accepts `c = -1` (`W = B*W'`, unit pivot) so `divmod10`
+  does not refuse representationally. — **Done (XCII.249).** `from_obstruction` admits a negative
+  step; `step_relation` emits `W - B^{-step}*W'`; `defines_quantity` named. `madd_frame` still
+  refuses `Down` for the frame-level reason (division frame is separate). Not a divmod10 close.
+- [x] **T11.46.5.3** Audit madd-specific constructs (`MADD_VAL_CSEL_MIN`, `MADD_VAL_CSEL_SUB`,
+  `MADD_LS_PURE`, literal step ranges) into general / derivable / madd-only-fenced (T11.43.8). —
+  **Done (XCII.251).** `research/audits/xcii251-madd-template-audit.md` classifies every construct;
+  the two gates (`prologue_accumulated == vec![2,3] && prologue_len >= 4`) are quoted and exercised
+  by `tests/xcii251_madd_fence.rs` (3 tests). Required fences (csel/`b.ls` shape, decoded adds/adcs
+  predicate, refusal instead of X6/X7/X8 defaults) are recorded, not applied.
 - [ ] **T11.46.5.4** Re-freeze the engine (record the superseded hash), then retrieve the 12 queries
   and run. Keep the target set fixed.
 
@@ -15263,9 +15272,11 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   historical repair did not transfer; recorded as a narrowing result and a typed-provenance gap.
 
 #### T11.46.7 — Claim register and hygiene (reviewer §9)
-- [ ] **T11.46.7.1** State the aligned-ablation claim as: `W` makes the position-weighted target
+- [x] **T11.46.7.1** State the aligned-ablation claim as: `W` makes the position-weighted target
   **expressible** and the degree-2 key makes it **solvable**; not that `W` is necessary. The next
-  comparison must be against a representation that can state the target (T11.45.7).
+  comparison must be against a representation that can state the target (T11.45.7). — **Done
+  (XCII.250).** `research/experiments/ablation-aligned.md` §4a restates the claim and the
+  matched-budget next-comparison requirement.
 - [ ] **T11.46.7.2** Commit messages derived from receipts; reconcile any size/count figures
   (T11.43.6); `tools/check_claims.sh` before every commit.
 
