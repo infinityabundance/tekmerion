@@ -158,7 +158,7 @@
 "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT","arm","littleendian","6","official_accepted","solver-free","mixed","generated:research/receipts/xcii33-byte-order.md"
 "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT","arm","littleendian","6","official_accepted","solver-free","mixed","generated:research/receipts/xcii33-byte-order.md"
 "arm.bignum_lt.BIGNUM_LT_CORRECT","arm","lt","","official_accepted","solver-free","structural","generated:research/receipts/xcii46-comparison-fix.md"
-"arm.bignum_madd.BIGNUM_MADD_CORRECT","arm","madd","","superseded","","",""
+"arm.bignum_madd.BIGNUM_MADD_CORRECT","arm","madd","","official_accepted","solver-free","ported","generated:research/receipts/xcii245-zero-trip.md"
 "arm.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT","arm","madd","n25519","unsupported","","",""
 "arm.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT","arm","madd","n25519_alt","unsupported","","",""
 "arm.mldsa_intt.MLDSA_INTT_CORRECT","arm","mldsa","intt","unsupported","","",""

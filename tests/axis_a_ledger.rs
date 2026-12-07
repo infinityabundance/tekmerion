@@ -48,7 +48,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    assert_eq!(ledger_ok.len(), 253, "exactly 253 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 254, "exactly 254 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt, minus
     // the rows the current tree can no longer emit. `superseded` is the only
@@ -96,6 +96,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii96-official-eval-x86add.csv",
         "research/receipts/xcii98-official-eval-x86sub.csv",
         "research/receipts/xcii100-official-eval-windows.csv",
+        "research/receipts/xcii245-official-eval-madd.csv",
     ] {
         for r in csv_rows(receipt) {
             if r.len() == 2 && r[1] == "OK" {
@@ -108,16 +109,13 @@ fn accepted_count_matches_the_verdict_csvs() {
         255,
         "the verdict CSVs have 255 OK rows in total"
     );
-    let expected_superseded: BTreeSet<String> = [
-        "arm.bignum_madd.BIGNUM_MADD_CORRECT",
-        "x86.bignum_madd.BIGNUM_MADD_CORRECT",
-    ]
-    .into_iter()
-    .map(String::from)
-    .collect();
+    let expected_superseded: BTreeSet<String> = ["x86.bignum_madd.BIGNUM_MADD_CORRECT"]
+        .into_iter()
+        .map(String::from)
+        .collect();
     assert_eq!(
         superseded, expected_superseded,
-        "the superseded set is pinned to the two bignum_madd rows"
+        "the superseded set is pinned to the x86 bignum_madd row"
     );
     assert!(
         superseded.is_subset(&csv_ok),
@@ -144,9 +142,9 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    let accepted = 253.0;
+    let accepted = 254.0;
     let failed = 0.0;
-    let superseded = 2.0;
+    let superseded = 1.0;
     assert_eq!(num("total"), total, "summary total");
     assert_eq!(num("official_accepted"), accepted, "summary accepted");
     assert_eq!(num("official_failure"), failed, "summary official_failure");
@@ -437,6 +435,7 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_ctd.BIGNUM_CTD_CORRECT",
             "x86.bignum_ctd.BIGNUM_CTD_CORRECT",
             "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
+            "arm.bignum_madd.BIGNUM_MADD_CORRECT",
             "x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
             "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
             "x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
@@ -464,14 +463,15 @@ fn every_accepted_task_carries_a_solver_label() {
          XCII.53; disclosed ports of the upstream tactic bodies), and the twelve \
          bit/limb scan closes (`{{arm,x86}}.bignum_{{bitsize,clz,ctz,ctd,digitsize,cld}}`, \
          XCII.55), and the four XCII.58 small-shift closes \
-         (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`; the two `madd` rows are \
-         `superseded` and not accepted) — none invokes \
+         (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`), plus the ARM
+         `bignum_madd` close re-emitted and re-evaluated in XCII.245/XCII.246
+         (the x86 `madd` row is `superseded` and not accepted) — none invokes \
          CSAT/BRIDGE_FINISH in its applied tactic",
     );
     assert_eq!(
         free.len() + assisted,
-        253,
-        "all 253 accepted rows are labelled"
+        254,
+        "all 254 accepted rows are labelled"
     );
 }
 
@@ -517,52 +517,25 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // the two XCII.43 copy closes, the 14 XCII.46 comparison closes, the two
     // XCII.48 optional-add, the four XCII.50 optsub/optneg closes, the two
     // XCII.52 pow2 closes, the eight XCII.53 modular-loop ports, the twelve
-    // XCII.55 scan closes and the six XCII.58 madd/small-shift ports (249
-    // rows measured against the earlier upstream tree; 247 remained accepted after
-    // XCII.81, and XCII.85 adds the arm.bignum_add close, so the audit now covers
-    // the 248 currently accepted rows).  The pre-XCII.37
-    // line detector
-    // counted 143 structural / 27 ported / 1 mixed; the token detector shows
-    // that many short formulaic proofs are verbatim token copies that the
-    // 15-line threshold could not see, and that a single renamed variable can
-    // collapse the contiguous run, so it classifies on ordered-token coverage:
-    //   ported    = lcs_coverage >= 0.99
+    // XCII.55 scan closes and the six XCII.58 madd/small-shift ports.  The
+    // token detector classifies on ordered-token coverage:
+    //   ported     = lcs_coverage >= 0.99
     //   structural = lcs_coverage <  0.88
     //   mixed      = in between (ambiguous, never forced).
-    // The historical measured totals are 114 structural / 73 ported / 62 mixed;
-    // after XCII.81 the accepted ledger was 114 / 71 / 62.  XCII.85 adds the
-    // arm.bignum_add close as structural, so the current accepted ledger is
-    // 115 / 71 / 62.  T9.5.1 restores the two superseded madd rows to the audit
-    // as historical evidence (an event, not an accepted class), so the audit's
-    // `tasks` array is larger than the accepted set.  The
-    // classification is no longer hand-maintained: the audit records both the
-    // contiguous run and the ordered-token overlap, and the loop below
-    // re-derives every class from those measurements.  XCII.66 moved the two
-    // generated `shl_small` answers from `ported` (lcs 1.0 on the port bytes) to
-    // `mixed` (lcs 0.974832 / 0.975120 on the generated bytes): 76 -> 74 ported,
-    // 59 -> 61 mixed; the structural count is unchanged.  XCII.68 re-bound the two
-    //   generated `shr_small` answers (arm 0.990299 ported -> 0.987509 mixed; x86
-    //   0.987643 -> 0.976723 stays mixed): 74 -> 73 ported, 61 -> 62 mixed; the
-    //   structural count is unchanged. XCII.81 moves the two `bignum_madd` rows to
-    //   `superseded`, so they no longer carry a provenance class in the ledger:
-    //   73 -> 71 ported, structural (114) and mixed (62) unchanged. XCII.85 adds
-    //   arm.bignum_add as structural: 114 -> 115 structural, totals 248.  The
-    //   two superseded rows remain in the audit array (append-only) but are not
-    //   counted here because this test reads only `official_accepted` ledger rows.
-    // XCII.89 adds the generic arm.bignum_sub close as mixed (lcs_coverage
-    // 0.942679, between the 0.88/0.99 bounds): structural 115, ported 71,
-    // mixed 62 -> 63, totals 249.  XCII.96 adds the x86.bignum_add generic close
-    // as mixed (lcs_coverage 0.968780): mixed 63 -> 64, totals 250.  XCII.98 adds
-    // the x86.bignum_sub generic close as mixed (lcs_coverage 0.970266):
-    // mixed 64 -> 65, totals 251.  XCII.100 adds the two Windows x64 generic
-    // closes as mixed (lcs_coverage 0.952871 / 0.957343): mixed 65 -> 67,
-    // totals 253.
+    // XCII.66/68 moved the generated shl_small/shr_small answers out of
+    // `ported`; XCII.81 superseded the two bignum_madd rows (73 -> 71 ported);
+    // XCII.85/89/96/98/100 added five generic arithmetic closes (one
+    // structural, four mixed).  XCII.246 re-admits the ARM bignum_madd row as
+    // `ported` (XCII.245 re-emitted the answer — goal 1 zero-trip close):
+    // ported 71 -> 72, totals 253 -> 254.  The remaining superseded x86 row is
+    // historical evidence in the audit array but is not counted here because
+    // this test reads only `official_accepted` ledger rows.
     assert_eq!(counts.get("structural"), Some(&115), "structural count");
-    assert_eq!(counts.get("ported"), Some(&71), "ported count");
+    assert_eq!(counts.get("ported"), Some(&72), "ported count");
     assert_eq!(counts.get("mixed"), Some(&67), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        253,
+        254,
         "all accepted rows counted"
     );
 
@@ -638,8 +611,8 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         .collect();
     assert_eq!(
         superseded.len(),
-        2,
-        "the two bignum_madd rows are superseded"
+        1,
+        "only the x86 bignum_madd row remains superseded"
     );
 
     let events_text = fs::read_to_string(repo().join("research/receipts/supersession-events.json"))
@@ -749,7 +722,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // XCII.96 adds the x86.bignum_add generic close (generated): 205 -> 206.
     // XCII.98 adds the x86.bignum_sub generic close (generated): 206 -> 207.
     // XCII.100 adds the two Windows x64 generic closes (generated): 207 -> 209.
-    assert_eq!(generated, 209, "generated construction count");
+    // XCII.246 re-admits the ARM bignum_madd close (generated): 209 -> 210.
+    assert_eq!(generated, 210, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,

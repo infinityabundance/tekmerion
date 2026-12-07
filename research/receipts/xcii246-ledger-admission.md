@@ -1,0 +1,216 @@
+# XCII.246 — independent re-verification and ledger admission of ARM `bignum_madd`
+
+- Repository: `/mnt/1tb_kingston/Tekmerion`
+- Branch: `staging` (checked out; no commit, no push — the orchestrator commits)
+- HEAD at verification: `8e4574b` (XCII.245 committed)
+- Role: separate verifier. The changes in XCII.245 were **not** implemented here; this
+  receipt re-emits the answer, re-runs the official evaluator, and admits the ledger row.
+
+## 1. Re-emitted identity (fresh, from the committed tree)
+
+```
+$ TEKMERION_STRICT_ZT=1 target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT \
+    --mode answer --out .bench/xcii246/verify/emitted.tactic
+wrote …/emitted.tactic mode=answer task=arm.bignum_madd.BIGNUM_MADD_CORRECT accumulate=[] bytes=470313
+
+$ sha256sum .bench/xcii246/verify/emitted.tactic
+9b72b5a0d89dcb6ae3fdaf7f3811eaa166ff7da48d6a63a915600c4d56c5f2d0  .bench/xcii246/verify/emitted.tactic
+
+$ wc -c .bench/xcii246/verify/emitted.tactic
+470313 .bench/xcii246/verify/emitted.tactic
+```
+
+This equals the XCII.245 captured identity (`9b72b5a0…`, 470313 bytes) exactly.
+The raw artefact was moved to `.bench/xcii246/emitted.tactic` before the evaluator
+run because `combine-answer-and-setup.py` treats every entry of its top directory
+as a problem id; `verify/` therefore contains only the problem subdirectory.
+`verify/arm.bignum_madd.BIGNUM_MADD_CORRECT/answer.txt` is a byte-identical copy
+(same sha256, same byte count).
+
+## 2. Fresh official evaluator (this task, no network)
+
+Memory recorded immediately before the run: `free -g` → `available 80` GB
+(cap 6 G; the 3× rule is satisfied).
+
+```
+$ cd .bench/s2n-bignum-bench
+$ ../../tools/cap.sh --timeout 600 6G -- python3 combine-answer-and-setup.py \
+    /mnt/1tb_kingston/Tekmerion/.bench/xcii246/verify 1
+Loaded per-problem timeouts for 2622 problems from timeout-map.json
+arm.bignum_madd.BIGNUM_MADD_CORRECT: syntactic check PASSED
+eval-20261207_023654
+cap.sh: group=1194430 rc=0 sampled_group_peak_rss_kb=324308 max_process_vmhwm_kb=182780
+
+$ ../../tools/cap.sh --timeout 3600 6G -- bash run-answers.sh eval-20261207_023654 1
+/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum-bench/eval-20261207_023654/ml_files_arm_bignum_madd.ml: Compiling
+    * HOL-Light syntax in effect *
+/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum-bench/eval-20261207_023654/ml_files_arm_bignum_madd.ml: Running
+cap.sh: group=1194565 rc=0 sampled_group_peak_rss_kb=999968 max_process_vmhwm_kb=965588
+```
+
+Judge file, verbatim bytes:
+
+```
+$ od -c eval-20261207_023654/arm.bignum_madd.BIGNUM_MADD_CORRECT.judge.txt
+0000000   O   K
+0000002
+$ wc -c eval-20261207_023654/arm.bignum_madd.BIGNUM_MADD_CORRECT.judge.txt
+2 …judge.txt
+```
+
+Profile line, verbatim:
+
+```
+PROFILE arm.bignum_madd.BIGNUM_MADD_CORRECT 4.603 OK
+```
+
+No network was used. No `.bench/s2n-bignum-bench` source was edited; the run wrote
+only `eval-20261207_023654/`.
+
+## 3. Ledger admission
+
+`research/axis-a/coverage.csv`, row 161, changes from
+
+```
+"arm.bignum_madd.BIGNUM_MADD_CORRECT","arm","madd","","superseded","","",""
+```
+
+to
+
+```
+"arm.bignum_madd.BIGNUM_MADD_CORRECT","arm","madd","","official_accepted","solver-free","ported","generated:research/receipts/xcii245-zero-trip.md"
+```
+
+- `status` `official_accepted`: judge `OK` on the XCII.245 bytes (this task).
+- `solver` `solver-free`: the historical pre-supersession label; the applied tactic
+  invokes no `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH_KEEP_TAC`.
+- `provenance` `ported`: the XCII.22 token-level measurement (different axis from
+  construction). It is carried forward from the historical bytes; see §7.
+- `construction` `generated:research/receipts/xcii245-zero-trip.md`: XCII.245
+  emitted the answer (different axis from provenance).
+
+The x86 `bignum_madd` row stays `superseded`.
+
+All aggregates are recomputed from `coverage.csv` by
+`.bench/xcii246/gen_aggregates246.py` (git-ignored; not committed), never hand-typed:
+
+```
+rows 898 accepted 254 superseded 1 unsupported 643 failure 0
+arm {'accepted': 120, 'official_failure': 0, 'superseded': 0, 'unsupported': 343}
+x86 {'accepted': 134, 'official_failure': 0, 'superseded': 1, 'unsupported': 300}
+provenance {'structural': 115, 'mixed': 67, 'ported': 72}
+construction {'generated': 210, 'transplanted': 44}
+solver {'solver-free': 185, 'solver-assisted': 69}
+coverage 28.2851%
+```
+
+Both `coverage-by-op.csv` and `coverage-by-family.csv` sum to
+`total 898 / accepted 254 / superseded 1 / unsupported 643`, asserted by the script.
+Coverage becomes **254/898 = 28.29%**.
+
+Derived evidence files that are not `coverage.csv` aggregates:
+
+- `research/receipts/supersession-events.json`: removed the `arm.bignum_madd`
+  entry from `events`; appended the identity rebind
+  `18c6be8def70… → 9b72b5a0d8…` (470313 bytes) to `identity_events`. Schema
+  unchanged (`tekmerion.supersession-events/2`).
+- `research/receipts/xcii22-provenance-audit.json`: the `inference_profiles` block
+  was regenerated by `tools/provenance_profiles.sh --write` (29 measured,
+  225 unmeasured, 254 accepted). The historical `tasks` array and `counts` block are
+  byte-identical to the committed file; arm `madd` moves from the event set to the
+  unmeasured accepted set. The audit's `answer_sha256` for arm `madd` remains the
+  historical `18c6be8…` (the replay evidence was **not** re-run; see §7).
+- `research/axis-a/evidence-dimensions.csv`: appended the arm `madd` row
+  (required by `admissibility_guard`'s exact task-set equality). Its
+  `dependency_closed` and `artifact_bound` are `unknown`, so `currently_admissible`
+  is `no`.
+
+## 4. Evidence axes for the newly admitted row
+
+| Axis | Status | Evidence / reason |
+|---|---|---|
+| Official evaluator | **yes** | judge file exactly `OK`; `PROFILE … 4.603 OK` (§2) |
+| No target-specific cheat | **yes** | no `…_CORRECT`/`…_CORE_CORRECT` axiom; judge ran with unchanged axiom set (`OK`, not `CHEATING`) |
+| Construction | **generated** | XCII.245 emitted the answer; ledger `construction = generated:…xcii245-zero-trip.md` |
+| Provenance class | **ported** | XCII.22 token-level measurement on the historical bytes (separate axis) |
+| Dependency-closed replay for the NEW bytes | **PENDING** | not re-run in this task; the audit/replay still hold the historical `18c6be8…` identity |
+| Artifact binding | **PENDING** | no object binding is claimed for the XCII.245 bytes |
+| Statement binding | **yes** | the official evaluator type-checked the answer against the task statement (judge `OK`) |
+| Admissible (`currently_admissible`) | **no** | `dependency_closed` and `artifact_bound` are unknown |
+
+## 5. Tests whose pins legitimately changed
+
+- `tests/axis_a_ledger.rs`: accepted 253→254; `expected_superseded` now only the x86
+  row; summary accepted 254 / superseded 1; solver-free set gains arm `madd` and the
+  labelled total is 254; provenance ported 71→72 and total 254; `superseded.len()`
+  2→1; generated construction 209→210; the new verdict CSV is in the OK-union scan
+  (union stays 255 distinct OK ids).
+- `tests/xcii218_sealed_targets.rs`: accepted pin 253→254.
+- `README.md`: the ledger coverage cells (`Total` accepted 254, ARM 120, text-ports 72,
+  generated 210, solver split 185/254, 28.29%). This is **not** the dependency-closed
+  claim; §7 applies.
+
+No assertion was deleted or relaxed; every count change is the direct arithmetic
+consequence of admitting one row.
+
+## 6. Validation (actual output)
+
+```
+$ tools/cap.sh 12G -- cargo test --offline --test axis_a_ledger
+running 7 tests
+test machine_readable_summary_agrees ... ok
+test accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports ... ok
+test verdicts_supersede_failures_and_use_declared_statuses ... ok
+test ledger_has_all_898_functional_correctness_tasks ... ok
+test every_accepted_task_carries_a_solver_label ... ok
+test accepted_count_matches_the_verdict_csvs ... ok
+test accepted_rows_declare_provenance_from_the_xcii22_audit ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=1199442 rc=0 sampled_group_peak_rss_kb=26632 max_process_vmhwm_kb=81904
+
+$ tools/cap.sh 12G -- cargo test --offline
+166× "test result: ok"; 0× "test result: FAILED"; rc=0
+cap.sh: group=1199561 rc=0 sampled_group_peak_rss_kb=268156 max_process_vmhwm_kb=236308
+
+$ tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings
+    Checking tekmerion v0.4.1 (/mnt/1tb_kingston/Tekmerion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+cap.sh: group=1203811 rc=0 sampled_group_peak_rss_kb=48608 max_process_vmhwm_kb=27708
+```
+
+## 7. What is NOT claimed
+
+The README/CLAIMS **“253/253 dependency-closed”** figure is the historical replay
+set (XCII.25/30/34/44/46/54/56). The XCII.245 answer is a **new identity**
+(`9b72b5a0…`) that has **not** been replayed in the genuine pinned session and has
+**no** artifact binding. It must **not** be read as **“254/254 dependency-closed”**
+until that replay is run and recorded. The `tests/xcii30_identity.rs` equality is
+satisfied only because the audit and replay both still carry the historical
+`18c6be8…` identity; the rebind to `9b72b5a0…` is recorded in
+`supersession-events.json` `identity_events`, not promoted to replay evidence.
+
+Likewise, the README's four-axis block still reads the pre-admission 253-based
+figures; it was left conservative on purpose. The only README cells changed are the
+ledger coverage counts forced to agree with `coverage.csv` by
+`tests/readme_release_identity.rs`.
+
+## 8. Files changed (orchestrator commit set)
+
+```
+ M README.md
+ M research/axis-a/REPORT.md
+ M research/axis-a/coverage-by-family.csv
+ M research/axis-a/coverage-by-op.csv
+ M research/axis-a/coverage-summary.json
+ M research/axis-a/coverage.csv
+ M research/axis-a/evidence-dimensions.csv
+ M research/receipts/supersession-events.json
+ M research/receipts/xcii22-provenance-audit.json
+ M tests/axis_a_ledger.rs
+ M tests/xcii218_sealed_targets.rs
+?? research/receipts/xcii245-official-eval-madd.csv
+?? research/receipts/xcii246-ledger-admission.md   (this file)
+```
+
+`.bench/` artefacts (emit output, evaluator run, the regeneration script) are
+git-ignored and are not part of the commit set.
