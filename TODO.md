@@ -15593,10 +15593,14 @@ reviews and what is already done.
   a named gap; x86 add golden `04a6a56e…` (372319 B) unchanged; 181 test blocks, clippy clean.
 
 #### T11.50.2 — Certificate adjudication as a first-class component (P0)
-- [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
+- [x] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
   by every generated obligation: identity, construction provenance, certificate, logical context,
   observed adjudication outcome. Instrumentation follows the certificate wherever the compiler
-  uses it, not a growing set of `TEKMERION_STRICT_*` flags.
+  uses it, not a growing set of `TEKMERION_STRICT_*` flags. — **Done (XCII.280).** New
+  `src/tools/certificate.rs` (`CertificateRecord`/`CertificateLedger`, deterministic JSON,
+  `adjudicate_ledger`), `--certificates-out` on both emitters, `--ledger-in/--observed-out` on
+  `capture_outcome`. Tactic bytes unchanged; 11 new tests; 181 blocks; clippy clean. Non-madd
+  per-obligation provenance remains T11.50.5.1.
 - [ ] **T11.50.2.2** Make this the basis of the pilot's `strict_certified_invariant_count`
   (XCII.263 is the first generic instance on the arithmetic-close route).
 
