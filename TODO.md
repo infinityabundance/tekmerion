@@ -16038,8 +16038,12 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   records)**, 0 strict-true-while-identical, 205 not-run. Receipt:
   `research/receipts/xcii326-strict-ledger-honest.md`; data:
   `research/receipts/xcii326-strict-ledger-census.csv`.
-- [ ] **T11.53.12.3** Extend the census to the 43 held-out rows with `--spent --spent-manifest`
-  (`research/axis-a/heldout-reemission.json` `primary_manifest`), so the census covers all 255.
+- [~] **T11.53.12.3** Extend the census to the 43 held-out rows with `--spent --spent-manifest`
+  (`research/axis-a/heldout-reemission.json` `primary_manifest`), so the census covers all 255. —
+  **36/43 done (XCII.326 §12).** Each of the 36 was emitted with an existing authorised manifest:
+  all 36 byte-identical, **0 `strict:true`**, 36 `not-run` (`xcii326-strict-ledger-census-heldout.csv`).
+  The **7** `montmul`/`montsqr` `_alt` p384/p521 rows are named by no existing `spent` allow-list;
+  widening one is a decision record, so they are left unaudited. Census coverage is **248/255**.
 
 #### T11.53.11 — Order of execution
 1. T11.53.1.2–.4 (replay the 141 changed artifacts; reconcile the headline) — the P0 integrity item.
