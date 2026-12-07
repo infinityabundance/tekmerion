@@ -1072,6 +1072,12 @@ fn parse_nonoverlapping(q: &str) -> Option<NonOverlapping> {
         if let Some(parsed) = parse_nonoverlapping_at(&mut c) {
             return Some(parsed);
         }
+        // The fastmul 16_32 squaring premise is `ALLPAIRS nonoverlapping
+        // [ ... ] [ ... ]`; its span lists begin with `[` rather than `(`.
+        let mut c = Cursor::at(s, at + "nonoverlapping".len());
+        if let Some(parsed) = parse_nonoverlapping_allpairs_at(&mut c) {
+            return Some(parsed);
+        }
         // The x86 fastmul points state the same information in the `ALL ...`
         // list form: `ALL (nonoverlapping (z,8 * 8)) [(word pc,0x13c); (x,8 * 4)]`.
         let mut c = Cursor::at(s, at + "nonoverlapping".len());
@@ -1308,6 +1314,134 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
         limb_factor: limb_factor.parse().ok()?,
         digits,
     })
+}
+
+/// A span in an `ALLPAIRS nonoverlapping [...] [...]` premise: either the
+/// code span `(word pc,<bytes>)` or a data span `(ptr,L * D)`.
+enum AllPairsSpan {
+    Code(usize),
+    Data {
+        ptr: String,
+        limb_factor: usize,
+        digits: usize,
+    },
+}
+
+/// `ALLPAIRS nonoverlapping [ (z,8 * 32); ... ] [ (word pc,2164); ... ]` — the
+/// fastmul 16_32 squaring premise.  The result span is the first data span
+/// (here `(z,8 * 32)`); the code span is the `(word pc,...)` entry.  The two
+/// lists are the result/temporaries and the code/inputs respectively, but the
+/// parser does not depend on that split: it takes the first data span and the
+/// first `word pc` span in reading order.
+///
+/// `code_bytes` is the concrete byte count (`0x...` or decimal, e.g. `2164`) or
+/// `0` for the symbolic `LENGTH <symbol>_mc` form, matching the other parsers.
+/// Neither close consults it; the span's presence admits the query.
+fn parse_nonoverlapping_allpairs_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
+    c.skip_ws();
+    if c.peek() != Some(b'[') {
+        return None;
+    }
+    let mut spans = parse_allpairs_list(c)?;
+    spans.extend(parse_allpairs_list(c)?);
+    let mut code_bytes = None;
+    let mut result = None;
+    for span in spans {
+        match span {
+            AllPairsSpan::Code(bytes) => {
+                if code_bytes.is_none() {
+                    code_bytes = Some(bytes);
+                }
+            }
+            AllPairsSpan::Data {
+                ptr,
+                limb_factor,
+                digits,
+            } => {
+                if result.is_none() {
+                    result = Some((ptr, limb_factor, digits));
+                }
+            }
+        }
+    }
+    let (result_ptr, limb_factor, digits) = result?;
+    Some(NonOverlapping {
+        code_bytes: code_bytes?,
+        result_ptr,
+        limb_factor,
+        digits,
+    })
+}
+
+fn parse_allpairs_list(c: &mut Cursor<'_>) -> Option<Vec<AllPairsSpan>> {
+    c.skip_ws();
+    c.eat(b'[')?;
+    let mut spans = Vec::new();
+    loop {
+        c.skip_ws();
+        spans.push(parse_allpairs_span(c)?);
+        c.skip_ws();
+        if c.eat(b';').is_some() {
+            continue;
+        }
+        c.eat(b']')?;
+        return Some(spans);
+    }
+}
+
+fn parse_allpairs_span(c: &mut Cursor<'_>) -> Option<AllPairsSpan> {
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.s[c.i..].starts_with(b"word") {
+        c.eat_lit("word")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        eat_pc_register(c)?;
+        c.skip_ws();
+        c.eat(b',')?;
+        c.skip_ws();
+        let code_bytes = parse_allpairs_code_bytes(c)?;
+        c.skip_ws();
+        c.eat(b')')?;
+        return Some(AllPairsSpan::Code(code_bytes));
+    }
+    let ptr = c.word()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let limb_factor: usize = c.digits()?.parse().ok()?;
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    let digits = span_extent(c)?;
+    c.skip_ws();
+    c.eat(b')')?;
+    Some(AllPairsSpan::Data {
+        ptr,
+        limb_factor,
+        digits,
+    })
+}
+
+fn parse_allpairs_code_bytes(c: &mut Cursor<'_>) -> Option<usize> {
+    if c.s[c.i..].starts_with(b"0x") {
+        c.eat_lit("0x")?;
+        let code = c.hex_digits()?;
+        usize::from_str_radix(&code, 16).ok()
+    } else if c.s[c.i..].starts_with(b"LENGTH") {
+        c.eat_lit("LENGTH")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.word()?;
+        Some(0)
+    } else {
+        // The 16_32 fastmul premise writes the entry span in decimal, e.g.
+        // `(word pc,2164)`; accept it here rather than only the `0x` form.
+        c.digits()?.parse().ok()
+    }
 }
 
 fn contains_p_identifier(text: &str) -> bool {
@@ -29143,6 +29277,58 @@ mod mul_slice_grammar_tests {
         assert_eq!(ptrs, vec!["x", "y"]);
         assert_eq!(mul.digits, 16);
         assert_eq!(mul.code_bytes, 0);
+    }
+
+    // The 16_32 fastmul queries, verbatim from `research/sealed/queries/`.  The
+    // ARM squaring premise is the `ALLPAIRS nonoverlapping [ ... ] [ ... ]`
+    // form; the x86 product premise is the already-supported
+    // `ALL (nonoverlapping ...) [ ... ]` list form.
+    const KSQR_1632_QUERY: &str = include_str!(
+        "../../research/sealed/queries/arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT.txt"
+    );
+    const KMUL_1632_QUERY: &str = include_str!(
+        "../../research/sealed/queries/x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT.txt"
+    );
+
+    #[test]
+    fn the_allpairs_nonoverlapping_form_is_admitted() {
+        let no = parse_nonoverlapping(KSQR_1632_QUERY).expect("ALLPAIRS nonoverlapping");
+        assert_eq!(no.result_ptr, "z");
+        assert_eq!(no.limb_factor, 8);
+        assert_eq!(no.digits, 32);
+        // The ARM premise states the entry span in decimal, not `0x`.
+        assert_eq!(no.code_bytes, 2164);
+
+        let no = parse_nonoverlapping(KMUL_1632_QUERY).expect("ALL list nonoverlapping");
+        assert_eq!(no.result_ptr, "z");
+        assert_eq!(no.limb_factor, 8);
+        assert_eq!(no.digits, 32);
+        assert_eq!(no.code_bytes, 0x1430);
+
+        // The whole specification parses from the same texts: the ARM square
+        // (`z = a EXP 2`) and the x86 product (`z = a * b`).
+        let arm = parse_spec(KSQR_1632_QUERY).expect("16_32 square spec");
+        assert_eq!(
+            arm.conclusion,
+            Conclusion::NatSquare {
+                operand: "a".to_string()
+            }
+        );
+        assert_eq!(arm.digits, 32);
+        let arm_inputs: Vec<&str> = arm.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(arm_inputs, vec!["x"]);
+
+        let x86 = parse_spec(KMUL_1632_QUERY).expect("16_32 product spec");
+        assert_eq!(
+            x86.conclusion,
+            Conclusion::NatProduct {
+                left: "a".to_string(),
+                right: "b".to_string(),
+            }
+        );
+        assert_eq!(x86.digits, 32);
+        let x86_inputs: Vec<&str> = x86.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(x86_inputs, vec!["x", "y"]);
     }
 
     #[test]
