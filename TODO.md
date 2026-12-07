@@ -15917,9 +15917,17 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}).
 
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
-- [ ] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
+- [~] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
   corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,
-  division by a word, Montgomery reduction (from the receiver's strata).
+  division by a word, Montgomery reduction (from the receiver's strata). — **Arithmetic core done
+  (XCII.317).** `tools/muladd_check.ml` proves `MULADD_DIVMOD`, `MULADD_STEP`,
+  `MULADD_CARRY_BOUND`, `MULADD_FOLD_N` and `MULADD_FOLD_ONE`, each `hyps=0`, `stamp=[1;2;3]`
+  (`===MULADD_FOLD_OK===`), on the stamped kernel with only the standard library. This is the
+  per-limb `s=(a*h+c) MOD B`, `c'=(a*h+c) DIV B` fold for the `muladd_const` shape. **Remaining:** the
+  emitter route (decoded per-limb plan + invariant + final high-digits return) on the exposed
+  analogue `x86.bignum_muladd10` (and `x86.bignum_divmod10`/`x86.bignum_cdiv_exact` are also exposed).
+  The sealed ARM `muladd10` must not be probed; it is reached only by the registered run if the
+  general route closes the exposed analogue.
 - [ ] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
   with a firing noop control before the pilot is run.
 
