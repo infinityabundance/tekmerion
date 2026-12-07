@@ -131,3 +131,41 @@ Full new digests: `emit` `0399124c5aa8aeff7bc1be9a38b3493e6ee157ad4c5840e8db7d0a
 
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target has run under this freeze, and the
 freeze is a byte pin, not an egress guarantee. Coverage remains **254/898**.
+
+## XCII.303 — re-freeze after the dependency non-empty fallback
+
+XCII.303 made the dependency-addressed reduced answer conservative: it is emitted only when
+the selector's closure (seeded from the raw tactic **and** its route-support files) keeps no
+`bridge.ml` phrase; a non-empty closure falls back to the full bridge (see
+`research/receipts/xcii303-dependency-nonempty-fallback.md`). The release binary changed, so the
+XCII.301 pin became stale. The prior freeze is preserved as
+`research/sealed/frozen-superseded-06c608e.json`. Re-frozen on the XCII.303 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          58          60           0           7          66
+Swap:            125          59          65
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 15.69s
+cap.sh: group=3624945 rc=0 sampled_group_peak_rss_kb=2744488 max_process_vmhwm_kb=1945568
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen_xcii303.json
+freeze_sealed_engine: wrote /tmp/frozen_xcii303.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ cmp research/sealed/frozen.json /tmp/frozen_xcii303.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.301) | new (XCII.303) |
+|---|---|---|
+| `emit` | `0399124c5aa8…` | `3a72abc2fbea…` |
+| `emit_x86` | `2914a0881422…` | `5738b28a8be4…` |
+
+Full new digests: `emit` `3a72abc2fbeadea6c777069fa02965572e1f2eb04166db05adcc308a39d03d7a`
+(5,364,560 B), `emit_x86` `5738b28a8be447ef17956a89cf73ca379a2dc8d4cf23cc8c4eca7ef80825d7f6`
+(5,217,096 B). `manifest_sha256` `4437f90f…` (the manifest did not change); `egress: unverified`.
+
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target has run under this freeze, and
+the freeze is a byte pin, not an egress guarantee. Coverage remains **254/898**. The seven
+XCII.301 default answers and all 210 flagless default emissions are byte-identical to before.
