@@ -15917,7 +15917,7 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}).
 
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
-- [~] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
+- [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
   corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,
   division by a word, Montgomery reduction (from the receiver's strata). — **Arithmetic core done
   (XCII.317).** `tools/muladd_check.ml` proves `MULADD_DIVMOD`, `MULADD_STEP`,
@@ -15934,7 +15934,14 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   skeleton with the invariant `10*(Σ_{j<i} B^j z_j) + d = Σ_{j<i} B^j z'_j + B^i carry`. Capture:
   **`Residual`, 5 subgoals** — exit `lowdigits`/`highdigits` split, forward step, backward step,
   entry/base, zero-trip. The default `muladd_const` path still refuses (rc=1, no output); goldens
-  unchanged. **Remaining:** discharge the 5 residuals (forward fold + exit split first).
+  unchanged. **Remaining:** discharge the 5 residuals (forward fold + exit split first). — **Closed on
+  the exposed analogue (XCII.318–322).** The `muladd_const` route now discharges the exit
+  `lowdigits`/`highdigits` split, the forward fold (`MULADD_FOLD_N` + decoded multiplier), the
+  backward step, the entry/base case and the zero-trip case; `x86.bignum_muladd10` is accepted by the
+  official evaluator and is dependency-closed (XCII.321, XCII.321 replay in
+  `xcii25-dependency-closed-replay.json`), and the object-driven and `--task` paths emit identical
+  bytes (XCII.322). **Scope:** this is an **in-sample** development analogue, not independent
+  synthesis; the sealed ARM `muladd10` was never probed.
 - [ ] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
   with a firing noop control before the pilot is run.
 
