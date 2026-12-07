@@ -269,3 +269,42 @@ before that gate is a guaranteed zero by construction and must not be reported a
 **What this does not change.** The target set, the manifest digest, the pre-registered endpoint and
 the strata predictions are unchanged. This section adds a development-discipline rule and a
 disclosure; it does not alter the experiment.
+
+## 14. Upstream-proof read status and Pilot A labelling (XCII.333)
+
+**The fact, recorded before any further claim.** During XCII.324 the x86 `madd` work read
+`.bench/s2n-bignum/x86/proofs/bignum_muladd10.ml` to understand the accumulator rotation and the
+carry roles; XCII.327 read it again and its backend map cites the file's block structure. Both
+receipts record this. The read was of an **exposed** task, which §13 permits; it is not a sealed
+probe. It nevertheless settles how the result may be labelled.
+
+**Consequence for `arm.bignum_muladd10` (Pilot A).** The accepted `x86.bignum_muladd10` route is the
+same operation as the sealed `arm.bignum_muladd10`. Its same-op sibling's human proof was read
+during development. Therefore:
+
+- the `arm.bignum_muladd10` outcome in Pilot A is **cross-ISA transfer from a route whose same-op
+  sibling proof was read**. It is not blind discovery and must not be reported as one;
+- the XCII.323 dry-run gate pass is a **form** pass — observed `strict-closed` records and a noop
+  control that fires — on a development analogue. It does **not** satisfy the S2 stratum gate for
+  the sealed operation. S2 must be passed again on a **different op** (T11.54.1.3);
+- Pilot A stays "exposure-disclosed" in every table. It may report cross-ISA transfer, cost and
+  assurance; it may not carry an independent-synthesis claim.
+
+**Pilot B.** The clean experiment must use operations **disjoint from Pilot A and from every
+development analogue** (including the `madd`, `muladd10`, division and Montgomery families already
+touched), with the no-probe rule in force from its first commit (T11.54.5.1). Only Pilot B can
+carry the blind claim.
+
+**The three levels, stated so a table cannot blur them.**
+
+- **L1** — the target's own proof is not read at run time. The benchmark's formal requirement;
+  Tekmerion meets it for every accepted row.
+- **L2** — the target's family proofs were not read during development. Pilot A does **not** meet
+  this for the `muladd10` op; Pilot B is the experiment that can.
+- **L3** — the invariant comes from decoded structure or discovery, not a template learned from a
+  human proof. Across the two accepted loop routines the discovered column is one (madd P3), and
+  XCII.289 showed it was not causally necessary there. This is the open research claim.
+
+**What this does not change.** The 12 targets, the manifest digest, the endpoint and the strata are
+unchanged. This section records a read status and a labelling rule; it does not alter the
+experiment.

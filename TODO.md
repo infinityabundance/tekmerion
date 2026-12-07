@@ -16109,24 +16109,28 @@ existing T11.49/T11.53 items rather than duplicating their text.
 5. T11.54.9 (industrial programme) after the research gates.
 
 ## T11.54.1 — P0: provenance, attestation and read status
-- [ ] **T11.54.1.1** Correct the `x86.bignum_muladd10` `forward-fold` provenance. XCII.320 says
+- [~] **T11.54.1.1** Correct the `x86.bignum_muladd10` `forward-fold` provenance. XCII.320 says
   `MULADD_FOLD_N` is **not** used by the successful closure (the live proof uses the per-limb
   congruence / `X86_ACCSIM_TAC` + `CONG_IMP_EQ` argument), yet XCII.323 labels `forward-fold` as
   `certified-template` / `MULADD_FOLD_N`. Correct the ledger label in `src/tools/certificate.rs` and
   append a numbered correction to `xcii323-strict-dryrun.md`; record the actual closing mechanism.
-  Requires a build to regenerate the ledgers, so the source change is gated (see T11.54.11).
+  Requires a build to regenerate the ledgers, so the source change is gated (see T11.54.11). —
+  **Receipt correction done (XCII.333):** `xcii323-strict-dryrun.md` §10 withdraws the
+  `MULADD_FOLD_N` label and records the honest breakdown (`certified-template=1, templated=5`).
+  **Source + ledger rebinding pending** (build-gated).
 - [x] **T11.54.1.2** Record the read status of `x86.bignum_muladd10`'s upstream human proof
-  **today**, before any further claim. — **Done (XCII.332).** The XCII.324 and XCII.327 subagents
+  **today**, before any further claim. — **Done (XCII.333).** The XCII.324 and XCII.327 subagents
   read `.bench/s2n-bignum/x86/proofs/bignum_muladd10.ml` for reference. Therefore the
   `arm.bignum_muladd10` outcome in Pilot A cannot be a blind-discovery claim: it is **cross-ISA
   transfer from a route whose same-op sibling proof was read**. `research/protocols/tekmerion-sealed.md`
   §14 records this, and the Pilot A labelling is updated.
-- [ ] **T11.54.1.3** Label Pilot A's `arm.muladd10` result as **cross-ISA transfer**, not discovery;
-  pass the S2 dry-run gate again on a **different op** (not the sealed op's same-op sibling).
+- [~] **T11.54.1.3** Label Pilot A's `arm.muladd10` result as **cross-ISA transfer**, not discovery;
+  pass the S2 dry-run gate again on a **different op** (not the sealed op's same-op sibling). —
+  **Labelling rule recorded (XCII.333, protocol §14); the different-op S2 pass is still open.**
 - [ ] **T11.54.1.4** Keep the no-probe rule in force; any new exposure is appended to protocol §13.
-- [x] **T11.54.1.5** Commit the intermediate-count harness. — **Done (XCII.332).**
+- [x] **T11.54.1.5** Commit the intermediate-count harness. — **Done (XCII.333).**
   `tools/xcii319_try_muladd.sh` is the committed form of `.bench/try_muladd.sh`; the 5→1 sequence is
-  reproducible from the tree.
+  reproducible from the tree, and the query is read from `.bench/problems.json` rather than `/tmp`.
 
 ## T11.54.2 — P0: certificate evidence strength
 - [x] **T11.54.2.1** Split `tools/strict_endpoint.py` output by construction level
