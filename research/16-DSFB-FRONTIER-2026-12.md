@@ -35,6 +35,12 @@ record. Every figure here is receipted.
   (`research/receipts/xcii281-madd-cost.md`).
 - **Executable assurance: partial.** A first-class certificate ledger and a ledger-driven strict
   endpoint counter exist (XCII.280/287); the Rust checker refinement remains open (T11.49.8.1).
+- **Dependency-addressed assembly is now the default.** 141 of the 210 generated accepted answers
+  reference no `bridge.ml` binding (including route support); they now inline no bridge at all, and
+  the reduced answers are **141/141 judge-attested `OK`** (XCII.302 + XCII.305), with aggregate size
+  72,418,576 B → 27,353,296 B. The 25 non-empty and 44 solver-assisted answers are byte-identical to
+  before. This changes artifacts, not coverage (254/898); receipts `xcii295`, `xcii297`, `xcii299`,
+  `xcii300`, `xcii302`, `xcii303`, `xcii304`, `xcii305`.
 
 ---
 
