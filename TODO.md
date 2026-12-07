@@ -16148,9 +16148,13 @@ existing T11.49/T11.53 items rather than duplicating their text.
   applications, not only replace the whole tactic with `ALL_TAC`.
 - [ ] **T11.54.2.4** `MULADD_FOLD_N` must be causally applied (observable application, ledger
   record, firing control) before any "general fold theorem closed the loop" claim.
-- [ ] **T11.54.2.5** Current-evidence resolver: fold validated identity-rebinding events over the
+- [x] **T11.54.2.5** Current-evidence resolver: fold validated identity-rebinding events over the
   historical records, rejecting conflicting replacements, stale identities and missing evidence
-  (XCII.329/330 reads an accepted-identity audit; it is not yet a resolver over events).
+  (XCII.329/330 reads an accepted-identity audit; it is not yet a resolver over events). — **Done
+  (XCII.335).** `tools/current_evidence.py` folds the 142 extension rows with 0 rejections over 255
+  accepted tasks, refuses unknown/stale/conflicting/malformed events (10 self-test cases), and
+  reproduces the committed accepted-identity audit exactly. Receipt:
+  `research/receipts/xcii335-current-evidence-resolver.md`.
 - [ ] **T11.54.2.6** Permanent `expected-statements.csv` row for `x86.bignum_muladd10` (digest
   `3a8adf1b…`, XCII.323 §5) after the canonical `--statement-from-problems` derivation.
 
