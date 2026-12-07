@@ -19617,6 +19617,7 @@ fn build_short(
                     let tactic = muladd_const_partial_tactic(
                         arch, &spec, &exec, &plan, &steps, &regs, &query,
                     )?;
+                    let tactic = strict_cert_wrap(&tactic);
                     return Ok((spec, obj, tactic, ret_step));
                 }
                 // XCII.321: the same tactic is emitted on the default
@@ -19627,6 +19628,7 @@ fn build_short(
                     let tactic = muladd_const_answer_tactic(
                         arch, &spec, &exec, &plan, &steps, &regs, &query,
                     )?;
+                    let tactic = strict_cert_wrap(&tactic);
                     return Ok((spec, obj, tactic, ret_step));
                 }
                 let tail_detail = if tails.is_empty() {
@@ -29247,6 +29249,7 @@ fn write_certificate_ledger(
     task: &str,
     op: &str,
     tactic: &str,
+    route: crate::tools::certificate::AnswerRoute,
 ) -> std::result::Result<(), String> {
     let ledger = crate::tools::certificate::build_answer_ledger(
         arch,
@@ -29254,6 +29257,7 @@ fn write_certificate_ledger(
         op,
         tactic,
         strict_cert_requested(),
+        route,
     );
     let p = Path::new(path);
     if let Some(parent) = p.parent() {
@@ -29497,8 +29501,15 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     .map_err(EmitError::Other)?;
     if let Some(path) = &args.certificates_out {
         if args.mode == "answer" {
-            write_certificate_ledger(path, "arm", &info.task, &op, &text)
-                .map_err(EmitError::Other)?;
+            write_certificate_ledger(
+                path,
+                "arm",
+                &info.task,
+                &op,
+                &text,
+                crate::tools::certificate::AnswerRoute::Generic,
+            )
+            .map_err(EmitError::Other)?;
         }
     }
     println!(
@@ -29607,7 +29618,17 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     .map_err(EmitError::Other)?;
     if let Some(path) = &args.certificates_out {
         if args.mode == "answer" {
-            write_certificate_ledger(path, "x86", &info.task, &op, &text)
+            // XCII.323: classify the route from the decoded conclusion, not the
+            // benchmark task id, so the per-obligation records follow the route
+            // the emitter actually took.
+            let route = match &info.spec.conclusion {
+                Conclusion::VariableArith {
+                    form: VarArith::MulAddConst,
+                    ..
+                } => crate::tools::certificate::AnswerRoute::MulAddConst,
+                _ => crate::tools::certificate::AnswerRoute::Generic,
+            };
+            write_certificate_ledger(path, "x86", &info.task, &op, &text, route)
                 .map_err(EmitError::Other)?;
         }
     }

@@ -324,3 +324,41 @@ Full new digests: `emit` `c6fe646e008e8064c7bc01000296571dec2f5c12365060cb510fd3
 `4437f90f…` (the frozen target selection did not change); `egress: unverified`.
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and
 the sealed ARM `muladd10` was **not** probed.
+
+## XCII.323 — re-freeze after the strict `muladd_const` route
+
+XCII.323 applies the generic `strict_cert_wrap` to the decoded `muladd_const` close and adds the
+five per-obligation ledger records, so both release engine binaries changed and the XCII.322 pin
+became stale. The superseded freeze is preserved as
+`research/sealed/frozen-superseded-8a552a3.json` (the `8a552a3` commit that produced it; it
+carried `emit` `c6fe646e…` / `emit_x86` `61c6a05f…`). Re-frozen on the XCII.323 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          81          12           0          31          43
+$ tools/cap.sh 12G -- cargo build --release --offline --bin emit --bin emit_x86
+    Finished `release` profile [optimized] target(s) in 15.53s
+cap.sh: group=1063785 rc=0 sampled_group_peak_rss_kb=1937648 max_process_vmhwm_kb=1946544
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1064461 rc=0 sampled_group_peak_rss_kb=28940 max_process_vmhwm_kb=42264
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/x323/frozen2.json
+freeze_sealed_engine: wrote /tmp/x323/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1064500 rc=0 sampled_group_peak_rss_kb=28628 max_process_vmhwm_kb=42028
+$ cmp research/sealed/frozen.json /tmp/x323/frozen2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.322) | new (XCII.323) |
+|---|---|---|
+| `emit` | `c6fe646e008e…` | `433456bfec94…` |
+| `emit_x86` | `61c6a05fcf77…` | `056adc35c2dc…` |
+
+Full new digests: `emit` `433456bfec94a446a9f02fbc8d6a55772ee63430ab6d09d5e3ae6a68b694fb7c`
+(5,419,184 B), `emit_x86` `056adc35c2dcd26c18e63eb703f2b50e5b385a210139fe62275ab04091201a72`
+(5,276,032 B). `frozen.json` sha256 is
+`c78af15e81a1fabd62defea5b2234cb4a0be2ba7e998c539d2ea824d18ce5fc9`; `manifest_sha256` is
+`4437f90f…` (the frozen target selection did not change); `egress: unverified`.
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and
+the sealed ARM `muladd10` was **not** probed.

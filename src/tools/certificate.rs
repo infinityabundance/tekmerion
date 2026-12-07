@@ -368,18 +368,36 @@ fn arithmetic_close_record(
     )
 }
 
+/// The decoded arithmetic route an answer was emitted from.
+///
+/// Classification is by the parsed `Conclusion`, never by the benchmark task id,
+/// so a record set is a property of the route and not of the task registry. The
+/// emitter derives this token from `info.spec.conclusion` after the body has
+/// decoded; a task id alone can never select it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnswerRoute {
+    /// Every route other than the decoded `muladd_const` close.
+    Generic,
+    /// The decoded `VarArith::MulAddConst` close (the exposed x86 analogue).
+    MulAddConst,
+}
+
 /// Build the ledger emitted with an answer.
 ///
 /// Every answer carries one `arithmetic-close` record. The `madd` answer also
 /// carries the three obligations recorded in
-/// `research/axis-a/madd-obligations.json`. Other operations carry only the
-/// arithmetic close: their per-obligation provenance is deferred (T11.50.5.1).
+/// `research/axis-a/madd-obligations.json`. An answer decoded from the
+/// `muladd_const` route (XCII.323) carries five additional obligation records
+/// for the same artifact, all sharing the artifact digest and the strict flag.
+/// Other operations carry only the arithmetic close: their per-obligation
+/// provenance is deferred (T11.50.5.1).
 pub fn build_answer_ledger(
     arch: &str,
     task: &str,
     op: &str,
     tactic: &str,
     strict: bool,
+    route: AnswerRoute,
 ) -> CertificateLedger {
     let digest = crate::tools::sha256::hex(tactic.as_bytes());
     let mut records = vec![arithmetic_close_record(arch, task, op, &digest, strict)];
@@ -415,6 +433,41 @@ pub fn build_answer_ledger(
                 adjudication,
             ));
         }
+    } else if route == AnswerRoute::MulAddConst {
+        // XCII.323: the decoded `muladd_const` close has five named components.
+        // The forward fold is the kernel-checked `MULADD_FOLD_N`; the other four
+        // are templated, and none of them carries a discovered ghost in the
+        // emitted zero-trip branch (so `zero-trip` stays `Templated`). Insertion
+        // order is fixed and deterministic.
+        let adjudication = if strict {
+            Adjudication::Pending
+        } else {
+            Adjudication::NotRun
+        };
+        let obligations: [(&str, Provenance, &str); 5] = [
+            ("entry-base", Provenance::Templated, "entry-base"),
+            (
+                "forward-fold",
+                Provenance::CertifiedTemplate,
+                "MULADD_FOLD_N",
+            ),
+            ("backward-step", Provenance::Templated, "backward-step"),
+            ("exit-split", Provenance::Templated, "exit-split"),
+            ("zero-trip", Provenance::Templated, "zero-trip"),
+        ];
+        for (suffix, provenance, certificate) in obligations {
+            records.push(CertificateRecord::new(
+                format!("{arch}.{op}.{suffix}"),
+                task.to_string(),
+                op.to_string(),
+                arch.to_string(),
+                provenance,
+                certificate.to_string(),
+                digest.clone(),
+                strict,
+                adjudication,
+            ));
+        }
     }
     CertificateLedger {
         schema: SCHEMA.to_string(),
@@ -429,7 +482,14 @@ mod tests {
     const TASK: &str = "arm.bignum_madd.BIGNUM_MADD_CORRECT";
 
     fn sample() -> CertificateLedger {
-        build_answer_ledger("arm", TASK, "madd", "the emitted tactic\n", true)
+        build_answer_ledger(
+            "arm",
+            TASK,
+            "madd",
+            "the emitted tactic\n",
+            true,
+            AnswerRoute::Generic,
+        )
     }
 
     #[test]
@@ -613,6 +673,7 @@ mod tests {
             "add",
             "t",
             false,
+            AnswerRoute::Generic,
         );
         assert_eq!(ledger.records.len(), 1);
         assert_eq!(ledger.records[0].obligation, "arm.add.arithmetic-close");
@@ -629,10 +690,88 @@ mod tests {
             "add",
             tactic,
             false,
+            AnswerRoute::Generic,
         );
         assert_eq!(
             ledger.records[0].artifact_digest,
             crate::tools::sha256::hex(tactic.as_bytes())
+        );
+    }
+
+    #[test]
+    fn muladd_const_route_has_six_strict_records_and_round_trips() {
+        let tactic = "the decoded muladd answer\n";
+        let ledger = build_answer_ledger(
+            "x86",
+            "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+            "muladd10",
+            tactic,
+            true,
+            AnswerRoute::MulAddConst,
+        );
+        assert_eq!(ledger.records.len(), 6);
+        let digest = crate::tools::sha256::hex(tactic.as_bytes());
+        let expected = [
+            (
+                "x86.muladd10.arithmetic-close",
+                Provenance::CertifiedTemplate,
+                "arithmetic-close",
+            ),
+            (
+                "x86.muladd10.entry-base",
+                Provenance::Templated,
+                "entry-base",
+            ),
+            (
+                "x86.muladd10.forward-fold",
+                Provenance::CertifiedTemplate,
+                "MULADD_FOLD_N",
+            ),
+            (
+                "x86.muladd10.backward-step",
+                Provenance::Templated,
+                "backward-step",
+            ),
+            (
+                "x86.muladd10.exit-split",
+                Provenance::Templated,
+                "exit-split",
+            ),
+            ("x86.muladd10.zero-trip", Provenance::Templated, "zero-trip"),
+        ];
+        for (record, (obligation, provenance, certificate)) in ledger.records.iter().zip(expected) {
+            assert_eq!(record.obligation, obligation);
+            assert_eq!(record.provenance, provenance);
+            assert_eq!(record.certificate, certificate);
+            assert_eq!(record.artifact_digest, digest);
+            assert!(record.strict);
+            assert_eq!(record.adjudication, Adjudication::Pending);
+        }
+        // Every record carries the same artifact digest and strict flag.
+        assert!(ledger.records.iter().all(|r| r.artifact_digest == digest));
+        // The canonical form round-trips byte-identically.
+        let first = ledger.render();
+        let parsed = CertificateLedger::parse(first.as_bytes()).expect("parses");
+        assert_eq!(parsed.records.len(), 6);
+        assert_eq!(first, parsed.render());
+    }
+
+    #[test]
+    fn a_task_id_alone_does_not_select_the_muladd_route() {
+        // The route token is explicit: a muladd task id with the generic route
+        // gets only the arithmetic close, proving classification is not by id.
+        let ledger = build_answer_ledger(
+            "x86",
+            "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+            "muladd10",
+            "t",
+            true,
+            AnswerRoute::Generic,
+        );
+        assert_eq!(ledger.records.len(), 1);
+        assert_eq!(
+            ledger.records[0].obligation,
+            "x86.muladd10.arithmetic-close"
         );
     }
 }
