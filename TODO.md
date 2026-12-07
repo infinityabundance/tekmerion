@@ -15547,11 +15547,16 @@ reviews and what is already done.
   it and must be recorded the same way.
 
 #### T11.50.1 — Object-driven construction entry point (P0)
-- [ ] **T11.50.1.1** Replace task-name dispatch with `construct(object, specification, context,
+- [~] **T11.50.1.1** Replace task-name dispatch with `construct(object, specification, context,
   budget) -> ConstructionOutcome`, dispatching on control-flow/loop structure, register/memory
   transition relations, arithmetic conservation laws, carry/borrow dependencies,
   specification-derived obligations and available certificate constructors — not on the
-  benchmark task id.
+  benchmark task id. — **First milestone done (XCII.271):** `--query <file>` and `--theorem <name>`
+  let the query and theorem come from external files; `arm.bignum_add` reproduces `fec6d538…` from
+  them with the same guard. **Remaining:** resolve the object from an explicit path and derive `op`
+  from structure (no `--task`) so construction is fully task-name independent. Note: XCII.271
+  postdates the XCII.269 freeze, so the freeze is superseded and must be re-taken after the
+  object-driven work, before the pilot.
 - [ ] **T11.50.1.2** Establish semantic equivalence under symbol renaming: a routine with
   renamed symbols but the same semantics/specification must produce equivalent obligations.
 - [ ] **T11.50.1.3** This unblocks the pilot's second blocker (T11.48.1); the first is queries
