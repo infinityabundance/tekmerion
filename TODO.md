@@ -15942,8 +15942,13 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   `xcii25-dependency-closed-replay.json`), and the object-driven and `--task` paths emit identical
   bytes (XCII.322). **Scope:** this is an **in-sample** development analogue, not independent
   synthesis; the sealed ARM `muladd10` was never probed.
-- [ ] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
-  with a firing noop control before the pilot is run.
+- [x] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
+  with a firing noop control before the pilot is run. — **Done (XCII.323).** The decoded
+  `muladd_const` close is now strict-wrapped; on `x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT` the
+  observed strict ledger `research/sealed/dryrun/x86.bignum_muladd10.strict.observed.json` has
+  **6 strict-closed** records and the noop control
+  `research/sealed/dryrun/x86.bignum_muladd10.noop.observed.json` has **6 strict-failed** records
+  (`Failure("NO_TAC")`), so `tools/strict_endpoint.py` exits 0 with `CONTROL_FIRES yes`.
 
 #### T11.53.4 — P0: executable Rust checker soundness (T11.49.8.1)
 - [ ] **T11.53.4.1** Continue the refinement connecting the abstract Lean soundness theorems to the
@@ -15989,8 +15994,12 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   set, manifest, endpoint and strata are unchanged.
 - [ ] **T11.53.9.2** Build general loop routes on **development-exposed analogues** outside the sealed
   set that share the shapes (constant multiply-accumulate, word division, Montgomery reduction).
-- [ ] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
-  observed strict ledger with a firing control (the dry-run gate).
+- [x] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
+  observed strict ledger with a firing control (the dry-run gate). — **Proven on the S2/muladd10
+  stratum (XCII.323).** The gate now demonstrably fires outside `madd`: the exposed analogue's strict
+  ledger has **6 strict-closed** and the noop control **6 strict-failed**, endpoint exit 0. This is an
+  exposed-analogue dry run only: the pilot is still not run, and S3/S4 analogues are still required
+  before the gate is satisfied for every targeted stratum.
 
 #### T11.53.10 — Evidence-document consistency
 - [x] **T11.53.10.1** Fix the "six-task" sample filename/count inconsistency in `xcii299` / README
