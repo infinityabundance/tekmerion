@@ -12210,10 +12210,14 @@ const MULADD_FOLD_N_HELPER: &str = r"let MULADD_FOLD_N = prove
 /// ```
 ///
 /// together with the untouched high tail `highdigits n i`, and applies the
-/// decoded `ENSURES_WHILE_UP_TAC`.  The per-limb fold induction, the exit
-/// `lowdigits`/`highdigits` split and the zero-trip case are left as explicit
-/// residual subgoals; the tactic is never emitted on the default path (which
-/// still refuses) and is never judged `OK`.
+/// decoded `ENSURES_WHILE_UP_TAC`.  The forward step (XCII.320) ghosts the
+/// incoming carry and the prefix value, splits the high tail at `i`/`i+1`, and
+/// reads both memory regions as byte components; the store at `z[i]` is
+/// orthogonal to the prefix and the tail, so the state-update machinery carries
+/// those reads across the body.  The stored digit and the outgoing carry are
+/// then related to the decoded limb by the same per-limb division identity the
+/// upstream proof uses.  The tactic is never emitted on the default path (which
+/// still refuses).
 #[allow(clippy::too_many_arguments)]
 fn muladd_const_partial_tactic(
     arch: &str,
@@ -12341,6 +12345,15 @@ fn muladd_const_partial_tactic(
         })?;
     let entry_steps = plan.head_step;
     let body_steps = plan.test_step - plan.head_step;
+    // The multiply-accumulate carry chain accumulates at three body steps: the
+    // `mul` (ordinal in the executed body), the `add` that consumes the carry
+    // (immediately after the `mul`), and the `adc <high>,0` that folds the low
+    // add's carry out (immediately after the store).  The decoded step indices
+    // are relative to the limb load, so these are read off the plan, not the
+    // routine name.
+    let mul_rel = decoded.mul_step - decoded.load_step + 1;
+    let add_rel = mul_rel + 1;
+    let adc_rel = decoded.store_step - decoded.load_step + 2;
     let back_steps = plan.tail_step - plan.test_step + 1;
     let exit_steps = plan.ret_step - plan.test_step;
     if exit_steps < 2 {
@@ -12381,16 +12394,37 @@ fn muladd_const_partial_tactic(
          ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[ADD_CLAUSES]"
     );
     let forward = format!(
-        "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
-         SUBGOAL_THEN `i:num < {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+        "FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2)) THEN \
+         ANTS_TAC THENL [UNDISCH_TAC `~({count} = 0)` THEN ARITH_TAC; DISCH_TAC] THEN \
+         X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+         GHOST_INTRO_TAC `c:num` `\\s. val(read {carry} s)` THEN \
+         GHOST_INTRO_TAC `l:num` `bignum_from_memory({result},i)` THEN \
+         BIGNUM_TERMRANGE_TAC `i:num` `l:num` THEN \
+         REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN \
          GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
          ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
          REWRITE_TAC[ARITH_RULE `{count} - i - 1 = {count} - (i + 1)`] THEN \
          REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
-         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
-         REWRITE_TAC(!simulation_precanon_thms) THEN \
-         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{body_steps}) THEN \
-         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[WORD_ADD] THEN ALL_TAC"
+         X86_ACCSIM_TAC CORE [{mul_rel};{add_rel};{adc_rel}] (1--{body_steps}) THEN \
+         REWRITE_TAC[GSYM WORD_ADD] THEN \
+         MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `2 EXP (64 * (i + 2))` THEN \
+         REWRITE_TAC[EXP_ADD; LEFT_ADD_DISTRIB] THEN \
+         CONV_TAC(ONCE_DEPTH_CONV NUM_MULT_CONV) THEN REPEAT CONJ_TAC THENL \
+         [ MATCH_MP_TAC(ARITH_RULE `l < e /\\ e * (2 EXP 64 * s + t + 1) <= e * 2 EXP 128 ==> (e * 2 EXP 64) * s + l + e * t < e * 2 EXP 128`) THEN \
+           ASM_REWRITE_TAC[LE_MULT_LCANCEL; EXP_EQ_0; ARITH_EQ] THEN ASM BOUNDER_TAC[]; \
+           MATCH_MP_TAC(ARITH_RULE `l < 2 EXP 64 * e /\\ {addend_var} < 2 EXP 64 /\\ 2 EXP 64 * 1 <= 2 EXP 64 * e ==> {a} * l + {addend_var} < e * 2 EXP 128`) THEN \
+           ASM_SIMP_TAC[LE_MULT_LCANCEL; EXP_EQ_0; ARITH_EQ; LE_1] THEN \
+           REWRITE_TAC[GSYM EXP_ADD; ARITH_RULE `64 + 64 * i = 64 * (i + 1)`] THEN \
+           REWRITE_TAC[LOWDIGITS_BOUND]; \
+           REWRITE_TAC[LOWDIGITS_CLAUSES; ARITH_RULE `{a} * (e * h + l) + {addend_var} = e * {a} * h + {a} * l + {addend_var}`]] THEN \
+         SUBST1_TAC(SYM(ASSUME`2 EXP (64 * i) * c + l = {a} * lowdigits {original} i + {addend_var}`)) THEN \
+         MATCH_MP_TAC(NUMBER_RULE `(w * s + t == {a} * d + c) (mod ww) ==> ((e * w) * s + l + e * t == e * {a} * d + e * c + l) (mod (e * ww))`) THEN \
+         ONCE_REWRITE_TAC[GSYM VAL_WORD_BIGDIGIT] THEN \
+         REWRITE_TAC[REAL_CONGRUENCE] THEN CONV_TAC NUM_REDUCE_CONV THEN \
+         REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN \
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN \
+         ASM_SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64] THEN REAL_INTEGER_TAC"
     );
     let back = format!(
         "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
@@ -12438,7 +12472,7 @@ fn muladd_const_partial_tactic(
         counter, base, m, a, mult_reg, carry, decoded.addend, decoded.result, exit, head, test, invariant
     );
     println!(
-        "PARTIAL_OMITTED form=muladd_const markers=[forward-step: post-body fold arithmetic + memory-frame bridge] reason=the per-limb fold's memory-frame bridge is not discharged; zero-trip, entry, backward and exit are rendered"
+        "PARTIAL_CLOSED form=muladd_const markers=[forward-step: ghosted prefix/tail memory frames + per-limb digit/carry congruence] reason=the ghosted prefix and tail byte reads are carried through the store as orthogonal components, so the forward step closes and the emitted partial tactic has no residual; zero-trip, entry, backward, forward and exit are rendered"
     );
     let _ = exec;
     Ok(format!(
