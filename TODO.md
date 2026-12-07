@@ -15927,7 +15927,14 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   emitter route (decoded per-limb plan + invariant + final high-digits return) on the exposed
   analogue `x86.bignum_muladd10` (and `x86.bignum_divmod10`/`x86.bignum_cdiv_exact` are also exposed).
   The sealed ARM `muladd10` must not be probed; it is reached only by the registered run if the
-  general route closes the exposed analogue.
+  general route closes the exposed analogue. — **Typed partial route (XCII.318).**
+  `arith_derive::decode_muladd_const` recovers every role from the step stream (counter R8, base RSI,
+  stride 8, multiplier 10, carry RCX, accumulator RAX, high RDX, addend d, return RAX, exit 0x31);
+  `--mode partial` emits a 1,575-byte tactic carrying `MULADD_FOLD_N` and an `ENSURES_WHILE_UP_TAC`
+  skeleton with the invariant `10*(Σ_{j<i} B^j z_j) + d = Σ_{j<i} B^j z'_j + B^i carry`. Capture:
+  **`Residual`, 5 subgoals** — exit `lowdigits`/`highdigits` split, forward step, backward step,
+  entry/base, zero-trip. The default `muladd_const` path still refuses (rc=1, no output); goldens
+  unchanged. **Remaining:** discharge the 5 residuals (forward fold + exit split first).
 - [ ] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
   with a firing noop control before the pilot is run.
 
