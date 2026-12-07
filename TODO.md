@@ -15866,3 +15866,96 @@ Still open after this cycle (unchanged from T11.50.8): T11.49.3.1 (`MATCH_MP` wi
 T11.49.9.1 (broader DSFB ablation), T11.49.10.1 (dependency-addressed support assembly),
 T11.50.3.4/.5 (effect-ordering pin, writeback regression), and the pilot itself (routes now named
 but not closed).
+
+### T11.53 Intake 2026-12-07 (XCII.306 assessment + follow-up review)
+
+Append-only. Every item from both pasted reviews is recorded here with an owner. State at intake:
+`staging`; coverage 254/898; 210 generated current-default artifacts judge-attested `OK`
+(XCII.313); 141 reduced-default answers; 183 test blocks green.
+
+#### T11.53.0 — Facts of record
+- [x] **T11.53.0.1** The dependency-closure replay ledger binds historical full-bridge hashes; the
+  reduced defaults differ. Census at intake: **141 of 210 generated answers mismatch** the replay
+  `answer_sha256`; **69 match** (25 NonEmpty + 44 SAT, full bridge); 44 transplanted are not
+  emitter-generated. The `254/254` headline therefore describes the historical artifacts, not the
+  current reduced defaults. (Receipt to be written with the replay.)
+- [x] **T11.53.0.2** The 25 `half`/`triple` NonEmpty answers are **solver-assisted** (their kept set
+  reaches `BRIDGE_FINISH_KEEP_TAC` → `CSAT_TAC`), so the full bridge is required; they are not
+  reducible algebraic closes (XCII.312).
+- [ ] **T11.53.0.3** The `madd` cost receipt's W·C-as-inference-cost sentence is wrong: `W*C` is a
+  provenance/contamination label, not an inference charge. The excess is ~3.94 M inferences. Correct
+  the receipt (append-only) and replace the claim with the two located suspects.
+
+#### T11.53.1 — P0: reconcile dependency closure with the reduced identities
+- [x] **T11.53.1.1** Hash-difference census of the replay ledger vs the current defaults — **done
+  at intake**: 141 mismatches, 69 matches, 44 transplanted.
+- [ ] **T11.53.1.2** Replay every mismatching artefact (141) in the genuine stamped s2n-bignum
+  session (no cheat prefix), recording PASS, `nhyps=0`, `nfrees=0`, mask `[1,2,3]`, and the new
+  `answer_sha256`.
+- [ ] **T11.53.1.3** Append the results as an `xcii314_extension` to
+  `research/receipts/xcii25-dependency-closed-replay.json`; record explicit identity-rebinding /
+  supersession events for each changed hash (append-only; do not rewrite history).
+- [ ] **T11.53.1.4** Derive the current dependency-closure headline from **matching identities only**;
+  until the replay completes, report it as `69/254 current-identity; 185 historical-identity` (or the
+  exact split the census supports), not a bare 254/254.
+
+#### T11.53.2 — P0: x86 `madd` through the shared machinery
+- [ ] **T11.53.2.1** Derive the loop-carried quantities from SSA-style def-use across the back-edge,
+  distinguishing the arithmetic accumulator from the physical registers live between iterations.
+  This is the reviewer's suggested route to the current obstruction.
+- [ ] **T11.53.2.2** Model the per-pass accumulator rotation (`mov r13,r14; mov r14,r15`) so the inner
+  defect operator sees a covered window; then the store-conservation close.
+- [ ] **T11.53.2.3** Keep the offset-aware weighted renderer (`B^(counter−1)`) and the role-X decode
+  as the shared representation (`W = B^(i+δ)`, δ ∈ {0,−1}).
+
+#### T11.53.3 — P0: close the first sealed target via object-driven construction
+- [ ] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
+  corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,
+  division by a word, Montgomery reduction (from the receiver's strata).
+- [ ] **T11.53.3.2** Gate on a dry run: the exposed analogue must produce an observed strict ledger
+  with a firing noop control before the pilot is run.
+
+#### T11.53.4 — P0: executable Rust checker soundness (T11.49.8.1)
+- [ ] **T11.53.4.1** Continue the refinement connecting the abstract Lean soundness theorems to the
+  executing Rust checker; scope a first concrete checked fragment.
+
+#### T11.53.5 — P1: reduce ARM `madd` inference cost below Harrison
+- [ ] **T11.53.5.1** Run the **strict** (no `TRY`) variant through the same inference counter and
+  profile per phase; test the two suspects (failed guarded branches; 766/591-hypothesis contexts).
+- [ ] **T11.53.5.2** Target: eliminate >= 53.9% of the 7,318,388 theorem-body inferences. Evaluate
+  the state-free `MATCH_MP` pattern (small contexts, no speculative branches) as the fix.
+
+#### T11.53.6 — P1: wire arbitrary-limb mathematics into the live emitter
+- [ ] **T11.53.6.1** Use `ACC_FOLD_RADIX`/`ACC_FOLD_N` (XCII.264, checked `hyps=0`) in the accumulator
+  close as a deliberate library-change event (new goldens, capture, rebind, re-freeze).
+
+#### T11.53.7 — P1: DSFB/FRF causal benefits on unfamiliar routines
+- [ ] **T11.53.7.1** Record the XCII.289 critique: the baseline withheld the ledger but emitted the
+  hand-written template, which is an oracle, so the arm could not fail. **The right baseline is
+  generic tactics with neither the template nor the certificate.**
+- [ ] **T11.53.7.2** Run arms A (full discovery), B (template-only), C (generic algebraic synthesis),
+  D (DSFB+FRF) on routines with no embedded template; causal necessity can only be shown where no
+  template exists (sealed/exposed analogues).
+
+#### T11.53.8 — P1: extend dependency selection to nonempty closures
+- [ ] **T11.53.8.1** Reduce the 25 NonEmpty answers only if the CSAT close is replaced (they are
+  solver-assisted today); do not prune the proof-relevant `BRIDGE_CSAT_TAC` subgraph.
+
+#### T11.53.9 — Sealed-probe protocol (binding)
+- [ ] **T11.53.9.1** **Stop probing sealed targets.** No construction attempt on a sealed target
+  except the registered run. Record the probes already performed (XCII.273/274/278/279) as a disclosed
+  exposure with the exact diagnostics they produced.
+- [ ] **T11.53.9.2** Build general loop routes on **development-exposed analogues** outside the sealed
+  set that share the shapes (constant multiply-accumulate, word division, Montgomery reduction).
+- [ ] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
+  observed strict ledger with a firing control (the dry-run gate).
+
+#### T11.53.10 — Evidence-document consistency
+- [ ] **T11.53.10.1** Fix the "six-task" sample filename/count inconsistency in `xcii299` / README
+  (state the exact count and whether XCII.300 `madd` is separate).
+
+#### T11.53.11 — Order of execution
+1. T11.53.1.2–.4 (replay the 141 changed artifacts; reconcile the headline) — the P0 integrity item.
+2. T11.53.0.3 / T11.53.7.1 / T11.53.10 (append-only corrections to three receipts/docs).
+3. T11.53.9 (sealed-probe protocol) and T11.53.3 (first exposed-analogue route).
+4. T11.53.2 (x86 madd SSA def-use), T11.53.5 (madd cost), T11.53.6 (arbitrary-limb wiring).
