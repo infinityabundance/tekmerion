@@ -2077,6 +2077,63 @@ impl OuterLoopContract {
     }
 }
 
+/// Whether the destination operand (`operands[0]`) is also read by `step`.
+///
+/// ARM uses the three-operand read-modify-write convention: `adds x6, x6, x8`
+/// reads `x6` because it is repeated as a source, while `add x11, x9, #1`
+/// writes `x11` without reading it.
+///
+/// x86 uses the two-operand convention: `adc r14, rdx` means
+/// `r14 = r14 + rdx + CF`, so the destination of a read-modify-write ALU form
+/// is read even though it is not repeated.  Pure writes (`mov`, `movabs`,
+/// `lea`, `pop`, `set*`, `movzx`, `movsx`) do not read their destination.
+fn destination_is_read(step: &Step, arch: &str) -> bool {
+    let Some(destination) = step.operands.first().and_then(|op| register_token(op)) else {
+        return false;
+    };
+    if arch == "x86" {
+        let mnemonic = step.mnemonic.as_str();
+        // A one-operand `imul` reads the implicit accumulator, not `operands[0]`.
+        if mnemonic.starts_with("imul") {
+            return step.operands.len() >= 2;
+        }
+        return x86_read_modify_write(mnemonic);
+    }
+    step.operands
+        .iter()
+        .skip(1)
+        .filter_map(|operand| register_token(operand))
+        .any(|source| source == destination)
+}
+
+/// The x86 ALU forms whose first operand is both a source and the destination.
+/// `mov`/`movabs`/`lea`/`pop`/`set*`/`movzx`/`movsx` are pure writes and are
+/// deliberately absent.  Mnemonics are the decoded names, never task ids.
+fn x86_read_modify_write(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "add" | "addb" | "addw" | "addl" | "addq" |
+        "adc" | "adcb" | "adcw" | "adcl" | "adcq" |
+        "sub" | "subb" | "subw" | "subl" | "subq" |
+        "sbb" | "sbbb" | "sbbw" | "sbbl" | "sbbq" |
+        "and" | "andb" | "andw" | "andl" | "andq" |
+        "or" | "orb" | "orw" | "orl" | "orq" |
+        "xor" | "xorb" | "xorw" | "xorl" | "xorq" |
+        "shl" | "shlb" | "shlw" | "shll" | "shlq" |
+        "shr" | "shrb" | "shrw" | "shrl" | "shrq" |
+        "sal" | "salb" | "salw" | "sall" | "salq" |
+        "sar" | "sarb" | "sarw" | "sarl" | "sarq" |
+        "rol" | "rolb" | "rolw" | "roll" | "rolq" |
+        "ror" | "rorb" | "rorw" | "rorl" | "rorq" |
+        "inc" | "incb" | "incw" | "incl" | "incq" |
+        "dec" | "decb" | "decw" | "decl" | "decq" |
+        "neg" | "negb" | "negw" | "negl" | "negq" |
+        "not" | "notb" | "notw" | "notl" | "notq" |
+        // x86 carry-threading forms whose destination is the accumulator.
+        "adcx" | "adox"
+    )
+}
+
 /// The accumulator words (inner carry-chain destinations) and the state read
 /// before it is written over one outer pass.
 fn carried_state(
@@ -2143,20 +2200,15 @@ fn carried_state(
         }
         let mut reads: Vec<String> = Vec::new();
         let mut write: Option<String> = None;
-        let sources: Vec<String> = step
-            .operands
-            .iter()
-            .skip(1)
-            .filter_map(|operand| register_token(operand))
-            .collect();
         for (position, operand) in step.operands.iter().enumerate() {
             if let Some(register) = register_token(operand) {
                 if position == 0 && !is_store {
                     write = Some(register.clone());
-                    // A destination is a read of the previous value only when it
-                    // is also a source (a read-modify-write): `adds x6, x6, x8`.
-                    // `add x11, x9, #1` writes x11 without reading it.
-                    if !is_load && sources.contains(&register) {
+                    // The destination is a read only for a read-modify-write:
+                    // the ARM repeated-source form (`adds x6, x6, x8`) or the
+                    // x86 two-operand form (`adc r14, rdx`).  `add x11, x9, #1`
+                    // and `mov r14, rdx` write without reading.
+                    if !is_load && destination_is_read(step, arch) {
                         reads.push(register);
                     }
                 } else {
@@ -3077,6 +3129,112 @@ mod tests {
                 "the `r10 - 1` diagonal must be accepted against the destination index, got {other:?}"
             ),
         }
+    }
+
+    // --- XCII.307 implicit x86 destination read ------------------------------
+
+    #[test]
+    fn an_x86_two_operand_alu_form_reads_its_destination() {
+        for mnemonic in [
+            "add", "adc", "sub", "sbb", "and", "or", "xor", "shl", "shr", "sar", "rol", "ror",
+            "inc", "dec", "neg", "not",
+        ] {
+            assert!(
+                destination_is_read(&dstep(1, mnemonic, &["r14", "rdx"]), "x86"),
+                "x86 `{mnemonic}` reads its destination"
+            );
+        }
+        assert!(destination_is_read(
+            &dstep(1, "imul", &["r14", "rdx"]),
+            "x86"
+        ));
+        assert!(!destination_is_read(
+            &dstep(1, "imul", &["qword ptr [r12]"]),
+            "x86"
+        ));
+    }
+
+    #[test]
+    fn an_x86_pure_write_does_not_read_its_destination() {
+        for mnemonic in ["mov", "movabs", "lea", "pop", "movzx", "movsx", "setne"] {
+            assert!(
+                !destination_is_read(&dstep(1, mnemonic, &["r14", "rdx"]), "x86"),
+                "x86 `{mnemonic}` writes its destination without reading it"
+            );
+        }
+        // A repeated destination does not turn a pure write into a read on x86.
+        assert!(!destination_is_read(
+            &dstep(1, "mov", &["r14", "r14"]),
+            "x86"
+        ));
+    }
+
+    #[test]
+    fn the_arm_repeated_source_still_marks_the_destination_read() {
+        // ARM keeps the three-operand rule: read only when repeated as a source.
+        assert!(destination_is_read(
+            &dstep(1, "adcs", &["x6", "x6", "x8"]),
+            "arm"
+        ));
+        assert!(!destination_is_read(
+            &dstep(1, "add", &["x11", "x9", "#0x1"]),
+            "arm"
+        ));
+        assert!(!destination_is_read(
+            &dstep(1, "mov", &["x14", "x13"]),
+            "arm"
+        ));
+    }
+
+    #[test]
+    fn the_x86_zeroing_idiom_is_a_destination_read_for_the_carried_scan() {
+        // Decision: `xor r10, r10` is a syntactic read-modify-write here, so the
+        // carried-state scan sees `r10` read before written.  This does not
+        // conflict with the counter path: `classify_counter_update` does not
+        // treat `xor` as a counter update, and `assignment_value` independently
+        // records the zeroing idiom as assigning zero.  It must be a read in
+        // this scan because the outer accumulator top word `r15` is
+        // read-before-write only through the outer header `xor r15, r15`;
+        // suppressing the read would drop `r15` from the carried pair and
+        // re-open the "expected two carried accumulator words" refusal.
+        let zeroing = dstep(1, "xor", &["r10", "r10"]);
+        assert!(destination_is_read(&zeroing, "x86"));
+        assert!(
+            crate::tools::arith_derive::sum::classify_counter_update(&zeroing, "x86").is_none(),
+            "xor is not a classified counter update"
+        );
+    }
+
+    #[test]
+    fn the_x86_madd_carries_both_accumulator_words_if_the_bench_is_present() {
+        // XCII.307: the inner carry chain `adc r14, rdx` / `adc r15, 0x0` uses
+        // the two-operand form, so both destinations are read-before-write even
+        // though neither is repeated as a source.  Skips cleanly when `.bench`
+        // is absent.
+        let path =
+            crate::tools::guard::repo_root().join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let (accumulator, carried) = carried_state(&steps, "x86", "r10", "rbx")
+            .expect("the x86 madd outer contract is decodable");
+        assert_eq!(
+            accumulator,
+            vec!["r14".to_string(), "r15".to_string()],
+            "the inner carry-chain destinations"
+        );
+        assert!(
+            carried.contains(&"r14".to_string()),
+            "r14 must be carried, got {carried:?}"
+        );
+        assert!(
+            carried.contains(&"r15".to_string()),
+            "r15 must be carried, got {carried:?}"
+        );
     }
 
     /// The `bignum_madd`-shaped ARM stream with the destination store changed
