@@ -254,6 +254,8 @@ fn x86_external_query_and_theorem_reproduce_the_answer() {
     let spec = emit::SpecOverride {
         query: Some(query),
         theorem: Some(theorem),
+        object: None,
+        op: None,
     };
     let external_info = emit::build_x86_with_spec(&op, task, &policy, root.path(), &spec)
         .unwrap_or_else(|e| panic!("{task}: external build: {e}"));
@@ -276,6 +278,8 @@ fn x86_external_query_and_theorem_reproduce_the_answer() {
     let bogus = emit::SpecOverride {
         query: Some("this is not a formal specification".to_string()),
         theorem: Some("BIGNUM_ADD_P25519_CORRECT".to_string()),
+        object: None,
+        op: None,
     };
     assert!(
         emit::build_x86_with_spec(&op, task, &policy, root.path(), &bogus).is_err(),
