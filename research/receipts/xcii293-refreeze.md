@@ -207,3 +207,21 @@ Full new digests: `emit` `0891f51392278f2fa819c9501b3721d03dcdd244ec33328750c776
 the freeze is a byte pin, not an egress guarantee. Coverage remains **254/898**. The 141 empty-set
 tasks now default to the reduced answer; the 25 non-empty and 44 solver-assisted emissions are
 byte-identical to their previous defaults.
+
+## XCII.308 — re-freeze after the positional-offset and x86 RMW-read changes
+
+XCII.306/307 changed the derive analysis, so the release engine was rebuilt at `5514519` and the
+XCII.304 pin became stale. Re-frozen:
+
+```
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 15.63s
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen5.json && cmp … && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+New pins: `emit 8191eb23cadc…`, `emit_x86 0fba72c2d008…`; superseded freeze preserved as
+`research/sealed/frozen-superseded-384cc47.json`. `manifest_sha256 4437f90f…`; `egress: unverified`.
+Freeze test green (4/4). No sealed target ran. The default answers are unchanged (derive analysis
+only; x86 `madd` still refuses).

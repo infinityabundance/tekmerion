@@ -15740,9 +15740,16 @@ reviews and what is already done.
   estimates.
 
 #### T11.50.7 — WriteFootprint generalisation to pointer-stride RMW (P1)
-- [ ] **T11.50.7.1** Generalise the extracted constructor to the x86 base-only RMW destination
+- [~] **T11.50.7.1** Generalise the extracted constructor to the x86 base-only RMW destination
   store (role X, XCII.253) and close x86 madd through it; this is the first cross-ISA transfer of
-  the extracted mechanism (T11.46.4).
+  the extracted mechanism (T11.46.4). — **Progress (XCII.288–307), no close.** Role X decoded and
+  typed (XCII.288); the outer index relation accepts it (XCII.291); the x86 inner operand loads and
+  post-increment are decoded (XCII.292); the positional offset `counter − 1` is explicit and threaded
+  (XCII.306); the two-operand implicit destination read is modelled, so both accumulator words
+  `r14`/`r15` are carried (XCII.307). The live route now refuses at the **positional renderer**
+  (`B^(r10 - 1)` not expressible) and the inner defect operator, not at dispatch or the store.
+  **Remaining:** render `B^(counter + offset)` (or change the loop variable to `counter − 1`), then
+  the store-conservation close and the inner recurrence. No theorem, no evaluator; coverage 254/898.
 
 #### T11.50.8 — Still-open large items (carried)
 - [ ] **T11.50.8.1** Executable Rust checker soundness refinement (T11.49.8).
