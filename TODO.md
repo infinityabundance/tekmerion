@@ -15515,9 +15515,11 @@ several items are already partly landed; each is recorded with its actual status
 #### T11.49.9 — Sealed baseline and provenance caveats (P1)
 - [ ] **T11.49.9.1** `TEKMERION_DSFB_BASELINE` gates only the shift-discovery path; a broader
   matched-representation ablation is required before DSFB's causal contribution can be claimed.
-- [ ] **T11.49.9.2** Record the provenance caveat: withholding familiar public proof files at
+- [x] **T11.49.9.2** Record the provenance caveat: withholding familiar public proof files at
   runtime is not the same as testing genuinely unseen, post-freeze binaries; the pilot is a
-  capability boundary, not an unseen-code generalisation result.
+  capability boundary, not an unseen-code generalisation result. — **Done (XCII.282).** Stated in
+  `research/receipts/xcii282-refreeze.md` together with `egress: unverified`; the freeze is a byte
+  pin, not an egress guarantee.
 
 #### T11.49.10 — Finer-grained support assembly (P1)
 - [ ] **T11.49.10.1** Reduce the cost of adding a general bridge lemma: dependency-addressed
@@ -15544,11 +15546,13 @@ reviews and what is already done.
 - [x] **T11.50.0.2** Already done since the reviews: generic strict certification + non-madd dry
   run (XCII.263, T11.49.1), arbitrary-radix/arbitrary-limb accumulator fold (XCII.264, T11.49.7),
   decoded adds/adcs gate (XCII.265, T11.49.2.2).
-- [ ] **T11.50.0.3** The frozen engine predates XCII.258–265, so it must be re-frozen before any
+- [x] **T11.50.0.3** The frozen engine predates XCII.258–265, so it must be re-frozen before any
   experiment evaluates the latest constructor; record the superseded hash. Egress remains
   `unverified` in `frozen.json`; record that as a standing limitation. — **Done (XCII.269)** for the
-  §5.2 fences; egress `unverified` retained; a later change (e.g. object-driven dispatch) supersedes
-  it and must be recorded the same way.
+  §5.2 fences; **re-done (XCII.282)** after XCII.271–281: release rebuilt at HEAD (`emit
+  b3cf6df6…`, `emit_x86 7ac11f01…`), superseded XCII.269 freeze preserved as
+  `frozen-superseded-2911712.json` (`f5928913…`/`79454146…`), two freeze runs byte-identical,
+  `manifest_sha256 4437f90f…`, `egress: unverified` retained. No target has run under any freeze.
 
 #### T11.50.1 — Object-driven construction entry point (P0)
 - [~] **T11.50.1.1** Replace task-name dispatch with `construct(object, specification, context,
@@ -15561,8 +15565,15 @@ reviews and what is already done.
   runs, `check_task` skipped only for a synthetic label). **Remaining:** extend the object-driven
   route beyond the ARM arithmetic family, then re-freeze (XCII.271/272 supersede the XCII.269
   freeze) and run the pilot.
-- [ ] **T11.50.1.2** Establish semantic equivalence under symbol renaming: a routine with
-  renamed symbols but the same semantics/specification must produce equivalent obligations.
+- [x] **T11.50.1.2** Establish semantic equivalence under symbol renaming: a routine with
+  renamed symbols but the same semantics/specification must produce equivalent obligations. —
+  **Finding + fix (XCII.283/284).** XCII.283 refuted the raw-tactic-text form and pinpointed two
+  causes: a literal `(a + b)` matcher in `parse_variable_arith`, and alpha-equivalent internal
+  binder spelling. XCII.284 makes the addition shape structural (`add_shape`, with unit tests) and
+  rewrites the property as **obligation-level** (`Conclusion::VariableArith{Add}` + `result`/`count`/
+  `operands`/`accumulate` equal under the map). Six tests pass; goldens byte-identical. Scope:
+  specification-variable renaming only; ELF symbol-table renaming is untested; `ModAdd` left
+  literal (documented).
 - [ ] **T11.50.1.3** This unblocks the pilot's second blocker (T11.48.1); the first is queries
   (done) and the strict endpoint (mechanism done, XCII.263).
 - [x] **T11.50.1.4** Object-driven probe of all 12 sealed targets (XCII.273). The ARM path is now
@@ -15733,3 +15744,26 @@ sealed execution blocked on routes, not the dispatcher.
 3. T11.49.3.1 (MATCH_MP wiring) + capture — makes the accumulator close general.
 4. T11.50.3.4/.5 (effect-ordering pin, writeback regression).
 5. T11.50.5.1, T11.49.5.1, T11.49.10.1, then re-freeze + pilot (T11.50.8.2).
+
+### T11.52 Session log 2026-12-07 (XCII.277–284)
+
+Append-only record of the work done against T11.49/T11.50/T11.51 in this cycle. Coverage is
+unchanged at **254/898**; dependency-closed **254/254**. No target was proved and no sealed run
+was executed.
+
+| commit | item | result |
+|---|---|---|
+| XCII.277 | T11.51 intake | every open review item mapped to an owning checkbox |
+| XCII.278 | T11.50.1.6 A | five ARM sealed shapes parse and refuse with named gaps (`divrem_const`, `muladd_const`, `div_exact`, `amont_lowdigits`, `const_pow_mod`) |
+| XCII.279 | T11.50.1.6 B | four x86 sealed shapes parse and refuse with named gaps (`div_exact`, `linear_minus`, `word_mod`, `pow_mod`) |
+| XCII.280 | T11.50.2.1 | first-class certificate ledger (`--certificates-out`, `--ledger-in/--observed-out`); deterministic; 11 tests; tactic bytes unchanged |
+| XCII.281 | T11.49.5.1 | matched-engine madd cost: human 3,373,698 vs generated 7,318,388 = **2.169248× (a loss)**; both closed, no cap |
+| XCII.282 | T11.50.0.3, T11.49.9.2 | re-freeze at HEAD (`emit b3cf6df6…`, `emit_x86 7ac11f01…`), superseded freeze preserved, determinism verified, caveat recorded |
+| XCII.283 | T11.50.1.2 | renaming property refuted at the tactic-text level; two causes pinpointed (literal `(a + b)` matcher; internal binder spelling); regression tests added |
+| XCII.284 | T11.50.1.2 | structural `add_shape` fix; property closed at the **obligation** level; 6 renaming tests pass; goldens byte-identical |
+
+Still open after this cycle (unchanged from T11.50.8): T11.49.3.1 (`MATCH_MP` wiring), T11.50.7.1
+(x86 madd), T11.50.5.1 (per-obligation provenance all tasks), T11.49.8.1 (executable soundness),
+T11.49.9.1 (broader DSFB ablation), T11.49.10.1 (dependency-addressed support assembly),
+T11.50.3.4/.5 (effect-ordering pin, writeback regression), and the pilot itself (routes now named
+but not closed).
