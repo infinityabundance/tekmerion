@@ -16067,14 +16067,18 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   (held-out rows through their existing manifests). `emitted_sha256` and `audit_sha256` must be the
   **current** identity; record the emitter digests. Then regenerate `evidence-dimensions.csv` and
   expect `currently_reproducible=yes` for 255 (or name every row that cannot be re-emitted). —
-  **Done (XCII.329).** Audit `research/receipts/xcii329-current-identity-audit.json` (255 tasks:
-  248 emitted, 7 refused); census 248 rows at `05508ee5…`/`c5b2a213…`; `currently_reproducible`
-  yes 253→**248**, unknown 2→**7**. The 7 refusals are the montmul/montsqr `_alt` p384/p521 rows
-  (verbatim `malformed ACCSTEPS_TAC`); `arm.madd` and `x86.muladd10` become **yes**. The audit
-  records 37 further rows whose current emission differs from the XCII.25 replay's recorded
-  identity (all `transplanted`; the replay reuses their old bytes and has not re-run them), so the
-  ledger's 255/255 claim is not reproduced for those 37. `statement_bound`/`currently_admissible`
-  stay 254/unknown-1. Receipt: `research/receipts/xcii329-evidence-rebind.md`.
+  **Done (XCII.329 + XCII.330 correction).** Audit
+  `research/receipts/xcii329-accepted-identity-audit.json` (the accepted identity from the replay
+  ledger's `rows` overridden by the `xcii314`/`xcii321` rebinding extensions — **not** a fresh
+  emission, which was circular). Census 248 rows at `05508ee5…`/`c5b2a213…`; corrected
+  `currently_reproducible`: **yes 211** (generated rows), **no 37** (transplanted rows whose accepted
+  artefact is the transplant, not the fresh emission), **unknown 7** (montmul/montsqr `_alt`
+  p384/p521, verbatim `malformed ACCSTEPS_TAC`). `arm.madd` and `x86.muladd10` are now **yes**.
+  `statement_bound`/`currently_admissible` stay 254 yes / 1 unknown (`x86.muladd10`).
+  **The dependency-closure claim is unaffected:** the XCII.25 ledger replays the 44 transplanted
+  rows at their own accepted bytes (`PASS`, 255/255); emitter reproducibility is a separate axis.
+  Receipt: `research/receipts/xcii329-evidence-rebind.md` §14 (withdraws the earlier
+  "not reproduced for those 37" sentence).
 - [ ] **T11.53.13.3** Add the `x86.bignum_muladd10` row to `expected-statements.csv` using the
   canonical `--statement-from-problems` derivation (the receipted digest is `3a8adf1b…`, XCII.323
   §5); re-run the derivation once HOL memory allows and record the command. Then the row's
