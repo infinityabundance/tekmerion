@@ -15248,14 +15248,19 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   and run. Keep the target set fixed.
 
 #### T11.46.6 — FRF hardening and the first live transfer (reviewer §4–§5)
-- [ ] **T11.46.6.1** Replace the `"universal-proof:"` string prefix with a typed proof reference
-  (theorem id, statement id, logical context, certificate id) (T11.45.5.1).
-- [ ] **T11.46.6.2** Deepen `trace_unavailable`: find the missing fact, trace equivalent
-  representations, decide derivability (T11.45.5.2).
-- [ ] **T11.46.6.3** Narrow the machine-defect `Refuted` disposition to the specific countermodel
-  (T11.45.5.3).
-- [ ] **T11.46.6.4** Run the XCII.8 (P-521 overflow) → madd carry obstruction transfer as a
-  development-exposed experiment; record the outcome honestly either way (T11.45.6).
+- [x] **T11.46.6.1** Replace the `"universal-proof:"` string prefix with a typed proof reference
+  (theorem id, statement id, logical context, certificate id) (T11.45.5.1). — **Done (XCII.247).**
+  `UniversalProofRef` + `discharge_universally`; `transition(..., UniversallyDischarged)` refuses.
+- [x] **T11.46.6.2** Deepen `trace_unavailable`: find the missing fact, trace equivalent
+  representations, decide derivability (T11.45.5.2). — **Done (XCII.247).** `trace_unavailable_deep`
+  with a symmetric/transitive equivalence closure and a `derivable` flag.
+- [x] **T11.46.6.3** Narrow the machine-defect `Refuted` disposition to the specific countermodel
+  (T11.45.5.3). — **Done (XCII.247).** `RefutationScope` + `refute_locally`; a globally scoped
+  defeater cannot reach `Refuted`.
+- [x] **T11.46.6.4** Run the XCII.8 (P-521 overflow) → madd carry obstruction transfer as a
+  development-exposed experiment; record the outcome honestly either way (T11.45.6). — **Done
+  (XCII.248).** Coarse family matches; fine cause does not (madd was a type under-constraint). The
+  historical repair did not transfer; recorded as a narrowing result and a typed-provenance gap.
 
 #### T11.46.7 — Claim register and hygiene (reviewer §9)
 - [ ] **T11.46.7.1** State the aligned-ablation claim as: `W` makes the position-weighted target
