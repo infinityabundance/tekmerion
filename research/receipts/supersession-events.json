@@ -46,6 +46,74 @@
    "receipts": [
     "research/receipts/xcii245-zero-trip.md"
    ]
+  },
+  {
+   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT",
+   "event": "identity_rebinding",
+   "previous_answer_sha256": "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5",
+   "new_answer_sha256": "8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14",
+   "previous_answer_bytes": 376129,
+   "new_answer_bytes": 29473,
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "rebound_on": "7 December 2026",
+   "recorded_commit": "286d560",
+   "reason": "XCII.304 replaced the default assembly with the reduced dependency-addressed answer; the evidence-dimension table and its emission census were still bound to the pre-XCII.304 identity. XCII.329 rebinds the evidence table to the current emission. The XCII.25 dependency-closure ledger already recorded the new identity (xcii314_extension).",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record of the pre-XCII.304 identity.",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ]
+  },
+  {
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+   "event": "identity_rebinding",
+   "previous_answer_sha256": "9b72b5a0d89dcb6ae3fdaf7f3811eaa166ff7da48d6a63a915600c4d56c5f2d0",
+   "new_answer_sha256": "f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05",
+   "previous_answer_bytes": 470313,
+   "new_answer_bytes": 123653,
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "rebound_on": "7 December 2026",
+   "recorded_commit": "286d560",
+   "reason": "XCII.304 reduced the madd default; the evidence table and emission census still named the XCII.245 audit identity. XCII.329 rebinds the table to the current emission, which the XCII.25 ledger already records (xcii314_extension).",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record of the XCII.245 identity.",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ]
+  },
+  {
+   "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+   "event": "evidence_rebinding",
+   "previous_answer_sha256": "9c605873b86f462201373c4a5914325294245f44cecfb6f3e75938f19dbed3f8",
+   "new_answer_sha256": "9c605873b86f462201373c4a5914325294245f44cecfb6f3e75938f19dbed3f8",
+   "new_answer_bytes": 5760,
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "rebound_on": "7 December 2026",
+   "recorded_commit": "286d560",
+   "reason": "The current emission already equalled the XCII.22 audit identity (9c605873; XCII.321 closed it), but the evidence-dimension table had no current-emission row. XCII.329 adds the census row; the identity itself does not change.",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record.",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ]
   }
  ]
 }
