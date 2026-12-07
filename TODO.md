@@ -15567,10 +15567,14 @@ several items are already partly landed; each is recorded with its actual status
   Judge attestation on the Empty set is **87 OK, 0 fail, 54 not reached** before the 5400 s wall
   timeout (XCII.302 reached 109 total: 87 Empty + 22 SAT fallback). **Remaining:** finish the judge
   sweep for the 54 un-attested Empty tasks (T11.49.10.2); coverage stays 254/898.
-- [ ] **T11.49.10.2** Finish the official-judge sweep of the 54 `Empty`-selection tasks that were
+- [x] **T11.49.10.2** Finish the official-judge sweep of the 54 `Empty`-selection tasks that were
   not reached before the XCII.302 wall timeout (87 Empty tasks are already judged `OK`). Chunk the
   evaluator so each run fits its timeout; record every verdict. Until then the 54 are syntactically
-  valid but judge-unattested. No coverage change is claimed either way.
+  valid but judge-unattested. No coverage change is claimed either way. — **Done (XCII.305).**
+  **54/54 `OK`, 0 fail, 0 missing**, every `judge.txt` exactly `O K` (stamp `eval-20261207_125518`,
+  not capped). Combined with XCII.302: **141/141 reduced-default (`Empty`) tasks are judge-attested
+  `OK`**. `research/axis-a/dependency-attestation.json` + receipt. Coverage unchanged (254/898);
+  this attests the new artifacts, it adds no coverage.
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
