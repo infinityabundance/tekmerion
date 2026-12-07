@@ -15407,3 +15407,105 @@ not rewrite the reviews.
 - [ ] **T11.48.2** Consider a smaller first step: extend the registry to the sealed ops that map
   cleanly onto existing families (`ksqr_16_32`/`kmul_16_32` sizes, `muladd10` as a constant-multiplier
   carry shape), and re-freeze before using them. Record which ops remain un-dispatched.
+
+### T11.49 Intake 2026-12-07 (post-XCII.254 review + frontier assessment): endpoint reachability, fences, wiring, cost
+
+Append-only. State at intake: `staging` at `44fe5e2`; ARM `madd` is Closed and the evaluator
+says `OK`; coverage **254/898**; XCII.255 already completed the review's item 4 replay+binding
+(the row is `dependency_closed=yes`, `artifact_bound=yes`, `statement_bound=yes`,
+`currently_admissible=yes`; README/CLAIMS read 254/254). The review below targets XCII.254, so
+several items are already partly landed; each is recorded with its actual status.
+
+#### T11.49.0 — Corrections and facts of record
+- [x] **T11.49.0.1** The review's item 4 (dependency-closed replay + artefact binding for
+  `9b72b5a0…`) is **done (XCII.255)**: genuine-session replay `PASS 1,2,3`, `nhyps=0`,
+  `nfrees=0`, artifact binding `efbcd67b…`, `currently_admissible=yes`. The reviewer's
+  "253 dependency-closed" was written before XCII.255; the current headline is 254/254.
+- [x] **T11.49.0.2** `PROFILE <task> <float> <verdict>` is **seconds**:
+  `elapsed = Unix.gettimeofday () - t0` in `.bench/s2n-bignum-bench/combine-answer-and-setup.py:63`.
+  `4.763` is 4.763 s.
+- [x] **T11.49.0.3** The review's claim-register and README inconsistencies are real: CLAIMS said
+  "843 additional closures" (should be 644 = 898-254) and README line 78 said "71 text-ports"
+  (ledger says 72). Both corrected in this intake.
+
+#### T11.49.1 — The primary endpoint is unreachable outside madd (P0, confirmed)
+- [x] **T11.49.1.1** Confirmed by probe: `STRICT_P3`/`STRICT_ACC`/`STRICT_ZT` are read only inside
+  `inner_padown_close_checked` (emit.rs 13127/13463/14362). `arm.bignum_add` emits **byte-identical**
+  output with and without all three flags (`fec6d538…` both). So a sealed target can never score a
+  strict-certified invariant: the endpoint `strict_certified_invariant_count` would be 0/12 by
+  construction, for both arms. This is exactly the reviewer's item 1.
+- [ ] **T11.49.1.2** **Fix:** make strict emission a property of every certificate-driven subproof
+  on the general route, with a generic `noop` control (a `TEKMERION_STRICT_CERT` class that wraps
+  any certificate close with `THEN NO_TAC` and has a break mode). Apply it to the general-route
+  certificate closes, not only the madd route.
+- [ ] **T11.49.1.3** **Dry run** on a development-exposed, non-madd loop routine and confirm the
+  strict-certified count can be **above zero** outside madd before the pilot is run. Record the
+  probe and its output.
+- [x] **T11.49.1.4** Until .2/.3 exist, the pilot primary endpoint must be reported as
+  **unreachable**, not 0/12-as-a-result. `research/sealed/endpoint.json` gains a `status` note to
+  that effect; the endpoint definition itself is not rewritten.
+
+#### T11.49.2 — Apply the §5.2 fences before re-freezing (P0)
+- [x] **T11.49.2.1** Move the zero-trip template to a decoded-write-footprint constructor —
+  **done (XCII.258)**: `WriteFootprint`/`StoreConservation`/`decode_store_footprint`.
+- [ ] **T11.49.2.2** Replace the literal `prologue_accumulated == vec![2,3] && prologue_len >= 4`
+  gate with a decoded consecutive-`adds`/`adcs` predicate (keep the footprint AND).
+- [ ] **T11.49.2.3** Shape-fence the `csel`/`b.ls` idiom to the decoded
+  `cmp;csel lo;subs;csel hs;subs;b.ls` before the inner head, so it cannot fire under `TRY` on a
+  sealed target and import madd knowledge unrecorded.
+- [ ] **T11.49.2.4** Refuse rather than default to `X6`/`X7`/`X8` when a word role is missing
+  (XCII.259 made the order decoded; the fallback should be an error, not a guess).
+- [ ] **T11.49.2.5** Re-freeze after .2–.4 (record the superseded hash; nothing has run, so this
+  is legitimate).
+
+#### T11.49.3 — Wire the standalone accumulator theorem (P0)
+- [ ] **T11.49.3.1** The emitter still applies an inline `ISPECL` of `MADD_ACC_FOLD`, not
+  `MADD_ACC_FOLD_STATEFREE`. Wire the standalone theorem with `MATCH_MP` as part of the §5.2
+  re-freeze, so the close is general rather than madd-shaped.
+- [ ] **T11.49.3.2** Fix the XCII.254 receipt inconsistency: it says the proof text comes from
+  `emit.rs`; the check script carries its own tactic. State the provenance precisely.
+
+#### T11.49.4 — Ledger and evidence detail for madd (P1)
+- [ ] **T11.49.4.1** Record per-obligation construction in the madd evidence: P3 **discovered**,
+  accumulator **certified-template**, zero-trip **template with a discovered ghost** — not the flat
+  `generated` label. Add a structured per-obligation field/receipt.
+- [ ] **T11.49.4.2** State the PROFILE units (seconds) wherever `4.763` is cited (done in .0.2;
+  propagate to the receipts that quote it).
+
+#### T11.49.5 — madd cost against the human expert proof (P1)
+- [ ] **T11.49.5.1** Measure a matched-session primitive-inference count for the ARM madd proof
+  (same engine, task-only inferences) and record it on scoreboard B. The add/sub/neg wins are all
+  straight-line; this would be the first loop-proof cost comparison. Whatever the number is, it
+  belongs on the scoreboard.
+
+#### T11.49.6 — FRF calibration (P1)
+- [ ] **T11.49.6.1** Record the XCII.248 transfer as **one coarse-level false positive** in the FRF
+  calibration (coarse family matched, fine cause did not). This is a precision data point, not a
+  failure.
+
+#### T11.49.7 — Generalise the accumulator theorem (P1)
+- [ ] **T11.49.7.1** Generalise `MADD_ACC_FOLD_STATEFREE` from 64-bit limbs to an arbitrary
+  admissible radix `B`, then to an arbitrary limb count. `ADD_CARRY_BITVAL` is already
+  width-independent. Produce a kernel check with `hyps=0` and the standard mask.
+
+#### T11.49.8 — Executable formal soundness (P0, parallel, large)
+- [ ] **T11.49.8.1** Connect the abstract Lean soundness theorems to the actual executing Rust
+  checker (refinement), not only the model. This is the trust-boundary item; scope it separately.
+
+#### T11.49.9 — Sealed baseline and provenance caveats (P1)
+- [ ] **T11.49.9.1** `TEKMERION_DSFB_BASELINE` gates only the shift-discovery path; a broader
+  matched-representation ablation is required before DSFB's causal contribution can be claimed.
+- [ ] **T11.49.9.2** Record the provenance caveat: withholding familiar public proof files at
+  runtime is not the same as testing genuinely unseen, post-freeze binaries; the pilot is a
+  capability boundary, not an unseen-code generalisation result.
+
+#### T11.49.10 — Finer-grained support assembly (P1)
+- [ ] **T11.49.10.1** Reduce the cost of adding a general bridge lemma: dependency-addressed
+  support assembly instead of inlining all of `bridge.ml` into every answer (the XCII.254 deferral
+  is a symptom). See T11.47.2.2.
+
+#### T11.49.11 — Order of execution
+1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
+2. T11.49.2.2–.4 (fences) then T11.49.3.1 (MATCH_MP wiring), then T11.49.2.5 (re-freeze).
+3. T11.49.5 (madd cost), T11.49.4.1 (per-obligation construction), T11.49.6 (calibration).
+4. Then retrieve queries and run the pilot.

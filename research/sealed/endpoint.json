@@ -1,104 +1,106 @@
 {
-  "schema": "tekmerion.sealed.endpoint/1",
-  "preregistration_date": "2026-12-06",
-  "pre_registration": true,
-  "manifest_path": "research/sealed/targets.json",
-  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
-  "primary_endpoint": {
-    "metric": "strict_certified_invariant_count",
-    "unit": "per_target",
-    "definition": "Count, per target, every invariant subproof that passes under the strict flags TEKMERION_STRICT_P3, TEKMERION_STRICT_ACC and TEKMERION_STRICT_ZT with a positive control that FIRES (TacticFailed, or Failure(\"NO_TAC\")), and sum those certified invariants over the 12 sealed targets.",
-    "success_criterion": "at least one target yields a strictly certified invariant that its baseline arm does not"
+ "schema": "tekmerion.sealed.endpoint/1",
+ "preregistration_date": "2026-12-06",
+ "pre_registration": true,
+ "manifest_path": "research/sealed/targets.json",
+ "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+ "primary_endpoint": {
+  "metric": "strict_certified_invariant_count",
+  "unit": "per_target",
+  "definition": "Count, per target, every invariant subproof that passes under the strict flags TEKMERION_STRICT_P3, TEKMERION_STRICT_ACC and TEKMERION_STRICT_ZT with a positive control that FIRES (TacticFailed, or Failure(\"NO_TAC\")), and sum those certified invariants over the 12 sealed targets.",
+  "success_criterion": "at least one target yields a strictly certified invariant that its baseline arm does not"
+ },
+ "baseline_arm": {
+  "env": "TEKMERION_DSFB_BASELINE",
+  "budget_equals_primary": true,
+  "scope_note": "The TEKMERION_DSFB_BASELINE flag currently gates only the shift-discovery path (src/tools/emit.rs around line 10611); where a target invokes no discovery path, the baseline arm is the same capture with the certificate withheld, so its primary count is reported per target and is never fabricated as a discovery-path zero."
+ },
+ "secondary_endpoint": {
+  "metric": "full_target_proved",
+  "expected_proved": 0,
+  "expected_total": 12
+ },
+ "stratum_counts": {
+  "S1": 0,
+  "S2": 3,
+  "S3": 7,
+  "S4": 2
+ },
+ "per_target": [
+  {
+   "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
   },
-  "baseline_arm": {
-    "env": "TEKMERION_DSFB_BASELINE",
-    "budget_equals_primary": true,
-    "scope_note": "The TEKMERION_DSFB_BASELINE flag currently gates only the shift-discovery path (src/tools/emit.rs around line 10611); where a target invokes no discovery path, the baseline arm is the same capture with the certificate withheld, so its primary count is reported per target and is never fabricated as a discovery-path zero."
+  {
+   "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+   "stratum": "S2",
+   "expected_primary": "observe",
+   "expected_full": "refused"
   },
-  "secondary_endpoint": {
-    "metric": "full_target_proved",
-    "expected_proved": 0,
-    "expected_total": 12
+  {
+   "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+   "stratum": "S2",
+   "expected_primary": "observe",
+   "expected_full": "refused"
   },
-  "stratum_counts": {
-    "S1": 0,
-    "S2": 3,
-    "S3": 7,
-    "S4": 2
+  {
+   "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+   "stratum": "S4",
+   "expected_primary": "baseline-refuses",
+   "expected_full": "refused"
   },
-  "per_target": [
-    {
-      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
-      "stratum": "S2",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
-      "stratum": "S2",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
-      "stratum": "S4",
-      "expected_primary": "baseline-refuses",
-      "expected_full": "refused"
-    },
-    {
-      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
-      "stratum": "S2",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
-      "stratum": "S4",
-      "expected_primary": "baseline-refuses",
-      "expected_full": "refused"
-    },
-    {
-      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
-      "stratum": "S3",
-      "expected_primary": "observe",
-      "expected_full": "refused"
-    }
-  ],
-  "note": "These are pre-registered predictions, not results; no sealed run has been executed. The target set is unchanged: the 12 frozen targets and the manifest digest above are the same ones committed in research/sealed/targets.json and research/sealed/strata.json. The expected_primary value is derived from the strata prediction: S2 and S3 are predicted Residual, so a strictly certified invariant can be observed; S4 is predicted Refuse, so the baseline arm refuses before obligations exist. Later evidence must not change the target set or these predictions."
+  {
+   "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+   "stratum": "S2",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+   "stratum": "S4",
+   "expected_primary": "baseline-refuses",
+   "expected_full": "refused"
+  },
+  {
+   "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+   "stratum": "S3",
+   "expected_primary": "observe",
+   "expected_full": "refused"
+  }
+ ],
+ "note": "These are pre-registered predictions, not results; no sealed run has been executed. The target set is unchanged: the 12 frozen targets and the manifest digest above are the same ones committed in research/sealed/targets.json and research/sealed/strata.json. The expected_primary value is derived from the strata prediction: S2 and S3 are predicted Residual, so a strictly certified invariant can be observed; S4 is predicted Refuse, so the baseline arm refuses before obligations exist. Later evidence must not change the target set or these predictions.",
+ "status": "unreachable-pending-generic-strict-emission",
+ "status_note": "XCII.261: the strict flags STRICT_P3/STRICT_ACC/STRICT_ZT are read only inside inner_padown_close_checked, so a non-madd target emits byte-identically with and without them (probe: arm.bignum_add fec6d538 unchanged). The primary endpoint cannot be non-zero on any sealed target until generic strict emission exists (T11.49.1.2) and a non-madd dry run shows a non-zero strict-certified count (T11.49.1.3). The endpoint definition below is unchanged; this field records that it is not yet reachable, and the pilot is not run."
 }
