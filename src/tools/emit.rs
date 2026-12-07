@@ -12049,6 +12049,18 @@ pub fn break_acc_requested() -> BreakMode {
     break_mode(std::env::var(BREAK_ACC_ENV).ok().as_deref())
 }
 
+/// XCII.242: diagnostic only.  When set non-empty, the prologue accumulator
+/// close emits every `SUBGOAL_THEN` proof unguarded and tagged with a `FAIL_TAC`
+/// naming the step, and the enclosing `TRY` is dropped, so the capture reports
+/// the exact failing step instead of reverting to the whole conjunction.  It is
+/// never set on a real run; the guard is restored for the committed tree.
+pub const MADD_PROLOGUE_UNGUARDED_ENV: &str = "TEKMERION_MADD_PROLOGUE_UNGUARDED";
+
+/// Whether the prologue accumulator diagnostic mode is on.
+fn prologue_unguarded_requested() -> bool {
+    std::env::var(MADD_PROLOGUE_UNGUARDED_ENV).is_ok_and(|value| !value.is_empty())
+}
+
 /// XCII.236 (T11.44.2): the four-case strict/certificate decision.
 ///
 /// `certificate_available` is whether the P3 ledger (or the accumulator
@@ -12431,6 +12443,7 @@ fn prologue_accumulator_close(
     prologue_len: usize,
     low: &str,
     mid: &str,
+    diag: bool,
 ) -> String {
     let zreg = format!(
         "val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) s0)"
@@ -12440,40 +12453,107 @@ fn prologue_accumulator_close(
     );
     let b2 = format!("bitval (2 EXP 64 <= val (read {low} s0) + {zreg})");
     let b3 = format!("val (word (bitval (2 EXP 64 <= val (read {mid} s0) + {b2})))");
-    let n2 = format!("2 EXP 64 * bitval carry_s2 + val sum_s2 = val (read {low} s0) + {zreg}");
-    let n3 = format!("2 EXP 64 * bitval carry_s3 + val sum_s3 = val (read {mid} s0) + {b2}");
-    let m2 = format!("val sum_s2 = (val (read {low} s0) + {zreg}) MOD 2 EXP 64");
-    let m3 = format!("val sum_s3 = (val (read {mid} s0) + {b2}) MOD 2 EXP 64");
+    let n2 =
+        format!("2 EXP 64 * bitval carry_s2 + val (sum_s2:int64) = val (read {low} s0) + {zreg}");
+    let n3 =
+        format!("2 EXP 64 * bitval carry_s3 + val (sum_s3:int64) = val (read {mid} s0) + {b2}");
+    let m2 = format!("val (sum_s2:int64) = (val (read {low} s0) + {zreg}) MOD 2 EXP 64");
+    let m3 = format!("val (sum_s3:int64) = (val (read {mid} s0) + {b2}) MOD 2 EXP 64");
     let word_fact = format!("{b3} = bitval (2 EXP 64 <= val (read {mid} s0) + {b2})");
-    format!(
-        "(* XCII.239 prologue accumulator: recover the carry link and fold *) \
-         SUBGOAL_THEN `{zpost} = {zreg}` ASSUME_TAC THENL \
-           [ ASM_REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC]; ALL_TAC ] THEN \
-         SUBGOAL_THEN `h0 = val (read {mid} s0)` (fun t -> SUBST_ALL_TAC t) THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
-         SUBGOAL_THEN `l0 = val (read {low} s0)` (fun t -> SUBST_ALL_TAC t) THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
-         SUBGOAL_THEN `{n2}` ASSUME_TAC THENL \
-           [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN \
-             FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN \
-         SUBGOAL_THEN `{n3}` ASSUME_TAC THENL \
-           [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN \
-             FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN \
-         SUBGOAL_THEN `{m2}` ASSUME_TAC THENL \
-           [ CONV_TAC SYM_CONV THEN \
-             SUBGOAL_THEN `val (read {low} s0) + {zreg} = 2 EXP 64 * bitval carry_s2 + val sum_s2` SUBST1_TAC THENL \
-               [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
-             MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s2` THEN \
-             CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN \
-         SUBGOAL_THEN `{m3}` ASSUME_TAC THENL \
-           [ CONV_TAC SYM_CONV THEN \
-             SUBGOAL_THEN `val (read {mid} s0) + {b2} = 2 EXP 64 * bitval carry_s3 + val sum_s3` SUBST1_TAC THENL \
-               [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
-             MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s3` THEN \
-             CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN \
-         SUBGOAL_THEN `{word_fact}` ASSUME_TAC THENL [ REWRITE_TAC[VAL_WORD_BITVAL]; ALL_TAC ] THEN \
-         MATCH_MP_TAC MADD_ACC_FOLD THEN \
-         MAP_EVERY EXISTS_TAC [`val (read {mid} s0)`; `val (read {low} s0)`; `{zreg}`; `{b2}`; `{b3}`; `val sum_s2`; `val sum_s3`] THEN \
-         ASM_REWRITE_TAC[VAL_BOUND_64]"
-    )
+    let conv = "REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN FIRST_X_ASSUM MATCH_ACCEPT_TAC";
+    let zpost_proof =
+        "ASM_REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC]".to_string();
+    let h0_proof = "ASM_REWRITE_TAC[]".to_string();
+    let l0_proof = "ASM_REWRITE_TAC[]".to_string();
+    let n2_proof = conv.to_string();
+    let n3_proof = conv.to_string();
+    let m2_proof = format!(
+        "CONV_TAC SYM_CONV THEN \
+         SUBGOAL_THEN `val (read {low} s0) + {zreg} = 2 EXP 64 * bitval carry_s2 + val (sum_s2:int64)` SUBST1_TAC THENL \
+           [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
+         MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s2` THEN \
+         CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]"
+    );
+    let m3_proof = format!(
+        "CONV_TAC SYM_CONV THEN \
+         SUBGOAL_THEN `val (read {mid} s0) + {b2} = 2 EXP 64 * bitval carry_s3 + val (sum_s3:int64)` SUBST1_TAC THENL \
+           [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN \
+         MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s3` THEN \
+         CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]"
+    );
+    let word_proof = "REWRITE_TAC[VAL_WORD_BITVAL]".to_string();
+    let fold_proof = format!(
+        "MATCH_MP_TAC (ISPECL [`val (read {mid} s0)`; `val (read {low} s0)`; `{zreg}`; `{b2}`; `{b3}`; `val (sum_s2:int64)`; `val (sum_s3:int64)`] MADD_ACC_FOLD) THEN \
+         ASM_REWRITE_TAC[VAL_BOUND_64; VAL_WORD_BITVAL]"
+    );
+    if !diag {
+        format!(
+            "(* XCII.239 prologue accumulator: recover the carry link and fold *) \
+             SUBGOAL_THEN `{zpost} = {zreg}` (fun th -> REWRITE_TAC[th]) THENL [ {zpost_proof}; ALL_TAC ] THEN \
+             SUBGOAL_THEN `h0 = val (read {mid} s0)` (fun t -> SUBST_ALL_TAC t) THENL [{h0_proof}; ALL_TAC] THEN \
+             SUBGOAL_THEN `l0 = val (read {low} s0)` (fun t -> SUBST_ALL_TAC t) THENL [{l0_proof}; ALL_TAC] THEN \
+             SUBGOAL_THEN `{n2}` ASSUME_TAC THENL [ {n2_proof}; ALL_TAC ] THEN \
+             SUBGOAL_THEN `{n3}` ASSUME_TAC THENL [ {n3_proof}; ALL_TAC ] THEN \
+             SUBGOAL_THEN `{m2}` ASSUME_TAC THENL [ {m2_proof}; ALL_TAC ] THEN \
+             SUBGOAL_THEN `{m3}` ASSUME_TAC THENL [ {m3_proof}; ALL_TAC ] THEN \
+             SUBGOAL_THEN `{word_fact}` ASSUME_TAC THENL [ {word_proof}; ALL_TAC ] THEN \
+             {fold_proof}"
+        )
+    } else {
+        // XCII.242 diagnostic: each whole step is wrapped so that a failed
+        // proof, a leftover subgoal, or a `THENL` arity change all name the step
+        // via `FAIL_TAC`; a printed marker brackets the step so the console shows
+        // how far the chain got.  Non-diagnostic output is byte-identical above.
+        let marker = |name: &str| {
+            format!("(fun g -> print_string \"===XCII242 MARK {name}===\\n\"; ALL_TAC g)")
+        };
+        let step = |name: &str, stmt: &str, proof: &str| {
+            format!(
+                "{marker} THEN (( ({stmt}) THENL [ (({proof}) THEN NO_TAC) ; ALL_TAC ] ) ORELSE \
+                 (FAIL_TAC \"XCII242 FAIL step={name}\"))",
+                marker = marker(name),
+            )
+        };
+        let zpost_stmt = format!("SUBGOAL_THEN `{zpost} = {zreg}` (fun th -> REWRITE_TAC[th])");
+        let h0_stmt = format!("SUBGOAL_THEN `h0 = val (read {mid} s0)` (fun t -> SUBST_ALL_TAC t)");
+        let l0_stmt = format!("SUBGOAL_THEN `l0 = val (read {low} s0)` (fun t -> SUBST_ALL_TAC t)");
+        let n2_stmt = format!("SUBGOAL_THEN `{n2}` ASSUME_TAC");
+        let n3_stmt = format!("SUBGOAL_THEN `{n3}` ASSUME_TAC");
+        let m2_stmt = format!("SUBGOAL_THEN `{m2}` ASSUME_TAC");
+        let m3_stmt = format!("SUBGOAL_THEN `{m3}` ASSUME_TAC");
+        let word_stmt = format!("SUBGOAL_THEN `{word_fact}` ASSUME_TAC");
+        let fold_step = format!(
+            "{marker} THEN (( ({fold_proof}) THEN NO_TAC ) ORELSE (FAIL_TAC \"XCII242 FAIL step=fold\"))",
+            marker = marker("fold"),
+        );
+        let chain = vec![
+            step("zpost", &zpost_stmt, &zpost_proof),
+            step("h0", &h0_stmt, &h0_proof),
+            step("l0", &l0_stmt, &l0_proof),
+            step("n2", &n2_stmt, &n2_proof),
+            step("n3", &n3_stmt, &n3_proof),
+            step("m2", &m2_stmt, &m2_proof),
+            step("m3", &m3_stmt, &m3_proof),
+            step("word_fact", &word_stmt, &word_proof),
+            fold_step,
+        ];
+        format!(
+            "(* XCII.242 diagnostic: unguarded, step-tagged *) {}",
+            chain.join(" THEN ")
+        )
+    }
+}
+
+/// XCII.242: in diagnostic mode a step must name itself rather than be swallowed
+/// by the guard.  The proof is required to close its claim fully (`THEN NO_TAC`),
+/// and any failure is retagged with a `FAIL_TAC` naming the step, which the
+/// capture harness prints as `===TACTIC EXCEPTION===`.
+fn diag_step(diag: bool, name: &str, proof: &str) -> String {
+    if diag {
+        format!("(({proof}) THEN NO_TAC) ORELSE (FAIL_TAC \"XCII242 FAIL step={name}\")")
+    } else {
+        proof.to_string()
+    }
 }
 
 /// XCII.239: guard a branch so it either closes its goal or aborts the whole
@@ -12541,6 +12621,7 @@ pub fn inner_padown_close_checked(
     summation: &arith_derive::Summation,
 ) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
+    let diagnostic = prologue_unguarded_requested();
     let relative = |range: (usize, usize)| -> String {
         let mut nums: Vec<usize> = body
             .accumulate
@@ -12963,6 +13044,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                         prologue_len,
                         &low_reg,
                         &mid_reg,
+                        diagnostic,
                     ),
                     entry_bound_close("h0", &mid_reg),
                     entry_bound_close("l0", &low_reg),
@@ -12971,6 +13053,19 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 None
             };
             let (init_helpers, close_suffix) = match &acc_close {
+                // XCII.242 diagnostic: unguarded, every step tagged so the capture
+                // names the failure instead of reverting the split.
+                Some((acc, b_h0, b_l0)) if diagnostic => (
+                    format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ACC_CLOSE_HELPERS}"),
+                    format!(
+                        " THEN CONJ_TAC THENL [ {acc0} ; ALL_TAC ] THEN \
+                         CONJ_TAC THENL [ {b0} ; ALL_TAC ] THEN \
+                         CONJ_TAC THENL [ {b1} ; ALL_TAC ]",
+                        acc0 = acc,
+                        b0 = diag_step(true, "h0_bound", b_h0),
+                        b1 = diag_step(true, "l0_bound", b_l0),
+                    ),
+                ),
                 Some((acc, b_h0, b_l0)) => (
                     format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ACC_CLOSE_HELPERS}"),
                     format!(
@@ -13788,6 +13883,34 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         format!("TRY ({body_step});")
     };
+    // XCII.242 diagnostic: drop the enclosing `TRY` so a tagged prologue step
+    // reaches the capture as `TacticFailed` rather than reverting silently.
+    // Phase markers bracket the prologue so a failure before the close names the
+    // stage it reached.
+    let initial_arm = if diagnostic {
+        let mark = |name: &str| {
+            format!("(fun g -> print_string \"===XCII242 PHASE {name}===\\n\"; ALL_TAC g)")
+        };
+        let branch_anchor = format!("SUBGOAL_THEN `val (if {n} <= val", n = kernel.len_n);
+        let marked = initial
+            .replace(
+                "ENSURES_INIT_TAC \"s0\" THEN ",
+                &format!("ENSURES_INIT_TAC \"s0\" THEN {} THEN ", mark("init")),
+            )
+            .replace(
+                &branch_anchor,
+                &format!("{} THEN {branch_anchor}", mark("pre")),
+            )
+            .replace(
+                "ENSURES_FINAL_STATE_TAC",
+                &format!("{} THEN ENSURES_FINAL_STATE_TAC", mark("post")),
+            );
+        // Parenthesise: `initial` starts with `let ... in`, and an unparenthesised
+        // `let` inside a `THENL` list would absorb the following `;`-separated arms.
+        format!("({marked})")
+    } else {
+        format!("TRY ({initial})")
+    };
     Ok(format!(
         "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
@@ -13801,7 +13924,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
               are isolated so each outcome is observable. *) \
            {inner} THEN REPEAT CONJ_TAC THENL \
            [ TRY (ASM_ARITH_TAC); \
-             TRY ({initial}); \
+             {initial_arm}; \
              {body_arm} \
              TRY ({back_step}); \
              {exit_tail} ] ])"
