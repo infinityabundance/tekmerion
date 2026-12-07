@@ -115,17 +115,19 @@ fn json_escape(s: &str) -> String {
     out
 }
 
-/// The recorded full-bridge (object-driven) answer for
-/// `x86.bignum_add.BIGNUM_ADD_CORRECT`
-/// (`research/receipts/xcii157-addend-bound.md`, `04a6…2479`, 372319 B).
-const ADD_ANCHOR_SHA256: &str = "04a6a56ed3df3d94123e7afb803b709d0168a7550b38047f79daf1cb80612479";
-const ADD_ANCHOR_LEN: usize = 372_319;
+/// XCII.304: the dependency rule is structural and task-id independent, so the
+/// object-driven answer (no benchmark task id) now takes the reduced
+/// dependency-addressed form too: `x86.bignum_add` is a
+/// `DependencySelection::Empty` task (25,663 B, `2b098f22…`, judged `OK` in
+/// `research/receipts/xcii299-dependency-assembly-sample.md`).  Before XCII.304
+/// this anchor was the full-bridge `04a6a56e…` (372319 B), which XCII.301 kept
+/// for the object-driven path only because it carried no allow-listed task id.
+const ADD_ANCHOR_SHA256: &str = "2b098f2228bb6b5b320326b0fbbfbfd838e95cf703c260b520cecd8ab600757d";
+const ADD_ANCHOR_LEN: usize = 25_663;
 
-/// XCII.301: the `--task` default for this judge-validated task is now the
-/// dependency-addressed reduced answer (25,663 B, judged `OK` in
-/// `research/receipts/xcii299-dependency-assembly-sample.md`).  The
-/// object-driven path carries no benchmark task id, so it is not in
-/// `DEPENDENCY_ASSEMBLY_DEFAULT_TASKS` and keeps the full bridge.
+/// XCII.301: the `--task` default for this judge-validated task is the
+/// dependency-addressed reduced answer.  Since XCII.304 the object-driven path
+/// takes the same structural `Empty` rule, so both paths emit these bytes.
 const DEP_REDUCED_SHA256: &str = "2b098f2228bb6b5b320326b0fbbfbfd838e95cf703c260b520cecd8ab600757d";
 const DEP_REDUCED_LEN: usize = 25_663;
 
@@ -221,8 +223,8 @@ fn generic_add_object_driven_reproduces_the_default_answer() {
 
     // The default `--task` path reads the problem set; write the one-entry
     // corpus from the same query.  XCII.301 switched this task's default to the
-    // dependency-addressed answer, so the `--task` build is now the reduced
-    // bytes while the object-driven build (no task id) stays on the full bridge.
+    // dependency-addressed answer; XCII.304 applies the same structural `Empty`
+    // rule to the object-driven build (no task id), so both emit reduced bytes.
     let problems = format!(
         "{{\n  \"{TASK}\": {{\n    \"query\": \"{}\",\n    \"json\": {{ \"theorem_name\": \"BIGNUM_ADD_CORRECT\" }}\n  }}\n}}\n",
         json_escape(&String::from_utf8(query).unwrap())
@@ -257,9 +259,11 @@ fn generic_add_object_driven_reproduces_the_default_answer() {
         DEP_REDUCED_SHA256,
         "{TASK}: the --task default is not the XCII.301 reduced answer"
     );
-    assert_ne!(
+    // XCII.304: the structural rule is task-id independent, so the object-driven
+    // emission must equal the `--task` default (both are the `Empty` reduction).
+    assert_eq!(
         default_bytes, bytes,
-        "{TASK}: the task-id default should differ from the object-driven full-bridge answer under XCII.301"
+        "{TASK}: the task-id default and the object-driven answer must agree under XCII.304"
     );
 
     // Control: a non-existent object is an error, never a fallback to the

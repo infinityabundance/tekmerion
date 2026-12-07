@@ -1,0 +1,181 @@
+{
+  "cargo_lock": {
+    "bytes": 2392,
+    "path": "Cargo.lock",
+    "present": true,
+    "sha256": "d363bbf70e8b50a8dab7ed1ef72337e9420deaf09cf9c417572d7d1409c9e05a"
+  },
+  "dependency_closure": [
+    {
+      "name": "block-buffer",
+      "version": "0.10.4"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.2.17"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.1.7"
+    },
+    {
+      "name": "digest",
+      "version": "0.10.7"
+    },
+    {
+      "name": "generic-array",
+      "version": "0.14.7"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191"
+    },
+    {
+      "name": "sha2",
+      "version": "0.10.9"
+    },
+    {
+      "name": "tekmerion",
+      "version": "0.4.1"
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1"
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5"
+    }
+  ],
+  "dependency_count": 11,
+  "egress": "unverified",
+  "engine_binaries": [
+    {
+      "bytes": 5364560,
+      "name": "emit",
+      "path": "target/release/emit",
+      "present": true,
+      "profile": "release",
+      "sha256": "3a72abc2fbeadea6c777069fa02965572e1f2eb04166db05adcc308a39d03d7a"
+    },
+    {
+      "bytes": 5217096,
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "present": true,
+      "profile": "release",
+      "sha256": "5738b28a8be447ef17956a89cf73ca379a2dc8d4cf23cc8c4eca7ef80825d7f6"
+    }
+  ],
+  "engine_profile": "release",
+  "generated_by": "tools/freeze_sealed_engine.py",
+  "hol": {
+    "entry_point": {
+      "bytes": 1808,
+      "path": ".bench/hol-light-stamp3/hol.sh",
+      "present": true,
+      "sha256": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e"
+    },
+    "library": [
+      {
+        "bytes": 3353,
+        "path": ".bench/hol-light-stamp3/hol_lib.cmxa",
+        "present": true,
+        "sha256": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+      },
+      {
+        "bytes": 1510,
+        "path": ".bench/xcii34/gen/x25_defs.cmi",
+        "present": true,
+        "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+      },
+      {
+        "bytes": 1320,
+        "path": ".bench/xcii34/gen/x25_defs.cmx",
+        "present": true,
+        "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+      },
+      {
+        "bytes": 887,
+        "path": ".bench/xcii34/gen/x25_defs.ml",
+        "present": true,
+        "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+      },
+      {
+        "bytes": 5168,
+        "path": ".bench/xcii34/gen/x25_defs.o",
+        "present": true,
+        "sha256": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436"
+      },
+      {
+        "bytes": 137422,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.cmi",
+        "present": true,
+        "sha256": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b"
+      },
+      {
+        "bytes": 272790,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.cmx",
+        "present": true,
+        "sha256": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f"
+      },
+      {
+        "bytes": 13906912,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.o",
+        "present": true,
+        "sha256": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+      },
+      {
+        "bytes": 146470,
+        "path": ".bench/xcii34/gen/x25_prelude_x86.cmi",
+        "present": true,
+        "sha256": "cb9f66706664e556c9d382a20e95d7cca452bc1a817a16e4886a7bbfb17455e0"
+      },
+      {
+        "bytes": 277837,
+        "path": ".bench/xcii34/gen/x25_prelude_x86.cmx",
+        "present": true,
+        "sha256": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484"
+      },
+      {
+        "bytes": 14675360,
+        "path": ".bench/xcii34/gen/x25_prelude_x86.o",
+        "present": true,
+        "sha256": "1d456d4e40171f03d0b7c951b8f291a9c2c3571b0488c1b487527a12cfde799c"
+      }
+    ]
+  },
+  "kernel_library": [
+    {
+      "bytes": 18428,
+      "path": "tools/madd_prelude_check.ml",
+      "present": true,
+      "sha256": "6e313ea217eb122c68622dff36a0662c6edc8bdc01bdfdb4fb0ba7a83b86be55"
+    },
+    {
+      "bytes": 38385,
+      "path": "tools/mul_forms_check.ml",
+      "present": true,
+      "sha256": "f4605ede8290130428b87c7cbb412f0b85f488f675d582adac9ea6f6b89b071a"
+    },
+    {
+      "bytes": 11724,
+      "path": "tools/telescope_check.ml",
+      "present": true,
+      "sha256": "25426df657536303ffff17e2fbc288a499b27516175ecd6f204487131e494517"
+    }
+  ],
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "manifest_sha256_prefix": "4437f90f",
+  "note": "This file pins the permitted engine, library, kernel scripts and dependency closure. Egress of these bytes off the host is not verified here.",
+  "schema": "sealed-engine-freeze/v1",
+  "toolchain": {
+    "ocaml": "5.4.0",
+    "ocaml_source": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
+  }
+}
