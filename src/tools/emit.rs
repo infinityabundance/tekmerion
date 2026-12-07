@@ -12322,6 +12322,96 @@ fn muladd_const_partial_tactic(
          bignum_from_memory(word_add {result} (word ({m} * i)),{count} - i) s = \
          highdigits {original} i"
     );
+    // The four loop obligations plus the zero-trip case are rendered from the decoded
+    // plan: entry (`head_step`), body (`test_step - head_step`), backward
+    // (`tail_step - test_step + 1`) and exit (`ret_step - test_step`).  The zero-trip
+    // path executes the preamble up to the decoded guard and then the return move.
+    let zero_steps = (0..plan.head_step)
+        .find(|&i| {
+            steps
+                .get(i)
+                .map(|s| is_switch(&s.mnemonic))
+                .unwrap_or(false)
+        })
+        .map(|g| g + 2)
+        .ok_or_else(|| {
+            EmitError::Other(
+                "REFUSED by structure: the muladd_const pre-loop guard does not decode".into(),
+            )
+        })?;
+    let entry_steps = plan.head_step;
+    let body_steps = plan.test_step - plan.head_step;
+    let back_steps = plan.tail_step - plan.test_step + 1;
+    let exit_steps = plan.ret_step - plan.test_step;
+    if exit_steps < 2 {
+        return other("REFUSED by structure: the muladd_const exit is shorter than compare+branch");
+    }
+    // The exec rules are built against `BUTLAST <base>_tmc`, so the simulation must use
+    // `X86_MK_CORE_EXEC_RULE` (the trimmed variant); the harness binds the untrimmed rule.
+    let tmc = word_object_basename(query)
+        .map(|b| format!("{b}_tmc"))
+        .ok_or_else(|| {
+            EmitError::Other("muladd_const: no trimmed-code constant in the statement".into())
+        })?;
+    let s_last = format!("s{exit_steps}");
+    let s_prev = format!("s{}", exit_steps - 1);
+    let pre_steps = exit_steps - 1;
+    // The exit invariant at the last two exit states.  The final `mov` copies the carry
+    // into the result register, so the low split uses the post-move state and the carry
+    // split uses the pre-move state (the verbatim step fact links them).
+    let low_h = format!(
+        "2 EXP (64 * {count}) * val (read {carry} {s_last}) + read (memory :> bytes ({result},8 * {count})) {s_last} = {a} * lowdigits {original} {count} + {addend_var}"
+    );
+    let high_h = format!(
+        "2 EXP (64 * {count}) * val (read {carry} {s_prev}) + read (memory :> bytes ({result},8 * {count})) {s_prev} = {a} * lowdigits {original} {count} + {addend_var}"
+    );
+    let zero = format!(
+        "UNDISCH_THEN `{count}:num = 0` SUBST_ALL_TAC THEN \
+         FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (ARITH_RULE `a < 2 EXP (64 * 0) ==> a = 0`)) THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL] THEN \
+         REWRITE_TAC(!simulation_precanon_thms) THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{zero_steps}) THEN \
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[LOWDIGITS_0; HIGHDIGITS_0; MULT_CLAUSES; ADD_CLAUSES]"
+    );
+    let init = format!(
+        "REWRITE_TAC[MULT_CLAUSES; WORD_ADD_0; SUB_0; LOWDIGITS_0; HIGHDIGITS_0; BIGNUM_FROM_MEMORY_TRIVIAL; EXP] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
+         REWRITE_TAC(!simulation_precanon_thms) THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{entry_steps}) THEN \
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[ADD_CLAUSES]"
+    );
+    let forward = format!(
+        "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+         SUBGOAL_THEN `i:num < {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+         GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ONCE_DEPTH_CONV) [BIGNUM_FROM_MEMORY_OFFSET_EQ_HIGHDIGITS] THEN \
+         ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN \
+         REWRITE_TAC[ARITH_RULE `{count} - i - 1 = {count} - (i + 1)`] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN \
+         REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
+         REWRITE_TAC(!simulation_precanon_thms) THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{body_steps}) THEN \
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[WORD_ADD] THEN ALL_TAC"
+    );
+    let back = format!(
+        "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+         REWRITE_TAC(!simulation_precanon_thms) THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{back_steps}) THEN \
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"
+    );
+    let exit_tac = format!(
+        "REWRITE_TAC(!simulation_precanon_thms) THEN \
+         ENSURES_INIT_TAC \"s0\" THEN X86_STEPS_TAC CORE (1--{pre_steps}) THEN \
+         X86_VERBOSE_STEP_TAC CORE \"{s_last}\" THEN \
+         ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+         CONJ_TAC THENL \
+         [ UNDISCH_THEN `{low_h}` (fun th -> MP_TAC (AP_TERM `\\x:num. lowdigits x {count}` th)) THEN \
+           SIMP_TAC[lowdigits; highdigits; MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; GSYM BIGNUM_FROM_MEMORY_BYTES; WORD_VAL] THEN \
+           ASM_SIMP_TAC[MOD_LT; DIV_LT; LOWDIGITS_SELF; BIGNUM_FROM_MEMORY_BOUND; ADD_CLAUSES]; \
+           UNDISCH_THEN `{high_h}` (fun th -> MP_TAC (AP_TERM `\\x:num. highdigits x {count}` th)) THEN \
+           SIMP_TAC[lowdigits; highdigits; MOD_MULT_ADD; DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; GSYM BIGNUM_FROM_MEMORY_BYTES; WORD_VAL] THEN \
+           ASM_SIMP_TAC[MOD_LT; DIV_LT; LOWDIGITS_SELF; BIGNUM_FROM_MEMORY_BOUND; ADD_CLAUSES] THEN \
+           DISCH_THEN(fun h -> REWRITE_TAC[GSYM h; WORD_VAL]) ]"
+    );
     // Introduce the statement's variables: the pointer stays `int64`, the
     // value word arguments (`k`, `d`) are converted to `num` by `W64_GEN_TAC`
     // (they arrive as `int64`), and the remaining binders are `num`.
@@ -12348,32 +12438,38 @@ fn muladd_const_partial_tactic(
         counter, base, m, a, mult_reg, carry, decoded.addend, decoded.result, exit, head, test, invariant
     );
     println!(
-        "PARTIAL_OMITTED form=muladd_const markers=[zero-trip; InductiveStep(fold via MULADD_FOLD_N); LoopExit(lowdigits/highdigits split)@0x{exit:x}] reason=the per-limb fold induction and the post-loop digit split are not rendered"
+        "PARTIAL_OMITTED form=muladd_const markers=[forward-step: post-body fold arithmetic + memory-frame bridge] reason=the per-limb fold's memory-frame bridge is not discharged; zero-trip, entry, backward and exit are rendered"
     );
     let _ = exec;
     Ok(format!(
         "(* --- local helper: the kernel-checked fold MULADD_FOLD_N (tools/muladd_check.ml, XCII.317) ---\n{helper}\n   --- end helper --- *)\n\
+         (let CORE = X86_MK_CORE_EXEC_RULE {tmc} in\n\
          {intro} THEN \
          REWRITE_TAC[NONOVERLAPPING_CLAUSES; C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN \
          DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
          BIGNUM_TERMRANGE_TAC `{count}:num` `{original}:num` THEN \
-         (* marker: the zero-trip case `{count} = 0` is left as a residual *)\n\
          ASM_CASES_TAC `{count}:num = 0` THENL \
-         [ ALL_TAC; \
-           (* marker: the per-limb induction instantiates MULADD_FOLD_N; the \
-              exit split into lowdigits/highdigits is the residual *)\n\
+         [ {zero}; \
+           (* marker: the per-limb induction renders the decoded body and leaves the \
+              post-body fold arithmetic and its memory-frame bridge as the residual *)\n\
            ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
-           ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THEN ALL_TAC ]",
+           ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL \
+           [ {init}; {forward}; {back}; {exit_tac} ] ])",
         helper = MULADD_FOLD_N_HELPER,
+        tmc = tmc,
         intro = intro,
         count = count,
         original = original,
         head = head,
         test = test,
-        invariant = invariant
+        invariant = invariant,
+        zero = zero,
+        init = init,
+        forward = forward,
+        back = back,
+        exit_tac = exit_tac
     ))
 }
-
 
 /// XCII.160: the terminal exit stitch, as one OCaml tactic expression.
 ///
