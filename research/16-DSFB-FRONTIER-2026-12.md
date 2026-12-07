@@ -8,6 +8,36 @@ autonomous proof synthesis.
 
 ---
 
+## Superseding update — 2026-12-07
+
+This section supersedes the live numbers below; the December snapshot is retained unchanged for the
+record. Every figure here is receipted.
+
+- **Coverage: 254 / 898** (`official_accepted: 254`, `unsupported: 643`, `superseded: 1`, 0 recorded
+  failures) — `research/axis-a/coverage-summary.json`.
+- **Dependency-closed: 254 / 254** in the genuine pinned session, axiom mask `{1,2,3}`, 0 hypotheses,
+  0 free variables — `research/receipts/xcii25-dependency-closed-replay.json`, XCII.255.
+- **`arm.bignum_madd` is closed** by the official judge (`judge: OK`, `PROFILE … 4.763 OK`, units
+  seconds), re-emitted and re-judged, with P3 discovered and the zero-trip strict flag under a
+  firing noop control. It is an **Official-track retrospective with mixed construction**, contaminated
+  by Harrison's `W*C` term — **not** Sealed-track and **not** independent-synthesis evidence.
+- **Sealed pilot:** 12/12 formal queries extracted (`research/sealed/queries`, XCII.256). The
+  object-driven ARM and x86 CLIs no longer require `--task` (XCII.272/274). All 12 targets now refuse
+  at the **spec/route** stage with named mathematical gaps (XCII.278/279), not at dispatch. **No
+  sealed run has been executed.**
+- **DSFB causal advantage remains not established.** The matched `madd` P3 ablation (XCII.289)
+  closed in **both** arms; withholding the discovered ledger and emitting the template chain still
+  closes the theorem (`THM_HYPS 0`), so the discovered P3 ledger is not causally necessary for that
+  close. This is a negative result, recorded as an `ablation` field in
+  `research/axis-a/madd-obligations.json`.
+- **Cost:** the matched-engine `madd` figure is **2.169× the human proof's** primitive inferences
+  (3,373,698 vs 7,318,388) — a loss, the first loop-proof comparison
+  (`research/receipts/xcii281-madd-cost.md`).
+- **Executable assurance: partial.** A first-class certificate ledger and a ledger-driven strict
+  endpoint counter exist (XCII.280/287); the Rust checker refinement remains open (T11.49.8.1).
+
+---
+
 ## 1. Capability matrix
 
 Every row is marked **measured** or **not measured**. “Measured” means a committed receipt shows the

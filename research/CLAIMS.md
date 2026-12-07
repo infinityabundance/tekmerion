@@ -60,7 +60,7 @@ competitive (claim v).
 
 ```
 "total": 898,
-"official_accepted": 253,
+"official_accepted": 254,
 "official_failure": 0,
 "unsupported": 643,
 ```
@@ -133,7 +133,7 @@ statement about the accepted set, not about the corpus.
 Provide dependency-closed replays for all 898 tasks, which requires first closing
 claim (i) for the missing 643 and then replaying each through the genuine session
 with the same axiom mask, zero hypotheses and bound identities. Replaying the same
-253 twice does not advance the 898 denominator.
+254 twice does not advance the 898 denominator.
 
 ---
 
