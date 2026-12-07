@@ -263,3 +263,20 @@ the straight-line add/sub/neg wins, which are a different shape.
 
 No change to `README.md`, `research/CLAIMS.md`, `research/axis-a/*`, the sealed
 manifest, or any tracked `.bench` file.
+
+## 10. Correction (XCII.314)
+
+The §8 sentence that "a share of the extra inferences is attributable to that term [`W*C`]" is
+withdrawn. `W*C` is a provenance/contamination label for the answer route, not an
+inference-producing construct, so it cannot account for any of the **3,944,690** excess theorem-body
+inferences (7,318,388 − 3,373,698).
+
+The excess is a measurable property of the emitted tactic. The two candidate causes are:
+
+1. **Failed guarded branches.** HOL Light counts the primitive inferences performed inside a tactic
+   that later fails; the default answer's `TRY`-guarded attempts may revert after doing work.
+2. **Hypothesis bloat.** `ASM_*` tactics run over contexts of 766 and 591 hypotheses.
+
+The decisive experiment is to run the **strict variant** (no `TRY`) through the same counter and
+profile per phase. If the excess sits there, the state-free `MATCH_MP` pattern (small contexts, no
+speculative branches) addresses both. Recorded as T11.53.5.1. The 2.169× number itself is unchanged.

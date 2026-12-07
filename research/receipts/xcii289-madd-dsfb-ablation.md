@@ -396,3 +396,15 @@ bash .bench/xcii28/measure.sh arm bignum_madd generic /tmp/madd_baseline.ml arm_
 - `research/receipts/xcii289-madd-dsfb-ablation.md`: this file.
 - No `.bench/` artifact is committed; `research/axis-a/*` and the sealed
   manifest are untouched.
+
+## Correction (XCII.314)
+
+The baseline arm withheld the discovered P3 ledger but emitted the **hand-written `Template` chain**
+for the same invariant. A hand-written chain is an oracle, so the arm could not fail; the result
+establishes only that the template text is sufficient for this close, **not** that discovery is
+causally unnecessary in general. The correct baseline for a causal test is generic tactics with
+neither the template nor the certificate, and causal necessity can only be shown on a target where
+no template for the discovered fact exists (a sealed target, or an exposed analogue without one).
+Recorded as T11.53.7.1; the XCII.289 row in `research/axis-a/madd-obligations.json` already records
+the measured fact ("not established: the discovered P3 ledger is not causally necessary for this
+close"), which stands as stated.
