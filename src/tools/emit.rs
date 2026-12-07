@@ -11997,6 +11997,40 @@ pub fn strict_acc_requested() -> bool {
     strict_acc_flag(std::env::var(STRICT_ACC_ENV).ok().as_deref())
 }
 
+/// XCII.245 (T11.46.1): the environment variable that selects the strict
+/// zero-trip experiment.
+///
+/// The goal-1 zero-trip close is wrapped in `TRY (...)`: a close that leaves a
+/// goal is silently accepted and the residual count alone cannot distinguish
+/// "the conservation closed" from "the close was swallowed".  Setting
+/// `TEKMERION_STRICT_ZT=1` emits the whole zero-trip arm unguarded and ends the
+/// close with `THEN NO_TAC`, so the tactic *raises* unless the conservation
+/// closes and the capture is classified `TacticFailed` rather than `Residual`.
+/// Any other value, and an unset variable, keep the default (off).
+pub const STRICT_ZT_ENV: &str = "TEKMERION_STRICT_ZT";
+
+/// Interpret a raw `TEKMERION_STRICT_ZT` value.  `"1"` is the only enabling
+/// value; unset and every other value leave the strict experiment off.
+pub fn strict_zt_flag(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Read the strict zero-trip experiment flag from the environment.
+pub fn strict_zt_requested() -> bool {
+    strict_zt_flag(std::env::var(STRICT_ZT_ENV).ok().as_deref())
+}
+
+/// XCII.245 (T11.46.1): **negative-control only**.  `TEKMERION_BREAK_ZT=noop`
+/// replaces the zero-trip close's final `ASM_REWRITE_TAC[]` with `ALL_TAC`, so
+/// the last `CONSERV_ZERO` premise stays open and the strict `THEN NO_TAC`
+/// raises.  It is never a supported reasoning mode; do not set it on a real run.
+pub const BREAK_ZT_ENV: &str = "TEKMERION_BREAK_ZT";
+
+/// Read the zero-trip negative-control mode.
+pub fn break_zt_requested() -> BreakMode {
+    break_mode(std::env::var(BREAK_ZT_ENV).ok().as_deref())
+}
+
 /// XCII.236 (T11.44.1): **negative-control only**.
 ///
 /// This variable exists solely to earn the strict-mode claim: it breaks the
@@ -12370,6 +12404,174 @@ let MADD_ACC_FOLD = prove
   REPEAT (POP_ASSUM MP_TAC) THEN ARITH_TAC) in
 "#;
 
+
+/// XCII.245 (T11.46.1): the inline lemmas the goal-1 zero-trip close needs.
+///
+/// `MADD_ACC_FOLD`/`ZT_FOLD` fold the two `adds`/`adcs` carry equations into the
+/// three-word accumulator identity (the same `MADD_ACC_FOLD` the prologue close
+/// emits, re-bound here because the zero-trip arm is a separate tactic scope),
+/// and `NSUM_APPEND_I` splits the `i`-th term off the running outer sum.  Every
+/// proof is the verified one; the block is a local `let ... in`, so the answer
+/// gains no new library root.
+const MADD_ZERO_TRIP_HELPERS: &str = r#"let MADD_ACC_FOLD = prove
+ (`!h0 l0 Z b2 b3 s2 s3:num.
+      h0 < 2 EXP 64 /\ l0 < 2 EXP 64 /\ Z < 2 EXP 64 /\
+      b2 = bitval (2 EXP 64 <= l0 + Z) /\
+      b3 = bitval (2 EXP 64 <= h0 + b2) /\
+      s2 = (l0 + Z) MOD 2 EXP 64 /\
+      s3 = (h0 + b2) MOD 2 EXP 64
+      ==> s2 + 2 EXP 64 * s3 + 2 EXP (2 * 64) * b3 =
+          2 EXP 64 * h0 + l0 + Z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `l0 + Z < 2 * 2 EXP 64` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `b2 <= 1` ASSUME_TAC THENL
+   [UNDISCH_TAC `b2 = bitval (2 EXP 64 <= l0 + Z)` THEN
+    REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN REWRITE_TAC[] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `h0 + b2 < 2 * 2 EXP 64` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `(l0 + Z) MOD 2 EXP 64 =
+     (if l0 + Z < 2 EXP 64 then l0 + Z else (l0 + Z) - 2 EXP 64)` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC MOD_CASES THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `(h0 + b2) MOD 2 EXP 64 =
+     (if h0 + b2 < 2 EXP 64 then h0 + b2 else (h0 + b2) - 2 EXP 64)` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC MOD_CASES THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN REWRITE_TAC[bitval] THEN
+  REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+  REPEAT (POP_ASSUM MP_TAC) THEN ARITH_TAC) in
+let ZT_FOLD = prove
+ (`!h0 l0 Z b2 b3 s2 s3:num.
+      h0 < 2 EXP 64 /\ l0 < 2 EXP 64 /\ Z < 2 EXP 64 /\
+      b2 = bitval (2 EXP 64 <= l0 + Z) /\
+      b3 = bitval (2 EXP 64 <= h0 + b2) /\
+      s2 = (l0 + Z) MOD 2 EXP 64 /\
+      s3 = (h0 + b2) MOD 2 EXP 64
+      ==> 2 EXP 64 * h0 + l0 + Z =
+          2 EXP 64 * (2 EXP 64 * b3 + s3) + s2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `s2 + 2 EXP 64 * s3 + 2 EXP (2 * 64) * b3 = 2 EXP 64 * h0 + l0 + Z` ASSUME_TAC THENL
+   [MATCH_MP_TAC (ISPECL [`h0:num`;`l0:num`;`Z:num`;`b2:num`;`b3:num`;`s2:num`;`s3:num`] MADD_ACC_FOLD) THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `s2 + 2 EXP 64 * s3 + 2 EXP (2 * 64) * b3` THEN CONJ_TAC THENL
+   [ ASM_REWRITE_TAC[];
+     SUBGOAL_THEN `2 EXP (2 * 64) = 2 EXP 64 * 2 EXP 64` (fun th -> REWRITE_TAC[th]) THENL
+      [REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ARITH_TAC; ALL_TAC] THEN
+     REWRITE_TAC[LEFT_ADD_DISTRIB] THEN REWRITE_TAC[MULT_AC; ADD_AC] ]) in
+let NSUM_APPEND_I = prove
+ (`!f:num->num n. nsum {k | k < n + 1} f = nsum {k | k < n} f + f n`,
+  REPEAT GEN_TAC THEN SUBGOAL_THEN `n + 1 = SUC n` SUBST1_TAC THENL [ARITH_TAC; REWRITE_TAC[NSUM_APPEND_ONE]]) in
+"#;
+
+/// XCII.245 (T11.46.1): the goal-1 zero-trip conservation close.
+///
+/// The residual after the zero-trip inner simulation is
+/// `B^(i+1) * C' + read (bytes z) s15 = c + nsum {x9 < i+1}`.  This closes it
+/// from `CONSERV_ZERO` with the decoded geometry: ghost the complement sum
+/// `Rghost` at the pre-store state, carry the destination limb across the store
+/// with `BIGNUM_FROM_MEMORY_POINTWISE_FRAME`, split the outer sum with
+/// `NSUM_APPEND_I`, and fold the accumulator with `ZT_FOLD`.  The identifiers
+/// are `@...@` placeholders substituted from the decoded `KernelPlan`, the
+/// decoded states and the register roles; nothing is keyed to the routine.
+const MADD_ZERO_TRIP_CLOSE_TEMPLATE: &str = r#"(* zero-trip: define the complement ghost at the pre-store state *)
+ABBREV_TAC `Rghost = @GHOST@` THEN
+(* pre-store decomposition: Z(@PRE@) = B^@I@ * z_i(@PRE@) + Rghost *)
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @PRE@ = 2 EXP (64 * @I@) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) + Rghost` ASSUME_TAC THENL
+ [ MATCH_MP_TAC EQ_TRANS THEN
+   EXISTS_TAC `2 EXP (64 * @I@) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) + nsum ({j:num | j < @P@} DELETE @I@) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@))` THEN
+   CONJ_TAC THENL
+   [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY] THEN
+     MATCH_MP_TAC EQ_TRANS THEN
+     EXISTS_TAC `(\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@)) @I@ + nsum ({j:num | j < @P@} DELETE @I@) (\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@))` THEN
+     CONJ_TAC THENL
+     [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[];
+       BETA_TAC THEN REWRITE_TAC[] ];
+     EXPAND_TAC "Rghost" THEN REWRITE_TAC[] ] ;
+   ALL_TAC ] THEN
+(* store frame: Z(@POST@) = B^@I@ * znew + Rghost *)
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @POST@ = 2 EXP (64 * @I@) * val (sum_s2:int64) + Rghost` ASSUME_TAC THENL
+ [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME THEN
+   EXISTS_TAC `(@PRE@:armstate)` THEN REPEAT CONJ_TAC THENL
+   [ ASM_REWRITE_TAC[] ;
+     REWRITE_TAC[VAL_BOUND_64] ;
+     REWRITE_TAC[WORD_VAL] THEN ASM_REWRITE_TAC[] ;
+     TRY (X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * @P@ < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `@I@ < @P@` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < @P@ /\ ~(jj = @I@) ==> nonoverlapping ((word_add (@ZP@) (word (8 * @I@))):int64,8) ((word_add (@ZP@) (word (8 * jj))):int64,8)` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping ((word_add (@ZP@) (word (8 * @I@))):int64,8) ((word_add (@ZP@) (word (8 * j))):int64,8)` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> "@PRE@" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = "write" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC) ;
+     ASM_REWRITE_TAC[] ] ;
+   ALL_TAC ] THEN
+REWRITE_TAC[WORD_OR_0; VAL_WORD_BITVAL] THEN
+SUBGOAL_THEN `h0 = val (read @MID@ @ENTRY@)` (fun t -> SUBST_ALL_TAC t) THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+SUBGOAL_THEN `l0 = val (read @LOW@ @ENTRY@)` (fun t -> SUBST_ALL_TAC t) THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+SUBGOAL_THEN `2 EXP 64 * bitval carry_s2 + val (sum_s2:int64) = val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)` ASSUME_TAC THENL [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN
+SUBGOAL_THEN `2 EXP 64 * bitval carry_s3 + val (sum_s3:int64) = val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@))` ASSUME_TAC THENL [ REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL; GSYM REAL_OF_NUM_POW; GSYM REAL_OF_NUM_EQ] THEN FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN
+SUBGOAL_THEN `val (sum_s2:int64) = (val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)) MOD 2 EXP 64` ASSUME_TAC THENL [ CONV_TAC SYM_CONV THEN SUBGOAL_THEN `val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@) = 2 EXP 64 * bitval carry_s2 + val (sum_s2:int64)` SUBST1_TAC THENL [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s2` THEN CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN
+SUBGOAL_THEN `val (sum_s3:int64) = (val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@))) MOD 2 EXP 64` ASSUME_TAC THENL [ CONV_TAC SYM_CONV THEN SUBGOAL_THEN `val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)) = 2 EXP 64 * bitval carry_s3 + val (sum_s3:int64)` SUBST1_TAC THENL [ FIRST_X_ASSUM(fun t -> ACCEPT_TAC (SYM t)); ALL_TAC ] THEN MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `bitval carry_s3` THEN CONJ_TAC THENL [REWRITE_TAC[MULT_SYM]; REWRITE_TAC[VAL_BOUND_64]]; ALL_TAC ] THEN
+SUBGOAL_THEN `2 EXP 64 * val (read @MID@ @ENTRY@) + val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@) = 2 EXP 64 * (2 EXP 64 * bitval (2 EXP 64 <= val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@))) + val (sum_s3:int64)) + val (sum_s2:int64)` ASSUME_TAC THENL [ MATCH_MP_TAC (ISPECL [`val (read @MID@ @ENTRY@)`; `val (read @LOW@ @ENTRY@)`; `val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)`; `bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@))`; `bitval (2 EXP 64 <= val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)))`; `val (sum_s2:int64)`; `val (sum_s3:int64)`] ZT_FOLD) THEN ASM_REWRITE_TAC[VAL_BOUND_64]; ALL_TAC ] THEN
+SUBGOAL_THEN `nsum {x9 | x9 < @I@ + 1} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @POST@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @POST@))) = nsum {x9 | x9 < @I@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@)))` ASSUME_TAC THENL [ REWRITE_TAC[NSUM_APPEND_I] THEN SUBGOAL_THEN `2 EXP (64 * @I@) * nsum {k1 | k1 < MIN (@I@ + 1) @M@ - ((@I@ + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((@I@ + 1) - @N@ + k1))))) @POST@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (@I@ - ((@I@ + 1) - @N@ + k1)))))) @POST@)) = 0` (fun th -> REWRITE_TAC[th]) THENL [ ASM_REWRITE_TAC[CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES]; ALL_TAC ] THEN SUBGOAL_THEN `nsum {x9 | x9 < @I@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @POST@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @POST@))) = nsum {x9 | x9 < @I@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@)))` ASSUME_TAC THENL [ MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `x9:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN AP_TERM_TAC THEN MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `k1:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN SUBGOAL_THEN `(x9 + 1) - @N@ + k1 < @M@` ASSUME_TAC THENL [ SUBGOAL_THEN `MIN (x9 + 1) @M@ <= @M@` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `(x9 + 1) - @N@ + k1 < MIN (x9 + 1) @M@` ASSUME_TAC THENL [ UNDISCH_TAC `k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)` THEN ARITH_TAC; ALL_TAC ] THEN UNDISCH_TAC `(x9 + 1) - @N@ + k1 < MIN (x9 + 1) @M@` THEN UNDISCH_TAC `MIN (x9 + 1) @M@ <= @M@` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `x9 - ((x9 + 1) - @N@ + k1) < @N@` ASSUME_TAC THENL [ SUBGOAL_THEN `MIN (x9 + 1) @M@ <= (x9 + 1)` ASSUME_TAC THENL [ REWRITE_TAC[MIN] THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `(x9 + 1) - @N@ + k1 < MIN (x9 + 1) @M@` ASSUME_TAC THENL [ UNDISCH_TAC `k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)` THEN ARITH_TAC; ALL_TAC ] THEN UNDISCH_TAC `(x9 + 1) - @N@ + k1 < MIN (x9 + 1) @M@` THEN UNDISCH_TAC `MIN (x9 + 1) @M@ <= (x9 + 1)` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @POST@) = val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@)` ASSUME_TAC THENL [ SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @POST@) = bigdigit (bignum_from_memory (@XP@,@M@) @POST@) ((x9 + 1) - @N@ + k1)` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@) = bigdigit (bignum_from_memory (@XP@,@M@) @PRE@) ((x9 + 1) - @N@ + k1)` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `bignum_from_memory (@XP@,@M@) @POST@ = bignum_from_memory (@XP@,@M@) @PRE@` ASSUME_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @POST@) = val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@)` ASSUME_TAC THENL [ SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @POST@) = bigdigit (bignum_from_memory (@YP@,@N@) @POST@) (x9 - ((x9 + 1) - @N@ + k1))` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@) = bigdigit (bignum_from_memory (@YP@,@N@) @PRE@) (x9 - ((x9 + 1) - @N@ + k1))` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `bignum_from_memory (@YP@,@N@) @POST@ = bignum_from_memory (@YP@,@N@) @PRE@` ASSUME_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ASM_REWRITE_TAC[ADD_CLAUSES] ; ALL_TAC ] THEN
+SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) = val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)` ASSUME_TAC THENL [ REWRITE_TAC[READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @POST@ = 2 EXP (64 * @I@) * val (sum_s2:int64) + Rghost` (fun th -> ONCE_REWRITE_TAC[th]) THENL [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN
+SUBGOAL_THEN `nsum {x9 | x9 < @I@ + 1} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @POST@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @POST@))) = nsum {x9 | x9 < @I@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@)))` (fun th -> ONCE_REWRITE_TAC[th]) THENL [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN
+SUBGOAL_THEN `2 EXP (64 * (@I@ + 1)) = (2 EXP 64) EXP (@I@ + 1)` (fun th -> ONCE_REWRITE_TAC[th]) THENL [ REWRITE_TAC[EXP_MULT]; ALL_TAC ] THEN
+SUBGOAL_THEN `2 EXP (64 * @I@) = (2 EXP 64) EXP @I@` (fun th -> ONCE_REWRITE_TAC[th]) THENL [ REWRITE_TAC[EXP_MULT]; ALL_TAC ] THEN
+MATCH_MP_TAC (ISPECL [`2 EXP 64 * val (read @MID@ @ENTRY@) + val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@)`; `2 EXP 64`; `2 EXP 64 * val (read @MID@ @ENTRY@) + val (read @LOW@ @ENTRY@)`; `2 EXP 64 * bitval (2 EXP 64 <= val (read @MID@ @ENTRY@) + bitval (2 EXP 64 <= val (read @LOW@ @ENTRY@) + val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@))) + val (sum_s3:int64)`; `@C@:num`; `nsum {x9 | x9 < @I@} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) @M@ - ((x9 + 1) - @N@)} (\k1. val (read (memory :> bytes64 (word_add (@XP@) (word (8 * ((x9 + 1) - @N@ + k1))))) @PRE@) * val (read (memory :> bytes64 (word_add (@YP@) (word (8 * (x9 - ((x9 + 1) - @N@ + k1)))))) @PRE@)))`; `val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@)`; `val (sum_s2:int64)`; `Rghost:num`; `@I@:num`] CONSERV_ZERO) THEN
+REPEAT CONJ_TAC THENL [ REWRITE_TAC[ADD_AC] ; REWRITE_TAC[ASSUME `val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) = val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)`] THEN ASM_REWRITE_TAC[ADD_AC] ; SUBGOAL_THEN `2 EXP (64 * @I@) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) + Rghost = read (memory :> bytes (@ZP@,8 * @P@)) @PRE@` (fun th -> REWRITE_TAC[GSYM EXP_MULT] THEN REWRITE_TAC[th]) THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] ] THEN ASM_REWRITE_TAC[]
+"#;
+
+
+/// XCII.245 (T11.46.1): instantiate [`MADD_ZERO_TRIP_CLOSE_TEMPLATE`] from the
+/// decoded plan, the decoded simulation states and the register roles.
+///
+/// `pre`/`post` are the states spanning the epilogue store (`s{post_start}` and
+/// `s{zero_len}`), `entry` is the `ENSURES_INIT_TAC` state, and `low`/`mid` are
+/// the decoded accumulator word registers.  The destination pointer is the
+/// decoded result variable and the operand pointers are recovered from the
+/// decoded array roles, so no state number, register letter or routine name is
+/// written here.
+#[allow(clippy::too_many_arguments)]
+fn zero_trip_conservation_close(
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+    pre: &str,
+    post: &str,
+    entry: &str,
+    ghost: &str,
+    low: &str,
+    mid: &str,
+) -> String {
+    let ptr_of_value = |value: &str| {
+        roles
+            .arrays
+            .values()
+            .find(|role| role.source_value.as_deref() == Some(value))
+            .map(|role| role.pointer.clone())
+            .unwrap_or_else(|| format!("word {value}"))
+    };
+    MADD_ZERO_TRIP_CLOSE_TEMPLATE
+        .replace("@ZP@", &format!("word {}", kernel.result))
+        .replace("@XP@", &ptr_of_value(&kernel.operand_a))
+        .replace("@YP@", &ptr_of_value(&kernel.operand_b))
+        .replace("@P@", &kernel.len_p)
+        .replace("@M@", &kernel.len_m)
+        .replace("@N@", &kernel.len_n)
+        .replace("@I@", &kernel.body_index)
+        .replace("@C@", &kernel.operand_c)
+        .replace("@LOW@", low)
+        .replace("@MID@", mid)
+        .replace("@PRE@", pre)
+        .replace("@POST@", post)
+        .replace("@ENTRY@", entry)
+        .replace("@GHOST@", ghost)
+}
+
+/// XCII.245 (T11.46.1): **negative control only**.  Replaces the zero-trip
+/// close's final `ASM_REWRITE_TAC[]` with `ALL_TAC`, leaving the last
+/// `CONSERV_ZERO` premise open.  Under `TEKMERION_STRICT_ZT=1` the trailing
+/// `THEN NO_TAC` then raises `Failure("NO_TAC")` -- a leftover-goal failure,
+/// unlike a parse-time error.  Never set on a real run.
+fn break_zero_trip_close(core: &str) -> String {
+    const TAIL: &str = "ASM_REWRITE_TAC[]";
+    match core.rfind(TAIL) {
+        Some(at) => format!("{}{}{}", &core[..at], "ALL_TAC", &core[at + TAIL.len()..]),
+        None => core.to_string(),
+    }
+}
 
 /// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
 /// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
@@ -13959,7 +14161,86 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         let keep_pre = prologue_keep(pre);
         let keep_branch = keep_range(post_start, post_start, &[], &prologue_regs);
         let keep_post = keep_range(post_start + 1, zero_len, &[], &zero_regs);
-        Some(format!(
+        // XCII.245 (T11.46.1): the goal-1 conservation closes from `CONSERV_ZERO`
+        // with the store frame.  The pre-store state is the branch-preserving step
+        // (`s{post_start}`), the post-store state is the last simulation state
+        // (`s{zero_len}`), and the entry state is the `ENSURES_INIT_TAC` name.
+        let pre_state = format!("s{post_start}");
+        let post_state = format!("s{zero_len}");
+        let strict_zt = strict_zt_requested();
+        // The goal-1 close consumes the accumulator ghosts (`sum_s2`/`sum_s3`
+        // and `carry_s2`/`carry_s3`) the prologue's `adds`/`adcs` pair leaves.
+        // When the decoded prologue is any other shape those ghosts do not exist,
+        // so the close cannot attach; the previous guarded tail is kept and the
+        // zero-trip goal stays observable exactly as before.
+        let prologue_accumulated: Vec<usize> = (1..=prologue_len)
+            .filter(|&k| {
+                let abs = body.prologue.0 + k - 1;
+                let plain_adc = steps
+                    .get(abs.saturating_sub(1))
+                    .map(|s| {
+                        s.mnemonic == "adc"
+                            && s.operands
+                                .iter()
+                                .skip(1)
+                                .all(|o| o.eq_ignore_ascii_case("xzr"))
+                    })
+                    .unwrap_or(false);
+                prologue_acc_steps.contains(&k) && !plain_adc
+            })
+            .collect();
+        let zero_close_available = prologue_accumulated == vec![2, 3] && prologue_len >= 4;
+        let zero_tail = if zero_close_available {
+            // T11.38.8: the complement is the discovery module's, not a literal.
+            // `from_discovered` records the derived split; `from_decoded` is the
+            // fallback only when the solver obstructs.  The module renders the
+            // state as `(s11:armstate)`; the template spells plain state names
+            // throughout, so the redundant annotation is dropped for the
+            // abbreviation only.
+            let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
+                Some(split) => arith_derive::RemainderGhost::from_discovered(
+                    &split,
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    &pre_state,
+                ),
+                None => arith_derive::RemainderGhost::from_decoded(
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    &pre_state,
+                ),
+            };
+            let ghost_expr =
+                ghost.expression().replace(&format!("({pre_state}:armstate)"), &pre_state);
+            let mut zero_close = zero_trip_conservation_close(
+                kernel,
+                roles,
+                &pre_state,
+                &post_state,
+                "z0",
+                &ghost_expr,
+                &low_reg,
+                &mid_reg,
+            );
+            // XCII.245: negative control only.
+            if break_zt_requested() == BreakMode::Noop {
+                zero_close = break_zero_trip_close(&zero_close);
+            }
+            // Default: the close is guarded so a failure leaves the residual
+            // observable.  Strict: the whole arm is unguarded and the close ends
+            // in `THEN NO_TAC`, so a close that leaves a goal raises.
+            if strict_zt {
+                format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN ({zero_close}) THEN NO_TAC")
+            } else {
+                format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
+            }
+        } else {
+            format!("{zero_conserv} THEN ASM_REWRITE_TAC[]")
+        };
+        let helpers = format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ZERO_TRIP_HELPERS}");
+        let zero_body = format!(
             "(* premise identity: {label_zero} *) \
              (* XCII.185 zero-trip: the decoded b.ls is taken at extent 0; run the \
              prologue to the guard, land on the inner end, store the limb, then close \
@@ -13967,22 +14248,27 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              the decoded b.ls, decide the taken branch from the extent, and establish \
              the store sub-block non-overlap before the simulation.  XCII.238: the \
              prologue/branch runs are non-discarding so the pre-store facts survive \
-             the store. *) \
-             TRY ({helpers}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
+             the store.  XCII.245: the goal-1 conservation is closed from CONSERV_ZERO \
+             through the store frame (the ghosted complement sum survives the store). *) \
+             {helpers}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
                   ENSURES_INIT_TAC \"z0\" THEN \
                   {keep_pre}{branch} THEN \
                   {keep_branch}{keep_post}\
                   ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
-                  {zero_conserv} THEN ASM_REWRITE_TAC[])",
-            helpers = MADD_PROLOGUE_BRANCH_HELPERS,
+                  {zero_tail}",
             nonoverlap = nonoverlap,
             branch = prologue_branch_decision(kernel, true),
-            zero_conserv = zero_conserv,
+            zero_tail = zero_tail,
             keep_pre = keep_pre,
             keep_branch = keep_branch,
             keep_post = keep_post,
-        ))
+        );
+        Some(if strict_zt {
+            format!("({zero_body})")
+        } else {
+            format!("TRY ({zero_body})")
+        })
     })()
     .unwrap_or_else(|| {
         format!(
