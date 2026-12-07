@@ -391,18 +391,30 @@ pub enum AnswerRoute {
 /// for the same artifact, all sharing the artifact digest and the strict flag.
 /// Other operations carry only the arithmetic close: their per-obligation
 /// provenance is deferred (T11.50.5.1).
+///
+/// `strict_applied` is true **iff the route actually applied a strict contract
+/// to this artifact** (XCII.326). It is a property of the route decision, never
+/// of the ambient environment: setting `TEKMERION_STRICT_CERT` on a route with
+/// no wrapper produces `strict:false` and `adjudication:not-run`, not a false
+/// assurance record.
 pub fn build_answer_ledger(
     arch: &str,
     task: &str,
     op: &str,
     tactic: &str,
-    strict: bool,
+    strict_applied: bool,
     route: AnswerRoute,
 ) -> CertificateLedger {
     let digest = crate::tools::sha256::hex(tactic.as_bytes());
-    let mut records = vec![arithmetic_close_record(arch, task, op, &digest, strict)];
+    let mut records = vec![arithmetic_close_record(
+        arch,
+        task,
+        op,
+        &digest,
+        strict_applied,
+    )];
     if op == "madd" {
-        let adjudication = if strict {
+        let adjudication = if strict_applied {
             Adjudication::Pending
         } else {
             Adjudication::NotRun
@@ -429,7 +441,7 @@ pub fn build_answer_ledger(
                 provenance,
                 certificate.to_string(),
                 digest.clone(),
-                strict,
+                strict_applied,
                 adjudication,
             ));
         }
@@ -439,7 +451,7 @@ pub fn build_answer_ledger(
         // are templated, and none of them carries a discovered ghost in the
         // emitted zero-trip branch (so `zero-trip` stays `Templated`). Insertion
         // order is fixed and deterministic.
-        let adjudication = if strict {
+        let adjudication = if strict_applied {
             Adjudication::Pending
         } else {
             Adjudication::NotRun
@@ -464,7 +476,7 @@ pub fn build_answer_ledger(
                 provenance,
                 certificate.to_string(),
                 digest.clone(),
-                strict,
+                strict_applied,
                 adjudication,
             ));
         }
@@ -679,6 +691,40 @@ mod tests {
         assert_eq!(ledger.records[0].obligation, "arm.add.arithmetic-close");
         assert_eq!(ledger.records[0].provenance, Provenance::CertifiedTemplate);
         assert_eq!(ledger.records[0].adjudication, Adjudication::NotRun);
+        // XCII.326: a route that did not apply a strict contract is not strict.
+        assert!(!ledger.records[0].strict);
+    }
+
+    #[test]
+    fn strict_applied_drives_both_the_record_flag_and_adjudication() {
+        // XCII.326: the ledger flag follows the route decision, not the
+        // environment. A non-strict route writes strict:false / not-run; an add
+        // route that applied the wrapper writes strict:true / pending.
+        let off = build_answer_ledger(
+            "arm",
+            "arm.bignum_modsub.BIGNUM_MODSUB_CORRECT",
+            "modsub",
+            "t",
+            false,
+            AnswerRoute::Generic,
+        );
+        for record in &off.records {
+            assert!(!record.strict, "{} claimed strict", record.obligation);
+            assert_eq!(record.adjudication, Adjudication::NotRun);
+        }
+
+        let on = build_answer_ledger(
+            "arm",
+            "arm.bignum_add.BIGNUM_ADD_CORRECT",
+            "add",
+            "t",
+            true,
+            AnswerRoute::Generic,
+        );
+        for record in &on.records {
+            assert!(record.strict, "{} was not strict", record.obligation);
+            assert_eq!(record.adjudication, Adjudication::Pending);
+        }
     }
 
     #[test]

@@ -101,3 +101,14 @@ subproof, not an ambient environment variable.
 
 The exact script and full per-task output are the basis of
 `research/receipts/xcii325-strict-boundary-audit.csv`; it performs no build and no capture.
+
+## 6. Follow-up applied (XCII.326)
+
+The corrective change described in §4 was applied by **XCII.326** (T11.53.12.2). The ledger's
+`strict` flag is now the route's explicit `strict_applied` decision, so under
+`TEKMERION_STRICT_CERT=1` alone the 205 byte-identical rows are `strict:false` / `not-run`; only
+the 7 routes that actually wrap carry strict records (12 in total; `madd` needs its route-local
+flags). Re-census: `research/receipts/xcii326-strict-ledger-census.csv`; full receipt:
+`research/receipts/xcii326-strict-ledger-honest.md`. Note that §1's "204" excludes `arm.madd`
+because the old census counted it as wrapped via a `THEN NO_TAC` substring; the raw number of
+strict-true-while-identical rows in the XCII.325 data is 205, and XCII.326 makes all 205 false.

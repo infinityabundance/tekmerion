@@ -16028,12 +16028,16 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   `research/receipts/xcii325-strict-boundary-audit.md`; data:
   `research/receipts/xcii325-strict-boundary-audit.csv`. The endpoint itself is fail-closed (the
   noop control cannot fire on an unwrapped route), but the ledger is not an honest assurance record.
-- [ ] **T11.53.12.2** Thread an explicit `strict_applied: bool` from the construction site to
+- [x] **T11.53.12.2** Thread an explicit `strict_applied: bool` from the construction site to
   `write_certificate_ledger`/`build_answer_ledger`: write `strict:true` only when the request was
   made **and** the wrapper was applied; otherwise write `strict:false` / `not-run` and print
   `STRICT_CERT_NOT_APPLIED route=…`. Do **not** content-sniff `THEN NO_TAC`: `arm.madd`'s default
   artifact already contains it. The default (flag unset) bytes must stay byte-identical; then
-  re-run this census and expect the 204 to become `strict:false`.
+  re-run this census and expect the 204 to become `strict:false`. — **Done (XCII.326).** Ledger
+  `strict` now records the route's decision; re-census: 212 audited, **7 routes strict (12
+  records)**, 0 strict-true-while-identical, 205 not-run. Receipt:
+  `research/receipts/xcii326-strict-ledger-honest.md`; data:
+  `research/receipts/xcii326-strict-ledger-census.csv`.
 - [ ] **T11.53.12.3** Extend the census to the 43 held-out rows with `--spent --spent-manifest`
   (`research/axis-a/heldout-reemission.json` `primary_manifest`), so the census covers all 255.
 
