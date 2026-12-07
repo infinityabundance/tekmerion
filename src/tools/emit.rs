@@ -13200,7 +13200,7 @@ pub fn inner_padown_close_checked(
             .map(|abs| abs - body_start + 1)
             .unwrap_or(body_len + 1)
     };
-    let word_writes: Vec<(String, usize)> = roles
+    let mut word_writes: Vec<(String, usize)> = roles
         .registers
         .iter()
         .filter_map(|(token, role)| match role {
@@ -13210,6 +13210,20 @@ pub fn inner_padown_close_checked(
             _ => None,
         })
         .collect();
+    // XCII.259 (T11.44.8.1): the accumulator words are ordered by *significance*
+    // -- the carry chain's low/mid/high words -- which is a decoded fact, not a
+    // property of the register token.  That order is the order in which the
+    // body's `adds`/`adcs`/`adc` sequence first writes each word (the same chain
+    // the prologue fixes).  The previous code read `roles.registers` in its
+    // `BTreeMap` key order; on ARM `madd` that happens to coincide with the
+    // significance order (`x6 < x7 < x8`), but it is a latent bug: a compiler
+    // that put the low word in `x19` and the high word in `x3` would have been
+    // read back-to-front.  Sort on the decoded first-write position; the
+    // register token is only a deterministic tie-break for two words first
+    // written at the same step.
+    word_writes.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    // These fallbacks are only for a *missing* word role (a non-`madd` body),
+    // never for reordering a complete set of three.
     let low_reg = word_writes
         .first()
         .map(|(register, _)| register.clone())

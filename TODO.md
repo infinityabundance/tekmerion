@@ -15227,8 +15227,12 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   new row is dependency-closed.
 
 #### T11.46.3 — Post-`madd` vertical demonstration (reviewer §8, now unblocked)
-- [ ] **T11.46.3.1** Extract the reusable **store-conservation constructor** from the XCII.245 close,
-  selected from the decoded write footprint rather than the `madd` branch (T11.45.3).
+- [x] **T11.46.3.1** Extract the reusable **store-conservation constructor** from the XCII.245 close,
+  selected from the decoded write footprint rather than the `madd` branch (T11.45.3). — **Done
+  (XCII.258).** `WriteFootprint` + `StoreConservation` + `decode_store_footprint` +
+  `store_conservation_close`; `zero_trip_conservation_close` is a thin wrapper. The literal gate is
+  retained as a necessary condition. Emission is byte-identical (`9b72b5a0…`) and the six anchors
+  are unchanged.
 - [ ] **T11.46.3.2** Dependency-directed retention: isolate the arithmetic subproblem so the solver
   sees the digit equation, word bounds and Boolean carry, not 766 hypotheses (T11.45.4).
 
