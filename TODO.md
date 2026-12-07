@@ -15233,9 +15233,13 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   sees the digit equation, word bounds and Boolean carry, not 766 hypotheses (T11.45.4).
 
 #### T11.46.4 — Transfer the mechanism to x86 madd (P1, target 255)
-- [ ] **T11.46.4.1** The x86 obstruction is structural (no destination store indexed by the outer
+- [x] **T11.46.4.1** The x86 obstruction is structural (no destination store indexed by the outer
   counter `r10`; `research/receipts/xcii133-x86-madd-decode.md` §6). Record whether the ARM
-  mechanism transfers or what new decoded role it needs; do not claim a close without an `OK`.
+  mechanism transfers or what new decoded role it needs; do not claim a close without an `OK`. —
+  **Done (XCII.253).** Verdict (ii): x86 has a store on the outer back-edge, but it is a base-only
+  RMW (`addq %r13,(%rsi)` at 0x6b) with a pointer induction, not a counter-indexed `str`. The
+  transfer needs a named decoded role X ("pointer-stride, base-only RMW destination store");
+  `OuterIndexRelation::derive` refuses today. No close; ledger stays 254/898.
 
 #### T11.46.5 — Harden and run the sealed pilot (P1, after the audit)
 - [x] **T11.46.5.1** Pre-register a primary endpoint that shows success short of closure: accepted
@@ -15253,8 +15257,11 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   the two gates (`prologue_accumulated == vec![2,3] && prologue_len >= 4`) are quoted and exercised
   by `tests/xcii251_madd_fence.rs` (3 tests). Required fences (csel/`b.ls` shape, decoded adds/adcs
   predicate, refusal instead of X6/X7/X8 defaults) are recorded, not applied.
-- [ ] **T11.46.5.4** Re-freeze the engine (record the superseded hash), then retrieve the 12 queries
-  and run. Keep the target set fixed.
+- [~] **T11.46.5.4** Re-freeze the engine (record the superseded hash), then retrieve the 12 queries
+  and run. Keep the target set fixed. — **Re-freeze done (XCII.252); retrieve + run outstanding.**
+  Release rebuilt at HEAD 8fc9190; emit 52b06fb0…→25e5f5ee…, emit_x86 5883dc9e…→e869e541…; the
+  superseded freeze is preserved as `frozen-superseded-8fc9190.json`. The target set, strata,
+  endpoint and `queries.json` are unchanged; no query was retrieved and no target run.
 
 #### T11.46.6 — FRF hardening and the first live transfer (reviewer §4–§5)
 - [x] **T11.46.6.1** Replace the `"universal-proof:"` string prefix with a typed proof reference
@@ -15278,7 +15285,9 @@ assessment and its strict-mode follow-up, and authorises the post-`madd` work th
   (XCII.250).** `research/experiments/ablation-aligned.md` §4a restates the claim and the
   matched-budget next-comparison requirement.
 - [ ] **T11.46.7.2** Commit messages derived from receipts; reconcile any size/count figures
-  (T11.43.6); `tools/check_claims.sh` before every commit.
+  (T11.43.6); `tools/check_claims.sh` before every commit. — **Practised this session:** every
+  commit cites its receipt and the test counts were checked with `check_claims.sh` (xcii245 5,
+  xcii248 6, xcii251 3, xcii253 2). No outstanding size discrepancy is claimed.
 
 #### T11.46.8 — Order of execution
 1. T11.46.2 (admission → 254/898) by a separate verifier.
