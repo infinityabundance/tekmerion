@@ -68,6 +68,13 @@ pub enum PositionalRefusal {
     /// The relation records no inner loop, so there is no diagonal recursion to
     /// emit.
     NoInner,
+    /// The outer sum carries an exponent offset the renderer cannot express as a
+    /// change of variable, so it will not emit a body that is off by that many
+    /// limbs.
+    UnsupportedExponentOffset {
+        /// The offset the sum was constructed with.
+        offset: i64,
+    },
 }
 
 impl fmt::Display for PositionalRefusal {
@@ -95,6 +102,10 @@ impl fmt::Display for PositionalRefusal {
             PositionalRefusal::NoInner => write!(
                 f,
                 "the relation records no inner loop, so it has no diagonal recursion to emit"
+            ),
+            PositionalRefusal::UnsupportedExponentOffset { offset } => write!(
+                f,
+                "the positional sum carries exponent offset {offset}; the renderer can reindex only offset 0 or -1"
             ),
         }
     }
@@ -186,6 +197,14 @@ pub struct PositionalSum {
     pub bound: String,
     /// The signed coefficient in front of the weighted sum; a monomial ±B^k.
     pub coefficient: BasePoly,
+    /// The integer offset of the weighted exponent relative to `exponent`.
+    ///
+    /// `0` is the ARM indexed store: the sum runs over the bare counter with
+    /// weight `B^k` and body index `k`.  `-1` is the x86 pointer-stride RMW: the
+    /// counter `k` advances before the store, so the written limb is `k - 1`.
+    /// The sum is then reindexed by the change of variable `j = k - 1`, giving
+    /// binder `j`, weight `B^j` and body index `j` over the same extent.
+    pub exponent_offset: i64,
 }
 
 impl PositionalSum {
@@ -209,6 +228,7 @@ impl PositionalSum {
             exponent: exponent.into(),
             bound: bound.into(),
             coefficient,
+            exponent_offset: 0,
         })
     }
 
@@ -220,17 +240,49 @@ impl PositionalSum {
     /// Render the weighted sum with its coefficient's magnitude (the caller
     /// places it on the side its sign selects).
     pub fn render(&self, base: Base) -> String {
+        self.try_render(base)
+            .expect("a validated positional sum renders")
+    }
+
+    /// Fallible render.  A non-zero exponent offset is a change of variable in
+    /// the sum's binder; when the offset is not one the renderer can express it
+    /// returns [`PositionalRefusal::UnsupportedExponentOffset`] rather than
+    /// emitting a body that is off by that many limbs.
+    pub fn try_render(&self, base: Base) -> Result<String, PositionalRefusal> {
         let (_, degree) = monomial(&self.coefficient).expect("validated at construction");
-        let binder = super::expr::fresh_binder(&self.exponent, &[&self.bound]);
-        let body = rename_ident(&self.body_text(), &self.exponent, &binder);
+        let (binder, body) = if self.exponent_offset == 0 {
+            let binder = super::expr::fresh_binder(&self.exponent, &[&self.bound]);
+            let body = rename_ident(&self.body_text(), &self.exponent, &binder);
+            (binder, body)
+        } else {
+            self.reindexed_body()?
+        };
         let summand = format!("2 EXP (64 * {binder}) * {body}");
         let sum = nsum_prefix(&binder, &summand, &self.bound);
         let factor = degree_factor(degree, base);
-        if factor.is_empty() {
+        Ok(if factor.is_empty() {
             sum
         } else {
             format!("{factor}*{sum}")
+        })
+    }
+
+    /// Rewrite the summand under the change of variable `exponent = j - offset`.
+    ///
+    /// For the supported `offset = -1` (`j = exponent - 1`) a written index
+    /// `exponent - 1` becomes the binder `j`, and any remaining bare `exponent`
+    /// in an index position becomes `j + 1`.  The weight is the caller's: it is
+    /// `B^j` because the binder is `j`, so it is never rewritten here.
+    fn reindexed_body(&self) -> Result<(String, String), PositionalRefusal> {
+        if self.exponent_offset != -1 {
+            return Err(PositionalRefusal::UnsupportedExponentOffset {
+                offset: self.exponent_offset,
+            });
         }
+        let body = self.body_text();
+        let binder = super::expr::fresh_binder("j", &[&self.bound, &body, &self.exponent]);
+        let rewritten = reindex_counter(&body, &self.exponent, &binder);
+        Ok((binder, rewritten))
     }
 
     /// The signed coefficient's sign (`+1` or `-1`).
@@ -239,6 +291,57 @@ impl PositionalSum {
             .map(|(sign, _)| sign)
             .unwrap_or(1)
     }
+}
+
+/// Rewrite `body` under the change of variable `counter = binder + 1` (the
+/// `offset = -1` reindex).
+///
+/// A whole-identifier `counter` followed by `- 1` (with optional whitespace) is
+/// replaced by `binder`; any other whole-identifier `counter` is replaced by
+/// `binder + 1`.  The match is on whole identifiers, so a name such as `r100`
+/// or `xr10` is never rewritten.  The caller guarantees `counter` is the outer
+/// index, so every occurrence is an index expression.
+fn reindex_counter(body: &str, counter: &str, binder: &str) -> String {
+    let is_ident = |c: char| c.is_alphanumeric() || c == '_';
+    let chars: Vec<char> = body.chars().collect();
+    let target: Vec<char> = counter.chars().collect();
+    let mut out = String::with_capacity(body.len() + 8);
+    let mut i = 0;
+    while i < chars.len() {
+        let hit = !target.is_empty()
+            && i + target.len() <= chars.len()
+            && chars[i..i + target.len()] == target[..]
+            && (i == 0 || !is_ident(chars[i - 1]))
+            && (i + target.len() == chars.len() || !is_ident(chars[i + target.len()]));
+        if !hit {
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        // Look ahead across optional whitespace for `- 1`.
+        let mut k = i + target.len();
+        while k < chars.len() && chars[k].is_whitespace() {
+            k += 1;
+        }
+        let minus = k < chars.len() && chars[k] == '-';
+        let mut one = if minus { k + 1 } else { k };
+        while one < chars.len() && chars[one].is_whitespace() {
+            one += 1;
+        }
+        let subtracts_one = minus
+            && one < chars.len()
+            && chars[one] == '1'
+            && (one + 1 == chars.len() || !is_ident(chars[one + 1]));
+        if subtracts_one {
+            out.push_str(binder);
+            i = one + 1;
+        } else {
+            out.push_str(binder);
+            out.push_str(" + 1");
+            i += target.len();
+        }
+    }
+    out
 }
 
 /// The typed carried endpoint `B^p · V_{p-1}`, where `V` is a polynomial in the
@@ -430,6 +533,16 @@ impl PositionalRelation {
         let contract = &outer.certificate.contract;
         let index = IndexVar::new(contract.outer.counter.to_ascii_lowercase());
         let bound = contract.outer.extent.clone();
+        // The outer sum is taken at `B^(counter + offset)`.  Only the ARM bare
+        // counter (0) and the x86 pointer-stride reindex (-1) are expressible as
+        // a change of variable; anything else is refused here, before any body
+        // is built.
+        let exponent_offset = contract.index.positional_offset;
+        if exponent_offset != 0 && exponent_offset != -1 {
+            return Err(PositionalRefusal::UnsupportedExponentOffset {
+                offset: exponent_offset,
+            });
+        }
 
         let mut destination = Vec::new();
         let mut source = Vec::new();
@@ -441,13 +554,14 @@ impl PositionalRelation {
                     } else {
                         PositionalRole::Source
                     };
-                    let sum = PositionalSum::new(
+                    let mut sum = PositionalSum::new(
                         role,
                         term.clone(),
                         index.as_str().to_string(),
                         bound.clone(),
                         coefficient.clone(),
                     )?;
+                    sum.exponent_offset = exponent_offset;
                     if *fresh {
                         destination.push(sum);
                     } else {
@@ -460,13 +574,15 @@ impl PositionalRelation {
         let mut contributions = Vec::new();
         for (quantity, coefficient) in outer.inner.relation.quantity_terms() {
             if let Quantity::Value(term @ ValueTerm::PartialSum { .. }) = quantity {
-                contributions.push(PositionalSum::new(
+                let mut sum = PositionalSum::new(
                     PositionalRole::Contribution,
                     term.clone(),
                     index.as_str().to_string(),
                     bound.clone(),
                     coefficient.clone(),
-                )?);
+                )?;
+                sum.exponent_offset = exponent_offset;
+                contributions.push(sum);
             }
         }
 
@@ -3519,5 +3635,91 @@ impl PositionalRelation {
         ];
         lines.push(String::new());
         Ok(lines.join("\n"))
+    }
+}
+
+#[cfg(test)]
+mod reindex_tests {
+    use super::*;
+
+    fn memory_sum(array: &str, index: &str, fresh: bool, exponent: &str) -> PositionalSum {
+        let body = ValueTerm::MemoryElement {
+            array: array.to_string(),
+            index: IndexVar::new(index),
+            fresh,
+        };
+        PositionalSum::new(
+            PositionalRole::Destination,
+            body,
+            exponent,
+            "P",
+            BasePoly::constant(1),
+        )
+        .expect("a unit coefficient is a positional weight")
+    }
+
+    /// XCII.309: `offset = -1` is a change of variable `j = r10 - 1`.  A written
+    /// index `r10 - 1` becomes the binder `j`, the weight is `B^j`, and the
+    /// extent `P` is unchanged.  The rendered text is asserted verbatim.
+    #[test]
+    fn the_minus_one_offset_reindexes_the_positional_sum() {
+        let mut sum = memory_sum("z", "r10 - 1", false, "r10");
+        sum.exponent_offset = -1;
+        assert_eq!(
+            sum.render(Base::Exp64),
+            "nsum {j | j < P} (\\j. 2 EXP (64 * j) * z[j])",
+            "the written limb z[r10 - 1] is z[j] under j = r10 - 1"
+        );
+    }
+
+    /// A bare counter in an index position is `j + 1` under the same change of
+    /// variable; a name that merely contains the counter is not rewritten.
+    #[test]
+    fn the_minus_one_offset_shifts_a_bare_counter_index() {
+        let mut sum = memory_sum("z", "r10", false, "r10");
+        sum.exponent_offset = -1;
+        assert_eq!(
+            sum.render(Base::Exp64),
+            "nsum {j | j < P} (\\j. 2 EXP (64 * j) * z[j + 1])",
+            "a bare r10 index is j + 1"
+        );
+
+        // `r100` is a different identifier and must not be touched.
+        let mut other = memory_sum("r100", "r10 - 1", false, "r10");
+        other.exponent_offset = -1;
+        assert_eq!(
+            other.render(Base::Exp64),
+            "nsum {j | j < P} (\\j. 2 EXP (64 * j) * r100[j])",
+            "the array name r100 is not the counter r10"
+        );
+    }
+
+    /// Offset `0` (ARM) renders exactly as before, so the ARM emission is
+    /// pinned byte-for-byte by this golden.
+    #[test]
+    fn the_zero_offset_renders_the_bare_counter() {
+        let sum = memory_sum("x1", "x9", true, "x9");
+        assert_eq!(sum.exponent_offset, 0);
+        assert_eq!(
+            sum.render(Base::Exp64),
+            "nsum {x9 | x9 < P} (\\x9. 2 EXP (64 * x9) * x1[x9]')",
+            "the ARM bare-counter sum is unchanged"
+        );
+    }
+
+    /// An offset with no supported body substitution is refused by name rather
+    /// than rendered off by that many limbs.
+    #[test]
+    fn an_unsupported_offset_is_refused() {
+        let mut sum = memory_sum("z", "r10 - 2", false, "r10");
+        sum.exponent_offset = -2;
+        assert_eq!(
+            sum.try_render(Base::Exp64),
+            Err(PositionalRefusal::UnsupportedExponentOffset { offset: -2 })
+        );
+        assert_eq!(
+            PositionalRefusal::UnsupportedExponentOffset { offset: -2 }.to_string(),
+            "the positional sum carries exponent offset -2; the renderer can reindex only offset 0 or -1"
+        );
     }
 }

@@ -1093,9 +1093,9 @@ pub enum OuterCompositionRefusal {
     OuterTransitionShape { detail: String },
     /// The positional weight is not the derived outer index.
     PositionalWeightNotDerived { detail: String },
-    /// The positional weight is taken at `B^(counter + offset)` with a non-zero
-    /// offset, which the shared renderer cannot express safely (it assumes a
-    /// bare counter binder).
+    /// The positional weight is taken at `B^(counter + offset)` with an offset
+    /// the shared renderer cannot express as a change of variable (it supports
+    /// the bare counter `0` and the pre-increment `-1`).
     PositionalOffsetUnsupported { counter: String, offset: i64 },
     /// No accumulator or carried channel was recorded.
     ChannelsUnrecorded,
@@ -1162,7 +1162,7 @@ impl std::fmt::Display for OuterCompositionRefusal {
                 };
                 write!(
                     f,
-                    "the positional weight is taken at B^({shift}); the renderer cannot express a non-zero positional offset safely"
+                    "the positional weight is taken at B^({shift}); the renderer cannot express this positional offset safely"
                 )
             }
             OuterCompositionRefusal::ChannelsUnrecorded => write!(
@@ -2483,11 +2483,12 @@ fn sum_weighted_bound(
         lemma: KernelLemma::IntTelescope.binding(),
     };
     certificate.check(positional_offset)?;
-    // The shared positional renderer assumes a bare counter binder
-    // (`2 EXP (64 * k)`), so it cannot express `B^(counter + offset)` for a
-    // non-zero offset.  Refuse after the offset has been threaded and checked
-    // rather than emit a weight that is silently off by `offset` limbs.
-    if positional_offset != 0 {
+    // The shared positional renderer expresses `offset = -1` as the change of
+    // variable `j = counter - 1` (binder `j`, weight `B^j`, body index `j`).
+    // Any other offset has no supported body substitution, so refuse after the
+    // offset has been threaded and checked rather than emit a weight that is
+    // silently off by `offset` limbs.
+    if positional_offset != 0 && positional_offset != -1 {
         return Err(OuterCompositionRefusal::PositionalOffsetUnsupported {
             counter: bound.counter.clone(),
             offset: positional_offset,

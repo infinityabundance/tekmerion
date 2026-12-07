@@ -3660,32 +3660,81 @@ fn the_outer_certificate_records_the_positional_weight() {
     );
 }
 
-/// XCII.306: the positional offset is threaded into the weighted certificate;
-/// a non-zero offset reaches the renderer gap and is refused by name rather than
-/// emitting a weight that is silently off by the offset.
+/// XCII.309: the `-1` positional offset is now a supported change of variable,
+/// so it no longer refuses at the weighted renderer.  This synthetic ARM
+/// contract forces an offset of `-1` on a decoded sum `x9` that is not `x9 - 1`,
+/// so it refuses later at the destination-index check, never at
+/// `PositionalOffsetUnsupported`.
 #[test]
-fn a_non_zero_positional_offset_refuses_the_weighted_render() {
+fn a_minus_one_positional_offset_no_longer_refuses_at_the_renderer() {
     let steps = madd_slice();
     let (summation, mut contract, _inner) = madd_inner_summary(&steps);
     contract.index.positional_offset = -1;
     match compose_outer(&summation, &contract) {
-        Err(reason @ OuterCompositionRefusal::PositionalOffsetUnsupported { .. }) => {
-            match &reason {
-                OuterCompositionRefusal::PositionalOffsetUnsupported { counter, offset } => {
-                    assert_eq!(counter, "x9");
-                    assert_eq!(*offset, -1);
-                }
-                _ => unreachable!(),
-            }
-            assert_eq!(
-                reason.to_string(),
-                "the positional weight is taken at B^(x9 - 1); the renderer cannot express a non-zero positional offset safely"
+        Err(OuterCompositionRefusal::PositionalOffsetUnsupported { counter, offset }) => {
+            panic!(
+                "the -1 reindex is supported; it must not refuse at the renderer (counter {counter}, offset {offset})"
             );
         }
-        other => {
-            panic!("a non-zero positional offset must be refused by the renderer, got {other:?}")
+        Err(OuterCompositionRefusal::PositionalWeightNotDerived { detail }) => {
+            assert!(
+                detail.contains("not the destination index"),
+                "the later index check names the shifted destination: {detail}"
+            );
         }
+        other => panic!("expected the later destination-index refusal, got {other:?}"),
     }
+}
+
+/// XCII.309: the live x86 `madd` route no longer refuses at the positional
+/// offset.  It still refuses (no close) and writes no output, but the next
+/// named gap is later.  Skips cleanly when the `.bench` object is absent.
+#[test]
+fn the_live_x86_madd_route_moves_past_the_positional_offset_refusal() {
+    let object = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+    if !object.is_file() {
+        return;
+    }
+    let out = std::env::temp_dir().join(format!(
+        "tekmerion-xcii309-xmadd-{}.tactic",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&out);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+        .args([
+            "--task",
+            "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "--mode",
+            "answer",
+            "--out",
+        ])
+        .arg(&out)
+        .output()
+        .expect("the emit_x86 binary runs");
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        !combined.contains("cannot express this positional offset safely")
+            && !combined.contains("PositionalOffsetUnsupported"),
+        "the live route must move past PositionalOffsetUnsupported: {combined}"
+    );
+    assert!(
+        !output.status.success(),
+        "x86 madd still has no close, so it must refuse: {combined}"
+    );
+    assert!(
+        !out.exists(),
+        "a refused route writes no output file: {}",
+        out.display()
+    );
+    assert!(
+        combined.contains("the defect operator refuses") || combined.contains("REFUSED at close"),
+        "a later named gap is expected: {combined}"
+    );
 }
 
 /// T11.26.1: an outer counter with no certified bound (a non-unit stride has no
