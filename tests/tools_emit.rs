@@ -922,3 +922,70 @@ fn solver_free_close_defaults_to_the_measured_family_and_operation() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// XCII.295: the bridge dependency census is a read-only measurement.
+// ---------------------------------------------------------------------------
+
+/// The raw tactic shape the solver-free ARM add route emits.  The gate maps
+/// `(add, true)` to `BRIDGE_ADD_REF_ALG_TAC`, the algebraic add close; the
+/// generic `arm.bignum_add` answer instead uses the self-contained
+/// `arith_close_arm` template and names no bridge binding.  This is the raw
+/// tactic the census is meant to measure (it references a real bridge lemma and
+/// names nothing from the SAT path), and it reads `tools/bridge.ml` only, so the
+/// test stays offline.
+const ARM_ADD_REF_ALG_TACTIC: &str = "MAP_EVERY X_GEN_TAC [`z:int64`] THEN\n\
+    REWRITE_TAC[C_ARGUMENTS] THEN\n\
+    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\" THEN\n\
+    ARM_ACCSTEPS_TAC EXEC [3;4] (1--4) THEN\n\
+    ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+    ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"s4\" THEN\n\
+    BRIDGE_ADD_REF_ALG_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) p";
+
+#[test]
+fn bridge_census_reports_a_bounded_subset_of_the_bridge() {
+    let census = emit::bridge_dependency_census(ARM_ADD_REF_ALG_TACTIC, &repo())
+        .expect("census on the arm add tactic");
+    assert!(
+        census.kept_phrases <= census.total_phrases,
+        "kept {} phrases of {}",
+        census.kept_phrases,
+        census.total_phrases
+    );
+    assert!(
+        census.kept_bytes <= census.total_bytes,
+        "kept {} bytes of {}",
+        census.kept_bytes,
+        census.total_bytes
+    );
+    assert!(!census.kept_names.is_empty(), "no kept bindings");
+    assert!(
+        census.kept_names.windows(2).all(|w| w[0] <= w[1]),
+        "kept_names is not sorted"
+    );
+}
+
+#[test]
+fn bridge_census_is_deterministic() {
+    let first =
+        emit::bridge_dependency_census(ARM_ADD_REF_ALG_TACTIC, &repo()).expect("first census");
+    let second =
+        emit::bridge_dependency_census(ARM_ADD_REF_ALG_TACTIC, &repo()).expect("second census");
+    assert_eq!(first, second, "two census calls disagree");
+}
+
+#[test]
+fn bridge_census_keeps_the_referenced_lemma_and_not_an_unrelated_one() {
+    let census = emit::bridge_dependency_census(ARM_ADD_REF_ALG_TACTIC, &repo()).expect("census");
+    assert!(
+        census.kept_names.iter().any(|n| n == "BRIDGE_ADD_REF_ALG_TAC"),
+        "the referenced add entry point was not kept"
+    );
+    assert!(
+        !census
+            .kept_names
+            .iter()
+            .any(|n| n == "BRIDGE_NEG_REF_ZERO_TAC"),
+        "an unrelated neg lemma was kept by the add close"
+    );
+}
