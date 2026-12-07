@@ -212,7 +212,43 @@ was probed.
 
 ## 11. Unresolved
 
-- **T11.53.12.3** (43 held-out rows via `--spent --spent-manifest`) remains open. The census is
-  honest over the 212 rows it can emit; it is not a 255-row census.
+- **T11.53.12.3** (43 held-out rows via `--spent --spent-manifest`) was **extended after this
+  commit**; see §12.
 - `research/sealed/endpoint.json` is unchanged: this ticket corrects the assurance record, not
   the endpoint's accepted count.
+
+## 12. Extension — the held-out rows (post-commit, append-only)
+
+Seven of the 43 rows skipped in §7 have no `--spent` allow-list anywhere under `research/**/*.json`;
+the remaining **36** are named by an existing manifest. Each of the 36 was emitted twice (plain,
+then `TEKMERION_STRICT_CERT=1 --certificates-out`) with its own authorised manifest:
+
+| quantity | count |
+| --- | ---: |
+| held-out rows with an existing allow-list | 36 |
+| emitted successfully | 36 |
+| strict-on artifact byte-identical to strict-off | **36** |
+| ledger records | 36 (one each) |
+| records with `strict:true` | **0** |
+| records with `adjudication:not-run` | 36 |
+
+So the honest flag holds on the held-out half too: with `STRICT_CERT` alone these routes write
+`strict:false` / `not-run`, exactly as a route with no strict contract should. Data:
+`research/receipts/xcii326-strict-ledger-census-heldout.csv`.
+
+The **7 unaudited** rows are:
+
+- `arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT`
+- `arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT`
+- `arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT`
+- `x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT`
+- `x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT`
+- `x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT`
+- `x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT`
+
+They are not named by any existing `spent` allow-list. Widening an allow-list is a decision
+record, not a convenience, so they are left unaudited rather than bypassed. The census therefore
+covers **248 / 255** accepted rows: 212 in §7 + 36 here; **7** await an authorised manifest.
+
+Combined result over the 248: **7 rows / 12 records** are `strict:true` (the routes that apply a
+contract: ARM x86 add, sub, and `muladd10`), and **241 rows** are `strict:false` / `not-run`.
