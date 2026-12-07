@@ -4726,6 +4726,26 @@ pub fn inlined_answer(tactic: &str, repo: &Path) -> Result<String> {
     inlined_answer_with(tactic, repo, false)
 }
 
+/// Assemble a judged `--mode answer` payload (XCII.297).  An algebraic tactic
+/// takes the solver-free close unconditionally — the default route.  When
+/// [`dependency_assembly_requested`] is true, a non-algebraic tactic is also
+/// tried through the dependency selector: a SAT-free selection uses the reduced
+/// answer, and a selection that reaches a SAT definition falls back to the full
+/// judged artefact with a recorded reason.  With the flag unset this is exactly
+/// the previous `if tactic_is_algebraic { solver_free } else { full }` behaviour.
+fn assemble_judged_answer(tactic: &str, repo: &Path) -> Result<String> {
+    if tactic_is_algebraic(tactic) {
+        return inlined_answer_solver_free(tactic, repo);
+    }
+    if dependency_assembly_requested() {
+        match inlined_answer_solver_free(tactic, repo) {
+            Ok(text) => return Ok(text),
+            Err(e) => println!("ROUTE_REASON reason=dependency-assembly-fallback detail={e}"),
+        }
+    }
+    inlined_answer(tactic, repo)
+}
+
 /// The phase-mode artefact (IX.66): the same answer, but `csat_lib.ml` and
 /// `bridge.ml` come from instrumented *copies*.  `--mode answer` is untouched,
 /// so the shipped answer is byte-identical to IX.65's.
@@ -12609,6 +12629,20 @@ pub fn strict_cert_flag(value: Option<&str>) -> bool {
 /// Read the generic strict-certification flag from the environment.
 pub fn strict_cert_requested() -> bool {
     strict_cert_flag(std::env::var(STRICT_CERT_ENV).ok().as_deref())
+}
+
+/// XCII.297: opt-in **dependency-addressed** judged answer.  When set to `"1"`,
+/// a `--mode answer` emission whose tactic is not algebraic is also tried
+/// through the solver-free bridge dependency selector; if that succeeds the
+/// reduced answer is emitted, and if it reaches a SAT definition the emission
+/// falls back to the full judged artefact and records the fallback.  Unset and
+/// every other value keep the default byte-identical emission.
+pub const DEPENDENCY_ASSEMBLY_ENV: &str = "TEKMERION_DEPENDENCY_ASSEMBLY";
+
+/// Read the opt-in dependency-assembly flag from the environment.  `"1"` is the
+/// only enabling value, matching [`strict_cert_flag`].
+pub fn dependency_assembly_requested() -> bool {
+    std::env::var(DEPENDENCY_ASSEMBLY_ENV).ok().as_deref() == Some("1")
 }
 
 /// Read the generic strict-certification negative-control mode.
@@ -28824,11 +28858,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         return Ok(());
     }
     let text = if args.mode == "answer" {
-        if tactic_is_algebraic(&info.tactic) {
-            inlined_answer_solver_free(&info.tactic, repo)?
-        } else {
-            inlined_answer(&info.tactic, repo)?
-        }
+        assemble_judged_answer(&info.tactic, repo)?
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
     } else if args.mode == "partial" {
@@ -28927,11 +28957,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
     let text = if args.mode == "answer" {
-        if tactic_is_algebraic(&info.tactic) {
-            inlined_answer_solver_free(&info.tactic, repo)?
-        } else {
-            inlined_answer(&info.tactic, repo)?
-        }
+        assemble_judged_answer(&info.tactic, repo)?
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
     } else {
