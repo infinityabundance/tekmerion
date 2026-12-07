@@ -15470,9 +15470,17 @@ several items are already partly landed; each is recorded with its actual status
   freeze kept as `frozen-superseded-2911712.json`; manifest `4437f90f…`, `egress: unverified`.
 
 #### T11.49.3 — Wire the standalone accumulator theorem (P0)
-- [ ] **T11.49.3.1** The emitter still applies an inline `ISPECL` of `MADD_ACC_FOLD`, not
+- [~] **T11.49.3.1** The emitter still applies an inline `ISPECL` of `MADD_ACC_FOLD`, not
   `MADD_ACC_FOLD_STATEFREE`. Wire the standalone theorem with `MATCH_MP` as part of the §5.2
-  re-freeze, so the close is general rather than madd-shaped.
+  re-freeze, so the close is general rather than madd-shaped. — **Provenance closed (XCII.286).**
+  The emitted helper statement is byte-identical (modulo whitespace) to the independently checked
+  `MADD_ACC_FOLD_STATEFREE` in both helper blocks; the close already `ASSUME_TAC`s the named
+  hypotheses and applies it by `MATCH_MP_TAC (ISPECL …) THEN ASM_REWRITE_TAC`, not the XCII.239
+  seven-`EXISTS_TAC` defect. Bound by `tests/xcii286_accum_provenance.rs` (3 tests). A
+  byte-changing rename was deliberately not made (no semantic gain; would force a new golden +
+  capture + rebind); the certificate ledger already names `MADD_ACC_FOLD_STATEFREE`. **Remaining:**
+  wire the general radix/limb theorems (`ACC_FOLD_RADIX`/`ACC_FOLD_N`, XCII.264) into the close —
+  a deliberate library-change event.
 - [x] **T11.49.3.2** Fix the XCII.254 receipt inconsistency: it says the proof text comes from
   `emit.rs`; the check script carries its own tactic. State the provenance precisely. — **Done
   (XCII.262).** Append-only §10 correction; the kernel result is unchanged.
@@ -15632,6 +15640,18 @@ reviews and what is already done.
 - [x] **T11.50.3.3** Take the architecture explicitly from the decoded object, not inferred from
   register spelling. — **Done (XCII.266).** `first_write` takes an explicit `arch` from the decoded
   steps; `instruction_effects` requires it.
+- [x] **T11.50.3.4** Verify effect ordering and that an unknown semantic is never merged with
+  "no effect": `instruction_effects` returns `Err(UnsupportedSemantics::Mnemonic)` for an unknown
+  mnemonic; known no-op forms return an explicit empty `InstructionEffects`. — **Verified
+  (XCII.285).** `tests/xcii266_fail_closed_effects.rs::unknown_mnemonic_is_an_error_not_an_empty_effect`
+  and `known_instruction_with_no_effects_is_ok_empty`; per-form effects in
+  `tests/xcii260_write_set.rs`. No code change needed.
+- [x] **T11.50.3.5** Regression pins for writeback (`ldr x0,[x1],#8` writes x0 and x1; `stp`
+  writeback; `pop %rbx` writes RBX and RSP). — **Verified (XCII.285).**
+  `tests/xcii266_fail_closed_effects.rs::arm_load_with_post_index_writeback_names_destination_and_base`,
+  `::arm_load_with_pre_index_writeback_names_destination_and_base`,
+  `::arm_pair_store_is_memory_with_writeback_base`, `::x86_pop_writes_the_register_and_rsp`.
+  No code change needed.
 
 #### T11.50.4 — Carry-dependency-graph significance (P1)
 - [x] **T11.50.4.1** Derive accumulator-word significance from the carry dependency graph, not
@@ -15642,9 +15662,24 @@ reviews and what is already done.
   byte-identical; a disagree-test shows the chain order wins.
 
 #### T11.50.5 — Per-obligation provenance everywhere (P1)
-- [ ] **T11.50.5.1** Extend the XCII.262 per-obligation record (discovered / certified-template /
+- [~] **T11.50.5.1** Extend the XCII.262 per-obligation record (discovered / certified-template /
   templated-with-discovered-X) to all accepted tasks and into the proof IR, so the discovered vs
-  instantiated vs templated fraction is measured, not anecdotal.
+  instantiated vs templated fraction is measured, not anecdotal. — **Census done (XCII.285).**
+  `research/axis-a/route-census.json` (+ receipt) measures all 254 accepted rows deterministically:
+  210 generated, 44 transplanted; 176 of 210 re-emit under `Develop` mode; route table over 36
+  `ROUTE_REASON` tokens; ledger provenance 177 `certified-template` + 1 `discovered` + 1
+  `template-with-discovered-ghost`; route-derived proxy split **4 discovered / 172
+  certified-template / 34 not-emitted**. The 34 are held-out-marker families (`25519` 8,
+  `p256k1` 13, `sm2` 13) refused by the deliberate `Develop` guard, not crashes; they are
+  reproducible only under the authorized eval/spent manifest. **Remaining:** true proof-theoretic
+  per-obligation provenance in the proof IR (the route token is a proxy, not a certificate
+  classification).
+- [ ] **T11.50.5.2** Verify re-emission of the 34 held-out-family accepted answers (`25519`,
+  `p256k1`, `sm2`) under the authorized eval/spent manifest, or record explicitly that they are
+  historically `generated` but **not** `Develop`-reproducible. XCII.285 shows the current release
+  refuses them under the default guard (by design); their ledger entries cite
+  `xcii1-official-eval-48` / `xcii2-official-eval-heldout`. This is a reproducibility caveat, not
+  a coverage change.
 
 #### T11.50.6 — FRF diagnostic precision metrics (P1)
 - [x] **T11.50.6.1** Extend `research/forensics/calibration.json` beyond the first false positive
