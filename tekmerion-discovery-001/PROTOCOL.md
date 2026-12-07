@@ -97,6 +97,37 @@ A refusal or a crash is a **published result**, not a hidden failure. A run whos
 tactic reaches the kernel but leaves residual subgoals (as `madd` does at 5) is
 `refused`, not `proved`.
 
+## 5a. Primary endpoint (pre-registered 2026-12-06)
+
+Before any sealed run, this pilot fixes a primary endpoint that can show success
+**short of closure**. The secondary endpoint of §5 remains the whole-target
+outcome (`proved` / `refused` / `crashed`); the primary endpoint is
+`strict_certified_invariant_count`, measured per target. For each target it
+counts the invariant subproofs that pass under the strict flags
+`TEKMERION_STRICT_P3`, `TEKMERION_STRICT_ACC` and `TEKMERION_STRICT_ZT` while a
+positive control FIRES (`TacticFailed`, or `Failure("NO_TAC")`), and sums those
+strictly certified invariants over the 12 frozen targets. The machine-readable
+record is `research/sealed/endpoint.json`.
+
+A 0/12 result alone cannot distinguish a working engine from a broken one. The
+pre-registered strata (`research/sealed/STRATA.md`) predict zero `Close`
+outcomes, so a run in which every target returns `Refused` or `Residual` is the
+expected baseline and carries no information about whether the mechanism ran at
+all. The primary endpoint makes the pilot informative below closure: an invariant
+subproof that the kernel accepts under the strict flags, and that the no-engine
+baseline does not certify, is evidence that the engine did work even when no
+target closes.
+
+The **baseline arm** is the same engine and the same budget
+(`budget_equals_primary: true`) with `TEKMERION_DSFB_BASELINE` set. That flag
+currently gates only the shift-discovery path (`src/tools/emit.rs`, around line
+10611). Where a target invokes no discovery path, the baseline is the same
+capture with the certificate withheld; this is reported per target and is not
+treated as a discovery-path zero. The **success criterion** is: *at least one
+target yields a strictly certified invariant that its baseline arm does not.*
+If no target clears that bar, the pilot has found no evidence the mechanism
+works and says so; the target set is not changed to manufacture a success.
+
 ## 6. What the protocol requires before any claim
 
 For a sealed result to count as evidence for scoreboard 2 or 3 (independent
@@ -108,6 +139,11 @@ synthesis / unseen-code generalisation), **all** of the following must hold:
 4. the cost is reported under the frozen metric at the declared budget, and it is
    compared only against a baseline run on the same frozen compiler;
 5. the access log shows the human proof was never read.
+
+A pilot result must report the primary endpoint of §5a — the strict certified
+invariant count against its baseline arm — alongside the `proved` / `refused` /
+`crashed` outcome of §5, because the outcome alone cannot separate a working
+engine from a broken one on a target set predicted to close nowhere.
 
 Absent any one of these, the result is an official-track observation and is
 labelled as such. It does not move a scoreboard.
