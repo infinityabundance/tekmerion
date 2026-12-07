@@ -204,6 +204,27 @@ the difference representation; no measured arm without `W` produces one.** The
 pre-store representation cannot state the target at all, so it neither supplies
 a counterexample nor supports the claim that `W` is unnecessary.
 
+### 4a. The publishable claim (T11.46.7.1, XCII.250)
+
+Stated for citation, the claim is about **expressibility and solvability**, not
+mathematical necessity:
+
+> In this engine, the exponential ghost `W` makes the position-weighted target
+> (`Z_k = S_k`, the outer back-edge conservation relation) **expressible at all**
+> in the difference representation, and the degree-2 monomial key makes it
+> **solvable**. The pre-store arms cannot state the weighted sum `S_k` with or
+> without `W`, so they are not evidence that `W` is unnecessary; they are
+> representations that cannot express the question.
+
+This is deliberately weaker than "`W` is mathematically necessary". It does not
+depend on beating a comparator that cannot state the target, and it does not
+assert that no other representation could certify the target without `W`. The
+next comparison must be against an **alternative representation that can express
+the same relationships**, and it must be run at matched budget; until then the
+result is a capability difference between the eight implemented configurations,
+not a statement about the mathematical necessity of exponential ghosts or the
+superiority of DSFB over competing invariant-synthesis methods.
+
 ## 5. What this does and does not establish
 
 - It establishes that the eight XCII.217 configurations, asked one target, yield
