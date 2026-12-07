@@ -90,8 +90,9 @@ pub use history::*;
 pub use inverse::*;
 pub use lift::*;
 pub use madd_library::{
-    madd_library_from_repo, madd_library_from_sources, parse_blocks, LemmaBlock, MADD_CORE_SCRIPT,
-    MADD_PRELUDE_SCRIPT, MADD_ROOTS,
+    madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,
+    parse_blocks, LemmaBlock, MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
+    MADD_ROOTS,
 };
 pub use multiscale::*;
 pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
