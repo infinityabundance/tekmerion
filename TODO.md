@@ -15933,6 +15933,12 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   arch-parametric backend: make the `madd` close choose `X86_*`/`ARM_*` tactics and derive the bound
   registers / entry ghosts / state type from the decoded plan instead of the hard-coded ARM literals.
   This note does not mark `.1/.2/.3` complete; all three remain in progress.
+  **Backend done (XCII.338):** the `madd` close now selects `X86_*`/`ARM_*` tactics, derives the
+  bound registers (`RDI`/`RDX`/`R8`) and entry ghosts (`r13`/`r14`/`r15`) from the statement and the
+  propagated carry, and threads the state type through the renderers; the x86 candidate passes the
+  evaluator's syntactic gate but does not close: the kernel rejects it because the inlined shared
+  support library `tools/madd_prelude_check.ml` states its lemmas over `:armstate`. See
+  `research/receipts/xcii338-x86-madd-backend.md`. `.1/.2/.3` remain in progress; coverage 255/898.
 
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the

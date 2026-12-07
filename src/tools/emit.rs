@@ -12577,6 +12577,7 @@ fn terminal_exit_stitch(
     kernel: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
     carried_high: &str,
+    state_type: &str,
 ) -> String {
     let carried_high = carried_high.to_string();
     let ptr_of_value = |value: &str| {
@@ -12670,7 +12671,7 @@ CONJ_TAC THENL
     ] {
         out = out.replace(key, value);
     }
-    out
+    out.replace(":armstate", &format!(":{state_type}"))
 }
 
 /// XCII.178: render the exit arithmetic with the uninstantiated
@@ -14510,6 +14511,27 @@ pub fn inner_padown_close_checked(
     // The architecture is an explicit input to the typed effects; it is derived
     // once from the decoded register spelling, not per instruction.
     let arch = decoded_arch(steps);
+    // XCII.338: the composed `madd` skeleton is emitted over the `ARM_*` or the
+    // `X86_*` simulation vocabulary, selected by the decoded architecture.  The
+    // names are rendered into the tactic text, so ARM keeps its exact `ARM_*`
+    // spellings and x86 gets the analogous, already-loaded `X86_*` tactics.  The
+    // signatures match; `X86_VACCSTEP_TAC` is already non-discarding, so the
+    // local keep-helper below adds only the read-stability nomination.
+    let x86 = arch == "x86";
+    let state_type = if x86 { "x86state" } else { "armstate" };
+    let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
+    let accsim_tac = if x86 { "X86_ACCSIM_TAC" } else { "ARM_ACCSIM_TAC" };
+    let vsteps_tac = if x86 { "X86_VSTEPS_TAC" } else { "ARM_VSTEPS_TAC" };
+    let vaccstep_keep_tac = if x86 {
+        "X86_VACCSTEP_KEEP_TAC"
+    } else {
+        "ARM_VACCSTEP_KEEP_TAC"
+    };
+    let vsteps_keep_tac = if x86 {
+        "X86_VSTEPS_KEEP_TAC"
+    } else {
+        "ARM_VSTEPS_KEEP_TAC"
+    };
     // Fail closed: an unmodelled instruction before a token's proven first write
     // means the write set is unknown, so emission is refused rather than
     // treated as an empty write set.  A step at or after the proven first write
@@ -14620,7 +14642,7 @@ pub fn inner_padown_close_checked(
         let mut out = String::new();
         for k in lo..=hi {
             out.push_str(&format!(
-                "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
+                "{vaccstep_keep_tac} {exec} {aflag} \"s{k}\" {regs} THEN ",
                 exec = exec,
                 aflag = accs.contains(&k),
                 k = k,
@@ -14662,7 +14684,7 @@ pub fn inner_padown_close_checked(
                 _ => prologue_regs.clone(),
             };
             out.push_str(&format!(
-                "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
+                "{vaccstep_keep_tac} {exec} {aflag} \"s{k}\" {regs} THEN ",
                 exec = exec,
                 aflag = aflag,
                 k = k,
@@ -14940,7 +14962,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                  {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
                  {keep_pre}{branch} THEN \
                  {keep_post}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[{rw_empty}]{close_suffix}) \
-                 ORELSE (ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+                 ORELSE ({accsim_tac} {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
                  ASM_REWRITE_TAC[{rw_empty}])",
                 helpers = init_helpers,
                 branch = prologue_branch_decision(kernel, false),
@@ -14957,7 +14979,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         None => format!(
             "(* premise identity: {label_initial} *) \
              (* (3.1) inner initial: prologue {} -> {}, accumulate the decoded set; the empty partial sum is core NSUM *) \
-             ARM_ACCSIM_TAC {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+             {accsim_tac} {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
              ASM_REWRITE_TAC[{rw_empty}]",
             kernel.outer_head, kernel.inner_head,
         ),
@@ -14990,7 +15012,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         }
         let regs = format!("[{}]", rs.join("; "));
         keep_steps.push_str(&format!(
-            "ARM_VACCSTEP_KEEP_TAC {exec} {aflag} \"s{k}\" {regs} THEN ",
+            "{vaccstep_keep_tac} {exec} {aflag} \"s{k}\" {regs} THEN ",
             exec = exec,
             aflag = aflag,
             k = k,
@@ -15033,7 +15055,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         "(* premise identity: {label_back} *) \
          (* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) \
          X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN \
-         ARM_SIM_TAC {exec} (1--1) THEN ASM_REWRITE_TAC[]",
+         {sim_tac} {exec} (1--1) THEN ASM_REWRITE_TAC[]",
     );
     // T11.29.6: the exit stores one destination limb (`str x6,[z,8*i]`).  The
     // statement only gives non-overlap for the whole destination array, so before
@@ -15191,37 +15213,34 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // (`COMPONENT_READ_OVER_WRITE_CONV` on `read r (write ...)`).  It is emitted
     // inline so the answer needs no extra prelude file; `ARM_STEP_TAC` is in the
     // loaded arm environment, not the prelude.
-    let keep_helper = "let ARM_STEP_KEEP_TAC = fun th sname regs ->\
-        \n  ARM_STEP_TAC th [] sname None\
-        \n    (fun st ->\
-        \n       ASSUME_TAC st THEN\
-        \n       MAP_EVERY (fun r ->\
-        \n           let th' = AP_TERM (list_mk_icomb \"read\" [r]) (SYM st) in\
-        \n           let th'' = CONV_RULE (RAND_CONV (REPEATC COMPONENT_READ_OVER_WRITE_CONV)) th' in\
-        \n           ASSUME_TAC th'') regs THEN\
-        \n       STRIP_TAC) in\
-        \nlet ARM_VSTEPS_KEEP_TAC = fun th regs snums ->\
-        \n  MAP_EVERY (fun n -> ARM_STEP_KEEP_TAC th (\"s\" ^ string_of_int n) regs) snums in\
-        \nlet ARM_VACCSTEP_KEEP_TAC = fun th aflag s regs ->\
-        \n  ARM_STEP_KEEP_TAC th s regs THEN\
-        \n  (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in\n";
+    let step_keep = if x86 {
+        "X86_STEP_KEEP_TAC"
+    } else {
+        "ARM_STEP_KEEP_TAC"
+    };
+    let base_step = if x86 { "X86_STEP_TAC" } else { "ARM_STEP_TAC" };
+    let keep_helper = format!(
+        "let {step_keep} = fun th sname regs ->\n  {base_step} th [] sname None\n    (fun st ->\n       ASSUME_TAC st THEN\n       MAP_EVERY (fun r ->\n           let th' = AP_TERM (list_mk_icomb \"read\" [r]) (SYM st) in\n           let th'' = CONV_RULE (RAND_CONV (REPEATC COMPONENT_READ_OVER_WRITE_CONV)) th' in\n           ASSUME_TAC th'') regs THEN\n       STRIP_TAC) in\nlet {vsteps_keep_tac} = fun th regs snums ->\n  MAP_EVERY (fun n -> {step_keep} th (\"s\" ^ string_of_int n) regs) snums in\nlet {vaccstep_keep_tac} = fun th aflag s regs ->\n  {step_keep} th s regs THEN\n  (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in\n"
+    );
     let exit_sim = if exit_len >= 3 {
         let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
             Some(split) => arith_derive::remainder_abbreviation(
-                &arith_derive::RemainderGhost::from_discovered(
+                &arith_derive::RemainderGhost::from_discovered_in_state(
                     &split,
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
                     "s1",
+                    state_type,
                 ),
             ),
             None => arith_derive::remainder_abbreviation(
-                &arith_derive::RemainderGhost::from_decoded(
+                &arith_derive::RemainderGhost::from_decoded_in_state(
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
                     "s1",
+                    state_type,
                 ),
             ),
         };
@@ -15235,8 +15254,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions \
              are in the shape the lemmas match. *) \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             ARM_VSTEPS_KEEP_TAC {exec} {keep_regs} (1--1) THEN {ghost} \
-             ARM_VSTEPS_KEEP_TAC {exec} {keep_regs} (2--{exit_len}) THEN {stability}\
+             {vsteps_keep_tac} {exec} {keep_regs} (1--1) THEN {ghost} \
+             {vsteps_keep_tac} {exec} {keep_regs} (2--{exit_len}) THEN {stability}\
              ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
@@ -15249,7 +15268,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register \
              reads and byte regions are in the shape the lemmas match. *) \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             ARM_VSTEPS_TAC {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+             {vsteps_tac} {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
     };
@@ -15714,22 +15733,24 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             // throughout, so the redundant annotation is dropped for the
             // abbreviation only.
             let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
-                Some(split) => arith_derive::RemainderGhost::from_discovered(
+                Some(split) => arith_derive::RemainderGhost::from_discovered_in_state(
                     &split,
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
                     &pre_state,
+                    state_type,
                 ),
-                None => arith_derive::RemainderGhost::from_decoded(
+                None => arith_derive::RemainderGhost::from_decoded_in_state(
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
                     &pre_state,
+                    state_type,
                 ),
             };
             let ghost_expr =
-                ghost.expression().replace(&format!("({pre_state}:armstate)"), &pre_state);
+                ghost.expression().replace(&format!("({pre_state}:{state_type})"), &pre_state);
             let mut zero_close = zero_trip_conservation_close(
                 kernel,
                 roles,
@@ -16035,28 +16056,61 @@ fn assemble_madd_candidate(
     summation: &arith_derive::Summation,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
-    // XCII.324: the composed skeleton is rendered for the ARM simulation
-    // backend (`ARM_SIM_TAC`, `ARM_VACCSTEP_KEEP_TAC`, the ARM state and flag
-    // conventions).  The x86 template binds `X86_SIM_TAC`/`X86_ACCSTEPS_TAC`
-    // instead, so the same candidate does not even type-check against an x86
-    // query (`Error: Unbound value ARM_SIM_TAC`).  Refuse by name rather than
-    // emit a candidate that cannot prove: the missing piece is the x86
-    // simulation backend for the composed madd skeleton, a structural change.
+    // XCII.338: the composed skeleton now selects the `ARM_*` or `X86_*`
+    // simulation vocabulary from the decoded architecture (see
+    // `inner_padown_close_checked`), and the bound registers / entry ghosts are
+    // derived from the statement's ABI mapping and the propagated carry.  The
+    // x86 candidate passes the evaluator's syntactic gate, but applying it to
+    // the x86 goal still fails in the kernel with
+    // `s cannot have type armstate and x86state simultaneously`: the inlined
+    // shared `madd` support library (`tools/madd_prelude_check.ml`, via
+    // `madd_library_from_repo`) states its lemmas over `:armstate`.  Refuse
+    // until that library is rendered over the selected state type; the ARM
+    // answer is unchanged.
     if arch == "x86" {
         return Err(
-            "the madd answer assembly is ARM-tactic-specific (`ARM_SIM_TAC`, \
-             `ARM_VACCSTEP_KEEP_TAC`, the ARM state/flag conventions); the x86 \
-             template binds `X86_SIM_TAC`/`X86_ACCSTEPS_TAC`, so the candidate \
-             fails its syntactic gate with `Unbound value ARM_SIM_TAC`. The x86 \
-             close needs the x86 simulation backend for the composed skeleton"
+            "the x86 madd simulation vocabulary and register roles are emitted \
+             (`X86_SIM_TAC`/`X86_ACCSIM_TAC`, the local `X86_*_KEEP_TAC` \
+             steppers, decoded `RDI`/`RDX`/`R8` bounds and `r13`/`r14`/`r15` \
+             entry ghosts), and the candidate passes the syntactic gate, but \
+             the kernel rejects it: `s cannot have type armstate and x86state \
+             simultaneously`, because the inlined shared madd support library \
+             (`tools/madd_prelude_check.ml`) states its lemmas over `:armstate`. \
+             The remaining work is to render that library over the selected \
+             state type"
                 .to_string(),
         );
     }
+    let x86 = arch == "x86";
+    let state_type = if x86 { "x86state" } else { "armstate" };
+    let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
     let intro = generalise_short(spec, &word_vars);
     let invariant = relation
         .outer_invariant(roles, &kernel.outer_index)
         .map_err(|refusal| format!("the outer invariant lowering refuses: {refusal:?}"))?;
-    let initial = relation.outer_initial_obligation(kernel, roles);
+    let initial = if arch == "x86" {
+        // XCII.338: the x86 preamble runs from the statement entry (`pc + 0xa`)
+        // to the decoded outer head; the number of decoded steps in that
+        // interval is the simulation length.  ARM keeps its fixed four-step form.
+        let hex_of = |text: &str| -> Option<i64> {
+            let tail = text.rsplit("0x").next()?;
+            let hex: String = tail.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+            i64::from_str_radix(&hex, 16).ok()
+        };
+        let entry = query
+            .find("pc + 0x")
+            .and_then(|i| hex_of(&query[i..]))
+            .unwrap_or(0);
+        let head = hex_of(&kernel.outer_head).unwrap_or(entry + 1);
+        let len = steps
+            .iter()
+            .filter(|s| s.address >= entry && s.address < head)
+            .count()
+            .max(1);
+        relation.outer_initial_obligation_typed(kernel, roles, "x86state", "X86_SIM_TAC", len)
+    } else {
+        relation.outer_initial_obligation(kernel, roles)
+    };
     let inner = relation
         .inner_recursion_lowered(kernel, roles)
         .map_err(|refusal| format!("the inner recursion lowering refuses: {refusal:?}"))?;
@@ -16082,7 +16136,7 @@ fn assemble_madd_candidate(
     // The outer back edge runs the decoded test's compare and the taken branch.
     let back_len = plan.tail_step.saturating_sub(plan.test_step) + 1;
     let back =
-        format!("{body_intro} THEN ARM_SIM_TAC {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
+        format!("{body_intro} THEN {sim_tac} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
     // The exit runs the decoded test compare, the untaken branch and the
     // returned-carry move; the `mov` value is ghost-captured first so the
     // linkage survives the simulation (XCII.156). The arithmetic that closes the
@@ -16113,7 +16167,7 @@ fn assemble_madd_candidate(
         summation,
         &arith_derive::SearchBudget::default(),
     );
-    let stitch = terminal_exit_stitch(kernel, roles, &carried_high);
+    let stitch = terminal_exit_stitch(kernel, roles, &carried_high, state_type);
     let stitch = correction
         .as_ref()
         .and_then(|correction| {
@@ -16129,7 +16183,7 @@ fn assemble_madd_candidate(
         })
         .unwrap_or(stitch);
     let exit = format!(
-        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN ARM_SIM_TAC {exec} (1--{exit_len}) THEN {stitch}",
+        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN {sim_tac} {exec} (1--{exit_len}) THEN {stitch}",
         endpoint = transition.endpoint,
         stitch = stitch,
     );
@@ -16137,7 +16191,7 @@ fn assemble_madd_candidate(
     // `p = 0` both operand lengths collapse and the two sums are empty.
     let count = &kernel.outer_extent;
     let zero_trip = format!(
-        "ARM_SIM_TAC {exec} [1] THEN \
+        "{sim_tac} {exec} [1] THEN \
          REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN \
          RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
          ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN \
@@ -19249,6 +19303,42 @@ fn build_short(
                                                                 .unwrap_or_else(|| "x1".to_string());
                                                             let a_array = reg_of(&a_ptr).to_ascii_lowercase();
                                                             let b_array = reg_of(&b_ptr).to_ascii_lowercase();
+                                                            // XCII.338: derive the bound registers from the
+                                                            // statement's `C_ARGUMENTS` ABI mapping (`p`/`m`/`n`
+                                                            // are argument positions 0/2/4) and the entry ghosts
+                                                            // from the decoded propagated carry.  ARM resolves to
+                                                            // `X0`/`X2`/`X4` and `x6`/`x7`/`x8`, unchanged; x86 to
+                                                            // `RDI`/`RDX`/`R8` and `r13`/`r14`/`r15`.
+                                                            let bound_role = |var: &str,
+                                                                              fb_tok: &str,
+                                                                              fb_reg: &str|
+                                                             -> (String, String) {
+                                                                match regs.get(var) {
+                                                                    Some(r) => {
+                                                                        (r.to_ascii_lowercase(), hol_reg(r))
+                                                                    }
+                                                                    None => {
+                                                                        (fb_tok.to_string(), fb_reg.to_string())
+                                                                    }
+                                                                }
+                                                            };
+                                                            let (bp_tok, bp_reg) =
+                                                                bound_role(&kernel.len_p, "x0", "X0");
+                                                            let (bm_tok, bm_reg) =
+                                                                bound_role(&kernel.len_m, "x2", "X2");
+                                                            let (bn_tok, bn_reg) =
+                                                                bound_role(&kernel.len_n, "x4", "X4");
+                                                            let carried = outer.propagated_carry();
+                                                            let (g_low, g_mid, g_top) = match &carried {
+                                                                Some(c) => {
+                                                                    (c.low.clone(), c.high.clone(), c.top.clone())
+                                                                }
+                                                                None => (
+                                                                    "x6".to_string(),
+                                                                    "x7".to_string(),
+                                                                    "x8".to_string(),
+                                                                ),
+                                                            };
                                                             let mut roles =
                                                                 arith_derive::StateRoleMap::new("s", "s0")
                                                                     .with_rename(
@@ -19293,23 +19383,23 @@ fn build_short(
                                                                     // never writes them, so they belong to the
                                                                     // invariant frame.
                                                                     .with_register(
-                                                                        "x0",
+                                                                        bp_tok.clone(),
                                                                         arith_derive::RegisterRole::Bound {
-                                                                            register: "X0".to_string(),
+                                                                            register: bp_reg.clone(),
                                                                             value: format!("word {}", kernel.len_p),
                                                                         },
                                                                     )
                                                                     .with_register(
-                                                                        "x2",
+                                                                        bm_tok.clone(),
                                                                         arith_derive::RegisterRole::Bound {
-                                                                            register: "X2".to_string(),
+                                                                            register: bm_reg.clone(),
                                                                             value: format!("word {}", kernel.len_m),
                                                                         },
                                                                     )
                                                                     .with_register(
-                                                                        "x4",
+                                                                        bn_tok.clone(),
                                                                         arith_derive::RegisterRole::Bound {
-                                                                            register: "X4".to_string(),
+                                                                            register: bn_reg.clone(),
                                                                             value: format!("word {}", kernel.len_n),
                                                                         },
                                                                     )
@@ -19317,10 +19407,10 @@ fn build_short(
                                                                     // pre-loop accumulator words; the loop
                                                                     // rule cannot see the entry state, so
                                                                     // they are ghost-captured.
-                                                                    .with_entry_ghost("x6", "l0")
-                                                                    .with_entry_ghost("x7", "h0")
-                                                                    .with_entry_ghost("x8", "c0");
-                                                            if let Some(carry) = outer.propagated_carry() {
+                                                                    .with_entry_ghost(g_low.clone(), "l0")
+                                                                    .with_entry_ghost(g_mid.clone(), "h0")
+                                                                    .with_entry_ghost(g_top.clone(), "c0");
+                                                            if let Some(carry) = &carried {
                                                                 for word in
                                                                     [&carry.low, &carry.high, &carry.top]
                                                                 {

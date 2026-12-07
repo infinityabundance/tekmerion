@@ -3073,6 +3073,21 @@ impl PositionalRelation {
     /// invariant conjunct is what lets the exit apply `CARRY_TERM`: once the
     /// loop starts writing `z`, the entry equation itself is no longer true.
     pub fn outer_initial_obligation(&self, plan: &KernelPlan, roles: &StateRoleMap) -> String {
+        self.outer_initial_obligation_typed(plan, roles, "armstate", "ARM_SIM_TAC", 4)
+    }
+
+    /// XCII.338: the architecture-parametric form.  `state_type` is the HOL state
+    /// type (`armstate`/`x86state`), `sim_tac` the simulation tactic and
+    /// `sim_len` the decoded preamble length from the statement entry to the
+    /// outer head.
+    pub fn outer_initial_obligation_typed(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        state_type: &str,
+        sim_tac: &str,
+        sim_len: usize,
+    ) -> String {
         let (z, p) = (&plan.result, &plan.len_p);
         let mut lines = vec![
             "(* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) "
@@ -3094,20 +3109,20 @@ impl PositionalRelation {
         // writes `z`), so the entry equation still bounds it.  The tactic below is
         // the exact sequence verified in the XCII.157 sealed capture.
         lines.push(format!(
-            "ARM_SIM_TAC {} (1--4) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"
-            , plan.exec
+            "{sim_tac} {} (1--{sim_len}) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]",
+            plan.exec
         ));
         for (value, count) in roles.addend_bounds() {
             let head = format!("{}4", plan.state);
             let count = roles.renamed(&count);
             lines.push(format!(
-                "THEN SUBGOAL_THEN `read (memory :> bytes (word {z},8 * {count})) ({head}:armstate) < 2 EXP (64 * {count})` ASSUME_TAC THENL"
+                "THEN SUBGOAL_THEN `read (memory :> bytes (word {z},8 * {count})) ({head}:{state_type}) < 2 EXP (64 * {count})` ASSUME_TAC THENL"
             ));
             lines.push(format!(
-                "  [REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`{count}:num`; `word {z}:int64`; `{head}:armstate`] BIGNUM_FROM_MEMORY_BOUND); ALL_TAC] THEN"
+                "  [REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`{count}:num`; `word {z}:int64`; `{head}:{state_type}`] BIGNUM_FROM_MEMORY_BOUND); ALL_TAC] THEN"
             ));
             lines.push(format!(
-                "SUBGOAL_THEN `{} = read (memory :> bytes (word {z},8 * {count})) ({head}:armstate)` (fun th -> REWRITE_TAC[th]) THENL",
+                "SUBGOAL_THEN `{} = read (memory :> bytes (word {z},8 * {count})) ({head}:{state_type})` (fun th -> REWRITE_TAC[th]) THENL",
                 roles.renamed(&value)
             ));
             lines.push("  [ASM_REWRITE_TAC[]; ALL_TAC] THEN".to_string());

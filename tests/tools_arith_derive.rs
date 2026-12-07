@@ -5554,3 +5554,39 @@ fn the_lowering_refuses_an_unbound_array() {
         .lower_positional_sum(&sum, ProgramPoint::Current)
         .is_err());
 }
+
+/// XCII.338: the outer initial obligation is architecture-parametric.  The typed
+/// form emits the selected simulation tactic and state type; the ARM wrapper
+/// stays byte-identical.
+#[test]
+fn the_outer_initial_obligation_selects_the_x86_simulation_vocabulary() {
+    let (relation, _steps) = madd_positional_relation();
+    let roles = madd_role_map();
+    let plan = madd_kernel_plan();
+    let arm = relation.outer_initial_obligation(&plan, &roles);
+    assert!(arm.contains("ARM_SIM_TAC"), "{arm}");
+    assert!(arm.contains("(s4:armstate)"), "{arm}");
+    let x86 =
+        relation.outer_initial_obligation_typed(&plan, &roles, "x86state", "X86_SIM_TAC", 7);
+    assert!(x86.contains("X86_SIM_TAC"), "{x86}");
+    assert!(x86.contains("(1--7)"), "{x86}");
+    assert!(x86.contains("(s4:x86state)"), "{x86}");
+    assert!(!x86.contains(":armstate"), "{x86}");
+}
+
+/// XCII.338: the remainder complement is stated over the selected state type.
+/// The ARM constructor is unchanged; the typed constructor emits `:x86state`.
+#[test]
+fn the_remainder_complement_is_state_parametric() {
+    let arm = tekmerion::tools::arith_derive::RemainderGhost::from_decoded("z", "i", "p", "s1");
+    assert!(arm.expression().contains("(s1:armstate)"), "{}", arm.expression());
+    let x86 = tekmerion::tools::arith_derive::RemainderGhost::from_decoded_in_state(
+        "z", "i", "p", "s1", "x86state",
+    );
+    assert!(
+        x86.expression().contains("(s1:x86state)"),
+        "{}",
+        x86.expression()
+    );
+    assert!(!x86.expression().contains(":armstate"), "{}", x86.expression());
+}
