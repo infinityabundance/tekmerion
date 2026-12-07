@@ -619,6 +619,23 @@ pub enum VarArith {
     /// `z = m`, the row `m` a computed pointer selects out of a table.  Needs
     /// the computed-pointer expression `table + 8*idx*width` to be decoded.
     CopyRow,
+    /// `z = n DIV 10 /\ C_RETURN = word(n MOD 10)`.  Needs long division of a
+    /// k-limb value by a small constant with a remainder word return.
+    DivRemConst,
+    /// `z = lowdigits (10 * n + val d) k /\ C_RETURN = word(highdigits ...)`.
+    /// Needs a per-limb multiply-by-small-constant plus addend with a
+    /// high-digits carry return.
+    MulAddConst,
+    /// `z = lowdigits (a DIV val m) k`.  Needs long division of a k-limb value
+    /// by a variable divisor, truncated to low digits.
+    DivExact,
+    /// `(ODD n ==> (z == inverse_mod n (2 EXP (64 * val p)) * lowdigits a ...)
+    /// (mod n))`.  Needs a Montgomery-reduction congruence whose multiplicand
+    /// is a truncated lowdigits window.
+    AMontLowdigits,
+    /// `(ODD n ==> z = 2 EXP (128 * val k) MOD n)`.  Needs a constant-base power
+    /// modulo an odd modulus.
+    ConstPowMod,
 }
 
 impl VarArith {
@@ -639,6 +656,11 @@ impl VarArith {
             VarArith::Madd => "madd",
             VarArith::Mux16 => "mux16",
             VarArith::CopyRow => "copy_row_from_table",
+            VarArith::DivRemConst => "divrem_const",
+            VarArith::MulAddConst => "muladd_const",
+            VarArith::DivExact => "div_exact",
+            VarArith::AMontLowdigits => "amont_lowdigits",
+            VarArith::ConstPowMod => "const_pow_mod",
         }
     }
 
@@ -676,6 +698,19 @@ impl VarArith {
             VarArith::CopyRow => {
                 "a three-phase row copy (zero fill, outer row loop over the height, inner limb loop over the width) from the scale-decoded computed pointer"
             }
+            VarArith::DivRemConst => {
+                "long division of a k-limb value by a small constant with a remainder word return"
+            }
+            VarArith::MulAddConst => {
+                "a per-limb multiply-by-small-constant plus addend with a high-digits carry return"
+            }
+            VarArith::DivExact => {
+                "long division of a k-limb value by a variable divisor, truncated to low digits"
+            }
+            VarArith::AMontLowdigits => {
+                "a Montgomery-reduction congruence whose multiplicand is a truncated lowdigits window"
+            }
+            VarArith::ConstPowMod => "a constant-base power modulo an odd modulus",
         }
     }
 }
@@ -5806,6 +5841,40 @@ fn lea_scale(operands: &[String]) -> Option<u64> {
     None
 }
 
+/// The numeric factor of a `2 EXP (<factor> * val <ident>)` subterm.  Used to
+/// tell the constant-base power (`128 * val k`) from the existing `Modifier`
+/// (`2 EXP (64 * val k)`) shape.
+fn pow_exponent_factor(flat: &str) -> Option<u64> {
+    let at = flat.find("2 EXP (")? + "2 EXP (".len();
+    let rest = &flat[at..];
+    let close = rest.find(')')?;
+    let inner = rest[..close].trim();
+    let digits = inner.bytes().take_while(u8::is_ascii_digit).count();
+    if digits == 0 {
+        return None;
+    }
+    let factor = inner[..digits].parse::<u64>().ok()?;
+    if !inner[digits..].trim_start().starts_with("* val ") {
+        return None;
+    }
+    Some(factor)
+}
+
+/// A bare constant divisor in ` DIV <digits>` (not ` DIV val`), the shape of
+/// `n DIV 10`.  Returns nothing when every ` DIV ` is followed by an operand.
+fn const_divisor(flat: &str) -> Option<u64> {
+    let mut from = 0;
+    while let Some(rel) = flat[from..].find(" DIV ") {
+        let at = from + rel + " DIV ".len();
+        let digits = flat[at..].bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 {
+            return flat[at..at + digits].parse().ok();
+        }
+        from = at;
+    }
+    None
+}
+
 /// Parse the variable-length arithmetic statements into a typed conclusion.
 /// Selection is by the parsed shape of the postcondition (a whole-statement
 /// match), never by the task id or routine name.  The destination span must be
@@ -5850,6 +5919,30 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::ModAdd
     } else if flat.contains("if p = word 0 \\/ a = 0 then a else 2 EXP") && !flat.contains(" MOD n") {
         VarArith::VarOptNeg
+    } else if flat.contains("lowdigits (")
+        && flat.contains(" DIV val ")
+        && !flat.contains("2 EXP (val")
+    {
+        VarArith::DivExact
+    } else if flat.contains("lowdigits (") && flat.contains(" * ") && flat.contains(" + val ") {
+        VarArith::MulAddConst
+    } else if flat.contains("(mod ")
+        && flat.contains("inverse_mod ")
+        && flat.contains("lowdigits ")
+    {
+        VarArith::AMontLowdigits
+    } else if flat.contains("ODD n")
+        && flat.contains(" MOD n")
+        && !flat.contains("== inverse_mod")
+        && matches!(pow_exponent_factor(&flat), Some(factor) if factor != 64)
+    {
+        VarArith::ConstPowMod
+    } else if flat.contains("C_RETURN s = word(")
+        && flat.contains(" MOD ")
+        && const_divisor(&flat).is_some()
+        && !flat.contains("DIV 2 EXP")
+    {
+        VarArith::DivRemConst
     } else {
         return None;
     };
@@ -30010,5 +30103,151 @@ mod accumulator_word_order_tests {
             accumulator_word_order(None, "arm", &first_write),
             vec!["X19".to_string(), "X7".to_string(), "X3".to_string()]
         );
+    }
+}
+
+
+#[cfg(test)]
+mod sealed_spec_shape_tests {
+    use super::*;
+
+    fn variable_arith(query: &str) -> (VarArith, String, String) {
+        let (spec, _) = parse_short_spec(query).expect("short spec");
+        match &spec.conclusion {
+            Conclusion::VariableArith {
+                form,
+                result,
+                count,
+                ..
+            } => (*form, result.clone(), count.clone()),
+            other => panic!("expected a variable-arithmetic conclusion, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn sealed_divmod10_classifies_as_divrem_const() {
+        let q = r#"`!k z n pc.
+      nonoverlapping (word pc,0x4c) (z,8 * val k)
+      ==> ensures arm
+           (\s. aligned_bytes_loaded s (word pc) bignum_divmod10_mc /\
+                read PC s = word pc /\
+                C_ARGUMENTS [k; z] s /\
+                bignum_from_memory (z,val k) s = n)
+           (\s. read PC s = word (pc + 0x48) /\
+                bignum_from_memory (z,val k) s = n DIV 10 /\
+                C_RETURN s = word(n MOD 10))
+          (MAYCHANGE [PC; X0; X2; X3; X4; X5; X6] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,val k)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::DivRemConst);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_muladd10_classifies_as_muladd_const() {
+        let q = r#"`!k z d n pc.
+        nonoverlapping (word pc,0x40) (z,8 * val k)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_muladd10_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; d] s /\
+                  bignum_from_memory (z,val k) s = n)
+             (\s. read PC s = word (pc + 0x3c) /\
+                  bignum_from_memory(z,val k) s =
+                  lowdigits (10 * n + val d) (val k) /\
+                  C_RETURN s = word(highdigits (10 * n + val d) (val k)))
+              (MAYCHANGE [PC; X0; X2; X3; X4; X5] ,,
+               MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+               MAYCHANGE [memory :> bignum(z,val k)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::MulAddConst);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_cdiv_exact_classifies_as_div_exact() {
+        let q = r#"`!k z n x m a pc.
+        nonoverlapping (word pc,0xbc) (z,8 * val k) /\
+        (x = z \/ nonoverlapping(x,8 * val n) (z,8 * val k))
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_cdiv_exact_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k;z;n;x;m] s /\
+                  bignum_from_memory (x,val n) s = a)
+             (\s. read PC s = word(pc + 0xb8) /\
+                  (~(val m = 0) /\ val m divides a
+                   ==> bignum_from_memory (z,val k) s =
+                       lowdigits (a DIV val m) (val k)))
+             (MAYCHANGE [PC; X2; X3; X4; X5; X6; X7; X8; X9;
+                         X10; X11; X12; X13] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val k)])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::DivExact);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_amontredc_classifies_as_amont_lowdigits() {
+        let q = r#"`!k z r x m p a n pc.
+        nonoverlapping (word pc,0x134) (z,8 * val k) /\
+        nonoverlapping (m,8 * val k) (z,8 * val k) /\
+        (x = z \/ nonoverlapping (x,8 * val r) (z,8 * val k)) /\
+        val p < 2 EXP 61 /\ val r < 2 EXP 61
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_amontredc_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; r; x; m; p] s /\
+                  bignum_from_memory (x,val r) s = a /\
+                  bignum_from_memory (m,val k) s = n)
+             (\s. read PC s = word(pc + 0x130) /\
+                  (ODD n
+                   ==> (bignum_from_memory (z,val k) s ==
+                        inverse_mod n (2 EXP (64 * val p)) *
+                        lowdigits a (val k + val p)) (mod n)))
+             (MAYCHANGE [PC; X6; X7; X8; X9; X10; X11; X12; X13; X14] ,,
+              MAYCHANGE [memory :> bytes(z,8 * val k)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::AMontLowdigits);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn sealed_montifier_classifies_as_const_pow_mod() {
+        let q = r#"`!k z m t n pc.
+        nonoverlapping (z,8 * val k) (t,8 * val k) /\
+        ALLPAIRS nonoverlapping [(z,8 * val k); (t,8 * val k)]
+                                [(word pc,0x3cc); (m,8 * val k)]
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_montifier_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; m; t] s /\
+                  bignum_from_memory (m,val k) s = n)
+             (\s. read PC s = word(pc + 0x3c8) /\
+                  (ODD n
+                   ==> bignum_from_memory (z,val k) s =
+                       2 EXP (128 * val k) MOD n))
+             (MAYCHANGE [PC; X4; X5; X6; X7; X8; X9; X10; X11] ,,
+              MAYCHANGE [memory :> bytes(z,8 * val k);
+                         memory :> bytes(t,8 * val k)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::ConstPowMod);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn modifier_shape_still_classifies_as_modifier() {
+        let q = r#"`!k z m n pc.
+        ensures arm
+        (\s. read PC s = word pc /\ bignum_from_memory (m,val k) s = n)
+        (\s. read PC s = word (pc + 0x10) /\
+             (ODD n ==> bignum_from_memory (z,val k) s = 2 EXP (64 * val k) MOD n))
+        (MAYCHANGE [PC] ,, MAYCHANGE [events])`"#;
+        let (form, result, count) = variable_arith(q);
+        assert_eq!(form, VarArith::Modifier);
+        assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
     }
 }
