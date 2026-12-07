@@ -26857,6 +26857,25 @@ fn op_from_object(object: &Path) -> Option<String> {
         .map(str::to_string)
 }
 
+/// Operation tokens for single-object functions whose `bignum_<name>` stem has
+/// no `_<family>` infix, so `BIGNUM_OPS` / `op_of` cannot spell them.
+///
+/// Consulted only when the x86 builder derives the token from an object it has
+/// already resolved, never from a task id (XCII.342).  Keeping this table
+/// separate from `BIGNUM_OPS` is what keeps the sealed ARM task id
+/// unconstructible through the task registry.
+const SINGLE_OBJECT_OPS: &[&str] = &["muladd10"];
+
+fn single_object_op(object: &Path) -> Option<String> {
+    let stem = object.file_stem().and_then(|s| s.to_str())?;
+    let body = stem.strip_prefix("bignum_")?;
+    SINGLE_OBJECT_OPS
+        .iter()
+        .copied()
+        .find(|&op| body == op)
+        .map(str::to_string)
+}
+
 pub fn build_arm(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Result<ArmInfo> {
     build_arm_with_spec(op, task, policy, repo, &SpecOverride::default())
 }
@@ -28557,7 +28576,18 @@ pub fn build_x86_with_spec(
             .and_then(|s| s.to_str())
             .unwrap_or("short")
             .to_string();
-        if matches!(op, "add" | "sub") {
+        // XCII.342: a deferred token (no `--op`, task id not in the registry) is
+        // derived from the resolved artifact, never from the task string.  The
+        // single-object set is consulted only here, after the x86 object is
+        // fixed, so the sealed ARM task id cannot be spelled through it.
+        let op = if op.is_empty() {
+            op_from_object(&obj)
+                .or_else(|| single_object_op(&obj))
+                .unwrap_or_default()
+        } else {
+            op.to_string()
+        };
+        if matches!(op.as_str(), "add" | "sub") {
             // A lift-based add/sub close proves the carried arithmetic from the
             // typed relation (`*_STEPS_TAC`), so it decodes no accumulator step
             // and must emit no accumulator list.  The contract is therefore
@@ -28567,7 +28597,7 @@ pub fn build_x86_with_spec(
         }
         return Ok(X86Info {
             task: task.to_string(),
-            op: op.to_string(),
+            op,
             query,
             spec,
             accumulate: Vec::new(),
@@ -29570,18 +29600,12 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     if task.contains(".word_") {
         return Ok("word".to_string());
     }
-    // XCII.322: `bignum_muladd10` is a single object with no `_<family>` infix,
-    // so the `bignum_<op>_<family>` grammar below cannot spell it.  Admit the
-    // token only through the exposed x86 analogue's task id: the sealed ARM
-    // target (`arm.bignum_muladd10...`) must stay unconstructible through this
-    // task registry path, so the prefix is `x86.` and never a global op token.
-    if let Some(rest) = task.strip_prefix("x86.") {
-        if let Some(after) = rest.strip_prefix("bignum_muladd10") {
-            if matches!(after.as_bytes().first(), Some(b'_') | Some(b'.')) {
-                return Ok("muladd10".to_string());
-            }
-        }
-    }
+    // XCII.342: a single-object operation has no task-id spelling.  The
+    // `bignum_<op>_<family>` grammar below only admits the multi-word families;
+    // a single-object route (`bignum_muladd10`) is selected from the parsed
+    // conclusion and the decoded artifact, never from the task string (see
+    // `build_x86_with_spec`).  The sealed ARM id therefore stays unconstructible
+    // through this registry.
     let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
         format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
     })?;
@@ -29784,9 +29808,25 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // `--object`, `--query` and `--theorem` all supplied, `--task` is optional
     // and the operation comes from `--op` (or the object stem) rather than a
     // benchmark task id.
+    //
+    // XCII.342: the operation token is not a route gate.  When an `x86.*` task
+    // id is not an operation in the registry, the token is deferred here and
+    // derived structurally from the decoded artifact inside
+    // `build_x86_with_spec`; the route itself is chosen by the parsed
+    // conclusion and the fail-closed shape gate.  Deferral is confined to x86
+    // ids, so an `arm.*` id still refuses at this registry and the sealed ARM
+    // target stays unconstructible through the task-id path.
+    const DEFERRED_OP: &str = "";
     let op = match (&args.op, &args.task) {
         (Some(op), _) => op.clone(),
-        (None, Some(task)) => op_of(task).map_err(EmitError::Other)?,
+        (None, Some(task)) => match op_of(task) {
+            Ok(op) => op,
+            Err(_) if task.starts_with("x86.") => {
+                println!("ROUTE_REASON reason=deferred-op task={task}");
+                DEFERRED_OP.to_string()
+            }
+            Err(e) => return Err(EmitError::Other(e)),
+        },
         (None, None) => args
             .object
             .as_deref()
@@ -29852,7 +29892,18 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
                 } => crate::tools::certificate::AnswerRoute::MulAddConst,
                 _ => crate::tools::certificate::AnswerRoute::Generic,
             };
-            write_certificate_ledger(path, "x86", &info.task, &op, &text, info.strict_applied, route)
+            // XCII.342: use the token the build actually derived (from --op,
+            // the object, or the deferred structural derivation), so ledger
+            // obligation ids stay `x86.<op>.<suffix>` when no task id is used.
+            write_certificate_ledger(
+                path,
+                "x86",
+                &info.task,
+                &info.op,
+                &text,
+                info.strict_applied,
+                route,
+            )
                 .map_err(EmitError::Other)?;
         }
     }
@@ -30588,20 +30639,26 @@ mod mul_slice_grammar_tests {
     }
 
     #[test]
-    fn muladd10_is_admitted_only_through_the_x86_task_id() {
-        // The exposed x86 analogue has no `_<family>` infix; XCII.322 admits its
-        // token through the task id.  The sealed ARM target must not be
-        // constructible by the same path, so it does not yield `muladd10`.
+    fn the_task_registry_does_not_spell_the_single_object_operation() {
+        // XCII.342 removed the literal `x86.bignum_muladd10` gate.  The registry
+        // grammar admits only multi-word families, so neither architecture's
+        // single-object task id yields a token; the route is reached from the
+        // parsed conclusion and the decoded object instead.
+        for task in [
+            "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+            "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+        ] {
+            assert!(
+                op_of(task).is_err(),
+                "the task registry must not spell the operation: {task:?}"
+            );
+        }
+        // The token is still derivable structurally, from the resolved object.
         assert_eq!(
-            op_of("x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT").unwrap(),
-            "muladd10"
+            single_object_op(Path::new("bignum_muladd10.o")).as_deref(),
+            Some("muladd10")
         );
-        let arm = op_of("arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT");
-        assert!(
-            arm.as_deref() != Ok("muladd10"),
-            "the sealed ARM muladd10 task must not yield the x86 token: {arm:?}"
-        );
-        assert!(arm.is_err(), "the ARM muladd10 task id must refuse: {arm:?}");
+        assert_eq!(single_object_op(Path::new("bignum_add.o")), None);
     }
 
     #[test]

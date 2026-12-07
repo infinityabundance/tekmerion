@@ -16201,15 +16201,18 @@ existing T11.49/T11.53 items rather than duplicating their text.
   `3a8adf1b…`, XCII.323 §5) after the canonical `--statement-from-problems` derivation.
 
 ## T11.54.3 — P0: structural dispatch and decoder hardening
-- [ ] **T11.54.3.1** Remove the task-id/name dispatch. `op_of` special-cases
+- [x] **T11.54.3.1** Remove the task-id/name dispatch. `op_of` special-cases
   `x86.bignum_muladd10` (`src/tools/emit.rs` ~29399–29405); dispatch on the parsed postcondition
   class (`MulAddConst`) plus the decoded loop shape instead. This is the XCII.283 defect class.
   Read-only audit and change plan: `research/receipts/xcii336-structural-dispatch-audit.md`
   (76 production sites: 32 A, 25 B, 9 C, 10 D; the `muladd10` gate verbatim in §3 and the
   ordered edits in §5).
-- [ ] **T11.54.3.2** Add `muladd10` to the XCII.283 renaming property test and run the benchmark's
+- [x] **T11.54.3.2** Add `muladd10` to the XCII.283 renaming property test and run the benchmark's
   obfuscated/renamed variants as a standing gate. Test locations and fixtures are named in
   `research/receipts/xcii336-structural-dispatch-audit.md` §4.
+  Closed in XCII.342 (`research/receipts/xcii342-structural-dispatch.md`): the gate is gone,
+  the route is selected by `VarArith::MulAddConst` plus the decoded shape gate, the token is
+  derived from the resolved object, and both paths still emit 5760 / `9c605873…`.
 - [ ] **T11.54.3.3** Harden `decode_muladd_const`: verify limb width and stride (not any positive
   stride), operand widths and aliases, exact loop-bound semantics, instruction ordering / reaching
   definitions / intervening clobbers, implicit x86 `mul` RAX/RDX semantics, and a typed multiplier

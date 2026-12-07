@@ -3416,6 +3416,22 @@ mod tests {
     }
 
     #[test]
+    fn the_muladd_decoder_refuses_a_stride_mismatch() {
+        // XCII.342 negative control: the limb load names stride 8 but the
+        // destination store names stride 4.  The decoder requires the store to
+        // reuse the load's index and scale, so this is not the per-limb shape;
+        // the answer gate must refuse it too.
+        let mut steps = muladd10_steps();
+        let load = steps
+            .iter_mut()
+            .find(|step| step.index == 6)
+            .expect("the limb load is step 6");
+        load.operands[1] = "qword ptr [rsi+r8*4]".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    #[test]
     fn the_muladd_answer_gate_refuses_a_second_destination_store() {
         // A second store to the same indexed destination is refused by the
         // decoder; the answer gate must not admit it either.
