@@ -15959,9 +15959,12 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   solver-assisted today); do not prune the proof-relevant `BRIDGE_CSAT_TAC` subgraph.
 
 #### T11.53.9 — Sealed-probe protocol (binding)
-- [ ] **T11.53.9.1** **Stop probing sealed targets.** No construction attempt on a sealed target
+- [x] **T11.53.9.1** **Stop probing sealed targets.** No construction attempt on a sealed target
   except the registered run. Record the probes already performed (XCII.273/274/278/279) as a disclosed
-  exposure with the exact diagnostics they produced.
+  exposure with the exact diagnostics they produced. — **Done (XCII.316).** §13 added to
+  `research/protocols/tekmerion-sealed.md`: the binding no-probe rule, the disclosed exposures and the
+  diagnostics they produced, the exposed-analogue construction path, and the dry-run gate. Target
+  set, manifest, endpoint and strata are unchanged.
 - [ ] **T11.53.9.2** Build general loop routes on **development-exposed analogues** outside the sealed
   set that share the shapes (constant multiply-accumulate, word division, Montgomery reduction).
 - [ ] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
