@@ -15456,11 +15456,14 @@ several items are already partly landed; each is recorded with its actual status
   (XCII.265).** `decoded_pair_carry_gate` reads the decoded prologue steps; madd emission stays
   byte-identical (`9b72b5a0…`); fence tests `xcii251`/`xcii175`/`xcii205` green; unit tests cover the
   three shapes.
-- [ ] **T11.49.2.3** Shape-fence the `csel`/`b.ls` idiom to the decoded
+- [x] **T11.49.2.3** Shape-fence the `csel`/`b.ls` idiom to the decoded
   `cmp;csel lo;subs;csel hs;subs;b.ls` before the inner head, so it cannot fire under `TRY` on a
-  sealed target and import madd knowledge unrecorded.
-- [ ] **T11.49.2.4** Refuse rather than default to `X6`/`X7`/`X8` when a word role is missing
-  (XCII.259 made the order decoded; the fallback should be an error, not a guess).
+  sealed target and import madd knowledge unrecorded. — **Done (XCII.268).** `decoded_padown_idiom`
+  gates both callers; a non-matching plan omits the arm and falls to the generic observable arms.
+- [x] **T11.49.2.4** Refuse rather than default to `X6`/`X7`/`X8` when a word role is missing
+  (XCII.259 made the order decoded; the fallback should be an error, not a guess). — **Done
+  (XCII.268).** The madd accumulator close returns `EmitError` when fewer than three word roles; the
+  unrelated close at ~14780 is untouched.
 - [ ] **T11.49.2.5** Re-freeze after .2–.4 (record the superseded hash; nothing has run, so this
   is legitimate).
 
