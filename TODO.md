@@ -15550,7 +15550,13 @@ several items are already partly landed; each is recorded with its actual status
   phrases** (the inlined library is dead weight); the 4 ARM p25519 algebraic closes keep 192–224
   phrases (124–148 KB); 44 solver-assisted closes make the selector refuse (they genuinely need the
   library). **Remaining:** use the selector in the judged artefact for the zero-dependency answers
-  — a library-change event (goldens + rebind + re-freeze), not a side effect.
+  — a library-change event (goldens + rebind + re-freeze), not a side effect. — **Prototype
+  validated (XCII.297).** `TEKMERION_DEPENDENCY_ASSEMBLY=1` routes the judged answer through
+  `inlined_answer_solver_free` for non-algebraic tactics, with a SAT fallback. `arm.bignum_add`:
+  **376,129 B → 29,473 B (7.84%)**, raw tactic byte-identical, **HOL close `EMITTED_SUBGOALS=0`**,
+  and the **official judge `OK`** (2-byte judge file). A solver-assisted task falls back to its
+  default bytes. Default path and coverage unchanged. **Remaining:** make the reduced assembly the
+  default for the 162 zero-phrase answers (new goldens, rebind, re-freeze) and sweep the corpus.
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
