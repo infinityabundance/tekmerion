@@ -15951,6 +15951,18 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   that path). See `research/receipts/xcii339-x86-madd-support.md`. `.1/.2/.3` remain in progress;
   coverage 255/898.
 
+  **Operand/carry lowering done (XCII.340):** the three residual quotations now lower: the decoded
+  inner product operands (`rax`, `qword ptr [r12]`) are registered as limbs of the decoded operand
+  arrays (`x`/`y` via the `lea` pointer setup), the pre-loop carry words (`r14@0`, `r13@0`) are
+  recognised as `xor r,r`-zeroed, the entry boundary lowers through the role map, and sum binders are
+  kept fresh of x86 prelude constants (`r10` shadows a gpr constant) — all four re-emitted goldens are
+  byte-identical. Every quotation parses and typechecks (`fails=0 total=373`), and the simulation now
+  uses the trimmed core exec rule. The candidate still does not close: applying it to the x86 goal
+  exhausts the 12G address-space cap during the first inner-body `X86_VACCSTEP_KEEP_TAC` step to `s1`
+  (`allocation failure during minor GC`; max_process_vmhwm_kb=12317252) — a term blow-up, not a parse/type error.
+  The partial capture is unchanged `Residual 2`. `.1/.2/.3` remain in progress; coverage 255/898.
+  See `research/receipts/xcii340-x86-madd-render.md`.
+
 #### T11.53.3 — P0: close the first sealed target via object-driven construction
 - [x] **T11.53.3.1** Implement one general loop route on an **exposed** analogue, then close the
   corresponding sealed target through it. Candidate families: multiply-accumulate by a constant,

@@ -16072,31 +16072,27 @@ fn assemble_madd_candidate(
     summation: &arith_derive::Summation,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
-    // XCII.338: the composed skeleton now selects the `ARM_*` or `X86_*`
-    // simulation vocabulary from the decoded architecture (see
-    // `inner_padown_close_checked`), and the bound registers / entry ghosts are
-    // derived from the statement's ABI mapping and the propagated carry.  The
-    // x86 candidate passes the evaluator's syntactic gate, but applying it to
-    // the x86 goal still fails in the kernel with
-    // `s cannot have type armstate and x86state simultaneously`: the inlined
-    // shared `madd` support library (`tools/madd_prelude_check.ml`, via
-    // `madd_library_from_repo`) states its lemmas over `:armstate`.  Refuse
-    // until that library is rendered over the selected state type; the ARM
-    // answer is unchanged.
+    // XCII.340: the decoded x86 operand spellings (`rax`, `qword ptr [r12]`) and
+    // versioned carries (`r14@0`, `r13@0`) now lower through the state role map
+    // (inner product operands registered as array limbs; the pre-loop carrying
+    // words recognised as zeroed; sum binders kept fresh of prelude constants),
+    // and the simulation uses the trimmed core exec rule.  The candidate now
+    // parses and typechecks, but applying it to the x86 goal exhausts the 12G
+    // address-space cap during the first inner-body `X86_VACCSTEP_KEEP_TAC` step
+    // (`allocation failure during minor GC`; max_process_vmhwm_kb=12317252), so it does not
+    // close yet.  Refuse fail-closed until the inner simulation's term blow-up is
+    // resolved; the ARM answer is unchanged.
     if arch == "x86" {
         return Err(
-            "the x86 madd simulation vocabulary, the decoded register roles and \
-             the x86-state support-library variant are all emitted \
-             (`X86_SIM_TAC`/`X86_ACCSIM_TAC`, the local `X86_*_KEEP_TAC` \
-             steppers, decoded `RDI`/`RDX`/`R8` bounds, `r13`/`r14`/`r15` entry \
-             ghosts, and `tools/madd_prelude_x86_check.ml` over `x86state`), and \
-             the armstate/x86state type error is gone, but the composed \
-             candidate still does not close: applying it to the x86 goal raises \
-             `Failure(\"Unparsed input following term\")` because the derived \
-             inner invariant still names decoded x86 operands and versioned \
-             carries as raw HOL variables (`qword ptr [r12]`, `r14@0`, `r13@0`). \
-             Lowering those through the state role map is the remaining work; \
-             the ARM answer is unchanged"
+            "the x86 madd candidate now parses and typechecks (the decoded \
+             operands and versioned carries lower through the state role map, and \
+             the trimmed core exec rule is used), but it does not close: applying \
+             it to the x86 goal exhausts the 12G address-space cap during the \
+             first inner-body `X86_VACCSTEP_KEEP_TAC` step to `s1` \
+             (`Fatal error: allocation failure during minor GC`; \
+             max_process_vmhwm_kb=12317252). \
+             The remaining work is the inner simulation's term blow-up, not a \
+             parse or type error; the ARM answer is unchanged"
                 .to_string(),
         );
     }
@@ -16222,7 +16218,7 @@ fn assemble_madd_candidate(
          ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]",
         kernel.len_m, kernel.len_n
     );
-    Ok(format!(
+    let tactic = format!(
         "{intro} THEN \
          REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
          REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
@@ -16236,7 +16232,20 @@ fn assemble_madd_candidate(
         test = kernel.outer_test,
         k = kernel.outer_index,
         state = kernel.state,
-    ))
+    );
+    // XCII.340: the exposed x86 madd statement loads `bytes_loaded s (word pc)
+    // (BUTLAST <tmc>)`, so the simulation must use the trimmed core exec rule
+    // (`X86_MK_CORE_EXEC_RULE`), exactly as the muladd_const close does
+    // (XCII.319).  Shadow the capture-bound exec name locally; it is a string
+    // name in every `fst …`/`*_SIM_TAC` use, so the shadow reaches all of them.
+    // The ARM answer is returned unchanged.
+    if x86 {
+        let tmc = word_object_basename(query)
+            .map(|base| format!("{base}_tmc"))
+            .ok_or_else(|| "the x86 madd answer has no trimmed-code constant".to_string())?;
+        return Ok(format!("(let {exec} = X86_MK_CORE_EXEC_RULE {tmc} in\n{tactic})"));
+    }
+    Ok(tactic)
 }
 
 /// T11.20.1: establish `c_0 = 0` from the typed preamble obligation.
@@ -19499,6 +19508,62 @@ fn build_short(
                                                                         index: index_of(1),
                                                                     },
                                                                 );
+                                                            }
+                                                            // XCII.340: an x86 nested loop
+                                                            // loads its two product operands into
+                                                            // a register (`mov`) and a memory
+                                                            // operand (`mul`), which the ARM `ldr`
+                                                            // scan above does not see.  Register
+                                                            // them as limbs of the decoded operand
+                                                            // arrays (mapped by the `lea` pointer
+                                                            // setup), so the shared lowering renders
+                                                            // the product through the state read
+                                                            // instead of the raw decoded spelling.
+                                                            if arch == "x86" {
+                                                                let operand_arrays = arith_derive::x86_inner_operand_arrays(
+                                                                    &steps,
+                                                                    &kernel,
+                                                                    &roles,
+                                                                );
+                                                                if let Some(operand_arrays) = operand_arrays {
+                                                                    for (token, array) in operand_arrays {
+                                                                        let index = if array
+                                                                            == a_array
+                                                                        {
+                                                                            index_of(0)
+                                                                        } else {
+                                                                            index_of(1)
+                                                                        };
+                                                                        roles = roles.with_register(
+                                                                            token.clone(),
+                                                                            arith_derive::RegisterRole::Limb {
+                                                                                register: hol_reg(&token),
+                                                                                array,
+                                                                                index,
+                                                                            },
+                                                                        );
+                                                                    }
+                                                                }
+                                                            }
+                                                            // XCII.340: the x86 prelude defines
+                                                            // lowercase gpr constants (`r10`,
+                                                            // `rax`, …).  A rendered sum binder
+                                                            // that shadows one is parsed as the
+                                                            // constant and the quotation stops
+                                                            // typechecking, so record the decoded
+                                                            // register/array tokens as names the
+                                                            // shared binder freshness must avoid.
+                                                            if arch == "x86" {
+                                                                let reserved: Vec<String> = roles
+                                                                    .registers
+                                                                    .keys()
+                                                                    .chain(roles.arrays.keys())
+                                                                    .cloned()
+                                                                    .collect();
+                                                                for name in reserved {
+                                                                    roles = roles
+                                                                        .with_reserved_binder(name);
+                                                                }
                                                             }
                                                             // XCII.212: attach the inner
                                                             // invariant's operand-pointer
