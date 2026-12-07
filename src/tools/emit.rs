@@ -12178,6 +12178,203 @@ fn outer_loop_partial_tactic(
     ))
 }
 
+/// The kernel-checked fold `MULADD_FOLD_N` (XCII.317, `tools/muladd_check.ml`),
+/// copied verbatim as a comment so the partial answer carries the identity its
+/// loop invariant instantiates.  It is a HOL comment, so the answer remains a
+/// raw tactic expression for the residual capture driver.
+const MULADD_FOLD_N_HELPER: &str = r"let MULADD_FOLD_N = prove
+ (`!B a n (h:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ a <= B /\
+     (!k. k < n ==> h k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (a * h k + c k) DIV B) /\
+     (!k. k < n ==> s k = (a * h k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * (a * h k)) + cin`,
+  REPEAT GEN_TAC THEN
+  MATCH_ACCEPT_TAC (SPECL
+    [`B:num` ; `a:num` ; `h:num->num` ; `s:num->num` ; `c:num->num` ;
+     `cin:num` ; `n:num`] MULADD_FOLD_N_AUX));;";
+
+/// The XCII.318 typed partial candidate for the exposed x86 analogue
+/// `bignum_muladd10` (`VarArith::MulAddConst`).
+///
+/// The decoded plan (counter, base, stride, multiplier, carry, addend, return
+/// register and exit) is recovered from the step stream by
+/// [`arith_derive::decode_muladd_const`] and cross-checked against the parsed
+/// statement.  The emitted tactic builds the loop invariant that the
+/// kernel-checked fold `MULADD_FOLD_N` (XCII.317) instantiates:
+///
+/// ```text
+/// 10 * lowdigits n i + d = bignum_from_memory(z,i) + 2 EXP (64*i) * val(carry)
+/// ```
+///
+/// together with the untouched high tail `highdigits n i`, and applies the
+/// decoded `ENSURES_WHILE_UP_TAC`.  The per-limb fold induction, the exit
+/// `lowdigits`/`highdigits` split and the zero-trip case are left as explicit
+/// residual subgoals; the tactic is never emitted on the default path (which
+/// still refuses) and is never judged `OK`.
+#[allow(clippy::too_many_arguments)]
+fn muladd_const_partial_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    if arch != "x86" {
+        return other(
+            "REFUSED by structure: the muladd_const partial candidate is registered for x86",
+        );
+    }
+    let (result, count) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            form: VarArith::MulAddConst,
+            result,
+            count,
+            ..
+        } => (result.clone(), count.clone()),
+        _ => return other("the muladd_const partial path needs a MulAddConst conclusion"),
+    };
+    // Decode the plan from the step stream (never from a task id or a name).
+    let decoded = arith_derive::decode_muladd_const(steps).ok_or_else(|| {
+        EmitError::Other(
+            "REFUSED by structure: the muladd_const body does not decode (needs the indexed \
+             load/store, a seeded `mul`, the carry `add`/`adc`, and the `inc`/`cmp`/loop-back)\n"
+                .into(),
+        )
+    })?;
+    // Cross-check the decoded roles against the statement's argument map.
+    let z_reg = regs.get(&result).cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "REFUSED by structure: the muladd_const destination {result:?} is not an argument register"
+        ))
+    })?;
+    if z_reg != decoded.base {
+        return other(format!(
+            "REFUSED by structure: decoded base {} but the destination {result:?} maps to {z_reg}",
+            decoded.base
+        ));
+    }
+    let count_reg = regs.get(&count).cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "REFUSED by structure: the muladd_const count {count:?} is not an argument register"
+        ))
+    })?;
+    let cargs = c_arguments(query)
+        .ok_or_else(|| EmitError::Other("muladd_const: no C_ARGUMENTS list".into()))?;
+    let addend_var = cargs.get(2).cloned().ok_or_else(|| {
+        EmitError::Other(
+            "REFUSED by structure: the muladd_const statement has no third C argument (the addend)"
+                .into(),
+        )
+    })?;
+    let addend_reg = regs.get(&addend_var).cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "REFUSED by structure: the muladd_const addend {addend_var:?} is not an argument register"
+        ))
+    })?;
+    if addend_reg != decoded.addend {
+        return other(format!(
+            "REFUSED by structure: decoded addend register {} but the third C argument {addend_var:?} maps to {addend_reg}",
+            decoded.addend
+        ));
+    }
+    // The pre-state's original value `n` (the `bignum_from_memory(z,val k) = n` head).
+    let refs = parse_val_refs(query);
+    let original = refs
+        .iter()
+        .find(|r| r.0 == result && r.1 == count)
+        .map(|r| r.2.clone())
+        .ok_or_else(|| {
+            EmitError::Other(
+                "REFUSED by structure: the muladd_const pre-state does not name the original value"
+                    .into(),
+            )
+        })?;
+    // The statement's own multiplier literal must agree with the decoded one.
+    let literal = format!("lowdigits ({} * {}", decoded.multiplier, original);
+    if !query.replace('\n', " ").contains(&literal) {
+        return other(format!(
+            "REFUSED by structure: decoded multiplier {} but the postcondition does not state `{literal}`",
+            decoded.multiplier
+        ));
+    }
+    let exit = stated_exit_offsets(query).into_iter().next().unwrap_or(0);
+    let a = decoded.multiplier;
+    let m = decoded.stride;
+    let counter = &decoded.counter;
+    let base = &decoded.base;
+    let mult_reg = &decoded.multiplier_register;
+    let carry = &decoded.carry;
+    // The invariant is `MULADD_FOLD_N`'s fold at index `i`: the weighted new
+    // digits plus the outgoing carry equal the weighted `a *` original limbs
+    // plus the incoming addend, and the high tail is untouched.
+    let invariant = format!(
+        "\\i s. read {count_reg} s = word {count} /\\ \
+         read {base} s = {result} /\\ \
+         read {mult_reg} s = word {a} /\\ \
+         read {counter} s = word i /\\ \
+         2 EXP (64 * i) * val(read {carry} s) + bignum_from_memory({result},i) s = \
+         {a} * lowdigits {original} i + {addend_var} /\\ \
+         bignum_from_memory(word_add {result} (word ({m} * i)),{count} - i) s = \
+         highdigits {original} i"
+    );
+    // Introduce the statement's variables: the pointer stays `int64`, the
+    // value word arguments (`k`, `d`) are converted to `num` by `W64_GEN_TAC`
+    // (they arrive as `int64`), and the remaining binders are `num`.
+    let pointer_vars: BTreeSet<String> = [result.clone()].into_iter().collect();
+    let word_vars: BTreeSet<String> = cargs.iter().cloned().collect();
+    let intro = spec
+        .variables
+        .iter()
+        .map(|v| {
+            if pointer_vars.contains(v) {
+                format!("X_GEN_TAC `{v}:int64`")
+            } else if word_vars.contains(v) {
+                format!("W64_GEN_TAC `{v}:num`")
+            } else {
+                format!("X_GEN_TAC `{v}:num`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let head = plan.head_offset;
+    let test = plan.test_offset;
+    println!(
+        "ROUTE_REASON reason=muladd_const-partial counter={} base={} stride={} multiplier={} mult_reg={} carry={} addend={} result_reg={} exit=0x{:x} head=0x{:x} test=0x{:x} invariant={}",
+        counter, base, m, a, mult_reg, carry, decoded.addend, decoded.result, exit, head, test, invariant
+    );
+    println!(
+        "PARTIAL_OMITTED form=muladd_const markers=[zero-trip; InductiveStep(fold via MULADD_FOLD_N); LoopExit(lowdigits/highdigits split)@0x{exit:x}] reason=the per-limb fold induction and the post-loop digit split are not rendered"
+    );
+    let _ = exec;
+    Ok(format!(
+        "(* --- local helper: the kernel-checked fold MULADD_FOLD_N (tools/muladd_check.ml, XCII.317) ---\n{helper}\n   --- end helper --- *)\n\
+         {intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES; C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         BIGNUM_TERMRANGE_TAC `{count}:num` `{original}:num` THEN \
+         (* marker: the zero-trip case `{count} = 0` is left as a residual *)\n\
+         ASM_CASES_TAC `{count}:num = 0` THENL \
+         [ ALL_TAC; \
+           (* marker: the per-limb induction instantiates MULADD_FOLD_N; the \
+              exit split into lowdigits/highdigits is the residual *)\n\
+           ENSURES_WHILE_UP_TAC `{count}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
+           ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THEN ALL_TAC ]",
+        helper = MULADD_FOLD_N_HELPER,
+        intro = intro,
+        count = count,
+        original = original,
+        head = head,
+        test = test,
+        invariant = invariant
+    ))
+}
+
+
 /// XCII.160: the terminal exit stitch, as one OCaml tactic expression.
 ///
 /// The emitted exit branch stops after the decoded simulation; this sequence
@@ -19221,6 +19418,31 @@ fn build_short(
                 }
                 return other(format!(
                     "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}. {remaining} Target rows stay superseded (T11.7.1, T11.20.6)."
+                ));
+            }
+            VarArith::MulAddConst => {
+                // XCII.318: the opt-in typed partial candidate for the exposed
+                // x86 analogue.  It emits the decoded plan, the fold invariant
+                // and the `ENSURES_WHILE_UP_TAC` skeleton under `--mode
+                // partial`; it is never judged `OK` and never touches the
+                // default path, which falls through to the identical refusal.
+                if partial_requested() {
+                    let tactic = muladd_const_partial_tactic(
+                        arch, &spec, &exec, &plan, &steps, &regs, &query,
+                    )?;
+                    return Ok((spec, obj, tactic, ret_step));
+                }
+                let tail_detail = if tails.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [{}]", tails.join("; "))
+                };
+                return other(format!(
+                    "REFUSED at close: {task:?} parses as variable-length {} ({desc}); no structural close is registered{} - needs {}{}",
+                    form.token(),
+                    tail_detail,
+                    form.needs(),
+                    pointer_desc
                 ));
             }
             _ => {
@@ -29101,6 +29323,12 @@ pub fn run_x86(argv: &[String]) -> i32 {
 }
 
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
+    // `--mode partial` is opt-in inside the construction (`TEKMERION_PARTIAL`);
+    // make the mode itself authoritative so the documented partial command emits
+    // the typed candidate without a separate environment variable.
+    if args.mode == "partial" {
+        std::env::set_var("TEKMERION_PARTIAL", "1");
+    }
     let policy = guard::policy_from_args(&args.guard, repo)?;
     // Object-driven construction mirrors `emit_arm` (XCII.272/XCII.274): with
     // `--object`, `--query` and `--theorem` all supplied, `--task` is optional
@@ -29135,6 +29363,11 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
         assemble_judged_answer(&info.tactic, &info.task, repo)?
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
+    } else if args.mode == "partial" {
+        // The partial candidate is a raw tactic expression; the residual
+        // capture driver applies it inside the loaded benchmark environment, so
+        // it need not be inlined.  It is never routed to the evaluator.
+        info.tactic.clone()
     } else {
         dev_script_x86(&info, &policy, repo)?
     };

@@ -145,7 +145,12 @@ echo "=== emitter ==="
 echo "\$ emit --task $task --mode $mode --out $tactic_file"
 if [ "$mode" = "partial" ]; then
   # The partial candidate is opt-in inside the emitter (`TEKMERION_PARTIAL`).
-  TEKMERION_PARTIAL=1 "$emit_bin" --task "$task" --mode "$mode" --out "$tactic_file" \
+  # It is built from the same object/query the capture binds, so forward them
+  # explicitly instead of relying on a problem-set lookup; the op token is the
+  # object stem without the `bignum_` prefix.
+  TEKMERION_PARTIAL=1 "$emit_bin" \
+    --object "$object_abs" --query "$query_abs" --theorem "$theorem" \
+    --op "${base#bignum_}" --mode "$mode" --out "$tactic_file" \
     > "$workdir/emit.stdout" 2> "$workdir/emit.stderr"
 else
   "$emit_bin" --task "$task" --mode "$mode" --out "$tactic_file" \

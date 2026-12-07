@@ -1116,7 +1116,7 @@ pub fn carry_chain_order(steps: &[Step], arch: &str, tokens: &[String]) -> Optio
 /// AArch64: `x3` → (`x3`, 64), `w3` → (`x3`, 32). x86-64: `rax`/`eax`/`ax`/`al`
 /// all canonicalise to `rax`, with the corresponding width. Non-registers
 /// (memory, immediates, zero registers, `sp`/`rsp`) are rejected.
-fn canonical_register(op: &str) -> Option<(String, u8)> {
+pub(crate) fn canonical_register(op: &str) -> Option<(String, u8)> {
     let t = op.trim().trim_start_matches('%').to_ascii_lowercase();
     if !is_general_register(&t) {
         return None;

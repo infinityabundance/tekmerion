@@ -42,7 +42,9 @@ const EVIDENCE_PATH: &[&str] = &[
 /// inline reason.  `(path, line, kind)`.  A change here must be a reviewed
 /// decision: either the site is fixed, or a new inline reason is added.
 const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
-    ("tools/capture_emitted.sh", 210, FailOpenKind::ShellOrTrue),
+    // XCII.318 shifted this site from 210 to 215 by forwarding the object/query
+    // to the emitter on the partial path; the site and its reason are unchanged.
+    ("tools/capture_emitted.sh", 215, FailOpenKind::ShellOrTrue),
     ("tools/residual_capture.sh", 162, FailOpenKind::SilentCatch),
     ("tools/sealed_capture.sh", 363, FailOpenKind::SilentCatch),
 ];

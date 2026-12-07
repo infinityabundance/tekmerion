@@ -1472,6 +1472,270 @@ pub fn decode_x86_rmw_footprint(steps: &[Step], outer_counter: &str) -> Option<X
     })
 }
 
+/// The canonical full-width lower-case name of a register operand, when the
+/// operand is one.  A thin wrapper over [`derive::canonical_register`] that
+/// keeps the 32/16/8-bit aliases (`r9d`, `rax`, ...) collapsed to one name.
+fn canon_reg(token: &str) -> Option<String> {
+    derive::canonical_register(token).map(|(register, _)| register)
+}
+
+/// The upper-case HOL spelling of a canonical lower-case register name.
+fn hol_reg_name(register: &str) -> String {
+    register.to_ascii_uppercase()
+}
+
+/// Whether `mnemonic` is a loop-back conditional branch.  The decoder only
+/// needs the family; the branch target is checked against the loop head.
+fn is_loop_back_branch(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "jb" | "jnae"
+            | "jc"
+            | "jbe"
+            | "jna"
+            | "jne"
+            | "jnz"
+            | "jae"
+            | "jnb"
+            | "jnc"
+            | "ja"
+            | "jnbe"
+            | "jle"
+            | "jng"
+            | "jge"
+            | "jnl"
+            | "jl"
+            | "jnge"
+            | "jg"
+            | "jnle"
+    )
+}
+
+/// Parse the leading hex address of a decoded branch operand (`11 <label>`)
+/// into its numeric target.
+fn branch_target(token: &str) -> Option<i64> {
+    let head = token.split_whitespace().next()?;
+    let body = head.trim_start_matches("0x");
+    i64::from_str_radix(body, 16).ok()
+}
+
+/// The decoded plan of the x86 `bignum_muladd10` exposed analogue: a per-limb
+/// multiply-by-small-constant plus addend with a high-digits carry return.
+///
+/// Every field is recovered from the decoded step stream, never from a task id
+/// or a routine name: the counter from the `inc`/`cmp`/loop-back branch, the
+/// base and stride from the indexed load and store, the multiplier from the
+/// `mov <reg>, <imm>` that seeds the `mul`, the carry from the `add` that
+/// consumes it, the addend from the pre-loop `mov <carry>, <addend>`, and the
+/// return register from the post-loop `mov <result>, <carry>`.  A `mov`-only
+/// body (no `mul`, `add`, `adc` or induction) decodes to `None`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MulAddConstPlan {
+    /// Loop counter advanced by `inc` and tested by `cmp` (HOL spelling, `R8`).
+    pub counter: String,
+    /// Source/destination base of the indexed limb access (`RSI`).
+    pub base: String,
+    /// Byte stride of the limb index (`8`).
+    pub stride: usize,
+    /// The small constant multiplier (`10`), decoded from the seeding `mov`.
+    pub multiplier: usize,
+    /// The register holding the multiplier (`R9`).
+    pub multiplier_register: String,
+    /// The running carry register (`RCX`).
+    pub carry: String,
+    /// The low accumulator / stored limb register (`RAX`).
+    pub accumulator: String,
+    /// The high word register written by the carry-propagating `adc` (`RDX`).
+    pub high: String,
+    /// The register the final `mov <result>, <carry>` returns (`RAX`).
+    pub result: String,
+    /// The register the addend arrives in (`RDX`), copied into `carry` pre-loop.
+    pub addend: String,
+    /// Decoded step indices, for the receipt and cross-checks.
+    pub load_step: usize,
+    pub store_step: usize,
+    pub mul_step: usize,
+    pub inc_step: usize,
+    pub test_step: usize,
+    pub branch_step: usize,
+}
+
+/// Decode the x86 `bignum_muladd10` limb loop from the decoded steps.
+///
+/// The slice must carry exactly one indexed limb load and its matching store,
+/// exactly one `mul` seeded by an immediate `mov`, an `add` consuming the carry
+/// into the accumulator, an `adc <high>, 0`, a `mov <carry>, <high>`, an
+/// `inc`/`cmp` induction whose loop-back branch targets the load, a pre-loop
+/// `mov <carry>, <addend>` and a post-loop `mov <result>, <carry>`.  Any
+/// deviation returns `None` (fail closed).
+pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
+    // (a) Exactly one indexed limb load `mov <acc>, qword ptr [<base>+<idx>*<s>]`.
+    let mut loads = steps.iter().filter_map(|step| {
+        if step.mnemonic != "mov" {
+            return None;
+        }
+        let accumulator = canon_reg(step.operands.first()?)?;
+        let (base, index) = parse_x86_memory_operand(step.operands.get(1)?)?;
+        let (counter, stride) = index?;
+        (stride > 0).then_some((step, accumulator, base, counter, stride))
+    });
+    let (load, accumulator, base, counter, stride) = loads.next()?;
+    if loads.next().is_some() {
+        return None;
+    }
+
+    // (b) The matching indexed store `mov qword ptr [<base>+<idx>*<s>], <acc>`
+    //     after the load, writing back the accumulator.
+    let mut stores = steps.iter().filter_map(|step| {
+        if step.mnemonic != "mov" || step.index <= load.index {
+            return None;
+        }
+        let (store_base, store_index) = parse_x86_memory_operand(step.operands.first()?)?;
+        let (store_index, store_scale) = store_index?;
+        if store_base != base || store_index != counter || store_scale != stride {
+            return None;
+        }
+        (canon_reg(step.operands.get(1)?)? == accumulator).then_some(step)
+    });
+    let store = stores.next()?;
+    if stores.next().is_some() {
+        return None;
+    }
+
+    // (c) Exactly one `mul <reg>` after the load; the multiplier is the
+    //     immediate of the `mov` that seeds it before the `mul`.
+    let muls: Vec<&Step> = steps
+        .iter()
+        .filter(|step| step.mnemonic == "mul" && step.index > load.index)
+        .collect();
+    if muls.len() != 1 {
+        return None;
+    }
+    let mul = muls[0];
+    let multiplier_register = canon_reg(mul.operands.first()?)?;
+    let mut seeds = steps.iter().filter_map(|step| {
+        if step.mnemonic != "mov" || step.index >= mul.index {
+            return None;
+        }
+        if canon_reg(step.operands.first()?)? != multiplier_register {
+            return None;
+        }
+        x86_immediate(step.operands.get(1)?).map(|value| (step, value))
+    });
+    let (_seed, multiplier) = seeds.next()?;
+    if seeds.next().is_some() {
+        return None;
+    }
+
+    // (d) `add <acc>, <carry>` after the mul, the carry consumed from the
+    //     previous iteration.
+    let mut adds = steps.iter().filter_map(|step| {
+        if step.mnemonic != "add" || step.index <= mul.index {
+            return None;
+        }
+        if canon_reg(step.operands.first()?)? != accumulator {
+            return None;
+        }
+        canon_reg(step.operands.get(1)?).map(|carry| (step, carry))
+    });
+    let (_add, carry) = adds.next()?;
+    if adds.next().is_some() {
+        return None;
+    }
+
+    // (e) `adc <high>, 0` after the store, folding the low add's carry out.
+    let mut adcs = steps.iter().filter_map(|step| {
+        if step.mnemonic != "adc" || step.index <= store.index {
+            return None;
+        }
+        if x86_immediate(step.operands.get(1)?)? != 0 {
+            return None;
+        }
+        canon_reg(step.operands.first()?).map(|high| (step, high))
+    });
+    let (adc, high) = adcs.next()?;
+    if adcs.next().is_some() {
+        return None;
+    }
+
+    // (f) `mov <carry>, <high>` after the adc.
+    let mut updates = steps.iter().filter_map(|step| {
+        if step.mnemonic != "mov" || step.index <= adc.index {
+            return None;
+        }
+        if canon_reg(step.operands.first()?)? != carry {
+            return None;
+        }
+        (canon_reg(step.operands.get(1)?)? == high).then_some(step)
+    });
+    let update = updates.next()?;
+    if updates.next().is_some() {
+        return None;
+    }
+
+    // (g) `inc <counter>`, then `cmp <counter>, <bound>`, then the loop-back
+    //     branch, which must target the load.
+    let inc = steps.iter().find(|step| {
+        step.index > update.index
+            && step.mnemonic == "inc"
+            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(counter.as_str())
+    })?;
+    let test = steps.iter().find(|step| {
+        step.index > inc.index
+            && step.mnemonic == "cmp"
+            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(counter.as_str())
+            && step.operands.get(1).and_then(|o| canon_reg(o)).is_some()
+    })?;
+    let branch = steps
+        .iter()
+        .find(|step| step.index > test.index && is_loop_back_branch(&step.mnemonic))?;
+    // The branch operand still names the *untrimmed* object address, while the
+    // decoded step addresses are shifted by the dropped `endbr64`; accept either
+    // coordinate so the check holds for the trimmed object and a synthetic
+    // untrimmed stream.
+    let target = branch_target(branch.operands.first()?)?;
+    if target != load.address && target != load.address + crate::tools::disasm::X86_TRIM_BYTES {
+        return None;
+    }
+
+    // (h) The addend is the source of the pre-loop `mov <carry>, <addend>`.
+    let init = steps.iter().find(|step| {
+        step.index < load.index
+            && step.mnemonic == "mov"
+            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(carry.as_str())
+            && step.operands.get(1).and_then(|o| canon_reg(o)).is_some()
+    })?;
+    let addend = canon_reg(init.operands.get(1)?)?;
+
+    // (i) The return `mov <result>, <carry>` after the loop, before the `ret`.
+    let result = steps.iter().find_map(|step| {
+        if step.index <= branch.index || step.mnemonic != "mov" {
+            return None;
+        }
+        let destination = canon_reg(step.operands.first()?)?;
+        (canon_reg(step.operands.get(1)?)? == carry).then_some(destination)
+    })?;
+
+    Some(MulAddConstPlan {
+        counter: hol_reg_name(&counter),
+        base: hol_reg_name(&base),
+        stride,
+        multiplier,
+        multiplier_register: hol_reg_name(&multiplier_register),
+        carry: hol_reg_name(&carry),
+        accumulator: hol_reg_name(&accumulator),
+        high: hol_reg_name(&high),
+        result: hol_reg_name(&result),
+        addend: hol_reg_name(&addend),
+        load_step: load.index,
+        store_step: store.index,
+        mul_step: mul.index,
+        inc_step: inc.index,
+        test_step: test.index,
+        branch_step: branch.index,
+    })
+}
+
 /// Parse a **base-only** x86 memory operand `qword ptr [base]` into `base`.
 /// A displacement, index, scale, comma or non-64-bit width is not the role-X
 /// destination operand and returns `None`.
@@ -2920,6 +3184,119 @@ mod tests {
         let counter = &steps[footprint.counter_step - 1];
         assert_eq!(counter.mnemonic, "inc");
         assert_eq!(counter.operands, vec!["r10".to_string()]);
+    }
+
+    // --- XCII.318 muladd_const decoder tests --------------------------------
+
+    fn astep(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        Step {
+            index,
+            mnemonic: mnemonic.to_string(),
+            operands: operands.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address,
+        }
+    }
+
+    /// The trimmed `bignum_muladd10` limb loop, matching the exposed analogue
+    /// object (`mov r9d, 0xa`; loop head at 0x11, test at 0x29, branch to
+    /// 0x11).  This is a synthetic step stream: the test needs no `.bench`.
+    fn muladd10_steps() -> Vec<Step> {
+        vec![
+            astep(1, 0x0, "mov", &["rcx", "rdx"]),
+            astep(2, 0x3, "test", &["rdi", "rdi"]),
+            astep(3, 0x6, "je", &["22 <lbignum_muladd10_end>"]),
+            astep(4, 0x8, "xor", &["r8", "r8"]),
+            astep(5, 0xb, "mov", &["r9d", "0xa"]),
+            astep(6, 0x11, "mov", &["rax", "qword ptr [rsi+r8*8]"]),
+            astep(7, 0x15, "mul", &["r9"]),
+            astep(8, 0x18, "add", &["rax", "rcx"]),
+            astep(9, 0x1b, "mov", &["qword ptr [rsi+r8*8]", "rax"]),
+            astep(10, 0x1f, "adc", &["rdx", "0x0"]),
+            astep(11, 0x23, "mov", &["rcx", "rdx"]),
+            astep(12, 0x26, "inc", &["r8"]),
+            astep(13, 0x29, "cmp", &["r8", "rdi"]),
+            astep(14, 0x2c, "jb", &["11 <lbignum_muladd10_loop>"]),
+            astep(15, 0x2e, "mov", &["rax", "rcx"]),
+            astep(16, 0x31, "ret", &[]),
+        ]
+    }
+
+    #[test]
+    fn the_muladd_const_plan_is_decoded_from_the_step_stream() {
+        let steps = muladd10_steps();
+        let plan = decode_muladd_const(&steps).expect("the muladd10 loop decodes");
+        assert_eq!(plan.counter, "R8");
+        assert_eq!(plan.base, "RSI");
+        assert_eq!(plan.stride, 8);
+        assert_eq!(plan.multiplier, 10);
+        assert_eq!(plan.multiplier_register, "R9");
+        assert_eq!(plan.carry, "RCX");
+        assert_eq!(plan.accumulator, "RAX");
+        assert_eq!(plan.high, "RDX");
+        assert_eq!(plan.addend, "RDX");
+        assert_eq!(plan.result, "RAX");
+        assert_eq!(plan.load_step, 6);
+        assert_eq!(plan.store_step, 9);
+        assert_eq!(plan.mul_step, 7);
+        assert_eq!(plan.inc_step, 12);
+        assert_eq!(plan.test_step, 13);
+        assert_eq!(plan.branch_step, 14);
+    }
+
+    #[test]
+    fn the_multiplier_is_read_from_the_seeding_mov() {
+        // A different small constant must be decoded, not assumed to be 10.
+        let mut steps = muladd10_steps();
+        steps[4].operands = vec!["r9".to_string(), "0x3".to_string()];
+        let plan = decode_muladd_const(&steps).expect("the seed is read");
+        assert_eq!(plan.multiplier, 3);
+    }
+
+    #[test]
+    fn a_mov_only_body_refuses_the_muladd_const_plan() {
+        // A bare load/store copy has no `mul`/`add`/`adc`: it must not decode.
+        let steps = vec![
+            astep(1, 0x0, "mov", &["rcx", "rdx"]),
+            astep(2, 0x4, "mov", &["rax", "qword ptr [rsi+r8*8]"]),
+            astep(3, 0x8, "mov", &["qword ptr [rsi+r8*8]", "rax"]),
+            astep(4, 0xc, "mov", &["rax", "rcx"]),
+            astep(5, 0xf, "ret", &[]),
+        ];
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_missing_loop_back_branch_refuses_the_muladd_const_plan() {
+        // The induction is present but the branch does not close the loop.
+        let mut steps = muladd10_steps();
+        steps.retain(|step| step.mnemonic != "jb");
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn the_x86_muladd10_object_decodes_if_the_bench_is_present() {
+        // Optional integration check: hermetic without `.bench`, exact when it
+        // is present.  The decoder must match the real trimmed object.
+        let path = crate::tools::guard::repo_root()
+            .join(".bench/s2n-bignum/x86/generic/bignum_muladd10.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let plan =
+            decode_muladd_const(&steps).expect("the x86 bignum_muladd10 limb loop must decode");
+        assert_eq!(plan.counter, "R8");
+        assert_eq!(plan.base, "RSI");
+        assert_eq!(plan.stride, 8);
+        assert_eq!(plan.multiplier, 10);
+        assert_eq!(plan.multiplier_register, "R9");
+        assert_eq!(plan.carry, "RCX");
+        assert_eq!(plan.addend, "RDX");
+        assert_eq!(plan.result, "RAX");
     }
 
     // --- XCII.291 role-X fallback tests ------------------------------------
