@@ -15542,9 +15542,15 @@ several items are already partly landed; each is recorded with its actual status
   pin, not an egress guarantee.
 
 #### T11.49.10 — Finer-grained support assembly (P1)
-- [ ] **T11.49.10.1** Reduce the cost of adding a general bridge lemma: dependency-addressed
+- [~] **T11.49.10.1** Reduce the cost of adding a general bridge lemma: dependency-addressed
   support assembly instead of inlining all of `bridge.ml` into every answer (the XCII.254 deferral
-  is a symptom). See T11.47.2.2.
+  is a symptom). See T11.47.2.2. — **Census done (XCII.295).** `bridge_dependency_census` +
+  `--bridge-census-out`; `research/axis-a/bridge-dependencies.json` over all 210 generated rows.
+  Full set is **346 phrases / 311,243 B**. **162 of 166 selector-accepted answers keep zero bridge
+  phrases** (the inlined library is dead weight); the 4 ARM p25519 algebraic closes keep 192–224
+  phrases (124–148 KB); 44 solver-assisted closes make the selector refuse (they genuinely need the
+  library). **Remaining:** use the selector in the judged artefact for the zero-dependency answers
+  — a library-change event (goldens + rebind + re-freeze), not a side effect.
 
 #### T11.49.11 — Order of execution
 1. T11.49.1.2/.3 (generic strict emission + non-madd dry run) — the endpoint must be reachable.
@@ -15691,12 +15697,15 @@ reviews and what is already done.
   reproducible only under the authorized eval/spent manifest. **Remaining:** true proof-theoretic
   per-obligation provenance in the proof IR (the route token is a proxy, not a certificate
   classification).
-- [ ] **T11.50.5.2** Verify re-emission of the 34 held-out-family accepted answers (`25519`,
+- [x] **T11.50.5.2** Verify re-emission of the 34 held-out-family accepted answers (`25519`,
   `p256k1`, `sm2`) under the authorized eval/spent manifest, or record explicitly that they are
-  historically `generated` but **not** `Develop`-reproducible. XCII.285 shows the current release
-  refuses them under the default guard (by design); their ledger entries cite
-  `xcii1-official-eval-48` / `xcii2-official-eval-heldout`. This is a reproducibility caveat, not
-  a coverage change.
+  historically `generated` but **not** `Develop`-reproducible. — **Done (XCII.294).** All **34/34**
+  re-emit identically under their spent manifest (`rc=0`, matching sha256 against
+  `.bench/xcii33/nonregress/<task>.answer.txt` and `.bench/ledger-gen46/emit/<task>.txt` and the
+  certificate `artifact_digest`); zero `not-covered`, zero `refused`. The manifests used are
+  `spent-r4-arm`, `xcii1-official-eval-spent`, `xcii1-arm-doubling-spent` and
+  `telos032-heldout-spent`. `research/axis-a/heldout-reemission.json` + receipt; deterministic
+  (two runs identical). Still a spent-mode reproducibility check, not new coverage.
 
 #### T11.50.6 — FRF diagnostic precision metrics (P1)
 - [x] **T11.50.6.1** Extend `research/forensics/calibration.json` beyond the first false positive
