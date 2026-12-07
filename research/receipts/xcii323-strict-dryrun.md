@@ -227,3 +227,41 @@ The release engine changed (both `emit` and `emit_x86`). The superseded freeze i
 with a note naming the two dry-run ledgers and the fact that strict certification now wraps the
 decoded `muladd_const` close. `primary_endpoint`, `baseline_arm`, `success_criterion`, the 12
 targets, the strata and the manifest hash are unchanged.
+
+## 10. Correction — the forward-fold is not `MULADD_FOLD_N` (XCII.333)
+
+This section is append-only and corrects the provenance table in §3. It does not change any
+emitted byte, any observed adjudication, or the fact that the six records are `strict-closed` with a
+control that fires.
+
+XCII.320 §2 records, verbatim:
+
+> The kernel-checked fold `MULADD_FOLD_N` (`tools/muladd_check.ml`, XCII.317) is **not** used by
+> this closure: the forward step is proved by the per-limb congruence instead. The helper block
+> that the emitter still emits is a comment, so the emitted tactic is self-contained.
+
+The §3 table nevertheless labelled
+
+| obligation | provenance | certificate |
+| --- | --- | --- |
+| `forward-fold` | `certified-template` | `MULADD_FOLD_N` |
+
+**That label is wrong.** Corrected row:
+
+| obligation | provenance | certificate | what actually closed it |
+| --- | --- | --- | --- |
+| `forward-fold` | `templated` | `per-limb congruence` | the decoded per-limb digit/carry identity, retained through `X86_ACCSIM_TAC` and closed with `CONG_IMP_EQ` / `NUMBER_RULE` (XCII.320 §3 stage B) |
+
+Consequences:
+
+- The XCII.323 strict ledger's honest construction breakdown is
+  `certified-template=1` (the `arithmetic-close` record) and `templated=5` (entry-base,
+  **forward-fold**, backward-step, exit-split, zero-trip), not the `2 / 4` the emitted ledger
+  carries. The XCII.332 endpoint prints the ledger as written; the correction is recorded here
+  until the emitter's label is fixed (T11.54.1.1).
+- No claim that "the general fold theorem closed the loop" is supported by this receipt. The fold
+  is a checked library theorem (XCII.317) and the helper block is emitted as a comment, but it was
+  not applied by the successful closure.
+- The observed ledger remains the historical record of what the emitter wrote. It is not rewritten;
+  the source label in `src/tools/certificate.rs` will be corrected and the ledger rebound on the
+  next build (memory-gated).
