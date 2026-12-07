@@ -9,7 +9,13 @@
         "research/receipts/xcii216-construction.md",
         "research/receipts/xcii226-p3-observed.md"
       ],
-      "note": "the carrier ledger is built from the discovered correction certificate (discover_madd_correction); P3's SUBGOAL_THEN/EQ_TRANS chain is assembled from that ledger, and the strict P3 control showed the closure is observed."
+      "note": "the carrier ledger is built from the discovered correction certificate (discover_madd_correction); P3's SUBGOAL_THEN/EQ_TRANS chain is assembled from that ledger, and the strict P3 control showed the closure is observed.",
+      "ablation": {
+        "receipt": "research/receipts/xcii289-madd-dsfb-ablation.md",
+        "treatment": "TEKMERION_DSFB_BASELINE=1 runs the discovery and computes the certificate, but withholds the discovered P3 ledger so the caller emits the template chain",
+        "result": "both arms close (THM_HYPS 0, MAKE_RC 0); template body 7,318,304 vs primary 7,318,388 primitive inferences",
+        "necessity": "not established: the discovered P3 ledger is not causally necessary for this close; the template chain is sufficient"
+      }
     },
     {
       "obligation": "accumulator identity (goal 0)",
@@ -30,5 +36,5 @@
       "note": "the complement ghost Rghost comes from RemainderGhost::from_discovered (from_decoded only on solver obstruction); the store frame, accumulator fold and CONSERV_ZERO close are a verified template."
     }
   ],
-  "note": "The flat coverage.csv label 'generated' records origin, not the construction mix. This file separates the discovered, certified and templated parts without changing the ledger schema."
+  "note": "The flat coverage.csv label 'generated' records origin, not the construction mix. This file separates the discovered, certified and templated parts without changing the ledger schema. XCII.289 adds an `ablation` field to P3: the construction provenance (`discovered`) is unchanged, but the matched baseline shows the discovery is not necessary for closure."
 }

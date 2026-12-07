@@ -15521,8 +15521,16 @@ several items are already partly landed; each is recorded with its actual status
   checker (refinement), not only the model. This is the trust-boundary item; scope it separately.
 
 #### T11.49.9 — Sealed baseline and provenance caveats (P1)
-- [ ] **T11.49.9.1** `TEKMERION_DSFB_BASELINE` gates only the shift-discovery path; a broader
-  matched-representation ablation is required before DSFB's causal contribution can be claimed.
+- [~] **T11.49.9.1** `TEKMERION_DSFB_BASELINE` gates only the shift-discovery path; a broader
+  matched-representation ablation is required before DSFB's causal contribution can be claimed. —
+  **P3 ablation done (XCII.289).** `TEKMERION_DSFB_BASELINE=1` now withholds the discovered P3
+  ledger (the discovery and certificate still run) and emits the template chain. Matched captures:
+  **both arms close** (`THM_HYPS 0`, `MAKE_RC 0`); body 7,318,304 (template) vs 7,318,388
+  (primary). **Negative result:** the discovered P3 ledger is *not causally necessary* for this
+  close. Recorded in `research/receipts/xcii289-madd-dsfb-ablation.md` and as an `ablation` field
+  on P3 in `research/axis-a/madd-obligations.json` (construction provenance unchanged).
+  **Remaining:** the same ablation for the zero-trip ghost and the shift path, and a multi-task
+  matched study before any broad DSFB claim.
 - [x] **T11.49.9.2** Record the provenance caveat: withholding familiar public proof files at
   runtime is not the same as testing genuinely unseen, post-freeze binaries; the pilot is a
   capability boundary, not an unseen-code generalisation result. — **Done (XCII.282).** Stated in
