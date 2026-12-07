@@ -18464,7 +18464,7 @@ fn build_short(
     repo: &Path,
     query: String,
     object: Option<&Path>,
-) -> Result<(Spec, PathBuf, String, usize)> {
+) -> Result<(Spec, PathBuf, String, usize, bool)> { // XCII.326: trailing bool = strict_applied
     let (spec, exit) = parse_short_spec(&query).ok_or_else(|| {
         EmitError::Other(format!("unrecognised short-predicate postcondition: {task:?}"))
     })?;
@@ -18819,7 +18819,7 @@ fn build_short(
                 if partial_requested() {
                     let tactic =
                         arith_partial_tactic(arch, form, &spec, &exec, &plan, &steps, &regs, &query)?;
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, false));
                 }
                 // XCII.78: the plan-derived principal-body close.  The two
                 // common walks, their one-source tails and the zero-fill pad
@@ -18841,7 +18841,7 @@ fn build_short(
                         form.token(),
                         plan.phases.len()
                     );
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, strict_cert_requested()));
                 }
                 if arch == "x86" && form == VarArith::Add {
                     let region = region.as_ref().ok_or_else(|| {
@@ -18855,7 +18855,7 @@ fn build_short(
                         form.token(),
                         plan.phases.len()
                     );
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, strict_cert_requested()));
                 }
                 if arch == "x86" && form == VarArith::Sub {
                     let region = region.as_ref().ok_or_else(|| {
@@ -18869,7 +18869,7 @@ fn build_short(
                         form.token(),
                         plan.phases.len()
                     );
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, strict_cert_requested()));
                 }
                 // The per-limb carry/borrow recurrence and its telescoped
                 // global relation (with the complete boundary, including the
@@ -18930,7 +18930,7 @@ fn build_short(
                     let tactic =
                         outer_loop_partial_tactic(&spec, &exec, &plan, &steps, &regs, &query)?;
                     println!("ROUTE_REASON reason=madd-partial candidate=frame+outer-loop");
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, false));
                 }
 
                 // XCII.288: decode the x86 pointer-stride RMW destination
@@ -19619,7 +19619,16 @@ fn build_short(
                         outer_composed,
                         summed
                     );
-                    return Ok((spec, obj, tactic, ret_step));
+                    // XCII.326: the madd route's strict contract is the three
+                    // route-local flags read inside `inner_padown_close_checked`;
+                    // the generic `STRICT_CERT` wrapper is not applied here.
+                    return Ok((
+                        spec,
+                        obj,
+                        tactic,
+                        ret_step,
+                        strict_p3_requested() || strict_acc_requested() || strict_zt_requested(),
+                    ));
                 }
                 return other(format!(
                     "REFUSED at close: {task:?} parses as variable-length madd ({desc}); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: {detail}; {inner_detail}. {remaining} Target rows stay superseded (T11.7.1, T11.20.6)."
@@ -19635,7 +19644,7 @@ fn build_short(
                         arch, &spec, &exec, &plan, &steps, &regs, &query,
                     )?;
                     let tactic = strict_cert_wrap(&tactic);
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, strict_cert_requested()));
                 }
                 // XCII.321: the same tactic is emitted on the default
                 // `--mode answer` path, behind the fail-closed shape gate.  A
@@ -19646,7 +19655,7 @@ fn build_short(
                         arch, &spec, &exec, &plan, &steps, &regs, &query,
                     )?;
                     let tactic = strict_cert_wrap(&tactic);
-                    return Ok((spec, obj, tactic, ret_step));
+                    return Ok((spec, obj, tactic, ret_step, strict_cert_requested()));
                 }
                 let tail_detail = if tails.is_empty() {
                     String::new()
@@ -19677,7 +19686,9 @@ fn build_short(
             }
         };
         println!("ROUTE_REASON reason=variable-arith-close form={} ret_step={ret_step}", form.token());
-        return Ok((spec, obj, tactic, ret_step));
+        // XCII.326: the remaining variable-arith closes (optabs, optsub,
+        // optneg, modular, shift) apply no strict contract.
+        return Ok((spec, obj, tactic, ret_step, false));
     }
     let is_compare = matches!(spec.conclusion, Conclusion::BignumCompare { .. });
     let ret_step = steps
@@ -20524,7 +20535,8 @@ fn build_short(
             ));
         }
     };
-    Ok((spec, obj, tactic, ret_step))
+    // XCII.326: the non-arithmetic short families apply no strict contract.
+    Ok((spec, obj, tactic, ret_step, false))
 }
 
 /// Check that the decoded idiom implements the parsed statement's shape.
@@ -21005,6 +21017,8 @@ pub struct ArmInfo {
     pub modulus: String,
     pub tactic: String,
     pub last: usize,
+    /// XCII.326: the route applied a strict contract to `tactic`.
+    pub strict_applied: bool,
 }
 
 /// LXXV (FB.01): **the** predicate for route-specific support.  Every assembly
@@ -26737,7 +26751,7 @@ pub fn build_arm_with_spec(
     // a variable limb count and a loop, neither of which the straight-line
     // `parse_spec` understands.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
+        let (spec, obj, tactic, last, strict_applied) =
             build_short(
                 "arm",
                 task,
@@ -26772,6 +26786,7 @@ pub fn build_arm_with_spec(
             modulus: String::new(),
             tactic,
             last,
+            strict_applied,
         });
     }
     // A single-word functional postcondition is its own family; it shares no
@@ -26805,6 +26820,7 @@ pub fn build_arm_with_spec(
             modulus: String::new(),
             tactic,
             last,
+            strict_applied: false,
         });
     }
     // A fixed-width memory postcondition (conditional negation, limb select or
@@ -26837,6 +26853,7 @@ pub fn build_arm_with_spec(
             modulus: String::new(),
             tactic,
             last,
+            strict_applied: false,
         });
     }
     // A fixed-width family token whose postcondition did not parse must not fall
@@ -27474,6 +27491,7 @@ pub fn build_arm_with_spec(
         modulus,
         tactic,
         last,
+        strict_applied: false,
     })
 }
 
@@ -27639,6 +27657,8 @@ pub struct X86Info {
     pub entry: i64,
     pub end: i64,
     pub uses_neg: bool,
+    /// XCII.326: the route applied a strict contract to `tactic`.
+    pub strict_applied: bool,
 }
 
 fn find_rip(text: &str) -> Vec<i64> {
@@ -28348,7 +28368,7 @@ pub fn build_x86_with_spec(
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
+        let (spec, obj, tactic, last, strict_applied) =
             build_short(
                 "x86",
                 task,
@@ -28386,6 +28406,7 @@ pub fn build_x86_with_spec(
             entry: 0,
             end: last as i64,
             uses_neg: false,
+            strict_applied,
         });
     }
     // A single-word functional postcondition is its own family; the parsed
@@ -28421,6 +28442,7 @@ pub fn build_x86_with_spec(
             entry: 0,
             end: last as i64,
             uses_neg: false,
+            strict_applied: false,
         });
     }
     // A fixed-width memory postcondition is its own family; the parsed
@@ -28456,6 +28478,7 @@ pub fn build_x86_with_spec(
             entry: 0,
             end: last as i64,
             uses_neg: false,
+            strict_applied: false,
         });
     }
     // A fixed-width family token whose postcondition did not parse must not fall
@@ -28903,6 +28926,7 @@ pub fn build_x86_with_spec(
         entry,
         end,
         uses_neg,
+        strict_applied: false,
     })
 }
 
@@ -29266,14 +29290,22 @@ fn write_certificate_ledger(
     task: &str,
     op: &str,
     tactic: &str,
+    strict_applied: bool,
     route: crate::tools::certificate::AnswerRoute,
 ) -> std::result::Result<(), String> {
+    // XCII.326: the record's `strict` flag is the route's strict-applied
+    // decision, never the ambient `TEKMERION_STRICT_CERT` variable. When the
+    // flag was requested but the route applied no contract, say so once so the
+    // omission is observable rather than silently recorded as `strict:false`.
+    if strict_cert_requested() && !strict_applied {
+        eprintln!("STRICT_CERT_NOT_APPLIED route={op} task={task}");
+    }
     let ledger = crate::tools::certificate::build_answer_ledger(
         arch,
         task,
         op,
         tactic,
-        strict_cert_requested(),
+        strict_applied,
         route,
     );
     let p = Path::new(path);
@@ -29524,6 +29556,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
                 &info.task,
                 &op,
                 &text,
+                info.strict_applied,
                 crate::tools::certificate::AnswerRoute::Generic,
             )
             .map_err(EmitError::Other)?;
@@ -29645,7 +29678,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
                 } => crate::tools::certificate::AnswerRoute::MulAddConst,
                 _ => crate::tools::certificate::AnswerRoute::Generic,
             };
-            write_certificate_ledger(path, "x86", &info.task, &op, &text, route)
+            write_certificate_ledger(path, "x86", &info.task, &op, &text, info.strict_applied, route)
                 .map_err(EmitError::Other)?;
         }
     }
