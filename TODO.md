@@ -15520,3 +15520,82 @@ several items are already partly landed; each is recorded with its actual status
 2. T11.49.2.2–.4 (fences) then T11.49.3.1 (MATCH_MP wiring), then T11.49.2.5 (re-freeze).
 3. T11.49.5 (madd cost), T11.49.4.1 (per-obligation construction), T11.49.6 (calibration).
 4. Then retrieve queries and run the pilot.
+
+### T11.50 Intake 2026-12-07 (04baa32 + bb642eb reviews): object-driven construction, fail-closed effects, first-class certificates
+
+Append-only. State at intake: `staging` at `b29eed9` (the reviews target `04baa32`/`bb642eb`;
+XCII.263/264/265 landed after them). Coverage **254/898**; dependency-closed **254/254**;
+sealed queries 12/12; sealed execution blocked. This intake records every item from both
+reviews and what is already done.
+
+#### T11.50.0 — Corrections and facts of record
+- [x] **T11.50.0.1** CLAIMS summary table was stale; corrected to **254/898**, **254/254**,
+  `independently_constructed unknown = 210` (254 rows), and "644 tasks have no accepted answer
+  (643 unsupported + 1 superseded)". The "843" line was already corrected to 644 in XCII.261.
+- [x] **T11.50.0.2** Already done since the reviews: generic strict certification + non-madd dry
+  run (XCII.263, T11.49.1), arbitrary-radix/arbitrary-limb accumulator fold (XCII.264, T11.49.7),
+  decoded adds/adcs gate (XCII.265, T11.49.2.2).
+- [ ] **T11.50.0.3** The frozen engine predates XCII.258–265, so it must be re-frozen before any
+  experiment evaluates the latest constructor; record the superseded hash. Egress remains
+  `unverified` in `frozen.json`; record that as a standing limitation.
+
+#### T11.50.1 — Object-driven construction entry point (P0)
+- [ ] **T11.50.1.1** Replace task-name dispatch with `construct(object, specification, context,
+  budget) -> ConstructionOutcome`, dispatching on control-flow/loop structure, register/memory
+  transition relations, arithmetic conservation laws, carry/borrow dependencies,
+  specification-derived obligations and available certificate constructors — not on the
+  benchmark task id.
+- [ ] **T11.50.1.2** Establish semantic equivalence under symbol renaming: a routine with
+  renamed symbols but the same semantics/specification must produce equivalent obligations.
+- [ ] **T11.50.1.3** This unblocks the pilot's second blocker (T11.48.1); the first is queries
+  (done) and the strict endpoint (mechanism done, XCII.263).
+
+#### T11.50.2 — Certificate adjudication as a first-class component (P0)
+- [ ] **T11.50.2.1** Replace route-specific environment flags with a certificate record carried
+  by every generated obligation: identity, construction provenance, certificate, logical context,
+  observed adjudication outcome. Instrumentation follows the certificate wherever the compiler
+  uses it, not a growing set of `TEKMERION_STRICT_*` flags.
+- [ ] **T11.50.2.2** Make this the basis of the pilot's `strict_certified_invariant_count`
+  (XCII.263 is the first generic instance on the arithmetic-close route).
+
+#### T11.50.3 — Fail-closed instruction-effect semantics (P0)
+- [ ] **T11.50.3.1** `instruction_effects(instruction, arch) -> Result<InstructionEffects,
+  UnsupportedSemantics>` over registers, flags, memory and control flow. Unknown semantics must
+  be an **error**, not an empty write set (an unknown effect is not proven absence).
+- [ ] **T11.50.3.2** Fix incomplete rules found in review: `pop %rbx` writes **RBX and RSP**
+  (XCII.260 only records RSP); register aliases, partial-register writes, and base-register
+  writeback (`ldr x0,[x1],#8` writes x0 and x1) need explicit treatment.
+- [ ] **T11.50.3.3** Take the architecture explicitly from the decoded object, not inferred from
+  register spelling.
+
+#### T11.50.4 — Carry-dependency-graph significance (P1)
+- [ ] **T11.50.4.1** Derive accumulator-word significance from the carry dependency graph, not
+  first-write order (XCII.259 is the intermediate step). This supports interleaved carry chains
+  and x86 ADCX/ADOX.
+
+#### T11.50.5 — Per-obligation provenance everywhere (P1)
+- [ ] **T11.50.5.1** Extend the XCII.262 per-obligation record (discovered / certified-template /
+  templated-with-discovered-X) to all accepted tasks and into the proof IR, so the discovered vs
+  instantiated vs templated fraction is measured, not anecdotal.
+
+#### T11.50.6 — FRF diagnostic precision metrics (P1)
+- [ ] **T11.50.6.1** Extend `research/forensics/calibration.json` beyond the first false positive
+  to measure diagnostic precision, repair success rate, causal-localisation accuracy, unnecessary
+  repairs and cost avoided.
+
+#### T11.50.7 — WriteFootprint generalisation to pointer-stride RMW (P1)
+- [ ] **T11.50.7.1** Generalise the extracted constructor to the x86 base-only RMW destination
+  store (role X, XCII.253) and close x86 madd through it; this is the first cross-ISA transfer of
+  the extracted mechanism (T11.46.4).
+
+#### T11.50.8 — Still-open large items (carried)
+- [ ] **T11.50.8.1** Executable Rust checker soundness refinement (T11.49.8).
+- [ ] **T11.50.8.2** Re-freeze and run the pilot once T11.50.1/.2 exist (T11.49.2.5, T11.48.1).
+- [ ] **T11.50.8.3** madd matched-engine cost vs Harrison (T11.49.5); dependency-directed
+  retention (T11.46.3.2); dependency-addressed support assembly (T11.49.10).
+
+#### T11.50.9 — Order of execution
+1. T11.50.3 (fail-closed effects) — bounded, improves the shared semantic foundation.
+2. T11.50.4 (carry-dependency significance), T11.50.6 (FRF metrics), T11.50.0.3 (re-freeze).
+3. T11.50.1 (object-driven) then T11.50.2 (first-class certificates), then run the pilot.
+4. T11.50.5, T11.50.7 and the T11.50.8 items alongside.
