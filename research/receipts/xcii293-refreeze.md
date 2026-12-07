@@ -95,3 +95,39 @@ CMP_IDENTICAL
 Superseded freeze: `research/sealed/frozen-superseded-7152606.json`. `manifest_sha256`
 `4437f90f…`; `egress: unverified`. Freeze test green (4/4). No sealed run. The default judged
 artefact is unchanged (`arm.bignum_add` still `fec6d538…`, 376129 B); the prototype is opt-in.
+
+## XCII.301 — re-freeze after the dependency-addressed default
+
+XCII.301 made the reduced dependency-addressed answer the **default** for the seven judge-validated
+tasks (see `research/receipts/xcii301-dependency-assembly-default.md`), so the release binary changed
+and the XCII.298 pin became stale. The prior freeze is preserved as
+`research/sealed/frozen-superseded-7877582.json` (the `7877582` commit that produced it). Re-frozen
+on the XCII.301 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          53          46           0          27          72
+Swap:            125          63          62
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 15.98s
+cap.sh: group=3344388 rc=0 sampled_group_peak_rss_kb=2395372 max_process_vmhwm_kb=1952900
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen_xcii301.json
+freeze_sealed_engine: wrote /tmp/frozen_xcii301.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ cmp research/sealed/frozen.json /tmp/frozen_xcii301.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.298) | new (XCII.301) |
+|---|---|---|
+| `emit` | `a27fdf92444a…` | `0399124c5aa8…` |
+| `emit_x86` | `c5f5410b7bde…` | `2914a0881422…` |
+
+Full new digests: `emit` `0399124c5aa8aeff7bc1be9a38b3493e6ee157ad4c5840e8db7d0a4197b50b45`
+(5,361,152 B), `emit_x86` `2914a08814226604de94e49ae31f130933b693dfc20d42d821a159efc45af180`
+(5,213,696 B). `manifest_sha256` `4437f90f…` (the manifest did not change); `egress: unverified`.
+
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target has run under this freeze, and the
+freeze is a byte pin, not an egress guarantee. Coverage remains **254/898**.

@@ -13,7 +13,9 @@
 //! depend on the live `.bench` tree:
 //!
 //! * the object-driven generic `arm.bignum_add` build reproduces the recorded
-//!   default answer byte for byte (SHA-256 and length pinned below);
+//!   full-bridge answer byte for byte (SHA-256 and length pinned below).  It
+//!   carries no benchmark task id, so XCII.301 does not switch it to the
+//!   dependency-addressed default that the `--task` path now uses;
 //! * the object-driven fixed-width `arm.bignum_add_p256` build is byte-equal to
 //!   the default `--task` build and the tracked reference answer;
 //! * an `--object` that does not exist is an error, never a fallback; and a
@@ -118,8 +120,11 @@ fn describe(out: &Output) -> String {
     )
 }
 
-/// The recorded default answer for `arm.bignum_add.BIGNUM_ADD_CORRECT`
+/// The recorded full-bridge (object-driven) answer for
+/// `arm.bignum_add.BIGNUM_ADD_CORRECT`
 /// (`research/receipts/xcii105-live-adjudication.md`, `fec6…51e5`, 376129 B).
+/// The object-driven path has no benchmark task id, so XCII.301 leaves it on the
+/// full bridge; the `--task` default is now the reduced answer.
 const ADD_ANCHOR_SHA256: &str = "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5";
 const ADD_ANCHOR_LEN: usize = 376_129;
 
