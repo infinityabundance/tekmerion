@@ -30,9 +30,13 @@ record. Every figure here is receipted.
   closes the theorem (`THM_HYPS 0`), so the discovered P3 ledger is not causally necessary for that
   close. This is a negative result, recorded as an `ablation` field in
   `research/axis-a/madd-obligations.json`.
-- **Cost:** the matched-engine `madd` figure is **2.169× the human proof's** primitive inferences
-  (3,373,698 vs 7,318,388) — a loss, the first loop-proof comparison
-  (`research/receipts/xcii281-madd-cost.md`).
+- **Cost:** the matched-engine `madd` figure for the **current reduced default** is **2.1896× the human
+  proof's** primitive inferences (3,373,698 vs **7,386,915**; excess 4,013,217) — a loss, the first
+  loop-proof comparison. The historical full-bridge artifact (7,318,388, 2.169×) is superseded. The
+  strict-variant profile (XCII.315) is inference-identical to the default, so **failed `TRY` branches
+  do not explain the excess**; it is concentrated in the composition rules
+  (`REFL`/`EQ_MP`/`INST`/`TRANS`/`MK_COMB`/`BETA`), consistent with symbolic re-derivation rather
+  than context size alone (`ASSUME` is flat). Receipts `xcii281`, `xcii315`.
 - **Executable assurance: partial.** A first-class certificate ledger and a ledger-driven strict
   endpoint counter exist (XCII.280/287); the Rust checker refinement remains open (T11.49.8.1).
 - **Dependency-addressed assembly is now the default.** 141 of the 210 generated accepted answers
