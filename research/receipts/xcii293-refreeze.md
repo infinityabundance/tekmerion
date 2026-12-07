@@ -483,3 +483,43 @@ Full new digests: `emit` `ca19339a4e0d3262888095530f74bb4b8d562f30f207e63d8f69d4
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze, and the
 sealed ARM `muladd10` was **not** probed. The new x86 helper and binder-freshness code are
 non-sealed renderer paths; the sealed set remains ARM.
+
+## XCII.342 — re-freeze after removing the muladd10 task-name gate
+
+XCII.342 deletes the `x86.bignum_muladd10` task-id gate from `op_of` and selects the
+single-object route from the parsed `VarArith::MulAddConst` conclusion plus the decoded
+shape gate, deriving the operation token from the resolved object (`single_object_op`).
+Both release engine binaries changed, so the XCII.341 pin became stale. The superseded
+freeze is preserved as `research/sealed/frozen-superseded-a529470.json` (sha256
+`e8adfaba7b03d844c8c6ae52b1e2ac468df9f31a5c7eea5611ba0cfca6b1b32b`; it carried
+`emit` `ca19339a…` / `emit_x86` `74c4119b…`). Re-frozen on the XCII.342 tree:
+
+```
+$ free -g   # sampled at the freeze step
+               total        used        free      shared  buff/cache   available
+Mem:             125          81          19           0          25          44
+$ tools/cap.sh 12G -- cargo build --release --offline -j 1 --bin emit --bin emit_x86
+    Finished `release` profile [optimized] target(s) in 1m 01s
+cap.sh: group=1811813 rc=0 sampled_group_peak_rss_kb=1380608 max_process_vmhwm_kb=1361880
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1813771 rc=0 sampled_group_peak_rss_kb=23484 max_process_vmhwm_kb=42080
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/x342/frozen2.json
+freeze_sealed_engine: wrote /tmp/x342/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1813810 rc=0 sampled_group_peak_rss_kb=28876 max_process_vmhwm_kb=42196
+$ cmp research/sealed/frozen.json /tmp/x342/frozen2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.341) | new (XCII.342) |
+|---|---|---|
+| `emit` | `ca19339a4e0d…` | `b5729e63a21b…` |
+| `emit_x86` | `74c4119ba1d4…` | `c38690936ce0…` |
+
+Full new digests: `emit` `b5729e63a21b7eb9b1afcd675516c3b1e97c26a98f8b72d9a9cece722e367319`
+(5,428,120 B), `emit_x86` `c38690936ce00f09a12dcb6d09f31b1f0a6723c98a93c74295ab2612a3f18da5`
+(5,285,504 B). `frozen.json` sha256 is
+`7091491051246c6f548247429d94953185a014bf1d1d6e19df0b38b889fdc6db`; `manifest_sha256` is
+`4437f90f…` (the frozen target selection did not change); `egress: unverified`.
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze,
+and the sealed ARM `muladd10` was **not** probed.

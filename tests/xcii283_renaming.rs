@@ -97,6 +97,9 @@ fn hermetic_root(tag: &str) -> Tmp {
 
 const ARM_QUERY: &str = "tests/fixtures/xcii272/generic_add_query.txt";
 const X86_QUERY: &str = "tests/fixtures/xcii274/x86_generic_add_query.txt";
+// XCII.342: the single-object `bignum_muladd10` statement (the exposed x86
+// analogue), copied verbatim from the live problem set.
+const MULADD10_QUERY: &str = "tests/fixtures/xcii342/muladd10_query.txt";
 
 fn original_query(path: &str) -> String {
     let full = repo().join(path);
@@ -218,6 +221,31 @@ fn x86_build(root: &Path, query: &str) -> Result<emit::X86Info, String> {
     emit::build_x86_with_spec("add", "", &policy(root), root, &spec).map_err(|e| e.to_string())
 }
 
+/// Build through the external (object-driven) API with an explicit operation or
+/// a deferred one. `task` is only a label; a non-empty synthetic id is still
+/// passed to the guard, exactly as the CLI does.
+fn x86_external_build(
+    root: &Path,
+    object_rel: &str,
+    theorem: &str,
+    task: &str,
+    query: &str,
+    op: Option<&str>,
+) -> Result<emit::X86Info, String> {
+    let object = root.join(object_rel);
+    let spec = SpecOverride {
+        query: Some(query.to_string()),
+        theorem: Some(theorem.to_string()),
+        object: Some(object),
+        op: op.map(str::to_string),
+    };
+    emit::build_x86_with_spec(op.unwrap_or(""), task, &policy(root), root, &spec)
+        .map_err(|e| e.to_string())
+}
+
+const MULADD10_OBJECT: &str = ".bench/s2n-bignum/x86/generic/bignum_muladd10.o";
+const X86_ADD_OBJECT: &str = ".bench/s2n-bignum/x86/generic/bignum_add.o";
+
 fn arm_tactic(root: &Path, query: &str) -> Result<String, String> {
     arm_build(root, query).map(|info| info.tactic)
 }
@@ -336,6 +364,118 @@ fn x86_renamed_addition_query_is_recognised() {
 
     x86_build(root.path(), &rename_tokens(&original, &pointer_map()))
         .expect("a pointer/count-only renaming must build");
+}
+
+// ---------------------------------------------------------------------------
+// XCII.342: the single-object `muladd10` route is selected by the parsed
+// conclusion and the decoded shape gate, not by the task-id spelling.  The
+// gate below is exact when the live bench is present and a no-op otherwise
+// (the object is not a committed fixture; cf. the decoder integration test).
+// ---------------------------------------------------------------------------
+
+#[test]
+fn muladd10_route_is_reached_by_structure_not_by_task_name() {
+    let root = repo();
+    if !root.join(MULADD10_OBJECT).is_file() {
+        return;
+    }
+    let query = original_query(MULADD10_QUERY);
+    // `--mode answer` is authoritative for the decoded `muladd_const` close (the
+    // CLI sets this flag); mirror it for the library builder.  It only affects
+    // `MulAddConst` conclusions, so the add tests in this binary are untouched.
+    std::env::set_var("TEKMERION_MULADD_ANSWER", "1");
+
+    // Reference: object-driven, explicit `--op`, no task id.
+    let reference = x86_external_build(
+        &root,
+        MULADD10_OBJECT,
+        "BIGNUM_MULADD10_CORRECT",
+        "",
+        &query,
+        Some("muladd10"),
+    )
+    .expect("the object-driven muladd10 build must succeed");
+    assert_eq!(obligation(&reference.spec).0, VarArith::MulAddConst);
+    assert_eq!(reference.op, "muladd10");
+
+    // (1) A synthetic task id with the same object/spec but a different name
+    //     reaches the route: the task string is a label, not a dispatch key.
+    let synthetic = "x86.bignum_muladd10_renamed.BIGNUM_MULADD10_CORRECT";
+    let by_task = x86_external_build(
+        &root,
+        MULADD10_OBJECT,
+        "BIGNUM_MULADD10_CORRECT",
+        synthetic,
+        &query,
+        None,
+    )
+    .expect("a synthetic task id must reach the structural muladd route");
+    assert_eq!(obligation(&by_task.spec).0, VarArith::MulAddConst);
+    assert_eq!(
+        by_task.op, "muladd10",
+        "the operation must be derived from the object, not the task string"
+    );
+
+    // (2) The object-driven path with no task id produces identical bytes.
+    let object_driven = x86_external_build(
+        &root,
+        MULADD10_OBJECT,
+        "BIGNUM_MULADD10_CORRECT",
+        "",
+        &query,
+        None,
+    )
+    .expect("the object-driven build with no task id must succeed");
+    assert_eq!(obligation(&object_driven.spec).0, VarArith::MulAddConst);
+    assert_eq!(
+        object_driven.tactic, reference.tactic,
+        "the deferred-op object build changed the emitted tactic"
+    );
+    assert_eq!(
+        by_task.tactic, reference.tactic,
+        "the synthetic task id changed the emitted tactic"
+    );
+
+    // (3a) The sealed ARM task id is not admitted by the task registry: the
+    //      ARM emitter refuses before any object is disassembled.
+    let arm_out = std::env::temp_dir().join(format!(
+        "tek-xcii342-arm-{}-{}.answer",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::SeqCst)
+    ));
+    let rc = emit::run_arm(&[
+        "--task".to_string(),
+        "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT".to_string(),
+        "--mode".to_string(),
+        "answer".to_string(),
+        "--out".to_string(),
+        arm_out.to_string_lossy().into_owned(),
+    ]);
+    let _ = fs::remove_file(&arm_out);
+    assert_ne!(
+        rc, 0,
+        "the sealed ARM task id must be refused before any build"
+    );
+
+    // (3b) A specification with a different conclusion cannot select the
+    //      muladd close: the addition fixture classifies as `Add`.
+    if root.join(X86_ADD_OBJECT).is_file() {
+        let add_query = original_query(X86_QUERY);
+        let add = x86_external_build(
+            &root,
+            X86_ADD_OBJECT,
+            "BIGNUM_ADD_CORRECT",
+            "x86.bignum_muladd10_but_add.BIGNUM_ADD_CORRECT",
+            &add_query,
+            None,
+        )
+        .expect("the addition query must build by structure");
+        assert_eq!(
+            obligation(&add.spec).0,
+            VarArith::Add,
+            "a different conclusion must not reach the muladd close"
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------
