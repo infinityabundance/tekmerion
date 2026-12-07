@@ -3532,6 +3532,10 @@ fn the_outer_index_relationship_is_derived_from_the_decoded_addresses() {
     );
     assert_eq!(relation.store_base, "x1");
     assert_eq!(relation.positional_exponent, "x9");
+    assert_eq!(
+        relation.positional_offset, 0,
+        "the ARM indexed store writes B^x9 with no positional offset"
+    );
     assert!(
         relation.sum.is_symbol("x9"),
         "the operand indices sum to the outer counter: {}",
@@ -3654,6 +3658,34 @@ fn the_outer_certificate_records_the_positional_weight() {
         rendered.contains("2 EXP (64 * P)"),
         "the carry endpoint is weighted by B^P: {rendered}"
     );
+}
+
+/// XCII.306: the positional offset is threaded into the weighted certificate;
+/// a non-zero offset reaches the renderer gap and is refused by name rather than
+/// emitting a weight that is silently off by the offset.
+#[test]
+fn a_non_zero_positional_offset_refuses_the_weighted_render() {
+    let steps = madd_slice();
+    let (summation, mut contract, _inner) = madd_inner_summary(&steps);
+    contract.index.positional_offset = -1;
+    match compose_outer(&summation, &contract) {
+        Err(reason @ OuterCompositionRefusal::PositionalOffsetUnsupported { .. }) => {
+            match &reason {
+                OuterCompositionRefusal::PositionalOffsetUnsupported { counter, offset } => {
+                    assert_eq!(counter, "x9");
+                    assert_eq!(*offset, -1);
+                }
+                _ => unreachable!(),
+            }
+            assert_eq!(
+                reason.to_string(),
+                "the positional weight is taken at B^(x9 - 1); the renderer cannot express a non-zero positional offset safely"
+            );
+        }
+        other => {
+            panic!("a non-zero positional offset must be refused by the renderer, got {other:?}")
+        }
+    }
 }
 
 /// T11.26.1: an outer counter with no certified bound (a non-unit stride has no
