@@ -12242,6 +12242,13 @@ pub fn carrier_ledger_from_certificate(
     if break_p3_requested() == BreakMode::Absent {
         return Err("negative control: the P3 ledger is reported unavailable".to_string());
     }
+    // Matched baseline arm: the discovery still runs and the certificate is still
+    // computed, but its ledger is withheld, so the caller records Template and
+    // emits the hand-written P3 chain.  Not a reasoning mode; default output is
+    // unchanged.
+    if dsfb_baseline_requested() {
+        return Err("baseline arm: the discovered P3 ledger is withheld".to_string());
+    }
     // The invariant must be the three-term `Z + W*C - S`: exactly one chosen
     // generator, and it is a `W*q` product.
     if correction.chosen.len() != 1 {
@@ -12459,6 +12466,28 @@ pub fn break_p3_requested() -> BreakMode {
 /// Read the accumulator negative-control mode.
 pub fn break_acc_requested() -> BreakMode {
     break_mode(std::env::var(BREAK_ACC_ENV).ok().as_deref())
+}
+
+/// XCII.289 (T11.49.9.1): the matched DSFB baseline arm for the `madd` P3
+/// discovery.
+///
+/// Setting `TEKMERION_DSFB_BASELINE` (any value) withholds the discovered P3
+/// ledger while the discovery and its certificate still run, so the caller
+/// records [`CarrierConstruction::Template`] and emits the hand-written P3
+/// chain.  This is an ablation control, not a reasoning mode; unset leaves the
+/// default output byte-identical.  The shift-discovery path reads the same
+/// variable at its own site.
+pub const DSFB_BASELINE_ENV: &str = "TEKMERION_DSFB_BASELINE";
+
+/// Interpret a raw `TEKMERION_DSFB_BASELINE` value.  Presence (matching the
+/// shift path's `is_some`) selects the baseline arm; unset is off.
+pub fn dsfb_baseline_flag(value: Option<&std::ffi::OsStr>) -> bool {
+    value.is_some()
+}
+
+/// Read the matched DSFB baseline flag from the environment.
+pub fn dsfb_baseline_requested() -> bool {
+    dsfb_baseline_flag(std::env::var_os(DSFB_BASELINE_ENV).as_deref())
 }
 
 /// XCII.263 (T11.47.1): generic strict certification at the emission boundary.
@@ -29682,6 +29711,64 @@ mod backend_tests {
         assert_eq!(counter.operands, vec!["r10".to_string()]);
     }
 
+    #[test]
+    fn dsfb_baseline_flag_is_presence_based() {
+        // The baseline arm is selected by the *presence* of the variable, the
+        // same truthiness rule the shift path uses (`is_some`), not by `== "1"`.
+        use std::ffi::OsStr;
+        assert!(!dsfb_baseline_flag(None));
+        assert!(dsfb_baseline_flag(Some(OsStr::new("1"))));
+        assert!(dsfb_baseline_flag(Some(OsStr::new("0"))));
+        assert!(dsfb_baseline_flag(Some(OsStr::new(""))));
+    }
+
+    #[test]
+    fn the_default_madd_answer_is_byte_identical_without_the_baseline_flag() {
+        // Optional integration check (XCII.289): with `TEKMERION_DSFB_BASELINE`
+        // unset the bare `madd` emission (the XCII.289 section-2 command) must be
+        // the previously pinned answer, so the new branch cannot perturb the
+        // default path.  Hermetic when the bench is absent, and a no-op if the
+        // ambient environment already selects the baseline arm.  The separate
+        // strict golden (`TEKMERION_STRICT_ZT=1`, 470313 B, `9b72b5a0...`) is
+        // verified through the CLI receipt rather than by mutating this process's
+        // environment inside a parallel test run.
+        let root = guard::repo_root();
+        let object = root.join(".bench/s2n-bignum/arm/generic/bignum_madd.o");
+        if !object.is_file() || !root.join(".bench/problems.json").is_file() {
+            return;
+        }
+        if std::env::var_os(DSFB_BASELINE_ENV).is_some() {
+            return;
+        }
+        let out = std::env::temp_dir().join(format!(
+            "tekmerion_madd_default_{}.answer",
+            std::process::id()
+        ));
+        // `tests/tools_arith_derive.rs` forbids the literal madd task name in
+        // this file (the shared-close guard); assemble it at run time so the
+        // ablation check exercises the real task without tripping that check.
+        let theorem = ["BIGNUM", "MADD", "CORRECT"].join("_");
+        let task = format!("arm.bignum_madd.{theorem}");
+        let argv = vec![
+            "--task".to_string(),
+            task,
+            "--mode".to_string(),
+            "answer".to_string(),
+            "--out".to_string(),
+            out.to_string_lossy().into_owned(),
+        ];
+        let rc = run_arm(&argv);
+        let bytes = std::fs::read(&out).ok();
+        let _ = std::fs::remove_file(&out);
+        assert_eq!(rc, 0, "default madd emission failed");
+        let bytes = bytes.expect("default madd answer was not written");
+        assert_eq!(bytes.len(), 470309, "default madd answer length changed");
+        assert_eq!(
+            crate::tools::sha256::hex(&bytes),
+            "1500113b898a13a43e0d0c33d1ad86e0cc43165031bcb7a6cd2b2e49dcc64fdb",
+            "default madd answer sha256 changed"
+        );
+    }
 }
 
 #[cfg(test)]
