@@ -15928,10 +15928,17 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   executing Rust checker; scope a first concrete checked fragment.
 
 #### T11.53.5 — P1: reduce ARM `madd` inference cost below Harrison
-- [ ] **T11.53.5.1** Run the **strict** (no `TRY`) variant through the same inference counter and
-  profile per phase; test the two suspects (failed guarded branches; 766/591-hypothesis contexts).
-- [ ] **T11.53.5.2** Target: eliminate >= 53.9% of the 7,318,388 theorem-body inferences. Evaluate
-  the state-free `MATCH_MP` pattern (small contexts, no speculative branches) as the fix.
+- [x] **T11.53.5.1** Run the **strict** (no `TRY`) variant through the same inference counter and
+  profile per phase; test the two suspects (failed guarded branches; 766/591-hypothesis contexts). —
+  **Done (XCII.315).** Strict and default are **inference-identical: 7,386,915 each**, both close
+  (`THM_HYPS 0`). The seven removed `TRY` guards performed zero reverted work, so **suspect 1 is
+  refuted**. The reduced default is **+68,527** over the XCII.281 full-bridge artifact (7,318,388),
+  so the current ratio is **2.1896×** and the excess **4,013,217**. `ASSUME` is flat (+1,166); the
+  excess sits in `REFL`/`EQ_MP`/`INST`/`TRANS`/`MK_COMB`/`BETA` (symbolic re-derivation), so
+  suspect 2 (context size alone) is not confirmed.
+- [ ] **T11.53.5.2** Target: eliminate **>=54.33%** of the **7,386,915** current theorem-body
+  inferences (to reach 3,373,698). Evaluate the state-free `MATCH_MP` pattern (small contexts, no
+  speculative branches) as the fix, now that the failed-`TRY` explanation is excluded.
 
 #### T11.53.6 — P1: wire arbitrary-limb mathematics into the live emitter
 - [ ] **T11.53.6.1** Use `ACC_FOLD_RADIX`/`ACC_FOLD_N` (XCII.264, checked `hyps=0`) in the accumulator
