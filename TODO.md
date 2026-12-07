@@ -16194,11 +16194,18 @@ existing T11.49/T11.53 items rather than duplicating their text.
 ## T11.54.5 — P0: sealed experiment
 - [ ] **T11.54.5.1** Freeze **Pilot B** on ops disjoint from Pilot A and from every development
   analogue; no-probe rule in force from its first commit; Pilot A stays "exposure-disclosed".
+  - *Design only:* `research/receipts/xcii337-pilot-b-design.md` — read-only disjointness census
+    and 12-target design; nothing is frozen or run.
 - [ ] **T11.54.5.2** Complete the S2 gate on a different op and the S3/S4 gates (XCII.331 plan;
   `arm.bignum_montredc` is the recommended S3 route).
+  - *Design only:* `research/receipts/xcii337-pilot-b-design.md` §8 records S1/S2/S3 as **open**;
+    only the `x86.bignum_muladd10` S2 ledger is committed and XCII.333 disqualifies it for a
+    sealed op.
 - [ ] **T11.54.5.3** Prospective timestamped test: freeze, hash, tag and publish the engine (Zenodo
   DOI), then prove routines that land upstream after that date, ideally before the human proof is
   merged.
+  - *Plan only:* `research/receipts/xcii337-pilot-b-design.md` §5.2 gives the engine-then-manifest
+    freeze order and the manifest-digest-to-endpoint binding; the freeze is build-gated.
 - [ ] **T11.54.5.4** Do not conflate the disclosed Pilot A with the clean Pilot B; report both.
 
 ## T11.54.6 — P1: cost
