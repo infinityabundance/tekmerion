@@ -30,6 +30,22 @@
 //! *document* that a transformation dropped a fact; documentation is not
 //! preservation, so a required-but-unretained fact is still reported. The trace
 //! is sound as a description of availability, not as a proof of intent.
+//!
+//! # Typed universal proof and local refutation
+//!
+//! A bare evidence string that begins with [`UNIVERSAL_PROOF_EVIDENCE_PREFIX`]
+//! is **never** sufficient. [`DefeaterStatus::UniversallyDischarged`] is
+//! reachable only through [`ForensicLedger::discharge_universally`], which takes
+//! a [`UniversalProofRef`] whose four fields are all non-empty and none of which
+//! is the bare prefix. [`ForensicLedger::transition`] refuses the universal
+//! status outright and directs the caller to that typed path.
+//!
+//! A refutation is likewise local by construction.
+//! [`ForensicLedger::refute_locally`] takes an explicit [`RefutationScope`],
+//! refuses [`RefutationScope::Universal`], and requires the countermodel to be
+//! on record in the defeater's evidence. The bare
+//! [`ForensicLedger::transition`] path to [`DefeaterStatus::Refuted`] refuses a
+//! scope that claims universality.
 
 use std::collections::BTreeMap;
 
@@ -104,6 +120,22 @@ pub struct AssumptionUse {
     pub discarded_facts: Vec<FactId>,
 }
 
+/// The result of a deep backward trace.
+///
+/// `direct` is exactly what [`ForensicLedger::trace_unavailable`] returns for the
+/// target fact. `through_equivalents` records uses that require-but-do-not-retain
+/// a fact equivalent to the target, paired with the equivalent fact that matched.
+/// `retained_elsewhere` records uses that retain the target or an equivalent, so
+/// the relationship is available from some transformation. `derivable` is true
+/// exactly when `retained_elsewhere` is non-empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnavailableTrace {
+    pub direct: Vec<AssumptionUse>,
+    pub through_equivalents: Vec<(FactId, AssumptionUse)>,
+    pub retained_elsewhere: Vec<AssumptionUse>,
+    pub derivable: bool,
+}
+
 /// The status of a defeater. This is a *diagnostic* status, not a kernel
 /// verdict.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +161,17 @@ impl DefeaterStatus {
             DefeaterStatus::Unknown => "unknown",
         }
     }
+}
+
+/// The scope in which a refutation is claimed.
+///
+/// A concrete execution can establish [`RefutationScope::SpecificCountermodel`]
+/// only. It can never establish [`RefutationScope::Universal`] machine
+/// correctness.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefutationScope {
+    SpecificCountermodel,
+    Universal,
 }
 
 /// One defeater: an objection, its current diagnostic status, the evidence that
@@ -171,10 +214,73 @@ pub struct FailureClassRecord {
     pub description: String,
 }
 
-/// The evidence prefix that alone permits [`DefeaterStatus::UniversallyDischarged`].
+/// A typed reference to an independent universal proof.
 ///
-/// A local repair, even a successful one, must not be written with this prefix:
-/// the prefix is a typed claim that an independent universal proof exists.
+/// This is the only shape that may discharge a defeater universally. Every
+/// field is required: a proof without a statement, a context, or a certificate
+/// is not evidence. See [`UniversalProofRef::validate`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UniversalProofRef {
+    /// The canonical name of the theorem being cited.
+    pub theorem: String,
+    /// The statement that was proved, stated independently of this ledger.
+    pub statement: String,
+    /// The semantic context in which the statement is claimed to hold.
+    pub context: String,
+    /// A content address or receipt identifier for the checked proof.
+    pub certificate: String,
+}
+
+impl UniversalProofRef {
+    pub fn new(
+        theorem: impl Into<String>,
+        statement: impl Into<String>,
+        context: impl Into<String>,
+        certificate: impl Into<String>,
+    ) -> Self {
+        Self {
+            theorem: theorem.into(),
+            statement: statement.into(),
+            context: context.into(),
+            certificate: certificate.into(),
+        }
+    }
+
+    /// Validate that every field carries information.
+    ///
+    /// A field is rejected when it is empty after trimming, or when it is
+    /// exactly the bare prefix `"universal-proof:"` (whitespace around the
+    /// prefix is also rejected). A bare prefix is a declaration of evidence, not
+    /// evidence.
+    pub fn validate(&self) -> Result<(), String> {
+        for (name, value) in [
+            ("theorem", &self.theorem),
+            ("statement", &self.statement),
+            ("context", &self.context),
+            ("certificate", &self.certificate),
+        ] {
+            let trimmed = value.trim();
+            if trimmed.is_empty() {
+                return Err(format!("universal proof reference is missing its {name}"));
+            }
+            if trimmed == UNIVERSAL_PROOF_EVIDENCE_PREFIX {
+                return Err(format!(
+                    "universal proof reference field {name:?} is only the bare prefix {:?}; \
+                     a bare prefix is never sufficient",
+                    UNIVERSAL_PROOF_EVIDENCE_PREFIX
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The evidence prefix that names an independent universal proof.
+///
+/// The prefix alone never permits [`DefeaterStatus::UniversallyDischarged`]: that
+/// status is reachable only through [`ForensicLedger::discharge_universally`]
+/// with a validated [`UniversalProofRef`]. A local repair, even a successful one,
+/// must not be written with this prefix.
 pub const UNIVERSAL_PROOF_EVIDENCE_PREFIX: &str = "universal-proof:";
 
 const EXPLORATION_NOTE: &str = "Exploration-plane data, not a certificate: an admitted support leaf is not a true proposition, and this ledger is outside the trusted checker.";
@@ -226,21 +332,72 @@ impl ForensicLedger {
     /// explicit discard documents the loss but does not preserve the
     /// relationship. The returned order is insertion order.
     pub fn trace_unavailable(&self, fact: &FactId) -> Vec<&AssumptionUse> {
-        self.uses
+        self.uses.iter().filter(|u| use_loses(u, fact)).collect()
+    }
+
+    /// Deep backward trace over an equivalence relation.
+    ///
+    /// `direct` is exactly [`Self::trace_unavailable`] for `fact`.
+    /// `through_equivalents` adds uses that require-but-do-not-retain a fact
+    /// equivalent to `fact`, paired with the equivalent fact that matched so the
+    /// trace names why it was followed. `retained_elsewhere` lists uses that
+    /// retain `fact` or an equivalent, and `derivable` is true exactly when that
+    /// list is non-empty: the relationship is available from some transformation
+    /// even if not at the failing one.
+    ///
+    /// The equivalence relation is the symmetric, transitive closure of
+    /// `equivalences`. Uses keep insertion order and a use already in `direct` is
+    /// not repeated.
+    pub fn trace_unavailable_deep(
+        &self,
+        fact: &FactId,
+        equivalences: &[(FactId, FactId)],
+    ) -> UnavailableTrace {
+        let direct: Vec<AssumptionUse> = self
+            .uses
+            .iter()
+            .filter(|u| use_loses(u, fact))
+            .cloned()
+            .collect();
+        let class = equivalence_class(fact, equivalences);
+        let mut through_equivalents = Vec::new();
+        for u in &self.uses {
+            if use_loses(u, fact) {
+                continue;
+            }
+            if let Some(matched) = class.iter().find(|eq| use_loses(u, eq)) {
+                through_equivalents.push((matched.clone(), u.clone()));
+            }
+        }
+        let retained_elsewhere: Vec<AssumptionUse> = self
+            .uses
             .iter()
             .filter(|u| {
-                u.required_facts.iter().any(|f| f == fact)
-                    && !u.retained_facts.iter().any(|f| f == fact)
+                class
+                    .iter()
+                    .any(|eq| u.retained_facts.iter().any(|f| f == eq))
             })
-            .collect()
+            .cloned()
+            .collect();
+        let derivable = !retained_elsewhere.is_empty();
+        UnavailableTrace {
+            direct,
+            through_equivalents,
+            retained_elsewhere,
+            derivable,
+        }
     }
 
     /// Move one defeater to a new diagnostic status.
     ///
-    /// * [`DefeaterStatus::Refuted`] requires non-empty evidence.
-    /// * [`DefeaterStatus::UniversallyDischarged`] requires evidence that names
-    ///   an independent universal proof, i.e. an entry beginning with
-    ///   [`UNIVERSAL_PROOF_EVIDENCE_PREFIX`]. A local repair never qualifies.
+    /// * [`DefeaterStatus::Refuted`] requires non-empty evidence **and** a scope
+    ///   that does not claim universality. A refutation of a universal claim is
+    ///   not a local result; narrow it with [`ForensicLedger::refute_locally`].
+    /// * [`DefeaterStatus::UniversallyDischarged`] is **always** refused here,
+    ///   even if an evidence entry begins with
+    ///   [`UNIVERSAL_PROOF_EVIDENCE_PREFIX`]. A bare prefix is a declaration, not
+    ///   evidence; use [`ForensicLedger::discharge_universally`] with a validated
+    ///   [`UniversalProofRef`].
     /// * [`DefeaterStatus::Stale`] is reachable without evidence.
     pub fn transition(&mut self, id: &str, to: DefeaterStatus) -> Result<(), String> {
         let d = self
@@ -248,21 +405,92 @@ impl ForensicLedger {
             .iter_mut()
             .find(|d| d.id == id)
             .ok_or_else(|| format!("unknown defeater id: {id}"))?;
-        if to == DefeaterStatus::Refuted && !d.evidence.iter().any(|e| !e.trim().is_empty()) {
+        if to == DefeaterStatus::UniversallyDischarged {
             return Err(format!(
-                "defeater {id:?} cannot be Refuted without evidence"
+                "defeater {id:?} cannot be moved to UniversallyDischarged by transition: \
+                 a bare prefix is never sufficient; use discharge_universally with a typed \
+                 universal-proof reference"
             ));
         }
-        if to == DefeaterStatus::UniversallyDischarged
-            && !names_independent_universal_proof(&d.evidence)
-        {
-            return Err(format!(
-                "defeater {id:?} cannot be UniversallyDischarged: no evidence cites an \
-                 independent universal proof (prefix {:?})",
-                UNIVERSAL_PROOF_EVIDENCE_PREFIX
-            ));
+        if to == DefeaterStatus::Refuted {
+            if !d.evidence.iter().any(|e| !e.trim().is_empty()) {
+                return Err(format!(
+                    "defeater {id:?} cannot be Refuted without evidence"
+                ));
+            }
+            if claims_universal_scope(&d.scope) {
+                return Err(format!(
+                    "defeater {id:?} cannot be Refuted from a globally-scoped claim: a \
+                     concrete execution refutes one countermodel, so narrow it with \
+                     refute_locally"
+                ));
+            }
         }
         d.status = to;
+        Ok(())
+    }
+
+    /// Discharge a defeater universally from a typed proof reference.
+    ///
+    /// The reference is validated first; an invalid reference changes nothing.
+    /// On success the status becomes [`DefeaterStatus::UniversallyDischarged`]
+    /// and one deterministic evidence line is appended.
+    pub fn discharge_universally(
+        &mut self,
+        id: &str,
+        proof: &UniversalProofRef,
+    ) -> Result<(), String> {
+        proof.validate()?;
+        let line = format!(
+            "universal-proof-ref: theorem={} statement={} context={} certificate={}",
+            proof.theorem, proof.statement, proof.context, proof.certificate
+        );
+        let d = self
+            .defeaters
+            .iter_mut()
+            .find(|d| d.id == id)
+            .ok_or_else(|| format!("unknown defeater id: {id}"))?;
+        d.status = DefeaterStatus::UniversallyDischarged;
+        d.evidence.push(line);
+        Ok(())
+    }
+
+    /// Refute a defeater against a specific countermodel.
+    ///
+    /// Refuses [`RefutationScope::Universal`]: a concrete execution cannot
+    /// establish universal machine correctness. Refuses an empty countermodel,
+    /// and refuses unless the defeater's existing evidence already contains a
+    /// line naming the countermodel, so the countermodel is on record.
+    pub fn refute_locally(
+        &mut self,
+        id: &str,
+        countermodel: &str,
+        scope: RefutationScope,
+    ) -> Result<(), String> {
+        if scope == RefutationScope::Universal {
+            return Err(format!(
+                "defeater {id:?} cannot be refuted universally: a concrete execution cannot \
+                 establish universal machine correctness; refute a specific countermodel"
+            ));
+        }
+        let countermodel = countermodel.trim();
+        if countermodel.is_empty() {
+            return Err(format!(
+                "defeater {id:?} cannot be refuted locally without a countermodel"
+            ));
+        }
+        let d = self
+            .defeaters
+            .iter_mut()
+            .find(|d| d.id == id)
+            .ok_or_else(|| format!("unknown defeater id: {id}"))?;
+        if !d.evidence.iter().any(|e| e.contains(countermodel)) {
+            return Err(format!(
+                "defeater {id:?} cannot be refuted locally: the countermodel {countermodel:?} \
+                 is not on record in its evidence"
+            ));
+        }
+        d.status = DefeaterStatus::Refuted;
         Ok(())
     }
 
@@ -327,10 +555,58 @@ impl ForensicLedger {
     }
 }
 
-fn names_independent_universal_proof(evidence: &[String]) -> bool {
-    evidence
-        .iter()
-        .any(|e| e.trim_start().starts_with(UNIVERSAL_PROOF_EVIDENCE_PREFIX))
+fn use_loses(u: &AssumptionUse, fact: &FactId) -> bool {
+    u.required_facts.iter().any(|f| f == fact) && !u.retained_facts.iter().any(|f| f == fact)
+}
+
+/// The symmetric, transitive closure of `equivalences` around `fact`.
+///
+/// `fact` is always first; the remaining members are appended in a deterministic
+/// discovery order as the supplied pairs are scanned to a fixed point.
+fn equivalence_class(fact: &FactId, equivalences: &[(FactId, FactId)]) -> Vec<FactId> {
+    let mut class = vec![fact.clone()];
+    loop {
+        let mut changed = false;
+        for (a, b) in equivalences {
+            if class.contains(a) && !class.contains(b) {
+                class.push(b.clone());
+                changed = true;
+            }
+            if class.contains(b) && !class.contains(a) {
+                class.push(a.clone());
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    class
+}
+
+/// Whether a defeater's scope claims universality.
+///
+/// A scope is universal when it contains a universal phrase ("every input",
+/// "all inputs", "all possible", "universally", "any input", "for all") and
+/// does **not** contain a localisation marker ("not ", "specific",
+/// "countermodel", "one obligation", "only"). The negation matters: the XCII.8
+/// machine-defect scope, "the specific countermodel input; not a claim about
+/// every input", contains "every input" but is explicitly local.
+fn claims_universal_scope(scope: &str) -> bool {
+    const UNIVERSAL_PHRASES: &[&str] = &[
+        "every input",
+        "all inputs",
+        "all possible",
+        "universally",
+        "any input",
+        "for all",
+    ];
+    const LOCALISATION_MARKERS: &[&str] =
+        &["not ", "specific", "countermodel", "one obligation", "only"];
+    let scope = scope.to_lowercase();
+    let universal = UNIVERSAL_PHRASES.iter().any(|p| scope.contains(p));
+    let localised = LOCALISATION_MARKERS.iter().any(|m| scope.contains(m));
+    universal && !localised
 }
 
 fn object(pairs: Vec<(&str, Json)>) -> Json {
@@ -446,5 +722,49 @@ mod tests {
         assert!(l
             .transition("D1", DefeaterStatus::UniversallyDischarged)
             .is_err());
+    }
+
+    #[test]
+    fn the_universal_scope_classifier_handles_negation() {
+        // The XCII.8 machine defect: contains "every input" only inside a
+        // negation, so it is local, not universal.
+        assert!(!claims_universal_scope(
+            "the specific countermodel input; not a claim about every input"
+        ));
+        assert!(claims_universal_scope("this holds for all inputs"));
+        assert!(claims_universal_scope("the relation is universally true"));
+        assert!(claims_universal_scope("true for any input"));
+        assert!(!claims_universal_scope("one obligation"));
+        assert!(!claims_universal_scope(
+            "obligation x only; not UniversallyDischarged"
+        ));
+        assert!(!claims_universal_scope("the specific countermodel input"));
+    }
+
+    #[test]
+    fn a_bare_prefix_or_blank_field_is_not_a_universal_proof() {
+        let mut proof = UniversalProofRef::new("t", "s", "ctx", "cert");
+        assert!(proof.validate().is_ok());
+
+        proof.certificate = "  universal-proof:  ".into();
+        let error = proof
+            .validate()
+            .expect_err("the bare prefix is not a proof");
+        assert!(error.contains("certificate"), "names the field: {error}");
+
+        proof.certificate = "cert".into();
+        proof.theorem = "   ".into();
+        let error = proof.validate().expect_err("a blank field is not a proof");
+        assert!(error.contains("theorem"), "names the field: {error}");
+    }
+
+    #[test]
+    fn equivalence_class_is_symmetric_and_transitive() {
+        let a = FactId("A".into());
+        let b = FactId("B".into());
+        let c = FactId("C".into());
+        let pairs = vec![(a.clone(), b.clone()), (b.clone(), c.clone())];
+        let class = equivalence_class(&c, &pairs);
+        assert_eq!(class, vec![c, b, a]);
     }
 }
