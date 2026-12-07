@@ -4592,6 +4592,95 @@ fn solver_free_bridge_phrases(tactic: &str, phrases: &[String]) -> Result<Vec<St
     Ok(out)
 }
 
+/// A read-only measurement of the dependency-addressed bridge: for one raw
+/// tactic, how much of `tools/bridge.ml` the solver-free selector retains
+/// (XCII.295, for T11.49.10.1).  It changes no emitted tactic and no judged
+/// artefact; it only reports the sizes of the full set and the kept subset, and
+/// the sorted union of top-level bindings the kept phrases introduce.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgeDependencyCensus {
+    pub total_phrases: usize,
+    pub kept_phrases: usize,
+    pub total_bytes: usize,
+    pub kept_bytes: usize,
+    pub kept_names: Vec<String>,
+}
+
+/// Measure [`solver_free_bridge_phrases`] against the full `phrases_from` set
+/// of `tools/bridge.ml` for `tactic`.  `Err` when the selector refuses (for
+/// example, a SAT definition is reached).  This reads the library and computes
+/// counts only: it never assembles or writes an answer.
+pub fn bridge_dependency_census(tactic: &str, repo: &Path) -> Result<BridgeDependencyCensus> {
+    let path = repo.join("tools/bridge.ml");
+    let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let phrases = phrases_from(&src);
+    let kept = solver_free_bridge_phrases(tactic, &phrases)?;
+    let total_phrases = phrases.len();
+    let total_bytes: usize = phrases.iter().map(|p| p.len()).sum();
+    let kept_phrases = kept.len();
+    let kept_bytes: usize = kept.iter().map(|p| p.len()).sum();
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for phrase in &kept {
+        for name in top_level_definitions(phrase) {
+            names.insert(name);
+        }
+    }
+    Ok(BridgeDependencyCensus {
+        total_phrases,
+        kept_phrases,
+        total_bytes,
+        kept_bytes,
+        kept_names: names.into_iter().collect(),
+    })
+}
+
+/// XCII.295: write one deterministic census record for a raw tactic.  Keys are
+/// emitted in `BTreeMap` order and the file ends with a newline, so two runs
+/// over the same inputs are byte-identical.  This is a side channel: when the
+/// flag is absent nothing is written and no emitted byte changes.
+fn write_bridge_census(
+    path: &str,
+    task: &str,
+    arch: &str,
+    tactic: &str,
+    repo: &Path,
+) -> Result<()> {
+    let census = bridge_dependency_census(tactic, repo)?;
+    let mut obj: BTreeMap<String, Json> = BTreeMap::new();
+    obj.insert("task".to_string(), Json::Str(task.to_string()));
+    obj.insert("arch".to_string(), Json::Str(arch.to_string()));
+    obj.insert(
+        "total_phrases".to_string(),
+        Json::Num(census.total_phrases as f64),
+    );
+    obj.insert(
+        "kept_phrases".to_string(),
+        Json::Num(census.kept_phrases as f64),
+    );
+    obj.insert(
+        "total_bytes".to_string(),
+        Json::Num(census.total_bytes as f64),
+    );
+    obj.insert(
+        "kept_bytes".to_string(),
+        Json::Num(census.kept_bytes as f64),
+    );
+    obj.insert(
+        "kept_names".to_string(),
+        Json::Arr(census.kept_names.into_iter().map(Json::Str).collect()),
+    );
+    let mut text = json::encode(&Json::Obj(obj));
+    text.push('\n');
+    let dest = Path::new(path);
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+    }
+    fs::write(dest, text).map_err(|e| format!("{path}: {e}"))?;
+    Ok(())
+}
+
 /// The solver-free answer: only the reachable algebraic part of the bridge is
 /// inlined (no Cadical readers, no `csat_lib.ml`), comments are removed, and
 /// the bridge's inert measurement gate is renamed so the text names no SAT
@@ -28404,6 +28493,10 @@ struct EmitArgs {
     /// XCII.280: when set, write a certificate ledger alongside the emitted
     /// answer. Absent means no ledger and no change to the tactic bytes.
     certificates_out: Option<String>,
+    /// XCII.295: when set and an answer is built, write a deterministic
+    /// dependency census for the raw tactic. Absent means nothing is written
+    /// and no emitted byte changes.
+    bridge_census_out: Option<String>,
     guard: guard::ModeArgs,
 }
 
@@ -28418,6 +28511,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut object = None;
     let mut op = None;
     let mut certificates_out = None;
+    let mut bridge_census_out = None;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -28441,6 +28535,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             op = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--certificates-out") {
             certificates_out = Some(v);
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--bridge-census-out") {
+            bridge_census_out = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--sealed-manifest") {
             guard_args.sealed_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-tag") {
@@ -28484,6 +28580,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         object,
         op,
         certificates_out,
+        bridge_census_out,
         guard: guard_args,
     })
 }
@@ -28742,6 +28839,14 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     } else {
         dev_script_arm(&info, &policy, repo)?
     };
+    // XCII.295: an optional, read-only census of the raw tactic's bridge
+    // dependencies. Gated on `--mode answer` and the flag, so it writes nothing
+    // and changes no emitted byte when absent.
+    if args.mode == "answer" {
+        if let Some(path) = &args.bridge_census_out {
+            write_bridge_census(path, &info.task, "arm", &info.tactic, repo)?;
+        }
+    }
     // T11.30.3: validate the structured tactic's `*_ACCSTEPS_TAC` and
     // `*_ACCSIM_TAC` calls, with their real execution intervals, immediately
     // before it is serialised.  This runs on the artifact itself, not on a
@@ -28832,6 +28937,14 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     } else {
         dev_script_x86(&info, &policy, repo)?
     };
+    // XCII.295: an optional, read-only census of the raw tactic's bridge
+    // dependencies. Gated on `--mode answer` and the flag, so it writes nothing
+    // and changes no emitted byte when absent.
+    if args.mode == "answer" {
+        if let Some(path) = &args.bridge_census_out {
+            write_bridge_census(path, &info.task, "x86", &info.tactic, repo)?;
+        }
+    }
     // T11.30.3: validate the structured tactic's `*_ACCSTEPS_TAC` and
     // `*_ACCSIM_TAC` calls, with their real execution intervals, immediately
     // before it is serialised.
