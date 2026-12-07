@@ -204,6 +204,7 @@ VERDICT_RECEIPTS = [
     "xcii96-official-eval-x86add.csv",
     "xcii98-official-eval-x86sub.csv",
     "xcii100-official-eval-windows.csv",
+    "xcii321-official-eval-muladd.csv",
 ]
 
 DIMENSIONS = [

@@ -242,3 +242,46 @@ CMP_IDENTICAL
 New pins: `emit a5674fba2abf…`, `emit_x86 8535355f0453…`; superseded freeze preserved as
 `research/sealed/frozen-superseded-5514519.json`. `manifest_sha256 4437f90f…`; `egress: unverified`.
 Freeze test green (4/4). No sealed target ran; the default answers are unchanged.
+
+## XCII.321 — re-freeze after the muladd_const answer promotion
+
+XCII.321 made the decoded `muladd_const` route reachable on the default `--mode answer`
+path (`src/tools/emit.rs`), so the release engine was rebuilt and the XCII.312 pin
+became stale. The superseded freeze is preserved as
+`research/sealed/frozen-superseded-2b26cae.json` (it carried the XCII.312 binaries
+`47870301…` / `96652357…` unchanged through `2b26cae`). Re-frozen on the XCII.321 tree:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          71          46           0           8          54
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 16.28s
+cap.sh: group=829000 rc=0 sampled_group_peak_rss_kb=2975352 max_process_vmhwm_kb=1908816
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=830872 rc=0 sampled_group_peak_rss_kb=21892 max_process_vmhwm_kb=28536
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/frozen-x321d.json
+freeze_sealed_engine: wrote /tmp/frozen-x321d.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=830911 rc=0 sampled_group_peak_rss_kb=28976 max_process_vmhwm_kb=42296
+$ cmp research/sealed/frozen.json /tmp/frozen-x321d.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+The frozen file records the final source tree (after the fail-closed gate, the
+`TEKMERION_MULADD_ANSWER` config-registry entry, and the selector freeze-epoch inputs).
+
+| | superseded (XCII.312) | new (XCII.321) |
+|---|---|---|
+| `emit` | `4787030171f8…` | `c727eff893e3…` |
+| `emit_x86` | `9665235773a2…` | `bcacec60894d…` |
+
+Full new digests: `emit` `c727eff893e3face6166dbae19c414ad4f9ad8769d9364f1090b48c99138a6e5`
+(5,417,048 B), `emit_x86` `bcacec60894dcce02c3414ddd9f37344e5b31584c268ffb28cd203ea8a444655`
+(5,273,864 B). `manifest_sha256` is `4437f90f…` (the frozen target selection did not
+change); `egress: unverified`.
+
+`tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target has run under this
+freeze, and the freeze is a byte pin, not an egress guarantee. Coverage is **255/898**
+(the XCII.321 exposed-analogue acceptance), and the sealed ARM `muladd10` was **not**
+probed.

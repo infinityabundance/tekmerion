@@ -11903,6 +11903,16 @@ fn partial_requested() -> bool {
         .unwrap_or(false)
 }
 
+/// XCII.321: the default `--mode answer` path for the decoded `muladd_const`
+/// plan is gated on the invocation mode, not on an ambient opt-in.  `emit_x86`
+/// sets this for `--mode answer` only, so `partial` and `dev` keep the behaviour
+/// they had and no other route changes.
+fn muladd_answer_requested() -> bool {
+    std::env::var("TEKMERION_MULADD_ANSWER")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+}
+
 /// The set of partial-invariant terms the candidate includes.  `frame` is
 /// always present; `prefix` adds the memory prefix relation; `boundary` adds
 /// the weighted carry boundary.  The residual loop starts from `frame` and adds
@@ -12216,8 +12226,9 @@ const MULADD_FOLD_N_HELPER: &str = r"let MULADD_FOLD_N = prove
 /// orthogonal to the prefix and the tail, so the state-update machinery carries
 /// those reads across the body.  The stored digit and the outgoing carry are
 /// then related to the decoded limb by the same per-limb division identity the
-/// upstream proof uses.  The tactic is never emitted on the default path (which
-/// still refuses).
+/// upstream proof uses.  XCII.321 emits this same tactic on the default
+/// `--mode answer` path through [`muladd_const_answer_tactic`]; the partial
+/// route itself is unchanged.
 #[allow(clippy::too_many_arguments)]
 fn muladd_const_partial_tactic(
     arch: &str,
@@ -12503,6 +12514,53 @@ fn muladd_const_partial_tactic(
         back = back,
         exit_tac = exit_tac
     ))
+}
+
+/// XCII.321: the default `--mode answer` close for the decoded `muladd_const`
+/// plan.
+///
+/// This emits the tactic XCII.318-XCII.320 validated on the exposed x86
+/// analogue, but only after a fail-closed answer-shape gate:
+/// [`arith_derive::decode_muladd_const_answer`] re-decodes the plan and requires
+/// the routine to contain exactly one memory write, the decoded destination
+/// store.  A missing role, an unexpected write, or a second destination store
+/// refuses before any proof text is produced.  The tactic text itself is the
+/// same as the partial route's; only its reachability on the default path is
+/// new.
+#[allow(clippy::too_many_arguments)]
+fn muladd_const_answer_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<String> {
+    if arch != "x86" {
+        return other("REFUSED by structure: the muladd_const answer close is registered for x86");
+    }
+    let decoded = arith_derive::decode_muladd_const_answer(steps).ok_or_else(|| {
+        EmitError::Other(
+            "REFUSED by structure: the muladd_const body does not decode to the exact \
+             per-limb multiply-by-small-constant shape, or it contains an unexpected \
+             memory write / a second destination store"
+                .into(),
+        )
+    })?;
+    let tactic = muladd_const_partial_tactic(arch, spec, exec, plan, steps, regs, query)?;
+    println!(
+        "ANSWER_CLOSED form=muladd_const counter={} base={} stride={} multiplier={} mult_reg={} carry={} addend={} result_reg={} writes=1",
+        decoded.counter,
+        decoded.base,
+        decoded.stride,
+        decoded.multiplier,
+        decoded.multiplier_register,
+        decoded.carry,
+        decoded.addend,
+        decoded.result
+    );
+    Ok(tactic)
 }
 
 /// XCII.160: the terminal exit stitch, as one OCaml tactic expression.
@@ -19554,10 +19612,19 @@ fn build_short(
                 // XCII.318: the opt-in typed partial candidate for the exposed
                 // x86 analogue.  It emits the decoded plan, the fold invariant
                 // and the `ENSURES_WHILE_UP_TAC` skeleton under `--mode
-                // partial`; it is never judged `OK` and never touches the
-                // default path, which falls through to the identical refusal.
+                // partial`.
                 if partial_requested() {
                     let tactic = muladd_const_partial_tactic(
+                        arch, &spec, &exec, &plan, &steps, &regs, &query,
+                    )?;
+                    return Ok((spec, obj, tactic, ret_step));
+                }
+                // XCII.321: the same tactic is emitted on the default
+                // `--mode answer` path, behind the fail-closed shape gate.  A
+                // plan that does not decode, or that carries an unexpected
+                // write or a second destination store, still refuses below.
+                if muladd_answer_requested() {
+                    let tactic = muladd_const_answer_tactic(
                         arch, &spec, &exec, &plan, &steps, &regs, &query,
                     )?;
                     return Ok((spec, obj, tactic, ret_step));
@@ -29458,6 +29525,12 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // the typed candidate without a separate environment variable.
     if args.mode == "partial" {
         std::env::set_var("TEKMERION_PARTIAL", "1");
+    }
+    // XCII.321: make the default `--mode answer` authoritative for the
+    // `muladd_const` route, so the close is not gated on a test-only opt-in.
+    // `partial` keeps its existing branch above; `dev` does not set this flag.
+    if args.mode == "answer" {
+        std::env::set_var("TEKMERION_MULADD_ANSWER", "1");
     }
     let policy = guard::policy_from_args(&args.guard, repo)?;
     // Object-driven construction mirrors `emit_arm` (XCII.272/XCII.274): with

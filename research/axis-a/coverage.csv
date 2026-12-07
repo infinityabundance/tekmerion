@@ -750,7 +750,7 @@
 "x86.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT","x86","mul","p256k1_alt","unsupported","","",""
 "x86.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT","x86","mul","p521","unsupported","","",""
 "x86.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT","x86","mul","p521_alt","unsupported","","",""
-"x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT","x86","muladd10","","unsupported","","",""
+"x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT","x86","muladd10","","official_accepted","solver-free","structural","generated:research/receipts/xcii321-muladd-route.md"
 "x86.bignum_mux.BIGNUM_MUX_CORRECT","x86","mux","","official_accepted","solver-free","structural","generated:research/receipts/xcii42-loop-extensions.md"
 "x86.bignum_mux_4.BIGNUM_MUX_4_CORRECT","x86","mux","4","official_accepted","solver-free","mixed","generated:research/receipts/xcii36-fixed-width-select.md"
 "x86.bignum_mux_6.BIGNUM_MUX_6_CORRECT","x86","mux","6","official_accepted","solver-free","mixed","generated:research/receipts/xcii36-fixed-width-select.md"
