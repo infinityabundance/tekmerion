@@ -52,3 +52,24 @@ test result: ok. 4 passed; 0 failed; 0 ignored
 
 The freeze is a byte pin, not an egress guarantee. No sealed target has run; the 12 targets still
 refuse at the route stage with named gaps (XCII.278/279, 291/292). Coverage remains **254/898**.
+
+## XCII.296 — re-freeze after the bridge-census change
+
+XCII.295 added the `--bridge-census-out` API to the emitter, so the release binary was rebuilt and
+the XCII.293 pin became stale. Re-frozen at `7152606`:
+
+```
+$ tools/cap.sh 12G -- cargo build --release --offline
+    Finished `release` profile [optimized] target(s) in 15.29s
+$ python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/frozen3.json && cmp … && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.293) | new (XCII.296) |
+|---|---|---|
+| `emit` | `20283d831eec…` | `239ea3993194…` |
+| `emit_x86` | `f62d6a27052c…` | `94b04a915dd5…` |
+
+The superseded freeze is `research/sealed/frozen-superseded-88d5181.json`. `manifest_sha256` is
+`4437f90f…`; `egress: unverified`. `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed run.
