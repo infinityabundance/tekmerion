@@ -280,3 +280,20 @@ The excess is a measurable property of the emitted tactic. The two candidate cau
 The decisive experiment is to run the **strict variant** (no `TRY`) through the same counter and
 profile per phase. If the excess sits there, the state-free `MATCH_MP` pattern (small contexts, no
 speculative branches) addresses both. Recorded as T11.53.5.1. The 2.169× number itself is unchanged.
+
+## 11. Strict-variant result (XCII.315, T11.53.5.1)
+
+The strict experiment above has been run; full detail in
+`research/receipts/xcii315-madd-strict-profile.md`. **One-line result:** the strict answer
+(`TEKMERION_STRICT_P3=ACC=ZT=1`, 7 fewer `TRY`) is **inference-identical** to the default — body
+**7,386,915** on both, whole-file `STAMP_INFERENCES` **62,707,737** on both, every `RULE_BODY` bucket
+identical — and it **closes** (`MAKE_RC 0`, `THM_HYPS 0`). **Suspect 1 (failed guarded branches) is
+refuted**: the removed guards performed zero reverting work. Suspect 2 (hypothesis bloat /
+compositional re-derivation) is not positively confirmed by this experiment but is left standing;
+the excess is genuine work concentrated in `REFL`/`EQ_MP`/`INST`/`TRANS`/`MK_COMB`/`BETA`.
+
+**The baseline moved, stated plainly:** the flagless default is now the reduced XCII.301/304
+artifact (`123,653` B `f6397ed4…`), not this receipt's `470,309` B `1500113b…`. Its body is
+**7,386,915**, i.e. **+68,527** over the §5 figure, so against the unchanged human body
+(3,373,698) the current default is **4,013,217** excess / **2.189560×**. The §6 numbers remain the
+historical XCII.281 measurement of the full artifact and are not retracted.
