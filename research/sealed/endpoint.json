@@ -102,5 +102,14 @@
  ],
  "note": "These are pre-registered predictions, not results; no sealed run has been executed. The target set is unchanged: the 12 frozen targets and the manifest digest above are the same ones committed in research/sealed/targets.json and research/sealed/strata.json. The expected_primary value is derived from the strata prediction: S2 and S3 are predicted Residual, so a strictly certified invariant can be observed; S4 is predicted Refuse, so the baseline arm refuses before obligations exist. Later evidence must not change the target set or these predictions.",
  "status": "partially-reachable-arithmetic-close-only",
- "status_note": "XCII.263 adds a generic strict-certification boundary (TEKMERION_STRICT_CERT / TEKMERION_BREAK_CERT) and demonstrates it on arm.bignum_add: strict closes with 0 subgoals, the noop control raises Failure(\"NO_TAC\"), default emission is unchanged (fec6d538\u2026). The endpoint is therefore reachable on the ARM arithmetic-close route. It is NOT yet shown reachable for the 12 sealed ops (mul/cdiv/modexp/...), whose routes must each pass through a strict-wrapped certificate boundary before the endpoint is meaningful there. The endpoint definition is unchanged; the pilot is not run."
+ "status_note": "XCII.263 adds a generic strict-certification boundary (TEKMERION_STRICT_CERT / TEKMERION_BREAK_CERT) and demonstrates it on arm.bignum_add: strict closes with 0 subgoals, the noop control raises Failure(\"NO_TAC\"), default emission is unchanged (fec6d538\u2026). The endpoint is therefore reachable on the ARM arithmetic-close route. It is NOT yet shown reachable for the 12 sealed ops (mul/cdiv/modexp/...), whose routes must each pass through a strict-wrapped certificate boundary before the endpoint is meaningful there. The endpoint definition is unchanged; the pilot is not run.",
+ "implementation": {
+  "basis": "certificate-ledger",
+  "ledger_schema": "tekmerion.certificate-ledger.v1",
+  "counter": "tools/strict_endpoint.py",
+  "counted_adjudication": "strict-closed",
+  "control_adjudication": "strict-failed",
+  "control_rule": "a target's primary value is valid only if its noop-control ledger contains at least one strict-failed record; the counter exits 3 otherwise",
+  "note": "XCII.287: the counter and its control gate are implemented and self-tested; no pilot run has produced a ledger because the 12 sealed routes still refuse at construction (XCII.278/279). The pre-registered metric, definition and success criterion are unchanged."
+ }
 }
