@@ -12,22 +12,33 @@
 //! [`ArithmeticExpr`], offers two derived forms, and infers a coarse arithmetic
 //! type:
 //!
-//! * [`ArithmeticExpr::shape_key`] — a true AC+alpha canonical key.  It ignores
-//!   the order of `+`/`*` operands (associativity is normalised by the parser,
-//!   commutativity by sorting the rendered operands) and is invariant under
-//!   arbitrary relabelling of variables.  To achieve alpha-invariance it
-//!   enumerates every bijection from the expression's distinct variables to the
-//!   placeholders `#0, #1, …` and keeps the lexicographically smallest rendering.
-//!   Consequently `a * b + c` and `z * y + x` collide, `a + a + b` and
-//!   `a + b + b` collide (they differ only by the renaming `a ↔ b`), and
-//!   `a * b + c` differs from `(a + b) * c`.  For more than
-//!   [`ALPHA_VARIABLE_CAP`] distinct variables the enumeration is skipped and a
-//!   documented deterministic fallback is used instead.
+//! * [`ArithmeticExpr::shape_key`] — a true AC+alpha canonical key, returned as
+//!   a [`ShapeKey`].  It ignores the order of `+`/`*` operands (associativity is
+//!   normalised by the parser, commutativity by sorting the rendered operands)
+//!   and is invariant under arbitrary relabelling of variables.  To achieve
+//!   alpha-invariance it enumerates every bijection from the expression's
+//!   distinct variables to the placeholders `#0, #1, …` and keeps the
+//!   lexicographically smallest rendering.  Consequently `a * b + c` and
+//!   `z * y + x` collide, `a + a + b` and `a + b + b` collide (they differ only
+//!   by the renaming `a ↔ b`), and `a * b + c` differs from `(a + b) * c`.
+//!   Enumeration is exhaustive at or below [`ALPHA_VARIABLE_CAP`].  Above it a
+//!   documented partition-refinement fallback is used (T11.59.1.5); if even that
+//!   exceeds [`ALPHA_REFINEMENT_BUDGET`] the returned key is marked non-canonical
+//!   with [`SHAPE_KEY_NONCANONICAL_PREFIX`] and `alpha_complete: false`, and
+//!   consumers must refuse it via [`ShapeKey::require_canonical`].
+//! * [`ArithmeticExpr::semantic_key`] — an identity-preserving key built from an
+//!   explicit [`SemanticRole`] binding for every variable (T11.59.1.2).  Unlike
+//!   [`ShapeKey`] it keeps the actual variable identities and bindings, so
+//!   `a - b` and `b - a` differ, and so do `a - b` and `x - y`.  It includes
+//!   `Val`/`Word`, word widths and operand positions, and errors on missing,
+//!   duplicate or ill-typed bindings.
 //! * [`ArithmeticExpr::canonical_text`] — a stable human-readable rendering for
 //!   debugging and receipts (it keeps the real names).
-//! * [`ArithmeticExpr::infer_type`] — a small [`Ty`] checker over an environment
-//!   of variable types.  This is a typed foundation, **not** a full scoped IR: it
-//!   has no binders, quantifiers, or let-scoping.
+//! * [`ArithmeticExpr::infer_type`] — a small, width-aware [`Ty`] checker over an
+//!   environment of variable types (T11.59.1.1).  This is a typed foundation,
+//!   **not** a full HOL type checker: it has no binders, quantifiers, or
+//!   let-scoping, and [`Ty::Bool`] exists only as a foundation for future
+//!   predicate types.
 //!
 //! The parser is a small precedence-climbing recursive-descent parser over a
 //! token stream.  It uses only `std`; numerals are kept as canonical `String`s
@@ -530,9 +541,82 @@ pub fn parse(input: &str) -> Result<ArithmeticExpr, ParseError> {
 // ---------------------------------------------------------------------------
 
 /// Maximum number of distinct variables for which [`ArithmeticExpr::shape_key`]
-/// enumerates all relabellings.  `8! = 40320` renderings, each linear in the
-/// expression size.
+/// enumerates all relabellings exhaustively.  `8! = 40320` renderings, each
+/// linear in the expression size.
 pub const ALPHA_VARIABLE_CAP: usize = 8;
+
+/// Maximum number of within-class relabellings the partition-refinement fallback
+/// (used above [`ALPHA_VARIABLE_CAP`]) may enumerate.  Deliberately equal to
+/// `8!`, the work the exhaustive path can already do: above that budget the key
+/// is returned marked non-canonical rather than guessed.
+pub const ALPHA_REFINEMENT_BUDGET: usize = 40_320;
+
+/// Prefix placed on [`ShapeKey::key`] when the key is **not** guaranteed
+/// canonical.  The prefix is part of the key string, so a non-canonical key can
+/// never collide with a canonical one.
+pub const SHAPE_KEY_NONCANONICAL_PREFIX: &str = "~noncanonical~";
+
+/// The result of [`ArithmeticExpr::shape_key`].
+///
+/// `key` is the AC+alpha canonical rendering (or a fallback marked with
+/// [`SHAPE_KEY_NONCANONICAL_PREFIX`]).  `alpha_complete` says whether the key is
+/// guaranteed canonical.  Consumers that need canonicality must call
+/// [`ShapeKey::require_canonical`] rather than reading `key` directly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShapeKey {
+    /// The canonical (or explicitly non-canonical) rendering.
+    pub key: String,
+    /// `true` only when the key is guaranteed AC+alpha canonical.
+    pub alpha_complete: bool,
+}
+
+/// Error returned by [`ShapeKey::require_canonical`] for a non-canonical key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NonCanonicalShapeKey {
+    /// The non-canonical key that was refused, for diagnostics.
+    pub key: String,
+}
+
+impl NonCanonicalShapeKey {
+    /// The refused key.
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+}
+
+impl fmt::Display for NonCanonicalShapeKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "non-canonical shape key (over the alpha cap and refinement budget): {}",
+            self.key
+        )
+    }
+}
+
+impl std::error::Error for NonCanonicalShapeKey {}
+
+impl ShapeKey {
+    /// Whether the key is guaranteed canonical.
+    pub fn is_canonical(&self) -> bool {
+        self.alpha_complete
+    }
+
+    /// Refuse a non-canonical key.
+    ///
+    /// Returns the canonical key string when `alpha_complete` is set, and an
+    /// error otherwise, so a consumer cannot silently treat a documented
+    /// fallback as canonical.
+    pub fn require_canonical(&self) -> Result<&str, NonCanonicalShapeKey> {
+        if self.alpha_complete {
+            Ok(&self.key)
+        } else {
+            Err(NonCanonicalShapeKey {
+                key: self.key.clone(),
+            })
+        }
+    }
+}
 
 /// Call `f` with every permutation of `items[k..]` (in place).  Backtracking over
 /// swaps; `items` is restored on return.
@@ -546,6 +630,11 @@ fn for_each_permutation<F: FnMut(&[usize])>(items: &mut [usize], k: usize, f: &m
         for_each_permutation(items, k + 1, f);
         items.swap(k, i);
     }
+}
+
+/// `n!`, saturating at `usize::MAX`.
+fn factorial(n: usize) -> usize {
+    (1..=n).fold(1usize, |acc, k| acc.saturating_mul(k))
 }
 
 impl ArithmeticExpr {
@@ -562,41 +651,188 @@ impl ArithmeticExpr {
     /// (they differ only by the renaming `a ↔ b`), and `a * b + c` differs from
     /// `(a + b) * c`.
     ///
-    /// Enumeration is `n!` in the number `n` of distinct variables, so it is
-    /// capped at [`ALPHA_VARIABLE_CAP`] (`8`, i.e. at most 40320 renderings).
-    /// Above the cap we fall back to assigning placeholders by lexicographic rank
-    /// of the names; that fallback is deterministic but only invariant under
-    /// order-preserving relabelling, which is a documented limitation rather than
-    /// a claimed guarantee.
-    pub fn shape_key(&self) -> String {
+    /// Enumeration is exhaustive for at most [`ALPHA_VARIABLE_CAP`] distinct
+    /// variables (at most `8! = 40320` renderings).  Above the cap the
+    /// partition-refinement fallback of T11.59.1.5 classifies variables by their
+    /// multiset of structural occurrence contexts, orders those classes
+    /// deterministically, assigns each class a contiguous placeholder range and
+    /// enumerates only the relabellings inside each class.  That restricted
+    /// canonical form is still alpha-invariant (alpha-renaming preserves each
+    /// variable's occurrence contexts), so the result is returned with
+    /// `alpha_complete: true`.  If the product of the class factorials exceeds
+    /// [`ALPHA_REFINEMENT_BUDGET`], the key is the lexicographic-rank fallback
+    /// (which is only invariant under order-preserving relabelling) prefixed with
+    /// [`SHAPE_KEY_NONCANONICAL_PREFIX`] and `alpha_complete` is `false`; the
+    /// caller must then use [`ShapeKey::require_canonical`] and refuse it.
+    pub fn shape_key(&self) -> ShapeKey {
         let mut names: Vec<String> = Vec::new();
         self.collect_vars(&mut names);
         names.sort();
         names.dedup();
 
-        if names.len() > ALPHA_VARIABLE_CAP {
-            // Deterministic fallback: fixed lexicographic-rank assignment.
-            let rank: HashMap<&str, usize> = names
-                .iter()
-                .enumerate()
-                .map(|(index, name)| (name.as_str(), index))
-                .collect();
-            return self.shape_key_ranked(&rank);
+        if names.len() <= ALPHA_VARIABLE_CAP {
+            // Exhaustive enumeration: the test oracle for small arities.
+            let mut assignment: Vec<usize> = (0..names.len()).collect();
+            let mut best: Option<String> = None;
+            for_each_permutation(&mut assignment, 0, &mut |perm| {
+                let mut rank: HashMap<&str, usize> = HashMap::new();
+                for (name, &placeholder) in names.iter().zip(perm.iter()) {
+                    rank.insert(name.as_str(), placeholder);
+                }
+                let rendering = self.shape_key_ranked(&rank);
+                if best.as_ref().map_or(true, |current| rendering < *current) {
+                    best = Some(rendering);
+                }
+            });
+            return ShapeKey {
+                key: best.unwrap_or_default(),
+                alpha_complete: true,
+            };
         }
 
-        let mut assignment: Vec<usize> = (0..names.len()).collect();
-        let mut best: Option<String> = None;
-        for_each_permutation(&mut assignment, 0, &mut |perm| {
-            let mut rank: HashMap<&str, usize> = HashMap::new();
-            for (name, &placeholder) in names.iter().zip(perm.iter()) {
-                rank.insert(name.as_str(), placeholder);
+        if let Some(key) = self.shape_key_refined(&names) {
+            return ShapeKey {
+                key,
+                alpha_complete: true,
+            };
+        }
+
+        // Deterministic but only order-preserving-invariant fallback: mark it so
+        // that no consumer can mistake it for a canonical key.
+        let rank: HashMap<&str, usize> = names
+            .iter()
+            .enumerate()
+            .map(|(index, name)| (name.as_str(), index))
+            .collect();
+        ShapeKey {
+            key: format!(
+                "{SHAPE_KEY_NONCANONICAL_PREFIX}{}",
+                self.shape_key_ranked(&rank)
+            ),
+            alpha_complete: false,
+        }
+    }
+
+    /// Partition-refinement canonical form for more than
+    /// [`ALPHA_VARIABLE_CAP`] variables (T11.59.1.5).
+    ///
+    /// Variables are classified by the multiset of their structural occurrence
+    /// contexts (a path of operator tokens, with no operand position for the
+    /// commutative `+`/`*`).  Alpha-renaming preserves that classification, so
+    /// classes can be ordered deterministically by their pattern string, given
+    /// contiguous placeholder ranges, and relabelled only internally.  Returns
+    /// `None` when the product of the within-class factorials exceeds
+    /// [`ALPHA_REFINEMENT_BUDGET`].
+    fn shape_key_refined<'a>(&self, names: &'a [String]) -> Option<String> {
+        let mut classes: HashMap<String, Vec<&'a str>> = HashMap::new();
+        for name in names {
+            classes
+                .entry(self.occurrence_pattern(name))
+                .or_default()
+                .push(name.as_str());
+        }
+        let mut entries: Vec<(String, Vec<&'a str>)> = classes.into_iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+
+        let mut work: usize = 1;
+        for (_, members) in &entries {
+            work = work.saturating_mul(factorial(members.len()));
+            if work > ALPHA_REFINEMENT_BUDGET {
+                return None;
             }
-            let rendering = self.shape_key_ranked(&rank);
+        }
+
+        let mut best: Option<String> = None;
+        let mut rank: HashMap<&'a str, usize> = HashMap::new();
+        self.enumerate_classes(&entries, 0, 0, &mut rank, &mut best);
+        best
+    }
+
+    /// Enumerate the class-preserving relabellings, in deterministic class order.
+    fn enumerate_classes<'a>(
+        &self,
+        classes: &[(String, Vec<&'a str>)],
+        index: usize,
+        base: usize,
+        rank: &mut HashMap<&'a str, usize>,
+        best: &mut Option<String>,
+    ) {
+        if index == classes.len() {
+            let rendering = self.shape_key_ranked(rank);
             if best.as_ref().map_or(true, |current| rendering < *current) {
-                best = Some(rendering);
+                *best = Some(rendering);
+            }
+            return;
+        }
+        let members = &classes[index].1;
+        let mut placeholders: Vec<usize> = (base..base + members.len()).collect();
+        for_each_permutation(&mut placeholders, 0, &mut |perm| {
+            for (name, &placeholder) in members.iter().zip(perm.iter()) {
+                rank.insert(*name, placeholder);
+            }
+            self.enumerate_classes(classes, index + 1, base + members.len(), rank, best);
+            for name in members {
+                rank.remove(*name);
             }
         });
-        best.unwrap_or_default()
+    }
+
+    /// The multiset of structural occurrence contexts of `target`, rendered as a
+    /// sorted, joined string.  Commutative `+`/`*` operands share a context token
+    /// so the pattern does not depend on their order.
+    fn occurrence_pattern(&self, target: &str) -> String {
+        let mut contexts: Vec<String> = Vec::new();
+        self.collect_contexts(target, "", &mut contexts);
+        contexts.sort();
+        contexts.join(";")
+    }
+
+    fn collect_contexts(&self, target: &str, path: &str, out: &mut Vec<String>) {
+        match self {
+            ArithmeticExpr::Var(name) => {
+                if name == target {
+                    out.push(path.to_string());
+                }
+            }
+            ArithmeticExpr::Constant(_) => {}
+            ArithmeticExpr::Add(operands) => {
+                for operand in operands {
+                    operand.collect_contexts(target, &format!("{path}/A"), out);
+                }
+            }
+            ArithmeticExpr::Mul(operands) => {
+                for operand in operands {
+                    operand.collect_contexts(target, &format!("{path}/M"), out);
+                }
+            }
+            ArithmeticExpr::Sub(a, b) => {
+                a.collect_contexts(target, &format!("{path}/S1"), out);
+                b.collect_contexts(target, &format!("{path}/S2"), out);
+            }
+            ArithmeticExpr::Neg(a) => a.collect_contexts(target, &format!("{path}/N"), out),
+            ArithmeticExpr::Exp { base, exponent } => {
+                base.collect_contexts(target, &format!("{path}/E1"), out);
+                exponent.collect_contexts(target, &format!("{path}/E2"), out);
+            }
+            ArithmeticExpr::Div { value, divisor } => {
+                value.collect_contexts(target, &format!("{path}/D1"), out);
+                divisor.collect_contexts(target, &format!("{path}/D2"), out);
+            }
+            ArithmeticExpr::Mod { value, modulus } => {
+                value.collect_contexts(target, &format!("{path}/R1"), out);
+                modulus.collect_contexts(target, &format!("{path}/R2"), out);
+            }
+            ArithmeticExpr::LowDigits { value, count } => {
+                value.collect_contexts(target, &format!("{path}/L1"), out);
+                count.collect_contexts(target, &format!("{path}/L2"), out);
+            }
+            ArithmeticExpr::HighDigits { value, count } => {
+                value.collect_contexts(target, &format!("{path}/H1"), out);
+                count.collect_contexts(target, &format!("{path}/H2"), out);
+            }
+            ArithmeticExpr::Word(a) => a.collect_contexts(target, &format!("{path}/W"), out),
+            ArithmeticExpr::Val(a) => a.collect_contexts(target, &format!("{path}/V"), out),
+        }
     }
 
     /// Collect every variable name occurring in the expression (with repeats).
@@ -754,17 +990,68 @@ impl ArithmeticExpr {
 // ---------------------------------------------------------------------------
 
 /// The coarse arithmetic type of a postcondition sub-expression.
+///
+/// This is a scoped, width-aware foundation, **not** a full HOL type checker:
+/// [`Ty::Bool`] exists so predicate-shaped terms can be represented later, but
+/// no expression node currently produces it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ty {
     /// A natural number (HOL `num`).
     Nat,
     /// A signed integer.
     Int,
-    /// A machine word.
-    Word,
+    /// A machine word, with the width when it is known.
+    Word(WordWidth),
+    /// A boolean (HOL `bool`).  No current expression node yields it.
+    Bool,
 }
 
-/// A type failure produced by [`ArithmeticExpr::infer_type`].
+/// The width of a machine word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WordWidth {
+    /// A 32-bit word.
+    W32,
+    /// A 64-bit word.
+    W64,
+    /// A word whose width is not established (for example a fresh `word(e)`
+    /// coercion over a natural-number operand).
+    Unspecified,
+}
+
+/// Stable binding identity for one variable in a [`SemanticKey`].
+///
+/// `role` is the variable's binding identity (for example `"dst"` or
+/// `"operand.left"`); `ty` is its declared type, including word width.  Roles
+/// must be distinct within one [`ArithmeticExpr::semantic_key`] call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticRole {
+    /// The variable's declared type.
+    pub ty: Ty,
+    /// A stable, non-empty binding identity.
+    pub role: String,
+}
+
+/// An identity-preserving semantic key (T11.59.1.2).
+///
+/// Unlike [`ShapeKey`], a `SemanticKey` keeps the real variable identities and
+/// their [`SemanticRole`] bindings, so `a - b` and `b - a` have different keys,
+/// as do `a - b` and `x - y`.  `Val`/`Word` nodes, word widths and operand
+/// positions are all part of the rendering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticKey {
+    /// The identity-preserving rendering.
+    pub key: String,
+}
+
+impl SemanticKey {
+    /// The rendered key.
+    pub fn as_str(&self) -> &str {
+        &self.key
+    }
+}
+
+/// A type failure produced by [`ArithmeticExpr::infer_type`] or
+/// [`ArithmeticExpr::semantic_key`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeError {
     /// Human-readable description of the type failure.
@@ -791,11 +1078,14 @@ impl ArithmeticExpr {
     /// Infer the coarse arithmetic type of the expression.
     ///
     /// Numeric constants are [`Ty::Nat`]; free variables take their type from
-    /// `vars` and are an error when unbound.  `word(e)` has type [`Ty::Word`],
-    /// and `val(e)` requires `e : Word` and yields [`Ty::Nat`].  `+`/`*`/`-`
-    /// require their operands to be `Nat` or `Int`, to agree, and reject `Word`.
-    /// `-` (unary negation) yields [`Ty::Int`].  `EXP`, `DIV`, `MOD`, `lowdigits`
-    /// and `highdigits` are natural-number operations over natural operands.
+    /// `vars` and are an error when unbound.  `word(e)` requires `e : Nat`
+    /// **exactly** (so `word(word(x))`, `word(-x)` and `word(x : Int)` are all
+    /// errors) and yields [`Ty::Word`] with [`WordWidth::Unspecified`].
+    /// `val(e)` requires a [`Ty::Word`] of any width and yields [`Ty::Nat`].
+    /// `+`/`*`/`-` require their operands to be `Nat` or `Int`, to agree, and
+    /// reject `Word` and `Bool`.  Unary `-` yields [`Ty::Int`].  `EXP`, `DIV`,
+    /// `MOD`, `lowdigits` and `highdigits` are natural-number operations over
+    /// natural operands.
     pub fn infer_type(&self, vars: &HashMap<String, Ty>) -> Result<Ty, TypeError> {
         match self {
             ArithmeticExpr::Constant(_) => Ok(Ty::Nat),
@@ -803,12 +1093,14 @@ impl ArithmeticExpr {
                 .get(name)
                 .copied()
                 .ok_or_else(|| TypeError::new(format!("unbound variable `{name}`"))),
-            ArithmeticExpr::Word(inner) => {
-                inner.infer_type(vars)?;
-                Ok(Ty::Word)
-            }
+            ArithmeticExpr::Word(inner) => match inner.infer_type(vars)? {
+                Ty::Nat => Ok(Ty::Word(WordWidth::Unspecified)),
+                other => Err(TypeError::new(format!(
+                    "`word` requires a natural-number operand, found {other:?}"
+                ))),
+            },
             ArithmeticExpr::Val(inner) => match inner.infer_type(vars)? {
-                Ty::Word => Ok(Ty::Nat),
+                Ty::Word(_) => Ok(Ty::Nat),
                 other => Err(TypeError::new(format!(
                     "`val` requires a word operand, found {other:?}"
                 ))),
@@ -822,8 +1114,10 @@ impl ArithmeticExpr {
                 unify_numeric(left, right, "`-`")
             }
             ArithmeticExpr::Neg(a) => match a.infer_type(vars)? {
-                Ty::Word => Err(TypeError::new("`-` does not accept a word operand")),
-                _ => Ok(Ty::Int),
+                Ty::Nat | Ty::Int => Ok(Ty::Int),
+                other => Err(TypeError::new(format!(
+                    "`-` does not accept a {other:?} operand"
+                ))),
             },
             ArithmeticExpr::Exp { base, exponent } => {
                 require_nat(base, vars, "EXP")?;
@@ -852,10 +1146,143 @@ impl ArithmeticExpr {
             }
         }
     }
+
+    /// Build the identity-preserving [`SemanticKey`] for this expression.
+    ///
+    /// Every variable occurring in the expression must have a [`SemanticRole`]
+    /// binding; role strings must be non-empty and distinct; and the declared
+    /// types must type-check the expression.  Missing, duplicate or ill-typed
+    /// bindings are errors.  Unlike [`ArithmeticExpr::shape_key`], the rendering
+    /// keeps the actual variable names and binding roles and preserves operand
+    /// positions, so commutativity is **not** collapsed here.
+    pub fn semantic_key(
+        &self,
+        bindings: &HashMap<String, SemanticRole>,
+    ) -> Result<SemanticKey, TypeError> {
+        let mut vars: Vec<String> = Vec::new();
+        self.collect_vars(&mut vars);
+        vars.sort();
+        vars.dedup();
+
+        for name in &vars {
+            if !bindings.contains_key(name) {
+                return Err(TypeError::new(format!(
+                    "missing semantic binding for `{name}`"
+                )));
+            }
+        }
+
+        let mut owner: HashMap<&str, &str> = HashMap::new();
+        for (name, binding) in bindings {
+            if binding.role.is_empty() {
+                return Err(TypeError::new(format!("empty semantic role for `{name}`")));
+            }
+            if let Some(previous) = owner.insert(binding.role.as_str(), name.as_str()) {
+                return Err(TypeError::new(format!(
+                    "duplicate semantic role `{}` shared by `{previous}` and `{name}`",
+                    binding.role
+                )));
+            }
+        }
+
+        let types: HashMap<String, Ty> = bindings
+            .iter()
+            .map(|(name, binding)| (name.clone(), binding.ty))
+            .collect();
+        self.infer_type(&types)
+            .map_err(|error| TypeError::new(format!("binding type mismatch: {}", error.message)))?;
+
+        Ok(SemanticKey {
+            key: self.semantic_render(bindings)?,
+        })
+    }
+
+    /// Identity-preserving rendering used by [`ArithmeticExpr::semantic_key`].
+    fn semantic_render(
+        &self,
+        bindings: &HashMap<String, SemanticRole>,
+    ) -> Result<String, TypeError> {
+        match self {
+            ArithmeticExpr::Var(name) => {
+                let binding = bindings.get(name).ok_or_else(|| {
+                    TypeError::new(format!("missing semantic binding for `{name}`"))
+                })?;
+                Ok(format!(
+                    "v({name}={}:{})",
+                    binding.role,
+                    ty_label(binding.ty)
+                ))
+            }
+            ArithmeticExpr::Constant(text) => Ok(format!("c({text})")),
+            ArithmeticExpr::Add(operands) => {
+                Ok(format!("add({})", semantic_operands(operands, bindings)?))
+            }
+            ArithmeticExpr::Mul(operands) => {
+                Ok(format!("mul({})", semantic_operands(operands, bindings)?))
+            }
+            ArithmeticExpr::Sub(a, b) => Ok(format!(
+                "sub({},{})",
+                a.semantic_render(bindings)?,
+                b.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::Neg(a) => Ok(format!("neg({})", a.semantic_render(bindings)?)),
+            ArithmeticExpr::Exp { base, exponent } => Ok(format!(
+                "exp({},{})",
+                base.semantic_render(bindings)?,
+                exponent.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::Div { value, divisor } => Ok(format!(
+                "div({},{})",
+                value.semantic_render(bindings)?,
+                divisor.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::Mod { value, modulus } => Ok(format!(
+                "mod({},{})",
+                value.semantic_render(bindings)?,
+                modulus.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::LowDigits { value, count } => Ok(format!(
+                "lowdigits({},{})",
+                value.semantic_render(bindings)?,
+                count.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::HighDigits { value, count } => Ok(format!(
+                "highdigits({},{})",
+                value.semantic_render(bindings)?,
+                count.semantic_render(bindings)?
+            )),
+            ArithmeticExpr::Word(a) => Ok(format!("word({})", a.semantic_render(bindings)?)),
+            ArithmeticExpr::Val(a) => Ok(format!("val({})", a.semantic_render(bindings)?)),
+        }
+    }
+}
+
+/// Render the operands of an n-ary `+`/`*` positionally, joined by `;`.
+fn semantic_operands(
+    operands: &[ArithmeticExpr],
+    bindings: &HashMap<String, SemanticRole>,
+) -> Result<String, TypeError> {
+    let mut parts: Vec<String> = Vec::with_capacity(operands.len());
+    for operand in operands {
+        parts.push(operand.semantic_render(bindings)?);
+    }
+    Ok(parts.join(";"))
+}
+
+/// Stable textual label for a [`Ty`], including word width.
+fn ty_label(ty: Ty) -> &'static str {
+    match ty {
+        Ty::Nat => "nat",
+        Ty::Int => "int",
+        Ty::Bool => "bool",
+        Ty::Word(WordWidth::W32) => "word32",
+        Ty::Word(WordWidth::W64) => "word64",
+        Ty::Word(WordWidth::Unspecified) => "word",
+    }
 }
 
 /// Fold the operands of an n-ary `+`/`*` into a single `Nat` or `Int`, rejecting
-/// `Word` operands and disagreeing types.
+/// word/boolean operands and disagreeing types.
 fn infer_numeric_nary(
     operands: &[ArithmeticExpr],
     vars: &HashMap<String, Ty>,
@@ -866,9 +1293,9 @@ fn infer_numeric_nary(
         let ty = operand.infer_type(vars)?;
         let ty = match ty {
             Ty::Nat | Ty::Int => ty,
-            Ty::Word => {
+            other => {
                 return Err(TypeError::new(format!(
-                    "{op} does not accept word operands"
+                    "{op} does not accept {other:?} operands"
                 )))
             }
         };
@@ -887,10 +1314,12 @@ fn infer_numeric_nary(
 
 /// Require two operands of a `+`/`*`/`-` node to agree and be `Nat` or `Int`.
 fn unify_numeric(left: Ty, right: Ty, op: &str) -> Result<Ty, TypeError> {
-    if left == Ty::Word || right == Ty::Word {
-        return Err(TypeError::new(format!(
-            "{op} does not accept word operands"
-        )));
+    for ty in [left, right] {
+        if !matches!(ty, Ty::Nat | Ty::Int) {
+            return Err(TypeError::new(format!(
+                "{op} does not accept {ty:?} operands"
+            )));
+        }
     }
     if left != right {
         return Err(TypeError::new(format!(
@@ -934,6 +1363,45 @@ mod tests {
         pairs
             .iter()
             .map(|(name, ty)| ((*name).to_string(), *ty))
+            .collect()
+    }
+
+    /// The canonical key of an expression that is expected to be at or below
+    /// [`ALPHA_VARIABLE_CAP`].  Asserts `alpha_complete` and returns `.key`.
+    fn shape(expr: &ArithmeticExpr) -> String {
+        let key = expr.shape_key();
+        assert!(key.alpha_complete, "expected an exhaustive canonical key");
+        key.require_canonical().expect("canonical key refused");
+        key.key
+    }
+
+    fn bindings(entries: &[(&str, Ty, &str)]) -> HashMap<String, SemanticRole> {
+        entries
+            .iter()
+            .map(|(name, ty, role)| {
+                (
+                    (*name).to_string(),
+                    SemanticRole {
+                        ty: *ty,
+                        role: (*role).to_string(),
+                    },
+                )
+            })
+            .collect()
+    }
+
+    fn nat_bindings(names: &[&str]) -> HashMap<String, SemanticRole> {
+        names
+            .iter()
+            .map(|name| {
+                (
+                    (*name).to_string(),
+                    SemanticRole {
+                        ty: Ty::Nat,
+                        role: (*name).to_string(),
+                    },
+                )
+            })
             .collect()
     }
 
@@ -1094,42 +1562,42 @@ mod tests {
     fn shape_key_is_renaming_invariant() {
         let lhs = parse("a * b + c").expect("lhs");
         let rhs = parse("x * y + z").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn shape_key_distinguishes_structure() {
         let lhs = parse("a * b + c").expect("lhs");
         let rhs = parse("(a + b) * c").expect("rhs");
-        assert_ne!(lhs.shape_key(), rhs.shape_key());
+        assert_ne!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn shape_key_is_commutative() {
         let lhs = parse("a + b").expect("lhs");
         let rhs = parse("b + a").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn shape_key_is_commutative_for_products() {
         let lhs = parse("a * b").expect("lhs");
         let rhs = parse("b * a").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn shared_variables_preserve_commutativity() {
         let a = parse("a + a + b").unwrap();
         let b = parse("a + b + a").unwrap();
-        assert_eq!(a.shape_key(), b.shape_key());
+        assert_eq!(shape(&a), shape(&b));
     }
 
     #[test]
     fn shared_variables_preserve_commutativity_for_products() {
         let lhs = parse("a * b + b * a").expect("lhs");
         let rhs = parse("a * b + a * b").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
@@ -1138,7 +1606,7 @@ mod tests {
         // genuinely alpha-invariant key must equate them.
         let lhs = parse("a + a + b").expect("lhs");
         let rhs = parse("a + b + b").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
@@ -1147,21 +1615,21 @@ mod tests {
         // assignment would fail here; the permutation-minimal form must not.
         let lhs = parse("a * b + c").expect("lhs");
         let rhs = parse("z * y + x").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn shape_key_agrees_on_simple_renaming() {
         let lhs = parse("a + b").expect("lhs");
         let rhs = parse("x + y").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_eq!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
     fn parenthesisation_changes_shape() {
         let lhs = parse("(a + b) * c").expect("lhs");
         let rhs = parse("a * b + c").expect("rhs");
-        assert_ne!(lhs.shape_key(), rhs.shape_key());
+        assert_ne!(shape(&lhs), shape(&rhs));
     }
 
     #[test]
@@ -1170,7 +1638,123 @@ mod tests {
         // spellings must not collapse to the same shape.
         let lhs = parse("lowdigits (a * b + c) p").expect("lhs");
         let rhs = parse("lowdigits (a * b + c) (val p)").expect("rhs");
-        assert_ne!(lhs.shape_key(), rhs.shape_key());
+        assert_ne!(shape(&lhs), shape(&rhs));
+    }
+
+    #[test]
+    fn exhaustive_keys_are_marked_canonical_and_require_canonical_accepts() {
+        let expr = parse("a * b + c").expect("expr");
+        let key = expr.shape_key();
+        assert!(key.alpha_complete);
+        assert!(key.is_canonical());
+        assert_eq!(key.require_canonical(), Ok(key.key.as_str()));
+    }
+
+    #[test]
+    fn over_cap_single_class_is_marked_noncanonical() {
+        // Nine variables all in the same structural class: `9!` exceeds the
+        // refinement budget, so canonicality must not be silently claimed.
+        let expr = parse("a + b + c + d + e + f + g + h + i").expect("expr");
+        let key = expr.shape_key();
+        assert!(!key.alpha_complete);
+        assert!(key.key.starts_with(SHAPE_KEY_NONCANONICAL_PREFIX));
+        assert!(key.require_canonical().is_err());
+    }
+
+    #[test]
+    fn over_cap_partition_refinement_is_complete_when_budget_allows() {
+        // Nine variables with pairwise distinct occurrence counts: every class
+        // has size one, so the within-class enumeration is trivial and the
+        // refined key is canonical.
+        let mut terms: Vec<ArithmeticExpr> = Vec::new();
+        let names = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
+        for (offset, name) in names.iter().enumerate() {
+            for _ in 0..=offset {
+                terms.push(var(name));
+            }
+        }
+        let expr = ArithmeticExpr::Add(terms);
+        let key = expr.shape_key();
+        assert!(key.alpha_complete, "refinement should be complete");
+        assert!(!key.key.starts_with(SHAPE_KEY_NONCANONICAL_PREFIX));
+        assert!(key.require_canonical().is_ok());
+
+        // The same occurrence-count structure over different names has the same
+        // refined key: the refinement is alpha-invariant.
+        let mut renamed_terms: Vec<ArithmeticExpr> = Vec::new();
+        let renamed = ["j", "k", "l", "m", "n", "o", "p", "q", "r"];
+        for (offset, name) in renamed.iter().enumerate() {
+            for _ in 0..=offset {
+                renamed_terms.push(var(name));
+            }
+        }
+        let renamed_expr = ArithmeticExpr::Add(renamed_terms);
+        assert_eq!(key.key, renamed_expr.shape_key().key);
+    }
+
+    #[test]
+    fn semantic_key_keeps_variable_identity_where_shape_key_does_not() {
+        let ab = parse("a - b").expect("ab");
+        let ba = parse("b - a").expect("ba");
+        let xy = parse("x - y").expect("xy");
+
+        // ShapeKey is alpha+AC: all three are the same shape.
+        let shape_ab = shape(&ab);
+        assert_eq!(shape_ab, shape(&ba));
+        assert_eq!(shape_ab, shape(&xy));
+
+        // SemanticKey keeps identities and operand positions.
+        let left_right =
+            |a: &str, b: &str| bindings(&[(a, Ty::Nat, "left"), (b, Ty::Nat, "right")]);
+        let key_ab = ab.semantic_key(&left_right("a", "b")).expect("ab key");
+        let key_ba = ba.semantic_key(&left_right("b", "a")).expect("ba key");
+        let key_xy = xy.semantic_key(&left_right("x", "y")).expect("xy key");
+        assert_ne!(key_ab, key_ba);
+        assert_ne!(key_ab, key_xy);
+
+        // The same expression under identical bindings has an equal key.
+        assert_eq!(key_ab, ab.semantic_key(&left_right("a", "b")).unwrap());
+    }
+
+    #[test]
+    fn semantic_key_includes_word_width_and_val_nodes() {
+        let expr = parse("val x").expect("expr");
+        let w32 = bindings(&[("x", Ty::Word(WordWidth::W32), "src")]);
+        let w64 = bindings(&[("x", Ty::Word(WordWidth::W64), "src")]);
+        assert_ne!(
+            expr.semantic_key(&w32).unwrap(),
+            expr.semantic_key(&w64).unwrap()
+        );
+
+        // `val(word(x))` and `val x` keep the explicit `word` node.
+        let wrapped = parse("val(word(x))").expect("wrapped");
+        let x = bindings(&[("x", Ty::Nat, "src")]);
+        let word_expr = bindings(&[("x", Ty::Word(WordWidth::Unspecified), "src")]);
+        assert_ne!(
+            wrapped.semantic_key(&x).unwrap(),
+            expr.semantic_key(&word_expr).unwrap()
+        );
+    }
+
+    #[test]
+    fn semantic_key_rejects_missing_duplicate_and_mismatched_bindings() {
+        let expr = parse("a - b").expect("expr");
+
+        let missing = bindings(&[("a", Ty::Nat, "left")]);
+        let err = expr.semantic_key(&missing).expect_err("missing binding");
+        assert!(err.message.contains("missing semantic binding"));
+
+        let duplicate = bindings(&[("a", Ty::Nat, "same"), ("b", Ty::Nat, "same")]);
+        let err = expr.semantic_key(&duplicate).expect_err("duplicate role");
+        assert!(err.message.contains("duplicate semantic role"));
+
+        let mismatched = bindings(&[("a", Ty::Int, "left"), ("b", Ty::Nat, "right")]);
+        let err = expr.semantic_key(&mismatched).expect_err("type mismatch");
+        assert!(err.message.contains("binding type mismatch"));
+
+        let empty_role = bindings(&[("a", Ty::Nat, ""), ("b", Ty::Nat, "right")]);
+        let err = expr.semantic_key(&empty_role).expect_err("empty role");
+        assert!(err.message.contains("empty semantic role"));
     }
 
     #[test]
@@ -1183,8 +1767,8 @@ mod tests {
     #[test]
     fn word_arithmetic_with_val_is_word() {
         let expr = parse("word(8 * val idx)").expect("should parse");
-        let vars = env(&[("idx", Ty::Word)]);
-        assert_eq!(expr.infer_type(&vars), Ok(Ty::Word));
+        let vars = env(&[("idx", Ty::Word(WordWidth::W64))]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Word(WordWidth::Unspecified)));
     }
 
     #[test]
@@ -1202,6 +1786,37 @@ mod tests {
     }
 
     #[test]
+    fn word_of_nat_is_unspecified_width() {
+        let expr = parse("word(x)").expect("should parse");
+        let vars = env(&[("x", Ty::Nat)]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Word(WordWidth::Unspecified)));
+    }
+
+    #[test]
+    fn word_of_word_is_rejected() {
+        let expr = parse("word(word(x))").expect("should parse");
+        let vars = env(&[("x", Ty::Nat)]);
+        let err = expr.infer_type(&vars).expect_err("word of word");
+        assert!(err.message.contains("natural-number operand"));
+    }
+
+    #[test]
+    fn word_of_negation_is_rejected() {
+        let expr = parse("word(-x)").expect("should parse");
+        let vars = env(&[("x", Ty::Int)]);
+        let err = expr.infer_type(&vars).expect_err("word of negation");
+        assert!(err.message.contains("natural-number operand"));
+    }
+
+    #[test]
+    fn word_of_integer_is_rejected() {
+        let expr = parse("word(x)").expect("should parse");
+        let vars = env(&[("x", Ty::Int)]);
+        let err = expr.infer_type(&vars).expect_err("word of int");
+        assert!(err.message.contains("natural-number operand"));
+    }
+
+    #[test]
     fn integer_addition_is_integer() {
         let expr = parse("x + y").expect("should parse");
         let vars = env(&[("x", Ty::Int), ("y", Ty::Int)]);
@@ -1212,6 +1827,13 @@ mod tests {
     fn word_addition_is_rejected() {
         let expr = parse("word(x) + word(y)").expect("should parse");
         let vars = env(&[("x", Ty::Nat), ("y", Ty::Nat)]);
+        assert!(expr.infer_type(&vars).is_err());
+    }
+
+    #[test]
+    fn boolean_operand_in_arithmetic_is_rejected() {
+        let expr = parse("x + y").expect("should parse");
+        let vars = env(&[("x", Ty::Bool), ("y", Ty::Nat)]);
         assert!(expr.infer_type(&vars).is_err());
     }
 

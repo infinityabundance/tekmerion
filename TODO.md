@@ -16947,3 +16947,164 @@ memory gate or an authorisation decision.
   CHANGELOG/README claims only with measured numbers. **Done for this intake:** staging is pushed
   through the conservation commit; `main` is unchanged; README/CLAIMS carry the measured 108/255
   structural and 0/255 evidence-key numbers, with the honest scope.
+
+# T11.59 — Intake 2026-12-08 (XCII.364 follow-up: semantic identity, evidence authenticity, Go/HOL, Montgomery calculus)
+
+## T11.59.0 — Facts of record (no action)
+- Reviewed HEAD `223315b`; the tree also contains `99d5970`/`eb8bb6b` (discovered N·Q and the
+  unified conservation fold). 255/898 accepted; 108/255 structural is a **scoped** measured
+  count; Go 607,656 assembly executions with 0 mismatches; memory 99–103 GiB with the editor at
+  ~0.83 GiB; composite evidence 0/255; discovered obligations 1; x86 `madd` capped at 12 GiB.
+
+## T11.59.1 — P0: separate shape retrieval from semantic identity
+- [x] **T11.59.1.1** Make `shape_key` fail closed above `ALPHA_VARIABLE_CAP`: return a marked
+  non-canonical key (`alpha_complete: false` or equivalent) and make every consumer refuse to
+  draw a conclusion (dedup, signature bank, novelty/contamination, constructor selection).
+  **Done.** `shape_key()` returns `ShapeKey { key, alpha_complete }`; above the cap the key is
+  prefixed `~noncanonical~` and `require_canonical()` returns `Err`; all tests assert the flag.
+- [x] **T11.59.1.2** Introduce two identities: `ShapeKey` for candidate retrieval only, and
+  `SemanticKey` binding types, scoped argument bindings and operand roles (`a-b` vs `b-a`,
+  div/mod, Montgomery positional roles). A shape match retrieves; only a semantic match binds.
+  **Done.** `semantic_key(&HashMap<String, SemanticRole>)` keeps names/roles/types/positions;
+  tests show `a-b`/`b-a` and `a-b`/`x-y` share ShapeKey but differ in SemanticKey.
+- [ ] **T11.59.1.3** Replace the Boolean `madd` predicate with a structured `MaddMatch`
+  (`lhs`, `rhs`, `accumulator`, `destination`, `limb_count`, `result_relation`) over actual
+  scoped typed values; a match opens an obligation, it does not discharge one.
+- [ ] **T11.59.1.4** Parse the whole postcondition and find `lowdigits` in the tree, rather than
+  scanning for the first `lowdigits (` in flat text; validate digit count, destination and the
+  returned carry relationship.
+- [x] **T11.59.1.5** Replace factorial enumeration in production with partition refinement /
+  bounded canonical labelling for interchangeable variables; keep exhaustive enumeration as a
+  test oracle; return an explicit incomplete/unknown result when the budget is exhausted.
+  **Done.** Variables are classified by structural occurrence contexts; only within-class
+  relabellings are enumerated; exceeding `ALPHA_REFINEMENT_BUDGET` yields `alpha_complete: false`.
+  Tests cover 9 variables in one class (non-canonical) and 9 singletons (complete).
+
+## T11.59.2 — P0: word coercion typing and widths
+- [x] **T11.59.2.1** Require `word : num -> N word` explicitly: reject `word(word(x))`,
+  `word(-x)` and `word` of a signed integer; add those regressions. **Done.** `word(e)` requires
+  `e: Nat`; `word(word(x))`, `word(-x)` and `word(x:Int)` are `TypeError`s; tests added.
+- [x] **T11.59.2.2** Evolve `Ty` to `Nat | Int | Word(WordWidth) | Bool` with 32/64 widths,
+  explicit coercion/operator typing, and tests for truncation/partial-register semantics.
+  **Done.** `WordWidth { W32, W64, Unspecified }` and `Ty::Bool` added; `Word`/`Val` coercion
+  rules are explicit; width-aware tests added.
+
+## T11.59.3 — P0: evidence authenticity and dependency-addressed identity
+- [ ] **T11.59.3.1** Separate key **consistency** from **authenticity**: recompute the key from
+  the ten components and refuse a supplied well-formed hash that does not match; a name+hash
+  table alone must never admit.
+- [ ] **T11.59.3.2** Preserve both `observation_sha256` (canonical structured verdict) and
+  `transcript_sha256` (actual captured execution record).
+- [ ] **T11.59.3.3** Exhaustively schema-validate the frozen descriptor and verify every artifact
+  hash against its bytes before adjudication; an incomplete dependency inventory is a refusal.
+- [ ] **T11.59.3.4** Replace the globally coupled ledger digest with a dependency-addressed graph:
+  `K_proof = H(A,S,C,K,D)`, `K_observation = H(K_proof,T,V)`,
+  `K_collection = MerkleRoot(O_1..O_n)`; an unrelated append must not change `K_proof`.
+- [ ] **T11.59.3.5** Demonstrate one fully bound end-to-end adjudication (executable, statement,
+  constructor, kernel environment, dependency closure, actual transcript), then re-adjudicate the
+  255 rows with identities recorded at adjudication time; target 255/255, no relaxed standard.
+- [ ] **T11.59.3.6** Update CLAIMS only with measured numbers; admission stays 0 until re-run.
+
+## T11.59.4 — P0: x86 `madd` (timeboxed, 32G diagnostic decision)
+- [ ] **T11.59.4.1** Record a 32G-cap decision and run **one** diagnostic attempt; report
+  hypotheses/term size/peak and distinguish a ~15 GB need from unbounded growth. A cap is a result.
+- [ ] **T11.59.4.2** Bind each memory-operand read to a fresh variable before stepping, or split
+  a memory-operand instruction into a load plus the register form.
+- [ ] **T11.59.4.3** Certify the diagonal product index
+  `P_j = Σ_{u+v=j, u<m, v<n} a_u b_v`; a matching-index product `Σ a_k b_k` is a semantic defect.
+- [ ] **T11.59.4.4** Prove `c4 = 0` from the column-sum bound, reusing the ARM proof, and add the
+  conjunct to the x86 inner summary; do not rebuild it.
+- [ ] **T11.59.4.5** Introduce stable mathematical digits (`A_u = bigdigit(A,u)`) with certified
+  memory bindings; run the A/B/C/D representation experiment (current, digits, digits+c4,
+  digits+c4+retention) measuring peak memory, term size, inferences, time and closure.
+- [ ] **T11.59.4.6** If it does not close, park it with the blockers written down; no further
+  rendering-only cycles.
+
+## T11.59.5 — P0/P1: Montgomery calculus and discovery
+- [ ] **T11.59.5.1** Admit `NSUM_LMUL` as a decoded library fact and factor
+  `Σ B^k(d·m_k)` to `d·(Σ B^k m_k)`.
+- [ ] **T11.59.5.2** Add the loop-invariant modulus `N` to the coefficient ring (polynomials in
+  `B` and `N`), so the outer residual exposes `N·Q`; run the `Z + W·C − N·Q = X` candidate.
+- [ ] **T11.59.5.3** Label the discovered fold at its construction site and kernel-check both
+  folds under strict mode so the ledger records the discovery.
+- [ ] **T11.59.5.4** Fix the weighted telescoping defect: a unit-ratio pair inside a radix-weighted
+  sum is **not** `a_N−a_0`; implement
+  `B^{N-1}a_N − a_0 − (B−1)Σ_{i=1}^{N-1}B^{i-1}a_i`, correct
+  `a_true_carried_value_still_telescopes`, and certify the general `ρ c_{i+1}−c_i=f_i`,
+  `w_{i+1}=ρ w_i` recurrence.
+- [ ] **T11.59.5.5** Harden `WeightedSumGhost`: reject non-unit index steps, separate prefix from
+  terminal extent, check the complete residual and competing contributions, preserve coefficient
+  magnitude/radix power/sign, allocate fresh scoped names, and carry an exact residual-cancellation
+  certificate `D_T(I+ΔI)=0`.
+- [ ] **T11.59.5.6** Complete the outer composition: prove multiplier invariance
+  (`∀k<K, d_k=d`) from reaching definitions/frame, establish source/destination/shift/iteration
+  positional correspondence, encode branch path conditions, and eliminate boundary quantities by
+  exact coefficient-driven elimination.
+- [ ] **T11.59.5.7** Target the invariant `B^j T_j = A_j + n Q_j`, `Q_0=0`,
+  `Q_{j+1}=Q_j+B^j d_j`, `0≤Q_j<B^j`, plus the final correction; separate arithmetic, range,
+  memory and control-flow certificates until composition.
+- [ ] **T11.59.5.8** Only call a family "discovered" when the mechanism produced it; do not label a
+  hand-supplied invariant. If the outer candidate emerges, move discovered 1→2.
+
+## T11.59.6 — P1: external Go verification
+- [ ] **T11.59.6.1** Build the standard library `bigmod` package with the pinned toolchain, extract
+  `addMulVVW1024`'s body, and confirm its 902 bytes equal the scratch body (relocations aside);
+  bind the upstream symbol and object hash.
+- [ ] **T11.59.6.2** Decode the 902 bytes in the s2n-bignum x86 HOL model, including VEX
+  `MULX`/`ADCX`/`ADOX`, and write the ABI0 specification from the stack frame.
+- [ ] **T11.59.6.3** Publish the reproducible harness/input generator and an immutable prospective
+  freeze/timestamp; distinguish the frozen engine from the scratch build.
+- [ ] **T11.59.6.4** Run the generic path first (straight-line closure of code with no human HOL
+  proof), then ADX as the discovery test; capture the exact hashed binary.
+- [ ] **T11.59.6.5** Recover the ADX distributed carry `c_{i+1}=h_i+F_i+O_i` and the combined
+  recurrence automatically; derive `c_i≤y<B`; do not encode the formula and label it discovered.
+- [ ] **T11.59.6.6** ARM64: teach the four-limb unrolled window (`Σ_{j<4} B^j r_{i+j}+B^4 c_{i+4}
+  = Σ B^j(z_{i+j}+x_{i+j}y)+c_i`); execute the differential if possible, otherwise static +
+  formal; add a certified Go ABI adapter and an aliasing contract.
+- [ ] **T11.59.6.7** Record the nine-case matrix; engine columns may be "not run" only with the
+  reason.
+
+## T11.59.7 — P1: decoder unrolled bodies and stronger mutation evidence
+- [ ] **T11.59.7.1** Teach the decoder a loop body of `k` copies of the step, with the invariant
+  stepping by `W^k`; apply first to the exposed analogues, then Go `math/big` `loop4`, ARM64
+  four-word windows and SLOTHY output.
+- [ ] **T11.59.7.2** Fix the partial-unroll fixture's inconsistent exit target (`0x6 → 22` while the
+  return is at `0x4c`); only count a transformation after its semantics/ABI are established.
+- [ ] **T11.59.7.3** Build the stronger mutation pipeline: original routine → semantics-preserving
+  transform (register allocation, scheduling, unrolling) → independent equivalence adjudication
+  → frozen constructor → kernel-checked transformed binary.
+- [ ] **T11.59.7.4** Grow the generated mutation sample beyond 7 and report acceptance rates with
+  denominators.
+
+## T11.59.8 — P1: structural dispatch, measured honestly
+- [ ] **T11.59.8.1** Run a full re-emission with all remaining 147 text-keyed sites disabled and
+  confirm the 108 still emit unchanged; only that measured number may replace the scoped 108.
+- [ ] **T11.59.8.2** Distinguish Level 1 (operation-token independence), Level 2 (specification
+  spelling independence) and Level 3 (implementation independence); do not claim more than measured.
+- [ ] **T11.59.8.3** Convert the remaining classifiers one family per commit through the AST, with
+  a byte-identical golden and a renaming/ABI gate each time.
+
+## T11.59.9 — P1: construction split and discovery causality
+- [ ] **T11.59.9.1** Label the construction split "certificate-ledger obligations only" or widen
+  it to every obligation in every emitted proof; reconcile `templated: 0` with XCII.333's
+  muladd10 `certified-template=1, templated=5`.
+- [ ] **T11.59.9.2** Add obligation-local adjudication and matched discovery-ablation controls;
+  never inflate `discovered` by relabelling.
+
+## T11.59.10 — P1: strategic gates and prospective evaluation
+- [ ] **T11.59.10.1** G0 trust: one complete bound lifecycle, executable checker guarantee
+  `check(b,s,c)=Accept ⇒ Valid_M(b,s)`, Aeneas for pure checker/admission functions.
+- [ ] **T11.59.10.2** G1 arithmetic (x86 `madd`), G2 Montgomery, G3 Go, G4 prospective ≥100 unseen
+  targets after freeze, G5 one industrial flagship; each with an executable acceptance criterion.
+- [ ] **T11.59.10.3** Pre-register the controlled arms A–G, datasets, budgets and statistics; report
+  every refusal/timeout/failure; measure construction success, time, memory, inferences, kernel
+  calls, certificate size and human interventions.
+- [ ] **T11.59.10.4** Evaluate the certificate-backend route for agentic provers; send the
+  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer.
+- [ ] **T11.59.10.5** Add relational/constant-time, NTT/finite-field and multi-domain obligations
+  as future theory families; do not force them into the scalar conservation potential.
+
+## T11.59.11 — Housekeeping
+- [ ] **T11.59.11.1** Re-adjudication, dynamic structural run and Go work are no longer memory-gated
+  (99–103 GiB available, editor ~0.83 GiB); record `free -g` before every capped run.
+- [ ] **T11.59.11.2** `main` remains behind `staging`; push after every verified task.
