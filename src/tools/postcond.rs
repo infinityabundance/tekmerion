@@ -1390,21 +1390,6 @@ mod tests {
             .collect()
     }
 
-    fn nat_bindings(names: &[&str]) -> HashMap<String, SemanticRole> {
-        names
-            .iter()
-            .map(|name| {
-                (
-                    (*name).to_string(),
-                    SemanticRole {
-                        ty: Ty::Nat,
-                        role: (*name).to_string(),
-                    },
-                )
-            })
-            .collect()
-    }
-
     #[test]
     fn parses_lowdigits_with_val_count() {
         let expr = parse("lowdigits (a * b + c) (val p)").expect("should parse");
