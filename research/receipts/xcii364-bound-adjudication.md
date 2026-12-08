@@ -772,3 +772,262 @@ the event and construction binaries at capture time), 222
 `research/axis-a/construction-binaries.csv`; git-ignored preserved copies under
 `.bench/historical-binaries/`. Not changed: the captured transcripts, answers,
 statements, `evidence-dimensions.csv`, `evidence-keys.csv`, `src/**`.
+
+---
+
+## 10. T11.61.3 — helper classification of the 33 refusals (2026-12-08 UTC)
+
+**Base:** `staging` @ `133900c`; this follow-up is uncommitted.
+**Tasks:** T11.61.3.1 (extract the missing helper of every refusal), T11.61.3.2
+(locate and classify each helper), T11.61.3.3 (re-adjudicate any allowed
+helper), T11.61.3.4 (manifest, regenerated tables, receipt).
+
+### 10.1 Inputs
+
+`research/axis-a/observations/index.json` reports `processed 255`,
+`admitted 222`, `refused 33`. Every one of the 33 `refusal.json` records names a
+single `Unbound value <symbol>`; the target and symbol are therefore read from
+the record, not guessed. The pinned s2n-bignum tree is `.bench/s2n-bignum` at
+commit `5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240` (966 commits of history
+available), so each defining file and introducing commit can be attributed.
+Each record stops at the first unbound symbol; the extraction is the recorded
+symbol per task. Any further symbol behind it lives in the same target-local
+`proofs/<base>.ml` and cannot change the classification or the admission count.
+
+### 10.2 Extraction
+
+33 refusal rows, 33 `(task, helper)` pairs; some helpers are shared.
+
+| helper | kind | rows | arm | x86 |
+|---|---|---|---|---|
+| `BIGNUM_FROMBEBYTES_4_CORRECT` | prove | 4 | 2 | 2 |
+| `BIGNUM_FROMBEBYTES_6_CORRECT` | prove | 4 | 2 | 2 |
+| `BIGNUM_FROMLEBYTES_4_CORRECT` | prove | 4 | 2 | 2 |
+| `BIGNUM_FROMLEBYTES_6_CORRECT` | prove | 4 | 2 | 2 |
+| `mmlemma` | prove | 3 | 3 | 0 |
+| `swlemma` | WORD_RULE | 5 | 0 | 5 |
+| `BIGNUM_FROM_MEMORY_LT_P521` | prove | 2 | 2 | 0 |
+| `p256k1redlemma` | prove | 2 | 2 | 0 |
+| `lemma1` | prove | 2 | 2 | 0 |
+| `WORD_NEGMODINV_SEED_LEMMA_16` | prove | 2 | 1 | 1 |
+| `ADK_36_TAC` | tactic | 1 | 1 | 0 |
+
+### 10.3 Classification
+
+The brief's two classes are: **allowed/general** — a general library lemma, or a
+definition that can be re-authored / independently proved without reading the
+target's own proof; **forbidden/target-local** — a `prove` / `WORD_RULE` /
+tactic defined in the target's own `proofs/<base>.ml`.
+
+For every one of the 33, the missing symbol's only definition is a
+`let <symbol> = …` in the target's own `proofs/<base>.ml`. Searches for each
+symbol in the shared library return nothing:
+
+```
+$ for sym in BIGNUM_FROMBEBYTES_4_CORRECT BIGNUM_FROMLEBYTES_4_CORRECT mmlemma \
+      swlemma p256k1redlemma lemma1 lemma2 ADK_36_TAC BIGNUM_FROM_MEMORY_LT_P521 \
+      WORD_NEGMODINV_SEED_LEMMA_16; do
+    grep -rn "let $sym\b" common/ arm/proofs/base.ml x86/proofs/base.ml; done
+(no output for every symbol)
+```
+
+and the defining lines are `prove` / `WORD_RULE` / tactic, never
+`new_definition`:
+
+| defining file | helper | form | introducing commit (s2n-bignum) |
+|---|---|---|---|
+| `arm/proofs/bignum_bigendian_4.ml`, `x86/proofs/bignum_bigendian_4.ml` | `BIGNUM_FROMBEBYTES_4_CORRECT` | `time prove` | `96ced4b2` (2021-10-28) |
+| `arm/proofs/bignum_bigendian_6.ml`, `x86/proofs/bignum_bigendian_6.ml` | `BIGNUM_FROMBEBYTES_6_CORRECT` | `time prove` | `96ced4b2` (2021-10-28) |
+| `arm/proofs/bignum_littleendian_4.ml`, `x86/proofs/bignum_littleendian_4.ml` | `BIGNUM_FROMLEBYTES_4_CORRECT` | `time prove` | `96ced4b2` (2021-10-28) |
+| `arm/proofs/bignum_littleendian_6.ml`, `x86/proofs/bignum_littleendian_6.ml` | `BIGNUM_FROMLEBYTES_6_CORRECT` | `time prove` | `96ced4b2` (2021-10-28) |
+| `arm/proofs/bignum_montmul_p384_alt.ml`, `arm/proofs/bignum_montsqr_p384_alt.ml` | `mmlemma` | `prove` | `0060c2ab` (2022-01-24) |
+| `arm/proofs/bignum_montmul_p521_alt.ml`, `arm/proofs/bignum_montsqr_p521_alt.ml` | `BIGNUM_FROM_MEMORY_LT_P521` | `prove` | `290f01e4` (2022-02-05) |
+| `arm/proofs/bignum_mul_6_12.ml` | `ADK_36_TAC` | tactic | `pre-existing` |
+| `arm/proofs/bignum_mul_p256k1_alt.ml`, `arm/proofs/bignum_sqr_p256k1_alt.ml` | `p256k1redlemma` | `prove` | `9682bf92` (2021-12-24) |
+| `arm/proofs/bignum_shl_small.ml`, `arm/proofs/bignum_shr_small.ml` | `lemma1` | `prove` | `pre-existing` |
+| `arm/proofs/word_negmodinv.ml`, `x86/proofs/word_negmodinv.ml` | `WORD_NEGMODINV_SEED_LEMMA_16` | `prove` | `pre-existing` |
+| `x86/proofs/bignum_montmul_p384.ml`, `x86/proofs/bignum_montsqr_p384.ml`, `x86/proofs/bignum_montsqr_p384_alt.ml` | `swlemma` | `WORD_RULE` | `pre-existing` |
+| `x86/proofs/bignum_montmul_p384_alt.ml` | `swlemma` | `WORD_RULE` | `0060c2ab` (2022-01-24) |
+
+`pre-existing` means the definition is already present in the earliest tracked
+revision of that file (git `-S` finds no introducing change under `--follow`).
+None is a `new_definition`, and none is a general library lemma from `common/`
+or `base.ml`. The classification is therefore:
+
+| class | rows |
+|---|---|
+| allowed/general | **0** |
+| forbidden/target-local | **33** |
+
+By kind: **prove 27, `WORD_RULE` 5, tactic 1**. By architecture: **arm 19,
+x86 14**.
+
+### 10.4 Exact reason each forbidden helper cannot be supplied
+
+* **`BIGNUM_FROMBEBYTES_4/6_CORRECT`, `BIGNUM_FROMLEBYTES_4/6_CORRECT`** (16
+  rows) — each is a program-correctness theorem (`time prove`) of the *same
+  machine code's* other byte-order entry point, with the target's own
+  `aligned_bytes_loaded …_mc` and memory effects in its statement. Supplying it
+  is loading the target's own upstream program proof, which the sealed boundary
+  forbids; it is not a constant and not a general library lemma.
+* **`mmlemma`** (3 rows) — an arithmetic reduction lemma, but defined by
+  `prove` in the target's own `proofs/<base>.ml`. Under the brief's rule a
+  `prove` in that file is target-local; the target's proof file is not on the
+  load path and may not be read to re-author it.
+* **`swlemma`** (5 rows) — a word identity defined by `WORD_RULE` in the
+  target's own `x86/proofs/<base>.ml`; target-local for the same reason.
+* **`p256k1redlemma`, `lemma1`, `BIGNUM_FROM_MEMORY_LT_P521`,
+  `WORD_NEGMODINV_SEED_LEMMA_16`** (8 rows) — pure arithmetic/bit facts, but
+  each is a `prove` in the target's own `proofs/<base>.ml`; the brief classifies
+  that form as target-local, and its only definition lives inside the target's
+  upstream proof file.
+* **`ADK_36_TAC`** (1 row) — a proof tactic defined in the target's own
+  `arm/proofs/bignum_mul_6_12.ml`; a tactic is explicitly target-local.
+
+Stated plainly: several of these (e.g. `mmlemma`, `swlemma`, `lemma1`,
+`p256k1redlemma`, `BIGNUM_FROM_MEMORY_LT_P521`,
+`WORD_NEGMODINV_SEED_LEMMA_16`) are *semantically* general arithmetic facts.
+They are *syntactically* `prove`/`WORD_RULE` definitions inside the target's own
+proof file, which is exactly the forbidden class in the brief. Only constants
+(`new_definition`, as `n_256`/`n_384`) or lemmas already present in the shared
+library qualify as allowed; there are none among the 33.
+
+### 10.5 Re-adjudication
+
+Because the allowed set is empty, no helper was re-authored, no `--extra-module`
+module was compiled, and no capture was run. **No row was newly admitted.** No
+target's upstream proof was placed on any load path. No proof ran, so the 12 G
+cap was not needed.
+
+### 10.6 Commands and measured output
+
+The manifest is generated from the 33 `refusal.json` records and the pinned tree
+(no hand-typed rows):
+
+```
+$ python3 - <<'PY' … persist research/axis-a/evidence-refusals.csv … PY
+wrote research/axis-a/evidence-refusals.csv rows 33 pin 5e0fc782ae6d
+by_class Counter({'forbidden/target-local': 33})
+by_kind Counter({'prove': 27, 'WORD_RULE': 5, 'tactic': 1})
+by_arch Counter({'arm': 19, 'x86': 14})
+by_helper Counter({'swlemma': 5, 'BIGNUM_FROMBEBYTES_4_CORRECT': 4, …})
+$ sha256sum research/axis-a/evidence-refusals.csv
+5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887  research/axis-a/evidence-refusals.csv
+```
+
+Strict admission over the bound records:
+
+```
+$ python3 tools/evidence_dimensions.py --admit-strict research/axis-a/observations
+admission_mode strict (every mandatory component present, recomputed, bytes verified)
+observations 222
+admitted 222
+…
+refused 0
+engine_live_bytes mismatch=222 unknown=0 (construction pin retained; not a K_proof input)
+# exit 0
+```
+
+Consistency admission over the emitted table (a projection has no byte paths):
+
+```
+$ python3 tools/evidence_dimensions.py --check-admission research/axis-a/evidence-keys.csv
+admission_mode consistency (partial/historical schemas allowed; not a strict proof identity)
+observations 255
+admitted 222
+refused 33
+# exit 1 (the 33 refused rows are name-only: evidence-key-unavailable)
+```
+
+The recorded emitter binaries had been rebuilt since the last capture
+(`905e876a…` / `f01a3162…`). The preserved historical emitters were restored
+(`c31578c0…` / `1f7170b5…`, verified by `sha256sum`) before the fold, exactly as
+§9.4 documents, so `currently_reproducible` stays revision-bound rather than
+becoming `unknown`:
+
+```
+$ git -C .bench/s2n-bignum rev-parse HEAD
+5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240
+
+$ sha256sum target/debug/emit target/debug/emit_x86
+c31578c0…  target/debug/emit
+1f7170b5…  target/debug/emit_x86
+
+$ python3 tools/evidence_dimensions.py --bound-observations research/axis-a/observations
+wrote …/research/axis-a/evidence-dimensions.csv
+wrote …/research/axis-a/evidence-keys.csv
+rows 255
+currently_reproducible: yes=211 no=44 unknown=0
+evidence_key: available=222 unavailable=33
+proof_key: available=222 unavailable=33
+construction_key: available=222 unavailable=33
+observation_key: available=222 unavailable=33
+collection_key: unknown reason=unavailable-observation-key n=255 type=ordered-log
+evidence_key_admitted 222 refused 33
+bound_observations: used=222 unavailable=0 current_artifact_superseded=29
+freeze_authenticity: yes
+bindings: statement=255/255 executable=255/255 certificate=240/255 semantics=255/255 dependencies=255/255 target_manifest=255/255 kernel=222/255 engine=222/255 configuration=222/255 ledger=255/255 observation=255/255 transcript=222/255 verdict=255/255
+# exit 0
+```
+
+Self-tests:
+
+```
+$ python3 tools/current_evidence.py --self-test
+self-test ok: 75 cases
+$ python3 tools/evidence_dimensions.py --self-test
+self-test ok: 72 cases
+```
+
+Resources (no proof ran):
+
+```
+$ free -g
+              total        used        free      shared  buff/cache   available
+Mem:             125          27          50           0          46          98
+Swap:            125          30          94
+$ df -h /mnt/1tb_kingston/Tekmerion
+/dev/nvme1n1p1  1.3T  1.2T  118G  91% /mnt/1tb_kingston
+```
+
+### 10.7 Counts and regenerated tables
+
+| quantity | measured |
+|---|---|
+| refusal records classified | **33** |
+| allowed/general | **0** |
+| forbidden/target-local | **33** |
+| newly admitted rows | **0** |
+| bound total (`K_proof`/`K_construction`/`K_observation` available) | **222** |
+| unavailable | **33** |
+| strict record admission | **222 admitted / 0 refused** |
+| consistency admission (table) | **222 admitted / 33 refused** |
+
+The two regenerated tables are **byte-identical to HEAD** (`git diff --stat`
+lists no change for `evidence-dimensions.csv` or `evidence-keys.csv`); the fold
+did not move any measured row.
+
+### 10.8 Honest scope
+
+**Established:** all 33 refusals are enumerated with task, missing helper,
+defining file, form, and introducing commit; every one is a
+`prove`/`WORD_RULE`/tactic defined in the target's own `proofs/<base>.ml`, and
+none is a constant definition or a shared-library lemma; the bound total remains
+**222**, strict record admission is **222 / 0**, and **no** row was newly
+admitted.
+
+**Not established / not claimed:** **255 / 255**. All 33 remain refused because
+the allowed set is empty; admitting them would require loading a proof that
+exists only in the target's own upstream file, which the sealed boundary
+forbids. `K_collection` remains `unknown` (33 observation keys missing).
+`currently_reproducible` is **211 yes / 44 no / 0 unknown** with the recorded
+emitters restored.
+
+### 10.9 Files
+
+New: `research/axis-a/evidence-refusals.csv` (33 rows, sha256
+`5d9d3941…`). Appended: this receipt. Regenerated but unchanged:
+`research/axis-a/evidence-dimensions.csv`, `research/axis-a/evidence-keys.csv`.
+Not changed: `TODO.md`, `src/**`, `tools/re_adjudicate.py`, and any
+`research/axis-a/observations/**` record (no row was re-adjudicated). No target's
+upstream proof was read into a capture.
