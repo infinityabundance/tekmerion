@@ -327,7 +327,11 @@ The wrapper refuses to start if an allow path is inside a deny path. It runs the
 user-namespace mount view (`bwrap --unshare-all --die-with-parent --cap-drop ALL`): the network, PID
 and IPC namespaces are dropped, the allow paths are the only ones mounted, and each deny path is
 overwritten with `/dev/null` inside the view. A barrier log (JSON) is written and committed with the
-run; a registered run without its barrier log is void.
+run; a registered run without its barrier log is void. Since XCII.359 the wrapper **creates and
+validates the log before launching the command** — if the log cannot be written or parsed the command
+does not run (exit 4) — and `--registered` **requires** `TEKMERION_BWRAP_SHA256` to equal the resolved
+`bwrap` digest (exit 3 otherwise, command not run). The post-run log update records the command's real
+`exit_status`; a failure to record it is surfaced as a non-zero exit.
 
 **What it does and does not do.** It enforces reachability at the process level without root. It is
 not a host-level sandbox: a root process outside the namespace can still read anything. It records
@@ -335,9 +339,11 @@ the **reachable set**, not a trace of every `open`; `strace` is not installed on
 per-open access log is not available. The reachable-set log is the exposure measure the protocol can
 actually produce here, and it is stronger than a prose rule.
 
-**Verified controls (XCII.352).** `cat` of an allowed file succeeds; `cat` of a denied file is
-`Permission denied`; an allow path inside a deny path exits 2; a read-write work directory can be
-written and read back.
+**Verified controls (XCII.352, extended XCII.359).** `cat` of an allowed file succeeds; `cat` of a
+denied file is `Permission denied`; an allow path inside a deny path exits 2; a read-write work
+directory can be written and read back. XCII.359 adds: a missing `--log` exits 2; `--registered`
+without the pin exits 3; a wrong pin exits 3; an uncreatable log exits 4 with the command not run;
+the command's own non-zero status is passed through and recorded.
 
 ## 16. Same-operation relation for Montgomery, and the development barrier (XCII.356)
 
@@ -356,8 +362,9 @@ This is recorded now, before the route closes, so the label cannot be chosen aft
 development, when a worker read a sibling proof. §15's wrapper is mandatory for the registered run;
 it is also required for any development session that touches a Pilot B or Go target, or the
 sibling of a sealed target. The barrier log is now **mandatory** (the wrapper refuses to run
-without `--log`), records the `bwrap` binary digest and the command's exit status, and can be pinned
-with `TEKMERION_BWRAP_SHA256`. A development session that cannot produce a barrier log must not be
+without `--log`), records the `bwrap` binary digest and the command's exit status, and a registered
+run requires the pin (`--registered` + `TEKMERION_BWRAP_SHA256`, XCII.359). A development session that
+cannot produce a barrier log must not be
 treated as exposure-free.
 
 **What this does not change.** The 12 targets, the manifest, the endpoint and the strata are
