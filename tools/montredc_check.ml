@@ -284,6 +284,32 @@ let MONT_FOLD_N = prove
      `c:num->num` ; `cin:num` ; `n:num`] MONT_FOLD_N_AUX));;
 
 (* ------------------------------------------------------------------------- *)
+(* D5: the constant-factor law over a weighted positional sum.                 *)
+(*                                                                            *)
+(* The outer Montgomery pass re-uses the inner fold's modulus sum: each pass   *)
+(* p contributes `N * d p`, and the outer positional weight is `B^p`.  Summing *)
+(* the passes factors the loop-invariant modulus out of the sum,              *)
+(*                                                                            *)
+(*   nsum {k | k < n} (\k. w k * (c * f k))                                    *)
+(*     = c * nsum {k | k < n} (\k. w k * f k).                                *)
+(*                                                                            *)
+(* With `w k = B EXP k`, `f p = d p` and `c = N` this is the discovered bridge *)
+(* `N * Q`, `Q = nsum {p | p < n} (\p. B EXP p * d p)`.  It is the generic law, *)
+(* not a Montgomery-specific identity; `MONT_FOLD_N` already carries the       *)
+(* inner-index instance (`d * nsum ... m`).                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let MONT_OUTER_FACTOR = prove
+ (`!c (w:num->num) (f:num->num) n:num.
+     nsum {k | k < n} (\k. w k * (c * f k))
+     = c * nsum {k | k < n} (\k. w k * f k)`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THENL
+   [ REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; MULT_CLAUSES] ;
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; BETA_THM] THEN
+     ASM_REWRITE_TAC[] THEN
+     CONV_TAC NUM_RING ]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
 
@@ -292,6 +318,7 @@ let montredc_theorems = [
   ("MONT_STEP", MONT_STEP);
   ("MONT_CARRY_BOUND", MONT_CARRY_BOUND);
   ("MONT_FOLD_N", MONT_FOLD_N);
+  ("MONT_OUTER_FACTOR", MONT_OUTER_FACTOR);
 ];;
 
 List.iter (fun (name, th) ->
