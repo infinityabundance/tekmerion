@@ -176,3 +176,35 @@ this document.
 > exact bytes that are bound to the object and (where present) the statement. The constructor is
 > untrusted; the evidence lifecycle is audited; the executing checker refinement, the benchmark
 > prefix's `CHEAT_TAC`, and the sealed generalisation claim remain open and are stated above.
+
+---
+
+## 9. Constructor, checker, and admission manager are three different trust surfaces
+
+A single phrase like "the Rust code is unverified" hides three distinct failure modes. They are
+listed separately because their consequences are not the same.
+
+| Component | Binaries / tools | Failure mode | Consequence | Current assurance |
+| --- | --- | --- | --- | --- |
+| **Constructor** | `emit`, `emit_x86` | emits a malformed, incomplete, or wrong proof | the kernel rejects it; no false theorem is admitted | unverified by design; the kernel is the authority |
+| **Checker / adjudicator** | `capture_outcome`, `adjudicate` | classifies a failed proof as `Closed`/accepted (a false Accept) | a false theorem can be admitted | unverified; constrained by the structured verdict, the `[1,2,3]` mask, `nhyps=0` and `nfrees=0`, but not proved |
+| **Admission manager** | `current_evidence.py`, `evidence_dimensions.py`, `strict_endpoint.py`, `freeze_sealed_engine.py` | keeps/counts evidence that should be rejected (fail-open) | a false **assurance claim** can be made even with a sound kernel | being hardened: resolver fail-closed (XCII.347), endpoint requires a firing control (XCII.287/332), freeze is a byte pin with `egress: unverified` |
+
+The soundness target therefore has two halves, not one:
+
+\[
+\operatorname{check}(b,s,c)=\mathrm{Accept}\Rightarrow\operatorname{Valid}(b,s)
+\qquad\text{and}\qquad
+\operatorname{admit}(e)=\mathrm{Keep}\Rightarrow e\ \text{is valid evidence}.
+\]
+
+A constructor defect is the least dangerous: the kernel is the final authority. An
+admission-manager defect is the most dangerous, because it can turn a rejected or stale proof into a
+published claim while every kernel run was sound. The XCII.325–326 strict-flag census (204 records
+marked strict without a strict contract) and the XCII.347 resolver fail-open are examples of the
+third row, and both were corrected rather than argued away.
+
+The `--require-resolver` path in `evidence_dimensions.py` now refuses an audit that disagrees with
+the resolver fold, so a stale intermediate audit cannot be consumed. The remaining items are the
+executable refinement of the checker (T11.55.8.2) and a physical read barrier for the sealed run
+(T11.55.6.3); the freeze pins bytes but does not confine reads.

@@ -560,3 +560,44 @@ Full new digests: `emit` `331e13ebe599d08eea2817ebd91178583da23c957e49b29cade27c
 `egress: unverified`. `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran
 under this freeze, and the sealed `x86.bignum_montredc` and ARM `amontredc`/`montifier`
 were **not** probed. The new path is an ARM partial route on the exposed analogue only.
+
+## XCII.350 — freeze completeness: the x86 support library and the "sealed set is ARM" wording
+
+The XCII.339 and XCII.340 sections say "the sealed set is ARM". Read carefully, that sentence is
+about the **kernel-script set** (`kernel_library`), not about the Pilot A target set: Pilot A
+includes x86 targets (`research/sealed/endpoint.json`: `x86.bignum_cdiv`, `cmnegadd`, `cmod`,
+`kmul_16_32`, `modexp`, `montredc`). An ARM-only kernel-script set therefore understates what a
+supported x86 route reads at run time.
+
+**Change.** `tools/freeze_sealed_engine.py` `KERNEL_SCRIPTS` now pins six scripts:
+
+```
+tools/madd_prelude_check.ml
+tools/madd_prelude_x86_check.ml
+tools/muladd_check.ml
+tools/montredc_check.ml
+tools/mul_forms_check.ml
+tools/telescope_check.ml
+```
+
+`madd_prelude_x86_check.ml` is a live dependency of the x86 `madd` support library (XCII.339);
+`muladd_check.ml`/`montredc_check.ml` are the arithmetic check scripts a supported partial/capture
+can load. Pinning them is conservative — a sealed run that reads a script not in this list is void.
+
+**Re-freeze (no engine rebuild).** The engine binaries did not change; only the pinned library
+list did. The previous pin is preserved as `research/sealed/frozen-superseded-12dbfc4.json`.
+
+```
+$ python3 tools/freeze_sealed_engine.py --out /tmp/f1.json
+$ python3 tools/freeze_sealed_engine.py --out /tmp/f2.json
+$ cmp /tmp/f1.json /tmp/f2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+$ sha256sum research/sealed/frozen.json
+4d02fc5bbab5690dc93413c493b428e8c7b52c04c9cbfdfd5f9406aa642a3eed
+$ tools/cap.sh 12G -- cargo test --offline --test xcii228_sealed_freeze
+test result: ok. 4 passed; 0 failed
+```
+
+`manifest_sha256` is unchanged (`4437f90f…`); `egress: unverified` is retained. The freeze is a
+byte pin, not a sandbox. The physical read barrier (mounts/permissions/access log) remains
+T11.55.6.3.

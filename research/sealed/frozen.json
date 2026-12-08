@@ -157,10 +157,28 @@
       "sha256": "6e313ea217eb122c68622dff36a0662c6edc8bdc01bdfdb4fb0ba7a83b86be55"
     },
     {
+      "bytes": 19067,
+      "path": "tools/madd_prelude_x86_check.ml",
+      "present": true,
+      "sha256": "bac8852cca75ba2c9af2231a01f0d0953adef8a68319382fe95354b8c89cff41"
+    },
+    {
+      "bytes": 13500,
+      "path": "tools/montredc_check.ml",
+      "present": true,
+      "sha256": "49e7cd907ac65d2f27baf47431d649677cb866c42a9e05af0febf4c002d7df3f"
+    },
+    {
       "bytes": 38385,
       "path": "tools/mul_forms_check.ml",
       "present": true,
       "sha256": "f4605ede8290130428b87c7cbb412f0b85f488f675d582adac9ea6f6b89b071a"
+    },
+    {
+      "bytes": 15521,
+      "path": "tools/muladd_check.ml",
+      "present": true,
+      "sha256": "9e7540b0422a86061507920191678f4d89dcde0440e98cb40794b50d74047329"
     },
     {
       "bytes": 11724,

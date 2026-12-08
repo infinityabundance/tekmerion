@@ -14,7 +14,11 @@ Recorded
 * ``Cargo.lock`` and the declared dependency closure (every ``[[package]]``
   entry, name plus version, parsed from ``Cargo.lock``);
 * the kernel library scripts ``tools/madd_prelude_check.ml``,
-  ``tools/mul_forms_check.ml`` and ``tools/telescope_check.ml``;
+  ``tools/madd_prelude_x86_check.ml``, ``tools/muladd_check.ml``,
+  ``tools/montredc_check.ml``, ``tools/mul_forms_check.ml`` and
+  ``tools/telescope_check.ml``. The x86 support library is a runtime-read
+  dependency of the supported x86 routes, so an ARM-only kernel-script set
+  would understate what a sealed run reads;
 * the stamped HOL image entry point (``.bench/hol-light-stamp3/hol.sh``) and
   library (``hol_lib.cmxa``), plus the prelude/defs objects used by the capture
   (``.bench/xcii34/gen/x25_prelude_*.{cmx,cmi,o}`` and ``x25_defs.*``);
@@ -49,6 +53,9 @@ MANIFEST_PREFIX = "4437f90f"
 
 KERNEL_SCRIPTS = [
     "tools/madd_prelude_check.ml",
+    "tools/madd_prelude_x86_check.ml",
+    "tools/muladd_check.ml",
+    "tools/montredc_check.ml",
     "tools/mul_forms_check.ml",
     "tools/telescope_check.ml",
 ]
