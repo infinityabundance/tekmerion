@@ -520,3 +520,188 @@ is proposed as a close.
 - `src/tools/emit.rs` — enable `digit_operands` for x86 `madd`.
 - `tests/tools_derive.rs` — the regression test now pins `bigdigit a/b` and the `c4` conjunct.
 - `research/receipts/xcii364-x86-madd.md` — this receipt (32 GiB decision and follow-up).
+
+## 15. T11.61.6 — isolated inner transition and the digit↔memory correspondence
+
+Scope and constraints (unchanged): branch `staging`, **no commit/push**, no sealed target
+read/probed/emitted, **one** process at a time, every allocating command through
+`tools/cap.sh` at the default `12G`, and **no** full/unbounded replay of the 81 KB
+candidate. This section does not re-run the candidate.
+
+### 15.1 Resource record
+
+`free -g` immediately before the capped run (available 96 GB ≥ 3 × 12 GiB):
+
+```
+              total        used        free      shared  buff/cache   available
+Mem:             125          29          47           0          47          96
+Swap:            125          30          95
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 118G 91%` (≥ 3 GB free). No HOL Light build was run;
+the genuine prelude `.bench/xcii34/gen/x25_prelude_x86.ml` and its prebuilt `.cmx` were
+reused. The replay ran under `tools/cap.sh --timeout 1500 12G`.
+
+### 15.2 The chosen transition and its two operand reads
+
+The transition is the **first inner-body step** — the same `s1` step whose `12G`/`32G`
+runs are `capped`/`timeout` in §4/§8:
+
+```
+X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s1" [`memory`]
+```
+
+It is the decoded first loop instruction (`objdump -d -M intel
+.bench/s2n-bignum/x86/generic/bignum_madd.o`):
+
+```
+47: lea r12,[rcx+rax*8]              (* x base + max(i-n,0)*8 *)
+4b: lea r11,[r9+rdx*8-0x8]           (* y base + max(i-p,0)*8 - 8 *)
+50: mov rax,QWORD PTR [r11+rbx*8]    (* s1: y source limb *)
+54: mul QWORD PTR [r12]              (* s2: x source limb; memory unchanged *)
+```
+
+`R9 = y`, `RCX = x` in the frame. The emitted candidate's own product step names the same
+pair, with `k = MIN (i+1) m - (i'+1)`:
+
+- x read: `read (memory :> bytes64 (word_add (word x) (word (8 * k)))) s` (taken at
+  `s0`; memory is equal to `s1`);
+- y read: `read (memory :> bytes64 (word_add (word y) (word (8 * (i - k))))) s1`, whose
+  wrapped decoded address (`... + 18446744073709551608`, i.e. `- 8`) the candidate proves
+  equal to the natural form at the product step.
+
+The frame carries `bignum_from_memory(word x,m) s = a`,
+`bignum_from_memory(word y,n) s = b`, and the destination
+`bignum_from_memory(word z,p) s = z0`.
+
+### 15.3 The standalone correspondence script
+
+`.bench/xcii364/bigdigit-correspondence/correspondence.ml` (git-ignored; **not** added to
+the tracked tree) is proved by the existing capped replay harness
+`.bench/xcii339/x86-replay.sh` against the genuine x86 prelude. It repacks the prelude's
+`BIGDIGIT_BIGNUM_FROM_MEMORY` (`.bench/xcii34/gen/x25_prelude_x86.ml:45927`) from its
+conditional form
+
+```
+bigdigit (bignum_from_memory(base,k) s) u
+  = if u < k then val(read (memory :> bytes64(word_add base (word(8*u))))) s else 0
+```
+
+into the frame-consuming `bigdigit -> memory read` direction the stepper needs. Three
+lemmas, all proved in the prelude (statements abbreviated to the load-bearing part):
+
+- `X86_BIGDIGIT_MEMORY` — general base:
+  `bignum_from_memory(base,k) s = a ==> !u. u < k ==>
+   bigdigit a u = val(read (memory :> bytes64(word_add base (word(8*u)))) s)`.
+- `X86_MADD_INNER_SOURCE_READS` — the transition's pair `x[k]`, `y[i-k]`:
+  `bignum_from_memory(word x,m) s = a /\ bignum_from_memory(word y,n) s = b /\
+   k < m /\ i - k < n ==>
+   bigdigit a k = read(x[k]) /\ bigdigit b (i - k) = read(y[i-k])`.
+- `X86_MADD_INNER_DEST_READ` — the exit's `z[i]`:
+  `bignum_from_memory(word z,p) s = z0 /\ i < p ==>
+   bigdigit z0 i = read(z[i])`.
+
+Command (capped, one process, sequentially):
+
+```
+$ tools/cap.sh --timeout 1500 12G -- .bench/xcii339/x86-replay.sh \
+    .bench/xcii364/bigdigit-correspondence/correspondence.ml \
+    .bench/xcii364/bigdigit-correspondence/work \
+    '("X86_BIGDIGIT_MEMORY",X86_BIGDIGIT_MEMORY); ("X86_MADD_INNER_SOURCE_READS",X86_MADD_INNER_SOURCE_READS); ("X86_MADD_INNER_DEST_READ",X86_MADD_INNER_DEST_READ)'
+```
+
+Actual output (verbatim):
+
+```
+=== replay exit rc=0 ===
+X86_BIGDIGIT_MEMORY hyps=0 mask=[1,2,3]
+X86_MADD_INNER_SOURCE_READS hyps=0 mask=[1,2,3]
+X86_MADD_INNER_DEST_READ hyps=0 mask=[1,2,3]
+===REPLAY_OK===
+cap.sh: group=762075 rc=0 sampled_group_peak_rss_kb=300204 max_process_vmhwm_kb=300300
+real  0m55.041s
+user  0m56.193s
+sys   0m2.334s
+```
+
+The `hyps=0 / mask=[1,2,3]` stamp is the same one the canonical `madd` lemmas carry: the
+three correspondence facts are proved, not assumed. Peak RSS of the proof-bearing
+process is `max_process_vmhwm_kb=300300` (~293 MiB), far under the `12G` cap; the
+55.0 s wall is the whole capped round trip (compile, link, evaluate), not a proof search
+that scales with `m`. The outer wrapper's small sampled group (`45 MB` in the earlier
+runs) is the documented `setsid` sampling limitation of AGENTS.md §7a; the inner `cap.sh` line
+above is the real peak.
+
+### 15.4 Representation cost (node metric)
+
+The script's `x86_tsize` counts one node per `Var`/`Const` plus one per `Comb`/`Abs`.
+Measured, with the same indices:
+
+| term | nodes | chars |
+| --- | ---: | ---: |
+| bridge `X86_BIGDIGIT_MEMORY` statement | 80 | — |
+| source pair statement | 180 | — |
+| destination statement | 84 | — |
+| inline read `val(read (memory :> bytes64(...)))` | 35 | — |
+| digit read `bigdigit a k` | 5 | — |
+| inline product (two reads, `*`) | 77 | 143 |
+| digit product (`bigdigit a k * bigdigit b (i-k)`) | 17 | 33 |
+
+So one source operand costs 35 nodes inline versus 5 as a digit (7×), and the product
+pair 77 versus 17 (4.5×; 143 versus 33 characters). This is the term that sits in the
+*stepped* goal; the candidate file is only `81125` vs `81327` bytes because the fixed
+proof template dominates the byte count, not because the operand representation is
+unchanged. The correspondence lemma statement (80 nodes) is proved once; the cost that
+recurs in the stepped goal is the operand term, 5 versus 35 nodes.
+
+### 15.5 Is the bridge consumed by the stepper?
+
+Measured mechanically over the candidate `.bench/xcii364/x86madd-probe/digit.tactic`
+(`81125 / 9a70ec09…`):
+
+- `BIGDIGIT_BIGNUM_FROM_MEMORY` appears **8 times**, and every occurrence lies after the
+  `region=inner-exit ... component=carriers` marker (char offsets ~64744–71380). Those
+  uses convert a `s7`/`s1` memory read *into* a `bigdigit` for the exit reindex — the
+  **opposite** direction, and not in the body.
+- The `region=inner-body ... transition=body` block (char offsets ~42170–54887) contains
+  **0** `bigdigit`, **0** `BIGNUM_FROM_MEMORY`, and 11 raw `read (memory :> bytes64 …)`
+  terms.
+
+Therefore the body's `s0 -> s1` step still works with the raw memory reads, and the
+invariant's `bigdigit a/b` summands are **not** connected to them by the emitted tactic.
+The forward direction (`bigdigit -> memory read`) is exactly what §15.3 now supplies.
+The stepper does not yet consume it; that is the missing wiring, not a missing lemma.
+
+### 15.6 What is and is not claimed
+
+- **Claimed, measured:** the first inner-body transition is the `s1` `mov`; its two
+  source operands are `x[k]` and `y[i-k]`, `k = MIN(i+1) m - (i'+1)`; the prelude's
+  `BIGDIGIT_BIGNUM_FROM_MEMORY` repacks to the frame-consuming form in the
+  `bigdigit -> memory read` direction; all three lemmas are `hyps=0 / mask=[1,2,3]` at a
+  ~293 MiB peak and 55 s round trip; the digit representation is 5 vs 35 nodes per read
+  and 17 vs 77 per product; the candidate's body block does not consume the bridge.
+- **Not obtained:** the term size and hypothesis count of the *stepping goal itself*.
+  Getting those requires executing the machine-code spec (the same heavy path, or a new
+  goal-extraction harness), which this task did not authorise; the standalone script was
+  the permitted alternative. The sizes above are the correspondence terms, not the step
+  goal.
+- **Not claimed:** an x86 `madd` answer, closure, a judge `OK`, a dependency-closed
+  replay, or coverage 256. Coverage stays **255/898**. The candidate was not proof-run.
+
+### 15.7 Next required step
+
+1. Wire `X86_MADD_INNER_SOURCE_READS` (and, for the exit, `X86_MADD_INNER_DEST_READ`)
+   into the `s0 -> s1`/`s2` body step so the invariant's `bigdigit` summands rewrite to
+   the loads before `final_arith`; discharge `k < m` and `i - k < n` from the sum window
+   (`k = MIN(i+1)m - (i'+1)`, `i - k = n - 1 - k1`). Then re-run the **one** capped step.
+2. Discharge the per-step `c4 = 0` prefix conjunct under `ACC_BOUND_3WORD` (stated in
+   §10, still not in the emitted tactic).
+
+Neither step is done here; no full replay was launched.
+
+### 15.8 Files in this follow-up
+
+- `.bench/xcii364/bigdigit-correspondence/correspondence.ml` — the three correspondence
+  lemmas and the `x86_tsize` measurements (git-ignored, not committed).
+- `.bench/xcii364/bigdigit-correspondence/work/` — replay harness output.
+- `research/receipts/xcii364-x86-madd.md` — this section.
