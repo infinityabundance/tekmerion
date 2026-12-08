@@ -72,22 +72,36 @@ with per-architecture accepted counts `arm: 120` of `463` and `x86: 135` of `435
 ### Structural dispatch, reported beside coverage (XCII.354/356)
 
 Coverage and *how a route is selected* are separate axes. A static source classification of the
-255 accepted rows finds **40 (15.69%)** whose route is chosen with no text-keyed decision site;
-the other **215** still read a benchmark name, an op token or a register spelling
+255 accepted rows finds **40 (15.69%)** whose route is chosen with no text-keyed decision site
 (`research/axis-a/structural-baseline.csv`, XCII.354/356). XCII.364 then converted four
 dispatches — doubling, Montgomery, mod-conditional-subtract and mul/sqr (including the four
 Karatsuba recognisers) — to select from the parsed `Conclusion` instead of the `op` token. A
-measured re-emission of all 255 accepted tasks with the current debug emitters (XCII.349 sweep)
-prints a runtime **`ROUTE_SELECTION basis=conclusion class=…`** marker *only when one of those
-four conclusion-based guards actually fires*: **68** tasks emitted it (12 doubling, 22 Montgomery,
+measured re-emission of all 255 accepted tasks (XCII.349 sweep) prints a runtime
+**`ROUTE_SELECTION basis=conclusion class=…`** marker *only when one of those four
+conclusion-based guards actually fires*: **68** tasks emitted it (12 doubling, 22 Montgomery,
 8 mod-condsub, 26 mul-sqr). Reclassifying exactly those 68 rows gives **108 / 255 (42.35%)
 structural** and **147 text-keyed**, 0 unknown. The 68 marked tasks are the **61** that re-emitted
 an answer plus **7** Montgomery `_alt` tasks that select the conclusion-based route and then refuse
 in the tactic builder (their selection is structural; no current answer is emitted). This is a
-**measured** count for those four dispatches only: the remaining **147** rows still read a
-text-keyed site, and no full 255-task text-keyed-site-disabled run was performed. Receipt:
-`research/receipts/xcii364-dynamic-structural.md`. A proof can be accepted while its route is
-text-keyed, so this figure can fall without coverage moving, and rise without new proofs.
+**measured** count for those four dispatches only. Receipt:
+`research/receipts/xcii364-dynamic-structural.md`.
+
+#### Three levels of independence — never collapsed
+
+The **108** figure is **Level 1 only**. The three levels answer different questions and none is
+evidence for another:
+
+| Level | Question | Status | Evidence / gap |
+|---|---|---|---|
+| **1. Operation-token independence** | Is the route chosen without reading the `op` token, a benchmark name, or a register spelling? | **measured, scoped: 108 / 255** | The 68 conclusion-converted rows plus the 40 static-structural rows; **147** rows still take a text-keyed site. `research/axis-a/structural-baseline.csv`; `research/receipts/xcii364-dynamic-structural.md` |
+| **2. Specification-spelling independence** | Is the answer independent of how the specification is *written* (variable names, spelling, presentation)? | **not established** | The 68 select from the typed `Conclusion`, but the full text-keyed-site-disabled re-emission of all 255 was **not run** (T11.59.8.1), and 147 rows still read a text-keyed site. `research/receipts/xcii364-dynamic-structural.md` §7 |
+| **3. Implementation independence** | Was the answer constructed without seeing the reference proof or specification (blind synthesis)? | **not established** | `independently_constructed` is **yes 0 / no 44 / unknown 211**; no withholding run. `research/axis-a/evidence-dimensions.csv`; `research/protocols/withholding.json` (`defined-no-runs`) |
+
+**108 is not a full text-disabled proof count.** It measures that those 108 accepted tasks select
+their route from a conclusion-based guard. It does **not** show that all 255 proofs survive with
+every text-keyed site disabled, and it is **not** a Level 2 or Level 3 result. A proof can be
+accepted while its route is text-keyed, so this figure can fall without coverage moving, and rise
+without new proofs.
 
 ### What would make it established
 
@@ -112,7 +126,7 @@ pointer and none implies another.
 | Composite evidence key (`K_proof`) | **184 available / 71 unavailable**; `observation_sha256` **255 bound**, `transcript_sha256` **184 bound**, `K_observation` **184 available**, `K_collection` **unknown** (71 observation keys missing, so no partial collection root); admission **184 admitted / 71 refused** | `research/axis-a/evidence-keys.csv` — `K_proof = H(artifact, statement, certificate, semantics, dependencies, target_manifest, engine, kernel)`; `K_observation = H(K_proof, observation_sha256, transcript_sha256, verdict)`; the replay-ledger digest is collection metadata and not a `K_proof` input. The freeze and transcript components come from the 184 `bound-observation/v1` records (`research/axis-a/observations`), recomputed by `--bound-observations`; the 71 have no admitted capture |
 | Contemporaneously bound observations (`K_observation`) | Full corpus: **255 / 255 processed; 184 admitted / 71 refused** (86 arm + 98 x86 admitted). Each record binds artifact, statement, answer, ISA semantics, dependency closure, target manifest, the exact engine binaries, the loaded HOL entry/library/scripts, and the actual transcript. **90** x86 tasks were admitted after the structural `X86_MK_CORE_EXEC_RULE` retry; **8** x86 tasks used `X86_MK_EXEC_RULE` without a retry. Refusals: **37** audited answers not reproducible from the current emitter, **26** reproducible answers that fail at the sealed perimeter (helper theorems not in the approved prelude; four `*_WINDOWS` comparisons also fail the tactic), **7** with no emission route, **1** with no independently derived expected statement. This is **184/255**, not 255/255 | `research/axis-a/observations/index.json`; `python3 tools/evidence_dimensions.py --admit-observation research/axis-a/observations/<task>/observation.json`; `python3 tools/re_adjudicate.py --admit-only`; `research/receipts/xcii364-bound-adjudication.md` |
 | Evidence authenticity (bytes) | artifact **255 yes**; certificate **248 yes / 7 unknown**; statement **0 yes / 255 unknown** (no byte path for the derived term); frozen descriptor **21 yes / 0 no** — `tools/montredc_check.ml` restored to its frozen bytes by moving the development-only `MONT_OUTER_FACTOR` lemma out of the sealed kernel script (T11.xcii364) | `python3 tools/evidence_dimensions.py --verify-authenticity research/axis-a/evidence-keys.csv`; `… --verify-authenticity research/sealed/frozen.json` (T11.59.3.1/.3) |
-| Name independence / structural selection | **108 / 255** measured (42.35%): **40** static structural + **68** conclusion-converted (doubling/Montgomery/mod-condsub/mul-sqr marker); **147** text-keyed | `research/axis-a/structural-baseline.csv`; `research/receipts/xcii364-dynamic-structural.md` |
+| Name independence / structural selection (**Level 1** only) | **108 / 255** measured (42.35%): **40** static structural + **68** conclusion-converted (doubling/Montgomery/mod-condsub/mul-sqr marker); **147** text-keyed. Level 2 (specification-spelling) and Level 3 (implementation) are **not established** | `research/axis-a/structural-baseline.csv`; `research/receipts/xcii364-dynamic-structural.md`; `research/CLAIMS.md` §"Three levels of independence" |
 | Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving variants are measured separately in the next row | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
 | Mutation acceptance (semantics-preserving) | **6 / 7 (85.7%)** accepted over the same seven transformations (denominator unchanged at 7); the **1** remaining refusal is the compare-operand swap + inverted branch (a contract boundary). The prior 5/7 was a **false rejection**: the partial-unroll fixture's zero-trip exit target was inconsistent, and the corrected guarded `k=2` unroll is accepted. The generated unroll suite is reported separately at **4 accepted / 5 refused of 9** in `xcii364-unrolled-decoder.md` and is **not** merged into this rate. Scope = **step-stream decoder tests**, not compiled assembly | `research/receipts/xcii364-mutation-acceptance.md` (§0 correction); `research/receipts/xcii364-unrolled-decoder.md` |
 | Independent construction | **yes 0 / no 44 / unknown 211** (255) | `research/axis-a/evidence-dimensions.csv` (`independently_constructed`) |
@@ -121,7 +135,7 @@ pointer and none implies another.
 
 Reading the table: a proof can be accepted (255/898) and byte-reproducible (211,
 with 7 `unknown` refusals that have no current-emission row) while being routed by
-a benchmark name (215 text-keyed) and built without blind independence (0 `yes`). Conversely, a
+a benchmark name (147 text-keyed) and built without blind independence (0 `yes`). Conversely, a
 structural route can produce an incomplete proof. The research objective is to move all of these
 axes in the right direction at once, and to replace the static structural count with the **measured**
 dynamic one before any stronger claim is made.
