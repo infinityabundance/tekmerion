@@ -20,6 +20,13 @@ An optional `identity_rebinding.tasks` list is cross-checked against the folded
 rows; a disagreement is reported as `rebinding-row-mismatch`. The base evidence is
 never rewritten.
 
+Admission is fail-closed: every row that becomes current must record a `PASS` in
+the genuine session with axiom mask `[1,2,3]`, `nhyps = 0` and `nfrees = 0`
+(`invalid-evidence` otherwise), and every actual identity change must name the
+identity it replaces (`missing-previous` when it does not). `--out` is written
+atomically and **only after** the fold is admitted, so a rejected or partial
+resolution can never be consumed as a current audit.
+
 Usage:
     python3 tools/current_evidence.py --check
     python3 tools/current_evidence.py --out /tmp/current-identity-audit.json
@@ -33,6 +40,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -50,6 +58,26 @@ class ResolveError(Exception):
 
 def is_sha256(value) -> bool:
     return isinstance(value, str) and bool(HEX64.match(value))
+
+
+def evidence_ok(row: dict) -> bool:
+    """The replay verdict an admitted identity must carry.
+
+    A hash is not evidence on its own: the row must record a `PASS` in the
+    genuine session with axiom mask `[1,2,3]`, no hypotheses and no free
+    variables. This is the admission condition the resolver enforces.
+    """
+    return (
+        row.get("status") == "PASS"
+        and tuple(row.get("axiom_mask_ids") or ()) == (1, 2, 3)
+        and row.get("nhyps") == 0
+        and row.get("nfrees") == 0
+    )
+
+
+def admitted(doc: dict, rejections: list[str]) -> bool:
+    """Fail closed: no rejection and no accepted task without evidence."""
+    return not rejections and not doc["missing"]
 
 
 def load(path: Path) -> dict:
@@ -93,6 +121,9 @@ def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
         if not is_sha256(row.get("answer_sha256")):
             rejections.append(f"base-invalid-hash:{task}")
             continue
+        if not evidence_ok(row):
+            rejections.append(f"base-invalid-evidence:{task}")
+            continue
         current[task] = row
 
     events: list[dict] = []
@@ -120,13 +151,24 @@ def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
                 continue
             seen_in_extension.add(task)
             previous = row.get("previous_answer_sha256")
-            if previous is not None:
+            replaced = current[task]["answer_sha256"]
+            if new_hash != replaced:
+                # Every actual identity change must name its predecessor.
+                if previous is None:
+                    rejections.append(f"{name}:missing-previous:{task}")
+                    continue
                 if not is_sha256(previous):
                     rejections.append(f"{name}:invalid-previous:{task}")
                     continue
-                if previous != current[task]["answer_sha256"]:
+                if previous != replaced:
                     rejections.append(f"{name}:stale-previous:{task}")
                     continue
+            elif previous is not None and previous != replaced:
+                rejections.append(f"{name}:stale-previous:{task}")
+                continue
+            if not evidence_ok(row):
+                rejections.append(f"{name}:invalid-evidence:{task}")
+                continue
             current[task] = dict(row)
             events.append(
                 {
@@ -149,6 +191,21 @@ def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
                     want = entry.get("answer_sha256")
                     got = (current.get(task) or {}).get("answer_sha256")
                     if task is None or want != got:
+                        rejections.append(f"{name}:rebinding-row-mismatch:{task}")
+                        continue
+                    event = next(
+                        (
+                            e
+                            for e in events
+                            if e["extension"] == name and e["task"] == task
+                        ),
+                        None,
+                    )
+                    declared_previous = entry.get("previous_answer_sha256")
+                    if event is None or (
+                        declared_previous is not None
+                        and declared_previous != event["previous_answer_sha256"]
+                    ):
                         rejections.append(f"{name}:rebinding-row-mismatch:{task}")
     return current, events, rejections
 
@@ -185,8 +242,10 @@ def audit(current: dict, accepted: list[str]) -> dict:
 def self_test() -> int:
     base = {
         "rows": [
-            {"task": "t.a", "answer_sha256": "a" * 64},
-            {"task": "t.b", "answer_sha256": "b" * 64},
+            {"task": "t.a", "answer_sha256": "a" * 64, "status": "PASS",
+             "axiom_mask_ids": [1, 2, 3], "nhyps": 0, "nfrees": 0},
+            {"task": "t.b", "answer_sha256": "b" * 64, "status": "PASS",
+             "axiom_mask_ids": [1, 2, 3], "nhyps": 0, "nfrees": 0},
         ],
         "ext1": {
             "rows": [
@@ -194,6 +253,10 @@ def self_test() -> int:
                     "task": "t.a",
                     "previous_answer_sha256": "a" * 64,
                     "answer_sha256": "c" * 64,
+                    "status": "PASS",
+                    "axiom_mask_ids": [1, 2, 3],
+                    "nhyps": 0,
+                    "nfrees": 0,
                 }
             ],
             "identity_rebinding": {
@@ -217,6 +280,33 @@ def self_test() -> int:
     stale["ext1"]["rows"][0]["previous_answer_sha256"] = "d" * 64
     _, _, rej = resolve(stale)
     check("stale previous refused", any(r.startswith("ext1:stale-previous") for r in rej))
+
+    # An actual identity change with no predecessor is refused.
+    no_prev = json.loads(json.dumps(base))
+    del no_prev["ext1"]["rows"][0]["previous_answer_sha256"]
+    _, _, rej = resolve(no_prev)
+    check("missing predecessor refused", any(r.startswith("ext1:missing-previous") for r in rej))
+
+    # A change without replay evidence (hypotheses) is not admitted.
+    bad_evidence = json.loads(json.dumps(base))
+    bad_evidence["ext1"]["rows"][0]["nhyps"] = 1
+    _, _, rej = resolve(bad_evidence)
+    check("invalid evidence refused", any(r.startswith("ext1:invalid-evidence") for r in rej))
+
+    # Base evidence is validated too.
+    bad_base = json.loads(json.dumps(base))
+    bad_base["rows"][1]["axiom_mask_ids"] = [1, 2]
+    _, _, rej = resolve(bad_base)
+    check("invalid base evidence refused", any(r.startswith("base-invalid-evidence") for r in rej))
+
+    # Fail-closed admission: a rejection or a missing task is not admitted.
+    good = audit(cur, ["t.a", "t.b"])
+    check("clean doc admitted", admitted(good, []) is True)
+    check("rejection not admitted", admitted(good, ["x"]) is False)
+    check(
+        "missing task not admitted",
+        admitted(audit(cur, ["t.a", "t.b", "t.missing"]), []) is False,
+    )
 
     # Unknown task.
     unknown = json.loads(json.dumps(base))
@@ -292,12 +382,17 @@ def main(argv: list[str]) -> int:
     for task in doc["missing"]:
         print(f"  MISSING {task}", file=sys.stderr)
 
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-
-    if args.check and (rejections or doc["missing"]):
+    if not admitted(doc, rejections):
         return 1
+
+    if args.out:
+        # Written only after admission; atomic replace so a rejected or partial
+        # resolution can never be consumed as a current audit.
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = args.out.with_name(args.out.name + ".tmp")
+        tmp.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+        os.replace(tmp, args.out)
+
     return 0
 
 

@@ -289,3 +289,18 @@ Tracked changes: this receipt, a row in
 cost table where the `madd` row lives), and the `T11.54.6.2` checkbox in `TODO.md`.
 No change to `README.md`, `research/CLAIMS.md`, the sealed manifest, or any tracked
 `.bench` file.
+
+## 10. Correction — not every compositional bucket is smaller (XCII.348)
+
+§6's sentence "every one of those buckets is *smaller* in the generated proof" is **withdrawn**.
+It contradicts the table directly above it, which is correct:
+
+- **smaller** in the generated proof: `REFL` (−1,614), `TRANS` (−599), `MK_COMB` (−215), `BETA`
+  (−1,142), `EQ_MP` (−897), `ASSUME` (−124);
+- **larger** in the generated proof: `INST` (**+105**), `INST_TYPE` (+76), `ABS` (+12),
+  `DEDUCT_ANTISYM_RULE` (+92).
+
+The aggregate is still **1,446,741 vs 1,451,047 = 0.997032×**, so the marginal-win conclusion and
+the row in the cost table are unchanged. The correct statement is: the net saving is dominated by
+`REFL`/`BETA`/`EQ_MP`/`TRANS`/`MK_COMB`, and is partly offset by small increases in
+`INST`/`INST_TYPE`/`ABS`/`DEDUCT_ANTISYM_RULE`.

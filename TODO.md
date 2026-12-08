@@ -16359,3 +16359,148 @@ existing T11.49/T11.53 items rather than duplicating their text.
 - [!] The host has been below the AGENTS §7a 36 GB gate (12–21 GB available) throughout this
   intake. All items requiring `cargo build/test`, HOL, or a capture are blocked until it clears;
   the read-only items above are being executed now.
+
+# T11.55 — Intake 2026-12-08 (XCII.335–346 assessments + frontier reviews)
+
+Filed so no item is lost. `[x]` done, `[~]` in progress, `[ ]` open, `[!]` blocked by the
+memory gate or an authorisation decision.
+
+## T11.55.0 — Order of execution
+1. Evidence admission (T11.55.1) and the integrity items before any freeze.
+2. Typed semantic lowering / parse gate (T11.55.2).
+3. x86 `madd` abstraction + overflow (T11.55.3), then coverage 256.
+4. Montgomery exact conservation (T11.55.4) and the unified fold (T11.55.4.4).
+5. Generality (T11.55.5), Pilot B / Go (T11.55.6), cost (T11.55.7).
+6. Assurance (T11.55.8), industrial (T11.55.9).
+
+## T11.55.1 — P0: evidence admission and certificate integrity
+- [x] **T11.55.1.1** Resolver fail-closed: it currently writes the output before rejecting, and
+  without `--check` returns success on a rejected fold. Write only after admission, atomically; return
+  1 on any rejection or missing accepted task. — **Done (XCII.347).** `tools/current_evidence.py`
+  now admits only a clean fold, writes atomically after admission, and writes nothing on rejection
+  (verified: rc=1, no file). 16 self-tests.
+- [x] **T11.55.1.2** Validate the replay verdict, axiom mask, hypotheses and free variables before
+  admission. — **Done (XCII.347).** Every row that becomes current must be `PASS`, mask `[1,2,3]`,
+  `nhyps=0`, `nfrees=0` (`invalid-evidence` otherwise); base rows validated too.
+- [x] **T11.55.1.3** Require a predecessor identity for every actual identity change and cross-check
+  both digests against the declared rebinding event. — **Done (XCII.347).** `missing-previous` /
+  `stale-previous`; the rebinding list is checked for both hashes. A no-op re-record (same hash) needs
+  no predecessor, which is the `muladd10` case.
+- [ ] **T11.55.1.4** Integrate the resolver into evidence generation (a stale intermediate audit must
+  not be consumable). Add a generator-side check that the `--audit` file equals the resolver fold.
+- [ ] **T11.55.1.5** Obligation-local certificate adjudication: per-obligation transcripts, local
+  controls, statement-bound theorem applications. The current ledger broadcasts one whole-answer
+  observation to every record (XCII.332 shows `discovered=0`).
+- [ ] **T11.55.1.6** Permanent `x86.bignum_muladd10` statement row (digest `3a8adf1b…`).
+- [ ] **T11.55.1.7** Freeze-receipt accuracy: the latest freeze describes the sealed set as ARM-only
+  while Pilot A includes both architectures; the freeze must account for every runtime-read proof
+  dependency of the supported routes.
+- [ ] **T11.55.1.8** Adjudicate the 37 transplanted rows whose current emission differs from the
+  accepted artifact; if they pass, convert them to reproducible compiler-generated coverage without
+  expanding the total.
+- [ ] **T11.55.1.9** Ledger facts written where the action happens: `strict_applied` and
+  `construction` returned by the closing path, not recomputed at the boundary.
+
+## T11.55.2 — P0: typed semantic lowering
+- [ ] **T11.55.2.1** Replace string-built HOL with a typed term builder / `SemanticValue`
+  (`Constant`, `RegisterVersion`, `MemoryRead`, `ArrayElement`, `Ghost`, `Carry`) lowered under an
+  explicit environment; a raw operand must not reach the output.
+- [ ] **T11.55.2.2** Add an emission-time parse gate: every quotation goes through HOL's parser at
+  emission, and the answer is refused if any fails (the XCII.340 harness proved the gate; wire it in).
+- [ ] **T11.55.2.3** Explicit `Architecture` enum (`Aarch64`/`X86_64`) flowing from the decoded
+  object to the proof backend; remove the `"x86state"` string test and the default-to-ARM fallback.
+- [ ] **T11.55.2.4** Typed indexed memory reads / product contributions with the checked diagonal
+  relation `j_x + j_y = i + δ`; reject an inconsistent diagonal before simulation.
+- [ ] **T11.55.2.5** Reaching-definition certificates (`ReachingDefinition`, `ArithmeticTransition`)
+  as the common frontend for all arithmetic constructors.
+
+## T11.55.3 — P0: x86 `madd` and 256/898
+- [ ] **T11.55.3.1** Certified state-independent operand abstraction (`bigdigit`-style): machine
+  domain, mathematical domain, correspondence domain; bind array reads/carries to atoms before
+  simulation and unfold only at the close.
+- [ ] **T11.55.3.2** Diagnose the first-step allocation: hypothesis count and unique term-DAG nodes
+  at `s0` and at failure; compare ordinary vs non-discarding steppers under identical caps.
+- [ ] **T11.55.3.3** Kernel-check the three-limb overflow bound `A_t < B^3` and the elimination of the
+  `B^3 q` channel (`q=0`) under the decoded initial-carry/destination/limb bounds.
+- [ ] **T11.55.3.4** Validate the diagonal convolution `D_i = Σ_j x_j y_{i-j}` through every lowering
+  path, including the x86 pre-increment offset; exhaustive index test + kernel correspondence.
+- [ ] **T11.55.3.5** Close x86 `madd` within the 12 GiB cap, judge `OK`, replay, coverage 256.
+
+## T11.55.4 — P0/P1: Montgomery and unified conservation
+- [ ] **T11.55.4.1** Strengthen the Montgomery invariant from congruence to exact conservation
+  `B^j T_j = lowdigits(a,k+j) + n Q_j` with `0 ≤ Q_j < B^j`, quotient witness
+  `Q_{j+1}=Q_j+B^j d_j`, and the final `T_p < 2n` for the conditional subtraction.
+- [ ] **T11.55.4.2** Represent the corrective compare/subtract tail in the decoded plan; complete
+  reaching definitions and memory effects; scrutinise the zero-trip (`a = n` still needs a zero).
+- [ ] **T11.55.4.3** Consume `MONT_FOLD_N` in the live proof (the machine-to-mathematics
+  correspondence bridge); the partial stays at 5 residuals until it is wired.
+- [ ] **T11.55.4.4** Unified master fold: `(∀i<N. s_i + B c_{i+1} = f_i + c_i)` ⇒
+  `Σ B^i s_i + B^N c_N = Σ B^i f_i + c_0`, with add / muladd / Montgomery as certified instantiations.
+- [ ] **T11.55.4.5** Reusable Montgomery certificate set: radix cancellation, MA fold, shifted frame,
+  weighted conservation, quotient bound, conditional correction.
+- [ ] **T11.55.4.6** Kernel-check the Montgomery sub-radix product bound (`z + d m + c < B^2`), which
+  `MONT_STEP`/`MONT_CARRY_BOUND` currently keep as an antecedent.
+
+## T11.55.5 — P1: generality and decoder completeness
+- [ ] **T11.55.5.1** `infer_operation(spec, transition) -> ArithmeticOperation`; remove
+  `SINGLE_OBJECT_OPS` filename recovery and the mandatory `--op` hint; the name becomes metadata.
+- [ ] **T11.55.5.2** One constructor for `z' = a z + d` across constants (3, 5, 10, 37), register
+  allocations, schedules and limb counts.
+- [ ] **T11.55.5.3** Decoder extra adversarial cases: counter initialised to one; clobber RAX between
+  load and `mul`; clobber RDX between `mul` and `adc`; overwrite flags before the branch; overwrite the
+  carry after seeding; clobber the Montgomery shifted index; alias the modulus pointer.
+- [ ] **T11.55.5.4** Explicit memory-nonoverlap theorem for distinct pointer registers (distinct
+  registers do not imply disjoint regions).
+- [ ] **T11.55.5.5** Hermetic, mandatory metamorphic corpus (independently generated fixtures;
+  vary task id, object filename, ELF symbol, spec binders, registers, schedule, constant, counter,
+  invalid variants).
+- [ ] **T11.55.5.6** Structural-only coverage baseline: report 255 with the 57 text-keyed sites
+  disabled, as a separate measurement.
+
+## T11.55.6 — P0/P1: blind evaluation and the read barrier
+- [ ] **T11.55.6.1** Go FIPS `addMulVVW` (amd64 both paths, arm64) as the first target that is both
+  blind and within competence; derive the specification mechanically from Go's generic fallback and
+  publish it before the run.
+- [ ] **T11.55.6.2** Time-based blindness: freeze/hash/tag the engine publicly, then prove
+  bignum-family routines added upstream after that date (ideally before the human proof merges).
+- [ ] **T11.55.6.3** Physical read barrier: filesystem mounts/permissions and an access log, not only
+  a procedural rule; measure exposure.
+- [ ] **T11.55.6.4** Third-party target selection after the constructor is frozen; keep the
+  s2n-bignum Pilot B as a stretch measurement, not the blind claim.
+- [ ] **T11.55.6.5** Separate the three experiments: unseen implementation of familiar mathematics;
+  unseen mathematical family; post-freeze industrial implementation.
+
+## T11.55.7 — P1: cost
+- [x] **T11.55.7.1** Correct the XCII.343 interpretation: `INST` increases by 105, so "every
+  compositional bucket is smaller" is wrong; the table is right. (Receipt append-only correction.) —
+  **Done (XCII.348).** `xcii343-muladd10-cost.md` §10 withdraws the sentence and lists the buckets
+  that increase (`INST` +105, `INST_TYPE` +76, `ABS` +12, `DEDUCT_ANTISYM_RULE` +92); the
+  `0.997032×` conclusion and the cost-table row are unchanged.
+- [ ] **T11.55.7.2** Per-phase inference profiling (simulation vs arithmetic closes) and the
+  hypothesis/DAG diagnosis; same root cause as the `madd` 2.19×.
+- [ ] **T11.55.7.3** Proof-cost-aware representation selection (`ProofCost`, `ProofRepresentation`,
+  estimate before construct).
+- [ ] **T11.55.7.4** Whole-file cost: the target body is 1.92% of inferences; pursue dependency-addressed
+  reuse and incremental adjudication.
+- [ ] **T11.55.7.5** Automate matched-engine measurements across the supported corpus.
+
+## T11.55.8 — P0/P1: assurance
+- [ ] **T11.55.8.1** Distinguish in `SOUNDNESS.md` the untrusted **constructor**, the **checker**, and
+  the **admission manager**; an admission-manager defect can compromise assurance even with a sound
+  kernel.
+- [ ] **T11.55.8.2** Executable Rust checker refinement (Aeneas/hax-style) for one concrete fragment.
+- [ ] **T11.55.8.3** Verified sandbox egress for the frozen engine.
+- [ ] **T11.55.8.4** G2: independent re-check of the upstream corpus (Candle).
+- [ ] **T11.55.8.5** `Proved | Refuted | Unknown`; never turn a failure to prove into `Refuted`.
+
+## T11.55.9 — P1: industrial / beyond 898
+- [ ] **T11.55.9.1** Begin the complete X25519 vertical (functional + memory + ABI + termination +
+  constant-time under a stated leakage model).
+- [ ] **T11.55.9.2** Polynomial/NTT constructors for ML-KEM/ML-DSA.
+- [ ] **T11.55.9.3** Relational verification (equivalence, constant-time) as the next axis.
+- [ ] **T11.55.9.4** SLOTHY re-verification and proof-maintenance replay over upstream history.
+- [ ] **T11.55.9.5** Mutation testing of covered objects with kernel-checked counterexamples.
+- [ ] **T11.55.9.6** CI packaging (object + spec → judged proof or localised residual).
+
+## T11.55.10 — Administration
+- [ ] **T11.55.10.1** Send the `CHEAT_TAC` disclosure before 2026-12-09 (draft published XCII.334).
