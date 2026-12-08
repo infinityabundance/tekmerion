@@ -254,3 +254,20 @@ the ABI predicate.
 
 The 68 op-gated sensitivity (106 structural under the redundant-op-guard reading) is unchanged.
 The dynamic structural-only re-emission is still memory-gated.
+
+## Correction — the sensitivity figure is 108, not 106 (XCII.358)
+
+§5 computed the redundant-op-guard sensitivity against the **pre-correction** baseline of 38:
+`38 + 68 = 106`. The XCII.356 correction above moves two x86 fixed-width `nonzero` tasks from
+text-keyed to structural, so the baseline is now 40. The sensitivity is therefore
+
+```
+structural = 108   (40 + 68)
+text-keyed = 147
+unknown    =   0
+```
+
+108 is **42.35%** of the 255-task accepted corpus. The line above that says the 106 figure is
+"unchanged" is superseded by this note; §5's arithmetic is correct for the baseline it was written
+against but stale after the correction. The primary, measured baseline remains **40/215/0**
+(15.69%) — the 108 is the redundant-guard ceiling, not a measured result.

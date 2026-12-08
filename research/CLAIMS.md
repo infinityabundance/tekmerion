@@ -69,6 +69,19 @@ with per-architecture accepted counts `arm: 120` of `463` and `x86: 135` of `435
 `README.md` states the same figure as **28.40 % corpus coverage (255/898)** and
 **642** unsupported. So the claim is at **255/898**, not 898/898.
 
+### Structural dispatch, reported beside coverage (XCII.354/356)
+
+Coverage and *how a route is selected* are separate axes. Of the 255 accepted rows, a static
+source classification finds **40 (15.69%)** whose route is chosen with no text-keyed decision site
+and **215** that still read a benchmark name, an op token or a register spelling. The
+redundant-op-guard ceiling — if the 68 op-gated object classifiers are treated as already
+structural — is **108 (42.35%)**. These are static counts from
+`research/axis-a/structural-baseline.csv` (`research/receipts/xcii354-structural-baseline.md`).
+The **dynamic** structural-only re-emission (disable the text-keyed sites, re-emit all 255) is
+memory-gated and not yet measured; only that measured number may replace the static one here. A
+proof can be accepted while its route is text-keyed, so this figure can fall without coverage
+moving, and rise without new proofs.
+
 ### What would make it established
 
 Close the remaining **642** tasks under a single frozen compiler, with the
