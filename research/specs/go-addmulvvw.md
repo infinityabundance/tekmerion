@@ -1172,3 +1172,89 @@ peak memory, primitive inferences, manual interventions — are **not run**: the
 is not wired into the engine. No numbers are reported for them because none were produced.
 The amd64 cases are execution differentials, not engine proofs; the arm64 cases are static
 bindings, not proofs at all.
+
+---
+
+## 9d. Upstream object identity, HOL decode, and ABI0 specification (XCII.364 follow-up 2)
+
+**Scope.** This section adds binding and decode evidence only: the real stdlib object
+built from GOROOT, a byte comparison with the scratch body, a full HOL decode of the
+902 bytes, and the ABI0 specification read from the decoded frame. It is **not** a proof
+closure, the arm64 sibling is still **not executed**, and the alias precondition remains
+unresolved.
+
+### Upstream object
+
+| item | value |
+|---|---|
+| build | `env GOTOOLCHAIN=local GOPROXY=off ... /usr/bin/go build -buildmode=archive -o .bench/goasm-upstream/bigmod.a crypto/internal/fips140/bigmod`, offline |
+| archive | `.bench/goasm-upstream/bigmod.a`, SHA-256 `e1a0c89a38b24ecc98dfdfd1ae9aebc330ed91da88ed918fa12e61261d0c97bb`, 377 608 bytes; reproduced byte-identically with a second `GOCACHE` |
+| member `nat_amd64.o` | SHA-256 `8a4a884baf8750ab65d1fb33bbbb91397b2e6cef96722a10acdf931d5bfc7a08`, 10 249 bytes |
+| symbol | `crypto/internal/fips140/bigmod.addMulVVW1024`, object `st_value 0x1662`, `st_size 902` (wrapper in `_go_.o` at `0x526ad`, 51 bytes) |
+| body | 902 bytes, SHA-256 `e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7`, file offset `0x16e7` |
+
+**Byte comparison.** The scratch body (`.bench/goasm/extract/nat_amd64.o`, file offset
+`0x15b5`, same 902-byte SHA-256) and the upstream body differ in **0 of 902 byte
+offsets**: `BYTE_IDENTICAL`. In both objects the text blob starts `0x85` bytes before
+the symbol value, so the file offset is `symbol_value + 0x85`. The comparison is of the
+assembled object bytes, including the zero placeholder where the `supportADX` RIP
+displacement is relocated; relocation records themselves were not compared.
+
+### HOL decode
+
+The 902 bytes were decoded with the pinned s2n-bignum x86 model
+(`.bench/s2n-bignum/x86/proofs/decode.ml` plus `x86.ml`, loaded by `x86/proofs/base.ml`)
+under HOL Light commit `d30e8239` and s2n-bignum commit `5e0fc782`, capped at 12 G:
+
+| result | value |
+|---|---|
+| instructions decoded | **209** |
+| bytes consumed | **902 / 902** |
+| decode failures | **0** |
+| `MULX` | 16 (first at offset 519) |
+| `ADCX` | 17 (first at offset 524) |
+| `ADOX` | 17 (first at offset 530) |
+| last instruction | `RET` at offset 901 |
+
+Every instruction decodes, including the VEX-encoded `MULX4`/`ADCX`/`ADOX` chain. The
+local `go tool objdump` mis-decoded those VEX bytes in the amd64 scratch run; the HOL
+model is the authority here. The decode reaching exactly 902 bytes and ending at `RET`
+also corroborates the extraction boundaries of the body.
+
+### ABI0 specification (from the decoded frame)
+
+Frame `$0-32`, `N = 16` limbs of 64 bits (`B = 2^64`):
+
+| argument | ABI0 location | decoded witness |
+|---|---|---|
+| `z` | `+0(FP)` = `8(RSP)` | offset 13: `MOV rcx, [rsp+8]` |
+| `x` | `+8(FP)` = `16(RSP)` | offset 18: `MOV rbx, [rsp+16]` |
+| `y` | `+16(FP)` = `24(RSP)` | offset 23: `MOV rsi, [rsp+24]` |
+| `c` | `+24(FP)` = `32(RSP)` | offset 896: `MOV [rsp+32], rbx` |
+
+The ADX path repeats the same frame reads at offsets 498/503/508. The result relation is
+
+```text
+Z' + B^N c = Z + X*y ,   X = sum x_i B^i ,  Z = sum z_i B^i ,  Z' = sum z'_i B^i
+```
+
+with the per-limb recurrence `s_i + B*c_{i+1} = z_i + x_i*y + c_i`, `c_0 = 0`,
+`s_i = z'_i`, `c_N = c`; under the bounds of §1.3, `0 <= c <= y`. This is the same
+equation as §1.2 and §1.3, now tied to the decoded frame rather than assumed.
+
+**Alias precondition (not established here).** The 16-limb regions of `z` and `x` must
+be either disjoint or the same pointer. Partial overlap (`z = x + k`, `0 < |k| < 8N`) is
+not covered by the observed read-before-write order and must be excluded by a caller-side
+specification. Read-before-write at each index is evidence for the exact-alias case, not
+a proof of it.
+
+### Limits of this section
+
+- The execution differential of §9b used the scratch object; the upstream archive was
+  **not executed**. Its 902-byte body is byte-identical, so the execution evidence is
+  about the same machine bytes, but identity of the archive build is not itself an
+  execution result.
+- A successful HOL decode is not a refinement proof. No machine-code theorem, engine
+  run, closure, axiom mask, or sealed result is claimed.
+- The arm64 sibling remains statically bound only and was not executed (host amd64).
+- The alias precondition and the in-place call-site question remain `to-derive`.

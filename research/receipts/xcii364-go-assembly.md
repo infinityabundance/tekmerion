@@ -354,12 +354,15 @@ ec979ae7ed4f0dedd84d5f25bdbd552668158407cfbe4e34b86386699c24d692  _go_.o
 b1101f86ef7cc7be628fd07e1faa19dc58612795fd22b63c6af95ef22ad2c7e3  __.PKGDEF
 ```
 
-Freeze amendment: the original freeze file hashed
+Freeze amendments: the original freeze file hashed
 `d596d150325b8ce57f31e085f0cb88e4d9a9addaa0001f4df43cd62acc521dd3` (recorded in §7).
-The arm64 section was added afterwards, so the current file hashes
-`1e7117acaa5d361fba742eca7a5904c4810a974279bd73835afb280fa717ed35`. No original field
-was edited; `freeze_amendments` says so, and the original `status`/`differential_plan`
-still describe the amd64 pre-run state. The arm64 section is `executed: false`.
+Adding the arm64 section gave
+`1e7117acaa5d361fba742eca7a5904c4810a974279bd73835afb280fa717ed35`; adding the
+upstream/HOL/ABI0 section (follow-up 2, below) gives the current file hash
+`31efe53b7b170975de88022c5be4b39c7a8c3e9a4360fc218c7852b18d61e24c`. No original field
+was edited; `freeze_amendments` records both additions, and the original
+`status`/`differential_plan` still describe the amd64 pre-run state. The arm64 section is
+`executed: false`.
 
 ## 10. ARM64 symbol table and binding
 
@@ -469,3 +472,173 @@ Engine columns (closure, axiom mask, construction time, peak memory, primitive
 inferences, manual interventions) are **not run** for all nine cases: the Go target is
 not wired into the engine. No values are reported because none were produced. The amd64
 cells are execution differentials; the arm64 cells are static bindings; none is a proof.
+
+---
+
+# Follow-up 2: upstream bytes, HOL decode, ABI0 specification
+
+## 12. Upstream package object
+
+Built from GOROOT source, offline, into the allowed scratch directory:
+
+```
+$ env GOTOOLCHAIN=local GOPROXY=off GOFLAGS= \
+    GOCACHE=/mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/.gocache \
+    /usr/bin/go build -buildmode=archive -o \
+    /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/bigmod.a \
+    crypto/internal/fips140/bigmod
+rc=0
+-rw-r--r-- 1 one one 377608 bigmod.a
+$ sha256sum bigmod.a
+e1a0c89a38b24ecc98dfdfd1ae9aebc330ed91da88ed918fa12e61261d0c97bb  bigmod.a
+```
+
+Reproducibility with an independent cache:
+
+```
+$ cd /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream
+$ env GOTOOLCHAIN=local GOPROXY=off GOFLAGS= \
+    GOCACHE=/mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/.gocache2 \
+    /usr/bin/go build -buildmode=archive -o bigmod2.a crypto/internal/fips140/bigmod
+rc2=0
+e1a0c89a38b24ecc98dfdfd1ae9aebc330ed91da88ed918fa12e61261d0c97bb  bigmod.a
+e1a0c89a38b24ecc98dfdfd1ae9aebc330ed91da88ed918fa12e61261d0c97bb  bigmod2.a
+IDENTICAL
+```
+
+Extraction and symbol table:
+
+```
+$ cd extract && env GOTOOLCHAIN=local /usr/bin/go tool pack x ../bigmod.a
+rc=0
+-r--r--r-- 1 one one 347251 _go_.o
+-r--r--r-- 1 one one  10249 nat_amd64.o
+-r--r--r-- 1 one one  19917 __.PKGDEF
+8a4a884baf8750ab65d1fb33bbbb91397b2e6cef96722a10acdf931d5bfc7a08  nat_amd64.o
+115191264dfd69138f424a4d2e4d06cea7158627ef2a96703393f6b18075ba7a  _go_.o
+339d0705eb18df53dd68a215ca93dc84ee2f09ec06374fcd63806f7efe44367e  __.PKGDEF
+
+$ /usr/bin/go tool nm -size bigmod.a | grep addMulVVW1024
+bigmod.a(_go_.o):	   526ad         51 T crypto/internal/fips140/bigmod.addMulVVW1024
+bigmod.a(_go_.o):	                  0 U crypto/internal/fips140/bigmod.addMulVVW1024
+bigmod.a(_go_.o):	   3928d          7 R crypto/internal/fips140/bigmod.addMulVVW1024.arginfo0
+bigmod.a(_go_.o):	   5268b          7 r crypto/internal/fips140/bigmod.addMulVVW1024.arginfo1<1>
+bigmod.a(_go_.o):	   52692          2 r crypto/internal/fips140/bigmod.addMulVVW1024.argliveinfo<1>
+bigmod.a(_go_.o):	   39283         10 R crypto/internal/fips140/bigmod.addMulVVW1024.args_stackmap
+bigmod.a(nat_amd64.o):	    1662        902 T crypto/internal/fips140/bigmod.addMulVVW1024
+```
+
+The exact upstream symbol is therefore `crypto/internal/fips140/bigmod.addMulVVW1024` at
+object value `0x1662`, size 902.
+
+## 13. Byte comparison with the scratch body
+
+```
+$ python3 .bench/goasm-upstream/compare_bytes.py \
+    .bench/goasm/extract/nat_amd64.o \
+    .bench/goasm-upstream/extract/nat_amd64.o 0x1530 0x1662
+scratch: file_bytes=9943 pattern_offset=0x15b5 symbol_value=0x1530 delta=0x85 body_len=902 sha256=e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7
+upstream: file_bytes=10249 pattern_offset=0x16e7 symbol_value=0x1662 delta=0x85 body_len=902 sha256=e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7
+differing_offsets count=0 first=[]
+BYTE_IDENTICAL
+rc=0
+```
+
+The comparison locates the body by its 14-byte instruction prefix
+(`80 3d 00 00 00 00 01 0f 84 e5 01 00 00`), checks the 902-byte extent ends in `RET`
+(`0xc3`), and compares every byte. No offset differs. Both objects place the text at
+`symbol_value + 0x85`. Relocation records were not compared; the object bytes include
+the zero placeholder for the `supportADX` RIP displacement.
+
+## 14. HOL decode of the 902 bytes
+
+The driver is `.bench/goasm-upstream/decode_addmulvvw1024.ml`, run by
+`.bench/goasm-upstream/decode_check.sh` under `tools/cap.sh --timeout 1800 12G`
+(one process). It loads `x86/proofs/base.ml` from the pinned s2n-bignum tree
+(commit `5e0fc782`) into HOL Light `d30e8239`, then decodes the remaining byte list one
+instruction at a time with `DECODE_CONV`, stopping at the first `NONE`.
+
+Verbatim summary (toplevel prompt `#` included where printed):
+
+```
+# READ bytes=902
+#   DECODE_FIRST_MULX_OFFSET 519
+# DECODE_FIRST_ADCX_OFFSET 524
+# DECODE_FIRST_ADOX_OFFSET 530
+# DECODE_MULX_COUNT 16
+# DECODE_ADCX_COUNT 17
+# DECODE_ADOX_COUNT 17
+# DECODE_INSTRUCTIONS 209
+# DECODE_FAILURE none
+# DECODE_BYTES_TOTAL 902
+# DECODE_DONE
+cap.sh: group=4018009 rc=0 sampled_group_peak_rss_kb=871720 max_process_vmhwm_kb=871720
+```
+
+Excerpts (offset, length, decoded instruction term; `MOV dest src` orientation):
+
+```
+#     OFF 0 LEN 7 CMP (Memop Byte (Riprel (word 0))) (Imm8 (word 1))
+OFF 7 LEN 6 JE (Imm32 (word 485))
+OFF 13 LEN 5 MOV (% rcx) (Memop Quadword (%% (rsp,8)))
+OFF 18 LEN 5 MOV (% rbx) (Memop Quadword (%% (rsp,16)))
+OFF 23 LEN 5 MOV (% rsi) (Memop Quadword (%% (rsp,24)))
+OFF 498 LEN 5 MOV (% rax) (Memop Quadword (%% (rsp,8)))
+OFF 503 LEN 5 MOV (% rcx) (Memop Quadword (%% (rsp,16)))
+OFF 508 LEN 5 MOV (% rdx) (Memop Quadword (%% (rsp,24)))
+OFF 519 LEN 5 MULX4 (% rdi,% r8) (% rdx,Memop Quadword (%% (rcx,0)))
+OFF 524 LEN 6 ADCX (% r8) (% rbx)
+OFF 530 LEN 6 ADOX (% r8) (Memop Quadword (%% (rax,0)))
+OFF 884 LEN 6 ADCX (% rbx) (% rsi)
+OFF 890 LEN 6 ADOX (% rbx) (% rsi)
+OFF 896 LEN 5 MOV (Memop Quadword (%% (rsp,32))) (% rbx)
+OFF 901 LEN 1 RET
+```
+
+All 209 instructions decode; `MULX4` occurs 16 times, `ADCX` and `ADOX` 17 times each
+(16 in the chain plus the closing reconciliation). The decode consumes exactly the 902
+extracted bytes and ends at `RET`, corroborating the body boundaries. The HOL model is
+the authority for the VEX bytes; the local `go tool objdump` mis-decoded them.
+
+## 15. ABI0 specification from the decoded frame
+
+`$0-32`, `N = 16`, `B = 2^64`:
+
+| argument | ABI0 location | decoded witness |
+|---|---|---|
+| `z` | `+0(FP)` = `8(RSP)` | offset 13: `MOV rcx, [rsp+8]` |
+| `x` | `+8(FP)` = `16(RSP)` | offset 18: `MOV rbx, [rsp+16]` |
+| `y` | `+16(FP)` = `24(RSP)` | offset 23: `MOV rsi, [rsp+24]` |
+| `c` | `+24(FP)` = `32(RSP)` | offset 896: `MOV [rsp+32], rbx` |
+
+Result relation:
+
+```text
+Z' + B^N c = Z + X*y ,   X = sum x_i B^i ,  Z = sum z_i B^i ,  Z' = sum z'_i B^i
+```
+
+per limb `s_i + B*c_{i+1} = z_i + x_i*y + c_i`, `c_0 = 0`, `s_i = z'_i`, `c_N = c`, and
+`0 <= c <= y` under §1.3.
+
+Alias precondition (to be established separately): the 16-limb regions of `z` and `x`
+must be disjoint or the same pointer. Partial overlap (`z = x + k`, `0 < |k| < 8N`) is not
+covered by the observed read-before-write order and must be excluded. Read-before-write
+is evidence for the exact-alias case, not a proof.
+
+## 16. Limits
+
+- The upstream archive was **not executed**. The execution differential of §6 used the
+  scratch object; its 902-byte body is byte-identical to the upstream body, but byte
+  identity is not an execution result for the upstream build.
+- A successful HOL decode is not a refinement theorem. No machine-code proof, engine
+  run, closure, axiom mask, construction time, inference count or sealed result is
+  claimed. The nine-case matrix in §11 is unchanged.
+- ARM64 remains statically bound only; it was not executed (host amd64).
+- The alias precondition and the in-place call-site question remain unresolved.
+
+## 17. Freeze
+
+Current freeze SHA-256:
+`31efe53b7b170975de88022c5be4b39c7a8c3e9a4360fc218c7852b18d61e24c`. The two
+`freeze_amendments` entries record the arm64 and upstream/HOL additions; no original
+field was edited.
