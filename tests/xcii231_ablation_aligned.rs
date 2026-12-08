@@ -147,7 +147,10 @@ fn print_arm(arm: &AblationArm) {
                 .iter()
                 .map(|(monomial, coefficient)| (
                     monomial.render(),
-                    coefficient.coefficient(0).to_string()
+                    coefficient
+                        .coefficient(0)
+                        .expect("the certificate coefficient is Z[B]")
+                        .to_string()
                 ))
                 .collect::<Vec<_>>()
         );
@@ -323,7 +326,15 @@ fn the_full_arm_yields_a_certificate() {
     let terms: Vec<(String, String)> = certificate
         .terms()
         .iter()
-        .map(|(monomial, coefficient)| (monomial.render(), coefficient.coefficient(0).to_string()))
+        .map(|(monomial, coefficient)| {
+            (
+                monomial.render(),
+                coefficient
+                    .coefficient(0)
+                    .expect("the certificate coefficient is Z[B]")
+                    .to_string(),
+            )
+        })
         .collect();
     println!("full arm certificate terms: {terms:?}");
     assert!(

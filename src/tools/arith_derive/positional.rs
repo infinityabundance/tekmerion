@@ -147,8 +147,10 @@ fn monomial(coefficient: &BasePoly) -> Option<(i8, usize)> {
     if coefficient.is_zero() {
         return None;
     }
-    let nonzero: Vec<(usize, &ExactInt)> = coefficient
-        .coeffs()
+    // A positional weight is a Z[B] monomial; a parameter-bearing coefficient
+    // (a modulus sum) is not a positional weight.
+    let coeffs = coefficient.coeffs().ok()?;
+    let nonzero: Vec<(usize, &ExactInt)> = coeffs
         .iter()
         .enumerate()
         .filter(|(_, c)| !c.is_zero())
@@ -1773,7 +1775,10 @@ pub fn inner_operand_indices(
         Box::new(IndexExpr::Term(len_n.to_string())),
     );
     let left = IndexExpr::Add(Box::new(start), Box::new(IndexExpr::Binder));
-    let right = IndexExpr::Sub(Box::new(plus(index.positional_offset)), Box::new(left.clone()));
+    let right = IndexExpr::Sub(
+        Box::new(plus(index.positional_offset)),
+        Box::new(left.clone()),
+    );
     Ok((left, right))
 }
 
@@ -4029,7 +4034,11 @@ mod xcii340_tests {
     use super::*;
 
     fn step(address: i64, mnemonic: &str, operands: &[&str]) -> Step {
-        let mut s = Step::new(0, mnemonic, operands.iter().map(|o| o.to_string()).collect());
+        let mut s = Step::new(
+            0,
+            mnemonic,
+            operands.iter().map(|o| o.to_string()).collect(),
+        );
         s.address = address;
         s
     }
@@ -4046,10 +4055,7 @@ mod xcii340_tests {
         ];
         assert!(entry_words_zeroed(&steps, &["r13".into(), "r14".into()]));
         // Every word must be cleared; a missing one is not zeroed.
-        assert!(!entry_words_zeroed(
-            &steps,
-            &["r13".into(), "r12".into()]
-        ));
+        assert!(!entry_words_zeroed(&steps, &["r13".into(), "r12".into()]));
         // A self-xor of a different register does not zero the word.
         assert!(!entry_words_zeroed(&steps, &["rax".into()]));
     }
@@ -4083,16 +4089,16 @@ mod xcii340_tests {
         let (i_arm, d_arm) = inner_operand_indices(&arm, "n").expect("ARM orientation");
         let (i_x86, d_x86) = inner_operand_indices(&x86, "n").expect("x86 orientation");
         // Increasing then decreasing, independent of which operand it was.
-        assert_eq!(i_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
-                   i_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current));
-        assert_eq!(d_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
-                   d_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current));
+        assert_eq!(
+            i_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
+            i_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current)
+        );
+        assert_eq!(
+            d_arm.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current),
+            d_x86.render(&StateRoleMap::new("s", "s0"), "k", ProgramPoint::Current)
+        );
         // A same-direction pair is still refused.
-        assert!(inner_operand_indices(
-            &relation(binder.scale(1), binder.scale(1)),
-            "n"
-        )
-        .is_err());
+        assert!(inner_operand_indices(&relation(binder.scale(1), binder.scale(1)), "n").is_err());
     }
 
     /// XCII.364: the x86 decoder can fold the inner counter into a pointer base

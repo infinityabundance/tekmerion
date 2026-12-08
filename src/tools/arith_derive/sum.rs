@@ -1435,12 +1435,14 @@ impl FormalProposition {
                 let terms = lhs
                     .iter()
                     .map(|(quantity, coefficient)| {
-                        let poly = coefficient
-                            .coeffs()
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let poly = match coefficient.coeffs() {
+                            Ok(coeffs) => coeffs
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(","),
+                            Err(_) => coefficient.render(Base::Symbol),
+                        };
                         format!("[{}]({poly})", canonical_quantity(quantity))
                     })
                     .collect::<Vec<_>>()
@@ -1483,12 +1485,14 @@ impl FormalProposition {
                 let terms = lhs
                     .iter()
                     .map(|(quantity, coefficient)| {
-                        let poly = coefficient
-                            .coeffs()
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let poly = match coefficient.coeffs() {
+                            Ok(coeffs) => coeffs
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(","),
+                            Err(_) => coefficient.render(Base::Symbol),
+                        };
                         format!("{poly}*{}", canonical_quantity(quantity))
                     })
                     .collect::<Vec<_>>()
@@ -2288,7 +2292,7 @@ impl SumDomain {
     pub fn of_contribution(contribution: &[(BasePoly, Quantity)]) -> SumDomain {
         let nonnegative = contribution
             .iter()
-            .all(|(coefficient, _)| coefficient.coeffs().iter().all(|c| c.sign() >= 0));
+            .all(|(coefficient, _)| coefficient.all_coefficients_nonnegative());
         if nonnegative {
             SumDomain::Natural
         } else {
@@ -2489,7 +2493,7 @@ impl SummationCertificate {
             let quantity = split
                 .contribution
                 .iter()
-                .find(|(coefficient, _)| coefficient.coeffs().iter().any(|c| c.sign() < 0))
+                .find(|(coefficient, _)| coefficient.has_negative_coefficient())
                 .map(|(_, quantity)| quantity.clone());
             return Err(SummationRefusal::NaturalDomainWithSignedContribution { quantity });
         }

@@ -248,7 +248,7 @@ fn level_improves(trajectory: &[DriftSlew], finest: bool) -> bool {
 fn magnitude(residual: &ExactResidual) -> ExactInt {
     let mut total = ExactInt::zero();
     for (_, coefficient) in residual.relation().terms() {
-        for value in coefficient.coeffs() {
+        for value in coefficient.all_coefficients() {
             total = total.add(&value.abs());
         }
     }

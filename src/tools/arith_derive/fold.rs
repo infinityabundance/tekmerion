@@ -174,12 +174,15 @@ pub enum FoldRefusal {
     UnrecognisedPair { base: String, detail: String },
     /// A pair mixes a memory role with the wrong partner.
     MisroledPair { base: String, detail: String },
-    /// A positional product has no inner-loop-invariant cofactor to pull out
-    /// (both factors are inner-counter-indexed loads).
+    /// A positional product has no invariant cofactor to pull out (both factors
+    /// are loop-variant in the region).
     NonConstantCofactor { detail: String },
-    /// A positional product has no inner-counter-indexed factor to sum as the
-    /// modulus (neither factor is an indexed load).
-    NoIndexedFactor { detail: String },
+    /// A positional product has no loop-variant factor whose positional sum
+    /// would be the modulus (both factors are loop-invariant).
+    NoVariantFactor { detail: String },
+    /// The region has no decoded definition/use for a factor, so its invariance
+    /// cannot be certified.
+    UndecodedValue { detail: String },
     /// The outer weighted sum needs exactly one factored modulus contribution.
     MissingContribution,
     /// More than one factored modulus contribution is present; the per-pass
@@ -275,7 +278,7 @@ fn common_base_valuation(relation: &LinearEquation) -> usize {
         if coefficient.is_zero() {
             continue;
         }
-        if let Some(valuation) = coefficient.coeffs().iter().position(|c| !c.is_zero()) {
+        if let Some(valuation) = coefficient.base_valuation() {
             scale = scale.min(valuation);
         }
     }
@@ -1030,26 +1033,227 @@ pub fn conditional_source_block(
 }
 
 // ---------------------------------------------------------------------------
+// Decoded definitions/uses of a loop region, and the general coefficient rule
+// ---------------------------------------------------------------------------
+//
+// The coefficient parameters of `Z[B][p_1, ..., p_r]` are not chosen by a
+// routine name, a register name, or a "modulus load" pattern.  They are chosen
+// by one rule over the decoded definitions and uses of the loop region
+// (T11.60.4):
+//
+//  * a value whose reaching definition is **outside** the region and which the
+//    region does not write is **invariant** — it becomes a coefficient
+//    parameter (the per-pass multiplier, a factor `y`, a Montgomery inverse);
+//  * a value the region **writes** is **variant** — its positional sum over the
+//    decoded bound becomes a coefficient parameter (the modulus sum);
+//  * a value with no decoded definition and no write is **undecoded** — the
+//    rule refuses rather than guessing.
+//
+// Each parameter gets a unique mathematical identity (its value name plus the
+// defining site/region) and a preservation certificate, so two independent
+// invariants never collapse into one indeterminate.
+
+/// The decoded write counts of one value across a loop region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ValueDefinitions {
+    /// Writes strictly before the region head.  At least one means the value has
+    /// a reaching definition outside the region.
+    pub definitions_before: usize,
+    /// Writes inside `[head, test]`.
+    pub writes_inside: usize,
+}
+
+/// The classification of a value with respect to a loop region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopInvariance {
+    /// A reaching definition exists before the region head and the region does
+    /// not write the value, so it is constant across the loop.
+    Invariant,
+    /// The region writes the value, so it varies per iteration.
+    Variant,
+    /// The value has no decoded definition before the region and no write in it;
+    /// its invariance cannot be certified.
+    Undecoded,
+}
+
+/// The decoded definitions/uses of a loop region.
+///
+/// This is the single oracle the general coefficient rule consults.  It is built
+/// from the decoded instructions ([`RegionDefinitions::from_steps`]) or, in a
+/// synthetic test, declared directly ([`RegionDefinitions::declare`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegionDefinitions {
+    /// Region head (inclusive), a decoded step address.
+    pub head: i64,
+    /// Region test (inclusive), a decoded step address.
+    pub test: i64,
+    entries: std::collections::BTreeMap<String, ValueDefinitions>,
+}
+
+impl RegionDefinitions {
+    /// An empty region summary over `[head, test]`.
+    pub fn new(head: i64, test: i64) -> RegionDefinitions {
+        RegionDefinitions {
+            head,
+            test,
+            entries: std::collections::BTreeMap::new(),
+        }
+    }
+
+    /// Declare a value's decoded write counts (builder form).
+    pub fn declare(
+        mut self,
+        base: impl Into<String>,
+        definitions_before: usize,
+        writes_inside: usize,
+    ) -> RegionDefinitions {
+        self.entries.insert(
+            base.into().to_ascii_lowercase(),
+            ValueDefinitions {
+                definitions_before,
+                writes_inside,
+            },
+        );
+        self
+    }
+
+    /// Decode the write counts of `bases` over `[head, test]` from the steps.
+    ///
+    /// The bases are canonical registers/values; the counts come from the same
+    /// instruction effect model used by the multiplier-invariance frame fact.
+    pub fn from_steps(
+        steps: &[Step],
+        arch: Arch,
+        head: i64,
+        test: i64,
+        bases: impl IntoIterator<Item = String>,
+    ) -> RegionDefinitions {
+        let mut region = RegionDefinitions::new(head, test);
+        for base in bases {
+            let canonical = base.to_ascii_lowercase();
+            let writes_inside = steps
+                .iter()
+                .filter(|step| step.address >= head && step.address <= test)
+                .filter(|step| {
+                    super::eliminate::step_writes_register(step, arch.as_str(), &canonical)
+                })
+                .count();
+            let definitions_before = steps
+                .iter()
+                .filter(|step| step.address < head)
+                .filter(|step| {
+                    super::eliminate::step_writes_register(step, arch.as_str(), &canonical)
+                })
+                .count();
+            region = region.declare(canonical, definitions_before, writes_inside);
+        }
+        region
+    }
+
+    /// The recorded write counts of a value, or the default `(0, 0)`.
+    pub fn value_definitions(&self, base: &str) -> ValueDefinitions {
+        self.entries
+            .get(&base.to_ascii_lowercase())
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// Classify a value base with respect to the region.
+    pub fn invariance(&self, base: &str) -> LoopInvariance {
+        match self.entries.get(&base.to_ascii_lowercase()) {
+            Some(values) if values.writes_inside > 0 => LoopInvariance::Variant,
+            Some(values) if values.definitions_before > 0 => LoopInvariance::Invariant,
+            _ => LoopInvariance::Undecoded,
+        }
+    }
+}
+
+/// A coefficient parameter's unique mathematical identity: the decoded value it
+/// denotes plus the site/region that defines it.  Two parameters with different
+/// identities are different ring variables even when their values share a name,
+/// so `M_1*d - M_2*d` never collapses to `0`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ParameterIdentity {
+    /// The canonical value name (a positional sum, a register value, ...).
+    pub value: String,
+    /// The defining site/region (for example `region[64..168]`).
+    pub site: String,
+}
+
+/// The preservation certificate of a coefficient parameter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParameterPreservation {
+    /// Region head the certificate covers.
+    pub region_head: i64,
+    /// Region test the certificate covers.
+    pub region_test: i64,
+    /// Writes before the region head (at least one for an invariant value).
+    pub definitions_before: usize,
+    /// Writes inside the region (zero for an invariant value).
+    pub writes_inside: usize,
+}
+
+/// The role a coefficient parameter plays in the factoring.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParameterKind {
+    /// A loop-invariant value, carried as a monomial cofactor.
+    Invariant,
+    /// The positional sum of a loop-variant value, carried as a ring coefficient.
+    PositionalSum,
+}
+
+/// A named coefficient parameter: unique identity, preservation certificate, and
+/// the display label used in `Z[B][p_1, ..., p_r]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoefficientParameter {
+    /// The unique identity (value name plus defining site/region).
+    pub identity: ParameterIdentity,
+    /// The display label used by the coefficient ring (unique per identity).
+    pub label: String,
+    /// Whether this is an invariant cofactor or a positional-sum modulus.
+    pub kind: ParameterKind,
+    /// The preservation certificate for the parameter.
+    pub preservation: ParameterPreservation,
+}
+
+/// The value base of a state read: its name without the SSA version.
+fn value_base(quantity: &ValueTerm) -> String {
+    let rendered = Quantity::Value(quantity.clone()).render();
+    match split_version(&rendered) {
+        Some((base, _)) => base.to_string(),
+        None => rendered,
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Factoring a positional product and the ratio-B outer weighted sum
 // ---------------------------------------------------------------------------
 
 /// One positional product `Σ_k B^k (c · m_k)` rewritten as `c · N`, where
-/// `N = Σ_k B^k m_k` is the modulus positional sum and is carried as a
-/// **coefficient** in the extended ring `Z[B][N]` (T11.59.5.2).
+/// `N = Σ_k B^k m_k` is the modulus positional sum and is carried as a named
+/// **coefficient parameter** in `Z[B][p_1, ..., p_r]` (T11.60.4).
 ///
-/// The split is decoded, not named: `m_k` is the factor that matches a
-/// [`MemoryRole::Load`] indexed by the fold's counter (the inner loop reloads it
-/// each pass), and `c` is the other factor, which the loop does not write.
+/// The split is decoded by the general rule, not by a modulus-load pattern
+/// (T11.60.4): the factor classified **invariant** by the region's decoded
+/// definitions/uses (a reaching definition outside the region, no writes inside)
+/// is the cofactor `c`; the factor classified **variant** is the limb `m_k` whose
+/// positional sum is the coefficient parameter `N`.  Two independent factors are
+/// distinct parameters by identity, never one `N`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactoredModulus {
-    /// The inner-loop-invariant cofactor `c` (the per-pass multiplier).
+    /// The loop-invariant cofactor `c` (the per-pass multiplier).
     pub cofactor: Quantity,
+    /// The record of `c` as a coefficient parameter (identity + certificate).
+    pub cofactor_parameter: CoefficientParameter,
     /// The modulus positional sum `N = Σ_k B^k m_k` (its defining value).
     pub modulus: Quantity,
-    /// `N` as an element of the coefficient ring `Z[B][N]`.
+    /// `N` as a named coefficient parameter of the ring.
     pub modulus_coefficient: BasePoly,
-    /// The decoded load role that supplies `m_k` (indexed by the inner counter).
-    pub load: MemoryRole,
+    /// The record of `N` as a coefficient parameter (identity + certificate).
+    pub modulus_parameter: CoefficientParameter,
+    /// The decoded memory role that supplied the variant factor, when one exists
+    /// (provenance only — it does **not** drive the classification).
+    pub load: Option<MemoryRole>,
     /// The coefficient of the product term in the source relation.
     pub coefficient: BasePoly,
     /// The admitted library fact that justifies the factoring
@@ -1067,6 +1271,8 @@ pub struct FactoredProducts {
     pub order: Vec<Monomial>,
     /// Every factored product; empty when the relation has no positional product.
     pub moduli: Vec<FactoredModulus>,
+    /// The distinct coefficient parameters discovered, sorted by identity.
+    pub parameters: Vec<CoefficientParameter>,
 }
 
 impl FactoredProducts {
@@ -1078,37 +1284,38 @@ impl FactoredProducts {
 }
 
 /// Factor every positional product `Σ_k B^k (c · m_k)` in `relation` to
-/// `c · Σ_k B^k m_k`.
+/// `c · Σ_k B^k m_k` under the **one general coefficient rule** (T11.60.4).
 ///
-/// A product is factored only when exactly one of its factors is an indexed
-/// load over `bound.counter` (the modulus limb `m_k`) and the other is not
-/// written by the loop (the invariant cofactor `c`).  A product whose two
-/// factors both vary (two indexed loads) is refused
-/// ([`FoldRefusal::NonConstantCofactor`]); a product with no indexed factor is
-/// refused ([`FoldRefusal::NoIndexedFactor`]).  Nothing is keyed on a routine,
-/// register or task name: the roles come from the decoded [`MemoryRole`]s and the
-/// counter from the decoded [`LoopBound`].
+/// Each factor of a positional product is classified by the region's decoded
+/// definitions/uses, **not** by a modulus-load pattern:
+///
+/// * **invariant** (reaching definition outside the region, no writes inside)
+///   becomes the coefficient parameter `c` — the per-pass multiplier, a factor
+///   `y`, a Montgomery inverse;
+/// * **variant** (written inside the region) has its positional sum become a
+///   named coefficient parameter `N` — the modulus sum.
+///
+/// Two variant factors are refused ([`FoldRefusal::NonConstantCofactor`]); two
+/// invariants leave no positional sum ([`FoldRefusal::NoVariantFactor`]); an
+/// undeclared value is refused ([`FoldRefusal::UndecodedValue`]).  Each parameter
+/// gets a unique identity and a preservation certificate, so two independent
+/// factors never collapse into one `N`.
 pub fn factor_positional_products(
     relation: &LinearEquation,
     memory: &[MemoryRole],
     bound: &LoopBound,
+    region: &RegionDefinitions,
 ) -> Result<FactoredProducts, FoldRefusal> {
-    let inner_counter = &bound.counter;
-    let load_of = |read: &super::expr::StateRead| -> Option<MemoryRole> {
-        let ValueTerm::Name(name) = read.quantity() else {
-            return None;
-        };
-        memory
-            .iter()
-            .find(|role| {
-                matches!(role, MemoryRole::Load { destination, index, .. }
-                    if destination == name && index.eq_ignore_ascii_case(inner_counter))
-            })
-            .cloned()
-    };
+    let site = format!(
+        "region[{}..{}] over {}",
+        region.head, region.test, bound.counter
+    );
     let mut out = LinearEquation::zero();
     let mut order: Vec<Monomial> = Vec::new();
     let mut moduli: Vec<FactoredModulus> = Vec::new();
+    let mut parameters: std::collections::BTreeMap<ParameterIdentity, CoefficientParameter> =
+        Default::default();
+    let mut labels: std::collections::BTreeMap<ParameterIdentity, String> = Default::default();
     for (monomial, coefficient) in relation.terms() {
         if coefficient.is_zero() {
             continue;
@@ -1130,54 +1337,129 @@ pub fn factor_positional_products(
             },
             _ => None,
         };
-        if let Some((left, right, sum_bound)) = product {
-            let left_load = load_of(left);
-            let right_load = load_of(right);
-            let (cofactor, modulus_read, load) = match (left_load, right_load) {
-                (Some(_), Some(_)) => {
-                    return Err(FoldRefusal::NonConstantCofactor {
-                        detail: format!(
-                            "both factors of `{}` are inner-counter-indexed loads",
-                            monomial.render()
-                        ),
-                    });
-                }
-                (None, None) => {
-                    return Err(FoldRefusal::NoIndexedFactor {
-                        detail: format!(
-                            "neither factor of `{}` is an inner-counter-indexed load",
-                            monomial.render()
-                        ),
-                    });
-                }
-                (Some(load), None) => (right, left, load),
-                (None, Some(load)) => (left, right, load),
-            };
-            let cofactor_quantity = Quantity::Value(cofactor.quantity().clone());
-            let modulus = positional(&Quantity::Value(modulus_read.quantity().clone()), sum_bound);
-            // The factoring moves `N` out of the monomial and into the
-            // coefficient: the term is `cofactor` with coefficient `c·N`.
-            let modulus_coefficient = BasePoly::modulus();
-            let factored = Monomial::of(cofactor_quantity.clone());
-            out.add_monomial(factored.clone(), coefficient.mul(&modulus_coefficient));
-            order.push(factored);
-            moduli.push(FactoredModulus {
-                cofactor: cofactor_quantity,
-                modulus,
-                modulus_coefficient,
-                load,
-                coefficient: coefficient.clone(),
-                justification: NSUM_LMUL_WEIGHTED,
-            });
+        let Some((left, right, sum_bound)) = product else {
+            out.add_monomial(monomial.clone(), coefficient.clone());
+            order.push(monomial.clone());
             continue;
-        }
-        out.add_monomial(monomial.clone(), coefficient.clone());
-        order.push(monomial.clone());
+        };
+        // Classify both factors by the region's decoded definitions/uses.
+        let left_base = value_base(left.quantity());
+        let right_base = value_base(right.quantity());
+        let (cofactor, modulus_read, cofactor_base) = match (
+            region.invariance(&left_base),
+            region.invariance(&right_base),
+        ) {
+            (LoopInvariance::Invariant, LoopInvariance::Variant) => (left, right, left_base),
+            (LoopInvariance::Variant, LoopInvariance::Invariant) => (right, left, right_base),
+            (LoopInvariance::Variant, LoopInvariance::Variant) => {
+                return Err(FoldRefusal::NonConstantCofactor {
+                    detail: format!(
+                        "both factors of `{}` are loop-variant in the region",
+                        monomial.render()
+                    ),
+                });
+            }
+            (LoopInvariance::Invariant, LoopInvariance::Invariant) => {
+                return Err(FoldRefusal::NoVariantFactor {
+                    detail: format!(
+                        "neither factor of `{}` varies in the region",
+                        monomial.render()
+                    ),
+                });
+            }
+            _ => {
+                return Err(FoldRefusal::UndecodedValue {
+                    detail: format!(
+                        "the region has no decoded definition/use for a factor of `{}`",
+                        monomial.render()
+                    ),
+                });
+            }
+        };
+        let modulus_base = value_base(modulus_read.quantity());
+        let cofactor_quantity = Quantity::Value(cofactor.quantity().clone());
+        let modulus = positional(&Quantity::Value(modulus_read.quantity().clone()), sum_bound);
+        // Assign a unique label to the modulus positional sum; a second,
+        // independent modulus gets a distinct label so the two cannot collapse.
+        let identity = ParameterIdentity {
+            value: modulus.render(),
+            site: site.clone(),
+        };
+        let label = match labels.get(&identity) {
+            Some(label) => label.clone(),
+            None => {
+                let label = if labels.is_empty() {
+                    "N".to_string()
+                } else {
+                    format!("N_{}", labels.len() + 1)
+                };
+                labels.insert(identity.clone(), label.clone());
+                label
+            }
+        };
+        let modulus_coefficient = BasePoly::parameter(label.clone());
+        let cofactor_defs = region.value_definitions(&cofactor_base);
+        let modulus_defs = region.value_definitions(&modulus_base);
+        let cofactor_parameter = CoefficientParameter {
+            identity: ParameterIdentity {
+                value: cofactor_quantity.render(),
+                site: site.clone(),
+            },
+            label: cofactor_base.clone(),
+            kind: ParameterKind::Invariant,
+            preservation: ParameterPreservation {
+                region_head: region.head,
+                region_test: region.test,
+                definitions_before: cofactor_defs.definitions_before,
+                writes_inside: cofactor_defs.writes_inside,
+            },
+        };
+        let modulus_parameter = CoefficientParameter {
+            identity: identity.clone(),
+            label,
+            kind: ParameterKind::PositionalSum,
+            preservation: ParameterPreservation {
+                region_head: region.head,
+                region_test: region.test,
+                definitions_before: modulus_defs.definitions_before,
+                writes_inside: modulus_defs.writes_inside,
+            },
+        };
+        parameters
+            .entry(cofactor_parameter.identity.clone())
+            .or_insert_with(|| cofactor_parameter.clone());
+        parameters
+            .entry(modulus_parameter.identity.clone())
+            .or_insert_with(|| modulus_parameter.clone());
+        // Provenance only: the decoded load role whose destination is the
+        // variant factor, if one exists.  The classification above never reads
+        // this; it only records where the limb came from.
+        let modulus_name = Quantity::Value(modulus_read.quantity().clone()).render();
+        let load = memory.iter().find_map(|role| match role {
+            MemoryRole::Load { destination, .. } if destination == &modulus_name => {
+                Some(role.clone())
+            }
+            _ => None,
+        });
+        let factored = Monomial::of(cofactor_quantity.clone());
+        out.add_monomial(factored.clone(), coefficient.mul(&modulus_coefficient));
+        order.push(factored);
+        moduli.push(FactoredModulus {
+            cofactor: cofactor_quantity,
+            cofactor_parameter,
+            modulus,
+            modulus_coefficient,
+            modulus_parameter,
+            load,
+            coefficient: coefficient.clone(),
+            justification: NSUM_LMUL_WEIGHTED,
+        });
     }
     Ok(FactoredProducts {
         relation: out,
         order,
         moduli,
+        parameters: parameters.into_values().collect(),
     })
 }
 
@@ -1198,7 +1480,7 @@ pub struct OuterWeightedSum {
     pub atom: Quantity,
     /// The modulus positional sum `N` (its defining value).
     pub modulus: Quantity,
-    /// `N` as an element of the coefficient ring `Z[B][N]`.
+    /// `N` as an element of the coefficient ring `Z[B][p_1, ..., p_r]`.
     pub modulus_coefficient: BasePoly,
     /// The residual term `W · d` with coefficient `c·N`.  `N` is a coefficient,
     /// so the monomial stays degree 2 and the introduction reads `Q` linearly.
@@ -1248,7 +1530,7 @@ pub fn sum_outer_weighted(
                 outer.extent
             ),
         })?;
-    // `N` is a coefficient in `Z[B][N]`, so the per-pass term is the degree-2
+    // `N` is a coefficient in `Z[B][p_1, ..., p_r]`, so the per-pass term is the degree-2
     // monomial `W*d` with coefficient `c*N`, not a degree-3 `c*N*W*d`.
     let modulus_coefficient = contribution.modulus_coefficient.clone();
     let scalar = contribution.coefficient.mul(&modulus_coefficient);
@@ -1700,7 +1982,7 @@ mod tests {
         let base = ExactInt::from_i64(b);
         let mut power = ExactInt::one();
         let mut total = ExactInt::zero();
-        for coefficient in poly.coeffs() {
+        for coefficient in poly.coeffs().expect("eval_poly needs a Z[B] polynomial") {
             total = total.add(&coefficient.mul(&power));
             power = power.mul(&base);
         }
@@ -2105,6 +2387,15 @@ mod tests {
         }
     }
 
+    /// The decoded region of the factoring tests: `x9` is defined before the
+    /// region and never written inside (invariant); `x13` is written inside
+    /// (variant, the loaded limb).
+    fn invariant_cofactor_region() -> RegionDefinitions {
+        RegionDefinitions::new(0, 64)
+            .declare("x9", 1, 0)
+            .declare("x13", 0, 1)
+    }
+
     fn outer_bound() -> LoopBound {
         use super::super::sum::BoundDirection;
         LoopBound {
@@ -2117,30 +2408,39 @@ mod tests {
     }
 
     // A positional product `Σ_k B^k (c · m_k)` factors to `c · Σ_k B^k m_k` when
-    // exactly one factor is an inner-counter-indexed load (`m_k`) and the other
-    // is loop-invariant (`c`).  The modulus sum is recognised from the decoded
-    // load role, not a name.
+    // the general rule classifies one factor **invariant** (defined outside the
+    // region, no writes inside) and the other **variant** (written inside).
     #[test]
     fn a_positional_product_factors_out_its_invariant_cofactor() {
         let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
         let mut relation = LinearEquation::zero();
         relation.add_term(positional(&product, "N"), BasePoly::constant(1));
         let memory = vec![inner_load("x13@0", "x4", "x8")];
-        let factored = factor_positional_products(&relation, &memory, &bound())
-            .expect("one invariant cofactor and one indexed load factor");
+        let factored =
+            factor_positional_products(&relation, &memory, &bound(), &invariant_cofactor_region())
+                .expect("one invariant cofactor and one variant limb");
         assert_eq!(factored.moduli.len(), 1);
         let modulus = &factored.moduli[0];
         assert_eq!(
             modulus.cofactor,
             q("x9@0"),
-            "the cofactor is the first factor"
+            "the cofactor is the invariant factor"
         );
         assert_eq!(
             modulus.modulus,
             positional(&q("x13@0"), "N"),
-            "the modulus is the positional sum over the indexed load"
+            "the modulus is the positional sum over the variant limb"
         );
-        assert_eq!(modulus.load, inner_load("x13@0", "x4", "x8"));
+        assert_eq!(modulus.load, Some(inner_load("x13@0", "x4", "x8")));
+        // The two parameters carry distinct identities and preservation facts.
+        assert_eq!(modulus.cofactor_parameter.kind, ParameterKind::Invariant);
+        assert_eq!(modulus.cofactor_parameter.preservation.writes_inside, 0);
+        assert_eq!(modulus.modulus_parameter.kind, ParameterKind::PositionalSum);
+        assert_eq!(modulus.modulus_parameter.preservation.writes_inside, 1);
+        assert_ne!(
+            modulus.cofactor_parameter.identity, modulus.modulus_parameter.identity,
+            "the cofactor and the modulus are different parameters"
+        );
         // `N` is a coefficient: the factored monomial is `c` alone.
         let factored_monomial = Monomial::of(q("x9@0"));
         assert_eq!(
@@ -2161,8 +2461,8 @@ mod tests {
         println!("factored products: {}", factored.render());
     }
 
-    // Both factors indexed by the inner counter: neither can be pulled out, so
-    // the factoring is refused rather than guessed.
+    // Both factors written inside the region: neither can be pulled out as an
+    // invariant cofactor, so the factoring is refused rather than guessed.
     #[test]
     fn a_non_constant_cofactor_is_refused() {
         let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
@@ -2172,7 +2472,10 @@ mod tests {
             inner_load("x9@0", "x3", "x8"),
             inner_load("x13@0", "x4", "x8"),
         ];
-        let refusal = factor_positional_products(&relation, &memory, &bound())
+        let region = RegionDefinitions::new(0, 64)
+            .declare("x9", 1, 1)
+            .declare("x13", 0, 1);
+        let refusal = factor_positional_products(&relation, &memory, &bound(), &region)
             .expect_err("two varying factors cannot be factored");
         assert!(
             matches!(refusal, FoldRefusal::NonConstantCofactor { .. }),
@@ -2180,17 +2483,158 @@ mod tests {
         );
     }
 
-    // A product with no inner-counter-indexed factor has no modulus limb to sum.
+    // Requirement 5: a loop-variant value such as `d_{i+1} = d_i + 1` is refused
+    // as a coefficient, while the same product with `d` declared loop-invariant
+    // is accepted.  The only difference is the decoded writes inside the region.
     #[test]
-    fn a_product_without_an_indexed_factor_is_refused() {
+    fn a_loop_variant_value_is_refused_as_a_coefficient() {
+        let product = Quantity::Product(ProductTerm::new("d@0", "m@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let memory = vec![inner_load("m@0", "x4", "x8")];
+
+        // `d_{i+1} = d_i + 1` writes `d` inside the region: it is variant and
+        // cannot be the invariant coefficient.
+        let variant = RegionDefinitions::new(0, 64)
+            .declare("d", 1, 1)
+            .declare("m", 0, 1);
+        let refusal = factor_positional_products(&relation, &memory, &bound(), &variant)
+            .expect_err("a loop-variant value is not a coefficient");
+        assert!(
+            matches!(refusal, FoldRefusal::NonConstantCofactor { .. }),
+            "expected NonConstantCofactor, got {refusal:?}"
+        );
+
+        // With no write inside the region, `d` is invariant and is accepted.
+        let invariant = RegionDefinitions::new(0, 64)
+            .declare("d", 1, 0)
+            .declare("m", 0, 1);
+        let factored = factor_positional_products(&relation, &memory, &bound(), &invariant)
+            .expect("an invariant value is accepted as the coefficient");
+        assert_eq!(factored.moduli.len(), 1);
+        assert_eq!(factored.moduli[0].cofactor, q("d@0"));
+        assert_eq!(
+            factored.moduli[0]
+                .cofactor_parameter
+                .preservation
+                .writes_inside,
+            0
+        );
+    }
+
+    // A product whose two factors are both invariant has no varying limb to sum.
+    #[test]
+    fn a_product_without_a_variant_factor_is_refused() {
         let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
         let mut relation = LinearEquation::zero();
         relation.add_term(positional(&product, "N"), BasePoly::constant(1));
-        let refusal = factor_positional_products(&relation, &[], &bound())
-            .expect_err("no decoded load means no modulus limb");
+        let region = RegionDefinitions::new(0, 64)
+            .declare("x9", 1, 0)
+            .declare("x13", 1, 0);
+        let refusal = factor_positional_products(&relation, &[], &bound(), &region)
+            .expect_err("two invariants leave no positional sum");
         assert!(
-            matches!(refusal, FoldRefusal::NoIndexedFactor { .. }),
-            "expected NoIndexedFactor, got {refusal:?}"
+            matches!(refusal, FoldRefusal::NoVariantFactor { .. }),
+            "expected NoVariantFactor, got {refusal:?}"
+        );
+    }
+
+    // An undeclared value cannot be classified, so the factoring refuses.
+    #[test]
+    fn an_undecoded_factor_is_refused() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let empty = RegionDefinitions::new(0, 64);
+        let refusal = factor_positional_products(&relation, &[], &bound(), &empty)
+            .expect_err("no decoded definition means no classification");
+        assert!(
+            matches!(refusal, FoldRefusal::UndecodedValue { .. }),
+            "expected UndecodedValue, got {refusal:?}"
+        );
+    }
+
+    // Two independent moduli must stay two distinct parameters.  Two positional
+    // products over different limbs factor to coefficients `N` and `N_2`, and
+    // `(N - N_2)*d` is not simplified to zero.
+    #[test]
+    fn two_independent_moduli_do_not_collapse() {
+        let mut relation = LinearEquation::zero();
+        relation.add_term(
+            positional(&Quantity::Product(ProductTerm::new("d@0", "m1@0")), "K"),
+            BasePoly::constant(1),
+        );
+        relation.add_term(
+            positional(&Quantity::Product(ProductTerm::new("d@0", "m2@0")), "K"),
+            BasePoly::constant(-1),
+        );
+        let region = RegionDefinitions::new(0, 64)
+            .declare("d", 1, 0)
+            .declare("m1", 0, 1)
+            .declare("m2", 0, 1);
+        let factored = factor_positional_products(&relation, &[], &bound(), &region)
+            .expect("two invariant cofactors and two variant limbs");
+        assert_eq!(factored.moduli.len(), 2, "two modulus products");
+        let labels: Vec<&str> = factored
+            .moduli
+            .iter()
+            .map(|modulus| modulus.modulus_parameter.label.as_str())
+            .collect();
+        assert_ne!(labels[0], labels[1], "the two moduli have distinct labels");
+        assert_ne!(
+            factored.moduli[0].modulus_parameter.identity,
+            factored.moduli[1].modulus_parameter.identity,
+            "the two moduli have distinct identities"
+        );
+        // The factored relation is `(N_1 - N_2)*d`; it must not cancel to zero.
+        let d = Monomial::of(q("d@0"));
+        let combined = factored
+            .relation
+            .coefficient_of(&d)
+            .expect("the cofactor d carries the two moduli")
+            .clone();
+        assert_eq!(combined.parameters().len(), 2, "two parameters survive");
+        assert!(!combined.is_zero(), "the two moduli do not collapse");
+        assert_eq!(
+            combined,
+            BasePoly::parameter(labels[0]).add(&BasePoly::parameter(labels[1]).neg()),
+            "the coefficient is N_1 - N_2, not zero: {}",
+            combined.render(Base::Symbol)
+        );
+    }
+
+    // Requirement 2 stated directly on the ring: `M_1 * d - M_2 * d` keeps the
+    // two parameters and does not simplify to zero.
+    #[test]
+    fn two_named_parameters_do_not_collapse() {
+        let m1 = BasePoly::parameter("M_1");
+        let m2 = BasePoly::parameter("M_2");
+        let difference = m1.add(&m2.neg());
+        assert!(!difference.is_zero(), "M_1 - M_2 is not zero");
+        let rendered = difference.render(Base::Symbol);
+        assert!(
+            rendered.contains("M_1") && rendered.contains("M_2"),
+            "both parameters survive the render: {rendered}"
+        );
+        assert_eq!(
+            difference.parameters(),
+            vec!["M_1".to_string(), "M_2".to_string()]
+        );
+
+        let d = Monomial::of(q("d"));
+        let mut left = LinearEquation::zero();
+        left.add_monomial(d.clone(), m1.clone());
+        let mut right = LinearEquation::zero();
+        right.add_monomial(d.clone(), m2.clone());
+        let residual = left.add(&right.scale(&BasePoly::constant(-1)));
+        assert!(
+            !residual.is_zero(),
+            "M_1*d - M_2*d is not simplified to zero"
+        );
+        assert_eq!(
+            residual.coefficient_of(&d),
+            Some(&difference),
+            "the residual keeps (M_1 - M_2)*d"
         );
     }
 
@@ -2205,7 +2649,8 @@ mod tests {
         relation.add_term(positional(&product, "N"), BasePoly::constant(1));
         let memory = vec![inner_load("x13@0", "x4", "x8")];
         let factored =
-            factor_positional_products(&relation, &memory, &bound()).expect("the product factors");
+            factor_positional_products(&relation, &memory, &bound(), &invariant_cofactor_region())
+                .expect("the product factors");
 
         let outer = sum_outer_weighted(&factored, &outer_bound(), "X7")
             .expect("the outer weighted sum forms");
@@ -2258,6 +2703,7 @@ mod tests {
             relation: LinearEquation::zero(),
             order: Vec::new(),
             moduli: Vec::new(),
+            parameters: Vec::new(),
         };
         let refusal = sum_outer_weighted(&factored, &outer_bound(), "X7")
             .expect_err("no per-pass contribution");
@@ -2265,7 +2711,7 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // The coefficient ring Z[B][N] and the construction-site label
+    // The coefficient ring Z[B][p_1, ..., p_r] and the construction-site label
     // -----------------------------------------------------------------------
 
     #[test]
@@ -2291,8 +2737,8 @@ mod tests {
             "N-1"
         );
         assert!(modulus.add(&modulus.neg()).is_zero());
-        assert!(!modulus.is_n_free());
-        assert_eq!(modulus.n_degree(), Some(1));
+        assert!(!modulus.is_parameter_free());
+        assert_eq!(modulus.parameter_degree(), Some(1));
         // A Z[B] polynomial is unchanged by the extension.
         assert_eq!(
             BasePoly::constant(2)
@@ -2306,6 +2752,51 @@ mod tests {
             .mul(&modulus)
             .div_exact_poly(&BasePoly::base_pow(1))
             .is_none());
+    }
+
+    // Requirement 3: the univariate `Z[B]` projections are fallible.  A nonzero
+    // multivariate coefficient is never reported as empty or zero.
+    #[test]
+    fn univariate_projections_refuse_a_multivariate_coefficient() {
+        // The polynomial `N`: the `N^0` (Z[B]) part is empty, but the polynomial
+        // is not zero.  `coeffs`/`degree`/`coefficient` must refuse, not report
+        // an empty/zero `Z[B]` polynomial.
+        let n = BasePoly::modulus();
+        assert!(!n.is_zero(), "N is not the zero polynomial");
+        assert!(
+            n.coeffs().is_err(),
+            "coeffs must refuse a parameter-bearing N"
+        );
+        assert!(
+            n.degree().is_err(),
+            "degree must refuse a parameter-bearing N"
+        );
+        assert!(n.coefficient(0).is_err(), "coefficient(0) must refuse N");
+        assert_eq!(n.as_constant(), None, "N is not a constant");
+
+        // The mixed monomial `B^2 * N`: a single `B^2`-weighted parameter term.
+        let b2_n = BasePoly::base_pow(2).mul(&BasePoly::modulus());
+        assert_eq!(b2_n.render(Base::Symbol), "B^2*N");
+        assert!(b2_n.coeffs().is_err(), "B^2*N is not in Z[B]");
+        assert!(b2_n.degree().is_err(), "B^2*N has no Z[B] degree");
+        assert_eq!(b2_n.parameter_degree(), Some(1));
+        assert_eq!(b2_n.base_valuation(), Some(2), "the only B term is B^2");
+        assert_eq!(b2_n.parameters(), vec!["N".to_string()]);
+
+        // A parameter-free polynomial still projects exactly.
+        let zb = BasePoly::constant(2)
+            .mul(&BasePoly::base_pow(2))
+            .add(&BasePoly::constant(-1));
+        assert_eq!(
+            zb.coeffs().expect("Z[B]"),
+            [
+                ExactInt::from_i64(-1),
+                ExactInt::zero(),
+                ExactInt::from_i64(2)
+            ]
+        );
+        assert_eq!(zb.degree().expect("Z[B]"), Some(2));
+        assert_eq!(zb.coefficient(2).expect("Z[B]"), ExactInt::from_i64(2));
     }
 
     #[test]

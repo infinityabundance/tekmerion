@@ -1181,8 +1181,15 @@ impl AccumulatorWindow {
         // The exit weights must be exactly B^0, B^1, ..., B^d.
         let mut degrees: Vec<usize> = Vec::new();
         for (weight, quantity) in &post {
-            let nonzero: Vec<usize> = weight
-                .coeffs()
+            let Ok(coeffs) = weight.coeffs() else {
+                return Err(DefectRefusal::UnsupportedShape {
+                    detail: format!(
+                        "the weight of {} carries a coefficient parameter",
+                        quantity.render()
+                    ),
+                });
+            };
+            let nonzero: Vec<usize> = coeffs
                 .iter()
                 .enumerate()
                 .filter(|(_, coefficient)| !coefficient.is_zero())
@@ -1196,7 +1203,11 @@ impl AccumulatorWindow {
                     ),
                 });
             };
-            if !weight.coefficient(*degree).is_one() {
+            if !weight
+                .coefficient(*degree)
+                .expect("a parameter-free weight has Z[B] coefficients")
+                .is_one()
+            {
                 return Err(DefectRefusal::UnsupportedShape {
                     detail: format!(
                         "the weight of {} is not a unit positional monomial",

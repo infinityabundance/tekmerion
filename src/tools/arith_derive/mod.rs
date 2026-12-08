@@ -260,7 +260,10 @@ mod tests {
         assert!(!square.is_zero(), "2^32 squared must not wrap to zero");
         assert_eq!(square.leading_sign(), 1, "the square is positive");
         assert_eq!(
-            square.coefficient(0).to_string(),
+            square
+                .coefficient(0)
+                .expect("a Z[B] square has Z[B] coefficients")
+                .to_string(),
             "18446744073709551616",
             "2^64 is 18446744073709551616, not 0 and not negative"
         );
@@ -279,7 +282,12 @@ mod tests {
             "B^2 = 2^128 must be exact"
         );
         let polynomial = BasePoly::from_exact_coeffs(vec![b_squared.clone()]);
-        assert_eq!(polynomial.coefficient(0), b_squared);
+        assert_eq!(
+            polynomial
+                .coefficient(0)
+                .expect("a Z[B] polynomial has Z[B] coefficients"),
+            b_squared
+        );
         assert_eq!(polynomial.leading_sign(), 1);
         // The same representation handles signs and comparison exactly.
         assert_eq!(
@@ -302,13 +310,16 @@ mod tests {
             .relation
             .coefficient(&Quantity::carry_label("c1"))
             .expect("the shared carry has a combined coefficient");
+        let coeffs = coefficient
+            .coeffs()
+            .expect("the composed coefficient is Z[B]");
         assert_eq!(
-            coefficient.coeffs(),
+            coeffs,
             [ExactInt::from_i64(-1), ExactInt::from_i64(1)],
             "the coefficient is the polynomial B-1"
         );
         let b = ExactInt::from_u128(1u128 << 64);
-        let evaluated = coefficient.coeffs()[0].add(&coefficient.coeffs()[1].mul(&b));
+        let evaluated = coeffs[0].add(&coeffs[1].mul(&b));
         assert_eq!(
             evaluated.to_string(),
             "18446744073709551615",
@@ -356,6 +367,7 @@ mod tests {
             certificate.result.terms[0]
                 .coefficient
                 .coefficient(0)
+                .expect("the round-tripped coefficient is Z[B]")
                 .to_string(),
             "680564733841876926926749214863536422912",
             "2^129 round-trips exactly"
