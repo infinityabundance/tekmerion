@@ -223,9 +223,11 @@ let RADIX_FOLD_BOUNDED = prove
 (* D5: the constant-factor law over a weighted positional sum.                *)
 (*                                                                            *)
 (* Brings the master's `d * nsum ... m` into the distributed form             *)
-(* `nsum ... (d * m)` that `MULADD_FOLD_N` states.  (Same law as              *)
-(* `MONT_OUTER_FACTOR` in `tools/montredc_check.ml`, proved here because this *)
-(* script is self-contained.)                                                 *)
+(* `nsum ... (d * m)` that `MULADD_FOLD_N` states.  This is the same law that *)
+(* was the development-only `MONT_OUTER_FACTOR` lemma in                       *)
+(* `tools/montredc_check.ml`; it lives here now because that script is in the *)
+(* sealed kernel set and must keep its frozen bytes.  Proved here so this     *)
+(* script is self-contained and the theorem is preserved for development.)    *)
 (* ------------------------------------------------------------------------- *)
 
 let NSUM_FACTOR = prove

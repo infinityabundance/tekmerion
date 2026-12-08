@@ -27,6 +27,22 @@ identity it replaces (`missing-previous` when it does not). `--out` is written
 atomically and **only after** the fold is admitted, so a rejected or partial
 resolution can never be consumed as a current audit.
 
+Observation and transcript are distinct (T11.59.3.2).  `observation_identity` is
+the canonical structured verdict (task, status, answer digest, axiom mask,
+hypothesis/free-variable counts and the identity fields present).
+`transcript_identity` is the digest of the actual captured execution record, and
+is `None` unless the row records one (a `*transcript*` digest, or a transcript
+path that exists).  Neither is the replay-ledger digest.
+
+The frozen engine descriptor is exhaustively schema-validated before any
+identity is derived (T11.59.3.3).  Every required artifact record must carry
+`path`, `bytes`, `sha256` and `present`, and `present` must be true; an
+incomplete inventory is a refusal, never a digest of the partial inventory.
+`verify_bytes=True` additionally re-hashes each artifact where a filesystem root
+is supplied: a missing file is always a refusal, and a byte mismatch is a refusal
+unless the caller asks for the separate authenticity report
+(`refuse_mismatch=False`).
+
 Usage:
     python3 tools/current_evidence.py --check
     python3 tools/current_evidence.py --out /tmp/current-identity-audit.json
@@ -95,6 +111,11 @@ def is_sha256(value) -> bool:
 ENGINE_IDENTITY_FIELDS = ("engine_binaries", "cargo_lock", "dependency_closure")
 KERNEL_IDENTITY_FIELDS = ("hol", "kernel_library")
 
+# Every artifact record in the frozen descriptor must carry exactly these fields
+# (T11.59.3.3).  `present` must be true: a record that declares an artifact absent
+# leaves the inventory incomplete, which is a refusal, not a partial digest.
+FROZEN_RECORD_FIELDS = ("path", "bytes", "sha256", "present")
+
 # Per-row field names a replay row may use to record the engine/kernel identity
 # that was actually in force when its verdict was adjudicated.  Historical rows
 # record none of these, so their component is unavailable -- the current freeze
@@ -111,7 +132,7 @@ KERNEL_ROW_FIELDS = (
     "kernel_patch_sha256",
 )
 
-TRANSCRIPT_CORE_FIELDS = (
+OBSERVATION_CORE_FIELDS = (
     "task",
     "status",
     "answer_sha256",
@@ -119,7 +140,19 @@ TRANSCRIPT_CORE_FIELDS = (
     "nhyps",
     "nfrees",
 )
-TRANSCRIPT_OPTIONAL_FIELDS = ("arch", "identity")
+OBSERVATION_OPTIONAL_FIELDS = ("arch", "identity")
+
+# A row may record the digest of the actual captured execution record under any
+# of these names.  No replay row carries one today, so the component is
+# unavailable for historical rows rather than borrowed from the observation or
+# the replay ledger.
+TRANSCRIPT_ROW_FIELDS = (
+    "transcript_sha256",
+    "capture_transcript_sha256",
+    "replay_transcript_sha256",
+    "execution_transcript_sha256",
+)
+TRANSCRIPT_PATH_FIELDS = ("transcript_path", "capture_transcript_path")
 
 
 def canonical_json_sha256(obj) -> str:
@@ -203,14 +236,14 @@ def row_recorded_identity(row, fields) -> str | None:
     return None
 
 
-def transcript_identity(row) -> str | None:
-    """Per-observation digest of this row's own adjudication record, or None.
+def observation_identity(row) -> str | None:
+    """Canonical structured verdict digest for this observation, or None.
 
     Canonical JSON over the fields that constitute the observation (task,
     status, answer digest, axiom mask, hypothesis/free-variable counts and the
-    arch/identity fields actually present).  Two tasks never share a transcript,
-    and a transcript is never the ledger digest.  Missing or malformed required
-    fields make it unavailable rather than guessed.
+    arch/identity fields actually present).  This is the structured verdict, not
+    the captured execution record and not the replay-ledger digest.  Missing or
+    malformed required fields make it unavailable rather than guessed.
     """
     if not isinstance(row, dict):
         return None
@@ -236,13 +269,232 @@ def transcript_identity(row) -> str | None:
         "nhyps": row.get("nhyps"),
         "nfrees": row.get("nfrees"),
     }
-    for field in TRANSCRIPT_OPTIONAL_FIELDS:
+    for field in OBSERVATION_OPTIONAL_FIELDS:
         if field in row and row.get(field) is not None:
             observation[field] = row.get(field)
     return canonical_json_sha256(observation)
 
 
-def frozen_identities_from_doc(doc) -> dict:
+def transcript_identity(row, root=None) -> str | None:
+    """Digest of the actual captured execution record, or None.
+
+    This is deliberately *not* the structured observation and *not* the replay
+    ledger.  A row that records a capture digest under a `*transcript*` field
+    binds it; a row that records a transcript path binds the SHA-256 of those
+    bytes when the file exists.  A historical replay row records neither, so the
+    component is unavailable (`None`) rather than borrowed.
+    """
+    if not isinstance(row, dict):
+        return None
+    for field in TRANSCRIPT_ROW_FIELDS:
+        digest = _validated(row.get(field))
+        if digest is not None:
+            return digest
+    if root is not None:
+        for field in TRANSCRIPT_PATH_FIELDS:
+            raw = row.get(field)
+            if not isinstance(raw, str) or not raw.strip():
+                continue
+            full = raw if os.path.isabs(raw) else os.path.join(root, raw)
+            if os.path.isfile(full):
+                with open(full, "rb") as handle:
+                    return hashlib.sha256(handle.read()).hexdigest()
+    return None
+
+
+def verdict_identity(row) -> str | None:
+    """Canonical digest of the verdict fields used by K_observation, or None."""
+    if not isinstance(row, dict):
+        return None
+    status = row.get("status")
+    mask = row.get("axiom_mask_ids")
+    if not isinstance(status, str) or not status:
+        return None
+    if not isinstance(mask, list) or not mask:
+        return None
+    if row.get("nhyps") is None or row.get("nfrees") is None:
+        return None
+    return canonical_json_sha256(
+        {
+            "status": status,
+            "axiom_mask_ids": mask,
+            "nhyps": row.get("nhyps"),
+            "nfrees": row.get("nfrees"),
+        }
+    )
+
+
+def _record_problem(kind: str, entry) -> str | None:
+    """Return a schema problem for one artifact record, or None when it is complete."""
+    if not isinstance(entry, dict):
+        return f"{kind}:not-an-object"
+    for field in FROZEN_RECORD_FIELDS:
+        if field not in entry:
+            return f"{kind}:missing-{field}"
+    path = entry.get("path")
+    if not isinstance(path, str) or not path.strip():
+        return f"{kind}:bad-path"
+    size = entry.get("bytes")
+    if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+        return f"{kind}:bad-bytes"
+    if not is_sha256(entry.get("sha256")):
+        return f"{kind}:bad-sha256"
+    if entry.get("present") is not True:
+        return f"{kind}:absent"
+    return None
+
+
+def validate_frozen_descriptor(
+    doc, root=None, verify_bytes: bool = False, refuse_mismatch: bool = True
+) -> None:
+    """Require the exhaustive frozen-descriptor schema before deriving anything.
+
+    Every required inventory (`engine_binaries`, `kernel_library`, `hol.entry_point`,
+    `hol.library`, `cargo_lock`, `dependency_closure`) must be present, nonempty
+    and complete.  A missing field, a malformed value, or a record that declares
+    its artifact absent is a refusal: an identity derived from an incomplete
+    inventory would name a different environment than the one the verdict is
+    about.
+
+    With `verify_bytes=True` and a filesystem `root`, each artifact must exist and
+    is re-hashed.  A missing file is always a refusal.  A byte mismatch is a
+    refusal when `refuse_mismatch` is true (the strict check); the production
+    fold sets it false so the mismatch is reported by the separate authenticity
+    output while the identity stays bound to the descriptor's pin.
+    """
+    if not isinstance(doc, dict):
+        raise ResolveError("frozen descriptor is not an object")
+    schema = doc.get("schema")
+    if not isinstance(schema, str) or not schema.strip():
+        raise ResolveError("frozen descriptor has no `schema`")
+    if not is_sha256(doc.get("manifest_sha256")):
+        raise ResolveError(
+            "frozen descriptor has no valid target manifest digest "
+            "(`manifest_sha256`, the SHA-256 of research/sealed/targets.json)"
+        )
+
+    engine = doc.get("engine_binaries")
+    if not isinstance(engine, list) or not engine:
+        raise ResolveError("frozen descriptor has no nonempty `engine_binaries`")
+    kernel = doc.get("kernel_library")
+    if not isinstance(kernel, list) or not kernel:
+        raise ResolveError("frozen descriptor has no nonempty `kernel_library`")
+    hol = doc.get("hol")
+    if not isinstance(hol, dict):
+        raise ResolveError("frozen descriptor has no `hol` object")
+    entry_point = hol.get("entry_point")
+    library = hol.get("library")
+    if not isinstance(library, list) or not library:
+        raise ResolveError("frozen descriptor has no nonempty `hol.library`")
+    lock = doc.get("cargo_lock")
+    closure = doc.get("dependency_closure")
+    if not isinstance(closure, list) or not closure:
+        raise ResolveError("frozen descriptor has no nonempty `dependency_closure`")
+    for item in closure:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("name"), str)
+            or not item.get("name")
+            or not isinstance(item.get("version"), str)
+            or not item.get("version")
+        ):
+            raise ResolveError(
+                "frozen descriptor `dependency_closure` entry is malformed "
+                "(expected {name, version})"
+            )
+
+    records = [("engine_binaries", item) for item in engine]
+    records += [("kernel_library", item) for item in kernel]
+    records += [("hol.entry_point", entry_point)]
+    records += [("hol.library", item) for item in library]
+    records += [("cargo_lock", lock)]
+    for kind, item in records:
+        problem = _record_problem(kind, item)
+        if problem is not None:
+            raise ResolveError(f"frozen descriptor {problem}")
+        if verify_bytes and root is not None:
+            path = item["path"]
+            full = path if os.path.isabs(path) else os.path.join(root, path)
+            if not os.path.isfile(full):
+                raise ResolveError(
+                    f"frozen descriptor {kind} artifact is missing: {path}"
+                )
+            with open(full, "rb") as handle:
+                actual = hashlib.sha256(handle.read()).hexdigest()
+            recorded = item["sha256"].strip().lower()
+            if actual != recorded and refuse_mismatch:
+                raise ResolveError(
+                    f"frozen descriptor {kind} artifact does not match its recorded "
+                    f"sha256: {path} recorded={recorded} actual={actual}"
+                )
+
+
+def frozen_artifact_results(doc, root) -> list[tuple[str, str | None, str, str]]:
+    """Authenticity of each frozen-descriptor artifact: (kind, path, value, reason).
+
+    `value` is `yes` when the file's bytes hash to the recorded SHA-256, `no` on a
+    mismatch, and `unknown` when the bytes are unavailable.  This is a separate
+    output from the identity derivation: the derivation refuses an incomplete
+    inventory, while this report says whether the pinned bytes are the bytes on
+    disk (T11.59.3.3, T11.59.3.1 distinctness).
+    """
+    results: list[tuple[str, str | None, str, str]] = []
+
+    def add(kind: str, item) -> None:
+        problem = _record_problem(kind, item)
+        path = item.get("path") if isinstance(item, dict) else None
+        if problem is not None:
+            results.append((kind, path, "unknown", problem))
+            return
+        full = item["path"] if os.path.isabs(item["path"]) else os.path.join(root, item["path"])
+        if not os.path.isfile(full):
+            results.append((kind, item["path"], "unknown", f"bytes-unavailable:{item['path']}"))
+            return
+        with open(full, "rb") as handle:
+            actual = hashlib.sha256(handle.read()).hexdigest()
+        recorded = item["sha256"].strip().lower()
+        if actual != recorded:
+            results.append(
+                (
+                    kind,
+                    item["path"],
+                    "no",
+                    f"digest-mismatch:recorded={recorded}:actual={actual}",
+                )
+            )
+        else:
+            results.append((kind, item["path"], "yes", ""))
+
+    if not isinstance(doc, dict):
+        return results
+    for item in doc.get("engine_binaries") or []:
+        add("engine_binaries", item)
+    for item in doc.get("kernel_library") or []:
+        add("kernel_library", item)
+    hol = doc.get("hol") or {}
+    if isinstance(hol, dict):
+        add("hol.entry_point", hol.get("entry_point"))
+        for item in hol.get("library") or []:
+            add("hol.library", item)
+    add("cargo_lock", doc.get("cargo_lock"))
+    return results
+
+
+def frozen_authenticity(doc, root) -> tuple[str, str]:
+    """Three-valued authenticity over every frozen-descriptor artifact."""
+    results = frozen_artifact_results(doc, root)
+    if not results:
+        return "unknown", "no-artifacts"
+    if any(value == "no" for _, _, value, _ in results):
+        return "no", ""
+    if any(value == "unknown" for _, _, value, _ in results):
+        return "unknown", ""
+    return "yes", ""
+
+
+def frozen_identities_from_doc(
+    doc, root=None, verify_bytes: bool = False, refuse_mismatch: bool = True
+) -> dict:
     """Derive the three freeze identities from one descriptor, fail closed.
 
     Returns `{target_manifest_sha256, engine_sha256,
@@ -251,6 +503,9 @@ def frozen_identities_from_doc(doc) -> dict:
     another artefact.
     """
     target = target_manifest_from_doc(doc)
+    validate_frozen_descriptor(
+        doc, root=root, verify_bytes=verify_bytes, refuse_mismatch=refuse_mismatch
+    )
     if target is None:
         raise ResolveError(
             "frozen descriptor has no valid target manifest digest "
@@ -279,8 +534,8 @@ def frozen_identities_from_doc(doc) -> dict:
     }
 
 
-def load_frozen_identities(path: Path) -> dict:
-    """Read a frozen descriptor and return its three separate identities."""
+def load_frozen_document(path: Path) -> dict:
+    """Read and parse a frozen descriptor once, returning the document."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -291,7 +546,22 @@ def load_frozen_identities(path: Path) -> dict:
         raise ResolveError(f"frozen descriptor {path} is not valid JSON: {exc}") from exc
     if not isinstance(doc, dict):
         raise ResolveError(f"frozen descriptor {path} is not an object")
-    return frozen_identities_from_doc(doc)
+    return doc
+
+
+def load_frozen_identities(
+    path: Path, verify_bytes: bool = False, refuse_mismatch: bool = True
+) -> dict:
+    """Read a frozen descriptor and return its three separate identities.
+
+    The descriptor is always schema-validated; `verify_bytes=True` also requires
+    every artifact file to exist and re-hashes it (`refuse_mismatch=False` reports
+    a mismatch through the separate authenticity output instead of refusing).
+    """
+    doc = load_frozen_document(path)
+    return frozen_identities_from_doc(
+        doc, root=ROOT, verify_bytes=verify_bytes, refuse_mismatch=refuse_mismatch
+    )
 
 
 def load_target_manifest(path: Path) -> str:
@@ -756,7 +1026,8 @@ def self_test() -> int:
         kernel_identity_from_doc(engine_changed) == kernel,
     )
 
-    # (d) the transcript is per observation and never the ledger digest.
+    # (d) the observation is the structured verdict; the transcript is a separate
+    # captured-record digest and is unavailable when no capture is recorded.
     row_a = {
         "task": "t.a",
         "arch": "arm",
@@ -768,14 +1039,47 @@ def self_test() -> int:
         "identity": "rerun-current",
     }
     row_b = dict(row_a, task="t.b", answer_sha256="b" * 64)
-    transcript_a = transcript_identity(row_a)
-    transcript_b = transcript_identity(row_b)
+    observation_a = observation_identity(row_a)
+    observation_b = observation_identity(row_b)
     ledger = "e" * 64
-    check("transcript is a 64-hex digest", is_sha256(transcript_a) and is_sha256(transcript_b))
-    check("transcript differs across tasks", transcript_a != transcript_b)
     check(
-        "transcript differs from the ledger digest",
-        transcript_a != ledger and transcript_b != ledger,
+        "observation is a 64-hex structured verdict",
+        is_sha256(observation_a) and is_sha256(observation_b),
+    )
+    check("observation differs across tasks", observation_a != observation_b)
+    check(
+        "observation differs from the ledger digest",
+        observation_a != ledger and observation_b != ledger,
+    )
+    check(
+        "a row without a capture has no transcript",
+        transcript_identity(row_a) is None,
+    )
+    transcript_row = dict(row_a, transcript_sha256="7" * 64)
+    check(
+        "a recorded transcript is carried verbatim",
+        transcript_identity(transcript_row) == "7" * 64,
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        capture = Path(tmp) / "capture.log"
+        capture.write_bytes(b"captured execution record")
+        check(
+            "a transcript path is re-hashed from its bytes",
+            transcript_identity({"transcript_path": "capture.log"}, tmp)
+            == hashlib.sha256(b"captured execution record").hexdigest(),
+        )
+        check(
+            "a missing transcript path is unavailable",
+            transcript_identity({"transcript_path": "absent.log"}, tmp) is None,
+        )
+    check(
+        "observation and transcript are distinct outputs",
+        observation_identity(transcript_row) != transcript_identity(transcript_row),
+    )
+    check(
+        "verdict digest is structured and task-independent",
+        verdict_identity(row_a) == verdict_identity(row_b)
+        and is_sha256(verdict_identity(row_a)),
     )
 
     # (e) a row without an adjudication-time engine/kernel record is unbound and
@@ -806,8 +1110,8 @@ def self_test() -> int:
         kernel_identity_from_doc(dict(frozen, kernel_library="nope")) is None,
     )
     check(
-        "malformed transcript row rejected",
-        transcript_identity(
+        "malformed observation row rejected",
+        observation_identity(
             {
                 "task": "t.a",
                 "status": "PASS",
@@ -831,6 +1135,104 @@ def self_test() -> int:
     except ResolveError:
         collision_rejected = True
     check("colliding identities are refused as a freeze", collision_rejected)
+
+    # (g) T11.59.3.3: the frozen descriptor schema is exhaustive.  A missing or
+    # malformed inventory is a refusal, never a digest of the partial inventory.
+    def frozen_rejected(doc):
+        try:
+            frozen_identities_from_doc(doc)
+            return False
+        except ResolveError:
+            return True
+
+    check("descriptor without schema refused", frozen_rejected({}))
+    check(
+        "descriptor without engine_binaries refused",
+        frozen_rejected(dict(frozen, engine_binaries=[])),
+    )
+    check(
+        "descriptor without kernel_library refused",
+        frozen_rejected(dict(frozen, kernel_library=[])),
+    )
+    check(
+        "descriptor without hol.library refused",
+        frozen_rejected(
+            {
+                **json.loads(json.dumps(frozen)),
+                "hol": {
+                    "entry_point": frozen["hol"]["entry_point"],
+                    "library": [],
+                },
+            }
+        ),
+    )
+    missing_present = json.loads(json.dumps(frozen))
+    del missing_present["engine_binaries"][0]["present"]
+    check("artifact record without present refused", frozen_rejected(missing_present))
+    absent_entry = json.loads(json.dumps(frozen))
+    absent_entry["kernel_library"][0]["present"] = False
+    check("artifact record declared absent refused", frozen_rejected(absent_entry))
+    bad_bytes = json.loads(json.dumps(frozen))
+    bad_bytes["engine_binaries"][0]["bytes"] = "ten"
+    check("artifact record with malformed bytes refused", frozen_rejected(bad_bytes))
+    empty_closure = json.loads(json.dumps(frozen))
+    empty_closure["dependency_closure"] = []
+    check("descriptor without dependency_closure refused", frozen_rejected(empty_closure))
+
+    # (h) T11.59.3.3: with a filesystem root the bytes are verified too.
+    with tempfile.TemporaryDirectory() as tmp:
+        def record(name, data):
+            path = Path(tmp) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            return {
+                "path": name,
+                "present": True,
+                "bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+
+        checksummed = {
+            "schema": "sealed-engine-freeze/v1",
+            "manifest_sha256": "1" * 64,
+            "engine_binaries": [record("emit", b"engine")],
+            "kernel_library": [record("kernel.ml", b"kernel")],
+            "hol": {
+                "entry_point": record("hol.sh", b"hol"),
+                "library": [record("hol_lib.cmxa", b"library")],
+            },
+            "cargo_lock": record("Cargo.lock", b"lock"),
+            "dependency_closure": [{"name": "tekmerion", "version": "0.4.1"}],
+        }
+        try:
+            frozen_identities_from_doc(checksummed, root=tmp, verify_bytes=True)
+            bytes_ok = True
+        except ResolveError:
+            bytes_ok = False
+        check("matching artifact bytes derive identities", bytes_ok)
+
+        mismatched = json.loads(json.dumps(checksummed))
+        mismatched["kernel_library"][0]["sha256"] = "0" * 64
+        try:
+            validate_frozen_descriptor(mismatched, root=tmp, verify_bytes=True)
+            mismatch_rejected = False
+        except ResolveError:
+            mismatch_rejected = True
+        check("mismatched artifact bytes refused", mismatch_rejected)
+
+        missing = json.loads(json.dumps(checksummed))
+        missing["engine_binaries"][0]["path"] = "does-not-exist"
+        try:
+            validate_frozen_descriptor(missing, root=tmp, verify_bytes=True)
+            missing_rejected = False
+        except ResolveError:
+            missing_rejected = True
+        check("missing artifact bytes refused", missing_rejected)
+
+        authenticity, _reason = frozen_authenticity(checksummed, tmp)
+        check("matching frozen bytes authenticate", authenticity == "yes")
+        authenticity, _reason = frozen_authenticity(mismatched, tmp)
+        check("mismatched frozen bytes do not authenticate", authenticity == "no")
 
     with tempfile.TemporaryDirectory() as tmp:
         good_descriptor = Path(tmp) / "frozen.json"
