@@ -220,3 +220,237 @@ No commit, no push.
   `discovered` token.
 - The `sampled_group_peak_rss_kb` values are the 0.5 s sampler; these runs finish
   in under a second, so they are indicative only. `rc=0` in every case.
+
+---
+
+# Append 2026-12-08 — T11.61.1.1 / T11.61.1.2 (witness identity, separated metrics)
+
+- Repository: `/mnt/1tb_kingston/Tekmerion`
+- Branch: `staging`, HEAD `c3acac0` (checked out; **no commit, no push**)
+- `supersedes`: [] (this is an append to the same receipt, not a replacement)
+- `superseded_by`: null
+- Scope: replace the identity-free `CertificationWitness` with an object-bound
+  checked result; separate algebraic certification from machine-semantic
+  certification and from accepted proofs; add a cross-relation reuse regression.
+  No `TODO.md`, sealed target, or `research/axis-a/**` change. The pre-existing
+  `TODO.md` modification (63 lines) was already present at task start and was
+  not touched.
+
+## 9. Resource record (`AGENTS.md` §7a)
+
+At task start:
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          25          82           0          18         100
+Swap:            125          30          94
+$ df -h /mnt/1tb_kingston | tail -1
+/dev/nvme1n1p1  1.3T  1.2T  118G  91% /mnt/1tb_kingston
+```
+
+Available memory (~100 G) is above 3× the 8 G cap; disk had 118 G free. Every
+run went through `tools/cap.sh` at 8 G, one at a time; none fired. No HOL Light
+proof build ran — these are Rust test/lint runs only.
+
+## 10. `CertificationWitness` is object-bound (T11.61.1.1)
+
+`src/tools/arith_derive/certification.rs` replaces
+
+```rust
+pub struct CertificationWitness { _minted: () } // Copy + Clone
+```
+
+with a checked result that carries the object the checker verified:
+
+```rust
+pub struct CertificationWitness {
+    relation_digest: String,     // canonical digest of the verified result relation
+    context_digest: String,      // base, equations, multipliers, eliminated, side conditions
+    certificate_digest: String,  // checker identity + context + result
+    checker_identity: &'static str,
+}
+```
+
+- Neither `Copy` nor `Clone`: a successful replay yields one witness for one
+  verified object. The fields are private; only `check.rs` can call the
+  `pub(crate)` constructor.
+- `ELIMINATION_CHECKER_IDENTITY` is a stable string recorded in every witness;
+  a promotion additionally refuses a witness whose checker identity is not the
+  one the transition requires.
+- `relation_digest` is SHA-256 over a canonical, order-independent encoding of
+  `LinearEquation::canonical_monomials()` (`certification::relation_digest`).
+- `check::EliminationCertificate::certify()` now computes all four values from
+  `self.result` (the relation the replay actually checks) and mints the witness
+  only after `check()` succeeds.
+
+A `DiscoveryLabel` is now either unbound (`derived_candidate()`, unchanged
+signature) or bound to a relation digest (`for_relation(&LinearEquation)`).
+`certified_derivation(witness)` returns
+`Result<DiscoveryLabel, PromotionRefusal>` and refuses:
+
+- `CandidateIsUnbound` — the label names no relation, so no witness can promote
+  it;
+- `RelationMismatch { candidate, witness }` — the witness verified a different
+  relation (the required cross-candidate regression);
+- `CheckerMismatch { expected, found }` — a witness from another checker.
+
+Construction sites now bind their label: `sum_weighted_fold` and
+`telescope_loop_carried` call `DiscoveryLabel::for_relation` on the relation they
+produced. `tests/go_adx_streams.rs` (outside the permitted edit set) compiles
+unchanged: it only uses `derived_candidate()`, whose level and metrics are as
+before.
+
+## 11. Four distinct dimensions, two distinct metrics (T11.61.1.2)
+
+`CertificationLevel` keeps every existing token and gains one level:
+
+| level | token | dimension |
+| --- | --- | --- |
+| `DerivedCandidate` | `derived-candidate` | construction provenance |
+| `CertifiedDerivation` | `certified-derivation` | algebraic certification (replay) |
+| `MachineSemanticCertified` | `machine-semantic-certified` | machine-code correctness theorem |
+| `AdmittedTheorem` | `admitted-theorem` | trusted-base admission |
+
+Metric rules:
+
+```rust
+counts_as_construction_provenance()        // every level (trivially true)
+counts_as_algebraic_certification()        // >= CertifiedDerivation
+counts_as_machine_semantic_certification() // >= MachineSemanticCertified
+counts_as_certified_discovery()            // == counts_as_algebraic_certification()
+counts_as_accepted_proof()                 // == counts_as_machine_semantic_certification()
+```
+
+So `counts_as_accepted_proof()` is **not** an alias of
+`counts_as_certified_discovery()`: an algebraic elimination certificate counts
+as a certified discovery but not as an accepted proof. `accepted_proof_count`,
+`certified_discovery_count`, `algebraic_certification_count` and
+`machine_semantic_certification_count` implement the four dimensions over a
+sequence of recorded levels.
+
+**No silent reclassification.** The levels already recorded in this receipt
+(`DerivedCandidate`, `CertifiedDerivation`, `AdmittedTheorem`) keep their names
+and tokens. Only the *derived* metric changed: a recorded
+`certified-derivation` remains an algebraic certification and now correctly
+does not count as an accepted proof. No record's level is rewritten.
+
+`MachineSemanticWitness` is a distinct witness type so an algebraic witness
+cannot be presented as machine-semantic. No machine-semantic checker is wired
+in this task: `MachineSemanticWitness::mint` is `pub(crate)` and reserved, and
+its promotion is exercised only in-crate to prove the dimension is distinct.
+`AdmissionWitness` is unchanged and still has no public minting path.
+
+`remainder::Derivation::certification_level()` is unchanged in mapping but
+re-documented as the **algebraic** dimension: `Derivation::Discovered` (a
+checked substitution) is `CertifiedDerivation`, the rest remain
+`DerivedCandidate`. `DerivationRecord` still records the level next to the
+unchanged `construction` field.
+
+## 12. Regression tests
+
+Unit (`certification.rs`): a public/unbound candidate counts nowhere; a
+relation-bound candidate is still a candidate; an algebraic derivation counts
+as a discovery but **not** an accepted proof; a machine-semantic certificate
+counts as an accepted proof; admission counts as both; a witness for relation
+`a` cannot promote a candidate for `b` (`RelationMismatch`); an unbound candidate
+cannot be promoted; a witness from another checker is refused; the two metrics
+differ on the four-level sequence; level ordering; token round-trip; canonical
+relation digests.
+
+Integration (`tests/tools_arith_derive.rs`):
+
+- `a_replayed_certificate_yields_a_counted_certification` — the witness digest
+  equals `relation_digest(&result)`, the promoted label is
+  `CertifiedDerivation`, `counts_as_certified_discovery()` is true and
+  `counts_as_accepted_proof()` is false.
+- `a_witness_for_one_relation_cannot_promote_another` — a valid witness for the
+  composed certificate presented with an unrelated relation is refused with
+  `PromotionRefusal::RelationMismatch`; the two digests are distinct.
+- `a_hand_constructed_candidate_cannot_masquerade_as_certified` — a tampered
+  certificate mints nothing, and even a genuine witness cannot promote an
+  unbound `derived_candidate()` (`CandidateIsUnbound`).
+- `the_construction_record_records_its_certification_level` — unchanged mapping,
+  no reclassification.
+
+`tests/xcii364_mont_discovery.rs`: the fold and telescope labels are also
+asserted to carry a relation digest and to be neither certified discoveries nor
+accepted proofs.
+
+## 13. Commands and output (verbatim)
+
+### 13.1 `tools/cap.sh 8G -- cargo test --offline --lib arith_derive`
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+...
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.02s
+
+cap.sh: group=622513 rc=0 sampled_group_peak_rss_kb=25960 max_process_vmhwm_kb=25960
+```
+
+(The first, compiling run reported `Compiling tekmerion v0.4.1` and a `Finished`
+line for the `test` profile in 15.45s; the rerun above is the cached 0.02 s run.)
+
+### 13.2 `tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive`
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+...
+test result: ok. 148 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+cap.sh: group=622752 rc=0 sampled_group_peak_rss_kb=6152576 max_process_vmhwm_kb=3742316
+```
+
+### 13.3 `tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery`
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+...
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+cap.sh: group=625809 rc=0 sampled_group_peak_rss_kb=307764 max_process_vmhwm_kb=317320
+```
+
+### 13.4 `tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings`
+
+```
+$ tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings
+Checking tekmerion v0.4.1 (/mnt/1tb_kingston/Tekmerion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.65s
+cap.sh: group=625961 rc=0 sampled_group_peak_rss_kb=3391168 max_process_vmhwm_kb=1322592
+```
+
+## 14. `git --no-pager diff --stat`
+
+```
+$ git --no-pager diff --stat
+TODO.md                                 |  63 ++++++
+src/tools/arith_derive/certification.rs | 597 ++++++++++++++++++++++++++++++++++++++++++++++------
+src/tools/arith_derive/check.rs         |  66 +++++-
+src/tools/arith_derive/fold.rs          |  18 +-
+src/tools/arith_derive/remainder.rs     |  14 +-
+tests/tools_arith_derive.rs             |  75 ++++++-
+tests/xcii364_mont_discovery.rs         |   8 +
+7 files changed, 761 insertions(+), 80 deletions(-)
+```
+
+The `TODO.md` row was already modified at task start and was not touched by
+this task. This receipt is appended after the diff was taken, so it does not
+appear in the stat above. No commit, no push.
+
+## 15. Honest scope
+
+- The machine-semantic dimension has no checker in this task. It exists as a
+  distinct level and a distinct witness type; no live theorem is claimed at
+  that level, and no existing record is promoted to it.
+- `AdmissionWitness` remains unreachable from public code; admission is still a
+  reviewed decision with no decision record in this task.
+- The digest encoding is canonical over `LinearEquation::canonical_monomials()`
+  and uses Rust `Debug` for the monomial and coefficient components. It is a
+  binding device between a witness and the object checked, not a claim of
+  collision resistance against an adversary who can choose `Debug`-ambiguous
+  names.
+- `Derivation::Discovered` remains `CertifiedDerivation` (algebraic). It is not
+  promoted to machine-semantic or admitted, and it no longer counts as an
+  accepted proof.

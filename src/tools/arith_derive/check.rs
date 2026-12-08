@@ -4,7 +4,10 @@
 //! It deliberately does not import the inference modules (`lift`, `sum`,
 //! `defect`, `eliminate`) or the emitter.
 
-use super::certification::{CertificationLevel, CertificationWitness};
+use super::certification::{
+    digest_parts, relation_digest, CertificationLevel, CertificationWitness,
+    ELIMINATION_CHECKER_IDENTITY,
+};
 use super::expr::{
     BasePoly, LinearEquation, ProductSemantics, ProductTerm, Quantity, SignedProductSign,
 };
@@ -150,22 +153,73 @@ pub struct EliminationCertificate {
 impl EliminationCertificate {
     /// Replay the certificate and, only on success, mint the witness that can
     /// raise a [`super::certification::DiscoveryLabel`] to
-    /// [`CertificationLevel::CertifiedDerivation`] (T11.60.7.1).
+    /// [`CertificationLevel::CertifiedDerivation`] (T11.60.7.1, T11.61.1.1).
     ///
     /// An `EliminationCertificate` is publicly constructible, so holding one is
-    /// not evidence; the witness is minted only after [`Self::check`] succeeds.
+    /// not evidence; the witness is minted only after [`Self::check`] succeeds,
+    /// and it is bound to the *result relation this checker actually verified*
+    /// together with the certificate's context, its own digest, and this
+    /// checker's identity.  A witness for one relation therefore cannot promote
+    /// an unrelated candidate.
     pub fn certify(&self) -> Result<CertificationWitness, CertificateError> {
         self.check()?;
-        Ok(CertificationWitness::mint())
+        let relation = self.result.to_relation();
+        let context = self.context_digest();
+        Ok(CertificationWitness::mint(
+            relation_digest(&relation),
+            context.clone(),
+            self.certificate_digest(&context),
+            ELIMINATION_CHECKER_IDENTITY,
+        ))
     }
 
-    /// The level this certificate has actually earned: a successful replay is a
-    /// certified derivation, otherwise the record remains a derived candidate.
+    /// The **algebraic** certification level this certificate has actually
+    /// earned: a successful replay is a certified derivation, otherwise the
+    /// record remains a derived candidate.
+    ///
+    /// This is the algebraic dimension only.  It does not claim machine-code
+    /// correctness, so it is not an accepted proof (T11.61.1.2).
     pub fn certification_level(&self) -> CertificationLevel {
         match self.check() {
             Ok(()) => CertificationLevel::CertifiedDerivation,
             Err(_) => CertificationLevel::DerivedCandidate,
         }
+    }
+
+    /// Digest of everything the replay checked except the result relation: the
+    /// limb base, the substituted equations, the multipliers, the eliminated
+    /// quantities and the side conditions.
+    fn context_digest(&self) -> String {
+        let mut parts = Vec::new();
+        parts.push(format!("base_bits={}", self.base_bits));
+        for equation in &self.equations {
+            parts.push(format!(
+                "equation={:?}:{}",
+                equation.label,
+                relation_digest(&equation.to_relation())
+            ));
+        }
+        for multiplier in &self.multipliers {
+            parts.push(format!("multiplier={multiplier:?}"));
+        }
+        for quantity in &self.eliminated {
+            parts.push(format!("eliminated={quantity:?}"));
+        }
+        for condition in &self.side_conditions {
+            parts.push(format!("side_condition={condition:?}"));
+        }
+        digest_parts("tekmerion.elimination.context.v1", &parts)
+    }
+
+    /// Digest of the whole certificate, including the result relation and the
+    /// checker identity, given its already-computed context digest.
+    fn certificate_digest(&self, context: &str) -> String {
+        let parts = vec![
+            format!("checker={ELIMINATION_CHECKER_IDENTITY}"),
+            format!("context={context}"),
+            format!("result={}", relation_digest(&self.result.to_relation())),
+        ];
+        digest_parts("tekmerion.elimination.certificate.v1", &parts)
     }
 
     /// Replay the certificate from its own data.  The search that produced it

@@ -894,10 +894,15 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     // a `DerivedCandidate`: it is not a certified discovery, whatever its name.
     assert_eq!(fold.label.level(), CertificationLevel::DerivedCandidate);
     assert!(!fold.label.counts_as_certified_discovery());
+    assert!(!fold.label.counts_as_algebraic_certification());
+    assert!(!fold.label.counts_as_machine_semantic_certification());
+    assert!(!fold.label.counts_as_accepted_proof());
+    assert!(fold.label.relation_digest().is_some());
     let labelled = fold.discovered();
     assert_eq!(labelled.level(), CertificationLevel::DerivedCandidate);
     assert_eq!(labelled.site, "sum_weighted_fold");
     assert_eq!(labelled.relation, fold.relation);
+    assert!(!labelled.counts_as_accepted_proof());
 
     // The parameterised shape, now with `N` as a coefficient in Z[B][N].  The
     // sign of the coefficient is the decoded residual's sign (the contribution
@@ -1144,6 +1149,9 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     assert_eq!(labelled.level(), CertificationLevel::DerivedCandidate);
     assert_eq!(labelled.site, "telescope_loop_carried");
     assert_eq!(labelled.relation, telescope.relation);
+    assert!(!labelled.counts_as_certified_discovery());
+    assert!(!labelled.counts_as_accepted_proof());
+    assert!(labelled.relation_digest().is_some());
 
     // Task 3: the generator `W*Z` is allowed alongside `W*C`, and the residual
     // picks.  A residual carrying only `W*Z` selects the shift value; one

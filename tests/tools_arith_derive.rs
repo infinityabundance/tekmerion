@@ -9,11 +9,13 @@ use std::collections::BTreeMap;
 use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::RangeBound;
 use tekmerion::tools::arith_derive::{
-    assess_window, terminal_carry_max, DiagonalExtent, RangeFact, RangeObligation, RangeReplay,
-    SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
+    accepted_proof_count, algebraic_certification_count, certified_discovery_count,
+    machine_semantic_certification_count, CertificationLevel, Derivation, DerivationRecord,
+    DiscoveryLabel, PromotionRefusal,
 };
 use tekmerion::tools::arith_derive::{
-    certified_discovery_count, CertificationLevel, Derivation, DerivationRecord, DiscoveryLabel,
+    assess_window, terminal_carry_max, DiagonalExtent, RangeFact, RangeObligation, RangeReplay,
+    SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
 };
 use tekmerion::tools::arith_derive::{
     compose_body, compose_body_general, compose_outer, compose_steps, derive_overflow_correction,
@@ -5972,28 +5974,73 @@ fn a_derived_candidate_is_not_a_certified_discovery() {
     assert!(!label.counts_as_certified_discovery());
     assert!(!label.counts_as_accepted_proof());
     assert_eq!(certified_discovery_count([label.level()]), 0);
+    assert_eq!(accepted_proof_count([label.level()]), 0);
 }
 
-// A certificate that replays mints the witness that alone raises the label to a
-// `CertifiedDerivation`, which does count.
+// A certificate that replays mints the witness that alone raises the relation
+// it verified to an *algebraic* `CertifiedDerivation`.  That counts as a
+// certified discovery but not as an accepted proof (T11.61.1.2).
 #[test]
 fn a_replayed_certificate_yields_a_counted_certification() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let relation = composed.certificate.result.relation();
+    let witness = composed
+        .certificate
+        .certify()
+        .expect("the certificate replays");
+    assert_eq!(
+        witness.relation_digest(),
+        tekmerion::tools::arith_derive::relation_digest(&relation),
+        "the witness is bound to the relation the checker verified"
+    );
+    let label = DiscoveryLabel::for_relation(&relation)
+        .certified_derivation(witness)
+        .expect("the witness names the candidate's relation");
+    assert_eq!(label.level(), CertificationLevel::CertifiedDerivation);
+    assert!(label.counts_as_certified_discovery());
+    assert!(label.counts_as_algebraic_certification());
+    assert!(!label.counts_as_machine_semantic_certification());
+    assert!(
+        !label.counts_as_accepted_proof(),
+        "an algebraic elimination certificate is not a machine-code correctness theorem"
+    );
+    assert_eq!(certified_discovery_count([label.level()]), 1);
+    assert_eq!(algebraic_certification_count([label.level()]), 1);
+    assert_eq!(machine_semantic_certification_count([label.level()]), 0);
+    assert_eq!(accepted_proof_count([label.level()]), 0);
+}
+
+// A witness minted for relation A must not promote an unrelated candidate B.
+#[test]
+fn a_witness_for_one_relation_cannot_promote_another() {
     let (first, second) = two_write_chain();
     let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
     let witness = composed
         .certificate
         .certify()
         .expect("the certificate replays");
-    let label = DiscoveryLabel::derived_candidate().certified_derivation(witness);
-    assert_eq!(label.level(), CertificationLevel::CertifiedDerivation);
-    assert!(label.counts_as_certified_discovery());
-    assert!(label.counts_as_accepted_proof());
-    assert_eq!(certified_discovery_count([label.level()]), 1);
+
+    let mut unrelated = LinearEquation::zero();
+    unrelated.add_term(Quantity::value("unrelated"), BasePoly::constant(1));
+    let candidate = DiscoveryLabel::for_relation(&unrelated);
+    match candidate.certified_derivation(witness) {
+        Err(PromotionRefusal::RelationMismatch { candidate, witness }) => {
+            assert_eq!(
+                candidate,
+                tekmerion::tools::arith_derive::relation_digest(&unrelated)
+            );
+            assert_ne!(candidate, witness, "the two relations are distinct");
+        }
+        Ok(label) => panic!("a witness for another relation must not promote: {label:?}"),
+        Err(other) => panic!("expected a relation mismatch, got {other:?}"),
+    }
 }
 
 // A hand-constructed candidate cannot masquerade as certified: a certificate
 // that does not replay mints no witness, and a label built by hand is stuck at
-// the candidate level.
+// the candidate level.  An unbound candidate cannot be promoted even by a
+// valid witness.
 #[test]
 fn a_hand_constructed_candidate_cannot_masquerade_as_certified() {
     let (first, second) = two_write_chain();
@@ -6008,6 +6055,18 @@ fn a_hand_constructed_candidate_cannot_masquerade_as_certified() {
     assert_eq!(label.level(), CertificationLevel::DerivedCandidate);
     assert!(!label.counts_as_certified_discovery());
     assert_eq!(certified_discovery_count([label.level()]), 0);
+
+    // Even a genuine witness cannot promote a label that names no relation.
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let witness = composed
+        .certificate
+        .certify()
+        .expect("the certificate replays");
+    assert_eq!(
+        label.certified_derivation(witness),
+        Err(PromotionRefusal::CandidateIsUnbound)
+    );
 }
 
 // The construction record carries the level next to the provenance; an existing
