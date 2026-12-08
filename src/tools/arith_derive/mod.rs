@@ -66,6 +66,7 @@ mod inverse;
 mod library_fact;
 mod lift;
 mod madd_library;
+mod multiflag;
 mod multiscale;
 mod partition;
 mod positional;
@@ -103,6 +104,7 @@ pub use madd_library::{
     parse_blocks, LemmaBlock, MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
     MADD_ROOTS,
 };
+pub use multiflag::*;
 pub use multiscale::*;
 pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 pub use positional::*;
