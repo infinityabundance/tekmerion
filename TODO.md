@@ -16772,21 +16772,33 @@ memory gate or an authorisation decision.
   orchestrator re-ran the postcond filter, rc=0).
 
 ## T11.58.2 — P0: correct the kernel / engine / transcript evidence identity bindings
-- [ ] **T11.58.2.1** Stop identifying the kernel environment with
+- [x] **T11.58.2.1** Stop identifying the kernel environment with
   `frozen.json:manifest_sha256`: `tools/freeze_sealed_engine.py` computes that digest over
   `research/sealed/targets.json`, so it is the **target-manifest** digest. Record the mismatch.
-- [ ] **T11.58.2.2** Establish separate identities: **target manifest**, **engine** (constructor
+  **Done.** Both tools now treat it as the target manifest and document the defect.
+- [x] **T11.58.2.2** Establish separate identities: **target manifest**, **engine** (constructor
   executable + dependency closure), **kernel environment** (HOL entry point, kernel/library and
   loaded ISA semantics), **replay ledger**, and **per-adjudication transcript**. Each is derived
-  from its own artefact, not borrowed from another field.
-- [ ] **T11.58.2.3** Bind the transcript component to the **individual adjudication observation**
+  from its own artefact, not borrowed from another field. **Done.** Measured distinct digests:
+  target `4437f90f…`, engine `72dd940b…`, kernel `1e9f1b39…`, ledger `149980ff…`; 255 distinct
+  per-task transcripts; the evidence key is now 10 components.
+- [x] **T11.58.2.3** Bind the transcript component to the **individual adjudication observation**
   (the row's own recorded execution evidence), not the whole replay-ledger JSON; record it at
-  adjudication time, never retrospectively for historical proofs.
-- [ ] **T11.58.2.4** Update the evidence-key schema, `tools/current_evidence.py`,
+  adjudication time, never retrospectively for historical proofs. **Done.** Per-row canonical
+  observation digest; engine/kernel are populated only from an adjudication-time record. No
+  historical row carries one, so they are honestly unavailable (`not-recorded-at-adjudication`)
+  rather than back-filled from the current freeze.
+- [x] **T11.58.2.4** Update the evidence-key schema, `tools/current_evidence.py`,
   `tools/evidence_dimensions.py`, their docs, and the 24+ self-test cases; keep fail-closed
-  behaviour on missing/malformed/stale components.
-- [ ] **T11.58.2.5** Re-run both self-tests and the production fold; report the actual evidence-key
+  behaviour on missing/malformed/stale components. **Done.** Self-tests 56 and 27 cases pass;
+  the audit default was repointed to the resolver's current-identity audit (xcii22 is preserved
+  as a provenance document).
+- [x] **T11.58.2.5** Re-run both self-tests and the production fold; report the actual evidence-key
   availability (210/45 or the new measured number) and update CLAIMS only with measured values.
+  **Done.** Evidence key **0 available / 255 unavailable**; admission 0 admitted / 255 refused
+  (honest consequence: no historical row recorded the engine/kernel at adjudication). Exact
+  reproducibility remains **211 yes / 37 no / 7 unknown** after regenerating the current-emission
+  table against the current build. The default fold exits 0.
 
 ## T11.58.3 — P0/P1: integrate the AST into live constructor selection and measure dynamically
 - [ ] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,

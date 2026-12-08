@@ -81,28 +81,38 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              `unknown` (never `yes`); a `no` conjunct makes it
                              `no`.
 
-Evidence key (T11.16.3 + T11.57.1.3).  A row also carries a computed
-`evidence_key`: the SHA-256 of a canonical encoding of seven typed components,
-in the fixed order
+Evidence key (T11.16.3 + T11.57.1.3 + T11.58).  A row also carries a computed
+`evidence_key`: the SHA-256 of a canonical encoding of ten typed components, in
+the fixed order
 
-    artifact      the compiled-object SHA-256 (only when artifact_bound == yes)
-    statement     the expected/current statement SHA-256 (only when
-                  statement_bound == yes)
-    certificate   the audited emitted-certificate SHA-256 (only when
-                  currently_reproducible == yes)
-    semantics     the ISA model digest, `.bench/s2n-bignum/<arch>/proofs/base.ml`
-                  (the file whose digest is recorded in
-                  `research/receipts/ix76-disassembler-and-identity.md`)
-    dependencies  the canonical dependency-closure digest (only when
-                  dependency_closed == yes)
-    transcript    the SHA-256 of the replay-ledger bytes actually parsed (the
-                  same digest the audit records as `replay_sha256`)
-    kernel        the frozen engine descriptor's `manifest_sha256`
-                  (`research/sealed/frozen.json`, or `--frozen PATH`)
+    artifact        the compiled-object SHA-256 (only when artifact_bound == yes)
+    statement       the expected/current statement SHA-256 (only when
+                    statement_bound == yes)
+    certificate     the audited emitted-certificate SHA-256 (only when
+                    currently_reproducible == yes)
+    semantics       the ISA model digest, `.bench/s2n-bignum/<arch>/proofs/base.ml`
+                    (the file whose digest is recorded in
+                    `research/receipts/ix76-disassembler-and-identity.md`)
+    dependencies    the canonical dependency-closure digest (only when
+                    dependency_closed == yes)
+    target_manifest SHA-256 of `research/sealed/targets.json` (the frozen *task*
+                    manifest; `frozen.json:manifest_sha256`)
+    engine          canonical SHA-256 over the engine binaries, `Cargo.lock` and
+                    the dependency closure (`frozen.json`)
+    kernel          canonical SHA-256 over the HOL entry/library and the kernel
+                    scripts (`frozen.json`); never equal to target_manifest
+    ledger          the SHA-256 of the replay-ledger bytes actually parsed
+    transcript      a per-observation digest of the row's own adjudication
+                    record (task, status, answer digest, axiom mask, nhyps,
+                    nfrees and the arch/identity fields present)
 
-The last two are global: identical for every row, but they bind the verdict to
-the exact kernel environment and replay transcript, so a verdict that cannot be
-tied to them is refused rather than assumed.
+The freeze identities (`target_manifest`, `engine`, `kernel`) are derived from
+distinct artefacts; `manifest_sha256` is **not** the kernel environment.  A
+historical row that does not record the engine/kernel digest in force when it
+was adjudicated leaves those two components **unavailable**
+(`not-recorded-at-adjudication`); the current freeze is never back-filled.  The
+`ledger` is the same digest the audit records as `replay_sha256`; the
+`transcript` is per-row and is never the ledger digest.
 
 Any `unknown` component makes the key unavailable.  Admission requires an
 available key that is identical across every observation of one task; a shared
@@ -127,17 +137,20 @@ Usage:
 
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
-current-identity audit other than the historical XCII.22 document (used by
-XCII.329); the default is unchanged.  `--require-resolver` refuses (rc=2,
-nothing written) unless every accepted task's `--audit` identity equals the
-`tools/current_evidence.py` fold, so a stale intermediate audit cannot be
-consumed.
+different current-identity audit; the default is the resolver's committed
+current-identity audit (`research/receipts/xcii329-accepted-identity-audit.json`,
+produced by `tools/current_evidence.py --out`).  The historical
+`xcii22-provenance-audit.json` records provenance classes and no replay/engine
+fields, so it is preserved rather than overwritten.  `--require-resolver`
+refuses (rc=2, nothing written) unless every accepted task's `--audit` identity
+equals the `tools/current_evidence.py` fold, so a stale intermediate audit
+cannot be consumed.
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
 corruption control); it never mutates the committed table.
-`--frozen` points the kernel binding at an alternate frozen engine descriptor
-(default `research/sealed/frozen.json`); a missing or malformed descriptor, or a
-`manifest_sha256` that is not a 64-hex digest, is a refusal (rc=2, nothing
-written).
+`--frozen` points the freeze bindings at an alternate frozen engine descriptor
+(default `research/sealed/frozen.json`); a missing or malformed descriptor, or
+one whose target-manifest/engine/kernel identities cannot all be derived as
+distinct 64-hex digests, is a refusal (rc=2, nothing written).
 `--check-admission` reads a table of observations and exits non-zero when any
 task's observations do not share one available evidence key (or carry only a
 name).  `--check-emission` reads a current-emission table and exits non-zero
@@ -157,6 +170,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -167,7 +181,12 @@ except Exception:  # pragma: no cover - the resolver is committed beside this fi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 COVERAGE = os.path.join(ROOT, "research", "axis-a", "coverage.csv")
-AUDIT = os.path.join(ROOT, "research", "receipts", "xcii22-provenance-audit.json")
+# The default is the resolver's committed current-identity audit.  The
+# historical `xcii22-provenance-audit.json` carries provenance classifications
+# (not replay/engine identities); it is preserved, not overwritten in place.
+AUDIT = os.path.join(
+    ROOT, "research", "receipts", "xcii329-accepted-identity-audit.json"
+)
 REPLAY = os.path.join(ROOT, "research", "receipts", "xcii25-dependency-closed-replay.json")
 EVENTS = os.path.join(ROOT, "research", "receipts", "supersession-events.json")
 ARTIFACTS = os.path.join(ROOT, "research", "axis-a", "artifact-bindings.csv")
@@ -182,7 +201,8 @@ EXPECTED_STATEMENTS = os.path.join(ROOT, "research", "axis-a", "expected-stateme
 WITHHOLDING_PROTOCOL = os.path.join(ROOT, "research", "protocols", "withholding.json")
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
-# The frozen engine descriptor pins the kernel environment a verdict is about.
+# The frozen engine descriptor pins the freeze identities a verdict is about:
+# target manifest, engine and kernel (kept separate, never borrowed).
 FROZEN = os.path.join(ROOT, "research", "sealed", "frozen.json")
 
 SEMANTICS_ROOT = os.path.join(ROOT, ".bench", "s2n-bignum")
@@ -255,8 +275,11 @@ EVIDENCE_KEY_COMPONENTS = [
     "certificate",
     "semantics",
     "dependencies",
-    "transcript",
+    "target_manifest",
+    "engine",
     "kernel",
+    "ledger",
+    "transcript",
 ]
 
 EMISSION_PATHS = ("standard", "inlined_answer")
@@ -329,15 +352,19 @@ def is_hex64(value: str) -> bool:
     return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
-def load_kernel_manifest(path: str) -> str:
-    """Return the frozen engine descriptor's `manifest_sha256` (fail closed).
+def load_frozen_identities(path: str) -> dict:
+    """Derive the three separate freeze identities from the descriptor (fail closed).
 
-    The kernel environment a verdict is about is identified by the frozen
-    descriptor's `manifest_sha256`.  A missing/unreadable/malformed descriptor,
-    an absent `manifest_sha256`, or a value that is not a 64-hex digest is a
-    refusal: a verdict that cannot be tied to an exact kernel environment must
-    not be produced.
+    Returns `{target_manifest_sha256, engine_sha256,
+    kernel_environment_sha256}`.  A missing/unreadable/malformed descriptor, or
+    one whose identities cannot all be derived as distinct 64-hex digests, is a
+    refusal: a verdict that cannot be tied to an exact freeze must not be
+    produced.  `manifest_sha256` is the TARGET manifest digest, never the kernel.
     """
+    if current_evidence is None:
+        raise ValueError(
+            "tools/current_evidence.py is unavailable; cannot derive freeze identities"
+        )
     try:
         with open(path, "rb") as handle:
             data = handle.read()
@@ -349,14 +376,20 @@ def load_kernel_manifest(path: str) -> str:
         raise ValueError(f"frozen descriptor {path} is not valid JSON: {exc}") from exc
     if not isinstance(doc, dict):
         raise ValueError(f"frozen descriptor {path} is not an object")
-    manifest = doc.get("manifest_sha256")
-    if manifest is None:
-        raise ValueError(f"frozen descriptor {path} has no manifest_sha256")
-    if not isinstance(manifest, str) or not is_hex64(manifest):
-        raise ValueError(
-            f"frozen descriptor {path} manifest_sha256 is not a 64-hex digest: {manifest!r}"
-        )
-    return manifest.strip().lower()
+    try:
+        return current_evidence.frozen_identities_from_doc(doc)
+    except current_evidence.ResolveError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def load_kernel_manifest(path: str) -> str:
+    """Return the frozen descriptor's KERNEL environment identity (fail closed).
+
+    This is the canonical SHA-256 over `hol` + `kernel_library` (the ISA
+    semantics model is the separate `semantics` component).  It is **not** the
+    target-manifest digest, and it is never borrowed from another artefact.
+    """
+    return load_frozen_identities(path)["kernel_environment_sha256"]
 
 
 def arch_of(task: str) -> str:
@@ -667,19 +700,26 @@ def evidence_components(
     reproducible: str,
     replay: dict[str, dict],
     dependency: str,
-    transcript: str,
-    kernel: str,
+    ledger: str,
+    target_manifest: str,
 ):
     """Return (components dict, reasons dict) for one task.
 
-    Each component is a 64-hex digest or `None` (unavailable).  A component is
-    only populated from the same evidence that made its dimension `yes`, so a
-    key never mixes `unknown` evidence into a hash.  `transcript` (the digest of
-    the replay ledger bytes actually parsed) and `kernel` (the frozen engine
-    descriptor's `manifest_sha256`) are global bindings, identical for every row.
+    Each per-evidence component is a 64-hex digest or `None` (unavailable).  A
+    component is only populated from the same evidence that made its dimension
+    `yes`, so a key never mixes `unknown` evidence into a hash.
+
+    `ledger` (the digest of the replay-ledger bytes actually parsed) and
+    `target_manifest` (the SHA-256 of `research/sealed/targets.json`) are global
+    identities of the evidence source.  `engine` and `kernel` are populated only
+    from a digest the row recorded **at adjudication time**; a historical row
+    that records none leaves them unavailable (`not-recorded-at-adjudication`)
+    rather than silently borrowing the current freeze.  `transcript` is a
+    per-observation digest of this row's own adjudication record.
     """
     components: dict[str, str | None] = {}
     reasons: dict[str, str] = {}
+    row = replay.get(task) or {}
 
     if artifact == "yes":
         sha = (bindings.get(task, {}).get("object_sha256") or "").strip().lower()
@@ -727,7 +767,6 @@ def evidence_components(
         reasons["semantics"] = f"semantics-model-missing:{rel}"
 
     if dependency == "yes":
-        row = replay.get(task, {})
         material = (
             "dependency-closure/v1\n"
             + json.dumps(
@@ -747,32 +786,70 @@ def evidence_components(
         components["dependencies"] = None
         reasons["dependencies"] = f"dependencies-unavailable:{dependency}"
 
-    if is_hex64(transcript or ""):
-        components["transcript"] = transcript.strip().lower()
-        reasons["transcript"] = ""
+    if is_hex64(target_manifest or ""):
+        components["target_manifest"] = target_manifest.strip().lower()
+        reasons["target_manifest"] = ""
     else:
-        components["transcript"] = None
-        reasons["transcript"] = "transcript-digest-malformed"
+        components["target_manifest"] = None
+        reasons["target_manifest"] = "target-manifest-digest-malformed"
 
+    engine = None
+    if current_evidence is not None:
+        engine = current_evidence.row_recorded_identity(
+            row, current_evidence.ENGINE_ROW_FIELDS
+        )
+    if is_hex64(engine or ""):
+        components["engine"] = engine
+        reasons["engine"] = ""
+    else:
+        components["engine"] = None
+        reasons["engine"] = "not-recorded-at-adjudication"
+
+    kernel = None
+    if current_evidence is not None:
+        kernel = current_evidence.row_recorded_identity(
+            row, current_evidence.KERNEL_ROW_FIELDS
+        )
     if is_hex64(kernel or ""):
-        components["kernel"] = kernel.strip().lower()
+        components["kernel"] = kernel
         reasons["kernel"] = ""
     else:
         components["kernel"] = None
-        reasons["kernel"] = "kernel-manifest-malformed"
+        reasons["kernel"] = "not-recorded-at-adjudication"
+
+    if is_hex64(ledger or ""):
+        components["ledger"] = ledger.strip().lower()
+        reasons["ledger"] = ""
+    else:
+        components["ledger"] = None
+        reasons["ledger"] = "ledger-digest-malformed"
+
+    transcript = None
+    if current_evidence is not None:
+        transcript = current_evidence.transcript_identity(row)
+    if is_hex64(transcript or ""):
+        components["transcript"] = transcript
+        reasons["transcript"] = ""
+    else:
+        components["transcript"] = None
+        reasons["transcript"] = "transcript-unavailable:not-recorded-at-adjudication"
 
     return components, reasons
 
 
-def compute_evidence_key(components: dict[str, str | None]):
-    """SHA-256 over the seven typed components, or `unknown` if any is absent."""
+def compute_evidence_key(components: dict[str, str | None], reasons=None):
+    """SHA-256 over the ten typed components, or `unknown` if any is absent."""
     missing = [
         name
         for name in EVIDENCE_KEY_COMPONENTS
         if not is_hex64(components.get(name) or "")
     ]
     if missing:
-        return "unknown", "unavailable-components:" + ",".join(missing)
+        detail = []
+        for name in missing:
+            reason = (reasons or {}).get(name) or "unavailable"
+            detail.append(f"{name}={reason}")
+        return "unknown", "unavailable-components:" + ",".join(detail)
     material = KEY_MATERIAL_PREFIX + "".join(
         f"{name}={components[name]}\n" for name in EVIDENCE_KEY_COMPONENTS
     )
@@ -794,7 +871,7 @@ def admission_result(rows: list[dict[str, str]]):
     `evidence_key` is supplied, the key is computed over exactly the canonical
     components the row carries, so a legacy 5-component observation table stays
     a meaningful observation table.  The production path always supplies an
-    explicit seven-component `evidence_key`, so this fallback never narrows a
+    explicit ten-component `evidence_key`, so this fallback never narrows a
     production key.
     """
     by_task: dict[str, list[str | None]] = {}
@@ -846,6 +923,7 @@ def parse_args(argv: list[str]):
         "check_admission": None,
         "check_emission": None,
         "check_withholding": None,
+        "self_test": False,
         "require_resolver": True,
     }
     i = 0
@@ -875,6 +953,9 @@ def parse_args(argv: list[str]):
         elif key == "--check-withholding":
             opts["check_withholding"] = argv[i + 1]
             i += 2
+        elif key == "--self-test":
+            opts["self_test"] = True
+            i += 1
         elif key == "--require-resolver":
             opts["require_resolver"] = True
             i += 1
@@ -990,9 +1071,264 @@ def check_withholding(path: str) -> int:
     return 0
 
 
+def self_test() -> int:
+    """Prove the separated identities, per-row transcript and fail-closed paths."""
+    cases = []
+
+    def check(name, cond):
+        cases.append((name, bool(cond)))
+
+    if current_evidence is None:
+        print("self-test FAILED: tools/current_evidence.py is unavailable")
+        return 1
+
+    frozen = {
+        "schema": "sealed-engine-freeze/v1",
+        "manifest_sha256": "1" * 64,
+        "engine_binaries": [
+            {
+                "name": "emit",
+                "path": "target/release/emit",
+                "present": True,
+                "bytes": 10,
+                "sha256": "a" * 64,
+                "profile": "release",
+            }
+        ],
+        "cargo_lock": {
+            "path": "Cargo.lock",
+            "present": True,
+            "bytes": 1,
+            "sha256": "b" * 64,
+        },
+        "dependency_closure": [{"name": "tekmerion", "version": "0.4.1"}],
+        "hol": {
+            "entry_point": {
+                "path": "hol.sh",
+                "present": True,
+                "bytes": 1,
+                "sha256": "c" * 64,
+            },
+            "library": [
+                {
+                    "path": "hol_lib.cmxa",
+                    "present": True,
+                    "bytes": 1,
+                    "sha256": "d" * 64,
+                }
+            ],
+        },
+        "kernel_library": [
+            {
+                "path": "tools/telescope_check.ml",
+                "present": True,
+                "bytes": 1,
+                "sha256": "e" * 64,
+            }
+        ],
+    }
+    ids = current_evidence.frozen_identities_from_doc(frozen)
+    target = ids["target_manifest_sha256"]
+    engine = ids["engine_sha256"]
+    kernel = ids["kernel_environment_sha256"]
+
+    # (a) five separate identities: target manifest, engine and kernel differ.
+    check("target manifest is a 64-hex digest", is_hex64(target))
+    check("engine is a 64-hex digest", is_hex64(engine))
+    check("kernel is a 64-hex digest", is_hex64(kernel))
+    check("target manifest differs from the kernel", target != kernel)
+    check("engine differs from the kernel", engine != kernel)
+    check("engine differs from the target manifest", engine != target)
+
+    # (b) the kernel identity moves when a kernel-library hash moves.
+    kernel_changed = json.loads(json.dumps(frozen))
+    kernel_changed["kernel_library"][0]["sha256"] = "9" * 64
+    check(
+        "kernel identity changes with a kernel-library hash",
+        current_evidence.kernel_identity_from_doc(kernel_changed) != kernel,
+    )
+    check(
+        "kernel change leaves the engine fixed",
+        current_evidence.engine_identity_from_doc(kernel_changed) == engine,
+    )
+
+    # (c) the engine identity moves when an engine-binary hash moves.
+    engine_changed = json.loads(json.dumps(frozen))
+    engine_changed["engine_binaries"][0]["sha256"] = "8" * 64
+    check(
+        "engine identity changes with an engine-binary hash",
+        current_evidence.engine_identity_from_doc(engine_changed) != engine,
+    )
+    check(
+        "engine change leaves the kernel fixed",
+        current_evidence.kernel_identity_from_doc(engine_changed) == kernel,
+    )
+
+    # (d)/(e) per-row transcript; unbound engine/kernel are not back-filled.
+    task_a = "arm.example.TASK_A_CORRECT"
+    task_b = "arm.example.TASK_B_CORRECT"
+    row_a = {
+        "task": task_a,
+        "arch": "arm",
+        "status": "PASS",
+        "answer_sha256": "a" * 64,
+        "axiom_mask_ids": [1, 2, 3],
+        "nhyps": 0,
+        "nfrees": 0,
+        "identity": "rerun-current",
+    }
+    row_b = dict(row_a, task=task_b, answer_sha256="b" * 64)
+    replay = {task_a: row_a, task_b: row_b}
+    bindings = {
+        task_a: {"object_path": "x", "object_sha256": "c" * 64},
+        task_b: {"object_path": "y", "object_sha256": "d" * 64},
+    }
+    expected = {
+        task_a: {
+            "expected_statement_sha256": "e" * 64,
+            "statement_source": "spec",
+            "derivation": "cmd",
+        },
+        task_b: {
+            "expected_statement_sha256": "f" * 64,
+            "statement_source": "spec",
+            "derivation": "cmd",
+        },
+    }
+    ledger = "1" * 64
+    comps_a, reasons_a = evidence_components(
+        task_a,
+        bindings,
+        "yes",
+        expected,
+        "yes",
+        {"answer_sha256": "a" * 64},
+        "yes",
+        replay,
+        "yes",
+        ledger,
+        target,
+    )
+    comps_b, _ = evidence_components(
+        task_b,
+        bindings,
+        "yes",
+        expected,
+        "yes",
+        {"answer_sha256": "b" * 64},
+        "yes",
+        replay,
+        "yes",
+        ledger,
+        target,
+    )
+    check("target manifest component is carried", comps_a["target_manifest"] == target)
+    check("ledger component is carried", comps_a["ledger"] == ledger)
+    check(
+        "transcript is the row's own adjudication digest",
+        comps_a["transcript"] == current_evidence.transcript_identity(row_a),
+    )
+    check(
+        "transcript differs across tasks",
+        comps_a["transcript"] != comps_b["transcript"],
+    )
+    check(
+        "transcript differs from the ledger",
+        comps_a["transcript"] != ledger and comps_b["transcript"] != ledger,
+    )
+    check(
+        "engine is unavailable without an adjudication-time record",
+        comps_a["engine"] is None
+        and reasons_a["engine"] == "not-recorded-at-adjudication",
+    )
+    check(
+        "kernel is unavailable without an adjudication-time record",
+        comps_a["kernel"] is None
+        and reasons_a["kernel"] == "not-recorded-at-adjudication",
+    )
+    check("engine is not silently bound to the current freeze", comps_a["engine"] != engine)
+    check("kernel is not silently bound to the current freeze", comps_a["kernel"] != kernel)
+    key_a, reason_a = compute_evidence_key(comps_a, reasons_a)
+    check("key is unavailable when engine/kernel are unbound", key_a == "unknown")
+    check(
+        "key reason names the unbound components",
+        "engine" in reason_a and "kernel" in reason_a,
+    )
+
+    # A row that does record adjudication-time digests binds them.
+    bound_row = dict(row_a, engine_sha256="2" * 64, kernel_environment_sha256="3" * 64)
+    comps_bound, reasons_bound = evidence_components(
+        task_a,
+        bindings,
+        "yes",
+        expected,
+        "yes",
+        {"answer_sha256": "a" * 64},
+        "yes",
+        {task_a: bound_row},
+        "yes",
+        ledger,
+        target,
+    )
+    check(
+        "a recorded engine digest binds the engine component",
+        comps_bound["engine"] == "2" * 64 and reasons_bound["engine"] == "",
+    )
+    check(
+        "a recorded kernel digest binds the kernel component",
+        comps_bound["kernel"] == "3" * 64 and reasons_bound["kernel"] == "",
+    )
+
+    # (f) missing/malformed still fail closed.
+    with tempfile.TemporaryDirectory() as tmp:
+        good_path = os.path.join(tmp, "frozen.json")
+        with open(good_path, "w", encoding="utf-8") as handle:
+            json.dump(frozen, handle)
+        check(
+            "kernel loader returns the kernel identity, not the target manifest",
+            load_kernel_manifest(good_path) == kernel and load_kernel_manifest(good_path) != target,
+        )
+        bad_path = os.path.join(tmp, "bad.json")
+        with open(bad_path, "w", encoding="utf-8") as handle:
+            handle.write('{"schema": "sealed-engine-freeze/v1"}')
+        try:
+            load_frozen_identities(bad_path)
+            refused = False
+        except ValueError:
+            refused = True
+    check("loader refuses a descriptor with no identities", refused)
+
+    missing_engine = {
+        name: "a" * 64 for name in EVIDENCE_KEY_COMPONENTS if name != "engine"
+    }
+    check(
+        "a missing component makes the key unavailable",
+        compute_evidence_key(missing_engine)[0] == "unknown",
+    )
+    malformed_kernel = {
+        name: ("XYZ" if name == "kernel" else "a" * 64)
+        for name in EVIDENCE_KEY_COMPONENTS
+    }
+    check(
+        "a malformed component makes the key unavailable",
+        compute_evidence_key(malformed_kernel)[0] == "unknown",
+    )
+
+    failed = [name for name, ok in cases if not ok]
+    for name, ok in cases:
+        print(f"self-test {'ok' if ok else 'FAIL'} {name}")
+    if failed:
+        print(f"self-test FAILED: {len(failed)} case(s)")
+        return 1
+    print(f"self-test ok: {len(cases)} cases")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     opts = parse_args(argv)
 
+    if opts["self_test"]:
+        return self_test()
     if opts["check_admission"] is not None:
         return check_admission(opts["check_admission"])
     if opts["check_emission"] is not None:
@@ -1019,11 +1355,11 @@ def main(argv: list[str]) -> int:
         print("refusing: no official_accepted rows", file=sys.stderr)
         return 2
 
-    # Fail closed on the kernel environment before anything is read or written.
-    # A verdict that cannot be tied to the exact frozen engine manifest must not
-    # be produced.
+    # Fail closed on the freeze identities before anything is read or written.
+    # A verdict that cannot be tied to distinct target-manifest, engine and
+    # kernel identities must not be produced.
     try:
-        kernel_manifest = load_kernel_manifest(opts["frozen"])
+        identities = load_frozen_identities(opts["frozen"])
     except ValueError as exc:
         print(f"refusing: {exc}", file=sys.stderr)
         return 2
@@ -1064,14 +1400,26 @@ def main(argv: list[str]) -> int:
                 file=sys.stderr,
             )
             return 2
-        # The kernel binding is fresh only if the audit names the frozen engine
-        # manifest that this run is reading.
-        engine_ok, engine_reason = current_evidence.audit_engine_matches(
-            audit_doc, kernel_manifest
-        )
-        if not engine_ok:
-            print(f"refusing: {engine_reason}", file=sys.stderr)
-            return 2
+        # Each freeze identity is fresh only if the audit names the one this run
+        # derived.  The engine check binds `engine_sha256`, never the target
+        # manifest; the kernel and target-manifest checks bind their own fields.
+        for label, matcher, expected in (
+            ("engine", current_evidence.audit_engine_matches, identities["engine_sha256"]),
+            (
+                "kernel",
+                current_evidence.audit_kernel_matches,
+                identities["kernel_environment_sha256"],
+            ),
+            (
+                "target manifest",
+                current_evidence.audit_target_manifest_matches,
+                identities["target_manifest_sha256"],
+            ),
+        ):
+            fresh, reason = matcher(audit_doc, expected)
+            if not fresh:
+                print(f"refusing: {label} binding is not fresh: {reason}", file=sys.stderr)
+                return 2
         resolved, _resolved_events, rejections = current_evidence.resolve(replay_base)
         if rejections:
             print(
@@ -1182,9 +1530,9 @@ def main(argv: list[str]) -> int:
             replay,
             dependency,
             replay_digest,
-            kernel_manifest,
+            identities["target_manifest_sha256"],
         )
-        evidence_key, key_reason = compute_evidence_key(components)
+        evidence_key, key_reason = compute_evidence_key(components, component_reasons)
         key_observations.append({"task": task, "evidence_key": evidence_key})
 
         values = {
@@ -1262,7 +1610,12 @@ def main(argv: list[str]) -> int:
             ("statement", "statement"),
             ("executable", "artifact"),
             ("certificate", "certificate"),
+            ("semantics", "semantics"),
+            ("dependencies", "dependencies"),
+            ("target_manifest", "target_manifest"),
+            ("engine", "engine"),
             ("kernel", "kernel"),
+            ("ledger", "ledger"),
             ("transcript", "transcript"),
         )
     ]
