@@ -1,0 +1,853 @@
+//! Positional weighted folds over a decoded store/reload loop (T11.58.5.4).
+//!
+//! The unit-front telescoper ([`super::sum::sum_over_bound`]) sums a
+//! register-window recurrence `A' = A + contribution`.  A Montgomery-style inner
+//! loop is not that shape: it **reloads** a working limb, adds a weighted
+//! contribution, **stores** a digit, and carries through a *ratio-`B`* carry pair.
+//! Its exact positional sum is
+//!
+//! ```text
+//! Σ_{i<N} B^i·s_i + B^N·c_N = Σ_{i<N} B^i·z_i + Σ_{i<N} B^i·p_i + c_0
+//! ```
+//!
+//! where `s_i` is the store value, `z_i` the reload, `c` the carry
+//! (`+B·c_{i+1} − c_i` in the composed relation) and `p_i` the remaining
+//! contribution (for Montgomery, `d·m_i`).  This module recognises that shape
+//! **generically** from the decoded [`MemoryRole`]s carried by a
+//! [`Composition`], never from a register or routine name:
+//!
+//! * a **unit-ratio pair** whose after-version is a store value and whose
+//!   before-version is a reload destination is **positional** on both sides
+//!   (it is not telescoped — a reloaded register is not a carried value);
+//! * a **unit-ratio pair** with no memory role is a true carried value and
+//!   telescopes to `after@N − before@0`;
+//! * a **ratio-`B` pair** (`after = −before·B`) telescopes geometrically to
+//!   `before@0 − before·B^N·after@N`;
+//! * everything else (products, singleton values) is summed positionally.
+//!
+//! An ambiguous or mis-roled pairing is **refused**, never guessed.  Nothing
+//! here runs the kernel; a [`FoldSummation`] is a candidate relation.
+
+use super::eliminate::Composition;
+use super::eliminate::{compose_body_general, CompositionRefusal, GeneralComposition};
+use super::expr::{
+    fresh_binder, split_version, Base, BasePoly, IndexVar, IndexedExpr, LinearEquation, Monomial,
+    ProductTerm, Quantity, RegionWrites, ValueTerm,
+};
+use super::lift::{Arch, MemoryRole};
+use super::sum::LoopBound;
+use crate::tools::derive::Step;
+
+/// One ratio-`B` carry pair `+B·after − before` in the composed relation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoldCarryPair {
+    /// The base name (`x10`, `c`).
+    pub base: String,
+    /// The pre-iteration carried value (`x10@0`, `c0`).
+    pub before: Quantity,
+    /// The post-iteration carried value (`x10@2`, `c2`).
+    pub after: Quantity,
+    /// The exact after coefficient (`B` after normalisation).
+    pub after_coefficient: BasePoly,
+    /// The exact before coefficient (`−1` after normalisation).
+    pub before_coefficient: BasePoly,
+}
+
+/// A positional weighted fold, ready to be checked or fed to the discovery.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoldSummation {
+    /// The summed relation
+    /// `Σ B^i·s_i + B^N·c_N = Σ B^i·z_i + Σ B^i·p_i + c_0`.
+    pub relation: LinearEquation,
+    /// The presentation order of `relation`.
+    pub order: Vec<Quantity>,
+    /// The decoded loop bound.
+    pub bound: LoopBound,
+    /// The store role (`s_i`).
+    pub store: MemoryRole,
+    /// The reload role (`z_i`).
+    pub reload: MemoryRole,
+    /// The ratio-`B` carry pairs.
+    pub carry_pairs: Vec<FoldCarryPair>,
+    /// The common positional factor removed from the decoded relation (0 or 1
+    /// for a limb loop).
+    pub scale: usize,
+}
+
+impl FoldSummation {
+    /// Render the fold in the symbolic-base style.
+    pub fn render(&self) -> String {
+        self.relation.render_with(Base::Symbol, &self.order)
+    }
+
+    /// Re-check the recognition invariants: every carry pair is
+    /// `after = −before·B`, the relation mentions both memory roles, and the
+    /// store/reload values are not telescoped to an `@N` boundary.
+    pub fn check(&self) -> Result<(), FoldRefusal> {
+        if self.carry_pairs.is_empty() {
+            return Err(FoldRefusal::NoCarryPair);
+        }
+        for pair in &self.carry_pairs {
+            let expected = pair.before_coefficient.neg().mul(&BasePoly::base_pow(1));
+            if pair.after_coefficient != expected {
+                return Err(FoldRefusal::ShapeNotCovered {
+                    detail: format!(
+                        "the carry pair `{}` is not a ratio-B front: after {} vs expected {}",
+                        pair.base,
+                        pair.after_coefficient.render(Base::Symbol),
+                        expected.render(Base::Symbol)
+                    ),
+                });
+            }
+        }
+        let store_value = store_value(&self.store)?;
+        let reload_value = reload_value(&self.reload)?;
+        let store_atom = positional_named(&atom_name("store", &store_value), &self.bound.extent);
+        if !self.relation.mentions(&store_atom) {
+            return Err(FoldRefusal::ShapeNotCovered {
+                detail: "the folded relation does not contain the positional store".to_string(),
+            });
+        }
+        let reload_atom = positional_named(&atom_name("reload", &reload_value), &self.bound.extent);
+        if !self.relation.mentions(&reload_atom) {
+            return Err(FoldRefusal::ShapeNotCovered {
+                detail: "the folded relation does not contain the positional reload".to_string(),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// Why a weighted fold could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FoldRefusal {
+    /// No store role is mentioned by the composed relation.
+    NoStoreRole,
+    /// No reload role is mentioned by the composed relation.
+    NoReloadRole,
+    /// More than one distinct store value is mentioned.
+    AmbiguousStore { values: Vec<String> },
+    /// More than one distinct reload value is mentioned.
+    AmbiguousReload { values: Vec<String> },
+    /// No ratio-`B` carry pair exists.
+    NoCarryPair,
+    /// A two-version pair is neither a unit front nor a ratio-`B` front.
+    UnrecognisedPair { base: String, detail: String },
+    /// A pair mixes a memory role with the wrong partner.
+    MisroledPair { base: String, detail: String },
+    /// A ratio more than one limb step is not a fold this rule covers.
+    UnsupportedRatio { base: String, ratio: usize },
+    /// The relation does not have the required shape.
+    ShapeNotCovered { detail: String },
+}
+
+fn store_value(role: &MemoryRole) -> Result<Quantity, FoldRefusal> {
+    match role {
+        MemoryRole::Store { value, .. } => Ok(Quantity::value(value.clone())),
+        MemoryRole::Load { .. } => Err(FoldRefusal::ShapeNotCovered {
+            detail: "the store role is a load".to_string(),
+        }),
+    }
+}
+
+fn reload_value(role: &MemoryRole) -> Result<Quantity, FoldRefusal> {
+    match role {
+        MemoryRole::Load { destination, .. } => Ok(Quantity::value(destination.clone())),
+        MemoryRole::Store { .. } => Err(FoldRefusal::ShapeNotCovered {
+            detail: "the reload role is a store".to_string(),
+        }),
+    }
+}
+
+/// The positional sum `Σ_{k<bound} B^k·quantity`.
+fn positional(quantity: &Quantity, bound: &str) -> Quantity {
+    let rendered = quantity.render();
+    let binder = fresh_binder("k", &[bound, &rendered]);
+    let body = IndexedExpr::of_quantity(quantity, &IndexVar::new(binder), &RegionWrites::unknown());
+    Quantity::Value(ValueTerm::WeightedPartialSum {
+        body: Box::new(body),
+        bound: bound.to_string(),
+    })
+}
+
+/// A role-derived atom name, e.g. `store_x11_2`.  The indexed renderer strips an
+/// SSA version, so the store and reload of the same base would otherwise merge;
+/// the role tag keeps them distinct and records which value each denotes.
+fn atom_name(tag: &str, quantity: &Quantity) -> String {
+    let rendered: String = quantity
+        .render()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    format!("{tag}_{rendered}")
+}
+
+/// The positional sum of a role-derived atom `Σ_{k<bound} B^k·name_k`.
+fn positional_named(name: &str, bound: &str) -> Quantity {
+    positional(&Quantity::value(name), bound)
+}
+
+/// The weighted exit `B^{ratio·N}·name@N`.  `ratio == 0` is the unit case
+/// `name@N`.
+fn weighted_exit(name: &str, ratio: usize, bound: &str) -> Quantity {
+    let at = format!("{name}@{bound}");
+    if ratio == 0 {
+        Quantity::value(at)
+    } else {
+        Quantity::Value(ValueTerm::WeightedBoundary {
+            name: at,
+            bound: format!("{ratio} * {bound}"),
+        })
+    }
+}
+
+/// A degree-1 quantity, or a degree-2 product of two named values.
+fn quantity_of_key(monomial: &Monomial) -> Option<Quantity> {
+    if let Some(quantity) = monomial.as_quantity() {
+        return Some(quantity.clone());
+    }
+    let factors = monomial.factors();
+    if factors.len() != 2 {
+        return None;
+    }
+    let name = |quantity: &Quantity| match quantity {
+        Quantity::Value(ValueTerm::Name(name)) => Some(name.clone()),
+        _ => None,
+    };
+    let left = name(&factors[0])?;
+    let right = name(&factors[1])?;
+    Some(Quantity::Product(ProductTerm::new(left, right)))
+}
+
+/// The smallest exponent of `B` dividing every coefficient.  `Some(0)` when the
+/// relation is empty, and the minimum valuation otherwise.
+fn common_base_valuation(relation: &LinearEquation) -> usize {
+    let mut scale = usize::MAX;
+    for (_, coefficient) in relation.terms() {
+        if coefficient.is_zero() {
+            continue;
+        }
+        if let Some(valuation) = coefficient.coeffs().iter().position(|c| !c.is_zero()) {
+            scale = scale.min(valuation);
+        }
+    }
+    if scale == usize::MAX {
+        0
+    } else {
+        scale
+    }
+}
+
+/// Divide every coefficient by the exact common factor `B^scale`.
+fn normalise(relation: &LinearEquation) -> Result<(LinearEquation, usize), FoldRefusal> {
+    let scale = common_base_valuation(relation);
+    if scale == 0 {
+        return Ok((relation.clone(), 0));
+    }
+    let divisor = BasePoly::base_pow(scale);
+    let mut out = LinearEquation::zero();
+    for (monomial, coefficient) in relation.terms() {
+        let Some(divided) = coefficient.div_exact_poly(&divisor) else {
+            return Err(FoldRefusal::ShapeNotCovered {
+                detail: "the relation has no exact common positional factor".to_string(),
+            });
+        };
+        out.add_monomial(monomial.clone(), divided);
+    }
+    Ok((out, scale))
+}
+
+/// Parse a carry label `c0`, `c2`, ... into `(base, version)`.
+fn carry_version(label: &str) -> Option<(&str, usize)> {
+    let digits = label
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit())
+        .count();
+    if digits == 0 || digits == label.len() {
+        return None;
+    }
+    let split = label.len() - digits;
+    let (base, version) = label.split_at(split);
+    version.parse().ok().map(|version| (base, version))
+}
+
+type GroupEntry = (usize, BasePoly, Quantity);
+
+/// Sum one per-iteration relation over the decoded bound as a positional fold.
+///
+/// `relation` is the composed per-iteration equation; `memory` are the decoded
+/// load/store roles.  The function refuses when the roles are absent, ambiguous,
+/// mis-paired, or when a pair is not a unit or ratio-`B` front.
+pub fn sum_weighted_fold(
+    relation: &LinearEquation,
+    memory: &[MemoryRole],
+    bound: &LoopBound,
+) -> Result<FoldSummation, FoldRefusal> {
+    // (1) The store and reload roles mentioned by the relation.
+    let mut stores: std::collections::BTreeMap<String, MemoryRole> = Default::default();
+    let mut reloads: std::collections::BTreeMap<String, MemoryRole> = Default::default();
+    for role in memory {
+        match role {
+            MemoryRole::Store { value, .. }
+                if relation.coefficient(&Quantity::value(value)).is_some() =>
+            {
+                stores.insert(value.clone(), role.clone());
+            }
+            MemoryRole::Load { destination, .. }
+                if relation
+                    .coefficient(&Quantity::value(destination))
+                    .is_some() =>
+            {
+                reloads.insert(destination.clone(), role.clone());
+            }
+            _ => {}
+        }
+    }
+    if stores.is_empty() {
+        return Err(FoldRefusal::NoStoreRole);
+    }
+    if reloads.is_empty() {
+        return Err(FoldRefusal::NoReloadRole);
+    }
+    if stores.len() > 1 {
+        return Err(FoldRefusal::AmbiguousStore {
+            values: stores.keys().cloned().collect(),
+        });
+    }
+    if reloads.len() > 1 {
+        return Err(FoldRefusal::AmbiguousReload {
+            values: reloads.keys().cloned().collect(),
+        });
+    }
+    let store = stores.into_values().next().expect("one store");
+    let reload = reloads.into_values().next().expect("one reload");
+    let store_quantity = store_value(&store)?;
+    let reload_quantity = reload_value(&reload)?;
+
+    // (2) Normalise the common positional factor.
+    let (relation, scale) = normalise(relation)?;
+
+    // (3) Group the degree-1 named/carry terms by base; everything else is a
+    //     positional contribution.
+    let mut groups: std::collections::BTreeMap<String, Vec<GroupEntry>> = Default::default();
+    let mut contributions: Vec<(Monomial, BasePoly)> = Vec::new();
+    for (monomial, coefficient) in relation.terms() {
+        if coefficient.is_zero() {
+            continue;
+        }
+        if let Some(quantity) = monomial.as_quantity() {
+            match quantity {
+                Quantity::Value(ValueTerm::Name(name)) => {
+                    if let Some((base, version)) = split_version(name) {
+                        groups.entry(base.to_string()).or_default().push((
+                            version,
+                            coefficient.clone(),
+                            quantity.clone(),
+                        ));
+                        continue;
+                    }
+                }
+                Quantity::CarryLabel(label) => {
+                    if let Some((base, version)) = carry_version(label) {
+                        groups.entry(format!("carry:{base}")).or_default().push((
+                            version,
+                            coefficient.clone(),
+                            quantity.clone(),
+                        ));
+                        continue;
+                    }
+                }
+                _ => {}
+            }
+        }
+        contributions.push((monomial.clone(), coefficient.clone()));
+    }
+
+    // (4) Emit the fold.
+    let mut out = LinearEquation::zero();
+    let mut order: Vec<Quantity> = Vec::new();
+    let mut carry_pairs: Vec<FoldCarryPair> = Vec::new();
+    let bound_text = &bound.extent;
+    let store_atom = atom_name("store", &store_quantity);
+    let reload_atom = atom_name("reload", &reload_quantity);
+    let positional_for = |quantity: &Quantity| -> Quantity {
+        if *quantity == store_quantity {
+            positional_named(&store_atom, bound_text)
+        } else if *quantity == reload_quantity {
+            positional_named(&reload_atom, bound_text)
+        } else {
+            positional(quantity, bound_text)
+        }
+    };
+
+    for (key, mut entries) in groups {
+        entries.sort_by_key(|(version, _, _)| *version);
+        let base = key.strip_prefix("carry:").unwrap_or(&key).to_string();
+        let pair = if entries.len() == 2 && entries[1].0 > entries[0].0 {
+            Some((entries[0].clone(), entries[1].clone()))
+        } else {
+            None
+        };
+        let Some(((_v0, c0, q0), (_v1, c1, q1))) = pair else {
+            for (_, coefficient, quantity) in entries {
+                let term = positional_for(&quantity);
+                out.add_term(term.clone(), coefficient);
+                order.push(term);
+            }
+            continue;
+        };
+        let neg_c0 = c0.neg();
+        if c1 == neg_c0 {
+            // Unit-ratio pair.
+            let store_is_after = q1 == store_quantity;
+            let reload_is_before = q0 == reload_quantity;
+            let touches_memory = q0 == store_quantity
+                || q1 == store_quantity
+                || q0 == reload_quantity
+                || q1 == reload_quantity;
+            if store_is_after && reload_is_before {
+                // Positional digit/source pair: sum both sides, do not telescope.
+                let after = positional_for(&q1);
+                out.add_term(after.clone(), c1);
+                order.push(after);
+                let before = positional_for(&q0);
+                out.add_term(before.clone(), c0);
+                order.push(before);
+                continue;
+            }
+            if touches_memory {
+                return Err(FoldRefusal::MisroledPair {
+                    base,
+                    detail: "a unit pair mixes a memory role with the wrong partner".to_string(),
+                });
+            }
+            // A true carried value: telescope to after@N - before@0.
+            let exit = weighted_exit(&base, 0, bound_text);
+            out.add_term(exit.clone(), c1);
+            order.push(exit);
+            out.add_term(q0.clone(), c0);
+            order.push(q0);
+            continue;
+        }
+        // Ratio-B pair.
+        let mut ratio = None;
+        for candidate in 1..=4usize {
+            if c1 == neg_c0.mul(&BasePoly::base_pow(candidate)) {
+                ratio = Some(candidate);
+                break;
+            }
+        }
+        let Some(ratio) = ratio else {
+            return Err(FoldRefusal::UnrecognisedPair {
+                base,
+                detail: format!(
+                    "the after coefficient {} is neither the negative before coefficient {} nor its ratio-B multiple",
+                    c1.render(Base::Symbol),
+                    c0.render(Base::Symbol)
+                ),
+            });
+        };
+        if ratio != 1 {
+            return Err(FoldRefusal::UnsupportedRatio { base, ratio });
+        }
+        if q0 == store_quantity
+            || q1 == store_quantity
+            || q0 == reload_quantity
+            || q1 == reload_quantity
+        {
+            return Err(FoldRefusal::MisroledPair {
+                base,
+                detail: "a memory role carries a ratio-B pair".to_string(),
+            });
+        }
+        // Geometric telescope: -before_coefficient * B^N * after@N + before_coefficient * before@0
+        let exit = weighted_exit(&base, ratio, bound_text);
+        out.add_term(exit.clone(), neg_c0);
+        order.push(exit);
+        out.add_term(q0.clone(), c0.clone());
+        order.push(q0.clone());
+        carry_pairs.push(FoldCarryPair {
+            base,
+            before: q0,
+            after: q1,
+            after_coefficient: c1,
+            before_coefficient: c0,
+        });
+    }
+
+    for (monomial, coefficient) in contributions {
+        let Some(quantity) = quantity_of_key(&monomial) else {
+            return Err(FoldRefusal::ShapeNotCovered {
+                detail: format!(
+                    "the contribution `{}` is not a value or a two-value product",
+                    monomial.render()
+                ),
+            });
+        };
+        let term = positional_for(&quantity);
+        out.add_term(term.clone(), coefficient);
+        order.push(term);
+    }
+
+    let mut seen = std::collections::BTreeSet::new();
+    order.retain(|quantity| seen.insert(quantity.clone()));
+    let fold = FoldSummation {
+        relation: out,
+        order,
+        bound: bound.clone(),
+        store,
+        reload,
+        carry_pairs,
+        scale,
+    };
+    fold.check()?;
+    Ok(fold)
+}
+
+/// The fold of a composed body, using the roles exposed by
+/// [`super::eliminate::compose_body`].
+pub fn sum_weighted_fold_composition(
+    composition: &Composition,
+    bound: &LoopBound,
+) -> Result<FoldSummation, FoldRefusal> {
+    sum_weighted_fold(&composition.relation, &composition.memory, bound)
+}
+
+/// The inner fold substituted into the composed outer body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterFoldComposition {
+    /// The inner positional fold.
+    pub fold: FoldSummation,
+    /// The composed outer body (carry/source/top-store steps).
+    pub outer: GeneralComposition,
+    /// `fold.relation + outer.relation`, with the outer entry versions of the
+    /// fold's carry bases relabelled to the fold exit versions.
+    pub relation: LinearEquation,
+    /// The relabelling `(outer entry -> fold exit)` actually applied.
+    pub substitution: Vec<(Quantity, Quantity)>,
+}
+
+impl OuterFoldComposition {
+    /// The residual `D_T F` for the natural array target: the combined relation
+    /// minus `(store sum - reload sum)`.
+    pub fn residual(&self) -> Result<LinearEquation, FoldRefusal> {
+        let store = positional_named(
+            &atom_name("store", &store_value(&self.fold.store)?),
+            &self.fold.bound.extent,
+        );
+        let reload = positional_named(
+            &atom_name("reload", &reload_value(&self.fold.reload)?),
+            &self.fold.bound.extent,
+        );
+        let mut target = LinearEquation::zero();
+        target.add_term(store, BasePoly::constant(1));
+        target.add_term(reload, BasePoly::constant(-1));
+        Ok(self.relation.add(&target.scale(&BasePoly::constant(-1))))
+    }
+}
+
+/// Why the fold could not be substituted into the outer body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OuterFoldRefusal {
+    /// The outer body itself did not compose.
+    OuterNotComposed(CompositionRefusal),
+    /// The outer relation does not read any of the fold's carry exits.
+    MissingBoundary { detail: String },
+}
+
+/// Substitute the inner fold into a composed outer body.
+///
+/// The outer body is composed by the general DAG elimination
+/// ([`compose_body_general`]) so a carry-flag chain can be handled.  The outer
+/// entry version of each fold carry base (`x10@0`, the carry label `c0`) is
+/// relabelled to the fold's exit (`x10@N`, `c@N`) and the two relations are
+/// added.  A body that does not compose, or that does not read any fold carry
+/// exit, is refused.
+pub fn compose_outer_fold(
+    fold: &FoldSummation,
+    outer_steps: &[Step],
+    arch: Arch,
+) -> Result<OuterFoldComposition, OuterFoldRefusal> {
+    let outer =
+        compose_body_general(arch, outer_steps).map_err(OuterFoldRefusal::OuterNotComposed)?;
+    let mut outer_relation = outer.relation.clone();
+    let mut substitution: Vec<(Quantity, Quantity)> = Vec::new();
+    for pair in &fold.carry_pairs {
+        let entry = pair.before.clone();
+        let exit = Quantity::value(format!("{}@{}", pair.base, fold.bound.extent));
+        if outer_relation.coefficient(&entry).is_none() {
+            continue;
+        }
+        let mut replacement = LinearEquation::zero();
+        replacement.add_term(exit.clone(), BasePoly::constant(1));
+        outer_relation = outer_relation.substitute(&entry, &replacement);
+        substitution.push((entry, exit));
+    }
+    if substitution.is_empty() {
+        return Err(OuterFoldRefusal::MissingBoundary {
+            detail: "the outer relation reads none of the fold carry exits".to_string(),
+        });
+    }
+    let relation = fold.relation.add(&outer_relation);
+    Ok(OuterFoldComposition {
+        fold: fold.clone(),
+        outer,
+        relation,
+        substitution,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn q(name: &str) -> Quantity {
+        Quantity::value(name)
+    }
+
+    fn bound() -> LoopBound {
+        LoopBound {
+            counter: "X8".to_string(),
+            direction: super::super::sum::BoundDirection::Up,
+            extent: "N".to_string(),
+            region_blocks: 1,
+            update_offset: 0,
+        }
+    }
+
+    fn store(value: &str) -> MemoryRole {
+        MemoryRole::Store {
+            value: value.to_string(),
+            base: "z".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    fn load(destination: &str) -> MemoryRole {
+        MemoryRole::Load {
+            destination: destination.to_string(),
+            base: "z".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    fn linear(terms: &[(&str, i64)]) -> LinearEquation {
+        let mut relation = LinearEquation::zero();
+        for (name, coefficient) in terms {
+            relation.add_term(q(name), BasePoly::constant(*coefficient));
+        }
+        relation
+    }
+
+    // A store-vs-reload unit pair is summed positionally on both sides; it is
+    // never telescoped to an @N boundary.
+    #[test]
+    fn a_store_reload_pair_is_summed_positionally() {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1), ("p", -1)]);
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the store/reload pair folds");
+        let text = fold.render();
+        assert!(
+            fold.relation.coefficient(&q("s@N")).is_none(),
+            "a reloaded register is not telescoped to an s@N boundary: {text}"
+        );
+        assert_eq!(
+            fold.relation
+                .coefficient(&positional_named(&atom_name("store", &q("s@1")), "N")),
+            Some(&BasePoly::constant(1)),
+            "the store is summed positionally: {text}"
+        );
+        assert_eq!(
+            fold.relation
+                .coefficient(&positional_named(&atom_name("reload", &q("s@0")), "N")),
+            Some(&BasePoly::constant(-1)),
+            "the reload is summed positionally: {text}"
+        );
+        assert!(fold.relation.mentions(&positional(&q("p"), "N")));
+        println!("store/reload fold: {text}");
+    }
+
+    // A unit pair with no memory role is a true carried value and telescopes.
+    #[test]
+    fn a_true_carried_value_still_telescopes() {
+        let mut relation = linear(&[("a@1", 1), ("a@0", -1), ("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the carried value folds");
+        let text = fold.render();
+        assert_eq!(
+            fold.relation.coefficient(&q("a@N")),
+            Some(&BasePoly::constant(1)),
+            "the carried value telescopes to a@N: {text}"
+        );
+        assert_eq!(
+            fold.relation.coefficient(&q("a@0")),
+            Some(&BasePoly::constant(-1)),
+            "the carried value starts at a@0: {text}"
+        );
+        assert_eq!(
+            fold.relation
+                .coefficient(&positional_named(&atom_name("store", &q("s@1")), "N")),
+            Some(&BasePoly::constant(1)),
+            "the memory pair stays positional: {text}"
+        );
+        println!("carried-value fold: {text}");
+    }
+
+    // A unit pair whose after is a store value but whose before is not the
+    // reload destination is mis-roled and refused.
+    #[test]
+    fn a_misroled_store_pair_is_refused() {
+        // `s@1 - s@0` is a unit pair, but the reload is `z@0`, a different base.
+        let relation = linear(&[("s@1", 1), ("s@0", -1), ("z@0", -1)]);
+        let refusal = sum_weighted_fold(&relation, &[store("s@1"), load("z@0")], &bound())
+            .expect_err("the store pair has the wrong reload partner");
+        assert!(
+            matches!(refusal, FoldRefusal::MisroledPair { .. }),
+            "expected a mis-roled refusal, got {refusal:?}"
+        );
+    }
+
+    // A ratio-B pair telescopes geometrically to `B^N after@N - before@0`.
+    #[test]
+    fn a_ratio_b_carry_pair_telescopes_geometrically() {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        // +B*c@1 - c@0
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the ratio-B carry folds");
+        let text = fold.render();
+        let exit = weighted_exit("c", 1, "N");
+        assert_eq!(
+            fold.relation.coefficient(&exit),
+            Some(&BasePoly::constant(1)),
+            "the ratio-B carry exits at B^N*c@N: {text}"
+        );
+        assert_eq!(
+            fold.relation.coefficient(&q("c@0")),
+            Some(&BasePoly::constant(-1)),
+            "the ratio-B carry starts at c@0: {text}"
+        );
+        assert_eq!(fold.carry_pairs.len(), 1);
+        assert_eq!(fold.scale, 0);
+        println!("ratio-B fold: {text}");
+    }
+
+    // A common positional factor is divided out exactly (the Montgomery
+    // relation is B times the per-limb step).
+    #[test]
+    fn a_common_positional_factor_is_normalised() {
+        let mut relation = LinearEquation::zero();
+        // B*(s@1 - s@0) + B^2*c@1 - B*c@0, all coefficients divisible by B.
+        relation.add_term(q("s@1"), BasePoly::base_pow(1));
+        relation.add_term(q("s@0"), BasePoly::base_pow(1).neg());
+        relation.add_term(q("c@1"), BasePoly::base_pow(2));
+        relation.add_term(q("c@0"), BasePoly::base_pow(1).neg());
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the relation normalises");
+        assert_eq!(fold.scale, 1, "one common factor of B is removed");
+        assert_eq!(
+            fold.relation
+                .coefficient(&positional_named(&atom_name("store", &q("s@1")), "N")),
+            Some(&BasePoly::constant(1)),
+            "the normalised store coefficient is 1: {}",
+            fold.render()
+        );
+        assert_eq!(
+            fold.carry_pairs.len(),
+            1,
+            "the ratio-B carry survives normalisation"
+        );
+    }
+
+    // A fold's carry exit is relabelled into the composed outer body: the outer
+    // entry `x10@0` becomes the fold exit `x10@N`, and the two relations are
+    // added.  The synthetic outer body is the decoded `adcs/adc/adds/adc`
+    // carry chain (which the general DAG elimination composes).
+    #[test]
+    fn a_fold_substitutes_into_a_composed_outer_body() {
+        use super::super::sum::BoundDirection;
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("x10@1"), BasePoly::base_pow(1));
+        relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        let bound = LoopBound {
+            counter: "X8".to_string(),
+            direction: BoundDirection::Up,
+            extent: "N".to_string(),
+            region_blocks: 1,
+            update_offset: 0,
+        };
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound)
+            .expect("the synthetic fold forms");
+
+        let mk = |i: usize, a: i64, m: &str, o: &[&str]| Step {
+            index: i,
+            mnemonic: m.to_string(),
+            operands: o.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address: a,
+        };
+        let outer_steps = vec![
+            mk(1, 0, "adcs", &["x10", "x10", "x14"]),
+            mk(2, 4, "adc", &["x14", "xzr", "xzr"]),
+            mk(3, 8, "adds", &["x10", "x10", "x13"]),
+            mk(4, 12, "adc", &["x14", "x14", "xzr"]),
+        ];
+        let composed = compose_outer_fold(&fold, &outer_steps, Arch::Arm)
+            .expect("the synthetic outer body composes and substitutes");
+        let text = composed.relation.render_with(Base::Symbol, &[]);
+        println!("outer fold relation: {text}");
+        assert!(
+            composed
+                .substitution
+                .iter()
+                .any(|(entry, exit)| { entry == &q("x10@0") && exit == &q("x10@N") }),
+            "the outer entry x10@0 is relabelled to the fold exit x10@N: {:?}",
+            composed.substitution
+        );
+        let residual = composed.residual().expect("the residual forms");
+        assert!(
+            !residual.is_zero(),
+            "the residual is the outer carry/source term"
+        );
+    }
+
+    // An outer body that does not read the fold's carry exit cannot be joined to
+    // the fold: the substitution would silently drop the boundary, so it is a
+    // typed refusal rather than an empty composition.
+    #[test]
+    fn an_outer_body_that_does_not_read_the_fold_exit_is_refused() {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("x10@1"), BasePoly::base_pow(1));
+        relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the synthetic fold forms");
+
+        let mk = |i: usize, a: i64, m: &str, o: &[&str]| Step {
+            index: i,
+            mnemonic: m.to_string(),
+            operands: o.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address: a,
+        };
+        // A carry chain on unrelated registers: it composes, but never reads
+        // `x10@0` or the carry label `c0`, so the fold boundary is missing.
+        let outer_steps = vec![
+            mk(1, 0, "adds", &["x20", "x20", "x21"]),
+            mk(2, 4, "adc", &["x22", "x22", "xzr"]),
+        ];
+        match compose_outer_fold(&fold, &outer_steps, Arch::Arm) {
+            Err(OuterFoldRefusal::MissingBoundary { .. }) => {}
+            Err(other) => panic!("expected MissingBoundary, got {other:?}"),
+            Ok(composed) => panic!(
+                "an outer body that omits the fold boundary must be refused: {}",
+                composed.relation.render_with(Base::Symbol, &[])
+            ),
+        }
+    }
+}

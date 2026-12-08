@@ -58,6 +58,7 @@ mod egraph;
 mod eliminate;
 mod exact_int;
 mod expr;
+mod fold;
 mod ghost;
 mod history;
 mod inverse;
@@ -72,6 +73,7 @@ mod returned;
 mod signature;
 mod solve;
 mod sum;
+mod weighted_sum;
 
 pub use ablation::*;
 pub use accumulator::*;
@@ -85,6 +87,7 @@ pub use egraph::*;
 pub use eliminate::*;
 pub use exact_int::*;
 pub use expr::*;
+pub use fold::*;
 pub use ghost::*;
 pub use history::*;
 pub use inverse::*;
@@ -107,6 +110,7 @@ pub use returned::{derive_return_transition, ReturnTransition};
 pub use signature::*;
 pub use solve::*;
 pub use sum::*;
+pub use weighted_sum::*;
 
 #[cfg(test)]
 mod tests {

@@ -13,7 +13,7 @@ use tekmerion::tools::arith_derive::{
     SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
 };
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_outer, compose_steps, derive_overflow_correction,
+    compose_body, compose_body_general, compose_outer, compose_steps, derive_overflow_correction,
     derive_return_transition, discover_primitive_correction, lift_body, lift_step, reduce_residual,
     solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
     telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
@@ -1271,6 +1271,107 @@ fn two_writes_to_one_register_get_distinct_versions() {
     );
 }
 
+// T11.58.5.4: a flag-only arithmetic form (`cmp`/`cmn`) has a form but no
+// destination.  It is lifted as a flag write, not refused as `UnsupportedShape`,
+// and a following non-carry `adds` whose carry is threaded into an `adc` is
+// lifted as a digit add.  The whole outer carry/source body therefore composes.
+#[test]
+fn a_flag_only_compare_lifts_and_the_outer_carry_chain_composes() {
+    let body = vec![
+        step("adcs", &["x10", "x10", "x14"]),
+        step("adc", &["x14", "xzr", "xzr"]),
+        step("cmp", &["x8", "x2"]),
+        step("adds", &["x10", "x10", "x13"]),
+        step("adc", &["x14", "x14", "xzr"]),
+    ];
+    let effects = state_effects(Arch::Arm, &body).expect("the outer body lifts");
+    assert_eq!(effects.len(), body.len(), "one effect per instruction");
+    assert!(
+        matches!(effects[2].kind, StateEffectKind::FlagWrite),
+        "the `cmp` is a flag write, not an arithmetic equation: {:?}",
+        effects[2].kind
+    );
+    assert!(
+        matches!(
+            effects[3].kind,
+            StateEffectKind::Arithmetic { equation: Some(_) }
+        ),
+        "the carry-threading `adds` is a digit add: {:?}",
+        effects[3].kind
+    );
+    let composed = compose_body_general(Arch::Arm, &body)
+        .expect("the outer carry/source body composes through the DAG elimination");
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x10@1"))
+            .is_none()
+            && composed
+                .relation
+                .coefficient(&Quantity::value("x14@1"))
+                .is_none(),
+        "the intermediate versions are eliminated: {}",
+        composed.relation.render_with(Base::Symbol, &[])
+    );
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("x10@2"))
+            .is_some()
+            && composed
+                .relation
+                .coefficient(&Quantity::value("x14@2"))
+                .is_some(),
+        "the exit accumulator and carry survive: {}",
+        composed.relation.render_with(Base::Symbol, &[])
+    );
+}
+
+// A loop test does not become a digit add.  `adds` with no carry reader and no
+// product is loop-control arithmetic, and a `cmp` is a flag write; neither
+// contributes a carry equation.  The liveness rule (not the mnemonic) decides.
+#[test]
+fn a_loop_test_does_not_become_a_digit_add() {
+    let body = vec![
+        step("adds", &["x6", "x6", "x8"]),
+        step("cmp", &["x6", "x0"]),
+    ];
+    let effects = state_effects(Arch::Arm, &body).expect("the loop test lifts");
+    assert!(
+        matches!(
+            effects[0].kind,
+            StateEffectKind::Arithmetic { equation: None }
+        ),
+        "the loop-control `adds` is not a digit add: {:?}",
+        effects[0].kind
+    );
+    assert!(
+        matches!(effects[1].kind, StateEffectKind::FlagWrite),
+        "the `cmp` is a flag write: {:?}",
+        effects[1].kind
+    );
+}
+
+// A carry that is genuinely live across a flag write is still a refusal.  Here
+// the `adcs` produces `c1`, the `cmp` clobbers the flag, and the `adc` reads `c1`
+// on the far side: the two runs cannot be joined.
+#[test]
+fn a_carry_clobbered_while_live_still_invalidates() {
+    let body = vec![
+        step("adcs", &["x4", "x4", "x8"]),
+        step("cmp", &["x0", "x1"]),
+        step("adc", &["x4", "x4", "x9"]),
+    ];
+    match compose_body_general(Arch::Arm, &body) {
+        Err(CompositionRefusal::FlagInvalidated { instruction }) => assert_eq!(instruction, 1),
+        Ok(composed) => panic!(
+            "a live carry across a flag write must be refused, not joined: {}",
+            composed.relation.render_with(Base::Symbol, &[])
+        ),
+        Err(other) => panic!("expected FlagInvalidated, got {other}"),
+    }
+}
+
 // T11.21.3: decoded steps -> versioned equations -> elimination returns a real
 // `Composed`, not `Missing(UnsupportedShape)`.
 #[test]
@@ -1949,6 +2050,62 @@ fn an_exit_predicate_on_an_unrelated_register_is_refused() {
         }
         other => panic!("an exit on an unrelated register must be refused, got {other:?}"),
     }
+}
+
+// A difference test `sub x13,x8,x0; cbnz x13` is a counted loop whose exit
+// value is the decoded bound register, not an unrelated test.
+#[test]
+fn a_difference_exit_test_certifies_a_counted_loop() {
+    let steps = addressed(&[
+        (0x0, "mov", "x8 #1"),
+        (0x4, "add", "x8 x8 #1"),
+        (0x8, "sub", "x13 x8 x0"),
+        (0xc, "cbnz", "x13 0x4"),
+        (0x10, "ret", ""),
+    ]);
+    let certificate = LoopDomainCertificate::from_decoded(&steps, "arm", "X8")
+        .expect("the difference test certifies a counted loop");
+    assert_eq!(certificate.counter, "X8");
+    assert_eq!(certificate.direction, BoundDirection::Up);
+    assert_eq!(certificate.exit, ExitBound::Register("X0".to_string()));
+    assert_eq!(certificate.exit_relation, "not_equal");
+    assert_eq!(certificate.initial, CounterInitial::Concrete(1));
+    assert_eq!(certificate.extent(), "(X0 - 1)");
+    assert_eq!(
+        certificate.test_register, "X8",
+        "the domain is the counter; the difference is how the predicate reaches it"
+    );
+}
+
+// A counter reused by two loops in one slice is ambiguous whole-slice, and the
+// region-scoped decoder selects the loop by its decoded header address.
+#[test]
+fn a_region_scoped_bound_disambiguates_a_reused_counter() {
+    let steps = addressed(&[
+        (0x0, "mov", "x8 #0"),
+        (0x4, "add", "x8 x8 #1"),
+        (0x8, "cmp", "x8 x0"),
+        (0xc, "b.lo", "0x4"),
+        (0x10, "mov", "x8 #0"),
+        (0x14, "add", "x8 x8 #1"),
+        (0x18, "sub", "x13 x8 x1"),
+        (0x1c, "cbnz", "x13 0x14"),
+        (0x20, "ret", ""),
+    ]);
+    assert!(
+        matches!(
+            LoopDomainCertificate::from_decoded(&steps, "arm", "X8"),
+            Err(LoopDomainRefusal::NonMonotone { .. })
+        ),
+        "the whole-slice decoder must refuse the reused counter"
+    );
+    let certificate = LoopDomainCertificate::from_decoded_in_region(&steps, "arm", "X8", 0x14)
+        .expect("the second loop is selected by its header");
+    assert_eq!(certificate.counter, "X8");
+    assert_eq!(certificate.direction, BoundDirection::Up);
+    assert_eq!(certificate.exit, ExitBound::Register("X1".to_string()));
+    assert_eq!(certificate.exit_relation, "not_equal");
+    assert_eq!(certificate.initial, CounterInitial::Concrete(0));
 }
 
 // An increasing counter that exits at zero can only reach zero by wrapping, so
@@ -5566,8 +5723,7 @@ fn the_outer_initial_obligation_selects_the_x86_simulation_vocabulary() {
     let arm = relation.outer_initial_obligation(&plan, &roles);
     assert!(arm.contains("ARM_SIM_TAC"), "{arm}");
     assert!(arm.contains("(s4:armstate)"), "{arm}");
-    let x86 =
-        relation.outer_initial_obligation_typed(&plan, &roles, "x86state", "X86_SIM_TAC", 7);
+    let x86 = relation.outer_initial_obligation_typed(&plan, &roles, "x86state", "X86_SIM_TAC", 7);
     assert!(x86.contains("X86_SIM_TAC"), "{x86}");
     assert!(x86.contains("(1--7)"), "{x86}");
     assert!(x86.contains("(s4:x86state)"), "{x86}");
@@ -5579,7 +5735,11 @@ fn the_outer_initial_obligation_selects_the_x86_simulation_vocabulary() {
 #[test]
 fn the_remainder_complement_is_state_parametric() {
     let arm = tekmerion::tools::arith_derive::RemainderGhost::from_decoded("z", "i", "p", "s1");
-    assert!(arm.expression().contains("(s1:armstate)"), "{}", arm.expression());
+    assert!(
+        arm.expression().contains("(s1:armstate)"),
+        "{}",
+        arm.expression()
+    );
     let x86 = tekmerion::tools::arith_derive::RemainderGhost::from_decoded_in_state(
         "z", "i", "p", "s1", "x86state",
     );
@@ -5588,5 +5748,9 @@ fn the_remainder_complement_is_state_parametric() {
         "{}",
         x86.expression()
     );
-    assert!(!x86.expression().contains(":armstate"), "{}", x86.expression());
+    assert!(
+        !x86.expression().contains(":armstate"),
+        "{}",
+        x86.expression()
+    );
 }
