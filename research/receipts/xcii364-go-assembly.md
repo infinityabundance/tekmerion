@@ -965,3 +965,313 @@ refinement proof and not a statement about the upstream build's execution.
 - **ARM64 remains static-only**; it was not executed here. No arm64 statement or
   execution result is claimed in this follow-up.
 - No commit and no push were made; `main` was not touched.
+
+# Follow-up 5: bytes-vs-limbs correction (T11.62.2)
+
+Date: 2026-12-08. Repo: `/mnt/1tb_kingston/Tekmerion`. Branch: `staging`,
+working-tree base `b3768ef9554b7f9a79e7af458be344ab8a59ec38`. No network was
+used, no commit or push was made in this follow-up, no sealed target and no
+proof were run. The closing line of Follow-up 4 is corrected in section 29
+below; the old line is left in place rather than rewritten.
+
+## 23. The defect and its mathematical counterexample
+
+The s2n-bignum library fixes the dimensions. From
+`.bench/s2n-bignum/common/bignum.ml` (pinned commit
+`5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240`, the commit recorded in
+`hol_decode.engine`):
+
+```text
+let bignum_from_memory = new_definition
+ `bignum_from_memory(a,k) s =
+    nsum {i | i < k}
+         (\i. 2 EXP (64 * i) *
+              read (memory :> bytes(word_add a (word(8 * i)),8)) s)`;;
+```
+
+So `k` is a **limb count**: `k` limbs of 8 bytes each, with digit weight
+`2 EXP (64 * i)`. The `bignum (a,k)` component in a `MAYCHANGE` list uses the
+same `k`. `nonoverlapping (a,n) (b,m)`, defined in the prelude from
+`common/overlap.ml`, takes **byte** lengths `n`, `m`.
+
+The superseded statement
+`research/specs/go-addmulvvw-statement.txt` (SHA-256
+`9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e`)
+wrote `bignum_from_memory (z,8 * 16)`, `bignum_from_memory (x,8 * 16)` and
+`MAYCHANGE [memory :> bignum(z,8 * 16)]`. Under the definition above that is
+128 limbs = 1024 bytes, not the routine's 16 limbs = 128 bytes.
+
+Counterexample. Let `B = 2 EXP 64`, `N = 16`. Take
+
+```text
+x_16 = 1 ,  x_i = 0 for every other i ,  y = 1 ,
+z_i = 0 for every i ,  Z = 0 ,  c = 0 .
+```
+
+`x_16 = 1` is the limb at byte offset `8*16 = 128`, i.e. just past the
+128-byte source region the routine is allowed to read. The superseded PRE
+still admits it because `bignum_from_memory (x,128)` reads limbs `i < 128`,
+so it gives `X = B^16`. The routine itself affects only the first 16 limbs; in
+the counterexample all of the destination window is zero before and after the
+call, so `z'_i = 0` for `i < 16` and the returned carry is `c = 0`. (The
+superseded PRE's `Z = 0` also forces the extra destination limbs to zero, and
+the code never writes them, so `bignum_from_memory (z,128) s' = 0`.) The
+superseded POST identity
+
+```text
+bignum_from_memory (z,128) s' + B^16 * c = Z + X * y
+```
+
+instantiates to
+
+```text
+left  = 0 + B^16 * 0 = 0
+right = 0 + B^16 * 1 = B^16
+0 = B^16   (false).
+```
+
+That is a genuine counterexample to the superseded statement, not a proof
+failure: the extra 112 limbs are invented by the byte/limb confusion and the
+902-byte code never touches offsets 128..1023 of the source region.
+
+## 24. Corrected revision `go-addmulvvw-statement-r2.txt`
+
+The corrected statement is a new file; the historical file is retained
+unchanged, so the record is not rewritten:
+
+```text
+$ sha256sum research/specs/go-addmulvvw-statement-r2.txt
+bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f  research/specs/go-addmulvvw-statement-r2.txt
+```
+
+It was generated from the frozen file by
+`.bench/goasm-upstream/make_stmt_r2.py` (untracked helper), which asserts the
+expected occurrence count of every replacement and carries the 896 frozen
+bytes and the 902-byte code list over verbatim. Frozen UTC:
+`2026-12-08T23:32:07Z`.
+
+The changes are exactly:
+
+```text
+ bignum_from_memory (z,8 * 16)  ->  bignum_from_memory (z,16)      [2: PRE, POST]
+ bignum_from_memory (x,8 * 16)  ->  bignum_from_memory (x,16)      [1: PRE]
+ MAYCHANGE bignum(z,8 * 16)     ->  MAYCHANGE bignum(z,16)         [2: both ensures]
+ nonoverlapping lengths          unchanged, still in bytes (8 * 16 = 128)
+```
+
+and these additions:
+
+```text
+    --(&(2 EXP 31)) <= &sadr - (&pc + &7) /\
+    &sadr - (&pc + &7) < &(2 EXP 31) /\          (RIP displacement representable)
+    nonoverlapping (word pc,902) (stk,40) /\      (code/stack separation)
+```
+
+plus the strengthened POST, in addition to the identity:
+
+```text
+         0 <= val (read (memory :> bytes64 (word_add stk (word 32))) s') /\
+         val (read (memory :> bytes64 (word_add stk (word 32))) s') <= yv /\
+         yv < 2 EXP 64 /\
+```
+
+i.e. `0 <= c <= y < B`, where `c` is the returned carry at `+24(FP)`.
+
+The displacement condition is the signed-range form for the 4-byte field
+`bytelist_of_int 4 (&sadr - (&pc + &7))`: the field is representable and
+decodes back to `sadr` from `pc + 7` iff the displacement lies in
+`[-2^31, 2^31)`. It is a side condition on `sadr`; it is stated, not proved.
+The code/stack separation was missing and is now required alongside the
+existing code/z, code/x, stk/z and stk/x separations.
+
+## 25. Dimension check
+
+`tools/go_addmulvvw_dims_check.py` (SHA-256
+`122f0895d3ad8932c11e6546d9671f6fab96ea3d0e3aae7a58f58981892dcd1b`) encodes
+limb, byte and bit counts as distinct classes with explicit conversions, reads
+both statement files, and checks the dimensional role of every argument. It
+also applies four mutations to the corrected text and requires each to be
+refused. Verbatim output:
+
+```text
+$ python3 tools/go_addmulvvw_dims_check.py
+== corrected revision: research/specs/go-addmulvvw-statement-r2.txt ==
+  16 limbs x 8 bytes/limb = 128 bytes; 128 bytes x 8 bits/byte = 1024 bits
+  bignum_from_memory: 3 reads, z=2 x=1, each 16 limbs (limb slot)
+  MAYCHANGE bignum(z, ...): 2 entries, each 16 limbs (limb slot)
+  nonoverlapping: 6 pair(s), z/x=128 bytes, pc=902 bytes, stk=40 bytes
+  per-limb indices i < 16; carry weight 2 EXP (64 * 16) = 2^1024
+
+  REFUSED historical revision research/specs/go-addmulvvw-statement.txt: bignum_from_memory: '8 * 16' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+
+  REFUSED bytes in a bignum_from_memory slot (8 * 16): bignum_from_memory: '8 * 16' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+  REFUSED bytes in a MAYCHANGE bignum slot (128): MAYCHANGE bignum: '128' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+  REFUSED limb count in a nonoverlapping slot (16): nonoverlapping(z, ...): '16' is 16 bytes = 2 limbs, expected 128 bytes = 16 limbs (a limb count in a byte slot is a dimensional error)
+  REFUSED bytes in a nonoverlapping slot (1024): nonoverlapping(z, ...): '1024' is 1024 bytes = 128 limbs, expected 128 bytes = 16 limbs (a limb count in a byte slot is a dimensional error)
+
+PASS: 16 limbs = 128 bytes = 1024 bits; limb/byte roles are checked; the historical revision and every bytes/limbs swap is refused
+```
+
+The process exit status was 0. The six nonoverlapping pairs are `(z,x)`, `(word pc,z)`, `(word pc,x)`,
+`(word pc,stk)`, `(stk,z)`, `(stk,x)`; all six are present in the corrected
+file.
+
+## 26. Re-run of the specification-environment derive (not a proof)
+
+Resource state immediately before the run (`free -g`, verbatim): total 125,
+used 47, free 41, shared 0, buff/cache 34, **available 78** (GB). The 12G cap
+is under `available/3 = 26`.
+
+The command, verbatim:
+
+```text
+$ tools/sealed_capture.sh --task x86.go_addmulvvw1024.GO_ADDMULVVW1024_CORRECT \
+    --arch x86 \
+    --statement /mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement-r2.txt \
+    --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen \
+    --object /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o \
+    --derive-expected --cap 12G --timeout 1800 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/sealed-derive-r2
+```
+
+Key manifest and output lines (full log
+`.bench/goasm-upstream/sealed-derive-r2.log`, 22,062 lines):
+
+```text
+object=/mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o sha256=bf87909be4523dd41774132aed710c1902d571dadc3c07716cd6de23ab15f356
+statement=/mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement-r2.txt sha256=bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/go_addmulvvw1024.ml reachable=no read=no
+===EXPECTED=== 00808f2e047ba3f705784783907ed5534fdeb4dda18b5c7b03eaef0be39e584c
+cap.sh: group=1201836 rc=0 sampled_group_peak_rss_kb=305148 max_process_vmhwm_kb=305148
+```
+
+The new expected conclusion digest is
+`00808f2e047ba3f705784783907ed5534fdeb4dda18b5c7b03eaef0be39e584c`. The
+canonical `===GOAL===` line confirms the parsed form (abbreviated to the
+relevant parts):
+
+```text
+... yv < 2 EXP 64 /\ -- &(2 EXP 31) <= &sadr - (&pc + &7) /\
+&sadr - (&pc + &7) < &(2 EXP 31) /\ ...
+nonoverlapping (word pc,902) (stk,40) /\ ...
+bignum_from_memory (z,16) s = Z /\ bignum_from_memory (x,16) s = X /\ ...
+bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (...stk + 32...) = Z + X * yv /\
+0 <= val (...stk + 32...) /\ val (...stk + 32...) <= yv /\ yv < 2 EXP 64 /\ ...
+MAYCHANGE [memory :> bignum (z,16)] ...
+```
+
+`rc=0` means the sealed environment loaded the approved X25 prelude, parsed
+and canonicalised the corrected statement, and constructed the x86
+machine-code constant from the ELF. It did **not** prove the `ensures` term,
+run a candidate, invoke the adjudicator, or admit anything. This is a
+specification-environment derive, not a proof.
+
+## 27. Freeze supersession
+
+The old record is kept verbatim. `whole_body_specification` still has
+`statement_path = research/specs/go-addmulvvw-statement.txt`,
+`statement_sha256 = 9bb06238...` and `frozen_utc = 2026-12-08T19:56:22Z`, and
+gains:
+
+```text
+superseded_by = "statement_rev2"
+supersede_reason = "... bignum_from_memory takes a LIMB count ... the FALSE 0 = B^16 ..."
+statement_rev2.statement_path   = research/specs/go-addmulvvw-statement-r2.txt
+statement_rev2.statement_sha256 = bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f
+statement_rev2.supersedes       = 9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e
+statement_rev2.frozen_utc       = 2026-12-08T23:32:07Z
+statement_rev2.frozen_before_run = true
+statement_rev2.derive_expected.expected_statement_sha256 = 00808f2e...
+```
+
+A third `freeze_amendments` entry records the supersession and its reason. A
+programmatic check against `HEAD:research/specs/go-addmulvvw-freeze.json`
+confirms the preservation:
+
+```text
+top_level_keys_outside_two_sections_identical=true
+freeze_amendments_old_prefix_preserved=true old=2 new=3
+whole_body_specification_old_fields_preserved=17
+added_keys_in_whole_body_specification=['statement_rev2', 'supersede_reason', 'superseded_by']
+```
+
+The freeze file hash before the derive (old record plus the new pre-run
+record, no derive result yet):
+
+```text
+$ sha256sum research/specs/go-addmulvvw-freeze.json
+6deaad656217a073639f4a65f00eb6c23dc5f278193dcbca65bc70ceeb169681  research/specs/go-addmulvvw-freeze.json
+```
+
+and after recording the derive:
+
+```text
+$ sha256sum research/specs/go-addmulvvw-freeze.json
+420f5a6202cc73d55a27d5348bfb16b05b97454b0e0392a924f3e9657c6ebd48  research/specs/go-addmulvvw-freeze.json
+```
+
+## 28. External anchor: blocked, not claimed
+
+The corrected statement and freeze were not anchored outside the repository.
+The local tool and network state, verbatim:
+
+```text
+$ command -v ots    -> absent
+$ command -v swh    -> absent
+$ command -v zenodo -> absent
+$ python3 -c 'import opentimestamps'
+ModuleNotFoundError: No module named 'opentimestamps'
+$ git remote -v
+origin  https://github.com/infinityabundance/tekmerion.git (fetch)
+origin  https://github.com/infinityabundance/tekmerion.git (push)
+```
+
+No OpenTimestamps client, Software Heritage client or Zenodo client is
+installed, and the task forbids network access. The only configured remote is
+the GitHub repository; a repository commit is not an external timestamp and
+none is claimed. Anchor status: **blocked** (no tool, no network).
+
+## 29. Commit provenance: correcting the "no commit" line
+
+Follow-up 4 closed with "No commit and no push were made; `main` was not
+touched." That statement is contradicted by the tree. The statement file, the
+freeze record and that same receipt are all contained in commit
+
+```text
+$ git --no-pager log -1 --format='%h %ad %s' --date=iso-strict 133900c
+133900c 2026-12-08T19:59:29Z T11.61.5: specify the whole Go body over both branches and freeze the statement
+$ git --no-pager show --name-only --format='%H' 133900c
+133900c015764931cd8c08428df5fd507c0dbdc0
+
+research/receipts/xcii364-go-assembly.md
+research/specs/go-addmulvvw-freeze.json
+research/specs/go-addmulvvw-statement.txt
+$ git --no-pager branch -r --contains 133900c
+  origin/staging
+```
+
+So the statement was committed as `133900c` and that commit is contained in
+`origin/staging` (i.e. it was pushed); `origin/staging` is now `b3768ef`. The
+old closing line is retained as history and is superseded by this section: the
+actual commit containing the statement is `133900c`, not none. The corrected
+revision `-r2`, the freeze update, the dimension check and this receipt are
+**uncommitted working-tree changes** at the time of writing, as instructed.
+
+## 30. Limits (explicit)
+
+- **No proof.** The derive parses and canonicalises; no `ensures` term is
+  proved, no candidate is run, no adjudicator is invoked, and nothing is
+  admitted. There is no machine-code theorem and no sealed result.
+- **The new side conditions are stated, not derived.** The displacement bound
+  `-2^31 <= sadr-(pc+7) < 2^31`, the code/stack separation
+  `nonoverlapping (word pc,902) (stk,40)`, and the strengthened bound
+  `0 <= c <= y < B` are additions to the specification. The statement does not
+  prove that a loader produces such a `sadr`, nor that the routine establishes
+  the bound; the `cc` recurrence still carries `cc(i+1) < B` separately.
+- **History is not rewritten.** The defective revision remains at its original
+  path with its original hash; the correction is a new file and a new freeze
+  field, with `supersedes`/`superseded_by` and the reason recorded.
+- **The anchor is blocked.** No external timestamp exists for the new freeze
+  hash; none is claimed.
+- **The corrected revision is uncommitted.** Its SHA-256 above is a working-tree
+  hash. No commit or push was made in this follow-up.
