@@ -16059,6 +16059,19 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   census and the constructor/lemma gap for each, and recommends the S3 nested Montgomery route on
   `arm.bignum_montredc` next. S4 still needs a callee-composition rule; `x86.bignum_cmod` has no
   exposed S3 analogue. No build, capture, or sealed probe was performed.
+  — **First milestone (XCII.344):** the recommendation is implemented as a typed, structure-decoded
+  partial route. `arith_derive::decode_montredc` recovers the nested Montgomery loop roles
+  (outer `X7`/bound `X5`, inner `X8`, length `X0`, dest `X1`, source `X3`, modulus `X4`, carry
+  `X14`, multiplier `X9`, inverse `X6`) and offsets from the exposed object alone
+  (`.bench/s2n-bignum/arm/generic/bignum_montredc.o`, sha256 `34eaad99…`); `montredc_partial_tactic`
+  emits the decoded invariant `2^(64j)·(z + 2^(64k)·c) ≡ lowdigits a (k+j) (mod n)` and the
+  `ENSURES_WHILE_UP_TAC` outer-loop skeleton (750 B, `be99adc1…`). The sealed capture reports a
+  **Residual of 5 subgoals** (exit, backward, forward, entry, zero-trip), not a close; the default
+  `--mode answer` still refuses. No sealed target was probed. Receipt
+  `research/receipts/xcii344-arm-montredc-route.md`; engine re-frozen (`frozen.json` `62e014ae…`).
+  **Next gap:** the entry copy/pad simulation, the nested inner-loop Montgomery fold (a
+  `MULADD_FOLD_N` analogue, to be proved `hyps=0`) and the corrective `MOD n` tail. The S3 dry-run
+  gate is **not** yet satisfied (a 5-residual partial is not an observed strict ledger).
 - [x] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
   observed strict ledger with a firing control (the dry-run gate). — **Proven on the S2/muladd10
   stratum (XCII.323).** The gate now demonstrably fires outside `madd`: the exposed analogue's strict
@@ -16246,6 +16259,10 @@ existing T11.49/T11.53 items rather than duplicating their text.
   - *Design only:* `research/receipts/xcii337-pilot-b-design.md` §8 records S1/S2/S3 as **open**;
     only the `x86.bignum_muladd10` S2 ledger is committed and XCII.333 disqualifies it for a
     sealed op.
+  - *S3 route started:* **XCII.344** builds the first S3 nested-Montgomery route on the exposed
+    `arm.bignum_montredc` (typed decode + emitted invariant + capture). It is a captured
+    **partial with 5 residuals**, not a strict ledger, so the S3 gate stays **open**; the route and
+    its exact next gaps are recorded in `research/receipts/xcii344-arm-montredc-route.md`.
 - [ ] **T11.54.5.3** Prospective timestamped test: freeze, hash, tag and publish the engine (Zenodo
   DOI), then prove routines that land upstream after that date, ideally before the human proof is
   merged.

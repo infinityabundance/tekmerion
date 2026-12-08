@@ -12222,6 +12222,177 @@ const MULADD_FOLD_N_HELPER: &str = r"let MULADD_FOLD_N = prove
     [`B:num` ; `a:num` ; `h:num->num` ; `s:num->num` ; `c:num->num` ;
      `cin:num` ; `n:num`] MULADD_FOLD_N_AUX));;";
 
+/// The XCII.344 typed partial candidate for the ARM exposed analogue
+/// `bignum_montredc` (the exact-operation analogue of the sealed
+/// `x86.bignum_montredc`).
+///
+/// The loop structure is decoded from the step stream by
+/// [`arith_derive::decode_montredc`] (never from a task id) and cross-checked
+/// against the parsed statement.  The emitted invariant is the decoded
+/// Montgomery relation: after `j` outer passes the working buffer `z` and the
+/// top carry `c` satisfy
+///
+/// ```text
+/// 2^(64*j) * (z + 2^(64*k) * c) == lowdigits a (k + j)   (mod n)
+/// ```
+///
+/// which is exactly the identity the reduction preserves (each pass adds a
+/// multiple of `n` and shifts down by one limb).  The tactic applies the decoded
+/// `ENSURES_WHILE_UP_TAC` on the outer loop and leaves its obligations as
+/// residuals: it is a partial candidate, not a complete proof, and is never
+/// judged `OK`.
+#[allow(clippy::too_many_arguments)]
+fn montredc_partial_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    steps: &[derive::Step],
+    regs: &BTreeMap<String, String>,
+    query: &str,
+) -> Result<Option<String>> {
+    if arch != "arm" {
+        return Ok(None);
+    }
+    let Some(decoded) = arith_derive::decode_montredc(steps) else {
+        return Ok(None);
+    };
+    let (result, count) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            form: VarArith::Modifier,
+            result,
+            count,
+            ..
+        } => (result.clone(), count.clone()),
+        _ => return Ok(None),
+    };
+    // Map the decoded registers back to the statement's argument variables.
+    let var_for = |register: &str| -> Option<String> {
+        regs.iter()
+            .find(|(_, r)| r.as_str() == register)
+            .map(|(v, _)| v.clone())
+    };
+    let dest_var = var_for(&decoded.dest_base).ok_or_else(|| {
+        EmitError::Other(format!(
+            "montredc: decoded destination base {} is not an argument register",
+            decoded.dest_base
+        ))
+    })?;
+    let Some(modulus_var) = var_for(&decoded.modulus_base) else {
+        return Ok(None);
+    };
+    let Some(source_var) = var_for(&decoded.source_base) else {
+        return Ok(None);
+    };
+    let Some(length_var) = var_for(&decoded.length) else {
+        return Ok(None);
+    };
+    let Some(bound_var) = var_for(&decoded.outer_bound) else {
+        return Ok(None);
+    };
+    if dest_var != result || count != length_var {
+        return Ok(None);
+    }
+    // The original value `a` and the modulus value `n` from the pre-state reads.
+    let refs = parse_val_refs(query);
+    let Some(original) = refs.iter().find(|r| r.0 == source_var).map(|r| r.2.clone()) else {
+        return Ok(None);
+    };
+    let Some(modulus_value) = refs
+        .iter()
+        .find(|r| r.0 == modulus_var)
+        .map(|r| r.2.clone())
+    else {
+        return Ok(None);
+    };
+    // The statement must state the exact Montgomery postcondition for the
+    // decoded roles; otherwise this is a different Montgomery routine.
+    let flat = query.split_whitespace().collect::<Vec<_>>().join(" ");
+    let lowdigits = format!("lowdigits {original} (val {length_var} + val {bound_var})");
+    let inverse = format!("inverse_mod {modulus_value} (2 EXP (64 * val {bound_var}))");
+    let destination = format!("bignum_from_memory ({dest_var},val {length_var}) s");
+    if !flat.contains(&lowdigits)
+        || !flat.contains(&inverse)
+        || !flat.contains(&destination)
+        || !flat.contains(&format!("MOD {modulus_value}"))
+    {
+        return Ok(None);
+    }
+    // The Montgomery invariant, in the statement's (post-W64) variables.
+    let invariant = format!(
+        "\\j s. read {kreg} s = word {length_var} /\\ \
+         read {zreg} s = word {dest_var} /\\ \
+         read {mreg} s = word {modulus_var} /\\ \
+         read {counter} s = word j /\\ \
+         (2 EXP (64 * j) * (bignum_from_memory(word {dest_var},{length_var}) s + \
+           2 EXP (64 * {length_var}) * val(read {carry} s))) MOD {modulus_value} = \
+         (lowdigits {original} ({length_var} + j)) MOD {modulus_value}",
+        kreg = hol_reg(&decoded.length),
+        zreg = hol_reg(&decoded.dest_base),
+        mreg = hol_reg(&decoded.modulus_base),
+        counter = decoded.outer_counter,
+        carry = decoded.carry,
+    );
+    let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
+    let intro = spec
+        .variables
+        .iter()
+        .map(|v| {
+            if word_vars.contains(v) {
+                format!("W64_GEN_TAC `{v}:num`")
+            } else {
+                format!("X_GEN_TAC `{v}:num`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let head = decoded.outer_head;
+    let test = decoded.outer_test;
+    println!(
+        "ROUTE_REASON reason=montredc-partial outer_counter={} outer_bound={} length={} dest={} source={} modulus={} carry={} multiplier={} inverse={} high={} accumulator={} outer_head=0x{:x} outer_test=0x{:x} inner_head=0x{:x} inner_test=0x{:x} shifted_store=0x{:x} copy=[0x{:x},0x{:x}] pad=[0x{:x},0x{:x}] corrective=[0x{:x},0x{:x}]",
+        decoded.outer_counter,
+        decoded.outer_bound,
+        decoded.length,
+        decoded.dest_base,
+        decoded.source_base,
+        decoded.modulus_base,
+        decoded.carry,
+        decoded.multiplier,
+        decoded.inverse,
+        decoded.high,
+        decoded.accumulator,
+        decoded.outer_head,
+        decoded.outer_test,
+        decoded.inner_head,
+        decoded.inner_test,
+        decoded.inner_store_address,
+        decoded.copy_head,
+        decoded.copy_test,
+        decoded.pad_head,
+        decoded.pad_test,
+        decoded.corrective_head,
+        decoded.corrective_test
+    );
+    println!(
+        "PARTIAL_OMITTED form=montredc markers=[zero-trip; Entry(copy/pad preamble); Forward(outer body with the nested Montgomery inner loop); Backward; Exit(final corrective compare/subtract)] reason=the nested inner-loop simulation and the terminal conditional-subtract arithmetic are not rendered"
+    );
+    Ok(Some(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES; C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         ASM_CASES_TAC `{bound_var}:num = 0` THENL \
+         [ ALL_TAC; \
+           ENSURES_WHILE_UP_TAC `{bound_var}:num` `pc + 0x{head:x}` `pc + 0x{test:x}` \
+             `{invariant}` THEN \
+           ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THEN ALL_TAC ]",
+        intro = intro,
+        exec = exec,
+        bound_var = bound_var,
+        head = head,
+        test = test,
+        invariant = invariant,
+    )))
+}
+
 /// The XCII.318 typed partial candidate for the exposed x86 analogue
 /// `bignum_muladd10` (`VarArith::MulAddConst`).
 ///
@@ -18856,6 +19027,19 @@ fn build_short(
                     "REFUSED by structure: {task:?} returns at offset 0x{:x} but the postcondition names pc + 0x{exit:x} ({reason})",
                     steps[ret_step].address
                 ));
+            }
+        }
+        // XCII.344: the structurally-decoded ARM Montgomery-reduction partial
+        // candidate.  It fires only when `decode_montredc` recovers the nested
+        // outer/inner window from the step stream *and* the statement states the
+        // exact `lowdigits a (k + p)` / `inverse_mod n (2 EXP (64 * p))`
+        // postcondition; every other object falls through unchanged.
+        if partial_requested() {
+            if let Some(tactic) =
+                montredc_partial_tactic(arch, &spec, &exec, &steps, &regs, &query)?
+            {
+                println!("ROUTE_REASON reason=montredc-partial route=structurally-decoded");
+                return Ok((spec, obj, tactic, ret_step, false));
             }
         }
         let tactic = match form {

@@ -523,3 +523,40 @@ Full new digests: `emit` `b5729e63a21b7eb9b1afcd675516c3b1e97c26a98f8b72d9a9cece
 `4437f90f…` (the frozen target selection did not change); `egress: unverified`.
 `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran under this freeze,
 and the sealed ARM `muladd10` was **not** probed.
+
+## XCII.344 — re-freeze after the ARM Montgomery-reduction partial route
+
+XCII.344 adds `arith_derive::decode_montredc` and `montredc_partial_tactic`, both compiled
+into both engine binaries, so the XCII.342 pin became stale. The superseded freeze is
+preserved as `research/sealed/frozen-superseded-1916c8a.json` (the freeze carried by HEAD
+`1916c8a`; it carried `emit` `b5729e63…` / `emit_x86` `c3869093…`). Re-frozen on the
+XCII.344 tree:
+
+```
+$ free -g   # sampled at the freeze step
+               total        used        free      shared  buff/cache   available
+Mem:             125          89           8           0          26          35
+$ tools/cap.sh 12G -- cargo build --release --offline -j 1 --bin emit --bin emit_x86
+    Finished `release` profile [optimized] target(s) in 1m 01s
+cap.sh: group=1931958 rc=0 sampled_group_peak_rss_kb=1435996 max_process_vmhwm_kb=1427368
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ tools/cap.sh 12G -- python3 tools/freeze_sealed_engine.py --out /tmp/xcii344/freeze/frozen2.json
+freeze_sealed_engine: wrote /tmp/xcii344/freeze/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ cmp research/sealed/frozen.json /tmp/xcii344/freeze/frozen2.json && echo CMP_IDENTICAL
+CMP_IDENTICAL
+```
+
+| | superseded (XCII.343, `1916c8a`) | new (XCII.344) |
+| --- | --- | --- |
+| `emit` | `b5729e63a21b…` | `331e13ebe599…` |
+| `emit_x86` | `c38690936ce0…` | `8cf9b0744350…` |
+
+Full new digests: `emit` `331e13ebe599d08eea2817ebd91178583da23c957e49b29cade27c1408deeebb`
+(5,510,320 B), `emit_x86` `8cf9b0744350b2f24742475dbe5c8d8c38d77b88e0891adec88a30ad3ebe982e`
+(5,368,520 B). `frozen.json` sha256 is
+`62e014ae5bd2dd45cbf59ae81d009953ba22de2b3a2695910046bdcf3079d13a`; `manifest_sha256` is
+`4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605` (unchanged);
+`egress: unverified`. `tests/xcii228_sealed_freeze.rs` is green (4/4). No sealed target ran
+under this freeze, and the sealed `x86.bignum_montredc` and ARM `amontredc`/`montifier`
+were **not** probed. The new path is an ARM partial route on the exposed analogue only.
