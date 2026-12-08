@@ -16847,8 +16847,13 @@ memory gate or an authorisation decision.
   caveat is unchanged.
 
 ## T11.58.5 — P0/P1: x86 `madd`, `MONT_FOLD_N`, and Montgomery by discovery
-- [ ] **T11.58.5.1** Close x86 `madd` within the 12 GiB cap (target **256/898**), using the shared
-  `madd` machinery rather than a port.
+- [!] **T11.58.5.1** Close x86 `madd` within the 12 GiB cap (target **256/898**), using the shared
+  `madd` machinery rather than a port. **Blocked, precisely measured.** The invariant lowering is
+  fixed (x86 diagnostics now contain 0 `qword ptr [`, `@0`, `@1`; ARM output byte-identical
+  `f6397ed4…`), but the proof **caps at 12 GiB** in the first inner-body
+  `X86_VACCSTEP_KEEP_TAC` step (`sampled_group_peak_rss_kb=12317128`, rc=134, allocation failure),
+  and independently the inner summary's `c4` overflow channel is unbound (XCII.341 §5). No x86
+  `madd` answer / `OK` / coverage 256 is claimed. Receipt `xcii364-x86-madd.md`.
 - [ ] **T11.58.5.2** Consume `MONT_FOLD_N` in a live, complete machine-code proof (G3).
 - [ ] **T11.58.5.3** Complete the live Montgomery fold application.
 - [ ] **T11.58.5.4** Try the Montgomery forward step **through discovery first**: outer invariant
