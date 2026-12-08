@@ -16467,8 +16467,16 @@ memory gate or an authorisation decision.
 - [ ] **T11.55.5.5** Hermetic, mandatory metamorphic corpus (independently generated fixtures;
   vary task id, object filename, ELF symbol, spec binders, registers, schedule, constant, counter,
   invalid variants).
-- [ ] **T11.55.5.6** Structural-only coverage baseline: report 255 with the 57 text-keyed sites
-  disabled, as a separate measurement.
+- [~] **T11.55.5.6** Structural-only coverage baseline: report 255 with the 57 text-keyed sites
+  disabled, as a separate measurement. — **Static baseline done (XCII.354); dynamic re-emission
+  pending.** `research/axis-a/structural-baseline.csv` classifies all 255 accepted tasks:
+  **38 structural / 217 text-keyed / 0 unknown**. Only the post-audit whole-expression families
+  (byte-order 28, numeric-count fixed-width select/optneg 10) select with no class-A/B read;
+  everything else still reads an op-token guard, a task allow-list, or a spec-text/register-spelling
+  classifier. The 68 op-gated object classifiers (mul/sqr 26, mont 22, mod 8, double 12) are the
+  largest text-keyed group; they reach 106 structural under the audit's "redundant guard"
+  sensitivity. Disabling the sites and re-emitting needs a build (memory-gated; `available 24` GB
+  `< 36`).
 
 ## T11.55.6 — P0/P1: blind evaluation and the read barrier
 - [~] **T11.55.6.1** Go FIPS `addMulVVW` (amd64 both paths, arm64) as the first target that is both
