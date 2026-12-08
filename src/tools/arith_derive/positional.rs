@@ -1362,6 +1362,54 @@ pub fn render_positional_relation_with(rel: &PositionalRelation, base: Base) -> 
     )
 }
 
+/// [`render_positional_relation`] lowered into the target state vocabulary
+/// through `roles`, with the same section labels so it is a drop-in for the
+/// unlowered summary.
+///
+/// The typed renderer spells quantities exactly as the derivation records them
+/// (`rax@0`, `qword ptr [r12]`, `r14@N`).  Those are not HOL terms on x86: the
+/// decoded operand is an array limb and the `@`-suffixed name is a versioned
+/// state value.  The emitted candidate has always gone through the role map;
+/// this variant makes the *reported* relation do the same, so no raw decoded
+/// spelling can leak into a diagnostic that claims to describe the invariant.
+/// The lowering is the shared one -- no architecture, routine or task name is
+/// examined here.
+pub fn render_positional_relation_lowered(
+    rel: &PositionalRelation,
+    plan: &KernelPlan,
+    roles: &StateRoleMap,
+) -> String {
+    let lowered = |text: Result<String, LoweringRefusal>| {
+        text.unwrap_or_else(|refusal| format!("lowering refused: {refusal}"))
+            .replace('\n', "\n  ")
+    };
+    let invariant = lowered(rel.outer_invariant(roles, &plan.outer_index));
+    let summary = lowered(rel.inner_summary_lowered(plan, roles, None));
+    let exit = lowered(roles.lower_invariant_at(rel, &rel.outer.extent, ProgramPoint::Current));
+    format!(
+        "invariant:\n  {invariant}\ninduction:\n  inner summary: {summary}\nexit:\n  {exit}\ntactic:\n  {}",
+        rel.tactic_steps().replace('\n', "\n  ")
+    )
+}
+
+/// [`render_kernel_steps`] with the inner recursion lowered through `roles`.
+pub fn render_kernel_steps_lowered(
+    rel: &PositionalRelation,
+    plan: &KernelPlan,
+    roles: &StateRoleMap,
+) -> String {
+    let inner = match rel.inner_recursion_lowered(plan, roles) {
+        Ok(text) => text,
+        Err(refusal) => format!("inner recursion refused: {refusal}"),
+    };
+    let bridge = rel.terminal_bridge(plan);
+    format!(
+        "inner recursion:\n  {}\nterminal bridge:\n  {}",
+        inner.replace('\n', "\n  "),
+        bridge.replace('\n', "\n  ")
+    )
+}
+
 /// Whether the decoded instructions zero every one of `words` before the loop
 /// head.  A register is zeroed by a `mov r, xzr`/`zr`/`#0`/`wzr`, or by the
 /// `eor r, xzr, xzr` idiom.  This is a decoded fact, not a routine name.

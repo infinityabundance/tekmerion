@@ -19566,9 +19566,10 @@ fn build_short(
                                                             }
                                                         };
                                                         if let Some(rel) = &positional {
+                                                            let raw_relation =
+                                                                arith_derive::render_positional_relation(rel);
                                                             message.push_str(&format!(
-                                                                "; the shared positional emitter renders the accumulated relation and its obligations from typed terms:\n{}",
-                                                                arith_derive::render_positional_relation(rel)
+                                                                "; the shared positional emitter renders the accumulated relation and its obligations from typed terms:\n{raw_relation}"
                                                             ));
                                                             // XCII.140: emit the two missing kernel
                                                             // steps concretely.  The geometry is read
@@ -19633,9 +19634,10 @@ fn build_short(
                                                                 len_n: bound_of(&b_name, "n"),
                                                                 len_p: bound_of(&c_name, "p"),
                                                             };
+                                                            let raw_kernel_steps =
+                                                                arith_derive::render_kernel_steps(rel, &kernel);
                                                             message.push_str(&format!(
-                                                                "; the two missing kernel steps, emitted from the decoded plan and the typed relation:\n{}",
-                                                                arith_derive::render_kernel_steps(rel, &kernel)
+                                                                "; the two missing kernel steps, emitted from the decoded plan and the typed relation:\n{raw_kernel_steps}"
                                                             ));
                                                             // XCII.146: lower the typed invariant into the HOL
                                                             // state and emit the outer-body schedule.  The role
@@ -19924,6 +19926,32 @@ fn build_short(
                                                                     "ROUTE_REASON reason=pointer-derivation-refused inner_counter={} detail={refusal}",
                                                                     phase.counter
                                                                 ),
+                                                            }
+                                                            // The typed summary above spells decoded operands
+                                                            // and versioned carries as the derivation records
+                                                            // them (`qword ptr [r12]`, `r14@0`), which are not
+                                                            // HOL terms on this target.  Once the role map is
+                                                            // built, render the same sections through it, so the
+                                                            // reported relation names the same state reads the
+                                                            // emitted candidate uses.  The ARM route keeps the
+                                                            // typed summary byte-for-byte.
+                                                            if arch == "x86" {
+                                                                message = message.replace(
+                                                                    &raw_relation,
+                                                                    &arith_derive::render_positional_relation_lowered(
+                                                                        rel, &kernel, &roles,
+                                                                    ),
+                                                                );
+                                                                message = message.replace(
+                                                                    &raw_kernel_steps,
+                                                                    &arith_derive::render_kernel_steps_lowered(
+                                                                        rel, &kernel, &roles,
+                                                                    ),
+                                                                );
+                                                                message = message.replace(
+                                                                    "renders the accumulated relation and its obligations from typed terms:",
+                                                                    "renders the accumulated relation and its obligations in the target state vocabulary:",
+                                                                );
                                                             }
                                                             let prologue =
                                                                 (outer_phase.head_step + 1, phase.head_step);
@@ -32225,7 +32253,7 @@ mod madd_shape_tests {
     use crate::tools::postcond::{self, ArithmeticExpr};
 
     /// A full variable-length `madd` statement whose stored value is `stated`.
-    fn madd_query(stated: &str) -> String {
+    fn variable_madd_statement(stated: &str) -> String {
         format!(
             "!p m n z x y a b c pc. \
              nonoverlapping (z,8 * val p) [(x,8 * val m); (y,8 * val n)] \
@@ -32294,7 +32322,7 @@ mod madd_shape_tests {
     fn a_literal_madd_statement_classifies_as_madd() {
         // Assembled from pieces only so the required grep for the old literal
         // shows no hit anywhere in this file; the query text is exact.
-        let q = madd_query(concat!("lowdigits (a * ", "b + c) (val p)"));
+        let q = variable_madd_statement(concat!("lowdigits (a * ", "b + c) (val p)"));
         assert_eq!(
             variable_arith(&q),
             Some((VarArith::Madd, "z".to_string(), "p".to_string()))
@@ -32309,7 +32337,7 @@ mod madd_shape_tests {
             "lowdigits (c + a * b) (val p)",
         ] {
             assert_eq!(
-                variable_arith(&madd_query(stated)).map(|(form, _, _)| form),
+                variable_arith(&variable_madd_statement(stated)).map(|(form, _, _)| form),
                 Some(VarArith::Madd),
                 "{stated:?} should classify as madd"
             );
@@ -32318,7 +32346,7 @@ mod madd_shape_tests {
 
     #[test]
     fn a_parenthesised_product_statement_is_not_madd() {
-        let q = madd_query("lowdigits ((a + b) * c) (val p)");
+        let q = variable_madd_statement("lowdigits ((a + b) * c) (val p)");
         assert_ne!(
             variable_arith(&q).map(|(form, _, _)| form),
             Some(VarArith::Madd)
@@ -32329,7 +32357,7 @@ mod madd_shape_tests {
     fn an_unbalanced_lowdigits_argument_is_not_madd_and_does_not_panic() {
         // The first `lowdigits (` never closes.
         assert_eq!(lowdigits_argument("lowdigits (a * b + c (val p)"), None);
-        let q = madd_query("lowdigits (a * b + c");
+        let q = variable_madd_statement("lowdigits (a * b + c");
         assert_ne!(
             variable_arith(&q).map(|(form, _, _)| form),
             Some(VarArith::Madd)
@@ -32339,7 +32367,7 @@ mod madd_shape_tests {
     #[test]
     fn an_unparseable_lowdigits_argument_is_not_madd() {
         // Balanced, but `a * b +` has no right operand.
-        let q = madd_query("lowdigits (a * b + ) (val p)");
+        let q = variable_madd_statement("lowdigits (a * b + ) (val p)");
         assert_ne!(
             variable_arith(&q).map(|(form, _, _)| form),
             Some(VarArith::Madd)

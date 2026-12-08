@@ -810,3 +810,111 @@ fn a_malformed_emitted_accumulate_call_is_refused() {
         );
     }
 }
+
+/// XCII.364: the shared positional renderer is state-agnostic.  The x86 `madd`
+/// refusal may report the derived relation, but that relation must be lowered
+/// through the same `StateRoleMap` the emitted candidate uses: a decoded operand
+/// (`qword ptr [r12]`) or a versioned carry (`r14@0`) is not a HOL term and must
+/// never reach the reported invariant.  The ARM answer must stay byte-identical
+/// (the XCII.300 golden), which pins the lowering as architecture-neutral.
+#[test]
+fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
+    use tekmerion::tools::sha256;
+
+    let root = repo();
+    let object = root.join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+    let arm_object = root.join(".bench/s2n-bignum/arm/generic/bignum_madd.o");
+    if !object.is_file() || !arm_object.is_file() || !root.join(".bench/problems.json").is_file() {
+        return; // hermetic when the benchmark tree is absent
+    }
+    let task = "x86.bignum_madd.BIGNUM_MADD_CORRECT";
+    let out = std::env::temp_dir().join(format!(
+        "tekmerion_xcii364_xmadd_{}.tactic",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&out);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+        .args(["--task", task, "--mode", "answer", "--out"])
+        .arg(&out)
+        .output()
+        .expect("the emit_x86 binary runs");
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // The route still refuses fail-closed (the remaining blocker is the inner
+    // simulation's term blow-up, not a renderer defect), and writes no tactic.
+    assert!(
+        !output.status.success(),
+        "x86 madd still has no close and must refuse: {combined}"
+    );
+    assert!(!out.exists(), "a refused route writes no output file");
+
+    let section = |start: &str, end: &str| -> String {
+        let a = combined
+            .find(start)
+            .unwrap_or_else(|| panic!("the refusal reports `{start}`: {combined}"));
+        let b = combined[a..]
+            .find(end)
+            .map(|offset| a + offset)
+            .unwrap_or_else(|| panic!("the `{start}` block ends at `{end}`: {combined}"));
+        combined[a..b].to_string()
+    };
+    for (name, start, end) in [
+        ("invariant", "invariant:", "induction:"),
+        ("induction", "induction:", "exit:"),
+        ("exit", "exit:", "tactic:"),
+        ("inner recursion", "inner recursion:", "terminal bridge:"),
+    ] {
+        let block = section(start, end);
+        for raw in ["qword ptr [", "@0", "@1"] {
+            assert!(
+                !block.contains(raw),
+                "the lowered {name} block still contains the raw decoded spelling {raw:?}: {block}"
+            );
+        }
+        assert!(
+            block.contains("val (read") || block.contains("bignum_from_memory"),
+            "the {name} block names the target state: {block}"
+        );
+    }
+    // The product operands are the source-array limbs, not decoded spellings.
+    let invariant = section("invariant:", "induction:");
+    assert!(
+        invariant.contains("word_add (word x)") && invariant.contains("word_add (word y)"),
+        "the x86 product reads its operand arrays: {invariant}"
+    );
+
+    // ARM byte-identity: the same shared lowering leaves the accepted answer
+    // exactly as the XCII.300 receipt pins it.
+    let arm_out = std::env::temp_dir().join(format!(
+        "tekmerion_xcii364_amadd_{}.answer",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&arm_out);
+    let arm = std::process::Command::new(env!("CARGO_BIN_EXE_emit"))
+        .args([
+            "--task",
+            "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+            "--mode",
+            "answer",
+            "--out",
+        ])
+        .arg(&arm_out)
+        .output()
+        .expect("the emit binary runs");
+    assert!(
+        arm.status.success(),
+        "the ARM madd answer still emits: {}",
+        String::from_utf8_lossy(&arm.stderr)
+    );
+    let answer = fs::read(&arm_out).expect("the ARM madd answer was written");
+    let _ = fs::remove_file(&arm_out);
+    assert_eq!(answer.len(), 123653, "the ARM madd answer length changed");
+    assert_eq!(
+        sha256::hex(&answer),
+        "f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05",
+        "the ARM madd answer sha256 changed"
+    );
+}
