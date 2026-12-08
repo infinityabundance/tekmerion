@@ -32,6 +32,10 @@ Usage:
     python3 tools/current_evidence.py --out /tmp/current-identity-audit.json
     python3 tools/current_evidence.py --self-test
 
+`--out` also records `engine_manifest_sha256` from the frozen engine descriptor
+(`research/sealed/frozen.json`, or `--frozen PATH`), so the audit names the exact
+kernel environment alongside the `replay_sha256` transcript digest.
+
 Exit: 0 on a clean fold (and on `--self-test`), 1 on any rejection or missing
 accepted task, 2 on an I/O or schema error.
 """
@@ -44,11 +48,13 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPLAY = ROOT / "research" / "receipts" / "xcii25-dependency-closed-replay.json"
 COVERAGE = ROOT / "research" / "axis-a" / "coverage.csv"
+FROZEN = ROOT / "research" / "sealed" / "frozen.json"
 SCHEMA = "tekmerion.current-identity-audit.v1"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -59,6 +65,60 @@ class ResolveError(Exception):
 
 def is_sha256(value) -> bool:
     return isinstance(value, str) and bool(HEX64.match(value))
+
+
+def engine_manifest_from_doc(doc) -> str | None:
+    """Return the frozen descriptor's `manifest_sha256`, or None if unusable.
+
+    A missing field, a non-string, or anything that is not a 64-hex digest is
+    unusable: the kernel environment cannot be named, so no engine binding can
+    be recorded.
+    """
+    if not isinstance(doc, dict):
+        return None
+    manifest = doc.get("manifest_sha256")
+    if not isinstance(manifest, str):
+        return None
+    manifest = manifest.strip().lower()
+    return manifest if is_sha256(manifest) else None
+
+
+def load_engine_manifest(path: Path) -> str:
+    """Read the frozen engine descriptor and return its `manifest_sha256`."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise ResolveError(f"cannot read frozen descriptor {path}: {exc}") from exc
+    try:
+        doc = json.loads(data)
+    except json.JSONDecodeError as exc:
+        raise ResolveError(f"frozen descriptor {path} is not valid JSON: {exc}") from exc
+    manifest = engine_manifest_from_doc(doc)
+    if manifest is None:
+        raise ResolveError(
+            f"frozen descriptor {path} has no valid manifest_sha256"
+        )
+    return manifest
+
+
+def audit_engine_matches(doc: dict, expected: str) -> tuple[bool, str]:
+    """Require the audit's engine manifest to equal the current frozen manifest."""
+    recorded = (doc.get("engine_manifest_sha256") or "").strip().lower()
+    if not recorded:
+        return (
+            False,
+            "the audit records no engine_manifest_sha256; regenerate it with "
+            "tools/current_evidence.py --out",
+        )
+    if not is_sha256(recorded):
+        return False, f"audit engine_manifest_sha256 is malformed: {recorded!r}"
+    if recorded != expected.strip().lower():
+        return (
+            False,
+            f"audit engine_manifest_sha256={recorded} is stale "
+            f"(current {expected})",
+        )
+    return True, ""
 
 
 def evidence_ok(row: dict) -> bool:
@@ -232,7 +292,12 @@ def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
     return current, events, rejections
 
 
-def audit(current: dict, accepted: list[str], replay_sha256: str = "") -> dict:
+def audit(
+    current: dict,
+    accepted: list[str],
+    replay_sha256: str = "",
+    engine_manifest_sha256: str = "",
+) -> dict:
     tasks = []
     missing = []
     for task in sorted(accepted):
@@ -252,6 +317,7 @@ def audit(current: dict, accepted: list[str], replay_sha256: str = "") -> dict:
         "schema": SCHEMA,
         "generated_by": "tools/current_evidence.py",
         "replay_sha256": replay_sha256,
+        "engine_manifest_sha256": engine_manifest_sha256,
         "note": (
             "answer_sha256 is the accepted/current identity after folding the validated "
             "identity-rebinding extensions over the base replay rows; it is not a fresh emission"
@@ -363,6 +429,46 @@ def self_test() -> int:
     doc = audit(cur, ["t.a", "t.b", "t.missing"])
     check("missing accepted task reported", doc["missing"] == ["t.missing"])
 
+    # Kernel-environment binding (T11.57.1.3): the audit records the manifest and
+    # freshness is a refusal on absence, malformation, or mismatch.
+    engine = "f" * 64
+    doc = audit(cur, ["t.a", "t.b"], "e" * 64, engine)
+    check("engine manifest recorded", doc["engine_manifest_sha256"] == engine)
+    check(
+        "matching engine manifest accepted",
+        audit_engine_matches(doc, engine)[0] is True,
+    )
+    check(
+        "missing engine manifest refused",
+        audit_engine_matches({}, engine)[0] is False,
+    )
+    check(
+        "malformed engine manifest refused",
+        audit_engine_matches({"engine_manifest_sha256": "XYZ"}, engine)[0] is False,
+    )
+    check(
+        "stale engine manifest refused",
+        audit_engine_matches({"engine_manifest_sha256": "a" * 64}, engine)[0]
+        is False,
+    )
+    check(
+        "frozen descriptor without manifest_sha256 rejected",
+        engine_manifest_from_doc({"schema": "sealed-engine-freeze/v1"}) is None,
+    )
+    check(
+        "frozen descriptor with malformed manifest_sha256 rejected",
+        engine_manifest_from_doc({"manifest_sha256": "XYZ"}) is None,
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        no_manifest = Path(tmp) / "frozen.json"
+        no_manifest.write_text('{"schema": "sealed-engine-freeze/v1"}')
+        try:
+            load_engine_manifest(no_manifest)
+            loaded_rejected = False
+        except ResolveError:
+            loaded_rejected = True
+    check("loader refuses descriptor with no manifest_sha256", loaded_rejected)
+
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print(f"self-test {'ok' if ok else 'FAIL'} {name}")
@@ -377,6 +483,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replay", type=Path, default=REPLAY)
     parser.add_argument("--coverage", type=Path, default=COVERAGE)
+    parser.add_argument("--frozen", type=Path, default=FROZEN)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
@@ -388,12 +495,13 @@ def main(argv: list[str]) -> int:
     try:
         replay, replay_digest = load_with_digest(args.replay)
         accepted = accepted_tasks(args.coverage)
+        engine_manifest = load_engine_manifest(args.frozen) if args.out else ""
     except ResolveError as exc:
         print(f"RESOLVE_ERROR {exc}", file=sys.stderr)
         return 2
 
     current, events, rejections = resolve(replay)
-    doc = audit(current, accepted, replay_digest)
+    doc = audit(current, accepted, replay_digest, engine_manifest)
     print(f"BASE_ROWS {len(replay['rows'])}")
     print(f"EVENTS_APPLIED {len(events)}")
     print(f"REJECTIONS {len(rejections)}")
